@@ -335,6 +335,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'insurer.create',
       'insurer.deactivate',
+      'insurer.office-form.map',
       'insurer.read',
       'insurer.update',
     ],

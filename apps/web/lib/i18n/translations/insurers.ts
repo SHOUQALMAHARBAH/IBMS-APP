@@ -134,7 +134,7 @@ export const INSURERS = {
     insFormsHeading: 'نماذج الشركة',
     insFormsIntro:
       'هنا نماذجُ هذه الشركةِ لكلِّ فرعِ تأمين، كما تُرسِلُها هي. يُدخِلُها مكتبُك مرّةً، وتُعبَّأ وقتَ طلبِ العرض.',
-    insFormsAddAct: '+ نموذج جديد',
+    insFormsNewForm: '+ نموذج جديد',
     insFormsEmpty:
       'لم يُدخَل بعدُ أيُّ نموذجٍ لهذه الشركة. أضِف نموذجاً لفرعِ تأمينٍ من الزرِّ أعلاه.',
     insFormsVersion: 'نسخة',
@@ -373,7 +373,7 @@ export const INSURERS = {
     insFormsHeading: 'Company forms',
     insFormsIntro:
       "This company's own submission form for each insurance line, as it sends it. Your office enters it once; it is filled in at quote time.",
-    insFormsAddAct: '+ New form',
+    insFormsNewForm: '+ New form',
     insFormsEmpty:
       'No form has been entered for this company yet. Add one for an insurance line from the button above.',
     insFormsVersion: 'Version',

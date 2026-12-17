@@ -248,7 +248,7 @@ export function InsurerFormTemplatesPane({
           }}
           data-testid="insurer-forms-add"
         >
-          {t('insFormsAddAct')}
+          {t('insFormsNewForm')}
         </Button>
       ) : null}
 
@@ -325,7 +325,7 @@ export function InsurerFormTemplatesPane({
 
       <SidePanel
         open={panelOpen}
-        heading={t('insFormsAddAct')}
+        heading={t('insFormsNewForm')}
         closeLabel={t('commonClose')}
         onClose={() => setPanelOpen(false)}
         testId="insurer-forms-panel"
