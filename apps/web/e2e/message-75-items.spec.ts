@@ -1,0 +1,284 @@
+import { expect, test, type Page } from '@playwright/test';
+import { shot, shotAuth, SHOTS_DIR_75 } from './support/shot';
+
+/**
+ * MESSAGE 75's own proof captures, one per row of `docs/message-75-checklist.md`.
+ *
+ * ## 🔴 WHY THIS FILE EXISTS SEPARATELY FROM THE SCREENS' OWN SPECS
+ *
+ * Owner decision 199: a row is done when the screen was OPENED and the picture matches the board.
+ * The screens' own specs drive them in ENGLISH (none of them sets a language, and `SSR_LANGUAGE` is
+ * English) — which is correct for what they assert and useless as evidence for an Arabic-first
+ * product. ⟶ Every capture here is `shotAuth(page, roles)`, whose default is Arabic, at the
+ * ordered 1400x900 in the light theme.
+ *
+ * ⚠️ AND THE ARABIC SENTENCES ARE PINNED HERE RATHER THAN IN THOSE SPECS. Row 1's first draft
+ * asserted her Arabic inside `insurance-lines.spec.ts` and failed against a correct screen. Each
+ * language is asserted where it actually renders.
+ *
+ * ⛔ `shot()` refuses to photograph a screen whose data never arrived, and refuses to write into a
+ * CLOSED message's directory — message 74's joined that list in this message.
+ */
+
+const ADMIN = ['OFFICE_ADMINISTRATOR'];
+
+/** The shape `/auth/me` and the record screen read. Copied from `insurers.spec.ts`'s own fixture:
+ *  ⚠️ a thin fixture is a DIFFERENT payload, not a smaller one (message 74 row 7i). */
+const MOTOR_LINE = {
+  id: 'line-motor',
+  code: 'MOTOR_COMPREHENSIVE',
+  nameEn: 'Motor Comprehensive',
+  nameAr: 'تأمين المركبات الشامل',
+  category: 'GENERAL',
+  isStandard: true,
+};
+
+const OFFICE_LINE = {
+  id: 'line-drone',
+  code: null,
+  nameEn: 'Drone Hull',
+  nameAr: 'أجسام الطائرات المسيرة',
+  category: 'GENERAL',
+  isStandard: false,
+};
+
+const INSURER = {
+  id: 'ins-1',
+  name: 'Al-Yarmouk Insurance',
+  nameAr: 'شركة اليرموك للتأمين',
+  isOfficeLocal: false,
+  insurerMasterId: 'master-1',
+  isActive: true,
+  linesOffered: [MOTOR_LINE, OFFICE_LINE],
+  structure: 'TAKAFUL',
+  companyPhone: '+962 6 500 7000',
+  companyEmail: 'contact@yarmouk.test',
+  companyWebsite: 'yarmouk.test',
+  companyCorrespondenceAddress: 'Amman',
+  restDays: [0, 1],
+  financialStrengthRating: 'A-',
+  financialStrengthRatingAsOf: '2026-03-01T00:00:00.000Z',
+  creditTermsDays: 45,
+  rfqContactName: 'Rana Q.',
+  rfqContactEmail: 'rana@yarmouk.test',
+  rfqContactPhone: '+962 7 900 0000',
+  claimsContactName: 'Sami C.',
+  claimsContactEmail: 'sami@yarmouk.test',
+  underwriterContact: 'Underwriting desk',
+  createdAt: '2026-03-01T00:00:00.000Z',
+};
+
+const FORM_V2 = {
+  id: 'form-1',
+  insurerId: 'ins-1',
+  insuranceLine: {
+    id: 'line-motor',
+    code: 'MOTOR_COMPREHENSIVE',
+    nameEn: 'Motor Comprehensive',
+    nameAr: 'تأمين المركبات الشامل',
+  },
+  version: 2,
+  sourceDocumentRef: 'YARMOUK-MOTOR-2026.pdf',
+  createdByUserId: 'user-1',
+  fields: [
+    {
+      fieldKey: 'chassis_no',
+      labelEn: 'Chassis number',
+      labelAr: 'رقم الشاصي',
+      dataType: 'TEXT' as const,
+      isRequired: true,
+      options: [],
+      displayOrder: 0,
+    },
+    {
+      fieldKey: 'market_value',
+      labelEn: 'Market value',
+      labelAr: 'القيمة السوقيّة',
+      dataType: 'NUMBER' as const,
+      isRequired: true,
+      options: [],
+      displayOrder: 1,
+    },
+    {
+      fieldKey: 'first_registration',
+      labelEn: 'First registration',
+      labelAr: 'تاريخ أوّل تسجيل',
+      dataType: 'DATE' as const,
+      isRequired: false,
+      options: [],
+      displayOrder: 2,
+    },
+  ],
+};
+
+async function mockNotifications(page: Page) {
+  await page.route('**/notifications', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+}
+
+// ───────────────────────────── row 1 — decision 204 ruling 1 ─────────────────────────────
+
+test.describe('row 1 — a standard insurance line names who holds it', () => {
+  test('the screen says «هذا فرع قياسي يديره مزوّد النظام، ولا يُعدَّل من المكتب»', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/insurance-lines/office**', (route) =>
+      route.fulfill({ status: 200, json: [MOTOR_LINE, OFFICE_LINE] }),
+    );
+    await page.route('http://localhost:4000/insurance-lines**', (route) =>
+      route.fulfill({ status: 200, json: [MOTOR_LINE, OFFICE_LINE] }),
+    );
+    await page.goto('/settings/insurance-lines');
+
+    const note = page.getByTestId('line-admin-standard-note');
+    await expect(note).toHaveCount(1);
+    /*
+     * 🔴 HER SENTENCE, IN HER LANGUAGE. Decision 204 ruling 1 answers walk sentence 27 — «from
+     * where IS an insurance line corrected?» — and the shipped sentence named no owner, so a
+     * reader learned the row was locked and still had nowhere to go.
+     */
+    await expect(note).toContainText(
+      'هذا فرع قياسي يديره مزوّد النظام، ولا يُعدَّل من المكتب',
+    );
+
+    /*
+     * ⛔ AND NO «بلّغ المزوّد» CONTROL — her ruling records it for the support module and does not
+     * build it now. ⚠️ Asserted in the same render as the sentence above, which is the anchor.
+     */
+    await expect(
+      page.getByRole('button', { name: /بلّغ|المزوّد/ }),
+    ).toHaveCount(0);
+
+    await shot(page, 'row-01-standard-line-names-its-owner', SHOTS_DIR_75);
+  });
+});
+
+// ───────────────────────────── row 2 — decision 204 ruling 2 ─────────────────────────────
+
+test.describe("row 2 — the insurer's form for a line, entered from its record", () => {
+  async function openFormsTab(page: Page, forms: unknown[]) {
+    await shotAuth(page, ADMIN);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/insurers/ins-1', (route) =>
+      route.fulfill({ status: 200, json: INSURER }),
+    );
+    await page.route(
+      'http://localhost:4000/insurers/ins-1/form-templates**',
+      (route) => {
+        if (route.request().method() === 'POST') {
+          return route.fulfill({
+            status: 201,
+            json: { ...FORM_V2, id: 'form-new', version: 3 },
+          });
+        }
+        return route.fulfill({ status: 200, json: forms });
+      },
+    );
+    await page.goto('/insurers/ins-1');
+    await page.getByRole('tab', { name: 'نماذج الشركة' }).click();
+  }
+
+  test('the mapped versions are listed, and a row opens its fields', async ({
+    page,
+  }) => {
+    await openFormsTab(page, [FORM_V2]);
+
+    /*
+     * ⚠️ THE PURPOSE SENTENCE FIRST — walk sentences 3, 87 and 88 are one complaint, «explain this
+     * screen to me», and a pane of versions with nothing above it asks a reader to infer what a
+     * form template is.
+     */
+    await expect(page.getByTestId('insurer-forms-intro')).toContainText(
+      'نماذجُ هذه الشركةِ لكلِّ فرعِ تأمين',
+    );
+
+    // The version is on the row, because «نسخة ٢» is what tells two rows of one line apart.
+    const row = page.getByTestId('insurer-form-form-1');
+    await expect(row).toContainText('تأمين المركبات الشامل');
+    await expect(row).toContainText('نسخة');
+
+    /*
+     * 🔴 «SEE THE FIELDS» IS AN ACT, and the fields are NOT on screen until it is taken — 195/2,
+     * «a row opens its detail beside it». ⚠️ Both directions: the panel is absent first, which is
+     * what tells «it opens» from «it was always expanded» — the defect walk sentence 152 found on
+     * `/operational-pi-risk`, where every open risk carried a permanently-expanded form.
+     */
+    await expect(page.getByTestId('insurer-form-fields-form-1')).toHaveCount(0);
+    await row.click();
+    const fields = page.getByTestId('insurer-form-fields-form-1');
+    await expect(fields).toBeVisible();
+    await expect(fields).toContainText('رقم الشاصي');
+    await expect(fields).toContainText('القيمة السوقيّة');
+    // ⛔ The type is a WORD, not the stored enum — `NUMBER` at an Arabic reader is message 74's
+    //   «raw stored value» defect.
+    await expect(fields).toContainText('رقم');
+    await expect(fields).not.toContainText('NUMBER');
+    // ⛔ And «required» is a word rather than a tick or a dash (decision 125).
+    await expect(fields).toContainText('نعم');
+
+    await shot(page, 'row-02-insurer-form-fields', SHOTS_DIR_75);
+  });
+
+  test('the empty state says what to do, and «+ نموذج جديد» opens the builder', async ({
+    page,
+  }) => {
+    await openFormsTab(page, []);
+
+    /* ⛔ SAID IN WORDS, and it says what to do rather than «no data». */
+    await expect(page.getByTestId('insurer-forms-empty')).toContainText(
+      'لم يُدخَل بعدُ أيُّ نموذجٍ لهذه الشركة',
+    );
+
+    await page.getByTestId('insurer-forms-add').click();
+    const panel = page.getByTestId('insurer-forms-panel');
+    await expect(panel).toBeVisible();
+
+    /*
+     * ⚠️ THE LINE PICKER OFFERS THE LINES THIS INSURER WRITES — `insurer.linesOffered`, which the
+     * record already carries. ⛔ Not the whole catalogue: a form for a line this company does not
+     * write is a 422 the reader could not have avoided.
+     */
+    const line = page.getByTestId('insurer-forms-line');
+    await expect(line.locator('option')).toHaveCount(
+      INSURER.linesOffered.length + 1,
+    );
+    await expect(line).toContainText('أجسام الطائرات المسيرة');
+
+    /*
+     * 🔴 AND THE HINT SAYS «NEW VERSION», WHICH IS THE SERVER'S SHAPE. There is no `PATCH`:
+     * correcting a mapping in place would silently change what a submission already written
+     * against it meant.
+     */
+    await expect(panel).toContainText('كلُّ حفظٍ يُنشئ نسخةً جديدةً');
+
+    await shot(page, 'row-02-insurer-form-builder', SHOTS_DIR_75);
+  });
+
+  test('a reader without `insurer.office-form.map` gets no add control', async ({
+    page,
+  }) => {
+    /*
+     * ⛔ A CONTROL A ROLE CANNOT USE DOES NOT EXIST ON THEIR SCREEN — the frontend directive's own
+     * rule. ⚠️ And the pane itself STAYS: reading the forms is `insurer.read`, which this reader
+     * holds, so hiding the whole tab would hide a fact they are entitled to.
+     */
+    await shotAuth(page, ['BRANCH_MANAGER']);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/insurers/ins-1', (route) =>
+      route.fulfill({ status: 200, json: INSURER }),
+    );
+    await page.route(
+      'http://localhost:4000/insurers/ins-1/form-templates**',
+      (route) => route.fulfill({ status: 200, json: [FORM_V2] }),
+    );
+    await page.goto('/insurers/ins-1');
+    await page.getByRole('tab', { name: 'نماذج الشركة' }).click();
+
+    // Anchor: the pane rendered, so the absence below is read off a real screen.
+    await expect(page.getByTestId('insurer-forms-intro')).toBeVisible();
+    await expect(page.getByTestId('insurer-forms-add')).toHaveCount(0);
+  });
+});

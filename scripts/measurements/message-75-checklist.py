@@ -109,6 +109,51 @@ ROW_5_WALK_ROWS: tuple[int, ...] = (
 # The three walk rows that were `open` — decision 204 rows 1, 2 and 3 answer them.
 ROW_5_ALSO_OPEN: tuple[int, ...] = (27, 28, 140)
 
+# ---------------------------------------------------------------------------------------------
+# ROWS THAT ARE NOT SCREENS, DECLARED BY NUMBER WITH THE REASON.
+#
+# 🔴 DECISION 199 SAYS a row is done when the screen was OPENED and the picture matches the board,
+# and some rows of this message produce no screen at all. A picture of a markdown file proves
+# nothing a reader of the file does not already have, and taking one would be a screenshot filed
+# as evidence for a claim it cannot support — the failure this gate exists for, inverted.
+#
+# ⛔ DECLARED, NOT EXEMPT BY SHAPE. A rule like «rows whose proof mentions a document» would let
+# any row opt out by wording. A number and a reason cannot.
+#
+# ⚠️ AND IT IS CHECKED IN BOTH DIRECTIONS: a declared row that NAMES a capture fails too, because
+# that means it does have a screen and the declaration is stale.
+NOT_A_SCREEN: dict[str, str] = {
+    "0a": "a MERGE — PR #114 at 6/6 by name, CLEAN, 0 flaky, and `main`'s own run read by name; "
+          "the evidence is the run ids, which a picture of a browser cannot carry",
+    "0b": "a GATE — `check:walk-acceptance --check` refusing a stale `docs/walk-acceptance.md`, "
+          "proven by rc 1 before `--write` and rc 0 after, plus a three-way plant",
+    "0c": "the owner's STEP SHEET — `docs/owner-steps-after-75.md`, whose claims are measurements "
+          "(seven migrations, no `INSERT` in any of them, every reference write an `upsert`); a "
+          "picture of a markdown file proves none of them",
+    "0d": "a GATE — the five `page.tsx` outside the shell named in `check:section-5-worklist`'s "
+          "own output, refusing in both directions",
+    "6a": "a DEFERRED item — built with proof or its blocker named and re-dated in the register",
+    "6b": "a DEFERRED item — as 6a",
+    "6c": "a DEFERRED item — as 6a",
+    "6d": "a DEFERRED item — as 6a",
+    "6e": "a DEFERRED item — a toolchain version, which has no screen",
+    "6f": "a DEFERRED item — as 6a",
+    "6g": "a DEFERRED item — as 6a",
+    "6h": "a DEFERRED item — as 6a",
+    "7a": "a generated WORKLIST — `docs/closure-module-1.md`, whose evidence is this gate reading "
+          "its state column and refusing any line that is not «built»",
+    "7b": "a generated WORKLIST — `docs/closure-module-2.md`, as 7a",
+    "7c": "a generated WORKLIST — `docs/closure-module-b.md`, as 7a",
+    "7d": "the WALK's own counts — `walk-acceptance.py` reporting in progress = 0, read by "
+          "importing it rather than by parsing the document it writes",
+    "7e": "a RE-READ of messages 70-74 against `main`, whose evidence is the count read and the "
+          "count found unproven; every unproven sentence becomes a row that does carry a capture",
+    "7f": "the owner's one PAGE — `docs/before-module-3.md`",
+    "8": "the closing PROOF — `main` green by name, 0 flaky, `from-empty.sh` and the api e2e; "
+         "every picture it rests on belongs to the row that earned it",
+}
+
+
 # The ordered viewport. Decision 199 names 1400x900 so the picture shows what a reader's screen
 # shows — a narrower capture hides exactly the defects these messages are about.
 ORDERED_WIDTH = 1400
@@ -318,6 +363,19 @@ def table_findings(rows: list[dict]) -> list[str]:
                 out.append("#%s says done and names no commit" % number)
             if not row["proof"]:
                 out.append("#%s says done and names no proof" % number)
+
+            if number in NOT_A_SCREEN:
+                # ⚠️ BOTH DIRECTIONS. A declared row that names a capture means it DOES have a
+                #    screen, and the declaration is stale — which is how a list stops describing
+                #    the thing it is a list of.
+                if row["shot"]:
+                    out.append(
+                        "#%s is declared as producing no screen and names the capture %r. Either "
+                        "the capture belongs to another row or the declaration is stale."
+                        % (number, row["shot"])
+                    )
+                continue
+
             problem = shot_problem(row["shot"])
             if problem:
                 out.append("#%s %s" % (number, problem))
@@ -428,6 +486,8 @@ def _self_test() -> int:
         ("one capture for two rows refuses", [row("1", "done"), row("2", "done")], "SAME capture"),
         ("an `owner` row with a recorded question passes", [row("5-003", "owner")], ""),
         ("an `owner` row with no question refuses", [row("9", "owner")], "no question in"),
+        ("a declared not-a-screen row needs no capture", [row("0a", "done", shot="")], ""),
+        ("a declared row that NAMES a capture refuses", [row("0a", "done")], "declaration is stale"),
     ]
     for name, rows_, needle in cases:
         got = [g for g in table_findings(rows_)]

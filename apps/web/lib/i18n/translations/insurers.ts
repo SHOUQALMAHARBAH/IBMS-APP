@@ -130,6 +130,37 @@ export const INSURERS = {
 
     // [id]/page.tsx — detail
     insDetailNotFound: 'تعذر العثور على شركة التأمين هذه.',
+    /* MESSAGE 75 ROW 2 — owner decision 204 ruling 2, the insurer's form per line. */
+    insFormsHeading: 'نماذج الشركة',
+    insFormsIntro:
+      'هنا نماذجُ هذه الشركةِ لكلِّ فرعِ تأمين، كما تُرسِلُها هي. يُدخِلُها مكتبُك مرّةً، وتُعبَّأ وقتَ طلبِ العرض.',
+    insFormsAddAct: '+ نموذج جديد',
+    insFormsEmpty:
+      'لم يُدخَل بعدُ أيُّ نموذجٍ لهذه الشركة. أضِف نموذجاً لفرعِ تأمينٍ من الزرِّ أعلاه.',
+    insFormsVersion: 'نسخة',
+    insFormsSeeFields: 'اعرض الحقول',
+    insFormsFieldCount: 'عدد الحقول:',
+    insFormsColKey: 'مفتاح الحقل',
+    insFormsColLabel: 'اسم الحقل',
+    insFormsColType: 'نوع القيمة',
+    insFormsColRequired: 'إلزاميّ',
+    insFormsRequiredYes: 'نعم',
+    insFormsRequiredNo: 'لا',
+    insFormsLineLabel: 'فرع التأمين',
+    insFormsLinePlaceholder: 'اختر فرع تأمين',
+    insFormsSourceRefLabel: 'مرجع المستند الذي أُخِذ منه النموذج',
+    insFormsFieldsHint:
+      'اكتب حقولَ النموذجِ كما هي في ورقةِ الشركة. وكلُّ حفظٍ يُنشئ نسخةً جديدةً ولا يُعدِّل السابقة، فما قُدِّم على نسخةٍ قديمةٍ يبقى كما كان.',
+    insFormsAddField: '+ حقل',
+    insFormsRemoveField: 'احذف',
+    insFormsTypeText: 'نصّ',
+    insFormsTypeNumber: 'رقم',
+    insFormsTypeDate: 'تاريخ',
+    insFormsTypeEnum: 'اختيار من قائمة',
+    insFormsTypeBoolean: 'نعم/لا',
+    insFormsLoadError:
+      'تعذّر عرضُ نماذجِ هذه الشركة. حدّث الصفحة لإعادة المحاولة.',
+    insFormsSaveError: 'تعذّر حفظُ النموذج.',
     insDetailCompanyHeading: 'بيانات الشركة',
     insDetailRelationshipHeading: 'شروط مكتبك وجهات الاتصال',
     insDetailRelationshipNote: 'لا يعبر أي من هذه الحقول حدود المكاتب.',
@@ -332,6 +363,37 @@ export const INSURERS = {
 
     // [id]/page.tsx — detail
     insDetailNotFound: 'Could not find that insurer.',
+    /* MESSAGE 75 ROW 2 — owner decision 204 ruling 2. */
+    insFormsHeading: 'Company forms',
+    insFormsIntro:
+      "This company's own submission form for each insurance line, as it sends it. Your office enters it once; it is filled in at quote time.",
+    insFormsAddAct: '+ New form',
+    insFormsEmpty:
+      'No form has been entered for this company yet. Add one for an insurance line from the button above.',
+    insFormsVersion: 'Version',
+    insFormsSeeFields: 'Show the fields',
+    insFormsFieldCount: 'Fields:',
+    insFormsColKey: 'Field key',
+    insFormsColLabel: 'Field name',
+    insFormsColType: 'Value type',
+    insFormsColRequired: 'Required',
+    insFormsRequiredYes: 'Yes',
+    insFormsRequiredNo: 'No',
+    insFormsLineLabel: 'Insurance line',
+    insFormsLinePlaceholder: 'Choose an insurance line',
+    insFormsSourceRefLabel: 'Reference for the document this form came from',
+    insFormsFieldsHint:
+      "Enter the form's fields as they appear on the company's paper. Every save creates a NEW VERSION and never edits the previous one, so anything already submitted against an older version stays as it was.",
+    insFormsAddField: '+ Field',
+    insFormsRemoveField: 'Remove',
+    insFormsTypeText: 'Text',
+    insFormsTypeNumber: 'Number',
+    insFormsTypeDate: 'Date',
+    insFormsTypeEnum: 'Choice from a list',
+    insFormsTypeBoolean: 'Yes/No',
+    insFormsLoadError:
+      "This company's forms could not be shown. Refresh the page to try again.",
+    insFormsSaveError: 'The form could not be saved.',
     insDetailCompanyHeading: 'Company details',
     insDetailRelationshipHeading: "Your office's terms and contacts",
     insDetailRelationshipNote: 'None of these fields crosses an office boundary.',
