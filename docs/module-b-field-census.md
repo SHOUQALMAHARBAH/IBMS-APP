@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 448 |
-| distinct fields | 282 |
-| decided `pick-list ✓` (done) | 69 |
+| text controls on screens | 453 |
+| distinct fields | 287 |
+| decided `pick-list ✓` (done) | 71 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 211 |
+| decided `free text` | 214 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -168,6 +168,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `insDirLineLabel` | pick-list ✓ | /insurer-directory | already a pick-list, fed from data |
 | `insDirSearchLabel` | free text | /insurer-directory | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `insFilterAll` | pick-list ✓ | /insurers | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `insFormsColKey` | free text | components/insurer/InsurerFormTemplatesPane | the office is transcribing a form THIS company prints, and every insurer words its own differently — which is the whole reason a form is mapped per company rather than once for the platform (owner decision 204 ruling 2). ⛔ A closed list of field names would be a list of what WE think an insurer's form says, against an administrator whose job is to record what it DOES say. ⚠️ `insFormsColKey` is free for a DIFFERENT reason worth keeping separate: it is not transcribed at all, it is the handle a later submission is written against, minted here because nothing else in the system knows this form exists yet. ⚠️ And `insFormsSourceRefLabel` is free because the API's own DTO says so — «a reference an administrator types, not a resolvable id: this system has no object storage» — so a picker would have nothing to pick from; it is the first field that should become one the day object storage lands |
+| `insFormsColLabel` | free text | components/insurer/InsurerFormTemplatesPane | the office is transcribing a form THIS company prints, and every insurer words its own differently — which is the whole reason a form is mapped per company rather than once for the platform (owner decision 204 ruling 2). ⛔ A closed list of field names would be a list of what WE think an insurer's form says, against an administrator whose job is to record what it DOES say. ⚠️ `insFormsColKey` is free for a DIFFERENT reason worth keeping separate: it is not transcribed at all, it is the handle a later submission is written against, minted here because nothing else in the system knows this form exists yet. ⚠️ And `insFormsSourceRefLabel` is free because the API's own DTO says so — «a reference an administrator types, not a resolvable id: this system has no object storage» — so a picker would have nothing to pick from; it is the first field that should become one the day object storage lands |
+| `insFormsColType` | pick-list ✓ | components/insurer/InsurerFormTemplatesPane | already a pick-list, fed from data |
+| `insFormsLineLabel` | pick-list ✓ | components/insurer/InsurerFormTemplatesPane | already a pick-list, fed from data |
+| `insFormsSourceRefLabel` | free text | components/insurer/InsurerFormTemplatesPane | the office is transcribing a form THIS company prints, and every insurer words its own differently — which is the whole reason a form is mapped per company rather than once for the platform (owner decision 204 ruling 2). ⛔ A closed list of field names would be a list of what WE think an insurer's form says, against an administrator whose job is to record what it DOES say. ⚠️ `insFormsColKey` is free for a DIFFERENT reason worth keeping separate: it is not transcribed at all, it is the handle a later submission is written against, minted here because nothing else in the system knows this form exists yet. ⚠️ And `insFormsSourceRefLabel` is free because the API's own DTO says so — «a reference an administrator types, not a resolvable id: this system has no object storage» — so a picker would have nothing to pick from; it is the first field that should become one the day object storage lands |
 | `insLinesLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | already a pick-list, fed from data |
 | `insSearchLabel` | free text | /insurers | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `ipPeriodOptionalLabel` | free text | /employee-performance · /insurer-performance | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |

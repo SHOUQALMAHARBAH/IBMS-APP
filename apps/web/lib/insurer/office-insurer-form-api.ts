@@ -107,14 +107,59 @@ export type MapOfficeFormInput = {
   fields: MapOfficeFormField[];
 };
 
+/**
+ * Which mapping a submission for this line would actually be written against.
+ *
+ * 🔴 OWNER DECISION 204 RULING 2's SECOND SENTENCE — «إن لم يكن للشركة نموذج، فللمكتب نموذج عام
+ * لذلك الفرع يُستعمَل بدلاً منه». The office's own mapping wins; where there is none the SHARED
+ * mapping off the global registry is used; where there is neither, the answer is `null` and that
+ * is a real answer rather than an error.
+ *
+ * ⛔ THE `source` MUST NOT BE FLATTENED. An OFFICE mapping may be replaced by a new version from
+ * this screen; a SHARED one hangs off `InsurerMaster` and changing it would change what EVERY
+ * office on the platform submits. A screen that ignored the discriminator would offer «new
+ * version» on the row it must not touch.
+ */
+export type ResolvedOfficeForm =
+  | { source: 'OFFICE'; template: OfficeInsurerFormTemplate }
+  | { source: 'SHARED'; template: { id: string; version: number } }
+  | null;
+
+export function resolveOfficeInsurerForm(
+  insurerId: string,
+  lineId: string,
+): Promise<ResolvedOfficeForm> {
+  return apiGet<ResolvedOfficeForm>(
+    `/insurers/${insurerId}/form-templates/resolved?lineId=${encodeURIComponent(lineId)}`,
+  );
+}
+
 /** Every version this office has mapped for this insurer, newest first per line. */
 export function listOfficeInsurerForms(
   insurerId: string,
   lineId?: string,
 ): Promise<OfficeInsurerFormTemplate[]> {
-  const query = lineId ? `?lineId=${encodeURIComponent(lineId)}` : '';
+  /*
+   * ⚠️ TWO CALLS WITH A PATH LITERAL EACH, rather than one call over a composed string —
+   * and `check:unreachable-routes-by-verb` is what asked, twice.
+   *
+   * The first draft appended `${query}`, which left the matcher reading
+   * `/insurers/*​/form-templates${query}`: a path that answers to no route, so the gate reported
+   * `GET /insurers/*​/form-templates` as addressed by PATH and NOT by METHOD. Hoisting the path
+   * into a `const` and passing a ternary did not fix it either — the resolver reads path
+   * LITERALS in the first argument, and a ternary over a local variable carries none.
+   *
+   * ⟶ So each branch calls with its own literal. ⛔ That pass exists because a sibling verb on a
+   *   called path hides a missing one from the by-path pass — which is how `PATCH /customers/:id`
+   *   shipped with no caller and made a statutory correction request impossible to close.
+   */
+  if (lineId) {
+    return apiGet<OfficeInsurerFormTemplate[]>(
+      `/insurers/${insurerId}/form-templates?lineId=${encodeURIComponent(lineId)}`,
+    );
+  }
   return apiGet<OfficeInsurerFormTemplate[]>(
-    `/insurers/${insurerId}/form-templates${query}`,
+    `/insurers/${insurerId}/form-templates`,
   );
 }
 

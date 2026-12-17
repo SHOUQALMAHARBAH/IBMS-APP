@@ -674,6 +674,23 @@ _free(
 )
 
 
+# ── MESSAGE 75 ROW 2 — TRANSCRIBING AN INSURER'S OWN PAPER FORM ────────────────────────────
+_free(
+    "the office is transcribing a form THIS company prints, and every insurer words its own "
+    "differently — which is the whole reason a form is mapped per company rather than once for "
+    "the platform (owner decision 204 ruling 2). ⛔ A closed list of field names would be a list "
+    "of what WE think an insurer's form says, against an administrator whose job is to record "
+    "what it DOES say. ⚠️ `insFormsColKey` is free for a DIFFERENT reason worth keeping "
+    "separate: it is not transcribed at all, it is the handle a later submission is written "
+    "against, minted here because nothing else in the system knows this form exists yet. ⚠️ And "
+    "`insFormsSourceRefLabel` is free because the API's own DTO says so — «a reference an "
+    "administrator types, not a resolvable id: this system has no object storage» — so a picker "
+    "would have nothing to pick from; it is the first field that should become one the day "
+    "object storage lands",
+    "insFormsColLabel", "insFormsColKey", "insFormsSourceRefLabel",
+)
+
+
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""
     by_field: dict[str, list[dict]] = {}

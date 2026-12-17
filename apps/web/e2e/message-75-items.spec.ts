@@ -159,7 +159,11 @@ test.describe('row 1 — a standard insurance line names who holds it', () => {
 // ───────────────────────────── row 2 — decision 204 ruling 2 ─────────────────────────────
 
 test.describe("row 2 — the insurer's form for a line, entered from its record", () => {
-  async function openFormsTab(page: Page, forms: unknown[]) {
+  async function openFormsTab(
+    page: Page,
+    forms: unknown[],
+    resolved: unknown = null,
+  ) {
     await shotAuth(page, ADMIN);
     await mockNotifications(page);
     await page.route('http://localhost:4000/insurers/ins-1', (route) =>
@@ -173,6 +177,15 @@ test.describe("row 2 — the insurer's form for a line, entered from its record"
             status: 201,
             json: { ...FORM_V2, id: 'form-new', version: 3 },
           });
+        }
+        /*
+         * ⚠️ `resolved` IS A LITERAL SEGMENT ON THE SAME PREFIX, so one glob serves both and the
+         * branch has to be on the URL rather than on the method — both are GET. The controller
+         * declares it before any parameter route for the same reason: Nest matches in
+         * declaration order and a literal behind a parameter is unreachable.
+         */
+        if (route.request().url().includes('/form-templates/resolved')) {
+          return route.fulfill({ status: 200, json: resolved });
         }
         return route.fulfill({ status: 200, json: forms });
       },
@@ -281,4 +294,54 @@ test.describe("row 2 — the insurer's form for a line, entered from its record"
     await expect(page.getByTestId('insurer-forms-intro')).toBeVisible();
     await expect(page.getByTestId('insurer-forms-add')).toHaveCount(0);
   });
+
+  /*
+   * 🔴 HER RULING'S SECOND SENTENCE — «إن لم يكن للشركة نموذج، فللمكتب نموذج عام لذلك الفرع
+   * يُستعمَل بدلاً منه». Choosing a line says which mapping a submission would ACTUALLY be
+   * written against.
+   *
+   * ⚠️ ALL THREE ANSWERS, because a screen that printed one sentence always would pass a test
+   * for any one of them. ⛔ And the sentence is absent before a line is chosen, which is what
+   * tells «it answered» from «it always says that».
+   */
+  const RESOLVED_CASES = [
+    {
+      name: "this office's own form",
+      json: { source: 'OFFICE', template: FORM_V2 },
+      says: 'لمكتبك نموذجٌ خاصٌّ بهذا الفرع',
+      notSays: 'يُستعمَل النموذجُ المشترك',
+    },
+    {
+      name: 'the shared form, which is the FALLBACK her ruling names',
+      json: { source: 'SHARED', template: { id: 'shared-1', version: 1 } },
+      says: 'يُستعمَل النموذجُ المشتركُ من سجلِّ الشركات',
+      notSays: 'لمكتبك نموذجٌ خاصٌّ',
+    },
+    {
+      name: 'neither, which is a real answer and not an error',
+      json: null,
+      says: 'لا نموذجَ لهذا الفرع، لا خاصٌّ بمكتبك ولا مشترك',
+      notSays: 'يُستعمَل النموذجُ المشترك',
+    },
+  ];
+
+  for (const c of RESOLVED_CASES) {
+    test(`choosing a line says which form would be used — ${c.name}`, async ({
+      page,
+    }) => {
+      await openFormsTab(page, [], c.json);
+      await page.getByTestId('insurer-forms-add').click();
+
+      // ⛔ NOTHING IS SAID UNTIL A LINE IS CHOSEN.
+      await expect(page.getByTestId('insurer-forms-resolved')).toHaveCount(0);
+
+      await page
+        .getByTestId('insurer-forms-line')
+        .selectOption('line-motor');
+
+      const note = page.getByTestId('insurer-forms-resolved');
+      await expect(note).toContainText(c.says);
+      await expect(note).not.toContainText(c.notSays);
+    });
+  }
 });

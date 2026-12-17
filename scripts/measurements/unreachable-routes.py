@@ -629,7 +629,12 @@ if _positional:
 #   ⛔ And the ROUTE is not deleted to satisfy a gate about CLIENTS, which is the wrong half and is
 #     this list's own recorded call one entry up. Retiring it is an api decision; until somebody
 #     takes it, this line is where it is recorded.
-UNREACHED_BY_PATH_BUDGET = 15
+# ⚠️ 15 → 12 IN MESSAGE 75 ROW 2, lowered in the commit that earned it. Owner
+#    decision 204 ruling 2 put a screen on `insurers/:insurerId/form-templates`, whose three
+#    routes had been reachable from nothing since the Q9 work — decision 170's «built and
+#    hidden» — and `resolved`, her ruling's FALLBACK half, which the by-verb pass is what
+#    found missing. ⛔ A ratchet may only FALL.
+UNREACHED_BY_PATH_BUDGET = 12
 
 # The second figure. 9 here against 19 in the verb-aware pass, and the gap is the point: this pass is
 # verb-agnostic, so a route reads as addressed whenever ANY verb on its path is called live —
@@ -673,7 +678,10 @@ DEAD_ONLY_BY_PATH_BUDGET = 9
 # 8 -> 9 ON 2026-11-16: `supporting-operations/document.controller.ts` joins the list, carrying
 # decision 142's read-back route. It moves with the figure above and for the same one word.
 # 9 -> 8: `supporting-operations/document.controller.ts` leaves the list with the route above.
-UNREACHED_CONTROLLER_BUDGET = 8
+# ⚠️ 8 → 7 IN MESSAGE 75 ROW 2, lowered in the commit that earned it: the
+#    office-insurer-form controller has a caller now, and the controller count is gated
+#    beside the route count because the two can move in opposite directions.
+UNREACHED_CONTROLLER_BUDGET = 7
 
 # Blank is not zero, in BOTH tables. A route parser that breaks reports zero unreached (nothing to
 # compare) and a web parser that breaks reports every route unreached — so the floor is on both

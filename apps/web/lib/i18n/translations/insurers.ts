@@ -151,6 +151,12 @@ export const INSURERS = {
     insFormsSourceRefLabel: 'مرجع المستند الذي أُخِذ منه النموذج',
     insFormsFieldsHint:
       'اكتب حقولَ النموذجِ كما هي في ورقةِ الشركة. وكلُّ حفظٍ يُنشئ نسخةً جديدةً ولا يُعدِّل السابقة، فما قُدِّم على نسخةٍ قديمةٍ يبقى كما كان.',
+    insFormsResolvedOffice:
+      'لمكتبك نموذجٌ خاصٌّ بهذا الفرع. والحفظُ يُنشئ نسخةً جديدةً ولا يُلغي السابقة.',
+    insFormsResolvedShared:
+      'لا نموذجَ لمكتبك في هذا الفرع، ويُستعمَل النموذجُ المشتركُ من سجلِّ الشركات بدلاً منه. وحفظُك هنا يُقدَّم عليه في تقديماتِ مكتبك وحدَه.',
+    insFormsResolvedNone:
+      'لا نموذجَ لهذا الفرع، لا خاصٌّ بمكتبك ولا مشترك. فما يُقدَّم يعتمدُ على الحقولِ العامّةِ المجموعةِ في طلبِ العرض.',
     insFormsAddField: '+ حقل',
     insFormsRemoveField: 'احذف',
     insFormsTypeText: 'نصّ',
@@ -384,6 +390,12 @@ export const INSURERS = {
     insFormsSourceRefLabel: 'Reference for the document this form came from',
     insFormsFieldsHint:
       "Enter the form's fields as they appear on the company's paper. Every save creates a NEW VERSION and never edits the previous one, so anything already submitted against an older version stays as it was.",
+    insFormsResolvedOffice:
+      "Your office has its own form for this line. Saving creates a NEW VERSION and does not remove the previous one.",
+    insFormsResolvedShared:
+      "Your office has no form for this line, so the shared form from the companies register is used instead. Saving here takes precedence over it for your office's submissions only.",
+    insFormsResolvedNone:
+      'There is no form for this line — neither your office\'s nor a shared one. Submissions fall back to the general fields collected at quote request.',
     insFormsAddField: '+ Field',
     insFormsRemoveField: 'Remove',
     insFormsTypeText: 'Text',
