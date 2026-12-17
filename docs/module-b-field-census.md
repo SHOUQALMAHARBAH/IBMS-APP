@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 457 |
-| distinct fields | 297 |
+| text controls on screens | 455 |
+| distinct fields | 301 |
 | decided `pick-list ✓` (done) | 73 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 222 |
+| decided `free text` | 226 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -57,6 +57,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `commonSearch` | free text | /insurance-programs · /invoices · /leads · /opportunities … | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `commonTransferReasonLabel` | free text | components/transfer/TransferOwnerAction | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `commonTransferToEmployeeLabel` | pick-list ✓ | components/transfer/TransferOwnerAction | already a pick-list, fed from data |
+| `companyEmail` | free text | /insurers/new | a company's own telephone number and e-mail address — the office types what the company actually answers on, and no register of this product's holds the set of numbers a company may own |
+| `companyPhone` | free text | /insurers/new | a company's own telephone number and e-mail address — the office types what the company actually answers on, and no register of this product's holds the set of numbers a company may own |
 | `complaintsActionLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `complaintsCategoryLabel` | pick-list ✓ | /complaints | already a pick-list, fed from data |
 | `complaintsEscalationReasonLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -162,8 +164,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `incRootCauseAria` | free text | /incidents | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `incSubjectsEstimateLabel` | free text | /incidents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `incTitleLabel` | free text | /incidents | a person's or a company's own name — the thing a register exists to record, and no list contains it |
-| `insDetailRatingAgencyLabel` | pick-list ✓ | /insurers/new · components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
-| `insDetailRatingLabel` | pick-list ✓ | /insurers/new · components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
+| `insDetailRatingAgencyLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
+| `insDetailRatingLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
 | `insDetailStructureLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | already a pick-list, fed from data |
 | `insDirLineLabel` | pick-list ✓ | /insurer-directory | already a pick-list, fed from data |
 | `insDirSearchLabel` | free text | /insurer-directory | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
@@ -188,6 +190,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `leadsExclusionReasonLabel` | pick-list ✓ | /leads | already a pick-list, fed from data |
 | `leadsPhoneLabel` | free text | components/lead/LeadIntakeForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `leadsStaleSettingLabel` | free text | components/admin/LeadStaleThresholdSection | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `legalName` | free text | /insurers/new | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
+| `legalNameAr` | free text | /insurers/new | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `legalValuesCode` | free text | /provider-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `legalValuesColArticle` | free text | /provider-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `legalValuesColPage` | free text | /provider-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |

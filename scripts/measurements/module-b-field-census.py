@@ -401,7 +401,20 @@ _free(
     "prospect-company-name",
     # ⚠️ `usrFullName` is `fullName` seen through its `Field` — see the password block above.
     "usrFullName",
+    # ⚠️ AND FOUR MORE THAT WALK 37's CONVERSION MADE VISIBLE ON `/insurers/new`: an insurance
+    # company's own legal name in each language. ⛔ Not the `Insurer` catalogue either — this is
+    # the LOCAL identity path, the one a reader takes precisely because the company is NOT in the
+    # master catalogue, so a picker over that catalogue would refuse the only case this path is
+    # for.
+    "legalName", "legalNameAr",
 )
+_free(
+    "a company's own telephone number and e-mail address — the office types what the company "
+    "actually answers on, and no register of this product's holds the set of numbers a company "
+    "may own",
+    "companyPhone", "companyEmail",
+)
+
 _free(
     "a national identity number — an identifier issued to one person, not a value chosen from a "
     "set. ⚠️ Its FORMAT is checked; its contents cannot be offered",

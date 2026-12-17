@@ -389,6 +389,21 @@ export default function RegisterInsurerPage() {
                 </option>
               ))}
             </select>
+            {/*
+              🔴 THE EMPTY STATE THIS SCREEN NEVER HAD, AND REMOVING THE RATING PICKERS IS WHAT
+              EXPOSED IT. `check:four-states` counted `/insurers/new` as having an empty-state
+              signal because `PickList` passes `commonNoMatches` — so the pickers were standing in
+              for a state this screen does not otherwise express, and the gate went from 0 to 1
+              the moment they left. ⚠️ A multi-select with nothing in it is a six-row empty box
+              and says nothing at all.
+              ⛔ `iprogdNoLines` («لا توجد فروع تأمين.») is a shipped sentence and is USED rather
+              than a second one written — decision 180 ruling 1's own instruction.
+            */}
+            {lines.length === 0 ? (
+              <p role="status" data-lines-empty="">
+                {t('iprogdNoLines')}
+              </p>
+            ) : null}
           </label>
         </fieldset>
 
