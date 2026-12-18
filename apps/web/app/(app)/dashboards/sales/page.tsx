@@ -21,10 +21,17 @@ import {
   TextInput,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
+import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+  FunnelPlot,
+} from '../../../../components/charts';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
   formatMoney,
+  formatNumber,
   periodEndInclusive,
 } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
@@ -240,6 +247,167 @@ export default function SalesDashboardPage() {
                not start assuming every date it is given is a half-open bound. */
             to={periodEndInclusive(summary.periodEnd).toISOString()}
           />
+
+          {/*
+            🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي لانو
+            من اسمهم لوحات مش وثائق بدنا اشي ابداعي».
+
+            ⚠️ A FUNNEL, BECAUSE THAT IS WHAT THE TWO LEAD NUMBERS ARE. Every converted prospect
+            was a lead first, so the second bar is a SUBSET of the first — which columns side by
+            side do not say and a funnel does. ⛔ And the conversion RATE is not a third bar: a
+            percentage and a count on one axis is the dual-scale mistake, so it is the caption.
+          */}
+          <ChartFrame
+            testId="dsal-chart-funnel"
+            title={t('dsalChartFunnelQuestion')}
+            caption={
+              summary.leads.conversionRatePercent === null
+                ? t('dsalChartNoRate')
+                : `${t('dsalConversionRate')} ${summary.leads.conversionRatePercent}%`
+            }
+            state={summary.leads.newLeadsCount === 0 ? 'empty' : 'data'}
+            emptyText={t('dsalChartNoLeads')}
+            series={[
+              { name: t('dsalNewLeads'), slot: 1 },
+              { name: t('dsalConvertedToProspect'), slot: 2 },
+            ]}
+            table={{
+              columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+              rows: [
+                [
+                  t('dsalNewLeads'),
+                  formatNumber(summary.leads.newLeadsCount, language),
+                ],
+                [
+                  t('dsalConvertedToProspect'),
+                  formatNumber(summary.leads.convertedToProspectCount, language),
+                ],
+              ],
+            }}
+          >
+            <FunnelPlot
+              points={[
+                {
+                  label: t('dsalNewLeads'),
+                  values: [summary.leads.newLeadsCount],
+                },
+                {
+                  label: t('dsalConvertedToProspect'),
+                  values: [summary.leads.convertedToProspectCount],
+                },
+              ]}
+              slots={[1, 2]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
+
+          {/*
+            ⚠️ NEW AGAINST RENEWAL AS A SHARE, because the two ARE the whole: a broker's question
+            is «how much of this period's book did I have to win», and a share answers it where
+            two totals do not. ⛔ `totalJod` is NOT a third slice — it is the whole, and drawing
+            it beside its parts would double the book.
+          */}
+          <ChartFrame
+            testId="dsal-chart-premium"
+            title={t('dsalChartPremiumQuestion')}
+            caption={t('dsalPremiumWritten')}
+            state={Number(summary.premiumWritten.totalJod) > 0 ? 'data' : 'empty'}
+            emptyText={t('dsalChartNoPremium')}
+            series={[
+              { name: t('dsalNewBusiness'), slot: 1 },
+              { name: t('dsalRenewal'), slot: 3 },
+            ]}
+            table={{
+              columns: [t('dashColKey'), t('dsalPremiumWritten')],
+              rows: [
+                [
+                  t('dsalNewBusiness'),
+                  formatMoney(summary.premiumWritten.newJod, language),
+                ],
+                [
+                  t('dsalRenewal'),
+                  formatMoney(summary.premiumWritten.renewalJod, language),
+                ],
+                [
+                  t('dsalTotal'),
+                  formatMoney(summary.premiumWritten.totalJod, language),
+                ],
+              ],
+            }}
+          >
+            <DonutPlot
+              points={[
+                {
+                  label: t('dsalNewBusiness'),
+                  values: [Number(summary.premiumWritten.newJod) || 0],
+                },
+                {
+                  label: t('dsalRenewal'),
+                  values: [Number(summary.premiumWritten.renewalJod) || 0],
+                },
+              ]}
+              slots={[1, 3]}
+            />
+          </ChartFrame>
+
+          {/*
+            ⚠️ CROSS-SELL AND UP-SELL SIDE BY SIDE, both as «offered against taken» — two
+            opportunities of the same kind, on one scale, so one chart compares them honestly.
+          */}
+          <ChartFrame
+            testId="dsal-chart-cross-up"
+            title={t('dsalChartCrossUpQuestion')}
+            state={
+              summary.crossSell.totalCount + summary.upSell.totalCount === 0
+                ? 'empty'
+                : 'data'
+            }
+            emptyText={t('dsalChartNoCrossUp')}
+            series={[
+              { name: t('dsalOpportunities'), slot: 1 },
+              { name: t('dsalConverted'), slot: 2 },
+            ]}
+            table={{
+              columns: [
+                t('dashColKey'),
+                t('dsalOpportunities'),
+                t('dsalConverted'),
+              ],
+              rows: [
+                [
+                  t('dsalCrossSellConversion'),
+                  formatNumber(summary.crossSell.totalCount, language),
+                  formatNumber(summary.crossSell.convertedCount, language),
+                ],
+                [
+                  t('dsalUpSellConversion'),
+                  formatNumber(summary.upSell.totalCount, language),
+                  formatNumber(summary.upSell.convertedCount, language),
+                ],
+              ],
+            }}
+          >
+            <ColumnPlot
+              points={[
+                {
+                  label: t('dsalCrossSellConversion'),
+                  values: [
+                    summary.crossSell.totalCount,
+                    summary.crossSell.convertedCount,
+                  ],
+                },
+                {
+                  label: t('dsalUpSellConversion'),
+                  values: [
+                    summary.upSell.totalCount,
+                    summary.upSell.convertedCount,
+                  ],
+                },
+              ]}
+              slots={[1, 2]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
 
           <section style={sectionStyle}>
             <h2>{t('kpiLeads')}</h2>

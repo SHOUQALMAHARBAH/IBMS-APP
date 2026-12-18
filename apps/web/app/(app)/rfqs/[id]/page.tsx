@@ -577,6 +577,19 @@ export default function RfqDetailPage() {
                   stage={file.nextStep}
                   onStart={(stage: JourneyStage) => {
                     const start: Record<JourneyStage, string> = {
+                      /*
+                       * 🛔 OWNER DECISION 204 RULING 4 — THE LEAD STAGE IS NEVER THE NEXT
+                       * STEP ON THIS SCREEN, so this entry is unreachable by construction: a
+                       * customer either came from a lead (`done`) or was added directly
+                       * (`skipped`), and neither is `current`. It is here because the map is TOTAL
+                       * over the union, which is what made adding a stage a compile error in four
+                       * files rather than four silent gaps.
+                       *
+                       * ⚠️ `/leads` AND NOT A LEAD'S OWN PAGE: there is no id to point at
+                       * when there is no lead, and this map answers «where does the act that
+                       * creates this stage happen».
+                       */
+                      lead: '/leads',
                       customer: `/opportunities/${rfq.opportunityId}`,
                       needs_assessment: '/needs-assessments',
                       opportunity: `/opportunities/${rfq.opportunityId}`,

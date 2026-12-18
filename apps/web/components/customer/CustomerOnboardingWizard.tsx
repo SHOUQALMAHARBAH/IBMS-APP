@@ -59,6 +59,7 @@ import {
   wizardNavStyle,
 } from './customer.styles';
 import { Button, DateInput } from '../ui';
+import { Form } from '../../components/ui';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -1020,8 +1021,8 @@ export function CustomerOnboardingWizard() {
          *
          * ⛔ NOT the `Form` primitive, which is the right answer for a form that must refuse and the
          * wrong one here: `Form` blocks an invalid submit (in her Arabic, correctly) and this step
-         * must not block at all. The two mini-forms below DO refuse, and converting those to `Form`
-         * is recorded in `docs/walk-acceptance.md` rather than done here.
+         * must not block at all. ✅ THE TWO MINI-FORMS BELOW DO REFUSE, AND THEY ARE `Form` NOW —
+         * walk 37's own conversion, which is what this paragraph was waiting for.
          */
         <form
           noValidate
@@ -1509,8 +1510,10 @@ export function CustomerOnboardingWizard() {
               </Button>
             </div>
           ))}
-          <form
-            onSubmit={(e) => void handleAddUbo(e)}
+          <Form
+            labels={{ 'ubo-given-name': t('customerFieldGivenName'), 'ubo-family-name': t('customerFieldFamilyName'), 'ubo-national-id': t('customerFieldNationalId') }}
+           
+            onValidSubmit={(e) => void handleAddUbo(e)}
             style={repeatableRowStyle}
           >
             <div style={formRowStyle}>
@@ -1521,6 +1524,7 @@ export function CustomerOnboardingWizard() {
                 <input
                   {...uboErrors.fieldProps('givenName', 'ubo-given-name-error')}
                   id="ubo-given-name"
+                  name="ubo-given-name"
                   required
                   dir="auto"
                   value={uboGivenName}
@@ -1585,6 +1589,7 @@ export function CustomerOnboardingWizard() {
                     'ubo-family-name-error',
                   )}
                   id="ubo-family-name"
+                  name="ubo-family-name"
                   required
                   dir="auto"
                   value={uboFamilyName}
@@ -1609,6 +1614,7 @@ export function CustomerOnboardingWizard() {
                     'ubo-national-id-error',
                   )}
                   id="ubo-national-id"
+                  name="ubo-national-id"
                   required
                   value={uboNationalId}
                   onChange={(e) => setUboNationalId(e.target.value)}
@@ -1710,7 +1716,7 @@ export function CustomerOnboardingWizard() {
             >
               {t('customerWizardAddOwnerButton')}
             </button>
-          </form>
+          </Form>
         </div>
       ) : null}
 
@@ -1738,8 +1744,10 @@ export function CustomerOnboardingWizard() {
               </Button>
             </div>
           ))}
-          <form
-            onSubmit={(e) => void handleAddDocument(e)}
+          <Form
+            labels={{ 'doc-file-name': t('customerWizardFileNameLabel'), 'doc-storage-ref': t('customerWizardStorageRefLabel') }}
+           
+            onValidSubmit={(e) => void handleAddDocument(e)}
             style={repeatableRowStyle}
           >
             <div style={formRowStyle}>
@@ -1750,6 +1758,7 @@ export function CustomerOnboardingWizard() {
                 <input
                   {...docErrors.fieldProps('fileName', 'doc-file-name-error')}
                   id="doc-file-name"
+                  name="doc-file-name"
                   required
                   value={docFileName}
                   onChange={(e) => setDocFileName(e.target.value)}
@@ -1771,6 +1780,7 @@ export function CustomerOnboardingWizard() {
                     'doc-storage-ref-error',
                   )}
                   id="doc-storage-ref"
+                  name="doc-storage-ref"
                   required
                   value={docStorageRef}
                   onChange={(e) => setDocStorageRef(e.target.value)}
@@ -1821,7 +1831,7 @@ export function CustomerOnboardingWizard() {
             >
               {t('customerWizardAttachDocumentButton')}
             </button>
-          </form>
+          </Form>
         </div>
       ) : null}
 

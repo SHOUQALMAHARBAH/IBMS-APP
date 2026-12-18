@@ -49,6 +49,7 @@ import {
   TextInput,
   Th,
   Tr,
+  Form,
 } from '../../../../components/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -347,10 +348,12 @@ export default function CustomerImportPage() {
         {t('impIntro')}
       </p>
 
-      <form
+      <Form
+        labels={{  }}
+       
         style={sectionStyle}
         data-testid="customer-import-form"
-        onSubmit={(event) => {
+        onValidSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
@@ -402,6 +405,7 @@ export default function CustomerImportPage() {
             },
           ]}
           stateLabels={{
+            skipped: t('commonStageSkipped'),
             done: t('commonStageDone'),
             current: t('commonStageCurrent'),
             todo: t('commonStageTodo'),
@@ -609,7 +613,7 @@ export default function CustomerImportPage() {
             </Button>
           ) : null}
         </div>
-      </form>
+      </Form>
 
       {result !== null && (
         <section style={sectionStyle} data-testid="import-result">

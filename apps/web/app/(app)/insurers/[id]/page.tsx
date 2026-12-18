@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { organisationInitials } from '../../../../lib/i18n/initials';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -39,6 +40,7 @@ import { DeactivatedInsurerBadge } from '../../../../components/insurer/Deactiva
 import { InsurerEditPanel } from '../../../../components/insurer/InsurerEditPanel';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { RecordPage } from '../../../../components/templates';
+import { InsurerFormTemplatesPane } from '../../../../components/insurer/InsurerFormTemplatesPane';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { restDayWords } from '../../../../lib/calendar/weekday-words';
 import { formatDate } from '../../../../lib/i18n/format';
@@ -93,6 +95,10 @@ export default function InsurerDetailPage() {
    * something nobody administers separately. OFFICE_ADMINISTRATOR is the only holder.
    */
   const canCorrect = !!user && hasPermission(user, 'insurer.update');
+  /* 🔴 MESSAGE 75 ROW 2 — owner decision 204 ruling 2. ⛔ A control a role cannot
+     use does not exist on their screen, so this gates the ADD control and not the tab:
+     reading the forms is `insurer.read`, which every reader of this page already holds. */
+  const canMapForm = !!user && hasPermission(user, 'insurer.office-form.map');
 
   const [insurer, setInsurer] = useState<Insurer | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -206,7 +212,7 @@ export default function InsurerDetailPage() {
   return (
     <main style={pageStackStyle}>
       <RecordPage
-        monogram={insurerDisplayName(insurer, language).trim().slice(0, 2)}
+        monogram={organisationInitials(insurerDisplayName(insurer, language))}
         name={
           <>
             <bdi>{insurerDisplayName(insurer, language)}</bdi>
@@ -396,6 +402,19 @@ export default function InsurerDetailPage() {
             label: t('insDetailRelationshipHeading'),
             count: null,
           },
+          /*
+           * 🔴 THE THIRD TAB — OWNER DECISION 204 RULING 2: the form is the insurer's, for a
+           * line, and «the office enters it once from the insurer's record in the office». This
+           * record IS that place, so the pane goes here rather than on a screen of its own.
+           *
+           * ⚠️ AND IT IS A THIRD TAB RATHER THAN A THIRD STACKED SECTION, for the reason the two
+           * above it are tabs: 195/2 bounds a page at a screen and a half.
+           */
+          {
+            key: 'forms',
+            label: t('insFormsHeading'),
+            count: null,
+          },
         ]}
         activeTab={tab}
         onSelectTab={(key) => setTab(key)}
@@ -468,7 +487,7 @@ export default function InsurerDetailPage() {
           </div>
         </section>
   
-        ) : (
+        ) : tab === 'relationship' ? (
         <section style={sectionStyle}>
           <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
             {t('insDetailRelationshipNote')}
@@ -545,6 +564,18 @@ export default function InsurerDetailPage() {
             {field('insDetailUnderwriterLabel', insurer.underwriterContact)}
           </div>
         </section>
+        ) : (
+          /*
+           * ⚠️ `insurer.linesOffered` RATHER THAN THE CATALOGUE, and it costs no fetch: the lines
+           * a form may be for are the lines THIS COMPANY writes, which the record already carries.
+           * Offering the whole catalogue would let a reader map a form for a line this insurer
+           * does not write, which the server answers 422 — a refusal they could not have avoided.
+           */
+          <InsurerFormTemplatesPane
+            insurerId={insurer.id}
+            lines={insurer.linesOffered}
+            canMap={canMapForm}
+          />
         )}
       </RecordPage>
     </main>

@@ -153,6 +153,8 @@ export const COMMON = {
     commonActions: 'الإجراءات',
     commonStatus: 'الحالة',
     commonTryAgain: 'تعذر تحميل البيانات — حاول مرة أخرى.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3: «والجدول يبقى تحت الرسم لمن يريد الرقم». */
+    chartShowNumbers: 'اعرض الأرقام',
 
     /* ITEM 8 — the sentence a screen shows when SOME of its lists did not arrive, and the
      * names of the lists that recur across screens. One home: thirteen screens say this.
@@ -265,6 +267,10 @@ export const COMMON = {
     commonStageDone: 'تمّت',
     commonStageCurrent: 'الحالية',
     commonStageTodo: 'لم تبدأ',
+    /* MESSAGE 75 ROW 4 — owner decision 204 ruling 4. ⛔ «أُضيف مباشرة» is HER wording, in the
+       box; `commonStageSkipped` is the state a screen reader hears, which a grey box cannot say. */
+    commonStageSkipped: 'لم تحدث ولا تحدث',
+    journeyAddedDirectly: 'أُضيف مباشرة',
     // The delta chip's direction, announced beside the arrow.
     commonRose: 'ارتفع',
     commonFell: 'انخفض',
@@ -617,6 +623,8 @@ export const COMMON = {
     commonActions: 'Actions',
     commonStatus: 'Status',
     commonTryAgain: 'Could not load this — try again.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    chartShowNumbers: 'Show the numbers',
 
     /* ITEM 8 — see the Arabic above, including §3 finding 7's way forward. */
     commonListsMissing:
@@ -653,6 +661,9 @@ export const COMMON = {
     commonStageDone: 'done',
     commonStageCurrent: 'current',
     commonStageTodo: 'not started',
+    /* MESSAGE 75 ROW 4 — owner decision 204 ruling 4. */
+    commonStageSkipped: 'did not happen, and will not',
+    journeyAddedDirectly: 'added directly',
     commonRose: 'rose',
     commonFell: 'fell',
     commonSessionEndingHeading: 'Your session is about to end',

@@ -326,3 +326,66 @@ export const heldRoleRowStyle: CSSProperties = {
   gap: 'var(--space-2)',
   fontSize: '0.85rem',
 };
+
+/*
+ * THE ROLE-CREATE FORM, now shared by the roles pane and the users pane (owner walk 22).
+ *
+ * ⚠️ MOVED HERE RATHER THAN COPIED. Both were module-level constants inside `RoleAdminScreen`;
+ * the form that reads them is a component now, so its styles move with it — a second copy in
+ * the new file is the thing `check:inline-styles` and every duplicate-declaration finding in
+ * this repository is about.
+ */
+export const roleCreateFormStyle: CSSProperties = {
+  margin: '1rem 0',
+  display: 'grid',
+  gap: 'var(--space-2)',
+  maxWidth: '30rem',
+};
+
+export const roleCreateLabelStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+/* The provisioning form's own grid — moved out of the call site in walk 37's conversion. */
+export const userCreateFormStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+};
+
+/*
+ * THE ROLES FIELDSET IN THE PROVISIONING PANEL — read in walk 22's own capture.
+ *
+ * ⚠️ A browser-default `<fieldset>` square against a design-system panel: the radius, the
+ * surface and the spacing are the system's tokens now. ⛔ Not a `Card`: a card is a surface for
+ * a subject, and this is one field of a form that happens to hold several boxes.
+ */
+export const roleFieldsetStyle: CSSProperties = {
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-md)',
+  padding: 'var(--space-3)',
+  display: 'grid',
+  gap: 'var(--space-2)',
+  margin: 0,
+};
+
+export const roleLegendStyle: CSSProperties = {
+  fontSize: 'var(--text-sm)',
+  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+  color: 'var(--ink-secondary)',
+  padding: '0 var(--space-1)',
+};
+
+/* ⚠️ `flex`, so the box and its word sit on one baseline rather than the box riding high. */
+export const roleChoiceStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  fontWeight: 400,
+  fontSize: 'var(--text-sm)',
+};
+
+/* ⚠️ `justifySelf`, because the fieldset is a GRID and a button in a grid cell stretches to the
+ * column. Read in walk 22's capture: a full-width «إنشاء دور» reads as another field rather than
+ * an action. */
+export const roleCreateOpenStyle: CSSProperties = { justifySelf: 'start' };

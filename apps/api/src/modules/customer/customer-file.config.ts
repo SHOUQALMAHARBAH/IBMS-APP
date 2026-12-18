@@ -257,8 +257,19 @@ export const OPPORTUNITY_FILE_TABS: {
  * THE JOURNEY
  * ------------------------------------------------------------------------------------- */
 
-/** Owner decision 182 ruling 4's own list: «عميل ← تقييم احتياج ← فرصة ← طلب عروض ← عروض ← مقارنة». */
+/**
+ * 🔴 OWNER DECISION 204 RULING 4 — THE CHAIN STARTS AT «عميل محتمل», AMENDING DECISION 182
+ * RULING 4.
+ *
+ * 182/4's own list was «عميل ← تقييم احتياج ← فرصة ← طلب عروض ← عروض ← مقارنة», and it started at
+ * the CUSTOMER. Walk sentence 36 asked for it to start at the lead; 204 ruling 4 answers:
+ * «السلسلة: عميل محتمل ← عميل ← تقييم ← … كما هي بعد ذلك».
+ *
+ * ⛔ THE REST IS UNCHANGED, deliberately. An amendment that re-ordered the five stages behind it
+ * would be a new ruling wearing an amendment's clothes.
+ */
 export const JOURNEY_STAGES = [
+  'lead',
   'customer',
   'needs_assessment',
   'opportunity',
@@ -268,7 +279,21 @@ export const JOURNEY_STAGES = [
 ] as const;
 
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
-export type JourneyState = 'done' | 'current' | 'todo';
+/**
+ * 🔴 A FOURTH STATE, AND IT IS NOT A SHADE OF `todo` — OWNER DECISION 204 RULING 4.
+ *
+ * «العميل الذي أُضيف مباشرة: خانة «عميل محتمل» رمادية ومكتوب فيها «أُضيف مباشرة»».
+ *
+ * `todo` means «this has not happened YET», which is a promise about the future. A customer
+ * entered straight into the book was never a lead and never will be — the stage did not happen
+ * and cannot. ⛔ Painting that `todo` would show a permanent «next step» a reader can never
+ * clear, and painting it `done` would claim a lead record that does not exist.
+ *
+ * ⚠️ AND IT MUST BE DECIDED BEFORE `current`. `buildJourney` calls the first empty stage
+ * `current`; with `lead` first and absent, EVERY directly-added customer would open on «your
+ * next step is: find the lead», which is the one thing nobody can do.
+ */
+export type JourneyState = 'done' | 'current' | 'todo' | 'skipped';
 
 export interface JourneyStep {
   stage: JourneyStage;
@@ -298,11 +323,32 @@ export interface JourneyStep {
 export function buildJourney(
   present: Readonly<Record<JourneyStage, boolean>>,
   hrefFor: (stage: JourneyStage) => string | null,
+  /**
+   * Stages that did not happen and CANNOT — owner decision 204 ruling 4.
+   *
+   * ⚠️ A SET PASSED IN rather than inferred from `present`, because the two facts are different:
+   * `present.lead === false` says «no lead record is linked», which is also true of a customer
+   * whose lead is simply not readable by this reader. Only the caller knows which, and inventing
+   * the answer here would tell a reader their customer was walked in from the street on the
+   * strength of a permission they lack.
+   */
+  skipped: ReadonlySet<JourneyStage> = new Set(),
 ): JourneyStep[] {
-  const firstEmpty = JOURNEY_STAGES.find((stage) => !present[stage]);
+  // ⛔ THE SKIPPED STAGES ARE OUT OF THE RUNNING FOR `current` BEFORE IT IS CHOSEN. With `lead`
+  //   first and absent, the old line would make «find the lead» the next step of every directly
+  //   added customer — a step that can never be taken.
+  const firstEmpty = JOURNEY_STAGES.find(
+    (stage) => !present[stage] && !skipped.has(stage),
+  );
   return JOURNEY_STAGES.map((stage) => ({
     stage,
-    state: present[stage] ? 'done' : stage === firstEmpty ? 'current' : 'todo',
+    state: skipped.has(stage)
+      ? 'skipped'
+      : present[stage]
+        ? 'done'
+        : stage === firstEmpty
+          ? 'current'
+          : 'todo',
     href: hrefFor(stage),
   }));
 }
@@ -329,6 +375,14 @@ export const JOURNEY_CREATE_PERMISSION: Record<
   JourneyStage,
   readonly string[]
 > = {
+  /*
+   * ⚠️ `lead.create`, AND IT IS A REAL NEXT STEP ONLY ON A JOURNEY WHERE THE LEAD STAGE IS
+   * `current` — which it never is on a customer's file, because a customer either came from a
+   * lead (`done`) or was added directly (`skipped`). It is in the map because the map is TOTAL
+   * over the union and a partial one would not compile; a lead stage that could be `current`
+   * would need it anyway.
+   */
+  lead: ['lead.create'],
   customer: ['customer.create'],
   needs_assessment: ['needs-assessment.create'],
   opportunity: ['opportunity.create'],

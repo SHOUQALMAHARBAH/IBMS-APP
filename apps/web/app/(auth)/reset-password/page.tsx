@@ -13,7 +13,7 @@ import {
   labelStyle,
   successStyle,
 } from '../../../components/auth/auth-form.styles';
-import { AuthFrame } from '../../../components/ui';
+import { AuthFrame, Form } from '../../../components/ui';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 function ResetPasswordForm() {
@@ -56,12 +56,15 @@ function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
+    <Form
+      labels={{ newPassword: t('authNewPasswordLabel') }}
+      onValidSubmit={(e) => void handleSubmit(e)}>
       <label htmlFor="newPassword" style={labelStyle}>
         {t('authNewPasswordLabel')}
       </label>
       <input
         id="newPassword"
+        name="newPassword"
         type="password"
         autoComplete="new-password"
         autoFocus
@@ -82,7 +85,7 @@ function ResetPasswordForm() {
       <button type="submit" disabled={isSubmitting} style={buttonStyle}>
         {isSubmitting ? t('authResetting') : t('authResetButton')}
       </button>
-    </form>
+    </Form>
   );
 }
 

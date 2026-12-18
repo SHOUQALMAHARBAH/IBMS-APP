@@ -6,7 +6,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ErrorState, PageHeader } from '../../../components/ui';
+import { ErrorState, Form, PageHeader } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { SelectedValueDescription } from '../../../components/ui/SelectedValueDescription';
 import { DateInput } from '../../../components/ui';
@@ -565,7 +565,41 @@ export default function RegisterBrokerageOfficePage() {
         <ErrorState title={loadError} data-testid="reference-load-error" />
       )}
 
-      <form onSubmit={onSubmit}>
+      {/* WALK 37 — `Form`, so an empty required box gets «{الخانة} مطلوبة.» and not the
+          browser's «Please fill out this field». ⚠️ The map is every field this screen DRAWS,
+          taken from the `text(name, label)` call sites it is built from, so a field added
+          through that helper is named here or the sentence falls back to the generic one. */}
+      <Form
+        labels={{
+          code: t('regOfficeCode'),
+          legalNameAr: t('regOfficeLegalNameAr'),
+          legalName: t('regOfficeLegalNameEn'),
+          tradeName: t('regOfficeTradeName'),
+          commercialRegistrationNo: t('regOfficeCrNo'),
+          commercialRegistrationDate: t('regOfficeCrDate'),
+          taxNumber: t('regOfficeTaxNo'),
+          licenseNumber: t('regOfficeLicenseNo'),
+          licenseIssuedAt: t('regOfficeLicenseIssuedAt'),
+          licenseExpiresAt: t('regOfficeLicenseExpiresAt'),
+          certificateFileName: t('regOfficeCertificateFileName'),
+          address: t('regOfficeAddress'),
+          phone: t('regOfficePhone'),
+          email: t('regOfficeEmail'),
+          website: t('regOfficeWebsite'),
+          generalManagerName: t('regOfficeGmName'),
+          bankGuaranteeNo: t('regOfficeBankGuaranteeNo'),
+          bankGuaranteeAmount: t('regOfficeBankGuaranteeAmount'),
+          bankGuaranteeExpiry: t('regOfficeBankGuaranteeExpiry'),
+          piPolicyNumber: t('regOfficePiPolicyNo'),
+          piInsurerName: t('regOfficePiInsurerName'),
+          piCoverageLimit: t('regOfficePiLimit'),
+          piExpiresAt: t('regOfficePiExpiry'),
+          paidUpCapital: t('regOfficePaidUpCapital'),
+          iban: t('regOfficeIban'),
+          subdomain: t('regOfficeSubdomain'),
+        }}
+        onValidSubmit={onSubmit}
+      >
         <fieldset style={sectionStyle}>
           <legend style={legendStyle}>{t('regOfficeSectionIdentity')}</legend>
           <div style={fieldRow}>
@@ -895,7 +929,7 @@ export default function RegisterBrokerageOfficePage() {
         <button type="submit" disabled={submitting}>
           {submitting ? t('regOfficeSubmitting') : t('regOfficeSubmit')}
         </button>
-      </form>
+      </Form>
     </main>
   );
 }

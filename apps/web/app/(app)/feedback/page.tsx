@@ -18,6 +18,7 @@ import {
   Field,
   Select,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { CONTROL } from '../../../components/ui/Field';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
@@ -191,7 +192,9 @@ export default function FeedbackPage() {
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
-              <form onSubmit={submit} style={feedbackFormStyle}>
+              <Form
+                labels={{ comments: t('fbCommentsLabel'), score: t('fbScoreLabel'), context: t('fbContextLabel') }}
+                onValidSubmit={submit} style={feedbackFormStyle}>
                 <EntitySearch
                   kind="customer"
                   value={customerId}
@@ -243,7 +246,7 @@ export default function FeedbackPage() {
                 <Button type="submit" disabled={busy}>
                   {busy ? t('fbSavingButton') : t('fbLogButton')}
                 </Button>
-              </form>
+              </Form>
             ),
           },
           testId: 'feedback',

@@ -7,7 +7,7 @@ import {
   anchoredEvaluateAll,
   anchoredTexts,
 } from './support/anchored';
-import { shot, shotAuth, SHOTS_DIR_74 } from './support/shot';
+import { assertLoadedCleanly, shotAuth } from './support/shot';
 
 /*
  * MESSAGE 74's PER-ROW PICTURES, AND THE CLAIMS THAT GO WITH THEM.
@@ -127,7 +127,7 @@ test('row 1 — the onboarding wizard resumes a saved draft, with a clickable st
   await expect(page.getByTestId('draft-saved-at')).toBeVisible();
   await expect(page.getByText('السجل التجاري.pdf')).toBeVisible();
 
-  await shot(page, 'row-01-onboarding-wizard-free-navigation', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-01-onboarding-wizard-free-navigation');
 });
 
 /*
@@ -339,7 +339,7 @@ test('row 2 — a reader holding both codes opens this customer consents and DSR
    */
   await consentsTab.click();
   await expect(page.getByTestId('customer-consents-table')).toBeVisible();
-  await shot(page, 'row-02-customer-file-consents-and-dsr', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-02-customer-file-consents-and-dsr');
 });
 
 test('row 2 — the compliance officer holds dsr.log and not consent.manage, and gets exactly one of the two panes', async ({
@@ -482,7 +482,7 @@ test('row 3 — the reveal has no sidebar destination, and the compliance office
   // removal safe rather than merely tidy.
   expect(hrefs).toContain('/employees');
 
-  await shot(page, 'row-03-reveal-is-an-action-not-a-destination', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-03-reveal-is-an-action-not-a-destination');
 });
 
 test('row 3 — the administrator keeps the register, and the reveal is nowhere on their rail either', async ({
@@ -588,7 +588,7 @@ test('row 4 — the office administrator gets «+ إضافة شركة تأمين
   expect(searchBox).not.toBeNull();
   expect(addBox!.y).toBeLessThan(searchBox!.y);
 
-  await shot(page, 'row-04-add-an-insurer-from-the-directory', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-04-add-an-insurer-from-the-directory');
 });
 
 test('row 4 — a reader without insurer.create gets no add control on either insurer screen', async ({
@@ -726,7 +726,7 @@ test('row 5 — pressing a directory card opens a panel where every value is lab
   // window and this product's URL stays out of its referrer.
   await expect(site).toHaveAttribute('rel', 'noopener noreferrer');
 
-  await shot(page, 'row-05-directory-card-detail-panel', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-05-directory-card-detail-panel');
 });
 
 test('row 5 — a website with no scheme is shown and NOT linked, because a bare host is a relative path', async ({
@@ -882,7 +882,7 @@ test('row 6 — a mailbox that cannot send is a THIRD state, named, with the two
     'primary',
   );
 
-  await shot(page, 'row-06-office-mailbox-three-states', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-06-office-mailbox-three-states');
 });
 
 test('row 6 — a connected mailbox that works is NOT shown as failing', async ({
@@ -1011,7 +1011,7 @@ test('row 7a — the sector is a searchable picker over all twenty-one ISIC sect
    */
   await expect(sector.locator('[data-pick-option]')).toHaveCount(1);
 
-  await shot(page, 'row-07a-sector-isic-picker', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07a-sector-isic-picker');
 });
 
 /*
@@ -1103,7 +1103,7 @@ test('row 7b — the size band is a picker over four bands, each carrying whose 
    */
   await expect(size).toContainText('2513/3/28');
 
-  await shot(page, 'row-07b-business-size-picker', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07b-business-size-picker');
 });
 
 test('row 7b — an empty register leaves the field typable rather than unfillable', async ({
@@ -1187,7 +1187,7 @@ test('row 7c — the governorate is picked from the twelve and the area is still
   await area.fill('العبدلي');
   await expect(area).toHaveValue('العبدلي');
 
-  await shot(page, 'row-07c-governorate-and-area', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07c-governorate-and-area');
 });
 
 test('row 7c — both levels reach the api, as two fields', async ({ page }) => {
@@ -1259,7 +1259,7 @@ test('row 7d — the bank is picked from the office register, and falls back to 
   await expect(bank).toBeVisible();
   await expect(bank.locator('[data-pick-option]')).toHaveCount(3);
 
-  await shot(page, 'row-07d-bank-picker', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07d-bank-picker');
 });
 
 test('row 7d — an empty bank register leaves the field typable, which is the whole reason it falls back', async ({
@@ -1405,7 +1405,7 @@ test('row 7e — the currency is picked from the office register, code and name 
     true,
   );
 
-  await shot(page, 'row-07e-currency-picker', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07e-currency-picker');
 });
 
 test('row 7e — the CODE is what reaches the api, not the name', async ({ page }) => {
@@ -1543,7 +1543,7 @@ test('row 7f — the nationality is picked, by name, and the code is the value',
    * the product: a capture of a narrowed list shows ONE country and says nothing about «complete
    * from ISO 3166-1». The unfiltered pane is what row 7f is a picture of.
    */
-  await shot(page, 'row-07f-nationality-picker', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07f-nationality-picker');
 
   /*
    * ⚠️ AND THE SEARCH NARROWS, asserted as a narrowing rather than as a presence: every option
@@ -1761,7 +1761,7 @@ test('row 7g — the loss cause is a CATEGORY, and the narrative is still there 
    */
   await expect(picker).toContainText('لا يترتّب عليه حكم');
 
-  await shot(page, 'row-07g-loss-cause-category', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07g-loss-cause-category');
 });
 
 test('row 7g — the category is optional: a loss with a narrative and no category is notified', async ({
@@ -1939,7 +1939,7 @@ test('row 7h — choosing «declined» asks why, in a panel, and posts the reaso
    */
   await expect(panel).toContainText('لا يترتّب عليه حكم');
 
-  await shot(page, 'row-07h-decline-reason-panel', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07h-decline-reason-panel');
 
   await panel.locator('[data-pick-search]').fill('خارج نطاق');
   await panel.locator('[data-pick-option]').first().click();
@@ -2194,7 +2194,7 @@ test('row 7i — the agency is chosen first, and the grade picker offers THAT ag
   // ⛔ AND NOT THE OTHER AGENCY'S. «AAA» is S&P's top grade and AM Best does not issue it.
   await expect(grade).not.toContainText('AAA');
 
-  await shot(page, 'row-07i-rating-agency-and-scale', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07i-rating-agency-and-scale');
 });
 
 test('row 7i — changing the agency blocks the save until the grade is chosen again', async ({
@@ -2345,7 +2345,7 @@ test('row 7j — the legal form is picked from the register, and the chosen one 
   await expect(page.getByText('المادة 10/أ/1/أ')).toBeVisible();
   await expect(page.getByText('المادة 13/ب')).toBeVisible();
 
-  await shot(page, 'row-07j-legal-form-and-its-article', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07j-legal-form-and-its-article');
 });
 
 test('row 7j — choosing another form replaces the article, rather than leaving the first one on screen', async ({
@@ -2450,7 +2450,7 @@ test('row 7l — the prospect’s products of interest are picked from the offic
   await picker.locator('[data-pick-option="مركبات شامل"]').click();
   await picker.locator('[data-pick-option="حياة جماعي"]').click();
 
-  await shot(page, 'row-07l-products-of-interest', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-07l-products-of-interest');
 });
 
 test('row 7l — both chosen lines reach the api, in one string', async ({ page }) => {
@@ -2629,7 +2629,7 @@ test('row 8 — the four places are on the durations screen, each saying it has 
     expect(text.includes(figure)).toBe(false);
   }
 
-  await shot(page, 'row-08-statutory-deadline-places', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-08-statutory-deadline-places');
 });
 
 test('row 8 — a place that HAS its figure and article shows both, read-only', async ({
@@ -2801,7 +2801,7 @@ test('row 9b — a stopped OFFICE branch and a stopped INSURANCE branch read as 
   // ⛔ AND «لا إيقاف على مكتبك» IS ABSENT — two suspensions stand.
   await expect(panel).not.toContainText('لا إيقاف على مكتبك');
 
-  await shot(page, 'row-09b-suspension-by-geographic-branch', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-09b-suspension-by-geographic-branch');
 });
 
 test('row 9b — a GEOGRAPHIC suspension alone still ends «no suspension», which one list could not do', async ({

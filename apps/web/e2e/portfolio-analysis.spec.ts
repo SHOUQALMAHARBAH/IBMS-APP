@@ -52,6 +52,24 @@ async function mockSummary(page: Page, opts: { status?: number } = {}) {
   });
 }
 
+
+/**
+ * Open a chart's own numbers table and return it.
+ *
+ * 🔴 ROW 3 REPLACED THIS SCREEN'S TABLES WITH CHARTS, and `ChartFrame` keeps every figure in a
+ * collapsed `<details>` — the accessible alternative, which is what makes a drawing readable to
+ * somebody who cannot see it. ⟶ A test that asserted a CELL now has to open the disclosure, which
+ * is exactly what a reader wanting the number does.
+ *
+ * ⛔ Not a page-wide `.first()`: the cells are HIDDEN until the summary is clicked, so that shape
+ * fails «Received: hidden» and reads as a missing figure rather than a closed disclosure.
+ */
+async function openChartNumbers(page: Page, testId: string) {
+  const table = page.getByTestId(`${testId}-table`);
+  await table.getByRole("group").or(table.locator("summary")).first().click();
+  return table;
+}
+
 test("renders all four breakdowns", async ({ page }) => {
   await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
   await mockSummary(page);
@@ -60,9 +78,12 @@ test("renders all four breakdowns", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Portfolio Analysis" }),
   ).toBeVisible();
-  await expect(page.getByRole("cell", { name: "property" })).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect((await openChartNumbers(page, "pa-chart-line")).getByRole("cell", { name: "property" }).first()).toBeVisible();
   await expect(
-    page.getByRole("cell", { name: "Jordan Insurance Co" }),
+    (await openChartNumbers(page, "pa-chart-insurer")).getByRole("cell", { name: "Jordan Insurance Co" }).first(),
   ).toBeVisible();
 
   /*
@@ -74,14 +95,28 @@ test("renders all four breakdowns", async ({ page }) => {
    * reader which partition they are looking at: four tables of identical columns with three
    * headings would be worse than the stack it replaced.
    */
-  for (const partition of [
-    "By line",
-    "By insurer",
-    "By client segment",
-    "By geography (branch)",
+  /*
+   * 🔴 AND ROW 3 MOVED WHAT A HEADING IS. Owner decision 204 ruling 3 made this screen DRAW, and
+   * `ChartFrame`'s title is a QUESTION the drawing answers — «Where is your book concentrated
+   * across lines?» — so «By line» is not a heading on this screen any more. ⟶ The four partitions
+   * are asserted by their CHART, which is the stronger claim: a partition whose chart is missing
+   * is a partition nobody can see, heading or no heading.
+   */
+  for (const chart of [
+    "pa-chart-line",
+    "pa-chart-insurer",
+    "pa-chart-segment",
+    "pa-chart-geography",
   ]) {
-    await expect(page.getByRole("heading", { name: partition, exact: true })).toBeVisible();
+    await expect(page.getByTestId(chart)).toBeVisible();
   }
+  /* ⚠️ And ONE title asserted by its words, so «a chart is present» cannot pass over a frame
+     that draws nothing and says nothing. */
+  await expect(
+    page.getByRole("heading", {
+      name: "Where is your book concentrated across lines?",
+    }),
+  ).toBeVisible();
 
   /*
    * 🔴 THIS ASSERTED THE DEFECT, AND IT WENT ON PASSING AFTER THE FIX — WHICH IS THE WORSE HALF.
@@ -95,12 +130,25 @@ test("renders all four breakdowns", async ({ page }) => {
    * ⟶ The worded label is pinned with `exact`, and the token asserted ABSENT — which is the only
    *   pair of assertions that can tell the two states apart.
    */
-  const wordedSegment = page.getByRole("cell", { name: "Corporate", exact: true });
+  /* ⚠️ INSIDE THE CHART'S OWN NUMBERS TABLE, because row 3 is where this screen's cells moved.
+     ⛔ The pair of assertions is unchanged — the worded label pinned with `exact`, the TOKEN
+     asserted absent — which is still the only pair that can tell the two states apart. */
+  const segmentNumbers = await openChartNumbers(page, "pa-chart-segment");
+  const wordedSegment = segmentNumbers.getByRole("cell", {
+    name: "Corporate",
+    exact: true,
+  });
   await expect(wordedSegment).toBeVisible();
   // `expectNone` with the worded cell as the anchor — see `information-assets.spec.ts` for why a
   // bare `toHaveCount(0)` is satisfied by a blank page. `check:absence` refused the bare form.
-  await expectNone(page.getByText("CORPORATE", { exact: true }), wordedSegment);
-  await expect(page.getByRole("cell", { name: "Amman Branch" })).toBeVisible();
+  await expectNone(
+    segmentNumbers.getByText("CORPORATE", { exact: true }),
+    wordedSegment,
+  );
+  const geographyNumbers = await openChartNumbers(page, "pa-chart-geography");
+  await expect(
+    geographyNumbers.getByRole("cell", { name: "Amman Branch" }),
+  ).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({
@@ -122,7 +170,10 @@ test("portfolio analysis screen has no serious/critical accessibility violations
   await mockSummary(page);
 
   await page.goto("/portfolio-analysis");
-  await expect(page.getByRole("cell", { name: "property" })).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect((await openChartNumbers(page, "pa-chart-line")).getByRole("cell", { name: "property" }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter(

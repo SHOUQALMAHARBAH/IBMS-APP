@@ -13,6 +13,9 @@
 import { apiGet } from '../auth/api-client';
 
 export const JOURNEY_STAGES = [
+  // 🔴 OWNER DECISION 204 RULING 4, amending 182/4: «السلسلة: عميل محتمل ← عميل ← تقييم ← …
+  //    كما هي بعد ذلك». ⛔ The five behind it are untouched.
+  'lead',
   'customer',
   'needs_assessment',
   'opportunity',
@@ -22,7 +25,15 @@ export const JOURNEY_STAGES = [
 ] as const;
 
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
-export type JourneyState = 'done' | 'current' | 'todo';
+/**
+ * 🔴 A FOURTH STATE — OWNER DECISION 204 RULING 4: «العميل الذي أُضيف مباشرة: خانة «عميل محتمل»
+ * رمادية ومكتوب فيها «أُضيف مباشرة»».
+ *
+ * ⛔ `skipped` IS NOT A SHADE OF `todo`. `todo` promises a future; a customer entered straight
+ * into the book was never a lead and never will be. The api decides which, because only it knows
+ * whether the lead is absent or merely unreadable by this reader.
+ */
+export type JourneyState = 'done' | 'current' | 'todo' | 'skipped';
 
 export interface JourneyStep {
   stage: JourneyStage;

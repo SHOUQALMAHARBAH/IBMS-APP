@@ -80,6 +80,12 @@ const TAB_LABEL: Record<FileTabKind, TranslationKey> = {
  * failure rather than two blank tabs — the same mechanism `NOTIFICATION_LABEL_KEY` relies on.
  */
 const STAGE_LABEL: Record<JourneyStage, TranslationKey> = {
+  /*
+   * 🔴 OWNER DECISION 204 RULING 4 — «عميل محتمل». ⛔ `navLeads` is the SHIPPING heading, as
+   * every other row here is: the stage's word is the word the screen it opens already carries,
+   * so the bar and the destination cannot disagree.
+   */
+  lead: 'navLeads',
   customer: 'navCustomers',
   needs_assessment: 'customerNeedsAssessmentHeading',
   opportunity: 'oppListHeading',
@@ -109,6 +115,14 @@ export function useJourneySteps(journey: readonly JourneyStep[]): Step[] {
       journey.map((step) => ({
         label: t(STAGE_LABEL[step.stage]),
         state: step.state,
+        /*
+         * 🔴 «ومكتوب فيها «أُضيف مباشرة»» — OWNER DECISION 204 RULING 4.
+         *
+         * ⛔ ON THE SKIPPED STAGE ONLY. A note on every box would be decoration; this one is the
+         * answer to «why is this stage grey and why can I not do anything about it».
+         */
+        note:
+          step.state === 'skipped' ? t('journeyAddedDirectly') : undefined,
         // ⛔ `undefined`, not `''`: `Stepper` branches on the href being ABSENT to decide whether
         // the stage is a control at all, and an empty string is present.
         href: step.href ?? undefined,
@@ -179,6 +193,7 @@ export function JourneyBar({ journey }: { journey: readonly JourneyStep[] }) {
         steps={steps}
         pathLabel={t('commonNextStep')}
         stateLabels={{
+          skipped: t('commonStageSkipped'),
           done: t('commonStageDone'),
           current: t('commonStageCurrent'),
           todo: t('commonStageTodo'),

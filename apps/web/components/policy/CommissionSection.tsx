@@ -29,6 +29,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { Form } from '../../components/ui';
 
 /**
  * TOTAL over the three statuses that exist, and NO new Arabic was written for it.
@@ -304,14 +305,16 @@ export function CommissionSection({
           {canCalculate &&
           entry.status === 'outstanding' &&
           entry.overrideApprovedByUserId === null ? (
-            <form
+            <Form
+              labels={{  }}
+             
               style={{
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.5rem',
                 marginTop: '0.75rem',
               }}
-              onSubmit={(ev) => {
+              onValidSubmit={(ev) => {
                 ev.preventDefault();
                 void run(() =>
                   raiseCommissionOverride(entry.id, {
@@ -339,20 +342,22 @@ export function CommissionSection({
               <button type="submit" style={buttonStyle} disabled={busy}>
                 {busy ? t('commissionApprovingButton') : t('commissionRaiseOverrideButton')}
               </button>
-            </form>
+            </Form>
           ) : null}
 
           {canCalculate &&
           entry.status === 'outstanding' &&
           !entry.overridePending ? (
-            <form
+            <Form
+              labels={{  }}
+             
               style={{
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.5rem',
                 marginTop: '0.75rem',
               }}
-              onSubmit={(ev) => {
+              onValidSubmit={(ev) => {
                 ev.preventDefault();
                 void run(() =>
                   settleCommission(entry.id, {
@@ -385,7 +390,7 @@ export function CommissionSection({
               <button type="submit" style={buttonStyle} disabled={busy}>
                 {t('polCommissionReconcileMarkPaid')}
               </button>
-            </form>
+            </Form>
           ) : null}
         </div>
       ) : canCalculate ? (

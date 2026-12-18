@@ -22,6 +22,7 @@ import {
   Tr,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
+import { ChartFrame, ColumnPlot } from '../../../../components/charts';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useCallback, useEffect, useState } from 'react';
 import { ReportProvenance } from '../../../../components/ui/ReportProvenance';
@@ -35,6 +36,7 @@ import {
 import { ApiError } from '../../../../lib/auth/api-client';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { groupLabelDisplayName } from '../../../../lib/i18n/names';
+import { lineDisplayName } from '../../../../lib/i18n/names';
 import {
   formatLossRatio,
   formatMoney,
@@ -343,6 +345,58 @@ export default function ClaimsDashboardPage() {
               ]}
             />
           </Card>
+
+          {/*
+            🔴 OWNER DECISION 204 RULING 3 — the third chart, and it answers the one question the
+            three tables below could not.
+
+            ⚠️ A LOSS RATIO IS A COMPARISON, and a table of them is a column of numbers a reader
+            has to rank by eye. Which lines cost more than they earn is the question a claims
+            dashboard exists for, and it is visible in one mark.
+            ⛔ By LINE and not all three cuts: a chart per cut would be three charts answering
+            one question, and the client and insurer cuts are already a table away.
+            ⚠️ AND THE RATIO IS PLOTTED AS A PERCENTAGE — one unit, one axis. The premium and
+            claim AMOUNTS stay in the table: a JOD figure beside a percentage is the dual-scale
+            mistake.
+          */}
+          <ChartFrame
+            testId="dclm-chart-loss-ratio"
+            title={t('dclmChartLossRatioQuestion')}
+            caption={t('dclmByLine')}
+            state={summary.lossRatioByLine.length === 0 ? 'empty' : 'data'}
+            emptyText={t('dclmChartNoLossRatio')}
+            table={{
+              columns: [
+                t('dashColKey'),
+                t('dclmColRatio'),
+                t('dclmColClaims'),
+                t('dclmColPremium'),
+              ],
+              rows: summary.lossRatioByLine.map((row) => [
+                lineDisplayName(
+                  { insuranceLine: row.label, insuranceLineAr: row.labelAr },
+                  language,
+                ),
+                formatLossRatio(row.ratio),
+                formatMoney(row.periodClaims, language),
+                formatMoney(row.periodPremium, language),
+              ]),
+            }}
+          >
+            <ColumnPlot
+              points={summary.lossRatioByLine.map((row) => ({
+                label: lineDisplayName(
+                  { insuranceLine: row.label, insuranceLineAr: row.labelAr },
+                  language,
+                ),
+                /* ⚠️ × 100, because `ratio` is the stored fraction and `formatLossRatio` is what
+                   turns it into the percentage a reader sees. The bar must be the same number. */
+                values: [(Number(row.ratio) || 0) * 100],
+              }))}
+              slots={[4]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
 
           {/* THREE CUTS OF ONE THING, in one card — by client, by line, by insurer. Three
               separate sections read as three screens. */}

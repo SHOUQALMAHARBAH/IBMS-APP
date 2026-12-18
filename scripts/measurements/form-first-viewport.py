@@ -71,9 +71,19 @@ APP = os.path.join(WEB, 'app', '(app)')
 
 # ⛔ COPIED FROM `four-states.py` RATHER THAN RE-INVENTED. See the header.
 TABLE = re.compile(r'<[Tt]able\b')
+# 🔴 `<Form` AS WELL AS `<form`, AND `onValidSubmit` AS WELL AS `onSubmit` — WALK 37.
+#
+# ⚠️ FOUND BY THIS GATE PASSING WHEN IT SHOULD NOT HAVE. Converting every bare `<form>` to the
+# `Form` primitive made this matcher blind: `/employees/[id]` stopped being reported and the gate
+# asked for its declaration to be removed «because it no longer violates». It violates exactly as
+# much as it did an hour earlier — the identity pane still opens on a form — and the only thing
+# that changed is the tag's spelling.
+#
+# ⛔ A gate whose population silently empties when a primitive is adopted is worse than one that
+# never existed: it reports zero and everybody believes the rule holds.
 CREATE_FORM = re.compile(
-    r'<form[^>]*onSubmit=\{[^}]*\b(?:onCreate|onAdd|onRecord|onRegister|onLog|onRaise|onSave'
-    r'|handleCreate|createPr)\w*'
+    r'<[Ff]orm[^>]*on(?:Valid)?Submit=\{[^}]*\b(?:onCreate|onAdd|onRecord|onRegister|onLog'
+    r'|onRaise|onSave|handleCreate|createPr)\w*'
 )
 # The panel the create form belongs in once a screen is on its template.
 PANEL = re.compile(r'<SidePanel\b|\bpanel=\{|<ListPage\b')

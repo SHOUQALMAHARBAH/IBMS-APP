@@ -36,6 +36,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  Note,
   Select,
   SkeletonList,
   Td,
@@ -47,6 +48,8 @@ import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { DpaRowActions } from '../../../../components/vendor/DpaRowActions';
 import {
   dpaTableStyle,
+  missingListStyle,
+  missingRowStyle,
   vendorControlRowStyle,
 } from '../../../../components/vendor/vendor.styles';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
@@ -74,6 +77,25 @@ const DATA_SHARE_REASON_LABEL_KEY: Record<
   RISK_TIER_NOT_ASSIGNED: 'vendReasonRiskTierNotAssigned',
   NO_SIGNED_DPA: 'vendReasonNoSignedDpa',
   DPO_HAS_NOT_APPROVED: 'vendReasonDpoHasNotApproved',
+};
+
+/**
+ * 🔴 WALK 17 — WHICH TAB EACH MISSING THING IS FILLED IN.
+ *
+ * Her sentence is two complaints and the second is this one: «بيطلعلك التسجيل ناقص و تحت في أقسام
+ * و انا مش عارفة اني لازم اعبيها» — it says the registration is incomplete, there are sections
+ * below, and nothing connects the two. The three sentences above say WHAT is missing and WHAT to
+ * do; not one of them says WHERE.
+ *
+ * ⛔ A `Record` OVER THE CLOSED UNION, for the same reason the sentences are: a reason added on
+ * the api with no tab here is a compile error rather than a missing link. ⚠️ And the values are
+ * the TAB KEYS this screen declares — `tiering` carries the risk-tier control and `dpa` carries
+ * both the agreement and the DPO's approval of it, which is why two reasons point at one tab.
+ */
+const DATA_SHARE_REASON_TAB: Record<DataShareNotReadyReason, 'tiering' | 'dpa'> = {
+  RISK_TIER_NOT_ASSIGNED: 'tiering',
+  NO_SIGNED_DPA: 'dpa',
+  DPO_HAS_NOT_APPROVED: 'dpa',
 };
 
 export default function VendorDetailPage() {
@@ -163,6 +185,30 @@ export default function VendorDetailPage() {
     }
   }, [vendorId, t]);
 
+  /*
+   * 🔴 WALK 17 — THE READINESS IS READ ON ARRIVAL, NOT WHEN A BUTTON IS PRESSED.
+   *
+   * «لما تضغط ع زر ادارة في الجدول بيطلعلك التسجيل ناقص … و انا مش عارفة اني لازم اعبيها». The
+   * three reasons were already written in her Arabic — behind «فحص الجاهزية», which a reader who
+   * does not know the registration is incomplete has no cause to press. ⟶ The one fact the
+   * sentence is about is now on the page the moment it opens.
+   *
+   * ⚠️ SAME CODE AS THE PAGE ITSELF — `GET /vendors/:id/data-share-readiness` is
+   * `vendor.read`, measured on the controller — so nothing new is asked of the reader and the
+   * extra call cannot 403 on a page that rendered.
+   *
+   * ⛔ A FAILURE IS SILENT HERE AND NOWHERE ELSE: this is a second read beside the record, and
+   * turning a readiness hiccup into the screen's error state would hide the vendor. The pane's
+   * own button still reports its failure, which is where a reader who asked gets an answer.
+   */
+  const loadReadiness = useCallback(async () => {
+    try {
+      setReadiness(await getVendorDataShareReadiness(vendorId));
+    } catch {
+      setReadiness(null);
+    }
+  }, [vendorId]);
+
   const loadDpas = useCallback(async () => {
     try {
       setDpas(await listVendorDpas(vendorId));
@@ -176,8 +222,9 @@ export default function VendorDetailPage() {
     void (async () => {
       await load();
       await loadDpas();
+      await loadReadiness();
     })();
-  }, [user, load, loadDpas, t]);
+  }, [user, load, loadDpas, loadReadiness, t]);
 
   async function onSetRiskTier() {
     setActionError(null);
@@ -351,6 +398,47 @@ export default function VendorDetailPage() {
           ]}
           primaryAction={null}
           moreActions={null}
+          /*
+           * 🔴 WALK 17 — WHAT IS MISSING, AND THE WAY TO EACH ONE, ABOVE THE TAB STRIP.
+           *
+           * ⛔ NOT INSIDE THE READINESS PANE. `RecordPage.alerts`' own docblock states the rule
+           * this follows — «a warning behind a tab is a warning nobody reads» — and this one is
+           * ABOUT the other tabs, so putting it in a fourth would be the complaint restated.
+           *
+           * ⚠️ AND EACH REASON CARRIES ITS OWN WAY THERE. The sentence says what to do; the
+           * button beside it is where. ⛔ `onSelectTab` rather than a link: the tabs are state on
+           * this page and a URL for one does not exist.
+           *
+           * ⛔ AND IT IS ABSENT WHEN THE VENDOR IS READY. A green «nothing is missing» banner
+           * over every complete vendor is noise on the screens that are fine.
+           */
+          alerts={
+            readiness && !readiness.ready && readiness.reasons.length > 0 ? (
+              <Note tone="warning" data-vendor-missing="">
+                <ul style={missingListStyle}>
+                  {readiness.reasons.map((code) => (
+                    <li key={code} style={missingRowStyle}>
+                      <span>{t(DATA_SHARE_REASON_LABEL_KEY[code])}</span>
+                      {/* ⛔ ABSENT, NOT DISABLED, where the reader cannot open the tab it would
+                          send them to: `tiering` is `vendor.update`'s and is not in the strip
+                          without it, so a button pointing at a tab that is not there would be a
+                          control that does nothing. */}
+                      {tabs.some((item) => item.key === DATA_SHARE_REASON_TAB[code]) ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setTab(DATA_SHARE_REASON_TAB[code])}
+                          data-vendor-missing-goto={DATA_SHARE_REASON_TAB[code]}
+                        >
+                          {tabs.find((item) => item.key === DATA_SHARE_REASON_TAB[code])?.label}
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </Note>
+            ) : null
+          }
           journey={[]}
           journeyLabels={null}
           tabs={tabs}

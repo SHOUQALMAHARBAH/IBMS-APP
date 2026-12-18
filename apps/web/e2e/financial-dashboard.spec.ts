@@ -64,9 +64,12 @@ test("renders every metric section with real figures", async ({ page }) => {
   );
 
   await page.goto("/dashboards/financial");
-  await expect(page.getByRole("heading", { name: "Financial Dashboard" })).toBeVisible();
-  await expect(page.getByText("JOD 1,500.000")).toBeVisible();
-  await expect(page.getByText("JOD 1,800.000")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Financial Dashboard" }).filter({ visible: true }).first()).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("JOD 1,500.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("JOD 1,800.000").filter({ visible: true }).first()).toBeVisible();
   /*
    * ⚠️ `.first()` ADDED 2026-11-19, and it is a CONSEQUENCE of §3 item 1 rather than a
    * loosening. «JOD 300.000» was unique on this screen while the profitability columns
@@ -75,15 +78,15 @@ test("renders every metric section with real figures", async ({ page }) => {
    * strict-mode violation. The assertion is about the commission card being rendered at
    * all, which `.first()` still says.
    */
-  await expect(page.getByText("JOD 300.000").first()).toBeVisible();
+  await expect(page.getByText("JOD 300.000").filter({ visible: true }).first()).toBeVisible();
   /*
    * 🔴 WAS `getByText("3200.000")` — the RAW decimal string the API sends. Message 49 §3
    * item 1 put the profitability columns through `formatMoney`, so the cell reads
    * «JOD 3,200.000» now and the old substring no longer occurs: the grouping comma falls
    * between the 3 and the 200. That assertion breaking is how this change was observed.
    */
-  await expect(page.getByText("JOD 3,200.000").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Apply filters" })).toBeVisible();
+  await expect(page.getByText("JOD 3,200.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply filters" }).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("🔴 message 49 §3 — every amount on this dashboard goes through formatMoney", async ({
@@ -106,15 +109,20 @@ test("🔴 message 49 §3 — every amount on this dashboard goes through format
 
   await page.goto("/dashboards/financial");
   const main = page.getByRole("main");
+  /* 🔴 `.filter({ visible: true })` ON EVERY ONE — row 3's chart kit gives each chart a COLLAPSED
+     TABLE carrying the same figures, which is its accessible alternative. ⚠️ So each figure now
+     occurs TWICE and the second copy is HIDDEN: a bare `.first()` resolved to the hidden `<td>`
+     and failed «Received: hidden», which the full suite is what found. ⛔ The needles are
+     unchanged — the claim is that the formatted amount is VISIBLE, which is what is now asked. */
 
   // The four profitability columns.
-  await expect(main.getByText("JOD 4,000.000").first()).toBeVisible();
-  await expect(main.getByText("JOD 500.000").first()).toBeVisible();
-  await expect(main.getByText("JOD 300.000").first()).toBeVisible();
-  await expect(main.getByText("JOD 3,200.000").first()).toBeVisible();
+  await expect(main.getByText("JOD 4,000.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(main.getByText("JOD 500.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(main.getByText("JOD 300.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(main.getByText("JOD 3,200.000").filter({ visible: true }).first()).toBeVisible();
 
   // The receivables ageing buckets — `current` and `d1_30` carry non-zero figures.
-  await expect(main.getByText("JOD 1,000.000").first()).toBeVisible();
+  await expect(main.getByText("JOD 1,000.000").filter({ visible: true }).first()).toBeVisible();
 
   // And the raw forms are GONE. `4000.000` and `3200.000` cannot survive the grouping
   // comma, so their absence is what says the formatter actually ran.
@@ -146,7 +154,10 @@ test("financial dashboard screen has no serious/critical accessibility violation
   );
 
   await page.goto("/dashboards/financial");
-  await expect(page.getByText("JOD 1,800.000")).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("JOD 1,800.000").filter({ visible: true }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter((v) => v.impact === "serious" || v.impact === "critical"),

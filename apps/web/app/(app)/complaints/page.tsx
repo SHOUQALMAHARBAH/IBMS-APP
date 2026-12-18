@@ -37,6 +37,7 @@ import {
   Select,
   TextArea,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
@@ -620,7 +621,9 @@ export default function ComplaintsPage() {
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
-              <form onSubmit={submit} style={logFormStyle}>
+              <Form
+                labels={{ category: t('complaintsCategoryLabel'), issue: t('complaintsIssueLabel') }}
+                onValidSubmit={submit} style={logFormStyle}>
                 <EntitySearch
                   kind="customer"
                   value={customerId}
@@ -630,6 +633,7 @@ export default function ComplaintsPage() {
                 />
 
                 <Field
+                  name="issue"
                   label={t('complaintsIssueLabel')}
                   required
                   error={logErrors.fieldError('issue')}
@@ -647,6 +651,7 @@ export default function ComplaintsPage() {
                 </Field>
 
                 <Field
+                  name="category"
                   label={t('complaintsCategoryLabel')}
                   error={logErrors.fieldError('category')}
                 >
@@ -713,7 +718,7 @@ export default function ComplaintsPage() {
                       : t('complaintsLogButton')}
                   </Button>
                 </div>
-              </form>
+              </Form>
             ),
           },
           labels: {

@@ -168,6 +168,63 @@ NOTES: dict[str, str] = {
 }
 
 
+"""🔴 THE PAGES THIS WORKLIST'S POPULATION DOES NOT COVER — MESSAGE 75 ROW 0d.
+
+The repository holds **116** `page.tsx`; this worklist counts **111**. The difference is not a
+rounding of anything: `measure()` scans `app/(app)`, the SIGNED-IN SHELL, because the four boards
+decision 195 ruling 1 approved are the shell's boards — each one draws a rail, a header and a
+content column that exist only once there is a session to draw them for.
+
+⚠️ AND «NOT A ROUTE» WOULD BE THE WRONG WORDS FOR THEM. All five ARE routes: a browser
+reaches every one of them by typing it, and four are reached by a reader every day. What they are
+not is routes OF THE SHELL — they render before sign-in, inside `AuthFrame` rather than inside the
+rail, and putting one on `ListPage` would draw a navigation rail for somebody who has not yet
+proved who they are.
+
+⛔ So they are named here rather than counted silently. A reader who measures 116 against 111
+must be able to find out which five and why from this gate's own output, which is the whole
+argument for the population being the filesystem in the first place.
+"""
+OUTSIDE_THE_SHELL: dict[str, str] = {
+    '/login': (
+        'the sign-in screen, and decision 195 ruling 1 gives it its OWN approved board — «an '
+        'animated sign-in» is named there beside the four and is not one of them'
+    ),
+    '/forgot-password': 'asks for the address to send a reset link to; there is no session yet',
+    '/reset-password': 'opened from the link in that mail, by somebody who cannot sign in',
+    '/change-password': (
+        'the forced change after a first sign-in or an expiry — a session exists but the shell '
+        'is deliberately not drawn, because the one thing the reader may do is change it'
+    ),
+    '/signup': (
+        'a CLOSED DOOR: it redirects to `/login` and renders no form. The page is kept by owner '
+        'decision (2026-11-07) and the server half refuses through `selfSignupOpen()` (decision '
+        '140), so there is no screen here to put on a board'
+    ),
+}
+
+
+def outside_the_shell() -> list[tuple[str, str, str]]:
+    """Every `page.tsx` under `app/` that `measure()` does not reach, with its reason.
+
+    ⛔ READ FROM THE FILESYSTEM, NOT FROM THE DECLARATION. A reason with no file is as much a
+    defect as a file with no reason, and both fail below — otherwise this section becomes the
+    declared list `section-5-worklist` stopped being.
+    """
+    app = pathlib.Path('apps') / 'web' / 'app'
+    out: list[tuple[str, str, str]] = []
+    if not app.exists():
+        return out
+    for page in sorted(app.rglob('page.tsx')):
+        rel = page.relative_to(app).as_posix()
+        if rel.startswith('(app)/'):
+            continue
+        parts = [seg for seg in rel.split('/')[:-1] if not (seg.startswith('(') and seg.endswith(')'))]
+        route = '/' + '/'.join(parts)
+        out.append((route, rel, OUTSIDE_THE_SHELL.get(route, '')))
+    return out
+
+
 def measure(adoption=None) -> list[tuple[str, str, str, str]]:
     """Every route under `app/(app)`, with the template it wears.
 
@@ -198,6 +255,23 @@ def findings(rows: list[tuple[str, str, str, str]]) -> list[str]:
     """What refuses the branch."""
     out: list[str] = []
     seen = {r for r, _, _, _ in rows}
+    # 🔴 ROW 0d — EVERY PAGE OUTSIDE THE SHELL IS NAMED, AND EVERY NAME IS A PAGE.
+    outside = outside_the_shell()
+    for route, rel, why in outside:
+        if not why.strip():
+            out.append(
+                '`%s` (apps/web/app/%s) is a page this worklist does not count and nothing says '
+                'why. Name it in OUTSIDE_THE_SHELL: 116 files against 111 rows is a gap a reader '
+                'must be able to close from this output.' % (route, rel)
+            )
+    live = {route for route, _, _ in outside}
+    for route in sorted(OUTSIDE_THE_SHELL):
+        if route not in live:
+            out.append(
+                '`%s` is declared outside the shell and has no `page.tsx`. A stale declaration is '
+                'the defect this gate stopped having when its population became the filesystem.'
+                % route
+            )
 
     for route, template, _note, declared in rows:
         if not template and not declared:
@@ -242,6 +316,26 @@ def render(rows: list[tuple[str, str, str, str]], markdown: bool) -> str:
             lines.append(
                 f'| `{route}` | {template or "—"} | {note.replace("|", "/")} | {dec.replace("|", "/")} |'
             )
+        # 🔴 ROW 0d — THE FILES THIS POPULATION DOES NOT COVER, NAMED.
+        outside = outside_the_shell()
+        lines.append('')
+        lines.append('## The five `page.tsx` outside this count')
+        lines.append('')
+        lines.append(
+            f'The repository holds **{len(rows) + len(outside)}** `page.tsx`; this worklist '
+            f'counts **{len(rows)}**, because its population is the SIGNED-IN SHELL — the four '
+            'boards decision 195 ruling 1 approved each draw a rail and a header that exist only '
+            'once there is a session. ⚠️ All five below ARE routes a browser reaches; what '
+            'they are not is routes of the shell, and a rail drawn for somebody who has not '
+            'proved who they are is the thing putting one on a board would build.'
+        )
+        lines.append('')
+        lines.append('| route | file | why it is outside the shell |')
+        lines.append('|---|---|---|')
+        for route, rel, why in outside:
+            lines.append(
+                f'| `{route}` | `app/{rel}` | {(why or "—").replace("|", "/")} |'
+            )
     else:
         lines.append(f'  routes under app/(app)        {len(rows)}')
         lines.append(f'  on one of the four templates  {on}')
@@ -249,6 +343,14 @@ def render(rows: list[tuple[str, str, str, str]], markdown: bool) -> str:
         lines.append('')
         for route, template, note, dec in rows:
             lines.append(f'  {route:<45} {template or (dec and "declared") or "-":<14} {note}')
+        outside = outside_the_shell()
+        lines.append('')
+        lines.append(
+            f'  {len(rows) + len(outside)} page.tsx in the repository; {len(rows)} under '
+            f'app/(app). The other {len(outside)} render BEFORE the shell:'
+        )
+        for route, rel, why in outside:
+            lines.append(f'  {route:<45} {"outside":<14} {why}')
     return '\n'.join(lines)
 
 

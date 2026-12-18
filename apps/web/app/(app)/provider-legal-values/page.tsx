@@ -29,6 +29,7 @@ import {
   Spinner,
   TextArea,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
@@ -463,7 +464,9 @@ export default function ProviderLegalValuesPage() {
           </div>
         }
       >
-        <form onSubmit={(e) => void submit(e)}>
+        <Form
+          labels={{ note: t('legalValuesNote'), sourcePrintedPage: t('legalValuesColPage'), sourceArticle: t('legalValuesColArticle'), sourceInstrument: t('legalValuesInstrument'), numericValue: t('legalValuesValue'), effectiveFrom: t('legalValuesColEffectiveFrom'), kind: t('legalValuesKind'), name: t('legalValuesName'), code: t('legalValuesCode') }}
+          onValidSubmit={(e) => void submit(e)}>
           {correcting !== null ? (
             <p style={legalValuesIntroStyle}>{t('legalValuesCorrectIntro')}</p>
           ) : null}
@@ -481,6 +484,7 @@ export default function ProviderLegalValuesPage() {
               <>
                 <FormCell span={6}>
                   <Field
+                    name="code"
                     label={t('legalValuesCode')}
                     error={errors.fieldError('code')}
                     required
@@ -497,6 +501,7 @@ export default function ProviderLegalValuesPage() {
                 </FormCell>
                 <FormCell span={6}>
                   <Field
+                    name="name"
                     label={t('legalValuesName')}
                     error={errors.fieldError('name')}
                     required
@@ -513,6 +518,7 @@ export default function ProviderLegalValuesPage() {
                 </FormCell>
                 <FormCell span={6}>
                   <Field
+                    name="kind"
                     label={t('legalValuesKind')}
                     error={errors.fieldError('kind')}
                     required
@@ -536,6 +542,7 @@ export default function ProviderLegalValuesPage() {
                 </FormCell>
                 <FormCell span={6}>
                   <Field
+                    name="effectiveFrom"
                     label={t('legalValuesColEffectiveFrom')}
                     error={errors.fieldError('effectiveFrom')}
                     required
@@ -554,6 +561,7 @@ export default function ProviderLegalValuesPage() {
             ) : null}
             <FormCell span={6}>
               <Field
+                name="numericValue"
                 label={t('legalValuesValue')}
                 error={
                   errors.fieldError('numericValue') ??
@@ -584,6 +592,7 @@ export default function ProviderLegalValuesPage() {
             </FormCell>
             <FormCell span={6}>
               <Field
+                name="sourceInstrument"
                 label={t('legalValuesInstrument')}
                 error={errors.fieldError('sourceInstrument')}
                 required
@@ -600,6 +609,7 @@ export default function ProviderLegalValuesPage() {
             </FormCell>
             <FormCell span={6}>
               <Field
+                name="sourceArticle"
                 label={t('legalValuesColArticle')}
                 error={errors.fieldError('sourceArticle')}
                 required
@@ -621,6 +631,7 @@ export default function ProviderLegalValuesPage() {
              */}
             <FormCell span={6}>
               <Field
+                name="sourcePrintedPage"
                 label={t('legalValuesColPage')}
                 error={errors.fieldError('sourcePrintedPage')}
                 required
@@ -639,6 +650,7 @@ export default function ProviderLegalValuesPage() {
             </FormCell>
             <FormCell span={12}>
               <Field
+                name="note"
                 label={t('legalValuesNote')}
                 error={errors.fieldError('note')}
               >
@@ -653,7 +665,7 @@ export default function ProviderLegalValuesPage() {
               </Field>
             </FormCell>
           </FormGrid>
-        </form>
+        </Form>
       </SidePanel>
     </main>
   );

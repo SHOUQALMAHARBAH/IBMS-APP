@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { organisationInitials } from '../../../lib/i18n/initials';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import type { TimelineEvent } from '../../../lib/crm/crm-api';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -233,7 +234,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
 
   return (
     <RecordPage
-      monogram={(view?.customer.legalName ?? '—').trim().slice(0, 2)}
+      monogram={organisationInitials(view?.customer.legalName ?? '—')}
       name={<bdi>{view?.customer.legalName ?? t('commonNameNotResolved')}</bdi>}
       status={
         view
@@ -254,10 +255,10 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
                 label: null,
                 value: t(ENUM_LABEL.CustomerType[view.customer.customerType]),
               },
-              { label: withoutTrailingColon(t('crmCountInteractions')), value: view.counts.interactions },
-              { label: withoutTrailingColon(t('crmCountPolicies')), value: view.counts.policies },
-              { label: withoutTrailingColon(t('crmCountClaims')), value: view.counts.claims },
-              { label: withoutTrailingColon(t('crmCountComplaints')), value: view.counts.complaints },
+              { label: t('crmCountInteractions'), value: view.counts.interactions },
+              { label: t('crmCountPolicies'), value: view.counts.policies },
+              { label: t('crmCountClaims'), value: view.counts.claims },
+              { label: t('crmCountComplaints'), value: view.counts.complaints },
             ]
           : []
       }
@@ -392,21 +393,15 @@ function CrmFlow() {
   return <CrmForCustomer customerId={customerId} />;
 }
 
-/**
- * The label without the colon it already carries.
+/*
+ * 🔴 THE COLON TRIM MOVED TO `RecordPage` — WALK 17's CAPTURE IS WHAT ASKED FOR IT.
  *
- * 🔴 `RecordPage` WRITES ITS OWN «label: », AND FOUR OF THIS SCREEN'S FOUR COUNT KEYS END IN
- * ONE — «التفاعلات:» / «Interactions:» — because they were written for a flex row that paired
- * each with its figure by hand. Passing them straight through rendered «Interactions:: 1».
- *
- * ⛔ THE DICTIONARY IS NOT EDITED. Those four strings are read by the shipped Arabic register and
- * changing one would be writing a label, which decision 180 ruling 1 does not authorise — it
- * covers refusals and errors. ⚠️ And the trim is on the VALUE rather than per key, so a fifth
- * count added later cannot reintroduce the doubled colon by being forgotten.
+ * This screen fixed «Interactions:: 1» with a LOCAL helper (message 74 row 9c), and the vendor
+ * file then rendered «النوع:: processor» for the identical reason: a dictionary label that ends
+ * in a colon, passed to a template that writes its own. ⟶ A per-site fix leaves the next caller,
+ * and the next caller arrived. The helper is in the template now, so every `facts` row is safe
+ * and this screen passes its four keys straight through.
  */
-function withoutTrailingColon(label: string): string {
-  return label.replace(/[:؛：]\s*$/u, '');
-}
 
 export default function CrmPage() {
   const { t } = useLanguage();

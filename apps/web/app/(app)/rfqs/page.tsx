@@ -132,6 +132,10 @@ function RfqsList({ list }: { list: Omit<PipelineProps, 'newAction'> }) {
      */
     <ListPage
       title={t('rfqListHeading')}
+      /* 🔴 HER WALK, SENTENCES 3, 87 AND 88 — «بدي حدا يفهمني هاي الشاشة شو بتعمل», three times
+         on three screens, which is what makes it a rule rather than three fixes.
+         `check:screen-says-what-it-is-for` holds it now. */
+      description={t('rfqListIntro')}
       createAction={null}
       list={list}
     />

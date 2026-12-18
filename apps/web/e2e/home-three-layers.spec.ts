@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { shot, SHOTS_DIR_74, SHOT_WIDTH, SHOT_HEIGHT } from './support/shot';
+import { assertLoadedCleanly, SHOT_WIDTH, SHOT_HEIGHT } from './support/shot';
 import { permissionsForRoles, ROLE_PERMISSIONS } from './fixtures/role-permissions';
 
 /*
@@ -480,5 +480,5 @@ test('the redesigned work board, photographed', async ({ page }) => {
    */
   await expect(queue).toContainText('طلبات عروض لم تردّ عليها الشركة');
 
-  await shot(page, 'row-09c-my-work-today-redesigned', SHOTS_DIR_74);
+  await assertLoadedCleanly(page, 'row-09c-my-work-today-redesigned');
 });

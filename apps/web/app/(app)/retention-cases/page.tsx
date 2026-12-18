@@ -19,6 +19,7 @@ import {
   ErrorState,
   Field,
   Select,
+  Form,
 } from '../../../components/ui';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { ListPage } from '../../../components/templates';
@@ -216,7 +217,9 @@ export default function RetentionCasesPage() {
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
-              <form onSubmit={submit} style={retPanelFormStyle}>
+              <Form
+                labels={{ reason: t('retReasonLabel') }}
+                onValidSubmit={submit} style={retPanelFormStyle}>
                 <EntitySearch
                   kind="customer"
                   value={customerId}
@@ -243,7 +246,7 @@ export default function RetentionCasesPage() {
                 <Button type="submit" disabled={busy}>
                   {busy ? t('retSavingButton') : t('retOpenButton')}
                 </Button>
-              </form>
+              </Form>
             ),
           },
           testId: 'retention-cases',

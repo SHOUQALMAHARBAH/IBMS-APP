@@ -30,6 +30,7 @@ import {
   Td,
   Th,
   Tr,
+  Form,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../../components/templates';
@@ -253,7 +254,9 @@ export default function OrgUnitsPage() {
     const draft = kind === 'department' ? newDept : newBranch;
     const setDraft = kind === 'department' ? setNewDept : setNewBranch;
     return (
-      <form onSubmit={onCreate(kind)}>
+      <Form
+        labels={{  }}
+        onValidSubmit={onCreate(kind)}>
         {/*
           🔴 ARABIC FIRST AND `required`; ENGLISH SECOND AND NOT — owner decision 151/3,
           closure B item 12. The two were the other way round, with `required` on BOTH.
@@ -289,7 +292,7 @@ export default function OrgUnitsPage() {
         >
           {t('orgUnitCreateButton')}
         </button>
-      </form>
+      </Form>
     );
   }
 

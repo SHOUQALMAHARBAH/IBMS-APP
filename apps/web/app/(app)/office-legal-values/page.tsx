@@ -26,6 +26,7 @@ import {
   Spinner,
   TextArea,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
@@ -413,11 +414,14 @@ export default function OfficeLegalValuesPage() {
           </div>
         }
       >
-        <form onSubmit={(e) => void submit(e)}>
+        <Form
+          labels={{ note: t('officeValuesNote'), sourceReference: t('officeValuesReference'), effectiveFrom: t('officeValuesEffectiveFrom'), numericValue: t('officeValuesValue') }}
+          onValidSubmit={(e) => void submit(e)}>
           {errors.banner ? <p role="alert">{errors.banner}</p> : null}
           <FormGrid>
             <FormCell span={6}>
               <Field
+                name="numericValue"
                 label={t('officeValuesValue')}
                 error={
                   errors.fieldError('numericValue') ??
@@ -447,6 +451,7 @@ export default function OfficeLegalValuesPage() {
             </FormCell>
             <FormCell span={6}>
               <Field
+                name="effectiveFrom"
                 label={t('officeValuesEffectiveFrom')}
                 error={errors.fieldError('effectiveFrom')}
                 required
@@ -471,6 +476,7 @@ export default function OfficeLegalValuesPage() {
              */}
             <FormCell span={12}>
               <Field
+                name="sourceReference"
                 label={t('officeValuesReference')}
                 hint={t('officeValuesReferenceHint')}
                 error={errors.fieldError('sourceReference')}
@@ -488,6 +494,7 @@ export default function OfficeLegalValuesPage() {
             </FormCell>
             <FormCell span={12}>
               <Field
+                name="note"
                 label={t('officeValuesNote')}
                 error={errors.fieldError('note')}
               >
@@ -502,7 +509,7 @@ export default function OfficeLegalValuesPage() {
               </Field>
             </FormCell>
           </FormGrid>
-        </form>
+        </Form>
       </SidePanel>
     </main>
   );

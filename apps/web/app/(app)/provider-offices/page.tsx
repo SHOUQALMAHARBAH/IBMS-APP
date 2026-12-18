@@ -2,6 +2,7 @@
 
 import {
   ErrorState,
+  Form,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -924,8 +925,13 @@ export default function ProviderOfficesPage() {
             {t('providerOfficesInviteNotLicensingNote')}
           </p>
 
-          <form
-            onSubmit={(e) => {
+          <Form
+            labels={{
+              email: t('providerOfficesInviteEmailLabel'),
+              fullName: t('providerOfficesInviteNameLabel'),
+              reason: t('providerOfficesInviteReasonLabel'),
+            }}
+            onValidSubmit={(e) => {
               e.preventDefault();
               void (async () => {
                 await submitInvite(inviteFor);
@@ -939,6 +945,7 @@ export default function ProviderOfficesPage() {
                   type="email"
                   required
                   value={email}
+                  name="email"
                   data-invite-email=""
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -951,6 +958,7 @@ export default function ProviderOfficesPage() {
                   type="text"
                   required
                   value={fullName}
+                  name="fullName"
                   data-invite-name=""
                   onChange={(e) => setFullName(e.target.value)}
                 />
@@ -962,6 +970,7 @@ export default function ProviderOfficesPage() {
                 <textarea
                   required
                   value={reason}
+                  name="reason"
                   data-invite-reason=""
                   onChange={(e) => setReason(e.target.value)}
                 />
@@ -983,7 +992,7 @@ export default function ProviderOfficesPage() {
                   : t('providerOfficesInviteSubmit')}
               </button>
             </p>
-          </form>
+          </Form>
 
           {inviteError ? (
             <ErrorState title={inviteError} data-invite-error="" />

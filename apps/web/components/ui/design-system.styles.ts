@@ -175,7 +175,7 @@ export function kpiSparkLine(len: number | null): CSSProperties | undefined {
  * Stepper
  * ------------------------------------------------------------------------------------- */
 
-export type StepStateName = 'done' | 'current' | 'todo';
+export type StepStateName = 'done' | 'current' | 'todo' | 'skipped';
 
 const STEP_NODE: CSSProperties = {
   position: 'relative',
@@ -218,6 +218,21 @@ const STEP_NODE: CSSProperties = {
 };
 
 const STEP_NODE_BY_STATE: Record<StepStateName, CSSProperties> = {
+  /*
+   * 🔴 «رمادية» — OWNER DECISION 204 RULING 4. A stage that did not happen and cannot.
+   *
+   * ⚠️ IT IS NOT `todo`'s STYLING REUSED. `todo` is a node a reader is walking towards, so it
+   * keeps the strong border that says «this is still ahead of you»; `skipped` is out of the path
+   * and recedes into the page. ⛔ And the `borderColor` LONGHAND is set here rather than left to
+   * the base, which is the recorded shorthand-conflict fault: a state that sets nothing lets
+   * React remove the longhand while the shorthand still stands, and the ring paints with the
+   * previous state's value.
+   */
+  skipped: {
+    background: 'var(--surface-sunken)',
+    borderColor: 'var(--border-subtle)',
+    color: 'var(--ink-muted)',
+  },
   done: { background: 'var(--brand-600)', borderColor: 'var(--brand-600)', color: 'var(--on-brand)' },
   current: {
     borderColor: 'var(--brand-600)',
@@ -230,6 +245,20 @@ const STEP_NODE_BY_STATE: Record<StepStateName, CSSProperties> = {
 export function stepNode(state: StepStateName): CSSProperties {
   return { ...STEP_NODE, ...STEP_NODE_BY_STATE[state] };
 }
+
+/**
+ * A short word inside a step's box, under its label — owner decision 204 ruling 4.
+ *
+ * ⚠️ `--ink-muted` RATHER THAN AN OPACITY. `check:opacity-muting` is a ratchet, and
+ * opacity composites text into whatever is behind it, which on a `--surface-sunken` node is a
+ * different colour from the page.
+ */
+export const stepNote: CSSProperties = {
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-muted)',
+  textAlign: 'center',
+  overflowWrap: 'anywhere',
+};
 
 export function stepLabel(reached: boolean): CSSProperties {
   return {

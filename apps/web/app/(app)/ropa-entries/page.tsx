@@ -15,6 +15,7 @@ import {
   ErrorState,
   Field,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { ListPage } from '../../../components/templates';
@@ -229,7 +230,9 @@ export default function RopaEntriesPage() {
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
-              <form onSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
+              <Form
+                labels={{ retentionPeriodMonths: t('ropaRetentionMonthsLabel'), recipients: t('ropaRecipientsLabel'), purpose: t('ropaPurposeLabel'), categoriesOfData: t('ropaDataCategoriesLabel'), processingActivity: t('ropaActivityLabel') }}
+                onValidSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
                 <Field label={t('ropaActivityLabel')} name="processingActivity" required>
                   {(p) => (
                     <TextInput
@@ -293,7 +296,7 @@ export default function RopaEntriesPage() {
                 <Button type="submit" disabled={busy}>
                   {busy ? t('ropaSavingButton') : t('ropaAddButton')}
                 </Button>
-              </form>
+              </Form>
             ),
           },
           testId: 'ropa-entries',

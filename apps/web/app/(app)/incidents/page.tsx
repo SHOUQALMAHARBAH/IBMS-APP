@@ -46,6 +46,7 @@ import {
   Tile,
   Tiles,
   TimelineLog,
+  Form,
 } from '../../../components/ui';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { ApiError } from '../../../lib/auth/api-client';
@@ -1160,7 +1161,14 @@ export default function IncidentsPage() {
             children:
               selected === null ? (
                 <>
-                  <form onSubmit={submit} style={incidentFormStyle}>
+                  <Form
+                    labels={{
+                      title: t('incTitleLabel'),
+                      description: t('incDescriptionLabel'),
+                    }}
+                    onValidSubmit={submit}
+                    style={incidentFormStyle}
+                  >
                     {/*
               `incTitleLabel` IS THE VISIBLE LABEL NOW, and `incTitleFieldLabel` is withdrawn.
               This input carried `aria-label="Incident title"` over a visible label reading
@@ -1168,20 +1176,22 @@ export default function IncidentsPage() {
               told different things and the ARIA one was the better of the two. The informative
               string is now what both of them get.
             */}
-                    <Field label={t('incTitleLabel')} required>
+                    <Field label={t('incTitleLabel')} name="title" required>
                       {(p) => (
                         <TextInput
                           {...p}
+                          name="title"
                           value={title}
                           onChange={(e) => setTitle(e.target.value)}
                           required
                         />
                       )}
                     </Field>
-                    <Field label={t('incDescriptionLabel')} required>
+                    <Field label={t('incDescriptionLabel')} name="description" required>
                       {(p) => (
                         <TextInput
                           {...p}
+                          name="description"
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
                           required
@@ -1208,7 +1218,7 @@ export default function IncidentsPage() {
                     <Button type="submit" variant="primary" loading={busy}>
                       {busy ? t('incSavingButton') : t('incReportButton')}
                     </Button>
-                  </form>
+                  </Form>
                 </>
               ) : (
                 INCIDENT_DETAIL(selected)

@@ -285,7 +285,13 @@ describe('a record file is scoped to its own office', () => {
       state: string;
       href: string | null;
     }[];
+    /*
+     * 🔴 OWNER DECISION 204 RULING 4 — the chain starts at «عميل محتمل», amending 182/4.
+     * ⛔ The five behind it are unchanged, which is what this list is here to hold: an
+     * amendment that reordered them would be a new ruling wearing an amendment's clothes.
+     */
     expect(journey.map((s) => s.stage)).toEqual([
+      'lead',
       'customer',
       'needs_assessment',
       'opportunity',
@@ -293,6 +299,12 @@ describe('a record file is scoped to its own office', () => {
       'quotations',
       'comparison',
     ]);
+    /*
+     * ⚠️ AND THIS CUSTOMER WAS CREATED DIRECTLY BY THE FIXTURE, so its lead stage is
+     * SKIPPED rather than `todo`: `todo` would make «find the lead» its next step, which is the
+     * one step a directly created customer can never take.
+     */
+    expect(journey.find((s) => s.stage === 'lead')?.state).toBe('skipped');
     // ⛔ At most ONE current stage, or the bar has two «you are here» marks.
     expect(
       journey.filter((s) => s.state === 'current').length,

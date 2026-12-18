@@ -16,7 +16,7 @@ import { formatDate } from '../../lib/i18n/format';
 import { sectionStyle } from '../lead/lead.styles';
 import { editActionsStyle, editIntroStyle } from './insurer.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { DateInput } from '../../components/ui';
+import { DateInput, Form } from '../../components/ui';
 import { PickList } from '../ui/PickList';
 import {
   listRatingScales,
@@ -277,11 +277,20 @@ export function InsurerEditPanel({
   );
 
   return (
-    <form
+    /*
+     * WALK 37 — `Form`, so the two conditionally-required rating fields refuse in Arabic. ⛔ The
+     * `required` here is a PAIR rule — a rating typed without its date, or the reverse — so the
+     * browser's bubble fired on a box the reader had deliberately left alone, in English, with
+     * no word about the other one.
+     */
+    <Form
+      labels={{
+        financialStrengthRating: t('insDetailRatingLabel'),
+        financialStrengthRatingAsOf: t('insNewRatingAsOfLabel'),
+      }}
       style={sectionStyle}
       data-insurer-edit-panel=""
-      onSubmit={(e) => {
-        e.preventDefault();
+      onValidSubmit={() => {
         submit();
       }}
     >
@@ -457,10 +466,15 @@ export function InsurerEditPanel({
           ) : null}
         </>
       ) : (
-        <Field label={t('insDetailRatingLabel')} required={asOfTyped}>
+        <Field
+          label={t('insDetailRatingLabel')}
+          name="financialStrengthRating"
+          required={asOfTyped}
+        >
           {(props) => (
             <TextInput
               {...props}
+              name="financialStrengthRating"
               required={asOfTyped}
               data-insurer-rating-input=""
               value={draft.financialStrengthRating}
@@ -469,10 +483,15 @@ export function InsurerEditPanel({
           )}
         </Field>
       )}
-      <Field label={t('insNewRatingAsOfLabel')} required={ratingTyped}>
+      <Field
+        label={t('insNewRatingAsOfLabel')}
+        name="financialStrengthRatingAsOf"
+        required={ratingTyped}
+      >
         {(props) => (
           <DateInput
             {...props}
+            name="financialStrengthRatingAsOf"
             required={ratingTyped}
             data-insurer-rating-as-of-input=""
             value={draft.financialStrengthRatingAsOf}
@@ -500,6 +519,6 @@ export function InsurerEditPanel({
           {t('commonCancel')}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

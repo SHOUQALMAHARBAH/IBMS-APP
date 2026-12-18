@@ -24,6 +24,7 @@ import {
   Tr,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
+import { ChartFrame, ColumnPlot } from '../../../../components/charts';
 import { dashControlRow } from '../../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -188,6 +189,166 @@ export default function InsurerEmployeePerformanceDashboardPage() {
         kpis={null}
       >
         {loadError ? <ErrorState title={loadError} /> : null}
+
+        {/*
+          🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي لانو من
+          اسمهم لوحات مش وثائق بدنا اشي ابداعي».
+
+          ⚠️ FOUR SCORES PER INSURER ON ONE CHART, which is legitimate because all four are the
+          SAME scale — a score out of the same maximum — so one axis carries them and the
+          comparison between companies is the question. ⛔ A fifth bar of premium would not be:
+          a JOD figure and a score share no axis.
+        */}
+        <ChartFrame
+          testId="diep-chart-insurer-scores"
+          title={t('diepChartInsurerQuestion')}
+          caption={t('diepInsurerSection')}
+          state={
+            insurerScores === null
+              ? 'loading'
+              : insurerScores.length === 0
+                ? 'empty'
+                : 'data'
+          }
+          emptyText={t('diepNoInsurerScores')}
+          series={[
+            { name: t('diepQuoteResponse'), slot: 1 },
+            { name: t('diepClaimsService'), slot: 2 },
+            { name: t('diepPrice'), slot: 3 },
+            { name: t('diepServiceQuality'), slot: 4 },
+          ]}
+          table={{
+            columns: [
+              t('diepColInsurer'),
+              t('diepQuoteResponse'),
+              t('diepClaimsService'),
+              t('diepPrice'),
+              t('diepServiceQuality'),
+            ],
+            rows: (insurerScores ?? []).map((row) => [
+              row.insurerName ?? t('commonNameNotResolved'),
+              String(row.quoteResponseScore),
+              String(row.claimsServiceScore),
+              String(row.priceScore),
+              String(row.serviceQualityScore),
+            ]),
+          }}
+        >
+          <ColumnPlot
+            points={(insurerScores ?? []).map((row) => ({
+              label: row.insurerName ?? t('commonNameNotResolved'),
+              values: [
+                Number(row.quoteResponseScore) || 0,
+                Number(row.claimsServiceScore) || 0,
+                Number(row.priceScore) || 0,
+                Number(row.serviceQualityScore) || 0,
+              ],
+            }))}
+            slots={[1, 2, 3, 4]}
+            rtl={language === 'AR'}
+          />
+        </ChartFrame>
+
+        {/*
+          ⚠️ PREMIUM AND COMMISSION PER COLLEAGUE — both money, one scale, and the gap between
+          them is the thing a manager is actually reading for.
+        */}
+        <ChartFrame
+          testId="diep-chart-employee-production"
+          title={t('diepChartEmployeeQuestion')}
+          caption={t('diepEmployeeSection')}
+          state={
+            employeeRecords === null
+              ? 'loading'
+              : employeeRecords.length === 0
+                ? 'empty'
+                : 'data'
+          }
+          emptyText={t('diepNoEmployeeRecords')}
+          series={[
+            { name: t('diepPremiumWritten'), slot: 1 },
+            { name: t('diepCommissionEarned'), slot: 2 },
+          ]}
+          table={{
+            columns: [
+              t('diepColEmployee'),
+              t('diepPremiumWritten'),
+              t('diepCommissionEarned'),
+            ],
+            rows: (employeeRecords ?? []).map((row) => [
+              row.employeeName ?? t('commonNameNotResolved'),
+              formatMoney(row.premiumWrittenJod, language),
+              formatMoney(row.commissionEarnedJod, language),
+            ]),
+          }}
+        >
+          <ColumnPlot
+            points={(employeeRecords ?? []).map((row) => ({
+              label: row.employeeName ?? t('commonNameNotResolved'),
+              values: [
+                Number(row.premiumWrittenJod) || 0,
+                Number(row.commissionEarnedJod) || 0,
+              ],
+            }))}
+            slots={[1, 2]}
+            rtl={language === 'AR'}
+          />
+        </ChartFrame>
+
+        {/*
+          ⚠️ AND THE TWO RATES SEPARATELY, because a PERCENTAGE may not share an axis with a JOD
+          figure — which is why they are not two more bars on the chart above.
+        */}
+        <ChartFrame
+          testId="diep-chart-employee-rates"
+          title={t('diepChartRatesQuestion')}
+          caption={t('diepEmployeeSection')}
+          state={
+            employeeRecords === null
+              ? 'loading'
+              : employeeRecords.length === 0
+                ? 'empty'
+                : 'data'
+          }
+          emptyText={t('diepNoEmployeeRecords')}
+          series={[
+            { name: t('diepRenewalRate'), slot: 3 },
+            { name: t('diepCrossSellRate'), slot: 4 },
+          ]}
+          table={{
+            columns: [
+              t('diepColEmployee'),
+              t('diepRenewalRate'),
+              t('diepCrossSellRate'),
+            ],
+            rows: (employeeRecords ?? []).map((row) => [
+              row.employeeName ?? t('commonNameNotResolved'),
+              row.renewalRatePercent === null
+                ? '—'
+                : `${row.renewalRatePercent}%`,
+              row.crossSellRatePercent === null
+                ? '—'
+                : `${row.crossSellRatePercent}%`,
+            ]),
+          }}
+        >
+          <ColumnPlot
+            points={(employeeRecords ?? []).map((row) => ({
+              label: row.employeeName ?? t('commonNameNotResolved'),
+              /* ⛔ A NULL RATE PLOTS AS ZERO AND SAYS SO IN THE TABLE, where it reads «—».
+                 «no rate» and «a rate of zero» are different claims, and only the table can
+                 carry the difference — which is why the table is not optional. */
+              /* ⚠️ `Number()` — the api sends a rate as a Decimal STRING, and a string in a
+                 number array is what `tsc` refused. */
+              values: [
+                Number(row.renewalRatePercent) || 0,
+                Number(row.crossSellRatePercent) || 0,
+              ],
+            }))}
+            slots={[3, 4]}
+            rtl={language === 'AR'}
+          />
+        </ChartFrame>
 
         <Card
           title={t('diepInsurerSection')}

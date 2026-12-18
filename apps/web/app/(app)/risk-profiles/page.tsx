@@ -28,6 +28,7 @@ import {
   ErrorState,
   PageHeader,
   SkeletonList,
+  Form,
 } from '../../../components/ui';
 import { pageStackStyle, sectionStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -287,7 +288,9 @@ function RiskProfilesForCustomer({ customerId }: { customerId: string }) {
           closeLabel: t('commonClose'),
           onClose: () => setPanelOpen(false),
           children: (
-            <form onSubmit={(e) => void handleAddSite(e)} style={rpPanelFormStyle}>
+            <Form
+              labels={{ priorClaims: t('rpPriorClaimsField'), siteLabel: t('rpSiteLabelField') }}
+              onValidSubmit={(e) => void handleAddSite(e)} style={rpPanelFormStyle}>
               <Field label={t('rpSiteLabelField')} name="siteLabel" required>
                 {(p) => (
                   <TextInput
@@ -315,7 +318,7 @@ function RiskProfilesForCustomer({ customerId }: { customerId: string }) {
               <Button type="submit" disabled={creating}>
                 {creating ? t('rpAddingButton') : t('rpAddSiteButton')}
               </Button>
-            </form>
+            </Form>
           ),
         },
         testId: 'risk-profiles',

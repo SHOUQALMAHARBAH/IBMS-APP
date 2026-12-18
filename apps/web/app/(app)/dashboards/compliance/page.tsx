@@ -22,11 +22,17 @@ import {
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
 import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+} from '../../../../components/charts';
+import {
   dashChartRow,
   dashHalfRow,
 } from '../../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { formatNumber } from '../../../../lib/i18n/format';
 import { formatDate } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
@@ -62,36 +68,76 @@ import { actionErrorText } from '../../../../lib/i18n/action-error';
  */
 function BreakdownTable({
   title,
+  question,
+  testId,
+  form = 'columns',
   rows,
   vocabulary,
 }: {
+  /** The breakdown's own noun, kept as the chart's CAPTION. */
   title: string;
+  /** The QUESTION the chart answers, which is its title — owner decision 204 ruling 3. */
+  question: TranslationKey;
+  testId: string;
+  /** `'donut'` for one whole split into states; `'columns'` to compare unrelated members. */
+  form?: 'donut' | 'columns';
   rows: Record<string, number>;
   /** The label map this breakdown's keys belong to — `ENUM_LABEL.X`, or a screen family's own
    *  `*_LABEL_KEY`. Keyed on `string` because the key arrives over HTTP; what proves coverage
    *  is each map's own totality, not this signature. */
   vocabulary: Record<string, TranslationKey>;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const entries = Object.entries(rows);
+  const label = (key: string) => (key in vocabulary ? t(vocabulary[key]) : key);
+  /*
+   * 🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي لانو من
+   * اسمهم لوحات مش وثائق».
+   *
+   * ⚠️ THE COMPONENT IS CONVERTED, NOT THE SEVEN CALL SITES. All seven breakdowns are the same
+   * shape — a vocabulary and a count per member — so one change draws all of them, and ⛔ seven
+   * hand-written chart blocks would be seven places for one of them to drift from the others.
+   *
+   * ⚠️ AND THE FORM IS THE CALLER'S, because the two questions differ: a STATUS breakdown is one
+   * whole split into states («how much of the KYC book is where?») and a CATEGORY breakdown is a
+   * comparison between unrelated things («which complaint category is largest?»). ⛔ A donut over
+   * categories would imply a whole that nobody defined.
+   */
+  const points = entries.map(([key, count]) => ({
+    label: label(key),
+    values: [count],
+  }));
   return (
-    /*
-     * ⚠️ A `Card`, NOT A `<section>` WITH ITS OWN MARGINS. Seven of these were stacked down the
-     * page, each spacing itself — which is «فش مسافة موحدة معهم كل وحدة تصميم» on one screen. As a
-     * card it can sit in a grid track, and `DashboardPage`'s rows then give it a width.
-     */
-    <Card title={title} padded={false}>
-      <Table>
-        <tbody>
-          {entries.map(([key, count]) => (
-            <Tr key={key}>
-              <Td>{key in vocabulary ? t(vocabulary[key]) : key}</Td>
-              <Td numeric>{count}</Td>
-            </Tr>
-          ))}
-        </tbody>
-      </Table>
-    </Card>
+    <ChartFrame
+      testId={`dcmp-chart-${testId}`}
+      title={t(question)}
+      caption={title}
+      state={entries.length === 0 ? 'empty' : 'data'}
+      emptyText={t('dcmpChartNoRows')}
+      series={
+        form === 'donut'
+          ? entries
+              .slice(0, 4)
+              .map(([key], i) => ({
+                name: label(key),
+                slot: ((i % 4) + 1) as 1 | 2 | 3 | 4,
+              }))
+          : undefined
+      }
+      table={{
+        columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+        rows: entries.map(([key, count]) => [
+          label(key),
+          formatNumber(count, language),
+        ]),
+      }}
+    >
+      {form === 'donut' ? (
+        <DonutPlot points={points} slots={[1, 2, 3, 4]} />
+      ) : (
+        <ColumnPlot points={points} slots={[2]} rtl={language === 'AR'} />
+      )}
+    </ChartFrame>
   );
 }
 
@@ -252,11 +298,17 @@ export default function ComplianceDashboardPage() {
             <div style={dashChartRow}>
               <BreakdownTable
                 title={t('dcmpKycStatus')}
+                question="dcmpChartKycQuestion"
+                testId="kyc"
+                form="donut"
                 rows={summary.kyc.byStatus}
                 vocabulary={KYC_STATUS_LABEL_KEY}
               />
               <BreakdownTable
                 title={t('dcmpComplaintsByStatus')}
+                question="dcmpChartComplaintStateQuestion"
+                testId="complaint-state"
+                form="donut"
                 rows={summary.complaints.byStatus}
                 vocabulary={ENUM_LABEL.ComplaintStatus}
               />
@@ -265,11 +317,17 @@ export default function ComplianceDashboardPage() {
             <div style={dashHalfRow}>
               <BreakdownTable
                 title={t('dcmpComplaintsByCategory')}
+                question="dcmpChartComplaintCategoryQuestion"
+                testId="complaint-category"
+                form="columns"
                 rows={summary.complaints.byCategory}
                 vocabulary={ENUM_LABEL.ComplaintCategory}
               />
               <BreakdownTable
                 title={t('dcmpAmlByPattern')}
+                question="dcmpChartAmlQuestion"
+                testId="aml"
+                form="columns"
                 rows={summary.complianceExceptions.amlByPatternType}
                 vocabulary={ENUM_LABEL.TransactionMonitoringPattern}
               />
@@ -278,11 +336,17 @@ export default function ComplianceDashboardPage() {
             <div style={dashChartRow}>
               <BreakdownTable
                 title={t('dcmpOpenDsrs')}
+                question="dcmpChartDsrQuestion"
+                testId="dsr"
+                form="donut"
                 rows={summary.dsr.byStatus}
                 vocabulary={ENUM_LABEL.DsrStatus}
               />
               <BreakdownTable
                 title={t('dcmpBreachRegister')}
+                question="dcmpChartBreachQuestion"
+                testId="breach"
+                form="donut"
                 rows={summary.breachRegister.byStatus}
                 vocabulary={ENUM_LABEL.IncidentStatus}
               />
@@ -291,6 +355,9 @@ export default function ComplianceDashboardPage() {
             <div style={dashHalfRow}>
               <BreakdownTable
                 title={t('dcmpDpiaBacklog')}
+                question="dcmpChartDpiaQuestion"
+                testId="dpia"
+                form="columns"
                 rows={summary.dpiaBacklog.byOutcome}
                 vocabulary={ENUM_LABEL.DpiaOutcome}
               />

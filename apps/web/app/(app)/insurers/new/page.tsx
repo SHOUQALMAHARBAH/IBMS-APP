@@ -21,6 +21,7 @@ import {
 import {
   DateInput,
   ErrorState,
+  Form,
   PageHeader,
 } from '../../../../components/ui';
 import {
@@ -103,8 +104,7 @@ export default function RegisterInsurerPage() {
   const [companyCorrespondenceAddress, setCompanyCorrespondenceAddress] = useState('');
   const [lineIds, setLineIds] = useState<string[]>([]);
   const [creditTermsDays, setCreditTermsDays] = useState('');
-  const [financialStrengthRating, setFinancialStrengthRating] = useState('');
-  const [financialStrengthRatingAsOf, setFinancialStrengthRatingAsOf] = useState('');
+
   const [rfqContactName, setRfqContactName] = useState('');
   const [rfqContactEmail, setRfqContactEmail] = useState('');
   const [claimsContactName, setClaimsContactName] = useState('');
@@ -164,12 +164,8 @@ export default function RegisterInsurerPage() {
         ...(creditTermsDays.trim()
           ? { creditTermsDays: Number(creditTermsDays.trim()) }
           : {}),
-        ...(financialStrengthRating.trim()
-          ? { financialStrengthRating: financialStrengthRating.trim() }
-          : {}),
-        ...(financialStrengthRatingAsOf
-          ? { financialStrengthRatingAsOf }
-          : {}),
+        /* ⛔ NO RATING FIELDS: the pair is set on the record, where both halves of its rule
+           live together. See the panel above the company section. */
         ...(rfqContactName.trim() ? { rfqContactName: rfqContactName.trim() } : {}),
         ...(rfqContactEmail.trim() ? { rfqContactEmail: rfqContactEmail.trim() } : {}),
         ...(claimsContactName.trim()
@@ -209,7 +205,24 @@ export default function RegisterInsurerPage() {
         description={t('insNewIntro')}
       />
 
-      <form onSubmit={submit}>
+      {/*
+        ⚠️ THE LABELS MAP NAMES EVERY REQUIRED CONTROL ON THIS FORM, and each control carries the
+        matching `name`: that is what `Form` keys «{الخانة} مطلوبة.» on. ⛔ A field missing from
+        here is not a crash — it falls back to the generic Arabic refusal — but the reader is then
+        told «something is wrong» instead of WHICH box, which is decision 172 question أ.1's own
+        answer أ.
+      */}
+      <Form
+        labels={{
+          insurerMasterId: t('insNewMasterLabel'),
+          legalName: t('insNewLegalNameLabel'),
+          legalNameAr: t('insNewLegalNameArLabel'),
+          structure: t('insNewStructureLabel'),
+          companyPhone: t('insNewPhoneLabel'),
+          companyEmail: t('insNewEmailLabel'),
+        }}
+        onValidSubmit={submit}
+      >
         <fieldset style={sectionStyle}>
           <legend>{t('insNewPathLabel')}</legend>
           <label style={{ marginInlineEnd: '1rem' }}>
@@ -244,6 +257,7 @@ export default function RegisterInsurerPage() {
               {t('insNewMasterLabel')}
               <select
                 aria-label={t('insNewMasterLabel')}
+                name="insurerMasterId"
                 value={insurerMasterId}
                 onChange={(e) => setInsurerMasterId(e.target.value)}
                 required
@@ -262,6 +276,7 @@ export default function RegisterInsurerPage() {
                 {t('insNewLegalNameLabel')}
                 <input
                   aria-label={t('insNewLegalNameLabel')}
+                name="legalName"
                   value={legalName}
                   onChange={(e) => setLegalName(e.target.value)}
                   required
@@ -271,6 +286,7 @@ export default function RegisterInsurerPage() {
                 {t('insNewLegalNameArLabel')}
                 <input
                   aria-label={t('insNewLegalNameArLabel')}
+                name="legalNameAr"
                   value={legalNameAr}
                   onChange={(e) => setLegalNameAr(e.target.value)}
                   required
@@ -294,6 +310,7 @@ export default function RegisterInsurerPage() {
               {t('insNewStructureLabel')}
               <select
                 aria-label={t('insNewStructureLabel')}
+                name="structure"
                 value={structure}
                 onChange={(e) => setStructure(e.target.value)}
                 required
@@ -310,6 +327,7 @@ export default function RegisterInsurerPage() {
               {t('insNewPhoneLabel')}
               <input
                 aria-label={t('insNewPhoneLabel')}
+                name="companyPhone"
                 value={companyPhone}
                 onChange={(e) => setCompanyPhone(e.target.value)}
                 required
@@ -320,6 +338,7 @@ export default function RegisterInsurerPage() {
               <input
                 type="email"
                 aria-label={t('insNewEmailLabel')}
+                name="companyEmail"
                 value={companyEmail}
                 onChange={(e) => setCompanyEmail(e.target.value)}
                 required
@@ -370,6 +389,21 @@ export default function RegisterInsurerPage() {
                 </option>
               ))}
             </select>
+            {/*
+              🔴 THE EMPTY STATE THIS SCREEN NEVER HAD, AND REMOVING THE RATING PICKERS IS WHAT
+              EXPOSED IT. `check:four-states` counted `/insurers/new` as having an empty-state
+              signal because `PickList` passes `commonNoMatches` — so the pickers were standing in
+              for a state this screen does not otherwise express, and the gate went from 0 to 1
+              the moment they left. ⚠️ A multi-select with nothing in it is a six-row empty box
+              and says nothing at all.
+              ⛔ `iprogdNoLines` («لا توجد فروع تأمين.») is a shipped sentence and is USED rather
+              than a second one written — decision 180 ruling 1's own instruction.
+            */}
+            {lines.length === 0 ? (
+              <p role="status" data-lines-empty="">
+                {t('iprogdNoLines')}
+              </p>
+            ) : null}
           </label>
         </fieldset>
 
@@ -388,32 +422,30 @@ export default function RegisterInsurerPage() {
                 inputMode="numeric"
               />
             </label>
-            <label style={fieldStyle}>
-              {t('insNewRatingLabel')}
-              <input
-                aria-label={t('insNewRatingLabel')}
-                value={financialStrengthRating}
-                /* EACH HALF IS REQUIRED ONLY WHEN THE OTHER IS FILLED, which is the api's rule
-                   stated in the form rather than discovered from a 422: `assertRatingCarriesItsDate`
-                   and the `Insurer_rating_carries_its_date` CHECK both demand BOTH fields or
-                   NEITHER. Expressing it this way needs no new error string — the user agent says
-                   the field is needed, at the field — and leaving the pair wholly blank stays
-                   legal, because an office may genuinely hold no rating for an insurer. */
-                required={financialStrengthRatingAsOf !== ''}
-                onChange={(e) => setFinancialStrengthRating(e.target.value)}
-              />
-            </label>
-            <label style={fieldStyle}>
-              {t('insNewRatingAsOfLabel')}
-              <DateInput
-                aria-label={t('insNewRatingAsOfLabel')}
-                value={financialStrengthRatingAsOf}
-                required={financialStrengthRating.trim() !== ''}
-                onChange={(e) => setFinancialStrengthRatingAsOf(e.target.value)}
-              />
-            </label>
-          </div>
-          <div style={formRowStyle}>
+            {/*
+              🔴 THE RATING PAIR IS NOT ASKED FOR HERE, AND THE CAPTURE-DRIVEN ROUTE TO THAT
+              DECISION IS WORTH THE PARAGRAPH.
+
+              This screen held a FREE TEXT rating box while the record's own panel had message 74
+              row 7i's pair — the AGENCY, then that agency's own scale — so an office could file
+              «A» here with nothing saying whose «A» it is, and an «A» from AM Best is its THIRD
+              grade where S&P's is its SIXTH. The first fix was to port both pickers here.
+
+              ⚠️ AND PORTING THEM BROKE A RULE THAT NOTHING ELSE EXPRESSED, which `insurers.spec.ts`
+              is what said so: `Insurer_rating_carries_its_date` demands BOTH columns or NEITHER,
+              and this form expressed that with `required` on two text inputs, in both directions.
+              A `PickList` has no `required` to mirror, so the «a date needs its grade» half would
+              have been lost — a 422 the reader could not have avoided.
+
+              ⟶ ONE HOME FOR THE PAIR, AND IT IS THE RECORD. `InsurerEditPanel` carries the agency
+              picker, its scale, the bidirectional `required`, and the rule that changing the
+              agency BLOCKS the save until a grade on the new scale is chosen. ⛔ Two screens
+              cannot hold half a rule each.
+
+              ⚠️ What it costs is one step: an office registers the company, then sets its rating
+              on the record. What it buys is that no path in the product can store a grade with no
+              agency, or a date with no grade.
+            */}
             <label style={fieldStyle}>
               {t('insNewRfqContactLabel')}
               <input
@@ -460,7 +492,7 @@ export default function RegisterInsurerPage() {
         <button type="submit" disabled={busy}>
           {busy ? t('insNewSavingButton') : t('insNewSubmitButton')}
         </button>
-      </form>
+      </Form>
     </main>
   );
 }

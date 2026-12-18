@@ -133,6 +133,11 @@ export const DASHBOARDS = {
     spPickFirst: 'اختر موظفاً أو فرعاً للمكتب أعلاه.',
     spActualNewProspects: 'الفعلي — عملاء مرتقبون جدد',
     spActualNewLeads: 'الفعلي — عملاء محتملون جدد',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    spChartFunnelQuestion: 'كم من عملائك المحتملين صاروا مرتقبين في هذه المدّة؟',
+    spChartTargetQuestion: 'أين أنت من حصّتك المستهدفة؟',
+    spChartNoActivity: 'لا نشاط مسجّل في هذه المدّة بعد.',
+    spRingCaption: '{actual} من {target}',
     spAchievement: 'نسبة الإنجاز',
     spLoadError: 'تعذّر تحميل أداء المبيعات — حاول مرة أخرى.',
     spTargetRevised: 'جرى تعديل الحصة المستهدفة.',
@@ -154,6 +159,14 @@ export const DASHBOARDS = {
     dsalHeading: 'لوحة المبيعات',
     dsalIntro:
       'العملاء المحتملون الجدد ومعدّل التحويل، والأقساط المكتتبة (أعمال جديدة مقابل تجديد)، وإيرادات العمولة، وتحويل فرص البيع المتبادل والبيع الإضافي. والافتراضي هو الشهر الميلادي الحالي.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    dsalChartFunnelQuestion: 'كم من عملائك المحتملين صاروا مرتقبين؟',
+    dsalChartPremiumQuestion: 'كم من أقساط الفترة أعمال جديدة وكم تجديد؟',
+    dsalChartCrossUpQuestion: 'البيع المتبادل والإضافي: كم عُرِض وكم تحوّل؟',
+    dsalChartNoLeads: 'لا عملاء محتملون في هذه الفترة. غيّر المدّة أو أضِف عميلاً محتملاً.',
+    dsalChartNoPremium: 'لا أقساط مكتتبة في هذه الفترة.',
+    dsalChartNoCrossUp: 'لا فرص بيع متبادل أو إضافي في هذه الفترة.',
+    dsalChartNoRate: 'لا معدّل تحويل — لا عملاء محتملون في الفترة.',
     dsalNewLeads: 'عملاء محتملون جدد',
     dsalConvertedToProspect: 'المحوَّلون إلى عملاء مرتقبين',
     dsalConversionRate: 'معدّل التحويل',
@@ -176,6 +189,13 @@ export const DASHBOARDS = {
       'الوثائق السارية والوثائق التي تقترب من الانتهاء لقطة حيّة كما هي الآن (وتنطبق نافذة التجديد على الوثائق المنتهية فقط). أما الوثائق الجديدة الصادرة والوثائق الملغاة (مع أسبابها) فمحصورة بالفترة المختارة، والافتراضي هو الشهر الميلادي الحالي.',
     dpolBeforeIssuance: '{customer} — قبل الإصدار',
     dpolRenewalWindowLabel: 'نافذة التجديد (بالأيام)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    dpolChartBookQuestion: 'ما شكل محفظتك اليوم؟',
+    dpolChartBookCaption: 'نافذة التجديد: {days} يوماً',
+    dpolChartCancelReasonQuestion: 'لماذا تُلغى الوثائق؟',
+    dpolChartCancelLineQuestion: 'من أيّ فروع التأمين جاءت الإلغاءات؟',
+    dpolChartNoPolicies: 'لا وثائق سارية في هذا النطاق.',
+    dpolChartNoCancellations: 'لا إلغاءات في هذه الفترة.',
     dpolActivePolicies: 'الوثائق السارية',
     dpolExpiringPolicies: 'الوثائق المنتهية (ضمن نافذة التجديد)',
     dpolNewIssued: 'الوثائق الجديدة الصادرة',
@@ -203,6 +223,9 @@ export const DASHBOARDS = {
     dclmLossRatio: 'معدّل الخسارة',
     dclmColClaims: 'المطالبات (دينار أردني)',
     dclmColPremium: 'الأقساط (دينار أردني)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. The title is the QUESTION. */
+    dclmChartLossRatioQuestion: 'أيّ فروع التأمين تكلّف أكثر ممّا تكسب؟',
+    dclmChartNoLossRatio: 'لا نسب خسارة محسوبة لهذا النطاق بعد.',
     dclmColRatio: 'النسبة',
     dclmByClient: 'حسب العميل',
     dclmByLine: 'حسب فرع التأمين',
@@ -221,6 +244,12 @@ export const DASHBOARDS = {
     dfinReceivables: 'الذمم المدينة (بأعمارها)',
     dfinPayables: 'الذمم الدائنة لشركات التأمين',
     dfinCommissionIncome: 'إيرادات العمولة',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. The title is the QUESTION. */
+    dfinChartAgeingQuestion: 'كم ممّا لك على العملاء قديم؟',
+    dfinChartOwedVsOwingQuestion: 'ما لك مقابل ما عليك',
+    dfinChartCommissionQuestion: 'كم من عمولتك المكتسبة ما زال مستحقّاً؟',
+    dfinChartNothingOwed: 'لا ذمم مفتوحة اليوم. تظهر هنا فور صدور أوّل فاتورة لم تُسدَّد.',
+    dfinChartNoCommission: 'لا عمولة مسجّلة بعد لهذه المدّة.',
     dfinEarned: 'المكتسبة',
     dfinOutstanding: 'المستحقة',
     dfinPaid: 'المدفوعة',
@@ -249,6 +278,16 @@ export const DASHBOARDS = {
     dcmpOpenDsrs: 'طلبات أصحاب البيانات المفتوحة',
     dcmpBreachRegister: 'حالة سجل الخروقات',
     dcmpDpiaBacklog: 'متأخرات تقييم الأثر',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    dcmpChartKycQuestion: 'أين يقف فحص «اعرف عميلك» في مكتبك؟',
+    dcmpChartComplaintStateQuestion: 'كم شكوى ما زالت مفتوحة؟',
+    dcmpChartComplaintCategoryQuestion: 'في أيّ باب يشتكي عملاؤك أكثر؟',
+    dcmpChartAmlQuestion: 'أيّ نمط مراقبة يرفع أكثر التنبيهات؟',
+    dcmpChartDsrQuestion: 'أين تقف طلبات أصحاب البيانات؟',
+    dcmpChartBreachQuestion: 'أين تقف الحوادث المسجّلة؟',
+    dcmpChartDpiaQuestion: 'بأيّ نتيجة أُغلقت تقييمات الأثر؟',
+    dcmpChartNoRows: 'لا صفوف في هذا التقسيم بعد.',
+    dcmpChartCountColumn: 'العدد',
     dcmpKycStatus: 'حالة اعرف عميلك',
     dcmpComplaintsByStatus: 'الشكاوى حسب الحالة',
     dcmpComplaintsByCategory: 'الشكاوى حسب التصنيف',
@@ -263,6 +302,10 @@ export const DASHBOARDS = {
     diepIntro:
       'درجة أداء شركة التأمين على أربعة محاور (البند #60) وإنجاز مؤشرات أداء الموظفين (البند #61) لفترة واحدة. ويحصر معرّف شركة التأمين جدولَ الشركات بدرجة شركة واحدة سبق احتسابها؛ أما تحديد النطاق بفرع المكتب فينطبق على أداء الموظفين فقط — إذ إنّ درجة شركة التأمين رقم على مستوى المحفظة كلها بلا بُعد فرعي. ولا يحمل أي من الجدولين بُعد فرع تأمين خاصاً به.',
     diepInsurerIdScopedLabel: 'معرّف شركة التأمين (جدول الشركات فقط)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    diepChartInsurerQuestion: 'أيّ شركات التأمين تخدمك أفضل؟',
+    diepChartEmployeeQuestion: 'من يكتب أكثر، وكم عمولة جلب؟',
+    diepChartRatesQuestion: 'من يُجدِّد ومن يبيع متبادلاً أكثر؟',
     diepInsurerSection: 'أداء شركات التأمين (4 محاور)',
     diepNoInsurerScores: 'لم تُحتسب درجات لأي شركة تأمين في هذه الفترة بعد.',
     diepColInsurer: 'شركة التأمين',
@@ -329,6 +372,14 @@ export const DASHBOARDS = {
     paIntro:
       'المحفظة الصادرة، موزَّعة حسب فرع التأمين وشركة التأمين وشريحة العملاء والتوزيع الجغرافي (فرع المكتب).',
     paNone: 'لا توجد وثائق صادرة بعد.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. ⛔ A chart's title says what it
+       ANSWERS, not what it plots: «حسب فرع التأمين» names the column, and a reader
+       who opened a dashboard came with a question. */
+    paChartLineQuestion: 'أين تتركّز محفظتك بين فروع التأمين؟',
+    paChartInsurerQuestion: 'أيّ شركات التأمين تحمل أكبر قسط؟',
+    paChartSegmentQuestion: 'كم من محفظتك شركات وكم أفراد؟',
+    paChartGeographyQuestion: 'أين وثائقك على الخريطة؟',
+    paChartNoPolicies: 'لا وثائق في هذا التقسيم بعد. تظهر هنا فور إصدار أول وثيقة.',
     paByLine: 'حسب فرع التأمين',
     paByInsurer: 'حسب شركة التأمين',
     paByClientSegment: 'حسب شريحة العملاء',
@@ -341,6 +392,13 @@ export const DASHBOARDS = {
     praIntro:
       'إيرادات العمولة مقابل تكلفة الخدمة (مدفوعات تسوية المطالبات، وهي أقرب مؤشر متاح لتكلفة الخدمة) حسب فرع التأمين وشريحة العملاء.',
     praNone: 'لا توجد وثائق مكتتبة بعد.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. A chart's title is the QUESTION. */
+    praChartIncomeCostQuestion: 'هل عمولة كلّ فرع تغطّي كلفة خدمته؟',
+    praChartNetShareQuestion: 'من أين يأتي صافي ربحك؟',
+    praChartNetShareCaption: 'الفروع الرابحة وحدها. الخاسرة في الجدول أدناه بإشارتها.',
+    praChartSegmentQuestion: 'أيّ شريحة عملاء أفضل تغطيةً لكلفتها؟',
+    praChartNoRows: 'لا صفوف في هذا التقسيم بعد. تظهر هنا فور تسجيل أوّل عمولة.',
+    praChartNoProfitableLine: 'لا فرع رابح بعد. الجدول أدناه يعرض كلّ الفروع بإشارتها.',
     praByLine: 'حسب فرع التأمين',
     praByClientSegment: 'حسب شريحة العملاء',
     praColClaims: 'المطالبات',
@@ -487,6 +545,11 @@ export const DASHBOARDS = {
     spPickFirst: 'Pick an employee or a branch above.',
     spActualNewProspects: 'Actual — new prospects',
     spActualNewLeads: 'Actual — new leads',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    spChartFunnelQuestion: 'How many of your leads became prospects in this period?',
+    spChartTargetQuestion: 'Where are you against your target?',
+    spChartNoActivity: 'No activity recorded in this period yet.',
+    spRingCaption: '{actual} of {target}',
     spAchievement: 'Achievement',
     spLoadError: 'Could not load sales performance — try again.',
     spTargetRevised: 'Target revised.',
@@ -502,6 +565,14 @@ export const DASHBOARDS = {
     dsalHeading: 'Sales Dashboard',
     dsalIntro:
       'New leads and conversion rate, premium written (new vs. renewal), commission income, and cross-sell/up-sell opportunity conversion. Defaults to the current calendar month.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dsalChartFunnelQuestion: 'How many of your leads became prospects?',
+    dsalChartPremiumQuestion: "How much of the period's premium is new business, and how much renewal?",
+    dsalChartCrossUpQuestion: 'Cross-sell and up-sell: how many offered, how many converted?',
+    dsalChartNoLeads: 'No leads in this period. Change the period, or add a lead.',
+    dsalChartNoPremium: 'No premium written in this period.',
+    dsalChartNoCrossUp: 'No cross-sell or up-sell opportunities in this period.',
+    dsalChartNoRate: 'No conversion rate — there were no leads in the period.',
     dsalNewLeads: 'New leads',
     dsalConvertedToProspect: 'Converted to Prospect',
     dsalConversionRate: 'Conversion rate',
@@ -523,6 +594,13 @@ export const DASHBOARDS = {
       'Active policies and expiring policies are a live snapshot as of now (the renewal window applies to expiring policies only). New policies issued and cancelled policies (with reasons) are scoped to the selected period, which defaults to the current calendar month.',
     dpolBeforeIssuance: '{customer} — before issuance',
     dpolRenewalWindowLabel: 'Renewal window (days)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dpolChartBookQuestion: 'What does your book look like today?',
+    dpolChartBookCaption: 'Renewal window: {days} days',
+    dpolChartCancelReasonQuestion: 'Why are policies cancelled?',
+    dpolChartCancelLineQuestion: 'Which lines did the cancellations come from?',
+    dpolChartNoPolicies: 'No policies in force in this scope.',
+    dpolChartNoCancellations: 'No cancellations in this period.',
     dpolActivePolicies: 'Active policies',
     dpolExpiringPolicies: 'Expiring policies (within renewal window)',
     dpolNewIssued: 'New policies issued',
@@ -549,6 +627,9 @@ export const DASHBOARDS = {
     dclmLossRatio: 'Loss ratio',
     dclmColClaims: 'Claims (JOD)',
     dclmColPremium: 'Premium (JOD)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dclmChartLossRatioQuestion: 'Which lines cost more than they earn?',
+    dclmChartNoLossRatio: 'No loss ratios computed for this scope yet.',
     dclmColRatio: 'Ratio',
     dclmByClient: 'By client',
     dclmByLine: 'By insurance line',
@@ -566,6 +647,12 @@ export const DASHBOARDS = {
     dfinReceivables: 'Receivables (ageing)',
     dfinPayables: 'Payables to insurers',
     dfinCommissionIncome: 'Commission income',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dfinChartAgeingQuestion: 'How much of what you are owed is old?',
+    dfinChartOwedVsOwingQuestion: 'What you are owed against what you owe',
+    dfinChartCommissionQuestion: 'How much of your earned commission is still outstanding?',
+    dfinChartNothingOwed: 'Nothing outstanding today. It appears here as soon as an invoice goes unpaid.',
+    dfinChartNoCommission: 'No commission recorded for this period yet.',
     dfinEarned: 'Earned',
     dfinOutstanding: 'Outstanding',
     dfinPaid: 'Paid',
@@ -593,6 +680,16 @@ export const DASHBOARDS = {
     dcmpOpenDsrs: 'Open DSRs',
     dcmpBreachRegister: 'Breach-register status',
     dcmpDpiaBacklog: 'DPIA backlog',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dcmpChartKycQuestion: 'Where does your office stand on know-your-customer?',
+    dcmpChartComplaintStateQuestion: 'How many complaints are still open?',
+    dcmpChartComplaintCategoryQuestion: 'What do your customers complain about most?',
+    dcmpChartAmlQuestion: 'Which monitoring pattern raises the most alerts?',
+    dcmpChartDsrQuestion: 'Where do data subject requests stand?',
+    dcmpChartBreachQuestion: 'Where do the recorded incidents stand?',
+    dcmpChartDpiaQuestion: 'How did the impact assessments close?',
+    dcmpChartNoRows: 'No rows in this breakdown yet.',
+    dcmpChartCountColumn: 'Count',
     dcmpKycStatus: 'KYC status',
     dcmpComplaintsByStatus: 'Complaints by status',
     dcmpComplaintsByCategory: 'Complaints by category',
@@ -606,6 +703,10 @@ export const DASHBOARDS = {
     diepIntro:
       "Insurer performance score across 4 axes (backlog #60) and employee KPI achievement (backlog #61) for one period. Insurer ID scopes the insurer table to a single insurer's already-computed score; branch scoping applies only to employee performance — an insurer's score is a book-wide figure with no branch dimension. Neither table has an insurance-line dimension of its own.",
     diepInsurerIdScopedLabel: 'Insurer ID (insurer table only)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    diepChartInsurerQuestion: 'Which insurers serve you best?',
+    diepChartEmployeeQuestion: 'Who writes the most, and how much commission did it bring?',
+    diepChartRatesQuestion: 'Who renews, and who cross-sells?',
     diepInsurerSection: 'Insurer performance (4 axes)',
     diepNoInsurerScores: 'No insurer scores computed for this period yet.',
     diepColInsurer: 'Insurer',
@@ -669,6 +770,13 @@ export const DASHBOARDS = {
     paIntro:
       'The issued book, broken down by line, insurer, client segment, and geography (branch).',
     paNone: 'No issued policies yet.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    paChartLineQuestion: 'Where is your book concentrated across lines?',
+    paChartInsurerQuestion: 'Which insurers carry the largest premium?',
+    paChartSegmentQuestion: 'How much of your book is corporate, and how much individual?',
+    paChartGeographyQuestion: 'Where are your policies?',
+    paChartNoPolicies:
+      'No policies in this breakdown yet. They appear here as soon as the first one is issued.',
     paByLine: 'By line',
     paByInsurer: 'By insurer',
     paByClientSegment: 'By client segment',
@@ -680,6 +788,14 @@ export const DASHBOARDS = {
     praIntro:
       'Commission income vs. cost-to-serve (claims settlement payouts, the closest existing signal for servicing cost) by line and by client segment.',
     praNone: 'No written policies yet.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    praChartIncomeCostQuestion: "Does each line's commission cover what it costs to serve?",
+    praChartNetShareQuestion: 'Where does your net profit come from?',
+    praChartNetShareCaption:
+      'Profitable lines only. Loss-making ones are in the table below, with their sign.',
+    praChartSegmentQuestion: 'Which client segment best covers its cost?',
+    praChartNoRows: 'No rows in this breakdown yet. They appear once the first commission is recorded.',
+    praChartNoProfitableLine: 'No profitable line yet. The table below shows every line with its sign.',
     praByLine: 'By line',
     praByClientSegment: 'By client segment',
     praColClaims: 'Claims',

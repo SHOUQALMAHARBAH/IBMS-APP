@@ -18,6 +18,7 @@ import {
   Field,
   Select,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { ListPage } from '../../../components/templates';
@@ -191,7 +192,9 @@ export default function CrossBorderTransfersPage() {
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
-              <form onSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
+              <Form
+                labels={{ evidenceRef: t('cbtEvidenceRefLabel'), legalBasis: t('cbtLegalBasisLabel'), destinationCountry: t('cbtDestinationLabel'), description: t('cbtDescriptionLabel') }}
+                onValidSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
                 <Field label={t('cbtDescriptionLabel')} name="description" required>
                   {(p) => (
                     <TextInput
@@ -246,7 +249,7 @@ export default function CrossBorderTransfersPage() {
                 <Button type="submit" disabled={busy}>
                   {busy ? t('cbtSavingButton') : t('cbtLogButton')}
                 </Button>
-              </form>
+              </Form>
             ),
           },
           testId: 'cross-border-transfers',

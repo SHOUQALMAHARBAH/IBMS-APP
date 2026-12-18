@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { Badge, type BadgeTone } from '../ui/Badge';
-import { Stepper, type Step, type StepState } from '../ui/Stepper';
+import { Stepper, type Step, type StepState, type StepStateLabels } from '../ui/Stepper';
 import { Tabs, type TabItem } from '../ui/Tabs';
 import type { DataAttributes } from '../ui/data-attributes';
 import {
@@ -104,7 +104,7 @@ export interface RecordPageProps extends DataAttributes {
    */
   journey: readonly Step[];
   /** The three `Stepper` state words, and the bar's own accessible name. */
-  journeyLabels: { pathLabel: string; stageStates: Record<StepState, string> } | null;
+  journeyLabels: { pathLabel: string; stageStates: StepStateLabels } | null;
   /**
    * A banner that belongs to the WHOLE record rather than to one pane — rendered between the head
    * and the tab strip, so it is on screen whichever pane is open.
@@ -130,6 +130,24 @@ export interface RecordPageProps extends DataAttributes {
   tabStripLabel: string;
   /** The active tab's content. The caller renders its own card, title and named create button. */
   children?: ReactNode;
+}
+
+/**
+ * The label without the colon it already carries.
+ *
+ * 🔴 MOVED HERE FROM `/crm` — WALK 17's CAPTURE IS WHAT ASKED FOR IT. Message 74 row 9c found
+ * «Interactions:: 1» on `/crm` and fixed it THERE, with a local helper. The vendor file then
+ * rendered «النوع:: processor» for the same reason: `vendTypeLabel` is «النوع:» and this
+ * template writes its own «label: ». ⟶ A per-site fix leaves the next caller, which is exactly
+ * what happened; the chokepoint is where the colon is written.
+ *
+ * ⛔ THE DICTIONARY IS NOT EDITED. Those strings are in the shipped Arabic register and changing
+ * one would be writing a label, which decision 180 ruling 1 does not authorise — it covers
+ * refusals and errors. ⚠️ And the trim is on the VALUE rather than per key, so a label added
+ * later cannot reintroduce the doubled colon by being forgotten.
+ */
+function withoutTrailingColon(label: string): string {
+  return label.replace(/[:؛：]\s*$/u, '');
 }
 
 export function RecordPage({
@@ -171,7 +189,7 @@ export function RecordPage({
             <div style={recordFacts} data-record-facts>
               {facts.map((fact, i) => (
                 <span key={fact.label ?? `fact-${String(i)}`}>
-                  {fact.label ? `${fact.label}: ` : null}
+                  {fact.label ? `${withoutTrailingColon(fact.label)}: ` : null}
                   <span style={recordFactValue}>
                     <bdi>{fact.value}</bdi>
                   </span>

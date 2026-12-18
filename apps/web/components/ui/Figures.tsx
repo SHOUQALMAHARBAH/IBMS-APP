@@ -95,6 +95,10 @@ export function Ring({
   return (
     <div
       {...dataAttributes}
+      /* MESSAGE 75 ROW 3 — the mark `check:dashboards-are-charts`'s render-level sibling reads.
+         ⚠️ AFTER the spread, deliberately: before it, a caller passing `data-figure` would
+         silently replace it, and this is the attribute a test counts charts by. */
+      data-figure=""
       style={{
         background: 'var(--surface-card)',
         border: '1px solid var(--border-default)',
@@ -230,6 +234,7 @@ export function BarList({
   return (
     <ul
       {...dataAttributes}
+      data-figure=""
       style={{ display: 'grid', gap: 'var(--space-3)', margin: 0, padding: 0, listStyle: 'none', ...style }}
     >
       {rows.map((row, index) => (
@@ -318,7 +323,7 @@ export function SegmentedBar({
 } & DataAttributes) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   return (
-    <div {...dataAttributes} style={{ display: 'grid', gap: 'var(--space-3)', minWidth: 0, ...style }}>
+    <div {...dataAttributes} data-figure="" style={{ display: 'grid', gap: 'var(--space-3)', minWidth: 0, ...style }}>
       <div
         role="img"
         aria-label={ariaLabel}

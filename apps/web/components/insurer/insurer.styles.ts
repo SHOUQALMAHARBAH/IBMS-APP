@@ -162,3 +162,54 @@ export const insurerFieldLabelStyle: CSSProperties = {
   marginBlockStart: 'var(--space-3)',
   marginBlockEnd: 'var(--space-1)',
 };
+
+/* ─────────────────────── MESSAGE 75 ROW 2 — the form-templates pane ───────────────────────
+ * OWNER DECISION 204 RULING 2. Declared here rather than inline for the reason the note above
+ * gives: `check:inline-styles` is a ratchet that may only FALL, so a new screen that declared
+ * its styles inline would raise it and have to be undone.
+ */
+
+/** One mapped version, as a row a reader can open. */
+export const formRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};
+
+/** The line's name, which is what a reader is looking for in this list. */
+export const formLineNameStyle: CSSProperties = {
+  fontSize: 'var(--text-lg)',
+  fontWeight: 600,
+};
+
+/** «نسخة ٣» — the version, quiet beside the line it belongs to. */
+export const formVersionStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+};
+
+/** The field list inside an opened version. */
+export const formFieldsGridStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(10rem, 1.4fr) minmax(6rem, 0.6fr) minmax(5rem, 0.5fr)',
+  gap: 'var(--space-2) var(--space-3)',
+  marginBlockStart: 'var(--space-3)',
+};
+
+/** A heading cell of that grid. */
+export const formFieldsHeadStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+  fontWeight: 600,
+};
+
+/** One row of the builder in the side panel. */
+export const formBuilderRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(7rem, 0.8fr) auto',
+  gap: 'var(--space-2)',
+  alignItems: 'end',
+  marginBlockEnd: 'var(--space-3)',
+};

@@ -309,16 +309,19 @@ export class RecordFileService {
     granted: ReadonlySet<string>,
     customerId: string,
   ): Promise<JourneyStep[]> {
-    const [assessments, opportunities, rfqs, quotations] = await Promise.all([
-      this.repo.countNeedsAssessmentsFor(customerId),
-      this.repo.countOpportunitiesFor(customerId),
-      this.repo.countRfqsForCustomer(customerId),
-      this.repo.countQuotationsForCustomer(customerId),
-    ]);
+    const [assessments, opportunities, rfqs, quotations, leadId] =
+      await Promise.all([
+        this.repo.countNeedsAssessmentsFor(customerId),
+        this.repo.countOpportunitiesFor(customerId),
+        this.repo.countRfqsForCustomer(customerId),
+        this.repo.countQuotationsForCustomer(customerId),
+        this.repo.leadIdForCustomer(customerId),
+      ]);
     const comparisons =
       quotations > 0 ? await this.anyComparisonFor(customerId) : 0;
     return buildJourney(
       {
+        lead: leadId !== null,
         customer: true,
         needs_assessment: assessments > 0,
         opportunity: opportunities > 0,
@@ -326,7 +329,18 @@ export class RecordFileService {
         quotations: quotations > 0,
         comparison: comparisons > 0,
       },
-      (stage) => this.journeyHref(stage, granted, customerId),
+      (stage) =>
+        this.journeyHref(stage, granted, customerId, undefined, leadId),
+      /*
+       * 🔴 OWNER DECISION 204 RULING 4 — «العميل الذي أُضيف مباشرة: خانة «عميل محتمل» رمادية
+       * ومكتوب فيها «أُضيف مباشرة»».
+       *
+       * ⛔ NO LEAD MEANS SKIPPED, NEVER `todo`. A customer entered straight into the book was
+       * never a lead and never will be: `todo` promises a future that cannot arrive, and with
+       * `lead` first in the chain it would make «find the lead» the next step of every directly
+       * added customer.
+       */
+      leadId === null ? new Set<JourneyStage>(['lead']) : undefined,
     );
   }
 
@@ -343,6 +357,13 @@ export class RecordFileService {
     ]);
     return buildJourney(
       {
+        /*
+         * ⚠️ THE OPPORTUNITY'S JOURNEY DOES NOT CLAIM TO KNOW ABOUT A LEAD, and says so by
+         * SKIPPING the stage rather than by reporting it absent. An opportunity hangs off a
+         * customer; reaching its lead would be a second join this file does not make, and
+         * `lead: false` would paint «no lead» on a customer who had one.
+         */
+        lead: false,
         customer: true,
         needs_assessment: assessment > 0,
         opportunity: true,
@@ -351,6 +372,7 @@ export class RecordFileService {
         comparison: comparisons > 0,
       },
       (stage) => this.journeyHref(stage, granted, null, opportunityId),
+      new Set<JourneyStage>(['lead']),
     );
   }
 
@@ -372,8 +394,17 @@ export class RecordFileService {
     granted: ReadonlySet<string>,
     customerId: string | null,
     opportunityId?: string,
+    /** The lead this record came from, or `null` when it came from none. */
+    leadId?: string | null,
   ): string | null {
     const READ: Record<JourneyStage, readonly string[]> = {
+      /*
+       * ⚠️ `lead.list.read`, MEASURED — there is no `lead.read`. `LeadController` gates its
+       * reads on `lead.list.read` and the catalogue carries `lead.create`, `lead.list.read` and
+       * `lead.transition`; naming a fourth would be the defect `JOURNEY_CREATE_PERMISSION`'s own
+       * comment records («the first version of this map named a code that DOES NOT EXIST»).
+       */
+      lead: ['lead.list.read'],
       customer: ['customer.360-view.read'],
       needs_assessment: ['needs-assessment.read'],
       opportunity: ['opportunity.read'],
@@ -386,6 +417,14 @@ export class RecordFileService {
       ? `customerId=${customerId}`
       : `opportunityId=${opportunityId ?? ''}`;
     switch (stage) {
+      /*
+       * 🔴 THE LEAD OPENS WHERE IT IS, which is 182 ruling 6's own shape: a stage is a link to
+       * the RECORD, not to the register it sits in. ⛔ `null` when there is no lead — a
+       * `skipped` stage must not be pressable, and a reader who clicked through to `/leads` would
+       * be looking for a row that does not exist.
+       */
+      case 'lead':
+        return leadId ? `/leads/${leadId}` : null;
       case 'customer':
         return customerId ? `/customers/${customerId}` : null;
       case 'needs_assessment':

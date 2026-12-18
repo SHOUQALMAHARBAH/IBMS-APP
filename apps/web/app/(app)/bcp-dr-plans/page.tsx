@@ -240,6 +240,7 @@ export default function BcpDrPlansPage() {
                 steps={chain}
                 pathLabel={t('bcpHeading')}
                 stateLabels={{
+                  skipped: t('commonStageSkipped'),
                   done: t('commonStageDone'),
                   current: t('commonStageCurrent'),
                   todo: t('bcpNoPlanOnFile'),

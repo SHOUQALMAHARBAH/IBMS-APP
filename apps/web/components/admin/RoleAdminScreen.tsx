@@ -2,7 +2,6 @@
 
 import { errorStyle } from '../auth/auth-form.styles';
 import {
-  Card,
   ErrorState,
   Table,
   Td,
@@ -26,20 +25,12 @@ import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { ApiError } from '../../lib/auth/api-client';
 import { PermissionMatrix } from '../admin/PermissionMatrix';
 import { ScreenGrants } from '../admin/ScreenGrants';
+import { RoleCreateForm } from './RoleCreateForm';
 import { permissionDisplayName } from '../../lib/admin/permission-names';
 import { dutyRowName } from '../../lib/admin/duty-segregation-rows';
-import {
-  createMatrixStyle,
-  generatedNameStyle,
-  matrixNameStyle,
-} from '../admin/admin.styles';
-import {
-  machineNameProblem,
-  toMachineName,
-} from '../../lib/admin/role-name';
+import { matrixNameStyle } from '../admin/admin.styles';
 import { stepUp } from '../../lib/auth/auth-api';
 import {
-  createRole,
   deleteRole,
   getRoleWithGrants,
   listPermissionCatalogue,
@@ -66,6 +57,7 @@ import {
 } from '../../lib/insurer/insurance-line-api';
 import { grantsWithNoNavRoute } from '../../lib/admin/grant-reachability';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { Form } from '../../components/ui';
 
 /** Worst first: the row that says nobody can complete an operation is why the list exists. */
 const STATUS_ORDER: Record<DutySegregationReadiness['status'], number> = {
@@ -193,8 +185,6 @@ export function RoleAdminScreen({
 
   // The role whose matrix is open, with the grants it currently holds.
   const [editing, setEditing] = useState<RoleWithGrants | null>(null);
-  /** The grant set being chosen for a role that does not exist yet. */
-  const [newCodes, setNewCodes] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<RoleAdminEntry | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [nameEn, setNameEn] = useState('');
@@ -209,14 +199,9 @@ export function RoleAdminScreen({
   const [lines, setLines] = useState<InsuranceLine[]>([]);
   const [hardwareToken, setHardwareToken] = useState(true);
 
-  // Create form.
-  const [newNameEn, setNewNameEn] = useState('');
-  // Derived on every keystroke so the permanent identifier is visible before it is written, and so
-  // the refusal appears while there is still something to fix.
-  const generatedName = toMachineName(newNameEn);
-  const nameProblem = machineNameProblem(newNameEn);
-  const [newNameAr, setNewNameAr] = useState('');
-  const [newDescription, setNewDescription] = useState('');
+  /* ⛔ THE CREATE FORM'S OWN STATE IS GONE FROM HERE, and that is the point of walk 22's
+   * extraction: the four fields and the grant set live in `RoleCreateForm`, which the users pane
+   * renders too. A copy left behind would be a second place a field could be added to one of. */
 
   /**
    * The step-up challenge, held as pending work rather than run inline.
@@ -436,28 +421,14 @@ export function RoleAdminScreen({
     }
   }
 
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    // The form refuses rather than storing an identifier nobody can read back to a role. Checked
-    // here as well as on the button, because a form can be submitted with Enter.
-    if (machineNameProblem(newNameEn)) return;
-    setBusy(true);
-    setActionError(null);
-    try {
-      await createRole({
-        // The GENERATED name, not a typed one.
-        name: generatedName,
-        nameEn: newNameEn,
-        nameAr: newNameAr,
-        description: newDescription || undefined,
-        // Required by the API, and the whole point of the flow: the role arrives with its
-        // permissions rather than existing for a while able to do nothing.
-        permissionCodes: [...newCodes],
-      });
-      setNewNameEn('');
-      setNewNameAr('');
-      setNewDescription('');
-      setNewCodes(new Set());
+  /*
+   * WHAT THE ROLES PANE DOES WITH A ROLE THE SHARED FORM JUST CREATED.
+   *
+   * ⚠️ THE FIELDS AND THE `POST` MOVED TO `RoleCreateForm`; THE CONSEQUENCES DID NOT. Her toast
+   * and this pane's re-read belong to the pane — the users pane answers the same callback by
+   * TICKING the new role for the account it is provisioning, which is the whole of walk 22.
+   */
+  async function onRoleCreated() {
       /*
        * ✅ OWNER DECISION 164 RULING 1 — THE SUCCESS MESSAGE IS SHOWN HERE NOW, AND IT IS HERS.
        *
@@ -475,8 +446,8 @@ export function RoleAdminScreen({
        * is her answer to it. It stays because it records WHY this word had to come from her and
        * could not be assembled here.
        */
-      setToast(t('roleCreatedToast'));
-      setToastToken((n) => n + 1);
+    setToast(t('roleCreatedToast'));
+    setToastToken((n) => n + 1);
       /*
        * ⚠️ OWNER DECISION 163 RULING 5 — THE SEARCH THAT FOUND NOTHING, AND THE REPORT IT
        * PRODUCED. Answered by decision 164 above.
@@ -499,14 +470,7 @@ export function RoleAdminScreen({
        *   and carries NO full stop, where `roleDeleted` beside it has one. Refusing to guess was
        *   right: the sentence that shipped is not the one that would have been assembled.
        */
-      await load();
-    } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'roleCouldNotLoad'),
-      );
-    } finally {
-      setBusy(false);
-    }
+    await load();
   }
 
   async function onSavePermissions() {
@@ -708,92 +672,11 @@ export function RoleAdminScreen({
           closeLabel={t('commonClose')}
           testId="role-create-panel"
         >
-          <form onSubmit={onCreate} style={formStyle}>
-            {/* English name FIRST, because the machine name is derived from it and a person should
-                see the cause before the effect. Required — owner decision, 2026-09-24 — precisely
-                because it is the source of a permanent identifier. */}
-            <label style={labelStyle}>
-              {t('roleFieldNameEn')}
-              <input
-                value={newNameEn}
-                onChange={(e) => setNewNameEn(e.target.value)}
-                required
-                /* An explicit hook. The edit panel carries fields with the same labels, and a test
-                   that reaches for a label here has to guess which form it landed in. */
-                data-create-name-en
-              />
-            </label>
-            {/* GENERATED, shown, and never typed. An office administrator is a broker, not a
-                programmer, and this string is immutable and lands in every audit row that mentions
-                the role. Shown read-only as she types so nothing is written that she never saw. */}
-            <label style={labelStyle}>
-              {t('roleMachineNameLabel')}
-              <output data-generated-machine-name style={generatedNameStyle}>
-                {generatedName || t('roleMachineNameAwaitingEnglish')}
-              </output>
-              <small>{t('roleMachineNameHint')}</small>
-            </label>
-            {nameProblem ? (
-              <p role="alert" style={errorStyle} data-machine-name-problem>
-                {nameProblem === 'empty'
-                  ? t('roleEnglishNameRequired')
-                  : t('roleMachineNameUnreadable')}
-              </p>
-            ) : null}
-            <label style={labelStyle}>
-              {t('roleFieldNameAr')}
-              <input
-                value={newNameAr}
-                onChange={(e) => setNewNameAr(e.target.value)}
-                required
-                data-create-name-ar
-              />
-            </label>
-            <label style={labelStyle}>
-              {t('roleFieldDescription')}
-              <input
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-              />
-            </label>
-            {/* Permissions belong to CREATION. Choosing what a role can do is part of making it,
-                not an errand to be found later — and the API has always accepted the whole set in
-                the same POST (`CreateRoleDto.permissionCodes` is required, which is why the old
-                four-field form could not create a role at all: it omitted the field and got a 400
-                about it). */}
-            <fieldset style={createMatrixStyle}>
-              <legend>{t('roleCreatePermissionsHeading')}</legend>
-              <p>{t('roleCreatePermissionsIntro')}</p>
-              {catalogue.length > 0 ? (
-                <>
-                  {/* OWNER DECISION 171 — above the matrix, because granting by SCREEN is the
-                      coarse decision and the matrix is where it is then adjusted. */}
-                  <ScreenGrants
-                    selected={newCodes}
-                    onChange={setNewCodes}
-                    instance="create"
-                  />
-                  <PermissionMatrix
-                    catalogue={catalogue}
-                    selected={newCodes}
-                    onChange={setNewCodes}
-                  />
-                </>
-              ) : (
-                <p role="status">{t('roleMatrixNeedsCatalogue')}</p>
-              )}
-            </fieldset>
-            {/* An explicit hook, for the same reason `data-create-name-en` above has one: the
-                edit panel below carries a submit button too, and `base-style.spec.ts` reads
-                this one's DISABLED state. */}
-            <button
-              type="submit"
-              data-create-role-submit
-              disabled={busy || nameProblem !== null}
-            >
-              {busy ? t('roleCreating') : t('roleCreateButton')}
-            </button>
-          </form>
+          <RoleCreateForm
+            catalogue={catalogue}
+            onCreated={onRoleCreated}
+            onError={setActionError}
+          />
         </SidePanel>
       ) : null}
 
@@ -1211,7 +1094,9 @@ export function RoleAdminScreen({
         <section style={sectionStyle} data-step-up="">
           <h2>{t('roleStepUpHeading')}</h2>
           <p>{t('roleStepUpIntro')}</p>
-          <form onSubmit={onConfirmStepUp} style={formStyle}>
+          <Form
+            labels={{  }}
+            onValidSubmit={onConfirmStepUp} style={formStyle}>
             <label style={labelStyle}>
               {t('roleStepUpPassword')}
               <input
@@ -1234,7 +1119,7 @@ export function RoleAdminScreen({
             <button type="button" onClick={() => setStepUpPending(null)}>
               {t('roleStepUpCancel')}
             </button>
-          </form>
+          </Form>
         </section>
       ) : null}
 

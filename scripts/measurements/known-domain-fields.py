@@ -107,6 +107,48 @@ FIELDS = [
         ),
     ),
     Field(
+        where="components/insurer/InsurerFormTemplatesPane.tsx",
+        label_key="insFormsColLabel",
+        state=FREE_TEXT,
+        source="none - it is the wording printed on THIS company's own paper form",
+        note=(
+            "MESSAGE 75 ROW 2, owner decision 204 ruling 2. The office is transcribing the "
+            "field names off an insurer's submission form, and every insurer words its form "
+            "differently - that is the whole reason a form is mapped per company rather than "
+            "once for the platform. A closed list here would be a list of what WE think the "
+            "fields should be called, and the administrator's job is to record what THEY are "
+            "called."
+        ),
+    ),
+    Field(
+        where="components/insurer/InsurerFormTemplatesPane.tsx",
+        label_key="insFormsColKey",
+        state=FREE_TEXT,
+        source="none - a machine key the administrator mints for this mapping",
+        note=(
+            "A DIFFERENT REASON FROM ITS NEIGHBOUR, which is why it is a second entry. The "
+            "label is what the paper says; the KEY is the handle a later submission is written "
+            "against, and it is minted here because nothing else in the system knows this "
+            "company's form exists yet. `MapInsurerFormFieldDto` bounds it at 1-100 characters "
+            "and the database's unique index refuses a repeat within one template, so the "
+            "constraint that matters is enforced where it can be."
+        ),
+    ),
+    Field(
+        where="components/insurer/InsurerFormTemplatesPane.tsx",
+        label_key="insFormsSourceRefLabel",
+        state=FREE_TEXT,
+        source="none - and the API's own DTO says why",
+        note=(
+            "`MapOfficeInsurerFormDto` records it in the schema itself: «Free text: it is a "
+            "reference an administrator types, not a resolvable id - this system has no object "
+            "storage». A picker needs something to pick FROM, and there is no document store to "
+            "read. "
+            "\u26a0\ufe0f Recorded rather than left undecided, because the day object storage "
+            "lands this is the first field that should become a picker."
+        ),
+    ),
+    Field(
         where="components/prospect/ProspectConversionForm.tsx",
         label_key="prosnLocation",
         state=FREE_TEXT,
