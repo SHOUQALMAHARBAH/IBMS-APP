@@ -525,10 +525,31 @@ http://localhost:3000
 > نفسها التي تُظهر وصلةَ استرجاع كلمة المرور. فالتجوّل كاملٌ بلا بريد؛ وأمّا إرسالٌ حقيقيّ فيحتاج
 > قرارَ اعتمادٍ ليس هندسيّاً.
 
-> **وثغرةٌ واحدة تُقال كما هي:** إن فقدتِ مُدخَل هذا الحساب من تطبيق المصادقة (هاتفٌ جديد،
-> أو تطبيقٌ أُفرِغ) فلا أمرَ إصلاحٍ يبلغه — `demo:release` يطابق `demo.` و`sample:release` يطابق
-> `sample.`، وهذا العنوان ليس واحداً منهما، ولا توجد في النظام شاشةٌ لإعادة ضبط المصادقة. قيس
-> ٢٦/١٠/٢٠٢٦. وكلمةُ المرور وحدها لها طريقٌ (`/forgot-password` أعلاه).
+> **~~وثغرةٌ واحدة تُقال كما هي:~~ 🔴 نصفُها الأوّلُ أُغلِق في ٢٠/١٢/٢٠٢٦ — صار لها أمرُ إصلاحٍ
+> يبلغها.** وهذا نصُّها كما كان: ~~إن فقدتِ مُدخَل هذا الحساب من تطبيق المصادقة (هاتفٌ جديد، أو
+> تطبيقٌ أُفرِغ) فلا أمرَ إصلاحٍ يبلغه — `demo:release` يطابق `demo.` و`sample:release` يطابق
+> `sample.`، وهذا العنوان ليس واحداً منهما. قيس ٢٦/١٠/٢٠٢٦.~~
+>
+> **الأمر:** `npm run operator:release -w api`
+>
+> **ما يفعله:** يحذف تسجيلاتِ المصادقة لهذا الحساب ويجعل `mfaEnabled = false`، فيصلُ دخولُكِ
+> التالي إلى **خطوةِ الربطِ العاديّة** الموصوفةِ في القسم ٦ وتربطين تطبيقَكِ أنتِ. ويُلغي جلساتِ
+> هذا الحساب القائمة (قياس ٢٦/١٠/٢٠٢٦: خمسُ جلسات، فالرقمُ لن يكون صفراً وليس هذا عطلاً)،
+> ويكتب صفَّ تدقيقٍ يقول ما الذي أُطلِق ومتى. وإن لم يكن ثمّة ما يُطلَق طبَع «Nothing to release»
+> ولم يُغيّر شيئاً — وتشغيلُه مرّةً ثانيةً لا يفعل شيئاً.
+>
+> **⛔ ولا يَلمس كلمةَ المرور إطلاقاً.** لكلمةِ المرورِ طريقُها وحدَها (`/forgot-password` أعلاه)،
+> وهي لازمةٌ إن كنتِ لا تعرفينها؛ هذا الأمرُ يفكُّ **العاملَ الثاني** لا غير. ⛔ ولا يُلغي اشتراطَ
+> المصادقة: الدورُ يشترطها دائماً، فالحسابُ يعود تحتها لحظةَ انتهائكِ من الربط.
+>
+> **⛔ ويطابق هذا العنوانَ وحدَه**، في منظّمةِ المزوِّد وبدورِ `PLATFORM_OPERATOR`، ⛔ لا بادئةً
+> ولا شكلاً كما يفعل أخواه: لو أُنشئ غداً `operator2@ibms.local` بالدورِ نفسِه فهو **لا يُمَسّ**
+> — والأمرُ يطبع أسماءَ حساباتِ المزوِّدِ التي لم يَمسَسْها، حتى يُقرأ ذلك ولا يُفترَض.
+> **⛔ ويرفض العملَ إذا كان `NODE_ENV=production`، ويقول لماذا.**
+>
+> **⚠️ والنصفُ الثاني من الثغرةِ قائمٌ كما هو: لا توجد في النظام شاشةٌ لإعادةِ ضبطِ المصادقة.**
+> ⛔ ولم تُبنَ هنا، عن قصد: شاشةٌ تفكُّ مصادقةَ حسابٍ آخر هي **قدرةٌ جديدة**، ومَن يحملها قرارٌ
+> لكِ لا للمهندس. فطريقُ اليومِ هو سطرُ الأوامرِ أعلاه، وهو على جهازِك.
 
 ## ٨. ما يستطيعه المدير وحده — وأين يوجد على الشاشة
 
@@ -622,7 +643,7 @@ yarmouk insurance (Demo)
 
 | ما ترينه | السبب وما تفعلينه |
 |---|---|
-| **أدخلتُ الرمز الصحيح من التطبيق ويقول إن الرمز خطأ** | إن حدث هذا **قبل** أن تربطي التطبيق بنفسك، فالحساب كان يحمل تسجيل مصادقة قديمًا أُنشئ داخل أداة التجهيز ولم يره أحد — فكل رمز تكتبينه خاطئ فعلًا عند النظام، ولو كان صحيحًا في تطبيقك. الحل: `npm run demo:release -w api` ثم سجّلي الدخول من جديد وستُطلب منك خطوة الربط. أما إن حدث **بعد** الربط فالسبب الغالب أن ساعة الهاتف غير مضبوطة تلقائيًا، أو أن الرقم تغيّر أثناء الكتابة. |
+| **أدخلتُ الرمز الصحيح من التطبيق ويقول إن الرمز خطأ** | إن حدث هذا **قبل** أن تربطي التطبيق بنفسك، فالحساب كان يحمل تسجيل مصادقة قديمًا أُنشئ داخل أداة التجهيز ولم يره أحد — فكل رمز تكتبينه خاطئ فعلًا عند النظام، ولو كان صحيحًا في تطبيقك. الحل: `npm run demo:release -w api` ثم سجّلي الدخول من جديد وستُطلب منك خطوة الربط. **والأمر يختلف باختلاف الحساب:** حسابات `sample.` أمرُها `npm run sample:release -w api`، وحسابُ المزوِّد `operator@ibms.local` أمرُه `npm run operator:release -w api` (القسم ٧) — وكلٌّ منها يطابق حساباتِه وحدَها، فتشغيلُ الخطأ منها يقول «لا شيء» ولا يُصلح شيئًا. أما إن حدث **بعد** الربط فالسبب الغالب أن ساعة الهاتف غير مضبوطة تلقائيًا، أو أن الرقم تغيّر أثناء الكتابة. |
 | **الموقع يقول إنه لا يستطيع الوصول للخدمة** | الخدمة الخلفية لم تكمل الإقلاع بعد — **نحو خمس دقائق** على هذا الجهاز، لا ٧٥ ثانية (قياس ٢٥/١٠/٢٠٢٦). انتظري ظهور `Found 0 errors.` في نافذة الأوامر، ثم تأكدي من `http://localhost:4000/health/db`. |
 | **كل شاشة ترفض العمل والتنبيه التحذيري ظاهر** | لم يتم ربط تطبيق المصادقة. القسم ٦. |
 | **شاشة تقول إنك لا تملك صلاحية** | هذا الحساب فعلًا لا يملكها — راجعي جدول القسم ٧ واستخدمي الحساب المناسب. |
@@ -1193,11 +1214,35 @@ holds anything other than its thirteen named codes.
 > gate that shows the password-reset link. So the walk is complete without a mailbox; a real
 > send needs a credential decision, which is not an engineering one.
 
-> **And one gap, stated plainly:** if you lose this account's entry from your authenticator
+> **~~And one gap, stated plainly:~~ 🔴 Its first half closed on 2026-12-20 — a repair command
+> reaches it now.** What it said: ~~if you lose this account's entry from your authenticator
 > (a new phone, or a cleared app) no repair command reaches it — `demo:release` matches
-> `demo.` and `sample:release` matches `sample.`, and this address is neither, and there is
-> no reset-MFA screen anywhere in the product. Measured 2026-10-26. The password alone does
-> have a path (`/forgot-password`, above).
+> `demo.` and `sample:release` matches `sample.`, and this address is neither. Measured
+> 2026-10-26.~~
+>
+> **The command:** `npm run operator:release -w api`
+>
+> **What it does:** deletes this account's MFA credentials and sets `mfaEnabled = false`, so the
+> next sign-in lands on the ordinary pairing step described in § 6 and you pair your own app. It
+> revokes the account's live sessions (measured 2026-10-26: five, so the number will not be zero
+> and that is not a fault) and writes one audit row saying what was released and when. With
+> nothing to do it prints «Nothing to release» and changes nothing; a second run is a no-op.
+>
+> **⛔ It touches no password, ever.** The password has its own path (`/forgot-password`, above)
+> and you still need it if you do not know it; this command releases the SECOND FACTOR and
+> nothing else. ⛔ Nor does it lift the MFA requirement: the role forces MFA always, so the
+> account is back under it the moment you finish pairing.
+>
+> **⛔ And it matches this address alone**, in the provider organization, holding
+> `PLATFORM_OPERATOR` — ⛔ not a prefix and not a shape, unlike its two siblings. An
+> `operator2@ibms.local` created tomorrow with the same role is **not touched**, and the command
+> prints the provider accounts it did not touch so that is read rather than assumed.
+> **⛔ It refuses to run when `NODE_ENV=production`, and says why.**
+>
+> **⚠️ The gap's second half stands unchanged: there is no reset-MFA screen anywhere in the
+> product.** ⛔ None was built here, deliberately — a screen that clears somebody else's second
+> factor is a NEW CAPABILITY, and who holds it is the owner's decision and not an engineer's. The
+> route today is the command line above, on your own machine.
 
 ## 8. What the administrator can do that nobody else can, and where
 
@@ -1299,7 +1344,7 @@ for holding policies.
 
 | What you see | Why, and what to do |
 |---|---|
-| **I entered the correct code from the app and it says the code is wrong** | If this happens **before** you paired the app yourself, the account was carrying an authenticator registration created inside the seeding tool that nobody ever saw — so every code you type genuinely is wrong server-side, however correct it is in your app. Fix: `npm run demo:release -w api`, then sign in again and you will be asked to pair. If it happens **after** pairing, the usual cause is the phone's clock not being set automatically, or the number changing mid-typing. |
+| **I entered the correct code from the app and it says the code is wrong** | If this happens **before** you paired the app yourself, the account was carrying an authenticator registration created inside the seeding tool that nobody ever saw — so every code you type genuinely is wrong server-side, however correct it is in your app. Fix: `npm run demo:release -w api`, then sign in again and you will be asked to pair. **The command differs by account:** `sample.` accounts are `npm run sample:release -w api`, and the provider account `operator@ibms.local` is `npm run operator:release -w api` (§ 7) — each matches only its own accounts, so running the wrong one reports "nothing" and repairs nothing. If it happens **after** pairing, the usual cause is the phone's clock not being set automatically, or the number changing mid-typing. |
 | **The site says it cannot reach the server** | The API has not finished starting — **about five minutes** on this machine, not 75 seconds (measured 2026-10-25). Wait for `Found 0 errors.` in the command window, then check `http://localhost:4000/health/db`. |
 | **Every screen refuses and the warning banner is showing** | The authenticator is not paired. See §6. |
 | **A screen says you lack a permission** | That account genuinely lacks it — check the §7 table and use the right account. |
