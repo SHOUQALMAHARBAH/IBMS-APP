@@ -1155,7 +1155,12 @@ test.describe('walk 37 — an empty required field refuses in Arabic, not in the
 
     /* Decision 172 #3's ratified sentence, rendered per field. */
     await expect(
-      page.getByText('البريد الإلكتروني مطلوبة.', { exact: false }).first(),
+      /* 🔴 «أدخل البريد الإلكتروني.» SINCE 22 DECEMBER 2026 — walk pattern ن٨ and the owner's own
+         wording. «{الخانة} مطلوبة.» is an ADJECTIVE agreeing with its subject, and the subject is
+         every field name in the product: «رمز المكتب مطلوبة» was read ten times on one form. An
+         imperative agrees with nothing. ⛔ The row this test belongs to is unchanged — her
+         sentence under the box, in Arabic, not the browser's — and only the sentence moved. */
+      page.getByText('أدخل البريد الإلكتروني.', { exact: false }).first(),
     ).toBeVisible();
     /*
      * ⛔ AND THE BROWSER'S OWN ENGLISH IS NOWHERE IN THE FORM — scoped, because a page-wide text

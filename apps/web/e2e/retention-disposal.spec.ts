@@ -340,7 +340,11 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
   await expect(
     page
       .getByTestId('retention-schedule-table')
-      .getByRole('cell', { name: 'AuditLogEntry' }),
+      /* 🔴 «Audit log entry» SINCE 22 DECEMBER 2026 — walk finding M16, her instruction «Category
+         names in Arabic». The nine categories this product SHIPS are named now, in both languages,
+         and this spec runs in English. ⛔ The STORED value is still `AuditLogEntry`, which
+         `floorForCategory` is keyed on and which the `data-retention-category` attribute carries. */
+      .getByRole('cell', { name: 'Audit log entry' }),
   ).toBeVisible();
   /*
    * SCOPED TO ITS OWN ROW, because module 0-ب's categories batch added a SECOND unconfirmed row to
@@ -353,7 +357,13 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
   await expect(
     page
       .getByTestId('retention-schedule-table')
-      .getByRole('row', { name: /AuditLogEntry/ })
+      /* ⚠️ KEYED ON THE STORED VALUE, not on the displayed name: the attribute says which category
+         this row IS, and it is the thing a rename of the display word must not move.
+         ⛔ `.getByRole('row')` FIRST — `.filter()` straight onto the table filters the TABLE, which
+         matched it and then resolved two Confirm buttons inside it. The scoping this comment's
+         neighbour argues for has to be applied to the ROW. */
+      .getByRole('row')
+      .filter({ has: page.locator('[data-retention-category="AuditLogEntry"]') })
       .getByRole('button', { name: 'Confirm' }),
   ).toBeVisible();
 
@@ -694,7 +704,11 @@ test('retention-disposal screen has no serious/critical accessibility violations
   await expect(
     page
       .getByTestId('retention-schedule-table')
-      .getByRole('cell', { name: 'AuditLogEntry' }),
+      /* 🔴 «Audit log entry» SINCE 22 DECEMBER 2026 — walk finding M16, her instruction «Category
+         names in Arabic». The nine categories this product SHIPS are named now, in both languages,
+         and this spec runs in English. ⛔ The STORED value is still `AuditLogEntry`, which
+         `floorForCategory` is keyed on and which the `data-retention-category` attribute carries. */
+      .getByRole('cell', { name: 'Audit log entry' }),
   ).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(

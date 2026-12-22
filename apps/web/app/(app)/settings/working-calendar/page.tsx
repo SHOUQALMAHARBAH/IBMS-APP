@@ -68,6 +68,23 @@ import {
  * working, not an unfinished screen: a reader who cannot declare still sees the week in force and
  * the chain behind it, which is what they came for.
  */
+/**
+ * Is this the chain's FIRST link — the week that was always in force?
+ *
+ * 🔴 WALK FINDING Q6. `packages/db/prisma/seed.ts` writes the first link with
+ * `effectiveFrom: new Date(Date.UTC(1970, 0, 1))` and says why in its own `reason` column: «the
+ * week every deadline in this database was already computed with, recorded so that nothing moves
+ * until this office chooses otherwise». It has to precede every date that exists, and the epoch is
+ * the only value that does.
+ *
+ * ⛔ COMPARED ON THE CALENDAR DAY, not on the millisecond. The value crosses the wire as an ISO
+ * string and a `getTime() === 0` test fails for any offset the serialiser applies; the DAY is the
+ * fact.
+ */
+function isTheBeginning(effectiveFrom: string): boolean {
+  return effectiveFrom.slice(0, 10) === '1970-01-01';
+}
+
 export default function WorkingCalendarPage() {
   const { user } = useAuth();
   const { t, language } = useLanguage();
@@ -298,7 +315,22 @@ export default function WorkingCalendarPage() {
                             </Badge>
                           ) : null}
                         </Td>
-                        <Td>{formatDate(link.effectiveFrom, language)}</Td>
+                        {/*
+                         * 🔴 WALK FINDING Q6 — «يسري من 1/1/1970». The epoch is what the FIRST
+                         * link of every chain carries, deliberately: it is the week every deadline
+                         * in this database was already computed with, so it has to cover every
+                         * date that came before this screen existed. ⛔ The stored value is not
+                         * moved — that would make an older deadline uninterpretable, which is the
+                         * one thing the chain exists to prevent. ⟶ The render says what it MEANS.
+                         *
+                         * ⚠️ Keyed on the EPOCH and not on `declaredByName === null`: the two
+                         * happen to coincide today, and the fact being stated is about the DATE.
+                         */}
+                        <Td>
+                          {isTheBeginning(link.effectiveFrom)
+                            ? t('calWeekFromTheBeginning')
+                            : formatDate(link.effectiveFrom, language)}
+                        </Td>
                         {/*
                          * ⚠️ «The system, at migration» RATHER THAN AN EMPTY CELL. The first link of
                          * every chain was written by the migration and nobody declared it — an empty
