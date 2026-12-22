@@ -146,6 +146,29 @@ export class OfficeInsurerFormService {
         ),
       );
     }
+    /*
+      * 🔴 A FIELD WITH NO NAME IN EITHER LANGUAGE — walk finding A9's other half.
+      *
+      * The table's CHECK `OfficeInsurerFormField_has_a_label` is what makes this impossible; this
+      * is the refusal a CALLER can act on. ⛔ Without it the only answer is a Postgres constraint
+      * violation surfacing as a 500, which tells an administrator nothing and tells a screen
+      * nothing it can word in Arabic.
+      */
+    const unnamed = dto.fields
+      .map((f, index) => ({ f, index }))
+      .filter(
+        ({ f }) =>
+          (f.labelAr ?? '').trim() === '' && (f.labelEn ?? '').trim() === '',
+      )
+      .map(({ index }) => index + 1);
+    if (unnamed.length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'FORM_MAPPING_FIELD_HAS_NO_NAME',
+          `Field(s) ${unnamed.join(', ')} carry neither an Arabic nor an English name.`,
+        ),
+      );
+    }
     const missingOptions = enumFieldsMissingOptions(dto.fields);
     if (missingOptions.length > 0) {
       throw new UnprocessableEntityException(
@@ -169,7 +192,7 @@ export class OfficeInsurerFormService {
         createdByUserId: actorUserId,
         fields: dto.fields.map((f) => ({
           fieldKey: f.fieldKey,
-          labelEn: f.labelEn,
+          labelEn: f.labelEn ?? null,
           labelAr: f.labelAr ?? null,
           dataType: f.dataType,
           isRequired: f.isRequired ?? false,

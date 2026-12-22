@@ -66,6 +66,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'claim.discard',
       'claim.document',
       'claim.followup.manage',
+      'claim.notify',
       'claim.read',
       'claim.register',
       'claim.settle.approve',

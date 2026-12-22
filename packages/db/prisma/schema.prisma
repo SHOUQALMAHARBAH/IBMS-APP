@@ -7025,8 +7025,15 @@ model OfficeInsurerFormField {
   templateId String
   template   OfficeInsurerFormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
-  fieldKey     String
-  labelEn      String
+  fieldKey String
+  /// 🔴 BOTH LABELS ARE OPTIONAL AND AT LEAST ONE MUST BE SET — walk finding A9, 2026-12-22.
+  /// `labelEn` was NOT NULL and `labelAr` nullable, which is backwards for an Arabic-first
+  /// product: the office administrator types in Arabic and had no Arabic box at all, so the
+  /// panel asked for an ENGLISH label and a programmer's «مفتاح الحقل». ⛔ Neither is made
+  /// mandatory in its place: an insurer's own paper form may genuinely be English-only, and an
+  /// invented label is worse than an absent one. The CHECK
+  /// `OfficeInsurerFormField_has_a_label` is what forbids a field with no name at all.
+  labelEn      String?
   labelAr      String?
   dataType     InsurerFormFieldType
   isRequired   Boolean              @default(false)

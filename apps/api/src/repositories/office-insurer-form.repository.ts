@@ -88,7 +88,9 @@ export class OfficeInsurerFormRepository {
     createdByUserId: string;
     fields: {
       fieldKey: string;
-      labelEn: string;
+      /* ⚠️ EITHER LABEL, AT LEAST ONE — walk finding A9; the CHECK
+         `OfficeInsurerFormField_has_a_label` is what holds the «at least one». */
+      labelEn: string | null;
       labelAr: string | null;
       dataType: OfficeFormTemplateWithFields['fields'][number]['dataType'];
       isRequired: boolean;

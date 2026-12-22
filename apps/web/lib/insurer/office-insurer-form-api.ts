@@ -61,7 +61,13 @@ export const FORM_FIELD_TYPE_LABEL_KEY: Record<
 
 export interface InsurerFormFieldView {
   fieldKey: string;
-  labelEn: string;
+  /**
+   * 🔴 NULLABLE SINCE 2026-12-22 (walk finding A9). `OfficeInsurerFormField.labelEn` stopped
+   * being NOT NULL when the panel started asking for the ARABIC name: an office administrator
+   * typing into an Arabic UI has an Arabic name and may have no English one, and inventing one
+   * is what the column's own comment has forbidden since it was written.
+   */
+  labelEn: string | null;
   labelAr: string | null;
   dataType: InsurerFormFieldType;
   isRequired: boolean;
@@ -93,13 +99,87 @@ export interface OfficeInsurerFormTemplate {
 }
 
 export type MapOfficeFormField = {
+  /**
+   * ⚠️ DERIVED, NEVER TYPED — walk finding A9. The panel asks for the field's NAME and
+   * `deriveFieldKeys` turns the list of names into stable keys at save time. ⛔ Still sent on
+   * the wire rather than defaulted by the server: the key is what a stored submission points
+   * at, and a server inventing one would be choosing the identity of a field whose name it
+   * cannot read.
+   */
   fieldKey: string;
-  labelEn: string;
+  labelEn?: string;
   labelAr?: string;
   dataType: InsurerFormFieldType;
   isRequired?: boolean;
   options?: string[];
+  /**
+   * 🔴 THE ORDER THE FIELDS ARE READ IN — AND ITS ABSENCE WAS WALK FINDING A8's SECOND HALF.
+   *
+   * `MapInsurerFormFieldDto.displayOrder` is `@IsInt() @Min(0)` with no `@IsOptional()`, and this
+   * type did not carry it at all — so **every save from this panel answered 400**, from the day
+   * the pane shipped. Measured 2026-12-22 against a running api: the panel stayed open with its
+   * own error and the mapping was never written.
+   *
+   * ⚠️ THE CRASH HID IT. `InsurerFormTemplatesPane.tsx:380` took the page down the moment a line
+   * was CHOSEN, which is before anybody could press save — so the walk reported «الصفحة كلها
+   * تنهار» and the 400 behind it was never reached. ⛔ Fixing only the crash would have moved the
+   * defect one click later and left «والنموذج لم يُحفَظ» exactly as true.
+   *
+   * ⛔ NOT MADE OPTIONAL ON THE SERVER INSTEAD. The order of the fields on an insurer's paper
+   * form is a fact the office is copying; a server that defaulted it would be choosing the order
+   * a reader then sees.
+   */
+  displayOrder: number;
 };
+
+/**
+ * 🔴 THE MACHINE KEYS FOR A LIST OF FIELDS — WALK FINDING A9.
+ *
+ * ## WHY A DERIVATION AND NOT A BOX
+ *
+ * «مفتاح الحقل» asked an office administrator for a programmer's identifier, and nothing on the
+ * screen could tell them what one is or what makes a good one. The key is not a fact about the
+ * insurer's form; it is how this system points at a field, which is the system's own business.
+ *
+ * ## WHAT IT DERIVES FROM, AND IN WHICH ORDER
+ *
+ *   1. the ENGLISH name where there is one — `Sum insured` becomes `sum_insured`, which is
+ *      readable in the stored row and in an export;
+ *   2. otherwise `field_<n>`, numbered by POSITION.
+ *
+ * ⛔ IT DOES NOT TRANSLITERATE THE ARABIC. A transliteration is a guess at letters that reads as
+ * a word and is not one, and it would put a near-English string in a column other code compares.
+ * ⚠️ A positional key is honest about what it is: an identifier with no meaning, which is exactly
+ * what a machine key should be when the only name is in a script the key cannot carry.
+ *
+ * ## ⚠️ AND IT DE-DUPLICATES, BECAUSE THE SERVER REFUSES A REPEAT
+ *
+ * `FORM_MAPPING_DUPLICATE_KEYS` is a real refusal and two fields called «Sum insured» would hit
+ * it — a reader would meet «أكثر من خانة بالمفتاح نفسه» having never seen a key. The second one
+ * becomes `sum_insured_2`.
+ */
+export function deriveFieldKeys(
+  fields: readonly { labelEn?: string; labelAr?: string }[],
+): string[] {
+  const used = new Set<string>();
+  return fields.map((field, index) => {
+    const base =
+      (field.labelEn ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 90) || `field_${index + 1}`;
+    let key = base;
+    let n = 2;
+    while (used.has(key)) {
+      key = `${base}_${n}`;
+      n += 1;
+    }
+    used.add(key);
+    return key;
+  });
+}
 
 export type MapOfficeFormInput = {
   lineId: string;

@@ -753,6 +753,8 @@ export const ERRORS = {
       'في جدول المطابقة أكثر من خانة بالمفتاح نفسه. أبقِ واحدة لكل مفتاح.',
     drFormMappingEnumNeedsOptions:
       'خانة الاختيار من قائمة تحتاج خياراً واحداً على الأقل. اكتب خياراتها، أو غيّر نوع الخانة.',
+    drFormMappingFieldHasNoName:
+      'خانة بلا اسم. اكتب اسم الخانة بالعربية — وهو ما يراه من يعبّئ النموذج.',
     drHoldSubjectAtMostOne:
       'الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.',
     drImportFileIsEmpty:
@@ -1742,6 +1744,8 @@ export const ERRORS = {
       'The mapping carries more than one field with the same key. Keep one per key.',
     drFormMappingEnumNeedsOptions:
       "A choose-from-a-list field needs at least one option. Enter its options, or change the field's type.",
+    drFormMappingFieldHasNoName:
+      'A field with no name. Enter the field’s Arabic name — it is what whoever fills the form reads.',
     drHoldSubjectAtMostOne:
       'A hold names at most one data subject: a customer or an insured person. Clear one of the two.',
     drImportFileIsEmpty:
