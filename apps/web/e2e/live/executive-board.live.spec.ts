@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
-import { anchoredCount } from '../support/anchored';
+import {
+  anchoredCount,
+  anchoredTextContents,
+  anchoredTexts,
+} from '../support/anchored';
 
 /**
  * 🔴 ACT e2e — MESSAGE 77 PART 3, ROWS 42 AND 43. The reference board.
@@ -58,7 +62,7 @@ test.describe('live — the executive board is the reference the other nine copy
      * ⛔ AND EVERY FRAME'S TITLE IS A QUESTION. This is the one thing the walk PRAISED —
      * «العناوين أسئلة جيّدة» — and it is checkable: an Arabic question ends in «؟».
      */
-    const titles = await main.locator('[data-chart] h3').allInnerTexts();
+    const titles = await anchoredTexts(main.locator('[data-chart] h3'), main);
     expect(titles.length, 'no chart frame carries a heading').toBeGreaterThanOrEqual(5);
     const notQuestions = titles.filter((title) => !title.trim().endsWith('؟'));
     expect(
@@ -112,10 +116,11 @@ test.describe('live — the executive board is the reference the other nine copy
      * table are not all the same number. ⛔ Asserted on the FIGURES rather than on the drawing,
      * because an `<svg>` with twelve identical points still has twelve points.
      */
-    const texts = await trend
-      .locator('tbody tr td:last-child')
-      .allTextContents();
-    const distinct = new Set(texts.map((s) => s.trim()));
+    const texts = await anchoredTextContents(
+      trend.locator('tbody tr td:last-child'),
+      trend,
+    );
+    const distinct = new Set(texts);
     expect(
       distinct.size,
       `every month reports the same claims figure (${[...distinct].join(', ')}) — the demo data is still flat`,
