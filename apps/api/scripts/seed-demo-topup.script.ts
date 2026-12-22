@@ -36,6 +36,7 @@ import {
   seedSalesTargets,
 } from './seed-demo-part-f';
 import { haltedChainSchedule } from './demo-chain-plan';
+import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
   DEMO_ORGS,
   NUM,
@@ -975,6 +976,33 @@ it(
          *
          * ⟶ So the figure appears in the RUN'S OWN OUTPUT instead of in a comment nobody reads.
          */
+        /*
+         * 🔴 TWELVE MONTHS OF VARIED DATA — message 77 part 3, row 43, and walk finding M5's
+         * «بيانات التجربة مسطّحة». It runs AFTER everything else in this office's block, because
+         * it derives each bookkeeping timestamp from a domain date the steps above have set.
+         *
+         * ⛔ IT TOUCHES NO GUARDED BUSINESS DATE — see `seed-demo-trend-dates.ts`, which quotes
+         * the paragraph below and keeps its rule.
+         */
+        const trend = await spreadTrendDates(orgId);
+        console.log(
+          `  dates spread for the boards: ${trend.opportunities} opportunity(ies), ` +
+            `${trend.invoices} invoice(s), ${trend.claims} claim(s), ${trend.receipts} receipt(s), ` +
+            `${trend.remittances} remittance(s)`,
+        );
+        console.log(
+          `  claims now fall in ${trend.monthsCovered} distinct month(s) — a trend needs more than one`,
+        );
+        if (trend.monthsCovered < 2) {
+          console.log(
+            '  NOTE: every claim still falls in ONE month, so a claims trend is one bar. That is',
+          );
+          console.log(
+            '  what walk finding M5 reported, and it means the loss dates this office was seeded',
+          );
+          console.log('  with do not span a year either. Reported, not faked.');
+        }
+
         const ageing = await reportAgeingReach(orgId);
         console.log(
           `  money on the books: ${ageing.invoices} invoice(s), ${ageing.receipts} receipt(s), ` +

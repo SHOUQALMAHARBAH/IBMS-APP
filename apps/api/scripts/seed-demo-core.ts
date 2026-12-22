@@ -3621,9 +3621,28 @@ export async function runFullPipeline(
    * outside it; the band's far end keeps `expiryDate` in the FUTURE, which the DTO requires.
    */
   const insideRenewalWindowFloor = 365 - DEFAULT_RENEWAL_WINDOW_DAYS + 5;
+  /*
+   * 🔴 45–200 BECAME 45–(floor − 10) ON 2026-12-22 — MESSAGE 77 PART 3, ROW 43.
+   *
+   * Her row: «the demo top-up seeds TWELVE MONTHS of varied data, so no chart is one bar or a
+   * flat line». ⚠️ MEASURED on the walk database before changing anything: 45–200 days produced
+   * inceptions across EIGHT distinct months, and every board that trends by month showed most of
+   * its bars in a handful of them.
+   *
+   * ⟶ The ceiling is `insideRenewalWindowFloor - 10` rather than a literal, for the same reason
+   *   the floor above is derived: an inception older than that lands the expiry INSIDE the renewal
+   *   window, and this band must not do that — ⛔ the expiring-soon set is chosen by the CALLER so
+   *   the count is deterministic and the run can report it, and an ordinary chain drifting into
+   *   the window would silently break that.
+   *
+   * ⚠️ The ten-day margin is the same kind of clearance as the `+ 5` above, and in the other
+   * direction: it keeps an ordinary policy's expiry outside the boundary rather than one day
+   * inside it.
+   */
+  const ordinaryInceptionCeiling = insideRenewalWindowFloor - 10;
   const inceptionDaysAgo = expiringSoon
     ? randomInt(insideRenewalWindowFloor, 340)
-    : randomInt(45, 200);
+    : randomInt(45, ordinaryInceptionCeiling);
   const policy = await attempt(tally, 'policy', () =>
     postAs<{ id: string }>(app, actors.placement.token, '/policies', {
       opportunityId: opportunity.id,

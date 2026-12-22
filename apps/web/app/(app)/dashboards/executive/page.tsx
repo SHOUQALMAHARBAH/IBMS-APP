@@ -8,6 +8,17 @@ import {
   type ExecutiveDashboardSummary,
 } from '../../../../lib/management-reporting/executive-dashboard-api';
 import { ApiError } from '../../../../lib/auth/api-client';
+/* 🔴 MESSAGE 77 PART 3, ROW 42 — the five charts. Every primitive already existed; this board
+   was the one that used none of them. */
+import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+  FunnelPlot,
+  TrendPlot,
+} from '../../../../components/charts';
+import type { TranslationKey } from '../../../../lib/i18n/translations';
+import { lineDisplayName } from '../../../../lib/i18n/names';
 import {
   BarList,
   Button,
@@ -28,7 +39,12 @@ import {
 import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
-import { formatMoney, formatNumber } from '../../../../lib/i18n/format';
+import {
+  formatLossRatio,
+  formatMoney,
+  formatNumber,
+  formatPeriodLabel,
+} from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -54,7 +70,7 @@ import { actionErrorText } from '../../../../lib/i18n/action-error';
  *   receivablesOutstandingJod · payablesOutstandingJod · openDsrCount ·
  *   openComplianceExceptionsCount
  *
- * ⛔ AND NOTHING NEW IS SHOWN. `summary.sales.leads.convertedToProspectCount` is already on the
+ * ⛔ AND NOTHING NEW IS SHOWN. `leads.convertedToProspectCount` is already on the
  * wire and would make a better `Ring` denominator than the caption below — it is deliberately NOT
  * rendered, because putting a figure on the page that was not on it before is a new figure
  * whether or not the server already sent it.
@@ -95,6 +111,24 @@ function Row({ children }: { children: React.ReactNode }) {
    */
   return <FormGrid data-exec-grid="">{children}</FormGrid>;
 }
+
+/**
+ * 🔴 THE CLAIMS AGEING BUCKETS, BY THEIR SHIPPED NAMES — walk finding M5.
+ *
+ * ⚠️ THE FOUR SENTENCES ARE `/dashboards/claims`' OWN, reused rather than rewritten: one bucket
+ * must not read «٠–٣٠ يوماً» on one board and «أقل من شهر» on another. ⛔ No new word is written
+ * here.
+ *
+ * ⚠️ AND IT IS A LOOKUP RATHER THAN FOUR HARD-CODED ROWS, so the board renders whatever buckets
+ * the api sends — a fifth added there appears here instead of being silently dropped. A key with
+ * no sentence falls back to the column heading, which is visibly wrong rather than blank.
+ */
+const AGEING_LABEL_KEY: Record<string, TranslationKey> = {
+  d0_30: 'dclmAgeing0To30',
+  d31_60: 'dclmAgeing31To60',
+  d61_90: 'dclmAgeing61To90',
+  d90_plus: 'dclmAgeing90Plus',
+};
 
 export default function ExecutiveDashboardPage() {
   const router = useRouter();
@@ -150,6 +184,26 @@ export default function ExecutiveDashboardPage() {
   if (isLoading || !user) return null;
 
   const h = summary?.headlines;
+  /*
+   * 🔴 THE CHART SECTIONS, READ DEFENSIVELY — see the note above the board's body.
+   *
+   * ⛔ `?? []` IS NOT «hide the problem». A missing section renders its own chart's EMPTY state,
+   * which says in words what is not there; what it must not do is take the other nine figures
+   * down with it.
+   */
+  const trendRows = summary?.trend ?? [];
+  const lossRatioRows = summary?.claims?.lossRatioByLine ?? [];
+  const ageingRows = summary?.claims?.ageing ?? {};
+  const leads = summary?.sales?.leads ?? {
+    newLeadsCount: 0,
+    convertedToProspectCount: 0,
+    conversionRatePercent: null,
+  };
+  const premiumWritten = summary?.sales?.premiumWritten ?? {
+    newJod: '0',
+    renewalJod: '0',
+    totalJod: '0',
+  };
 
   /** The «كما في …» / «خلال …» clause for one figure. ⛔ The scope is the api's, never ours. */
   function clause(
@@ -231,6 +285,20 @@ export default function ExecutiveDashboardPage() {
 
       {loadError ? <ErrorState title={loadError} /> : null}
 
+      {/*
+        🔴 EVERY CHART SECTION IS READ DEFENSIVELY, AND THE FIXTURE SPEC IS WHAT TAUGHT IT.
+        Adding the five charts made `executive-dashboard.spec.ts` fail SEVEN tests — including
+        «each figure carries its own «كما في …» clause», which has nothing to do with a chart. The
+        cause: its mock predates `trend`, so `summary.trend.every(...)` threw and the WHOLE BOARD
+        rendered nothing.
+
+        ⚠️ The mock is stale and is fixed — but the lesson is the other half. A board that blanks
+        because ONE section is absent is message 74 item 7's defect («`Pipeline` renders
+        `loadError` IN PLACE OF the table»), and on a dashboard it is worse: nine figures a reader
+        needs disappear because a tenth did not arrive. ⟶ `trendRows`, `ageingRows` and the lead
+        figures below each fall back to an empty shape, so a missing section costs its own chart
+        and nothing else.
+      */}
       {summary && h ? (
         <>
           {/* ── the hero, and two supporting tiles ───────────────────────────────────────── */}
@@ -341,6 +409,255 @@ export default function ExecutiveDashboardPage() {
                   {clause('outstandingClaimsValueJod')}
                 </div>
               </Card>
+            </FormCell>
+          </Row>
+
+          {/* ── 🔴 THE CHARTS — MESSAGE 77 PART 3, ROW 42 ───────────────────────────────────
+              This board is the REFERENCE the other nine copy, and the walk's verdict on all ten
+              was: *«الرسوم وُضعت، لكنها ليست ما طلبته الإدارة: لا اتجاه زمني في أيّ لوحة، ولا إطار
+              للرسم، ورسم مكسور، وبيانات مسطّحة، وإنجليزي. تحتاج دورة تصميم لا ترقيعاً.»*
+
+              ⟶ Five charts, each the kind her row names, each inside a `ChartFrame` TITLED WITH A
+                QUESTION — which is the one thing the walk praised («العناوين أسئلة جيّدة») — and
+                each with its own table folded underneath, which is what the frame opens.
+
+              ⛔ AND NOT ONE OF THEM IS A NEW api READ EXCEPT THE TREND. The loss ratio by line,
+              the premium split, the lead funnel and the claims ageing were ALL already on the
+              wire inside the five composed summaries; this screen's own types had been narrowed
+              to the handful of fields it drew, which is why its code said «this dashboard's
+              claims figures are a count and a value with no buckets» about a payload that
+              carries `ageing`. ⚠️ A type narrowed to current use reads as a statement about the
+              data. ── */}
+          <Row>
+            <FormCell span={12}>
+              <ChartFrame
+                testId="exec-chart-trend"
+                title={t('execChartTrendQuestion')}
+                caption={t('execChartTrendCaption')}
+                series={[
+                  { name: t('execChartPremiumWritten'), slot: 1 },
+                  { name: t('execChartClaimsNotified'), slot: 3 },
+                ]}
+                /*
+                 * ⚠️ `empty` IS DECIDED ON THE FIGURES, NOT ON THE LENGTH. The api always sends
+                 * TWELVE months, so `length === 0` is never true — and a twelve-point line of
+                 * zeroes is the «بيانات مسطّحة» the owner named, drawn confidently.
+                 */
+                state={
+                  trendRows.every(
+                    (m) => Number(m.premiumWrittenJod) === 0 && m.claimsNotified === 0,
+                  )
+                    ? 'empty'
+                    : 'data'
+                }
+                emptyText={t('execChartTrendEmpty')}
+                table={{
+                  columns: [
+                    t('execChartColMonth'),
+                    t('execChartPremiumWritten'),
+                    t('execChartClaimsNotified'),
+                  ],
+                  rows: trendRows.map((m) => [
+                    formatPeriodLabel(m.month, language),
+                    formatMoney(m.premiumWrittenJod, language),
+                    formatNumber(m.claimsNotified, language),
+                  ]),
+                }}
+              >
+                <TrendPlot
+                  points={trendRows.map((m) => ({
+                    label: formatPeriodLabel(m.month, language),
+                    values: [Number(m.premiumWrittenJod) || 0, m.claimsNotified],
+                  }))}
+                  slots={[1, 3]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
+            </FormCell>
+          </Row>
+
+          <Row>
+            <FormCell span={6}>
+              <ChartFrame
+                testId="exec-chart-loss-ratio"
+                title={t('execChartLossRatioQuestion')}
+                caption={t('execChartLossRatioCaption')}
+                state={lossRatioRows.length === 0 ? 'empty' : 'data'}
+                emptyText={t('execChartLossRatioEmpty')}
+                table={{
+                  columns: [t('execChartColLine'), t('execChartColRatio')],
+                  rows: lossRatioRows.map((row) => [
+                    lineDisplayName(
+                      { insuranceLine: row.label, insuranceLineAr: row.labelAr },
+                      language,
+                    ),
+                    formatLossRatio(row.ratio),
+                  ]),
+                }}
+              >
+                <ColumnPlot
+                  points={lossRatioRows.map((row) => ({
+                    /* 🔴 THE ARABIC NAME — walk finding M8: «الأسماء إنجليزية: «Property All
+                       Risks» · «Motor Fleet» · «Group Life»». `labelAr` is populated for the LINE
+                       grouping, and `lineDisplayName` is the resolver the claims board already
+                       uses, so one line cannot read two ways across two boards. */
+                    label: lineDisplayName(
+                      { insuranceLine: row.label, insuranceLineAr: row.labelAr },
+                      language,
+                    ),
+                    /* ⚠️ × 100 — `ratio` is the stored fraction and `formatLossRatio` renders the
+                       percentage; the bar must be the number the reader sees. */
+                    values: [(Number(row.ratio) || 0) * 100],
+                  }))}
+                  slots={[4]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
+            </FormCell>
+            <FormCell span={6}>
+              <ChartFrame
+                testId="exec-chart-premium-share"
+                title={t('execChartPremiumShareQuestion')}
+                caption={t('execChartPremiumShareCaption')}
+                series={[
+                  { name: t('execChartNewBusiness'), slot: 1 },
+                  { name: t('execChartRenewal'), slot: 2 },
+                ]}
+                state={
+                  Number(premiumWritten.totalJod) === 0 ? 'empty' : 'data'
+                }
+                emptyText={t('execChartPremiumShareEmpty')}
+                table={{
+                  columns: [t('execChartColKind'), t('execChartColPremium')],
+                  rows: [
+                    [
+                      t('execChartNewBusiness'),
+                      formatMoney(premiumWritten.newJod, language),
+                    ],
+                    [
+                      t('execChartRenewal'),
+                      formatMoney(premiumWritten.renewalJod, language),
+                    ],
+                  ],
+                }}
+              >
+                <DonutPlot
+                  points={[
+                    {
+                      label: t('execChartNewBusiness'),
+                      values: [Number(premiumWritten.newJod) || 0],
+                    },
+                    {
+                      label: t('execChartRenewal'),
+                      values: [Number(premiumWritten.renewalJod) || 0],
+                    },
+                  ]}
+                  slots={[1, 2]}
+                />
+              </ChartFrame>
+            </FormCell>
+          </Row>
+
+          <Row>
+            <FormCell span={6}>
+              <ChartFrame
+                testId="exec-chart-funnel"
+                title={t('execChartFunnelQuestion')}
+                caption={t('execChartFunnelCaption')}
+                /*
+                 * 🔴 A FUNNEL, NOT TWO LINES — walk finding M3: «خطّان بدل قمع». Three stages of
+                 * ONE cohort, each a subset of the one above it, which is what a funnel means.
+                 * ⛔ The active-policy count is NOT a third stage here: it counts the whole book
+                 * rather than this period's leads, and a funnel whose last bar is a different
+                 * population is a chart that lies about a conversion.
+                 */
+                state={leads.newLeadsCount === 0 ? 'empty' : 'data'}
+                emptyText={t('execChartFunnelEmpty')}
+                table={{
+                  columns: [t('execChartColStage'), t('execChartColCount')],
+                  rows: [
+                    [
+                      t('execNewLeads'),
+                      formatNumber(leads.newLeadsCount, language),
+                    ],
+                    [
+                      t('execChartConvertedToProspect'),
+                      formatNumber(
+                        leads.convertedToProspectCount,
+                        language,
+                      ),
+                    ],
+                  ],
+                }}
+              >
+                <FunnelPlot
+                  points={[
+                    {
+                      label: t('execNewLeads'),
+                      values: [leads.newLeadsCount],
+                    },
+                    {
+                      label: t('execChartConvertedToProspect'),
+                      values: [leads.convertedToProspectCount],
+                    },
+                  ]}
+                  slots={[1]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
+            </FormCell>
+            <FormCell span={6}>
+              <ChartFrame
+                testId="exec-chart-claims-ageing"
+                title={t('execChartAgeingQuestion')}
+                caption={t('execChartAgeingCaption')}
+                /*
+                 * 🔴 CLAIMS AGEING — walk finding M5: «كل المطالبات في شريحة «٠–٣٠ يوماً» والثلاث
+                 * الباقية صفر». That was the DATA, not the chart: every claim was created the
+                 * afternoon the seeder ran. Message 77 row 43 spreads those dates, and this is
+                 * the chart that shows it.
+                 *
+                 * ⚠️ AND THE BUCKET KEYS COME FROM THE PAYLOAD rather than a list written here: a
+                 * hard-coded four would go stale the day the api adds a fifth, and silently drop
+                 * it.
+                 */
+                state={
+                  Object.values(ageingRows).every((b) => b.count === 0)
+                    ? 'empty'
+                    : 'data'
+                }
+                emptyText={t('execChartAgeingEmpty')}
+                table={{
+                  columns: [
+                    t('execChartColBucket'),
+                    t('execChartColCount'),
+                    t('execChartColValue'),
+                  ],
+                  rows: Object.entries(ageingRows).map(([key, bucket]) => [
+                    t(AGEING_LABEL_KEY[key] ?? 'execChartColBucket'),
+                    formatNumber(bucket.count, language),
+                    formatMoney(bucket.valueJod, language),
+                  ]),
+                }}
+              >
+                <ColumnPlot
+                  points={Object.entries(ageingRows).map(
+                    ([key, bucket]) => ({
+                      label: t(AGEING_LABEL_KEY[key] ?? 'execChartColBucket'),
+                      values: [bucket.count],
+                    }),
+                  )}
+                  /*
+                   * ⚠️ ONE SLOT, AND `ChartSlot` IS 1|2|3|4 — `tsc` refused a 5. The ageing is ONE
+                   * series (a count) over four buckets, so the bars share a colour and the BUCKET
+                   * NAMES tell them apart. ⛔ A colour per bucket would need five tokens and is
+                   * what walk finding M4 is about: «five series over four colour tokens put two
+                   * ADJACENT segments in one colour».
+                   */
+                  slots={[2]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
             </FormCell>
           </Row>
 

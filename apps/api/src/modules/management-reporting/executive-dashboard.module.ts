@@ -7,6 +7,7 @@ import { ClaimsDashboardModule } from './claims-dashboard.module';
 import { FinancialDashboardModule } from './financial-dashboard.module';
 import { ComplianceDashboardModule } from './compliance-dashboard.module';
 import { AuditModule } from '../audit/audit.module';
+import { ExecutiveTrendRepository } from '../../repositories/executive-trend.repository';
 
 /**
  * Process 64 — Executive Management Reporting (backlog Part C #64 / Part E).
@@ -35,6 +36,8 @@ import { AuditModule } from '../audit/audit.module';
     ComplianceDashboardModule,
   ],
   controllers: [ExecutiveDashboardController],
-  providers: [ExecutiveDashboardService],
+  /* 🔴 The trend repository — row 42. The five sibling SERVICES come from their own modules;
+     this is the only read this board owns, so its provider is declared here. */
+  providers: [ExecutiveDashboardService, ExecutiveTrendRepository],
 })
 export class ExecutiveDashboardModule {}

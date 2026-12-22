@@ -10,6 +10,7 @@ import {
   type ExecutiveDashboardSummary,
 } from './executive-dashboard.config';
 import type { ExecutiveDashboardQueryDto } from './dto/executive-dashboard-query.dto';
+import { ExecutiveTrendRepository } from '../../repositories/executive-trend.repository';
 
 /**
  * Process 64 — Executive Management Reporting (backlog Part C #64 / Part E).
@@ -43,6 +44,8 @@ export class ExecutiveDashboardService {
     private readonly claims: ClaimsDashboardService,
     private readonly financial: FinancialDashboardService,
     private readonly compliance: ComplianceDashboardService,
+    /* 🔴 The executive board's own read — row 42. See `executive-trend.repository.ts`. */
+    private readonly trend: ExecutiveTrendRepository,
     private readonly audit: AuditService,
   ) {}
 
@@ -65,23 +68,37 @@ export class ExecutiveDashboardService {
       asOf: query.asOf,
     };
 
-    // Concurrent — five independent reads, no ordering between them (the #58
-    // `Promise.all`-over-sequential-queries lesson).
-    const [sales, policy, claims, financial, compliance] = await Promise.all([
-      this.sales.summary(periodQuery, actorUserId),
-      this.policy.summary(periodQuery, actorUserId),
-      this.claims.summary(asOfQuery, actorUserId),
-      this.financial.summary(asOfQuery, actorUserId),
-      this.compliance.summary({ branchId: query.branchId }, actorUserId),
-    ]);
+    /*
+     * Concurrent — five independent reads, no ordering between them (the #58
+     * `Promise.all`-over-sequential-queries lesson).
+     *
+     * 🔴 AND A SIXTH SINCE 2026-12-22 — the twelve-month trend (message 77 part 3, row 42). ⚠️ It
+     * is the ONLY read on this board that is not a sibling dashboard's summary, and it is here
+     * because none of the five has a time series: «لا اتجاه زمني في أيّ لوحة» was literally true.
+     * ⛔ The composition design is not abandoned — the five are still composed.
+     */
+    const now = new Date();
+    const [sales, policy, claims, financial, compliance, trend] =
+      await Promise.all([
+        this.sales.summary(periodQuery, actorUserId),
+        this.policy.summary(periodQuery, actorUserId),
+        this.claims.summary(asOfQuery, actorUserId),
+        this.financial.summary(asOfQuery, actorUserId),
+        this.compliance.summary({ branchId: query.branchId }, actorUserId),
+        this.trend.monthlyTrend(now),
+      ]);
 
     const view = buildExecutiveDashboardSummary({
-      now: new Date(),
+      /* ⚠️ THE SAME `now` THE TREND WAS BUILT FROM. Two clocks a few milliseconds apart can land
+         either side of a month boundary, and a payload whose `generatedAt` says December over a
+         trend whose last bucket is November is a board disagreeing with itself. */
+      now,
       sales,
       policy,
       claims,
       financial,
       compliance,
+      trend,
     });
 
     // Each composed dashboard writes its own READ row; this one records that
