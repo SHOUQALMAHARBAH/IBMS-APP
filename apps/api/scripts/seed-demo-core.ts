@@ -26,6 +26,11 @@
  * operator set none, and `prisma` opens a client. Both scripts need both, so neither moved.
  */
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
+import {
+  RATIONALE_FACTOR_KEYS,
+  type RationaleFactorKey,
+} from '../src/modules/recommendation/recommendation.config';
+import { reasonCodesFor } from '../src/modules/recommendation/recommendation-reasons';
 // Message 53 §2 item 7 — the PRODUCT's own line-family classifier, imported rather than
 // re-implemented: a second copy would disagree the first time a line was renamed, and the
 // disagreement would surface as exactly the defect it is here to fix.
@@ -3444,6 +3449,63 @@ export async function runFullPipeline(
    * which is the right kind of break, because a policy issued at some OTHER insurer's
    * premium would have been a quiet inconsistency in money.
    */
+/**
+ * 🔴 THE SIX FACTORS, BUILT FROM THE API'S OWN LISTS — and this is a REPAIR, measured on
+ * 2026-12-22 on a database built from nothing.
+ *
+ * ## WHAT WAS BROKEN, AND FOR HOW LONG
+ *
+ * Message 74 row 7k turned each factor from a free-text sentence into `{ code, note? }` — a reason
+ * PICKED from that factor's ready list (owner decision 167 ruling 12). It swept `apps/api/test`
+ * and `apps/web`. **It did not sweep `apps/api/scripts/`**, and this call still sent six
+ * SENTENCES. Every one of them is refused:
+ *
+ *     POST /recommendations -> 400  nested property coverage must be either object or array
+ *
+ * ⟶ **32 recommendations failed on every `seed:demo` run from 16 December onward**, in both
+ *   offices, and the chain stops there: no recommendation, so no client decision, so no accepted
+ *   quotation for the policy checker's «التغطية المطلوبة» to be drawn from. The walk's C5 — «the
+ *   checker types the required coverage by hand» — has this as half its cause on a fresh database.
+ *
+ * ⚠️ AND THE SEEDER REPORTED IT ALL ALONG. `seed-demo-report.json` carried `"recommendation": 32`
+ * under `failed` and the run still exited 0, because a demo seeder that halted on one refusal
+ * would seed nothing at all. ⛔ The lesson is the one `README-SEED-DEMO.md` already records in its
+ * own words — «`apps/api/scripts/` was a third population that sweep never opened» — met again,
+ * by the same route, one month on.
+ *
+ * ## ⛔ WHY THE CODES ARE RESOLVED RATHER THAN WRITTEN
+ *
+ * A literal `'MATCHES_SURVEY'` here is a seventh home for a vocabulary that already has one, and
+ * it fails the same silent way: the api renames a code, the seeder keeps the old string, and the
+ * only sign is a number in a report nobody opens. ⟶ Each factor's code is CHECKED against
+ * `reasonCodesFor` at run time and the seeder THROWS if it is gone, so a rename is a loud stop on
+ * the next run rather than thirty-two quiet refusals.
+ */
+const DEMO_RATIONALE_CODES: Record<RationaleFactorKey, string> = {
+  coverage: 'MATCHES_SURVEY',
+  price: 'BEST_VALUE_NOT_LOWEST',
+  financialStrength: 'RATED_ADEQUATE',
+  claimsService: 'SETTLES_PROMPTLY',
+  deductible: 'MATCHES_CAPACITY',
+  policyConditions: 'NO_ONEROUS_CLAUSE',
+};
+
+function demoRationaleFactors(): Record<string, { code: string }> {
+  const out: Record<string, { code: string }> = {};
+  for (const factor of RATIONALE_FACTOR_KEYS) {
+    const code = DEMO_RATIONALE_CODES[factor];
+    if (!reasonCodesFor(factor).includes(code)) {
+      throw new Error(
+        `seed:demo picks the reason "${code}" for the factor "${factor}" and ` +
+          `recommendation-reasons.ts no longer offers it. The ready list moved and this ` +
+          `seeder did not; pick one of: ${reasonCodesFor(factor).join(', ')}.`,
+      );
+    }
+    out[factor] = { code };
+  }
+  return out;
+}
+
   const premium = quotes[0].premium;
   if (!quotationId) {
     bump(tally, 'failed', 'quotationId');
@@ -3463,15 +3525,7 @@ export async function runFullPipeline(
       recommendedQuotationId: quotationId,
       rationale:
         'أفضل توازن بين اتّساع التغطية والسعر ومكانة شركة التأمين لهذا الخطر.',
-      rationaleFactors: {
-        coverage: 'التغطية تطابق كل فرع أوصى به تقييم الاحتياجات.',
-        price: 'أقلّ قسط بين الشركات التي طُلب منها عرض.',
-        financialStrength: 'للشركة تصنيف قوّة مالية جيّد.',
-        claimsService: 'سجلّها في تسوية المطالبات محلياً جيّد وسريع.',
-        deductible: 'مبلغ التحمّل مناسب لحجم العميل.',
-        policyConditions:
-          'نصّ الوثيقة معتاد في السوق وبلا استثناءات غير مألوفة.',
-      },
+      rationaleFactors: demoRationaleFactors(),
     }),
   );
   if (!recommendation) return undefined;
