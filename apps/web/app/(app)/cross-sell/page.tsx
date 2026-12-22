@@ -39,6 +39,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../lib/i18n/field-error';
+import { ChooseCustomerFirst } from '../../../components/customer/ChooseCustomerFirst';
 
 /*
  * ⚠️ WHAT WAS A CARD IS NOW THE ROW'S ACTION, AND ONLY THAT. The name, the status and the flagged
@@ -329,17 +330,27 @@ function CrossSellFlow() {
   const customerId = searchParams.get('customerId') ?? '';
 
   if (!customerId) {
+    /*
+     * 🔴 WALK FINDING M18 — «أبواب لا تؤدّي». This returned a sentence telling the reader
+     * to open the screen from `/customers` and come back, which made the nav item a door
+     * that leads nowhere — pattern ن١٠, «شاشات في القائمة لا تُستعمَل منها».
+     *
+     * ⟶ The reader chooses the customer HERE now. ⛔ Not an office-wide list: that is a
+     *   list widening and decision 170 ruling 1 reserves it to the owner — and this
+     *   message's own walk finding K2 was answered the same way, with a picker rather
+     *   than a widened `/policies`.
+     *
+     * ⚠️ AND THE OLD SENTENCE IS KEPT, demoted under the picker: arriving from a
+     *   customer's own file is still a route, and it was never wrong — only lonely.
+     */
     return (
-      <>
-        <PageHeader title={t('xsHeading')} description={t('xsIntro')} />
-        <p role="alert" style={errorStyle}>
-        <SentenceWithLink
-          sentence={t('xsNoCustomerSelected')}
-          linkLabel={t('navCustomers')}
-            onLinkClick={() => router.push('/customers')}
-          />
-        </p>
-      </>
+      <ChooseCustomerFirst
+        headingKey="xsHeading"
+        introKey="xsIntro"
+        sentenceKey="xsNoCustomerSelected"
+        basePath="/cross-sell"
+        testId="cross-sell"
+      />
     );
   }
 

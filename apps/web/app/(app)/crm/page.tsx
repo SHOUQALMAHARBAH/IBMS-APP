@@ -41,6 +41,7 @@ import { formatDateTime } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ChooseCustomerFirst } from '../../../components/customer/ChooseCustomerFirst';
 
 // Client-side hint only — the API enforces `interaction.log` on write
 // regardless. Matches the seeded grant list for that permission (a superset
@@ -376,17 +377,27 @@ function CrmFlow() {
   const customerId = searchParams.get('customerId') ?? '';
 
   if (!customerId) {
+    /*
+     * 🔴 WALK FINDING M18 — «أبواب لا تؤدّي». This returned a sentence telling the reader
+     * to open the screen from `/customers` and come back, which made the nav item a door
+     * that leads nowhere — pattern ن١٠, «شاشات في القائمة لا تُستعمَل منها».
+     *
+     * ⟶ The reader chooses the customer HERE now. ⛔ Not an office-wide list: that is a
+     *   list widening and decision 170 ruling 1 reserves it to the owner — and this
+     *   message's own walk finding K2 was answered the same way, with a picker rather
+     *   than a widened `/policies`.
+     *
+     * ⚠️ AND THE OLD SENTENCE IS KEPT, demoted under the picker: arriving from a
+     *   customer's own file is still a route, and it was never wrong — only lonely.
+     */
     return (
-      <>
-        <PageHeader title={t('crmHeading')} description={t('crmIntro')} />
-        <p role="alert" style={errorStyle}>
-        <SentenceWithLink
-          sentence={t('crmNoCustomerSelected')}
-          linkLabel={t('navCustomers')}
-            onLinkClick={() => router.push('/customers')}
-          />
-        </p>
-      </>
+      <ChooseCustomerFirst
+        headingKey="crmHeading"
+        introKey="crmIntro"
+        sentenceKey="crmNoCustomerSelected"
+        basePath="/crm"
+        testId="crm"
+      />
     );
   }
 

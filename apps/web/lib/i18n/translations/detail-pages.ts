@@ -618,6 +618,12 @@ export const DETAIL_PAGES = {
     nadBackToList: '→ كل تقييمات الاحتياجات',
     upsdBackToList: '→ كل توصيات البيع الإضافي',
     prospdBackToList: '→ كل العملاء المرتقبين',
+    /*
+     * 🔴 WALK FINDING M18 — the label on the picker four screens now carry. «أبواب لا تؤدّي»
+     * was four nav items that could only tell the reader to go somewhere else and come back.
+     */
+    crmCustomerPickerLabel: 'اختر العميل',
+
     crmNoCustomerSelected:
       'لم يتم اختيار عميل — افتح عميلاً من {link} ثم افتح الجدول الزمني ' +
       'لعلاقته من هناك.',
@@ -1166,6 +1172,7 @@ export const DETAIL_PAGES = {
     nadBackToList: '← All needs assessments',
     upsdBackToList: '← All up-sell recommendations',
     prospdBackToList: '← All prospects',
+    crmCustomerPickerLabel: 'Choose the customer',
     crmNoCustomerSelected:
       'No customer selected — open a customer from {link} and open its ' +
       'relationship timeline from there.',
