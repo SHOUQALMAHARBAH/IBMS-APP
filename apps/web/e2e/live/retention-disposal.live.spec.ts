@@ -56,4 +56,46 @@ test.describe('live — the retention schedule is readable by a manager', () => 
     await expect(auditRow).not.toContainText('120');
     await expect(auditRow).toContainText('لم تُحدَّد');
   });
+
+  /**
+   * 🔴 THE SAME SCREEN'S STATUTORY FLOOR CITATION — MET ON THE WAY, 22 DECEMBER.
+   *
+   * Row 3 fixed the nine `legalBasis` sentences and the category names, and the floor CITATION was
+   * still three English sentences in the cell beside them: `STATUTORY_RETENTION_FLOORS` carries
+   * `instrument`, `article` and `operativeText` in English and `/retention-disposal` renders
+   * `${instrument}, ${article}` into `rdFloorApplies` for every category whose period is unset —
+   * which, after row 3 unset eight of the nine, is eight rows rather than the none anybody noticed.
+   *
+   * ⛔ THE ARABIC WAS NOT WRITTEN FOR THIS, which decision 180 ruling 3 does not authorise for
+   * legal text. It was ALREADY SHIPPED, in row 3's own `legalBasis` sentences: «قانون مكافحة غسل
+   * الأموال وتمويل الإرهاب رقم ٢٠ لسنة ٢٠٢١، المادة ١٧/أ» and «قانون التجارة رقم ١٢ لسنة ١٩٦٦،
+   * المادة ١٩». ⟶ The floor record carries those exact words, so the screen has ONE spelling of
+   * each instrument rather than an English one beside an Arabic one.
+   */
+  test('⛔ no statutory floor is cited in English — the instrument is named in Arabic', async ({
+    page,
+  }) => {
+    await signInLive(page, 'manager');
+    await page.goto('/retention-disposal');
+    await settleLive(page);
+
+    const body = page.locator('main');
+
+    /*
+     * ⛔ THE INSTRUMENT NAMES, BY THEIR OWN WORDS. Keyed on distinctive fragments rather than on
+     * «Law» or on a Latin-letter regex: this screen legitimately carries record-category KEYS in
+     * Latin on its own data attributes, and a letter-class assertion would match those and say
+     * nothing about the sentence a reader meets.
+     */
+    await expect(body).not.toContainText('Anti-Money Laundering');
+    await expect(body).not.toContainText('Commercial Law No. 12');
+    await expect(body).not.toContainText('art. 17/a');
+    await expect(body).not.toContainText('art. 19');
+    await expect(body).not.toContainText('must be kept for');
+
+    /* ⚠️ AND THE ARABIC IS PRESENT, so this is not a screen that simply stopped citing anything.
+       A pair of absences would pass on a cell that had been emptied. */
+    await expect(body).toContainText('قانون مكافحة غسل الأموال');
+    await expect(body).toContainText('المادة ١٧/أ');
+  });
 });

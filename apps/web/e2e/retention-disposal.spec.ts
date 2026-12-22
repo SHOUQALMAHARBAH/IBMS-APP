@@ -54,6 +54,8 @@ const SCHEDULE = [
     confirmedByLegalCounselAt: null,
     isConfirmed: false,
     floor: {
+      /* The floor's key — what `statutoryFloorCitation` resolves the Arabic citation through. */
+      key: 'AML_CDD_FIVE_YEARS',
       instrument:
         'Anti-Money Laundering and Counter-Terrorism Financing Law No. 20 of 2021',
       article: 'art. 17/a (المادة ١٧/أ)',
@@ -79,6 +81,7 @@ const NOTICES = [
     heldCount: 0,
     extendedCount: 0,
     floor: {
+      key: 'COMMERCIAL_TEN_YEARS',
       instrument: 'Commercial Law No. 12 of 1966',
       article: 'art. 19 (المادة ١٩)',
       operativeText: 'financial and commercial records must be kept for ten years',

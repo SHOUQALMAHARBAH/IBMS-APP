@@ -34,7 +34,7 @@ import {
   type RetentionScheduleItem,
 } from '../../../lib/pdpl/retention-disposal-api';
 import { ApiError } from '../../../lib/auth/api-client';
-import type { TranslationKey } from '../../../lib/i18n/translations';
+import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 // TEN, imported rather than written again. The api holds this figure in exactly one place
 // (`common/declaration-reason.ts`) and the owner's instruction was that two minimums for one
 // concept is the drift we keep paying for — which applies across the boundary too.
@@ -71,6 +71,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { machineTextStyle } from '../../../components/compliance/audit-finding.styles';
 import { retentionCategoryName } from '../../../lib/pdpl/retention-category-name';
+import { statutoryFloorCitation } from '../../../lib/pdpl/statutory-floor-citation';
 import {
   loadIndependently,
   namedFailures,
@@ -866,9 +867,17 @@ export default function RetentionDisposalPage() {
                           )}
                         </Td>
                         <Td>
-                          {n.floor
-                            ? `${n.floor.instrument}, ${n.floor.article} — ${n.floor.operativeText}`
-                            : '—'}
+                          {/*
+                            🔴 THE CITATION IN THE READER'S OWN LANGUAGE — 22 December 2026. This
+                            printed `Anti-Money Laundering … Law No. 20 of 2021, art. 17/a (المادة
+                            ١٧/أ) — customer due-diligence records … five years` into an Arabic
+                            cell. ⛔ No Arabic was written for it: every word comes from
+                            `retention-template.ts`'s registered sentences, resolved through the
+                            floor's key. ⚠️ An unmapped key keeps the api's English in
+                            `machineTextStyle`, which is how this screen already shows a value it
+                            cannot name — ⛔ never a blank and never an invented translation.
+                          */}
+                          <FloorCitation floor={n.floor} />
                         </Td>
                         <Td>{n.countedFrom ?? '—'}</Td>
                         <Td>
@@ -1577,8 +1586,12 @@ export default function RetentionDisposalPage() {
                               {s.floor === null ? null : (
                                 <>
                                   {' — '}
+                                  {/* The same resolution as the notices cell — see
+                                      `FloorCitation`. ⚠️ Only the instrument+article half goes in
+                                      the slot: `rdFloorApplies` states the months itself. */}
                                   {t('rdFloorApplies', {
-                                    article: `${s.floor.instrument}, ${s.floor.article}`,
+                                    article: floorCitationText(s.floor, language)
+                                      .instrumentAndArticle,
                                     months: String(s.floor.floorMonths),
                                   })}
                                 </>
@@ -2069,5 +2082,49 @@ function CategoryName({ value }: { value: string }) {
     <span style={machineTextStyle}>{value}</span>
   ) : (
     <span data-retention-category={value}>{name}</span>
+  );
+}
+
+/**
+ * 🔴 THE STATUTORY FLOOR'S CITATION, RESOLVED — WALK FINDING M16's NEIGHBOUR, 22 December 2026.
+ *
+ * The floor arrives from the api in English, because the api has no locale on the request. ⟶ This
+ * resolves it through `statutoryFloorCitation`, whose Arabic is lifted word-for-word from
+ * `retention-template.ts`'s registered `legalBasis` sentences — ⛔ nothing translated here, which
+ * decision 180 ruling 3 does not authorise for legal text.
+ *
+ * ⚠️ AND AN UNMAPPED KEY FALLS BACK TO WHAT THE API SENT. A third floor declared tomorrow has no
+ * Arabic until somebody with the authority to write it supplies one, and the honest rendering of
+ * that is the English sentence, visibly English — ⛔ not a blank cell and ⛔ not a guess.
+ */
+function floorCitationText(
+  floor: { key: string; instrument: string; article: string; operativeText: string },
+  language: Language,
+): { instrumentAndArticle: string; operative: string } {
+  return (
+    statutoryFloorCitation(floor.key, language) ?? {
+      instrumentAndArticle: `${floor.instrument}, ${floor.article}`,
+      operative: floor.operativeText,
+    }
+  );
+}
+
+/** The notices cell: instrument, article and the operative clause, or an em dash when none. */
+function FloorCitation({
+  floor,
+}: {
+  floor: { key: string; instrument: string; article: string; operativeText: string } | null;
+}) {
+  const { language } = useLanguage();
+  if (floor === null) return <>{'—'}</>;
+  const cited = floorCitationText(floor, language);
+  const mapped = statutoryFloorCitation(floor.key, language) !== null;
+  return (
+    <span
+      data-floor-key={floor.key}
+      style={mapped ? undefined : machineTextStyle}
+    >
+      {`${cited.instrumentAndArticle} — ${cited.operative}`}
+    </span>
   );
 }
