@@ -775,8 +775,13 @@ _free(
     "`insFormsSourceRefLabel` is free because the API's own DTO says so — «a reference an "
     "administrator types, not a resolvable id: this system has no object storage» — so a picker "
     "would have nothing to pick from; it is the first field that should become one the day "
-    "object storage lands",
-    "insFormsColLabel", "insFormsColKey", "insFormsSourceRefLabel",
+    "object storage lands. 🔴 AND `insFormsColKey` IS GONE FROM THIS LIST AS A FIELD AT "
+    "ALL (walk finding A9, 2026-12-22): the panel no longer asks an office administrator for a "
+    "programmer's key — it is DERIVED from the field's name at save. What replaced it is "
+    "`insFormsColLabelEn`, the OPTIONAL English half of the same transcription, free for exactly "
+    "the reason `insFormsColLabel` is: it is what this insurer's own paper says, and a closed "
+    "list would be a list of what WE think it says",
+    "insFormsColLabel", "insFormsColLabelEn", "insFormsSourceRefLabel",
 )
 
 

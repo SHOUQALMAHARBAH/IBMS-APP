@@ -161,22 +161,27 @@ DECLARED = {
         "writes what it matched on — so there is nothing to look up, and a word invented here "
         "would be the product naming somebody else's algorithm."
     ),
-    "app/(app)/retention-disposal/page.tsx:{n.recordCategory}": (
-        "`recordCategory` holds DATABASE MODEL NAMES (`AuditLogEntry`, `ClaimFile`…) in a bare "
-        "`String`, and the set is OPEN: any model can gain a retention row. Inventing Arabic for "
-        "every Prisma model would be a vocabulary nobody decided. ⚠️ FOUR SITES ON THIS SCREEN, "
-        "one per register — the ended-periods notice, the retrieval log, the extension register "
-        "and the schedule — and all four are the same value."
-    ),
-    "app/(app)/retention-disposal/page.tsx:{r.recordCategory}": (
-        "the same model-name `String`, in the retrieval log."
-    ),
-    "app/(app)/retention-disposal/page.tsx:{x.recordCategory}": (
-        "the same model-name `String`, in the extension register."
-    ),
-    "app/(app)/retention-disposal/page.tsx:{s.recordCategory}": (
-        "the same model-name `String`, in the retention schedule."
-    ),
+    # 🔴 FOUR ROWS LEFT HERE ON 22 DECEMBER 2026 — WALK FINDING M16, and the gate's own
+    # reverse-direction check is what removed them.
+    #
+    # They declared `{n|r|x|s.recordCategory}` as correct renders on `/retention-disposal`, with
+    # the reason that the set is OPEN and «inventing Arabic for every Prisma model would be a
+    # vocabulary nobody decided». Every clause of that was true, and the OWNER then read the
+    # screen and said «Category names in Arabic». ⟶ The nine the product SHIPS are named, the four
+    # render sites became one `CategoryName` component, and these four declarations stopped
+    # matching anything — which this gate reported BY NAME rather than letting them sit as
+    # dormant exemptions outliving their reason.
+    #
+    # ⚠️ The open-set half survives, one row down: a category an OFFICE named itself still
+    # renders as stored.
+    #
+    # ⚠️ AND NO ROW REPLACES THEM, WHICH IS A MEASUREMENT RATHER THAN AN OMISSION. The fallback
+    # still renders the stored word — a category an OFFICE named itself keeps `machineTextStyle`
+    # — but it does so as `{value}`, a PROP inside `CategoryName`, and this gate's matcher reads
+    # a MEMBER ACCESS on a row. Measured after the change: 9 rendered stored values, 0 undeclared.
+    # ⛔ Said here rather than left silent: the gate's population genuinely shrank by four, and a
+    # reader who finds that suspicious is right to — it shrank because four renders became one
+    # component, not because an exemption was quietly widened.
     "components/policy/PolicyCheckingBlock.tsx:{row.key}": (
         "`CoverageFieldRow.key`'s own docblock: «The item's name exactly as stored — Arabic in the "
         "demo data, an office's own word elsewhere». Decision 192 ruling 6 shows a name as entered, "
