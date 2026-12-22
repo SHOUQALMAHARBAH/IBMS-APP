@@ -251,6 +251,14 @@ export const COMPLIANCE_RISK = {
      * heading on this screen already has.
      */
     providerOfficesDeactivate: 'تعطيل',
+    /*
+     * 🔴 WALK FINDING O7 — «ولا رسالة نجاح بعد التعطيل ولا بعد إعادة التفعيل».
+     *
+     * ⚠️ جملتان لا واحدة: زرٌّ واحد يؤدّي فعلَين متعاكسَين، و«تمّ» بعد أيٍّ منهما جملةٌ لا يستطيع
+     * القارئ أن يقابلها بما قصد. ⛔ ولا اسمَ مكتبٍ فيهما: الرسالة تطفو فوق قائمةٍ صفُّ المكتب فيها.
+     */
+    providerOfficesDeactivatedToast: 'عُطِّل المكتب. لم يعد أحدٌ من موظّفيه يستطيع الدخول.',
+    providerOfficesReactivatedToast: 'أُعيد تفعيل المكتب. عاد موظّفوه يستطيعون الدخول.',
     providerOfficesReactivate: 'إعادة تفعيل',
     providerOfficesStandingReasonHint:
       'اكتب لماذا. يُحفظ السبب في السجل مع من نفّذ ومتى، ولا يُحذف.',
@@ -1470,6 +1478,10 @@ export const COMPLIANCE_RISK = {
     providerOfficesInviteCancel: 'Cancel invitation',
     // OWNER DECISION 168 — the English halves, which her paper does not rule.
     providerOfficesDeactivate: 'Deactivate',
+    providerOfficesDeactivatedToast:
+      'The office is deactivated. None of its staff can sign in.',
+    providerOfficesReactivatedToast:
+      'The office is active again. Its staff can sign in.',
     providerOfficesReactivate: 'Reactivate',
     providerOfficesStandingReasonHint:
       'Say why. The reason is kept on the record with who did it and when, and is never deleted.',

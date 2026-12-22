@@ -622,6 +622,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'role.read',
       'role.update',
       'user.manage',
+      'user.mfa.reset',
     ],
   },
   '/settings/email': {
@@ -663,6 +664,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'role.read',
       'role.update',
       'user.manage',
+      'user.mfa.reset',
     ],
   },
   '/settings/security': {
@@ -680,6 +682,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'role.read',
       'role.update',
       'user.manage',
+      'user.mfa.reset',
     ],
   },
   '/settings/working-calendar': {

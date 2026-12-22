@@ -1,0 +1,185 @@
+import { expect, test } from '@playwright/test';
+import {
+  liveStackReason,
+  settleLive,
+  signInLive,
+  signInProviderLive,
+} from '../support/live';
+import { anchoredCount } from '../support/anchored';
+
+/**
+ * 🔴 ACT e2e — WALK PATTERN ن٢: «لا رسالة نجاح، واللوحة تبقى مفتوحة.»
+ *
+ * The coordinator met it four times, on four different screens, as four different people:
+ *
+ *   > **A16** الموظف · **M12** الشكوى · **F3** القبض · **O7** التعطيل
+ *
+ * A16 was repaired in an earlier row and has its own spec. These are the other three, and each
+ * signs in as the role that met it.
+ *
+ * ## ⚠️ WHY THIS IS ONE FILE AND NOT THREE
+ *
+ * ن٢ is a PATTERN, and the message asks for patterns to be fixed at their chokepoint with a gate
+ * counting to zero. The chokepoint here is `Toast` — owner decision 164 ruling 1 built it («بتطلع
+ * زي بوب أب صغيرة … و فيها صح أخضر … وتختفي وحدها») and it had **two callers in the whole
+ * product**. So what these three tests share is not a screen but a primitive, and a regression in
+ * `Toast` itself would take all three down together, which is the right blast radius for a
+ * chokepoint.
+ *
+ * ⛔ AND EACH ASSERTS THE PANEL CLOSED **AND** THE SENTENCE SHOWED. Either alone passes on the
+ * defect: a panel that closes silently is what M12 reported, and a sentence under an open panel is
+ * walk pattern ن١ («ما ينفتح أو يُقال يقع خارج المرأى») wearing a success message.
+ */
+
+test.describe('live — a successful act says so, on every screen that met ن٢', () => {
+  test.beforeAll(async () => {
+    const reason = await liveStackReason();
+    test.skip(reason !== null, `live stack not available: ${reason}`);
+  });
+
+  test('🔴 M12 — a logged complaint closes its panel and says so', async ({
+    page,
+  }) => {
+    await signInLive(page, 'manager');
+    await page.goto('/complaints');
+    await settleLive(page);
+
+    /* The create control, by its act rather than by a test id the screen may rename. */
+    await page
+      .locator('main')
+      .getByRole('button', { name: /شكوى/ })
+      .first()
+      .click();
+
+    /*
+     * ⚠️ THE PANEL BY ITS OWN TEST ID, AND MY FIRST DRAFT TOOK `form` — which matched the FILTER
+     * form at the top of the list, not the create panel. It was visible before the click and
+     * visible after it, so `toBeHidden` could never pass and the failure read as «the panel stayed
+     * open» — the very defect under test — when the locator was simply pointing at something else.
+     * ⟶ `Pipeline` names its panel `${testId}-panel`, and this screen's testId is `complaints`.
+     */
+    const panel = page.locator('[data-testid="complaints-panel"]');
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+
+    /*
+     * The customer, through the real picker — `EntitySearch` against the real api. ⚠️ Typing a
+     * fragment and taking the first row is what a person does; a customer id typed into the box
+     * would be testing a path the screen does not offer.
+     */
+    /*
+     * ⚠️ THREE CHARACTERS, BECAUSE THAT IS THE PICKER'S OWN FLOOR — and my first draft typed ONE.
+     * `EntitySearch` does not search below three, so nothing was requested, no row ever appeared,
+     * and the failure read as «the picker found no customer» when it had not been asked. ⟶ «شركة»
+     * is the opening word of the seeded company names, which is the question «show me the book»
+     * asked the one way the control allows.
+     */
+    const customer = page
+      .locator('[data-entity-search-term="customer"], [data-entity-search="customer"] input')
+      .first();
+    await customer.fill('شركة');
+    const options = page.locator(
+      '[data-entity-search-option], [role="option"]',
+    );
+    await expect(options.first()).toBeVisible({ timeout: 20_000 });
+    await options.first().click();
+
+    /*
+     * 🔴 THE SUFFIX IS SHORT, AND THE PRODUCT IS WHY — not the test. My first draft used
+     * `Date.now()`, thirteen digits, and the api refused it: `NO_FULL_ACCOUNT_NUMBER` rejects a run
+     * of twelve or more, because «a full bank / card number belongs on an approved
+     * `PaymentChannel`, not here». ⟶ The screen said so under the box, in Arabic — «صيغة موضوع
+     * الشكوى غير صحيحة.» — which is decision 172's field refusal working exactly as built.
+     *
+     * ⛔ SO THE RULE IS NOT RELAXED TO LET A TEST PASS. The last six digits of the clock are unique
+     * enough for one run and are eleven short of the threshold.
+     */
+    const issue = page.locator('textarea').first();
+    await issue.fill(`شكوى اختبار المشية ${String(Date.now()).slice(-6)}`);
+
+    await panel.locator('button[type="submit"]').first().click();
+
+    /* ⛔ (1) THE PANEL CLOSES. It stayed open over the list the new row had just joined. */
+    await expect(panel).toBeHidden({ timeout: 20_000 });
+
+    /* ⛔ (2) AND THE SENTENCE IS THERE — the thing that was missing entirely. */
+    const toast = page.locator('[data-testid="complaint-logged-toast"]');
+    await expect(toast).toBeVisible({ timeout: 20_000 });
+    await expect(toast).toContainText('سُجِّلت الشكوى');
+  });
+
+  test('🔴 F3 — a recorded payment says so, and does not claim the invoice is settled', async ({
+    page,
+  }) => {
+    await signInLive(page, 'finance');
+    await page.goto('/invoices');
+    await settleLive(page);
+
+    /*
+     * ⚠️ THE FIRST INVOICE THAT STILL OFFERS THE CONTROL. `data-record-receipt` is rendered only
+     * where a receipt can be recorded, so finding one is also the precondition — and if none is on
+     * screen, the message says so rather than the test passing over an empty table.
+     */
+    const buttons = page.locator('[data-record-receipt]');
+    const n = await anchoredCount(buttons, page.locator('main'));
+    expect(
+      n,
+      'no invoice on this screen offers «تسجيل قبض», so F3 cannot be observed',
+    ).toBeGreaterThan(0);
+
+    const row = page.locator('tr', { has: buttons.first() });
+    await row.locator('input[inputmode="decimal"], input[type="text"]').first().fill('1');
+    const reference = row.locator('input').last();
+    await reference.fill(`REF-${Date.now()}`);
+
+    await buttons.first().click();
+
+    const toast = page.locator('[data-testid="invoice-act-toast"]');
+    await expect(toast).toBeVisible({ timeout: 20_000 });
+    await expect(toast).toContainText('سُجِّل القبض');
+
+    /*
+     * ⛔ AND IT DOES NOT SAY THE INVOICE IS SETTLED. A partial receipt is legitimate and common —
+     * the walk's own F3 names one — and «سُدِّدت الفاتورة» after a one-dinar instalment would be the
+     * false sentence this row exists to remove, not an improvement on silence.
+     */
+    await expect(toast).not.toContainText('سُدِّدت');
+  });
+
+  test('🔴 O7 — a deactivated office says so, and the toggle no longer says «إلغاء الدعوة»', async ({
+    page,
+  }) => {
+    await signInProviderLive(page);
+    await page.goto('/provider-offices');
+    await settleLive(page);
+
+    const openers = page.locator('[data-standing-open]');
+    const n = await anchoredCount(openers, page.locator('main'));
+    expect(
+      n,
+      'no office on the provider screen offers a standing change, so O7 cannot be observed',
+    ).toBeGreaterThan(0);
+
+    await openers.first().click();
+
+    /*
+     * 🔴 THE WRONG WORD, FIRST. «والزرّ ينقلب إلى «إلغاء الدعوة» (كلمة خاطئة)» — pressing «تعطيل»
+     * relabelled the button with the INVITE form's cancel word, naming an act that is not happening
+     * and an object that is not on screen.
+     */
+    await expect(page.locator('main')).not.toContainText('إلغاء الدعوة');
+
+    const reason = page.locator('[data-standing-reason]');
+    await expect(reason).toBeVisible({ timeout: 20_000 });
+    await reason.fill('تعطيل تجريبي ضمن مشية الرسالة ٧٧');
+
+    await page.locator('[data-standing-submit]').first().click();
+
+    const toast = page.locator('[data-testid="office-standing-toast"]');
+    await expect(toast).toBeVisible({ timeout: 20_000 });
+    /*
+     * ⚠️ THE SENTENCE NAMES WHICH ACT HAPPENED. One control performs two opposite ones, so «تمّ»
+     * after either is a sentence the reader cannot check against what they meant to do.
+     */
+    await expect(toast).toContainText('المكتب');
+  });
+});

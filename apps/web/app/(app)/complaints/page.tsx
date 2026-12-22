@@ -37,6 +37,8 @@ import {
   Select,
   TextArea,
   TextInput,
+  /* 🔴 WALK FINDING M12 — owner decision 164 ruling 1's confirmation, adopted here. */
+  Toast,
   Form,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -118,6 +120,16 @@ export default function ComplaintsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /*
+   * 🔴 WALK FINDING M12 — the confirmation a logged complaint owes its reader.
+   *
+   * ⚠️ A MESSAGE AND A TOKEN, not a boolean. `Toast`'s own contract: the token is «bumped by the
+   * caller on every act, so a repeat of the same text restarts the clock» — two complaints logged
+   * in a row produce the same sentence, and a boolean would leave the first one's fading toast in
+   * place rather than showing a fresh one.
+   */
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
   // Part 4 — the combined-duty reason, keyed by record so two rows cannot share one box.
   const [declarations, setDeclarations] = useState<Record<string, string>>({});
 
@@ -237,6 +249,25 @@ export default function ComplaintsPage() {
       setIssue('');
       setCategory('');
       setClaimId('');
+      /*
+       * 🔴 WALK FINDING M12 — «لا رسالة نجاح واللوحة تبقى مفتوحة».
+       *
+       * The complaint WAS logged, its ten-working-day deadline WAS set and the receipt PDF did
+       * download — and the screen said nothing and kept the panel open over the list the new row
+       * had just joined. ⟶ The reader's only evidence that anything happened was that the boxes
+       * went blank, which is indistinguishable from a form that reset itself after failing.
+       *
+       * ⛔ THE PANEL CLOSES **BEFORE** THE CONFIRMATION IS SET, and the order is the whole point:
+       * a sentence rendered under a panel that is still open is a sentence behind a scrim. Walk
+       * finding ن١ («ما ينفتح أو يُقال يقع خارج المرأى») is the same defect one layer over.
+       *
+       * ⚠️ AND `Toast` RATHER THAN A LOCAL `<p>`. Owner decision 164 ruling 1 built it — «بتطلع زي
+       * بوب أب صغيرة … و فيها صح أخضر … وتختفي وحدها» — and it had TWO callers in the whole
+       * product. The primitive was not missing; its adoption was.
+       */
+      setPanelOpen(false);
+      setToast(t('cmpLoggedToast'));
+      setToastToken((n) => n + 1);
       await load();
     } catch (err) {
       logErrors.capture(err, 'complaintsActionError');
@@ -746,6 +777,18 @@ export default function ComplaintsPage() {
             busy: t('complaintsLoading'),
           },
         }}
+      />
+      {/*
+        🔴 WALK FINDING M12 — mounted LAST and `position: fixed`, so it floats over the list rather
+        than inside any section's stacking context. ⛔ Not blocking: nothing traps focus and no
+        control is disabled while it shows, which is owner decision 164 ruling 1's «لا تمنع الشاشة
+        ولا تحتاج كبسة».
+      */}
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="complaint-logged-toast"
       />
     </main>
   );

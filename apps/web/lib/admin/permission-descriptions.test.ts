@@ -198,6 +198,27 @@ const AWAITING_OWNER_REVIEW: string[] = [
    */
   'calendar.working-week.declare',
   /*
+   * 🔴 A SEVENTH, 2026-12-22 — walk finding S7's `user.mfa.reset`, the code that clears another
+   * person's paired authenticator. The engineer wrote its line, so `OWNER_REVIEWED_COUNT` does NOT
+   * move and the balance becomes 235 reviewed + 7 awaiting = 242 codes.
+   *
+   * ⚠️ AND THIS TEST IS WHAT CAUGHT ME WRITING IT WITHOUT SAYING SO. Decision 127 is «the
+   * permission names are HERS, byte for byte», and decision 180 ruling 1's amendment is bounded to
+   * REFUSALS AND ERRORS — a permission description is neither. ⟶ Eight tests went red at once, and
+   * the right repair is this declaration rather than a quieter word.
+   *
+   * ⚠️ ITS WORDS ARE MODELLED ON THE CODE IT SITS BESIDE: «يُزيل» against `user.manage`'s «يُنشئ …
+   * ويلغيها», and ⛔ «يُزيل» rather than «يحذف» because what goes is the PAIRING, not the account.
+   *
+   * ⛔ AND IT IS THE SECOND ON THIS LIST THAT UNBLOCKS SOMETHING RATHER THAN WIDENING IT, like
+   * `consent-text.publish` above: until an office grants it, a person whose phone is lost has no
+   * route back in at all. So the description is the only thing an administrator has to go on when
+   * deciding whether to grant the repair, and it says what it does and what it does NOT touch.
+   *
+   * Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'user.mfa.reset',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

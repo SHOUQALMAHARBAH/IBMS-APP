@@ -5,6 +5,8 @@ import {
   Field,
   FilterBar,
   TextInput,
+  /* 🔴 WALK FINDING F3 — owner decision 164 ruling 1's confirmation, adopted here. */
+  Toast,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { useCallback, useEffect, useState } from 'react';
@@ -79,6 +81,10 @@ export default function InvoicesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* 🔴 WALK FINDING F3 — see `run`. A message and a token, so a second receipt on the same
+     invoice restarts the clock rather than reusing the first one's fading toast. */
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
   const [search, setSearch] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
 
@@ -138,11 +144,30 @@ export default function InvoicesPage() {
 
   /** The caller-owned runner the shared controls take. Mirrors `FinanceSection.runStep` so the two
    *  screens behave identically on a failure, and re-reads so the row shows what changed. */
-  async function run(step: () => Promise<unknown>, failMsg: string) {
+  async function run(
+    step: () => Promise<unknown>,
+    failMsg: string,
+    /*
+     * 🔴 WALK FINDING F3 — «ولا رسالة نجاح بعد القبض». The payment WAS booked and the screen said
+     * nothing: the two boxes emptied and the row's figures moved, which a reader who was watching
+     * the button rather than the table does not see.
+     *
+     * ⚠️ IT IS ON `run` AND NOT ON THE BUTTON, because all three of this screen's acts go through
+     * here — a receipt, a reconciliation and a remittance — and three success messages written at
+     * three call sites is three chances for the next act to ship without one. ⛔ Optional, so an
+     * act whose own result is visible on the row needs no sentence and says nothing rather than
+     * saying «تمّ».
+     */
+    okMsg?: string,
+  ) {
     setBusy(true);
     setActionError(null);
     try {
       await step();
+      if (okMsg) {
+        setToast(okMsg);
+        setToastToken((n) => n + 1);
+      }
     } catch (err) {
       /*
        * OWNER DECISION 172 — ⛔ NOT HALF-MAPPED. The collection controls post a receipt, a
@@ -364,6 +389,13 @@ export default function InvoicesPage() {
             busy: t('commonLoading'),
           },
         }}
+      />
+      {/* 🔴 WALK FINDING F3 — mounted last, floating, non-blocking (decision 164 ruling 1). */}
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="invoice-act-toast"
       />
     </main>
   );

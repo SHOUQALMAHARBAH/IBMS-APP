@@ -3,6 +3,8 @@
 import {
   ErrorState,
   Form,
+  /* 🔴 WALK FINDING O7 — owner decision 164 ruling 1's confirmation, adopted here. */
+  Toast,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -295,6 +297,10 @@ export default function ProviderOfficesPage() {
   const [standingBusy, setStandingBusy] = useState(false);
   const [standingError, setStandingError] = useState<string | null>(null);
 
+  /* 🔴 WALK FINDING O7 — see `submitStanding`. Message and token, per `Toast`'s contract. */
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
+
   const submitStanding = useCallback(async () => {
     if (!standingFor) return;
     setStandingBusy(true);
@@ -306,8 +312,27 @@ export default function ProviderOfficesPage() {
         standingFor.act,
         standingReason,
       );
+      /*
+       * 🔴 WALK FINDING O7 — «ولا رسالة نجاح بعد التعطيل ولا بعد إعادة التفعيل».
+       *
+       * The office WAS deactivated and the screen said nothing: the form vanished and a status
+       * cell somewhere down the table changed. ⟶ The sentence names WHICH ACT happened, because
+       * one control performs two opposite ones and «تمّ» after either is a sentence that cannot
+       * be checked against what the reader meant to do.
+       *
+       * ⛔ AND IT CARRIES NO OFFICE NAME. The toast floats over a list the office's own row is in,
+       * and `legalDisplayName` is the resolver that row already uses — a second rendering of the
+       * same name beside it is decision 153 ruling 1's two copies.
+       */
+      const acted = standingFor.act;
       setStandingFor(null);
       setStandingReason('');
+      setToast(
+        acted === 'deactivate'
+          ? t('providerOfficesDeactivatedToast')
+          : t('providerOfficesReactivatedToast'),
+      );
+      setToastToken((n) => n + 1);
       await load();
     } catch (err) {
       setStandingError(actionErrorText(err, t, 'providerOfficesLoadError'));
@@ -782,8 +807,16 @@ export default function ProviderOfficesPage() {
                     }))
                     }
                     >
+                    {/*
+                      🔴 WALK FINDING O7 — «والزرّ ينقلب إلى «إلغاء الدعوة» (كلمة خاطئة)».
+                      `providerOfficesInviteCancel` belongs to the INVITE form one section down;
+                      pressing «تعطيل» here opened a standing form and relabelled the button
+                      «cancel the invitation», which names an act that is not happening and an
+                      object that is not on screen. ⟶ `commonCancel`, which is what closing a form
+                      without submitting it is called everywhere else in this product.
+                    */}
                     {standingFor?.organizationId === office.organizationId
-                    ? t('providerOfficesInviteCancel')
+                    ? t('commonCancel')
                     : office.organizationStatus === 'ACTIVE'
                     ? t('providerOfficesDeactivate')
                     : t('providerOfficesReactivate')}
@@ -999,6 +1032,13 @@ export default function ProviderOfficesPage() {
           ) : null}
         </section>
       ) : null}
+      {/* 🔴 WALK FINDING O7 — mounted last, floating, non-blocking (decision 164 ruling 1). */}
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="office-standing-toast"
+      />
     </main>
   );
 }

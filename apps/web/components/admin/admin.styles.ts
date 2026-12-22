@@ -319,7 +319,14 @@ export const managePanelResetStyle: CSSProperties = {
   display: 'grid',
   gap: 'var(--space-2)',
   paddingBlockStart: 'var(--space-4)',
-  borderBlockStart: '1px solid var(--line)',
+  /*
+   * ⚠️ `--border-subtle` AND NOT `--line`, WHICH I INVENTED AND CI CAUGHT. `check:css-properties`
+   * failed by name — «Every custom property a screen references is defined in the stylesheet» —
+   * and `--line` is defined nowhere: this product's three are `--border-subtle`, `--border-default`
+   * and `--border-strong`. ⛔ And that gate is NOT inside `check:screen-pass`, so a local sweep of
+   * the bundle says nothing about it.
+   */
+  borderBlockStart: '1px solid var(--border-subtle)',
 };
 
 /**

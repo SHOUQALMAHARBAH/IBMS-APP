@@ -329,6 +329,13 @@ export const POLICY = {
     financeMethodLabel: 'الطريقة',
     financeNoInvoiceMessage: 'لا توجد فاتورة قسط بعد. القسط المراد إصداره فاتورة: {amount} (يتم خصم العمولة تلقائياً من سعر العرض المُحدَّد).',
     financeCreateError: 'تعذر إتمام هذا الإجراء — حاول مرة أخرى.',
+    /*
+     * 🔴 WALK FINDING F3 — «ولا رسالة نجاح بعد القبض».
+     *
+     * ⛔ ولا تقول «سُدِّدت الفاتورة»: القبض الجزئيّ حالةٌ مشروعة وشائعة هنا — ومشية المالِكة نفسها
+     * رصدت واحداً — وحالةُ الفاتورة بعده شأنُ صفِّها في الجدول لا شأنُ هذه الجملة.
+     */
+    finReceiptRecordedToast: 'سُجِّل القبض.',
 
     // CommissionSection.tsx
     commissionSectionHeading: 'العمولة',
@@ -708,6 +715,7 @@ export const POLICY = {
     financeMethodLabel: 'Method',
     financeNoInvoiceMessage: 'No premium invoice yet. Premium to bill: {amount} (commission is netted automatically from the placed quotation rate).',
     financeCreateError: 'That action could not be completed — try again.',
+    finReceiptRecordedToast: 'The payment is recorded.',
 
     // CommissionSection.tsx
     commissionSectionHeading: 'Commission',

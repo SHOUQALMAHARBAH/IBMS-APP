@@ -252,9 +252,17 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * ENGINEER's — the noun is sliced from her ruling and the verb is not, and a name that is partly
      * hers is not her name.
      */
+    /*
+     * ⚠ 6 → 7 ON 2026-12-22 with walk finding S7's `user.mfa.reset`, and the DENOMINATOR moved
+     * 241 → 242 in the same commit. This half rose, so the name is the ENGINEER's: the noun
+     * «المصادقة الثنائية» is the shipped phrase on «الأمان» and the verb and the join are not hers.
+     * Had her answer of 22 December stated a name, the figure above would have moved instead — and
+     * it did not: her answer settled WHO HOLDS the code («كل مكتب يقرّر … أخضر، بلا دور») and said
+     * nothing about what it is called.
+     */
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(
       CODES.filter(
         (c) =>
@@ -341,6 +349,16 @@ describe('the two names awaiting her ruling', () => {
      * from her own ruling («أيامَ عطلتِه الأسبوعية») and its VERB is the engineer's, which is the
      * whole reason it sits here: a name that is partly hers is not her name.
      */
+    /*
+     * 🔴 A SEVENTH, 2026-12-22 — walk finding S7's `user.mfa.reset`. Its NOUN «المصادقة الثنائية»
+     * is the shipped phrase on «الأمان», the tab every employee enrols from; its VERB «يُزيل» and
+     * the join are the engineer's, which is the whole reason it sits here.
+     *
+     * ⚠️ AND IT IS THE SECOND ON THIS LIST THAT NO ROLE HOLDS *AND* THAT UNBLOCKS SOMETHING, like
+     * `consent-text.publish` above: until an office grants it, a person whose phone is lost has no
+     * route back in at all. So the unratified name is the only word an administrator has to go on
+     * when deciding whether to grant the repair.
+     */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
       'calendar.working-week.declare',
       'commission-rate.read',
@@ -348,6 +366,7 @@ describe('the two names awaiting her ruling', () => {
       'provider.legal-value.declare',
       'provider.organization.deactivate',
       'retention-schedule.read',
+      'user.mfa.reset',
     ]);
   });
 

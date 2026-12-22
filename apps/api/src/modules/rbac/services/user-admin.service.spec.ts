@@ -59,6 +59,14 @@ const DPO_ROLE = {
 function makeDeps(over: Record<string, unknown> = {}) {
   const users = {
     findById: vi.fn().mockResolvedValue({ id: 'u-1' }),
+    /*
+     * 🔴 WALK FINDING S7 — IN THE BASE STUB, NOT ONLY IN THE OVERRIDES, AND CI IS WHAT SAID SO.
+     * `makeDeps` spreads `over.users` onto this object, so a method that exists only in an
+     * override is not in the inferred TYPE — `tsc` read «Property 'setMfaEnabled' does not exist»
+     * at both call sites. ⚠️ And it read it in CI rather than here: I ran the typecheck BEFORE
+     * appending these tests and never again. Run it last, not first.
+     */
+    setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-1' }),
     // By ID since the Phase 3 prep step: a role name is unique only within an
     // office and an office can edit it, so it was never an identity.
     findRoleById: vi.fn().mockResolvedValue(SALES_ROLE),

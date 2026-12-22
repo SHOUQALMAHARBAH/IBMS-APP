@@ -319,6 +319,68 @@ export async function ensureEnrolled(
 }
 
 /**
+ * 🔴 A REAL ACCESS TOKEN FOR THIS ACTOR, THROUGH THE PRODUCT'S OWN TWO-STEP SIGN-IN.
+ *
+ * ## WHY AN ACT e2e NEEDS ONE
+ *
+ * The sharpest class of defect this message has met is a control hidden on a screen in front of a
+ * route that still answers — walk finding K2 was the inverse (a control missing in front of a route
+ * that refused for a reason nobody had read), and the permission half of S7 is exactly the shape
+ * where «the button is not there» proves nothing on its own.
+ *
+ * ⛔ AND `page.request` CANNOT DO IT. `api-client.ts` keeps the access token IN MEMORY — «never
+ * localStorage … XSS-resistant» — and sends it as a `Bearer` header; the browser context carries
+ * only the refresh cookie. So a `page.request.post` arrives with no access token at all and
+ * answers **401**, which says nothing about whether the reader holds the permission. My first
+ * draft asserted 403 against exactly that and read as «the route is open».
+ *
+ * ⟶ So this signs in the way the product does: password, then the TOTP challenge, and hands back
+ *   the token the api issued. ⚠️ Through `nextUnspentCode`, because walk finding A0's replay guard
+ *   refuses a step already spent — including one spent by this same harness a moment earlier.
+ */
+export async function liveAccessToken(
+  actor: LiveActor,
+  orgSlug: string = LIVE_ORG_SLUG,
+): Promise<string> {
+  const password = livePassword();
+  if (!password) throw new Error('LIVE_PASSWORD is not set.');
+  const secret = await ensureEnrolled(actor, orgSlug);
+  const cacheKey = orgSlug === LIVE_ORG_SLUG ? actor : `${actor}@${orgSlug}`;
+  const email = liveEmail(actor, orgSlug);
+
+  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  try {
+    const login = await ctx.post('/auth/login', { data: { email, password } });
+    const first = (await login.json()) as {
+      accessToken?: string;
+      mfaChallengeToken?: string;
+    };
+    /* An account with no second factor yet is issued a token outright — a real state, not a bug. */
+    if (first.accessToken) return first.accessToken;
+    if (!first.mfaChallengeToken) {
+      throw new Error(
+        `${email} was neither issued a token nor challenged: ${JSON.stringify(first).slice(0, 160)}`,
+      );
+    }
+    const verified = await ctx.post('/auth/mfa/totp/challenge/verify', {
+      data: {
+        mfaChallengeToken: first.mfaChallengeToken,
+        code: await nextUnspentCode(cacheKey, secret),
+      },
+    });
+    const second = (await verified.json()) as { accessToken?: string };
+    if (!second.accessToken) {
+      throw new Error(
+        `the TOTP challenge for ${email} answered ${verified.status()}: ${JSON.stringify(second).slice(0, 160)}`,
+      );
+    }
+    return second.accessToken;
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+/**
  * Sign this page in as a demo actor, through the real sign-in screen, in Arabic.
  *
  * ⚠️ THE LANGUAGE IS SET BEFORE THE FIRST PAINT. Every finding this message answers was read in

@@ -10,6 +10,13 @@
 export const COMPLAINTS = {
   AR: {
     complaintsHeading: 'الشكاوى',
+    /*
+     * 🔴 WALK FINDING M12 — «لا رسالة نجاح واللوحة تبقى مفتوحة».
+     *
+     * ⚠️ الجملة تذكر المهلة، لأنَّها الشيء الذي حدث ولا يراه القارئ: الشكوى سُجِّلت ومعها موعدٌ
+     * يُحتسَب بأيام العمل، ⛔ ولا رقم مكتوب هنا — «مهلتها» تُقرأ من صفّها في القائمة خلفها.
+     */
+    cmpLoggedToast: 'سُجِّلت الشكوى، وبدأت مهلتها.',
     // TODO(arabic-terminology): "Insurance Dispute Resolution Committee" is
     // rendered here as لجنة تسوية المنازعات التأمينية — a provisional
     // best-effort, NOT a sourced name. No official CBJ Arabic name for the
@@ -113,6 +120,7 @@ export const COMPLAINTS = {
   },
   EN: {
     complaintsHeading: 'Complaints',
+    cmpLoggedToast: 'The complaint is logged, and its deadline has started.',
     complaintsIntro:
       'Customer complaints, optionally linked to a claim under dispute. Each is tracked against a resolution SLA (a 10-business-day working target). A complaint that cannot be resolved internally is escalated to the Insurance Dispute Resolution Committee. Closure needs a supervisor sign-off by a different person than the one who resolved it.',
 

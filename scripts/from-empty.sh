@@ -270,7 +270,13 @@ say "asserting the structure"
 #   ⚠️ 240 → 241 ON 2026-12-15 (message 73 row 9): `calendar.working-week.declare`, the code an
 #   office needs to state its own weekly rest days. Decision 131 — it is granted to NO role, so
 #   this figure moves and the grant pins below do not.
-check "permission codes seeded" 241 \
+#   ⚠️ 241 → 242 ON 2026-12-22 (message 77 row 7, walk finding S7): `user.mfa.reset`, the code that
+#   clears another person's paired authenticator. Decision 131 and the owner's own answer — «كل
+#   مكتب يقرّر … أخضر، بلا دور» — so again this figure moves and the GRANT pins below do not.
+#   🔴 FOURTH TIME THIS PIN HAS CAUGHT A BATCH, and this time the batch was mine: I ran the api
+#   typecheck, the unit suite and five local gates, and not this script. Its own paragraph has
+#   warned about exactly that since message 74.
+check "permission codes seeded" 242 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the

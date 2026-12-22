@@ -79,7 +79,16 @@ export function InvoiceCollectionControls({
   /** The caller owns the busy flag and the error surface, because the two screens place them
    *  differently — one inside a policy section, one in a table row. */
   busy: boolean;
-  run: (step: () => Promise<unknown>, failMsg: string) => Promise<void>;
+  /*
+   * 🔴 `okMsg` IS OPTIONAL — WALK FINDING F3. The caller owns the runner and therefore owns where
+   * the confirmation appears; these controls own only the WORDS, because they own the acts. ⛔ A
+   * second toast rendered here would float a sentence out of a table row.
+   */
+  run: (
+    step: () => Promise<unknown>,
+    failMsg: string,
+    okMsg?: string,
+  ) => Promise<void>;
   /**
    * 🔴 THE THREE BUTTON LABELS ARE THE CALLER'S, AND THAT IS NOT A CONVENIENCE.
    *
@@ -202,7 +211,12 @@ export function InvoiceCollectionControls({
                 setPaymentReference('');
                 await onDone();
                 return result;
-              }, t('financeCreateError'))
+                /*
+                 * ⚠️ THE SENTENCE DOES NOT SAY «paid in full». A partial receipt is a legitimate
+                 * and common act here — the walk's own F3 names one — and the invoice's status
+                 * after it is the row's business, not this toast's.
+                 */
+              }, t('financeCreateError'), t('finReceiptRecordedToast'))
             }
             disabled={
               busy ||
