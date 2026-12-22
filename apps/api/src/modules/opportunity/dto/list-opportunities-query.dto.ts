@@ -1,4 +1,11 @@
-import { IsInt, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined } from '../../../common/dto.util';
 
@@ -41,4 +48,25 @@ export class ListOpportunitiesQueryDto {
   @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
   @IsInt()
   pageSize?: number;
+
+  /**
+   * 🔴 ONLY THE OPPORTUNITIES AN RFQ CAN BE RAISED FROM — walk finding P2.
+   *
+   * `/rfqs/new` with no `opportunityId` answered «لم تُحدَّد فرصة — افتح فرصة وأنشئ من هناك»,
+   * so the placement officer's one home shortcut was a door that told him to use another one.
+   * The screen offers the ready opportunities instead, and this is how it asks for them.
+   *
+   * ⚠️ A BOOLEAN RATHER THAN A STATUS LIST THE CALLER SUPPLIES. «Which statuses an RFQ can be
+   * raised from» is the server's rule (`OPPORTUNITY_STATUSES_READY_FOR_RFQ`, read by
+   * `rfq.service.ts` when it refuses one) — a caller-supplied list would be a second answer to
+   * a question only one layer may answer.
+   *
+   * ⛔ `'false'` IS FALSE. `@IsBoolean()` on a query string would refuse `?readyForRfq=true`
+   * outright (every query value is a string), and the obvious `Boolean(value)` makes the STRING
+   * `'false'` true — which is how a filter ends up permanently on.
+   */
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : value === 'true'))
+  @IsBoolean()
+  readyForRfq?: boolean;
 }

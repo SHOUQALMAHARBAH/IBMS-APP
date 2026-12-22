@@ -106,6 +106,7 @@
     "check:message-74": "python scripts/measurements/message-74-checklist.py --self-test && python scripts/measurements/message-74-checklist.py --check",
     "check:message-75": "python scripts/measurements/message-75-checklist.py --self-test && python scripts/measurements/message-75-checklist.py --check",
     "check:message-77": "python scripts/measurements/message-77-checklist.py --self-test && python scripts/measurements/message-77-checklist.py --check",
+    "check:live-e2e": "python scripts/measurements/live-e2e-has-no-fixtures.py --self-test && python scripts/measurements/live-e2e-has-no-fixtures.py --check",
     "check:section-5-worklist": "python scripts/measurements/section-5-worklist.py --check",
     "check:walk-acceptance": "python scripts/measurements/walk-acceptance.py --self-test && python scripts/measurements/walk-acceptance.py --check",
     "check:messages-70-74": "python scripts/measurements/messages-70-74-reread.py --self-test && python scripts/measurements/messages-70-74-reread.py --check",

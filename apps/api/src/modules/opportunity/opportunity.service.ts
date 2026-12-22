@@ -318,6 +318,10 @@ export class OpportunityService {
     const filter = {
       ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
       search: query.search,
+      /* 🔴 Walk finding P2 — `/rfqs/new` offers the opportunities an RFQ can be raised from
+         rather than refusing when none was named. The status set is the SERVER's rule and is
+         applied in the query, never to the page. */
+      readyForRfq: query.readyForRfq,
     };
     const window = pageWindow(query.page, query.pageSize);
     const [rows, total] = await Promise.all([

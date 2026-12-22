@@ -25,7 +25,10 @@ import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { canReadAllPolicyOwners } from '../../common/rbac-visibility.util';
-import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
+import {
+  PICKER_MAX_RESULTS,
+  POLICY_SEARCH_OFFICE_WIDE_CODES,
+} from '../../common/picker-search.config';
 import type { SearchPoliciesDto } from '../../common/picker-search.dto';
 import {
   compareMoney,
@@ -304,6 +307,21 @@ export interface PolicyPickerResult {
  * `RecommendationService` — a policy inherits its Customer's visibility — plus
  * a Policy Checking Officer reaches any policy (cross-book QC).
  */
+
+/**
+ * Does this actor search the OFFICE's policy book in the PICKER?
+ *
+ * ⛔ A free function over the declared set rather than a second `canReadAll…` in
+ * `rbac-visibility.util.ts`: that file answers «may this actor READ this record», and this is a
+ * narrower question about one picker's four columns. Folding them together would make the next
+ * reader believe a claims officer may open any policy, which they may not.
+ */
+function holdsAnyPolicyPickerOfficeWideCode(actor: AuthenticatedUser): boolean {
+  return POLICY_SEARCH_OFFICE_WIDE_CODES.some((code) =>
+    actor.permissions.has(code),
+  );
+}
+
 @Injectable()
 export class PolicyService {
   private readonly logger = new Logger(PolicyService.name);
@@ -328,7 +346,18 @@ export class PolicyService {
     const rows = await this.policies.searchForPicker(
       dto.q,
       PICKER_MAX_RESULTS.policy,
-      this.canReachAnyCustomer(actor) ? undefined : actor.id,
+      /*
+       * 🔴 THE PICKER'S OWN VISIBILITY, NOT THE LIST'S — walk finding K2.
+       *
+       * ⚠️ `canReachAnyCustomer` reads `policy.all-owners.read` ALONE, and a CLAIMS_OFFICER holds
+       * neither that nor a single customer — so this picker answered the empty set for every term
+       * they could type, for ever. Measured 22 December: searching a live policy by number and by
+       * its customer's name both returned «لا توجد وثيقة مطابقة».
+       *
+       * ⛔ AND THE LIST IS UNTOUCHED. `POLICY_SEARCH_OFFICE_WIDE_CODES` names the acts that are
+       * office-wide BY NATURE and bounds the lift to the four columns this picker returns.
+       */
+      holdsAnyPolicyPickerOfficeWideCode(actor) ? undefined : actor.id,
     );
 
     await this.audit.record({

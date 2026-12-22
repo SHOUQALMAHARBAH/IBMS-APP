@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
@@ -16,6 +16,7 @@ import {
   type PipelineStage,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
+import { NotifyClaimPanel } from '../../../components/claim/NotifyClaimPanel';
 import {
   listClaims,
   type Claim,
@@ -118,6 +119,17 @@ export default function ClaimsQueuePage() {
   const [busy, setBusy] = useState(false);
   const [openClaim, setOpenClaim] = useState<Claim | null>(null);
 
+  /*
+   * 🔴 WALK FINDING K2 — THE NOTIFICATION PANEL OPENS HERE, AND FROM HOME.
+   *
+   * `?notify=1` is read ONCE into state rather than used as the open condition directly, because
+   * the panel has to be closable: with the query string as the condition, pressing «إغلاق» would
+   * re-open it on the next render and the reader would be trapped. Home's «ابدأ جديد: مطالبة»
+   * lands here with that parameter; the button below sets the same state without navigating.
+   */
+  const params = useSearchParams();
+  const [notifyOpen, setNotifyOpen] = useState(params.get('notify') === '1');
+
   const load = useCallback(async () => {
     setBusy(true);
     try {
@@ -160,7 +172,10 @@ export default function ClaimsQueuePage() {
 
   if (isLoading || !user) return null;
 
-  const canRegister = hasPermission(user, 'claim.register');
+  /* ⚠️ `claim.notify` AND NOT `claim.register` — walk finding K2. Notifying is the act this
+     screen's create control performs; registering is the step after it, on the claim's own
+     record. The old gate showed the button to the wrong set in both directions. */
+  const canNotify = hasPermission(user, 'claim.notify');
   const isFiltered = Boolean(search.trim() || alertOnly);
 
   const stages: PipelineStage[] = STAGE_ORDER.map((s) => ({
@@ -257,17 +272,30 @@ export default function ClaimsQueuePage() {
         title={t('claimsQueueHeading')}
         description={t('claimsQueueIntro')}
         createAction={
-          /* ⛔ ABSENT, never disabled, for a reader without `claim.register` — message 66 §4's
-             «+ New where the reader holds the report-claim permission». It goes to the claim
-             NOTIFICATION form on the opportunity screen, which is where a claim is raised; ⛔ no
-             second intake form was built, because a claim needs its POLICY and this list does not
-             have one.
-             ⛔ AND NO NEW ARABIC: the word is `claimNotifySubmitButton`, the shipped label on that
-             very form, so the button and its destination say the same thing. */
-          canRegister ? (
+          /*
+           * ⛔ ABSENT, never disabled, for a reader who cannot raise a claim.
+           *
+           * 🔴 AND IT OPENS A PANEL HERE — WALK FINDING K2. It used to `router.push('/opportunities')`,
+           * on the reasoning that «a claim needs its POLICY and this list does not have one». That
+           * reasoning stands and the destination did not: `/opportunities` is behind
+           * `opportunity.read`, which the CLAIMS_OFFICER does not hold, so the one create control
+           * on the one screen that role lives in answered «ليست لديك صلاحية عرض الفرص». ⟶ The
+           * panel asks for the policy, which is what the old comment said was missing.
+           *
+           * ⚠️ AND THE GATE IS `claim.notify`, NOT `claim.register`. They are different codes and
+           * the panel's act is the first one; gating the button on the second would show it to a
+           * reader whose submit then refuses, and hide it from one who could have used it.
+           *
+           * ⛔ AND NO NEW ARABIC: `claimNotifySubmitButton` is the shipped label on the form the
+           * panel opens, so the button and its panel say the same thing.
+           */
+          canNotify ? (
             <Button
               variant="primary"
-              onClick={() => router.push('/opportunities')}
+              onClick={() => {
+                setOpenClaim(null);
+                setNotifyOpen(true);
+              }}
               data-claim-new=""
             >
               {t('claimNotifySubmitButton')}
@@ -349,15 +377,33 @@ export default function ClaimsQueuePage() {
           },
           busy: t('commonLoading'),
         },
+        /*
+         * ⚠️ ONE PANEL SLOT, TWO THINGS IT CAN HOLD — and the notification wins when both are
+         * asked for, because it is the one the reader just pressed a button for. ⛔ Not two
+         * `SidePanel`s stacked (two Escape listeners, one keystroke, the half-typed claim gone) —
+         * the defect walk 22 recorded against the users pane, answered the same way.
+         */
         panel: {
-          open: openClaim !== null,
-          heading:
-            openClaim?.claimNumber ??
-            openClaim?.insurerClaimReference ??
-            t('claimsQueueNoNumberYet'),
+          open: notifyOpen || openClaim !== null,
+          heading: notifyOpen
+            ? t('claimNotifySubmitButton')
+            : (openClaim?.claimNumber ??
+              openClaim?.insurerClaimReference ??
+              t('claimsQueueNoNumberYet')),
           closeLabel: t('commonClose'),
-          onClose: () => setOpenClaim(null),
-          children: openClaim ? (
+          onClose: () => {
+            setNotifyOpen(false);
+            setOpenClaim(null);
+          },
+          children: notifyOpen ? (
+            <NotifyClaimPanel
+              canNotify={canNotify}
+              onDone={async () => {
+                setNotifyOpen(false);
+                await load();
+              }}
+            />
+          ) : openClaim ? (
             <section data-claim-history="">
               <p>
                 <a href={`/claims/${openClaim.id}`} data-claim-detail-link={openClaim.id}>

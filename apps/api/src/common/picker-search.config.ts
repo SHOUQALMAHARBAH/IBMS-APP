@@ -165,6 +165,53 @@ export const POLICY_SEARCH_CODES = [
   'policy.read',
   'document.read',
   'workflow-history.read',
+  /*
+   * 🔴 ADDED FOR WALK FINDING K2 — OWNER DECISION 170 RULING 1, AGAIN AND FOR THE SAME REASON.
+   *
+   * A claim is notified AGAINST A POLICY. The claims officer holds `claim.notify` and does NOT
+   * hold `policy.read`, so the one field the notification form needs was a search they could not
+   * reach — measured 22 December 2026: every route to raising a claim was dead, and this was the
+   * last of the four. The screen's own permission opens the search the screen needs.
+   *
+   * ⛔ A ROUTE WIDENING, NEVER A GRANT (ruling 2): no role received a code.
+   */
+  'claim.notify',
+] as const;
+
+/**
+ * 🔴 WHOSE POLICIES THE PICKER SHOWS — THE HALF THAT REACHING THE ROUTE DOES NOT SETTLE.
+ *
+ * ## THE DEFECT THIS CONSTANT IS, measured 2026-12-22
+ *
+ * `PolicyService.searchForPicker` filters to the actor's OWN customers unless they hold
+ * `policy.all-owners.read`. ⚠️ **So a role that reaches the route and owns no customers gets an
+ * empty answer for every term, for ever** — which reads on screen as «لا توجد وثيقة مطابقة» for a
+ * policy number that is sitting in the office's book. The coordinator searched
+ * `POL-A-2026-0014` by number AND by its customer's name and got that sentence both times.
+ *
+ * ⟶ Adding `claim.notify` to the codes above alone would have fixed NOTHING. The picker would
+ *   have opened and stayed empty, which is worse than a refusal: a refusal says who to ask.
+ *
+ * ## ⛔ WHY THIS IS A SET AND NOT «lift the filter for everyone who reaches the route»
+ *
+ * The owner filter is right for `policy.read`: a sales officer must not browse another officer's
+ * book from a picker any more than from the list. What is being said here is narrower — **these
+ * acts are office-wide by their nature**, so their picker is too:
+ *
+ *   `policy.all-owners.read`  the code that already means exactly this.
+ *   `claim.notify`            a claims officer handles whichever customer's claim arrives; the
+ *                             book they work is the OFFICE's, and they own none of it.
+ *
+ * ⚠️ AND RULING 3 BOUNDS IT TO WHAT THE PICKER DISPLAYS — policy number, customer legal name,
+ * insurance line, status — pinned by `policy-search-narrowness.inventory.spec.ts`. A claims
+ * officer reads all four of those on the claims queue they already work.
+ *
+ * ⛔ AND IT CHANGES NOTHING ABOUT `GET /policies` (the LIST), which returns the whole record and
+ * keeps its owner filter. The two are different questions and this is the picker's answer only.
+ */
+export const POLICY_SEARCH_OFFICE_WIDE_CODES = [
+  'policy.all-owners.read',
+  'claim.notify',
 ] as const;
 
 /**

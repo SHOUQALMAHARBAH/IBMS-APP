@@ -513,7 +513,16 @@ const DECIDED: {
       'What keeps it safe is ruling 3, made structural in ' +
       '`policy-search-narrowness.inventory.spec.ts`, which exists BECAUSE of this widening: the ' +
       'new role holds neither `policy.read` nor `document.read`, so for it this route is the only ' +
-      'policy-shaped read it has \u2014 five fields, no premium and no commission.',
+      'policy-shaped read it has \u2014 five fields, no premium and no commission. ' +
+      '\ud83d\udd34 AND `claim.notify` WAS ADDED 2026-12-22 FOR WALK FINDING K2, which admits ' +
+      'NOBODY NEW \u2014 measured: CLAIMS_OFFICER already reached this route through ' +
+      '`document.read`, so the nine below are unchanged. \u26a0\ufe0f The code was added anyway, ' +
+      'because the route a form needs must be opened by the FORM\u2019S OWN permission rather ' +
+      'than by whichever unrelated code its holder happens to also have \u2014 an office that ' +
+      'defines a claims role WITHOUT `document.read` would otherwise lose the policy picker, and ' +
+      'with it every way of raising a claim. \u26d4 And reaching the route was never the whole of ' +
+      'K2: see `POLICY_SEARCH_OFFICE_WIDE_CODES` for the owner filter that made this picker ' +
+      'answer the empty set for a role that owns no customers.',
     roles: [
       'BRANCH_DEPARTMENT_MANAGER',
       'CLAIMS_OFFICER',

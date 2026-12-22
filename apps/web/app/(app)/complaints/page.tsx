@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import {
@@ -105,7 +105,16 @@ export default function ComplaintsPage() {
   const canClose = hasAnyPermission(user, CLOSE_ROLES);
 
   const [rows, setRows] = useState<Complaint[] | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
+  /*
+   * 🔴 HOME'S «ابدأ جديد» OPENS THE ACT, NOT THE LIST — walk findings M1, L1 and K2's third route.
+   *
+   * ⛔ READ ONCE INTO STATE, never used as the open condition directly: with the query string as
+   * the condition, pressing «إغلاق» re-opens the panel on the next render and the reader is
+   * trapped on a form they just closed.
+   */
+  const [panelOpen, setPanelOpen] = useState(
+    useSearchParams().get('new') === '1',
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

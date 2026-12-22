@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useAuth } from '../../../lib/auth/auth-context';
 import { ApiError } from '../../../lib/auth/api-client';
@@ -119,7 +119,17 @@ export default function LeadsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [panel, setPanel] = useState<PanelState>({ kind: 'none' });
+  /*
+   * 🔴 HOME'S «ابدأ جديد» OPENS THE ACT, NOT THE LIST — walk findings M1, L1 and K2's third route.
+   *
+   * ⛔ READ ONCE INTO STATE, never used as the open condition directly: with the query string as
+   * the condition, pressing «إغلاق» re-opens the panel on the next render and the reader is
+   * trapped on a form they just closed.
+   */
+  const newFromHome = useSearchParams().get('new') === '1';
+  const [panel, setPanel] = useState<PanelState>(
+    newFromHome ? { kind: 'new' } : { kind: 'none' },
+  );
   const [history, setHistory] = useState<LeadStageHistoryEntry[] | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [excluding, setExcluding] = useState<string | null>(null);
