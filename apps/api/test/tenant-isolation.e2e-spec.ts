@@ -14,6 +14,7 @@ import {
 import { createTestApp } from './utils/test-app';
 import { createUserInOrganization } from './utils/provider-user';
 import { removeSecondOffice } from './utils/second-office';
+import { freshTotp } from './utils/totp';
 
 /**
  * Part II §4.2.2 — provisioning now requires a Department, as a field distinct
@@ -165,7 +166,7 @@ async function makeUserInDefaultOrg(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

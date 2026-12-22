@@ -7,6 +7,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
+import { freshTotp } from './utils/totp';
 
 /**
  * DISCARD — a record raised in error, withdrawn before it took effect.
@@ -110,7 +111,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(eb.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(eb.otpAuthUri)),
     })
     .expect(200);
 
@@ -190,7 +191,7 @@ async function actorHolding(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(eb.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(eb.otpAuthUri)),
     })
     .expect(200);
 

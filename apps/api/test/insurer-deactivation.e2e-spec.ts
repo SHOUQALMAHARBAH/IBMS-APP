@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { makeLocalInsurer } from './insurer-fixture';
+import { freshTotp } from './utils/totp';
 
 /**
  * Insurer management, commit 5 — `Insurer.isActive` starts meaning something.
@@ -140,7 +141,7 @@ async function makeUser(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

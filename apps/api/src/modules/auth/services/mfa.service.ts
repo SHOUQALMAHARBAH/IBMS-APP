@@ -176,7 +176,11 @@ export class MfaService {
    */
   async verifyCodeOnce(
     code: string,
-    credential: { id: string; secretEnc: string | null; lastAcceptedTotpStep: number | null },
+    credential: {
+      id: string;
+      secretEnc: string | null;
+      lastAcceptedTotpStep: number | null;
+    },
     now: Date = new Date(),
   ): Promise<boolean> {
     if (!credential.secretEnc) return false;

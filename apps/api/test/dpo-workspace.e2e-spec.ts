@@ -12,6 +12,7 @@ import {
   DSR_QUEUE_TAKE,
   INCIDENT_REGISTER_TAKE,
 } from '../src/modules/pdpl/dpo-workspace.service';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -86,7 +87,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

@@ -77,12 +77,21 @@ import {
  * until this office chooses otherwise». It has to precede every date that exists, and the epoch is
  * the only value that does.
  *
- * ⛔ COMPARED ON THE CALENDAR DAY, not on the millisecond. The value crosses the wire as an ISO
- * string and a `getTime() === 0` test fails for any offset the serialiser applies; the DAY is the
- * fact.
+ * ⛔ COMPARED AS AN INSTANT, AND `check:date-formatting` IS WHY. The first version read
+ * `effectiveFrom.slice(0, 10) === '1970-01-01'`, and that gate refused it by name: a slice is the
+ * UTC day, so in Amman it answers for YESTERDAY between midnight and 03:00. The gate is about
+ * PRINTING a date and this only compares one — and it is right anyway, because the same offset
+ * that misprints a date also misreads this one.
+ *
+ * ⚠️ AND THE BOUND IS THE WHOLE OF 1970, not the millisecond zero. `Date.parse` of a value an
+ * offset has shifted lands a few hours either side of the epoch, and no office declaration can
+ * precede this screen by fifty years — so «earlier than 1971» is the sentinel with room in it.
  */
+const BEFORE_ANY_OFFICE_CHOSE = Date.UTC(1971, 0, 1);
+
 function isTheBeginning(effectiveFrom: string): boolean {
-  return effectiveFrom.slice(0, 10) === '1970-01-01';
+  const at = Date.parse(effectiveFrom);
+  return Number.isFinite(at) && at < BEFORE_ANY_OFFICE_CHOSE;
 }
 
 export default function WorkingCalendarPage() {

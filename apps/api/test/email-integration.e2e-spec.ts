@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { type RoleName } from '@ibms/db';
 import { TEST_ORGANIZATION_ID, ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * Part I §6 (multi-tenancy Phase 3 step 11) — the per-Organization mailbox.
@@ -77,7 +78,7 @@ async function makeUser(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

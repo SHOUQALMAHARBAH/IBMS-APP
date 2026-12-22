@@ -7,6 +7,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -132,7 +133,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(totpSecret),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
@@ -482,7 +483,7 @@ describe('Endorsement Management (e2e) — backlog Part C #22', () => {
       .set(bearer(plc.accessToken))
       .send({
         password: PASSWORD,
-        code: authenticator.generate(plc.totpSecret),
+        code: await freshTotp(plc.totpSecret),
       })
       .expect(200);
 
@@ -506,7 +507,7 @@ describe('Endorsement Management (e2e) — backlog Part C #22', () => {
       .set(bearer(mgr.accessToken))
       .send({
         password: PASSWORD,
-        code: authenticator.generate(mgr.totpSecret),
+        code: await freshTotp(mgr.totpSecret),
       })
       .expect(200);
 

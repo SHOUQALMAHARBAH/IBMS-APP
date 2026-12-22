@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer, makeLocalInsurer } from './insurer-fixture';
+import { freshTotp } from './utils/totp';
 
 /**
  * Q9 — an office's OWN insurer form mappings, and the two properties that make them a separate
@@ -75,7 +76,7 @@ async function makeUser(prefix: string, roleName: string) {
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

@@ -17,6 +17,7 @@ import { authenticator } from 'otplib';
 // header of ./tenant-prisma for why specs no longer reach for the raw client.
 import { ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 interface MfaEnrollBody {
   credentialId: string;
@@ -129,7 +130,7 @@ describe('API contract (OpenAPI)', () => {
       .set('Authorization', `Bearer ${accessToken}`)
       .send({
         credentialId: enrollBody.credentialId,
-        code: authenticator.generate(secret),
+        code: await freshTotp(secret),
       })
       .expect(200);
     const role = await ensureRole('SYSTEM_SECURITY_ADMINISTRATOR');

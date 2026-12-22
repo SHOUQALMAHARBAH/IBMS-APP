@@ -285,8 +285,6 @@ export async function seedLegalHolds(
   return created;
 }
 
-
-
 /* ──────────────────── and a FLOOR under `/claims`, because 0.4 is a coin ─────────────── */
 
 /**
@@ -311,7 +309,9 @@ export async function ensureOneClaim(
   orgId: string,
   tally: Tally,
 ): Promise<number> {
-  const already = await rawPrisma.claim.count({ where: { organizationId: orgId } });
+  const already = await rawPrisma.claim.count({
+    where: { organizationId: orgId },
+  });
   if (already > 0) return 0;
 
   /*

@@ -22,10 +22,8 @@ import type { OpportunityStatus } from '@ibms/db';
  * ⚠️ AND IT IS `readonly OpportunityStatus[]`, so a member removed from the enum is a COMPILE
  * error here rather than a filter that silently matches nothing.
  */
-export const OPPORTUNITY_STATUSES_READY_FOR_RFQ: readonly OpportunityStatus[] = [
-  'NEEDS_CONFIRMED',
-  'RFQ_ISSUED',
-];
+export const OPPORTUNITY_STATUSES_READY_FOR_RFQ: readonly OpportunityStatus[] =
+  ['NEEDS_CONFIRMED', 'RFQ_ISSUED'];
 
 /** Can an RFQ be raised against an opportunity in this status? */
 export function isReadyForRfq(status: OpportunityStatus): boolean {

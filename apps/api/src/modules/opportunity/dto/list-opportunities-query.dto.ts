@@ -66,7 +66,9 @@ export class ListOpportunitiesQueryDto {
    * `'false'` true — which is how a filter ends up permanently on.
    */
   @IsOptional()
-  @Transform(({ value }) => (value === undefined ? undefined : value === 'true'))
+  @Transform(({ value }) =>
+    value === undefined ? undefined : value === 'true',
+  )
   @IsBoolean()
   readyForRfq?: boolean;
 }

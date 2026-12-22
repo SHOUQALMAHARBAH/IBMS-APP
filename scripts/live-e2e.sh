@@ -62,6 +62,17 @@ say "releasing every demo account's second factor (passwords untouched)"
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- npx vitest run \
     --config ./scripts/release-demo-logins.vitest.config.ts 2>&1 | tail -4 )
 
+# 🔴 AND THE PROVIDER OPERATOR, WHICH `demo:release` CANNOT REACH — it matches the `demo.` prefix
+# and `operator@ibms.local` is not one. That is the whole reason `operator:release` exists
+# (message 76), and this run met it on its SECOND pass: the first enrolled the operator, the
+# second found an account whose secret is encrypted at rest and threw the harness's own error
+# message telling me to run exactly this.
+#
+# ⛔ Passwords are untouched by it, and it refuses NODE_ENV=production before it reads anything.
+say "releasing the provider operator's second factor (demo:release cannot reach it)"
+( cd apps/api && npx dotenv -e "$WALK_ENV" -- npx vitest run \
+    --config ./scripts/release-operator-login.vitest.config.ts 2>&1 | tail -4 )
+
 # ⚠️ READ FROM THE ENV FILE rather than asked for again: the password the harness signs in with
 # MUST be the one that database was seeded with, and a second source for it is a second chance to
 # be wrong about it. ⛔ It is not echoed.

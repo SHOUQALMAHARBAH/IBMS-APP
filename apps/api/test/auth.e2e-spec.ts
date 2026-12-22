@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { authenticator } from 'otplib';
 import { ensureRole, prisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -106,7 +107,7 @@ async function enrollMfa(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 }
@@ -408,7 +409,7 @@ describe('Auth (e2e)', () => {
         .set(bearer(accessToken))
         .send({
           credentialId: enrollBody.credentialId,
-          code: authenticator.generate(secret),
+          code: await freshTotp(secret),
         })
         .expect(200);
 
@@ -422,7 +423,7 @@ describe('Auth (e2e)', () => {
       await agent
         .post('/auth/step-up')
         .set(bearer(accessToken))
-        .send({ password: PASSWORD, code: authenticator.generate(secret) })
+        .send({ password: PASSWORD, code: await freshTotp(secret) })
         .expect(200);
 
       // A fresh login now requires the second factor.
@@ -446,7 +447,7 @@ describe('Auth (e2e)', () => {
         .post('/auth/mfa/totp/challenge/verify')
         .send({
           mfaChallengeToken: loginBody.mfaChallengeToken,
-          code: authenticator.generate(secret),
+          code: await freshTotp(secret),
         })
         .expect(200);
       expect((completed.body as IssuedSessionBody).accessToken).toBeTypeOf(

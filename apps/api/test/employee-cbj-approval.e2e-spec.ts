@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { authenticator } from 'otplib';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * MODULE 0 ITEMS (g) AND (f) — the CBJ approval marker, and the minimum-staff refusal, over REAL
@@ -125,7 +126,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

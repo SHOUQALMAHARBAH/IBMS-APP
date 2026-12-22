@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { authenticator } from 'otplib';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * MODULE 0 ITEM (h) — ROLE SCOPE, over REAL HTTP.
@@ -88,7 +89,7 @@ async function signUp(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
   return { accessToken, userId: user.id };
@@ -213,9 +214,7 @@ describe('Role scope (e2e) — Module 0 item (h)', () => {
         .set(bearer(bootstrap))
         .send({
           credentialId: enrollBody.credentialId,
-          code: authenticator.generate(
-            secretFromOtpAuthUri(enrollBody.otpAuthUri),
-          ),
+          code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
         })
         .expect(200);
       await prisma.userRoleAssignment.create({

@@ -65,7 +65,9 @@ export function normaliseEmail(value: string): string {
  *  CREATES the account, so a database seeded with a different address is still reachable. */
 export function operatorEmail(env: Env): string {
   const configured = (env.PROVIDER_ADMIN_EMAIL ?? '').trim();
-  return normaliseEmail(configured.length > 0 ? configured : DEFAULT_OPERATOR_EMAIL);
+  return normaliseEmail(
+    configured.length > 0 ? configured : DEFAULT_OPERATOR_EMAIL,
+  );
 }
 
 /** One row of the provider organization's user list, reduced to what the rule reads. */
@@ -84,7 +86,10 @@ export interface ReleaseRule {
   providerOrganizationId: string;
 }
 
-export function isReleaseTarget(user: ProviderUser, rule: ReleaseRule): boolean {
+export function isReleaseTarget(
+  user: ProviderUser,
+  rule: ReleaseRule,
+): boolean {
   return (
     normaliseEmail(user.email) === normaliseEmail(rule.email) &&
     user.organizationId === rule.providerOrganizationId &&

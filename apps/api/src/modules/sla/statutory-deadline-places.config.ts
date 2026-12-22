@@ -110,7 +110,8 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
     // art. 15/ي/١ — «وتحويلها الى حساب شركة التأمين خلال مدة لا تتجاوز … أيام عمل من تاريخ قبضها».
     unitFromThePaper: 'أيام عمل',
     clock: {
-      startsAt: 'the office receiving the premium from the customer — the collection the ' +
+      startsAt:
+        'the office receiving the premium from the customer — the collection the ' +
         'remittance is raised against',
       direction: 'FORWARD_FROM_THE_ACT',
       wiredAt:

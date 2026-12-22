@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -78,7 +79,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(totpSecret),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
@@ -224,7 +225,7 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
       .set(bearer(dpo.accessToken))
       .send({
         password: PASSWORD,
-        code: authenticator.generate(dpo.totpSecret),
+        code: await freshTotp(dpo.totpSecret),
       })
       .expect(200);
 

@@ -147,13 +147,13 @@ export class OfficeInsurerFormService {
       );
     }
     /*
-      * 🔴 A FIELD WITH NO NAME IN EITHER LANGUAGE — walk finding A9's other half.
-      *
-      * The table's CHECK `OfficeInsurerFormField_has_a_label` is what makes this impossible; this
-      * is the refusal a CALLER can act on. ⛔ Without it the only answer is a Postgres constraint
-      * violation surfacing as a 500, which tells an administrator nothing and tells a screen
-      * nothing it can word in Arabic.
-      */
+     * 🔴 A FIELD WITH NO NAME IN EITHER LANGUAGE — walk finding A9's other half.
+     *
+     * The table's CHECK `OfficeInsurerFormField_has_a_label` is what makes this impossible; this
+     * is the refusal a CALLER can act on. ⛔ Without it the only answer is a Postgres constraint
+     * violation surfacing as a 500, which tells an administrator nothing and tells a screen
+     * nothing it can word in Arabic.
+     */
     const unnamed = dto.fields
       .map((f, index) => ({ f, index }))
       .filter(

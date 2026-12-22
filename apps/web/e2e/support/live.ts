@@ -1,6 +1,7 @@
 import { expect, request as playwrightRequest, type APIRequestContext, type Page } from '@playwright/test';
 import { authenticator } from 'otplib';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { dirname } from 'node:path';
 
 /**
@@ -68,6 +69,20 @@ export type LiveActor =
   | 'admin'
   | 'officeAdmin'
   | 'dpo';
+
+/**
+ * 🔴 THE PROVIDER OPERATOR, WHICH IS NOT A `demo.` ACCOUNT AND HAS NO SEEDED PASSWORD.
+ *
+ * `db:seed` writes `operator@ibms.local` deliberately WITHOUT a usable one — its own line reads
+ * «Sign in by requesting a password reset for that address — nothing here knows a password». So
+ * the rows that need a provider screen (`/provider-legal-values`, walk findings O4 and O5) cannot
+ * use `signInLive`.
+ *
+ * ⟶ `signInProviderLive` walks the product's OWN first-sign-in flow instead. ⚠️ That is more
+ *   faithful than a seeded password, not less: it is exactly what a real operator does on day
+ *   one, and `docs/first-run.md` §٧ describes it.
+ */
+export const PROVIDER_OPERATOR_EMAIL = 'operator@ibms.local';
 
 export function liveEmail(actor: LiveActor): string {
   return `demo.${actor}@${LIVE_ORG_SLUG}.ibms.internal`;
@@ -196,7 +211,7 @@ function readSpent(): Record<string, number> {
  * beyond the window, the harness sleeps until the wall clock reaches it. In practice that is one
  * short wait every half minute of signing in, rather than a sleep per sign-in.
  */
-async function nextUnspentCode(
+export async function nextUnspentCode(
   actor: LiveActor,
   secret: string,
 ): Promise<string> {
@@ -347,4 +362,158 @@ export async function settleLive(page: Page): Promise<void> {
   await expect(page.locator('[data-skeleton], [aria-busy="true"]')).toHaveCount(0, {
     timeout: 20_000,
   });
+}
+
+/**
+ * 🔴 SIGN IN AS THE PLATFORM OPERATOR — walk findings O4 and O5, which live on a provider screen.
+ *
+ * ## ⛔ WHY IT CANNOT BE `signInLive`
+ *
+ * `operator@ibms.local` is seeded with NO usable password, on purpose. A test cannot be handed
+ * one, and inventing a seeded password for it would change what the seed does for every
+ * deployment in order to suit a spec.
+ *
+ * ## ⟶ SO IT WALKS THE PRODUCT'S OWN FIRST-SIGN-IN FLOW
+ *
+ *   1. `POST /auth/forgot-password`, which returns `devResetToken` only while
+ *      `ENABLE_DEV_RESET_TOKEN` is on — and `NODE_ENV=production` hard-blocks that regardless;
+ *   2. `POST /auth/reset-password` with a password THIS RUN generates and never prints;
+ *   3. pair an authenticator, because `PLATFORM_OPERATOR` carries `requiresMfaAlways`;
+ *   4. the real `/login`, both steps.
+ *
+ * ⛔ AND IT RUNS ONLY AGAINST THE WALK DATABASE. `scripts/live-e2e.sh` refuses an env file whose
+ * `DATABASE_URL` names the dev database before Playwright starts, which is what keeps this away
+ * from the owner's own operator account. ⚠️ The password is a per-run random value, held in this
+ * process and in `test-results/`, which Playwright clears at the start of every run.
+ */
+export async function signInProviderLive(
+  page: Page,
+  options: { language?: 'AR' | 'EN' } = {},
+): Promise<void> {
+  const language = options.language ?? 'AR';
+  const password = await ensureProviderPassword();
+  const secret = await ensureProviderEnrolled(password);
+
+  await page.addInitScript(
+    ([lang]) => {
+      try {
+        window.localStorage.setItem('ibms.language', lang);
+        window.localStorage.setItem('ibms.theme', 'light');
+      } catch {
+        /* a context with no storage still gets the emulated scheme */
+      }
+    },
+    [language] as const,
+  );
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  await page.goto('/login');
+  await page
+    .locator('input[name="email"], input[type="email"]')
+    .first()
+    .fill(PROVIDER_OPERATOR_EMAIL);
+  await page.locator('input[type="password"]').first().fill(password);
+  await page.locator('button[type="submit"]').first().click();
+
+  const code = page
+    .locator('input[name="code"], input[autocomplete="one-time-code"]')
+    .first();
+  await code.waitFor({ state: 'visible', timeout: 15_000 });
+  await code.fill(await nextUnspentCode(PROVIDER_ACTOR, secret));
+  await page.locator('button[type="submit"]').first().click();
+
+  await expect(page.locator('[data-app-shell], main').first()).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
+/**
+ * The key the operator's secret and spent step are cached under.
+ *
+ * ⛔ NOT A `LiveActor`: that union is the demo office's eleven, and widening it would make
+ * `liveEmail('operator')` compile into `demo.operator@office-a…`, which is not an account.
+ */
+const PROVIDER_ACTOR = 'operator' as LiveActor;
+
+/** The operator's password for this run, set through the product's own reset flow. */
+async function ensureProviderPassword(): Promise<string> {
+  const cached = readSecrets()['operator.password'];
+  if (cached) return cached;
+  /*
+   * ⚠️ GENERATED, NEVER A LITERAL. A password written into this repository is the thing
+   * `check:seed-password-in-docs` exists to refuse, and a fixed one here would be that defect one
+   * directory over. It satisfies the Part 10.1 policy the reset endpoint enforces — at least
+   * twelve characters, upper and lower, a digit and a symbol.
+   */
+  const chosen = `Walk!${randomBytes(9).toString('base64url')}aZ9`;
+  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  try {
+    const forgot = await ctx.post('/auth/forgot-password', {
+      data: { email: PROVIDER_OPERATOR_EMAIL },
+    });
+    expect(
+      forgot.ok(),
+      `POST /auth/forgot-password answered ${forgot.status()}`,
+    ).toBe(true);
+    const { devResetToken } = (await forgot.json()) as {
+      devResetToken?: string;
+    };
+    if (!devResetToken) {
+      throw new Error(
+        'POST /auth/forgot-password returned no devResetToken. The walk database must run with ' +
+          'ENABLE_DEV_RESET_TOKEN=true: there is no mailbox, so this is the only way a test can ' +
+          'reach the provider operator, whose account is seeded with NO password on purpose.',
+      );
+    }
+    const reset = await ctx.post('/auth/reset-password', {
+      data: { token: devResetToken, newPassword: chosen },
+    });
+    expect(reset.ok(), `POST /auth/reset-password answered ${reset.status()}`).toBe(
+      true,
+    );
+  } finally {
+    await ctx.dispose();
+  }
+  rememberSecret('operator.password', chosen);
+  return chosen;
+}
+
+/** Pair an authenticator for the operator — `PLATFORM_OPERATOR` carries `requiresMfaAlways`. */
+async function ensureProviderEnrolled(password: string): Promise<string> {
+  const cached = readSecrets()['operator'];
+  if (cached) return cached;
+  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  try {
+    const login = await ctx.post('/auth/login', {
+      data: { email: PROVIDER_OPERATOR_EMAIL, password },
+    });
+    const body = (await login.json()) as { accessToken?: string };
+    if (!body.accessToken) {
+      throw new Error(
+        `${PROVIDER_OPERATOR_EMAIL} is already enrolled with a secret this run cannot recover ` +
+          '(it is encrypted at rest). Run `npm run operator:release -w api` against the walk ' +
+          'database and run the live specs again.',
+      );
+    }
+    const auth = { Authorization: `Bearer ${body.accessToken}` };
+    const enrol = await ctx.post('/auth/mfa/totp/enroll', { headers: auth });
+    expect(enrol.ok(), `enrol answered ${enrol.status()}`).toBe(true);
+    const { credentialId, otpAuthUri } = (await enrol.json()) as {
+      credentialId: string;
+      otpAuthUri: string;
+    };
+    const secret = secretFromUri(otpAuthUri);
+    rememberSecret('operator', secret);
+    const verify = await ctx.post('/auth/mfa/totp/enroll/verify', {
+      headers: auth,
+      data: {
+        credentialId,
+        code: await nextUnspentCode(PROVIDER_ACTOR, secret),
+      },
+    });
+    expect(verify.ok(), `verify answered ${verify.status()}`).toBe(true);
+    return secret;
+  } finally {
+    await ctx.dispose();
+  }
 }

@@ -7,6 +7,7 @@ import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { INSURER_DIRECTORY_COLUMNS } from '../src/repositories/insurer-directory.repository';
 import { canonicalNameKey } from '../src/common/company-name.util';
+import { freshTotp } from './utils/totp';
 
 /**
  * The cross-office insurer directory, and the boundary it must never cross.
@@ -192,7 +193,7 @@ async function makeUser(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

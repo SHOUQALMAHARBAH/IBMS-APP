@@ -63,36 +63,54 @@ describe('the match is exact', () => {
     });
     expect(isReleaseTarget(second, RULE)).toBe(false);
     // And said the other way round, so the test cannot pass by the matcher refusing everything:
-    expect(second.email.startsWith(DEFAULT_OPERATOR_EMAIL.split('@')[0])).toBe(true);
+    expect(second.email.startsWith(DEFAULT_OPERATOR_EMAIL.split('@')[0])).toBe(
+      true,
+    );
   });
 
   it('does NOT release a provider account at a different address that holds the role', () => {
     expect(
-      isReleaseTarget(providerUser({ id: 'u2', email: 'ops@ibms.local' }), RULE),
+      isReleaseTarget(
+        providerUser({ id: 'u2', email: 'ops@ibms.local' }),
+        RULE,
+      ),
     ).toBe(false);
   });
 
   it('does NOT release the same address in a brokerage office', () => {
     // `User.email` is unique PER ORGANIZATION (spec §3.2), so this row can legitimately exist.
     expect(
-      isReleaseTarget(providerUser({ id: 'u3', organizationId: OFFICE_ORG }), RULE),
+      isReleaseTarget(
+        providerUser({ id: 'u3', organizationId: OFFICE_ORG }),
+        RULE,
+      ),
     ).toBe(false);
   });
 
   it('does NOT release the operator address when the role grant has been withdrawn', () => {
-    expect(isReleaseTarget(providerUser({ activeRoleNames: [] }), RULE)).toBe(false);
+    expect(isReleaseTarget(providerUser({ activeRoleNames: [] }), RULE)).toBe(
+      false,
+    );
   });
 
   it('does NOT release a provider account holding some other role', () => {
     expect(
-      isReleaseTarget(providerUser({ activeRoleNames: ['PROVIDER_SUPPORT'] }), RULE),
+      isReleaseTarget(
+        providerUser({ activeRoleNames: ['PROVIDER_SUPPORT'] }),
+        RULE,
+      ),
     ).toBe(false);
   });
 
   it('matches past case and surrounding space on either side', () => {
-    expect(isReleaseTarget(providerUser({ email: ' Operator@IBMS.Local ' }), RULE)).toBe(true);
     expect(
-      isReleaseTarget(providerUser(), { ...RULE, email: '  OPERATOR@ibms.local' }),
+      isReleaseTarget(providerUser({ email: ' Operator@IBMS.Local ' }), RULE),
+    ).toBe(true);
+    expect(
+      isReleaseTarget(providerUser(), {
+        ...RULE,
+        email: '  OPERATOR@ibms.local',
+      }),
     ).toBe(true);
   });
 });
@@ -115,7 +133,10 @@ describe('selectReleaseTarget', () => {
 
   it('refuses rather than guessing if two rows somehow match', () => {
     expect(() =>
-      selectReleaseTarget([providerUser(), providerUser({ id: 'impossible' })], RULE),
+      selectReleaseTarget(
+        [providerUser(), providerUser({ id: 'impossible' })],
+        RULE,
+      ),
     ).toThrow(/should be impossible/i);
   });
 
@@ -127,7 +148,9 @@ describe('selectReleaseTarget', () => {
 describe('operatorEmail', () => {
   it('defaults to the seeded address', () => {
     expect(operatorEmail({})).toBe(DEFAULT_OPERATOR_EMAIL);
-    expect(operatorEmail({ PROVIDER_ADMIN_EMAIL: '   ' })).toBe(DEFAULT_OPERATOR_EMAIL);
+    expect(operatorEmail({ PROVIDER_ADMIN_EMAIL: '   ' })).toBe(
+      DEFAULT_OPERATOR_EMAIL,
+    );
   });
 
   it('follows PROVIDER_ADMIN_EMAIL, the same override the seed reads when it CREATES the account', () => {
@@ -140,7 +163,9 @@ describe('operatorEmail', () => {
       email: operatorEmail({ PROVIDER_ADMIN_EMAIL: 'ops@example.com' }),
       providerOrganizationId: PROVIDER_ORG,
     };
-    expect(isReleaseTarget(providerUser({ email: 'ops@example.com' }), rule)).toBe(true);
+    expect(
+      isReleaseTarget(providerUser({ email: 'ops@example.com' }), rule),
+    ).toBe(true);
     expect(isReleaseTarget(providerUser(), rule)).toBe(false);
   });
 });
@@ -163,24 +188,30 @@ describe('environmentRefusal', () => {
   const DEV_URL = 'postgresql://ibms:secretpw@localhost:5432/ibms';
 
   it('refuses NODE_ENV=production and says why', () => {
-    expect(environmentRefusal({ NODE_ENV: 'production', DATABASE_URL: DEV_URL })).toBe(
-      PRODUCTION_REFUSAL,
-    );
-    expect(environmentRefusal({ NODE_ENV: ' PRODUCTION ', DATABASE_URL: DEV_URL })).toBe(
-      PRODUCTION_REFUSAL,
-    );
+    expect(
+      environmentRefusal({ NODE_ENV: 'production', DATABASE_URL: DEV_URL }),
+    ).toBe(PRODUCTION_REFUSAL);
+    expect(
+      environmentRefusal({ NODE_ENV: ' PRODUCTION ', DATABASE_URL: DEV_URL }),
+    ).toBe(PRODUCTION_REFUSAL);
   });
 
   it('refuses production BEFORE it looks at anything else', () => {
     // ⚠️ Order matters: a production run with no DATABASE_URL must be refused for being
     // production, which is the reason somebody must read, not for a missing variable.
-    expect(environmentRefusal({ NODE_ENV: 'production' })).toBe(PRODUCTION_REFUSAL);
+    expect(environmentRefusal({ NODE_ENV: 'production' })).toBe(
+      PRODUCTION_REFUSAL,
+    );
   });
 
   it('proceeds on a development database', () => {
     expect(environmentRefusal({ DATABASE_URL: DEV_URL })).toBeNull();
-    expect(environmentRefusal({ NODE_ENV: 'development', DATABASE_URL: DEV_URL })).toBeNull();
-    expect(environmentRefusal({ NODE_ENV: 'test', DATABASE_URL: DEV_URL })).toBeNull();
+    expect(
+      environmentRefusal({ NODE_ENV: 'development', DATABASE_URL: DEV_URL }),
+    ).toBeNull();
+    expect(
+      environmentRefusal({ NODE_ENV: 'test', DATABASE_URL: DEV_URL }),
+    ).toBeNull();
   });
 
   it('refuses a missing DATABASE_URL', () => {

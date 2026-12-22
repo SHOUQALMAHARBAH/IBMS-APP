@@ -9,6 +9,7 @@ import {
   rawPrisma,
 } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * Office-scoped custom RBAC, PHASE 3 workstream D — the office administrator.
@@ -243,7 +244,7 @@ async function makeUserWithRole(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

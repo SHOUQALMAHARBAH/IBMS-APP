@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import type { RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * "WHAT DID THIS PERSON DO" — the question an audit trail is read for.
@@ -76,7 +77,7 @@ async function makeActor(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

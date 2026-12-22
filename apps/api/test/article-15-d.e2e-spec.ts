@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { exemptionLacksEvidence } from '../src/modules/compliance-risk/article-15-d.config';
+import { freshTotp } from './utils/totp';
 
 /**
  * ART. 15/d — «التواصل مع ثلاث شركات تأمين», OVER REAL HTTP.
@@ -170,7 +171,7 @@ async function makeUser(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

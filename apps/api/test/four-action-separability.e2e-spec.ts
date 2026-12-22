@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { authenticator } from 'otplib';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * THE FOUR-ACTION SCHEME IS SEPARABLE, OR IT IS ROWS IN A TABLE.
@@ -97,9 +98,7 @@ async function actorHolding(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(
-        /[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1],
-      ),
+      code: await freshTotp(/[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1]),
     })
     .expect(200);
 

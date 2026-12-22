@@ -86,9 +86,13 @@ describe('TOTP replay — walk finding A0', () => {
     const { row, recordAcceptedTotpStep } = credentialDouble(secretEnc);
     const service = serviceWith(recordAcceptedTotpStep);
 
-    expect(await service.verifyCodeOnce(codeAt(secret, now), row, now)).toBe(true);
+    expect(await service.verifyCodeOnce(codeAt(secret, now), row, now)).toBe(
+      true,
+    );
     const later = new Date(now.getTime() + TOTP_STEP_SECONDS * 1000);
-    expect(await service.verifyCodeOnce(codeAt(secret, later), row, later)).toBe(true);
+    expect(
+      await service.verifyCodeOnce(codeAt(secret, later), row, later),
+    ).toBe(true);
   });
 
   it('⛔ refuses a code from an EARLIER step once a later one has been spent', async () => {
@@ -100,8 +104,12 @@ describe('TOTP replay — walk finding A0', () => {
     const service = serviceWith(recordAcceptedTotpStep);
     const earlier = new Date(now.getTime() - TOTP_STEP_SECONDS * 1000);
 
-    expect(await service.verifyCodeOnce(codeAt(secret, now), row, now)).toBe(true);
-    expect(await service.verifyCodeOnce(codeAt(secret, earlier), row, now)).toBe(false);
+    expect(await service.verifyCodeOnce(codeAt(secret, now), row, now)).toBe(
+      true,
+    );
+    expect(
+      await service.verifyCodeOnce(codeAt(secret, earlier), row, now),
+    ).toBe(false);
   });
 
   it('✅ the ±1 step tolerance SURVIVES — the owner kept it by name', async () => {
@@ -138,7 +146,9 @@ describe('TOTP replay — walk finding A0', () => {
     const { row, recordAcceptedTotpStep } = credentialDouble(secretEnc);
     expect(row.lastAcceptedTotpStep).toBeNull();
     const service = serviceWith(recordAcceptedTotpStep);
-    expect(await service.verifyCodeOnce(codeAt(secret, now), row, now)).toBe(true);
+    expect(await service.verifyCodeOnce(codeAt(secret, now), row, now)).toBe(
+      true,
+    );
   });
 
   it('⚠️ `stepForCode` names the step a code belongs to, and the steps differ by one', () => {
