@@ -117,7 +117,7 @@ under a stated assumption.
 | 38 | **S5** — the revocation checklist: not bare dots, and «تم» after each item does not read as already done | open |  |  |  |
 | 39 | **A10** — «ما سيتأثر» is a side panel, not wedged into the page header | open |  |  |  |
 | 40 | **A17** — the employee identity tab: the date field sized, labels above their boxes, the count not glued to its name | open |  |  |  |
-| 41 | **Q6** — «يسري من 1/1/1970» | open |  |  |  |
+| 41 | **Q6** — «يسري من 1/1/1970» | open | de52526c |  | ⚠️ **built, no act e2e yet.** The render says «منذ البداية، قبل هذه الشاشة» for the chain's first link. ⛔ The STORED epoch is not moved — `seed.ts`'s own reason column says it is «the week every deadline in this database was already computed with», so moving it would make an older deadline uninterpretable. The row stays `open` until a spec signs in as `demo.compliance` and reads `/settings/working-calendar` |
 | 42 | **Part 3 — `/dashboards/executive` only**, as the reference the other nine will copy: figure tiles, then framed chart cards on a grid each titled with a question; at least a twelve-month trend, a comparison across lines, a share, a funnel and an ageing; Arabic names for every line and insurer; money in the system's one format; both themes; RTL; tooltips; a text alternative; the table collapsed under each chart. ⛔ Then STOP — the other nine are message 78 | open |  |  |  |
 | 43 | **Part 3 — the demo top-up seeds twelve months of varied data**, so no chart is one bar or a flat line | open |  |  |  |
 | 44 | **Part 4 — proof** — `bash scripts/from-empty.sh`, the api e2e, the act e2es, all against the real api; merge on 6/6 by name + `CLEAN` + 0 flaky; `main` green by name | open |  |  |  |
