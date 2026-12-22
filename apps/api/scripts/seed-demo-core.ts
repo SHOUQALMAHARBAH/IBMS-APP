@@ -3481,19 +3481,57 @@ export async function runFullPipeline(
  * `reasonCodesFor` at run time and the seeder THROWS if it is gone, so a rename is a loud stop on
  * the next run rather than thirty-two quiet refusals.
  */
-const DEMO_RATIONALE_CODES: Record<RationaleFactorKey, string> = {
-  coverage: 'MATCHES_SURVEY',
-  price: 'BEST_VALUE_NOT_LOWEST',
-  financialStrength: 'RATED_ADEQUATE',
-  claimsService: 'SETTLES_PROMPTLY',
-  deductible: 'MATCHES_CAPACITY',
-  policyConditions: 'NO_ONEROUS_CLAUSE',
+const DEMO_RATIONALE_CODES: Record<
+  RationaleFactorKey,
+  { code: string; note: string }
+> = {
+  /*
+   * 🔴 THE `note` IS THE OWNER'S RATIFIED SENTENCE, AND IT IS NOT DECORATION — DECISION 158
+   * TABLE هـ.
+   *
+   * ⚠️ THE FIRST DRAFT OF THIS REPAIR DROPPED ALL SEVEN. Message 74 row 7k turned each factor
+   * from a free-text sentence into a picked reason, so the obvious fix was `{ code }` alone —
+   * and `decision-158-seed-arabic.spec.ts` failed by name: «التغطية تطابق كل فرع أوصى به تقييم
+   * الاحتياجات.» is a sentence the OWNER RATIFIED, and a repair that silently removed it would
+   * have traded one defect for a quieter one.
+   *
+   * ⟶ `{ code, note }` is the shape the DTO already has, and the note is exactly where ruling 12
+   *   puts «وملاحظة اختيارية». The code is what the screen renders from its ready list; the note
+   *   is what a client reads in the recommendation document.
+   *
+   * ⛔ The seventh ratified sentence — «أفضل توازن بين اتّساع التغطية والسعر…» — is the SUMMARY
+   * `rationale`, a different field, and is unchanged.
+   */
+  coverage: {
+    code: 'MATCHES_SURVEY',
+    note: 'التغطية تطابق كل فرع أوصى به تقييم الاحتياجات.',
+  },
+  price: {
+    code: 'BEST_VALUE_NOT_LOWEST',
+    note: 'أقلّ قسط بين الشركات التي طُلب منها عرض.',
+  },
+  financialStrength: {
+    code: 'RATED_ADEQUATE',
+    note: 'للشركة تصنيف قوّة مالية جيّد.',
+  },
+  claimsService: {
+    code: 'SETTLES_PROMPTLY',
+    note: 'سجلّها في تسوية المطالبات محلياً جيّد وسريع.',
+  },
+  deductible: {
+    code: 'MATCHES_CAPACITY',
+    note: 'مبلغ التحمّل مناسب لحجم العميل.',
+  },
+  policyConditions: {
+    code: 'NO_ONEROUS_CLAUSE',
+    note: 'نصّ الوثيقة معتاد في السوق وبلا استثناءات غير مألوفة.',
+  },
 };
 
-function demoRationaleFactors(): Record<string, { code: string }> {
-  const out: Record<string, { code: string }> = {};
+function demoRationaleFactors(): Record<string, { code: string; note: string }> {
+  const out: Record<string, { code: string; note: string }> = {};
   for (const factor of RATIONALE_FACTOR_KEYS) {
-    const code = DEMO_RATIONALE_CODES[factor];
+    const { code, note } = DEMO_RATIONALE_CODES[factor];
     if (!reasonCodesFor(factor).includes(code)) {
       throw new Error(
         `seed:demo picks the reason "${code}" for the factor "${factor}" and ` +
@@ -3501,7 +3539,7 @@ function demoRationaleFactors(): Record<string, { code: string }> {
           `seeder did not; pick one of: ${reasonCodesFor(factor).join(', ')}.`,
       );
     }
-    out[factor] = { code };
+    out[factor] = { code, note };
   }
   return out;
 }

@@ -82,6 +82,39 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   SINGLE_INSURER_EXEMPTION_PREMIUM_CEILING_JOD: 'سقفُ القسطِ السنويّ',
   NET_EQUITY_FALL_SANCTION_PERCENT: 'انخفاضُ صافي حقوقِ الملكية',
   FORMER_AGENT_BAR_DAYS: 'حظرُ وكيلِ التأمينِ السابق',
+
+  /*
+   * ── 🔴 THE NINE THAT HAD NO NAME, NAMED — OWNER INSTRUCTION, MESSAGE 77 (WALK FINDING O4) ────
+   *
+   * Her words: *«The table gains an Arabic name column for every row»*. The coordinator's reading
+   * of what stood before it: *«الجدول بلا عمود اسم — «2» · «6» · «12» · «30» بلا ما يقول ما هي»*.
+   * Four bare figures in a column, and the only thing telling them apart was an article reference
+   * printed in English.
+   *
+   * ⚠️ AND THE م(٤/أ) ARGUMENT IS ANSWERED RATHER THAN OVERRULED. The note above records why those
+   * five were left unnamed — «one name over five codes, and five figures under one label is worse
+   * than no label at all, because the screen's whole job is to let an operator pick the row they
+   * mean». That reasoning stands, and what it rules out is **sharing م(٤/أ)'s single name across
+   * five rows**. It does not rule out naming each row for WHAT IT IS: a minimum capital or a
+   * branch ceiling, and which band. ⟶ Five distinct names, which is what the objection asked for.
+   *
+   * ⛔ AND THE ARTICLE IS STILL NOT INSIDE THE NAME. The screen renders it in its own column, and
+   * carrying it in both is the one-fact-two-homes defect in a single cell — the same rule the
+   * three above already follow.
+   *
+   * ✍️ Engineer's Arabic, registered in `docs/arabic-written-by-engineer.md` §٥١.
+   */
+  CAPITAL_MIN_JOD_BAND_1: 'الحدُّ الأدنى لرأسِ المال — الشريحةُ الأولى',
+  CAPITAL_MAX_BRANCHES_BAND_1: 'أقصى عددِ الفروع — الشريحةُ الأولى',
+  CAPITAL_MIN_JOD_BAND_2: 'الحدُّ الأدنى لرأسِ المال — الشريحةُ الثانية',
+  CAPITAL_MAX_BRANCHES_BAND_2: 'أقصى عددِ الفروع — الشريحةُ الثانية',
+  CAPITAL_MIN_JOD_BAND_3: 'الحدُّ الأدنى لرأسِ المال — الشريحةُ الثالثة',
+  MIN_CAPITAL_JOD_ABOVE_FIVE_PHYSICAL_BRANCHES:
+    'الحدُّ الأدنى لرأسِ المالِ فوقَ خمسةِ فروعٍ فعليّة',
+  RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY:
+    'مهلةُ تقديمِ طلبِ تجديدِ ترخيصِ الوسيط',
+  ARTICLE_14C_SUSPENSION_LIMIT_YEARS: 'حدُّ مدّةِ وقفِ الترخيص',
+  MIN_INSURERS_PER_REQUEST: 'أقلُّ عددِ شركاتٍ لكلِّ طلبِ عرض',
 };
 
 /**
@@ -96,17 +129,18 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
  *   instrument figure legitimately arrives unnamed, and the list is where it waits.
  */
 export const ARTICLE_IS_THE_NAME: readonly string[] = [
-  // م(٤/أ) — five codes, one Arabic name between them. See the note above.
-  'CAPITAL_MIN_JOD_BAND_1',
-  'CAPITAL_MAX_BRANCHES_BAND_1',
-  'CAPITAL_MIN_JOD_BAND_2',
-  'CAPITAL_MAX_BRANCHES_BAND_2',
-  'CAPITAL_MIN_JOD_BAND_3',
-  // And the four decision 123's reading table does not reach at all.
-  'RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY',
-  'MIN_CAPITAL_JOD_ABOVE_FIVE_PHYSICAL_BRANCHES',
-  'ARTICLE_14C_SUSPENSION_LIMIT_YEARS',
-  'MIN_INSURERS_PER_REQUEST',
+  /*
+   * 🔴 EMPTY SINCE 22 DECEMBER 2026 — AND IT IS KEPT, NOT DELETED.
+   *
+   * The owner's instruction in message 77 («The table gains an Arabic name column for every row»)
+   * emptied it: all nine codes that waited here are named above. ⛔ Removing the list with them
+   * would remove the SLOT a new instrument figure legitimately arrives into — and the spec's
+   * «every code is in exactly one list» assertion is what then forces somebody to decide, instead
+   * of the new figure falling back to its article and looking fine.
+   *
+   * ⚠️ IT IS NOT A RATCHET IN EITHER DIRECTION. A fourteenth figure arrives unnamed and waits
+   * here; she names it and it leaves. Empty is the state, not the goal.
+   */
 ];
 
 /**

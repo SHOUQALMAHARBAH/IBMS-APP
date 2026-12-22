@@ -87,6 +87,13 @@ const KINDS: readonly LegalValueKind[] = [
   'MONEY_JOD',
   'COUNT',
   'CALENDAR_DAYS',
+  /* 🔴 THE THREE art. 15 NEEDS — walk finding O5, «الأنواع بلا «أيام عمل/شهر/ساعة»». They sit
+     beside CALENDAR_DAYS rather than at the end, because the choice a reader is making is
+     «which kind of day», and an option four rows below the one it is being told apart from is
+     an option nobody compares it with. */
+  'WORKING_DAYS',
+  'MONTHS',
+  'HOURS',
   'YEARS',
   'PERCENT',
   'DATE',
@@ -313,6 +320,10 @@ export default function ProviderLegalValuesPage() {
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            /* 🔴 THE NAME COLUMN — walk finding O4, her own instruction in message 77. It is
+               FIRST, because it is what a reader looks for: the figure is the row's own name (see
+               the note below) and «2» tells nobody which 2 it is. */
+            t('legalValuesName'),
             t('legalValuesColArticle'),
             t('legalValuesColPage'),
             t('legalValuesColEffectiveFrom'),
@@ -378,6 +389,11 @@ export default function ProviderLegalValuesPage() {
                       }
                     : {}),
                   cells: [
+                    /* ⚠️ `nameAr` AND NOT `name`. The English `name` the catalogue carries stays
+                       out of the Arabic table entirely — decision 160 ruling 2, «الجملة العربية لا
+                       تحمل … كلمة لاتينية» — and the api falls back to the ARTICLE for a figure
+                       nobody has named, so this cell is never blank. */
+                    row.nameAr,
                     row.sourceArticle ?? t('commonEmptyField'),
                     row.sourcePrintedPage === null
                       ? t('commonEmptyField')
@@ -684,6 +700,9 @@ const LEGAL_VALUE_KIND_KEY: Record<
   | 'legalValueKindMoney'
   | 'legalValueKindCount'
   | 'legalValueKindDays'
+  | 'legalValueKindWorkingDays'
+  | 'legalValueKindMonths'
+  | 'legalValueKindHours'
   | 'legalValueKindYears'
   | 'legalValueKindPercent'
   | 'legalValueKindDate'
@@ -692,6 +711,9 @@ const LEGAL_VALUE_KIND_KEY: Record<
   MONEY_JOD: 'legalValueKindMoney',
   COUNT: 'legalValueKindCount',
   CALENDAR_DAYS: 'legalValueKindDays',
+  WORKING_DAYS: 'legalValueKindWorkingDays',
+  MONTHS: 'legalValueKindMonths',
+  HOURS: 'legalValueKindHours',
   YEARS: 'legalValueKindYears',
   PERCENT: 'legalValueKindPercent',
   DATE: 'legalValueKindDate',

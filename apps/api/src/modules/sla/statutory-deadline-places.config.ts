@@ -1,36 +1,59 @@
 /**
- * 🔴 MODULE 2 §٤.٥ — THE PLACE FOR EACH DEADLINE THE PAPER SAYS «تنزل». Message 74 row 8.
+ * 🔴 THE FOUR PLACES FOR THE DEADLINES OF INSTRUCTIONS No. 9 OF 2026, art. 15 — printed page 18.
  *
- * §٤.٥, verbatim: *«**المُهَلُ اللي تنزل:** ٧ أيامِ عملٍ للتوريد · ٣ للمطالبات · ٤٥ يوماً
- * للتجديد · شهرٌ لإشعارِ العميل · ١٥ ساعةَ تدريبٍ سنوياً. **وكلُّها قيمٌ من جدولِ م١، لا أرقامٌ
- * هنا.**»*
+ * ## ⛔ THIS FILE WAS BUILT FROM THE MODULE PAPER AND THE MODULE PAPER IS WRONG ABOUT TWO OF THEM
  *
- * ## ⛔ WHAT THIS FILE DOES **NOT** CONTAIN
+ * Message 74 row 8 built these places from module 2 §٤.٥, which lists *«٧ أيامِ عملٍ للتوريد · ٣
+ * للمطالبات · ٤٥ يوماً للتجديد · شهرٌ لإشعارِ العميل · ١٥ ساعةَ تدريبٍ سنوياً»*. On 22 December the
+ * owner read the result and corrected it by name:
  *
- * **Not one figure and not one article number.** §٤.٥'s last sentence is the whole instruction —
- * «قيمٌ من جدولِ م١، لا أرقامٌ هنا» — and message 74's own brief repeats it: the coordinator reads
- * the figures off the page images and the OWNER enters them on the provider's legal-values screen.
- * ⟶ What is built here is the PLACE: the code a figure will be entered under, what it is called,
- *   and which act starts its clock. A file that also carried «7» would be the thing §٤.٥ forbids,
- *   and would be the second home that makes the owner's entry pointless.
+ *   > «Art. 15/ي/2 is the transfer of claim money to the customer, counted from the office's
+ *   >  receipt of it from the insurer. Your question still quotes the module paper's wrong
+ *   >  wording. Check the row's name, code and clock … and correct the module paper too.»
  *
- * ## ⚠️ AND THE **KIND** IS NOT ASSERTED EITHER, WHICH IS THE SUBTLER HALF
+ * ⚠️ **AND THE CORRECT READING WAS ALREADY IN THIS REPOSITORY, UNUSED.**
+ * `docs/legal-deadlines-read-from-instructions-9-2026-12-15.md` was written on 15 December FROM
+ * THE PRINTED PAGE IMAGES, and its §ب says exactly this: *«النصّ ليس عن الإبلاغ عن المطالبة؛ هو عن
+ * تحويل مبلغها للعميل»*. A paper in `docs/` disagreed with a config for a week and nothing read
+ * both. ⟶ The reading document is this file's source now, named per row.
  *
- * A unit is not a figure, and §٤.٥ does state units — «أيام عمل», «يوماً», «شهرٌ», «ساعةَ». So
- * three of the four could carry a kind. **The fourth could not**: «٣ للمطالبات» follows «٧ أيامِ
- * عملٍ للتوريد» and says only «٣». Whether those three are WORKING days or calendar days is the
- * difference between a Thursday and a Sunday on a Jordanian week, and the paper does not settle it.
+ * ## WHAT THE TWO WRONG ROWS WERE
  *
- * ⟶ So `unitFromThePaper` records what §٤.٥ says — INCLUDING that it says nothing for the claims
- *   row — and the KIND is the owner's to choose with the figure, on the same screen, in the same
- *   act. ⛔ Guessing «probably working days, like the one before it» is exactly the inference a
- *   legal register exists to prevent, and it would be invisible once entered.
+ *   `CLAIM_NOTIFICATION_TO_INSURER`, clock at `POST /claims`
+ *     ⟶ **the wrong ACT entirely.** Art. 15/ي/٢ is «تحويل مبالغ المطالبات المودعة من شركة التأمين
+ *       لصالح العميل أو المستفيد» — the office moving money it has RECEIVED. Notifying an insurer
+ *       of a claim is a different act with a different clock, and attaching a statutory deadline
+ *       to it would have put a regulator's figure on the wrong event for ever.
  *
- * ## ⚠️ AND «٤٥ يوماً للتجديد» IS NOT HERE, BECAUSE IT ALREADY HAS ITS PLACE
+ *   `CUSTOMER_NOTICE_PERIOD`, no clock, assigned to module 4
+ *     ⟶ **the wrong SUBJECT.** Art. 15/ن is «اعلام العميل في حال رغبة شركة التأمين بتجديد عقد
+ *       التأمين قبل شهر على الأقل من تاريخ انتهاء عقد التأمين» — the renewal notice, which module
+ *       4 (mandates and consents) does not own and the RENEWAL case does. Message 74 row 8
+ *       recorded «no act in this product starts this clock», which was true of the act it had
+ *       invented and false of the one the article names: a renewal case carries the policy's
+ *       expiry date, and the deadline counts BACK from it.
  *
- * `RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY` is seeded with its figure, its article and the
- * printed page it was read on. §٤.٥ names five deadlines and four of them need a place; a fifth
- * row here would be a second home for a figure that already has one.
+ * ## ⛔ WHAT THIS FILE STILL DOES NOT CONTAIN
+ *
+ * **Not one figure, not one article number and not one page.** §٤.٥'s own last sentence governs —
+ * «وكلُّها قيمٌ من جدولِ م١، لا أرقامٌ هنا» — and the owner's answer of 22 December repeats it:
+ * «الإدارة تُدخلها بنفسها من شاشة المزوّد. لا تكتب أيّاً منها». ⟶ What is built is the PLACE: the
+ * code a figure will be entered under, its name, and which act starts its clock. The figures, the
+ * articles and the printed pages are hers to enter on `/provider-legal-values`.
+ *
+ * ⚠️ `unitFromThePaper` IS A TRANSCRIPTION AND NOT A CHOICE. It records what the INSTRUMENT says,
+ * read off the page images — and the four are no longer in doubt the way §٤.٥ left them: art.
+ * 15/ي/١ and 15/ي/٢ both say «أيام عمل», 15/ن says «شهر» and 15/ل says «ساعة سنوياً». ⛔ The screen
+ * still asks her to pick the kind beside the figure, because a transcription is evidence and an
+ * entry is a decision.
+ *
+ * ## ⚠️ AND «٤٥ يوماً للتجديد» IS NOT HERE, FOR A REASON §٤.٥ GETS WRONG TOO
+ *
+ * `RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY` already ships with its figure, its article and the
+ * page it was read on — and it is the broker's own LICENCE renewal (art. 11, printed page 15). The
+ * reading document's own note: the other 45 days, in art. 19/أ/٦, is the INSURER telling the
+ * BROKER about a customer's renewal. Two similar figures, two different articles, and neither is
+ * art. 15/ن's month.
  */
 
 /** Which act starts this clock, and where that wiring lives — or what is missing. */
@@ -40,6 +63,15 @@ export interface DeadlineClock {
    * MEASUREMENT recorded here rather than a gap papered over.
    */
   startsAt: string | null;
+  /**
+   * 🔴 WHICH DIRECTION THE CLOCK RUNS, and art. 15/ن is why this field exists.
+   *
+   * Three of the four are «within N of the act». The renewal notice is «at least a month BEFORE
+   * the policy expires» — the act is in the future and the deadline is counted BACKWARD from it.
+   * ⛔ Modelling that as a forward deadline would compute a due date after the thing it is meant
+   * to precede, which is a figure that looks right and is the wrong side of the event.
+   */
+  direction: 'FORWARD_FROM_THE_ACT' | 'BACKWARD_FROM_THE_ACT';
   /**
    * Where the clock is computed, or where the module paper records that it will be.
    * ⛔ Every one of these resolves through `WorkingCalendar.deadlineOn` when it is wired —
@@ -51,12 +83,20 @@ export interface DeadlineClock {
 export interface StatutoryDeadlinePlace {
   /** The `LegalValue.code` the owner will enter the figure under. */
   code: string;
-  /** Her own word for the deadline, sliced from §٤.٥. ⛔ Never the figure beside it. */
+  /**
+   * The deadline's name, from the INSTRUMENT's own wording rather than from §٤.٥'s summary of it.
+   * ⛔ Never the figure beside it.
+   */
   nameAr: string;
   nameEn: string;
   /**
-   * What §٤.٥ says about this one's UNIT, quoted. ⛔ `null` where it says nothing, which is a
-   * fact about the paper and not an omission here.
+   * What the INSTRUMENT says about this one's unit, transcribed from the printed page via
+   * `docs/legal-deadlines-read-from-instructions-9-2026-12-15.md`.
+   *
+   * ⚠️ IT WAS `null` FOR THE CLAIMS ROW and is not any more. §٤.٥ says only «٣», and message 74
+   * row 8 recorded that absence rather than inheriting the neighbour's unit — which was the right
+   * call against the paper it had. The INSTRUMENT says «ثلاثة أيام عمل», and the owner confirmed
+   * «Working days» on 22 December.
    */
   unitFromThePaper: string | null;
   clock: DeadlineClock;
@@ -65,74 +105,86 @@ export interface StatutoryDeadlinePlace {
 export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
   {
     code: 'REMITTANCE_TO_INSURER',
-    nameAr: 'مهلةُ التوريد',
-    nameEn: 'Remittance to the insurer',
-    // «٧ أيامِ عملٍ للتوريد» — the unit is stated; the figure is the owner's to enter.
+    nameAr: 'مهلةُ توريدِ القسطِ إلى شركةِ التأمين',
+    nameEn: 'Remitting the premium to the insurer',
+    // art. 15/ي/١ — «وتحويلها الى حساب شركة التأمين خلال مدة لا تتجاوز … أيام عمل من تاريخ قبضها».
     unitFromThePaper: 'أيام عمل',
     clock: {
-      startsAt: 'the collection the remittance is raised against',
+      startsAt: 'the office receiving the premium from the customer — the collection the ' +
+        'remittance is raised against',
+      direction: 'FORWARD_FROM_THE_ACT',
       wiredAt:
-        'docs/modules/module-08-collection-remittance-trust-account.md — that module owns the act, ' +
-        'and §٤.٥’s own rule is that the figure comes from the legal-values table rather ' +
+        'docs/modules/module-08-collection-remittance-trust-account.md — that module owns the ' +
+        'act, and §٤.٥’s own rule is that the figure comes from the legal-values table rather ' +
         'than from that module. Nothing computes this deadline today.',
     },
   },
   {
-    code: 'CLAIM_NOTIFICATION_TO_INSURER',
-    nameAr: 'مهلةُ المطالبات',
-    nameEn: 'Claim notification to the insurer',
     /*
-     * ⛔ NULL, AND THIS IS THE ROW THE WHOLE «no figures here» RULE IS BEST READ THROUGH. §٤.٥
-     * says «٣ للمطالبات» and nothing else: the «أيام عمل» two items earlier governs that item,
-     * not this one. Working days and calendar days are a Thursday against a Sunday on a Jordanian
-     * week, and inheriting the neighbour's unit is the inference a legal register exists to stop.
+     * 🔴 RENAMED FROM `CLAIM_NOTIFICATION_TO_INSURER`, 2026-12-22, BY THE OWNER'S OWN CORRECTION.
+     *
+     * ⚠️ AND THE CODE IS RENAMED RATHER THAN A SECOND ROW ADDED. No `LegalValue` row has ever
+     * been entered under the old code — measured on a database built from nothing — so nothing
+     * points at it; leaving it in place beside the right one would offer the owner two rows for
+     * one article and let a figure be entered under the wrong act.
      */
-    unitFromThePaper: null,
+    code: 'CLAIM_MONEY_TO_CUSTOMER',
+    nameAr: 'مهلةُ تحويلِ مبلغِ المطالبةِ إلى العميلِ أو المستفيد',
+    nameEn: 'Transferring the claim money to the customer or beneficiary',
+    // art. 15/ي/٢ — «خلال مدة لا تتجاوز … أيام عمل من تاريخ استلامها».
+    unitFromThePaper: 'أيام عمل',
     clock: {
-      startsAt: 'the claim notification (`POST /claims`)',
+      startsAt:
+        'the office RECEIVING the settlement amount from the insurer — ⛔ not the claim ' +
+        'notification, which is a different act and was this row’s clock until 2026-12-22',
+      direction: 'FORWARD_FROM_THE_ACT',
       wiredAt:
-        'apps/api/src/modules/claim/claim.service.ts — the act EXISTS and already stamps its own ' +
-        'follow-up threshold; the statutory deadline attaches to the same write once the figure ' +
-        'and its unit are entered.',
+        'apps/api/src/modules/claim/claim.service.ts — the settlement is recorded there, and ' +
+        'the receipt of the insurer’s payment is the event this clock hangs on. ⚠️ MEASURED ' +
+        '2026-12-22: `Settlement` records that the insurer paid, so the act exists; the ' +
+        'statutory deadline attaches to that write once the figure and its unit are entered.',
     },
   },
   {
-    code: 'CUSTOMER_NOTICE_PERIOD',
-    nameAr: 'مهلةُ إشعارِ العميل',
-    nameEn: 'Notice period to the customer',
-    // «شهرٌ لإشعارِ العميل» — a month; the figure and what a «month» counts as are the owner's.
+    /*
+     * 🔴 RENAMED FROM `CUSTOMER_NOTICE_PERIOD`, 2026-12-22. The old name named no act in the
+     * instrument: «إشعار العميل» could be any notice, and message 74 row 8 therefore recorded
+     * that no act starts it and sent it to module 4. Art. 15/ن names the act exactly.
+     */
+    code: 'RENEWAL_INTENT_NOTICE_TO_CUSTOMER',
+    nameAr: 'مهلةُ إعلامِ العميلِ برغبةِ الشركةِ في تجديدِ العقد',
+    nameEn: 'Telling the customer the insurer wishes to renew',
+    // art. 15/ن — «قبل شهر على الأقل من تاريخ انتهاء عقد التأمين».
     unitFromThePaper: 'شهر',
     clock: {
-      startsAt: null,
-      /*
-       * ⚠️ MEASURED 2026-12-16: there is no act in this product that starts a customer-notice
-       * clock. Notices are published per office (`/privacy-notices`) and consent is captured per
-       * touchpoint; neither is «the office told this customer, and a month runs from then».
-       * ⛔ Inventing one to give the clock somewhere to live would be a deadline against an event
-       * nobody records.
-       */
+      startsAt:
+        'the policy’s EXPIRY date, on the renewal case — the deadline falls at least this long ' +
+        'BEFORE it',
+      direction: 'BACKWARD_FROM_THE_ACT',
       wiredAt:
-        'docs/modules/module-04-mandates-consents-and-channel.md — recorded there as the module ' +
-        'that will own the act. Measured 2026-12-16: no act in this product starts this clock ' +
-        'today.',
+        'apps/api/src/modules/renewal/renewal-case.service.ts — a renewal case carries the ' +
+        'policy and therefore its expiry, which is the date this counts back from. ⚠️ MEASURED ' +
+        '2026-12-22: message 74 row 8 recorded «no act in this product starts this clock», ' +
+        'which was true of the act it had invented («the office told THIS customer») and false ' +
+        'of the one art. 15/ن names.',
     },
   },
   {
     code: 'ANNUAL_TRAINING_HOURS',
     nameAr: 'ساعاتُ التدريبِ السنوية',
     nameEn: 'Annual training hours',
-    // «١٥ ساعةَ تدريبٍ سنوياً» — hours a year.
+    // art. 15/ل — «لا تقل مدتها عن … ساعة سنوياً».
     unitFromThePaper: 'ساعة سنوياً',
     clock: {
       startsAt: null,
       /*
-       * ⚠️ AND THIS ONE IS NOT A DEADLINE AT ALL, which is worth saying rather than forcing.
-       * «١٥ ساعةَ تدريبٍ سنوياً» is a QUANTITY to be met within a year, not a span counted from an
-       * act — so `WorkingCalendar.deadlineOn` is the wrong instrument for it and wiring it there
-       * would produce a due date for something that has none. ⛔ It keeps its place in the legal
-       * table (it is a figure the instrument states and the office is measured against) and takes
-       * no clock.
+       * ⚠️ AND THIS ONE IS NOT A DEADLINE AT ALL, which the owner confirmed on 22 December
+       * («yours: correct»). It is a QUANTITY to be met within a year, not a span counted from an
+       * act — so `WorkingCalendar.deadlineOn` is the wrong instrument and wiring it there would
+       * produce a due date for something that has none. ⛔ It keeps its place in the legal table,
+       * because it is a figure the instrument states and the office is measured against.
        */
+      direction: 'FORWARD_FROM_THE_ACT',
       wiredAt:
         'docs/modules/module-12-complaints-and-regulatory-returns.md — which the module index ' +
         'gives «عدّادُ التدريب» to. ⚠️ A quantity per YEAR rather than a span from an act, so it ' +

@@ -8553,6 +8553,13 @@ enum LegalValueKind {
   MONEY_JOD
   COUNT
   CALENDAR_DAYS
+  /// 🔴 THE THREE UNITS art. 15 USES — walk finding O5, 2026-12-22. «سبعة أيام عمل» (15/ي/١),
+  /// «ثلاثة أيام عمل» (15/ي/٢), «قبل شهر على الأقل» (15/ن) and «خمس عشرة ساعة سنوياً» (15/ل) could
+  /// none of them be entered: the only near-fit was CALENDAR_DAYS, and seven WORKING days recorded
+  /// as seven calendar days is a Thursday against a Sunday on a Jordanian week.
+  WORKING_DAYS
+  MONTHS
+  HOURS
   YEARS
   PERCENT
   DATE

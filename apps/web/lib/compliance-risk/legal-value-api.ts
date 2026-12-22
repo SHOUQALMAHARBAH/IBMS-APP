@@ -25,6 +25,12 @@ export type LegalValueKind =
   | 'MONEY_JOD'
   | 'COUNT'
   | 'CALENDAR_DAYS'
+  /* 🔴 THE UNITS art. 15 USES — walk finding O5, 2026-12-22. «سبعة أيام عمل» could not be
+     entered at all: the nearest kind was CALENDAR_DAYS, and seven working days stored as seven
+     calendar days is a Thursday against a Sunday on a Jordanian week. */
+  | 'WORKING_DAYS'
+  | 'MONTHS'
+  | 'HOURS'
   | 'YEARS'
   | 'PERCENT'
   | 'DATE'
@@ -40,6 +46,15 @@ export interface LegalValueRow {
    *  otherwise the row is identified by its ARTICLE — see `legalValueNameAr` on the api side for
    *  the measurement of which of the thirteen figures have an Arabic name at all. */
   name: string;
+  /**
+   * 🔴 THE ARABIC NAME — WALK FINDING O4, 2026-12-22. «الجدول بلا عمود اسم»: the table rendered
+   * four bare figures told apart only by an article reference, printed in English.
+   *
+   * ⛔ RESOLVED BY THE API, never here. `legalValueNameAr` is the one home for «which name does
+   * this code have» AND for the article fallback where nobody has named one; a second copy in
+   * this file would be two answers to one question.
+   */
+  nameAr: string;
   kind: LegalValueKind;
   /** A STRING, because a JOD amount may never exist as a JS number in this codebase. */
   numericValue: string | null;
