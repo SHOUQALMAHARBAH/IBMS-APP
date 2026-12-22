@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { anchoredAttributes, anchoredCount } from '../support/anchored';
 
 /**
  * 🔴 ACT e2e — WALK FINDINGS S3, S4, C1, M1 and L1. The home screen's dead controls.
@@ -53,7 +54,10 @@ test.describe('live — every home item goes somewhere, or is not a control', ()
     await settleLive(page);
 
     const row = page.locator('[data-queue-row="bell-legal_value_changed"]');
-    if ((await row.count()) === 0) {
+    /* ⚠️ ANCHORED on the work board rather than on the row: the row's ABSENCE is a legitimate
+       answer here (the office may have acknowledged every change), so the anchor has to be
+       something that is always there — otherwise «no row» and «no page» look identical. */
+    if ((await anchoredCount(row, page.locator('[data-home-work]'))) === 0) {
       /* The office has acknowledged every instrument change, which is a legitimate state. The
          assertion below has nothing to stand on, and saying so beats passing silently. */
       test.skip(true, 'no unacknowledged instrument change on this database');
@@ -77,10 +81,18 @@ test.describe('live — every home item goes somewhere, or is not a control', ()
      * «at most one of the pair», not «the work row exists»: on a database with nothing awaiting
      * check neither is shown, and that is correct too.
      */
-    const work = await page.locator('[data-queue-row="policy_awaiting_check"]').count();
-    const bell = await page
-      .locator('[data-queue-row="bell-policy_awaiting_check"]')
-      .count();
+    /* ⚠️ BOTH ANCHORED ON THE WORK BOARD, for the reason the previous test carries: zero of each
+       is a legitimate state on a database with nothing awaiting check, so the anchor must be the
+       board and not the rows. */
+    const board = page.locator('[data-home-work]');
+    const work = await anchoredCount(
+      page.locator('[data-queue-row="policy_awaiting_check"]'),
+      board,
+    );
+    const bell = await anchoredCount(
+      page.locator('[data-queue-row="bell-policy_awaiting_check"]'),
+      board,
+    );
     expect(
       work + bell,
       'both the work row and the bell line for policies awaiting check are on screen — ' +
@@ -96,7 +108,7 @@ test.describe('live — every home item goes somewhere, or is not a control', ()
     await settleLive(page);
 
     const actions = page.locator('[data-home-create-action]');
-    const count = await actions.count();
+    const count = await anchoredCount(actions, actions.first());
     expect(count, 'this reader was offered nothing to start').toBeGreaterThan(0);
 
     for (let i = 0; i < count; i += 1) {
@@ -108,9 +120,9 @@ test.describe('live — every home item goes somewhere, or is not a control', ()
      * 🔴 AND EACH ONE OPENS THE ACT. Pressed one at a time, returning home between, because the
      * destinations differ: a panel on the list it lands on, or a create route.
      */
-    const kinds = await actions.evaluateAll((nodes) =>
-      nodes.map((n) => n.getAttribute('data-home-create-action') ?? ''),
-    );
+    const kinds = (
+      await anchoredAttributes(actions, 'data-home-create-action')
+    ).map((k) => k ?? '');
     for (const kind of kinds) {
       await page.goto('/');
       await settleLive(page);

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { anchoredAttributes, anchoredCount } from '../support/anchored';
 
 /**
  * 🔴 ACT e2e — WALK FINDING M4. «المالية: مستطيل أخضر مصمت يملأ الشاشة كلها … يبدو عطلاً.»
@@ -27,7 +28,11 @@ test.describe('live — the financial dashboard is a chart and not a block', () 
     await settleLive(page);
 
     const plots = page.locator('svg[data-plot]');
-    const count = await plots.count();
+    /* ⚠️ ANCHORED, because `count()` before render answers 0 — and 0 is exactly the number this
+       test's non-vacuity check is about, so the bare call would satisfy the thing it exists to
+       refuse. The anchor is the first plot itself: if none renders, the assertion below fails
+       with «nothing to anchor on» rather than with «0 is not greater than 0». */
+    const count = await anchoredCount(plots, plots.first());
     /* ⛔ NON-VACUITY FIRST. «every plot is short enough» is trivially true of a page with no
        plots, which is exactly what a failed load looks like. */
     expect(count, 'the financial dashboard rendered no plot at all').toBeGreaterThan(0);
@@ -55,10 +60,13 @@ test.describe('live — the financial dashboard is a chart and not a block', () 
      * width depends on the card and the UNIT width is what the plot decided.
      */
     const ageing = page.locator('[data-testid="dfin-chart-ageing"] svg[data-plot="stacked"]');
-    if ((await ageing.count()) > 0) {
-      const widths = await ageing.locator('rect').evaluateAll((nodes) =>
-        nodes.map((n) => Number(n.getAttribute('width') ?? 0)),
-      );
+    if ((await anchoredCount(ageing, ageing.first())) > 0) {
+      /* ⚠️ `anchoredAttributes` reads the attribute off a set it has first proved is rendered;
+         a bare `evaluateAll` on an unrendered page enumerates nothing and every assertion in the
+         loop below is then vacuously true. */
+      const widths = (
+        await anchoredAttributes(ageing.locator('rect'), 'width')
+      ).map((w) => Number(w ?? 0));
       expect(widths.length, 'the ageing plot drew no segment').toBeGreaterThan(0);
       for (const w of widths) {
         expect(w, `an ageing segment is ${w} of 640 viewBox units wide`).toBeLessThanOrEqual(72);

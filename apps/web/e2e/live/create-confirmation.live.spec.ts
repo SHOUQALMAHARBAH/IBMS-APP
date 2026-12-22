@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { anchoredCount } from '../support/anchored';
 
 /**
  * 🔴 ACT e2e — WALK FINDING A16 AND PATTERN ن٢. «لا رسالة نجاح، واللوحة تبقى مفتوحة.»
@@ -58,7 +59,11 @@ test.describe('live — a successful create says so, where the reader is', () =>
     /* Whatever else the form requires, filled from its own `required` markup rather than from a
        list in this spec — a list here goes stale the first time the form gains a field. */
     const required = form.locator('input[required]:not([disabled])');
-    const count = await required.count();
+    /* ⚠️ `anchoredCount` AND NOT `.count()` — eslint refuses the bare call by name, and it is
+       right: before the panel has rendered, `count()` answers 0, which is a plausible number of
+       required fields and would make this loop a silent no-op. The anchor is the form, already
+       asserted visible above. */
+    const count = await anchoredCount(required, form);
     for (let i = 0; i < count; i += 1) {
       const input = required.nth(i);
       if ((await input.inputValue()) !== '') continue;

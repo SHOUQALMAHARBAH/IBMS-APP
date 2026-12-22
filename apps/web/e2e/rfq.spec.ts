@@ -3252,7 +3252,14 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   await expect(page.getByTestId("invoice-status")).toHaveText("Invoiced");
   await expect(page.getByText("JOD 15,350.000")).toBeVisible();
   // The remaining balance is shown while the invoice is part-paid.
-  await expect(page.getByText("Outstanding balance")).toBeVisible();
+  /* ⚠️ `exact: true` — walk pattern ن٥ put a SECOND «Outstanding balance» on this screen when
+     the figure moved OUT of the receipt field's placeholder and became a line beside it. That
+     line reads «Outstanding balance 100000.000», so an exact match is the label on its own and
+     resolves to one element. ⛔ Not `.first()`, which would keep passing if the label this test
+     is about vanished and the new line stayed. */
+  await expect(
+    page.getByText("Outstanding balance", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("JOD 100,000.000")).toBeVisible();
 
   /*
@@ -3280,7 +3287,9 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   // "Collected"). Asserting the count says exactly that, where a bare
   // `toBeVisible()` would trip Playwright's strict mode on the ambiguity.
   await expect(page.getByText("JOD 115,350.000")).toHaveCount(2);
-  await expect(page.getByText("Outstanding balance")).toBeHidden();
+  await expect(
+    page.getByText("Outstanding balance", { exact: true }),
+  ).toBeHidden();
 
   // 2. reconcile
   await page.getByRole("button", { name: "Reconcile collected funds" }).click();
