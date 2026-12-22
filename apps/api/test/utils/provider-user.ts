@@ -1,7 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { rawPrisma } from '../tenant-prisma';
 import { freshTotp } from './totp';
 

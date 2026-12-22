@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { createTestApp } from './utils/test-app';
 import { rawPrisma } from './tenant-prisma';
 import { freshTotp } from './utils/totp';

@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { type RoleName } from '@ibms/db';
 import { TEST_ORGANIZATION_ID, ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
