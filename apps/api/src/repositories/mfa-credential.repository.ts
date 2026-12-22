@@ -42,6 +42,20 @@ export class MfaCredentialRepository {
     });
   }
 
+  /**
+   * 🔴 THE TIME-STEP THIS CREDENTIAL JUST SPENT — walk finding A0.
+   *
+   * ⛔ A plain assignment and not a `max(existing, step)`: `MfaService.verifyCodeOnce` has already
+   * refused anything at or below the stored value, so by the time this runs `step` is strictly
+   * greater. Guarding again here would be a second answer to a question one layer owns.
+   */
+  recordAcceptedTotpStep(id: string, step: number): Promise<MfaCredential> {
+    return this.prisma.client.mfaCredential.update({
+      where: { id },
+      data: { lastAcceptedTotpStep: step, lastUsedAt: new Date() },
+    });
+  }
+
   touchLastUsed(id: string): Promise<MfaCredential> {
     return this.prisma.client.mfaCredential.update({
       where: { id },

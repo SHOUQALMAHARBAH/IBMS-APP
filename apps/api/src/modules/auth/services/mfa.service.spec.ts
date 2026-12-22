@@ -7,8 +7,18 @@ beforeAll(() => {
   process.env.MFA_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 });
 
+/**
+ * ⚠️ A STANDING DOUBLE for the credential repository — walk finding A0 gave `MfaService` a
+ * dependency, and every test here exercises the PURE half (secrets, encryption, the tolerance
+ * window), which never reaches it. ⛔ A real repository would need a database for tests that
+ * are arithmetic.
+ */
+const noCredentials = {
+  recordAcceptedTotpStep: () => Promise.resolve(undefined),
+} as unknown as ConstructorParameters<typeof MfaService>[0];
+
 describe('MfaService', () => {
-  const service = new MfaService();
+  const service = new MfaService(noCredentials);
 
   it('generates a secret, encrypts it, and verifies a code generated from the raw secret', () => {
     const secret = service.generateTotpSecret();

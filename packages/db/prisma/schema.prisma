@@ -1100,6 +1100,12 @@ model MfaCredential {
   isActive             Boolean           @default(true)
   createdAt            DateTime          @default(now())
   lastUsedAt           DateTime?
+  /// 🔴 THE LAST TOTP TIME-STEP THIS CREDENTIAL ACCEPTED — walk finding A0, and RFC 6238 §5.2's
+  /// requirement that a verifier not accept a second authentication with the same step.
+  /// `floor(unixSeconds / 30)`. ⛔ NOT the code and not a hash of one: a step number is a
+  /// monotonic counter and discloses nothing. NULL means «has never verified», which is a real
+  /// state for a credential enrolled before this column existed.
+  lastAcceptedTotpStep Int?
   // Reserved for the WebAuthn/hardware-token fast-follow — unused by TOTP.
   webauthnCredentialId String?           @unique
   webauthnPublicKeyEnc String? // -- ENCRYPT

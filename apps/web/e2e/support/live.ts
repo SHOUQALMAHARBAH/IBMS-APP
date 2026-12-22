@@ -162,6 +162,68 @@ function rememberSecret(actor: string, secret: string): void {
   writeFileSync(SECRET_CACHE, JSON.stringify(all), 'utf8');
 }
 
+/** One TOTP step, in seconds — the api's own `TOTP_STEP_SECONDS`. */
+const STEP_SECONDS = 30;
+
+/** Which step this run has already spent for each actor. Beside the secrets, same lifetime. */
+const SPENT_CACHE = 'test-results/live-spent-steps.json';
+
+function readSpent(): Record<string, number> {
+  try {
+    return JSON.parse(readFileSync(SPENT_CACHE, 'utf8')) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * 🔴 A CODE FROM A STEP THIS RUN HAS NOT SPENT — AND THE REPLAY GUARD IS WHY.
+ *
+ * ## What broke, and why it is the product being RIGHT
+ *
+ * Walk finding A0 made the api refuse a TOTP code whose time-step has already been accepted
+ * (RFC 6238 §5.2). The harness then failed on every actor: `ensureEnrolled` spends a code to
+ * VERIFY the enrolment, and `signInLive` generates another one milliseconds later — the same
+ * 30-second step, so the same six digits, correctly refused as a replay.
+ *
+ * ⛔ THE FIX IS NOT TO WEAKEN THE GUARD, and it is not a `waitForTimeout(30_000)` per sign-in
+ * either (ten sign-ins would add five minutes to the run). ⟶ The harness does what a person's
+ * authenticator does: it presents the code for the NEXT step it has not spent. The api's ±1
+ * window accepts it, and its step is strictly greater than the last one spent.
+ *
+ * ⚠️ AND IT WAITS WHEN IT HAS RUN OUT OF WINDOW. Four sign-ins inside one 30-second step would
+ * need steps n+1 … n+4, and the api accepts only up to n+1 — so once the next unspent step is
+ * beyond the window, the harness sleeps until the wall clock reaches it. In practice that is one
+ * short wait every half minute of signing in, rather than a sleep per sign-in.
+ */
+async function nextUnspentCode(
+  actor: LiveActor,
+  secret: string,
+): Promise<string> {
+  const spent = readSpent();
+  const want = Math.max(
+    Math.floor(Date.now() / 1000 / STEP_SECONDS),
+    (spent[actor] ?? -1) + 1,
+  );
+  /*
+   * ⚠️ THE WAIT IS HERE, AFTER `want` IS KNOWN — and the first version put it in a separate
+   * function called BEFORE this one, where it could only read the PREVIOUS step. It therefore
+   * waited for a window that had already opened and let the real one be presented early, which
+   * the api refused; two of ten specs failed on `toHaveURL` with no explanation of why.
+   *
+   * The api accepts `now - 1 … now + 1`, so `want` becomes presentable once `now >= want - 1`.
+   */
+  for (;;) {
+    if (Math.floor(Date.now() / 1000 / STEP_SECONDS) >= want - 1) break;
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  mkdirSync(dirname(SPENT_CACHE), { recursive: true });
+  writeFileSync(SPENT_CACHE, JSON.stringify({ ...readSpent(), [actor]: want }), 'utf8');
+  return authenticator
+    .clone({ step: STEP_SECONDS, epoch: want * STEP_SECONDS * 1000 })
+    .generate(secret);
+}
+
 export async function ensureEnrolled(actor: LiveActor): Promise<string> {
   const cached = readSecrets()[actor];
   if (cached) return cached;
@@ -196,15 +258,18 @@ export async function ensureEnrolled(actor: LiveActor): Promise<string> {
       otpAuthUri: string;
     };
     const secret = secretFromUri(otpAuthUri);
+    rememberSecret(actor, secret);
+    /* ⚠️ THROUGH `nextUnspentCode`, so the enrolment's own code is RECORDED as spent. Without
+       that the first browser sign-in a moment later presents the same step and the api refuses
+       it as a replay — which is walk finding A0's guard doing exactly its job. */
     const verify = await ctx.post('/auth/mfa/totp/enroll/verify', {
       headers: auth,
-      data: { credentialId, code: authenticator.generate(secret) },
+      data: { credentialId, code: await nextUnspentCode(actor, secret) },
     });
     expect(
       verify.ok(),
       `POST /auth/mfa/totp/enroll/verify for ${email} answered ${verify.status()}`,
     ).toBe(true);
-    rememberSecret(actor, secret);
     return secret;
   } finally {
     await ctx.dispose();
@@ -256,7 +321,7 @@ export async function signInLive(
    */
   const code = page.locator('input[name="code"], input[autocomplete="one-time-code"]').first();
   await code.waitFor({ state: 'visible', timeout: 15_000 });
-  await code.fill(authenticator.generate(secret));
+  await code.fill(await nextUnspentCode(actor, secret));
   await page.locator('button[type="submit"]').first().click();
 
   /*

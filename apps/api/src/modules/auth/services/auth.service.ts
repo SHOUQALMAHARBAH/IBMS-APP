@@ -478,7 +478,11 @@ export class AuthService {
     );
     if (
       !credential?.secretEnc ||
-      !this.mfa.verifyCode(dto.code, credential.secretEnc)
+      /* 🔴 `verifyCodeOnce` AND NOT `verifyCode` — walk finding A0. A code is SPENT here: the
+         step it belongs to is recorded and a second presentation of the same code is refused
+         (RFC 6238 §5.2). ⛔ All four verification sites in this file take the spending form;
+         the pure `verifyCode` remains for callers that only ask «is this well-formed». */
+      !(await this.mfa.verifyCodeOnce(dto.code, credential))
     ) {
       await this.audit.record({
         userId: user.id,
@@ -750,7 +754,8 @@ export class AuthService {
     }
     if (
       !credential.secretEnc ||
-      !this.mfa.verifyCode(dto.code, credential.secretEnc)
+      /* 🔴 SPENT, not merely checked — walk finding A0. See the note at the challenge site. */
+      !(await this.mfa.verifyCodeOnce(dto.code, credential))
     ) {
       await this.audit.record({
         userId,
@@ -813,7 +818,11 @@ export class AuthService {
     );
     if (
       !credential?.secretEnc ||
-      !this.mfa.verifyCode(dto.code, credential.secretEnc)
+      /* 🔴 `verifyCodeOnce` AND NOT `verifyCode` — walk finding A0. A code is SPENT here: the
+         step it belongs to is recorded and a second presentation of the same code is refused
+         (RFC 6238 §5.2). ⛔ All four verification sites in this file take the spending form;
+         the pure `verifyCode` remains for callers that only ask «is this well-formed». */
+      !(await this.mfa.verifyCodeOnce(dto.code, credential))
     ) {
       throw new BadRequestException(
         refusal('MFA_CODE_INVALID', 'Invalid code'),
@@ -865,7 +874,8 @@ export class AuthService {
         throw new UnauthorizedException('Authentication code required');
       if (
         !credential?.secretEnc ||
-        !this.mfa.verifyCode(dto.code, credential.secretEnc)
+        /* 🔴 SPENT, not merely checked — walk finding A0. */
+        !(await this.mfa.verifyCodeOnce(dto.code, credential))
       ) {
         throw new UnauthorizedException('Invalid authentication code');
       }

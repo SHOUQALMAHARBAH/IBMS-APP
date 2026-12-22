@@ -1,0 +1,29 @@
+-- 🔴 A TOTP CODE MAY NOT BE USED TWICE — WALK FINDING A0, reported by the owner and measured in
+-- the code on 22 December 2026.
+--
+-- ## What she reported, and what was actually wrong
+--
+-- «رمز المصادقة «المنتهي» يُقبَل» — she tried four times. The measurement in
+-- `mfa.service.ts` found the first half of it to be DELIBERATE: `TOTP_WINDOW_STEPS = 1` accepts
+-- the previous, current and next 30-second code, so a code lives up to 90 seconds rather than 30.
+-- That is drift tolerance, it is common practice, and it STAYS.
+--
+-- ⟶ The real hole is the other half, and nothing in the product addressed it: **nothing stopped
+--   the same code being presented twice.** A code read over somebody's shoulder, or captured from
+--   a screen share, remains usable for its whole window even after its owner has signed in with
+--   it. RFC 6238 §5.2 is explicit that a verifier MUST NOT accept a second authentication with
+--   the same time-step.
+--
+-- ## ⚠️ THE COLUMN IS A STEP NUMBER, NOT A CODE
+--
+-- `floor(unixSeconds / 30)` for the step the accepted code belonged to. ⛔ Storing the code — or
+-- a hash of it — would put a live authentication factor in a table, which is the thing the
+-- encrypted `secretEnc` column exists to avoid. A step number is a monotonic counter and discloses
+-- nothing: anybody who can read the row already knows what time it is.
+--
+-- ⚠️ NULLABLE, and the absence is a real state: a credential enrolled before this column existed,
+-- or one that has never verified a code. The first verification after it writes the step, and the
+-- guard is live from then on. ⛔ Backfilling it with the current step would lock every paired
+-- account out for up to 90 seconds at deploy.
+
+ALTER TABLE "MfaCredential" ADD COLUMN "lastAcceptedTotpStep" INTEGER;
