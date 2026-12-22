@@ -54,14 +54,39 @@ export interface HomeWorkRow {
 }
 
 export const HOME_WORK_KINDS = [
-  /** An RFQ of mine with an insurer that has not replied, past its follow-up threshold. */
-  'my_rfq_awaiting_insurer',
-  /** A quotation of mine received and not yet compared. */
-  'my_quotation_awaiting_comparison',
-  /** A needs assessment of mine still in draft. */
-  'my_needs_assessment_draft',
-  /** An ACTIVE customer of mine with no granted onboarding consent (owner decision 167/8). */
-  'my_customer_missing_consent',
+  /*
+   * ── 🔴 WALK FINDINGS P1 AND F1, 22 DECEMBER 2026 — FOUR SOURCES THAT DID NOT EXIST. ──
+   *
+   * The placement officer's home said «لا شيء ينتظرك الآن» and the finance officer's carried only
+   * complaints and data-subject requests. Both were true of the sources that existed, and both were
+   * false about the office. Measured on the walk database, built from nothing and seeded:
+   *
+   *     opportunities ready for a first quote request   no source at all
+   *     invoices awaiting collection                     4   · no source at all
+   *     open reconciliation exceptions                   4   · no source at all
+   *     premiums collected and not remitted              0   · no source at all
+   *     overdue collections                              0   ← the ONLY financial source there was
+   *
+   * ⟶ So a finance officer's home was empty because nothing was OVERDUE, while four invoices waited
+   *   to be collected and four reconciliation exceptions stood open. ⛔ No permission code is
+   *   minted for any of the four: each is gated on a code that already gates the screen it opens.
+   */
+  /** An opportunity ready for its first quote request, with none issued. Walk finding P1. */
+  'opportunity_awaiting_rfq',
+  /** An invoice not yet due and not collected in full. Walk finding F1. */
+  'invoice_awaiting_collection',
+  /** A bank-reconciliation exception still open. Walk finding F1. */
+  'reconciliation_exception_open',
+  /** A receipt from a customer with no remittance to the insurer against it. Walk finding F1. */
+  'premium_collected_not_remitted',
+  /** An RFQ with an insurer that has not replied, past its follow-up threshold. */
+  'rfq_awaiting_insurer',
+  /** A quotation received and not yet compared. */
+  'quotation_awaiting_comparison',
+  /** A needs assessment still in draft. */
+  'needs_assessment_draft',
+  /** An ACTIVE customer with no granted onboarding consent (owner decision 167/8). */
+  'customer_missing_consent',
   /*
    * 🔴 OWNER MESSAGE 66 §8 — FIVE MORE SOURCES, AND THEIR SCOPE WAS **MEASURED** RATHER THAN
    * READ OFF THE INSTRUCTION. THIS IS THE SHARPEST FINDING OF THE SECTION.
@@ -150,16 +175,58 @@ export const HOME_WORK_SOURCES: {
   /** Required for `'all-owners'` and meaningless otherwise — asserted in the config spec. */
   allOwnersCode?: string;
 }[] = [
+  /*
+   * ── 🔴 WALK FINDING P1, 22 DECEMBER 2026 — «قائمة شغله فارغة». ──
+   *
+   * The placement officer's home read «لا شيء ينتظرك الآن» while his office held confirmed-needs
+   * opportunities waiting for a quote request and quote requests with no reply. ⟶ MEASURED on the
+   * walk database: **`demo.placement` owns ZERO customers** — the same cause as walk finding K2 —
+   * and `/rfqs`, `/opportunities` and `/needs-assessments` each serve him the WHOLE OFFICE, because
+   * all three ask `canReadAllCustomerFileOwners` and he holds `customer-file.all-owners.read`.
+   *
+   * 🔴 SO THE ROW WAS NARROWER THAN THE SCREEN IT OPENS — the exact defect the `'office'`
+   * paragraph above names: *«a narrower figure would read as «nothing waiting» beside a screen full
+   * of rows»*. ⛔ Not a widening and ⛔ not a grant: `'all-owners'` asks the SAME question the
+   * screen's own service asks, through one `granted.has`.
+   *
+   * ⚠️ AND THE CODE IS PER SOURCE, NOT ONE FOR THE FOUR. `/customers` asks
+   * `canReadAllCustomerOwners` — `customer.all-owners.read`, a DIFFERENT code from the other
+   * three's `customer-file.all-owners.read`. Measured per screen, because a rule belongs to its
+   * own layer and one code copied across four sources would be right three times by luck.
+   *
+   * ⚠️ AND THE `my_` PREFIX WENT WITH THE SCOPE. These four were `my_rfq_awaiting_insurer` and its
+   * siblings; a name asserting «mine» on a row that may count the whole office is the shape this
+   * file already records — the `/quotations` comment that *«asserted the screen's existence and
+   * read as evidence for it»*.
+   */
   {
-    kind: 'my_rfq_awaiting_insurer',
+    kind: 'opportunity_awaiting_rfq',
+    /*
+     * 🔴 P1's FIRST HALF, WHICH HAD NO SOURCE AT ALL — «فرص مؤكَّدة الاحتياج تنتظر طلب عرض».
+     * `quotation_awaiting_comparison` is a LATER stage: a quotation exists by then. Nothing counted
+     * the opportunity that is ready for its first quote request and has none.
+     *
+     * ⛔ «READY AND NONE ISSUED», not `isReadyForRfq` alone: that helper admits `RFQ_ISSUED` too,
+     * because one opportunity takes an RFQ per insurance line. A row saying «waiting for a quote
+     * request» must not count one that already has three.
+     */
+    permission: ['opportunity.read', 'rfq.create'],
+    href: '/opportunities',
+    severity: 'action',
+    scope: 'all-owners',
+    allOwnersCode: 'customer-file.all-owners.read',
+  },
+  {
+    kind: 'rfq_awaiting_insurer',
     // `rfq.read` is what `GET /rfqs` asks for, which is the screen this row opens.
     permission: ['rfq.read'],
     href: '/rfqs',
     severity: 'warning',
-    scope: 'mine',
+    scope: 'all-owners',
+    allOwnersCode: 'customer-file.all-owners.read',
   },
   {
-    kind: 'my_quotation_awaiting_comparison',
+    kind: 'quotation_awaiting_comparison',
     /*
      * ⚠️ TWO CODES, AND THAT IS NOT LAZINESS. The row says «a quotation is waiting to be
      * compared», and either code is enough to act on it: a quotation is read and a comparison is
@@ -181,17 +248,21 @@ export const HOME_WORK_SOURCES: {
     permission: ['quotation.read', 'comparison.read'],
     href: '/opportunities',
     severity: 'action',
-    scope: 'mine',
+    /* Walk finding P1 — `/opportunities` asks `canReadAllCustomerFileOwners`; see the block above. */
+    scope: 'all-owners',
+    allOwnersCode: 'customer-file.all-owners.read',
   },
   {
-    kind: 'my_needs_assessment_draft',
+    kind: 'needs_assessment_draft',
     permission: ['needs-assessment.read'],
     href: '/needs-assessments',
     severity: 'action',
-    scope: 'mine',
+    /* Walk finding P1 — `NeedsAssessmentService.canViewAll` IS `canReadAllCustomerFileOwners`. */
+    scope: 'all-owners',
+    allOwnersCode: 'customer-file.all-owners.read',
   },
   {
-    kind: 'my_customer_missing_consent',
+    kind: 'customer_missing_consent',
     /*
      * ⚠️ `customer.360-view.read` AND NOT `consent.manage`. Owner decision 167/8's warning
      * travels WITH the customer for exactly this reason, measured in message 64 §2.4:
@@ -202,7 +273,13 @@ export const HOME_WORK_SOURCES: {
     permission: ['customer.360-view.read'],
     href: '/customers',
     severity: 'warning',
-    scope: 'mine',
+    /*
+     * Walk finding P1 — and ⚠️ A DIFFERENT CODE FROM ITS THREE NEIGHBOURS. `/customers` asks
+     * `canReadAllCustomerOwners`, which reads `customer.all-owners.read`; the RFQ, opportunity and
+     * needs-assessment screens ask `customer-file.all-owners.read`. Measured per screen.
+     */
+    scope: 'all-owners',
+    allOwnersCode: 'customer.all-owners.read',
   },
   /* ── OWNER MESSAGE 66 §8 — the five the walk found missing. ⛔ NO NEW PERMISSION CODE: every
    * code below gates a shipped screen today, and §8 says so in as many words. ── */
@@ -302,6 +379,69 @@ export const HOME_WORK_SOURCES: {
      * office's ledger, not a salesperson's list — and measured, 0 of the 8 holders own a
      * customer, so a mine-scope would be permanently zero here too.
      */
+    scope: 'office',
+  },
+  /*
+   * ── 🔴 WALK FINDING F1, 22 DECEMBER 2026 — «لا شيء ماليّ». ──
+   *
+   * The finance officer's home carried «شكاوى لم تُغلق» and «طلبات بيانات» and nothing else. He
+   * holds `client-accounting.read` AND `receipt.record`, so `collection_overdue` was offered to him
+   * — and **measured on the walk database it counts ZERO**, because no seeded invoice is past its
+   * due date. ⟶ One financial source, and it reads zero on a healthy book; so the only officer
+   * whose whole job is money had a home with no money on it.
+   *
+   * ⛔ AND THESE THREE DO NOT OVERLAP `collection_overdue`. An overdue invoice is also uncollected,
+   * and two rows counting one invoice twice is the defect `home.service.ts` names in its own words
+   * («the mine-scoped count and the office-wide count are the same rows counted twice»). ⟶
+   * `invoice_awaiting_collection` EXCLUDES anything past its due date, so the two rows PARTITION
+   * the uncollected book: «not due yet» and «late».
+   */
+  {
+    kind: 'invoice_awaiting_collection',
+    /* The same two codes as its overdue sibling, for the same reason, naming the same screen. */
+    permission: ['client-accounting.read', 'receipt.record'],
+    href: '/invoices',
+    /*
+     * ⚠️ `warning`, NOT `action`, AND ITS SIBLING IS THE SAME. An invoice that is not due yet is
+     * not late; what it needs is a reader who knows it is there. ⛔ Making this louder than the
+     * overdue row would invert the two.
+     */
+    severity: 'warning',
+    /* Office-wide for `collection_overdue`'s own measured reason — the same ledger, same screen. */
+    scope: 'office',
+  },
+  {
+    kind: 'reconciliation_exception_open',
+    /*
+     * ⚠️ BOTH EXCEPTION CODES, AND THE SCREEN ASKS EITHER. `/bank-reconciliation` renders its list
+     * to a holder of `reconciliation-exception.investigate`, and whoever may RESOLVE one may
+     * certainly see that it is open.
+     */
+    permission: [
+      'reconciliation-exception.investigate',
+      'reconciliation-exception.resolve',
+    ],
+    href: '/bank-reconciliation',
+    severity: 'action',
+    /* ⛔ Office-wide: a bank statement line belongs to the office's account, not to an owner. */
+    scope: 'office',
+  },
+  {
+    kind: 'premium_collected_not_remitted',
+    /*
+     * ⛔ `remittance.record` — money going OUT, which `collection_overdue`'s comment above
+     * deliberately excludes from the receivables rows. This is the other direction and its own row.
+     */
+    permission: ['remittance.record', 'insurer-accounting.read'],
+    href: '/insurer-accounting',
+    /*
+     * ⚠️ AND NO LIMIT BAR, BECAUSE THERE IS NO SOURCED THRESHOLD. Art. 15's premium-remittance
+     * deadline is one of the four statutory PLACES whose figure the owner has not entered (message
+     * 77 row 4), and `SLA_REGISTRY` carries no entry for it. ⛔ A number typed here would be the
+     * exact thing §٤.٥ forbids, and a bar with an invented denominator measures nothing. The row
+     * says a premium is uncollected-forward; it does not claim it is late.
+     */
+    severity: 'warning',
     scope: 'office',
   },
   /* ── OWNER DECISION 199 RULING 2, ITEM 5 — THE OFFICE ADMINISTRATOR'S OWN WORK. ──

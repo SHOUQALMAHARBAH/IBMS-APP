@@ -427,6 +427,15 @@ _free(
     "reason",
 )
 _free(
+    # 🔴 WALK FINDING S7 — why somebody's second factor is being cleared.
+    "why this person's authenticator is being cleared, written by the administrator doing it and "
+    "read in the audit trail afterwards. ⛔ A picker would collapse four different causes with "
+    "four different follow-ups — a lost phone, a replaced phone, a STOLEN phone, and an app "
+    "uninstalled during an office migration — into whichever option is nearest, and the stolen "
+    "one is the case where what happens next is not the same at all",
+    "usrMfaResetReason",
+)
+_free(
     "the file's own name and where it is stored — a reference to one document, which is the "
     "opposite of a value drawn from a vocabulary",
     "doc-file-name", "doc-storage-ref",

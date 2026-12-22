@@ -357,6 +357,11 @@ export const DOMAIN_REFUSAL_CODES = [
   'CANCELLATION_POLICY_HAS_NO_PREMIUM',
   'CANCELLATION_PREMIUM_IN_FORCE_NOT_POSITIVE',
   'CANNOT_DEACTIVATE_YOUR_OWN_ACCOUNT',
+  /* 🔴 WALK FINDING S7 — an administrator clearing their OWN second factor from the
+     administration screen. ⛔ Refused rather than quietly allowed: re-pairing your own
+     authenticator is a self-service act that proves the password and the current code first, and
+     this route proves neither. */
+  'CANNOT_RESET_YOUR_OWN_SECOND_FACTOR',
   'CATEGORY_HAS_NOTHING_BLOCKED',
   'CATEGORY_HAS_NO_RETENTION_CLOCK',
   'CATEGORY_RAISES_NO_NOTICE',

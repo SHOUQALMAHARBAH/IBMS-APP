@@ -1177,6 +1177,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `UNKNOWN_ROLE_ID` (`drUnknownRoleId`) — 2 موضعاً | Unknown role id {}. | **«هذا الدور غير معروف في مكتبك — والدور يخصّ مكتباً واحداً. اختر من أدوار مكتبك.»** |
 | `LAST_USER_ADMIN_GRANT` (`drLastUserAdminGrant`) | Refusing to revoke the last active grant of user administration — nobody would be able to grant it back. Provision a second administrator first. | **«هذا آخرُ منحٍ ساري لإدارة المستخدمين، وسحبه يترك المكتب بلا من يعيده. أعطِ شخصاً ثانياً هذه الصلاحية أولاً.»** |
 | `CANNOT_DEACTIVATE_YOUR_OWN_ACCOUNT` (`drCannotDeactivateSelf`) | Refusing to deactivate your own administrator account. | **«لا توقف حسابك الإداري بنفسك. يوقفه مسؤولٌ ثانٍ إن كان ذلك المطلوب.»** |
+| `CANNOT_RESET_YOUR_OWN_SECOND_FACTOR` (`drCannotResetOwnSecondFactor`) | Refusing to clear your own authenticator from the administration screen — walk finding S7. | **«لا تُصفِّر مصادقتك من شاشة الإدارة. أعِد اقترانها بنفسك من «الأمان»، فهي تتحقّق من كلمة مرورك ومن رمزك الحالي أولاً.»** — الجملة تقول أين يذهب القارئ، و«الأمان» هو اسم التبويب المشحون نفسه لا وصفٌ له. |
 | `LAST_ACTIVE_USER_ADMINISTRATOR` (`drLastActiveUserAdmin`) | Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first. | **«هذا آخرُ مسؤولِ مستخدمين نشطٍ، وإيقافه يترك المكتب بلا من يدخل ويعيد الصلاحية. وفّر مسؤولاً ثانياً أولاً.»** |
 
 ### الأمن (التصدير والقنوات وكشف الخانات الحسّاسة) — 3  ·  مقيسة 2026-12-06

@@ -16,6 +16,9 @@ import type { BranchRepository } from '../../../repositories/branch.repository';
 import type { EmployeeRepository } from '../../../repositories/employee.repository';
 import type { EncryptionService } from '../../security/encryption.service';
 import type { PrismaService } from '../../../prisma/prisma.service';
+import { MfaCredentialRepository } from '../../../repositories/mfa-credential.repository';
+import { RefreshTokenRepository } from '../../../repositories/refresh-token.repository';
+import { SessionService } from '../../auth/services/session.service';
 
 /**
  * ONE PERSON, ONE ACT — `POST /admin/users` with an `employee` block.
@@ -137,6 +140,16 @@ function makeService(
   };
   const orgContext = { currentOrNull: vi.fn().mockReturnValue('org-1') };
 
+  /* 🔴 WALK FINDING S7 — the three a second-factor reset uses. This file never drives that
+     method; the stubs exist so the positional construction stays honest. */
+  const mfaCredentials = {
+    deleteAllForUser: vi
+      .fn()
+      .mockResolvedValue({ count: 0, types: [] as string[] }),
+  };
+  const sessions = { revokeAllForUser: vi.fn().mockResolvedValue(0) };
+  const refreshTokens = { revokeAllForUser: vi.fn().mockResolvedValue(0) };
+
   const service = new UserAdminService(
     organizations as unknown as OrganizationRepository,
     orgContext as unknown as OrgContextService,
@@ -149,6 +162,16 @@ function makeService(
     audit as unknown as AuditService,
     encryption as unknown as EncryptionService,
     prisma as unknown as PrismaService,
+    /*
+     * 🔴 WALK FINDING S7's THREE, AND THEY GO AFTER `prisma` — THE RECORDED RULE ABOUT POSITION.
+     * Message 74 row 9b: a new parameter goes at the END, because inserted anywhere earlier every
+     * positional caller silently hands the wrong object to the wrong slot — and here that would be
+     * a Prisma service arriving as a credential repository, which compiles through
+     * `as unknown as` and fails at the first call.
+     */
+    mfaCredentials as unknown as MfaCredentialRepository,
+    sessions as unknown as SessionService,
+    refreshTokens as unknown as RefreshTokenRepository,
   );
   return { service, users, employees, audit, encryption, prisma, permissions };
 }

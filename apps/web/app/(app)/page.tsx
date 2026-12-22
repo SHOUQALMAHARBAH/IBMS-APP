@@ -75,10 +75,15 @@ import type { TranslationKey } from '../../lib/i18n/translations';
  */
 
 const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
-  my_rfq_awaiting_insurer: 'homeWorkRfqAwaitingInsurer',
-  my_quotation_awaiting_comparison: 'homeWorkQuotationAwaitingComparison',
-  my_needs_assessment_draft: 'homeWorkNeedsAssessmentDraft',
-  my_customer_missing_consent: 'homeWorkCustomerMissingConsent',
+  /* ── 🔴 WALK FINDINGS P1 AND F1 — and the TOTAL `Record` demanded all four words at once. ── */
+  opportunity_awaiting_rfq: 'homeWorkOpportunityAwaitingRfq',
+  invoice_awaiting_collection: 'homeWorkInvoiceAwaitingCollection',
+  reconciliation_exception_open: 'homeWorkReconciliationExceptionOpen',
+  premium_collected_not_remitted: 'homeWorkPremiumCollectedNotRemitted',
+  rfq_awaiting_insurer: 'homeWorkRfqAwaitingInsurer',
+  quotation_awaiting_comparison: 'homeWorkQuotationAwaitingComparison',
+  needs_assessment_draft: 'homeWorkNeedsAssessmentDraft',
+  customer_missing_consent: 'homeWorkCustomerMissingConsent',
   /*
    * OWNER MESSAGE 66 §8 — and the TOTAL `Record` demanded all five the moment the union grew,
    * which is the mechanism that makes a new source without a word a build failure rather than a
@@ -107,10 +112,14 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
  * times in this file alone.
  */
 const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
-  my_rfq_awaiting_insurer: 'homeActRfqAwaitingInsurer',
-  my_quotation_awaiting_comparison: 'homeActQuotationAwaitingComparison',
-  my_needs_assessment_draft: 'homeActNeedsAssessmentDraft',
-  my_customer_missing_consent: 'homeActCustomerMissingConsent',
+  opportunity_awaiting_rfq: 'homeActOpportunityAwaitingRfq',
+  invoice_awaiting_collection: 'homeActInvoiceAwaitingCollection',
+  reconciliation_exception_open: 'homeActReconciliationExceptionOpen',
+  premium_collected_not_remitted: 'homeActPremiumCollectedNotRemitted',
+  rfq_awaiting_insurer: 'homeActRfqAwaitingInsurer',
+  quotation_awaiting_comparison: 'homeActQuotationAwaitingComparison',
+  needs_assessment_draft: 'homeActNeedsAssessmentDraft',
+  customer_missing_consent: 'homeActCustomerMissingConsent',
   claim_open: 'homeActClaimOpen',
   complaint_open: 'homeActComplaintOpen',
   dsr_open: 'homeActDsrOpen',

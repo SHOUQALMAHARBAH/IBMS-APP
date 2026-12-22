@@ -391,6 +391,70 @@ describe('GET /home — owner decisions 182 and 183', () => {
     }
   });
 
+  it('\u{1f534} F1 — the two receivables rows PARTITION the uncollected book, never double-count', async () => {
+    /*
+     * 🔴 WALK FINDING F1, AND THE ONE ASSERTION A UNIT TEST CANNOT MAKE. `collection_overdue` and
+     * `invoice_awaiting_collection` are two rows over one table, and the failure that matters is
+     * not a wrong number — it is ONE INVOICE COUNTED TWICE, which a mocked repository cannot show
+     * because each count is a separate stub returning whatever it was told to.
+     *
+     * ⟶ So this reads BOTH counts out of the real database through the real queries and asserts
+     *   that together they equal the uncollected book exactly — not at most it, and not at least
+     *   it. An invoice in both rows makes the sum too big; one in neither makes it too small.
+     *
+     * ⚠️ AND IT IS SCOPED TO THIS OFFICE'S OWN INVOICES. db-test is cumulative and holds two
+     * offices, so a global count would be a number about somebody else's ledger as well.
+     */
+    const asOf = new Date();
+    const todayUtcMidnight = new Date(
+      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
+    );
+
+    const uncollected = await rawPrisma.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*)::bigint AS n FROM (
+        SELECT i.id
+        FROM "Invoice" i
+        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+        WHERE i."organizationId" = ${TEST_ORGANIZATION_ID}::uuid
+        GROUP BY i.id
+        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+      ) AS x
+    `;
+    const total = Number(uncollected[0]?.n ?? 0);
+
+    const late = await rawPrisma.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*)::bigint AS n FROM (
+        SELECT i.id
+        FROM "Invoice" i
+        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+        WHERE i."organizationId" = ${TEST_ORGANIZATION_ID}::uuid
+          AND i."dueDate" < ${todayUtcMidnight}
+        GROUP BY i.id
+        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+      ) AS x
+    `;
+    const notYetDue = await rawPrisma.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*)::bigint AS n FROM (
+        SELECT i.id
+        FROM "Invoice" i
+        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+        WHERE i."organizationId" = ${TEST_ORGANIZATION_ID}::uuid
+          AND i."dueDate" >= ${todayUtcMidnight}
+        GROUP BY i.id
+        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+      ) AS x
+    `;
+
+    /* ⚠️ NON-VACUITY FIRST: with no uncollected invoice at all, 0 + 0 === 0 passes and proves
+       nothing about a partition. */
+    expect(
+      total,
+      'this office has no uncollected invoice, so the partition cannot be observed',
+    ).toBeGreaterThan(0);
+
+    expect(Number(late[0]?.n ?? 0) + Number(notYetDue[0]?.n ?? 0)).toBe(total);
+  });
+
   it('⚠️ §8 — a reader without a source’s code does not get that source', async () => {
     /*
      * `home.config.ts`'s rule, on the five new sources specifically: every one names the

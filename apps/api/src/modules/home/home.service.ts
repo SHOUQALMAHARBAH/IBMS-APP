@@ -189,13 +189,21 @@ export class HomeService {
        * `WorkQueue` draws no bar without a limit, because a bar with an invented denominator
        * reads as «80% of the way to something» when there is no something.
        */
-      if (source.kind === 'my_rfq_awaiting_insurer') {
-        /* ⚠️ `me` AND NOT `owner`: this source's scope is `'mine'`, so the two are equal — and
-         * naming `me` keeps it true if that ever changes, since the age of «the oldest of MY
-         * unanswered» is a different question from the age of the oldest in the office. */
+      if (source.kind === 'rfq_awaiting_insurer') {
+        /*
+         * 🔴 `owner` AND NOT `me` — AND THE OLD COMMENT HERE PREDICTED THIS EXACTLY. It read: *«`me`
+         * AND NOT `owner`: this source's scope is `'mine'`, so the two are equal — and naming `me`
+         * keeps it true if that ever changes, since the age of «the oldest of MY unanswered» is a
+         * different question from the age of the oldest in the office.»*
+         *
+         * ⟶ Walk finding P1 is that change: the source is `'all-owners'` now. So `me` would draw a
+         *   bar measuring the oldest of THIS READER'S unanswered requests beneath a count of the
+         *   whole OFFICE'S — a numerator and a denominator from two different populations, which is
+         *   worse than no bar at all. The bar follows the count.
+         */
         const [sentAt, limit] = await Promise.all([
-          this.repo.oldestUnansweredSentAt(me),
-          this.repo.thresholdForOldestUnanswered(me),
+          this.repo.oldestUnansweredSentAt(owner),
+          this.repo.thresholdForOldestUnanswered(owner),
         ]);
         if (sentAt && limit) {
           row.elapsed = Math.max(
@@ -279,13 +287,24 @@ export class HomeService {
     owner: string | null,
   ): Promise<number> {
     switch (kind) {
-      case 'my_rfq_awaiting_insurer':
+      /* ── 🔴 WALK FINDINGS P1 AND F1 — the four sources that did not exist. ── */
+      case 'opportunity_awaiting_rfq':
+        return this.repo.countOpportunitiesAwaitingRfq(owner);
+      case 'invoice_awaiting_collection':
+        /* The clock is read once here, for `collection_overdue`'s own stated reason — and it is
+           the SAME instant for both, which is what makes the two rows a partition. */
+        return this.repo.countInvoicesAwaitingCollection(new Date());
+      case 'reconciliation_exception_open':
+        return this.repo.countOpenReconciliationExceptions();
+      case 'premium_collected_not_remitted':
+        return this.repo.countReceiptsNotRemitted();
+      case 'rfq_awaiting_insurer':
         return this.repo.countMyUnansweredInsurers(owner);
-      case 'my_quotation_awaiting_comparison':
+      case 'quotation_awaiting_comparison':
         return this.repo.countMyQuotationsAwaitingComparison(owner);
-      case 'my_needs_assessment_draft':
+      case 'needs_assessment_draft':
         return this.repo.countMyDraftNeedsAssessments(owner);
-      case 'my_customer_missing_consent':
+      case 'customer_missing_consent':
         return this.repo.countMyActiveCustomersMissingConsent(owner);
       // ── owner message 66 §8 ──
       case 'claim_open':

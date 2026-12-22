@@ -84,8 +84,26 @@ export type LiveActor =
  */
 export const PROVIDER_OPERATOR_EMAIL = 'operator@ibms.local';
 
-export function liveEmail(actor: LiveActor): string {
-  return `demo.${actor}@${LIVE_ORG_SLUG}.ibms.internal`;
+/**
+ * 🔴 THE SECOND DEMO OFFICE — AND AN ACT e2e SOMETIMES HAS TO SIGN IN THERE. Walk finding P1.
+ *
+ * ⚠️ MEASURED on the walk database: the demo seeder's halted-chain plan promises TWO opportunities
+ * per office sitting at `NEEDS_CONFIRMED`, and office A has **none** while office B has exactly two
+ * — office A's full pipelines consumed its run and its halt loop never produced them. ⟶ So the one
+ * state walk finding P1 is about exists in office B and nowhere else on this database.
+ *
+ * ⛔ IT IS NOT A WORKAROUND FOR A CODE DEFECT. The scope fix is proved wherever the data is; what
+ * this chooses is WHICH OFFICE a spec looks in, which is a property of the seed rather than of the
+ * product. ⚠️ And a spec that uses it must SAY SO — reading office B while describing office A is
+ * the kind of quiet substitution this whole message exists to stop.
+ */
+export const LIVE_ORG_SLUG_B = 'office-b';
+
+export function liveEmail(
+  actor: LiveActor,
+  orgSlug: string = LIVE_ORG_SLUG,
+): string {
+  return `demo.${actor}@${orgSlug}.ibms.internal`;
 }
 
 /**
@@ -212,7 +230,9 @@ function readSpent(): Record<string, number> {
  * short wait every half minute of signing in, rather than a sleep per sign-in.
  */
 export async function nextUnspentCode(
-  actor: LiveActor,
+  /* The CREDENTIAL's key, not the role: `demo.placement` exists once per office and each has its
+     own credential and its own last-accepted step. See `ensureEnrolled`'s `cacheKey`. */
+  actor: string,
   secret: string,
 ): Promise<string> {
   const spent = readSpent();
@@ -239,13 +259,20 @@ export async function nextUnspentCode(
     .generate(secret);
 }
 
-export async function ensureEnrolled(actor: LiveActor): Promise<string> {
-  const cached = readSecrets()[actor];
+export async function ensureEnrolled(
+  actor: LiveActor,
+  orgSlug: string = LIVE_ORG_SLUG,
+): Promise<string> {
+  /* ⚠️ THE CACHE KEY CARRIES THE OFFICE. `demo.placement@office-a` and `demo.placement@office-b`
+     are two accounts with two credentials — `User.email` is unique PER ORGANIZATION — so keying on
+     the actor alone would hand office B's sign-in office A's secret and read as a wrong code. */
+  const cacheKey = orgSlug === LIVE_ORG_SLUG ? actor : `${actor}@${orgSlug}`;
+  const cached = readSecrets()[cacheKey];
   if (cached) return cached;
 
   const password = livePassword();
   if (!password) throw new Error('LIVE_PASSWORD is not set.');
-  const email = liveEmail(actor);
+  const email = liveEmail(actor, orgSlug);
   const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
   try {
     const login = await ctx.post('/auth/login', { data: { email, password } });
@@ -273,13 +300,13 @@ export async function ensureEnrolled(actor: LiveActor): Promise<string> {
       otpAuthUri: string;
     };
     const secret = secretFromUri(otpAuthUri);
-    rememberSecret(actor, secret);
+    rememberSecret(cacheKey, secret);
     /* ⚠️ THROUGH `nextUnspentCode`, so the enrolment's own code is RECORDED as spent. Without
        that the first browser sign-in a moment later presents the same step and the api refuses
        it as a replay — which is walk finding A0's guard doing exactly its job. */
     const verify = await ctx.post('/auth/mfa/totp/enroll/verify', {
       headers: auth,
-      data: { credentialId, code: await nextUnspentCode(actor, secret) },
+      data: { credentialId, code: await nextUnspentCode(cacheKey, secret) },
     });
     expect(
       verify.ok(),
@@ -300,14 +327,26 @@ export async function ensureEnrolled(actor: LiveActor): Promise<string> {
 export async function signInLive(
   page: Page,
   actor: LiveActor,
-  options: { language?: 'AR' | 'EN'; theme?: 'light' | 'dark' } = {},
+  options: {
+    language?: 'AR' | 'EN';
+    theme?: 'light' | 'dark';
+    /**
+     * Which demo office to sign in to. Defaults to office A.
+     *
+     * ⚠️ PASS IT ONLY WITH A REASON WRITTEN BESIDE IT — see `LIVE_ORG_SLUG_B`. Reading the second
+     * office while describing the first is the quiet substitution this message exists to stop.
+     */
+    orgSlug?: string;
+  } = {},
 ): Promise<void> {
   const language = options.language ?? 'AR';
   const theme = options.theme ?? 'light';
   const password = livePassword();
   if (!password) throw new Error('LIVE_PASSWORD is not set.');
 
-  const secret = await ensureEnrolled(actor);
+  const orgSlug = options.orgSlug ?? LIVE_ORG_SLUG;
+  const secret = await ensureEnrolled(actor, orgSlug);
+  const cacheKey = orgSlug === LIVE_ORG_SLUG ? actor : `${actor}@${orgSlug}`;
 
   await page.addInitScript(
     ([lang, stored]) => {
@@ -324,7 +363,10 @@ export async function signInLive(
 
   await page.goto('/login');
   await page.getByLabel(/.*/).first().waitFor({ state: 'visible' });
-  await page.locator('input[name="email"], input[type="email"]').first().fill(liveEmail(actor));
+  await page
+    .locator('input[name="email"], input[type="email"]')
+    .first()
+    .fill(liveEmail(actor, orgSlug));
   await page.locator('input[type="password"]').first().fill(password);
   await page.locator('button[type="submit"]').first().click();
 
@@ -336,7 +378,7 @@ export async function signInLive(
    */
   const code = page.locator('input[name="code"], input[autocomplete="one-time-code"]').first();
   await code.waitFor({ state: 'visible', timeout: 15_000 });
-  await code.fill(await nextUnspentCode(actor, secret));
+  await code.fill(await nextUnspentCode(cacheKey, secret));
   await page.locator('button[type="submit"]').first().click();
 
   /*

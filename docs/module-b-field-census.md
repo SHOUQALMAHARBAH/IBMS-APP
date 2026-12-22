@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 455 |
-| distinct fields | 301 |
+| text controls on screens | 456 |
+| distinct fields | 302 |
 | decided `pick-list ✓` (done) | 73 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 226 |
+| decided `free text` | 227 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -314,6 +314,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `usrDepartment` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `usrEmail` | free text | components/admin/UserAdminScreen | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `usrFullName` | free text | components/admin/UserAdminScreen | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
+| `usrMfaResetReason` | free text | components/admin/UserAdminScreen | why this person's authenticator is being cleared, written by the administrator doing it and read in the audit trail afterwards. ⛔ A picker would collapse four different causes with four different follow-ups — a lost phone, a replaced phone, a STOLEN phone, and an app uninstalled during an office migration — into whichever option is nearest, and the stolen one is the case where what happens next is not the same at all |
 | `usrPasswordMin12CharsWith` | free text | components/admin/UserAdminScreen | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `usrRoleToGrant` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `venColName` | free text | /vendors | a person's or a company's own name — the thing a register exists to record, and no list contains it |

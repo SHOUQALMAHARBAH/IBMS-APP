@@ -20,6 +20,10 @@ import { SlaModule } from '../sla/sla.module';
 import { DepartmentRepository } from '../../repositories/department.repository';
 import { BranchRepository } from '../../repositories/branch.repository';
 import { EmployeeRepository } from '../../repositories/employee.repository';
+/* 🔴 WALK FINDING S7 — a second-factor reset removes credentials and ends refresh tokens;
+   `SessionService` already comes from `AuthModule`'s exports. ⛔ No new store, no second home. */
+import { MfaCredentialRepository } from '../../repositories/mfa-credential.repository';
+import { RefreshTokenRepository } from '../../repositories/refresh-token.repository';
 import { SecurityModule } from '../security/security.module';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 
@@ -53,6 +57,8 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
     DepartmentRepository,
     BranchRepository,
     EmployeeRepository,
+    MfaCredentialRepository,
+    RefreshTokenRepository,
     UserAdminService,
     RoleAdminService,
     OrgStructureService,

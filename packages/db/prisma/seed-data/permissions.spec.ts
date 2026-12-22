@@ -230,6 +230,16 @@ describe("permission grid — every code is independent and traceable", () => {
       "provider.legal-value.declare",
       "provider.organization.deactivate",
       "retention-schedule.read",
+      /*
+       * 🔴 WALK FINDING S7, 2026-12-22 — AND THE «جديدة» MARK IS THE WHOLE DELIVERY MECHANISM.
+       *
+       * `user.mfa.reset` is granted to NO role, by the owner's own answer: *«كل مكتب يقرّر (القاعدة
+       * ١٣١). أخضر، بلا دور.»* ⟶ So an office learns that the control exists ONLY from the mark on
+       * `/settings/roles` and the bell notification this date drives. ⛔ Do not pre-grant it, and
+       * ⛔ do not remove the date to quieten the mark — a code nobody is told about is a repair
+       * nobody can reach, which is the defect S7 reported in the first place.
+       */
+      "user.mfa.reset",
     ]);
 
     /*

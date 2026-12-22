@@ -69,4 +69,32 @@ export class MfaCredentialRepository {
       data: { isActive: false },
     });
   }
+
+  /**
+   * 🔴 EVERY SECOND-FACTOR CREDENTIAL THIS ACCOUNT HOLDS — WALK FINDING S7's RESET.
+   *
+   * ⛔ `deleteMany`, NOT `deactivate`. A reset exists because the person cannot reach their
+   * authenticator at all, and the next sign-in must land on the ordinary forced-enrolment step —
+   * which `findActiveByUser` decides by the ABSENCE of a credential. ⚠️ A deactivated row still
+   * sits there, and the first reader who adds «or re-activate the old one» has a path back into an
+   * app on a phone nobody has. It is also exactly what `operator:release` does, and one product
+   * must not have two meanings for the same repair.
+   *
+   * ⚠️ IT RETURNS WHAT IT REMOVED, as a count and a TYPE and nothing else. The audit row needs to
+   * say what was taken off the account; ⛔ a secret, a device label or an `otpauth` URI must never
+   * reach a table nothing can edit or delete.
+   */
+  async deleteAllForUser(
+    userId: string,
+  ): Promise<{ count: number; types: string[] }> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const held = await tx.mfaCredential.findMany({
+        where: { userId },
+        select: { type: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      const removed = await tx.mfaCredential.deleteMany({ where: { userId } });
+      return { count: removed.count, types: held.map((row) => row.type) };
+    });
+  }
 }

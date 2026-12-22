@@ -499,6 +499,15 @@ export const ERRORS = {
       'القسط الساري على هذه الوثيقة بعد ملاحقها المطبَّقة ليس موجَباً، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. راجع ملاحق الوثيقة.',
     drCannotDeactivateSelf:
       'لا توقف حسابك الإداري بنفسك. يوقفه مسؤولٌ ثانٍ إن كان ذلك المطلوب.',
+    /*
+     * 🔴 WALK FINDING S7, AND THE SENTENCE SAYS WHERE THE READER GOES INSTEAD — decision 180 ruling
+     * 1's own requirement: say what happened and what the broker does next.
+     *
+     * ⚠️ «من «الأمان»» rather than «من إعداداتك»: «الأمان» is the shipped tab label, and a refusal
+     * naming a screen by a word that is not on it sends the reader looking for something else.
+     */
+    drCannotResetOwnSecondFactor:
+      'لا تُصفِّر مصادقتك من شاشة الإدارة. أعِد اقترانها بنفسك من «الأمان»، فهي تتحقّق من كلمة مرورك ومن رمزك الحالي أولاً.',
     drCategoryNothingBlocked:
       'لا سجلّ في هذه الفئة في مرحلة الحجب الآن — إمّا لا مدّة احتفاظ محدَّدة لها، أو حجزٌ قانونيٌّ ساري يغطّيها كلها فتُحفَظ تحته لا تحت حجب الاحتفاظ.',
     drCategoryNoRetentionClock:
@@ -1486,6 +1495,8 @@ export const ERRORS = {
       "The premium in force on this policy after its applied endorsements is not positive, so a cancellation return premium cannot be computed. Check the policy's endorsements.",
     drCannotDeactivateSelf:
       'You do not deactivate your own administrator account. A second administrator does it if that is what is wanted.',
+    drCannotResetOwnSecondFactor:
+      'You do not clear your own authenticator from the administration screen. Re-pair it yourself under Security, which proves your password and your current code first.',
     drCategoryNothingBlocked:
       'No record in this category is in the blocked phase right now — either no retention period is set for it, or an active legal hold covers the whole category, in which case the records are kept under that hold rather than under a retention block.',
     drCategoryNoRetentionClock:

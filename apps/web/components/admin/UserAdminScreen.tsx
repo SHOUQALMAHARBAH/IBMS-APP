@@ -11,6 +11,8 @@ import {
   listRoles,
   listUsers,
   provisionUser,
+  /* 🔴 WALK FINDING S7 — clear a lost authenticator, on its own permission code. */
+  resetSecondFactor,
   revokeRole,
   setUserActive,
   type AdminUser,
@@ -30,7 +32,7 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { Button, Field, Select, SidePanel, TextInput, Toast } from '../ui';
+import { Button, Field, Select, SidePanel, TextArea, TextInput, Toast } from '../ui';
 import { RoleCreateForm } from './RoleCreateForm';
 import {
   listPermissionCatalogue,
@@ -45,6 +47,7 @@ import {
   roleLegendStyle,
   userCreateFormStyle,
   managePanelActionsStyle,
+  managePanelResetStyle,
   managePanelBodyStyle,
   managePanelSubtitleStyle,
 } from './admin.styles';
@@ -96,6 +99,15 @@ const linkStateStyle: CSSProperties = {
  * second heading inside the panel would be decision 153 ruling 1's two copies — but the intro says
  * something the label does not, and that is exactly the test `Card`'s own rule applies.
  */
+/**
+ * The shortest reason a second-factor reset accepts — walk finding S7.
+ *
+ * ⛔ THE SAME TEN AS THE SERVER'S `ResetSecondFactorDto`, and decision 188 ruling 1's own floor for
+ * a customer-owner transfer, reused rather than re-argued. ⚠️ Two floors for one rule is how a
+ * screen comes to refuse what the server accepts, or to submit what it rejects.
+ */
+const MFA_RESET_REASON_MIN = 10;
+
 export function UserAdminScreen({
   creating = false,
   onCloseCreate,
@@ -123,6 +135,12 @@ export function UserAdminScreen({
   const isArabic = language === 'AR';
   const isAdmin = hasPermission(user, 'user.manage');
   const canReadRoles = hasPermission(user, 'role.read');
+  /*
+   * 🔴 WALK FINDING S7 — and ⛔ this is a SECOND code on top of `user.manage`, not an alternative
+   * to it. The pane itself is the administrator's; clearing somebody's second factor is its own
+   * decision, and `user.mfa.reset` is held by no role until an office grants it (decision 131).
+   */
+  const canResetMfa = hasPermission(user, 'user.mfa.reset');
   /*
    * 🔴 WALK 22 — «أنشأ دور من نفس الصفحة … و اسنده للمستخدم».
    *
@@ -185,6 +203,9 @@ export function UserAdminScreen({
    * screen was the only thing lying — which is the hardest kind of bug to trust a screenshot about.
    */
   const [grantChoice, setGrantChoice] = useState<Record<string, string>>({});
+  /* Per row, like `grantChoice` — the panel is addressed by id and two rows must not share a
+     half-typed reason. Walk finding S7. */
+  const [resetReason, setResetReason] = useState<Record<string, string>>({});
   /* Which row's panel is open. ⛔ The ID, not the row: see `managed` below. */
   const [managing, setManaging] = useState<string | null>(null);
   /*
@@ -807,6 +828,37 @@ export function UserAdminScreen({
               </p>
             </div>
 
+            {/*
+              🔴 THE ROLES THIS PERSON ALREADY HOLDS — WALK FINDING S7's FIRST CLAUSE: *«لا تُعرَض
+              أدواره الحالية»*. The panel offered a role to GRANT and never said what was already
+              granted, so an administrator deciding what to add was deciding blind — and the most
+              likely mistake is granting a second role that carries what the first already did.
+
+              ⚠️ AND THE TABLE BEHIND IT DOES CARRY A ROLES COLUMN, which makes this look like
+              decision 153 ruling 1's two copies in one viewport. MEASURED: `panelScrim` lays
+              `rgba(16, 24, 36, 0.35)` over the whole viewport while the panel is open, so the
+              column behind is dimmed and is not a copy anybody is reading. ⟶ The two answer
+              different questions — the column is for SCANNING a list, this is for DECIDING on one
+              person — which is also why `roleLabelForHeld` exists separately from `roleLabel`.
+
+              ⛔ AND IT USES `roleLabelForHeld`, the resolver the roles column already uses, so one
+              role cannot read as two different things on one screen. `tsc` named the difference:
+              `roleLabel` takes a full `RoleCatalogueEntry` and a held role is `{ id, name }`.
+              ⚠️ `AdminUser.roles` was already on the wire; nothing new is fetched.
+
+              ⚠️ AND «لا دور» IS A SENTENCE, NOT AN EMPTY LINE. An account with no role is exactly
+              what the `user_without_role` work row is about, and a blank here would read as «the
+              panel did not load» rather than as the state it is.
+            */}
+            <div data-held-roles={managed.id}>
+              <p style={managePanelSubtitleStyle}>{t('usrHeldRoles')}</p>
+              <p>
+                {managed.roles.length === 0
+                  ? t('usrHoldsNoRole')
+                  : managed.roles.map((held) => roleLabelForHeld(held)).join('، ')}
+              </p>
+            </div>
+
             <Field label={t('usrRoleToGrant')} name="roleToGrant">
               {(fieldProps) => (
                 <Select
@@ -853,6 +905,78 @@ export function UserAdminScreen({
                 {managed.isActive ? t('usrDeactivate') : t('usrActivate')}
               </Button>
             </div>
+
+            {/*
+              🔴 CLEAR A LOST AUTHENTICATOR — WALK FINDING S7. *«فمن فقد تطبيقه لا طريق له»*.
+
+              ⛔ RENDERED ONLY FOR A HOLDER OF `user.mfa.reset`, which is decision 182 ruling 1's
+              rule in the owner's own words: «ما لا يملكه لا يظهر أبداً، لا رمادي ولا مقفول». ⚠️ And
+              NOBODY holds it on the day it ships — her answer is «كل مكتب يقرّر … أخضر، بلا دور» —
+              so this block is absent from every office's panel until one grants the code. That is
+              decision 131 working, and `check:guards` pins the zero.
+
+              ⚠️ IT IS BELOW THE OTHER TWO AND SEPARATED, because it is the one act here that cannot
+              be undone by repeating it: a granted role is revoked, a disabled account is enabled,
+              and a deleted credential is gone until the person pairs a new one.
+            */}
+            {canResetMfa ? (
+              <div style={managePanelResetStyle} data-mfa-reset={managed.id}>
+                <p style={managePanelSubtitleStyle}>{t('usrMfaResetHeading')}</p>
+                {/*
+                  ⚠️ WHAT THE ACCOUNT'S SECOND FACTOR CURRENTLY IS, so the reader is not resetting
+                  blind. ⛔ Two different true states, and «لم يقترن بعد» is NOT «a reset would do
+                  nothing»: `docs/first-run.md` §٧ records an account with the flag ON and zero
+                  credentials, which demands a code nobody can produce — the exact case this repairs.
+                */}
+                <p>
+                  {managed.mfaEnabled
+                    ? t('usrMfaResetPaired')
+                    : t('usrMfaResetNotPaired')}
+                </p>
+                <Field
+                  label={t('usrMfaResetReason')}
+                  name="mfaResetReason"
+                  hint={t('usrMfaResetReasonHint')}
+                  required
+                >
+                  {(fieldProps) => (
+                    <TextArea
+                      {...fieldProps}
+                      value={resetReason[managed.id] ?? ''}
+                      onChange={(e) =>
+                        setResetReason((current) => ({
+                          ...current,
+                          [managed.id]: e.target.value,
+                        }))
+                      }
+                    />
+                  )}
+                </Field>
+                <Button
+                  variant="secondary"
+                  /*
+                   * ⚠️ DISABLED UNTIL THE REASON IS LONG ENOUGH, measured the way the server
+                   * measures it — trimmed, at ten characters. ⛔ Not a different number here: two
+                   * floors for one rule is how a screen comes to refuse what the server accepts.
+                   */
+                  disabled={
+                    busy ||
+                    (resetReason[managed.id] ?? '').trim().length <
+                      MFA_RESET_REASON_MIN
+                  }
+                  onClick={() =>
+                    void run(() =>
+                      resetSecondFactor(
+                        managed.id,
+                        (resetReason[managed.id] ?? '').trim(),
+                      ),
+                    )
+                  }
+                >
+                  {t('usrResetMfa')}
+                </Button>
+              </div>
+            ) : null}
           </div>
         </SidePanel>
       ) : null}

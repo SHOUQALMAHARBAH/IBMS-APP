@@ -85,7 +85,7 @@ test.describe('«شغلي اليوم» — the work layer', () => {
       ...EMPTY,
       work: [
         {
-          kind: 'my_rfq_awaiting_insurer',
+          kind: 'rfq_awaiting_insurer',
           count: 3,
           href: '/rfqs',
           elapsed: 4,
@@ -93,7 +93,7 @@ test.describe('«شغلي اليوم» — the work layer', () => {
           severity: 'warning',
         },
         {
-          kind: 'my_customer_missing_consent',
+          kind: 'customer_missing_consent',
           count: 7,
           href: '/customers',
           severity: 'warning',
@@ -106,7 +106,7 @@ test.describe('«شغلي اليوم» — the work layer', () => {
     // BY NAME, which is the assertion §4 asks for — not «two rows».
     await expect(queue).toContainText('Quote requests the insurer has not answered');
     await expect(queue).toContainText('Active customers with no consent on file');
-    await expect(queue.locator('[data-queue-row="my_rfq_awaiting_insurer"]')).toHaveAttribute(
+    await expect(queue.locator('[data-queue-row="rfq_awaiting_insurer"]')).toHaveAttribute(
       'href',
       '/rfqs',
     );
@@ -116,8 +116,8 @@ test.describe('«شغلي اليوم» — the work layer', () => {
      * carries no threshold at all, and `WorkQueue` draws no bar without one — a bar with an
      * invented denominator reads as «80% of the way to something» when there is no something.
      */
-    await expect(queue.locator('[data-queue-bar="my_rfq_awaiting_insurer"]')).toHaveCount(1);
-    await expect(queue.locator('[data-queue-bar="my_customer_missing_consent"]')).toHaveCount(0);
+    await expect(queue.locator('[data-queue-bar="rfq_awaiting_insurer"]')).toHaveCount(1);
+    await expect(queue.locator('[data-queue-bar="customer_missing_consent"]')).toHaveCount(0);
   });
 
   test('⛔ a row the payload does not carry is NOT on the screen', async ({ page }) => {
@@ -126,7 +126,7 @@ test.describe('«شغلي اليوم» — the work layer', () => {
     await openHome(page, ['SALES_RELATIONSHIP_OFFICER'], {
       ...EMPTY,
       work: [
-        { kind: 'my_needs_assessment_draft', count: 1, href: '/needs-assessments', severity: 'action' },
+        { kind: 'needs_assessment_draft', count: 1, href: '/needs-assessments', severity: 'action' },
       ],
     });
     const queue = page.locator('[data-home-queue]');
@@ -398,7 +398,7 @@ test('the redesigned work board, photographed', async ({ page }) => {
     ...EMPTY,
     work: [
       {
-        kind: 'my_rfq_awaiting_insurer',
+        kind: 'rfq_awaiting_insurer',
         count: 3,
         href: '/rfqs',
         elapsed: 7,
@@ -406,7 +406,7 @@ test('the redesigned work board, photographed', async ({ page }) => {
         severity: 'warning',
       },
       {
-        kind: 'my_customer_missing_consent',
+        kind: 'customer_missing_consent',
         count: 7,
         href: '/customers',
         severity: 'action',
@@ -420,7 +420,7 @@ test('the redesigned work board, photographed', async ({ page }) => {
         severity: 'warning',
       },
       {
-        kind: 'my_needs_assessment_draft',
+        kind: 'needs_assessment_draft',
         count: 1,
         href: '/needs-assessments',
         severity: 'action',
@@ -470,7 +470,7 @@ test('the redesigned work board, photographed', async ({ page }) => {
    * redesign a test CAN hold, because it is a swap that was wrong in the first draft and would be
    * silently wrong again if somebody put the sentence back in the figure slot.
    */
-  await expect(queue.locator('[data-queue-count="my_rfq_awaiting_insurer"]')).toHaveText('3');
+  await expect(queue.locator('[data-queue-count="rfq_awaiting_insurer"]')).toHaveText('3');
 
   /*
    * ⛔ AND THE SUBJECT IS NOT TRUNCATED TO ONE LINE ANY MORE — asserted in ARABIC, because that
