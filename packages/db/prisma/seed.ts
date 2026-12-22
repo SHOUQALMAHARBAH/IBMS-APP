@@ -765,6 +765,30 @@ async function ensureBootstrapAdmin(
  * existing row's `legalBasis` does NOT. That is the right trade — the first is a new capability, the
  * second would be us editing the office's own record.
  */
+/**
+ * 🔴 THE OPENINGS OF EVERY `legalBasis` THIS FILE HAS EVER SHIPPED — walk finding M16.
+ *
+ * A stored basis starting with one of these has never been edited by the office, so correcting it
+ * corrects OUR OWN TEXT. ⛔ Prefixes rather than whole strings: the English notes were hundreds of
+ * characters and pasting them here would make this list the second home for text we are removing.
+ *
+ * ⚠️ THE ARABIC OPENINGS ARE IN IT TOO, which is what makes the correction IDEMPOTENT: a row this
+ * branch has already fixed starts with «يحكم هذه الفئة» or «لا حدَّ قانونيّاً» and is rewritten to
+ * the same value, so a second seed run is a no-op rather than a row it declines to touch.
+ */
+const SHIPPED_LEGAL_BASIS_PREFIXES: readonly string[] = [
+  "A STATUTORY FLOOR GOVERNS THIS CATEGORY",
+  "NO STATUTORY FLOOR IS DECIDED FOR THIS CATEGORY",
+  "DRAFT, UNCONFIRMED",
+  "يحكم هذه الفئة",
+  "لا حدَّ قانونيّاً",
+  "لم تُحدَّد",
+];
+
+/** The figure `AuditLogEntry` shipped with and that no article supports. ⛔ Named, not written as
+ *  120 at the comparison, so the one place it appears is the one place it means something. */
+const UNSOURCED_AUDIT_LOG_MONTHS = 120;
+
 async function ensureRetentionSchedule(): Promise<void> {
   const offices = await prisma.organization.findMany({
     where: { type: "BROKERAGE_OFFICE" },
@@ -772,6 +796,7 @@ async function ensureRetentionSchedule(): Promise<void> {
   });
   let created = 0;
   let kept = 0;
+  let corrected = 0;
   for (const office of offices) {
     for (const item of RETENTION_TEMPLATE_SEED) {
       const existing = await prisma.retentionScheduleItem.findUnique({
@@ -784,6 +809,74 @@ async function ensureRetentionSchedule(): Promise<void> {
         select: { id: true },
       });
       if (existing) {
+        /*
+         * 🔴 ONE NARROW CORRECTION, AND IT IS THE ONLY THING THIS SEED EVER WRITES OVER AN
+         * EXISTING ROW — WALK FINDING M16, 22 DECEMBER 2026.
+         *
+         * ## Why the rule above had to be bent exactly this far
+         *
+         * The paragraph over this function says a wording change to an existing `legalBasis` does
+         * NOT reach an office, and calls that «the right trade — the second would be us editing
+         * the office's own record». That reasoning holds for a basis an OFFICE wrote. It does not
+         * hold for one WE shipped: the coordinator read our own English engineer note on the
+         * owner's screen —
+         *
+         *     DRAFT, UNCONFIRMED — no specific figure is cited anywhere in ibms-brain/meta…
+         *
+         * — and without this branch she re-seeds, the note stays, and the repair reaches only
+         * offices created after it. ⛔ A fix that lands on nobody's database is not a fix.
+         *
+         * ## ⚠️ IT TOUCHES A ROW ONLY WHILE THE ROW IS STILL OURS
+         *
+         * `SHIPPED_LEGAL_BASIS_PREFIXES` are the openings of the strings THIS FILE used to write.
+         * A row whose basis still starts with one of them has never been edited by the office, so
+         * replacing it replaces our own text. ⛔ A row the office has written is left exactly as
+         * it is — and that is checked by the prefix, not by a timestamp, because an office may
+         * legitimately have confirmed a period without touching the basis.
+         *
+         * ## ⛔ AND THE PERIOD MOVES ONLY FOR THE ONE UNSOURCED FIGURE
+         *
+         * `AuditLogEntry` shipped with **120 months** and no article supporting it. The owner's
+         * answer on 22 December: «لا مصدر معتمَد. تبقى غير محدَّدة». It is cleared only while it
+         * is still exactly 120 AND nobody has confirmed it — a confirmed period is a legal
+         * decision somebody made and this seed does not undo one.
+         */
+        const stale = await prisma.retentionScheduleItem.findUnique({
+          where: { id: existing.id },
+          select: {
+            legalBasis: true,
+            retentionPeriodMonths: true,
+            confirmedByLegalCounselAt: true,
+          },
+        });
+        /* ⚠️ `!== item.legalBasis` IS PART OF THE CONDITION, not a nicety: without it every run
+           reports «18 corrected» while writing the values that were already there, and a count
+           that never falls to zero is a count nobody reads. */
+        const basisIsStillOurs =
+          stale !== null &&
+          stale.legalBasis !== null &&
+          stale.legalBasis !== item.legalBasis &&
+          SHIPPED_LEGAL_BASIS_PREFIXES.some((prefix) =>
+            stale.legalBasis!.startsWith(prefix),
+          );
+        const unsourcedFigureStands =
+          stale !== null &&
+          item.recordCategory === "AuditLogEntry" &&
+          stale.retentionPeriodMonths === UNSOURCED_AUDIT_LOG_MONTHS &&
+          stale.confirmedByLegalCounselAt === null;
+        if (basisIsStillOurs || unsourcedFigureStands) {
+          await prisma.retentionScheduleItem.update({
+            where: { id: existing.id },
+            data: {
+              ...(basisIsStillOurs ? { legalBasis: item.legalBasis } : {}),
+              ...(unsourcedFigureStands
+                ? { retentionPeriodMonths: item.retentionPeriodMonths }
+                : {}),
+            },
+          });
+          corrected += 1;
+          continue;
+        }
         kept += 1;
         continue;
       }
@@ -803,7 +896,9 @@ async function ensureRetentionSchedule(): Promise<void> {
   ).length;
   console.log(
     `Seeded ${created} retention schedule item(s) across ${offices.length} brokerage office(s) ` +
-      `(${kept} already present and LEFT UNTOUCHED — an office's period is its own decision). ` +
+      `(${kept} already present and LEFT UNTOUCHED — an office's period is its own decision; ` +
+      `${corrected} corrected, which is ONLY ever our own shipped wording or the one unsourced ` +
+      `AuditLogEntry figure — walk finding M16). ` +
       `${floored} of ${RETENTION_TEMPLATE_SEED.length} template categories ship with NO period ` +
       `because a statutory floor governs them: the office sets its own above the floor.`,
   );
