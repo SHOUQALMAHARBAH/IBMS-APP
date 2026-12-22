@@ -677,7 +677,7 @@ export default function OperationalPiRiskPage() {
                       name="coverageLimit"
                       value={coverageLimit}
                       onChange={(e) => setCoverageLimit(e.target.value)}
-                      placeholder="1000000.000"
+                      /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
                       required
                     />
                   )}

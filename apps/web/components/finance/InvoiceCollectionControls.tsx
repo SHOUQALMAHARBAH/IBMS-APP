@@ -155,12 +155,24 @@ export function InvoiceCollectionControls({
               inputMode="decimal"
               required
               aria-required="true"
-              /* The outstanding balance, which is INFORMATION rather than a default: with the field
-                 required, a blank cannot be submitted, so showing the balance tells the officer
-                 what is owed without offering to assume it. */
-              placeholder={invoice.outstandingAmount}
               style={{ width: '100%' }}
             />
+            {/*
+              🔴 THE BALANCE MOVED OUT OF THE BOX — WALK PATTERN ن٥ AND FINDING F3.
+              
+              It was `placeholder={invoice.outstandingAmount}`, with the reasoning that it is
+              «INFORMATION rather than a default: with the field required, a blank cannot be
+              submitted». The second half was true and the first was not: grey text INSIDE the box
+              reads as the value, and this one is the REAL figure — which makes it the most
+              convincing of the twelve, not the least. The coordinator read exactly that: «رقم
+              رمادي يساوي المستحقّ يبدو معبّأً وهو مثال».
+              
+              ⟶ Beside the field, not inside it. It still tells the officer what is owed, and it
+                can no longer be mistaken for what they typed.
+            */}
+            <span data-outstanding={invoice.id}>
+              {t('financeOutstandingLabel')} {invoice.outstandingAmount}
+            </span>
           </label>
           <label>
             {t('financePaymentReferenceLabel')}

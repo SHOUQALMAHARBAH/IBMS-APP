@@ -746,7 +746,7 @@ function ClaimSettlement({
               {...errors.fieldProps('approvedAmount', `stl-appr-${claim.id}-error`)}
               id={`stl-appr-${claim.id}`}
               inputMode="decimal"
-              placeholder="17500.000"
+              /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={approvedAmount}
               onChange={(ev) => setApprovedAmount(ev.target.value)}
             />
@@ -762,7 +762,7 @@ function ClaimSettlement({
               {...errors.fieldProps('deductible', `stl-ded-${claim.id}-error`)}
               id={`stl-ded-${claim.id}`}
               inputMode="decimal"
-              placeholder="2500.000"
+              /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={deductible}
               onChange={(ev) => setDeductible(ev.target.value)}
             />

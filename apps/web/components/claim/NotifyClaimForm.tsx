@@ -285,7 +285,7 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
             <input
               id="claim-estimate"
               inputMode="decimal"
-              placeholder="20000.000"
+              /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={estimatedLoss}
               onChange={(ev) => setEstimatedLoss(ev.target.value)}
               aria-invalid={Boolean(fieldErrorsByName['estimatedLoss'])}
