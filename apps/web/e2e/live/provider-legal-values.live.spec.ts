@@ -90,7 +90,17 @@ test.describe('live — the provider reads and enters a legal figure', () => {
     /* The create control, by its act rather than by a test id the screen may rename. */
     await page.getByRole('button', { name: /إضافة|جديد/ }).first().click();
 
-    const kind = page.locator('select[name="kind"], [name="kind"]').first();
+    /*
+     * ⚠️ BY ITS LABEL, NOT BY `[name="kind"]` — AND THE FIRST DRAFT USED THE NAME AND NEVER MATCHED.
+     *
+     * `Field` hands its child `{ id, 'aria-invalid', 'aria-describedby' }` and **not `name`**, so
+     * every control this screen draws through the primitive is nameless in the DOM. A `name`
+     * selector is therefore a selector that can only ever find the hand-rolled forms, which is the
+     * opposite of what a gate over a converted screen should prefer. ⟶ The label is what a person
+     * reads and what `htmlFor`/`id` already binds, so it finds the control through the same
+     * association the screen reader uses.
+     */
+    const kind = page.getByLabel(/نوع الرقم/);
     await expect(kind).toBeVisible({ timeout: 15_000 });
 
     /*

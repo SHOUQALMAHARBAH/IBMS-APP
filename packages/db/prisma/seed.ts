@@ -1239,8 +1239,46 @@ async function ensureLegalValues(): Promise<void> {
   );
 
   let created = 0;
+  let rewritten = 0;
   for (const entry of PROVIDER_LEGAL_VALUES) {
-    if (existing.has(entry.code)) continue;
+    if (existing.has(entry.code)) {
+      /*
+       * 🔴 ONE NARROW CORRECTION TO A ROW THAT IS ALREADY THERE — WALK FINDING O4, 22 December
+       * 2026. «والمادة «art. 14/c» بالإنجليزي.»
+       *
+       * ## Why the rule above had to be bent exactly this far
+       *
+       * This step is idempotent BY CODE and its own line says why: «a value that MOVES is a new
+       * row, never an edit». That is right about the FIGURE, and it is not what is being changed.
+       * An article REFERENCE is our own transcription of the same article — «art. 14/c» and
+       * «المادة ١٤/ج» name one thing — and the Latin spelling was reaching an Arabic reader on the
+       * provider's own screen. ⛔ Without this branch the repair lands only on offices created
+       * after it, and the owner's own database keeps the English.
+       *
+       * ## ⚠️ IT TOUCHES A ROW ONLY WHILE THE ROW IS STILL OURS
+       *
+       * The `art. ` prefix is the opening THIS FILE used to write. A reference somebody has since
+       * edited does not start with it and is left exactly as it is. ⛔ And the figure, the
+       * instrument, the printed page and both dates are not read, let alone written: this
+       * statement names one column.
+       */
+      const stale = await prisma.legalValue.findFirst({
+        where: {
+          organizationId: null,
+          code: entry.code,
+          sourceArticle: { startsWith: "art. " },
+        },
+        select: { id: true },
+      });
+      if (stale !== null) {
+        await prisma.legalValue.update({
+          where: { id: stale.id },
+          data: { sourceArticle: entry.article },
+        });
+        rewritten += 1;
+      }
+      continue;
+    }
     if (entry.value === null) {
       // Unreachable: `PROVIDER_LEGAL_VALUES` filters on `owner === "PROVIDER"` and a CHECK
       // constraint refuses a provider row with no figure. Thrown rather than skipped so a
@@ -1274,7 +1312,9 @@ async function ensureLegalValues(): Promise<void> {
 
   console.log(
     `Seeded ${created} new legal value(s) (${PROVIDER_LEGAL_VALUES.length} provider-owned figures defined, ` +
-      `${existing.size} already present and left untouched -- a value that MOVES is a new row, never an edit).`,
+      `${existing.size} already present and left untouched -- a value that MOVES is a new row, ` +
+      `never an edit; ${rewritten} had an English article REFERENCE rewritten in Arabic, which is ` +
+      `our own transcription of the same article and not a figure -- walk finding O4).`,
   );
 }
 

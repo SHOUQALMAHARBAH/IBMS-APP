@@ -422,6 +422,17 @@ export async function signInProviderLive(
   await code.fill(await nextUnspentCode(PROVIDER_ACTOR, secret));
   await page.locator('button[type="submit"]').first().click();
 
+  /*
+   * 🔴 IT LANDED IN THE APP, AND «`main` IS VISIBLE» DOES NOT SAY SO — which cost an afternoon.
+   * `/login` has a `main` too, so a refused code left the reader on the sign-in screen with an
+   * error and this helper reported success; the spec then navigated, was bounced back for having
+   * no session, and failed on «no rows» — a sentence about the screen under test rather than
+   * about the sign-in that never happened.
+   */
+  await expect(
+    page,
+    'the provider sign-in did not land in the app — it is still on /login',
+  ).toHaveURL(/\/(\?.*)?$/, { timeout: 20_000 });
   await expect(page.locator('[data-app-shell], main').first()).toBeVisible({
     timeout: 20_000,
   });
