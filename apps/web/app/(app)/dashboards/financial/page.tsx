@@ -279,18 +279,33 @@ export default function FinancialDashboardPage() {
           <ChartFrame
             testId="dfin-chart-ageing"
             title={t('dfinChartAgeingQuestion')}
-            caption={t('dfinReceivables')}
+            /* ⚠️ THE CURRENT BUCKET, WHICH LEFT THE STACK — stated here as a figure so the
+               reader still has the denominator the question measures against. */
+            caption={`${t('dfinReceivables')} · ${t('commonCurrentLabel')}: ${formatMoney(summary.receivables.totals.current, language)}`}
             state={
               Number(summary.receivables.totals.outstandingTotal) > 0
                 ? 'data'
                 : 'empty'
             }
             emptyText={t('dfinChartNothingOwed')}
+            /*
+             * 🔴 FOUR SEGMENTS, ONE COLOUR EACH — WALK FINDING M4's third defect.
+             *
+             * This declared FIVE series over FOUR colour tokens: «٦١–٩٠ يوماً» and «أكثر من ٩٠»
+             * were both `slot: 4`, and two ADJACENT segments of one stacked bar in the same
+             * colour are one segment to a reader. ⛔ There is no fifth hue to give it: the
+             * palette is `--chart-1`…`--chart-4`, measured against both surfaces, and the plot
+             * kit's own header says «a fifth series is not a fifth hue».
+             *
+             * ⟶ «الحالية» LEAVES THE STACK, and the chart's own question is what decides which
+             *   one goes: «كم ممّا لك على العملاء قديم؟» — the current bucket is not old, it is
+             *   what the old is measured against. ⚠️ It is NOT lost: the caption carries it as a
+             *   figure and the table under the chart still lists all five rows.
+             */
             series={[
-              { name: t('commonCurrentLabel'), slot: 2 },
               { name: t('frAgeing1To30'), slot: 1 },
-              { name: t('frAgeing31To60'), slot: 3 },
-              { name: t('frAgeing61To90'), slot: 4 },
+              { name: t('frAgeing31To60'), slot: 2 },
+              { name: t('frAgeing61To90'), slot: 3 },
               { name: t('frAgeing90Plus'), slot: 4 },
             ]}
             table={{
@@ -324,7 +339,6 @@ export default function FinancialDashboardPage() {
                 {
                   label: t('dfinReceivables'),
                   values: [
-                    Number(summary.receivables.totals.current) || 0,
                     Number(summary.receivables.totals.d1_30) || 0,
                     Number(summary.receivables.totals.d31_60) || 0,
                     Number(summary.receivables.totals.d61_90) || 0,
@@ -332,7 +346,9 @@ export default function FinancialDashboardPage() {
                   ],
                 },
               ]}
-              slots={[2, 1, 3, 4]}
+              /* ⚠️ FOUR SLOTS FOR FOUR VALUES. `slots={[2, 1, 3, 4]}` over FIVE values made
+                 `slots[si % 4]` hand the fifth bucket slot 2 — the same colour as the first. */
+              slots={[1, 2, 3, 4]}
               rtl={language === 'AR'}
             />
           </ChartFrame>

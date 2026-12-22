@@ -1,5 +1,7 @@
 import { expect, request as playwrightRequest, type APIRequestContext, type Page } from '@playwright/test';
 import { authenticator } from 'otplib';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 /**
  * 🔴 THE LIVE HARNESS — OWNER DECISION 206 CLAUSES 3 AND 4.
@@ -124,13 +126,44 @@ function secretFromUri(otpAuthUri: string): string {
  * ⚠️ IDEMPOTENT ACROSS SPECS. Several live specs sign in as the same actor, and the second one
  * meets an account that is already enrolled — `POST /auth/login` then answers `mfaRequired`
  * instead of a session, and there is no way to recover the secret from the server (it is
- * encrypted at rest). ⟶ The secret is cached per actor for the run; a worker that did not enrol
- * the account itself resets it through the database-free path: disable, then enrol again.
+ * encrypted at rest). ⟶ So the secret this run created is cached, per actor, where every spec
+ * file can read it:
+ *
+ * ## THE CACHE
+ * 🔴 ON DISK, NOT IN MEMORY — AND THE IN-MEMORY VERSION FAILED ON ITS FIRST MULTI-FILE RUN.
+ *
+ * A module-level `Map` looks right and is not: **Playwright gives each SPEC FILE its own module
+ * registry**, even with `--workers=1`. So `financial-dashboard.live.spec.ts` enrolled
+ * `demo.manager`, `retention-disposal.live.spec.ts` started with an empty map, asked again, and
+ * met its own error message — «already enrolled with a secret this run cannot recover».
+ *
+ * ⟶ One JSON file for the run. ⚠️ Under `test-results/`, and that is the LIFETIME argument rather
+ *   than a convenience: Playwright clears that directory at the start of every run, and
+ *   `scripts/live-e2e.sh` runs `demo:release` immediately before — so the cache is empty exactly
+ *   when every account's second factor has just been cleared, and never stale.
+ *
+ * ⛔ IT IS NOT A CREDENTIAL STORE. The value is a TOTP secret this test created, for a demo
+ * account on a throwaway database, which `demo:release` deletes on the next run.
  */
-const SECRETS = new Map<string, string>();
+const SECRET_CACHE = 'test-results/live-secrets.json';
+
+function readSecrets(): Record<string, string> {
+  try {
+    return JSON.parse(readFileSync(SECRET_CACHE, 'utf8')) as Record<string, string>;
+  } catch {
+    /* No file yet, or a half-written one from a killed run — either way, enrol again. */
+    return {};
+  }
+}
+
+function rememberSecret(actor: string, secret: string): void {
+  const all = { ...readSecrets(), [actor]: secret };
+  mkdirSync(dirname(SECRET_CACHE), { recursive: true });
+  writeFileSync(SECRET_CACHE, JSON.stringify(all), 'utf8');
+}
 
 export async function ensureEnrolled(actor: LiveActor): Promise<string> {
-  const cached = SECRETS.get(actor);
+  const cached = readSecrets()[actor];
   if (cached) return cached;
 
   const password = livePassword();
@@ -171,7 +204,7 @@ export async function ensureEnrolled(actor: LiveActor): Promise<string> {
       verify.ok(),
       `POST /auth/mfa/totp/enroll/verify for ${email} answered ${verify.status()}`,
     ).toBe(true);
-    SECRETS.set(actor, secret);
+    rememberSecret(actor, secret);
     return secret;
   } finally {
     await ctx.dispose();

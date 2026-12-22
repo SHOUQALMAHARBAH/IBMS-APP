@@ -101,6 +101,10 @@ export function ChartFrame({
         <EmptyState title={emptyText} data-testid={`${testId}-empty`} />
       ) : (
         <>
+          {/* ⚠️ THE SCROLL BOX. A wide chart scrolls inside itself — the document body never
+              scrolls sideways. ⛔ The HEIGHT is bounded by each plot's own `<svg>` and NOT here:
+              a wrapper's `maxHeight` does not constrain a child that sizes itself, which is the
+              first attempt at walk finding M4 and it measured 340px against a 240px ceiling. */}
           <div style={chartPlotStyle}>{children}</div>
 
           {/*
