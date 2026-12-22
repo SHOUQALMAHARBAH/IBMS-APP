@@ -282,6 +282,21 @@ export async function ensureEnrolled(
       mfaChallengeToken?: string;
     };
     if (!body.accessToken) {
+      /*
+       * ⚠️ THE MESSAGE NAMES WHAT THE API ACTUALLY SAID, AND IT USED NOT TO. Its one sentence was
+       * «already enrolled with a secret this run cannot recover», which is ONE cause among
+       * several — and when a sibling spec deactivated an office, this reported an enrolment
+       * problem for an account whose organization had been switched off. The body was in the
+       * message, which is how it was diagnosed; the leading sentence was still wrong.
+       */
+      const refusal = (body as { code?: string }).code;
+      if (refusal) {
+        throw new Error(
+          `${email} could not sign in: the api answered ${refusal}. ` +
+            `Full body: ${JSON.stringify(body).slice(0, 200)}. ` +
+            'This is NOT an enrolment problem — read the code before re-running a release script.',
+        );
+      }
       throw new Error(
         `${email} is already enrolled with a secret this run cannot recover ` +
           `(login answered ${JSON.stringify(body).slice(0, 120)}). Re-run ` +

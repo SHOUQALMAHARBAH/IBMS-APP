@@ -57,7 +57,17 @@ test.describe('live — every home item goes somewhere, or is not a control', ()
     /* ⚠️ ANCHORED on the work board rather than on the row: the row's ABSENCE is a legitimate
        answer here (the office may have acknowledged every change), so the anchor has to be
        something that is always there — otherwise «no row» and «no page» look identical. */
-    if ((await anchoredCount(row, page.locator('[data-home-work]'))) === 0) {
+    /*
+     * 🔴 AND THE ANCHOR IS AWAITED BEFORE IT IS COUNTED AGAINST — WHICH IT WAS NOT, and the full
+     * live suite caught it: this test passes in 4.3s on its own and failed at 28.1s in a full run
+     * with «anchoredCount: nothing to anchor on». ⟶ Under load the home board had not rendered
+     * when the count ran, and `anchoredCount`'s refusal is the helper being RIGHT — it exists to
+     * stop a zero being read off an unrendered page. ⛔ The budget was not raised: what was
+     * missing is a wait for the thing the count is anchored on.
+     */
+    const board = page.locator('[data-home-work]');
+    await expect(board).toBeVisible({ timeout: 20_000 });
+    if ((await anchoredCount(row, board)) === 0) {
       /* The office has acknowledged every instrument change, which is a legitimate state. The
          assertion below has nothing to stand on, and saying so beats passing silently. */
       test.skip(true, 'no unacknowledged instrument change on this database');

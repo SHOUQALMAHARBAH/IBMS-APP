@@ -73,6 +73,24 @@ say "releasing the provider operator's second factor (demo:release cannot reach 
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- npx vitest run \
     --config ./scripts/release-operator-login.vitest.config.ts 2>&1 | tail -4 )
 
+# 🔴 THE BELL CLEARS WHEN IT IS READ, AND THAT MAKES ITS ACT e2e A ONE-SHOT — walk findings O17
+# and S6. `notification.service.ts` says so in its own words: «nothing the reader DOES removes it.
+# It clears when they see it», and `OfficeLegalValueNotice` is the row that records the seeing.
+#
+# ⟶ MEASURED: the office administrator's bell read «13 بحاجة إلى انتباه» on the first run of this
+#   harness and «لا شيء يحتاج إلى انتباه» on every run after it, because the first run had opened
+#   the panel. A spec asserting the SHAPE of a notice would then pass once and fail for ever.
+#
+# ⛔ THIS IS A FIXTURE RESET ON THE WALK DATABASE, NOT A PRODUCT CHANGE. It is the same thing
+# `demo:release` does for a second factor nobody can answer: put the database back in the state a
+# person would meet. ⚠️ And it is bounded to this script's own `WALK_ENV`, which the top of this
+# file has already refused to run against the dev database.
+say "un-reading the bell, so its notices can be observed again"
+docker exec ibms-app-db-test-1 psql -U ibms -d ibms_walk -c \
+  'DELETE FROM "OfficeLegalValueNotice";' >/dev/null 2>&1 \
+  && echo "  the office legal-value notices are unacknowledged again" \
+  || echo "  (could not reach the walk database to un-read the bell — the bell specs will say so)"
+
 # ⚠️ READ FROM THE ENV FILE rather than asked for again: the password the harness signs in with
 # MUST be the one that database was seeded with, and a second source for it is a second chance to
 # be wrong about it. ⛔ It is not echoed.

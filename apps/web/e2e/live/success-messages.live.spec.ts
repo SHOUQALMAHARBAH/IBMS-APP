@@ -181,5 +181,34 @@ test.describe('live — a successful act says so, on every screen that met ن٢'
      * after either is a sentence the reader cannot check against what they meant to do.
      */
     await expect(toast).toContainText('المكتب');
+
+    /*
+     * 🔴 AND THE OFFICE IS PUT BACK — THIS ACT DEACTIVATED A REAL ORGANIZATION AND LEFT IT THAT
+     * WAY, AND A SIBLING SPEC FELL OVER IT.
+     *
+     * MEASURED on the next full run: `home-work-queues`' P1 test signs in as office B's placement
+     * officer and the api answered **`ORGANIZATION_NOT_ACTIVE`** — «This organization has been
+     * deactivated by the platform operator». It was deactivated by THIS TEST, one file earlier.
+     *
+     * ⟶ An act e2e that changes an office's STANDING has to leave the database as it found it.
+     *   ⛔ Not because the assertion above is wrong — it is the row's whole point — but because a
+     *   live suite runs against one database and a test that disables sign-in for a whole office
+     *   is a test that decides what the rest of the suite can observe.
+     *
+     * ⚠️ AND THE REACTIVATION IS ASSERTED TOO, which makes it a second measurement rather than a
+     * cleanup: O7's finding is «ولا رسالة نجاح بعد التعطيل **ولا بعد إعادة التفعيل**», so the
+     * other direction needed an assertion anyway and this is where it belongs.
+     */
+    await page.reload();
+    await settleLive(page);
+    await openers.first().click();
+    const backReason = page.locator('[data-standing-reason]');
+    await expect(backReason).toBeVisible({ timeout: 20_000 });
+    await backReason.fill('إعادة تفعيل بعد التجربة ضمن مشية الرسالة ٧٧');
+    await page.locator('[data-standing-submit]').first().click();
+
+    const backToast = page.locator('[data-testid="office-standing-toast"]');
+    await expect(backToast).toBeVisible({ timeout: 20_000 });
+    await expect(backToast).toContainText('أُعيد تفعيل');
   });
 });

@@ -327,17 +327,35 @@ test.describe('row 5 — the two small ones', () => {
   /** Measured on the seeded grid: 90 codes, the widest of the twelve. */
   const BROADEST = ['BRANCH_DEPARTMENT_MANAGER'];
 
-  test('the collapsed rail fits without scrolling for the broadest role', async ({
+  test('the collapsed rail is ONE column, and every destination is reachable by scrolling', async ({
     page,
   }) => {
     /*
-     * §0d: *«make the rail fit without scrolling for the broadest role, grouping with separators
-     * if needed»*.
+     * 🔴 THIS TEST ASSERTED THE OPPOSITE UNTIL 22 DECEMBER 2026, AND THE OWNER REVERSED IT.
      *
-     * 🔴 AND `toBeVisible()` IS STRUCTURALLY BLIND TO THIS, which message 70 recorded when the
-     * collapse control itself was 195px below the fold: an element scrolled out of its own
-     * container still has a box, so every existing assertion passed over it. ⟶ The claim is
-     * GEOMETRY: the scroller's content is no taller than the scroller.
+     * Its title was «the collapsed rail fits without scrolling for the broadest role», from
+     * message 73 §0d: *«make the rail fit without scrolling for the broadest role, grouping with
+     * separators if needed»*. The product satisfied it by letting the collapsed rail grow into as
+     * many columns as its links needed — and that produced the **248px and then 216px** she
+     * measured on her walk, and read as «the collapsed menu is not collapsed».
+     *
+     * ⟶ HER NOTE 2 IS ONE ICON COLUMN AT ~56px. A single column of fifty-one destinations cannot
+     *   fit a 663px scroller, so the rail SCROLLS — and the old test's own closing paragraph had
+     *   already conceded that outcome at the ceiling: «a worse rail and a better failure than a
+     *   destination silently clipped».
+     *
+     * ## ⛔ AND THE MEASUREMENT IT WAS BUILT ON IS KEPT, NOT DELETED
+     *
+     * The thing message 70 found — that `toBeVisible()` is structurally blind to a clipped
+     * element, because one scrolled out of its container still has a box — is still true and
+     * still the hazard. ⟶ So the geometry assertion stays and its QUESTION changes: not «is every
+     * link inside the visible frame», which one column cannot be, but «can the reader REACH every
+     * link», which is a different and answerable thing:
+     *
+     *   1. the rail is ONE column — every link shares an inline position;
+     *   2. the scroller really scrolls — `overflow-y` is not `hidden`, which is what made the
+     *      first version of the old assertion satisfiable by turning scrolling OFF;
+     *   3. and scrolling to the end brings the LAST link inside the frame.
      */
     await shotAuth(page, BROADEST);
     await page.route('**/home', (route) =>
@@ -370,37 +388,52 @@ test.describe('row 5 — the two small ones', () => {
     expect(count, 'the broadest role should reach most of the rail').toBeGreaterThan(40);
 
     /*
-     * 🔴 EVERY LINK'S OWN BOX, INSIDE THE SCROLLER'S — AND MY FIRST VERSION OF THIS ASSERTION WAS
-     * SATISFIABLE BY TURNING SCROLLING OFF.
-     *
-     * It read `scrollHeight <= clientHeight`, which `overflow: hidden` makes TRUE BY DEFINITION.
-     * The test went green and the screenshot showed the same eighteen icons with thirty-two
-     * clipped off the bottom — a passing measurement over a worse screen, which is the failure
-     * decision 199 exists for, reproduced inside the message about it.
-     *
-     * ⟶ «Can the reader see every destination» is a question about each link's POSITION, and no
-     *   overflow setting can fake a box that is inside another box.
+     * 1. ONE COLUMN. Measured as the number of distinct inline positions the links occupy, which
+     *    is the only thing «one column» can mean geometrically — and it is exactly what the old
+     *    multi-column rail would fail: at 216px its links sat at three or four different `left`s.
      */
-    const outside = await scroller.evaluate((el) => {
-      const frame = el.getBoundingClientRect();
-      return [...el.querySelectorAll('a')]
-        .map((a) => ({ href: a.getAttribute('href') ?? '', box: a.getBoundingClientRect() }))
-        .filter(
-          ({ box }) =>
-            box.bottom > frame.bottom + 1 ||
-            box.top < frame.top - 1 ||
-            box.right > frame.right + 1 ||
-            box.left < frame.left - 1,
-        )
-        .map(({ href }) => href);
+    const columns = await scroller.evaluate((el) => {
+      const lefts = [...el.querySelectorAll('a')].map((a) =>
+        Math.round(a.getBoundingClientRect().left),
+      );
+      return [...new Set(lefts)].length;
     });
     expect(
-      outside,
-      `${outside.length} of ${count} destinations fall outside the collapsed rail's own box. ` +
-        'A destination a reader cannot see is one they cannot find, and `toBeVisible()` cannot ' +
-        'say so because a clipped element still has a box.',
-    ).toEqual([]);
+      columns,
+      `the collapsed rail draws its links in ${columns} columns — the owner's note 2 is ONE`,
+    ).toBe(1);
 
+    /*
+     * 2. ⛔ AND THE SCROLLER REALLY SCROLLS. This is the half the old assertion's own history
+     *    warns about: `overflow: hidden` makes «it fits» true by definition and clips the rest.
+     *    A one-column rail that cannot scroll is the clipped rail with a narrower box.
+     */
+    const overflowY = await scroller.evaluate(
+      (el) => getComputedStyle(el).overflowY,
+    );
+    expect(
+      overflowY,
+      'the collapsed rail cannot scroll, so its links below the fold are clipped rather than reachable',
+    ).not.toBe('hidden');
+
+    /*
+     * 3. AND THE LAST DESTINATION IS REACHABLE. ⚠️ Asserted by SCROLLING TO IT and then measuring
+     *    its box against the frame — which is the same geometry the old test used, asking the
+     *    question a scrolling container makes answerable.
+     */
+    const last = links.nth(count - 1);
+    await last.scrollIntoViewIfNeeded();
+    const reachable = await scroller.evaluate((el) => {
+      const frame = el.getBoundingClientRect();
+      const anchors = [...el.querySelectorAll('a')];
+      const box = anchors[anchors.length - 1]?.getBoundingClientRect();
+      if (!box) return false;
+      return box.bottom <= frame.bottom + 1 && box.top >= frame.top - 1;
+    });
+    expect(
+      reachable,
+      'the last destination cannot be scrolled into the collapsed rail, so it is clipped',
+    ).toBe(true);
   });
 
   test('every destination in the collapsed rail has its own glyph', async ({

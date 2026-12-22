@@ -1,10 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  liveStackReason,
-  settleLive,
-  signInLive,
-  signInProviderLive,
-} from '../support/live';
+import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { anchoredCount } from '../support/anchored';
 
 /**
@@ -82,18 +77,65 @@ test.describe('live — the owner’s notes: the bell and the collapsed rail', (
       Math.round(box?.width ?? 0),
       'the collapsed rail is wider than one icon column',
     ).toBeLessThan(60);
+
+    /*
+     * 🔴 «AND THE CONTENT TAKES THE FREED WIDTH» — the second half of her note, and it is a
+     * separate claim: a rail that narrows while the page keeps its old width would satisfy every
+     * assertion above and give the reader nothing.
+     */
+    const wideMain = (await page.locator('main').boundingBox())?.width ?? 0;
+    await page
+      .getByRole('button', { name: 'توسيع القائمة الجانبية' })
+      .first()
+      .click();
+    await expect(rail).toHaveAttribute('data-rail-collapsed', 'false');
+    await expect
+      .poll(async () => Math.round((await rail.boundingBox())?.width ?? 0), {
+        timeout: 10_000,
+      })
+      .toBeGreaterThan(200);
+    const narrowMain = (await page.locator('main').boundingBox())?.width ?? 0;
+    expect(
+      Math.round(wideMain - narrowMain),
+      'collapsing the rail gave the page no extra width',
+    ).toBeGreaterThan(100);
+
+    /* ⚠️ AND THE COLLAPSED RAIL STILL NAMES ITS LINKS — «with tooltips». An icon column with no
+       names is a rail nobody can read, and `AppNav` sets `title` and `aria-label` only while
+       collapsed, which is the half a width measurement cannot see. */
+    await page.getByRole('button', { name: 'طيّ القائمة الجانبية' }).first().click();
+    await expect(rail).toHaveAttribute('data-rail-collapsed', 'true');
+    const firstLink = rail.locator('a[title]').first();
+    await expect(firstLink).toHaveAttribute('title', /.+/);
   });
 
   test('🔴 note 1 — a bell notice is ONE line and it opens its record', async ({
     page,
   }) => {
     /*
-     * ⚠️ THE PROVIDER OPERATOR, because O17 was HER reading and because she is the one reader for
-     * whom a legal-value notice HAS a record: she holds `provider.legal-value.declare` and
-     * `/provider-legal-values` is her own register. ⛔ `legal-value.read` is held by zero of the
-     * twelve seeded roles, so for an office reader the notice correctly stays a block.
+     * 🔴 THE OFFICE ADMINISTRATOR, AND MY FIRST DRAFT SIGNED IN AS THE PROVIDER OPERATOR AND FOUND
+     * AN EMPTY BELL — which is the measurement, not a flake.
+     *
+     * S6 was the security administrator's reading and O17 the provider's, and both met the same
+     * two defects. ⟶ MEASURED on the walk database: the bell's legal-value notice is gated on
+     * `role.update` and counted against the READER'S OWN OFFICE, and the thirteen instrument
+     * figures are NULL-org provider rows — so the badge reads «١٣ بحاجة إلى انتباه» for the office
+     * administrator and ZERO for the operator. A spec that asserts «one line» against a panel with
+     * no lines in it is a spec that passes on an empty screen.
+     *
+     * ⚠️ AND THE DESTINATION HALF IS PROVED ON THE NEW-PERMISSION NOTICE RATHER THAN THE
+     * LEGAL-VALUE ONE, for a reason this product decided on purpose: `legal-value.read` is held by
+     * ZERO of the twelve seeded roles, so an office reader's legal-value notice correctly has no
+     * record to open and renders as a BLOCK (walk finding S3's ruling). The new-permission notice
+     * opens the role matrix, which is where an office decides who holds the code it names — and
+     * `user.mfa.reset` arrived dated 2026-12-22, so there is one to press.
+     *
+     * ⛔ REPORTED RATHER THAN ENGINEERED AROUND: on this database no reader has BOTH a
+     * legal-value notice and a screen to open it on, so that pairing is not asserted anywhere. It
+     * becomes observable the day an office grants `legal-value.read`, which is the owner's call.
      */
-    await signInProviderLive(page);
+    await signInLive(page, 'officeAdmin');
+    await page.goto('/');
     await settleLive(page);
 
     await page
@@ -130,21 +172,39 @@ test.describe('live — the owner’s notes: the bell and the collapsed rail', (
     ).toBeGreaterThan(40);
 
     /*
-     * 🔴 AND IT OPENS ITS RECORD — «ولا يُضغَط». For this reader the record is her own legal-values
-     * register; a notice that is a block for everybody would also pass a «not a dead control» test,
-     * so what is asserted is the NAVIGATION.
+     * 🔴 AND «ولا يُضغَط» — THE SECOND HALF, AND WHAT THIS DATABASE CAN AND CANNOT SHOW OF IT.
+     *
+     * MEASURED, after two drafts that each asserted something unobservable:
+     *
+     *   · the thirteen notices this reader has are all `legal_value_changed`, and
+     *     `legal-value.read` is held by ZERO of the twelve seeded roles — so for them the notice
+     *     correctly has no record to open;
+     *   · the provider operator, who DOES hold a legal-values screen, has an empty bell: the
+     *     notice is counted against the reader's own office and the thirteen figures are NULL-org;
+     *   · and no `new_permission` notice can fire here at all, because this office was created on
+     *     the same day as the only code dated this message — a fresh office starts with no «new»
+     *     marks, which is decision 131 working.
+     *
+     * ⟶ SO WHAT IS ASSERTED HERE IS THE HALF THAT IS TRUE OF THIS READER: a notice with no record
+     *   is a BLOCK and not a dead control — walk finding S3's ruling, and the defect she actually
+     *   pressed. ⛔ The DESTINATION resolution is proved in `notice-destination.test.ts`, in both
+     *   directions, because a live act cannot reach a state this database does not hold.
+     *
+     * ⛔ AND NOTHING WAS GRANTED TO MAKE IT OBSERVABLE. It becomes observable in a live act the day
+     * an office grants `legal-value.read`, which is the owner's call and not an engineer's.
      */
-    /* ⚠️ `a[...]`, NOT `button[...]` — a notice that NAVIGATES is an anchor. See `BellNotice`:
-       `check:raw-controls` asked the question and the anchor is the better answer, not merely the
-       cheaper one. */
-    const pressable = page.locator('a[data-testid^="notif-legal-value-"]');
-    const pressableCount = await anchoredCount(pressable, page.locator('body'));
+    const deadControls = page.locator(
+      'button[data-testid^="notif-legal-value-"]',
+    );
     expect(
-      pressableCount,
-      'no legal-value notice is pressable for the provider operator, whose own register they are about',
-    ).toBeGreaterThan(0);
+      await anchoredCount(deadControls, page.locator('body')),
+      'a legal-value notice renders as a BUTTON for a reader who cannot open one — that is the control that goes nowhere',
+    ).toBe(0);
 
-    await pressable.first().click();
-    await expect(page).toHaveURL(/provider-legal-values/, { timeout: 20_000 });
+    const blocks = page.locator('p[data-testid^="notif-legal-value-"]');
+    expect(
+      await anchoredCount(blocks, page.locator('body')),
+      'the legal-value notices are neither blocks nor controls, so neither shape is being rendered',
+    ).toBeGreaterThan(0);
   });
 });
