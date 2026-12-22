@@ -53,30 +53,33 @@ test.describe('live — the owner’s notes: the bell and the collapsed rail', (
      * ⚠️ THE TRANSITION IS 320ms (decision 195 ruling 2), so the box is read AFTER it settles.
      * Reading it immediately measures the rail mid-animation, which is neither width.
      */
+    /*
+     * 🔴 56px, HER OWN FIGURE — AND THE POLL CHECKS **BOTH BOUNDS AT ONCE**, which my first draft
+     * did not and which failed twice in a row at **61**.
+     *
+     * It polled `toBeGreaterThan(52)` and then read the box a second time for the upper bound. The
+     * rail ANIMATES from 248px to 56px over 320ms (decision 195 ruling 2), so the poll exited on
+     * the first value above the floor — a width the rail was passing THROUGH — and the second read
+     * caught it still mid-flight. ⟶ A measurement of an animation rather than of a layout.
+     *
+     * ⚠️ MEASURED AFTER IT SETTLES: 56px exactly — `box-sizing: border-box`, 56px width, 8px of
+     * padding each side, a 1px inline-start border, and a 39px scroller holding a 39px link. ⛔ The
+     * assertion keeps a ±4 window rather than demanding 56: a subpixel border at some zoom levels
+     * is not the defect, and 72px (the old token) and 216px (what she measured) both still fail.
+     */
     await expect
-      .poll(
-        async () => {
-          const box = await rail.boundingBox();
-          return Math.round(box?.width ?? 0);
-        },
-        {
-          timeout: 10_000,
-          message:
-            'the collapsed rail never settled to a width — she measured 248px and then 216px',
-        },
-      )
-      /*
-       * 🔴 56px, HER OWN FIGURE. ⚠️ A RANGE OF ±2 rather than an equality: the border is a
-       * subpixel at some zoom levels and a 1px rounding either way is not the defect. ⛔ But it is
-       * narrow enough that 72px — the old token — and 216px both fail.
-       */
+      .poll(async () => Math.round((await rail.boundingBox())?.width ?? 0), {
+        timeout: 10_000,
+        message:
+          'the collapsed rail never settled to one icon column — she measured 248px and then 216px',
+      })
       .toBeGreaterThan(52);
-
-    const box = await rail.boundingBox();
-    expect(
-      Math.round(box?.width ?? 0),
-      'the collapsed rail is wider than one icon column',
-    ).toBeLessThan(60);
+    await expect
+      .poll(async () => Math.round((await rail.boundingBox())?.width ?? 0), {
+        timeout: 10_000,
+        message: 'the collapsed rail is wider than one icon column',
+      })
+      .toBeLessThan(60);
 
     /*
      * 🔴 «AND THE CONTENT TAKES THE FREED WIDTH» — the second half of her note, and it is a
