@@ -51,14 +51,20 @@ function formWith(html: string): HTMLFormElement {
 }
 
 describe('the browser half of decision 172 speaks her Arabic', () => {
-  it('an empty required field gets «{الخانة} مطلوبة.» with the reader label in it', () => {
+  it('an empty required field gets «أدخل {الخانة}.» with the reader label in it', () => {
     const form = formWith('<input name="customerName" required value="">');
     const errors = nativeFieldErrors(form, t, LABELS);
 
     expect(errors).toEqual({ customerName: t('errRequired', { 'الخانة': 'اسم العميل' }) });
     // And it really is her sentence rather than a lookup of a key that happens to exist.
     expect(errors.customerName).toContain('اسم العميل');
-    expect(errors.customerName).toContain('مطلوبة');
+    /* 🔴 «أدخل» SINCE 22 DECEMBER 2026 — walk pattern ن٨. «{الخانة} مطلوبة.» is an adjective
+       agreeing with its subject, and `{الخانة}` is every field name in the product: «رمز المكتب
+       مطلوبة» was read ten times on one form. An imperative agrees with nothing. */
+    expect(errors.customerName).toContain('أدخل');
+    /* ⛔ AND THE OLD WORDING IS GONE, not merely unasserted — a test that only checked the new
+       word would pass on a string carrying both. */
+    expect(errors.customerName).not.toContain('مطلوبة');
     // ⛔ The thing this whole change exists to remove.
     expect(errors.customerName).not.toContain('Please fill out');
   });
@@ -119,11 +125,31 @@ describe('the browser half of decision 172 speaks her Arabic', () => {
    * generic refusal rather than printing `requestedPremium` at an Arabic reader — `field-error.ts`
    * refuses even a humanised version, and this is that rule holding on the browser path too.
    */
-  it('a field with no reader label falls back rather than printing its column name', () => {
+  /**
+   * 🔴 WALK FINDING O10 — «حدث خطأ ما» IS NEVER A FIELD'S MESSAGE.
+   *
+   * This test asserted the GENERIC refusal here, and the coordinator then submitted the provider's
+   * 76-field registration form empty and read «حدث خطأ ما — حاول مرة أخرى» **ten times**, under
+   * ten different boxes, as if ten unrelated things had failed.
+   *
+   * ⛔ The half of the old reasoning that was RIGHT is kept and still asserted: no column name,
+   * and no humanised English version of one. What was wrong is the alternative — «something went
+   * wrong» is not what happened; the reader left a box empty, and the product knows exactly that.
+   */
+  it('⛔ a field with no reader label gets an INSTRUCTION, not the generic refusal', () => {
     const form = formWith('<input name="requestedPremium" required value="">');
     const errors = nativeFieldErrors(form, t, LABELS);
-    expect(errors.requestedPremium).toBe(t('authGenericError'));
+    expect(errors.requestedPremium).toBe(t('errRequiredUnnamed'));
+    /* ⛔ NOT THE CATCH-ALL — the whole of O10. */
+    expect(errors.requestedPremium).not.toContain('حدث خطأ ما');
+    /* ⛔ AND STILL NOT THE COLUMN NAME. */
     expect(errors.requestedPremium).not.toContain('requestedPremium');
+  });
+
+  it('⚠️ and a field the screen DOES label keeps its own name — the fix must not make forms vaguer', () => {
+    const form = formWith('<input name="customerName" required value="">');
+    const errors = nativeFieldErrors(form, t, LABELS);
+    expect(errors.customerName).toBe(t('errRequired', { 'الخانة': 'اسم العميل' }));
   });
 
   it('a disabled or unnamed control is never reported', () => {
@@ -154,3 +180,4 @@ describe('the browser half of decision 172 speaks her Arabic', () => {
     expect(/[؀-ۿ]/.test(email)).toBe(true);
   });
 });
+

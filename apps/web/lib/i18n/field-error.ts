@@ -272,12 +272,24 @@ function render(failure: WireFieldFailure, t: Translate, labels: FieldLabels): s
     /*
      * ⛔ NO FALLBACK TO THE FIELD NAME, AND NO HUMANISED VERSION OF IT EITHER. Turning
      * `requestedPremium` into "Requested Premium" is still our column, in English, on an Arabic
-     * screen — the defect one step prettier. ⟶ Her #15 is the sentence that names no field
-     * («هذه الخانة تقبل أرقاماً فقط.») but it is about digits specifically; the honest general
-     * answer is the generic refusal, because the field is already MARKED on the screen and the
-     * reader can see which box it is.
+     * screen — the defect one step prettier. That half of the original reasoning stands.
+     *
+     * 🔴 AND THE OTHER HALF WAS WRONG — WALK FINDING O10, 22 December 2026. It fell through to
+     * #32, the GENERIC refusal, and the coordinator submitted the provider's 76-field
+     * registration form empty and read «حدث خطأ ما — حاول مرة أخرى» **ten times**, under ten
+     * different boxes, as if ten unrelated things had failed. ⛔ «Something went wrong» is not
+     * what happened: the reader left a box empty, and the product knows exactly that.
+     *
+     * ⟶ The same instruction with no name in it. The box is already marked, `aria-invalid`,
+     *   described by its own sentence and scrolled to with focus on it (decision 176 ruling 2),
+     *   so «this one» is unambiguous — which is what makes a nameless sentence honest here and
+     *   a nameless «something went wrong» not.
+     *
+     * ⚠️ AND IT IS KEYED OFF THE SENTENCE, not hard-coded to «required»: a rule whose own
+     * sentence needs no label (#15, «هذه الخانة تقبل أرقاماً فقط.») never reaches this branch,
+     * and one that does gets the nameless form of the instruction rather than of the failure.
      */
-    return t('authGenericError');
+    return t('errRequiredUnnamed');
   }
 
   const params: Record<string, string | number> = {};

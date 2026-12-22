@@ -165,7 +165,12 @@ describe('⛔ no field name, code or placeholder can reach a reader', () => {
       t('AR'),
       LABELS,
     );
-    expect(errors.requestedPremium).toBe('حدث خطأ ما — حاول مرة أخرى.');
+    /* 🔴 «أكمل هذه الخانة.» SINCE 22 DECEMBER 2026 — walk finding O10. This asserted the GENERIC
+       refusal, and ten of them appeared under ten boxes on one form as if ten unrelated things
+       had failed. ⛔ The two assertions below are the half of the old reasoning that was right
+       and they are kept. */
+    expect(errors.requestedPremium).toBe('أكمل هذه الخانة.');
+    expect(errors.requestedPremium).not.toContain('حدث خطأ ما');
     expect(errors.requestedPremium).not.toContain('requestedPremium');
     expect(errors.requestedPremium).not.toContain('Requested');
   });
@@ -176,7 +181,9 @@ describe('⛔ no field name, code or placeholder can reach a reader', () => {
       t('AR'),
       LABELS,
     );
-    expect(errors.smuggled).toBe('حدث خطأ ما — حاول مرة أخرى.');
+    /* ⚠️ As above — the nameless INSTRUCTION, not the nameless failure (walk finding O10). */
+    expect(errors.smuggled).toBe('أكمل هذه الخانة.');
+    expect(errors.smuggled).not.toContain('حدث خطأ ما');
     expect(errors.smuggled).not.toContain('smuggled');
   });
 

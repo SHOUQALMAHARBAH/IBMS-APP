@@ -42,8 +42,50 @@ export const ERRORS = {
   AR: {
     /* ── ب — أخطاء الخانات: sentences ٣–٢٥ ─────────────────────────────────────────────────── */
 
-    /** #3 — a required field left empty, and the replacement for «Please fill out this field». */
-    errRequired: '{الخانة} مطلوبة.',
+    /**
+     * #3 — a required field left empty, and the replacement for «Please fill out this field».
+     *
+     * 🔴 REWORDED 22 DECEMBER 2026 BY THE OWNER'S OWN INSTRUCTION — walk pattern ن٨, and her
+     * wording: *«P7 «مطلوبة» for every field: the sentence agrees with the field, or is reworded
+     * so it need not («أدخل …»)»*.
+     *
+     * ## WHY THE RATIFIED SENTENCE COULD NOT STAND
+     *
+     * «{الخانة} مطلوبة.» is an ADJECTIVE agreeing with its subject, and `{الخانة}` is every field
+     * name in the product. The coordinator read «رمز المكتب **مطلوبة**» — masculine noun,
+     * feminine adjective — ten times on one form. ⛔ And agreement cannot be computed: Arabic
+     * gender is a property of each noun, so the alternative is a gender column on all 292 field
+     * labels, maintained by hand, wrong the first time somebody adds a field.
+     *
+     * ⟶ **An IMPERATIVE takes no agreement at all.** «أدخل اسم العميل.» and «أدخل رمز المكتب.»
+     *   are both correct, for every noun in the product, for ever. That is her own second
+     *   option and it is the one that cannot rot.
+     *
+     * ⚠️ DECISION 172 ROW 3 IS AMENDED, NOT IGNORED — `docs/decision-172-arabic-errors.md` says
+     * so in its own row, and `decision-172.strings.test.ts` still pins the shipped string against
+     * that paper, so the two cannot drift apart again.
+     */
+    errRequired: 'أدخل {الخانة}.',
+    /**
+     * 🔴 #3 WITHOUT A FIELD NAME — WALK FINDING O10, «الملخّص يكتب «حدث خطأ ما — حاول مرة أخرى»
+     * عشر مرات».
+     *
+     * A sentence that needs a label and meets a screen with no label for that field used to fall
+     * all the way to #32, the generic catch-all. On the provider's registration form — 76 fields
+     * — submitting empty produced «حدث خطأ ما» TEN TIMES, under ten different boxes, as if ten
+     * unrelated things had gone wrong.
+     *
+     * ⛔ AND THE OLD FALLBACK'S REASONING WAS RIGHT ABOUT WHAT IT REFUSED. It refused to render
+     * the COLUMN NAME («قيمة customerId غير صحيحة.») and refused to humanise it into English on
+     * an Arabic screen. Both still hold. ⟶ What it got wrong is the ALTERNATIVE: the honest
+     * answer is not «something went wrong», it is the same instruction with no name in it — the
+     * box is already marked, focused and scrolled to, so «this one» is unambiguous.
+     *
+     * ⚠️ AND IT TAKES NO AGREEMENT EITHER. «الخانة» is feminine and fixed, so this sentence is
+     * correct beside every field in the product — the same property that made «أدخل {الخانة}.»
+     * the answer to ن٨ one line up.
+     */
+    errRequiredUnnamed: 'أكمل هذه الخانة.',
     /** #4 — THE FIELD-LEVEL CATCH-ALL, in her own words: «قيمة بشكل غلط ما إلها جملة خاصّة». */
     errInvalidValue: 'قيمة {الخانة} غير صحيحة.',
     /** #5 — text shorter than the limit. */
@@ -1197,6 +1239,8 @@ export const ERRORS = {
 
   EN: {
     errRequired: '{الخانة} is required.',
+    /** #3 with no field name — see the Arabic for why. Walk finding O10. */
+    errRequiredUnnamed: 'Complete this field.',
     errInvalidValue: '{الخانة} is not valid.',
     errTooShort: '{الخانة} must be at least {العدد} characters.',
     errTooLong: '{الخانة} must be at most {العدد} characters.',
