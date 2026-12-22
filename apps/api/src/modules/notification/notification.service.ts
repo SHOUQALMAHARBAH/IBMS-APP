@@ -193,8 +193,15 @@ export class NotificationService {
              * ⚠️ This is message 66 §31's nine dead links one message later, caught before it
              * shipped rather than after — and `api-hrefs-resolve.py` declares this file as a
              * source precisely so a third instance fails a gate instead of a reader.
+             *
+             * 🔴 AND `'/'` WAS STILL WRONG — WALK FINDING S3, 22 December 2026. Every clause of
+             * the reasoning above holds and the CONCLUSION did not: pointing at home made the
+             * row PRESSABLE and sent the reader to the page they are already on. «يُضغَط ولا
+             * يحدث شيء.» The owner's rule in message 77 settles it — it opens the record, or it
+             * is not shown — so this item takes `null` and the screen renders it as a block
+             * carrying its own content, with no act label beside it.
              */
-            href: '/',
+            href: null,
             legalValueChanges: changes.map(({ row, previous }) => ({
               code: row.code,
               nameAr: legalValueNameAr(row.code, row.sourceArticle),

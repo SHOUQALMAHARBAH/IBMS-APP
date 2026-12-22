@@ -25,8 +25,16 @@ export interface NotificationItem {
    *  source is omitted rather than reported as "0 things to do". */
   count: number;
   severity: 'action' | 'warning';
-  /** Where the reader goes to act on it. A real screen that exists today. */
-  href: string;
+  /**
+   * Where the reader goes to act on it. A real screen that exists today.
+   *
+   * 🔴 OR `null` FOR AN ITEM THAT OPENS NOTHING — WALK FINDING S3 and the owner's rule in message
+   * 77: «every home item … opens the exact record or a list filtered to exactly the counted rows,
+   * OR IT IS NOT SHOWN». An item whose content is complete in the bell itself takes `null`, and
+   * the screen then renders it with no pressable affordance at all. ⛔ It is NOT a licence to
+   * drop a destination that exists: `null` is for the one case where there is no screen to go to.
+   */
+  href: string | null;
   /**
    * OWNER DECISION 131 — the only source whose item needs more than a number.
    *

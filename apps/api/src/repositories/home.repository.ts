@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ComplaintStatus, DsrStatus, OpportunityStatus } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
 import { CLAIM_OPEN_STATUSES } from '../modules/claim/claim.config';
 
@@ -400,7 +401,23 @@ export class HomeRepository {
    */
   countUsersWithoutRole(): Promise<number> {
     return this.prisma.client.user.count({
-      where: { roles: { none: {} } },
+      where: {
+        roles: { none: {} },
+        /*
+         * 🔴 THE INTERNAL SERVICE ACCOUNT IS NOT A PROVISIONING JOB — WALK FINDING S4.
+         *
+         * The system and security administrator opened home on 22 December and read «حسابات بلا
+         * دور: 1 ← أسنِد دوراً». The account was `IBMS System (scheduled jobs)` — the row every
+         * `@Cron` job attributes its writes to, which exists BECAUSE `AuditLogEntry.userId` is a
+         * FK to `User` and holds no role BY DESIGN. ⟶ The one item on that administrator's home
+         * screen was a task that must never be done.
+         *
+         * ⛔ AND IT IS EXCLUDED BY ADDRESS, NOT BY «has no role and never signs in». A rule about
+         * behaviour would also hide a real account somebody provisioned and abandoned, which is
+         * exactly what this row exists to surface.
+         */
+        email: { not: SYSTEM_ACCOUNT_EMAIL },
+      },
     });
   }
 

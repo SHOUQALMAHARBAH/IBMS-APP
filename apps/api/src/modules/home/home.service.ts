@@ -67,6 +67,22 @@ function slaLimitHours(workflowName: string): number | null {
   return first ? toHours(first.offset.value, first.offset.unit) : null;
 }
 
+/**
+ * 🔴 WHICH BELL LINE IS THE SAME FACT AS WHICH WORK ROW — WALK FINDING C1.
+ *
+ * ⛔ A DECLARED PAIRING AND NOT A HEURISTIC. «The counts are equal» is a coincidence waiting to
+ * happen; «these two sources read the same table for the same reason» is a fact about the code,
+ * and it belongs written down where somebody adding a third source will meet it.
+ *
+ * ⚠️ AND IT IS ONE ENTRY TODAY, DELIBERATELY. The other bell kinds are genuinely about rows a
+ * reader does NOT own — `claim_new` is the office's intake and `my_*` work rows are the reader's
+ * own book — so collapsing them would hide the half of decision 182 that makes the two layers
+ * worth having.
+ */
+const DUPLICATED_BY_WORK_KIND: Readonly<Record<string, string | undefined>> = {
+  policy_awaiting_check: 'policy_awaiting_check',
+};
+
 @Injectable()
 export class HomeService {
   constructor(
@@ -99,7 +115,30 @@ export class HomeService {
       create: HOME_CREATE_ACTIONS.filter((a) =>
         holdsAny(granted, a.permission),
       ).map((a) => a.kind),
-      bookWide: bell.items,
+      /*
+       * 🔴 A BELL ITEM THAT SAYS WHAT A WORK ROW ALREADY SAID IS DROPPED — WALK FINDING C1.
+       *
+       * The policy-checking officer's home screen carried TWO near-identical items: «وثائق
+       * بانتظار التدقيق 1» (the work row) and «وثائق صادرة بانتظار التدقيق 1» (the bell's
+       * book-wide line). Same policies, same count, both opening `/policies`. The coordinator
+       * read them as «بندان شبه متطابقان».
+       *
+       * ⟶ The two LAYERS are not redundant in general — «mine» and «the whole book» are different
+       *   questions, and decision 182 separates them on purpose. They collapse for a reader whose
+       *   OWN work IS the whole book: a policy checker checks every issued policy in the office,
+       *   so the mine-scoped count and the office-wide count are the same rows counted twice.
+       *
+       * ⛔ DECIDED BY THE PAIRING, NOT BY COMPARING THE COUNTS. Two equal numbers can be a
+       * coincidence — an office with one policy awaiting check and one claim open would have the
+       * counts collapse an unrelated pair. `DUPLICATED_BY_WORK_KIND` says which bell kind is the
+       * same FACT as which work kind, and the bell line goes only when that work row is actually
+       * on this reader's screen.
+       */
+      bookWide: bell.items.filter((item) => {
+        const pairedWorkKind = DUPLICATED_BY_WORK_KIND[item.kind];
+        if (pairedWorkKind === undefined) return true;
+        return !work.some((row) => row.kind === pairedWorkKind);
+      }),
     };
   }
 

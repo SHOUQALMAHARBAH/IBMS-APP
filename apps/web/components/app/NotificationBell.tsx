@@ -219,17 +219,38 @@ export function NotificationBell() {
           {items.length > 0 ? (
             items.map((item) => (
               <div key={item.kind}>
-                <button
-                  type="button"
-                  style={rowStyle}
-                  onClick={() => {
-                    setOpen(false);
-                    router.push(item.href);
-                  }}
-                >
-                  <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
-                  <span style={countStyle}>{formatNumber(item.count, language)}</span>
-                </button>
+                {/*
+                  🔴 AN ITEM WITH NO DESTINATION IS NOT A BUTTON — WALK FINDING S3. `href` is
+                  `null` for the one kind whose content is complete in the bell itself, and the
+                  owner's rule in message 77 is «opens the record, or it is not shown». ⛔ A
+                  `<button>` whose `onClick` pushed `null` navigated nowhere while still
+                  announcing itself as a control, which is what she pressed.
+                */}
+                {((href) => (href === null ? (
+                  <div style={rowStyle}>
+                    <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
+                    <span style={countStyle}>
+                      {formatNumber(item.count, language)}
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    style={rowStyle}
+                    /* ⚠️ THE DESTINATION IS CAPTURED, not read inside the handler: TypeScript
+                       cannot narrow `item.href` across a closure boundary, and a `!` there would
+                       be an assertion about exactly the value this row exists to make optional. */
+                    onClick={() => {
+                      setOpen(false);
+                      router.push(href);
+                    }}
+                  >
+                    <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
+                    <span style={countStyle}>
+                      {formatNumber(item.count, language)}
+                    </span>
+                  </button>
+                )))(item.href)}
                 {/*
                  * OWNER DECISION 131 — the one item that says more than a number.
                  *

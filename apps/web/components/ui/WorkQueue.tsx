@@ -59,7 +59,23 @@ export interface QueueRow {
   /** Which record it is about: a customer name, a policy number. ⛔ Never an id. */
   about: string;
   /** Where it opens. ⛔ Required: a row that opens nothing is not work. */
-  href: string;
+  /**
+   * 🔴 `null` FOR A ROW THAT OPENS NOTHING — WALK FINDING S3, and the owner's rule in message 77:
+   * *«every home item and every «ابدأ جديد» opens the exact record or a list filtered to exactly
+   * the counted rows, OR IT IS NOT SHOWN»*.
+   *
+   * ⚠️ The row that forced it is `legal_value_changed`, and its `href: '/'` was a CONSIDERED
+   * choice, argued at length in `notification.service.ts`: `/provider-legal-values` carries a
+   * PLATFORM code no office role holds, and `GET /legal-values` has zero grants across all twelve
+   * seeded roles — so there is no screen to send the reader to. The reasoning was right and the
+   * conclusion was wrong: it made the row PRESSABLE and pointed it at the page the reader is
+   * already on. «يُضغَط ولا يحدث شيء.»
+   *
+   * ⟶ With `null` the row renders as a plain block — no anchor, no act label, no hover lift. It
+   *   still carries its whole content, which for this row is the figure, the old value, the new
+   *   one, the date and the article.
+   */
+  href: string | null;
   /** Working days elapsed, and the threshold it is measured against. */
   elapsed?: number;
   limit?: number;
@@ -114,6 +130,8 @@ export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }:
       {rows.map((row, i) => {
         const tone = row.tone ?? 'normal';
         const hasBar = row.limit !== undefined && row.limit > 0 && row.elapsed !== undefined;
+        /* ⚠️ The element is chosen once, by the row's own `href`. See the prop's note. */
+        const Tag = row.href === null ? 'div' : 'a';
         // Clamped: an overdue row is at the end of its bar, not past it.
         const pct = hasBar
           ? Math.min(100, Math.max(0, ((row.elapsed as number) / (row.limit as number)) * 100))
@@ -126,10 +144,16 @@ export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }:
               `globals.css` moves those two values on `:hover` and `:focus-visible`. ⛔ Never an
               `onMouseEnter` with state, which would make every card re-render the list.
             */}
-            <a
-              href={row.href}
+            {/*
+              ⚠️ AN ANCHOR OR A BLOCK, DECIDED BY `href` — walk finding S3. ⛔ Not an anchor with
+              `href={undefined}`: that renders an `<a>` with no destination, which is still focusable
+              in some browsers, still shows a pointer in none, and tells a screen reader «link».
+            */}
+            <Tag
+              {...(row.href === null
+                ? {}
+                : { href: row.href, className: 'ws-queue-row' })}
               data-queue-row={row.id}
-              className="ws-queue-row"
               style={queueRow(tone)}
             >
               {/*
@@ -179,12 +203,14 @@ export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }:
                 set on it: it is the only thing on the row that says what pressing it does, and
                 hiding that from a screen reader would leave «12 · 6 working days» and no verb.
               */}
-              {row.actLabel ? (
+              {/* ⛔ NO ACT LABEL ON A ROW THAT OPENS NOTHING. «راجِع القيمة» beside a block that
+                  cannot be pressed is the defect S3 is, one layer up. */}
+              {row.actLabel && row.href !== null ? (
                 <span data-queue-act={row.id} style={queueAct(tone)}>
                   {row.actLabel}
                 </span>
               ) : null}
-            </a>
+            </Tag>
           </li>
         );
       })}
