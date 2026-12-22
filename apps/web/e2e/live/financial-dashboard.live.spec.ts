@@ -64,8 +64,12 @@ test.describe('live — the financial dashboard is a chart and not a block', () 
       /* ⚠️ `anchoredAttributes` reads the attribute off a set it has first proved is rendered;
          a bare `evaluateAll` on an unrendered page enumerates nothing and every assertion in the
          loop below is then vacuously true. */
+      /* ⚠️ THE ANCHOR IS THE `<svg>`, NOT THE `<rect>`. Playwright's visibility check does not
+         hold for an SVG CHILD — the rects are drawn and `toBeVisible` reports them hidden — so
+         anchoring on one refuses a chart that is plainly on screen. The svg is what proves the
+         plot rendered, which is all the anchor is for. */
       const widths = (
-        await anchoredAttributes(ageing.locator('rect'), 'width')
+        await anchoredAttributes(ageing.locator('rect'), 'width', ageing)
       ).map((w) => Number(w ?? 0));
       expect(widths.length, 'the ageing plot drew no segment').toBeGreaterThan(0);
       for (const w of widths) {
