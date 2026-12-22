@@ -825,7 +825,11 @@ export class UserAdminService {
     userId: string,
     reason: string,
     actorUserId: string,
-  ): Promise<{ userId: string; credentialsRemoved: number; sessionsEnded: number }> {
+  ): Promise<{
+    userId: string;
+    credentialsRemoved: number;
+    sessionsEnded: number;
+  }> {
     const user = await this.users.findById(userId);
     if (!user) throw new NotFoundException(`User ${userId} not found.`);
 

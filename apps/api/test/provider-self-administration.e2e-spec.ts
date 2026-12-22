@@ -407,7 +407,13 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * the other. ⛔ The remedy is not a shared constant: a single figure could not tell an
      * OFFICE code from a PLATFORM one, which is why there are two.
      */
-    expect(total).toBe(241);
+    /*
+     * ⚠️ 241 -> 242 ON 2026-12-22 (message 77 row 7, walk finding S7): `user.mfa.reset`. AND THE
+     * LESSON THAT PARAGRAPH RECORDS WAS REPEATED A THIRD TIME — `from-empty.sh`'s pin was moved in
+     * the commit that minted the code and THIS one was not, so CI went red on the same mint again.
+     * ⟶ The two pins are now both at 242 and the third reader of this story is reading it here.
+     */
+    expect(total).toBe(242);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

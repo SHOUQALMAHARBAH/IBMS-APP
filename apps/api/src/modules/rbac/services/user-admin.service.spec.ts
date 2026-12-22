@@ -1015,9 +1015,7 @@ describe('S7 — an administrator clears a lost authenticator', () => {
   it('deletes every credential, clears the flag, and ends sessions AND refresh tokens', async () => {
     const deps = makeDeps({
       users: {
-        findById: vi
-          .fn()
-          .mockResolvedValue({ id: 'u-9', mfaEnabled: true }),
+        findById: vi.fn().mockResolvedValue({ id: 'u-9', mfaEnabled: true }),
         setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-9' }),
       },
     });
@@ -1066,9 +1064,7 @@ describe('S7 — an administrator clears a lost authenticator', () => {
   it('⛔ refuses to clear the actor’s OWN second factor', async () => {
     const deps = makeDeps({
       users: {
-        findById: vi
-          .fn()
-          .mockResolvedValue({ id: actor.id, mfaEnabled: true }),
+        findById: vi.fn().mockResolvedValue({ id: actor.id, mfaEnabled: true }),
         setMfaEnabled: vi.fn(),
       },
     });
@@ -1145,7 +1141,10 @@ describe('S7 — an administrator clears a lost authenticator', () => {
 
   it('refuses an id that is not a user at all', async () => {
     const deps = makeDeps({
-      users: { findById: vi.fn().mockResolvedValue(null), setMfaEnabled: vi.fn() },
+      users: {
+        findById: vi.fn().mockResolvedValue(null),
+        setMfaEnabled: vi.fn(),
+      },
     });
     await expect(
       deps.service.resetSecondFactor('nobody', 'سبب كافٍ للاختبار', actor.id),

@@ -1,6 +1,16 @@
 import { IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
 
+/*
+ * ⚠️ `trimIfString` RATHER THAN A LOCAL ARROW, AND `eslint` IS WHY. The first draft wrote
+ * `({ value }) => (typeof value === 'string' ? value.trim() : value)`, and
+ * `@typescript-eslint/no-unsafe-return` refused it: `TransformFnParams.value` is `any`, so the
+ * narrowed branch is fine and the fall-through RETURNS an `any`. ⟶ This repository already has the
+ * helper every other DTO uses for exactly this, and reusing it is also one less place for the rule
+ * to be re-argued.
+ */
+import { trimIfString } from '../../../common/dto.util';
+
 /**
  * 🔴 WHY A SECOND-FACTOR RESET CARRIES A WRITTEN REASON — WALK FINDING S7.
  *
@@ -24,7 +34,7 @@ import { Transform } from 'class-transformer';
  * and a four-item picker would collapse them into whichever is nearest.
  */
 export class ResetSecondFactorDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(trimIfString)
   @IsString()
   @Length(10, 500)
   reason!: string;

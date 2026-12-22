@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
+import Link from 'next/link';
+import { useAuth } from '../../lib/auth/auth-context';
 import { formatNumber } from '../../lib/i18n/format';
 import {
   NOTIFICATION_LABEL_KEY,
@@ -13,6 +15,10 @@ import {
 } from '../../lib/notification/notification-api';
 import { legalValueSentence } from '../../lib/notification/legal-value-sentence';
 import { newPermissionSentence } from '../../lib/notification/new-permission-sentence';
+import {
+  legalValueNoticeHref,
+  newPermissionNoticeHref,
+} from '../../lib/notification/notice-destination';
 
 /*
  * The bell. Replaces the `<span aria-hidden>` placeholder that held this slot,
@@ -63,7 +69,17 @@ const panelStyle: CSSProperties = {
   // Logical, so the panel opens INWARD under RTL instead of off the screen —
   // the same reason the profile menu next to it uses insetInlineEnd.
   insetInlineEnd: 0,
+  /*
+   * 🔴 «في نافذة ضيّقة» — WALK FINDINGS O17 AND S6. 18rem is about 36 Arabic characters, so a
+   * ratified sentence naming a figure, its old value, its new one, its date, its article and its
+   * page wrapped to ten lines. ⟶ A `width` as well as a floor, clamped to the viewport so a phone
+   * does not get a panel wider than its screen.
+   *
+   * ⛔ AND THE SENTENCE IS NOT SHORTENED TO FIT. Decisions 133 and 135 ratified those words; what
+   * was wrong is the box they were put in and the fact that nothing opened.
+   */
   minWidth: '18rem',
+  width: 'min(30rem, calc(100vw - 2rem))',
   background: 'var(--surface-card)',
   color: 'var(--ink-primary)',
   border: '1px solid var(--border-default)',
@@ -102,12 +118,120 @@ const noticeStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   fontSize: 'var(--text-sm)',
   lineHeight: 1.5,
+  /*
+   * 🔴 ONE LINE — the owner's instruction for the bell, after O17 («فقرته عشرة أسطر»).
+   *
+   * ⚠️ CLAMPED IN CSS, NOT TRUNCATED IN JAVASCRIPT, and the difference is the whole of it: the FULL
+   * ratified sentence stays in the DOM, so a screen reader reads all of it and `title` shows all of
+   * it on hover. A `.slice(0, 80) + '…'` would delete her words from the page.
+   *
+   * ⛔ AND `WebkitLineClamp` NEEDS ALL THREE DECLARATIONS to do anything — the box, the orientation
+   * and the count. It is the one place in this product that uses a `-webkit-` property, and the
+   * alternative (a fixed `max-height` in `em`) cuts a line in half instead of ending it with an
+   * ellipsis.
+   */
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 1,
+  overflow: 'hidden',
 };
+
+/**
+ * 🔴 A NOTICE THAT OPENS ITS RECORD — walk findings O17 and S6, «ولا يُضغَط».
+ *
+ * ⚠️ IT INHERITS `noticeStyle` RATHER THAN RESTATING IT, so the clamp cannot drift between the two
+ * shapes a notice can take. What it adds is only what a control needs: the full width, the reader's
+ * own text direction, and a pointer.
+ *
+ * ⛔ AND IT IS NOT STYLED AS A LINK. The sentence IS the content; underlining ten of its words
+ * would make the notice read as a citation rather than as a row that opens.
+ */
+const noticeButtonStyle: CSSProperties = {
+  ...noticeStyle,
+  width: '100%',
+  textAlign: 'start',
+  background: 'none',
+  border: 'none',
+  font: 'inherit',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+  cursor: 'pointer',
+};
+
+/**
+ * 🔴 ONE NOTICE — WALK FINDINGS O17 AND S6, and the owner's instruction: «one line, opens its
+ * record».
+ *
+ * ⚠️ A `<button>` ONLY WHERE A DESTINATION RESOLVED. `href === null` is the ordinary state for a
+ * legal-value notice in almost every office — `legal-value.read` is held by zero of the twelve
+ * seeded roles — and rendering a control that goes nowhere is walk finding S3, which this same
+ * component already answers one element up. ⛔ Not greyed and ⛔ not disabled: a block.
+ *
+ * ⚠️ AND `title` CARRIES THE WHOLE SENTENCE IN BOTH SHAPES. The clamp hides the rest of the line
+ * visually and keeps it in the DOM; `title` is what gives a sighted reader the remainder without
+ * navigating, and it is on the block as well — the clamp applies there too.
+ *
+ * ## 🔴 AN ANCHOR AND NOT A BUTTON, AND `check:raw-controls` IS WHAT ASKED THE QUESTION
+ *
+ * The first draft was a `<button>` with `router.push`, which took the SCREEN ratchet 213 → 214 and
+ * the gate refused it: *«Use the Button primitive — or, if a new control genuinely cannot be one,
+ * say why»*. ⟶ Neither answer was right. `Button` would give a ten-word sentence a fill, a radius
+ * and button padding, which is chrome around prose; and a control whose whole act is to GO
+ * SOMEWHERE is an anchor.
+ *
+ * ⚠️ AND THE ANCHOR IS BETTER THAN THE BUTTON WAS, not merely cheaper: middle-click and
+ * open-in-new-tab work, the status bar shows the destination before the click, and a screen reader
+ * announces «link» rather than «button» for something that navigates. The row ABOVE a notice is
+ * still a button — that one is the api's own `href` and is left alone in this row.
+ *
+ * ⛔ `onNavigate` TAKES NO ARGUMENT NOW. The anchor owns the destination, so the handler's only
+ * job is to close the panel — and a bell left open over the screen it just navigated to is walk
+ * pattern ن١.
+ */
+function BellNotice({
+  sentence,
+  href,
+  testId,
+  onNavigate,
+}: {
+  sentence: string;
+  href: string | null;
+  testId: string;
+  onNavigate: () => void;
+}) {
+  if (href === null) {
+    return (
+      <p style={noticeStyle} title={sentence} data-testid={testId}>
+        {sentence}
+      </p>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      style={noticeButtonStyle}
+      title={sentence}
+      data-testid={testId}
+      onClick={onNavigate}
+    >
+      {sentence}
+    </Link>
+  );
+}
 
 export function NotificationBell() {
   const { language, t } = useLanguage();
+  /* 🔴 WALK FINDINGS O17 AND S6 — where a notice opens is decided from THIS reader's own codes.
+     See `notice-destination.ts`: it grants nothing and widens nothing. */
+  const { user } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  /*
+   * ⚠️ THE PANEL CLOSES ON EVERY PATH OUT OF IT. The row navigates with `router.push`, a notice
+   * navigates with an anchor, and both call this — a bell left open over the screen it just
+   * navigated to is walk pattern ن١.
+   */
+  const closePanel = () => setOpen(false);
   const [feed, setFeed] = useState<NotificationFeed | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -260,13 +384,13 @@ export function NotificationBell() {
                  * nothing is granted, so this is the only way anyone learns the code exists.
                  */}
                 {item.newPermissions?.map((notice) => (
-                  <p
+                  <BellNotice
                     key={notice.code}
-                    style={noticeStyle}
-                    data-testid={`notif-new-permission-${notice.code}`}
-                  >
-                    {newPermissionSentence(notice, t, language)}
-                  </p>
+                    sentence={newPermissionSentence(notice, t, language)}
+                    href={newPermissionNoticeHref(user)}
+                    testId={`notif-new-permission-${notice.code}`}
+                    onNavigate={closePanel}
+                  />
                 ))}
                 {/*
                  * OWNER DECISION 135 — the SECOND item that says more than a number, and the
@@ -277,13 +401,13 @@ export function NotificationBell() {
                  * in an office learns it at all.
                  */}
                 {item.legalValueChanges?.map((notice) => (
-                  <p
+                  <BellNotice
                     key={`${notice.code}-${notice.effectiveFrom}-${String(notice.isCorrection)}`}
-                    style={noticeStyle}
-                    data-testid={`notif-legal-value-${notice.code}`}
-                  >
-                    {legalValueSentence(notice, t, language)}
-                  </p>
+                    sentence={legalValueSentence(notice, t, language)}
+                    href={legalValueNoticeHref(user)}
+                    testId={`notif-legal-value-${notice.code}`}
+                    onNavigate={closePanel}
+                  />
                 ))}
               </div>
             ))

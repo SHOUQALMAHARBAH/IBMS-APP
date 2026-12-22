@@ -371,6 +371,22 @@ test("finds a customer on the SECOND search too, after a complaint was logged", 
     customerId: "11111111-1111-1111-1111-111111111111",
   });
 
+  /*
+   * 🔴 THE PANEL CLOSES ON SUCCESS — WALK FINDING M12, 22 December 2026. «لا رسالة نجاح واللوحة
+   * تبقى مفتاحة» was two defects, and this is the half that moves this spec: the form used to stay
+   * open with cleared boxes, which is indistinguishable from a form that reset itself after
+   * failing.
+   *
+   * ⚠️ AND THE PROPERTY BELOW IS NOT WEAKENED BY IT — IT MOVES. «The field followed the caller's
+   * clear» still has to be true, because a reader who logs a second complaint must meet an EMPTY
+   * form and not the previous customer. ⟶ So the panel is REOPENED and the same two assertions are
+   * made there. ⛔ Deleting them because the element is no longer on screen would throw away the
+   * fix they were written for.
+   */
+  await expect(page.getByTestId("complaints-panel")).toBeHidden();
+  await page.getByTestId("complaint-new").click();
+  await expect(page.getByTestId("complaints-panel")).toBeVisible();
+
   // THE FIELD FOLLOWED THE CALLER'S CLEAR. Before this it still read
   // "Al-Yarmouk Trading Company" for an id the form no longer held.
   await expect(field).toHaveValue("");

@@ -66,6 +66,25 @@ DECLARED: dict[tuple[str, str], str] = {
         "is a SUPERSET of the design system's. Renaming it is a wide change at `body` with no "
         "design reason behind it, and the system's own rule is to report rather than change."
     ),
+    ("sidebar-width-collapsed", "light"): (
+        "THE OWNER MOVED IT AFTER THE BOARDS WERE APPROVED. Her note of 22 December 2026 -- the "
+        "second of three -- is that the collapsed rail must become ONE icon column of about 56px; "
+        "she had measured the rail she met at 248px and then 216px. The design system's boards "
+        "say 4.5rem (72px) because they were drawn before that walk, and globals.css says 3.5rem "
+        "(56px) because that is her instruction. "
+        "AND THE BOARDS ARE NOT EDITED TO MATCH: decision 195 ruling 1 commits them "
+        "byte-identically as working pages she approved, so an engineer rewriting a width inside "
+        "one of them would be editing her approval rather than recording a later ruling. "
+        "So the difference is DECLARED, which is this gate's own instruction for exactly this "
+        "case, and it is checked in both directions -- if the boards are ever redrawn at 56px "
+        "this entry goes stale and the gate says so. "
+        "WARNING, AND IT APPLIES TO EVERY ENTRY IN THIS MAP: report() records a token MISSING "
+        "from globals.css as a difference (absent from globals.css), so declaring one also "
+        "declares its DISAPPEARANCE -- deleting this property from globals.css now raises "
+        "nothing. Self-test case 7 used to plant exactly that and was repointed at "
+        "--sidebar-width for this reason. A declared difference buys silence on a wider set than "
+        "it looks like it does."
+    ),
     ("font-mono", "light"): (
         "the same font through different plumbing: the design system writes the literal family "
         "list, `globals.css` routes through next/font's `var(--font-geist-mono, ...)` with an "
@@ -396,12 +415,28 @@ def _self_test() -> int:
         real_tokens,
         "--transition-open",
     )
-    # 7. The declared ADDITION going missing.
+    # 7. A width going missing from globals.css.
+    #
+    # 🔴 IT USED TO PLANT `--sidebar-width-collapsed`, AND THAT STOPPED WORKING ON 2026-12-22 IN
+    # TWO WAYS AT ONCE — which is worth reading, because the second one is a property of this
+    # gate rather than of the plant.
+    #
+    #   1. The owner's note moved the value to 3.5rem, so the literal `4.5rem` matched nothing and
+    #      the plant quietly did NOTHING. A self-test case that mutates a string no longer present
+    #      is a case that passes against the unmodified file.
+    #   2. ⚠️ AND THE TOKEN NOW CARRIES A `DECLARED` ENTRY, WHICH MASKS ITS ABSENCE. `report()`
+    #      records a missing property as a DIFFERENCE («absent from globals.css»), so a token with
+    #      a declared difference has its disappearance declared too. ⟶ That is a real weakness in
+    #      the DECLARED mechanism and it is named in the entry itself rather than left here.
+    #
+    # ⟶ So the plant moves to `--sidebar-width`, which is undeclared and is the same KIND of value.
+    # ⛔ The case is not deleted: «a width going missing» is a real failure mode and this is the
+    # only test of it.
     case(
-        "the collapsed rail width disappearing is named",
-        real_css.replace("  --sidebar-width-collapsed: 4.5rem;\n", ""),
+        "a rail width disappearing from globals.css is named",
+        real_css.replace("  --sidebar-width: 15.5rem;\n", ""),
         real_tokens,
-        "UNDECLARED difference: sidebar-width-collapsed",
+        "UNDECLARED difference: sidebar-width",
     )
 
     print()

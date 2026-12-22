@@ -410,12 +410,18 @@ describe('GET /home — owner decisions 182 and 183', () => {
       Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
     );
 
+    /*
+     * ⚠️ THE COLUMN IS CAST, NOT THE PARAMETER — AND CI IS WHAT SAID SO. `${id}::uuid` reads as a
+     * cast on the bound value and Postgres answered *«operator does not exist: text = uuid»*:
+     * Prisma binds the parameter and the cast lands on the wrong side of the comparison. ⟶
+     * `"organizationId"::text = $1` compares two texts and needs no cast on the value at all.
+     */
     const uncollected = await rawPrisma.$queryRaw<{ n: bigint }[]>`
       SELECT COUNT(*)::bigint AS n FROM (
         SELECT i.id
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-        WHERE i."organizationId" = ${TEST_ORGANIZATION_ID}::uuid
+        WHERE i."organizationId"::text = ${TEST_ORGANIZATION_ID}
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
       ) AS x
@@ -427,7 +433,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
         SELECT i.id
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-        WHERE i."organizationId" = ${TEST_ORGANIZATION_ID}::uuid
+        WHERE i."organizationId"::text = ${TEST_ORGANIZATION_ID}
           AND i."dueDate" < ${todayUtcMidnight}
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
@@ -438,7 +444,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
         SELECT i.id
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-        WHERE i."organizationId" = ${TEST_ORGANIZATION_ID}::uuid
+        WHERE i."organizationId"::text = ${TEST_ORGANIZATION_ID}
           AND i."dueDate" >= ${todayUtcMidnight}
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"

@@ -262,7 +262,16 @@
    * own list. The rail collapses to icons only (§3), and the width it collapses TO is a token so
    * the frame's grid and the rail itself cannot disagree about it.
    */
-  --sidebar-width-collapsed: 4.5rem;
+  /*
+   * 🔴 3.5rem = 56px — THE OWNER'S OWN FIGURE, 22 December 2026, note 2 of three: the collapsed
+   * rail «must become ONE icon column ≈56px». It was 4.5rem (72px), and she measured the rail she
+   * met at 248px and then 216px, which is this token times three — see `sidebarCollapsedStyle`.
+   *
+   * ⚠️ 56px IS EXACT AND NOT APPROXIMATE, and it is reached by arithmetic rather than by eye:
+   * a 16px icon + the link's 2×12px (`--space-3`) + the collapsed rail's 2×8px (`--space-2`) = 56.
+   * ⛔ The link's own padding is NOT reduced — that is the hit target a finger presses.
+   */
+  --sidebar-width-collapsed: 3.5rem;
 
   /*
    * The top bar's height, as a property both readers can see.

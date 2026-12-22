@@ -343,13 +343,22 @@ export const navScrollStyle: CSSProperties = {
  */
 export const navScrollCollapsedStyle: CSSProperties = {
   ...navScrollStyle,
+  /*
+   * 🔴 ONE COLUMN — the owner's note 2, and the reversal is argued in `sidebarCollapsedStyle`.
+   *
+   * It was `gridAutoFlow: 'column'` with `auto-fill` rows, which is what made the rail widen into
+   * two and three columns instead of scrolling. ⟶ A single column that scrolls, which is what an
+   * icon rail is.
+   *
+   * ⛔ `justifyItems: 'center'` IS LOAD-BEARING at this width. Each link is a flex row of an icon
+   * and a label whose width animates to zero; without centring, a 40px link in a 40px track sits
+   * flush to the inline-start and the column reads as ragged while the labels fade.
+   */
   display: 'grid',
-  gridAutoFlow: 'column',
-  gridTemplateRows: 'repeat(auto-fill, minmax(2.1rem, max-content))',
-  gridAutoColumns: 'min-content',
+  gridAutoFlow: 'row',
+  gridAutoRows: 'minmax(2.1rem, max-content)',
+  justifyItems: 'center',
   alignContent: 'start',
-  justifyContent: 'start',
-  columnGap: '0.1rem',
   rowGap: '0.1rem',
   /*
    * ⚠️ `auto`, NOT `hidden`, AND THE FIRST VERSION OF THIS IS THE FINDING. It was `hidden`, which
@@ -754,10 +763,33 @@ export const sidebarCollapsedStyle: CSSProperties = {
    *   beside it. At the ceiling the scroller is allowed to scroll again — which is a worse rail
    *   and a better failure than a destination silently clipped.
    */
-  flex: '0 0 auto',
-  width: 'auto',
-  minWidth: 'var(--sidebar-width-collapsed)',
-  maxWidth: 'calc(var(--sidebar-width-collapsed) * 3)',
+  /*
+   * 🔴 ONE COLUMN, FIXED — AND THIS REVERSES MESSAGE 73 ROW 5 BY THE OWNER'S OWN INSTRUCTION.
+   *
+   * Everything above this comment is the reasoning for the multi-column rail, and it is kept
+   * because the problem it describes is real: the broadest seeded role has 1678px of links in a
+   * 663px scroller. ⟶ What that reasoning got wrong is the remedy. Growing the rail to three
+   * columns to avoid a scrollbar produced the 248px and 216px she measured on 22 December and
+   * read as «the collapsed menu is not collapsed».
+   *
+   * ⟶ HER ANSWER IS ONE ICON COLUMN AT ~56px, and the clipping is solved the way a single column
+   *   must solve it: the scroller SCROLLS. `navScrollCollapsedStyle`'s own note already conceded
+   *   that outcome at the ceiling — «a worse rail and a better failure than a destination silently
+   *   clipped» — and this makes it the ordinary state rather than the edge.
+   *
+   * ⛔ AND THE RAIL'S OWN INLINE PADDING DROPS TO `--space-2` HERE, which is the last 16px of the
+   * 56: 16px icon + the link's 2×12 + 2×8 = 56 exactly. The link's padding is untouched, because
+   * that is the target a finger presses.
+   */
+  flex: '0 0 var(--sidebar-width-collapsed)',
+  width: 'var(--sidebar-width-collapsed)',
+  /*
+   * ⚠️ THE WHOLE SHORTHAND, NOT `paddingInline` — and `style-shorthand-conflict.test.ts` refused the
+   * first draft BY NAME: this object spreads `sidebarStyle`, which carries `padding:
+   * var(--space-3)`, and a longhand beside an inherited shorthand is the React warning that gate
+   * exists for. ⟶ Block stays 12px, inline becomes 8px, in one declaration.
+   */
+  padding: 'var(--space-3) var(--space-2)',
   // Nothing may bleed out of the narrow column while the labels fade.
   overflowX: 'hidden',
 };
