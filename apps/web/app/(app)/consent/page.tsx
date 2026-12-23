@@ -191,7 +191,26 @@ export default function ConsentPage() {
   /* ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's own submit for
    * every submit now, so a handler taking an event only to prevent it is a handler the
    * next caller writes without one. */
-  async function submit() {
+  /*
+   * 🔴 WALK FINDING L5, SECOND HALF — THE DECISION IS THE ACT, NOT THE BOX'S RESTING STATE.
+   *
+   * Her sentence: «an unticked marketing box records nothing; only an explicit choice is a
+   * decision». The MARKETING half was already right — `if (grantMarketing)` writes nothing for an
+   * untouched box. 🔴 The PROCESSING half was not: `grantProcessing` starts `false` and the
+   * record button was gated only on a channel and a published text, so pressing it with the box
+   * never touched filed `granted: false` — **a refusal the customer never gave**, on the one
+   * table that exists to prove what they did give.
+   *
+   * ⟶ The handler is told which decision it is recording, and the two acts are two controls.
+   *
+   * ⛔ THE BOXES THEMSELVES ARE UNTOUCHED — her rows 17, 24, 25 and 26 ratified them, including
+   * that neither is pre-ticked (the privacy standard's §6.3). Turning them into buttons would be
+   * overruling her design to fix a defect that is in the submit.
+   *
+   * ⛔ AND NO NEW WORD: `consGrant` and `consDecline` are what `ConsentCaptureWidget` already
+   * puts on these same two acts, on five screens.
+   */
+  async function submit(decision: 'grant' | 'decline') {
     setBusy(true);
     setActionError(null);
     try {
@@ -217,10 +236,13 @@ export default function ConsentPage() {
       await createConsentRecord({
         ...owner,
         purpose,
-        granted: grantProcessing,
+        granted: decision === 'grant',
         channel: channel ?? 'IN_PERSON',
       });
-      if (grantMarketing) {
+      /* ⚠️ AND A DECLINE WRITES NOTHING FOR MARKETING, whatever the second box says: a customer
+         declining the processing has not opted into marketing, and a declined marketing row
+         would be a second refusal they were never asked for. */
+      if (decision === 'grant' && grantMarketing) {
         await createConsentRecord({
           ...owner,
           purpose: 'MARKETING',
@@ -483,7 +505,7 @@ export default function ConsentPage() {
                   purpose: t('consPurposeLabel'),
                   decision: t('consDecisionLabel'),
                 }}
-                onValidSubmit={() => void submit()}
+                onValidSubmit={() => void submit('grant')}
               >
                 <Field label={t('consDataSubjectKindLabel')} name="ownerKind">
                   {(fp) => (
@@ -641,15 +663,42 @@ export default function ConsentPage() {
                 */}
                 <ConsentChannelChoice value={channel} onChange={setChannel} />
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={
-                    busy || consentText?.inForce == null || channel === null
-                  }
-                >
-                  {busy ? t('consSavingButton') : t('consRecordButton')}
-                </Button>
+                {/*
+                  🔴 WALK FINDING L5 — TWO ACTS, AND THE RECORD BUTTON NEEDS THE BOX.
+
+                  ⚠️ `!grantProcessing` IS IN THE RECORD BUTTON'S GUARD. Without it, pressing
+                  «record» with the box never touched filed `granted: false` — a refusal the
+                  customer never gave. The box is the positive act her rows 17/24/25/26 ratified;
+                  this is what stops its resting state from being read as an answer.
+
+                  ⛔ AND A DECLINE IS STILL RECORDABLE, as its own control: a customer who says no
+                  is a fact an office must be able to file, and gating the one button on the tick
+                  would have deleted that capability in the name of fixing this.
+                */}
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={
+                      busy ||
+                      consentText?.inForce == null ||
+                      channel === null ||
+                      !grantProcessing
+                    }
+                  >
+                    {busy ? t('consSavingButton') : t('consRecordButton')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={
+                      busy || consentText?.inForce == null || channel === null
+                    }
+                    onClick={() => void submit('decline')}
+                  >
+                    {t('consDecline')}
+                  </Button>
+                </div>
               </Form>
             ),
           },

@@ -44,6 +44,7 @@ import {
   requestConsentWithdrawal,
   type ConsentRecord,
 } from '../../lib/pdpl/consent-api';
+import { ConsentCaptureWidget } from '../pdpl/ConsentCaptureWidget';
 import { Card } from '../ui/Card';
 import { EmptyState, ErrorState } from '../ui/EmptyState';
 import { SkeletonList } from '../ui/Skeleton';
@@ -125,6 +126,53 @@ export function CustomerConsentsPane({
 
   return (
     <div data-testid="customer-pane-consents">
+      {/*
+        🔴 WALK FINDING L9 — A CONSENT IS RECORDED FROM THE CUSTOMER FILE.
+        ══════════════════════════════════════════════════════════════════════════════════════
+
+        This pane LISTED consents and could withdraw one, and there was no way to take a new one:
+        the capture control existed and was mounted at five touchpoints, every one of them a
+        screen further along a chain. ⚠️ So an officer with the customer in front of them — on the
+        phone, at a counter — had to find a cross-sell or an assessment to record a consent
+        against, which is the step her sentence is about.
+
+        ⛔ AND THIS IS NOT A SECOND IMPLEMENTATION. It is the SAME `ConsentCaptureWidget` those
+        five screens mount: it reads the office's published text, shows it, records the CHANNEL,
+        and points the record at the version that was shown (decision 189). A second capture
+        written here would be a second home for the one act that must be provable.
+
+        ⚠️ ABOVE THE LIST, AND OUTSIDE THE EMPTY/ERROR BRANCH BELOW, which is the whole point: a
+        file with no consent on it is exactly the file a consent most needs taking on, and a
+        capture control that appeared only once a consent existed would be unreachable on the
+        first one.
+
+        ⛔ AND IT IS NOT ONE WIDGET PER PURPOSE-IN-THE-ENUM. `CLAIMS` is a claims touchpoint and
+        `OTHER` names nothing a reader could act on; the three here are the purposes an office
+        takes at the customer level — underwriting, sharing with the insurer, and marketing —
+        and decision 189's own source forbids bundling contract consent with marketing consent in
+        one box, which three separate widgets honour by construction.
+      */}
+      {canManage ? (
+        <Card data-testid="customer-consents-capture">
+          {(
+            [
+              'UNDERWRITING',
+              'SHARING_WITH_INSURER',
+              'MARKETING',
+            ] as const
+          ).map((purpose) => (
+            <ConsentCaptureWidget
+              key={purpose}
+              customerId={customerId}
+              purpose={purpose}
+              /* ⛔ The purpose's own shipped word, from the register's total map. No label is
+                 written here — decision 180 ruling 1 covers refusals and errors, not names. */
+              label={t(ENUM_LABEL.ConsentPurpose[purpose])}
+            />
+          ))}
+        </Card>
+      ) : null}
+
       {loadError ? (
         <ErrorState data-testid="customer-consents-error" title={loadError} />
       ) : records.length === 0 ? (
