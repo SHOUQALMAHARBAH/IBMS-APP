@@ -25,6 +25,23 @@ async function mockAuth(page: Page, roles: string[]) {
   );
 }
 
+/*
+ * 🔴 THE VARIANCE IS MONEY ON SCREEN NOW — WALK FINDING F5, THIS MESSAGE'S OWN ROW 37.
+ *
+ * These three cells printed the api's raw decimal strings (`5000.000`) beside every other figure
+ * in the product rendered as the reader's own locale money; on the one screen whose whole subject
+ * is a DIFFERENCE between two amounts, the two being compared were drawn least like money.
+ *
+ * ⚠️ So the assertions follow the VALUE rather than the old spelling. `formatMoney` renders
+ * «JOD 5,000.000» at `en-JO` with three fraction digits — matched as a substring, because the
+ * currency's position is the formatter's business and not this test's claim.
+ *
+ * ⛔ AND THIS WAS CAUGHT BY CI's a11y STEP, NOT BY THE FIXTURE SUITE — `npm run e2e` excludes
+ * `@a11y`, the a11y step runs FIRST, and a failure there SKIPS the e2e step entirely. So two of
+ * the three sites below had never been reported at all.
+ */
+const VARIANCE_CELL = /5,000\.000/;
+
 const EXCEPTIONS = [
   {
     id: "re-1",
@@ -66,7 +83,7 @@ test("lists open exceptions with the exact variance amount", async ({
     page.getByRole("heading", { name: "Bank reconciliation" }),
   ).toBeVisible();
 
-  await expect(page.getByRole("cell", { name: "5000.000" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: VARIANCE_CELL })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Open", exact: true })).toBeVisible();
 
   /*
@@ -88,7 +105,7 @@ test("lists open exceptions with the exact variance amount", async ({
    */
   await expectNone(
     page.getByLabel("Insurer"),
-    page.getByRole("cell", { name: "5000.000" }),
+    page.getByRole("cell", { name: VARIANCE_CELL }),
   );
   await expect(page.getByRole("button", { name: "Investigate" })).toBeVisible();
 
@@ -117,7 +134,7 @@ test("bank-reconciliation screen has no serious/critical accessibility violation
   await mockRecon(page);
 
   await page.goto("/bank-reconciliation");
-  await expect(page.getByRole("cell", { name: "5000.000" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: VARIANCE_CELL })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter(

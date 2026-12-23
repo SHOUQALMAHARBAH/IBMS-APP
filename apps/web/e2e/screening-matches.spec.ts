@@ -640,6 +640,18 @@ test("the case workflow controls have no serious/critical accessibility violatio
   await mockQueue(page, [matchRow({ caseStatus: "OPEN", assignedToUserId: null })]);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS ARE IN THE REVIEW PANEL NOW — WALK FINDING ن3, THIS MESSAGE'S OWN.
+   *
+   * The assignment picker and the two textareas used to sit IN THE ROW; the row is one named
+   * button («فحص») and the form is a `SidePanel`. ⚠️ So this test asserted a control that is
+   * correctly absent until the reader asks for it — and the a11y suite is where it showed,
+   * because `npm run e2e` excludes `@a11y` and that step runs FIRST in CI.
+   *
+   * ⛔ The analysis still runs against the SAME controls: the panel is opened, which is what a
+   * reviewer does, and the select and both textareas are inside it.
+   */
+  await page.getByTestId("review-match-sm-1").click();
   await expect(page.getByTestId("case-assignee-select-sm-1")).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
