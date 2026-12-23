@@ -1,9 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsObject, IsOptional } from 'class-validator';
-import {
-  BadRequestException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { UnprocessableEntityException } from '@nestjs/common';
 import { LEGACY_IMPORT_FIELDS } from '../legacy-import.config';
 
 import { refusal } from '../../../common/domain-refusal-codes';

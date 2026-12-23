@@ -1,6 +1,4 @@
-import {
-  IsBoolean,
-  IsInt, IsIn, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsInt, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { KycStatus } from '@ibms/db';
 import { emptyStringToUndefined } from '../../../common/dto.util';

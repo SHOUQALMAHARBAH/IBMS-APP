@@ -193,8 +193,21 @@ describe('🔴 AND THE FORM IS INERT UNTIL ITS HANDLER EXISTS', () => {
   });
 
   it('⚠️ and `interactive` starts false, which is what makes the server render honest', () => {
+    /*
+     * 🔴 THE MECHANISM CHANGED AND THE CLAIM DID NOT. The first version read
+     * `useEffect(() => setInteractive(true), [])`, and CI's `react-hooks/set-state-in-effect`
+     * refused it by name — correctly: that is a cascading render on every form in the product,
+     * and `npx eslint` over the files I had touched passed while the project's own lint failed.
+     *
+     * ⟶ `useSyncExternalStore`, whose `getServerSnapshot` IS «what must the server render». So
+     *   what is asserted is still that the server renders NOT-interactive; only the line that
+     *   says so moved. `DateField` records the identical first draft.
+     */
     const src = readFileSync(FORM, 'utf8');
-    expect(src).toMatch(/useState\(false\)/);
+    expect(src).toMatch(/useSyncExternalStore\(/);
+    expect(src).toMatch(
+      /getIsInteractiveOnTheServer\(\): boolean \{[\s\S]{0,40}return false;/,
+    );
     expect(src).toContain('500');
   });
 });

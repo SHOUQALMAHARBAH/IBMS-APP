@@ -22,7 +22,7 @@ export default defineConfig({
     testTimeout: 30 * 60_000,
     hookTimeout: 30 * 60_000,
     fileParallelism: false,
-/*
+    /*
      * ⚠️ AND A POOL SIZE WAS TRIED HERE AND REMOVED — MEASURED, 23 December.
      *
      * The seeder is the heaviest thing this repository runs and was killed twice without a

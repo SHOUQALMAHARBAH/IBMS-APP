@@ -221,7 +221,9 @@ describe('walk finding L15 — an individual gets their own questionnaire', () =
      * medical and life cover — and before this row an INDIVIDUAL was asked all of them.
      */
     expect(
-      NEEDS_ASSESSMENT_QUESTIONS.every((q) => q.appliesTo.includes('CORPORATE')),
+      NEEDS_ASSESSMENT_QUESTIONS.every((q) =>
+        q.appliesTo.includes('CORPORATE'),
+      ),
     ).toBe(true);
   });
 

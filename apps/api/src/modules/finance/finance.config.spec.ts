@@ -760,9 +760,7 @@ describe('PaymentChannel view + audit (Process 38)', () => {
         base,
         /* ⚠️ A PAIR SINCE WALK FINDING F6 — the map carries both names now, and a CUSTOMER has no
            Arabic half (its `legalName` is what the office typed). */
-        new Map([
-          ['cust-1', { name: 'شركة اليرموك للتأمين', nameAr: null }],
-        ]),
+        new Map([['cust-1', { name: 'شركة اليرموك للتأمين', nameAr: null }]]),
       ),
     ).toEqual({
       id: 'pc-1',

@@ -10,10 +10,7 @@ import { KycRecordRepository } from '../../repositories/kyc-record.repository';
 import { AuditService } from '../audit/audit.service';
 import { LegacyImportBatchRepository } from '../../repositories/legacy-import-batch.repository';
 import { validateLegacyRow } from './legacy-import.validation';
-import type {
-  LanguagePreference,
-  LegacyImportIssueKind,
-} from '@ibms/db';
+import type { LanguagePreference, LegacyImportIssueKind } from '@ibms/db';
 import { EncryptionService } from '../security/encryption.service';
 import { encryptEntityFields } from '../security/encrypted-fields';
 import { ScreeningService } from './screening.service';

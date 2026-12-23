@@ -214,7 +214,9 @@ export class InsurerDirectoryRepository {
    * release that touches one account).
    */
   async findByKey(directoryKey: string): Promise<InsurerDirectoryRow | null> {
-    const rows = await this.prisma.client.$queryRaw<InsurerDirectoryRow[]>(Prisma.sql`
+    const rows = await this.prisma.client.$queryRaw<
+      InsurerDirectoryRow[]
+    >(Prisma.sql`
       SELECT
         "directoryKey",
         "name",

@@ -340,32 +340,31 @@ export class InsurerRepository {
    * row, a figure's caption — and widening those to a pair would make each of them choose a
    * language in a place that has no reader.
    */
-  namePairsForInsurerIds(
+  async namePairsForInsurerIds(
     ids: readonly (string | null)[],
   ): Promise<Map<string, { name: string; nameAr: string | null }>> {
     const unique = [...new Set(ids.filter((id): id is string => !!id))];
-    if (unique.length === 0) return Promise.resolve(new Map());
-    return this.prisma.client.insurer
-      .findMany({
-        where: { id: { in: unique } },
-        select: {
-          id: true,
-          legalName: true,
-          legalNameAr: true,
-          insurerMaster: { select: { legalName: true, legalNameAr: true } },
-          insuranceCompany: {
-            select: { legalName: true, legalNameAr: true },
-          },
+    if (unique.length === 0) return new Map();
+    /*
+     * ⚠️ `async` + `await` + A LOCAL, which is the shape `namesForInsurerIds` above already
+     * uses — and `eslint` is what sent it here: a `.then()` chain lost the row type and
+     * `no-unsafe-return` refused the method for returning `Promise<Map<any, any>>`.
+     */
+    const rows = await this.prisma.client.insurer.findMany({
+      where: { id: { in: unique } },
+      select: {
+        id: true,
+        legalName: true,
+        legalNameAr: true,
+        insurerMaster: { select: { legalName: true, legalNameAr: true } },
+        insuranceCompany: {
+          select: { legalName: true, legalNameAr: true },
         },
-      })
-      .then(
-        (rows) =>
-          new Map(
-            /* ⚠️ `resolveInsurerNamePair`, the dedicated pair resolver, whose own
-               `InsurerNamePairSources` is exactly the shape selected above. */
-            rows.map((r) => [r.id, resolveInsurerNamePair(r)]),
-          ),
-      );
+      },
+    });
+    /* ⚠️ `resolveInsurerNamePair`, the dedicated pair resolver, whose own
+       `InsurerNamePairSources` is exactly the shape selected above. */
+    return new Map(rows.map((r) => [r.id, resolveInsurerNamePair(r)]));
   }
 
   searchForPicker(

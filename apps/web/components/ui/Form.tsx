@@ -5,10 +5,10 @@ import {
   type FormEvent,
   type ReactNode,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -104,6 +104,27 @@ export interface FormProps extends DataAttributes {
    */
   style?: CSSProperties;
   children: ReactNode;
+}
+
+/**
+ * The three stable callbacks `useSyncExternalStore` needs for «has this hydrated yet».
+ *
+ * ⚠️ MODULE CONSTANTS, not inline arrows: an inline `subscribe` is a new reference every render,
+ * which makes React tear down and re-subscribe each time — the same reason `DateField` declares
+ * its own three at module scope.
+ */
+function subscribeNothing(): () => void {
+  return () => undefined;
+}
+
+/** On the client the form is interactive the moment this runs: the handler exists. */
+function getIsInteractive(): boolean {
+  return true;
+}
+
+/** ⛔ On the server it is NOT, which is the whole point — see the note inside `Form`. */
+function getIsInteractiveOnTheServer(): boolean {
+  return false;
 }
 
 export function Form({
@@ -221,14 +242,28 @@ export function Form({
    * answers **500** and the browser renders, losing the form and everything typed into it.
    *
    * ⚠️ BOTH OF THOSE ARE THE SAME DEFECT: a control that looks ready and is not. The honest
-   * state before hydration is NOT READY, and `useEffect` runs only on the client — so this is
-   * false through the server render and the first paint, and true from the moment the handler
-   * exists.
+   * state before hydration is NOT READY.
+   *
+   * ## ⛔ AND IT IS NOT A `useEffect` + `setState`, BECAUSE CI REFUSED THAT BY NAME
+   *
+   * The first version read `useEffect(() => setInteractive(true), [])`, and
+   * `react-hooks/set-state-in-effect` called it out — correctly: that is a cascading render on
+   * EVERY form in the product, and `npx eslint` over the files I had touched passed while the
+   * project's own lint failed. ⚠️ `DateField` records the identical first draft three hundred
+   * lines away, and the product already uses this pattern four times
+   * (`nav-open-groups`, `nav-rail-collapsed`, `theme-preference`, `DateField`).
+   *
+   * ⟶ `useSyncExternalStore`, whose `getServerSnapshot` IS the answer to «what must the server
+   *   render»: false there and on the first paint, true from the moment the client has it.
+   *
+   * ⛔ `subscribe` IS A NO-OP ON PURPOSE — hydration happens once and never un-happens — and it
+   * is a module constant so React does not re-subscribe on every render.
    */
-  const [interactive, setInteractive] = useState(false);
-  useEffect(() => {
-    setInteractive(true);
-  }, []);
+  const interactive = useSyncExternalStore(
+    subscribeNothing,
+    getIsInteractive,
+    getIsInteractiveOnTheServer,
+  );
 
   const summary = fieldSummaryLine(errors, t);
 

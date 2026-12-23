@@ -77,7 +77,11 @@ export class PortfolioAnalysisRepository {
       .then((rows) => {
         const groups = new Map<
           string,
-          { policyCount: number; total: Prisma.Decimal; names: (string | null)[] }
+          {
+            policyCount: number;
+            total: Prisma.Decimal;
+            names: (string | null)[];
+          }
         >();
         for (const r of rows) {
           const g = groups.get(r.insuranceLine) ?? {

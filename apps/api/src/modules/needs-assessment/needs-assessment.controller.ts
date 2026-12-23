@@ -18,9 +18,7 @@ import { UpdateNeedsAssessmentDto } from './dto/update-needs-assessment.dto';
 import { ListNeedsAssessmentsQueryDto } from './dto/list-needs-assessments-query.dto';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { NeedsAssessmentDecisionDto } from './dto/needs-assessment-decision.dto';
-import {
-  COVERAGE_LINES,
-} from './needs-assessment.config';
+import { COVERAGE_LINES } from './needs-assessment.config';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { RecordFileService } from '../customer/record-file.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';

@@ -52,11 +52,16 @@ function makeService(over: Partial<Record<string, unknown>> = {}) {
      * which is the double doing its job: a stub's surface is a declared contract, and widening
      * the real repository without widening the stub is how a green suite hides a missing call.
      */
-    namePairsForInsurerIds: vi.fn().mockResolvedValue(
-      new Map([
-        ['ins-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }],
-      ]),
-    ),
+    namePairsForInsurerIds: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'ins-1',
+            { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' },
+          ],
+        ]),
+      ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new PaymentChannelService(

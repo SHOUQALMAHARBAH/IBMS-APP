@@ -38,6 +38,7 @@ import { actionErrorText } from '../../lib/i18n/action-error';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { lineDisplayName } from '../../lib/i18n/names';
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
 import {
   listPoliciesForCustomer,
@@ -189,9 +190,13 @@ export function CustomerPoliciesPane({ customerId }: { customerId: string }) {
                 this message has now paid for four times: the Arabic was already stored and was
                 being dropped on the floor by the reader.
               */}
-              <Td>
-                {(language === 'AR' && r.insuranceLineAr) || r.insuranceLine}
-              </Td>
+              {/*
+                🔴 AND THROUGH `lineDisplayName`, BECAUSE A GATE REFUSED THE HAND-ROLLED VERSION
+                BY NAME: «renders an insurance line as STORED — call lineDisplayName». It was
+                right twice over — the shared resolver also TRIMS, so a whitespace-only Arabic
+                name rendered blank in my version, which is ن٦ again one layer down.
+              */}
+              <Td>{lineDisplayName(r, language)}</Td>
               <Td>{t(ENUM_LABEL.PolicyStatus[r.status])}</Td>
               <Td>
                 {r.expiryDate

@@ -67,11 +67,16 @@ function makeService(
       .fn()
       .mockResolvedValue(new Map([['insurer-1', 'Jordan Insurance Co']])),
     /* Walk findings M8/M9: the service asks for BOTH names now. */
-    namePairsForInsurerIds: vi.fn().mockResolvedValue(
-      new Map([
-        ['insurer-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }],
-      ]),
-    ),
+    namePairsForInsurerIds: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'insurer-1',
+            { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' },
+          ],
+        ]),
+      ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new PlanningExportService(
@@ -90,7 +95,12 @@ describe('PlanningExportService.generate', () => {
 
     expect(summary.periodLabel).toBe('2026-08');
     expect(summary.portfolio.byLine).toEqual([
-      { key: 'motor', keyAr: null, policyCount: 2, totalIssuedPremiumJod: '4000.000' },
+      {
+        key: 'motor',
+        keyAr: null,
+        policyCount: 2,
+        totalIssuedPremiumJod: '4000.000',
+      },
     ]);
     expect(summary.portfolio.byInsurer).toEqual([
       {
@@ -102,7 +112,12 @@ describe('PlanningExportService.generate', () => {
       },
     ]);
     expect(summary.portfolio.byClientSegment).toEqual([
-      { key: 'CORPORATE', keyAr: null, policyCount: 1, totalIssuedPremiumJod: '4000.000' },
+      {
+        key: 'CORPORATE',
+        keyAr: null,
+        policyCount: 1,
+        totalIssuedPremiumJod: '4000.000',
+      },
     ]);
     expect(summary.portfolio.byGeography).toEqual([
       {

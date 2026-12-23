@@ -208,9 +208,7 @@ export class RecommendationRepository {
    * Returns null where there is no such recommendation. ⛔ NOT an empty object: "no agreed figures on
    * record" and "an agreement that listed no limits" are different states, and the form says so.
    */
-  async findAcceptedCoverageForOpportunity(
-    opportunityId: string,
-  ): Promise<{
+  async findAcceptedCoverageForOpportunity(opportunityId: string): Promise<{
     limits: Prisma.JsonValue;
     sumsInsuredBasis: string[];
   } | null> {

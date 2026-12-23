@@ -98,9 +98,7 @@ export function isContainmentOverdue(
   if (!requiresContainmentSla(incident.severity) || incident.containedAt) {
     return false;
   }
-  return (
-    now.getTime() - incident.reportedAt.getTime() > CONTAINMENT_WINDOW_MS
-  );
+  return now.getTime() - incident.reportedAt.getTime() > CONTAINMENT_WINDOW_MS;
 }
 
 export interface IncidentReportRow {

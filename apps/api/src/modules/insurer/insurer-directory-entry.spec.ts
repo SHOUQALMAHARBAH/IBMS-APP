@@ -41,12 +41,14 @@ function build(opts: {
   masterExists: boolean;
 }): InsurerDirectoryService {
   const directory = {
-    findByKey: async () => (opts.row === undefined ? ROW : opts.row),
+    /* ⚠️ `Promise.resolve`, not `async` — `@typescript-eslint/require-await` refuses an async
+       function with no `await` in it, and CI caught both of these doubles by name. */
+    findByKey: () => Promise.resolve(opts.row === undefined ? ROW : opts.row),
   } as unknown as InsurerDirectoryRepository;
   const lines = {} as unknown as InsuranceLineRepository;
   const masters = {
-    findMaster: async (id: string) =>
-      opts.masterExists ? { id, legalName: ROW.name } : null,
+    findMaster: (id: string) =>
+      Promise.resolve(opts.masterExists ? { id, legalName: ROW.name } : null),
   } as unknown as InsurerMasterRepository;
   return new InsurerDirectoryService(directory, lines, masters);
 }

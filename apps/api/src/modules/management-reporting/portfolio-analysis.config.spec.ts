@@ -30,8 +30,18 @@ describe('deriveLineOrInsurerBreakdown', () => {
   it('formats each group and sorts descending by total premium', () => {
     const view = deriveLineOrInsurerBreakdown(rows);
     expect(view).toEqual([
-      { key: 'property', keyAr: null, policyCount: 5, totalIssuedPremiumJod: '15000.000' },
-      { key: 'motor', keyAr: null, policyCount: 3, totalIssuedPremiumJod: '9000.000' },
+      {
+        key: 'property',
+        keyAr: null,
+        policyCount: 5,
+        totalIssuedPremiumJod: '15000.000',
+      },
+      {
+        key: 'motor',
+        keyAr: null,
+        policyCount: 3,
+        totalIssuedPremiumJod: '9000.000',
+      },
     ]);
   });
 
@@ -49,7 +59,10 @@ describe('deriveLineOrInsurerBreakdown', () => {
       /* ⚠️ A PAIR SINCE WALK FINDING M8 — `namePairsForInsurerIds` carries both names from
          one chosen source, so a breakdown can be read in either language. */
       new Map([
-        ['insurer-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }],
+        [
+          'insurer-1',
+          { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' },
+        ],
       ]),
     );
     expect(view[0].key).toBe('Jordan Insurance Co');
@@ -98,8 +111,18 @@ describe('reduceByClientSegment', () => {
       },
     ];
     expect(reduceByClientSegment(rows)).toEqual([
-      { key: 'CORPORATE', keyAr: null, policyCount: 2, totalIssuedPremiumJod: '3000.000' },
-      { key: 'INDIVIDUAL', keyAr: null, policyCount: 1, totalIssuedPremiumJod: '500.000' },
+      {
+        key: 'CORPORATE',
+        keyAr: null,
+        policyCount: 2,
+        totalIssuedPremiumJod: '3000.000',
+      },
+      {
+        key: 'INDIVIDUAL',
+        keyAr: null,
+        policyCount: 1,
+        totalIssuedPremiumJod: '500.000',
+      },
     ]);
   });
 

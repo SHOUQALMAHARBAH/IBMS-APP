@@ -8,14 +8,16 @@ import type { InsurerRepository } from '../../repositories/insurer.repository';
 function makeService(over: { repo?: Record<string, unknown> } = {}) {
   const repo = {
     groupByLine: vi.fn().mockResolvedValue([
-      { key: 'motor',
+      {
+        key: 'motor',
         keyAr: null,
         policyCount: 2,
         totalIssuedPremium: new Prisma.Decimal('4000'),
       },
     ]),
     groupByInsurerId: vi.fn().mockResolvedValue([
-      { key: 'insurer-1',
+      {
+        key: 'insurer-1',
         keyAr: null,
         policyCount: 2,
         totalIssuedPremium: new Prisma.Decimal('4000'),
@@ -45,9 +47,16 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
       .mockResolvedValue(new Map([['insurer-1', 'Jordan Insurance Co']])),
     /* Walk finding M8: the service asks for BOTH names now. A stub's surface is a declared
        contract — widening the repository without it hides a missing call. */
-    namePairsForInsurerIds: vi.fn().mockResolvedValue(
-      new Map([['insurer-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }]]),
-    ),
+    namePairsForInsurerIds: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'insurer-1',
+            { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' },
+          ],
+        ]),
+      ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new PortfolioAnalysisService(
@@ -64,10 +73,16 @@ describe('PortfolioAnalysisService.summary', () => {
     const summary = await service.summary('actor-1');
 
     expect(summary.byLine).toEqual([
-      { key: 'motor', keyAr: null, policyCount: 2, totalIssuedPremiumJod: '4000.000' },
+      {
+        key: 'motor',
+        keyAr: null,
+        policyCount: 2,
+        totalIssuedPremiumJod: '4000.000',
+      },
     ]);
     expect(summary.byInsurer).toEqual([
-      { key: 'Jordan Insurance Co',
+      {
+        key: 'Jordan Insurance Co',
         /* ⟶ WALK FINDINGS M8/M9: the insurer's ARABIC name reaches the breakdown now, resolved
            from the same chosen source as its Latin one. This asserted `null` while the resolver
            was selecting `legalNameAr` and throwing it away. */
@@ -77,10 +92,16 @@ describe('PortfolioAnalysisService.summary', () => {
       },
     ]);
     expect(summary.byClientSegment).toEqual([
-      { key: 'CORPORATE', keyAr: null, policyCount: 1, totalIssuedPremiumJod: '4000.000' },
+      {
+        key: 'CORPORATE',
+        keyAr: null,
+        policyCount: 1,
+        totalIssuedPremiumJod: '4000.000',
+      },
     ]);
     expect(summary.byGeography).toEqual([
-      { key: 'Amman Branch',
+      {
+        key: 'Amman Branch',
         keyAr: null,
         policyCount: 1,
         totalIssuedPremiumJod: '4000.000',

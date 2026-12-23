@@ -66,11 +66,16 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
       .mockResolvedValue(new Map([['insurer-1', 'Jordan Insurance Co']])),
     /* Walk finding M9: the service asks for BOTH names now. A stub's surface is a declared
        contract — widening the repository without it hides a missing call. */
-    namePairsForInsurerIds: vi.fn().mockResolvedValue(
-      new Map([
-        ['insurer-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }],
-      ]),
-    ),
+    namePairsForInsurerIds: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'insurer-1',
+            { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' },
+          ],
+        ]),
+      ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new InsurerPerformanceService(
