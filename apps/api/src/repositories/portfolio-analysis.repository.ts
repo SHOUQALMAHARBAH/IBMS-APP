@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@ibms/db';
+import { Prisma } from '@ibms/db';
+import { insuranceLineNameAr } from './insurance-line-names';
+import { unanimousGroupName } from '../common/group-name.util';
 import { PrismaService } from '../prisma/prisma.service';
 /* `INSURER_IDENTITY_SELECT` and `insurerName` were imported here and are GONE — `no-unused-vars`
  * named them the moment `findInsurerNames` moved to `InsurerRepository`, which is also the proof
@@ -7,6 +9,10 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface LineOrInsurerGroup {
   key: string;
+  /** The group's ARABIC name, or `null` when its rows do not agree on one —
+   *  walk finding M8. ⛔ Optional on the type so `groupByInsurerId`, whose name
+   *  resolution is a separate map, is not forced to invent one. */
+  keyAr?: string | null;
   policyCount: number;
   totalIssuedPremium: Prisma.Decimal | null;
 }
@@ -34,21 +40,63 @@ export interface PolicyForCrossTableGrouping {
 export class PortfolioAnalysisRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  groupByLine(): Promise<LineOrInsurerGroup[]> {
+  /**
+   * 🔴 WALK FINDING M8, PATTERN ن٦ — «الأسماء إنجليزية: «Property All Risks» · «Motor Fleet» ·
+   * «Group Life»».
+   *
+   * This was a `groupBy(['insuranceLine'])`, and `Policy.insuranceLine` is the STORED FREE TEXT —
+   * which is English. `/portfolio-analysis`'s own header recorded the fix and why it could not be
+   * done on the screen: ⛔ **the web may not look a line name up**, because `GET /insurance-lines`
+   * is gated on five codes that `policy.read` is not among, so two roles that may read a policy
+   * could not resolve its line's name.
+   *
+   * ⟶ So the ARABIC NAME TRAVELS WITH THE GROUP. `groupBy` cannot reach a relation, so this reads
+   *   the policies and groups them here — the same limited read `findPoliciesForCrossTableGrouping`
+   *   already uses, with the same truncation warning above it.
+   *
+   * ⚠️ AND THE GROUP'S NAME IS `unanimousGroupName`, NOT the first row's. A group whose rows
+   * resolve to two different Arabic names has no single name, and picking one would put a name on
+   * rows it does not describe — that helper's own header records the measurement (5 groups, each
+   * resolving to exactly one name, zero rows with none).
+   */
+  groupByLine(limit: number): Promise<LineOrInsurerGroup[]> {
     return this.prisma.client.policy
-      .groupBy({
-        by: ['insuranceLine'],
+      .findMany({
         where: { issuedPremium: { not: null } },
-        _count: { _all: true },
-        _sum: { issuedPremium: true },
+        select: {
+          insuranceLine: true,
+          issuedPremium: true,
+          /* ⚠️ BOTH NAMES, because `InsuranceLineNameSources` takes the pair — it reads the
+             Arabic one and the shape is shared with the callers that need the English. */
+          insuranceLine_managed: { select: { nameEn: true, nameAr: true } },
+          officeInsuranceLine: { select: { nameEn: true, nameAr: true } },
+        },
+        orderBy: [{ issuedPremium: 'desc' }, { id: 'asc' }],
+        take: limit,
       })
-      .then((rows) =>
-        rows.map((r) => ({
-          key: r.insuranceLine,
-          policyCount: r._count._all,
-          totalIssuedPremium: r._sum.issuedPremium,
-        })),
-      );
+      .then((rows) => {
+        const groups = new Map<
+          string,
+          { policyCount: number; total: Prisma.Decimal; names: (string | null)[] }
+        >();
+        for (const r of rows) {
+          const g = groups.get(r.insuranceLine) ?? {
+            policyCount: 0,
+            total: new Prisma.Decimal(0),
+            names: [] as (string | null)[],
+          };
+          g.policyCount += 1;
+          g.total = g.total.plus(r.issuedPremium!);
+          g.names.push(insuranceLineNameAr(r));
+          groups.set(r.insuranceLine, g);
+        }
+        return [...groups.entries()].map(([key, g]) => ({
+          key,
+          keyAr: unanimousGroupName(g.names),
+          policyCount: g.policyCount,
+          totalIssuedPremium: g.total,
+        }));
+      });
   }
 
   groupByInsurerId(): Promise<LineOrInsurerGroup[]> {

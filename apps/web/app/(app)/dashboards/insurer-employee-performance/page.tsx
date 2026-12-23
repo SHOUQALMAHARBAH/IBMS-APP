@@ -28,6 +28,9 @@ import { ChartFrame, ColumnPlot } from '../../../../components/charts';
 import { dashControlRow } from '../../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { insurerDisplayName } from '../../../../lib/i18n/names';
+
+import type { Language, TranslationKey } from '../../../../lib/i18n/translations';
 import { formatMoney } from '../../../../lib/i18n/format';
 import {
   loadIndependently,
@@ -45,6 +48,29 @@ function previousUtcMonthLabel(): string {
 
 function displayOrDash(value: string | number | null): string {
   return value === null ? '—' : String(value);
+}
+
+
+/**
+ * 🔴 THE COMPANY'S NAME IN THE READER'S OWN LANGUAGE — walk finding M9, pattern ن٦.
+ *
+ *   > «أداء الشركات والموظفين: رسم واحد، وأسماء «Sample…» و«Middle…» و«Jordan…» إنجليزية.»
+ *
+ * ⚠️ THE ARABIC NAME WAS SELECTED AND DISCARDED. `InsurerRepository.namesForInsurerIds` reads
+ * `legalNameAr` on all three sources and returned only the Latin half, so this screen had one
+ * name to print. ⟶ `namePairsForInsurerIds` sends both, from ONE chosen source, and this resolves
+ * through the same helper nine other screens use.
+ */
+function insurerText(
+  row: { insurerName: string | null; insurerNameAr: string | null },
+  language: Language,
+  t: (key: TranslationKey) => string,
+): string {
+  if (row.insurerName === null) return t('commonNameNotResolved');
+  return insurerDisplayName(
+    { name: row.insurerName, nameAr: row.insurerNameAr },
+    language,
+  );
 }
 
 export default function InsurerEmployeePerformanceDashboardPage() {
@@ -226,7 +252,7 @@ export default function InsurerEmployeePerformanceDashboardPage() {
               t('diepServiceQuality'),
             ],
             rows: (insurerScores ?? []).map((row) => [
-              row.insurerName ?? t('commonNameNotResolved'),
+              insurerText(row, language, t),
               String(row.quoteResponseScore),
               String(row.claimsServiceScore),
               String(row.priceScore),
@@ -236,7 +262,7 @@ export default function InsurerEmployeePerformanceDashboardPage() {
         >
           <ColumnPlot
             points={(insurerScores ?? []).map((row) => ({
-              label: row.insurerName ?? t('commonNameNotResolved'),
+              label: insurerText(row, language, t),
               values: [
                 Number(row.quoteResponseScore) || 0,
                 Number(row.claimsServiceScore) || 0,
@@ -377,7 +403,7 @@ export default function InsurerEmployeePerformanceDashboardPage() {
                     */}
                     <Td>
                       {row.insurerName ? (
-                        <bdi>{row.insurerName}</bdi>
+                        <bdi>{insurerText(row, language, t)}</bdi>
                       ) : (
                         t('commonNameNotResolved')
                       )}

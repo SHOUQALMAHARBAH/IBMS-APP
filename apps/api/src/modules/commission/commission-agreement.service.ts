@@ -23,7 +23,10 @@ import {
 } from './commission.config';
 import type { CreateCommissionAgreementDto } from './dto/create-commission-agreement.dto';
 import type { ListCommissionAgreementsQueryDto } from './dto/list-commission-agreements-query.dto';
-import { insurerName } from '../../repositories/insurer-identity';
+import {
+  insurerName,
+  resolveInsurerNamePair,
+} from '../../repositories/insurer-identity';
 import { assertWithinRoleScope } from '../../common/role-scope';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { InsuranceLineCategory } from '@ibms/db';
@@ -225,6 +228,7 @@ export class CommissionAgreementService {
         return deriveAgreementView({
           ...existing,
           insurerName: insurerName(existing.insurer),
+          insurerNameAr: resolveInsurerNamePair(existing.insurer).nameAr,
           insuranceLineAr: CommissionAgreementService.lineAr(existing),
         });
     }
@@ -284,6 +288,7 @@ export class CommissionAgreementService {
     return deriveAgreementView({
       ...created,
       insurerName: insurerName(created.insurer),
+      insurerNameAr: resolveInsurerNamePair(created.insurer).nameAr,
       insuranceLineAr: CommissionAgreementService.lineAr(created),
     });
   }
@@ -313,6 +318,7 @@ export class CommissionAgreementService {
       deriveAgreementView({
         ...r,
         insurerName: insurerName(r.insurer),
+        insurerNameAr: resolveInsurerNamePair(r.insurer).nameAr,
         insuranceLineAr: CommissionAgreementService.lineAr(r),
       }),
     );

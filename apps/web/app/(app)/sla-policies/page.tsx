@@ -29,8 +29,10 @@ import {
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
-import type { TranslationKey } from '../../../lib/i18n/translations';
-import { slaProcessName } from '../../../lib/sla/sla-process-names';
+import {
+  slaProcessName,
+  slaUnitWord,
+} from '../../../lib/sla/sla-process-names';
 
 const STATUSES: (SlaPolicyStatus | 'ALL')[] = [
   'ALL',
@@ -152,18 +154,12 @@ export default function SlaPoliciesPage() {
    * raw `MINUTES` rendered at a reader — the `?? unit` fallback this replaced was how that would
    * have shipped silently.
    */
-  const UNIT_KEY = {
-    MINUTES: 'slapUnitMinutes',
-    HOURS: 'slapUnitHours',
-    BUSINESS_DAYS: 'slapUnitBusinessDays',
-    CALENDAR_DAYS: 'slapUnitCalendarDays',
-    MONTHS: 'slapUnitMonths',
-  } as const satisfies Record<string, TranslationKey>;
-
-  const unitLabel = (unit: string): string => {
-    const key = (UNIT_KEY as Record<string, TranslationKey | undefined>)[unit];
-    return key === undefined ? unit : t(key);
-  };
+  /*
+   * ⟶ THE MAP MOVED TO `lib/sla/sla-process-names.ts` (walk finding M14): `/sla-dashboard` needed
+   *   the same five words and was rendering its own `${n}d` instead. ⛔ A copy here would be one
+   *   fact in two places; the reasoning above is unchanged and lives with it.
+   */
+  const unitLabel = (unit: string): string => slaUnitWord(unit, t);
 
   const sourceText = (policy: SlaPolicy): string => {
     if (!isArabic) return policy.sourceLabel;

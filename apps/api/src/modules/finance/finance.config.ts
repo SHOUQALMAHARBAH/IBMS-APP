@@ -271,6 +271,10 @@ export interface PaymentChannelView {
    * state here rather than a defensive one.
    */
   ownerName: string | null;
+  /** The same owner in Arabic, where one exists — walk finding F6, pattern ن٦. ⚠️ Always
+   *  `null` for a CUSTOMER: `legalName` is what the office typed and has no second
+   *  script, so the screen falls back to it. */
+  ownerNameAr: string | null;
   channelType: string;
   label: string;
   bankName: string | null;
@@ -288,14 +292,17 @@ export function derivePaymentChannelView(
   /** The union of both resolvers' answers. ONE Map rather than two parameters: the ids come from
    * disjoint spaces (uuids), and a single lookup keyed on whichever id is set cannot pick the wrong
    * one. A REQUIRED parameter, so the compiler names every call site — it named six. */
-  ownerNames: Map<string, string>,
+  ownerNames: Map<string, { name: string; nameAr: string | null }>,
 ): PaymentChannelView {
   return {
     id: row.id,
     ownerType: row.ownerType,
     customerId: row.customerId,
     insurerId: row.insurerId,
-    ownerName: ownerNames.get(row.customerId ?? row.insurerId ?? '') ?? null,
+    ownerName:
+      ownerNames.get(row.customerId ?? row.insurerId ?? '')?.name ?? null,
+    ownerNameAr:
+      ownerNames.get(row.customerId ?? row.insurerId ?? '')?.nameAr ?? null,
     channelType: row.channelType,
     label: row.label,
     bankName: row.bankName,

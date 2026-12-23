@@ -358,15 +358,18 @@ export default function ScreeningMatchesPage() {
                       {r.matchType}
                     </span>,
                     formatDate(r.detectedAt, language),
-                    canReview && r.status === 'pending' ? (
-                      <ScreeningCasePanel
-                        match={r}
-                        reviewers={reviewers}
-                        onChanged={() => load(status)}
-                      />
-                    ) : (
-                      t(screeningCaseStatusKey(r.caseStatus))
-                    ),
+                    /*
+                     * 🔴 WALK FINDING Q4's FIRST CLAUSE, PATTERN ن٣ — «صفّ واحد فيه قائمة إسناد
+                     * وزرّ …». The assignment picker and its button were in THIS cell, and the
+                     * first repair moved only the decision half, so the row still measured
+                     * **289px against a 200px ceiling** — which the act e2e said and no fixture
+                     * could.
+                     *
+                     * ⟶ The cell states the case's status in words for every reader; the
+                     *   assignment moved into the SAME review panel as the decision, which is
+                     *   where a reviewer needs them together.
+                     */
+                    t(screeningCaseStatusKey(r.caseStatus)),
                   ],
                   action: (
                     <ScreeningDecisionControls
@@ -436,6 +439,18 @@ export default function ScreeningMatchesPage() {
           closeLabel={t('commonClose')}
           testId={`review-panel-${reviewingMatch.id}`}
         >
+          {/*
+            ⟶ THE CASE ASSIGNMENT, above the decision — walk finding Q4. It was in the
+              case-status cell; a reviewer deciding a match needs to see and change who owns the
+              case in the same place, and the row needs to stop being a form.
+          */}
+          {canReview && reviewingMatch.status === 'pending' ? (
+            <ScreeningCasePanel
+              match={reviewingMatch}
+              reviewers={reviewers}
+              onChanged={() => load(status)}
+            />
+          ) : null}
           <ScreeningDecisionPanel
             match={reviewingMatch}
             reason={reasons[reviewingMatch.id] ?? ''}

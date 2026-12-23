@@ -15,6 +15,8 @@ export interface PaymentChannel {
    * the two ids is set and two name fields would be one guaranteed-null field on every row. NULL
    * means the owning row is gone, never the uuid. */
   ownerName: string | null;
+  /** The same owner in Arabic, where one exists — walk finding F6. */
+  ownerNameAr: string | null;
   channelType: string;
   label: string;
   bankName: string | null;

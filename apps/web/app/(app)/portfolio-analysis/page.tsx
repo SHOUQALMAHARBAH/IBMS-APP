@@ -86,7 +86,21 @@ function keyText(
   language: Language,
 ): string {
   return keyKind === 'name'
-    ? row.key
+    ? /*
+       * 🔴 WALK FINDING M8, PATTERN ن٦ — «الأسماء إنجليزية: «Property All Risks» · «Motor Fleet»
+       * · «Group Life»», and «Sample…» · «Middle…» · «Jordan…» one column over.
+       *
+       * ⟶ THE ARABIC NAME TRAVELS WITH THE ROW NOW. `byLine` carries it from
+       *   `unanimousGroupName` over the group's own rows; `byInsurer` from
+       *   `namePairsForInsurerIds`, the resolver that was selecting `legalNameAr` and throwing it
+       *   away. ⛔ The web still does not LOOK a line name up — `GET /insurance-lines` is gated on
+       *   five codes `policy.read` is not among, which is why the api had to send it.
+       *
+       * ⚠️ AND `null` FALLS BACK TO `key`, which is exactly what this rendered before: a group
+       * whose rows do not agree on one Arabic name has none, and inventing one would put a name
+       * on rows it does not describe.
+       */
+      (language === 'AR' ? (row.keyAr?.trim() || row.key) : row.key)
     : // A MISSING label renders NOTHING (`translate()` returns undefined), which is worse than a
       // raw token — so the stored value is the fallback, never an empty cell.
       (lookupOptional(

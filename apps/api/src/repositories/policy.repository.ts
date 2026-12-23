@@ -314,6 +314,8 @@ export class PolicyRepository {
       policyNumber: string | null;
       insuranceLine: string;
       status: PolicyStatus;
+      /** Decision 209, Q9 — the cover's last day. `null` for a policy that carries none. */
+      expiryDate: Date | null;
       customer: { legalName: string };
     }[]
   > {
@@ -329,6 +331,9 @@ export class PolicyRepository {
         policyNumber: true,
         insuranceLine: true,
         status: true,
+        /* Decision 209, Q9: the cover's last day, so the picker can show which policies
+           have lapsed without a reader opening each one. */
+        expiryDate: true,
         customer: { select: { legalName: true } },
       },
       // A TOTAL order, and `policyNumber` is nullable so it cannot carry one alone.

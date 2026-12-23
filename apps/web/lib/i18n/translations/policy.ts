@@ -395,6 +395,25 @@ export const POLICY = {
     policiesStatusAll: 'كل الحالات',
     policiesNoneYet:
       'لا توجد وثائق لعرضها. تظهر الوثيقة هنا بعد وضع فرصة مقبولة من العميل وإصدارها.',
+    /*
+     * 🔴 DECISION 209, Q8 — WHY THIS LIST IS EMPTY FOR A READER WHO OWNS NO CUSTOMERS.
+     *
+     * Her K2 walk met «لا توجد وثيقة مطابقة» as a claims officer and read it as a broken screen.
+     * It was not: `GET /policies/search` filters to the ACTOR'S OWN customers unless they hold
+     * `policy.all-owners.read`, and `demo.claims` owns ZERO — so the refusal was the correct
+     * answer to the query that actually ran, and the screen simply did not say so.
+     *
+     * ⛔ `policiesNoneYet` CANNOT BE REUSED HERE, which is the whole point: «تظهر الوثيقة هنا بعد
+     * … وإصدارها» tells a reader the office has issued none, and the office has issued plenty.
+     * A true sentence about the wrong thing is what made the screen read as broken.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 and registered in
+     * `docs/arabic-written-by-engineer.md`. ⛔ It names no permission code and promises no grant —
+     * decision 209 leaves who holds `policy.all-owners.read` to each office (rule 131), so the
+     * sentence states the SCOPE of the list and stops.
+     */
+    policiesNoneForYourCustomers:
+      'لا توجد وثائق لعملائك. هذه القائمة تعرض وثائق العملاء المُسنَدين إليك فقط.',
     policiesNoneMatch: 'لا توجد وثيقة تطابق هذا البحث. جرّب رقم وثيقة أو اسم عميل آخر.',
     policiesRefusalAct: 'عرض الوثائق',
     policiesLoadError: 'تعذر تحميل الوثائق — حاول مرة أخرى.',
@@ -769,6 +788,8 @@ export const POLICY = {
     policiesStatusAll: 'All statuses',
     policiesNoneYet:
       'No policies to show. A policy appears here once an accepted opportunity has been placed and issued.',
+    policiesNoneForYourCustomers:
+      'No policies for your customers. This list shows the policies of the customers assigned to you.',
     policiesNoneMatch:
       'No policy matches that search. Try a different policy number or client name.',
     policiesRefusalAct: 'view policies',

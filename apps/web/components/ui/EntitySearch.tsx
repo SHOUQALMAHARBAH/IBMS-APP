@@ -358,10 +358,37 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
         // The status is a KEY (translated at render); the customer name and line are literal text off
         // the record. An unnumbered policy gets a key too, so the reason is stated in the reader's own
         // language rather than as an empty first column.
+        /*
+         * 🔴 DECISION 209, Q9 — «show the status and the end date beside each».
+         *
+         * ⚠️ THE STATUS WAS ALREADY ON THE WIRE AND THIS LIST THREW IT AWAY. Her ruling keeps
+         * every issued policy in the picker, expired ones included — a claims officer needs a
+         * lapsed policy when the loss happened before it lapsed — so the list is UNCHANGED and
+         * what changes is that a reader can tell which is which without opening each one.
+         *
+         * ⛔ BOTH USE SHAPES `DetailPart` ALREADY HAS — `{ key }` for a word and `{ date }` for a
+         * day — so nothing new was invented to carry them. ⚠️ And both resolve at RENDER, which
+         * this type's own header records the measurement for: resolving at fetch time pins the
+         * label to whatever language was active when the keystroke went out, and once showed
+         * Arabic to an English reader.
+         */
         detail: [
           ...(r.policyNumber ? [] : [{ key: 'entitySearchPolicyUnnumbered' as const }]),
           r.customerLegalName,
           r.insuranceLine,
+          /* ⚠️ GUARDED, not cast: `status` is a bare `string` on the wire, and an unmapped
+             value would render NOTHING through `translate()` — the silent blank this
+             repository already paid for on `/vendors`. An unknown status shows as itself. */
+          (ENUM_LABEL.PolicyStatus as Record<string, TranslationKey | undefined>)[
+            r.status
+          ]
+            ? {
+                key: (
+                  ENUM_LABEL.PolicyStatus as Record<string, TranslationKey>
+                )[r.status],
+              }
+            : r.status,
+          ...(r.expiryDate ? [{ date: r.expiryDate }] : []),
         ],
       }));
     },

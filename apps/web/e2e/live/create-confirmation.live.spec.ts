@@ -67,8 +67,19 @@ test.describe('live — a successful create says so, where the reader is', () =>
     for (let i = 0; i < count; i += 1) {
       const input = required.nth(i);
       if ((await input.inputValue()) !== '') continue;
-      const type = await input.getAttribute('type');
-      await input.fill(type === 'date' ? '1990-01-01' : 'تجربة');
+      /*
+       * 🔴 A DATE BOX IS FOUND BY ITS MARKER, NOT BY `type` — walk pattern ن٧, 23 December.
+       *
+       * This read `type === 'date'`, which was true until `DateBox` took the box back from the
+       * browser: the visible control is `type="text"` now, so this filled «تجربة» into a date
+       * field, the `pattern` refused the form, and the panel stayed open — reported as «the
+       * create panel does not close», a product defect that did not exist.
+       *
+       * ⟶ `data-date-order` is what the product marks its own date box with, and it is the only
+       *   thing that survives the control's type changing again.
+       */
+      const isDate = (await input.getAttribute('data-date-order')) !== null;
+      await input.fill(isDate ? '1990-01-01' : 'تجربة');
     }
 
     await form.locator('button[type="submit"]').first().click();

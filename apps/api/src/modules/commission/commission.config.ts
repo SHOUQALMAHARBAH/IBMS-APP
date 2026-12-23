@@ -174,6 +174,16 @@ export interface CommissionAgreementRow {
   id: string;
   insurerId: string;
   insurerName: string;
+  /**
+   * The same company's name in Arabic — walk findings F6 and M15, pattern ن٦.
+   *
+   * ⚠️ IT WAS NEVER MISSING FROM THE DATA. Every demo insurer carries `legalNameAr`; this
+   * payload had no field to put it in, so the screen printed «Al-Manara Insurance (demo)» on
+   * an Arabic commission table. ⟶ `resolveInsurerNamePair` chooses ONE source and reads both
+   * names from it, which is why this is not `legalNameAr ?? master.legalNameAr`: a per-field
+   * coalesce once rendered the master's Latin name beside the office's own Arabic one.
+   */
+  insurerNameAr: string | null;
   insuranceLine: string;
   /**
    * 🔴 §3 finding 10 — the line's Arabic name, FROM THE SERVER.
@@ -193,6 +203,16 @@ export interface CommissionAgreementView {
   id: string;
   insurerId: string;
   insurerName: string;
+  /**
+   * The same company's name in Arabic — walk findings F6 and M15, pattern ن٦.
+   *
+   * ⚠️ IT WAS NEVER MISSING FROM THE DATA. Every demo insurer carries `legalNameAr`; this
+   * payload had no field to put it in, so the screen printed «Al-Manara Insurance (demo)» on
+   * an Arabic commission table. ⟶ `resolveInsurerNamePair` chooses ONE source and reads both
+   * names from it, which is why this is not `legalNameAr ?? master.legalNameAr`: a per-field
+   * coalesce once rendered the master's Latin name beside the office's own Arabic one.
+   */
+  insurerNameAr: string | null;
   insuranceLine: string;
   /** §3 finding 10 — see `CommissionAgreementRow` above. */
   insuranceLineAr: string | null;
@@ -212,6 +232,7 @@ export function deriveAgreementView(
     id: row.id,
     insurerId: row.insurerId,
     insurerName: row.insurerName,
+    insurerNameAr: row.insurerNameAr,
     insuranceLine: row.insuranceLine,
     insuranceLineAr: row.insuranceLineAr,
     ratePercent: row.ratePercent.toFixed(2),

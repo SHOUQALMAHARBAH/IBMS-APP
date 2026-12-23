@@ -175,7 +175,7 @@ export class InsurerPerformanceService {
 
     return deriveInsurerPerformanceScoreView(
       row,
-      await this.insurerRepo.namesForInsurerIds([row.insurerId]),
+      await this.insurerRepo.namePairsForInsurerIds([row.insurerId]),
     );
   }
 
@@ -189,7 +189,7 @@ export class InsurerPerformanceService {
     /* BATCHED, and this is the call site the batching exists for: an unfiltered list is every
      * insurer this office scores, so one lookup per row is how a report that works on a
      * demonstration office stops working on a real one. */
-    const names = await this.insurerRepo.namesForInsurerIds(
+    const names = await this.insurerRepo.namePairsForInsurerIds(
       rows.map((r) => r.insurerId),
     );
     return rows.map((r) => deriveInsurerPerformanceScoreView(r, names));
@@ -204,7 +204,7 @@ export class InsurerPerformanceService {
     }
     return deriveInsurerPerformanceScoreView(
       row,
-      await this.insurerRepo.namesForInsurerIds([row.insurerId]),
+      await this.insurerRepo.namePairsForInsurerIds([row.insurerId]),
     );
   }
 

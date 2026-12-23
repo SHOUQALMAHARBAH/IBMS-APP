@@ -265,6 +265,27 @@ export interface PolicyPickerResult {
   customerLegalName: string;
   insuranceLine: string;
   status: PolicyStatus;
+  /**
+   * The cover's last day, as an ISO day — OWNER DECISION 209, Q9.
+   *
+   * ## ⚠️ WHY THIS SIXTH FIELD IS DELIBERATE AND WHAT IT COSTS
+   *
+   * `policy-search-narrowness.inventory.spec.ts` refused it first, and its reason is the one that
+   * matters: since decision 197 the EXTERNAL_AUDITOR reaches this route on `workflow-history.read`
+   * holding NEITHER `policy.read` NOR `document.read`, so this result is the WHOLE of what that
+   * role may learn about a policy. Every addition here widens that.
+   *
+   * ⟶ Her ruling is the authorisation: «keep every issued policy including expired ones; show the
+   *   status and the end date beside each». A claims officer opens this picker to find the policy
+   *   a loss falls under, and whether the cover had ended is the question — ⚠️ one the STATUS
+   *   alone cannot answer, because `EXPIRED` says that it ended and not when, and a loss on the
+   *   last day of cover is covered.
+   *
+   * ⛔ AND THE AUDITOR'S WIDENING IS SMALL AND STATED: a status of `EXPIRED` already tells them
+   * the cover ended; this adds the day. ⛔ A premium, a commission figure or an insurer still does
+   * not belong here.
+   */
+  expiryDate: string | null;
 }
 
 /**
@@ -384,6 +405,19 @@ export class PolicyService {
       customerLegalName: r.customer.legalName,
       insuranceLine: r.insuranceLine,
       status: r.status,
+      /*
+       * 🔴 DECISION 209, Q9 — «keep every issued policy including expired ones; show the status
+       * and the end date beside each».
+       *
+       * ⚠️ THE STATUS WAS ALREADY HERE AND THE PICKER NEVER SHOWED IT; the end date was not sent
+       * at all. ⛔ The LIST is unchanged — her ruling keeps expired policies in it, which is what
+       * a claims officer needs when a loss happened before a policy lapsed. What changes is that
+       * a reader can now tell which is which without opening each one.
+       *
+       * ⚠️ AS AN ISO DAY, not a formatted one: `formatDate` is the web's own (decision 156), and
+       * an api that formatted a date would be a second answer to how a date is written.
+       */
+      expiryDate: r.expiryDate ? r.expiryDate.toISOString().slice(0, 10) : null,
     }));
   }
 

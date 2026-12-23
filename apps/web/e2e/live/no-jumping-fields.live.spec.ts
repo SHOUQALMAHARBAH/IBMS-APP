@@ -31,20 +31,25 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
      * line — so the Clear button could NEVER fit beside the box and wrapped to a second line
      * EVERY time, growing the row by a control's height.
      *
-     * ⚠️ WHICH IS WHY THE HOST HERE IS `/crm` RATHER THAN «أصول المعلومات». The defect belongs to
-     * the control, so any one of its pickers proves it, and this is the one a seeded role is
-     * already known to be able to reach and search (`nav-doors.live.spec.ts` drives the same
-     * box). ⛔ Choosing her screen and discovering the actor lacks `information-asset.manage`
-     * would have measured a refusal page and called it a clean geometry.
+     * 🔴 AND THE HOST IS HER OWN SCREEN, WHICH THE FIRST DRAFT GOT WRONG. It used `/crm` on the
+     * reasoning that the defect is in the shared control so any picker proves it — true of the
+     * defect, false of the TEST: `ChooseCustomerFirst` NAVIGATES on choice (`router.push`), so
+     * the picker unmounts the moment a customer is chosen and the Clear button never exists.
+     * ⚠️ The live run said so — «element(s) not found» after a choice that had already
+     * succeeded — which is the act e2e catching an assumption a fixture never could.
+     *
+     * ⟶ `/information-assets`, where she met it, and `demo.compliance`, measured on the walk
+     *   database as holding `information-asset.manage` (five demo accounts do; the sales officer
+     *   does not). The owner picker there stays mounted, which is the whole point.
      *
      * ⚠️ AND IT IS NOT A NARROW-VIEWPORT CASE. `flexWrap` reads like a responsive courtesy; with
      * a 100%-wide child it fires unconditionally, which is why no resize is needed to see it.
      */
-    await signInLive(page, 'sales');
-    await page.goto('/crm');
+    await signInLive(page, 'compliance');
+    await page.goto('/information-assets');
     await settleLive(page);
 
-    const picker = page.locator('[data-entity-search="customer"]').first();
+    const picker = page.locator('[data-entity-search="user"]').first();
     await expect(picker).toBeVisible({ timeout: 20_000 });
 
     /*
@@ -55,8 +60,8 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
     const before = await picker.boundingBox();
     expect(before, 'the picker has no box to measure').not.toBeNull();
 
-    const box = picker.locator('[data-entity-search-term="customer"]');
-    await box.fill('شركة');
+    const box = picker.locator('[data-entity-search-term="user"]');
+    await box.fill('demo');
     const options = page.locator('[data-entity-search-option], [role="option"]');
     await expect(options.first()).toBeVisible({ timeout: 20_000 });
     await options.first().click();
@@ -66,11 +71,11 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
      * would be true and would prove nothing at all — which is the shape of this whole defect.
      */
     await expect(
-      page.locator('[data-entity-search-clear="customer"]').first(),
+      page.locator('[data-entity-search-clear="user"]').first(),
     ).toBeVisible({ timeout: 20_000 });
 
     const after = await page
-      .locator('[data-entity-search="customer"]')
+      .locator('[data-entity-search="user"]')
       .first()
       .boundingBox();
     expect(after, 'the picker lost its box').not.toBeNull();

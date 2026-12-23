@@ -16,6 +16,7 @@ function makeService(
     groupByLine: vi.fn().mockResolvedValue([
       {
         key: 'motor',
+        keyAr: null,
         policyCount: 2,
         totalIssuedPremium: new Prisma.Decimal('4000'),
       },
@@ -23,6 +24,7 @@ function makeService(
     groupByInsurerId: vi.fn().mockResolvedValue([
       {
         key: 'insurer-1',
+        keyAr: null,
         policyCount: 2,
         totalIssuedPremium: new Prisma.Decimal('4000'),
       },
@@ -64,6 +66,12 @@ function makeService(
     namesForInsurerIds: vi
       .fn()
       .mockResolvedValue(new Map([['insurer-1', 'Jordan Insurance Co']])),
+    /* Walk findings M8/M9: the service asks for BOTH names now. */
+    namePairsForInsurerIds: vi.fn().mockResolvedValue(
+      new Map([
+        ['insurer-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }],
+      ]),
+    ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new PlanningExportService(
@@ -82,21 +90,24 @@ describe('PlanningExportService.generate', () => {
 
     expect(summary.periodLabel).toBe('2026-08');
     expect(summary.portfolio.byLine).toEqual([
-      { key: 'motor', policyCount: 2, totalIssuedPremiumJod: '4000.000' },
+      { key: 'motor', keyAr: null, policyCount: 2, totalIssuedPremiumJod: '4000.000' },
     ]);
     expect(summary.portfolio.byInsurer).toEqual([
       {
         key: 'Jordan Insurance Co',
+        /* ⟶ Walk findings M8/M9: the insurer's ARABIC name reaches the export now. */
+        keyAr: 'الأردنية للتأمين',
         policyCount: 2,
         totalIssuedPremiumJod: '4000.000',
       },
     ]);
     expect(summary.portfolio.byClientSegment).toEqual([
-      { key: 'CORPORATE', policyCount: 1, totalIssuedPremiumJod: '4000.000' },
+      { key: 'CORPORATE', keyAr: null, policyCount: 1, totalIssuedPremiumJod: '4000.000' },
     ]);
     expect(summary.portfolio.byGeography).toEqual([
       {
         key: 'Amman Branch',
+        keyAr: null,
         policyCount: 1,
         totalIssuedPremiumJod: '4000.000',
       },
@@ -108,6 +119,8 @@ describe('PlanningExportService.generate', () => {
         // Item 1 — the market section names the company now, through the same resolver the
         // portfolio breakdown beside it already used.
         insurerName: 'Jordan Insurance Co',
+        /* ⟶ Walk finding M9: the company's ARABIC name reaches the scorecard. */
+        insurerNameAr: 'الأردنية للتأمين',
         periodLabel: '2026-08',
         quoteResponseScore: '90.00',
         claimsServiceScore: '80.00',

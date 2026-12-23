@@ -758,7 +758,11 @@ describe('PaymentChannel view + audit (Process 38)', () => {
     expect(
       derivePaymentChannelView(
         base,
-        new Map([['cust-1', 'شركة اليرموك للتأمين']]),
+        /* ⚠️ A PAIR SINCE WALK FINDING F6 — the map carries both names now, and a CUSTOMER has no
+           Arabic half (its `legalName` is what the office typed). */
+        new Map([
+          ['cust-1', { name: 'شركة اليرموك للتأمين', nameAr: null }],
+        ]),
       ),
     ).toEqual({
       id: 'pc-1',
@@ -766,6 +770,7 @@ describe('PaymentChannel view + audit (Process 38)', () => {
       customerId: 'cust-1',
       insurerId: null,
       ownerName: 'شركة اليرموك للتأمين',
+      ownerNameAr: null,
       channelType: 'bank_transfer',
       label: 'Primary JOD',
       bankName: 'Cairo Amman Bank',
@@ -797,9 +802,14 @@ describe('PaymentChannel view + audit (Process 38)', () => {
   it('names an INSURER owner from the same map', () => {
     const v = derivePaymentChannelView(
       { ...base, ownerType: 'insurer', customerId: null, insurerId: 'ins-1' },
-      new Map([['ins-1', 'Jordan Insurance Co']]),
+      new Map([
+        ['ins-1', { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' }],
+      ]),
     );
     expect(v.ownerName).toBe('Jordan Insurance Co');
+    /* ⟶ AND THE ARABIC HALF TRAVELS WITH IT — walk finding F6: the screen could not render
+       an Arabic company name because this view had no field to carry one. */
+    expect(v.ownerNameAr).toBe('الأردنية للتأمين');
   });
 
   /* `PaymentChannel` carries no foreign key to either owner — the service checks existence in

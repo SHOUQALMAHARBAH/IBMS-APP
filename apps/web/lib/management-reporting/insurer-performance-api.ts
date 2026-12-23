@@ -13,6 +13,8 @@ export interface InsurerPerformanceScore {
    * insurer row is gone — this is a periodic SNAPSHOT, so a score can outlive its insurer — and
    * never the uuid, which is the fallback that always renders something and hides the defect. */
   insurerName: string | null;
+  /** The same company in Arabic, where one exists — walk finding M9. */
+  insurerNameAr: string | null;
   periodLabel: string;
   quoteResponseScore: string;
   claimsServiceScore: string;

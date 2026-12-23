@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   INSURER_IDENTITY_SELECT,
   resolveInsurerCompanyFacts,
+  resolveInsurerNamePair,
 } from './insurer-identity';
 import {
   INSURANCE_LINE_SELECT,
@@ -318,6 +319,53 @@ export class InsurerRepository {
       },
     });
     return new Map(rows.map((r) => [r.id, resolveInsurerCompanyFacts(r).name]));
+  }
+
+  /**
+   * THE SAME LOOKUP, RETURNING BOTH NAMES — walk findings M9 · M15 · F6, pattern ن٦.
+   *
+   * ## 🔴 THE ARABIC NAME WAS ALWAYS SELECTED AND ALWAYS DISCARDED
+   *
+   * `namesForInsurerIds` above selects `legalNameAr` on all three sources and then returns
+   * `resolveInsurerCompanyFacts(r).name` — the Latin half alone. So every consumer had exactly
+   * one name to print and it was the wrong one for an Arabic reader: «Al-Manara Insurance
+   * (demo)» on the commission table, the payment channels, the portfolio's insurer breakdown and
+   * the insurer scorecard.
+   *
+   * ⟶ `resolveInsurerCompanyFacts` already answers BOTH from one chosen source, which is the
+   *   property that matters: the master's Latin name can never appear beside the office's own
+   *   Arabic one, because the source is picked once and both names are read from it.
+   *
+   * ⛔ THE OLD METHOD STAYS. Three call sites legitimately want one string — a document, an audit
+   * row, a figure's caption — and widening those to a pair would make each of them choose a
+   * language in a place that has no reader.
+   */
+  namePairsForInsurerIds(
+    ids: readonly (string | null)[],
+  ): Promise<Map<string, { name: string; nameAr: string | null }>> {
+    const unique = [...new Set(ids.filter((id): id is string => !!id))];
+    if (unique.length === 0) return Promise.resolve(new Map());
+    return this.prisma.client.insurer
+      .findMany({
+        where: { id: { in: unique } },
+        select: {
+          id: true,
+          legalName: true,
+          legalNameAr: true,
+          insurerMaster: { select: { legalName: true, legalNameAr: true } },
+          insuranceCompany: {
+            select: { legalName: true, legalNameAr: true },
+          },
+        },
+      })
+      .then(
+        (rows) =>
+          new Map(
+            /* ⚠️ `resolveInsurerNamePair`, the dedicated pair resolver, whose own
+               `InsurerNamePairSources` is exactly the shape selected above. */
+            rows.map((r) => [r.id, resolveInsurerNamePair(r)]),
+          ),
+      );
   }
 
   searchForPicker(

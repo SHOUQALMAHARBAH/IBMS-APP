@@ -175,10 +175,25 @@ export class PaymentChannelService {
    */
   private async ownerNames(
     rows: readonly { customerId: string | null; insurerId: string | null }[],
-  ): Promise<Map<string, string>> {
+  ): Promise<Map<string, { name: string; nameAr: string | null }>> {
     const [byCustomer, byInsurer] = await Promise.all([
-      this.customers.namesForCustomerIds(rows.map((r) => r.customerId)),
-      this.insurers.namesForInsurerIds(rows.map((r) => r.insurerId)),
+      /*
+       * ⚠️ THE CUSTOMER HALF IS WRAPPED RATHER THAN WIDENED. A customer's `legalName` is
+       * what the office typed — there is no second script for it the way an insurer has a
+       * catalogue — so it answers as `{ name, nameAr: null }` and the screen falls back to
+       * exactly what it printed before. ⛔ Widening `namesForCustomerIds` would promise an
+       * Arabic name that does not exist.
+       */
+      this.customers
+        .namesForCustomerIds(rows.map((r) => r.customerId))
+        .then(
+          (m) =>
+            new Map(
+              [...m].map(([id, name]) => [id, { name, nameAr: null }] as const),
+            ),
+        ),
+      /* Walk finding F6: BOTH names, so the screen can pick the reader's own. */
+      this.insurers.namePairsForInsurerIds(rows.map((r) => r.insurerId)),
     ]);
     return new Map([...byCustomer, ...byInsurer]);
   }

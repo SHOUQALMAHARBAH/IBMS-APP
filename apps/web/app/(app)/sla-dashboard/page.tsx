@@ -12,6 +12,10 @@ import {
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  slaProcessName,
+  slaUnitWord,
+} from '../../../lib/sla/sla-process-names';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -289,7 +293,19 @@ export default function SlaDashboardPage() {
                   summary.byWorkflow.map((w) => (
                     <Tr key={w.workflowName}>
                       <Td>
-                        {w.label}
+                        {/*
+                          🔴 WALK FINDING M14, PATTERN ن٦ — «أسماء سير العمل إنجليزية
+                          («Customer complaint resolution» · «Renewal workflow start» · «Data
+                          sharing decision»)».
+
+                          This printed `w.label`, which is `SLA_REGISTRY`'s own English label —
+                          and ⚠️ THE ARABIC WAS ALREADY THERE. `SLA_PROCESS_LABEL_KEY` carries
+                          twenty names written under decision 191, keyed on exactly this
+                          `workflowName`, and `/sla-policies` has resolved through it since it
+                          shipped. ⛔ Nothing is written here; the fifth instance in this product
+                          of a screen printing the Latin name beside an Arabic one that existed.
+                        */}
+                        {slaProcessName(w.workflowName, tr)}
                         {w.drafted ? (
                           <span
                             title={tr('slaDashDraftNote')}
@@ -325,7 +341,9 @@ export default function SlaDashboardPage() {
                       <Td>
                         {w.oldestOverdueDays == null
                           ? '—'
-                          : `${w.oldestOverdueDays}d`}
+                          : /* 🔴 WALK FINDING M14 — this was `${…}d`, an English suffix on an
+                               Arabic screen. The unit words all ship. */
+                            `${w.oldestOverdueDays} ${slaUnitWord('CALENDAR_DAYS', tr)}`}
                       </Td>
                     </Tr>
                   ))
@@ -484,7 +502,9 @@ export default function SlaDashboardPage() {
                         )}
                       </Td>
                       <Td>
-                        {r.overdueDays == null ? '—' : `${r.overdueDays}d`}
+                        {r.overdueDays == null
+                          ? '—'
+                          : `${r.overdueDays} ${slaUnitWord('CALENDAR_DAYS', tr)}`}
                       </Td>
                       <Td>{r.escalatedTo ?? '—'}</Td>
                       <Td data-testid={`sla-clock-${r.id}`}>

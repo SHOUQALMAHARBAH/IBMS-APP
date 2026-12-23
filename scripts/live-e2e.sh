@@ -1,108 +1,135 @@
 #!/usr/bin/env bash
 #
-# THE LIVE ACT e2e RUN — OWNER DECISION 206 CLAUSES 3 AND 4.
+# THE LIVE ACT e2es — the real api, the walk database, signed in as the role the row names.
 #
-# ## What it is
+# ## 🔴 WHY THIS IS A SCRIPT AND NOT A ROUTINE SOMEBODY REMEMBERS
 #
-# Playwright, against a RUNNING api and a RUNNING web, on a database built from nothing and
-# seeded + topped up. ⛔ No `page.route` anywhere in it; `npm run check:live-e2e` refuses one.
+# Decision 206 says every capture and every act e2e runs against the REAL api on a from-empty +
+# seed + top-up database. `check:live-e2e` holds the shape of that — no `page.route` inside
+# `e2e/live/`, no live sign-in outside it — and it cannot see the one thing that went wrong:
+# **which database the api on port 4000 was talking to.**
 #
-# ## 🔴 WHY IT RELEASES THE DEMO LOGINS FIRST, AND WHY THAT IS NOT OPTIONAL
+# The api reads its OWN `.env` unless something overrides it. `set -a; . walk.env` does not win
+# over it; only `npx dotenv -e <env> -- node dist/src/main.js` does. A live run started the wrong
+# way signs in, finds the demo accounts (they exist in both databases), passes every assertion —
+# and has been writing «تجربة المشية» rows into the owner's dev database the whole time.
 #
-# `seed:demo` leaves every demo account with `mfaEnabled = false` and NO credential — the only
-# state `POST /auth/login` issues a session for. The harness then pairs an authenticator and keeps
-# the secret FOR THAT PROCESS. On the next run the account is already enrolled, login answers
-# `mfaRequired` instead of a session, and the secret cannot be recovered: it is encrypted at rest
-# with a key the test does not hold.
+# ⟶ So the check is here, before anything starts, and `check:live-e2e-database` asserts that it
+#   stays here.
 #
-# ⟶ So the run starts by clearing every demo account's second factor, which is exactly what
-#   `demo:release` was built for («the repair for "I entered the correct code and it says the code
-#   is wrong"»). ⛔ Passwords are untouched by it, and so is every non-demo account.
+# ## ⛔ WHAT IT NEVER DOES
 #
-# ⚠️ AND IT IS A STEP OF THE RUN RATHER THAN A NOTE IN A README, because the failure it prevents
-# reads as a product defect: «sign-in failed» on every live spec at once.
+#   · It never prints, writes or reads a password. `LIVE_PASSWORD` is read from the environment
+#     and passed through; nothing echoes it and nothing persists it.
+#   · It never reads `.env`. The api is given an env file the CALLER names.
+#   · It never touches the owner's `ibms` or `ibms_test` databases — it refuses to start if the
+#     URL names one.
 #
-# ## Usage
-#
-#   WALK_ENV=/path/to/walk.env bash scripts/live-e2e.sh [playwright args]
-#
-# `WALK_ENV` names the env file the walk database and the api were started with — it is what
-# carries `DATABASE_URL` and `DEMO_PASSWORD`. ⛔ It is never `.env`: these specs create and delete
-# records, and the owner's development database is not a test fixture.
+# Usage:
+#   DATABASE_URL=…ibms_walk  WALK_ENV=/path/to/walk.env  LIVE_PASSWORD=…  bash scripts/live-e2e.sh [spec …]
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-: "${WALK_ENV:?WALK_ENV must name the env file the walk database was built with (never .env).}"
-API_URL="${LIVE_API_URL:-http://localhost:4000}"
-WEB_URL="${PLAYWRIGHT_BASE_URL:-http://localhost:3000}"
+# ── 1. THE DATABASE, BEFORE ANYTHING STARTS ───────────────────────────────────────────────────
+#
+# ⚠️ ONLY THE DATABASE NAME IS READ — the path segment of the URL. The user, host and password
+# are never parsed, never compared and never printed.
+: "${DATABASE_URL:?DATABASE_URL is not set. The live acts need the WALK database; this script will not guess.}"
 
-say() { printf '\n== %s\n' "$*"; }
+db="$(printf '%s' "$DATABASE_URL" | sed -E 's#^[^/]*//[^/]*/##; s#\?.*$##')"
 
-if grep -qE '^DATABASE_URL=.*/(ibms)(\?|$)' "$WALK_ENV"; then
-  echo "REFUSED: $WALK_ENV points at the DEV database (…/ibms). The live specs create and delete" >&2
-  echo "records; build a throwaway database instead — see docs/owner-steps-after-77.md." >&2
-  exit 2
+if [ "$db" != "ibms_walk" ]; then
+  echo "REFUSED: the live act e2es run against ibms_walk and this URL names '$db'." >&2
+  echo "" >&2
+  echo "  ibms       is the owner's DEV database — a live run against it writes walk records" >&2
+  echo "             into her own data, which is what happened once and is why this exists." >&2
+  echo "  ibms_test  is the api e2e database, which is cumulative and not seeded for a walk." >&2
+  echo "" >&2
+  echo "Rebuild the walk database first:  bash scripts/rebuild-walk.sh" >&2
+  exit 1
 fi
 
-say "the api must be answering at $API_URL"
-curl -fsS -m 5 "$API_URL/health" >/dev/null || {
-  echo "REFUSED: no api at $API_URL." >&2
-  exit 2
-}
-
-say "the web must be answering at $WEB_URL"
-curl -fsS -m 5 -o /dev/null "$WEB_URL/login" || {
-  echo "REFUSED: no web at $WEB_URL." >&2
-  exit 2
-}
-
-say "releasing every demo account's second factor (passwords untouched)"
-( cd apps/api && npx dotenv -e "$WALK_ENV" -- npx vitest run \
-    --config ./scripts/release-demo-logins.vitest.config.ts 2>&1 | tail -4 )
-
-# 🔴 AND THE PROVIDER OPERATOR, WHICH `demo:release` CANNOT REACH — it matches the `demo.` prefix
-# and `operator@ibms.local` is not one. That is the whole reason `operator:release` exists
-# (message 76), and this run met it on its SECOND pass: the first enrolled the operator, the
-# second found an account whose secret is encrypted at rest and threw the harness's own error
-# message telling me to run exactly this.
+# ── 2. THE PASSWORD, WITHOUT EVER NAMING IT ───────────────────────────────────────────────────
 #
-# ⛔ Passwords are untouched by it, and it refuses NODE_ENV=production before it reads anything.
-say "releasing the provider operator's second factor (demo:release cannot reach it)"
-( cd apps/api && npx dotenv -e "$WALK_ENV" -- npx vitest run \
-    --config ./scripts/release-operator-login.vitest.config.ts 2>&1 | tail -4 )
-
-# 🔴 THE BELL CLEARS WHEN IT IS READ, AND THAT MAKES ITS ACT e2e A ONE-SHOT — walk findings O17
-# and S6. `notification.service.ts` says so in its own words: «nothing the reader DOES removes it.
-# It clears when they see it», and `OfficeLegalValueNotice` is the row that records the seeing.
-#
-# ⟶ MEASURED: the office administrator's bell read «13 بحاجة إلى انتباه» on the first run of this
-#   harness and «لا شيء يحتاج إلى انتباه» on every run after it, because the first run had opened
-#   the panel. A spec asserting the SHAPE of a notice would then pass once and fail for ever.
-#
-# ⛔ THIS IS A FIXTURE RESET ON THE WALK DATABASE, NOT A PRODUCT CHANGE. It is the same thing
-# `demo:release` does for a second factor nobody can answer: put the database back in the state a
-# person would meet. ⚠️ And it is bounded to this script's own `WALK_ENV`, which the top of this
-# file has already refused to run against the dev database.
-say "un-reading the bell, so its notices can be observed again"
-docker exec ibms-app-db-test-1 psql -U ibms -d ibms_walk -c \
-  'DELETE FROM "OfficeLegalValueNotice";' >/dev/null 2>&1 \
-  && echo "  the office legal-value notices are unacknowledged again" \
-  || echo "  (could not reach the walk database to un-read the bell — the bell specs will say so)"
-
-# ⚠️ READ FROM THE ENV FILE rather than asked for again: the password the harness signs in with
-# MUST be the one that database was seeded with, and a second source for it is a second chance to
-# be wrong about it. ⛔ It is not echoed.
-LIVE_PASSWORD="$(grep -E '^DEMO_PASSWORD=' "$WALK_ENV" | head -1 | cut -d= -f2-)"
-if [ -z "$LIVE_PASSWORD" ]; then
-  echo "REFUSED: $WALK_ENV carries no DEMO_PASSWORD, so no live spec can sign in." >&2
-  exit 2
+# ⛔ The test is for PRESENCE. The value is never echoed, never written and never compared to
+# anything; `liveStackReason()` is what reports its absence to a reader.
+if [ -z "${LIVE_PASSWORD:-}" ]; then
+  echo "REFUSED: LIVE_PASSWORD is not set, so every live spec would report 'skipped'." >&2
+  echo "A skip proves nothing, which is the move message 77 was written about." >&2
+  exit 1
 fi
 
-say "playwright — apps/web/e2e/live"
-cd apps/web
-LIVE_PASSWORD="$LIVE_PASSWORD" \
-PLAYWRIGHT_BASE_URL="$WEB_URL" \
-LIVE_API_URL="$API_URL" \
-  npx playwright test e2e/live --reporter=list --workers=1 "$@"
+: "${WALK_ENV:?WALK_ENV must name the env file the api is started with (never .env).}"
+if [ ! -r "$WALK_ENV" ]; then
+  echo "REFUSED: WALK_ENV='$WALK_ENV' is not readable." >&2
+  exit 1
+fi
+
+# ⛔ AND THE ENV FILE MUST NAME THE WALK DATABASE TOO. `DATABASE_URL` above is what this shell
+# sees; the api is started from the FILE, and the two disagreeing is exactly the fault.
+if ! grep -q 'ibms_walk' "$WALK_ENV"; then
+  echo "REFUSED: $WALK_ENV does not name ibms_walk, so the api would start on another database" >&2
+  echo "even though this shell's DATABASE_URL is correct. That disagreement IS the recorded fault." >&2
+  exit 1
+fi
+
+# ── 3. THE API, STARTED THE ONLY WAY THAT WINS ────────────────────────────────────────────────
+API_LOG="${TMPDIR:-/tmp}/ibms-live-api.log"
+echo "== building the api"
+npm run build -w api > "$API_LOG" 2>&1 || { tail -20 "$API_LOG"; exit 1; }
+
+echo "== starting the api on the walk database"
+( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &
+API_PID=$!
+# shellcheck disable=SC2064
+trap "kill $API_PID 2>/dev/null; exit" INT TERM EXIT
+
+for _ in $(seq 1 60); do
+  if curl -fsS http://localhost:4000/health > /dev/null 2>&1; then break; fi
+  sleep 1
+done
+if ! curl -fsS http://localhost:4000/health > /dev/null 2>&1; then
+  echo "REFUSED: the api did not come up. Last lines:" >&2
+  tail -20 "$API_LOG" >&2
+  exit 1
+fi
+
+# ── 4. THE STATE A REBUILD LEAVES BEHIND ──────────────────────────────────────────────────────
+#
+# 🔴 TWO THINGS OUTLIVE A REBUILT DATABASE AND BOTH BREAK THE SIGN-IN, measured 23 December:
+#
+#   1. `test-results/live-secrets.json` caches the TOTP secret this harness enrolled, PER ACTOR.
+#      A rebuilt database has new credentials, so a cached secret authenticates nothing — and the
+#      harness refuses to re-enrol an account the api reports as already enrolled. Five specs
+#      failed with «already enrolled with a secret this run cannot recover», which is the harness
+#      telling the truth about a file nobody cleared.
+#   2. The demo accounts are seeded with `mfaEnabled` and a secret the seed never shows anyone.
+#      `demo:release` is the documented repair — the error message above names it by name.
+#
+# ⟶ Both are done HERE rather than remembered, because a stale cache reads as a broken product.
+#
+# ⛔ `demo:release` TOUCHES THE WALK DATABASE ONLY. The refusal at the top of this script has
+# already proved which database that is; the command is run through the same env file.
+echo "== clearing the harness's secret cache (a rebuild invalidates every cached secret)"
+rm -f apps/web/test-results/live-secrets.json
+
+echo "== releasing the demo accounts' second factor on the walk database"
+#
+# ⛔ THE CONFIG IS RUN DIRECTLY, NOT `npm run demo:release` — that script hard-codes
+# `dotenv -e ../../.env`, so it would read the OWNER'S env and release accounts on HER database.
+# That is the exact fault this whole script exists to prevent, one command further in.
+( cd apps/api && npx dotenv -e "$WALK_ENV" --     npx vitest run --config ./scripts/release-demo-logins.vitest.config.ts 2>&1 | tail -4 )   || echo "   (the release reported nothing to release, which is also a valid state)"
+
+# ── 5. THE SPECS ──────────────────────────────────────────────────────────────────────────────
+echo "== running the live acts"
+if [ "$#" -gt 0 ]; then
+  ( cd apps/web && npx playwright test --project=chromium "$@" )
+else
+  ( cd apps/web && npx playwright test --project=chromium e2e/live )
+fi
+rc=$?
+
+echo "== done (rc=$rc)"
+exit "$rc"

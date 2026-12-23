@@ -25,12 +25,18 @@ test.describe('live — a date is asked for in the owner’s own order', () => {
     page,
   }) => {
     /*
-     * ⚠️ THE CLAIMS OFFICER AND `/claims`, which is one of her six by another name: the loss-date
-     * box on the notification form is a `DateInput` with a ceiling, so this screen exercises the
-     * placeholder AND the bound in one visit.
+     * 🔴 `/client-accounting`, AND THE FIRST DRAFT NAMED `/claims` AND WAS WRONG.
+     *
+     * The live run measured it: `/claims` has NO date control at all — the loss-date box belongs
+     * to `NotifyClaimForm`, which `/documents`, `/opportunities/[id]` and `/policies/[id]` mount
+     * and the claims LIST does not. ⚠️ The spec failed with «element(s) not found», which is the
+     * act e2e doing exactly what a fixture could not: telling me the screen I assumed.
+     *
+     * ⟶ `/client-accounting` is in her own F6 sentence — «وخانات تاريخ المتصفّح في حسابات
+     *   العملاء» — carries an as-of box with a ceiling, and the finance officer reaches it.
      */
-    await signInLive(page, 'claims');
-    await page.goto('/claims');
+    await signInLive(page, 'finance');
+    await page.goto('/client-accounting');
     await settleLive(page);
 
     const boxes = page.locator('[data-date-order]');
@@ -76,8 +82,8 @@ test.describe('live — a date is asked for in the owner’s own order', () => {
      * see inside it. What CAN be proven is that the control it opens is present and wired to the
      * same field — which is the part this product owns.
      */
-    await signInLive(page, 'claims');
-    await page.goto('/claims');
+    await signInLive(page, 'finance');
+    await page.goto('/client-accounting');
     await settleLive(page);
 
     const button = page.locator('[data-date-calendar]').first();

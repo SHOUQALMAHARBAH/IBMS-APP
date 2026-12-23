@@ -12,6 +12,9 @@ export interface CommissionAgreement {
   id: string;
   insurerId: string;
   insurerName: string;
+  /** The same company in Arabic — walk findings F6 and M15. `null` when the chosen source
+   *  has no Arabic name, which `insurerDisplayName` falls back from. */
+  insurerNameAr: string | null;
   insuranceLine: string;
   /**
    * 🔴 §3 FINDING 10 — «معدلات العمولة كل الجدول بالانجليزي و مش مفهموم».
