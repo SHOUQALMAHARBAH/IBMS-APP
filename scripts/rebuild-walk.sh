@@ -74,18 +74,41 @@ node packages/db/scripts/scratch-sql.mjs "$ADMIN" \
 node packages/db/scripts/scratch-sql.mjs "$ADMIN" \
   "CREATE DATABASE ibms_walk" > /dev/null || exit 1
 
-echo "== migrate"
-( cd packages/db && npx dotenv -e "$WALK_ENV" -- npx prisma migrate deploy 2>&1 | tail -2 ) || exit 1
+# 🔴 EVERY STEP RUNS THROUGH `step`, BECAUSE `cmd | tail -N` HIDES `cmd`'s EXIT CODE.
+#
+# This script first wrote each step as `( … 2>&1 | tail -6 ) || exit 1`, and `||` then tested
+# `tail`, which succeeds whatever the seeder did. Measured 23 December: the demo seed FAILED and
+# the run carried on to the live specs, whose own failures then read as a sign-in defect. That is
+# this repository's own «never pipe a command whose exit code is the evidence», committed by the
+# script written to make the walk database trustworthy.
+#
+# ⟶ The output goes to a FILE, the command's own status is what is tested, and the tail is
+#   printed only on failure — where a long one is wanted — so a green run stays short.
+STEP_LOG_DIR="${TMPDIR:-/tmp}/walk-steps.$$"
+mkdir -p "$STEP_LOG_DIR"
 
-echo "== seed (roles + the permission catalogue)"
-( cd packages/db && npx dotenv -e "$WALK_ENV" -- npx prisma db seed 2>&1 | tail -3 ) || exit 1
+step() {
+  local name="$1"; shift
+  local log="$STEP_LOG_DIR/$(printf '%s' "$name" | tr -cd 'a-z0-9')-step.log"
+  echo "== $name"
+  if ( "$@" > "$log" 2>&1 ); then
+    tail -3 "$log"
+    return 0
+  fi
+  echo "   🔴 FAILED — the last 40 lines:" >&2
+  tail -40 "$log" >&2
+  exit 1
+}
 
-echo "== seed:demo (two offices, through the real HTTP api's own service layer)"
-( cd apps/api && npx dotenv -e "$WALK_ENV" -- \
-    npx vitest run --config ./scripts/seed-demo.vitest.config.ts 2>&1 | tail -6 ) || exit 1
+in_db()  { ( cd packages/db && npx dotenv -e "$WALK_ENV" -- "$@" ); }
+in_api() { ( cd apps/api   && npx dotenv -e "$WALK_ENV" -- "$@" ); }
 
-echo "== top-up"
-( cd apps/api && npx dotenv -e "$WALK_ENV" -- \
-    npx vitest run --config ./scripts/seed-demo-topup.vitest.config.ts 2>&1 | tail -6 ) || exit 1
+step "migrate" in_db npx prisma migrate deploy
+
+step "seed (roles + the permission catalogue)" in_db npx prisma db seed
+
+step "seed:demo (two offices, through the real HTTP api's own service layer)"   in_api npx vitest run --config ./scripts/seed-demo.vitest.config.ts
+
+step "top-up" in_api npx vitest run --config ./scripts/seed-demo-topup.vitest.config.ts
 
 echo "== DONE — ibms_walk is built from nothing, seeded and topped up."

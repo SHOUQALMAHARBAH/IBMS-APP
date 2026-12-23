@@ -189,9 +189,25 @@ export default function ComplaintsPage() {
   const [resolution, setResolution] = useState<ByComplaint>({});
   const [escalationReason, setEscalationReason] = useState<ByComplaint>({});
 
+  /*
+   * 🔴 WALK FINDING M19 — `?customerId=` NARROWS THIS LIST.
+   *
+   * The customer file's counted tab links here with that parameter, and before this row the
+   * screen ignored it: a reader pressing a tab that counts four records arrived at every record
+   * in the office. A destination that answers a different question from the count beside it is
+   * the dead-link class decision 197 and walk finding S3 each cost a row to fix.
+   *
+   * ⚠️ THE API HAS ALWAYS TAKEN IT — this screen simply never asked.
+   */
+  const urlCustomerId = useSearchParams().get('customerId') ?? '';
+
   const load = useCallback(async () => {
     try {
-      setRows(await listComplaints());
+      setRows(
+        await listComplaints(
+          urlCustomerId ? { customerId: urlCustomerId } : {},
+        ),
+      );
       setLoadError(null);
     } catch (err) {
       setRows(null);

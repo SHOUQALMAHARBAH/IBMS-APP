@@ -40,6 +40,21 @@ export const CUSTOMER_FILE_TAB_KINDS = [
   'needs_assessments',
   'rfqs',
   'quotations',
+  /*
+   * 🔴 WALK FINDING M19 — THE HALF OF THE FILE THAT COMES AFTER THE SALE WAS NOT ON IT.
+   *
+   * Every tab above belongs to the chain BEFORE a policy exists, so a customer who had actually
+   * been sold to — which is every customer the office earns from — opened a file that stopped
+   * at the comparison and said nothing about what they hold, have claimed, owe, or have
+   * complained about.
+   *
+   * ⛔ AND NO PERMISSION CODE IS MINTED: each names the code its own screen already demands,
+   * so a reader who could not open that list directly never sees the tab (182 ruling 6).
+   */
+  'policies',
+  'claims',
+  'invoices',
+  'complaints',
   'consents',
   'documents',
   'activity',
@@ -169,6 +184,37 @@ export const CUSTOMER_FILE_TABS: {
      */
     href: (id) => `/rfqs?customerId=${id}`,
   },
+  /* Walk finding M19's four. ⚠️ Each href carries `customerId` AND each of those four
+     screens reads it — a link to an unfiltered list would answer a different question from the
+     count beside it. `scripts/measurements/api-hrefs-resolve.py` proves the routes exist. */
+  {
+    kind: 'policies',
+    permission: ['policy.read'],
+    href: (id) => `/policies?customerId=${id}`,
+  },
+  {
+    kind: 'claims',
+    permission: ['claim.read'],
+    href: (id) => `/claims?customerId=${id}`,
+  },
+  {
+    /*
+     * ⚠️ `client-accounting.read`, MEASURED ON THE CONTROLLER — there is no `invoice.read`.
+     * Naming a code that does not exist would hide the tab from everybody in silence, which is
+     * the quietest way this file can be wrong; `JOURNEY_CREATE_PERMISSION`'s own comment records
+     * the same class of fault, caught the same way.
+     */
+    kind: 'invoices',
+    permission: ['client-accounting.read'],
+    href: (id) => `/invoices?customerId=${id}`,
+  },
+  {
+    /* ⚠️ `complaint.log`, MEASURED — there is no `complaint.read`, and `complaint.log` is
+       what `/complaints` gates its own list on. */
+    kind: 'complaints',
+    permission: ['complaint.log'],
+    href: (id) => `/complaints?customerId=${id}`,
+  },
   {
     /*
      * ⚠️ `consent.manage` AND NOT the customer-file code, which is the opposite of owner decision
@@ -276,6 +322,24 @@ export const JOURNEY_STAGES = [
   'rfq',
   'quotations',
   'comparison',
+  /*
+   * 🔴 WALK FINDING M19 — THE CHAIN STOPPED AT THE COMPARISON, WHICH IS BEFORE ANYTHING
+   * THE OFFICE IS PAID FOR.
+   *
+   * Decision 182 ruling 4's list ends at «مقارنة» and decision 204 ruling 4 extended it
+   * BACKWARD to the lead; neither says the journey ends there, and her walk reads a file whose
+   * last stage sits `current` for ever on every customer who already holds a policy.
+   *
+   * ⛔ THE SEVEN BEFORE THEM ARE UNTOUCHED — 204 ruling 4's own rule about amending a chain:
+   * re-ordering what is already decided would be a new ruling wearing an amendment's clothes.
+   *
+   * ⚠️ AND `renewal` IS LAST AND NOT A LOOP. A renewal produces a new policy and the cycle
+   * begins again, but a journey bar is a bar: drawing the arrow back would have every renewed
+   * customer's file claim the chain had restarted at the lead.
+   */
+  'policy',
+  'claim',
+  'renewal',
 ] as const;
 
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
@@ -387,6 +451,12 @@ export const JOURNEY_CREATE_PERMISSION: Record<
   needs_assessment: ['needs-assessment.create'],
   opportunity: ['opportunity.create'],
   rfq: ['rfq.create'],
+  /* Walk finding M19's three, each MEASURED on its own controller: a policy is ISSUED, a claim
+     begins by being NOTIFIED (there is no earlier act a broker performs), and a renewal case is
+     worked under `renewal.manage`. */
+  policy: ['policy.issue'],
+  claim: ['claim.notify'],
+  renewal: ['renewal.manage'],
   /*
    * ⚠️ `quotation.capture`, NOT `quotation.create` — MEASURED, because the first version of this
    * map named a code that DOES NOT EXIST. A quotation is CAPTURED against an RFQ (an insurer's

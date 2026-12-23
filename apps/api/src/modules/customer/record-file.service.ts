@@ -317,6 +317,17 @@ export class RecordFileService {
         this.repo.countQuotationsForCustomer(customerId),
         this.repo.leadIdForCustomer(customerId),
       ]);
+    /*
+     * ⚠️ A SECOND ROUND TRIP, AND DELIBERATELY NOT FOLDED INTO THE ONE ABOVE. The five above
+     * are what every caller of this journey already needed; these three are walk finding M19's
+     * new tail, counted in parallel WITH EACH OTHER — so the file gains one round trip, not
+     * three.
+     */
+    const [policies, claims, renewals] = await Promise.all([
+      this.repo.countPoliciesForCustomer(customerId),
+      this.repo.countClaimsForCustomer(customerId),
+      this.repo.countRenewalCasesForCustomer(customerId),
+    ]);
     const comparisons =
       quotations > 0 ? await this.anyComparisonFor(customerId) : 0;
     return buildJourney(
@@ -328,6 +339,10 @@ export class RecordFileService {
         rfq: rfqs > 0,
         quotations: quotations > 0,
         comparison: comparisons > 0,
+        /* Walk finding M19's three. */
+        policy: policies > 0,
+        claim: claims > 0,
+        renewal: renewals > 0,
       },
       (stage) =>
         this.journeyHref(stage, granted, customerId, undefined, leadId),
@@ -355,6 +370,12 @@ export class RecordFileService {
       this.repo.countQuotationsForOpportunity(opportunityId),
       this.repo.countComparisonsForOpportunity(opportunityId),
     ]);
+    /* Walk finding M19's tail, reached through `Policy.opportunityId`, which is `@unique`. */
+    const [policies, claims, renewals] = await Promise.all([
+      this.repo.countPoliciesForOpportunity(opportunityId),
+      this.repo.countClaimsForOpportunity(opportunityId),
+      this.repo.countRenewalCasesForOpportunity(opportunityId),
+    ]);
     return buildJourney(
       {
         /*
@@ -370,6 +391,10 @@ export class RecordFileService {
         rfq: rfqs > 0,
         quotations: quotations > 0,
         comparison: comparisons > 0,
+        /* Walk finding M19's three, from the counts above. */
+        policy: policies > 0,
+        claim: claims > 0,
+        renewal: renewals > 0,
       },
       (stage) => this.journeyHref(stage, granted, null, opportunityId),
       new Set<JourneyStage>(['lead']),
@@ -411,6 +436,10 @@ export class RecordFileService {
       rfq: ['rfq.read'],
       quotations: ['quotation.read'],
       comparison: ['comparison.read'],
+      /* Walk finding M19's three, each the code its own list screen enforces. */
+      policy: ['policy.read'],
+      claim: ['claim.read'],
+      renewal: ['renewal.read'],
     };
     if (!holdsAny(granted, READ[stage])) return null;
     const q = customerId
@@ -435,6 +464,17 @@ export class RecordFileService {
           : `/opportunities?${q}`;
       case 'rfq':
         return `/rfqs?${q}`;
+      /*
+       * Walk finding M19's three. ⚠️ `/renewal-cases`, MEASURED — there is no `/renewals`
+       * route, and pointing a stage at one would be the dead link decision 197 and walk finding
+       * S3 each cost a row to fix.
+       */
+      case 'policy':
+        return `/policies?${q}`;
+      case 'claim':
+        return `/claims?${q}`;
+      case 'renewal':
+        return `/renewal-cases?${q}`;
       /*
        * 🔴 CORRECTED — BOTH OF THESE POINTED AT SCREENS THAT DO NOT EXIST.
        *
@@ -486,6 +526,15 @@ export class RecordFileService {
         return this.repo.countDocumentsForCustomer(customerId);
       case 'activity':
         return this.repo.countInteractionsFor(customerId);
+      /* Walk finding M19's four. */
+      case 'policies':
+        return this.repo.countPoliciesForCustomer(customerId);
+      case 'claims':
+        return this.repo.countClaimsForCustomer(customerId);
+      case 'invoices':
+        return this.repo.countInvoicesForCustomer(customerId);
+      case 'complaints':
+        return this.repo.countComplaintsForCustomer(customerId);
     }
   }
 

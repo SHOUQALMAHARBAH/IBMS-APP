@@ -151,6 +151,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/customers': {
     labelKey: 'navCustomers',
     codes: [
+      'claim.read',
+      'client-accounting.read',
+      'complaint.log',
       'consent.manage',
       'cross-sell.read',
       'customer.360-view.read',
@@ -164,6 +167,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'kyc.capture',
       'needs-assessment.create',
       'opportunity.read',
+      'policy.read',
       'privacy-notice.read',
       'program.read',
       'risk-profile.create',
@@ -462,6 +466,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navPolicies',
     codes: [
       'claim.notify',
+      'policy.all-owners.read',
       'policy.check',
       'policy.read',
     ],

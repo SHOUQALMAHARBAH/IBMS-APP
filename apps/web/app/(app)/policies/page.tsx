@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { ApiError } from '../../../lib/auth/api-client';
@@ -75,10 +75,23 @@ export default function PoliciesPage() {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
 
+  /*
+   * 🔴 WALK FINDING M19 — `?customerId=` NARROWS THIS LIST.
+   *
+   * The customer file's counted tab links here with that parameter, and before this row the
+   * screen ignored it: the reader pressed a tab counting four records and arrived at every
+   * record in the office. A link whose destination answers a different question from the count
+   * beside it is the dead-link class decision 197 and walk finding S3 each cost a row to fix.
+   *
+   * ⚠️ THE API HAS ALWAYS TAKEN IT — this screen simply never asked.
+   */
+  const customerId = useSearchParams().get('customerId') ?? '';
+
   const loadPolicies = useCallback(
     async (term: string, statusFilter: PolicyStatus | '', nextPage = 0) => {
       try {
         const result = await listPolicies({
+          ...(customerId ? { customerId } : {}),
           ...(term ? { search: term } : {}),
           ...(statusFilter ? { status: statusFilter } : {}),
           ...(nextPage ? { page: nextPage } : {}),
@@ -99,7 +112,8 @@ export default function PoliciesPage() {
         );
       }
     },
-    [t],
+    /* `customerId` is in the deps because the list it asks for changes with it. */
+    [t, customerId],
   );
 
   function onSearchSubmit(e: FormEvent) {

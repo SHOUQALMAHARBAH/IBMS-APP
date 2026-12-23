@@ -264,9 +264,13 @@ export function listClaims(
     search?: string;
     alertOpen?: boolean;
     page?: number;
+    /* Walk finding M19 — the api has always taken it (`ListClaimsQueryDto.customerId`); this
+       client simply could not ask. */
+    customerId?: string;
   } = {},
 ): Promise<ClaimQueuePage> {
   const qs = new URLSearchParams();
+  if (params.customerId) qs.set('customerId', params.customerId);
   if (params.stage) qs.set('stage', params.stage);
   if (params.status) qs.set('status', params.status);
   if (params.search) qs.set('search', params.search);

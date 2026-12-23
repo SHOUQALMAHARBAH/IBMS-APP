@@ -22,6 +22,10 @@ export const JOURNEY_STAGES = [
   'rfq',
   'quotations',
   'comparison',
+  /* 🔴 WALK FINDING M19 — the chain's new tail; ⛔ the seven before them are untouched. */
+  'policy',
+  'claim',
+  'renewal',
 ] as const;
 
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
@@ -51,6 +55,11 @@ export const FILE_TAB_KINDS = [
   'consents',
   'documents',
   'activity',
+  /* 🔴 WALK FINDING M19's four — the half of the customer file that comes after the sale. */
+  'policies',
+  'claims',
+  'invoices',
+  'complaints',
   /* ── owner message 66 §6: the needs assessment's and the RFQ's own files ─────────────────── */
   'insurance_programs',
   /*

@@ -129,11 +129,18 @@ export default function ClaimsQueuePage() {
    */
   const params = useSearchParams();
   const [notifyOpen, setNotifyOpen] = useState(params.get('notify') === '1');
+  const urlCustomerId = params.get('customerId') ?? '';
 
   const load = useCallback(async () => {
     setBusy(true);
     try {
       const result = await listClaims({
+        /*
+         * 🔴 WALK FINDING M19 — the customer file's claims tab links here with
+         * `?customerId=`, and this screen ignored it until this row. ⚠️ The api has always
+         * taken it; the screen simply never asked.
+         */
+        ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
         stage,
         ...(search.trim() ? { search: search.trim() } : {}),
         ...(alertOnly ? { alertOpen: true } : {}),

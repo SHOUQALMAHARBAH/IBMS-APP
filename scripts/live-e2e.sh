@@ -115,24 +115,76 @@ fi
 echo "== clearing the harness's secret cache (a rebuild invalidates every cached secret)"
 rm -f apps/web/test-results/live-secrets.json
 
-# ⛔ AND `demo:release` IS DELIBERATELY NOT RUN HERE — MEASURED, 23 December.
+# 🔴 AND THE SECOND FACTOR IS RELEASED — MEASURED THREE TIMES, 23 December.
 #
-# The first draft ran it, reasoning that the demo accounts are seeded with `mfaEnabled` and a
-# secret nobody can recover. ⟶ **It made things worse: 50 failed against the previous run's 32
-# PASSED.** Releasing the second factor means the sign-in no longer asks for a code at all, and
-# `signInLive` waits 15s for a one-time-code box that will never appear — on every single spec.
+# `seed:demo` enrols every demo account with a secret it never shows anyone (`mfaEnabled = true`,
+# one `MfaCredential` row — measured on the rebuilt database). `ensureEnrolled` can only enrol an
+# account whose `/auth/login` returns an access token, so on a freshly seeded database it cannot
+# recover or replace that secret and throws «already enrolled with a secret this run cannot
+# recover» for every actor.
 #
-# ⚠️ THE STALE FILE WAS THE WHOLE FAULT. `ensureEnrolled` enrols the account itself and caches the
-# secret; what broke the earlier run was a cache written against a DIFFERENT database, which the
-# `rm` above removes. A freshly seeded database needs nothing else.
+# ⚠️ THE EARLIER RUN THAT PASSED 32 SPECS WAS PASSING ON A CACHE FILE FROM A PREVIOUS DATABASE,
+# which is the opposite of proof. Deleting the cache (above) is right and makes the real state
+# visible; the release is what then lets the harness enrol one it knows.
 #
-# ⛔ The release stays available for the state its own message names — «already enrolled with a
-# secret this run cannot recover» on a database nobody has just rebuilt — and is run by hand then.
+# ⛔ IT TOUCHES THE WALK DATABASE ONLY — the refusal at the top of this script has already proved
+# which database that is — and runs the release's own vitest config through the WALK env, never
+# `npm run demo:release`, which hard-codes `dotenv -e ../../.env` and would release accounts on
+# the owner's database.
+echo "== releasing the demo accounts' second factor, so the harness can enrol one it knows"
+( cd apps/api && npx dotenv -e "$WALK_ENV" --     npx vitest run --config ./scripts/release-demo-logins.vitest.config.ts 2>&1 | tail -4 )   || echo "   (the release reported nothing to release, which is also a valid state)"
+
+# 🔴 PRE-FLIGHT: CAN THE HARNESS SIGN IN AT ALL?
+#
+# Measured 23 December, three runs: every live spec failed waiting fifteen seconds for the
+# one-time-code box, and the saved page showed the SIGN-IN FORM still on screen — so the password
+# step had not completed and no code box was ever going to appear. Fifty specs each spent fifteen
+# seconds proving the same one thing, and the failure they reported named the code box, which is
+# the step AFTER the one that was actually wrong.
+#
+# ⟶ One request, before any spec runs. It reports only the HTTP STATUS and the refusal CODE.
+#   ⛔ It never prints the password, the email's password, a token or a body.
+echo "== pre-flight: one sign-in against the real api"
+pf_status="$(node -e '
+const email = process.argv[1], password = process.argv[2], api = process.argv[3];
+fetch(api + "/auth/login", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email, password }),
+})
+  .then(async (r) => {
+    const body = await r.json().catch(() => ({}));
+    /* The CODE only — never the message, which can carry an address. */
+    const code = typeof body.code === "string" ? body.code : "";
+    const mfa = body.mfaRequired === true ? "mfaRequired" : body.accessToken ? "token" : "neither";
+    process.stdout.write(r.status + " " + mfa + " " + code);
+  })
+  .catch((e) => process.stdout.write("0 unreachable " + (e.code || "")));
+' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}")"
+echo "   -> $pf_status"
+case "$pf_status" in
+  2*) : ;;
+  *)
+    echo "   🔴 REFUSED: the harness cannot sign in, so every spec would fail at the same" >&2
+    echo "      step and blame the one after it. Nothing was run." >&2
+    kill "$API_PID" 2>/dev/null || true
+    exit 1
+    ;;
+esac
 
 # ── 5. THE SPECS ──────────────────────────────────────────────────────────────────────────────
 echo "== running the live acts"
 if [ "$#" -gt 0 ]; then
-  ( cd apps/web && npx playwright test --project=chromium "$@" )
+  # 🔴 ONE WORKER — MEASURED, 23 December. Two workers each call `ensureEnrolled` for the
+  # same account, so BOTH enrol: `demo.finance@office-a` was left holding TWO `MfaCredential`
+  # rows, and the sign-in that followed never reached a code box at all. ⚠️ The browser was
+  # returned to an EMPTY sign-in form with an empty error slot, which is why three runs read as
+  # «the code box never appears» rather than as a race over one account's second factor.
+  #
+  # ⛔ THE PRODUCT IS NOT CHANGED TO ABSORB IT. Two concurrent enrolments of one account is
+  # something the harness does and an office does not; serialising the live acts is what makes
+  # the harness honest, and a live act is slow for its own reasons anyway.
+  ( cd apps/web && npx playwright test --project=chromium --workers=1 "$@" )
 else
   ( cd apps/web && npx playwright test --project=chromium e2e/live )
 fi

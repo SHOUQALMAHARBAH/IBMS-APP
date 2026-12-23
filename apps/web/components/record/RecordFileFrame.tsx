@@ -56,6 +56,12 @@ const TAB_LABEL: Record<FileTabKind, TranslationKey> = {
   consents: 'consHeading',
   documents: 'customerDocumentsHeading',
   activity: 'customerCrmHeading',
+  /* Walk finding M19's four. ⛔ Each is the DESTINATION screen's own shipped nav word — no
+     word is written here, which decision 180 ruling 1 does not authorise for a label. */
+  policies: 'navPolicies',
+  claims: 'navClaims',
+  invoices: 'navInvoices',
+  complaints: 'navComplaints',
   /*
    * ── owner message 66 §6: the needs assessment's and the RFQ's own files ───────────────────
    *
@@ -92,6 +98,11 @@ const STAGE_LABEL: Record<JourneyStage, TranslationKey> = {
   rfq: 'rfqListHeading',
   quotations: 'quoteSectionHeading',
   comparison: 'comparisonHeading',
+  /* Walk finding M19's three, all shipped: «الوثائق», «المطالبات» and — measured, because
+     there is no `navRenewals` key — `/renewal-cases`' own «حالات التجديد». */
+  policy: 'navPolicies',
+  claim: 'navClaims',
+  renewal: 'renRenewalCases',
 };
 
 /**

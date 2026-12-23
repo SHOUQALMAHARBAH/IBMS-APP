@@ -127,6 +127,10 @@ describe('the journey — a stage answers for ITSELF', () => {
     rfq: false,
     quotations: false,
     comparison: false,
+    /* Walk finding M19's three — the chain's new tail. */
+    policy: false,
+    claim: false,
+    renewal: false,
   } as const;
 
   it('a brand-new customer is done at `customer` and current at the next stage', () => {
@@ -263,6 +267,10 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
     rfq: false,
     quotations: false,
     comparison: false,
+    /* Walk finding M19's three — the chain's new tail. */
+    policy: false,
+    claim: false,
+    renewal: false,
   } as const;
 
   it('is the first stage that has not happened', () => {

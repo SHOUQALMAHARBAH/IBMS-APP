@@ -146,6 +146,16 @@ export async function listInvoicesForPolicy(
   return page.items;
 }
 
+/** Every invoice on one customer — walk finding M19's invoices pane. */
+export async function listInvoicesForCustomer(
+  customerId: string,
+): Promise<Invoice[]> {
+  const page: PaginatedInvoices<Invoice> = await apiGet(
+    `/invoices?customerId=${encodeURIComponent(customerId)}`,
+  );
+  return page.items;
+}
+
 export function createInvoice(input: CreateInvoiceInput): Promise<Invoice> {
   return apiPost("/invoices", input);
 }

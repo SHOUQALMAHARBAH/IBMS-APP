@@ -11,7 +11,7 @@ import {
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { ApiError } from '../../../lib/auth/api-client';
@@ -102,9 +102,27 @@ export default function InvoicesPage() {
   const canRecordRemittance =
     !!user && hasPermission(user, 'remittance.record');
 
+  /*
+   * 🔴 WALK FINDING M19 — `?customerId=` NARROWS THIS LIST.
+   *
+   * The customer file's counted tab links here with that parameter, and before this row the
+   * screen ignored it: a reader pressing a tab that counts four records arrived at every record
+   * in the office. A destination that answers a different question from the count beside it is
+   * the dead-link class decision 197 and walk finding S3 each cost a row to fix.
+   *
+   * ⚠️ THE API HAS ALWAYS TAKEN IT — this screen simply never asked.
+   */
+  const urlCustomerId = useSearchParams().get('customerId') ?? '';
+
   const load = useCallback(async () => {
     try {
-      setPage(await listInvoices({ search: search || undefined, page: pageIndex }));
+      setPage(
+        await listInvoices({
+          ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
+          search: search || undefined,
+          page: pageIndex,
+        }),
+      );
       setLoadError(null);
     } catch (err) {
       setPage(null);
