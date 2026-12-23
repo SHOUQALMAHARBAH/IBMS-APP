@@ -655,7 +655,14 @@ async function ensureSystemAccount(): Promise<void> {
     update: {},
     create: {
       organizationId: DEFAULT_ORGANIZATION_ID,
-      fullName: "IBMS System (scheduled jobs)",
+      /*
+       * 🔴 OWNER DECISION 214, ANSWER 15 — THE SYSTEM ACCOUNT'S NAME, IN ARABIC.
+       *
+       * It read «IBMS System (scheduled jobs)» and appears in the «المستخدِم» column beside
+       * every line a scheduled job writes — so an Arabic reader of the audit trail met an
+       * English name on rows nobody can edit. ⛔ Her words, not a translation of mine.
+       */
+      fullName: "حساب النظام (المهام التلقائية)",
       email: SYSTEM_ACCOUNT_EMAIL,
       passwordHash: "disabled-service-account-no-password-login",
       isActive: false,
@@ -732,7 +739,8 @@ async function ensureBootstrapAdmin(
     : await prisma.user.create({
         data: {
           organizationId: DEFAULT_ORGANIZATION_ID,
-          fullName: "IBMS Bootstrap Administrator",
+          /* 🔴 OWNER DECISION 214, ANSWER 15 — «حساب التأسيس» for the bootstrap administrator. */
+          fullName: "حساب التأسيس",
           email,
           passwordHash,
           passwordUpdatedAt: new Date(),

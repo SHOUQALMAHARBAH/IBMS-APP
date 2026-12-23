@@ -92,6 +92,17 @@ function fmtDate(iso: string, language: Language): string {
  * delivered through the bell at all. ⛔ So this resolves the roles and hands the rest back
  * unchanged rather than inventing a name for a function the owner has not named.
  */
+/**
+ * The escalation targets that name a FUNCTION this system has no role for — owner decision 214,
+ * answer 17. ⛔ Not `RoleName`: nothing can be granted to any of these.
+ */
+const ESCALATION_FUNCTION_LABEL: Record<string, TranslationKey> = {
+  GENERAL_MANAGER: 'slaEscalationGeneralManager',
+  IT_MANAGEMENT: 'slaEscalationItManagement',
+  CUSTOMER_RETENTION: 'slaEscalationCustomerRetention',
+  DPO_AND_LEGAL_COUNSEL: 'slaEscalationDpoAndLegalCounsel',
+};
+
 function escalationTargetWord(
   target: string | null,
   t: (key: TranslationKey) => string,
@@ -100,7 +111,17 @@ function escalationTargetWord(
   const key = (ENUM_LABEL.RoleName as Record<string, TranslationKey | undefined>)[
     target
   ];
-  return key ? t(key) : target;
+  if (key) return t(key);
+  /*
+   * 🔴 OWNER DECISION 214, ANSWER 17 — THE FOUR THAT NAME A FUNCTION RATHER THAN A ROLE.
+   *
+   * These were reported as a question and printed as stored; she has named them, so they resolve
+   * here. ⛔ A SEPARATE MAP rather than four rows added to `ENUM_LABEL.RoleName`: they are not
+   * roles, nothing may grant them, and putting them in the role map is how a reader — or a
+   * future grant screen — comes to believe they are.
+   */
+  const fn = ESCALATION_FUNCTION_LABEL[target];
+  return fn ? t(fn) : target;
 }
 
 export default function SlaDashboardPage() {

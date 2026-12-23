@@ -3,6 +3,23 @@ import { expectAbsentWithin } from "./support/anchored";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import type { KycQueueRecord } from "../lib/kyc/kyc-api";
 
+/*
+ * 🔴 THE KYC LIST IS A PAGE, NOT AN ARRAY — ROW 29 (walk finding L11) CHANGED IT.
+ *
+ * `listKycRecords` returns `Paginated<KycQueueRecord>` since the compliance queue started
+ * paging, and these fixtures were still fulfilling a bare array — so `records.items` was
+ * `undefined`, the queue rendered no rows and the customer page read `data-kyc-stage="none"`.
+ *
+ * ⚠️ FOUND BY CI's E2E STEP, WHICH HAD NOT RUN SINCE `8ab73d4a`: the a11y step runs first and
+ * a failure there SKIPS it, so a payload-shape change went unreported for the whole message.
+ *
+ * ⛔ One helper, so the next shape change has one place to land.
+ */
+function kycPage<T>(items: T[]) {
+  return { items, total: items.length, page: 1, pageSize: 25 };
+}
+
+
 /**
  * THE COMBINED-DUTY ACT ON A KYC FILE — Part 4 step 5.
  *
@@ -90,10 +107,10 @@ const SELF_APPROVED: KycQueueRecord = {
  */
 async function mockQueue(page: Page, records: KycQueueRecord[]) {
   await page.route("http://localhost:4000/kyc-records", (route) =>
-    route.fulfill({ status: 200, json: records }),
+    route.fulfill({ status: 200, json: kycPage(records) }),
   );
   await page.route("http://localhost:4000/kyc-records?*", (route) =>
-    route.fulfill({ status: 200, json: records }),
+    route.fulfill({ status: 200, json: kycPage(records) }),
   );
 }
 

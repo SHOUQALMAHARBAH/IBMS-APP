@@ -191,6 +191,20 @@ export const CUSTOMER_SERVICE = {
     slaDashConfirmPause: 'تأكيد الإيقاف',
     slaDashCancel: 'إلغاء',
     slaDashRegulatory: 'مهلة نظامية',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 17 — THE FOUR ESCALATION TARGETS THAT NAME NO ROLE.
+     *
+     * `SlaTimer.escalatedTo` is free text; four of its values name a real `RoleName` and resolve
+     * through `ENUM_LABEL.RoleName`, and these four name FUNCTIONS this system has no role for
+     * (`notification.config.ts` says so, and says they reach nobody through the bell). The live
+     * act read them raw off `/sla-dashboard` — «CUSTOMER_RETENTION», «GENERAL_MANAGER»,
+     * «LEGAL_COUNSEL» — and these are her words for them.
+     */
+    slaEscalationGeneralManager: 'المدير العام',
+    slaEscalationItManagement: 'إدارة تقنية المعلومات',
+    slaEscalationCustomerRetention: 'فريق الاحتفاظ بالعملاء',
+    slaEscalationDpoAndLegalCounsel:
+      'مسؤول حماية البيانات والمستشار القانوني',
     slaDashRegulatoryTitle: 'هذه المهلة مصدرها نظامي، لا هدف داخلي.',
     slaDashPauseError: 'تعذّر إيقاف الساعة — حاول مرة أخرى.',
     slaDashResumeError: 'تعذّر استئناف الساعة — حاول مرة أخرى.',
@@ -374,6 +388,10 @@ export const CUSTOMER_SERVICE = {
     slaDashConfirmPause: 'Confirm pause',
     slaDashCancel: 'Cancel',
     slaDashRegulatory: 'Regulatory',
+    slaEscalationGeneralManager: 'General manager',
+    slaEscalationItManagement: 'IT management',
+    slaEscalationCustomerRetention: 'Customer retention team',
+    slaEscalationDpoAndLegalCounsel: 'Data protection officer and legal counsel',
     slaDashRegulatoryTitle: 'This deadline comes from a regulatory source, not an internal target.',
     slaDashPauseError: 'Could not pause the clock — try again.',
     slaDashResumeError: 'Could not resume the clock — try again.',

@@ -63,6 +63,8 @@ export const LEGACY_IMPORT_FIELDS = [
   'taxRegistrationNumber',
   'natureOfBusiness',
   'languagePreference',
+  /* 🔴 OWNER DECISION 214, ANSWER 11 — «وسيلة التواصل المفضّلة»: «the column is added». */
+  'preferredContactChannel',
 ] as const;
 
 export type LegacyImportField = (typeof LEGACY_IMPORT_FIELDS)[number];
@@ -74,6 +76,22 @@ import { refusal } from '../../common/domain-refusal-codes';
 export const LEGACY_IMPORT_REQUIRED_FIELDS: LegacyImportField[] = [
   'legalName',
   'customerType',
+];
+
+/**
+ * The channels a customer may prefer — owner decision 214, answer 11.
+ *
+ * ⚠️ A SUBSET OF `InteractionChannel`, declared rather than taken whole: that enum also carries
+ * `PROPOSAL`, `RENEWAL`, `CLAIM`, `COMPLAINT` and `MEETING`, which are things that HAPPEN rather
+ * than ways to reach somebody. ⛔ Offering them as a preference would be the import inventing a
+ * meaning the column does not have.
+ */
+export const CONTACT_CHANNELS: readonly string[] = [
+  'CALL',
+  'EMAIL',
+  'WHATSAPP',
+  'VISIT',
+  'PORTAL',
 ];
 
 export interface LegacyImportRow {
@@ -100,6 +118,12 @@ export interface LegacyImportRow {
   taxRegistrationNumber?: string;
   natureOfBusiness?: string;
   languagePreference?: string;
+  /**
+   * 🔴 OWNER DECISION 214, ANSWER 11. Optional like its nine neighbours: a legacy book
+   * rarely records how a customer prefers to be reached, and refusing the row for it would
+   * make the bulk import useless for the file it exists to take.
+   */
+  preferredContactChannel?: string;
 }
 
 export interface LegacyImportRejection {
@@ -226,6 +250,9 @@ export function mapRows(
    * sends none gets the api's own tokens, which is what every existing file carries.
    */
   typeWords?: { individual: string; corporate: string },
+  /* 🔴 OWNER DECISION 214, ANSWER 11 — the channel words, travelling like `typeWords`.
+     ⚠️ AFTER the existing parameters, so every positional caller is unaffected. */
+  channelWords?: Record<string, string>,
 ): ParsedLegacyImport {
   if (table.length === 0) {
     throw new UnprocessableEntityException(
@@ -343,6 +370,34 @@ export function mapRows(
             ? 'CORPORATE'
             : undefined;
     const customerType = named ?? rawType?.toUpperCase();
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 11 — THE PREFERRED CONTACT CHANNEL, FOLDED LIKE THE TYPE.
+     *
+     * ⚠️ THE SAME SHAPE AS `typeWords` AND FOR THE SAME REASON: the words belong to `ENUM_LABEL`
+     * and the i18n tree, so they travel WITH the request rather than being copied here — the
+     * one-fact-two-homes defect this file already refuses once above.
+     *
+     * ⛔ AN UNRECOGNISED VALUE IS DROPPED, NOT REFUSED. This column is optional, the customer is
+     * real either way, and rejecting a whole book because one clerk wrote «جوال» instead of
+     * «اتصال» would be the import refusing the file it exists to take. The api's own tokens
+     * keep working, exactly as they do for the type.
+     */
+    const rawChannel = cell(raw, 'preferredContactChannel');
+    const foldedChannel =
+      rawChannel === undefined ? undefined : fold(rawChannel);
+    const namedChannel =
+      foldedChannel === undefined || channelWords === undefined
+        ? undefined
+        : Object.entries(channelWords).find(
+            ([, word]) => fold(word) === foldedChannel,
+          )?.[0];
+    const upper = rawChannel?.trim().toUpperCase();
+    const channel =
+      namedChannel ??
+      (upper !== undefined && CONTACT_CHANNELS.includes(upper)
+        ? upper
+        : undefined);
+
     if (customerType !== 'INDIVIDUAL' && customerType !== 'CORPORATE') {
       rejections.push({
         lineNumber,
@@ -369,6 +424,7 @@ export function mapRows(
       taxRegistrationNumber: cell(raw, 'taxRegistrationNumber'),
       natureOfBusiness: cell(raw, 'natureOfBusiness'),
       languagePreference: cell(raw, 'languagePreference'),
+      preferredContactChannel: channel,
       contactEmail: cell(raw, 'contactEmail'),
       contactPhone: cell(raw, 'contactPhone'),
       registeredAddress: cell(raw, 'registeredAddress'),

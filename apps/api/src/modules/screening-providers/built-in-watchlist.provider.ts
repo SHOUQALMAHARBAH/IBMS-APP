@@ -302,6 +302,8 @@ export class BuiltInWatchlistProvider implements ScreeningProvider {
         state: 'CONFIGURED',
         detail:
           'The local sanctions cache is empty — the watchlist sync has never completed successfully. No customer can be screened against a real list until it does.',
+        /* Owner decision 214, answer 18 — «لم تُحدَّث القائمة بعد.» is the web's to say. */
+        healthFacts: { kind: 'NEVER_REFRESHED', sanctionsOnly: true },
         checkedAt,
         capabilities: this.capabilities(false),
         authenticationValid: null,
@@ -323,6 +325,19 @@ export class BuiltInWatchlistProvider implements ScreeningProvider {
         ageHours > staleAfter
           ? `The sanctions cache was last refreshed ${Math.floor(ageHours)}h ago, beyond the ${staleAfter}h staleness tolerance. Sanctions lists change; screening against this data is not current. Covers SANCTIONS only — no PEP source is configured.`
           : `Sanctions cache refreshed ${Math.floor(ageHours)}h ago. Covers SANCTIONS only (OFAC SDN + UN Consolidated) — no PEP source is configured.`,
+      /*
+       * 🔴 OWNER DECISION 214, ANSWER 18 — THE FACTS, AND NOT A SENTENCE.
+       *
+       * `detail` above still composes English for the logs and for the api's own tests; what the
+       * SCREEN reads is this. ⚠️ Whole hours, because her sentence says «قبل {n} ساعة» and a
+       * fraction there would be a measurement nobody asked for.
+       */
+      healthFacts: {
+        kind: ageHours > staleAfter ? 'STALE' : 'FRESH',
+        ageHours: Math.floor(ageHours),
+        staleAfterHours: staleAfter,
+        sanctionsOnly: true,
+      },
       datasetVersion: `local-${newest.startedAt.toISOString()}`,
       datasetUpdatedAt: newest.startedAt.toISOString(),
       checkedAt,

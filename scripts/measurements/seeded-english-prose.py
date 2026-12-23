@@ -98,10 +98,15 @@ PROSE_FIELDS: dict[str, str] = {
 #
 # ⚠️ EACH ROW NAMES THE QUESTION IT IS WAITING ON. A row with no question is a deferral with no
 # reason left, which `docs/deferred-with-no-reason-left.md` exists to catch.
-OWED_TO_THE_OWNER: dict[str, str] = {
-    "fullName": "the system service account's own name, rendered in the actor column of "
-                "/audit-trail — question ١٥ in docs/questions-for-owner-after-77.md",
-}
+# 🔴 PAID 2026-12-23 — OWNER DECISION 214, ANSWER 15, AND THE STALE DIRECTION IS WHAT FORCED THE
+# DELETION INTO THIS COMMIT.
+#
+# `fullName` was here with the reason «the system service account's own name, rendered in the actor
+# column of /audit-trail — question ١٥». She answered it: «حساب النظام (المهام التلقائية)» for the
+# scheduled-jobs account and «حساب التأسيس» for the bootstrap administrator. ⚠️ This gate asserts
+# that an OWED field is still English prose SOMEWHERE, precisely so the row cannot outlive the
+# answer — and it reported this one the moment the seed changed.
+OWED_TO_THE_OWNER: dict[str, str] = {}
 
 MACHINE_FIELDS: dict[str, str] = {
     "recordCategory": "a MACHINE KEY — `floorForCategory` is keyed on this exact string, and an "

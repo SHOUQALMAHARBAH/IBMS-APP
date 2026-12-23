@@ -115,4 +115,32 @@ export class LegacyImportDto {
     return undefined;
   })
   typeWords?: { individual: string; corporate: string };
+
+  /**
+   * 🔴 OWNER DECISION 214, ANSWER 11 — the channel words, sent the way `typeWords` is.
+   *
+   * ⛔ A MALFORMED VALUE IS IGNORED, NOT REFUSED, for the reason written above: only this
+   * product's own screen sends it, built from `ENUM_LABEL`, so a malformed one is our fault and
+   * has no reader. ⟶ Falling back to the api's own tokens keeps every file that was filled
+   * before this column existed working.
+   */
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value !== 'string' || value === '') return undefined;
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        !Array.isArray(parsed) &&
+        Object.values(parsed).every((v) => typeof v === 'string')
+      ) {
+        return parsed as Record<string, string>;
+      }
+    } catch {
+      /* see above */
+    }
+    return undefined;
+  })
+  channelWords?: Record<string, string>;
 }

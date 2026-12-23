@@ -38,6 +38,9 @@ export const IMPORT_FIELDS = [
   'taxRegistrationNumber',
   'natureOfBusiness',
   'languagePreference',
+  /* 🔴 OWNER DECISION 214, ANSWER 11 — «وسيلة التواصل المفضّلة». ⚠️ Mirrors
+     `LEGACY_IMPORT_FIELDS`, and `legacy-import-shape-parity.spec.ts` holds the two IN ORDER. */
+  'preferredContactChannel',
 ] as const;
 
 export type ImportField = (typeof IMPORT_FIELDS)[number];
@@ -155,6 +158,9 @@ export function importCustomers(
    * does not send them gets the old behaviour — the api's own tokens — unchanged.
    */
   typeWords?: { individual: string; corporate: string },
+  /* 🔴 Owner decision 214, answer 11 — the channel words, travelling like `typeWords`.
+     ⚠️ AFTER the existing parameters, so no positional caller changes meaning. */
+  channelWords?: Record<string, string>,
 ): Promise<ImportResult> {
   const form = new FormData();
   form.append('file', file);
@@ -162,5 +168,7 @@ export function importCustomers(
   // validates it there, refusing an unknown field by name.
   form.append('mapping', JSON.stringify(mapping));
   if (typeWords) form.append('typeWords', JSON.stringify(typeWords));
+  if (channelWords)
+    form.append('channelWords', JSON.stringify(channelWords));
   return apiPostFormData('/imports/customers', form);
 }

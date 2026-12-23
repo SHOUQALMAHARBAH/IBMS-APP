@@ -10,7 +10,11 @@ import { KycRecordRepository } from '../../repositories/kyc-record.repository';
 import { AuditService } from '../audit/audit.service';
 import { LegacyImportBatchRepository } from '../../repositories/legacy-import-batch.repository';
 import { validateLegacyRow } from './legacy-import.validation';
-import type { LanguagePreference, LegacyImportIssueKind } from '@ibms/db';
+import type {
+  InteractionChannel,
+  LanguagePreference,
+  LegacyImportIssueKind,
+} from '@ibms/db';
 import { EncryptionService } from '../security/encryption.service';
 import { encryptEntityFields } from '../security/encrypted-fields';
 import { ScreeningService } from './screening.service';
@@ -80,6 +84,7 @@ export class LegacyImportService {
      * file filled before A26 carries the api's own tokens and must keep importing.
      */
     typeWords?: { individual: string; corporate: string };
+    channelWords?: Record<string, string>;
     actorUserId: string;
     /**
      * Needed EXPLICITLY, and the header above says there is no `organizationId` in this file to get
@@ -106,7 +111,12 @@ export class LegacyImportService {
     }
 
     const table = parseCsv(file.buffer.toString('utf8'));
-    const { rows, rejections } = mapRows(table, mapping, input.typeWords);
+    const { rows, rejections } = mapRows(
+      table,
+      mapping,
+      input.typeWords,
+      input.channelWords,
+    );
 
     let imported = 0;
     let screened = 0;
@@ -338,6 +348,13 @@ export class LegacyImportService {
        */
       languagePreference:
         (row.languagePreference as LanguagePreference | undefined) ?? 'AR',
+      /*
+       * 🔴 OWNER DECISION 214, ANSWER 11 — the preferred contact channel, where the row names
+       * one. ⛔ No default: unlike the language, there is no honest fallback for «how does this
+       * customer like to be reached», and `AR` for a language at least matches the office.
+       */
+      preferredContactChannel: row.preferredContactChannel as
+        InteractionChannel | undefined,
       ownerUserId: actorUserId,
       source: 'LEGACY_IMPORT',
     });

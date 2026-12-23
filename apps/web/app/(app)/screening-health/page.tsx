@@ -12,6 +12,7 @@ import {
 import { DashboardPage, dashCardGrid } from '../../../components/templates';
 import { Fragment, type CSSProperties, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { providerHealthSentence } from '../../../lib/screening/provider-health-sentence';
 import { CASE_STATUS_KEY } from '../../../components/screening/ScreeningCasePanel';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
@@ -244,7 +245,16 @@ export default function ScreeningHealthPage() {
                 )}
               </span>
             </div>
-            <p style={{ marginBottom: 0, color: 'var(--ink-secondary)' }}>{health.detail}</p>
+            {/*
+              🔴 OWNER DECISION 214, ANSWER 18 — HER SENTENCE, FROM THE SERVER'S FACTS.
+              This printed `health.detail`, which the api composes in ENGLISH: «Sanctions cache
+              refreshed 0h ago. Covers SANCTIONS only (OFAC SDN + UN Consolidated)», read off the
+              live screen by the act. ⛔ `detail` still travels for the logs and the api's own
+              tests; nothing renders it.
+            */}
+            <p style={{ marginBottom: 0, color: 'var(--ink-secondary)' }}>
+              {providerHealthSentence(health.healthFacts, t)}
+            </p>
 
             {health.missing.length > 0 ? (
               /*

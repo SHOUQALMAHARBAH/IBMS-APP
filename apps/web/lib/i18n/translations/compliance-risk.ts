@@ -119,8 +119,17 @@ export const COMPLIANCE_RISK = {
     rcScopeHeading: 'نطاق الترخيص',
     providerOfficesHeading: 'مكاتب الوساطة على المنصّة',
     providerOfficesRefusalAct: 'يقرأ حالة مكاتب الوساطة على المنصّة',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 16 — TWO WORDS DELETED AND NOTHING ELSE.
+     *
+     * Her instruction: «تُحذَف كلمتا «أخرى غير مكتبك» فتصير الجملة «مكاتب وساطة»،
+     * ولا يُغيَّر شيءٌ آخر.» ⚠️ The reason the question existed: this screen's reader is the
+     * PROVIDER operator, who has no office — so «other than your office» named a thing they do
+     * not have. ⛔ The rest of the sentence is untouched, including the two clauses about what
+     * the screen does NOT carry.
+     */
     providerOfficesCrossOfficeNote:
-      'تنبيه: هذه الشاشة تعبُر حدود المكاتب — وهي تُظهر مكاتب وساطة أخرى غير مكتبك. ولا تحتوي أي بيانات عملاء أو وثائق أو أقساط أو عمولات، ولا أي بيانات تخصّ شخصاً بعينه؛ وتاريخ آخر استخدام هو للمكتب لا لأي مستخدم.',
+      'تنبيه: هذه الشاشة تعبُر حدود المكاتب — وهي تُظهر مكاتب وساطة. ولا تحتوي أي بيانات عملاء أو وثائق أو أقساط أو عمولات، ولا أي بيانات تخصّ شخصاً بعينه؛ وتاريخ آخر استخدام هو للمكتب لا لأي مستخدم.',
     /*
      * 🔴 OWNER DECISION 173 ROW 22 — «الرقم المجمّع عند المزوّد», hers byte-exact.
      *
@@ -763,6 +772,15 @@ export const COMPLIANCE_RISK = {
      */
     icPairKycRecord: 'من أنشأ الملف / من اعتمده',
     icPairPolicyChecking: 'من أبرم الوثيقة / من دقّقها',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 19 — `PolicyChecking`'s SECOND control.
+     *
+     * The pair above compares the PLACER with the checker; this one compares the ISSUER
+     * with the checker, and `/internal-controls` printed its field names —
+     * «issuedByUserId (Policy) / checkedByUserId» — to an Arabic officer. ⛔ One word from
+     * the sentence above, and that one word was hers to write.
+     */
+    icPairPolicyCheckingIssuer: 'من أصدر الوثيقة / من دقّقها',
     icPairRefund: 'من طلب الاسترداد / من اعتمده',
     icPairDisposalBatch: 'من رشّح للإتلاف / من اعتمده من حماية البيانات',
     icPairRetentionScheduleItem:
@@ -1788,6 +1806,7 @@ export const COMPLIANCE_RISK = {
     icColPair: 'Pair',
     icPairKycRecord: 'Who created the file / who approved it',
     icPairPolicyChecking: 'Who placed the policy / who checked it',
+    icPairPolicyCheckingIssuer: 'Who issued the policy / who checked it',
     icPairRefund: 'Who raised the refund / who approved it',
     icPairDisposalBatch:
       'Who nominated it for disposal / who approved it for data protection',

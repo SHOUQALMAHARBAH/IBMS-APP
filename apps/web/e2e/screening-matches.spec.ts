@@ -404,6 +404,12 @@ test("an OPEN case cannot be decided, says why, and offers the assignment", asyn
   await mockQueue(page, [matchRow({ caseStatus: "OPEN", assignedToUserId: null })]);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS MOVED INTO THE REVIEW PANEL — walk finding ن3, this message's own:
+   * the row is ONE named button and the form is a `SidePanel`. ⚠️ So these assertions were
+   * describing a screen that has changed; the panel is opened, which is what a reviewer does.
+   */
+  await page.getByTestId("review-match-sm-1").click();
 
   // Anchor: the row rendered for this reader before anything is asserted absent
   // or disabled.
@@ -445,6 +451,12 @@ test("assigns a case to a named reviewer and then starts the review", async ({
   const calls = await captureCaseCalls(page);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS MOVED INTO THE REVIEW PANEL — walk finding ن3, this message's own:
+   * the row is ONE named button and the form is a `SidePanel`. ⚠️ So these assertions were
+   * describing a screen that has changed; the panel is opened, which is what a reviewer does.
+   */
+  await page.getByTestId("review-match-sm-1").click();
 
   const assign = page.getByTestId("case-assign-sm-1");
   // Nobody chosen yet: the button must not send a request the API would 400.
@@ -566,6 +578,12 @@ test("a one-officer office is told there is nobody to assign to", async ({
   await mockReviewers(page, []);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS MOVED INTO THE REVIEW PANEL — walk finding ن3, this message's own:
+   * the row is ONE named button and the form is a `SidePanel`. ⚠️ So these assertions were
+   * describing a screen that has changed; the panel is opened, which is what a reviewer does.
+   */
+  await page.getByTestId("review-match-sm-1").click();
   await expect(page.getByTestId("case-status-sm-1")).toBeVisible();
   await expect(page.getByText("nobody to assign to")).toBeVisible();
   await expect(page.getByTestId("case-assignee-select-sm-1")).toHaveCount(0);

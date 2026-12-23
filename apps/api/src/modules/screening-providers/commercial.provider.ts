@@ -268,6 +268,8 @@ export class CommercialScreeningProvider extends BaseScreeningProvider {
         ...common,
         status: 'UNAVAILABLE',
         state: 'FAILED',
+        /* Owner decision 214, answer 18 — the FACT; the sentence «تعذّر الاتصال بالمزوّد.» is the web's. */
+        healthFacts: { kind: 'UNREACHABLE' },
         detail:
           'Circuit breaker is open after repeated failures. Screening reports SCREENING_FAILED, not NO_MATCH, while it recovers.',
         capabilities: this.capabilities(false),
@@ -293,6 +295,23 @@ export class CommercialScreeningProvider extends BaseScreeningProvider {
         ...common,
         status: 'HEALTHY',
         state: 'HEALTHY',
+        /*
+         * 🔴 OWNER DECISION 214, ANSWER 18 — THE AGE, WHERE THE PROVIDER REPORTS ONE.
+         *
+         * This provider answers with `updatedAt`, so «آخر تحديث للقائمة قبل {n} ساعة.» can be
+         * written from what it sends. ⚠️ Where it does NOT — an older deployment, a partial body —
+         * `ageHours` is absent and the screen says the reachable-but-undated sentence instead of
+         * inventing a zero, which would read as «refreshed this hour».
+         */
+        healthFacts: {
+          kind: 'FRESH',
+          ageHours:
+            body.updatedAt == null
+              ? undefined
+              : Math.floor(
+                  (Date.now() - new Date(body.updatedAt).getTime()) / 3_600_000,
+                ),
+        },
         // The base URL is deployment configuration, not a secret. The key is
         // never included.
         detail: `Provider reachable at ${this.config.baseUrl}.`,
@@ -309,6 +328,8 @@ export class CommercialScreeningProvider extends BaseScreeningProvider {
         ...common,
         status: 'UNAVAILABLE',
         state: 'UNAVAILABLE',
+        /* Owner decision 214, answer 18 — the FACT; the sentence «تعذّر الاتصال بالمزوّد.» is the web's. */
+        healthFacts: { kind: 'UNREACHABLE' },
         detail: `Provider unreachable: ${(err as Error).message}`,
         capabilities: this.capabilities(false),
         // A 401/403 is an authentication verdict. Anything else leaves it

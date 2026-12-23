@@ -300,7 +300,23 @@ test("opening a claim from the queue reaches the work surface with its forms", a
   await expect(
     page.getByRole("heading", { name: "Claim CLM-2026-0007" }),
   ).toBeVisible();
-  await expect(page.getByText("Documentation", { exact: false })).toBeVisible();
+  /*
+   * 🔴 TWO THINGS SAY «DOCUMENTATION» ON THIS SCREEN NOW, AND BOTH ARE RIGHT.
+   *
+   * `getByText("Documentation", { exact: false })` resolved to two elements: the claim's STATUS
+   * («Documentation in progress») and the journey's current stage with what it is waiting for
+   * («Documentation · missing Claim form»), which this message added. ⚠️ A loose substring was
+   * fine while only one of them existed.
+   *
+   * ⟶ Both are asserted, separately, which is a stronger test than the one that broke: the
+   *   status word AND the stage the record is standing on.
+   */
+  await expect(
+    page.getByText("Documentation in progress"),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-testid="claim-journey-DOCUMENTATION_IN_PROGRESS"]'),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "File document" }),
   ).toBeVisible();

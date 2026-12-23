@@ -231,7 +231,14 @@ export const FINANCE = {
     brActionError: 'تعذّر تنفيذ الإجراء — حاول مرة أخرى.',
     brRefusalAct: 'معالجة فروق التسوية البنكية',
     brStatusReconciled: 'مُسوّاة',
-    brResumeInvoiceAs: 'استئناف الفاتورة كـ…',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 14 — HER WORDS FOR THIS LABEL.
+     *
+     * It read «استئناف الفاتورة كـ…» — a verb plus a trailing «كـ…» that asked the reader to
+     * finish the sentence from the control beside it. ⛔ Her replacement names the FIELD:
+     * «الحالة التي تعود إليها الفاتورة», which is what the picker is choosing.
+     */
+    brResumeInvoiceAs: 'الحالة التي تعود إليها الفاتورة',
     brResolutionNoteRowAria: 'ملاحظة المعالجة',
     brResumeInvoiceRowAria: 'رقم الفاتورة لإعادة الربط',
     brDetectReconciled: '{count} مُسوّاة',

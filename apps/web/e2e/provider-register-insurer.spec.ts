@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { revealAndFill, revealAndSelect } from './support/wizard';
 
 /**
  * MODULE 0-ب ITEM (e) — the insurance-company registration screen.
@@ -57,7 +58,12 @@ const REFERENCE = {
   ],
   ratingAgencies: [ROW('ra-1', 'AM_BEST', 'AM Best', 'إيه إم بست')],
   legalForms: [
-    ROW('lf-1', 'PUBLIC_SHAREHOLDING', 'Public shareholding company', 'شركة مساهمة عامة'),
+    ROW(
+      'lf-1',
+      'PUBLIC_SHAREHOLDING',
+      'Public shareholding company',
+      'شركة مساهمة عامة',
+    ),
   ],
   businessModels: [ROW('bm-1', 'COMPOSITE', 'Composite', 'مركّبة')],
 };
@@ -133,7 +139,8 @@ async function fillValidForm(page: Page) {
     subdomain: 'reg-ins',
   };
   for (const [field, v] of Object.entries(value)) {
-    await page.locator(`[data-field="${field}"]`).fill(v);
+    /* 🔴 Row 31 made this form a WIZARD; a field on a later step is mounted and hidden. */
+    await revealAndFill(page, page.locator(`[data-field="${field}"]`), v);
   }
   /*
    * ⚠️ THE SIX REFERENCE FIELDS ARE SEARCHABLE PICK-LISTS SINCE MESSAGE 70 §6 (decision 195 ruling
@@ -255,7 +262,9 @@ test.describe('registering an insurance company', () => {
     await expect(page.getByTestId('licensed-lines')).toContainText('2');
   });
 
-  test("renders her sentence - and the SERVER'S own reason is lost with it", async ({ page }) => {
+  test("renders her sentence - and the SERVER'S own reason is lost with it", async ({
+    page,
+  }) => {
     await page.route(
       'http://localhost:4000/provider/insurance-companies',
       (route) =>
@@ -270,7 +279,11 @@ test.describe('registering an insurance company', () => {
     );
     await page.goto('/provider-register-insurer');
     await fillValidForm(page);
-    await page.locator('[data-field="integrationMethod"]').selectOption('API');
+    await revealAndSelect(
+      page,
+      page.locator('[data-field="integrationMethod"]'),
+      'API',
+    );
     await page.getByRole('button', { name: 'Register company' }).click();
 
     /*

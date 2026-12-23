@@ -238,6 +238,22 @@ export type ProviderState =
 export type ProviderHealthStatus =
   'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE' | 'NOT_CONFIGURED';
 
+/**
+ * What the screen needs to say what the provider's state IS — owner decision 214, answer 18.
+ *
+ * ⛔ NO SENTENCE AND NO WORD: an age, a threshold, and which kind of state it is.
+ */
+export interface ProviderHealthFacts {
+  kind:
+    'FRESH' | 'STALE' | 'NEVER_REFRESHED' | 'NOT_CONFIGURED' | 'UNREACHABLE';
+  /** Whole hours since the list was last refreshed — `{n}` in her two dated sentences. */
+  ageHours?: number;
+  /** The office's staleness ceiling in hours — `{m}` in her «الحد» clause. */
+  staleAfterHours?: number;
+  /** ⚠️ Her sixth clause, added to any of the above: «تشمل قوائم العقوبات فقط.» */
+  sanctionsOnly?: boolean;
+}
+
 export interface ProviderHealth {
   provider: ScreeningProviderKind;
   providerName: string;
@@ -245,8 +261,26 @@ export interface ProviderHealth {
   /** The lifecycle state (§4). Richer than `status`: distinguishes "never
    * configured" from "configured and currently failing". */
   state: ProviderState;
-  /** Human-readable, safe to display. Never credentials. */
+  /** Human-readable, safe to display. Never credentials.
+   *
+   * ⚠️ NOT WHAT THE SCREEN PRINTS ANY MORE — owner decision 214, answer 18: «the server sends
+   * facts and the screen writes the sentence». This stays for the logs and for the api's own
+   * tests, which read it; `/screening-health` renders `healthFacts` through her six sentences.
+   */
   detail: string;
+  /**
+   * 🔴 THE FACTS HER SENTENCES ARE WRITTEN FROM — OWNER DECISION 214, ANSWER 18.
+   *
+   * The live act read ten ENGLISH sentences off `/screening-health` — «Sanctions cache refreshed
+   * 0h ago. Covers SANCTIONS only (OFAC SDN + UN Consolidated)» — composed here and printed
+   * verbatim. ⛔ That is the api sending prose as data, which is the `UNASSIGNED_GEOGRAPHY_LABEL`
+   * defect; the office's language is the web's business.
+   *
+   * ⚠️ `kind` IS A CLOSED SET, so a provider that fits none of her five must be given a new
+   * member and a new sentence — which is her own instruction, not a gap: «a case none of these
+   * fits: write its sentence in the same style and list it in the report».
+   */
+  healthFacts?: ProviderHealthFacts;
   datasetVersion?: string | null;
   /** When the provider's data was last refreshed, where it exposes that. */
   datasetUpdatedAt?: string | null;

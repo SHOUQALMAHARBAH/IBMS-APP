@@ -120,6 +120,8 @@ const FIELD_LABEL = {
   taxRegistrationNumber: 'companyTaxNumber',
   natureOfBusiness: 'customerFieldNatureOfBusiness',
   languagePreference: 'customerFieldLanguagePreference',
+  /* 🔴 Owner decision 214, answer 11 — her own heading for the new column. */
+  preferredContactChannel: 'customerFieldPreferredContactChannel',
 } satisfies Record<ImportField, TranslationKey>;
 
 /**
@@ -291,10 +293,30 @@ export default function CustomerImportPage() {
        *   nothing and still accepts its own tokens, so a template filled the old way still works.
        */
       setResult(
-        await importCustomers(file, trimmed, {
-          individual: t(ENUM_LABEL.CustomerType.INDIVIDUAL),
-          corporate: t(ENUM_LABEL.CustomerType.CORPORATE),
-        }),
+        await importCustomers(
+          file,
+          trimmed,
+          {
+            individual: t(ENUM_LABEL.CustomerType.INDIVIDUAL),
+            corporate: t(ENUM_LABEL.CustomerType.CORPORATE),
+          },
+          /*
+           * 🔴 OWNER DECISION 214, ANSWER 11 — the channel words, sent the way the type words are.
+           *
+           * ⛔ READ FROM `ENUM_LABEL`, never written here: a clerk types «اتصال» or «بريد
+           * إلكتروني» in their own template, and only the api — which parses the CSV — can match
+           * the cell. ⚠️ The five are the ones a customer can PREFER; `InteractionChannel` also
+           * carries things that HAPPEN (a claim, a renewal, a proposal), which are not ways to
+           * reach somebody and are not offered as one.
+           */
+          {
+            CALL: t(ENUM_LABEL.InteractionChannel.CALL),
+            EMAIL: t(ENUM_LABEL.InteractionChannel.EMAIL),
+            WHATSAPP: t(ENUM_LABEL.InteractionChannel.WHATSAPP),
+            VISIT: t(ENUM_LABEL.InteractionChannel.VISIT),
+            PORTAL: t(ENUM_LABEL.InteractionChannel.PORTAL),
+          },
+        ),
       );
       // The import just wrote a batch, so the register below is stale the moment the panel appears.
       await loadBatches();
@@ -364,7 +386,15 @@ export default function CustomerImportPage() {
        * `docs/questions-for-owner-after-77.md`: the example needs either a web-visible country
        * register or one word from her.
        */
-      exampleNationality: 'JO',
+      /*
+       * 🔴 OWNER DECISION 214, ANSWER 12 — «الأردن» IN THE EXAMPLE ROW.
+       *
+       * It read `JO`, and the paragraph here recorded why: the word lives in the ISO
+       * register's `nameAr`, which the web does not import, and the i18n tree carried it only
+       * inside longer phrases — so slicing it would have been authoring a word. ⚠️ She has
+       * written it, so it is a dictionary key now like every other word on this screen.
+       */
+      exampleNationality: t('impExampleNationality'),
     });
     // THE MAPPING IS PRE-FILLED FROM THE SAME CALL, not from a second copy of the
     // headings. `mapRows` matches on `header.indexOf(heading.trim())` — an exact

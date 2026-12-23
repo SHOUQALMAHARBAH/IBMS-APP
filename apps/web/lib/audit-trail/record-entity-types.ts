@@ -200,6 +200,12 @@ export function slaEntityLabel(type: string): TranslationKey | null {
 export const MAKER_CHECKER_PAIR_LABEL = {
   'KYCRecord::createdByUserId / approvedByUserId': 'icPairKycRecord',
   'PolicyChecking::placedByUserId / checkedByUserId': 'icPairPolicyChecking',
+  /* 🔴 OWNER DECISION 214, ANSWER 19 — the ISSUER against the checker, which printed its
+     field names until she named it. The `(Policy)` in the key is the api's own: this pair
+     follows the `policy` relation rather than two plain columns, which is why it lives
+     outside `MAKER_CHECKER_REGISTRY` and carries that parenthetical. */
+  'PolicyChecking::issuedByUserId (Policy) / checkedByUserId':
+    'icPairPolicyCheckingIssuer',
   'Refund::raisedByUserId / approvedByUserId': 'icPairRefund',
   'DisposalBatch::nominatedByUserId / dpoApprovedByUserId':
     'icPairDisposalBatch',
