@@ -372,7 +372,7 @@ export default function CustomerProfilePage() {
         // The MOST RECENT file, which is what "what stage is this customer at" means. A customer can
         // hold several over time — a rejection followed by a fresh capture, or a periodic re-review —
         // and the api returns them newest first.
-        if (!cancelled) setKyc(records[0] ?? null);
+        if (!cancelled) setKyc(records.items[0] ?? null);
       } catch {
         // Deliberately silent. The stage is a read ALONGSIDE the file, not the reason the page exists,
         // and an error banner for it would report the customer as unloadable when the customer loaded

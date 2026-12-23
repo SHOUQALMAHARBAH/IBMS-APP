@@ -1,6 +1,7 @@
 // Process 3-4 — the KYC lifecycle. Talks to apps/api's kyc.controller.ts.
 // Mirrors lib/lead/lead-api.ts's conventions.
 
+import type { Paginated } from '../api/paginated';
 import { apiGet, apiPost } from "../auth/api-client";
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 
@@ -48,6 +49,9 @@ export interface KycQueueRecord extends KycRecord {
 export interface ListKycRecordsFilter {
   status?: KycStatus;
   customerId?: string;
+  /** Walk finding L11 — the six non-terminal stages, as a query. */
+  needsWork?: boolean;
+  page?: number;
 }
 
 export const KYC_STATUS_LABEL: Record<KycStatus, string> = {
@@ -115,12 +119,24 @@ export function scheduleReview(
   return apiPost(`/kyc-records/${kycId}/schedule-review`, { nextReviewDueAt });
 }
 
+/**
+ * 🔴 WALK FINDING L11 — THE QUEUE PAGES, AND «NEEDS WORK» IS NOW A QUERY.
+ *
+ * ⚠️ THE RETURN SHAPE CHANGED from a bare array to a page. That is the point: a compliance
+ * queue only grows, and the screen that rendered all of it got slower every week it was used.
+ *
+ * ⛔ AND `needsWork` IS SENT RATHER THAN FILTERED HERE. It is SIX of the eight stages, so it
+ * cannot be a `status`, and filtering a PAGE on the client shows fewer rows than the page claims
+ * beside a total that counts files the reader cannot see.
+ */
 export function listKycRecords(
   filter: ListKycRecordsFilter = {},
-): Promise<KycQueueRecord[]> {
+): Promise<Paginated<KycQueueRecord>> {
   const params = new URLSearchParams();
   if (filter.status) params.set("status", filter.status);
   if (filter.customerId) params.set("customerId", filter.customerId);
+  if (filter.needsWork) params.set("needsWork", "true");
+  if (filter.page) params.set("page", String(filter.page));
   const qs = params.toString();
   return apiGet(`/kyc-records${qs ? `?${qs}` : ""}`);
 }

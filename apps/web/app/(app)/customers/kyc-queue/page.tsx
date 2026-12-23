@@ -9,7 +9,6 @@ import {
   type KycQueueRecord,
   type KycRecord,
 } from '../../../../lib/kyc/kyc-api';
-import { KYC_NEEDS_WORK } from '../../../../lib/kyc/kyc-status-labels';
 import { kycNeedsWorkFilterStyle } from '../../../../components/customer/customer.styles';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { ErrorState } from '../../../../components/ui';
@@ -47,12 +46,42 @@ export default function KycQueuePage() {
    * approved and rejected files from a reader who did not choose that — 67-B item 19's lesson
    * about a default that makes a claim nobody made.
    */
-  const [onlyNeedsWork, setOnlyNeedsWork] = useState(false);
+  /*
+   * 🔴 THE DEFAULT IS «بدها شغل» NOW — WALK FINDING L11, AND IT REVERSES THIS FILE'S OWN
+   * EARLIER REASONING.
+   *
+   * The paragraph above argued for «الكل», citing 67-B item 19's lesson about a default that
+   * makes a claim nobody made, and every clause of it held. Her walk answers it directly: the
+   * queue «shows what needs work by default». ⚠️ An officer opening a compliance queue is
+   * there to work it, and a first screen led by files that are already finished is a list they
+   * must filter before they can start.
+   *
+   * ⛔ THE OTHER VIEW IS ONE CLICK AWAY and the box says which view they are in, so nothing is
+   * hidden — which is the half 67-B item 19 was actually about.
+   */
+  const [onlyNeedsWork, setOnlyNeedsWork] = useState(true);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [pageSize, setPageSize] = useState(0);
 
   const loadQueue = useCallback(async () => {
     try {
-      const result = await listKycRecords();
-      setItems(result);
+      /*
+       * 🔴 WALK FINDING L11 — THE FILTER AND THE PAGE TRAVEL TOGETHER.
+       *
+       * This called `listKycRecords()` with no argument and filtered the answer on the client,
+       * which was right while the list was unpaginated — «needs work» is SIX of the eight
+       * stages and `status` takes one. ⚠️ Paging makes that wrong: a client-side filter over
+       * one page shows fewer rows than the page claims, beside a total counting files the
+       * reader cannot see.
+       */
+      const result = await listKycRecords({
+        needsWork: onlyNeedsWork || undefined,
+        page: page || undefined,
+      });
+      setItems(result.items);
+      setTotal(result.total);
+      setPageSize(result.pageSize);
       setLoadError(null);
     } catch (err) {
       setLoadError(
@@ -64,7 +93,7 @@ export default function KycQueuePage() {
           : actionErrorText(err, t, 'commonTryAgain'),
       );
     }
-  }, [t]);
+  }, [t, onlyNeedsWork, page]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -117,13 +146,15 @@ export default function KycQueuePage() {
              work». Passing an empty array for a queue that has not arrived told the reader
              there was nothing to do, which is a false claim about the office and the loading
              state the directive requires, gone. */
-          items === null
-            ? null
-            : onlyNeedsWork
-              ? items.filter((item) => KYC_NEEDS_WORK.includes(item.status))
-              : items
+          /* ⛔ NO CLIENT-SIDE FILTER ANY MORE — the query does it, so the rows, the count and
+             the page all describe the same set. */
+          items
         }
         onItemChanged={handleItemChanged}
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={setPage}
         above={
           <>
             {/* TWO alerts on this screen contain the phrase "work the KYC queue" — this

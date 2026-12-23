@@ -35,7 +35,27 @@ export interface KycRecordFilter {
    * list()), via the `customer` relation rather than a denormalized column
    * on KYCRecord itself. */
   customerOwnerUserId?: string;
+  /**
+   * 🔴 WALK FINDING L11 — «shows what needs work by default», AS A QUERY.
+   *
+   * The screen filtered this on the client, which was correct while the list was unpaginated:
+   * «needs work» is SIX of the eight stages and `status` takes one. ⚠️ Paging makes that
+   * wrong — a client-side filter over one page shows fewer rows than the page claims and a
+   * total that counts files the reader cannot see. So the set moves into the query.
+   *
+   * ⛔ DERIVED BY EXCLUDING THE TWO TERMINAL STAGES, never written out — the same construction
+   * `KYC_NEEDS_WORK` uses on the web, and for its reason: a hand-written list of six would make
+   * a ninth stage default to «finished» and its files would vanish from the one list that
+   * exists to find them.
+   */
+  needsWork?: boolean;
 }
+
+/** The two outcomes. Everything else is somewhere mid-path and is somebody's work. */
+export const KYC_TERMINAL_STATUSES: readonly KycStatus[] = [
+  'APPROVED',
+  'REJECTED',
+];
 
 export interface CreateScreeningResultInput {
   kycRecordId: string;
@@ -113,21 +133,53 @@ export class KycRecordRepository {
     });
   }
 
-  findMany(filter: KycRecordFilter): Promise<KycRecordWithCustomer[]> {
-    return this.prisma.client.kYCRecord.findMany({
-      where: {
-        status: filter.status,
-        customerId: filter.customerId,
-        customer: filter.customerOwnerUserId
-          ? { ownerUserId: filter.customerOwnerUserId }
+  /*
+   * 🔴 WALK FINDING L11 — THE QUEUE PAGES, AND THE FILTER IS IN THE QUERY.
+   *
+   * This returned every matching row. A compliance officer's queue is the one list in the
+   * product that only grows, and a screen that renders all of it gets slower every week it is
+   * used — which is the state her walk met.
+   *
+   * ⛔ THE WINDOW BOUNDS MATCHING ROWS, NEVER ROWS SCANNED. Filtering a page in memory would
+   * let the page size decide which files the officer can see — the `DpoWorkspaceService` defect
+   * this codebase has already paid for once, recorded in `insurer-directory.repository.ts`'s own
+   * header.
+   */
+  private whereFor(filter: KycRecordFilter) {
+    return {
+      /* ⚠️ `needsWork` NARROWS and never widens: an explicit `status` still wins, so asking
+         for `APPROVED` with the flag on returns nothing rather than quietly returning the
+         six — an empty answer to a contradictory question, not a different question. */
+      status: filter.status
+        ? filter.status
+        : filter.needsWork
+          ? { notIn: KYC_TERMINAL_STATUSES as KycStatus[] }
           : undefined,
-      },
+      customerId: filter.customerId,
+      customer: filter.customerOwnerUserId
+        ? { ownerUserId: filter.customerOwnerUserId }
+        : undefined,
+    };
+  }
+
+  findMany(
+    filter: KycRecordFilter,
+    window?: { take: number; skip: number },
+  ): Promise<KycRecordWithCustomer[]> {
+    return this.prisma.client.kYCRecord.findMany({
+      where: this.whereFor(filter),
       include: {
         customer: { select: { legalName: true, customerType: true } },
         ...KYC_INCLUDE,
       },
       orderBy: { createdAt: 'desc' },
+      ...(window ? { take: window.take, skip: window.skip } : {}),
     });
+  }
+
+  /** The same filter, so the total can never describe a different set than the page. */
+  countMany(filter: KycRecordFilter): Promise<number> {
+    return this.prisma.client.kYCRecord.count({ where: this.whereFor(filter) });
   }
 
   /** The most recently created KYCRecord for a Customer, any status — "the
