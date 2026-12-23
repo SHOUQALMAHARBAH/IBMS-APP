@@ -154,4 +154,52 @@ test.describe('live — the forms say what they are', () => {
       description: `controls on the insurer file: ${count}`,
     });
   });
+
+  test('🔴 A15 — the audit trail prints a number only where it is a link', async ({
+    page,
+  }) => {
+    await signInLive(page, 'admin');
+
+    await page.goto('/audit-trail');
+    const shell = page.locator('main');
+    await shell.waitFor({ state: 'visible' });
+    const rows = page.locator('main tbody tr');
+    await rows.first().waitFor({ state: 'visible', timeout: 30_000 });
+
+    const text = (await shell.innerText()).replace(/\s+/g, ' ');
+
+    /*
+     * 🔴 «رقم list» IS GONE. Three services write the literal string `list` as the `entityId`
+     * of a WHOLE-LIST read, and the row rendered it as «سجل الحادث رقم list».
+     */
+    expect(
+      /رقم list/.test(text),
+      'no row reads «رقم list»',
+    ).toBe(false);
+
+    /*
+     * ⛔ AND NO UUID IS PRINTED WHERE IT IS NOT A LINK. A reference number is worth printing
+     * exactly where the reader is about to follow it; everywhere else the type word stands alone.
+     *
+     * ⚠️ The uuid pattern is matched against the TEXT the reader sees — not against hrefs, which
+     * legitimately carry ids.
+     */
+    const uuids = text.match(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+    );
+    /* ⚠️ Anchored on a row, because `count()` does not auto-wait — this repository's own lint
+       rule, which caught the first version of this line. */
+    const linked = await anchoredCount(
+      page.locator('[data-audit-record-link]'),
+      rows.first(),
+    );
+    test.info().annotations.push({
+      type: 'note',
+      description: `uuids in the visible text: ${uuids?.length ?? 0}; linked records: ${linked}`,
+    });
+    expect(
+      (uuids?.length ?? 0) <= linked,
+      'a uuid appears only on a row whose record can actually be opened',
+    ).toBe(true);
+  });
 });
