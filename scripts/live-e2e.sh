@@ -91,8 +91,39 @@ npm run build -w api > "$API_LOG" 2>&1 || { tail -20 "$API_LOG"; exit 1; }
 # ⛔ A LIVE ACT AGAINST A STALE BUILD IS A PHOTOGRAPH OF YESTERDAY'S PRODUCT, filed as evidence
 # about today's. That is decision 206's own subject wearing a different coat.
 WEB_LOG="${TMPDIR:-/tmp}/ibms-live-web.log"
+# 🔴 AND THE RUNNER SERVES THAT BUILD ITSELF, ON ITS OWN PORT — MEASURED, 23 December.
+#
+# `playwright.config.ts` sets `reuseExistingServer: !process.env.CI`, so a `next start` already
+# listening on 3000 is REUSED. Measured: one was, from an earlier run, serving chunk names from an
+# OLDER build — so every page load answered **500 Internal Server Error** for its own JavaScript,
+# React never hydrated, and the sign-in form stayed the plain HTML one. Four runs read that as
+# «the one-time-code box never appeared».
+#
+# ⛔ AND THE STALE SERVER IS NOT KILLED. Port 3000 may be the owner's own `npm run dev`, and a
+# test harness that kills a developer's server to make its own run tidy is worse than the
+# flake it is fixing.
+#
+# ⟶ Its own port, its own process, and `PLAYWRIGHT_BASE_URL` — which the config already honours
+#   by leaving `webServer` undefined. Nothing is reused and nothing of anybody else's is touched.
+LIVE_WEB_PORT="${LIVE_WEB_PORT:-3100}"
+export PLAYWRIGHT_BASE_URL="http://localhost:${LIVE_WEB_PORT}"
+
 echo "== building the web (so the acts photograph THIS commit)"
 npm run build -w web > "$WEB_LOG" 2>&1 || { tail -25 "$WEB_LOG"; exit 1; }
+
+echo "== serving that build on port $LIVE_WEB_PORT (never reusing somebody else's server)"
+( cd apps/web && npx next start -p "$LIVE_WEB_PORT" >> "$WEB_LOG" 2>&1 ) &
+WEB_PID=$!
+trap "kill $API_PID $WEB_PID 2>/dev/null; exit" INT TERM EXIT
+for _ in $(seq 1 60); do
+  if curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then break; fi
+  sleep 1
+done
+if ! curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then
+  echo "   🔴 REFUSED: the web did not come up on port $LIVE_WEB_PORT." >&2
+  tail -20 "$WEB_LOG" >&2
+  exit 1
+fi
 
 echo "== starting the api on the walk database"
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &

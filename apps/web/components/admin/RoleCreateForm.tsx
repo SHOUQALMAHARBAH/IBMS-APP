@@ -7,7 +7,6 @@ import { PermissionMatrix } from './PermissionMatrix';
 import { ScreenGrants } from './ScreenGrants';
 import {
   createMatrixStyle,
-  generatedNameStyle,
   roleCreateFormStyle,
   roleCreateLabelStyle,
 } from './admin.styles';
@@ -142,9 +141,27 @@ export function RoleCreateForm({
 
   return (
     <form onSubmit={onSubmit} style={roleCreateFormStyle} noValidate>
-      {/* English name FIRST, because the machine name is derived from it and a person should
-          see the cause before the effect. Required — owner decision, 2026-09-24 — precisely
-          because it is the source of a permanent identifier. */}
+      {/*
+        🔴 WALK FINDING A24 — ARABIC FIRST, AND IT REVERSES THIS FILE'S OWN RECORDED REASONING.
+        ═══════════════════════════════════════════════════════════════════════════════════════
+
+        This read «English name FIRST, because the machine name is derived from it and a person
+        should see the cause before the effect» — sound about the derivation, and it put the
+        SECOND language at the top of a form in an Arabic product, on the screen where an office
+        names a role its own staff will read.
+
+        ⚠️ Her sentence answers it directly: Arabic first. ⛔ The English field STAYS and stays
+        required — it is the source of the permanent identifier and nothing about that changed.
+      */}
+      <label style={roleCreateLabelStyle}>
+        {t('roleFieldNameAr')}
+        <input
+          value={nameAr}
+          onChange={(e) => setNameAr(e.target.value)}
+          required
+          data-create-name-ar
+        />
+      </label>
       <label style={roleCreateLabelStyle}>
         {t('roleFieldNameEn')}
         <input
@@ -156,16 +173,20 @@ export function RoleCreateForm({
           data-create-name-en
         />
       </label>
-      {/* GENERATED, shown, and never typed. An office administrator is a broker, not a
-          programmer, and this string is immutable and lands in every audit row that mentions
-          the role. Shown read-only as she types so nothing is written that she never saw. */}
-      <label style={roleCreateLabelStyle}>
-        {t('roleMachineNameLabel')}
-        <output data-generated-machine-name style={generatedNameStyle}>
-          {generatedName || t('roleMachineNameAwaitingEnglish')}
-        </output>
-        <small>{t('roleMachineNameHint')}</small>
-      </label>
+      {/*
+        🔴 AND THE PROGRAMMATIC NAME IS NOT SHOWN — WALK FINDING A24's SECOND HALF.
+        ═══════════════════════════════════════════════════════════════════════════
+
+        An `<output>` printed `office_administrator` as she typed, under the argument that
+        «nothing is written that she never saw». ⚠️ Every clause of that held and the conclusion
+        showed a broker a snake_case identifier on a form about naming a role — her own sentence
+        for this screen is that the programmatic name does not belong on it.
+
+        ⛔ NOTHING ABOUT THE IDENTIFIER CHANGED: it is still derived from the English name, still
+        immutable, still what lands in every audit row. `generatedName` is still what is sent, so
+        the form has no second source of truth — ⛔ and `machineNameProblem` still refuses a
+        submit whose English name cannot produce one, which is the half that protects her.
+      */}
       {/*
         🔴 A STABLE SLOT, AND IT IS NOT TIDINESS — IT IS WHAT `roles.spec.ts` MEASURED.
         
@@ -189,15 +210,7 @@ export function RoleCreateForm({
           </p>
         ) : null}
       </div>
-      <label style={roleCreateLabelStyle}>
-        {t('roleFieldNameAr')}
-        <input
-          value={nameAr}
-          onChange={(e) => setNameAr(e.target.value)}
-          required
-          data-create-name-ar
-        />
-      </label>
+      {/* ⚠️ THE ARABIC NAME MOVED TO THE TOP (walk finding A24) and is NOT duplicated here. */}
       <label style={roleCreateLabelStyle}>
         {t('roleFieldDescription')}
         <input

@@ -302,12 +302,33 @@ export function PermissionMatrix({
             `data-crud-family` keeps the family string for the tests. */}
         {/* Same as the toggle row above: the family's ratified Arabic name is text, and the
             English half still renders an identifier. */}
+        {/*
+          🔴 WALK FINDING A24 — THE SUBJECT CARRIES AN ID, SO EVERY CHECKBOX BESIDE IT IS NAMED.
+          ════════════════════════════════════════════════════════════════════════════════════
+
+          Each verb box is wrapped in a `<label>` whose text is the verb alone — «عرض», «إنشاء»
+          — so a reader using a screen reader hears «عرض» dozens of times down the screen with
+          nothing saying of WHAT, and the grant they are about to make is the one fact the
+          control does not state.
+
+          ⛔ AND NO PHRASE IS COMPOSED. Joining the family's name to the verb would be
+          «عرض الفرص» — the exact join decision 125 forbids and message 74 had to put back to
+          the owner before it could ship. ⟶ `aria-labelledby` names the two ELEMENTS and lets
+          the browser read them in order, so the accessible name is her two ratified words side
+          by side and not a third string an engineer wrote.
+        */}
         {language === 'AR' ? (
-          <span style={matrixNameStyle} data-permission-family-name={row.family}>
+          <span
+            id={`perm-family-${row.family}`}
+            style={matrixNameStyle}
+            data-permission-family-name={row.family}
+          >
             {familyDisplayName(row.family, language)}
           </span>
         ) : (
-          <code>{familyDisplayName(row.family, language)}</code>
+          <code id={`perm-family-${row.family}`}>
+            {familyDisplayName(row.family, language)}
+          </code>
         )}
         <span style={matrixVerbStyle}>
           {/* Full is a convenience over the same codes, never a separate grant — so a role can never
@@ -316,11 +337,13 @@ export function PermissionMatrix({
             <input
               type="checkbox"
               data-verb="full"
+              /* Walk finding A24 — the family, then the verb, read in that order. */
+              aria-labelledby={`perm-family-${row.family} perm-verb-full-${row.family}`}
               checked={every}
               disabled={disabled}
               onChange={(e) => apply(all, e.target.checked)}
             />
-            {t('roleVerbFull')}
+            <span id={`perm-verb-full-${row.family}`}>{t('roleVerbFull')}</span>
           </label>
           {Object.entries(row.codes).map(([verb, code]) => (
             <label key={code} title={explain(code) ?? undefined}>
@@ -328,11 +351,16 @@ export function PermissionMatrix({
                 type="checkbox"
                 data-code={code}
                 data-verb={verb}
+                /* Walk finding A24 — «{the family} {the verb}», read from the two elements
+                   rather than written as one string. */
+                aria-labelledby={`perm-family-${row.family} perm-verb-${code}`}
                 checked={selected.has(code)}
                 disabled={disabled}
                 onChange={(e) => apply([code], e.target.checked)}
               />
-              {t(VERB_LABEL[verb] ?? 'roleVerbOther')}
+              <span id={`perm-verb-${code}`}>
+                {t(VERB_LABEL[verb] ?? 'roleVerbOther')}
+              </span>
             </label>
           ))}
         </span>
