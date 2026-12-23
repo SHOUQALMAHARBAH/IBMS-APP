@@ -563,7 +563,7 @@ export async function signInLive(
    */
   if ((await code.count()) === 0) {
     await expect(
-      page.locator('[data-app-shell], main').first(),
+      page.locator('[data-app-shell]').first(),
       'sign-in asked for no code, so the shell must be up',
     ).toBeVisible({ timeout: 20_000 });
     return;
@@ -583,9 +583,15 @@ export async function signInLive(
    * leaves the reader on `/login` with a sentence, and `waitForURL('/')` would pass on a redirect
    * that happened for a different reason.
    */
-  await expect(page.locator('[data-app-shell], main').first()).toBeVisible({
-    timeout: 20_000,
-  });
+  /*
+   * ⛔ `[data-app-shell]` ALONE, NEVER `, main`. The sign-in page has a `main` of its own, so
+   * the old selector was satisfied by the very page this helper is supposed to have LEFT — the
+   * same hole as the race above, one assertion later.
+   */
+  await expect(
+    page.locator('[data-app-shell]').first(),
+    'the app shell is up, which is the only thing that proves the sign-in landed',
+  ).toBeVisible({ timeout: 20_000 });
   await expect(page).toHaveURL(/\/(\?.*)?$/);
 }
 
@@ -672,9 +678,10 @@ export async function signInProviderLive(
     page,
     'the provider sign-in did not land in the app — it is still on /login',
   ).toHaveURL(/\/(\?.*)?$/, { timeout: 20_000 });
-  await expect(page.locator('[data-app-shell], main').first()).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(
+    page.locator('[data-app-shell]').first(),
+    'the provider sign-in landed in the app, not back on /login',
+  ).toBeVisible({ timeout: 20_000 });
 }
 
 /**

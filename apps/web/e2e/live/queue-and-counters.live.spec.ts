@@ -14,9 +14,18 @@
  * OPENING it — which is the whole of what Q2 asks for — and then cancelled.
  */
 
-import { expect, test } from '@playwright/test';
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test';
 
-import { liveStackReason, signInLive } from '../support/live';
+import {
+  LIVE_API_URL,
+  liveAccessToken,
+  liveStackReason,
+  signInLive,
+} from '../support/live';
 import { anchoredCount } from '../support/anchored';
 
 test.describe('live — the queue, its counters, and the claim chain', () => {
@@ -87,12 +96,22 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
      * That is the finding: the tile used to count the flag across the rows THIS SCREEN had
      * loaded, and that list is truncated at a read limit with nothing but a server log line.
      */
-    const api = process.env.LIVE_API_URL ?? 'http://localhost:4000';
-    const answer = await page.request.get(
-      `${api}/incidents/containment-overdue-count`,
-    );
+    /*
+     * ⚠️ THROUGH A REAL `Bearer` TOKEN, NOT `page.request` — MEASURED, and the repository had
+     * already written this down: `api-client.ts` keeps the access token IN MEMORY and the browser
+     * context carries only the refresh cookie, so `page.request.get` arrives unauthenticated and
+     * answers **401**, which says nothing about the route. `mfa-reset.live.spec.ts`'s own comment
+     * records the same first draft. ⟶ `liveAccessToken` is what exists for this.
+     */
+    const token = await liveAccessToken('compliance');
+    const ctx = await playwrightRequest.newContext({
+      baseURL: LIVE_API_URL,
+      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    });
+    const answer = await ctx.get('/incidents/containment-overdue-count');
     expect(answer.status(), 'the one number has its own read').toBe(200);
     const body = (await answer.json()) as { count: number };
+    await ctx.dispose();
     expect(
       Number.isInteger(body.count),
       'and it is a whole number, counted in the database',

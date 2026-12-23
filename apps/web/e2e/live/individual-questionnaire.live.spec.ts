@@ -20,11 +20,18 @@
  *   ⛔ It is not `page.route`: nothing is intercepted and nothing is faked.
  */
 
-import { expect, test } from '@playwright/test';
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test';
 
-import { liveStackReason, signInLive } from '../support/live';
-
-const API = process.env.LIVE_API_URL ?? 'http://localhost:4000';
+import {
+  LIVE_API_URL,
+  liveAccessToken,
+  liveStackReason,
+  signInLive,
+} from '../support/live';
 
 test.describe('live — an individual is asked their own questions', () => {
   test.beforeEach(async () => {
@@ -42,9 +49,17 @@ test.describe('live — an individual is asked their own questions', () => {
      * predates this row asks without one, and a required parameter would have 400'd the intake
      * form the day it shipped.
      */
-    const corporate = await page.request.get(
-      `${API}/needs-assessments/questionnaire`,
-    );
+    /*
+     * ⚠️ A REAL `Bearer` TOKEN, for the reason `mfa-reset.live.spec.ts` already records: the
+     * access token lives in the page's MEMORY, so `page.request` arrives unauthenticated and
+     * answers 401 — which says nothing about the route this act is about.
+     */
+    const token = await liveAccessToken('sales');
+    const ctx = await playwrightRequest.newContext({
+      baseURL: LIVE_API_URL,
+      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    });
+    const corporate = await ctx.get('/needs-assessments/questionnaire');
     expect(
       corporate.status(),
       'the questionnaire a company is asked still answers, unchanged',
