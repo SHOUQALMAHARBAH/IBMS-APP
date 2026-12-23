@@ -868,7 +868,7 @@ test('decision 164 — creating a role shows «تم إنشاء الدور بنج
   await expectNone(toast.getByRole('button'), toast);
 });
 
-test('shows the generated machine name before saving, and refuses an unreadable one', async ({
+test('does NOT show the generated machine name, and refuses an unreadable one', async ({
   page,
 }) => {
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
@@ -891,6 +891,10 @@ test('shows the generated machine name before saving, and refuses an unreadable 
    * REFUSAL, which is the half that protects the reader, and the derivation is pinned by
    * `role-name`'s own unit tests rather than by a label on a screen.
    */
+  /* ⚠️ ANCHORED ON THE BOX ITSELF, from the same render — `check:absence`'s own rule: an
+     absence with nothing positive before it cannot tell «correctly withheld» from «never
+     rendered», and the panel having opened is exactly what makes this absence mean something. */
+  await expect(english).toBeVisible();
   await expect(page.locator('[data-generated-machine-name]')).toHaveCount(0);
 
   await english.fill('Senior Underwriter');
