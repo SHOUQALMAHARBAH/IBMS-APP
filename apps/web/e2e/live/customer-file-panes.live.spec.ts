@@ -23,7 +23,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { liveStackReason, signInLive } from '../support/live';
+import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { anchoredCount } from '../support/anchored';
 
 test.describe('live — the customer file carries what happened after the sale', () => {
@@ -80,6 +80,18 @@ test.describe('live — the customer file carries what happened after the sale',
       }
 
       await body.waitFor({ state: 'visible', timeout: 30_000 });
+      /*
+       * 🔴 AND THE PANE'S OWN CONTAINER IS THERE WHILE IT IS STILL A SKELETON — sixth instance
+       * of this class in this run, and the fifth that was the act's fault rather than the
+       * product's.
+       *
+       * `PaneFrame` renders `<div data-testid="customer-pane-…">` around a `SkeletonList` while
+       * `rows === null`, so waiting for it to be VISIBLE is satisfied before the list call has
+       * answered. The act then read neither rows nor the empty state and reported «the invoices
+       * pane shows rows when it is not reporting that it has none» about a pane that was still
+       * loading. ⟶ `settleLive` is the wait that means something.
+       */
+      await settleLive(page);
       opened += 1;
 
       /*

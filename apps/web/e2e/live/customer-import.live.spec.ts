@@ -111,7 +111,19 @@ test.describe('live — a customer book is imported, not retyped', () => {
      *   mapping, and only then is the select readable. Its value IS the heading: the screen
      *   matches on `header.indexOf(heading.trim())`, an exact string.
      */
-    await page.locator('[data-testid="import-file"]').setInputFiles({
+    /*
+     * 🔴 THE FILE IS CHOSEN THROUGH THE SCREEN'S OWN CONTROL, NOT PUSHED INTO A HIDDEN INPUT.
+     *
+     * `[data-testid="import-file"]` is clipped to 1×1 — the screen's own comment says the input
+     * stays in the DOM and stays `required` because it IS the control — and `setInputFiles` on it
+     * timed out at 240 seconds twice. ⟶ `filechooser` is the path a reader takes: press
+     * «اختر ملفاً», then hand the browser the file.
+     */
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.locator('[data-testid="import-file-choose"]').click(),
+    ]);
+    await chooser.setFiles({
       name: 'walk-template.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(csv, 'utf8'),
@@ -128,7 +140,11 @@ test.describe('live — a customer book is imported, not retyped', () => {
     cells[nameAt] = 'تجربة المشية — استيراد';
     const upload = `${headerLine}\n${cells.join(',')}\n`;
 
-    await page.locator('[data-testid="import-file"]').setInputFiles({
+    const [chooser2] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.locator('[data-testid="import-file-choose"]').click(),
+    ]);
+    await chooser2.setFiles({
       name: 'walk-import.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(upload, 'utf8'),
