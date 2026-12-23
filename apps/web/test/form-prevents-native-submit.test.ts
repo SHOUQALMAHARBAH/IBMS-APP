@@ -176,9 +176,20 @@ describe('🔴 AND THE FORM IS INERT UNTIL ITS HANDLER EXISTS', () => {
   });
 
   it('⚠️ and the fieldset is `display: contents`, so no form is re-laid out', () => {
-    /* A fieldset that affected the grid would move every form in the product. */
+    /*
+     * A fieldset that affected the grid would move every form in the product.
+     *
+     * ⚠️ READ FROM THE STYLES MODULE, NOT FROM `Form.tsx`. The declaration moved there because
+     * `check:inline-styles` counts a style object written at a site and was right to — so this
+     * assertion follows the value rather than pinning the line it used to sit on.
+     */
     const src = readFileSync(FORM, 'utf8');
-    expect(src).toMatch(/display: 'contents'/);
+    expect(src).toContain('formInteractiveFieldsetStyle');
+    const styles = readFileSync(
+      join(__dirname, '..', 'components', 'ui', 'design-system.styles.ts'),
+      'utf8',
+    );
+    expect(styles).toMatch(/formInteractiveFieldsetStyle[\s\S]{0,160}display: 'contents'/);
   });
 
   it('⚠️ and `interactive` starts false, which is what makes the server render honest', () => {

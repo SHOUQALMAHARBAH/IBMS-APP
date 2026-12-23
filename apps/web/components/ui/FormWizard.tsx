@@ -36,6 +36,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { DataAttributes } from './data-attributes';
 import { Button } from './Button';
 import { wizardControlsStyle } from './design-system.styles';
 import { Stepper } from './Stepper';
@@ -55,18 +56,21 @@ export interface FormWizardLabels {
   stateLabels: { done: string; current: string; todo: string };
 }
 
-export function FormWizard({
-  steps,
-  labels,
-  submit,
-  testId = 'form-wizard',
-}: {
+export interface FormWizardProps extends DataAttributes {
   steps: readonly WizardStep[];
   labels: FormWizardLabels;
   /** The caller's own submit control — rendered on the LAST step only. */
   submit: ReactNode;
   testId?: string;
-}) {
+}
+
+export function FormWizard({
+  steps,
+  labels,
+  submit,
+  testId = 'form-wizard',
+  ...dataAttributes
+}: FormWizardProps) {
   const [at, setAt] = useState(0);
   const root = useRef<HTMLDivElement | null>(null);
   const id = useId();
@@ -102,7 +106,12 @@ export function FormWizard({
   }, [reveal]);
 
   return (
-    <div ref={root} data-testid={testId} data-wizard-at={clamped}>
+    <div
+      ref={root}
+      data-testid={testId}
+      data-wizard-at={clamped}
+      {...dataAttributes}
+    >
       <Stepper
         pathLabel={labels.pathLabel}
         stateLabels={labels.stateLabels}
