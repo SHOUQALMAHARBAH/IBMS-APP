@@ -3,7 +3,9 @@
 import {
   ErrorState,
   Form,
-  /* 🔴 WALK FINDING O7 — owner decision 164 ruling 1's confirmation, adopted here. */
+  /* 🔴 WALK FINDING O7, ن١ half — the standing form opened below the table, out of view. */
+  SidePanel,
+  /* 🔴 WALK FINDING O7, ن٢ half — owner decision 164 ruling 1's confirmation, adopted here. */
   Toast,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -300,6 +302,24 @@ export default function ProviderOfficesPage() {
   /* 🔴 WALK FINDING O7 — see `submitStanding`. Message and token, per `Toast`'s contract. */
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
+
+  /*
+   * 🔴 WALK FINDING O7 — «لا يسمّي المكتب». The panel's heading needs the office's name, and
+   * `standingFor` carries only its id, subdomain and type. ⟶ Resolved from the loaded list
+   * through `legalDisplayName`, the SAME helper the row and the invite form use.
+   *
+   * ⚠️ AND THE FALLBACK IS THE SUBDOMAIN, not an empty string: a heading reading «تعطيل — » for
+   * an office that has just left the list is worse than one naming it by the label the provider
+   * typed to find it.
+   */
+  const standingForName = standingFor
+    ? (() => {
+        const row = offices?.find(
+          (o) => o.organizationId === standingFor.organizationId,
+        );
+        return row ? legalDisplayName(row, language) : standingFor.subdomain;
+      })()
+    : '';
 
   const submitStanding = useCallback(async () => {
     if (!standingFor) return;
@@ -886,34 +906,62 @@ export default function ProviderOfficesPage() {
         stated once (decision 129 section 5).
       */}
       {standingFor ? (
-        <section data-standing-form={standingFor.subdomain} style={bannerStyle}>
-          <p>
-            <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
-          </p>
-          <textarea
-            id="standing-reason"
-            data-standing-reason=""
-            rows={3}
-            value={standingReason}
-            onChange={(e) => setStandingReason(e.target.value)}
-          />
-          <p>{t('providerOfficesStandingReasonHint')}</p>
-          {standingError ? <ErrorState title={standingError} /> : null}
-          <button
-            type="button"
-            data-standing-submit={standingFor.subdomain}
-            disabled={
-              standingBusy ||
-              standingReason.trim().length <
-                ORGANIZATION_STANDING_REASON_MIN_LENGTH
-            }
-            onClick={() => void submitStanding()}
-          >
-            {standingFor.act === 'deactivate'
+        /*
+         * 🔴 WALK FINDING O7's FIRST TWO CLAUSES — «لا شيء يظهر عند الضغط؛ النموذج ينفتح تحت
+         * الجدول خارج المرأى، لا يسمّي المكتب».
+         *
+         * This was a `<section>` after the table. A provider pressing «تعطيل» on a row saw
+         * nothing: the form opened below everything, off the screen, and when it was found it did
+         * not say WHICH office it was about. That is pattern ن١, «ما ينفتح أو يُقال يقع خارج
+         * المرأى», and it is the same defect A25 had one screen over.
+         *
+         * ⟶ `SidePanel`: it docks below the top bar over a scrim, so it cannot be off-screen, and
+         *   its heading NAMES THE RECORD — which answers the second clause with the same change.
+         *
+         * ⛔ AND THE HEADING IS BUILT FROM `legalDisplayName`, the resolver the row beside it and
+         * the invite form already use. A second way of writing an office's name on one screen is
+         * how two spellings of one office appear in one viewport.
+         */
+        <SidePanel
+          open
+          onClose={() => setStandingFor(null)}
+          heading={`${
+            standingFor.act === 'deactivate'
               ? t('providerOfficesDeactivate')
-              : t('providerOfficesReactivate')}
-          </button>
-        </section>
+              : t('providerOfficesReactivate')
+          } — ${standingForName}`}
+          closeLabel={t('commonClose')}
+          testId={`standing-panel-${standingFor.subdomain}`}
+        >
+          <div data-standing-form={standingFor.subdomain}>
+            <p>
+              <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
+            </p>
+            <textarea
+              id="standing-reason"
+              data-standing-reason=""
+              rows={3}
+              value={standingReason}
+              onChange={(e) => setStandingReason(e.target.value)}
+            />
+            <p>{t('providerOfficesStandingReasonHint')}</p>
+            {standingError ? <ErrorState title={standingError} /> : null}
+            <button
+              type="button"
+              data-standing-submit={standingFor.subdomain}
+              disabled={
+                standingBusy ||
+                standingReason.trim().length <
+                  ORGANIZATION_STANDING_REASON_MIN_LENGTH
+              }
+              onClick={() => void submitStanding()}
+            >
+              {standingFor.act === 'deactivate'
+                ? t('providerOfficesDeactivate')
+                : t('providerOfficesReactivate')}
+            </button>
+          </div>
+        </SidePanel>
       ) : null}
 
       {inviteFor ? (

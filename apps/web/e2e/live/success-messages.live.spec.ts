@@ -168,6 +168,34 @@ test.describe('live — a successful act says so, on every screen that met ن٢'
      */
     await expect(page.locator('main')).not.toContainText('إلغاء الدعوة');
 
+    /*
+     * 🔴 AND ن١'s TWO CLAUSES, ON THE SAME PRESS — «النموذج ينفتح تحت الجدول خارج المرأى، لا
+     * يسمّي المكتب». The form is a `SidePanel` now, which docks below the top bar over a scrim,
+     * and its heading names the office.
+     */
+    /* ⚠️ `role="dialog"` AS WELL AS THE PREFIX — `SidePanel` gives its SCRIM a test id derived
+       from the same one (`${testId}-scrim`), so a prefix match alone resolves to two elements and
+       Playwright refuses in strict mode. The dialog is the thing being measured. */
+    const panel = page.locator(
+      '[role="dialog"][data-testid^="standing-panel-"]',
+    );
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+
+    /* ⛔ IN THE VIEWPORT, MEASURED — not «it exists». A `<section>` after the table also exists. */
+    const panelBox = await panel.boundingBox();
+    const viewport = page.viewportSize();
+    expect(
+      panelBox && viewport && panelBox.y < viewport.height,
+      'the standing form opens below the fold, which is what O7 reported',
+    ).toBe(true);
+
+    /* ⛔ AND IT NAMES THE OFFICE. A heading that is only the verb is the second half of O7. */
+    const heading = (await panel.locator('h2, h3').first().innerText()).trim();
+    expect(
+      heading.replace(/^[^—]*—\s*/, '').length,
+      `the panel heading «${heading}» names no office`,
+    ).toBeGreaterThan(2);
+
     const reason = page.locator('[data-standing-reason]');
     await expect(reason).toBeVisible({ timeout: 20_000 });
     await reason.fill('تعطيل تجريبي ضمن مشية الرسالة ٧٧');
