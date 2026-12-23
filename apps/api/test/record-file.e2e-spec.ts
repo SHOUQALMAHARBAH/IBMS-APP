@@ -279,7 +279,7 @@ describe('a record file is scoped to its own office', () => {
     ).toBeTruthy();
     expect(body.ownerName).not.toBe(reader.userId);
 
-    /* The journey is always her six stages, in her order (decision 182 ruling 4). */
+    /* The journey is always her stages, in her order (decision 182 ruling 4). */
     const journey = body.journey as {
       stage: string;
       state: string;
@@ -298,6 +298,20 @@ describe('a record file is scoped to its own office', () => {
       'rfq',
       'quotations',
       'comparison',
+      /*
+       * 🔴 WALK FINDING M19 ADDED THREE, AND THE SEVEN ABOVE DID NOT MOVE — which is what
+       * this list is here to hold. The chain used to END at the comparison, so a customer who
+       * already holds a policy opened a file whose last stage sat `current` for ever; the half
+       * the office is actually paid for was not on the bar at all.
+       *
+       * ⛔ APPENDED, NEVER REORDERED: decision 204 ruling 4 amended the chain BACKWARD to the
+       * lead and said nothing about its end, so extending it forward is the same kind of
+       * amendment — and an amendment that shuffled the first seven would be a new ruling
+       * wearing an amendment's clothes.
+       */
+      'policy',
+      'claim',
+      'renewal',
     ]);
     /*
      * ⚠️ AND THIS CUSTOMER WAS CREATED DIRECTLY BY THE FIXTURE, so its lead stage is

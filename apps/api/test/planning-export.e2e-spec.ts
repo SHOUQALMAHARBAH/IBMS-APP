@@ -285,15 +285,25 @@ describe('Strategic Planning Inputs (e2e) — backlog Part C #65', () => {
     expect(body.periodLabel).toBe(periodLabel);
 
     const lineRow = findRow(body.portfolio.byLine, line);
+    /*
+     * ⚠️ `keyAr` IS THE FOURTH KEY, AND THE CLAIM IS UNCHANGED — walk finding ن6. A line row
+     * now carries the Arabic name the database already held, which four screens were printing
+     * the Latin half of. ⛔ `null` HERE and not a word: this fixture's line is created with no
+     * Arabic name, and `unanimousGroupName` answers `null` rather than guessing — which is the
+     * property worth pinning, so a future change that invented one fails here.
+     */
     expect(lineRow).toEqual({
       key: line,
+      keyAr: null,
       policyCount: 1,
       totalIssuedPremiumJod: '5000.000',
     });
 
     const insurerRow = findRow(body.portfolio.byInsurer, insurer.name);
     expect(insurerRow).toEqual({
+      /* The same fourth key, resolved from the insurer master, which this fixture leaves unset. */
       key: insurer.name,
+      keyAr: null,
       policyCount: 1,
       totalIssuedPremiumJod: '5000.000',
     });

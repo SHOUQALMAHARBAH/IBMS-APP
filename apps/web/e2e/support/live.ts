@@ -470,7 +470,15 @@ export async function signInLive(
    * report success for a button that did nothing. ⛔ A locator that is already satisfied is not
    * a wait.
    */
-  const anySentence = page.locator('[role="alert"], [role="status"]');
+  /*
+   * ⚠️ AND IT MUST CARRY TEXT. The sign-in page renders an EMPTY `[role="alert"]` region
+   * from first paint — it is how a refusal gets announced — so an unfiltered locator is
+   * satisfied before the button is even pressed, which makes the retry loop below press once
+   * and call it answered. ⛔ A locator that is already satisfied is not a wait.
+   */
+  const anySentence = page
+    .locator('[role="alert"], [role="status"]')
+    .filter({ hasText: /\S/ });
 
   /*
    * 🔴 THE WHOLE PRESS IS RETRIED UNTIL SOMETHING ACTUALLY HAPPENS — MEASURED, 23 December.
@@ -561,12 +569,45 @@ export async function signInLive(
    * signs straight in, and this helper must not then wait fifteen seconds for a code box that is
    * correctly absent — which is the failure the four runs above actually reported.
    */
-  if ((await code.count()) === 0) {
-    await expect(
-      page.locator('[data-app-shell]').first(),
-      'sign-in asked for no code, so the shell must be up',
-    ).toBeVisible({ timeout: 20_000 });
-    return;
+  /*
+   * 🔴 THE BRANCH IS A RACE, NEVER `count()` — AND THAT ONE WORD COST A WHOLE RUN.
+   *
+   * This read `if ((await code.count()) === 0)`, and `count()` does NOT wait for anything: it
+   * answers what the DOM holds at the instant it is called. The press loop above resolves as
+   * soon as ANY of its three things appears, and a server sentence lands before the second
+   * factor's step renders — so `count()` answered 0 while the code box was one paint away, the
+   * helper concluded «this account has no second factor», and 36 acts failed waiting twenty
+   * seconds for a shell that was never coming. The saved page snapshot shows the code box
+   * plainly, which is what made the cause readable at all.
+   *
+   * ⚠️ BOTH OUTCOMES ARE LEGITIMATE and the helper cannot know which to expect: an account
+   * carrying no second factor signs straight in, and one that carries it must be asked. So BOTH
+   * are waited for at once and whichever arrives decides — a wait, rather than a guess taken at
+   * a moment of this harness's choosing.
+   */
+  const outcome = await Promise.race([
+    code
+      .first()
+      .waitFor({ state: 'visible', timeout: 20_000 })
+      .then(() => 'code' as const)
+      .catch(() => null),
+    page
+      .locator('[data-app-shell]')
+      .first()
+      .waitFor({ state: 'visible', timeout: 20_000 })
+      .then(() => 'shell' as const)
+      .catch(() => null),
+  ]);
+  if (outcome === 'shell') return;
+  if (outcome === null) {
+    const seen = (await page.locator('main').innerText())
+      .replace(/\s+/g, ' ')
+      .slice(0, 400);
+    expect(
+      false,
+      `sign-in produced neither a code step nor the app shell. The page is at ` +
+        `${new URL(page.url()).pathname} and reads: «${seen}»`,
+    ).toBe(true);
   }
 
   /*
