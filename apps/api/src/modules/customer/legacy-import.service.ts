@@ -10,7 +10,10 @@ import { KycRecordRepository } from '../../repositories/kyc-record.repository';
 import { AuditService } from '../audit/audit.service';
 import { LegacyImportBatchRepository } from '../../repositories/legacy-import-batch.repository';
 import { validateLegacyRow } from './legacy-import.validation';
-import type { LegacyImportIssueKind } from '@ibms/db';
+import type {
+  LanguagePreference,
+  LegacyImportIssueKind,
+} from '@ibms/db';
 import { EncryptionService } from '../security/encryption.service';
 import { encryptEntityFields } from '../security/encrypted-fields';
 import { ScreeningService } from './screening.service';
@@ -72,6 +75,14 @@ export class LegacyImportService {
   async import(input: {
     file: { originalname: string; size: number; buffer: Buffer };
     mapping: Record<string, string>;
+    /**
+     * The uploader's own two customer-type words — walk finding A26.
+     *
+     * ⛔ PASSED THROUGH TO `mapRows` AND NEVER STORED: `ENUM_LABEL` and the i18n tree own that
+     * vocabulary, so a copy on the api would be one fact in two homes. ⚠️ Optional, because every
+     * file filled before A26 carries the api's own tokens and must keep importing.
+     */
+    typeWords?: { individual: string; corporate: string };
     actorUserId: string;
     /**
      * Needed EXPLICITLY, and the header above says there is no `organizationId` in this file to get
@@ -98,7 +109,7 @@ export class LegacyImportService {
     }
 
     const table = parseCsv(file.buffer.toString('utf8'));
-    const { rows, rejections } = mapRows(table, mapping);
+    const { rows, rejections } = mapRows(table, mapping, input.typeWords);
 
     let imported = 0;
     let screened = 0;
@@ -276,6 +287,21 @@ export class LegacyImportService {
     );
 
     const isIndividual = row.customerType === 'INDIVIDUAL';
+
+    /*
+     * ⚠️ AND THE ARABIC-VALUE COERCION IS NOT HERE, WHICH IS A BOUNDARY RATHER THAN AN OMISSION.
+     *
+     * Walk finding A26 also says «سطر المثال يكتب «CORPORATE» … والجنسية رمز «JO»» — both values
+     * correct and both unusable by an Arabic-speaking clerk. ⛔ The api cannot learn the Arabic
+     * without a SECOND COPY of vocabulary the i18n tree owns: `ENUM_LABEL` and the country
+     * register's `nameAr` live on the web, and duplicating them here is the one-fact-two-homes
+     * defect this repository keeps paying for.
+     *
+     * ⟶ So the WEB translates the values before upload, where the dictionary already is and where
+     *   the heading map is already built from one source. The api stays strict —
+     *   `INDIVIDUAL|CORPORATE` and an alpha-2 code — which is what the database constraint needs.
+     */
+    const dateOfBirth = row.dateOfBirth ? new Date(row.dateOfBirth) : undefined;
     await this.customers.create({
       id,
       customerType: row.customerType,
@@ -288,10 +314,33 @@ export class LegacyImportService {
       registeredAddress: isIndividual ? undefined : row.registeredAddress,
       contactPhoneEnc: encrypted.contactPhoneEnc,
       contactEmailEnc: encrypted.contactEmailEnc,
-      // The office picks a language per customer during proper intake; a
-      // legacy file rarely carries one, so this takes the schema default (AR)
-      // rather than inventing a preference the office never recorded.
-      languagePreference: 'AR',
+      /*
+       * 🔴 WALK FINDING A26's NINE, each under the SAME field-shape rule the seven above follow:
+       * a corporate fact on an individual, or an individual's on a company, is refused by the
+       * intake flow and the importer does not get a looser version of it.
+       *
+       * ⚠️ THE FOUR-PART NAME IS INDIVIDUAL-ONLY and `legalName` stays what the file said — ⛔ it
+       * is NOT recomposed from the parts here: `legalName` is the name the office has used for
+       * this customer, and overwriting it with a composition would rename every imported row.
+       */
+      givenName: isIndividual ? row.givenName : undefined,
+      fatherName: isIndividual ? row.fatherName : undefined,
+      grandfatherName: isIndividual ? row.grandfatherName : undefined,
+      familyName: isIndividual ? row.familyName : undefined,
+      dateOfBirth: isIndividual ? dateOfBirth : undefined,
+      taxRegistrationNumber: isIndividual
+        ? undefined
+        : row.taxRegistrationNumber,
+      natureOfBusiness: isIndividual ? undefined : row.natureOfBusiness,
+      /*
+       * The office picks a language per customer during proper intake; a legacy file rarely
+       * carries one, so an absent column still takes the schema default (AR) rather than
+       * inventing a preference the office never recorded.
+       *
+       * ⟶ WHAT CHANGED (A26): a file that DOES carry one is now believed.
+       */
+      languagePreference:
+        (row.languagePreference as LanguagePreference | undefined) ?? 'AR',
       ownerUserId: actorUserId,
       source: 'LEGACY_IMPORT',
     });

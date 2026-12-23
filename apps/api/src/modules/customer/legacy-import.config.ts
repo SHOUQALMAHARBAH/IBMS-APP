@@ -32,6 +32,37 @@ export const LEGACY_IMPORT_FIELDS = [
   'contactEmail',
   'contactPhone',
   'registeredAddress',
+  /*
+   * 🔴 NINE MORE, ADDED FOR WALK FINDING A26 — «القالب سبعة أعمدة فقط (جملة المشية ٢٣ طلبت كل
+   * معلومات العميل)».
+   *
+   * The seven above were what the importer understood; `customers.create` — the same entry point
+   * the intake wizard uses — accepts twenty properties. An office doing a bulk import of its
+   * existing book therefore had to go back and re-enter nine fields per customer BY HAND, which
+   * is the one thing a bulk import exists to prevent.
+   *
+   * ## ⚠️ THE FOUR-PART NAME IS FOUR COLUMNS, NOT ONE
+   *
+   * `resolveDisplayName` composes an individual's name from the four parts server-side; a single
+   * «full name» column would be a second home for a name the product already assembles, and the
+   * first Jordanian name with a two-word family part would split wrongly.
+   *
+   * ## ⛔ AND `nationalId` IS DELIBERATELY NOT HERE
+   *
+   * `meta/lex/sensitive-data-handling.md` classes a national ID as Highly Confidential and
+   * forbids it leaving the system unencrypted. A template an office fills in a spreadsheet and
+   * e-mails to itself is exactly that, in bulk — so whether a national ID may travel that way is
+   * the owner's decision and not an engineering one. ⟶ REPORTED in
+   * `docs/questions-for-owner-after-77.md`, not quietly added.
+   */
+  'givenName',
+  'fatherName',
+  'grandfatherName',
+  'familyName',
+  'dateOfBirth',
+  'taxRegistrationNumber',
+  'natureOfBusiness',
+  'languagePreference',
 ] as const;
 
 export type LegacyImportField = (typeof LEGACY_IMPORT_FIELDS)[number];
@@ -56,6 +87,19 @@ export interface LegacyImportRow {
   contactEmail?: string;
   contactPhone?: string;
   registeredAddress?: string;
+  /*
+   * Walk finding A26's nine. ⚠️ EVERY ONE OPTIONAL: a legacy book rarely carries all of them, and
+   * a row that omits one is a customer the office still has — refusing it would make the bulk
+   * import useless for the file it exists to take.
+   */
+  givenName?: string;
+  fatherName?: string;
+  grandfatherName?: string;
+  familyName?: string;
+  dateOfBirth?: string;
+  taxRegistrationNumber?: string;
+  natureOfBusiness?: string;
+  languagePreference?: string;
 }
 
 export interface LegacyImportRejection {
@@ -174,6 +218,14 @@ export function parseCsv(text: string): string[][] {
 export function mapRows(
   table: string[][],
   mapping: Record<string, string>,
+  /**
+   * The two customer-type words in the uploader's own language — walk finding A26.
+   *
+   * ⛔ PASSED IN, NEVER STORED HERE: `ENUM_LABEL` and the i18n tree own that vocabulary, so the
+   * words travel with the request exactly as the column headings do. ⚠️ Optional — a caller that
+   * sends none gets the api's own tokens, which is what every existing file carries.
+   */
+  typeWords?: { individual: string; corporate: string },
 ): ParsedLegacyImport {
   if (table.length === 0) {
     throw new UnprocessableEntityException(
@@ -267,7 +319,30 @@ export function mapRows(
     // ONE check survives here and is not a copy of anything: the TYPE has to be narrowed from free
     // text before a typed row can exist at all. It is a parse, not a validation — `LegacyImportRow`
     // cannot hold "Individuel", so there is no object for the DTO to judge.
-    const customerType = rawType?.toUpperCase();
+    /*
+     * 🔴 WALK FINDING A26 — THE READER'S OWN WORD IS ACCEPTED, AND IT IS NOT STORED HERE.
+     *
+     * Her sentence: «وسطر المثال يكتب «CORPORATE» والعنوان يقول «فرد / شركة»». The uppercase token
+     * was the only thing this parse understood, and an Arabic-speaking clerk filling an Arabic
+     * template had no way to know it.
+     *
+     * ⛔ THE WORDS ARE NOT IN THIS FILE. `ENUM_LABEL` and the i18n tree own that vocabulary, and a
+     * copy here would be the one-fact-two-homes defect. ⟶ They travel WITH the request, exactly
+     * as the column headings already do, and this parse simply folds them.
+     *
+     * ⚠️ AND THE API'S OWN TOKENS STILL WORK: a template an office has already filled the old way
+     * must not start being refused, and `typeWords` is optional for exactly that reason.
+     */
+    const fold = (s: string) => s.trim().toLowerCase();
+    const named =
+      rawType === undefined || typeWords === undefined
+        ? undefined
+        : fold(rawType) === fold(typeWords.individual)
+          ? 'INDIVIDUAL'
+          : fold(rawType) === fold(typeWords.corporate)
+            ? 'CORPORATE'
+            : undefined;
+    const customerType = named ?? rawType?.toUpperCase();
     if (customerType !== 'INDIVIDUAL' && customerType !== 'CORPORATE') {
       rejections.push({
         lineNumber,
@@ -284,6 +359,16 @@ export function mapRows(
       customerType,
       registrationNumber: cell(raw, 'registrationNumber'),
       nationality: cell(raw, 'nationality'),
+      /* Walk finding A26's eight. ⚠️ Read exactly like the seven above — `cell` returns
+         `undefined` for a column the file does not carry, which is what makes each optional. */
+      givenName: cell(raw, 'givenName'),
+      fatherName: cell(raw, 'fatherName'),
+      grandfatherName: cell(raw, 'grandfatherName'),
+      familyName: cell(raw, 'familyName'),
+      dateOfBirth: cell(raw, 'dateOfBirth'),
+      taxRegistrationNumber: cell(raw, 'taxRegistrationNumber'),
+      natureOfBusiness: cell(raw, 'natureOfBusiness'),
+      languagePreference: cell(raw, 'languagePreference'),
       contactEmail: cell(raw, 'contactEmail'),
       contactPhone: cell(raw, 'contactPhone'),
       registeredAddress: cell(raw, 'registeredAddress'),

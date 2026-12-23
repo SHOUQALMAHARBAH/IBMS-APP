@@ -115,12 +115,19 @@ fi
 echo "== clearing the harness's secret cache (a rebuild invalidates every cached secret)"
 rm -f apps/web/test-results/live-secrets.json
 
-echo "== releasing the demo accounts' second factor on the walk database"
+# ⛔ AND `demo:release` IS DELIBERATELY NOT RUN HERE — MEASURED, 23 December.
 #
-# ⛔ THE CONFIG IS RUN DIRECTLY, NOT `npm run demo:release` — that script hard-codes
-# `dotenv -e ../../.env`, so it would read the OWNER'S env and release accounts on HER database.
-# That is the exact fault this whole script exists to prevent, one command further in.
-( cd apps/api && npx dotenv -e "$WALK_ENV" --     npx vitest run --config ./scripts/release-demo-logins.vitest.config.ts 2>&1 | tail -4 )   || echo "   (the release reported nothing to release, which is also a valid state)"
+# The first draft ran it, reasoning that the demo accounts are seeded with `mfaEnabled` and a
+# secret nobody can recover. ⟶ **It made things worse: 50 failed against the previous run's 32
+# PASSED.** Releasing the second factor means the sign-in no longer asks for a code at all, and
+# `signInLive` waits 15s for a one-time-code box that will never appear — on every single spec.
+#
+# ⚠️ THE STALE FILE WAS THE WHOLE FAULT. `ensureEnrolled` enrols the account itself and caches the
+# secret; what broke the earlier run was a cache written against a DIFFERENT database, which the
+# `rm` above removes. A freshly seeded database needs nothing else.
+#
+# ⛔ The release stays available for the state its own message names — «already enrolled with a
+# secret this run cannot recover» on a database nobody has just rebuilt — and is run by hand then.
 
 # ── 5. THE SPECS ──────────────────────────────────────────────────────────────────────────────
 echo "== running the live acts"
