@@ -246,7 +246,14 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # cell -- a permanently-expanded edit form inside the table, beside a column already showing the
 # value it edited. Decision 195 ruling 2: the row opens its detail BESIDE it, so one named control
 # per row opens the side panel the screen already had. Read in a capture (199), not in the source.
-SCREEN_BUDGET = 213
+# 🔴 213 -> 210 on 2026-12-22 (message 77 row 8, walk finding A25): «التأكيد يظهر أعلى الصفحة
+# والموظف في أسفلها — يضغط ولا يرى شيئاً. (الحذف نفسه يعمل.)» The role screen's delete
+# confirmation was a hand-rolled `<section>` after the table with two raw `<button>`s in it, plus
+# a third raw `<button>` to open it. ⟶ `ConfirmButton`, which this product has had since message
+# 65 §2: one dialog over a backdrop, centred, focus trapped, named after the record. ⛔ The
+# primitive was not missing — its adoption was, which is the same finding `Toast` produced one
+# part earlier in this very message.
+SCREEN_BUDGET = 210
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

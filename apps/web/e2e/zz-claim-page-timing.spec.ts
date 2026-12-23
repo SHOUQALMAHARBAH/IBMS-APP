@@ -105,13 +105,13 @@ test('the claim page, timed against two siblings on a production build', async (
     }
   }
 
-  // eslint-disable-next-line no-console
+   
   console.log(
     '\n  CLAIM PAGE TIMING — production build (`next start`), ms to shell paint\n',
   );
   for (const screen of SCREENS) {
     const [cold, ...warm] = timings[screen];
-    // eslint-disable-next-line no-console
+     
     console.log(
       '  %s  cold %sms   warm %s',
       screen.padEnd(12),
@@ -119,7 +119,7 @@ test('the claim page, timed against two siblings on a production build', async (
       warm.map((t) => `${t}ms`).join(' / '),
     );
   }
-  // eslint-disable-next-line no-console
+   
   console.log(
     '\n  ⟶ The owner observed 5–7s. Compare the claim figure with its two siblings: if all three\n' +
       '    are alike, the 5–7s was the DEV compiler and there is nothing on this page to fix.\n',

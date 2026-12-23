@@ -117,9 +117,7 @@ export class ExecutiveTrendRepository {
        * library here is to scale to the minor unit and use integers. ⛔ `Number(premium)` would
        * make 0.1 + 0.2 a reporting figure.
        */
-      const fils = BigInt(
-        Math.round(Number(policy.issuedPremium ?? 0) * 1000),
-      );
+      const fils = BigInt(Math.round(Number(policy.issuedPremium ?? 0) * 1000));
       premiumByMonth.set(key, (premiumByMonth.get(key) ?? 0n) + fils);
     }
 

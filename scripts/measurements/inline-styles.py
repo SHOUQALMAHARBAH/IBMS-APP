@@ -324,7 +324,12 @@ SITE = re.compile(r"style=\{\{")
 # 609 -> 608 on 2026-12-16: the two inline `style={{ display: 'flex', ... }}` wrappers that laid
 # out `/operational-pi-risk`'s in-row edit form went with the form itself -- see `raw-controls.py`'s
 # own note for her sentence and the reason.
-SCREEN_BUDGET = 599
+# 🔴 599 -> 597 on 2026-12-22 (message 77 row 8, walk finding A25). The role screen's hand-rolled
+# delete confirmation carried two inline `style` objects — a `marginInlineStart` on each of its two
+# buttons — and the whole section went when `ConfirmButton` replaced it. ⚠️ The fall is a
+# CONSEQUENCE of adopting a primitive rather than a sweep: a dialog that owns its own spacing is
+# one no caller has to space by hand.
+SCREEN_BUDGET = 597
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

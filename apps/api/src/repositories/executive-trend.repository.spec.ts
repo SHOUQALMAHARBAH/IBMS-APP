@@ -52,7 +52,12 @@ describe('the executive board’s twelve-month trend', () => {
      * nothing had changed — which is «بيانات مسطّحة» produced by the fix for «لا اتجاه زمني».
      */
     const repo = repoWith(
-      [{ inceptionDate: new Date('2026-03-15T00:00:00.000Z'), issuedPremium: '500.000' }],
+      [
+        {
+          inceptionDate: new Date('2026-03-15T00:00:00.000Z'),
+          issuedPremium: '500.000',
+        },
+      ],
       [],
     );
     const trend = await repo.monthlyTrend(NOW);
@@ -87,7 +92,12 @@ describe('the executive board’s twelve-month trend', () => {
 
   it('buckets a policy by its INCEPTION and a claim by its notification', async () => {
     const repo = repoWith(
-      [{ inceptionDate: new Date('2026-05-20T00:00:00.000Z'), issuedPremium: '1000.000' }],
+      [
+        {
+          inceptionDate: new Date('2026-05-20T00:00:00.000Z'),
+          issuedPremium: '1000.000',
+        },
+      ],
       [
         { createdAt: new Date('2026-07-01T00:00:00.000Z') },
         { createdAt: new Date('2026-07-30T00:00:00.000Z') },
@@ -110,13 +120,17 @@ describe('the executive board’s twelve-month trend', () => {
      * `Policy.inceptionDate` is nullable. A policy with none has no month, and putting it in the
      * current one would make this month's bar include business that has not started.
      */
-    const repo = repoWith([{ inceptionDate: null, issuedPremium: '999.000' }], []);
+    const repo = repoWith(
+      [{ inceptionDate: null, issuedPremium: '999.000' }],
+      [],
+    );
     const trend = await repo.monthlyTrend(NOW);
 
     expect(trend.every((m) => m.premiumWrittenJod === '0.000')).toBe(true);
   });
 
-  it('the month keys cross a year boundary correctly', async () => {
+  /* ⚠️ NOT `async` — `trendMonthKeys` is pure, and `require-await` said so. */
+  it('the month keys cross a year boundary correctly', () => {
     /* January's twelve months reach back into the previous year — the one case a naive
        `month - back` on a number rather than through `Date.UTC` gets wrong. */
     const keys = trendMonthKeys(new Date('2027-01-15T00:00:00.000Z'));
