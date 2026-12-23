@@ -59,6 +59,28 @@ test.describe('live — the check reads the record, and says what a difference m
        * pending transition. A locator read before it is a reading of the loading state.
        */
       await settleLive(page);
+      /*
+       * 🔴 AND THE RESULT IS ON A TAB — run 26's own finding, and decision 182 ruling 6's rule
+       * in the plainest form there is: «a tab the reader may not open never arrives».
+       *
+       * The policy record is two tabs — «المعلومات الأساسية» and «فحص ضبط الجودة» — and this
+       * act read the first one eight times and concluded that no policy in the book had ever been
+       * checked. ⚠️ The tab is pressed only when it EXISTS: a reader without the check permission
+       * has no such tab, and that is not a policy with no check.
+       */
+      const qcTab = page.getByRole('tab', { name: 'فحص ضبط الجودة' });
+      /* ⚠️ A WAIT, NOT A `count()` — this repository's own lint rule refused the first draft by
+         name, for the third time in this message: `count()` answers what the DOM holds at the
+         instant it is called, and 0 is a plausible answer to a question nobody waited for. */
+      const qcTabIsThere = await qcTab
+        .first()
+        .waitFor({ state: 'visible', timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (qcTabIsThere) {
+        await qcTab.first().click();
+        await settleLive(page);
+      }
       const result = page.locator('[data-testid="policy-check-result"]');
       if ((await anchoredCount(result, page.locator('main'))) === 0) continue;
 

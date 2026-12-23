@@ -144,7 +144,18 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
      */
     const firstRow = page.locator('main tbody tr').first();
     await firstRow.waitFor({ state: 'visible', timeout: 30_000 });
-    await firstRow.locator('button').first().click();
+    /*
+     * ⚠️ AND THE ROW HAS TWO PRESSES, WHICH RUN 26 SEPARATED. Its FIRST button is the claim's
+     * reference and opens the detail panel BESIDE the list (195/2); the one that leaves for the
+     * record is the row's own «فتح السجل» action — so pressing «the first button» opened a
+     * panel and the url never moved.
+     *
+     * ⛔ Named by the word the screen ships (`claimsOpenRecord`), read from the dictionary.
+     */
+    await firstRow
+      .getByRole('button', { name: 'فتح السجل' })
+      .first()
+      .click();
     await page.waitForURL(/\/claims\/[^/]+$/, { timeout: 30_000 });
 
     /*

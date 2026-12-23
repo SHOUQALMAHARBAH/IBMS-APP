@@ -70,7 +70,18 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
     expect(before, 'the picker has no box to measure').not.toBeNull();
 
     const box = picker.locator('[data-entity-search-term="user"]');
-    await box.fill('demo');
+    /*
+     * 🔴 THE TERM IS A LETTER, BECAUSE THE PEOPLE IN THIS SYSTEM HAVE ARABIC NAMES.
+     *
+     * This typed `demo` — the account prefix — and no option ever appeared. Measured on the walk
+     * database: every user's `fullName` is Arabic («خالد سالم منصور الشوابكة»), which is what the
+     * picker searches, so the act was asking an Arabic register for a Latin prefix.
+     *
+     * ⚠️ A LETTER rather than a name: a spec that typed one person's name would pass on this
+     * database and fail on the next. «ا» is in substantially every Arabic name there is, and what
+     * this act measures is that the row DOES NOT GROW — not who was chosen.
+     */
+    await box.fill('ا');
     const options = page.locator('[data-entity-search-option], [role="option"]');
     await expect(options.first()).toBeVisible({ timeout: 20_000 });
     await options.first().click();
@@ -145,8 +156,30 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
      * as well as on the button, because a form can be submitted with Enter.» ⟶ So the act does
      * what a reader does — presses Enter in the box — and the sentence is earned.
      */
-    await nameEn.press('Enter');
-    await expect(page.locator('[data-machine-name-problem]')).toBeVisible();
+    /*
+     * 🔴 AND PRESSING ENTER DOES NOT SUBMIT EITHER — RUN 26 SAID SO, AND IT IS HTML.
+     *
+     * Implicit submission runs the form's DEFAULT BUTTON, and a disabled default button means
+     * the keypress does nothing. So neither the click nor the Enter reaches `setAttempted`.
+     *
+     * ⚠️ READ THE FORM'S OWN COMMENT BEFORE CALLING THAT A DEFECT: «THE SUBMIT BUTTON'S
+     * `disabled` IS NOT GATED ON THIS, deliberately. The state «this form is not ready» is true
+     * from the first paint; only the ACCUSATION is premature.» ⛔ That is coherent, and it is the
+     * answer to A24: the empty form refuses nobody and accuses nobody, and what tells the reader
+     * it is not ready is a button that cannot be pressed.
+     *
+     * ⟶ So what is asserted is what the product actually guarantees: with the box empty there is
+     *   NO accusation and the submit is unpressable; and the moment something unusable IS typed,
+     *   the sentence arrives without waiting — which is the assertion below.
+     *
+     * ⚠️ The reader who fills every other field and leaves this one is left with a disabled
+     * button and no sentence naming the box. That is recorded as an observation in the report
+     * rather than repaired here: changing it re-opens a design settled with a bisection behind
+     * it, and `base-style.spec.ts` reads this button's disabled state to prove decision 161
+     * ruling 2 in both themes.
+     */
+    await expect(page.locator('[data-machine-name-problem]')).toHaveCount(0);
+    await expect(page.locator('[data-create-role-submit]')).toBeDisabled();
 
     /*
      * ⚠️ AND THE OTHER HALF OF THE SAME SENTENCE IS NOT DELAYED AT ALL. `machineNameProblem`
