@@ -172,6 +172,8 @@ export function CustomerPoliciesPane({ customerId }: { customerId: string }) {
             <Th>{t('invColPolicy')}</Th>
             <Th>{t('policiesLineLabel')}</Th>
             <Th>{t('policyStatusLabel')}</Th>
+            {/* Walk finding P6 — the end date, in the owner's own shipped column word. */}
+            <Th>{t('providerOfficesColExpiry')}</Th>
           </tr>
         </thead>
         <tbody>
@@ -191,6 +193,11 @@ export function CustomerPoliciesPane({ customerId }: { customerId: string }) {
                 {(language === 'AR' && r.insuranceLineAr) || r.insuranceLine}
               </Td>
               <Td>{t(ENUM_LABEL.PolicyStatus[r.status])}</Td>
+              <Td>
+                {r.expiryDate
+                  ? formatDate(r.expiryDate, language)
+                  : t('commonEmptyField')}
+              </Td>
             </tr>
           ))}
         </tbody>

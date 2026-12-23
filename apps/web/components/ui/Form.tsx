@@ -213,7 +213,45 @@ export function Form({
 
   return (
     <FormErrors.Provider value={value}>
-      <form ref={ref} noValidate onSubmit={submit} style={style} {...dataAttributes}>
+      {/*
+        🔴 `method="post"` — AND IT IS A CREDENTIAL FIX, NOT A FORMALITY.
+        ════════════════════════════════════════════════════════════════
+
+        `submit` above prevents the default for every submit, and that is true only ONCE REACT HAS
+        HYDRATED. Before hydration a `<form>` is plain HTML with no handler attached, so a press
+        submits it NATIVELY — and a form with no `method` is a GET, which serialises every named
+        control into the address bar.
+
+        ⚠️ MEASURED, 23 December, on the live sign-in: the page was found at
+
+            /login?email=…&password=…
+
+        so a reader who types their password and presses Enter before the JavaScript finishes
+        loading puts it in their browser history, in the proxy's access log, and in the `Referer`
+        of the next request. Four live runs reported «the one-time-code box never appeared»,
+        which is what that navigation looks like from a test: the page reloads and the form comes
+        back empty.
+
+        ⟶ `method="post"` cannot put a field value in a URL. The pre-hydration press still
+          navigates — nothing in HTML can stop that — but it carries the values in a BODY that
+          goes nowhere instead of in an address that is written down in three places.
+
+        ⛔ AND THE BUTTON IS NOT DISABLED UNTIL HYDRATION INSTEAD. That hides a working control
+        for as long as the bundle takes, on the one screen a reader cannot get past, and it fails
+        closed for anybody whose JavaScript never arrives.
+
+        ⚠️ IT REACHES ALL TWENTY-TWO CALLERS, which is the point: every `Form` in this product
+        talks to the api itself and none of them wants a document submit. The same argument the
+        `preventDefault` note above makes about leaving the duty with the caller.
+      */}
+      <form
+        ref={ref}
+        method="post"
+        noValidate
+        onSubmit={submit}
+        style={style}
+        {...dataAttributes}
+      >
         {/*
           Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.
           One wrong box already says so under itself; a summary over one error is the same fact

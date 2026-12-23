@@ -17,6 +17,7 @@ import {
   Form,
   TextInput,
 } from '../../../components/ui';
+import { formatDate } from '../../../lib/i18n/format';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import type { CSSProperties } from 'react';
@@ -202,6 +203,21 @@ export default function PoliciesPage() {
             t('policiesCustomerLabel'),
             t('policiesLineLabel'),
             t('policyStatusLabel'),
+            /*
+             * 🔴 WALK FINDING P6 — A POLICY'S END DATE IS ON ITS LIST, NOT ONLY IN ITS FILE.
+             *
+             * The list named the customer, the line and the status, and the one fact a broker
+             * scans a policy list FOR — when it runs out — was a click away on every row.
+             * `policySectionExpiry` has shown it on the FILE since message 60; a list of twenty-five
+             * policies answered «which of these is about to expire» with twenty-five clicks.
+             *
+             * ⛔ AND THE WORD IS NOT WRITTEN HERE. `providerOfficesColExpiry` is the owner's own
+             * «تاريخ الانتهاء», already shipped AS A COLUMN HEADING for exactly this fact. ⚠️ Its key
+             * names another screen, and that is deliberately preferred to minting a second key
+             * carrying the same Arabic: a hand copy is a second home for one fact, and the first
+             * reworded one would let the two disagree.
+             */
+            t('providerOfficesColExpiry'),
           ],
           rows:
             policies === null
@@ -216,6 +232,11 @@ export default function PoliciesPage() {
                     </bdi>,
                     <bdi key="line">{lineDisplayName(policy, language)}</bdi>,
                     t(POLICY_STATUS_LABEL_KEY[policy.status]),
+                    /* ⚠️ `commonEmptyField` for a policy with no end date yet — ⛔ never a dash,
+                       which reads as «there is none» rather than «not entered». */
+                    policy.expiryDate
+                      ? formatDate(policy.expiryDate, language)
+                      : t('commonEmptyField'),
                   ],
                 })),
           loadError,

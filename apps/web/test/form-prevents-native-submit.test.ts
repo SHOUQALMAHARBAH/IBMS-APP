@@ -130,3 +130,31 @@ describe('a Form never lets the browser submit the document', () => {
     expect(src).toContain('nameEn=Motor+comprehensive');
   });
 });
+
+describe('🔴 AND A PRE-HYDRATION SUBMIT CANNOT PUT A PASSWORD IN THE URL', () => {
+  /*
+   * The fix above is `event.preventDefault()`, and it is in a REACT handler — so it protects
+   * nothing until React has hydrated. Before that a `<form>` is plain HTML, and a form with no
+   * `method` is a GET: every named control is serialised into the address bar.
+   *
+   * ⚠️ MEASURED, 23 December, on the live sign-in. The page was found at
+   * `/login?email=…&password=…` — so a reader who types their password and presses Enter
+   * before the bundle finishes loading writes it into their browser history, the proxy's access
+   * log, and the `Referer` of the next request. Four live runs read that navigation as «the
+   * one-time-code box never appeared».
+   *
+   * ⛔ `method="post"` does not stop the navigation — nothing in HTML can — and it does not
+   * have to: it stops the VALUES travelling in a place that is written down.
+   */
+  it('the primitive declares `method="post"`', () => {
+    const src = readFileSync(FORM, 'utf8');
+    expect(src).toMatch(/<form[\s\S]{0,200}method="post"/);
+  });
+
+  it('⚠️ and the reason is recorded where the next reader will meet it', () => {
+    /* A one-word attribute with no reason beside it is the first thing a tidy-up removes. */
+    const src = readFileSync(FORM, 'utf8');
+    expect(src).toContain('password=');
+    expect(src).toContain('HYDRAT');
+  });
+});

@@ -731,6 +731,19 @@ export function RecommendationSection({
           <p style={{ whiteSpace: "pre-wrap", margin: "0.4rem 0" }}>
             {rec.rationale}
           </p>
+          {/*
+            🔴 WALK FINDING L14 — THE ISSUING BRANCH IS STAMPED, AND IT WAS STORED AND NOT SHOWN.
+
+            Owner decision 124 stamps the acting employee's branch on the record, and
+            `RecommendationView` has carried `issuedFromBranch` since it was built — the api
+            resolves the branch's name in BOTH scripts and the screen rendered neither. A stamp
+            nobody can read is a stamp only a database query proves.
+
+            ⛔ THE SAME COMPONENT the policy file and the RFQ file use, ⛔ not a third rendering of
+            one fact: `IssuedFromBranch` already decides what to draw when the record carries no
+            branch, which is a real state (an employee with no branch on their row).
+          */}
+          <IssuedFromBranch branch={rec.issuedFromBranch} />
           <dl style={{ margin: "0.4rem 0" }}>
             {RATIONALE_FACTOR_FIELDS.map(({ key }) => (
               <div key={key} style={{ marginBottom: "0.3rem" }}>

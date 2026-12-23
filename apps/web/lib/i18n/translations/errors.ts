@@ -725,6 +725,11 @@ export const ERRORS = {
       'رمز فرع التأمين غير معروف في القائمة المشتركة التي يُصفّى عليها الدليل. اختر فرعاً من القائمة — الصفحة الفارغة ستُقرأ «لا شركة تكتب هذا الفرع» وهي ليست كذلك.',
     /* Walk findings A4 · A12 — adding a company from the directory. Engineer sentence under
        decision 180 ruling 1, registered in `docs/arabic-written-by-engineer.md`. */
+    /* Walk finding L15 — an individual gets an individual's questionnaire. Engineer sentence
+       under decision 180 ruling 1; the QUESTIONS themselves are the owner's and are a
+       reported empty cell in `docs/questions-for-owner-after-77.md`. */
+    drNeedsAssessmentNoQuestionsForCustomerKind:
+      'لا توجد أسئلة تقييم احتياج معتمدة لهذا النوع من العملاء بعد. أسئلة النموذج الحالي عن المنشآت، ولا تنطبق على عميل فرد. راجع مسؤولَ النظام.',
     drInsurerDirectoryEntryNotFound:
       'لم نعد نجد هذه الشركة في الدليل المشترك. ارجع إلى الدليل واخترها من جديد، أو سجّلها بإدخال بياناتها.',
     drDiscardReasonTooShort:
@@ -1719,6 +1724,8 @@ export const ERRORS = {
       'Delivery is recorded once, after the policy passes checking. Read its status on it.',
     drDirectoryLineCodeUnknown:
       'The insurance-line code is not known in the shared catalogue the directory filters on. Pick one from the list — an empty page would read as "no company writes this", which is not the case.',
+    drNeedsAssessmentNoQuestionsForCustomerKind:
+      'No needs-assessment questions have been approved for this kind of customer yet. The current set asks about businesses and does not apply to an individual. Contact your system administrator.',
     drInsurerDirectoryEntryNotFound:
       'That company is no longer in the shared directory. Open the directory and choose it again, or register it by entering its details.',
     drDiscardReasonTooShort:

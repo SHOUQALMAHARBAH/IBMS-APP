@@ -463,6 +463,13 @@ export async function signInLive(
   const code = page.locator(
     'input[name="code"], input[autocomplete="one-time-code"]',
   );
+  /*
+   * ⚠️ ROLE-BEARING SENTENCES ONLY, AND A WIDER SELECTOR WAS TRIED AND REVERTED. `form p` would
+   * have matched the «هل نسيت كلمة المرور؟» paragraph, which is on the form from the first
+   * paint — so the race below would resolve instantly on every press and this helper would
+   * report success for a button that did nothing. ⛔ A locator that is already satisfied is not
+   * a wait.
+   */
   const anySentence = page.locator('[role="alert"], [role="status"]');
 
   /*
@@ -503,11 +510,31 @@ export async function signInLive(
       /* Nothing followed the press. The form was replaced under it — type it again. */
     }
   }
-  expect(
-    reached,
-    'pressing sign-in produced a code step, a sentence or the shell — four presses reached none, ' +
-      'so the form is being replaced under the fill',
-  ).toBe(true);
+  if (!reached) {
+    /*
+     * ⚠️ THE PAGE'S OWN TEXT GOES INTO THE FAILURE. Four runs were spent inferring what the
+     * screen was showing from a yaml snapshot; the sentence a reader would see is the one fact
+     * that ends that loop. ⛔ The email is in the message because the harness put it there —
+     * ⛔ never the password, and the text below is the SCREEN's, which carries neither.
+     */
+    const seen = (await page.locator('main').innerText())
+      .replace(/\s+/g, ' ')
+      .slice(0, 400);
+    /*
+     * 🔴 THE QUERY STRING IS STRIPPED, AND THE REASON IS THE DEFECT THIS DIAGNOSTIC FOUND.
+     *
+     * The first run of this message printed `/login?email=…&password=…` — the sign-in form
+     * was doing a NATIVE GET SUBMIT, so the password was in the address bar. ⛔ A test harness
+     * must not then copy it into a report, a CI log and a saved artefact. The PATH is what names
+     * the page; the query never is.
+     */
+    const url = new URL(page.url()).pathname;
+    expect(
+      reached,
+      `pressing sign-in produced no code step, no sentence and no shell after four presses. ` +
+        `The page is at ${url} and reads: «${seen}»`,
+    ).toBe(true);
+  }
 
   /*
    * ⚠️ AND THE SHELL IS A LEGITIMATE OUTCOME. A role whose account carries no second factor

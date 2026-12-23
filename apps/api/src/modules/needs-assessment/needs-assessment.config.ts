@@ -67,6 +67,20 @@ export type QuestionType = 'boolean' | 'number';
 
 export interface NeedsAssessmentQuestion {
   id: string;
+  /**
+   * 🔴 WHICH KIND OF CUSTOMER THIS QUESTION IS ABOUT — WALK FINDING L15.
+   *
+   * Her sentence: «an individual gets an individual's questionnaire». Every one of the thirteen
+   * questions below asks about a BUSINESS — «هل يملك النشاطُ مقرّاً تجارياً», «كم عددُ العاملين
+   * لديه», «هل يشغّل آلاتٍ متخصّصة» — and an INDIVIDUAL customer was handed all thirteen. An
+   * officer sitting with a salaried person was reading them a commercial survey, and whatever
+   * they answered became the input the recommendation is built from.
+   *
+   * ⛔ REQUIRED, for the same reason `promptAr` is: a fourteenth question is a COMPILE ERROR
+   * until somebody decides who it is for, rather than one more business question an individual
+   * silently inherits.
+   */
+  appliesTo: readonly ('INDIVIDUAL' | 'CORPORATE')[];
   /** Client-facing prompt — the web form renders these verbatim. */
   prompt: string;
   /**
@@ -92,6 +106,22 @@ export interface NeedsAssessmentQuestion {
   type: QuestionType;
 }
 
+/**
+ * 🔴 EVERY QUESTION IN THIS FILE IS ABOUT A BUSINESS — MEASURED, WALK FINDING L15.
+ *
+ * All thirteen are phrased about «it»: premises, stock, staff, machinery, a vehicle fleet, goods
+ * in transit, professional advice, group medical and life cover. Not one of them can be asked of
+ * a salaried individual, and the form asked an individual all thirteen.
+ *
+ * ⛔ AND THE INDIVIDUAL'S QUESTIONS ARE NOT WRITTEN HERE. A question a client is read aloud is a
+ * sentence the OWNER words — decision 180 ruling 1 gives the engineer refusals and errors, not
+ * prompts — and `promptAr`'s own docblock already says a new question is a compile error until
+ * somebody decides its Arabic. ⟶ So the set for an individual is EMPTY, the api REFUSES rather
+ * than handing over a business survey, and the questions themselves are a reported empty cell in
+ * `docs/questions-for-owner-after-77.md`.
+ */
+const CORPORATE_ONLY = ['CORPORATE'] as const;
+
 /** The questionnaire. `id`s are the keys of `NeedsAssessment.questionnaireAnswers`. */
 export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
   {
@@ -99,12 +129,14 @@ export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
     prompt: 'Does the business own or lease commercial premises?',
     promptAr: 'هل يملك النشاطُ مقرّاً تجارياً أو يستأجره؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'holdsPhysicalStock',
     prompt: 'Does it hold physical stock, inventory or contents of value?',
     promptAr: 'هل يحتفظ بمخزونٍ أو بضاعةٍ أو محتوياتٍ ذاتِ قيمة؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'revenueDependsOnPremises',
@@ -112,48 +144,56 @@ export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
       'Would physical damage to the premises interrupt revenue for a meaningful period?',
     promptAr: 'لو أصاب المقرَّ ضررٌ مادّيّ، هل يتوقّف الدخلُ مدّةً مؤثِّرة؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'operatesSpecialisedMachinery',
     prompt: 'Does it operate specialised plant or machinery?',
     promptAr: 'هل يشغّل آلاتٍ أو معدّاتٍ متخصّصة؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'employeeCount',
     prompt: 'How many people does it employ?',
     promptAr: 'كم عددُ العاملين لديه؟',
     type: 'number',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'publicVisitsPremises',
     prompt: 'Do members of the public or visitors attend its premises?',
     promptAr: 'هل يزور الجمهورُ أو الزوّارُ مقرَّه؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'manufacturesOrSuppliesProducts',
     prompt: 'Does it manufacture, import, or supply physical products?',
     promptAr: 'هل يصنع أو يستورد أو يورّد منتجاتٍ ماديّة؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'providesProfessionalAdvice',
     prompt: 'Does it provide professional advice or services for a fee?',
     promptAr: 'هل يقدّم استشاراتٍ أو خدماتٍ مهنيّةً بأجر؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'operatesVehicleFleet',
     prompt: 'Does it operate a fleet of vehicles?',
     promptAr: 'هل يشغّل أسطولَ مركبات؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'movesGoodsByTransport',
     prompt: 'Does it move goods by road, sea or air?',
     promptAr: 'هل ينقل بضائعَ برّاً أو بحراً أو جوّاً؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'handlesPersonalOrPaymentData',
@@ -162,18 +202,21 @@ export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
     promptAr:
       'هل يحتفظ ببياناتٍ شخصيةٍ أو بياناتِ بطاقاتِ دفع، أو يعتمد على أنظمةٍ معلوماتيةٍ في عمله؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'wantsStaffMedicalCover',
     prompt: 'Does it want to provide group medical cover for staff?',
     promptAr: 'هل يرغب بتأمينٍ صحيٍّ جماعيٍّ لموظَّفيه؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
   {
     id: 'wantsStaffLifeCover',
     prompt: 'Does it want to provide group life cover for staff?',
     promptAr: 'هل يرغب بتأمينِ حياةٍ جماعيٍّ لموظَّفيه؟',
     type: 'boolean',
+    appliesTo: CORPORATE_ONLY,
   },
 ] as const;
 
@@ -318,4 +361,19 @@ export function deriveRecommendedCoverageLines(
     COVERAGE_RULES.filter((rule) => rule.applies(answers)).map((r) => r.line),
   );
   return COVERAGE_LINES.filter((line) => recommended.has(line));
+}
+
+/**
+ * The questions that apply to one kind of customer — walk finding L15.
+ *
+ * ⚠️ A FUNCTION AND NOT TWO EXPORTED LISTS: two lists are two things to keep in step, and the
+ * first question added to one and not the other is a customer asked a question meant for the
+ * other kind. The tag lives on the question, where it cannot drift from it.
+ */
+export function questionsFor(
+  customerType: 'INDIVIDUAL' | 'CORPORATE',
+): readonly NeedsAssessmentQuestion[] {
+  return NEEDS_ASSESSMENT_QUESTIONS.filter((q) =>
+    q.appliesTo.includes(customerType),
+  );
 }
