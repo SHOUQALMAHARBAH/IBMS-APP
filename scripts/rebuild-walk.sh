@@ -83,6 +83,31 @@ for _forbidden in DEMO_PASSWORD LIVE_PASSWORD PORT WEB_ORIGIN NEXT_PUBLIC_API_UR
   fi
 done
 
+# 🔴 ENOUGH MEMORY TO FINISH — MEASURED, 23 December, AFTER TWO RUNS DIED FOR THIS.
+#
+# `seed:demo` drives the real api through vitest for ~18 minutes and is the heaviest thing this
+# repository runs. Runs 18 and 19 both produced a 57-byte step log — the vitest banner and nothing
+# else — because the host was down to **226 MB free of 8 GB**, with eighteen node processes alive
+# and ~1.5 GB of them orphaned by earlier runs.
+#
+# ⚠️ THAT IS THE RECORDED OOM SIGNATURE WEARING ANOTHER COSTUME: no error, no stack, just a
+# process that stops. A run that starts here spends twenty-five minutes rebuilding a database
+# before it finds out.
+#
+# ⛔ NOTHING IS KILLED. Which processes may be stopped is not this script's judgement — port 4000
+# on this machine has been somebody's since 00:50 — so it REFUSES and says what to look at.
+if command -v powershell > /dev/null 2>&1; then
+  free_mb="$(powershell -NoProfile -Command     '[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)' 2>/dev/null     | tr -d '')"
+  if [ -n "$free_mb" ] && [ "$free_mb" -lt 1200 ] 2>/dev/null; then
+    echo "REFUSED: only ${free_mb} MB of memory is free." >&2
+    echo "   The demo seed runs the real api under vitest for about eighteen minutes and is" >&2
+    echo "   killed without a message when the host runs out — a 57-byte step log and nothing" >&2
+    echo "   else. Close what you can, or look for node processes left by an earlier run." >&2
+    exit 1
+  fi
+  echo "== memory: ${free_mb} MB free"
+fi
+
 # The ADMIN connection, on the db-test cluster's own maintenance database. ⛔ `ibms_walk` is a
 # literal everywhere below.
 ADMIN="${WALK_ADMIN_URL:-postgresql://ibms:ibms@localhost:5434/ibms_test?schema=public}"
