@@ -59,6 +59,30 @@ if [ -z "${DEMO_PASSWORD:-}" ]; then
   exit 1
 fi
 
+# 🔴 THE WALK ENV MAY NOT CARRY THIS RUN'S OWN SECRET — MEASURED, 23 December, AND IT WAS THE
+# ORIGINAL DEFECT.
+#
+# `walk.env` held a 20-character `DEMO_PASSWORD`, and `dotenv -e <file>` OVERRIDES the environment
+# it is given. So `rebuild-walk.sh` seeded the demo accounts with the FILE's value while
+# `live-e2e.sh` signed in with the one generated for the run — two different secrets, and every
+# sign-in refused. ⚠️ Eight runs were spent downstream of that, each finding a real but smaller
+# fault on the way.
+#
+# ⛔ AND THE BRIEF FORBIDS IT OUTRIGHT: the throwaway is exported for one run and «never written
+# to a file». A guard is how that stops being a thing somebody remembers.
+#
+# ⚠️ `PORT`, `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL` are refused for the same mechanical reason:
+# the runner exports them so the api, the browser bundle and CORS agree, and a value in the file
+# silently wins over all three.
+for _forbidden in DEMO_PASSWORD LIVE_PASSWORD PORT WEB_ORIGIN NEXT_PUBLIC_API_URL; do
+  if grep -qE "^[[:space:]]*${_forbidden}=" "$WALK_ENV"; then
+    echo "REFUSED: $WALK_ENV declares ${_forbidden}." >&2
+    echo "   \`dotenv -e\` overrides the environment, so a value there wins over the one this" >&2
+    echo "   run exports. Remove the line." >&2
+    exit 1
+  fi
+done
+
 # The ADMIN connection, on the db-test cluster's own maintenance database. ⛔ `ibms_walk` is a
 # literal everywhere below.
 ADMIN="${WALK_ADMIN_URL:-postgresql://ibms:ibms@localhost:5434/ibms_test?schema=public}"

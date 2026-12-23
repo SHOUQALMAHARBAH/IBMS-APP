@@ -77,6 +77,52 @@ fi
 
 # ── 3. THE API, STARTED THE ONLY WAY THAT WINS ────────────────────────────────────────────────
 API_LOG="${TMPDIR:-/tmp}/ibms-live-api.log"
+# 🔴 THE WALK ENV MAY NOT CARRY THIS RUN'S OWN SECRET — MEASURED, 23 December, AND IT WAS THE
+# ORIGINAL DEFECT.
+#
+# `walk.env` held a 20-character `DEMO_PASSWORD`, and `dotenv -e <file>` OVERRIDES the environment
+# it is given. So `rebuild-walk.sh` seeded the demo accounts with the FILE's value while
+# `live-e2e.sh` signed in with the one generated for the run — two different secrets, and every
+# sign-in refused. ⚠️ Eight runs were spent downstream of that, each finding a real but smaller
+# fault on the way.
+#
+# ⛔ AND THE BRIEF FORBIDS IT OUTRIGHT: the throwaway is exported for one run and «never written
+# to a file». A guard is how that stops being a thing somebody remembers.
+#
+# ⚠️ `PORT`, `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL` are refused for the same mechanical reason:
+# the runner exports them so the api, the browser bundle and CORS agree, and a value in the file
+# silently wins over all three.
+for _forbidden in DEMO_PASSWORD LIVE_PASSWORD PORT WEB_ORIGIN NEXT_PUBLIC_API_URL; do
+  if grep -qE "^[[:space:]]*${_forbidden}=" "$WALK_ENV"; then
+    echo "REFUSED: $WALK_ENV declares ${_forbidden}." >&2
+    echo "   \`dotenv -e\` overrides the environment, so a value there wins over the one this" >&2
+    echo "   run exports. Remove the line." >&2
+    exit 1
+  fi
+done
+
+# 🔴 ONE RUN AT A TIME — MEASURED, 23 December, AND THE MISTAKE WAS MINE.
+#
+# Run 18 was started while run 17's specs were still going. It DROPPED AND RECREATED `ibms_walk`
+# underneath them, so thirteen specs then failed with «already enrolled with a secret this run
+# cannot recover» — they were meeting accounts a different run had just seeded. ⚠️ Every one of
+# those thirteen failures was about the overlap and none was about the product, which is the worst
+# kind of red: it reads as a finding.
+#
+# ⛔ THE LOCK IS A DIRECTORY, because `mkdir` is atomic and a lock file written with `>` is not:
+# two runs a second apart would both see no file and both create one.
+LOCK="${TMPDIR:-/tmp}/ibms-live-e2e.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  echo "REFUSED: another live run holds $LOCK." >&2
+  echo "   A second run rebuilds the walk database under the first, and its specs then fail" >&2
+  echo "   for a reason that has nothing to do with the product. Wait for it, or remove the" >&2
+  echo "   directory if you are certain nothing is running." >&2
+  exit 1
+fi
+# ⚠️ RELEASED ON EVERY EXIT, including a kill: a lock that outlives its run is a lock that
+# refuses the next honest one.
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+
 echo "== building the api"
 npm run build -w api > "$API_LOG" 2>&1 || { tail -20 "$API_LOG"; exit 1; }
 
@@ -105,6 +151,24 @@ WEB_LOG="${TMPDIR:-/tmp}/ibms-live-web.log"
 #
 # ⟶ Its own port, its own process, and `PLAYWRIGHT_BASE_URL` — which the config already honours
 #   by leaving `webServer` undefined. Nothing is reused and nothing of anybody else's is touched.
+# 🔴 ITS OWN API PORT, AND THIS IS THE ROOT CAUSE OF A WHOLE AFTERNOON — MEASURED, 23 December.
+#
+# `main.ts` listens on `process.env.PORT ?? 4000`, and the runner started its api with no PORT —
+# so it tried to bind 4000. Measured with `Get-NetTCPConnection`: **a process had held 4000 since
+# 00:50 that morning**, hours before this session began. The runner's own api could not bind, the
+# health check passed anyway (something WAS answering), and every live act of the day talked to a
+# pre-existing api — pointed at a database nobody here chose, and with `WEB_ORIGIN` unset for it.
+#
+# ⚠️ THAT IS WHY THE CORS REFUSAL SURVIVED THE CORS FIX: the fix exported `WEB_ORIGIN` for an api
+# this script never managed to start.
+#
+# ⛔ AND THE OTHER PROCESS IS NOT KILLED. Port 4000 is where this product's own `npm run dev`
+# listens; a harness that kills a developer's api to make its own run tidy is worse than the flake
+# it is fixing — the same reason port 3000 is left alone above.
+LIVE_API_PORT="${LIVE_API_PORT:-4100}"
+export PORT="$LIVE_API_PORT"
+export LIVE_API_URL="http://localhost:${LIVE_API_PORT}"
+
 LIVE_WEB_PORT="${LIVE_WEB_PORT:-3100}"
 export PLAYWRIGHT_BASE_URL="http://localhost:${LIVE_WEB_PORT}"
 # 🔴 AND THE API IS TOLD WHICH ORIGIN THAT IS — MEASURED, 23 December.
@@ -122,21 +186,45 @@ export PLAYWRIGHT_BASE_URL="http://localhost:${LIVE_WEB_PORT}"
 # below is this script's, on the walk database, and nothing outside it is told anything.
 export WEB_ORIGIN="http://localhost:${LIVE_WEB_PORT}"
 
+# 🔴 AND THE BUILD IS TOLD WHICH API THE BROWSER MUST CALL.
+#
+# `api-client.ts` reads `process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'`, and a
+# `NEXT_PUBLIC_*` value is BAKED IN AT BUILD TIME — so a build made without it sends every
+# browser request to 4000 whatever port this script's api is on. ⚠️ On this machine 4000 has been
+# held since 00:50 by something else, so the acts would have been driving a stranger's api through
+# the product's own screens.
+#
+# ⛔ IT MUST BE EXPORTED BEFORE THE BUILD, not before the run: a value set afterwards reaches the
+# server process and never the bundle the browser runs.
+export NEXT_PUBLIC_API_URL="$LIVE_API_URL"
 echo "== building the web (so the acts photograph THIS commit)"
 npm run build -w web > "$WEB_LOG" 2>&1 || { tail -25 "$WEB_LOG"; exit 1; }
 
+
+# 🔴 REFUSED IF THE PORT IS ALREADY HELD, and this guard is the whole lesson of the day: a health
+# check answers «something is listening», never «the thing I started is listening». Without this,
+# a pre-existing api passes the check and the whole run measures somebody else's process.
+if curl -fsS "${LIVE_API_URL}/health" > /dev/null 2>&1; then
+  echo "REFUSED: something is already listening on ${LIVE_API_URL}." >&2
+  echo "   This script starts its own api on the walk database, and a health check cannot tell" >&2
+  echo "   that from a process somebody else started. Stop it, or set LIVE_API_PORT." >&2
+  exit 1
+fi
 
 echo "== starting the api on the walk database"
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &
 API_PID=$!
 # shellcheck disable=SC2064
-trap "kill $API_PID 2>/dev/null; exit" INT TERM EXIT
+# ⚠️ THE LOCK IS RELEASED HERE TOO, because a later `trap` REPLACES an earlier one for the
+# same signal — the EXIT trap set with the lock above is gone the moment this line runs, and a
+# lock that outlives its run refuses the next honest one.
+trap "kill $API_PID 2>/dev/null; rmdir \"$LOCK\" 2>/dev/null; exit" INT TERM EXIT
 
 for _ in $(seq 1 60); do
-  if curl -fsS http://localhost:4000/health > /dev/null 2>&1; then break; fi
+  if curl -fsS "${LIVE_API_URL}/health" > /dev/null 2>&1; then break; fi
   sleep 1
 done
-if ! curl -fsS http://localhost:4000/health > /dev/null 2>&1; then
+if ! curl -fsS "${LIVE_API_URL}/health" > /dev/null 2>&1; then
   echo "REFUSED: the api did not come up. Last lines:" >&2
   tail -20 "$API_LOG" >&2
   exit 1
@@ -197,7 +285,7 @@ WEB_PID=$!
 # version put this block before the api started, so `$API_PID` was UNBOUND and the run
 # died at `set -u` with the whole database already rebuilt — twenty-five minutes for a
 # variable that did not exist yet.
-trap "kill $API_PID $WEB_PID 2>/dev/null; exit" INT TERM EXIT
+trap "kill $API_PID $WEB_PID 2>/dev/null; rmdir \"$LOCK\" 2>/dev/null; exit" INT TERM EXIT
 for _ in $(seq 1 60); do
   if curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then break; fi
   sleep 1
