@@ -479,6 +479,8 @@ test("starts the review on an assigned case", async ({ page }) => {
   const calls = await captureCaseCalls(page);
 
   await page.goto("/screening-matches");
+  /* 🔴 Walk finding ن3 — the case controls are in the review panel; a reviewer opens it. */
+  await page.getByTestId("review-match-sm-1").click();
   // The reviewer's NAME, resolved from the picker source — never the raw uuid,
   // which is the defect the audit screen had.
   await expect(page.getByTestId("case-assignee-sm-1")).toContainText(
@@ -546,6 +548,8 @@ test("records a working note and reads the case notes back", async ({ page }) =>
   );
 
   await page.goto("/screening-matches");
+  /* 🔴 Walk finding ن3 — the case controls are in the review panel; a reviewer opens it. */
+  await page.getByTestId("review-match-sm-1").click();
 
   const add = page.getByTestId("case-note-add-sm-1");
   await expect(add).toBeDisabled();

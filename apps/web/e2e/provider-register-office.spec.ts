@@ -338,10 +338,13 @@ test.describe('registering a brokerage office', () => {
     await page.goto('/provider-register-office');
     // An absent field reads as an oversight; a stated absence reads as a decision — and all three
     // are decisions (71, 67, and "created_by is the server's").
-    await expect(page.getByTestId('status-derived-note')).toContainText(
-      'neither entered nor stored',
-    );
-    await expect(page.getByText('derived from these branches')).toBeVisible();
+    /* 🔴 Both notes sit on their own steps since row 31 made this form a wizard. */
+    const statusNote = page.getByTestId('status-derived-note');
+    await reveal(page, statusNote);
+    await expect(statusNote).toContainText('neither entered nor stored');
+    const branchNote = page.getByText('derived from these branches');
+    await reveal(page, branchNote);
+    await expect(branchNote).toBeVisible();
   });
 
   test('warns that registering creates a tenant, before the first field', async ({

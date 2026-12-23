@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { revealAndFill, revealAndSelect } from './support/wizard';
+import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
 
 /**
  * MODULE 0-ب ITEM (e) — the insurance-company registration screen.
@@ -183,9 +183,10 @@ test.describe('registering an insurance company', () => {
       'Banking',
       'Platform data',
     ]) {
-      await expect(
-        page.getByRole('group', { name: section, exact: true }),
-      ).toBeVisible();
+      /* 🔴 Row 31 made this form a WIZARD; each group lives on its own step. */
+      const group = page.getByRole('group', { name: section, exact: true });
+      await reveal(page, group);
+      await expect(group).toBeVisible();
     }
   });
 
@@ -203,6 +204,8 @@ test.describe('registering an insurance company', () => {
      * every `toContainText` assertion green, because text content is readable from a hidden element.
      * For a sentence whose entire purpose is to be READ, "it is in the DOM" is not the claim.
      */
+    /* 🔴 On its own wizard step since row 31. */
+    await reveal(page, page.getByTestId('office-scoped-note'));
     await expect(page.getByTestId('office-scoped-note')).toBeVisible();
     await expect(page.getByTestId('office-scoped-note')).toContainText(
       'recorded by each office',
@@ -224,6 +227,8 @@ test.describe('registering an insurance company', () => {
     // behaviour.
     await page.goto('/provider-register-insurer');
     // VISIBLE, for the reason the test above records.
+    /* 🔴 On its own wizard step since row 31. */
+    await reveal(page, page.getByTestId('licensed-lines-hint'));
     await expect(page.getByTestId('licensed-lines-hint')).toBeVisible();
     await expect(page.getByTestId('licensed-lines-hint')).toContainText(
       'permits it to underwrite',

@@ -119,6 +119,19 @@ test.describe('live — a customer book is imported, not retyped', () => {
      * timed out at 240 seconds twice. ⟶ `filechooser` is the path a reader takes: press
      * «اختر ملفاً», then hand the browser the file.
      */
+    /*
+     * 🔴 AND THE SCREEN IS A WIZARD — FOUR STEPS, AND THE FILE IS ON THE SECOND.
+     *
+     * The saved snapshot from run 30 shows the strip plainly: «تنزيل قالب CSV تمّت» · «ملف CSV
+     * الحالية» · «ربط الأعمدة لم تبدأ» · «استيراد لم تبدأ», with «التالي» beneath. ⚠️ So the
+     * file control is not on screen after the download — which is why `setInputFiles` timed out
+     * at 240 seconds and then the file chooser never opened. ⛔ Neither was a product defect;
+     * the act was on step one the whole time.
+     *
+     * ⟶ The reader presses «التالي», and so does this.
+     */
+    await page.locator('[data-testid="import-step-next"]').click();
+
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.locator('[data-testid="import-file-choose"]').click(),
