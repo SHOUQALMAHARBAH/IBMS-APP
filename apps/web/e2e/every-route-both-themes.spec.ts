@@ -639,6 +639,25 @@ for (const theme of ['light', 'dark'] as const) {
               continue;
             }
           }
+          /*
+           * 🔴 THE POINTER IS MOVED AWAY FIRST, AND A MEASUREMENT TAKEN MID-TRANSITION IS NOT A
+           * MEASUREMENT — found 22 December, twice, with two DIFFERENT answers.
+           *
+           * `/declared-acts → button.ws-btn-secondary` was reported at `rgb(247, 248, 251)` on
+           * one run and `rgb(252, 253, 254)` on the next. Neither is a token, and that is the
+           * tell: both lie BETWEEN `--surface-card` (#fff) and `--surface-hover` (#f7f9fc). The
+           * button was under the mouse, and `.ws-btn-secondary:hover` swaps `--btn-fill` across
+           * a `var(--transition-base)` of 180ms — so the sweep sampled a frame of the fade.
+           *
+           * ⛔ THE GATE WAS NOT WEAKENED TO ABSORB IT. A hover colour IS a token colour once the
+           * transition finishes; what was wrong was reading it before it did. ⟶ Move the pointer
+           * off any control and let the transition run out, then sample.
+           *
+           * ⚠️ `0, 0` is the viewport corner, which no control occupies on any of the 111 routes.
+           */
+          await page.mouse.move(0, 0);
+          await page.waitForTimeout(250);
+
           const found = await offTokenControls(page);
           for (const f of found) offenders.push(`${route} → ${f}`);
 

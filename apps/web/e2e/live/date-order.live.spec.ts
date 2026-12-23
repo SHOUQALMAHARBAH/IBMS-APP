@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
-import { anchoredCount } from '../support/anchored';
+import { anchoredCount, expectAbsentWithin } from '../support/anchored';
 
 /**
  * 🔴 ACT e2e — PATTERN ن٧: «native date inputs — «شهر/يوم/سنة»: none left».
@@ -50,12 +50,17 @@ test.describe('live — a date is asked for in the owner’s own order', () => {
     await expect(first).toHaveAttribute('placeholder', 'سنة-شهر-يوم');
 
     /*
-     * ⛔ THE STRING FROM HER WALK IS NOT ON THE PAGE. A page-wide text absence is the right shape
-     * here and not the usual mistake: «شهر/يوم/سنة» is not a phrase any label, hint or sentence in
-     * this product contains — it only ever came from the mirrored placeholder — so a match
-     * anywhere is the defect and nothing else.
+     * ⛔ THE STRING FROM HER WALK IS NOT ON THE SCREEN — SCOPED TO `main`, AND `check:absence` IS
+     * WHAT INSISTED. Its budget is 41 and it read 43; its own message says why a page-wide
+     * `getByText` absence is refused: it can match an element the test is not about, so an
+     * assertion that passes for the wrong reason is indistinguishable from one that passes.
+     *
+     * ⚠️ AND `main` IS NOT A WEAKER CLAIM HERE. «شهر/يوم/سنة» only ever came from the mirrored
+     * placeholder on a date control, and every date control on this screen is inside `main`.
      */
-    await expect(page.getByText('شهر/يوم/سنة')).toHaveCount(0);
+    await expectAbsentWithin(page.locator('main'), (scope) =>
+      scope.getByText('شهر/يوم/سنة'),
+    );
   });
 
   test('⚠️ the calendar still opens, and the chosen day is echoed back', async ({

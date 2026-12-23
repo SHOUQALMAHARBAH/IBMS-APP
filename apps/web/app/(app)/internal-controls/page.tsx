@@ -588,12 +588,27 @@ export default function InternalControlsPage() {
                         pair is a rule in the schema and carries no responsible person -- so what
                         it can honestly say is WHERE the control lives: a database CHECK that makes
                         the violation impossible, or the application alone.
+
+                        🔴 AND IT USED TO ANSWER THAT WITH THE CONSTRAINT'S OWN NAME — WALK
+                        FINDING Q3, PATTERN ن٦: «عمود «قيد قاعدة البيانات» يعرض أسماء برمجية
+                        (`KYCRecord_maker_checker_distinct` · `PolicyChecking_maker_checker_distinct`…)».
+
+                        ⟶ The column asks a YES/NO question — its own heading is «قيد قاعدة
+                          البيانات» — and «نعم» / «لا» answers it exactly. ⛔ Both words are
+                          SHIPPED (`commonYes` / `commonNo`); nothing is written here.
+
+                        ⛔ AND «لا» REPLACES A DASH, which is the stronger half. A dash reads as
+                        «no value»; this is a definite NO — the control exists in the application
+                        and NOT in the database — and that is a fact a compliance officer needs
+                        stated, not left blank (message 74 row 8's rule, met from the other side).
+
+                        ⛔ THE CONSTRAINT'S NAME IS NOT SHOWN AT ALL. A database object's
+                        identifier is implementation detail, which `docs/frontend-ux-directive.md`
+                        reserves to the System/Security Administrator — ⚠️ and putting it behind a
+                        role test here would be a NEW capability on a screen, which is the owner's
+                        call rather than this row's.
                       */
-                      pair.dbCheckConstraint ? (
-                        <code style={monoStyle}>{pair.dbCheckConstraint}</code>
-                      ) : (
-                        '—'
-                      ),
+                      pair.dbCheckConstraint ? t('commonYes') : t('commonNo'),
                     ],
                   };
                 })}

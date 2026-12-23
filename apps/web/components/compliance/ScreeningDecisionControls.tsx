@@ -89,9 +89,17 @@ export function ScreeningDecisionControls({
   }
 
   /*
-   * ⟶ ONE NAMED BUTTON. ⚠️ It carries the subject's name in its accessible name and not in its
-   * visible text: six rows of «مراجعة <اسم>» is a column of sentences, and the row beside it
-   * already says whose match this is.
+   * ⟶ ONE NAMED BUTTON, AND ITS NAME IS ITS VISIBLE WORD.
+   *
+   * 🔴 A FIRST DRAFT GAVE IT `aria-label={t('smReviewReasonAria', { name })}` so a screen reader
+   * would hear WHICH match — and that string is the REASON BOX's own accessible name, so the
+   * trigger and the textarea inside the panel it opens answered to one name. `screening-
+   * matches.spec.ts` reported it as a strict-mode violation, which is the accessibility tree
+   * saying two controls are indistinguishable.
+   *
+   * ⚠️ SEVERAL BUTTONS READING «المراجعة» IN ONE TABLE IS THE RIGHT ANSWER, not a compromise:
+   * each sits in a row that names its own match, which is how a screen reader reports where it
+   * is — the same conclusion `DateBox`'s calendar button reached on the same day.
    */
   return (
     <Button
@@ -99,7 +107,6 @@ export function ScreeningDecisionControls({
       size="sm"
       disabled={busy}
       onClick={() => onOpen(match)}
-      aria-label={t('smReviewReasonAria', { name: match.subjectName })}
       data-testid={`review-match-${match.id}`}
     >
       {t('smReview')}

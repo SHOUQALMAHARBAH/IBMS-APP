@@ -525,6 +525,30 @@ async function ensureProviderOrganization(): Promise<void> {
  * migration that created the type says the same thing in its own words: the dashboard is
  * unreachable until somebody deliberately creates the operator.
  */
+/**
+ * 🔴 THE PROVIDER OPERATOR'S DISPLAYED NAME — WALK FINDING O1, PATTERN ن٦.
+ *
+ *   > «الشريط العلوي يكتب «Platform Operator» و«PO» بالإنجليزي في الواجهة العربية.»
+ *
+ * And the screen was right: that WAS the account's name. `AppNavbar` renders `user.fullName` and
+ * derives the avatar's initials from it, so a row seeded «Platform Operator» puts English in the
+ * top bar of every provider screen and «PO» in the circle beside it — in an Arabic-first product,
+ * on the one account the platform's own staff sign in to.
+ *
+ * ⛔ AND THE WORDS ARE NOT WRITTEN HERE. «مشغّل المنصّة» already ships, in `company.ts`'s own
+ * sentence about this very referent — *«هذه هي البيانات التي سجّلها مشغّل المنصّة عن شركتكم»* — so
+ * this is a shipped phrase used for the thing it already names, which is what decision 180
+ * ruling 1 leaves the engineer. ⚠️ It is also exactly what the English said: the account's name
+ * IS its role, in both languages now.
+ *
+ * ⛔ AND IT IS THE PROVIDER ORGANIZATION ONLY. No brokerage office has such an account, so
+ * decision 131 is untouched and no grant moves.
+ */
+const PROVIDER_OPERATOR_DISPLAY_NAME = "مشغّل المنصّة";
+
+/** What the seed used to write, and the ONLY value the correction below will overwrite. */
+const PROVIDER_OPERATOR_LEGACY_NAME = "Platform Operator";
+
 async function ensureProviderAdminUser(): Promise<void> {
   const email = process.env.PROVIDER_ADMIN_EMAIL ?? "operator@ibms.local";
 
@@ -541,6 +565,27 @@ async function ensureProviderAdminUser(): Promise<void> {
   // has already chosen. An upsert with a fresh random hash in its `update` would silently lock
   // them out on every re-seed.
   if (existing) {
+    /*
+     * ⚠️ ONE NARROW CORRECTION, AND IT FIRES ONLY WHILE THE STORED NAME IS STILL OURS.
+     *
+     * A database seeded before walk finding O1 holds «Platform Operator», which this seed wrote.
+     * ⛔ The branch is keyed on that EXACT value, so a name the owner or an operator has since
+     * chosen is never touched — the same shape message 77's `legalBasis` correction uses, and
+     * for the same reason: a seed that overwrote a human's edit would be worse than the defect.
+     *
+     * ⛔ AND THE PASSWORD IS STILL UNTOUCHED. The sentence below said so and still has to be
+     * true; nothing here reads, writes or resets a credential.
+     */
+    if (existing.fullName === PROVIDER_OPERATOR_LEGACY_NAME) {
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { fullName: PROVIDER_OPERATOR_DISPLAY_NAME },
+      });
+      console.log(
+        `Provider operator ${email} — display name corrected to Arabic (walk finding O1). Password untouched.`,
+      );
+      return;
+    }
     console.log(
       `Provider operator ${email} already exists — password untouched.`,
     );
@@ -571,7 +616,7 @@ async function ensureProviderAdminUser(): Promise<void> {
     data: {
       organizationId: PROVIDER_ORGANIZATION_ID,
       email,
-      fullName: "Platform Operator",
+      fullName: PROVIDER_OPERATOR_DISPLAY_NAME,
       passwordHash,
       // FALSE on purpose. `mustChangePassword` is for an administrator who HANDED somebody a
       // password and wants it changed on first use. Nobody was handed anything here — the account

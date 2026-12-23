@@ -5,6 +5,7 @@ import {
   anchoredCount,
   anchoredEvaluateAll,
   anchoredTexts,
+  expectAbsentWithin,
   expectNone,
 } from './support/anchored';
 
@@ -690,10 +691,11 @@ test.describe('row 22 — every date box asks in the owner’s own order', () =>
      * `localDateOrderPlaceholder` produced on a machine set to US English; the assertion is on the
      * page's own text so it covers a placeholder, a label and a hint alike.
      */
-    await expect(
-      page.getByText('شهر/يوم/سنة'),
-      'the browser-ordered placeholder is back',
-    ).toHaveCount(0);
+    /* ⚠️ SCOPED TO `main` — `check:absence` refuses a page-wide text absence, because it can
+       match an element the test is not about. Every date control here is inside `main`. */
+    await expectAbsentWithin(page.locator('main'), (scope) =>
+      scope.getByText('شهر/يوم/سنة'),
+    );
 
   });
 });

@@ -1857,3 +1857,4 @@ test.describe('@screens the per-screen grant control', () => {
     await expect(row.getByTestId('screen-revoke-/invoices')).toBeDisabled();
   });
 });
+

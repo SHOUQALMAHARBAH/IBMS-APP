@@ -19,6 +19,7 @@ import { ApiError } from "../../../lib/auth/api-client";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { formatDate } from '../../../lib/i18n/format';
 import { useLanguage } from "../../../lib/i18n/language-context";
+import { screeningProviderWord } from '../../../lib/i18n/stored-value-words';
 import {
   loadIndependently,
   namedFailures,
@@ -235,7 +236,13 @@ export default function ScreeningHealthPage() {
             </div>
             <div style={row}>
               <span>{t('shName')}</span>
-              <span>{health.providerName}</span>
+              <span>
+                {screeningProviderWord(
+                  health.provider,
+                  health.providerName,
+                  language,
+                )}
+              </span>
             </div>
             <p style={{ marginBottom: 0, color: 'var(--ink-secondary)' }}>{health.detail}</p>
 
@@ -487,7 +494,13 @@ export default function ScreeningHealthPage() {
                   {overview.attempts.recentUnresolved.map((row_) => (
                     <Tr key={row_.correlationId}>
                       <Td>{t(ENUM_LABEL.ScreeningAttemptOutcome[row_.outcome])}</Td>
-                      <Td>{row_.providerName}</Td>
+                      <Td>
+                        {screeningProviderWord(
+                          row_.provider,
+                          row_.providerName,
+                          language,
+                        )}
+                      </Td>
                       {/* The reason names the remedy, never the customer. */}
                       <Td>{row_.failureReason ?? "—"}</Td>
                     </Tr>

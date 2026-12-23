@@ -185,6 +185,18 @@ export default function BcpDrPlansPage() {
   const chain: Step[] = (coverage ?? []).map((entry) => ({
     label: t(ENUM_LABEL.BcpDrScenario[entry.scenario]),
     state: entry.scenario === selected ? 'current' : entry.hasPlan ? 'done' : 'todo',
+    /*
+     * 🔴 THE FACT, AS THE STEP'S OWN NOTE — WALK FINDING A20, AND THE SECOND HALF OF IT.
+     *
+     * Her finding is that «تمّت» is a STAGES word for a thing that is not a stage, so `kind="filter"`
+     * stops emitting the state words. ⚠️ But «لا توجد خطة مسجّلة» was riding in the SAME slot and
+     * is not a progress claim at all — it is a fact about this scenario, and the first draft threw
+     * it away with the word that was wrong.
+     *
+     * ⟶ `note` is the caller's own word for one box, which `filter` mode keeps for exactly this.
+     *   ⛔ And it is the SHIPPED sentence, the same one the card below prints.
+     */
+    note: entry.hasPlan ? undefined : t('bcpNoPlanOnFile'),
     onSelect: () => {
       setSelected(entry.scenario);
       setTestingId(null);

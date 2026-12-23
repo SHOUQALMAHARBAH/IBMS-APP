@@ -271,6 +271,8 @@ export interface ScreeningOverview {
       correlationId: string;
       outcome: ScreeningAttemptOutcome;
       failureReason: string | null;
+      /** The provider's KIND, which has an Arabic label — walk finding Q5. */
+      provider: ScreeningProviderKind;
       providerName: string;
       startedAt: string;
       durationMs: number | null;

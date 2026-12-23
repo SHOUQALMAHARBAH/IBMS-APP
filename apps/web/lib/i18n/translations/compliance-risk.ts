@@ -715,7 +715,7 @@ export const COMPLIANCE_RISK = {
     // ---- Internal controls (#56) --------------------------------------------
     icHeading: 'الضوابط الداخلية — تدقيق الموافقة الذاتية',
     icIntro:
-      'كل ثنائية «منفّذ/مدقّق» في المخطّط (الجزء A.5)، تُفحص مباشرةً بحثاً عن صف يكون فيه المنفّذ والمدقّق الشخص نفسه. وكل ثنائية مسنودة أصلاً بقيد في قاعدة البيانات يُفترض أن يجعل ذلك مستحيلاً — فالنتيجة النظيفة هي المتوقّع لا المفاجئ. ويُنفَّذ هذا الفحص تلقائياً كل ليلة أيضاً.',
+      'كل ثنائية «منفّذ/مدقّق» في المخطّط، تُفحص مباشرةً بحثاً عن صف يكون فيه المنفّذ والمدقّق الشخص نفسه. وكل ثنائية مسنودة أصلاً بقيد في قاعدة البيانات يُفترض أن يجعل ذلك مستحيلاً — فالنتيجة النظيفة هي المتوقّع لا المفاجئ. ويُنفَّذ هذا الفحص تلقائياً كل ليلة أيضاً.',
     icViolationsHeading: 'مخالفات الموافقة الذاتية المكتشفة',
     /*
      * OWNER DECISION 54 — HERS VERBATIM, and the reasoning is part of the decision.
@@ -1779,7 +1779,7 @@ export const COMPLIANCE_RISK = {
 
     icHeading: 'Internal controls — self-approval audit',
     icIntro:
-      'Every maker/checker pair in the schema (Part A.5), scanned live for a row where the maker and checker resolve to the same person. Each pair is already backed by a database constraint that should make this impossible — a clean run is the expected outcome, not a surprise. This also runs automatically every night.',
+      'Every maker/checker pair in the schema, scanned live for a row where the maker and checker resolve to the same person. Each pair is already backed by a database constraint that should make this impossible — a clean run is the expected outcome, not a surprise. This also runs automatically every night.',
     icViolationsHeading: 'Self-approval violations found',
     icTruncatedNote:
       '(incomplete result — only the first 20,000 records were scanned)',

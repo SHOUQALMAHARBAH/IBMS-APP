@@ -222,13 +222,19 @@ test('neither compliance date can be set in the future', async ({ page }) => {
   await page.getByTestId('correct-employee-open').click();
   // The server refuses a future value outright — these are records of something that already
   // happened — so the control says so rather than letting the reader find out through a 422.
+  /*
+   * ⚠️ `data-date-max`, NOT `max` — walk pattern ن٧, 22 December. The visible control is the
+   * product's own text box now and a text input has no `max`, so `DateBox` publishes the ceiling
+   * as a data attribute and re-asserts it through `setCustomValidity`. ⛔ The ceiling itself is
+   * unchanged, and so is this test's claim.
+   */
   const today = new Date().toISOString().slice(0, 10);
   await expect(page.getByTestId('correct-confidentiality')).toHaveAttribute(
-    'max',
+    'data-date-max',
     today,
   );
   await expect(page.getByTestId('correct-background-check')).toHaveAttribute(
-    'max',
+    'data-date-max',
     today,
   );
 });

@@ -580,6 +580,13 @@ export default function ComplaintsPage() {
                               ),
                             )
                           }
+                          /* ⚠️ AN EXPLICIT HOOK — walk finding M13 put this act inside a
+                             `SidePanel`, whose own dismiss control is also named «إغلاق».
+                             Two buttons with one accessible name in one panel is a real
+                             ambiguity, and a test reaching for «Close» cannot tell them
+                             apart. ⛔ The WORDS are not changed: both are correct for what
+                             they do, and renaming either would be writing a label. */
+                          data-close-complaint={c.id}
                         >
                           {t('complaintsCloseButton')}
                         </button>

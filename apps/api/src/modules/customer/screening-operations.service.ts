@@ -81,6 +81,21 @@ export class ScreeningOperationsService {
           correlationId: true,
           outcome: true,
           failureReason: true,
+          /*
+           * 🔴 THE KIND, ADDED FOR WALK FINDING Q5 — PATTERN ن٦.
+           *
+           * `providerName` is the provider's own free text: the built-in one calls itself
+           * «Built-in watchlist cache (OFAC SDN + UN Consolidated)», which is the whole of her
+           * «إنجليزي («Built» · «watchlist» · «cache»)». ⟶ The KIND is an enum the product
+           * already has an Arabic label for (`ScreeningProviderKind.built_in`), so sending it
+           * lets the screen name the provider in the reader's own language.
+           *
+           * ⛔ `providerName` STAYS ON THE WIRE. A COMMERCIAL provider's name is that vendor's
+           * own and belongs on screen as it is — the same rule an insurer's legal name follows.
+           * The screen prefers the label and falls back to the name, which is what makes this
+           * safe for a provider nobody has labelled yet.
+           */
+          provider: true,
           providerName: true,
           startedAt: true,
           durationMs: true,

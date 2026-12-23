@@ -77,7 +77,27 @@ export function PermissionMatrix({
 }) {
   const { t, language } = useLanguage();
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  /*
+   * 🔴 THERE IS NO `open` STATE ANY MORE, AND REMOVING IT IS THE FIX — 22 December.
+   *
+   * This held `useState<Set<string>>` and rendered `<details open={isOpen}>`, syncing back from
+   * `onToggle`. ⛔ That is a race the component cannot win: **`toggle` is an ASYNCHRONOUS event**.
+   * The browser opens the element, and the `toggle` event is queued — so ANY re-render that
+   * lands in between re-applies `open={false}` and snaps the module shut before React is ever
+   * told it was opened.
+   *
+   * ⚠️ AND A PARENT RE-RENDER ON THE SAME CLICK IS ORDINARY. Walk finding A24 gave the English
+   * name field an `onBlur`, and clicking a module header BLURS it — so expanding a module after
+   * touching that box stopped working entirely. ⟶ Isolated by bisection: pre-A24
+   * `RoleCreateForm` + this component = pass; A24 with only its `onBlur` removed = pass.
+   *
+   * ⛔ IT WAS NOT A TEST ARTIFACT. A reader who types a name and then opens a module meets
+   * exactly this, and nothing in the product told anyone.
+   *
+   * ⟶ The DOM owns a `<details>` the reader toggles, which is what `<details>` is for. React
+   *   forces `open` ONLY while a search is running, because a result must reveal what it
+   *   matched; with no query the attribute is `undefined` and React leaves the element alone.
+   */
 
   const modules = useMemo(() => buildMatrix(catalogue), [catalogue]);
   const normalisedQuery = query.trim().toLowerCase();
@@ -367,21 +387,13 @@ export function PermissionMatrix({
         // A search result opens what it matched: making someone expand a module to see the row they
         // just searched for is the same as not finding it.
         const isOpen =
-          normalisedQuery.length > 0 || open.has(moduleEntry.module);
+          normalisedQuery.length > 0 || undefined;
         return (
           <details
             key={moduleEntry.module}
             open={isOpen}
             style={matrixModuleStyle}
             data-module={moduleEntry.module}
-            onToggle={(e) => {
-              if (normalisedQuery) return;
-              const next = new Set(open);
-              if ((e.currentTarget as HTMLDetailsElement).open)
-                next.add(moduleEntry.module);
-              else next.delete(moduleEntry.module);
-              setOpen(next);
-            }}
           >
             <summary>
               {t(MODULE_LABEL[moduleEntry.module] ?? 'roleModuleOther')}

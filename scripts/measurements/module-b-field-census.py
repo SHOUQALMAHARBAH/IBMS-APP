@@ -793,6 +793,28 @@ _free(
     "insFormsColLabel", "insFormsColLabelEn", "insFormsSourceRefLabel",
 )
 
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# 🔴 WALK PATTERN ن٧, 22 DECEMBER — THE DATE BOX BECAME VISIBLE TO THIS CENSUS BY BEING BUILT.
+#
+# `DateBox` draws the product's own text input now, with the owner's «سنة-شهر-يوم» as a real
+# `placeholder` — and a `placeholder={t(…)}` is one of the shapes this census identifies a field
+# by, so `dashDatePlaceholder` arrived as a new, undecided row the moment the control shipped.
+#
+# ⚠️ IT IS NOT A FIELD AT ALL, which is why it is declared rather than counted. It is ONE
+# primitive's placeholder, shared by every date in the product; the census's question — «are this
+# field's values a known set that should become a pick-list?» — has no meaning for it. ⛔ And the
+# answer could not be «pick-list» in any case: a date's values are every date.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+_free(
+    "not a field — the ONE date primitive's placeholder, shared by every date control in the "
+    "product. ⛔ A date is not a closed set and never becomes a pick-list: `DateBox` already "
+    "offers the browser's own calendar behind a button, which is the picker a date has. ⚠️ It "
+    "appears here only because walk pattern ن٧ replaced `<input type=\"date\">` with the "
+    "product's own box, and a real `placeholder` is one of the shapes this census reads a field "
+    "by — the same way message 74 row 9c's seventeen fields became visible by being converted.",
+    "dashDatePlaceholder",
+)
+
 
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""

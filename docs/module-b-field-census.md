@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 456 |
-| distinct fields | 302 |
+| text controls on screens | 457 |
+| distinct fields | 303 |
 | decided `pick-list ✓` (done) | 73 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 227 |
+| decided `free text` | 228 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -99,6 +99,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `customerWizardTaxRegLabel` | free text | components/customer/CustomerOnboardingWizard | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `customersSearchLabel` | free text | /customers | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `cycle-label` | free text | components/access-recertification/StartCyclePanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `dashDatePlaceholder` | free text | components/ui/DateField | not a field — the ONE date primitive's placeholder, shared by every date control in the product. ⛔ A date is not a closed set and never becomes a pick-list: `DateBox` already offers the browser's own calendar behind a button, which is the picker a date has. ⚠️ It appears here only because walk pattern ن٧ replaced `<input type="date">` with the product's own box, and a real `placeholder` is one of the shapes this census reads a field by — the same way message 74 row 9c's seventeen fields became visible by being converted. |
 | `dashInsuranceLineLabel` | pick-list ✓ | /dashboards/claims · /dashboards/financial · /dashboards/policy · /dashboards/sales | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
 | `dashPeriodLabel` | free text | /dashboards/insurer-employee-performance · /dashboards/policy · /dashboards/sales | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `declaredActsFilterArticle` | pick-list ✓ | /declared-acts | already a pick-list, fed from data |

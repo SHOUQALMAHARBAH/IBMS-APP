@@ -108,10 +108,27 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
       'the panel accuses the reader on open — A24',
     ).toHaveCount(0);
 
-    /* ⟶ AND IT IS STILL EARNED: leaving the box empty is the moment the form may have an
-       opinion about what is in it. */
-    await nameEn.click();
-    await nameEn.blur();
+    /*
+     * ⟶ AND IT IS STILL EARNED: pressing the button on an empty box is the moment the form may
+     *   have an opinion about what is in it.
+     *
+     * ⛔ AND NOT ON BLUR, WHICH A BISECTION RULED OUT. A first draft revealed the sentence when
+     * the reader left the box empty; clicking a permission module BLURS this input, and
+     * `<details>`'s `toggle` event is asynchronous — so the re-render snapped shut the module
+     * the reader had just expanded. Four `roles.spec.ts` tests that never touch this field said
+     * so.
+     */
+    await page.locator('[data-create-role-submit]').click();
+    await expect(page.locator('[data-machine-name-problem]')).toBeVisible();
+
+    /*
+     * ⚠️ AND THE OTHER HALF OF THE SAME SENTENCE IS NOT DELAYED AT ALL. `machineNameProblem`
+     * answers two things, and only «nothing typed yet» is premature: a name that CANNOT produce
+     * an identifier («دور جديد» folds to nothing) is feedback about what the reader just did, and
+     * waiting for a blur there would make them type a whole name before learning the box cannot
+     * take it. ⛔ `roles.spec.ts` asserts this and a first draft of the fix broke it.
+     */
+    await nameEn.fill('دور جديد');
     await expect(page.locator('[data-machine-name-problem]')).toBeVisible();
   });
 });

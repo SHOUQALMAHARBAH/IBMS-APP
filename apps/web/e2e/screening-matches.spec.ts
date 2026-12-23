@@ -3,6 +3,21 @@ import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
+/**
+ * 🔴 OPEN THE DECISION PANEL — WALK FINDING Q4, PATTERN ن٣, 22 DECEMBER.
+ *
+ * The reason box, the clearance block and the three decision buttons used to be IN the table
+ * cell; «صفّ واحد فيه قائمة إسناد وزرّ ومربّع ملاحظة ومربّع سبب وزرّا قرار». They are in a
+ * `SidePanel` now, behind one «المراجعة» button per row.
+ *
+ * ⛔ EVERY ASSERTION IN THIS FILE IS UNCHANGED. Only the step that reaches them is new, which is
+ * a spec following its screen rather than a property being relaxed.
+ */
+async function openDecision(page: Page): Promise<void> {
+  await page.locator('[data-testid^="review-match-"]').first().click();
+  await expect(page.locator('[role="dialog"]')).toBeVisible();
+}
+
 // Process 49 — the sanctions match review queue.
 //
 // This screen is the ENTIRE justification for fuzzy matching. Containment
@@ -222,6 +237,7 @@ test("shows a pending fuzzy match and refuses a decision without a written reaso
   // The reason IS the control — it is the record a regulator asks for when
   // questioning why a name that matched a sanctions list was let through. Both
   // buttons stay disabled until one is written.
+  await openDecision(page);
   const clear = page.getByRole("button", { name: "Clear (false positive)" });
   const confirm = page.getByRole("button", { name: "Confirm match" });
   await expect(clear).toBeDisabled();
@@ -282,6 +298,7 @@ test("a first press records the officer's own half, not the decision", async ({
   });
 
   await page.goto("/screening-matches");
+  await openDecision(page);
   await page
     .getByLabel("Review reason for Ahmad Khalid Yousef Al Hashimi")
     .fill(
@@ -321,6 +338,7 @@ test("a second person's press records the decision and sends the written reason"
   await page.goto("/screening-matches");
   // The colleague's own basis is ON THE ROW, because a second person asked to agree with a
   // conclusion has to be able to read it. Presence first, so the absence below is anchored.
+  await openDecision(page);
   await expect(page.getByTestId("clearance-state-sm-1")).toContainText(
     "A colleague recorded this as a false positive",
   );
@@ -362,6 +380,7 @@ test("the recorder sees that it is waiting, and can withdraw their own half", as
   );
 
   await page.goto("/screening-matches");
+  await openDecision(page);
   await expect(page.getByTestId("clearance-state-sm-1")).toContainText(
     "Waiting for a second person",
   );
@@ -400,6 +419,7 @@ test("an OPEN case cannot be decided, says why, and offers the assignment", asyn
   // `caseCanBeDecided` left all 13 tests green, which is § 1.51(d) — a guard
   // whose test cannot observe it. With a valid reason present, the ONLY
   // remaining cause of the disabled button is that the case is not decidable.
+  await openDecision(page);
   await page
     .getByLabel(/Review reason/i)
     .fill("Checked the identifiers and this is a clear false positive.");
@@ -561,6 +581,15 @@ test("a non-reviewer can read the queue but cannot adjudicate it", async ({
 
   await expect(page.getByText("Acme Trading Co.")).toBeVisible();
   await expect(page.getByText("Compliance Officer only")).toBeVisible();
+  /*
+   * ⛔ AND THE WAY IN IS ABSENT, WHICH IS THE CLAIM SINCE WALK FINDING Q4 (pattern ن٣): the
+   * decision form lives in a `SidePanel` now, so what a non-reviewer must not have is the
+   * «المراجعة» BUTTON that opens it. ⚠️ Asserting only the buttons INSIDE the panel would
+   * now pass for the wrong reason — they are absent for everybody until a panel is opened.
+   */
+  await expect(
+    page.locator('[data-testid^="review-match-"]'),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Clear (false positive)" }),
   ).toHaveCount(0);

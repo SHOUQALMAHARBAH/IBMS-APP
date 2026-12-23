@@ -75,17 +75,38 @@ export function RoleCreateForm({
    * red `role="alert"` under the first box, telling a reader off for not having done something
    * they had not yet had the chance to do. ⚠️ A screen reader announced it on open, too.
    *
-   * ⟶ The sentence is UNCHANGED and still true; what changes is WHEN it is earned. A reader has
-   *   earned it once they have left the box (`blur`) or pressed the button — which is the moment
-   *   the form has a right to an opinion about what they typed.
+   * ⟶ The sentence is UNCHANGED and still true; what changes is WHEN it is earned: pressing the
+   *   button, which is the moment the form has a right to an opinion about what is in it.
+   *
+   * 🔴 AND THERE IS DELIBERATELY NO `onBlur`, WHICH COST A BISECTION TO LEARN. The first draft
+   * also revealed the sentence when the reader left the box empty — reasonable, and it broke
+   * four `roles.spec.ts` tests that never touch this field. Clicking a permission module BLURS
+   * this input, so the handler re-rendered the form mid-click, and `<details>`'s `toggle` event
+   * is ASYNCHRONOUS: the module the reader had just expanded snapped shut before React heard
+   * about it. ⟶ `PermissionMatrix` no longer fights the DOM for that attribute either (its own
+   * note records why), and this form no longer re-renders on a click that is not about it.
    *
    * ⛔ THE SUBMIT BUTTON'S `disabled` IS NOT GATED ON THIS, deliberately. The state «this form is
    * not ready» is true from the first paint; only the ACCUSATION is premature. Gating both would
    * mean a form that looks ready and refuses on press.
    */
-  const [nameEnTouched, setNameEnTouched] = useState(false);
   const [attempted, setAttempted] = useState(false);
-  const showNameProblem = nameProblem !== null && (nameEnTouched || attempted);
+  /*
+   * ⚠️ AND THE GATE IS ON `'empty'` ALONE, WHICH THE SPEC IS WHAT SHARPENED.
+   *
+   * `machineNameProblem` answers two different things:
+   *
+   *   `'empty'`       nothing has been typed. 🔴 Her A24 exactly — an accusation before the act.
+   *   `'unreadable'`  something HAS been typed and no identifier can be derived from it
+   *                   («دور جديد» folds to nothing). ⟶ That is feedback about what the reader
+   *                   just did, and waiting for a blur to say so would make them type a whole
+   *                   name before learning the box cannot take it.
+   *
+   * ⛔ So only the first waits. `roles.spec.ts` asserts the second appears on typing, and it was
+   * right to: a first draft gated both and broke it, which is the test doing its job.
+   */
+  const showNameProblem =
+    nameProblem === 'empty' ? attempted : nameProblem !== null;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -129,7 +150,6 @@ export function RoleCreateForm({
         <input
           value={nameEn}
           onChange={(e) => setNameEn(e.target.value)}
-          onBlur={() => setNameEnTouched(true)}
           required
           /* An explicit hook. The edit panel carries fields with the same labels, and a test
              that reaches for a label here has to guess which form it landed in. */
@@ -146,13 +166,29 @@ export function RoleCreateForm({
         </output>
         <small>{t('roleMachineNameHint')}</small>
       </label>
-      {showNameProblem ? (
-        <p role="alert" style={errorStyle} data-machine-name-problem>
-          {nameProblem === 'empty'
-            ? t('roleEnglishNameRequired')
-            : t('roleMachineNameUnreadable')}
-        </p>
-      ) : null}
+      {/*
+        🔴 A STABLE SLOT, AND IT IS NOT TIDINESS — IT IS WHAT `roles.spec.ts` MEASURED.
+        
+        Gating the sentence changed this form's FIRST RENDER: the `<p>` used to be present on
+        mount (an empty English name is `'empty'`, which was always truthy) and now it is not.
+        ⟶ Four tests that never touch this field began failing, the sharpest being «the
+        section-level control selects EVERY permission in that section»: a `<details>` in the
+        permission matrix below would not open on a click.
+        
+        ⚠️ ISOLATED BY BISECTION, not by reading — three suspects reverted and rebuilt, the test
+        passed; `RoleCreateForm` restored alone, it failed again. ⛔ A conditional element that
+        appears and disappears in a long child list is a reconciliation hazard for everything
+        after it, so the SLOT is always rendered and only its CONTENTS come and go.
+      */}
+      <div data-machine-name-slot="">
+        {showNameProblem ? (
+          <p role="alert" style={errorStyle} data-machine-name-problem>
+            {nameProblem === 'empty'
+              ? t('roleEnglishNameRequired')
+              : t('roleMachineNameUnreadable')}
+          </p>
+        ) : null}
+      </div>
       <label style={roleCreateLabelStyle}>
         {t('roleFieldNameAr')}
         <input
