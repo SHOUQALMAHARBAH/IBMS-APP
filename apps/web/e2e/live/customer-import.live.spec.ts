@@ -93,13 +93,23 @@ test.describe('live — a customer book is imported, not retyped', () => {
      * because of it — so the act was looking for an api key in a clerk's spreadsheet and
      * reported «the template still has a legal-name column» when it has one and it is worded.
      *
-     * ⚠️ The mapping select is PRE-FILLED from the same call that wrote the csv, and the screen
-     * matches on `header.indexOf(heading.trim())` — an exact string. So its value IS the heading,
-     * and reading it is the only way to learn the column that cannot drift from the file.
+     * 🔴 AND THE MAPPING TABLE DOES NOT EXIST UNTIL A FILE IS CHOSEN — run 26's own finding.
+     * `headings` is set by `chooseFile`, not by the download, so reading the select straight
+     * after taking the template waited out the whole 120-second timeout against a screen showing
+     * only the template card and the import log. ⚠️ The saved snapshot is what says so.
+     *
+     * ⟶ So the template is UPLOADED AS IT CAME first, which is what a clerk does to see the
+     *   mapping, and only then is the select readable. Its value IS the heading: the screen
+     *   matches on `header.indexOf(heading.trim())`, an exact string.
      */
-    const nameHeading = (
-      await page.locator('[data-testid="import-map-legalName"]').inputValue()
-    ).trim();
+    await page.locator('[data-testid="import-file"]').setInputFiles({
+      name: 'walk-template.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv, 'utf8'),
+    });
+    const mapped = page.locator('[data-testid="import-map-legalName"]');
+    await mapped.waitFor({ state: 'visible', timeout: 20_000 });
+    const nameHeading = (await mapped.inputValue()).trim();
     expect(nameHeading, 'the screen maps a column to the legal name').not.toBe('');
     const nameAt = headers.findIndex((h) => h.trim() === nameHeading);
     expect(

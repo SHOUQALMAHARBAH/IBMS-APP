@@ -103,7 +103,26 @@ test.describe('live — the Arabic UI renders Arabic', () => {
        * and an `aria-label` are not what a reader sees, and counting them would make this gate
        * unfixable without deleting test hooks.
        */
-      const words = text.match(/[A-Za-z]{4,}/g) ?? [];
+      /*
+       * 🔴 A RECORD'S REFERENCE NUMBER IS NOT A LATIN WORD, AND IT IS A DIFFERENT RULE.
+       *
+       * `/sla-dashboard` names each timer's subject as «حالات التجديد رقم <uuid>» — owner
+       * decision 49's own answer to WHICH record, since an SLA timer's subject has no readable
+       * handle. A uuid's hex runs then read as words: `dfad`, `abce`, `cbce`, `faba`.
+       *
+       * ⛔ THE GATE IS NOT WIDENED TO FORGIVE THEM — they are REMOVED before the words are read,
+       * because whether an identifier may be printed at all is walk finding A15's rule and has
+       * its own act (`forms-and-wording`, «the audit trail prints a number only where it is a
+       * link»). One claim per gate: this one is about WORDS an Arabic reader did not ask for.
+       *
+       * ⚠️ A uuid ONLY — anchored on the 8-4-4-4-12 shape. A bare hex run is left in, so a
+       * screen printing a raw hash is still caught.
+       */
+      const withoutRecordNumbers = text.replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+        ' ',
+      );
+      const words = withoutRecordNumbers.match(/[A-Za-z]{4,}/g) ?? [];
       const offenders = [
         ...new Set(words.filter((w) => !ALLOWED.has(w.toLowerCase()))),
       ];

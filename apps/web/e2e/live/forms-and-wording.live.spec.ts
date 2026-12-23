@@ -89,7 +89,11 @@ test.describe('live — the forms say what they are', () => {
     /* ⚠️ `required` on the ARABIC box and not on the English one — decision 151/3, read off the
        live DOM rather than off the source. */
     await expect(ar).toHaveAttribute('required', '');
-    await expect(page.locator('[data-new-name-en]').first()).not.toHaveAttribute(
+    /* ⚠️ THE ENGLISH BOX'S HOOK IS `data-new-name`, NOT `data-new-name-en` — read off the
+       screen after run 26 reported «element(s) not found» for a box that is plainly there. The
+       Arabic one is suffixed because it was ADDED beside an existing hook; renaming the original
+       would be editing a test hook to suit a test. */
+    await expect(page.locator('[data-new-name]').first()).not.toHaveAttribute(
       'required',
       '',
     );
