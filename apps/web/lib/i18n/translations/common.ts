@@ -123,6 +123,18 @@ export const COMMON = {
     commonDelete: 'حذف',
     commonClose: 'إغلاق',
     /*
+     * The calendar button beside every date box — walk pattern ن٧.
+     *
+     * ⚠️ THE WORD IS NOT A NEW ONE. «التقويم» already ships three times over in
+     * `compliance-screening.ts` (`slapCalendar`, `slapHolidayCalendar`, `slapCreateCalendar`),
+     * so nothing was written here: decision 180 ruling 1 hands the engineer REFUSALS and
+     * ERRORS, not labels, and a label that already exists in Arabic for this exact object is
+     * used rather than invented. ⟶ It is in `common` because the control is now in every
+     * screen that takes a date, and three namespaced copies of one word is how two of them
+     * eventually disagree.
+     */
+    commonCalendar: 'التقويم',
+    /*
      * 🔴 THE ORDER A DATE IS TYPED IN — owner decision 199 ruling 2, item 12.
      *
      * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered in
@@ -611,6 +623,7 @@ export const COMMON = {
     commonRename: 'Rename',
     commonDelete: 'Delete',
     commonClose: 'Close',
+    commonCalendar: 'Calendar',
     commonDateOrder: 'dd/mm/yyyy',
     commonBack: 'Back',
     commonSubmit: 'Submit',

@@ -94,41 +94,20 @@ export function DateEcho({ value }: { value: string }) {
   );
 }
 
-/**
- * «يوم/شهر/سنة» in the order THIS BROWSER draws a date in — row 1 of message 73.
+/*
+ * 🔴 `localDateOrderPlaceholder` STOOD HERE AND IS GONE — WALK PATTERN ن٧, 22 DECEMBER.
  *
- * ## 🔴 WHY A COMPUTED ORDER AND NOT THE SHIPPED STRING AS IT STANDS
+ * It computed the order THIS BROWSER draws a date in, through `Intl.DateTimeFormat()` with no
+ * locale, and rendered the owner's three words in it. Its own header gave the reason: *«A
+ * placeholder claiming an order the browser does not use would replace an English wrong answer
+ * with an Arabic one»* — which was true for as long as the browser owned the box.
  *
- * `dashDatePlaceholder` is «سنة-شهر-يوم», which describes the VALUE a date input carries
- * (`YYYY-MM-DD`) and not necessarily the order its segments are DRAWN in — on this machine the
- * native control draws month first. A placeholder claiming an order the browser does not use
- * would replace an English wrong answer with an Arabic one.
- *
- * ⟶ `Intl.DateTimeFormat()` with NO locale resolves the browser's own, which is exactly what the
- *   native control follows; `formatToParts` gives the order AND the separator. The three words are
- *   SLICED from the shipped string rather than written (decision 180 ruling 1).
- *
- * ⛔ Returns `null` if the slice does not yield three parts, so a dictionary edit that changed that
- *   string's shape loses the placeholder rather than rendering «undefined/undefined/undefined».
+ * ⚠️ AND IT IS WHAT PRODUCED «شهر/يوم/سنة», the string her walk names. On a machine set to US
+ * English the mirror is month-first, so the control asked in Arabic for the order the user agent
+ * happened to use. ⟶ `DateBox` draws the box itself now, in the value's own `YYYY-MM-DD` order,
+ * so there is no browser order left to mirror. The measurement that justified this function is
+ * kept in `field.styles.ts` beside the styles it positioned.
  */
-export function localDateOrderPlaceholder(shipped: string): string | null {
-  const words = shipped.split('-').map((w) => w.trim());
-  if (words.length !== 3 || words.some((w) => w.length === 0)) return null;
-  const [year, month, day] = words;
-  const byType: Record<string, string> = { year, month, day };
-  try {
-    const parts = new Intl.DateTimeFormat().formatToParts(new Date(2026, 2, 4));
-    const out = parts
-      .map((p) =>
-        p.type === 'literal' ? p.value : (byType[p.type] ?? ''),
-      )
-      .join('');
-    return out.trim().length > 0 ? out : null;
-  } catch {
-    // A runtime with no `Intl` still gets the shipped string, which is better than nothing.
-    return shipped;
-  }
-}
 
 /**
  * The echo for a MONTH control — the same contract as `DateEcho`, for a value with no day in it.

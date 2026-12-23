@@ -206,6 +206,7 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               value={lossDate}
               onChange={(ev) => setLossDate(ev.target.value)}
               max={todayForDateInput()}
+              boundsLabel={t('claimLossDueDateLabel')}
               aria-invalid={Boolean(fieldErrorsByName['lossDate'])}
               aria-describedby={fieldErrorsByName['lossDate'] ? 'claim-loss-date-error' : undefined}
             />

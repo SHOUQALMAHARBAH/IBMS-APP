@@ -585,7 +585,7 @@ test.describe('row 1 — /audit-trail asks for no identifier', () => {
   });
 });
 
-test.describe('row 22 — every date box clears the calendar icon', () => {
+test.describe('row 22 — every date box asks in the owner’s own order', () => {
   test('@shot the two date fields on /audit-trail, in the dark theme', async ({
     page,
   }) => {
@@ -651,26 +651,49 @@ test.describe('row 22 — every date box clears the calendar icon', () => {
      * this repository already made structural. The helper anchors on the first match and does the
      * waiting in one place.
      */
+    /*
+     * 🔴 THE PROPERTY THIS TEST MEASURED NO LONGER EXISTS — WALK PATTERN ن٧, 22 DECEMBER.
+     *
+     * It measured that the overlay's box ENDED before the calendar indicator began. There is no
+     * overlay and no indicator: `DateBox` draws an ordinary text input with a real `placeholder`
+     * and puts the browser's calendar behind a button, so the whole physical-versus-logical
+     * collision class above is unreachable rather than fixed. The reasoning is kept because it is
+     * the measurement, not the code, that was worth having.
+     *
+     * ⟶ WHAT REPLACES IT IS THE THING HER WALK ASKED FOR: both boxes ask for a date in the
+     *   OWNER'S OWN ORDER, and neither of them is the browser's control.
+     *
+     * ⚠️ AND THE NON-VACUITY FLOOR IS STILL TWO. `/audit-trail` has exactly two date boxes; a
+     * selector that matched none would make every assertion below pass on an empty page.
+     */
     const boxes = await anchoredEvaluateAll(
-      page.locator('[data-date-placeholder]'),
+      page.locator('[data-date-order]'),
       (nodes) =>
-        nodes.map((node) => {
-          const ph = node.getBoundingClientRect();
-          const input = node.parentElement?.querySelector('input');
-          const field = input?.getBoundingClientRect();
-          return {
-            clearance: field ? field.right - 29 - ph.right : null,
-          };
-        }),
+        nodes.map((node) => ({
+          order: node.getAttribute('data-date-order'),
+          type: (node as HTMLInputElement).type,
+          placeholder: (node as HTMLInputElement).placeholder,
+        })),
     );
-    expect(boxes.length, 'both date boxes draw their placeholder').toBe(2);
+    expect(boxes.length, 'both date boxes draw their own order').toBe(2);
     for (const box of boxes) {
-      expect(
-        box.clearance,
-        'the placeholder runs under the calendar indicator',
-      ).not.toBeNull();
-      expect(box.clearance as number).toBeGreaterThanOrEqual(0);
+      /* ⛔ NOT THE BROWSER'S BOX. `type` is read off the live element rather than the markup, so
+         a `type` the component computed is covered as well as a literal one. */
+      expect(box.type, 'the date box is still the user agent\'s own control').toBe('text');
+      /* ⚠️ AND IT ASKS IN THE VALUE'S OWN ORDER — the Arabic words, year first. */
+      expect(box.order).toBe('سنة-شهر-يوم');
+      expect(box.placeholder).toBe(box.order);
     }
+
+    /*
+     * ⛔ AND THE STRING FROM HER WALK IS NOWHERE ON THE SCREEN. «شهر/يوم/سنة» is what
+     * `localDateOrderPlaceholder` produced on a machine set to US English; the assertion is on the
+     * page's own text so it covers a placeholder, a label and a hint alike.
+     */
+    await expect(
+      page.getByText('شهر/يوم/سنة'),
+      'the browser-ordered placeholder is back',
+    ).toHaveCount(0);
 
   });
 });

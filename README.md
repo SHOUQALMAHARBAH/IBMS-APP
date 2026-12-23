@@ -210,8 +210,24 @@ already give).
     budget ZERO.** The sweep was done in message 72 and nothing held it, so a new screen with a
     bare `<input type="date">` would silently lose the ECHO (the chosen day printed through
     `formatDate`, which is the only thing standing between `03/04` and a date read back as a
-    different day — the browser renders the placeholder in ITS OWN order and no page setting
-    reaches it).
+    different day).
+    * 🔴 **AND SINCE 2026-12-22 THE PRIMITIVE IS NOT THE BROWSER'S BOX — walk pattern ن٧.** The
+      owner read «شهر/يوم/سنة» on six screens while this gate was green, because the gate held the
+      primitive and the primitive was `<input type="date">`: a placeholder could only MIRROR the
+      user agent's order, which on a machine set to US English is month-first. ⟶ `DateBox` draws
+      an ordinary text input whose `placeholder` is the owner's own «سنة-شهر-يوم» — the order the
+      VALUE is in — and the browser's calendar is kept behind a button on ONE picker-only input
+      that is `aria-hidden`, out of the tab order and at zero opacity. ⛔ Nothing invents an
+      Arabic month or weekday name, so decision 125 is untouched.
+    * ⚠️ **Its non-vacuity floor INVERTED with the change** — «≥2 native inputs in the primitive»
+      became «EXACTLY 1, and it must be `aria-hidden`, out of the tab order, wearing the invisible
+      picker style, with the visible box carrying `dashDatePlaceholder`». Left at ≥2 the gate
+      would have failed the fix; deleted, it would pass a primitive that handed the box back.
+    * ⚠️ **A text input has no `max`.** `rangeOverflow` cannot fire on one, so `DateBox`
+      re-asserts both bounds through `setCustomValidity` — the path `nativeFieldErrors` already
+      prefers over any rule it could derive — with the owner's own «{الخانة} لا تزيد على
+      {الأعلى}.» (#13) and «{الخانة} لا تقلّ عن {الأدنى}.» (#12). The six call sites that set a
+      bound pass `boundsLabel`, because the control cannot read the words above it.
     * ⚠️ **It resolves a placeholder's KEY against the dictionary, not the literal.** Its first
       version matched `placeholder="YYYY-MM-DD"` and reported zero while SIX hand-typed date boxes
       shipped across four dashboards as `placeholder={t('dashDatePlaceholder')}` — a matcher

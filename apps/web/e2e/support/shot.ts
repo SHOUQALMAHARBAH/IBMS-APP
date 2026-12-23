@@ -108,6 +108,24 @@ const CLOSED_SHOT_DIRS: readonly string[] = [
   //    directory joins the frozen list in the message that follows it rather than
   //    in some later one — which is the only moment anybody is looking.
   SHOTS_DIR_74,
+  /*
+   * 🔴 AND MESSAGE 75's DIRECTORY ARRIVED TWO MESSAGES LATE, WHICH IS THE WHOLE POINT OF THE
+   * COMMENT ABOVE IT.
+   *
+   * That comment says a closed directory joins this list «in the message that follows it rather
+   * than in some later one — which is the only moment anybody is looking». Message 76 did not add
+   * it and neither did message 77's earlier rows, so `SHOTS_DIR_75` stayed writable while its
+   * own docblock four constants up already described message 75 as closed.
+   *
+   * ⚠️ MEASURED, NOT NOTICED: running five specs during walk pattern ن٧ rewrote **8 of message
+   * 75's accepted pictures**, and `git status` is what said so — the identical mechanism this
+   * guard's own header records for message 74 row 4. The eight were restored from HEAD, not
+   * committed.
+   *
+   * ⛔ A GUARD WITH A HAND-MAINTAINED LIST FAILS QUIETLY AND IN THE SAFE-LOOKING DIRECTION: every
+   * suite run passed, every picture was overwritten, and nothing said a word.
+   */
+  SHOTS_DIR_75,
 ];
 
 /**

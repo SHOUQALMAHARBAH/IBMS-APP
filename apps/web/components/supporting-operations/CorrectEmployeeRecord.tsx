@@ -179,6 +179,7 @@ export function CorrectEmployeeRecord({
             max={today}
             value={confidentiality}
             onChange={(e) => setConfidentiality(e.target.value)}
+            boundsLabel={t('empdCorrectConfidentiality')}
             data-testid="correct-confidentiality"
           />
         </label>
@@ -189,6 +190,7 @@ export function CorrectEmployeeRecord({
             max={today}
             value={backgroundCheck}
             onChange={(e) => setBackgroundCheck(e.target.value)}
+            boundsLabel={t('empdCorrectBackgroundCheck')}
             data-testid="correct-background-check"
           />
         </label>
