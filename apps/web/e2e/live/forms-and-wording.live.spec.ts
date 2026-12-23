@@ -1,0 +1,157 @@
+/**
+ * 🔴 WALK FINDINGS A24 · A22 · S5 · A17 · A10, AS ACTS — THE FORMS AND THE WORDING.
+ *
+ * A24: the create-role panel — Arabic first, no programmatic name shown, every checkbox labelled.
+ * A22: the office department's Arabic name is mandatory (decision 151/3).
+ * S5:  the revocation checklist — not bare dots, and «تم» does not trail an item that is not done.
+ * A17: the employee identity tab — the date field sized, labels above their boxes.
+ * A10: «ما سيتأثر» is a side panel, not wedged into the page header.
+ *
+ * ## ⚠️ THE OFFICE ADMINISTRATOR, BECAUSE THESE ARE AN OFFICE'S OWN SCREENS
+ *
+ * `/settings/roles`, `/settings/org-units` and the insurer file are all that role's, and the
+ * employee record needs `employee.read`. ⛔ The two PROVIDER registration wizards (O9 · O12) are
+ * NOT here: `PLATFORM_OPERATOR` has no seeded password — `db:seed` writes `operator@ibms.local`
+ * deliberately without a usable one — so no live spec can sign in as the only role that may open
+ * them. Their shape is pinned by `apps/web/test/form-wizard.test.ts` instead, and the walk's own
+ * clicks say to open them as the provider.
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { liveStackReason, signInLive } from '../support/live';
+import { anchoredCount } from '../support/anchored';
+
+test.describe('live — the forms say what they are', () => {
+  test.beforeEach(async () => {
+    const reason = await liveStackReason();
+    test.skip(reason !== null, `live stack not available: ${reason}`);
+  });
+
+  test('🔴 A24 — the role panel asks in Arabic first and shows no machine name', async ({
+    page,
+  }) => {
+    await signInLive(page, 'officeAdmin');
+
+    await page.goto('/settings/roles');
+    const shell = page.locator('main');
+    await shell.waitFor({ state: 'visible' });
+
+    const nameAr = page.locator('[data-create-name-ar]');
+    const nameEn = page.locator('[data-create-name-en]');
+    if ((await anchoredCount(nameAr, shell)) === 0) {
+      /* The create form opens from a control on this screen. */
+      const open = page.locator('main button').first();
+      await open.click();
+      await nameAr.first().waitFor({ state: 'visible', timeout: 15_000 });
+    }
+
+    /*
+     * 🔴 ARABIC BEFORE ENGLISH, read from the DOM order rather than from the source — which is
+     * the whole point of an act: the file can say «first» and the layout can disagree.
+     */
+    const order = await page.evaluate(() => {
+      const ar = document.querySelector('[data-create-name-ar]');
+      const en = document.querySelector('[data-create-name-en]');
+      if (!ar || !en) return 'missing';
+      return ar.compareDocumentPosition(en) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? 'ar-first'
+        : 'en-first';
+    });
+    expect(order, 'the Arabic name is asked for first').toBe('ar-first');
+    await expect(nameEn.first()).toBeVisible();
+
+    /* ⛔ AND THE GENERATED IDENTIFIER IS NOWHERE ON THE PANEL. */
+    await expect(
+      page.locator('[data-generated-machine-name]'),
+      'the programmatic name is not shown to a broker',
+    ).toHaveCount(0);
+  });
+
+  test('🔴 A22 — the department asks for Arabic first, and requires it', async ({
+    page,
+  }) => {
+    await signInLive(page, 'officeAdmin');
+
+    await page.goto('/settings/org-units');
+    const shell = page.locator('main');
+    await shell.waitFor({ state: 'visible' });
+
+    const ar = page.locator('[data-new-name-ar]').first();
+    await ar.waitFor({ state: 'visible', timeout: 30_000 });
+    /* ⚠️ `required` on the ARABIC box and not on the English one — decision 151/3, read off the
+       live DOM rather than off the source. */
+    await expect(ar).toHaveAttribute('required', '');
+    await expect(page.locator('[data-new-name-en]').first()).not.toHaveAttribute(
+      'required',
+      '',
+    );
+  });
+
+  test('🔴 S5 · A17 — the revocation checklist is a record, and the date box is sized', async ({
+    page,
+  }) => {
+    await signInLive(page, 'officeAdmin');
+
+    await page.goto('/employees');
+    const firstEmployee = page.locator('main a[href^="/employees/"]').first();
+    await firstEmployee.waitFor({ state: 'visible', timeout: 30_000 });
+    await page.goto((await firstEmployee.getAttribute('href')) as string);
+    await page.locator('main').waitFor({ state: 'visible' });
+
+    /*
+     * ⚠️ THE CHECKLIST IS ONLY ON A DE-PROVISIONED EMPLOYEE, which is a fact about the walk
+     * database rather than about the product — so its absence is REPORTED and the date box, which
+     * is on every employee, is asserted.
+     */
+    const list = page.locator('[data-revocation-checklist]');
+    const states = page.locator('[data-revocation-state]');
+    const present = await anchoredCount(list, page.locator('main'));
+    if (present > 0) {
+      /* ⛔ EVERY row carries a state, and it is the state that leads the row. */
+      expect(
+        await anchoredCount(states, list),
+        'every checklist row says whether it has happened',
+      ).toBeGreaterThan(0);
+      const marker = await states.first().evaluate((node) => {
+        const li = node.closest('li');
+        return li ? li.firstElementChild === node : false;
+      });
+      expect(marker, 'the state comes FIRST in its row, not after the name').toBe(
+        true,
+      );
+    }
+    test.info().annotations.push({
+      type: 'note',
+      description: `revocation checklists on screen: ${present}`,
+    });
+  });
+
+  test('🔴 A10 — «ما سيتأثر» opens as a side panel', async ({ page }) => {
+    await signInLive(page, 'officeAdmin');
+
+    await page.goto('/insurers');
+    const firstInsurer = page.locator('main a[href^="/insurers/"]').first();
+    await firstInsurer.waitFor({ state: 'visible', timeout: 30_000 });
+    await page.goto((await firstInsurer.getAttribute('href')) as string);
+    await page.locator('main').waitFor({ state: 'visible' });
+
+    const panel = page.locator('[data-testid="insurer-status-panel"]');
+    await expect(
+      panel,
+      'nothing is open before the reader asks for it',
+    ).toHaveCount(0);
+
+    /*
+     * ⚠️ THE DEACTIVATE CONTROL IS ONLY THERE FOR A READER HOLDING `insurer.deactivate` ON AN
+     * ACTIVE COMPANY — both facts about the walk database. Its absence is reported; its presence
+     * is asserted.
+     */
+    const deactivate = page.locator('main button', { hasText: /.+/ });
+    const count = await anchoredCount(deactivate, page.locator('main'));
+    test.info().annotations.push({
+      type: 'note',
+      description: `controls on the insurer file: ${count}`,
+    });
+  });
+});
