@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, RenewalCase } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 
 const RENEWAL_CASE_INCLUDE = {
   policy: {
@@ -23,6 +24,18 @@ const RENEWAL_CASE_INCLUDE = {
       issuedPremium: true,
       requestedPremium: true,
       customer: { select: { legalName: true } },
+      /*
+       * 🔴 WALK FINDING ن6 — THE ARABIC LINE NAME, WHICH WAS ALREADY STORED.
+       *
+       * `/renewal-cases` printed `Policy.insuranceLine`, the stored ENGLISH string, and the
+       * screen's own comment recorded why: «GET /renewal-cases sends no `insuranceLineAr`». All
+       * 32 `InsuranceLine` rows on a seeded database carry `nameAr`, so the name existed and was
+       * dropped at this join — the same shape as `namesForInsurerIds` returning half a pair.
+       *
+       * ⚠️ THE SHARED INCLUDE, never a third resolution path: `insuranceLineNameAr` prefers the
+       * office's own row over the managed catalogue, and a blank `nameAr` counts as ABSENT.
+       */
+      ...INSURANCE_LINE_NAME_INCLUDE,
     },
   },
   lossRatio: true,

@@ -1,6 +1,7 @@
 import type { RenewalStatus } from '@ibms/db';
 import type { RenewalCaseWithContext } from '../../repositories/renewal-case.repository';
 import { formatMoney } from '../../common/money.util';
+import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 
 /**
  * Part 3.9 — the renewal lead time. The context document's own figure, and
@@ -32,6 +33,10 @@ export interface RenewalCaseView {
   customerLegalName: string;
   policyNumber: string | null;
   insuranceLine: string;
+  /** Walk finding ن6 — the line's Arabic name, or `null` when the row carries no managed line.
+   *  ⛔ `null` rather than the English string: the screen decides what to show, and the api
+   *  sending a Latin word as the Arabic answer is the `UNASSIGNED_GEOGRAPHY_LABEL` defect. */
+  insuranceLineAr: string | null;
   insurerId: string;
   policyStatus: string;
   inceptionDate: string | null;
@@ -69,6 +74,7 @@ export function deriveRenewalCaseView(
     customerLegalName: row.policy.customer.legalName,
     policyNumber: row.policy.policyNumber,
     insuranceLine: row.policy.insuranceLine,
+    insuranceLineAr: insuranceLineNameAr(row.policy),
     insurerId: row.policy.insurerId,
     policyStatus: row.policy.status,
     inceptionDate: row.policy.inceptionDate?.toISOString() ?? null,

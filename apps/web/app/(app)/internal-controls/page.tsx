@@ -573,8 +573,27 @@ export default function InternalControlsPage() {
                       makerCheckerPairLabel(pair.entityType, pair.pairLabel) ? (
                         t(makerCheckerPairLabel(pair.entityType, pair.pairLabel)!)
                       ) : (
-                        <span title={t('atEntityTypeUnlabelled')} style={unlabelledStyle}>
-                          {pair.pairLabel}
+                        /*
+                          🔴 WALK FINDING ن٦ — AN UNLABELLED PAIR PRINTED ITS FIELD NAMES.
+                          This cell read «issuedByUserId (Policy) / checkedByUserId» to an Arabic
+                          officer. ⚠️ Measured: eighteen of the nineteen pairs are labelled; the
+                          unlabelled one is `PolicyChecking`'s SECOND control — the ISSUER against
+                          the checker, beside «من أبرم الوثيقة / من دقّقها» which is the PLACER.
+
+                          ⛔ ITS NAME IS NOT THE ENGINEER'S TO WRITE. «من أصدر الوثيقة / من دقّقها»
+                          is one word away from the shipped sentence, and that one word is a label
+                          — decision 180 ruling 1 gives refusals and errors, and decision 125
+                          forbids composing a phrase out of two shipped halves. ⟶ Recorded in
+                          `docs/questions-for-owner-after-77.md`.
+
+                          ⟶ So the cell falls back to the ENTITY's own shipped Arabic name, and the
+                            exact pair stays on the `title` for whoever is reading the schema. The
+                            reader learns which control this is about; nobody invents a word.
+                        */
+                        <span title={pair.pairLabel} style={unlabelledStyle}>
+                          {makerCheckerEntityLabel(pair.entityType)
+                            ? t(makerCheckerEntityLabel(pair.entityType)!)
+                            : t('atEntityTypeUnlabelled')}
                         </span>
                       ),
                       <>

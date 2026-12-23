@@ -5,6 +5,8 @@
 // timer state, plus a filterable per-timer drill-down. `sla-dashboard.view`.
 
 import { apiGet } from '../auth/api-client';
+import type { TranslationKey } from '../i18n/translations';
+import { slaUnitWord } from './sla-process-names';
 
 export const SLA_TIMER_LEAF_STATES = [
   'on_track',
@@ -147,19 +149,35 @@ export function getSlaDashboardTimers(
   return apiGet(`/sla-dashboard/timers${qs ? `?${qs}` : ''}`);
 }
 
-export function formatSlaDuration(d: SlaDuration | null): string {
-  if (!d) return '—';
-  const unit =
-    d.unit === 'businessDays'
-      ? 'business day'
-      : d.unit === 'calendarDays'
-        ? 'day'
-        : d.unit === 'hours'
-          ? 'hour'
-          : d.unit === 'months'
-            ? 'month'
-            : d.unit;
-  return `${d.value} ${unit}${d.value === 1 ? '' : 's'}`;
+/**
+ * 🔴 WALK FINDING ن6 — THIS FUNCTION WAS THE «2 business days» AN ARABIC OFFICER READ.
+ *
+ * It composed its own English unit word and PLURALISED it — `business day` + `s` — on a screen
+ * whose workflow names, states and «أقدم متأخر» figure were all already Arabic. The live
+ * reading of `/sla-dashboard` is what found it: five duration cells, every one Latin.
+ *
+ * ⚠️ AND THE ARABIC WAS ALREADY THERE, which is this finding's shape every single time:
+ * `SLA_UNIT_LABEL_KEY` carries all five units and `/sla-policies` has resolved through it since
+ * it shipped. The only thing missing was the hop from this payload's camelCase `unit` to that
+ * map's `UPPER_SNAKE` key.
+ *
+ * ⛔ AND NO PLURAL RULE. Arabic does not add an `s`, and the two sibling cells on this very
+ * screen already read `${value} ${slaUnitWord(...)}` — so this now says what they say.
+ */
+const DURATION_UNIT_KEY: Record<string, string> = {
+  minutes: 'MINUTES',
+  hours: 'HOURS',
+  businessDays: 'BUSINESS_DAYS',
+  calendarDays: 'CALENDAR_DAYS',
+  months: 'MONTHS',
+};
+
+export function formatSlaDuration(
+  d: SlaDuration | null,
+  t: (key: TranslationKey) => string,
+): string {
+  if (!d) return t('commonEmptyField');
+  return `${d.value} ${slaUnitWord(DURATION_UNIT_KEY[d.unit] ?? d.unit, t)}`;
 }
 
 /* The English `STATE_LABEL` / `slaStateLabel` / `slaStateFilterLabel` trio was

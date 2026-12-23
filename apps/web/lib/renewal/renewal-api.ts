@@ -35,6 +35,8 @@ export interface RenewalCase {
   customerLegalName: string;
   policyNumber: string | null;
   insuranceLine: string;
+  /** Walk finding ن6 — the Arabic line name when the policy names a managed line. */
+  insuranceLineAr: string | null;
   insurerId: string;
   policyStatus: string;
   inceptionDate: string | null;

@@ -212,13 +212,33 @@ if curl -fsS "${LIVE_API_URL}/health" > /dev/null 2>&1; then
 fi
 
 echo "== starting the api on the walk database"
+# 🔴 A SERVER IS STOPPED BY ITS TREE, NOT BY ITS WRAPPER — AND THIS COST A WHOLE RUN.
+#
+# `node dist/src/main.js` and `next start` are started through `npx`/`dotenv`, so `$!` is the
+# WRAPPER's pid. `kill` on it takes the wrapper down and leaves the real server holding the port:
+# measured 23 December, when run 25's api and web were still listening on 4100 and 3100 after the
+# script had exited, and run 26 refused to start — correctly, which is how it was noticed.
+#
+# ⚠️ `taskkill //T` is what kills a tree on this host; `kill` is kept as the fallback so the
+# script still behaves on a POSIX machine. ⛔ Both are quiet: a server that has already stopped is
+# not an error, and a noisy trap hides the run's own last words.
+stop_tree() {
+  for pid in "$@"; do
+    [ -n "$pid" ] || continue
+    if command -v taskkill > /dev/null 2>&1; then
+      taskkill //PID "$pid" //T //F > /dev/null 2>&1 || true
+    fi
+    kill "$pid" > /dev/null 2>&1 || true
+  done
+}
+
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &
 API_PID=$!
 # shellcheck disable=SC2064
 # ⚠️ THE LOCK IS RELEASED HERE TOO, because a later `trap` REPLACES an earlier one for the
 # same signal — the EXIT trap set with the lock above is gone the moment this line runs, and a
 # lock that outlives its run refuses the next honest one.
-trap "kill $API_PID 2>/dev/null; rmdir \"$LOCK\" 2>/dev/null; exit" INT TERM EXIT
+trap "stop_tree $API_PID; rmdir \"$LOCK\" 2>/dev/null; exit" INT TERM EXIT
 
 for _ in $(seq 1 60); do
   if curl -fsS "${LIVE_API_URL}/health" > /dev/null 2>&1; then break; fi
@@ -285,7 +305,7 @@ WEB_PID=$!
 # version put this block before the api started, so `$API_PID` was UNBOUND and the run
 # died at `set -u` with the whole database already rebuilt — twenty-five minutes for a
 # variable that did not exist yet.
-trap "kill $API_PID $WEB_PID 2>/dev/null; rmdir \"$LOCK\" 2>/dev/null; exit" INT TERM EXIT
+trap "stop_tree $API_PID $WEB_PID; rmdir \"$LOCK\" 2>/dev/null; exit" INT TERM EXIT
 for _ in $(seq 1 60); do
   if curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then break; fi
   sleep 1
