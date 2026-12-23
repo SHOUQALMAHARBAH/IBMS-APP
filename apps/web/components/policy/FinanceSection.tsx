@@ -401,6 +401,11 @@ export function FinanceSection({
           onDone={load}
           busy={busy}
           run={runStep}
+          /* ⛔ `'inline'` AND IT IS NOT AN OVERSIGHT — walk finding F4 is about a TABLE CELL. This
+             is a policy's own finance pane, where the form has the width of the section and
+             nothing is squeezed into a row; putting it behind a button here would add a click
+             to reach a form that is already where the reader is looking. */
+          receiptForm="inline"
           receiptLabelKey="financeRecordCollectionButton"
           reconcileLabelKey="financeReconcileButton"
           remitLabelKey="financeRemitButton"

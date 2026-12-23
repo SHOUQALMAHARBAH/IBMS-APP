@@ -68,8 +68,30 @@ export function RoleCreateForm({
   const generatedName = toMachineName(nameEn);
   const nameProblem = machineNameProblem(nameEn);
 
+  /*
+   * 🔴 WALK FINDING A24, PATTERN ن٤ — «خطأ «الاسم بالإنجليزية مطلوب» أحمر قبل أن يكتب أحد».
+   *
+   * `machineNameProblem('')` is `'empty'`, and `nameEn` starts empty — so the panel opened with a
+   * red `role="alert"` under the first box, telling a reader off for not having done something
+   * they had not yet had the chance to do. ⚠️ A screen reader announced it on open, too.
+   *
+   * ⟶ The sentence is UNCHANGED and still true; what changes is WHEN it is earned. A reader has
+   *   earned it once they have left the box (`blur`) or pressed the button — which is the moment
+   *   the form has a right to an opinion about what they typed.
+   *
+   * ⛔ THE SUBMIT BUTTON'S `disabled` IS NOT GATED ON THIS, deliberately. The state «this form is
+   * not ready» is true from the first paint; only the ACCUSATION is premature. Gating both would
+   * mean a form that looks ready and refuses on press.
+   */
+  const [nameEnTouched, setNameEnTouched] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const showNameProblem = nameProblem !== null && (nameEnTouched || attempted);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    /* ⚠️ BEFORE THE REFUSAL BELOW: pressing the button is what earns the sentence, and a form
+       submitted with Enter on an empty box must say why rather than doing nothing. */
+    setAttempted(true);
     // The form refuses rather than storing an identifier nobody can read back to a role. Checked
     // here as well as on the button, because a form can be submitted with Enter.
     if (machineNameProblem(nameEn)) return;
@@ -107,6 +129,7 @@ export function RoleCreateForm({
         <input
           value={nameEn}
           onChange={(e) => setNameEn(e.target.value)}
+          onBlur={() => setNameEnTouched(true)}
           required
           /* An explicit hook. The edit panel carries fields with the same labels, and a test
              that reaches for a label here has to guess which form it landed in. */
@@ -123,7 +146,7 @@ export function RoleCreateForm({
         </output>
         <small>{t('roleMachineNameHint')}</small>
       </label>
-      {nameProblem ? (
+      {showNameProblem ? (
         <p role="alert" style={errorStyle} data-machine-name-problem>
           {nameProblem === 'empty'
             ? t('roleEnglishNameRequired')

@@ -609,11 +609,53 @@ const optionStyle = (active: boolean): CSSProperties => ({
   cursor: 'pointer',
   background: active ? 'var(--surface-sunken)' : 'transparent',
 });
+/*
+ * 🔴 WALK FINDING A19, PATTERN ن٤ — «بعد اختيار المالك يظهر زرّ «مسح» فتنزل الخانات تحت المؤشّر».
+ *
+ * This was `flexWrap: 'wrap'` around an input carrying `CONTROL`, whose `width: '100%'` takes the
+ * whole line. ⟶ The Clear button could therefore NEVER fit beside the box: it wrapped to a second
+ * line EVERY time, the row grew by a control's height, and every field under it dropped — under
+ * the reader's cursor, which is how she met it.
+ *
+ * ⚠️ AND IT WAS NOT A NARROW-SCREEN CASE. `flexWrap` reads like a responsive courtesy; with a
+ * 100%-wide child it is unconditional. The measurement is the markup, not a viewport.
+ *
+ * ⟶ `nowrap`, with the box allowed to SHRINK (`minWidth: 0`, or a flex child refuses to go below
+ *   its intrinsic width) and the button's room reserved from the first paint by `clearSlotStyle`.
+ *   ⛔ Reserved ALWAYS, so the box does not change width either when a choice is made — a fix
+ *   that only stopped the vertical jump would leave the horizontal one.
+ */
+/*
+ * The box inside the chosen row.
+ *
+ * ⚠️ `minWidth: 0` — a GRID child will not shrink below its intrinsic width without it, so the
+ * `1fr` track would be pushed wider than its cell by a long name instead of the text ellipsing.
+ *
+ * ⛔ AND IT IS A NAMED CONSTANT RATHER THAN `style={{ ...CONTROL, minWidth: 0 }}` AT THE SITE,
+ * which is what the first draft wrote: `check:inline-styles` counts a literal style OBJECT in the
+ * primitive set and read **123 against a UI budget of 122**. Every other style in this file is
+ * already a constant; the inline one was the odd member.
+ */
+const chosenBoxStyle: CSSProperties = { ...CONTROL, minWidth: 0 };
+
 const chosenStyle: CSSProperties = {
-  display: 'flex',
+  /*
+   * ⟶ A TWO-COLUMN GRID, AND THAT IS WHAT RESERVES THE ROOM. A grid COLUMN exists whether or
+   * not a child occupies it, so the Clear button's space is held with no element standing in for
+   * it — the box keeps one width from the first paint to the last.
+   *
+   * ⚠️ THE FIRST DRAFT USED A WRAPPER SPAN, and `check:inline-styles` read **123 against a
+   * UI budget of 122**: a primitive had grown a styled element. The budget's own message says it
+   * may only FALL and is raised only for a new primitive — which a spacer is not. ⟶ The column
+   * does the same job with nothing in it.
+   *
+   * ⚠️ `4.5rem` RATHER THAN `auto`, because «مسح» and «Clear» are not the same length and an
+   * `auto` track is zero when the button is absent — which is the jump this exists to stop.
+   */
+  display: 'grid',
+  gridTemplateColumns: '1fr 4.5rem',
   alignItems: 'center',
   gap: 'var(--space-2)',
-  flexWrap: 'wrap',
 };
 
 /**
@@ -992,7 +1034,7 @@ export function EntitySearch({
            * Nothing but the appearance changes — the combobox role, every ARIA attribute, the
            * required-on-the-visible-input decision and the keyboard handling are untouched.
            */
-          style={CONTROL}
+          style={chosenBoxStyle}
         />
         {selected ? (
           <button type="button" onClick={clear} data-entity-search-clear={kind}>

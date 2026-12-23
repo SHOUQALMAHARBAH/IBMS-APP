@@ -5,9 +5,12 @@ import {
   matchQuietLineStyle,
   watchlistNotReadyStyle,
 } from '../../../components/compliance/screening-match.styles';
-import { ErrorState } from '../../../components/ui';
+import { ErrorState, SidePanel } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
-import { ScreeningDecisionControls } from '../../../components/compliance/ScreeningDecisionControls';
+import {
+  ScreeningDecisionControls,
+  ScreeningDecisionPanel,
+} from '../../../components/compliance/ScreeningDecisionControls';
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { watchlistSourceWord } from '../../../lib/i18n/stored-value-words';
@@ -67,6 +70,18 @@ export default function ScreeningMatchesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /*
+   * 🔴 WALK FINDING Q4, PATTERN ن٣ — the match whose decision form is open.
+   *
+   * ⛔ ONE PANEL FOR THE WHOLE PAGE, HELD HERE, and not one per row. A `SidePanel` inside
+   * each row would give every row its own `open` state, so pressing «المراجعة» on a second
+   * row while the first was open would stack two panels and two Escape listeners — the
+   * defect walk finding A24 records one screen over.
+   *
+   * ⚠️ THE ID IS HELD, NOT THE ROW. `load()` replaces every row object on each refresh, so a
+   * held object would be a stale copy of a match the reader is deciding on.
+   */
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   // null = not yet known. false = the synced sanctions cache is EMPTY.
   const [watchlistReady, setWatchlistReady] = useState<boolean | null>(null);
@@ -204,6 +219,11 @@ export default function ScreeningMatchesPage() {
   }
 
   if (isLoading || !user) return null;
+
+  /* ⟶ RESOLVED FROM THE CURRENT ROWS, not held: see the state's own note. `undefined` from
+     `find` becomes `null` so the panel has one absent value rather than two. */
+  const reviewingMatch =
+    (rows ?? []).find((r) => r.id === reviewingId) ?? null;
 
   return (
     <main style={pageStackStyle}>
@@ -360,6 +380,7 @@ export default function ScreeningMatchesPage() {
                       minReason={MIN_REASON}
                       meId={meId}
                       busy={busy}
+                      onOpen={(m) => setReviewingId(m.id)}
                       onClearFalsePositive={(m) => void clearFalsePositive(m)}
                       onWithdrawMine={(id) => void withdrawMine(id)}
                       onConfirm={(id) => void decide(id, 'confirmed')}
@@ -398,6 +419,39 @@ export default function ScreeningMatchesPage() {
           },
         }}
       />
+
+      {/*
+        THE DECISION FORM, OUT OF THE CELL — walk finding Q4, pattern ن٣.
+
+        ⚠️ THE MATCH IS LOOKED UP FROM `rows` EVERY RENDER, so the panel shows what the last
+        refresh returned rather than a copy taken when the button was pressed. ⛔ And if the match
+        is gone from the list — decided by somebody else, or the status filter moved — the panel
+        closes itself rather than rendering a form against nothing.
+      */}
+      {reviewingMatch === null ? null : (
+        <SidePanel
+          open
+          onClose={() => setReviewingId(null)}
+          heading={reviewingMatch.subjectName}
+          closeLabel={t('commonClose')}
+          testId={`review-panel-${reviewingMatch.id}`}
+        >
+          <ScreeningDecisionPanel
+            match={reviewingMatch}
+            reason={reasons[reviewingMatch.id] ?? ''}
+            onReason={(value) =>
+              setReasons((prev) => ({ ...prev, [reviewingMatch.id]: value }))
+            }
+            canBeDecided={caseCanBeDecided(reviewingMatch.caseStatus)}
+            minReason={MIN_REASON}
+            meId={meId}
+            busy={busy}
+            onClearFalsePositive={(m) => void clearFalsePositive(m)}
+            onWithdrawMine={(id) => void withdrawMine(id)}
+            onConfirm={(id) => void decide(id, 'confirmed')}
+          />
+        </SidePanel>
+      )}
     </main>
   );
 }

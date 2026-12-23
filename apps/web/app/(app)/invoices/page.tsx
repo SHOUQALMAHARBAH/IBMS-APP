@@ -4,6 +4,7 @@ import {
   ErrorState,
   Field,
   FilterBar,
+  SidePanel,
   TextInput,
   /* 🔴 WALK FINDING F3 — owner decision 164 ruling 1's confirmation, adopted here. */
   Toast,
@@ -81,6 +82,14 @@ export default function InvoicesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /*
+   * 🔴 WALK FINDING F4, PATTERN ن٣ — the invoice whose receipt form is open.
+   *
+   * ⛔ ONE PANEL FOR THE PAGE, holding an ID rather than the row: `load()` replaces every invoice
+   * object on each refresh, so a held object would be a stale copy of the row being collected
+   * against — and the amount outstanding is the one figure on it that moves.
+   */
+  const [collectingId, setCollectingId] = useState<string | null>(null);
   /* 🔴 WALK FINDING F3 — see `run`. A message and a token, so a second receipt on the same
      invoice restarts the clock rather than reusing the first one's fading toast. */
   const [toast, setToast] = useState<string | null>(null);
@@ -234,6 +243,10 @@ export default function InvoicesPage() {
    * `loadError` below. ⚠️ That second one is still raw English, which no message has ruled on —
    * named here so the next session finds it rather than rediscovering it.
    */
+  /* ⟶ RESOLVED FROM THE CURRENT PAGE, not held: see `collectingId`'s own note. */
+  const collectingInvoice =
+    (page?.items ?? []).find((i) => i.id === collectingId) ?? null;
+
   return (
     <main style={pageStackStyle}>
       {/*
@@ -343,6 +356,10 @@ export default function InvoicesPage() {
                       onDone={load}
                       busy={busy}
                       run={run}
+                      /* Walk finding F4, pattern n3: the cell is one named button. */
+                      receiptForm={{
+                        openPanel: () => setCollectingId(invoice.id),
+                      }}
                       receiptLabelKey="invRecordReceiptButton"
                       reconcileLabelKey="financeReconcileButton"
                       remitLabelKey="invRecordRemittanceButton"
@@ -397,6 +414,45 @@ export default function InvoicesPage() {
         onDismiss={() => setToast(null)}
         testId="invoice-act-toast"
       />
+
+      {/*
+        THE RECEIPT FORM, OUT OF THE CELL — walk finding F4, pattern ن٣.
+
+        ⚠️ IT RENDERS THE SAME COMPONENT WITH `receiptForm="inline"`, which is the point of that
+        prop: there is ONE receipt form in this product and the panel hosts it. ⛔ A second copy
+        written for the panel would be free to disagree with the policy pane's the first time
+        either is edited.
+
+        ⚠️ AND THE PANEL CLOSES ITSELF when the invoice leaves the page — collected by somebody
+        else, or the filter moved — rather than rendering a form against nothing.
+      */}
+      {collectingInvoice === null ? null : (
+        <SidePanel
+          open
+          onClose={() => setCollectingId(null)}
+          heading={t('invRecordReceiptButton')}
+          closeLabel={t('commonClose')}
+          testId={`receipt-panel-${collectingInvoice.id}`}
+        >
+          <InvoiceCollectionControls
+            invoice={collectingInvoice}
+            canRecordReceipt={canRecordReceipt}
+            canRecordRemittance={canRecordRemittance}
+            onDone={async () => {
+              await load();
+              /* ⟶ The act is done, so the form it was done in goes. Leaving it open would show a
+                 receipt form against an invoice that is no longer awaiting one. */
+              setCollectingId(null);
+            }}
+            busy={busy}
+            run={run}
+            receiptForm="inline"
+            receiptLabelKey="invRecordReceiptButton"
+            reconcileLabelKey="financeReconcileButton"
+            remitLabelKey="invRecordRemittanceButton"
+          />
+        </SidePanel>
+      )}
     </main>
   );
 }

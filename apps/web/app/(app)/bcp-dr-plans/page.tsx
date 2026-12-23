@@ -245,6 +245,9 @@ export default function BcpDrPlansPage() {
                   current: t('commonStageCurrent'),
                   todo: t('bcpNoPlanOnFile'),
                 }}
+                /* Walk pattern n9 (A20): pressing a scenario FILTERS this page to it. An
+                   unselected scenario that has a plan is not a stage that is <<done>>. */
+                kind="filter"
                 data-bcp-chain=""
               />
             </Card>

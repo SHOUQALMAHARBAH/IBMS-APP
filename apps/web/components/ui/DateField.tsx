@@ -359,11 +359,7 @@ function DateBox({
           data-date-max={max}
           style={style ? { ...dateBoxTextInput, ...style } : dateBoxTextInput}
         />
-        <CalendarButton
-          pickerRef={pickerRef}
-          disabled={inputProps.disabled}
-          label={boundsLabel}
-        />
+        <CalendarButton pickerRef={pickerRef} disabled={inputProps.disabled} />
         {/*
           ⛔ THE BROWSER'S CALENDAR, KEPT — and this is the ONE `<input type="date">` left in the
           product. It draws nothing: `aria-hidden`, out of the tab order, no `name`, so it is in
@@ -425,17 +421,15 @@ function getShowPickerServerSnapshot(): boolean {
  * runtime with no `showPicker` is a control that does nothing when pressed. ⟶ It is not rendered
  * at all, and the text box — which is the whole control now — is unaffected.
  *
- * ⚠️ AND THE CHECK IS IN AN EFFECT rather than in the render, because `HTMLInputElement` is not
- * defined while the page is being rendered on the server.
+ * ⚠️ AND THE CHECK CANNOT BE IN THE RENDER, because `HTMLInputElement` is not defined while the
+ * page is being rendered on the server — see `getShowPickerServerSnapshot` below.
  */
 function CalendarButton({
   pickerRef,
   disabled,
-  label,
 }: {
   pickerRef: React.RefObject<HTMLInputElement | null>;
   disabled?: boolean;
-  label?: string;
 }) {
   const { t } = useLanguage();
   /*
@@ -480,7 +474,20 @@ function CalendarButton({
        * — decision 180 ruling 1 hands the engineer refusals and errors, not labels, and a label
        * that already exists in Arabic is used rather than invented.
        */
-      aria-label={label ? `${t('commonCalendar')} — ${label}` : t('commonCalendar')}
+      /*
+       * 🔴 THE NAME IS «التقويم» ALONE, AND THE FIRST DRAFT'S WAS A REAL DEFECT.
+       *
+       * It read `${t('commonCalendar')} — ${label}`, so the BUTTON's accessible name contained
+       * the FIELD's. ⟶ Every `getByLabel('تاريخ الرصيد')` in the suite then resolved to two
+       * elements and **32 specs failed at once** — which is the a11y tree saying, correctly, that
+       * two controls now answer to one name.
+       *
+       * ⚠️ AND SEVERAL BUTTONS NAMED «التقويم» ON ONE SCREEN IS THE RIGHT ANSWER, not a
+       * compromise: it is exactly what the native control did — its picker indicator carries no
+       * per-field name either — and each one sits inside its own labelled field, which is how a
+       * screen reader reports where it is.
+       */
+      aria-label={t('commonCalendar')}
       data-date-calendar=""
       onClick={() => {
         const el = pickerRef.current;
