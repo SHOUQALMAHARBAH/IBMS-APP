@@ -111,19 +111,6 @@ export PLAYWRIGHT_BASE_URL="http://localhost:${LIVE_WEB_PORT}"
 echo "== building the web (so the acts photograph THIS commit)"
 npm run build -w web > "$WEB_LOG" 2>&1 || { tail -25 "$WEB_LOG"; exit 1; }
 
-echo "== serving that build on port $LIVE_WEB_PORT (never reusing somebody else's server)"
-( cd apps/web && npx next start -p "$LIVE_WEB_PORT" >> "$WEB_LOG" 2>&1 ) &
-WEB_PID=$!
-trap "kill $API_PID $WEB_PID 2>/dev/null; exit" INT TERM EXIT
-for _ in $(seq 1 60); do
-  if curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then break; fi
-  sleep 1
-done
-if ! curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then
-  echo "   🔴 REFUSED: the web did not come up on port $LIVE_WEB_PORT." >&2
-  tail -20 "$WEB_LOG" >&2
-  exit 1
-fi
 
 echo "== starting the api on the walk database"
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &
@@ -189,6 +176,24 @@ echo "== releasing the demo accounts' second factor, so the harness can enrol on
 #
 # ⟶ One request, before any spec runs. It reports only the HTTP STATUS and the refusal CODE.
 #   ⛔ It never prints the password, the email's password, a token or a body.
+echo "== serving that build on port $LIVE_WEB_PORT (never reusing somebody else's server)"
+( cd apps/web && npx next start -p "$LIVE_WEB_PORT" >> "$WEB_LOG" 2>&1 ) &
+WEB_PID=$!
+# ⚠️ THE TRAP NAMES BOTH, and it is set HERE rather than beside the build: the first
+# version put this block before the api started, so `$API_PID` was UNBOUND and the run
+# died at `set -u` with the whole database already rebuilt — twenty-five minutes for a
+# variable that did not exist yet.
+trap "kill $API_PID $WEB_PID 2>/dev/null; exit" INT TERM EXIT
+for _ in $(seq 1 60); do
+  if curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then break; fi
+  sleep 1
+done
+if ! curl -fsS "http://localhost:${LIVE_WEB_PORT}/login" > /dev/null 2>&1; then
+  echo "   🔴 REFUSED: the web did not come up on port $LIVE_WEB_PORT." >&2
+  tail -20 "$WEB_LOG" >&2
+  exit 1
+fi
+
 echo "== pre-flight: one sign-in against the real api"
 pf_status="$(node -e '
 const email = process.argv[1], password = process.argv[2], api = process.argv[3];
