@@ -162,6 +162,55 @@ fetch(api + "/auth/login", {
   .catch((e) => process.stdout.write("0 unreachable " + (e.code || "")));
 ' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}")"
 echo "   -> $pf_status"
+
+# 🔴 AND THE WHOLE ENROLMENT DANCE, ONCE, BECAUSE THREE RUNS BLAMED THE WRONG STEP.
+#
+# `signInLive` enrols a second factor through the api and then expects the BROWSER sign-in to ask
+# for a code. Every browser spec failed waiting fifteen seconds for that box while the database
+# showed the account holding `mfaEnabled = true` and one credential — so the two halves disagreed
+# and nothing said which was lying. This runs the same four calls the harness makes, in order, and
+# prints what each answered. ⛔ Status and refusal code only; no password, no token, no secret.
+echo "== pre-flight: does enrol + verify make the next sign-in ask for a code?"
+node -e '
+const [email, password, api] = process.argv.slice(1);
+const { authenticator } = require("otplib");
+const post = async (path, body, token) => {
+  const r = await fetch(api + path, {
+    method: "POST",
+    headers: Object.assign({ "content-type": "application/json" },
+      token ? { authorization: "Bearer " + token } : {}),
+    body: JSON.stringify(body ?? {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  return { status: r.status, body: j };
+};
+(async () => {
+  const first = await post("/auth/login", { email, password });
+  console.log("   login #1      :", first.status,
+    first.body.mfaRequired ? "mfaRequired" : first.body.accessToken ? "token" : "neither",
+    first.body.code || "");
+  const token = first.body.accessToken;
+  if (!token) { console.log("   (no token, so nothing to enrol with)"); return; }
+  const enrol = await post("/auth/mfa/totp/enroll", null, token);
+  console.log("   enroll        :", enrol.status, enrol.body.code || "");
+  const uri = enrol.body.otpAuthUri || "";
+  const secret = (uri.match(/[?&]secret=([^&]+)/) || [])[1];
+  if (!secret) { console.log("   (no secret in the enrolment answer)"); return; }
+  const verify = await post("/auth/mfa/totp/enroll/verify",
+    { credentialId: enrol.body.credentialId, code: authenticator.generate(secret) }, token);
+  console.log("   verify        :", verify.status, verify.body.code || "");
+  const second = await post("/auth/login", { email, password });
+  console.log("   login #2      :", second.status,
+    second.body.mfaRequired ? "mfaRequired" : second.body.accessToken ? "token" : "neither",
+    second.body.code || "");
+})().catch((e) => console.log("   unreachable:", e.code || String(e).slice(0, 60)));
+' "demo.sales@office-b.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}"   2>&1 | tail -8
+# ⚠️ OFFICE B's SALES ACCOUNT, AND THAT CHOICE IS LOAD-BEARING. This pre-flight SPENDS an
+# enrolment, and `ensureEnrolled` cannot recover a secret it did not create — so running it
+# against an account a spec later signs in as would make that spec fail with «already enrolled
+# with a secret this run cannot recover», which is the totp-replay spec's own recorded warning.
+# Measured: every actor in office A is used by some live spec and `dpo` is used by totp-replay.
+# `User.email` is unique PER ORGANIZATION, so `demo.sales@office-b` is a different person.
 case "$pf_status" in
   2*) : ;;
   *)
