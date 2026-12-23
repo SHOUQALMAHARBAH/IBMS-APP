@@ -158,3 +158,32 @@ describe('🔴 AND A PRE-HYDRATION SUBMIT CANNOT PUT A PASSWORD IN THE URL', () 
     expect(src).toContain('HYDRAT');
   });
 });
+
+describe('🔴 AND THE FORM IS INERT UNTIL ITS HANDLER EXISTS', () => {
+  /*
+   * `method="post"` stopped the password reaching the address bar and did not stop the press.
+   * MEASURED, 23 December: the pre-hydration submit then POSTs to a page with no POST handler,
+   * Next.js answers 500, the browser renders it, and the form and everything typed into it are
+   * gone. The live sign-in reported exactly that — «500 Internal Server Error» in the browser
+   * console, four presses in a row, a page that never hydrated.
+   *
+   * ⚠️ BOTH SYMPTOMS ARE ONE DEFECT: a control that looks ready and is not. The honest state
+   * before hydration is NOT READY.
+   */
+  it('renders a disabled fieldset until the client has mounted', () => {
+    const src = readFileSync(FORM, 'utf8');
+    expect(src).toMatch(/<fieldset[\s\S]{0,120}disabled=\{!interactive\}/);
+  });
+
+  it('⚠️ and the fieldset is `display: contents`, so no form is re-laid out', () => {
+    /* A fieldset that affected the grid would move every form in the product. */
+    const src = readFileSync(FORM, 'utf8');
+    expect(src).toMatch(/display: 'contents'/);
+  });
+
+  it('⚠️ and `interactive` starts false, which is what makes the server render honest', () => {
+    const src = readFileSync(FORM, 'utf8');
+    expect(src).toMatch(/useState\(false\)/);
+    expect(src).toContain('500');
+  });
+});

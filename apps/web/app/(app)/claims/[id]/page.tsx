@@ -8,6 +8,8 @@ import { ApiError } from '../../../../lib/auth/api-client';
 import { getClaim, type Claim } from '../../../../lib/claim/claim-api';
 import { ErrorState, SkeletonList } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
+import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
+import { claimJourney } from '../../../../lib/claim/claim-journey';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { ClaimCard } from '../../../../components/claim/ClaimCard';
@@ -170,8 +172,38 @@ export default function ClaimDetailPage() {
           moreActions={
             <WorkflowHistoryLink entityType="Claim" entityId={claim.id} />
           }
-          journey={[]}
-          journeyLabels={null}
+          /*
+           * 🔴 WALK FINDING K4 — THE CHAIN. This was `journey={[]}` with `journeyLabels={null}`:
+           * the record board with none of its parts, so a reader opening a claim could not see
+           * where it had got to without reading the status word and knowing what follows it.
+           *
+           * ⛔ SIX STAGES, because three of `ClaimStatus`'s nine are the assessment's OUTCOME
+           * rather than a step — `claim-journey.ts`'s own header argues that, and the outcome
+           * rides on the assessment stage as its note.
+           *
+           * ⛔ AND NOT ONE WORD IS WRITTEN HERE: each stage's label is the status's own shipped
+           * word from `ENUM_LABEL.ClaimStatus`, and the three state words are the shared
+           * `commonStage*` keys every other board uses.
+           */
+          journey={claimJourney(claim.status).map((step) => ({
+            label: t(ENUM_LABEL.ClaimStatus[step.stage]),
+            state: step.state,
+            note: step.outcome
+              ? t(ENUM_LABEL.ClaimStatus[step.outcome])
+              : undefined,
+            /* ⛔ NO `href`: every stage of a claim happens ON this screen, so a link would point
+               at the page the reader is already on — walk finding S3's dead control exactly. */
+            href: undefined,
+            testId: `claim-journey-${step.stage}`,
+          }))}
+          journeyLabels={{
+            pathLabel: t('commonNextStep'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+          }}
           tabs={[]}
           activeTab={null}
           onSelectTab={() => undefined}

@@ -1,13 +1,14 @@
 'use client';
 
 import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
   type CSSProperties,
   type FormEvent,
   type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
 } from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -209,6 +210,25 @@ export function Form({
     onValidSubmit(event);
   };
 
+  /*
+   * 🔴 WHETHER THIS FORM IS INTERACTIVE YET — MEASURED, 23 December.
+   *
+   * `submit` prevents the browser's own submit, and that is a REACT handler: before hydration a
+   * `<form>` is plain HTML and a press submits it for real. With no `method` that put every
+   * named control in the ADDRESS BAR — the live sign-in was found at `/login?email=…&password=…`
+   * — and with `method="post"` it POSTs to a page that has no POST handler, which Next.js
+   * answers **500** and the browser renders, losing the form and everything typed into it.
+   *
+   * ⚠️ BOTH OF THOSE ARE THE SAME DEFECT: a control that looks ready and is not. The honest
+   * state before hydration is NOT READY, and `useEffect` runs only on the client — so this is
+   * false through the server render and the first paint, and true from the moment the handler
+   * exists.
+   */
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => {
+    setInteractive(true);
+  }, []);
+
   const summary = fieldSummaryLine(errors, t);
 
   return (
@@ -253,6 +273,34 @@ export function Form({
         {...dataAttributes}
       >
         {/*
+          🔴 EVERY CONTROL IS DISABLED UNTIL THE HANDLER EXISTS.
+          ══════════════════════════════════════════════
+
+          ⚠️ A `<fieldset disabled>` IS THE ONLY THING THAT CAN DO THIS FROM HERE. The submit
+          button belongs to the CALLER — all twenty-two of them pass their own — so `Form`
+          cannot disable it directly, and leaving the duty with the caller is what the
+          `preventDefault` note above already argues against at length.
+
+          ⚠️ `display: contents`, so the element is in the DOM for the browser's disabled
+          semantics and absent from layout: a fieldset that affected the grid would re-lay out
+          every form in the product.
+
+          ⛔ AND IT IS NOT A SPINNER OR A SENTENCE. Nothing is said, because nothing has gone
+          wrong — the page is still arriving, and a notice about that is a notice on every form
+          on every first paint.
+        */}
+        <fieldset
+          disabled={!interactive}
+          data-form-interactive={interactive ? 'true' : 'false'}
+          style={{
+            display: 'contents',
+            border: 0,
+            margin: 0,
+            padding: 0,
+            minInlineSize: 0,
+          }}
+        >
+        {/*
           Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.
           One wrong box already says so under itself; a summary over one error is the same fact
           twice, which is decision 153 ruling 1.
@@ -289,6 +337,7 @@ export function Form({
           </Note>
         ) : null}
         {children}
+        </fieldset>
       </form>
     </FormErrors.Provider>
   );
