@@ -306,3 +306,55 @@ describe('checkResultRows — the server’s verdict, reshaped and never re-deri
     }
   });
 });
+
+describe('walk finding C5 — the agreed Sum Insured fills its own row, and only its own', () => {
+  const schedule = (sumsInsured: Record<string, string>) =>
+    ({ limits: {}, sumsInsured }) as unknown as Parameters<
+      typeof buildPolicyCheckForm
+    >[0];
+
+  it('🔴 fills the row when the programme states ONE basis and the schedule carries ONE sum', () => {
+    const form = buildPolicyCheckForm(schedule({ 'الإجمالي': '0.000' }), {
+      limits: null,
+      sumsInsuredBasis: ['5000000.000'],
+    });
+    expect(form.sumsInsured).toEqual([
+      { key: 'الإجمالي', value: '5000000.000', prefilled: true },
+    ]);
+  });
+
+  it('⛔ fills NOTHING when the schedule carries two sums — a figure in the wrong row is the defect this module exists to remove', () => {
+    /*
+     * ⚠️ THE DIRECTION THAT MATTERS. A programme carries a basis per LINE and a schedule carries
+     * sums under its own KEYS, with no mapping between them; picking the likeliest key produced
+     * 8 phantom mismatches on 4 of 4 policies, a `DISCREPANCY`, and a professional-indemnity
+     * event logged against the broker. So two sums and one basis must prefill neither.
+     */
+    const form = buildPolicyCheckForm(
+      schedule({ 'الإجمالي': '0.000', 'لكل حادث': '0.000' }),
+      { limits: null, sumsInsuredBasis: ['5000000.000'] },
+    );
+    expect(form.sumsInsured.every((r) => r.value === '')).toBe(true);
+    expect(form.sumsInsured.every((r) => r.prefilled === false)).toBe(true);
+  });
+
+  it('⛔ fills nothing when the programme states two bases against one sum', () => {
+    const form = buildPolicyCheckForm(schedule({ 'الإجمالي': '0.000' }), {
+      limits: null,
+      sumsInsuredBasis: ['5000000.000', '250000.000'],
+    });
+    expect(form.sumsInsured[0]).toEqual({
+      key: 'الإجمالي',
+      value: '',
+      prefilled: false,
+    });
+  });
+
+  it('⚠️ keeps working for a caller that sends no basis at all', () => {
+    /* Every call site that predates this row passes `{ limits }` and must keep behaving. */
+    const form = buildPolicyCheckForm(schedule({ 'الإجمالي': '0.000' }), {
+      limits: null,
+    });
+    expect(form.sumsInsured[0].prefilled).toBe(false);
+  });
+});

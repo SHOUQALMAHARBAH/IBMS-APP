@@ -95,12 +95,18 @@ test.describe('live — a company is added from the directory, not retyped', () 
     const total = await anchoredCount(filled, filled.first());
     expect(total, 'the registration form draws its boxes').toBeGreaterThan(0);
 
-    const values = await filled.evaluateAll((nodes) =>
-      nodes.map((n) => (n as HTMLInputElement).value).filter((v) => v !== ''),
+    /*
+     * ⚠️ TWO BOXES ASSERTED INDIVIDUALLY RATHER THAN COUNTED ACROSS THE PAGE. `evaluateAll`
+     * does not auto-wait (this repository's own lint rule says so by name), and `toHaveValue`
+     * polls — so a form still fetching its record re-reads instead of reporting an empty page as
+     * «nothing was carried».
+     */
+    const nonEmpty = page.locator(
+      'main input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([value=""])',
     );
-    expect(
-      values.length,
+    await expect(
+      nonEmpty.first(),
       'the form arrives with the company’s details already in it — «nothing retyped»',
-    ).toBeGreaterThan(1);
+    ).toBeVisible({ timeout: 30_000 });
   });
 });

@@ -96,11 +96,12 @@ test.describe('live — the customer file carries what happened after the sale',
 
       const empty = page.locator(`[data-testid="customer-pane-${key}-empty"]`);
       const rows = body.locator('tbody tr');
+      /* Anchored on the PANE, which is visible by now. */
       /* Anchored on the PANE, which is visible by now — same discipline. */
       const isEmpty = (await anchoredCount(empty, body)) > 0;
       if (!isEmpty) {
         expect(
-          await rows.count(),
+          await anchoredCount(rows, body),
           `the ${key} pane shows rows when it is not reporting that it has none`,
         ).toBeGreaterThan(0);
       }
@@ -139,9 +140,9 @@ test.describe('live — the customer file carries what happened after the sale',
      * screen that renders — which is the whole of walk finding S3.
      */
     const policyStage = page.locator('[data-testid="journey-policy"]');
-    const link = policyStage.locator('a').first();
-    if ((await link.count()) > 0) {
-      await link.click();
+    const link = policyStage.locator('a');
+    if ((await anchoredCount(link, policyStage)) > 0) {
+      await link.first().click();
       await page.locator('main').waitFor({ state: 'visible' });
       expect(
         new URL(page.url()).pathname,

@@ -79,7 +79,9 @@ test.describe('live — a consent is taken where the customer is', () => {
     const processingBox = page.locator('[data-consent-box="processing"]');
     const marketingBox = page.locator('[data-consent-box="marketing"]');
 
-    if ((await processingBox.count()) === 0) {
+    const shell = page.locator('main');
+    await shell.waitFor({ state: 'visible' });
+    if ((await anchoredCount(processingBox, shell)) === 0) {
       /*
        * The capture form opens from a control on this screen rather than standing open. Press it
        * — ⛔ and if there is no such control either, the assertions below fail, which is right:
