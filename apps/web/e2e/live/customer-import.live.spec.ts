@@ -34,6 +34,15 @@ test.describe('live — a customer book is imported, not retyped', () => {
   test('🔴 the template carries every field, and an Arabic row imports', async ({
     page,
   }) => {
+    /*
+     * ⚠️ THE HEAVIEST ACT IN THE SUITE, AND IT RAN OUT OF THE TEST'S BUDGET RATHER THAN OUT OF
+     * A LOCATOR'S. Run 27 reported «Test timeout of 120000ms exceeded» at a `setInputFiles` — by
+     * then this act had signed in, taken a DOWNLOAD off the browser, read its stream, and was on
+     * its first of two uploads. ⛔ The default 120s is right for an act that presses one button;
+     * it is not a measurement of anything here.
+     */
+    test.setTimeout(240_000);
+
     await signInLive(page, 'officeAdmin');
 
     await page.goto('/settings/customer-import');
