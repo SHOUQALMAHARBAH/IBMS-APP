@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
 import { ApiError } from "../../../lib/auth/api-client";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
-import { formatDate } from '../../../lib/i18n/format';
+import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
 import { useLanguage } from "../../../lib/i18n/language-context";
 import { screeningProviderWord } from '../../../lib/i18n/stored-value-words';
 import {
@@ -379,7 +379,19 @@ export default function ScreeningHealthPage() {
           <Card title={t('shDataset')}>
             <div style={row}>
               <span>{t('shVersion')}</span>
-              <span>{health.datasetVersion ?? "—"}</span>
+              {/*
+                🔴 WALK FINDING ن٦ — THE VERSION WAS A MACHINE KEY: «local-2026-12-23T17:57:05.784Z».
+                The same cell class as the watchlist generations table, fixed the same way: what a
+                reader needs from this row is WHICH dataset, and its moment answers that to the
+                minute. ⛔ The exact key stays on the cell's `title`, because an operator naming a
+                dataset in a support exchange still needs it — it stops being the thing an Arabic
+                reader is handed, which is all this finding asks.
+              */}
+              <span title={health.datasetVersion ?? undefined}>
+                {health.datasetUpdatedAt
+                  ? formatDateTimeToMinute(health.datasetUpdatedAt, language)
+                  : t('commonEmptyField')}
+              </span>
             </div>
             <div style={row}>
               <span>{t('shLastUpdated')}</span>
