@@ -99,7 +99,18 @@ done
 if command -v powershell > /dev/null 2>&1; then
   free_mb="$(powershell -NoProfile -Command     '[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)' 2>/dev/null     | tr -d '
 ')"
-  if [ -n "$free_mb" ] && [ "$free_mb" -lt 1200 ] 2>/dev/null; then
+  # ⚠️ THE READING IS CLEANED AND THE COMPARISON IS NOT SILENCED.
+  #
+  # 🔴 The first version built the substitution across two lines, so `free_mb` came back carrying
+  # a CR. `[ "936\r" -lt 1200 ]` then ERRORED, the `2>/dev/null` on the test hid the error, the
+  # `&&` chain went false, and the guard printed the figure and let the run through at 936 MB.
+  # ⛔ A guard that cannot run has checked nothing — this repository's own words, on its own hook.
+  free_mb="$(printf '%s' "$free_mb" | tr -cd '0-9')"
+  if [ -z "$free_mb" ]; then
+    echo "REFUSED: could not read how much memory is free." >&2
+    exit 1
+  fi
+  if [ "$free_mb" -lt 1200 ]; then
     echo "REFUSED: only ${free_mb} MB of memory is free." >&2
     echo "   The demo seed runs the real api under vitest for about eighteen minutes and is" >&2
     echo "   killed without a message when the host runs out — a 57-byte step log and nothing" >&2
