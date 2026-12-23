@@ -80,6 +80,20 @@ API_LOG="${TMPDIR:-/tmp}/ibms-live-api.log"
 echo "== building the api"
 npm run build -w api > "$API_LOG" 2>&1 || { tail -20 "$API_LOG"; exit 1; }
 
+# 🔴 AND THE WEB, WHICH THIS SCRIPT DID NOT BUILD — MEASURED, 23 December.
+#
+# Playwright's `webServer` runs `next start`, which serves whatever `.next` was last built. The
+# config's own comment says «turbo's task graph already built web before this runs — just start
+# it», and that is true of `npm run e2e`; this script is not that path. ⚠️ So every live act in
+# this session ran against a build that predated the day's web changes, and a screen could be
+# fixed, committed and still photographed broken.
+#
+# ⛔ A LIVE ACT AGAINST A STALE BUILD IS A PHOTOGRAPH OF YESTERDAY'S PRODUCT, filed as evidence
+# about today's. That is decision 206's own subject wearing a different coat.
+WEB_LOG="${TMPDIR:-/tmp}/ibms-live-web.log"
+echo "== building the web (so the acts photograph THIS commit)"
+npm run build -w web > "$WEB_LOG" 2>&1 || { tail -25 "$WEB_LOG"; exit 1; }
+
 echo "== starting the api on the walk database"
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &
 API_PID=$!
