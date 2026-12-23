@@ -643,6 +643,33 @@ export class IncidentService {
     return this.view(incident);
   }
 
+  /**
+   * 🔴 WALK FINDING A14 · Q7 — ONE NUMBER FOR INCIDENTS OVERDUE, FOR ANY SCREEN.
+   *
+   * ⛔ A READ OF ITS OWN rather than a field on the list's answer, and that is her sentence's
+   * own shape: «one number … on every screen». A figure folded into one list is a figure only
+   * the screen that loads that list can show, and the next screen that wants it counts again —
+   * which is how two screens start disagreeing about the same fact.
+   *
+   * ⚠️ IT IS COUNTED IN THE DATABASE. The tile used to count `isContainmentOverdue` across the
+   * rows it had loaded, and this service truncates at `INCIDENT_READ_LIMIT` with nothing but a
+   * log line — so on an office past that limit the one screen reporting overdue containments
+   * reported a number taken from a subset, silently and always too low.
+   *
+   * ⛔ NO AUDIT ROW. `list` writes one because it reads incident CONTENT; this reads a count
+   * and no record is opened by it.
+   */
+  countContainmentOverdue(query: ListIncidentsQueryDto): Promise<number> {
+    return this.repo.countContainmentOverdue(
+      {
+        status: query.status,
+        severity: query.severity,
+        classification: query.classification,
+      },
+      new Date(),
+    );
+  }
+
   async list(
     query: ListIncidentsQueryDto,
     actorUserId: string,

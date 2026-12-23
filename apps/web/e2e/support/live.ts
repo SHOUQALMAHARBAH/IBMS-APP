@@ -488,6 +488,22 @@ export async function signInLive(
    *   press reached nothing — so type it again. ⛔ Bounded, and the LAST failure is reported as
    *   itself rather than as a timeout on a box that was never going to appear.
    */
+  /*
+   * 🔴 THE BROWSER'S OWN ERRORS ARE COLLECTED — MEASURED, 23 December.
+   *
+   * After `method="post"` removed the credentials from the URL, four presses still produced
+   * nothing and the page sat at a plain `/login`. A press that reaches no handler at all means
+   * the page never HYDRATED, and the only thing that can say why is the console the browser
+   * already wrote and nobody was reading.
+   *
+   * ⛔ Attached before the first press and reported only on failure, so a green run stays quiet.
+   */
+  const browserErrors: string[] = [];
+  page.on('pageerror', (e) => browserErrors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') browserErrors.push(`console: ${m.text()}`);
+  });
+
   await emailBox.waitFor({ state: 'visible', timeout: 30_000 });
   let reached = false;
   for (let attempt = 0; attempt < 4 && !reached; attempt += 1) {
@@ -532,7 +548,11 @@ export async function signInLive(
     expect(
       reached,
       `pressing sign-in produced no code step, no sentence and no shell after four presses. ` +
-        `The page is at ${url} and reads: «${seen}»`,
+        `The page is at ${url} and reads: «${seen}». The browser reported: ${
+          browserErrors.length === 0
+            ? '(nothing — the page is not throwing; it simply has no handler)'
+            : browserErrors.slice(0, 4).join(' | ').slice(0, 600)
+        }`,
     ).toBe(true);
   }
 

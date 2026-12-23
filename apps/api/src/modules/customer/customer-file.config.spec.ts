@@ -144,6 +144,11 @@ describe('the journey — a stage answers for ITSELF', () => {
       'todo',
       'todo',
       'todo',
+      // Walk finding M19's tail — three more `todo`s, which is the same claim about the same
+      // chain: one `current` and everything after it not yet reached.
+      'todo',
+      'todo',
+      'todo',
     ]);
   });
 
@@ -239,6 +244,11 @@ describe('the journey — a stage answers for ITSELF', () => {
     // مقارنة», and owner decision 204 ruling 4 AMENDS it to start at the lead: «السلسلة: عميل
     // محتمل ← عميل ← تقييم ← … كما هي بعد ذلك». ⛔ The five behind it are untouched — an
     // amendment that reordered them would be a new ruling wearing an amendment's clothes.
+    //
+    // 🔴 EXTENDED BY WALK FINDING M19, AND THE CLAIM IS UNCHANGED. The chain gained a tail
+    // — policy · claim · renewal — because it used to stop at the comparison, which is before
+    // anything the office is paid for. ⛔ The SEVEN BEFORE THEM ARE IN THE SAME ORDER, which is
+    // what this test is for and what it still asserts.
     expect([...JOURNEY_STAGES]).toEqual([
       'lead',
       'customer',
@@ -247,6 +257,9 @@ describe('the journey — a stage answers for ITSELF', () => {
       'rfq',
       'quotations',
       'comparison',
+      'policy',
+      'claim',
+      'renewal',
     ]);
   });
 });

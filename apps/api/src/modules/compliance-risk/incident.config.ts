@@ -64,7 +64,7 @@ export const INCIDENT_READ_LIMIT = 5000;
 /** Only `critical` severity carries the 4-hour containment target (the
  * backlog's own wording: "4-hour target for critical"). */
 export function requiresContainmentSla(severity: string): boolean {
-  return severity === 'critical';
+  return CONTAINMENT_SLA_SEVERITIES.includes(severity);
 }
 
 /** Whether a critical-severity incident's containment is overdue **right
@@ -74,6 +74,23 @@ export function requiresContainmentSla(severity: string): boolean {
  * at-a-glance convenience on the incident's own read view, the
  * `BrokerLicense.isCurrentlyLapsed` / `ComplianceCalendarItem.isOverdue`
  * shape. */
+/**
+ * 🔴 WALK FINDING A14 · Q7 — ONE NUMBER FOR INCIDENTS OVERDUE.
+ *
+ * The containment window, as a single exported figure. It was a literal inside
+ * `isContainmentOverdue` and nowhere else, which was fine while one function asked the question
+ * — and the count now has to be asked of the DATABASE as well, over rows nobody loaded.
+ *
+ * ⛔ TWO EXPRESSIONS OF ONE RULE IS WHAT THIS CONSTANT PREVENTS. A `where` clause carrying its
+ * own `4 * 60 * 60 * 1000` would be a second home for the window, and the first one somebody
+ * changed would leave the tile and the row disagreeing about the same incident.
+ */
+export const CONTAINMENT_WINDOW_MS = 4 * 60 * 60 * 1000;
+
+/** The severities the containment SLA applies to — the same set `requiresContainmentSla` asks
+ *  about, exported so a query can express it. */
+export const CONTAINMENT_SLA_SEVERITIES: readonly string[] = ['critical'];
+
 export function isContainmentOverdue(
   incident: { severity: string; containedAt: Date | null; reportedAt: Date },
   now: Date,
@@ -81,8 +98,9 @@ export function isContainmentOverdue(
   if (!requiresContainmentSla(incident.severity) || incident.containedAt) {
     return false;
   }
-  const fourHoursMs = 4 * 60 * 60 * 1000;
-  return now.getTime() - incident.reportedAt.getTime() > fourHoursMs;
+  return (
+    now.getTime() - incident.reportedAt.getTime() > CONTAINMENT_WINDOW_MS
+  );
 }
 
 export interface IncidentReportRow {

@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import {
+  CONTAINMENT_SLA_SEVERITIES,
+  CONTAINMENT_WINDOW_MS,
+} from '../modules/compliance-risk/incident.config';
 import type { IncidentReport, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -126,6 +130,35 @@ export class IncidentRepository {
       },
       orderBy: { reportedAt: 'desc' },
       take,
+    });
+  }
+
+  /**
+   * 🔴 WALK FINDING A14 · Q7 — HOW MANY CONTAINMENTS ARE OVERDUE, OVER EVERY ROW.
+   *
+   * The incidents screen counted `isContainmentOverdue` across the rows it had LOADED, and
+   * `IncidentService.list` truncates at `INCIDENT_READ_LIMIT` with nothing but a log line. So on
+   * an office past that limit the one screen that reports overdue containments reported a number
+   * taken from a subset — silently, and always too low.
+   *
+   * ⚠️ THE RULE IS THE SAME ONE `isContainmentOverdue` APPLIES, expressed as a query: a
+   * severity the containment SLA covers, nothing recorded as contained, and a report older than
+   * the window. ⛔ Both read `CONTAINMENT_WINDOW_MS` and `CONTAINMENT_SLA_SEVERITIES` — a
+   * literal here would be a second home for the window, and the first one somebody changed would
+   * leave the tile and the row disagreeing about the same incident.
+   */
+  countContainmentOverdue(scope: IncidentScope, now: Date): Promise<number> {
+    return this.prisma.client.incidentReport.count({
+      where: {
+        ...(scope.status ? { status: scope.status as never } : {}),
+        ...(scope.severity ? { severity: scope.severity } : {}),
+        ...(scope.classification
+          ? { classification: scope.classification as never }
+          : {}),
+        severity: { in: CONTAINMENT_SLA_SEVERITIES as string[] },
+        containedAt: null,
+        reportedAt: { lt: new Date(now.getTime() - CONTAINMENT_WINDOW_MS) },
+      },
     });
   }
 

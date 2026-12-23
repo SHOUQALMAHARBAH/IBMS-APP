@@ -122,6 +122,23 @@ export default function KycQueuePage() {
           )
         : prev,
     );
+    /*
+     * 🔴 WALK FINDING P9 — THE COUNTERS REFRESH AFTER AN ACT.
+     *
+     * The merge above is instant feedback and is kept: the row shows its new outcome without a
+     * round trip. ⚠️ But it is a patch to ONE row, so after approving a file the total still
+     * counted it, and under «bدها شغل» the finished file stayed on screen in a list that is
+     * supposed to be what is left to do.
+     *
+     * ⟶ The query runs again. The patch answers «did my click land»; the reload answers «what
+     *   is on this list now», and only the api can answer the second — membership of the
+     *   needs-work set and the total are both its facts.
+     *
+     * ⛔ NOT AWAITED HERE. This is called from the row's own handler and the reader has already
+     * seen their change; blocking that handler on a second round trip would make every act feel
+     * twice as slow for a number beside the list.
+     */
+    void loadQueue();
   }
 
   return (
