@@ -14,6 +14,7 @@ import {
   type DetectResult,
   type ReconciliationException,
 } from '../../../lib/finance/reconciliation-api';
+import { formatMoney } from '../../../lib/i18n/format';
 import { ApiError } from '../../../lib/auth/api-client';
 import { ActionStatus, Button, SidePanel } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
@@ -54,7 +55,7 @@ export default function BankReconciliationPage() {
   const { user, isLoading } = useAuth();
   /* `language` ADDED — decision 167/13: the open-invoice table formats money through
    * `formatMoney`, which renders in the reader's locale. */
-  const { t, tPlural } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const canReconcile =
     !!user &&
     hasPermission(user, 'reconciliation-exception.investigate');
@@ -288,9 +289,24 @@ export default function BankReconciliationPage() {
                       : (openInvoices ?? []).find((i) => i.id === r.invoiceId)
                           ?.policyNumber) ?? t('commonEmptyField'),
                   cells: [
-                    r.insurerStatementAmount,
-                    r.brokerRecordAmount,
-                    <strong key="variance">{r.varianceAmount}</strong>,
+                    /*
+                     * 🔴 WALK FINDING F5 — MONEY IN THE SYSTEM'S ONE FORMAT.
+                     *
+                     * These three printed the api's raw decimal strings — `1250.000` beside
+                     * every other figure in the product rendered as the reader's own locale
+                     * money. ⚠️ On the one screen whose whole subject is a DIFFERENCE between
+                     * two amounts, the two being compared were the two drawn least like money.
+                     *
+                     * ⚠️ `formatMoney`'s own default currency is JOD and no currency travels
+                     * on a reconciliation exception — an office reconciles its own bank account,
+                     * and `meta/lex/money-decimal-jod.md` is what makes that the right default
+                     * rather than a guess.
+                     */
+                    formatMoney(r.insurerStatementAmount, language),
+                    formatMoney(r.brokerRecordAmount, language),
+                    <strong key="variance">
+                      {formatMoney(r.varianceAmount, language)}
+                    </strong>,
                     exceptionStatusLabel(r.status, t),
                   ],
                   action: canReconcile ? (
