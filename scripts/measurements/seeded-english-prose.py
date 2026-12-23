@@ -56,6 +56,17 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SEED_DATA = REPO / "packages" / "db" / "prisma" / "seed-data"
+# 🔴 AND THE SEED ITSELF — WALK FINDING A15, 23 December.
+#
+# This gate read `seed-data/` alone and reported «0 findings, budget 0» while
+# `prisma/seed.ts` carried `fullName: "IBMS System (scheduled jobs)"` — the system service
+# account's name, rendered VERBATIM in the actor column of `/audit-trail`, on an Arabic
+# screen, beside every row a scheduled job has ever written.
+#
+# ⚠️ A WORKLIST'S POPULATION IS THE FILESYSTEM, NOT A DIRECTORY SOMEBODY CHOSE — message 74
+# row 9c's own finding, which cost «76 of 76» meaning 76 of 111. The gate was right about
+# every file it opened and silent about the one that mattered.
+SEED_ROOT = REPO / "packages" / "db" / "prisma" / "seed.ts"
 
 BUDGET = 0
 
@@ -78,6 +89,20 @@ PROSE_FIELDS: dict[str, str] = {
 # its first run.
 
 # ⚠️ FIELDS THAT ARE DELIBERATELY ENGLISH, DECLARED so the next reader does not «fix» one.
+# 🔴 FIELDS WHOSE ARABIC IS THE OWNER'S TO WRITE — DECLARED, WITH THE QUESTION RECORDED.
+#
+# ⛔ NOT A BUDGET AND NOT A MACHINE FIELD. A budget hides a count; calling an English NAME a
+# machine field would be a lie the next reader inherits. These are fields the gate has MEASURED as
+# English prose on a screen a broker reads, whose replacement is a NAME rather than a refusal or
+# an error — so decision 180 ruling 1 does not authorise the engineer to write it.
+#
+# ⚠️ EACH ROW NAMES THE QUESTION IT IS WAITING ON. A row with no question is a deferral with no
+# reason left, which `docs/deferred-with-no-reason-left.md` exists to catch.
+OWED_TO_THE_OWNER: dict[str, str] = {
+    "fullName": "the system service account's own name, rendered in the actor column of "
+                "/audit-trail — question ١٥ in docs/questions-for-owner-after-77.md",
+}
+
 MACHINE_FIELDS: dict[str, str] = {
     "recordCategory": "a MACHINE KEY — `floorForCategory` is keyed on this exact string, and an "
                       "Arabic value here would stop every floor lookup matching",
@@ -87,7 +112,18 @@ MACHINE_FIELDS: dict[str, str] = {
 }
 
 # Three or more consecutive ASCII words — see the header for why three.
-PROSE = re.compile(r"[A-Za-z]{2,}(?:[ ,;:'’-]+[A-Za-z]{2,}){2,}")
+#
+# 🔴 AND A PARENTHESIS IS A SEPARATOR — WALK FINDING A15, 23 December.
+#
+# The class was `[ ,;:'’-]`, so `IBMS System (scheduled jobs)` matched TWO words and passed as a
+# proper name, while `IBMS Bootstrap Administrator` three lines away was caught. ⚠️ The
+# parenthetical is exactly the part that is prose: it is the half explaining what the account IS,
+# and it is rendered in the actor column of `/audit-trail` beside every row a scheduled job has
+# written.
+#
+# ⛔ The two-words-is-a-proper-name rule is UNCHANGED — «Jordan Insurance» still passes. What
+# changed is that a bracket no longer ends the sentence the matcher is reading.
+PROSE = re.compile(r"[A-Za-z]{2,}(?:[ ,;:'’()\[\]/-]+[A-Za-z]{2,}){2,}")
 
 
 def say(message: str) -> None:
@@ -119,7 +155,13 @@ def assignments(source: str, field: str):
 def seed_files() -> list[pathlib.Path]:
     if not SEED_DATA.exists():
         return []
-    return [p for p in sorted(SEED_DATA.rglob("*.ts")) if not p.name.endswith(".spec.ts")]
+    found = [
+        p for p in sorted(SEED_DATA.rglob("*.ts")) if not p.name.endswith(".spec.ts")
+    ]
+    # Walk finding A15 — the seed itself, which holds the system account's own name.
+    if SEED_ROOT.exists():
+        found.append(SEED_ROOT)
+    return found
 
 
 def findings(root: pathlib.Path | None = None) -> list[str]:
@@ -161,6 +203,53 @@ def findings(root: pathlib.Path | None = None) -> list[str]:
                 "declaration is a rule nobody is holding — remove it, or say why it is kept."
                 % (field, where)
             )
+
+    # 🔴 AND THE REVERSE DIRECTION FOR WHAT IS OWED — walk finding A15.
+    #
+    # A field listed in `OWED_TO_THE_OWNER` must still BE English prose somewhere. The day the
+    # owner writes the Arabic, that row stops being true and this says so by name, instead of
+    # leaving a permanent «waiting» note nobody revisits.
+    for field, where in OWED_TO_THE_OWNER.items():
+        if not any(
+            PROSE.search(value)
+            for path in files
+            for _, value in assignments(
+                strip_comments(path.read_text(encoding="utf-8")), field
+            )
+        ):
+            out.append(
+                "`%s` is declared as owed to the owner (%s) and no seed file assigns English "
+                "prose to it any more. ⛔ Remove the row — a deferral whose reason has arrived "
+                "is the one thing `docs/deferred-with-no-reason-left.md` exists to catch."
+                % (field, where)
+            )
+    return out
+
+
+def owed() -> list[str]:
+    """What is English prose on a screen and is the OWNER'S word to write — walk finding A15.
+
+    ⛔ REPORTED, NEVER COUNTED. These are findings; they simply are not the engineer's to fix,
+    because the replacement is a NAME rather than a refusal or an error (decision 180 ruling 1).
+    Printing them beside the budget is what stops «0 findings» reading as «nothing is owed».
+    """
+    out: list[str] = []
+    for path in seed_files():
+        source = strip_comments(path.read_text(encoding="utf-8"))
+        for field, where in OWED_TO_THE_OWNER.items():
+            for line, value in assignments(source, field):
+                run = PROSE.search(value)
+                if run:
+                    out.append(
+                        "%s:%d — `%s` carries English prose: «%s». %s"
+                        % (
+                            path.relative_to(REPO).as_posix(),
+                            line,
+                            field,
+                            run.group(0)[:60],
+                            where,
+                        )
+                    )
     return out
 
 
@@ -177,8 +266,22 @@ def report() -> None:
         say("")
         for f in found:
             say("  - %s" % f)
+    # 🔴 WALK FINDING A15 — what is English prose on a screen and is NOT the engineer's to fix.
+    #
+    # ⛔ PRINTED BESIDE THE BUDGET, never inside it. Folding these into the count would make the
+    # gate red for something no engineer may change; leaving them out entirely would make
+    # «0 findings» read as «nothing is owed», which is the claim this repository keeps catching.
+    owing = owed()
+    if owing:
+        say("")
+        for o in owing:
+            say("  OWED TO THE OWNER — %s" % o)
     say("")
     say("%d finding(s), budget %d" % (len(found), BUDGET))
+    say("%d owed to the owner (reported, never counted)" % len(owing))
+    for line in owed():
+        say("  OWED TO THE OWNER  " + line)
+    say("  owed to the owner     : %d  (reported, never counted)" % len(owed()))
 
 
 def self_test() -> int:
@@ -239,6 +342,15 @@ if __name__ == "__main__":
         found = findings()
         for f in found:
             say("  - %s" % f)
+        # 🔴 WALK FINDING A15 — printed on the CHECK path too, not only in the report.
+        #
+        # ⚠️ The first version of this put the owed list in `report()` alone, and `--check` is
+        # what `check:guards` runs — so the gate printed «0 findings» in CI and the debt was
+        # visible nowhere. ⛔ A fact recorded on the path nobody runs is a fact nobody has.
+        owing = owed()
+        for o in owing:
+            say("  OWED TO THE OWNER — %s" % o)
         say("%d finding(s), budget %d" % (len(found), BUDGET))
+        say("%d owed to the owner (reported, never counted)" % len(owing))
         raise SystemExit(1 if len(found) > BUDGET else 0)
     report()
