@@ -165,3 +165,49 @@ export const dateBoxPicker: CSSProperties = {
   border: 0,
   padding: 0,
 };
+
+/**
+ * A date FIELD's own cell on a stacked form — walk finding A17.
+ *
+ * 🔴 `DateBox` is `width: 100%` and that is right: it has to fill a filter cell, and
+ * `dateBoxRow`'s own header records the 108px crush that settled its layout. ⚠️ On a STACKED
+ * form the container is the form, so a ten-character date stretched the whole 26rem — a box four
+ * times wider than anything that can be typed into it, which is her «the date field sized».
+ *
+ * ⛔ THE PRIMITIVE IS NOT CHANGED. A max width inside `DateBox` would reach every filter bar in
+ * the product and undo the measurement above; the room a field needs is the SITE's question.
+ */
+export const dateFieldCellStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-1)',
+  maxInlineSize: '11rem',
+};
+
+/* ---- the revocation checklist (walk finding S5) ------------------------------------------ */
+
+/**
+ * ⛔ NO BULLETS. A revocation checklist is a record an auditor reads, and the browser's own dots
+ * made it a bulleted paragraph.
+ */
+export const revocationChecklistStyle: CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+/** State · name · act, in that order — the state is what a reader scans the column for. */
+export const revocationChecklistRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(5rem, auto) 1fr auto',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+};
+
+/** ⚠️ `--ink-secondary` rather than opacity — `globals.css` forbids muting text with opacity. */
+export const revocationChecklistStateStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-xs)',
+};

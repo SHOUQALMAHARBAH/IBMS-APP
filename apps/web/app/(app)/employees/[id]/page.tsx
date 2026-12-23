@@ -1,6 +1,12 @@
 'use client';
 
 import {
+  dateFieldCellStyle,
+  revocationChecklistRowStyle,
+  revocationChecklistStateStyle,
+  revocationChecklistStyle,
+} from '../../../../components/ui/field.styles';
+import {
   type CSSProperties,
   type FormEvent,
   useCallback,
@@ -34,6 +40,7 @@ import {
   successStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
+  Button,
   Card,
   ConfirmButton,
   DateInput,
@@ -675,7 +682,8 @@ export default function EmployeeDetailPage() {
                   required
                 />
               </label>
-              <label style={labelStyle}>
+              {/* Walk finding A17 — a ten-character date does not need 26rem. */}
+              <label style={dateFieldCellStyle}>
                 {t('empdTrainingDueDate')}
                 <DateInput
                   value={trainingDueAt}
@@ -740,63 +748,75 @@ export default function EmployeeDetailPage() {
                   ),
                 })}
               </p>
-              <ul>
-                <li>
-                  {t('empdSystemAccessRevoked')}{' '}
-                  {employee.deprovisioningChecklist.systemAccessRevokedAt ? (
-                    t('empdYes')
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onTickChecklistItem('systemAccessRevoked')}
+              {/*
+                🔴 WALK FINDING S5 — NOT BARE DOTS, AND «تم» NO LONGER TRAILS AN ITEM THAT IS
+                NOT DONE.
+                ══════════════════════════════════════════════════════════════════════════
+
+                This was a `<ul>` of `<li>`s with the browser's own bullets, each reading
+                «{the item} {«نعم» or a «علّم كمنجَز» button}». Two things were wrong at once:
+                a revocation checklist is a record an auditor reads, drawn as a bulleted
+                paragraph; and the state word sat AFTER the item's name, so a reader scanning
+                the column met a word at the end of every line whether or not the thing had
+                happened.
+
+                ⟶ The STATE comes first, in its own cell, and it is the shipped state word —
+                  «تمّت» where the item carries a timestamp and «لم تبدأ» where it does not.
+                  The ACT is a named button in its own cell, so a row that still needs work
+                  says so twice: once as a state, once as something to press.
+
+                ⛔ NO NEW WORD. `commonStageDone` and `commonStageTodo` are what every journey
+                bar in this product already uses for this exact distinction, and `empdMarkDone`
+                is this screen's own act.
+
+                ⚠️ AND `at` IS THE TIMESTAMP, NOT A BOOLEAN: the columns are nullable, and a
+                `Boolean(…)` here would be a second reading of a fact the row already holds.
+              */}
+              <ul style={revocationChecklistStyle} data-revocation-checklist="">
+                {(
+                  [
+                  {
+                    name: t('empdSystemAccessRevoked'),
+                    at: employee.deprovisioningChecklist.systemAccessRevokedAt,
+                    field: 'systemAccessRevoked' as const,
+                  },
+                  {
+                    name: t('empdPhysicalAccessRevoked'),
+                    at: employee.deprovisioningChecklist.physicalAccessRevokedAt,
+                    field: 'physicalAccessRevoked' as const,
+                  },
+                  {
+                    name: t('empdDeviceReturned'),
+                    at: employee.deprovisioningChecklist.deviceReturnedAt,
+                    field: 'deviceReturned' as const,
+                  },
+                  {
+                    name: t('empdKnowledgeTransferDone'),
+                    at: employee.deprovisioningChecklist.knowledgeTransferDoneAt,
+                    field: 'knowledgeTransferDone' as const,
+                  },
+                  ] as const
+                ).map((item) => (
+                  <li key={item.field} style={revocationChecklistRowStyle}>
+                    <span
+                      style={revocationChecklistStateStyle}
+                      data-revocation-state={item.at ? "done" : "todo"}
                     >
-                      {t('empdMarkDone')}
-                    </button>
-                  )}
-                </li>
-                <li>
-                  {t('empdPhysicalAccessRevoked')}{' '}
-                  {employee.deprovisioningChecklist.physicalAccessRevokedAt ? (
-                    t('empdYes')
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onTickChecklistItem('physicalAccessRevoked')
-                      }
-                    >
-                      {t('empdMarkDone')}
-                    </button>
-                  )}
-                </li>
-                <li>
-                  {t('empdDeviceReturned')}{' '}
-                  {employee.deprovisioningChecklist.deviceReturnedAt ? (
-                    t('empdYes')
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onTickChecklistItem('deviceReturned')}
-                    >
-                      {t('empdMarkDone')}
-                    </button>
-                  )}
-                </li>
-                <li>
-                  {t('empdKnowledgeTransferDone')}{' '}
-                  {employee.deprovisioningChecklist.knowledgeTransferDoneAt ? (
-                    t('empdYes')
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onTickChecklistItem('knowledgeTransferDone')
-                      }
-                    >
-                      {t('empdMarkDone')}
-                    </button>
-                  )}
-                </li>
+                      {item.at ? t('commonStageDone') : t('commonStageTodo')}
+                    </span>
+                    <span>{item.name}</span>
+                    {item.at ? null : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onTickChecklistItem(item.field)}
+                      >
+                        {t('empdMarkDone')}
+                      </Button>
+                    )}
+                  </li>
+                ))}
               </ul>
               {employee.deprovisioningChecklist.completedAt ? (
                 <p>

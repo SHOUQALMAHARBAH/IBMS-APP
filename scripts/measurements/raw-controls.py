@@ -253,7 +253,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 65 §2: one dialog over a backdrop, centred, focus trapped, named after the record. ⛔ The
 # primitive was not missing — its adoption was, which is the same finding `Toast` produced one
 # part earlier in this very message.
-SCREEN_BUDGET = 210
+# 210 → 206: walk findings S5, A10 and O9/O12. The revocation checklist's four raw buttons
+# became `Button`, and the insurer deactivation block moved into a `SidePanel` whose footer
+# carries its own.
+SCREEN_BUDGET = 206
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

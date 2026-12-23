@@ -332,7 +332,9 @@ SITE = re.compile(r"style=\{\{")
 # 597 -> 593 on 2026-12-22: comments are STRIPPED now (see the note above `strip_comments`),
 # and FOUR of the sites this gate has been counting were docblocks QUOTING a style object
 # rather than writing one. The ratchet falls to the truth; nothing on a screen changed.
-SCREEN_BUDGET = 593
+# 593 → 592: walk finding A10 moved `/insurers/[id]`'s deactivation block into a `SidePanel`,
+# and the panel owns the spacing the block used to improvise.
+SCREEN_BUDGET = 592
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
