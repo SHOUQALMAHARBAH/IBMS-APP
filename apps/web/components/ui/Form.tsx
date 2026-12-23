@@ -113,7 +113,20 @@ export interface FormProps extends DataAttributes {
  * which makes React tear down and re-subscribe each time — the same reason `DateField` declares
  * its own three at module scope.
  */
-function subscribeNothing(): () => void {
+function subscribeOnceHydrated(onChange: () => void): () => void {
+  /*
+   * 🔴 IT MUST SPEAK ONCE, AND THE FIRST VERSION NEVER DID — 30 FILLS TIMED OUT IN CI.
+   *
+   * `useSyncExternalStore` re-reads the snapshot when the STORE says it changed. A `subscribe`
+   * that never calls back therefore leaves the value at the one React took while hydrating —
+   * `false` here — so the fieldset below stayed disabled and every control in every converted
+   * form was unreachable: `locator.fill: Test timeout` thirty times, `selectOption` six, in
+   * specs that have nothing to do with hydration.
+   *
+   * ⚠️ A MICROTASK, NOT A SYNCHRONOUS CALL: notifying inside `subscribe` itself asks React to
+   * schedule an update in the middle of committing one.
+   */
+  queueMicrotask(onChange);
   return () => undefined;
 }
 
@@ -260,7 +273,7 @@ export function Form({
    * is a module constant so React does not re-subscribe on every render.
    */
   const interactive = useSyncExternalStore(
-    subscribeNothing,
+    subscribeOnceHydrated,
     getIsInteractive,
     getIsInteractiveOnTheServer,
   );

@@ -209,5 +209,22 @@ describe('🔴 AND THE FORM IS INERT UNTIL ITS HANDLER EXISTS', () => {
       /getIsInteractiveOnTheServer\(\): boolean \{[\s\S]{0,40}return false;/,
     );
     expect(src).toContain('500');
+
+    /*
+     * 🔴 AND THE STORE MUST NOTIFY ONCE, WHICH IS THE HALF THE FIRST VERSION MISSED.
+     *
+     * `useSyncExternalStore` re-reads its snapshot when the STORE says so, so a `subscribe` that
+     * never calls back leaves the value at the hydration-time answer — `false` — and the
+     * fieldset stays disabled for ever. ⚠️ It shipped that way and CI's fixture suite said so in
+     * the plainest terms available: `locator.fill: Test timeout` thirty times, `selectOption`
+     * six, across specs that have nothing to do with hydration.
+     *
+     * ⛔ So what is asserted is the NOTIFICATION, not the shape of the hook: a future rewrite may
+     * use any mechanism it likes, and it must still tell React to look again.
+     */
+    expect(
+      src,
+      'the hydration store must notify React once, or the fieldset never re-enables',
+    ).toMatch(/queueMicrotask\(onChange\)|onChange\(\)/);
   });
 });
