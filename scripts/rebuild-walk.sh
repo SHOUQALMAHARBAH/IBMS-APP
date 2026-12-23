@@ -97,7 +97,8 @@ done
 # ⛔ NOTHING IS KILLED. Which processes may be stopped is not this script's judgement — port 4000
 # on this machine has been somebody's since 00:50 — so it REFUSES and says what to look at.
 if command -v powershell > /dev/null 2>&1; then
-  free_mb="$(powershell -NoProfile -Command     '[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)' 2>/dev/null     | tr -d '')"
+  free_mb="$(powershell -NoProfile -Command     '[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)' 2>/dev/null     | tr -d '
+')"
   if [ -n "$free_mb" ] && [ "$free_mb" -lt 1200 ] 2>/dev/null; then
     echo "REFUSED: only ${free_mb} MB of memory is free." >&2
     echo "   The demo seed runs the real api under vitest for about eighteen minutes and is" >&2
@@ -156,7 +157,10 @@ step "migrate" in_db npx prisma migrate deploy
 
 step "seed (roles + the permission catalogue)" in_db npx prisma db seed
 
-step "seed:demo (two offices, through the real HTTP api's own service layer)"   in_api npx vitest run --config ./scripts/seed-demo.vitest.config.ts
+# ⚠️ ONE FORK, AND IT IS BOTH CHEAPER AND MORE HONEST. The seeder drives the real api in ORDER
+# — its config already sets `fileParallelism: false` — so a pool of workers buys nothing and
+# costs the run its memory headroom on a host that has little (see the refusal above).
+step "seed:demo (two offices, through the real HTTP api's own service layer)"   in_api npx vitest run --config ./scripts/seed-demo.vitest.config.ts \n  --pool=forks --poolOptions.forks.maxForks=1 --poolOptions.forks.minForks=1
 
 step "top-up" in_api npx vitest run --config ./scripts/seed-demo-topup.vitest.config.ts
 
