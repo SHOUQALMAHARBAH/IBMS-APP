@@ -439,12 +439,44 @@ export async function signInLive(
   await page.emulateMedia({ colorScheme: theme });
 
   await page.goto('/login');
-  await page.getByLabel(/.*/).first().waitFor({ state: 'visible' });
-  await page
+  /*
+   * 🔴 THE TYPED VALUES ARE READ BACK BEFORE THE BUTTON IS PRESSED — MEASURED, 23 December.
+   *
+   * This waited for «any label» and then filled. On the FIRST navigations of a run the page is
+   * still settling, and the saved page of three failed specs showed a PRISTINE sign-in form:
+   * both boxes empty, no error sentence, no required-field sentences — a form that had never
+   * been submitted. The fill had landed on a tree that was then replaced, the click submitted
+   * nothing, and the failure surfaced fifteen seconds later as «the one-time-code box never
+   * appeared», which is the step AFTER the one that was wrong. ⚠️ The last spec of the run
+   * passed every time, which is the shape of a warm-up race rather than of a defect.
+   *
+   * ⟶ Wait for the EMAIL BOX itself, fill, and assert the value is there. `toHaveValue` polls,
+   *   so a remount re-fills instead of failing — and if it never settles, the failure names the
+   *   sign-in form rather than a code box.
+   */
+  const emailBox = page
     .locator('input[name="email"], input[type="email"]')
-    .first()
-    .fill(liveEmail(actor, orgSlug));
-  await page.locator('input[type="password"]').first().fill(password);
+    .first();
+  const passwordBox = page.locator('input[type="password"]').first();
+  const email = liveEmail(actor, orgSlug);
+
+  await emailBox.waitFor({ state: 'visible', timeout: 30_000 });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await emailBox.fill(email);
+    await passwordBox.fill(password);
+    try {
+      await expect(emailBox).toHaveValue(email, { timeout: 2_000 });
+      break;
+    } catch {
+      /* The tree was replaced under the fill. Type it again — ⛔ never press the button on a
+         form whose own boxes do not hold what was typed. */
+    }
+  }
+  await expect(
+    emailBox,
+    'the sign-in form holds the typed address before the button is pressed',
+  ).toHaveValue(email);
+
   await page.locator('button[type="submit"]').first().click();
 
   /*

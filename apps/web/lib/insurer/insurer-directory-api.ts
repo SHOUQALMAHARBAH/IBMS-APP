@@ -46,6 +46,17 @@ export interface DirectoryEntry {
   lines: DirectoryLine[];
 }
 
+/**
+ * One entry, as the registration screen needs it — walk findings A4 and A12.
+ *
+ * ⚠️ `catalogued` is decided on the api BY LOOKING THE KEY UP, not by its shape, and it is the
+ * one thing the registration screen cannot work out for itself: the office administrator holds
+ * `insurer.create` and does NOT hold `insurer.master.read`.
+ */
+export interface DirectoryEntryDetail extends DirectoryEntry {
+  catalogued: boolean;
+}
+
 export interface DirectoryPage {
   items: DirectoryEntry[];
   total: number;
@@ -70,4 +81,19 @@ export function listInsurerDirectory(
   if (opts.page !== undefined) params.set('page', String(opts.page));
   const query = params.toString();
   return apiGet(`/insurer-directory${query ? `?${query}` : ''}`);
+}
+
+/**
+ * One company from the directory, by the key the list printed — walk findings A4 and A12.
+ *
+ * 🔴 THIS IS THE ROUTE MESSAGE 74 ROW 5 SAID COULD NOT EXIST. Its comment read «`directoryKey`
+ * is NOT sent and could not be: its own type says it is not an `Insurer.id` and cannot be used to
+ * fetch one» — every clause true and the conclusion wrong, which is walk finding S3's shape. The
+ * key is not an `Insurer.id`; it is an `InsurerMaster.id` or a canonical name key, and
+ * `GET /insurer-directory/:directoryKey` resolves it under the code the LIST already needs.
+ */
+export function getInsurerDirectoryEntry(
+  directoryKey: string,
+): Promise<DirectoryEntryDetail> {
+  return apiGet(`/insurer-directory/${encodeURIComponent(directoryKey)}`);
 }

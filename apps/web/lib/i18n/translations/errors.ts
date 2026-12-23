@@ -723,6 +723,10 @@ export const ERRORS = {
       'يُسجَّل التسليم مرّة واحدة بعد أن تجتاز الوثيقة الفحص. اقرأ حالتها عليها.',
     drDirectoryLineCodeUnknown:
       'رمز فرع التأمين غير معروف في القائمة المشتركة التي يُصفّى عليها الدليل. اختر فرعاً من القائمة — الصفحة الفارغة ستُقرأ «لا شركة تكتب هذا الفرع» وهي ليست كذلك.',
+    /* Walk findings A4 · A12 — adding a company from the directory. Engineer sentence under
+       decision 180 ruling 1, registered in `docs/arabic-written-by-engineer.md`. */
+    drInsurerDirectoryEntryNotFound:
+      'لم نعد نجد هذه الشركة في الدليل المشترك. ارجع إلى الدليل واخترها من جديد، أو سجّلها بإدخال بياناتها.',
     drDiscardReasonTooShort:
       'إلغاء السجلّ يحتاج سبباً مكتوباً، {الأدنى} أحرف على الأقل، يقول لماذا سُجِّل خطأً. يبقى على السجلّ دائماً وهو كل ما يقرؤه من يعود إليه.',
     drDiscardRecordIsCommitted:
@@ -1715,6 +1719,8 @@ export const ERRORS = {
       'Delivery is recorded once, after the policy passes checking. Read its status on it.',
     drDirectoryLineCodeUnknown:
       'The insurance-line code is not known in the shared catalogue the directory filters on. Pick one from the list — an empty page would read as "no company writes this", which is not the case.',
+    drInsurerDirectoryEntryNotFound:
+      'That company is no longer in the shared directory. Open the directory and choose it again, or register it by entering its details.',
     drDiscardReasonTooShort:
       'Discarding a record needs a written reason of at least {الأدنى} characters saying why it was raised in error. It stays on the record permanently and is all anybody reading it later has to go on.',
     drDiscardRecordIsCommitted:

@@ -201,6 +201,37 @@ export class InsurerDirectoryRepository {
     `);
   }
 
+  /**
+   * One company by the key the directory itself printed — walk findings A4 and A12.
+   *
+   * ⚠️ THE SAME VIEW AND THE SAME COLUMNS as `findPage`, so this read can never show a caller
+   * something the list would not. The boundary the directory exists to hold is in the VIEW, not
+   * in the shape of the query, and a second query over the same view inherits it whole.
+   *
+   * ⛔ AND IT TAKES THE KEY WHOLE. `directoryKey` is
+   * `COALESCE("insurerMasterId", "canonicalName", 'unkeyed:' || "id")`, so it is an exact value
+   * the directory handed out — never a prefix and never a pattern (message 76's own rule about a
+   * release that touches one account).
+   */
+  async findByKey(directoryKey: string): Promise<InsurerDirectoryRow | null> {
+    const rows = await this.prisma.client.$queryRaw<InsurerDirectoryRow[]>(Prisma.sql`
+      SELECT
+        "directoryKey",
+        "name",
+        "nameAr",
+        "structure"::text AS "structure",
+        "companyPhone",
+        "companyEmail",
+        "companyWebsite",
+        "companyCorrespondenceAddress",
+        "lines"
+      FROM "InsurerDirectory"
+      WHERE "directoryKey" = ${directoryKey}
+      LIMIT 1
+    `);
+    return rows[0] ?? null;
+  }
+
   /** Entries matching the same filter — the same `where()` call, so the total cannot
    *  describe a different set than the page. */
   async countPage(

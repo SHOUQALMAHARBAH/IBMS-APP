@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { InsurerDirectoryService } from './insurer-directory.service';
 import { ListInsurerDirectoryQueryDto } from './dto/insurer-directory.dto';
@@ -33,5 +33,23 @@ export class InsurerDirectoryController {
   @Get()
   list(@Query() query: ListInsurerDirectoryQueryDto) {
     return this.directory.list(query);
+  }
+
+  /**
+   * One company from the directory, by the key the list printed — walk findings A4 and A12.
+   *
+   * 🔴 THE SAME GATE AS THE LIST, AND THAT IS THE WHOLE POINT. The office administrator is the
+   * only seeded role holding `insurer.create` and it does NOT hold `insurer.master.read`, so the
+   * screen that registers a company cannot look it up in the master registry — the reader who
+   * pressed «add this one» would meet a 403. ⛔ A grant is not the fix (rule 131); the same rows
+   * under the same code, narrowed to one company, is.
+   *
+   * ⚠️ IT CANNOT WIDEN THE BOUNDARY. The directory VIEW is what holds «never say which offices
+   * deal with whom», and this reads the same view through the same allow-list as the list does.
+   */
+  @RequirePermissions('insurer.directory.read')
+  @Get(':directoryKey')
+  get(@Param('directoryKey') directoryKey: string) {
+    return this.directory.get(directoryKey);
   }
 }

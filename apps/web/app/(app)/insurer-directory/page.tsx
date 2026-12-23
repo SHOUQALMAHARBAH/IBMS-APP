@@ -368,19 +368,28 @@ export default function InsurerDirectoryPage() {
           canRegister
             ? (e) => {
                 /*
-                 * ⚠️ THE NAME TRAVELS WITH THE PRESS. `POST /insurers` accepts either an
-                 * `insurerMasterId` or the `legalName` + `legalNameAr` PAIR — and a directory entry
-                 * carries exactly that pair. ⛔ `directoryKey` is NOT sent: its own type says it «is
-                 * not an `Insurer.id` and cannot be used to fetch one».
+                 * 🔴 WALK FINDINGS A4 · A12 — THE RECORD TRAVELS, NOT JUST THE NAME.
                  *
-                 * ⟶ So «I want this one» becomes a create form with the company already named,
-                 *   which is what makes the button on a CARD different from the one on the header.
+                 * ⚠️ WHAT THIS COMMENT USED TO SAY, AND WHY IT WAS WRONG. It read: «`directoryKey`
+                 * is NOT sent: its own type says it is not an `Insurer.id` and cannot be used to
+                 * fetch one». Every clause of that is true — and the conclusion does not follow,
+                 * which is walk finding S3's exact shape. The key is not an `Insurer.id`; it is an
+                 * `InsurerMaster.id` or a canonical name key, and it is now resolvable through
+                 * `GET /insurer-directory/:directoryKey` under the code this screen already needs.
+                 *
+                 * ⟶ So the KEY goes, and the create form fetches the company's own record:
+                 *   nothing is retyped and, when the company is in the shared catalogue, the new
+                 *   office record LINKS to it instead of standing beside it as a second copy.
+                 *
+                 * ⚠️ THE NAMES STILL TRAVEL TOO. A reader whose directory entry disappears between
+                 * the press and the fetch (another office merged it) still has a form with the
+                 * company named, rather than an empty one and a refusal.
                  */
                 const params = new URLSearchParams();
+                params.set('directoryKey', e.directoryKey);
                 if (e.name) params.set('legalName', e.name);
                 if (e.nameAr) params.set('legalNameAr', e.nameAr);
-                const qs = params.toString();
-                router.push(`/insurers/new${qs ? `?${qs}` : ''}`);
+                router.push(`/insurers/new?${params.toString()}`);
               }
             : null
         }
