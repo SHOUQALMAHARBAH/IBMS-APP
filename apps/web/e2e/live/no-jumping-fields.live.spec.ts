@@ -99,9 +99,28 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
       .first()
       .boundingBox();
     expect(after, 'the picker lost its box').not.toBeNull();
+
+    /*
+     * 🔴 AND WHEN IT FAILS, IT SAYS *WHAT* CHANGED — run 29 reported «66 → 68» and nothing more,
+     * which is a number nobody can act on without a browser. Two pixels is the signature of a
+     * border appearing or a child arriving, and the two cannot be told apart from a height.
+     *
+     * ⚠️ READ AS A SHAPE, not as pixels: the picker's own children by tag and the height of each.
+     * A note or a listbox left behind by the SEARCH step shows up here as an extra child; the
+     * Clear button being taller than the box shows up as a taller child. ⛔ The assertion itself
+     * is unchanged — this only makes its failure legible.
+     */
+    const shape = await page
+      .locator('[data-entity-search="user"]')
+      .first()
+      .evaluate((el) =>
+        [...el.children].map((c) => `${c.tagName}:${Math.round(c.getBoundingClientRect().height)}`),
+      );
     expect(
       Math.round(after!.height),
-      'the picker grew when the Clear button appeared — every field below it dropped',
+      `the picker grew when the Clear button appeared — every field below it dropped. ` +
+        `Before ${Math.round(before!.height)}px, after ${Math.round(after!.height)}px; ` +
+        `its children now: ${shape.join(' · ')}`,
     ).toBe(Math.round(before!.height));
   });
 
