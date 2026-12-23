@@ -948,11 +948,26 @@ test('deleting a role withdraws it immediately, and says what that means first',
   await page.goto('/settings/roles');
   await page.locator(`[data-delete-role="${CUSTOM_ROLE.name}"]`).click();
 
-  // The confirmation states the two consequences the owner accepted, rather than asking to reassign.
-  const confirm = page.locator(`[data-delete-confirm="${CUSTOM_ROLE.name}"]`);
+  /*
+   * The confirmation states the two consequences the owner accepted, rather than asking to
+   * reassign.
+   *
+   * 🔴 AND IT IS A DIALOG SINCE 2026-12-22 — walk finding A25: «التأكيد يظهر أعلى الصفحة والموظف
+   * في أسفلها — يضغط ولا يرى شيئاً». It was a `<section>` after the table, so a reader at the
+   * bottom of a long role list pressed «حذف» and saw nothing. ⟶ `ConfirmButton`.
+   *
+   * ⛔ THE PROPERTY BELOW IS UNCHANGED — the two consequences are still asserted, and the role is
+   * still named. Only where the words live moved.
+   */
+  const confirm = page.locator('[data-testid^="role-delete-"][role="dialog"]');
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(/no reassignment|بلا إعادة إسناد/);
-  await confirm.locator('[data-confirm-delete]').click();
+  /* ⚠️ AND THE DIALOG NAMES THE ROLE — by its DISPLAY name, «Claims Triage Desk», not its machine
+     name `CLAIMS_TRIAGE_DESK`, which my first draft asserted. That is the heading going through
+     `roleLabel`, which is right: «never show an internal id» is this product's own rule, and a
+     confirmation that named the machine value would be breaking it at the moment of deletion. */
+  await expect(confirm).toContainText(CUSTOM_ROLE.nameEn);
+  await confirm.locator('[data-confirm="true"]').click();
   await expect.poll(() => deleted).toBe(CUSTOM_ROLE.id);
 });
 
