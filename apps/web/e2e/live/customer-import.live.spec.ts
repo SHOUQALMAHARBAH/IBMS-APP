@@ -85,8 +85,27 @@ test.describe('live — a customer book is imported, not retyped', () => {
      *   other cells are left exactly as the template suggested them.
      */
     const cells = exampleLine.split(',');
-    const nameAt = headers.indexOf('legalName');
-    expect(nameAt, 'the template still has a legal-name column').toBeGreaterThanOrEqual(0);
+    /*
+     * 🔴 THE COLUMN IS FOUND BY ASKING THE SCREEN, NEVER BY THE FIELD'S NAME.
+     *
+     * This read `headers.indexOf('legalName')` and could never match: every heading in the
+     * template is ARABIC — the screen says so in its own comment, and emits a BOM for Excel
+     * because of it — so the act was looking for an api key in a clerk's spreadsheet and
+     * reported «the template still has a legal-name column» when it has one and it is worded.
+     *
+     * ⚠️ The mapping select is PRE-FILLED from the same call that wrote the csv, and the screen
+     * matches on `header.indexOf(heading.trim())` — an exact string. So its value IS the heading,
+     * and reading it is the only way to learn the column that cannot drift from the file.
+     */
+    const nameHeading = (
+      await page.locator('[data-testid="import-map-legalName"]').inputValue()
+    ).trim();
+    expect(nameHeading, 'the screen maps a column to the legal name').not.toBe('');
+    const nameAt = headers.findIndex((h) => h.trim() === nameHeading);
+    expect(
+      nameAt,
+      `the template carries the column the screen maps to the legal name («${nameHeading}»)`,
+    ).toBeGreaterThanOrEqual(0);
     cells[nameAt] = 'تجربة المشية — استيراد';
     const upload = `${headerLine}\n${cells.join(',')}\n`;
 

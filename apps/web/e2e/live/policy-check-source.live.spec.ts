@@ -16,7 +16,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { liveStackReason, signInLive } from '../support/live';
+import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { anchoredAttributes, anchoredCount } from '../support/anchored';
 
 test.describe('live — the check reads the record, and says what a difference means', () => {
@@ -47,7 +47,18 @@ test.describe('live — the check reads the record, and says what a difference m
     let found = false;
     for (const href of hrefs.slice(0, 8)) {
       await page.goto(href);
-      await page.locator('main').waitFor({ state: 'visible' });
+      /*
+       * 🔴 THE RECORD IS WAITED FOR, AND `main` WAS NOT A WAIT — fifth instance in this run.
+       *
+       * Every screen has a `main` from its first paint, so this line was satisfied by a page
+       * reading «جاري التحميل...» — the saved snapshot shows exactly that — and the act then
+       * concluded «this policy has no check result» eight times in a row and reported that no
+       * policy in the book had ever been checked.
+       *
+       * ⛔ `settleLive` is the wait that means something: no request in flight, no skeleton, no
+       * pending transition. A locator read before it is a reading of the loading state.
+       */
+      await settleLive(page);
       const result = page.locator('[data-testid="policy-check-result"]');
       if ((await anchoredCount(result, page.locator('main'))) === 0) continue;
 

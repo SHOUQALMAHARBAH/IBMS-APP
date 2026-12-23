@@ -77,6 +77,13 @@ test.describe('live — the forms say what they are', () => {
     const shell = page.locator('main');
     await shell.waitFor({ state: 'visible' });
 
+    /*
+     * 🔴 THE FORM IS IN THE SCREEN'S OWN SIDE PANEL, so it is ASKED FOR — owner decision
+     * 195 ruling 2, which this very message moved four more screens onto. This act read the boxes
+     * straight off the page and timed out against a screen that was working correctly.
+     */
+    await page.locator('[data-testid="org-unit-new"]').first().click();
+
     const ar = page.locator('[data-new-name-ar]').first();
     await ar.waitFor({ state: 'visible', timeout: 30_000 });
     /* ⚠️ `required` on the ARABIC box and not on the English one — decision 151/3, read off the
@@ -163,6 +170,17 @@ test.describe('live — the forms say what they are', () => {
     await page.goto('/audit-trail');
     const shell = page.locator('main');
     await shell.waitFor({ state: 'visible' });
+    /*
+     * 🔴 THE AUDIT TRAIL IS A SEARCH, AND IT DRAWS NOTHING UNTIL IT IS RUN.
+     *
+     * This act waited thirty seconds for `main tbody tr` on a database holding 10,349 audit rows
+     * across 84 entity types. ⚠️ The saved snapshot ends at a «تصفّح» button with no table
+     * after it: the screen asks who, what and between which dates FIRST, which is right for a
+     * trail this size and is not a defect to route around.
+     */
+    /* ⚠️ The word is read from `atBrowseButton`, byte for byte — «تصفح» carries no shadda,
+       and a near-miss here is another thirty-second wait reported as a missing table. */
+    await page.getByRole('button', { name: 'تصفح' }).first().click();
     const rows = page.locator('main tbody tr');
     await rows.first().waitFor({ state: 'visible', timeout: 30_000 });
 

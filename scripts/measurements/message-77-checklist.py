@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import tempfile
 import sys
 
 CHECKLIST = pathlib.Path("docs/message-77-checklist.md")
@@ -52,6 +53,9 @@ WALK = pathlib.Path("docs/walk-all-roles-2026-12-22.md")
 REPORT = pathlib.Path("docs/report-before-module-3-2026-12-22.md")
 QUESTIONS = pathlib.Path("docs/questions-for-owner-after-77.md")
 LIVE_DIR = pathlib.Path("apps/web/e2e/live")
+# ⚠️ THE TWO PAPERS THIS MESSAGE HANDS OVER, both of which STATE THE COUNT in prose.
+MY_REPORT = pathlib.Path("docs/message-77-report.md")
+OWNER_STEPS = pathlib.Path("docs/owner-steps-after-77.md")
 
 OPEN = "open"
 READY = "ready for the walk"
@@ -335,6 +339,65 @@ def paper_findings() -> list[str]:
     return out
 
 
+ARABIC_INDIC = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def counted(rows: list[dict]) -> tuple[int, int, int]:
+    """(total, ready, open) over the NUMBERED requests.
+
+    ⚠️ Rows `0a`–`0d` are the four routes of ONE finding and are deliberately not counted as
+    four requests — the papers say «45 صفّاً» because that is how many the owner asked for.
+    """
+    numbered = [r for r in rows if r["number"].strip("*").isdigit()]
+    ready = sum(1 for r in numbered if r["state"].strip() == READY)
+    opened = sum(1 for r in numbered if r["state"].strip() == OPEN)
+    return len(numbered), ready, opened
+
+
+def paper_count_findings(
+    rows: list[dict], papers: tuple[pathlib.Path, ...] | None = None
+) -> list[str]:
+    """🔴 THE TWO HAND-OVER PAPERS MUST STATE THE CHECKLIST'S OWN COUNT.
+
+    Both of them open with a figure — «الحالة بالأرقام» in the report, the §8 sentence in the
+    steps — and nothing read either. Measured while writing this check: the report still said
+    **8 ready of 46** while the checklist held 35 of 45, because it was written when the branch
+    was eight rows old and no gate reads prose.
+
+    ⚠️ «A figure in prose goes stale and no gate sees it» is this repository's own lesson,
+    recorded on the design system's adoption numbers, which sat wrong by ~2× for weeks.
+
+    ⛔ THE DIGITS MAY BE ARABIC-INDIC, which is why they are normalised rather than matched as
+    ASCII: the report writes «٤٥ صفّاً» and refusing that would push an Arabic paper into
+    writing its own numbers in a second script.
+    """
+    total, ready, opened = counted(rows)
+    out: list[str] = []
+    for path in papers if papers is not None else (MY_REPORT, OWNER_STEPS):
+        if not path.exists():
+            out.append("%s does not exist, so its count cannot be checked." % path.as_posix())
+            continue
+        text = path.read_text(encoding="utf-8").translate(ARABIC_INDIC)
+        # ⚠️ PER PARAGRAPH, NEVER PER LINE. These papers wrap at a hundred characters, so the
+        #   sentence stating the count is routinely split across two lines — and the first draft
+        #   of this check reported the steps paper as stale when it was exactly right.
+        hit = [
+            para
+            for para in re.split(r"\n\s*\n", text)
+            if all(
+                re.search(r"(?<![0-9])%d(?![0-9])" % n, para) for n in (total, ready, opened)
+            )
+        ]
+        if not hit:
+            out.append(
+                "%s states no paragraph carrying all three of the checklist's own figures "
+                "(%d rows · %d ready · %d open). A paper that hands the work over with a stale "
+                "count is the defect decision 206 was written about, one document later."
+                % (path.as_posix(), total, ready, opened)
+            )
+    return out
+
+
 def findings() -> list[str]:
     if not CHECKLIST.exists():
         return ["%s does not exist." % CHECKLIST.as_posix()]
@@ -342,7 +405,8 @@ def findings() -> list[str]:
     if not rows:
         return ["%s holds no table rows this gate can read." % CHECKLIST.as_posix()]
     return (
-        paper_findings()
+        paper_count_findings(rows)
+        + paper_findings()
         + population_findings(rows)
         + state_findings(rows)
         + evidence_findings(rows)
@@ -449,6 +513,28 @@ def self_test() -> int:
         ("an id nobody found does not", "A33", False),
     ):
         if (cited in defined) != expected:
+            say("  SELF-TEST FAILED: %s" % label)
+            failures += 1
+        else:
+            say("  ok  %s" % label)
+
+    # 🔴 THE PAPER-COUNT HALF, in both directions, on papers written here.
+    paper_rows = [
+        {"number": str(i), "item": "", "state": READY if i <= 3 else OPEN,
+         "commit": "", "e2e": "", "clicks": ""}
+        for i in range(1, 6)
+    ]
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="m77-counts-"))
+    agrees = tmp / "agrees.md"
+    # ⚠️ ARABIC-INDIC ON PURPOSE: 5 rows · 3 ready · 2 open, written as the papers write them.
+    agrees.write_text("الحالة: ٥ صفّاً · ٣ جاهز · ٢ مفتوح\n", encoding="utf-8")
+    stale = tmp / "stale.md"
+    stale.write_text("الحالة: 46 صفّاً · 8 جاهز · 38 مفتوح\n", encoding="utf-8")
+    for label, paper, should_fail in (
+        ("a paper stating the checklist's own count passes, in Arabic-Indic digits", agrees, False),
+        ("a paper stating a STALE count fails", stale, True),
+    ):
+        if bool(paper_count_findings(paper_rows, (paper,))) != should_fail:
             say("  SELF-TEST FAILED: %s" % label)
             failures += 1
         else:

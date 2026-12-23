@@ -65,7 +65,20 @@ test.describe('live — a company is added from the directory, not retyped', () 
     const add = page.locator('[data-testid="insurer-directory-panel-add"]');
     await add.waitFor({ state: 'visible', timeout: 15_000 });
     await add.click();
-    await page.locator('main').waitFor({ state: 'visible' });
+    /*
+     * 🔴 THE NAVIGATION IS WAITED FOR, NOT ASSUMED — AND `main` WAS NOT A WAIT.
+     *
+     * This read `await page.locator('main').waitFor(...)` and then `page.url()`. The directory
+     * screen has a `main` of its own, so that line was satisfied by the page the press was
+     * LEAVING, and the url was read while `router.push` was still in flight — reported as «the
+     * add control opens the registration form», which it does.
+     *
+     * ⚠️ Measured on run 25: the panel was open and the button `[active]` in the saved
+     * snapshot, which is what says the press landed and the reader had simply not arrived yet.
+     * ⛔ It is the same hole `signInLive` had one layer up, and it is fixed the same way:
+     * wait for the thing that cannot exist before the act succeeded.
+     */
+    await page.waitForURL(/\/insurers\/new/, { timeout: 30_000 });
 
     /*
      * 🔴 THE KEY TRAVELLED. This is the half message 74 row 5 said could not be done — its own

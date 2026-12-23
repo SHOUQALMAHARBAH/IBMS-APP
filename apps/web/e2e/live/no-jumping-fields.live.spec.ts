@@ -49,6 +49,15 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
     await page.goto('/information-assets');
     await settleLive(page);
 
+    /*
+     * 🔴 THE FORM IS ASKED FOR — owner decision 195 ruling 2, and the fourth act in this run to
+     * have assumed otherwise. The saved snapshot shows the screen as a LIST of six assets behind
+     * a «تسجيل أصل معلومات جديد» button, which is the shape this message put it in.
+     */
+    /* ⚠️ By the screen's own hook, not by its words: `data-new-asset` survives the owner
+       rewording the button, which is hers to do. */
+    await page.locator('[data-new-asset]').first().click();
+
     const picker = page.locator('[data-entity-search="user"]').first();
     await expect(picker).toBeVisible({ timeout: 20_000 });
 
@@ -123,7 +132,20 @@ test.describe('live — nothing moves, and nothing is refused before it is typed
      * the reader had just expanded. Four `roles.spec.ts` tests that never touch this field said
      * so.
      */
-    await page.locator('[data-create-role-submit]').click();
+    /*
+     * 🔴 THE SUBMIT IS PRESSED WITH ENTER, BECAUSE THE BUTTON IS DISABLED AND IS MEANT TO BE.
+     *
+     * This act clicked `[data-create-role-submit]` and waited out the whole 120-second test
+     * timeout: the button carries `disabled={busy || nameProblem !== null}`, so with the box
+     * empty it is correctly unclickable. ⚠️ And it must STAY that way — `base-style.spec.ts`
+     * reads this very button to prove decision 161 ruling 2's disabled state is legible in both
+     * themes, so ungating it here would delete a measurement rather than add one.
+     *
+     * ⛔ The form's own handler says what the reachable path is, in as many words: «Checked here
+     * as well as on the button, because a form can be submitted with Enter.» ⟶ So the act does
+     * what a reader does — presses Enter in the box — and the sentence is earned.
+     */
+    await nameEn.press('Enter');
     await expect(page.locator('[data-machine-name-problem]')).toBeVisible();
 
     /*

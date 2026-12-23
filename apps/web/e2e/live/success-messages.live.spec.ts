@@ -119,14 +119,28 @@ test.describe('live — a successful act says so, on every screen that met ن٢'
      * where a receipt can be recorded, so finding one is also the precondition — and if none is on
      * screen, the message says so rather than the test passing over an empty table.
      */
-    const buttons = page.locator('[data-record-receipt]');
-    const n = await anchoredCount(buttons, page.locator('main'));
+    /*
+     * 🔴 THE RECEIPT SHEET MOVED INTO THE LIST'S SIDE PANEL — WALK FINDING ن3, THIS MESSAGE'S OWN.
+     *
+     * `data-record-receipt` is the SUBMIT inside the sheet, and the cell now carries one named
+     * button (`data-open-receipt`) that opens it — which is what row ن3 was for. So this act's
+     * precondition was looking for the submit on the LIST, found none, and reported «no invoice
+     * offers «تسجيل قبض»» about a screen holding five invoices that offer exactly that.
+     *
+     * ⚠️ FIVE of the walk database's twenty-one invoices are `INVOICED`, which is the status the
+     * control is drawn for — measured, so a zero here would be a finding rather than a shrug.
+     */
+    const openers = page.locator('[data-open-receipt]');
+    const n = await anchoredCount(openers, page.locator('main'));
     expect(
       n,
       'no invoice on this screen offers «تسجيل قبض», so F3 cannot be observed',
     ).toBeGreaterThan(0);
 
-    const row = page.locator('tr', { has: buttons.first() });
+    await openers.first().click();
+    const buttons = page.locator('[data-record-receipt]');
+    await buttons.first().waitFor({ state: 'visible', timeout: 20_000 });
+    const row = page.locator('[data-collection-form]').first();
     await row.locator('input[inputmode="decimal"], input[type="text"]').first().fill('1');
     const reference = row.locator('input').last();
     await reference.fill(`REF-${Date.now()}`);

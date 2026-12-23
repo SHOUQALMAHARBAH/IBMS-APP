@@ -131,10 +131,21 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
     await signInLive(page, 'claims');
 
     await page.goto('/claims');
-    const first = page.locator('main a[href^="/claims/"]').first();
-    await first.waitFor({ state: 'visible', timeout: 30_000 });
-    await page.goto((await first.getAttribute('href')) as string);
-    await page.locator('main').waitFor({ state: 'visible' });
+    /*
+     * 🔴 THE ROW IS OPENED THE WAY A READER OPENS IT — BY PRESSING IT, NOT BY FOLLOWING A LINK.
+     *
+     * This act looked for `main a[href^="/claims/"]` and timed out against a screen holding seven
+     * claims. ⚠️ The saved snapshot says why in one line: the first cell of each row is a
+     * `button`, because owner decision 195 ruling 2 is «a row opens its detail beside it» — so
+     * there is no anchor to read an id out of, and there should not be.
+     *
+     * ⛔ AND THE URL IS WAITED FOR rather than the detail being guessed at: pressing is an act,
+     * and what proves it landed is the reader being somewhere else.
+     */
+    const firstRow = page.locator('main tbody tr').first();
+    await firstRow.waitFor({ state: 'visible', timeout: 30_000 });
+    await firstRow.locator('button').first().click();
+    await page.waitForURL(/\/claims\/[^/]+$/, { timeout: 30_000 });
 
     /*
      * ⚠️ READ BY TEST ID, not by a word: `claim-journey-<STATUS>` is what the board sets, so this

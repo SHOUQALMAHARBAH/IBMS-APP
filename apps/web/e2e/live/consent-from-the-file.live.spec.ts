@@ -32,7 +32,20 @@ test.describe('live — a consent is taken where the customer is', () => {
   test('🔴 L9 — the customer file can take a consent, not only list them', async ({
     page,
   }) => {
-    await signInLive(page, 'compliance');
+    /*
+     * 🔴 THE ROLE IS THE ONE THAT MAY TAKE A CONSENT, AND IT IS NOT THE COMPLIANCE OFFICER.
+     *
+     * Measured on the walk database: `consent.manage` is held by `SALES_RELATIONSHIP_OFFICER`,
+     * `DATA_PROTECTION_OFFICER`, `CLAIMS_OFFICER` and `PLACEMENT_TECHNICAL_OFFICER` — four roles,
+     * none of them `COMPLIANCE_OFFICER`. So the capture card was correctly ABSENT and this act
+     * waited thirty seconds for a control the product is right not to draw.
+     *
+     * ⛔ A GRANT IS NOT THE FIX (decision 131, and the frontend directive's own rule that a
+     * control a role cannot use does not exist on their screen). ⚠️ And the sales officer is the
+     * reader the finding describes: «an officer with the customer in front of them — on the
+     * phone, at a counter».
+     */
+    await signInLive(page, 'sales');
 
     await page.goto('/customers');
     const firstCustomer = page.locator('main a[href^="/customers/"]').first();
@@ -71,7 +84,8 @@ test.describe('live — a consent is taken where the customer is', () => {
   test('🔴 L5 — an untouched box is not an answer: the record button waits for the tick', async ({
     page,
   }) => {
-    await signInLive(page, 'compliance');
+    /* The same role, for the same measured reason as the act above. */
+    await signInLive(page, 'sales');
 
     await page.goto('/consent');
     await page.locator('main').waitFor({ state: 'visible' });
