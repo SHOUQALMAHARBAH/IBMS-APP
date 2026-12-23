@@ -437,6 +437,8 @@ export default function PolicyDetailPage() {
             {policy.checking ? (
               <PolicyCheckResult
                 checklist={policy.checking.checklist}
+                /* 🔴 WALK FINDING C7 — the outcome sentence, which this screen never drew. */
+                discrepancyFound={policy.checking.discrepancyFound}
                 testId="policy-check-result"
               />
             ) : null}

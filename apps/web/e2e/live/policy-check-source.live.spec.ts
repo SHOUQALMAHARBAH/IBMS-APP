@@ -86,6 +86,10 @@ test.describe('live — the check reads the record, and says what a difference m
 
       found = true;
       /*
+       * ⚠️ AND THE SECOND WORD IS «مُتحقَّق منها», NOT «مُدقَّقة» — read from `policyQcVerified`
+       * after run 27, where this act asserted a word the product does not ship. A near-miss on a
+       * shipped string reads as a missing sentence, which is the same fault as «تصفّح».
+       *
        * 🔴 THE SENTENCE ABOVE THE TABLE. `policyQcResultLabel` plus one of the two outcomes —
        * «تباين — التسليم متوقّف» or «مُدقَّقة». A table of «يوجد اختلاف» rows with nothing saying
        * what that means for the policy is her C7.
@@ -96,7 +100,7 @@ test.describe('live — the check reads the record, and says what a difference m
         'the result is introduced by its own shipped label',
       ).toBe(true);
       expect(
-        /التسليم متوقّف|مُدقَّقة/.test(text),
+        /التسليم متوقّف|مُتحقَّق منها/.test(text),
         'and it says what follows — delivery stopped, or verified',
       ).toBe(true);
       break;

@@ -5,6 +5,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { checkResultRows, type CheckResultRow } from '../../lib/policy/policy-check-form';
 import {
   checkGroupHeadingStyle,
+  checkOutcomeStyle,
   checkGroupStyle,
   checkResultDiffCellStyle,
   checkResultMatchCellStyle,
@@ -79,10 +80,27 @@ function ValueCell({ value }: { value: string | null }) {
 
 export function PolicyCheckResult({
   checklist,
+  discrepancyFound,
   testId,
 }: {
   /** `PolicyChecking.checklist` straight off the wire — narrowed by `checkResultRows`, not here. */
   checklist: unknown;
+  /**
+   * 🔴 WALK FINDING C7 — WHAT THE CHECK MEANS FOR THE POLICY, ABOVE THE LINE-BY-LINE TABLE.
+   *
+   * The live act read this block on the policy record and found «مطابق» in every row and no
+   * sentence anywhere saying what follows. ⚠️ And the sentence was already written and already
+   * rendered — by `PolicySection`, on the OPPORTUNITY screen, which is the very screen message
+   * 60 §1 item 2 moved this table away from because «the one reader of this form was the one
+   * reader who could never see its answer». The table came across; the sentence did not.
+   *
+   * ⛔ Not a new word: `policyQcResultLabel` + `policyQcDiscrepancyBlocked` / `policyQcVerified`
+   * are the two shipped outcomes, used here exactly as that screen uses them.
+   *
+   * ⚠️ OPTIONAL, so the opportunity screen — which draws the sentence itself, above this
+   * component — does not draw it twice.
+   */
+  discrepancyFound?: boolean;
   testId: string;
 }) {
   const { t } = useLanguage();
@@ -94,6 +112,14 @@ export function PolicyCheckResult({
 
   return (
     <div data-testid={testId}>
+      {discrepancyFound === undefined ? null : (
+        <p style={checkOutcomeStyle}>
+          {t('policyQcResultLabel')}{' '}
+          {discrepancyFound
+            ? t('policyQcDiscrepancyBlocked')
+            : t('policyQcVerified')}
+        </p>
+      )}
       {GROUPS.map(({ group, labelKey }) => {
         const groupRows = byGroup(group);
         // A dimension with no items is not rendered at all. `namedPerils` and `extensions` are

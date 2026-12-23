@@ -152,8 +152,15 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
      *
      * ⛔ Named by the word the screen ships (`claimsOpenRecord`), read from the dictionary.
      */
+    /*
+     * ⚠️ BY THE ARIA NAME, NOT THE VISIBLE WORD — run 27's own finding. The button reads
+     * «فتح السجل» on screen and carries `aria-label="فتح المطالبة {name}"`, which NAMES the
+     * claim — and an `aria-label` REPLACES the accessible name, so matching the visible word
+     * found nothing. ⛔ The prefix is matched, never the reference it ends with: that reference
+     * is minted per seed and a spec pinned to one would pass on this database only.
+     */
     await firstRow
-      .getByRole('button', { name: 'فتح السجل' })
+      .getByRole('button', { name: /^فتح المطالبة/ })
       .first()
       .click();
     await page.waitForURL(/\/claims\/[^/]+$/, { timeout: 30_000 });
