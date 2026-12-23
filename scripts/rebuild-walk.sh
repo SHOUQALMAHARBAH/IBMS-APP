@@ -110,8 +110,16 @@ if command -v powershell > /dev/null 2>&1; then
     echo "REFUSED: could not read how much memory is free." >&2
     exit 1
   fi
-  if [ "$free_mb" -lt 1200 ]; then
-    echo "REFUSED: only ${free_mb} MB of memory is free." >&2
+  # ⚠️ THE FLOOR IS BRACKETED, NOT PRECISE, AND SAYS SO. Measured: the seed was killed without a
+  # message at **226 MB** and completed at **1249 MB**; there is no measurement between, so the
+  # default sits at the only level it is KNOWN to work rather than at a guess below it.
+  #
+  # ⛔ OVERRIDABLE, because the floor exists to catch a machine loaded with LEFTOVERS — and a
+  # caller who has just proved there are none (no stray listener, one agent, nothing on the
+  # runner's ports) knows something this script cannot measure. `WALK_MEMORY_FLOOR_MB=1000`.
+  floor_mb="${WALK_MEMORY_FLOOR_MB:-1200}"
+  if [ "$free_mb" -lt "$floor_mb" ]; then
+    echo "REFUSED: only ${free_mb} MB of memory is free (floor ${floor_mb})." >&2
     echo "   The demo seed runs the real api under vitest for about eighteen minutes and is" >&2
     echo "   killed without a message when the host runs out — a 57-byte step log and nothing" >&2
     echo "   else. Close what you can, or look for node processes left by an earlier run." >&2
