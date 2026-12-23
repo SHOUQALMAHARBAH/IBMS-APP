@@ -116,7 +116,16 @@ function listPage<T>(items: T[]) {
 }
 
 async function mockQuestionnaire(page: Page) {
-  await page.route('**/needs-assessments/questionnaire', (route) =>
+  await page.route(/*
+     * 🔴 THE GLOB MUST TAKE A QUERY — ROW 28 (walk finding L15) ADDED ONE.
+     *
+     * `getQuestionnaire` now sends `?riskProfileId=…` so the api can answer with the set
+     * for THIS customer's kind — an individual is no longer asked a business survey. ⚠️ A
+     * glob ending at the path does not match a URL carrying a query, so this route stopped
+     * intercepting and the screen rendered no questions at all: three clicks and one focus
+     * timed out on controls that were correctly absent.
+     */
+    '**/needs-assessments/questionnaire**', (route) =>
     route.fulfill({ status: 200, json: QUESTIONNAIRE }),
   );
 }

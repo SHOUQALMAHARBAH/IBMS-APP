@@ -178,10 +178,16 @@ test('step 1 — the office administrator creates a role and ticks the declarati
   await page.locator('[data-create-name-en]').fill('Renewal Declarer');
   await page.locator('[data-create-name-ar]').fill('مُقِرّ التجديد');
 
-  // The machine name is DERIVED and shown before anything is written — the screen's own rule.
-  await expect(page.locator('[data-generated-machine-name]')).toHaveText(
-    'RENEWAL_DECLARER',
-  );
+  /*
+   * 🔴 THE GENERATED IDENTIFIER IS NO LONGER SHOWN — DECIDED IN MESSAGE 77.
+   *
+   * An `<output>` printed it as the reader typed, under «nothing is written that she never
+   * saw»; her own sentence for this screen is that the programmatic name does not belong on
+   * it. ⛔ Nothing about the identifier changed — still derived, still immutable, still what
+   * lands in every audit row — so what is asserted here is that the form is READY to submit
+   * (no refusal sentence), and the derivation itself is pinned by `role-name`'s unit tests.
+   */
+  await expect(page.locator('[data-machine-name-problem]')).toHaveCount(0);
 
   /*
    * ⚠️ THE MATRIX OPENS COLLAPSED, and that is the screen working as intended: the real catalogue

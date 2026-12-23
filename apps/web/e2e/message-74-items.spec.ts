@@ -313,9 +313,16 @@ test('row 2 — a reader holding both codes opens this customer consents and DSR
   await expect(page.getByTestId('customer-pane-consents')).toContainText(
     'سارية',
   );
-  // The two-step withdrawal is offered on the ACTIVE row and on that row alone.
+  /*
+   * The two-step withdrawal is offered on the ACTIVE row and on that row alone.
+   *
+   * ⚠️ SCOPED TO THE TABLE since walk finding L9 — the pane also carries the CAPTURE card now,
+   * three widgets with controls of their own, because a file with no consent on it is exactly the
+   * file a consent most needs taking on. ⛔ Counting every button in the pane would make this
+   * assertion about the pane's furniture rather than about which ROW offers a withdrawal.
+   */
   await expect(
-    page.getByTestId('customer-pane-consents').getByRole('button'),
+    page.getByTestId('customer-consents-table').getByRole('button'),
   ).toHaveCount(2);
 
   // ── The DSR pane shows this customer requests, with the way on to the queue ─────────────

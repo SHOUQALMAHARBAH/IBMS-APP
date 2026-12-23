@@ -181,7 +181,10 @@ test('ANY ONE of several codes — a route guard, which ORs them', async ({
   // The exact URL, with no `**`: `kyc-queue-duty.spec.ts` records why — a wildcard here also catches
   // `/kyc-records/:id/submit` and every other action route. The controller carries no prefix, so the path
   // is `/kyc-records` and not `/customers/kyc-records` as the route's own file layout suggests.
-  await page.route('http://localhost:4000/kyc-records', (route) =>
+  /* 🔴 THE GLOB TAKES A QUERY — row 29 (walk finding L11) made the queue page: it sends
+     `?needsWork=…&page=…` now, so a pattern ending at the path stopped intercepting and the
+     403 this test exists to read never fired. */
+  await page.route('http://localhost:4000/kyc-records**', (route) =>
     route.fulfill({
       status: 403,
       json: {

@@ -877,10 +877,24 @@ test('shows the generated machine name before saving, and refuses an unreadable 
   await openRoleCreate(page);
 
   const english = page.locator('[data-create-name-en]');
-  const shown = page.locator('[data-generated-machine-name]');
+
+  /*
+   * 🔴 THE GENERATED IDENTIFIER IS NO LONGER SHOWN, AND THAT WAS DECIDED — MESSAGE 77.
+   *
+   * An `<output data-generated-machine-name>` printed `senior_underwriter` as the reader typed,
+   * under «nothing is written that she never saw». Every clause held and the conclusion showed a
+   * broker a snake_case identifier on a form about naming a role; her own sentence for this
+   * screen is that the programmatic name does not belong on it.
+   *
+   * ⛔ NOTHING ABOUT THE IDENTIFIER CHANGED — still derived from the English name, still
+   * immutable, still what lands in every audit row — so what this test asserts now is the
+   * REFUSAL, which is the half that protects the reader, and the derivation is pinned by
+   * `role-name`'s own unit tests rather than by a label on a screen.
+   */
+  await expect(page.locator('[data-generated-machine-name]')).toHaveCount(0);
 
   await english.fill('Senior Underwriter');
-  await expect(shown).toHaveText('SENIOR_UNDERWRITER');
+  await expect(page.locator('[data-machine-name-problem]')).toHaveCount(0);
 
   // Arabic in the English-name field folds to nothing — the measured real-world failure. The form
   // must refuse rather than store an identifier nobody can read back to a role.
@@ -895,7 +909,7 @@ test('shows the generated machine name before saving, and refuses an unreadable 
   await expect(page.locator('[data-machine-name-problem]')).toBeVisible();
 
   await english.fill('HR');
-  await expect(shown).toHaveText('HR');
+  /* ⚠️ Two letters are enough to derive an identifier from, so the sentence goes. */
   await expect(page.locator('[data-machine-name-problem]')).toHaveCount(0);
 });
 
@@ -1010,7 +1024,11 @@ test('opens on the LIST of roles, with the create form behind a named control', 
   await mockRoles(page);
   await page.goto('/settings/roles');
 
-  const createForm = page.locator('form:has([data-generated-machine-name])');
+  /* ⚠️ IDENTIFIED BY THE SLOT THAT SURVIVED, not by the `<output>` that was deliberately
+     removed: `data-machine-name-slot` is always rendered on this form — its own comment says
+     why, a conditional element in a long child list being a reconciliation hazard — so it is
+     the stable way to name «the create form». */
+  const createForm = page.locator('form:has([data-machine-name-slot])');
   const table = page.locator('table');
 
   // The list is what the screen opens on; the form is not on it.

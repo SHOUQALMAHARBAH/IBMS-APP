@@ -289,7 +289,7 @@ async function openQueue(
   // to know whether anything is holding the file. A `COMPLIANCE_REVIEW` row fetches no hold at all,
   // which is what my first version of these two tests used, and why they found nothing.
   const queue = [{ ...KYC_RECORD, status: 'SCREENING', isEdd: false }];
-  await page.route('http://localhost:4000/kyc-records', (route) =>
+  await page.route('http://localhost:4000/kyc-records**', (route) =>
     route.fulfill({ status: 200, json: kycPage(queue) }),
   );
   await page.route('http://localhost:4000/kyc-records?*', (route) =>

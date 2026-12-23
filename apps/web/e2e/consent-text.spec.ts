@@ -221,6 +221,18 @@ test('🔴 decision 173 row 27 — the channel starts unchosen and the record co
     .getByRole('button', { name: 'Record decision' });
   await expect(record).toBeDisabled();
   await page.locator('[data-consent-channel-option="PHONE"]').check();
+  /*
+   * 🔴 AND A CHANNEL ALONE IS NOT ENOUGH SINCE WALK FINDING L5 — message 77's row 25.
+   *
+   * «An untouched box is not an answer»: `grantProcessing` starts `false`, so pressing «record»
+   * with only a channel chosen would file a consent whose processing half nobody ticked. ⚠️ This
+   * test asserted the old guard and is now the stronger claim — the button waits for BOTH.
+   *
+   * ⛔ The DECLINE button is deliberately NOT gated the same way: a customer who refuses is a
+   * fact an office must be able to file, and the screen's own comment says so.
+   */
+  await expect(record).toBeDisabled();
+  await page.locator('[data-consent-box="processing"]').check();
   await expect(record).toBeEnabled();
 });
 

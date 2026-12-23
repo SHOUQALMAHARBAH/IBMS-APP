@@ -935,10 +935,18 @@ test.describe('walk 22 — a role is created from the users pane and granted the
 
     await panel.locator('[data-create-name-en]').fill('Claims clerk');
     await panel.locator('[data-create-name-ar]').fill('موظف مطالبات');
-    /* ⚠️ UPPER CASE — `toMachineName` is what decides, and this test asserted a guess.
-       The generated identifier is what lands in every audit row, so it is read off the screen
-       rather than predicted. */
-    await expect(panel.locator('[data-generated-machine-name]')).toHaveText('CLAIMS_CLERK');
+    /*
+     * 🔴 THE GENERATED IDENTIFIER IS NO LONGER SHOWN — DECIDED IN MESSAGE 77.
+     *
+     * An `<output>` printed it as the reader typed, under «nothing is written that she never
+     * saw»; her own sentence for this screen is that the programmatic name does not belong on
+     * it. ⛔ Nothing about the identifier changed — still derived, still immutable, still what
+     * lands in every audit row — so what is asserted here is that the form is READY to submit
+     * (no refusal sentence), and the derivation itself is pinned by `role-name`'s unit tests.
+     */
+    await expect(
+      panel.locator('[data-machine-name-problem]'),
+    ).toHaveCount(0);
     await panel.locator('[data-create-role-submit]').click();
 
     /*

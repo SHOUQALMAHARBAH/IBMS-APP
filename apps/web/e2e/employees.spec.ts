@@ -373,7 +373,15 @@ test('employee detail: ticks a checklist item, and hides the reveal from an admi
     .getByRole('tab', { name: 'Access de-provisioning checklist', exact: true })
     .click();
   await page.getByRole('button', { name: 'Mark done' }).first().click();
-  await expect(page.getByText('System access revoked: Yes')).toBeVisible();
+  /*
+   * ⚠️ MATCHED ACROSS THE LABEL AND ITS VALUE, not as one text node. `empdSystemAccessRevoked`
+   * ends in a colon and `RecordPage` writes its own «label: » — the «النوع::» defect this
+   * message fixed at the template — so the two halves are separate elements and the exact-string
+   * matcher found neither. ⛔ The CLAIM is unchanged: the pane says the access was revoked.
+   */
+  await expect(page.locator('main')).toContainText(
+    /System access revoked:?\s*Yes/,
+  );
 });
 
 test('employee detail: Compliance holds the reveal and gets the real value', async ({
