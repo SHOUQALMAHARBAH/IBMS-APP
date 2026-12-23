@@ -460,24 +460,67 @@ export async function signInLive(
   const passwordBox = page.locator('input[type="password"]').first();
   const email = liveEmail(actor, orgSlug);
 
+  const code = page.locator(
+    'input[name="code"], input[autocomplete="one-time-code"]',
+  );
+  const anySentence = page.locator('[role="alert"], [role="status"]');
+
+  /*
+   * 🔴 THE WHOLE PRESS IS RETRIED UNTIL SOMETHING ACTUALLY HAPPENS — MEASURED, 23 December.
+   *
+   * Four runs reported «the one-time-code box never appeared». The api was proven right by this
+   * runner's own pre-flight — login, enroll, verify, and a second login answering `mfaRequired`
+   * — and the saved page of every failed spec showed a PRISTINE sign-in form: both boxes EMPTY,
+   * no error sentence, no required-field sentences. ⚠️ The fill had succeeded (a `toHaveValue`
+   * assertion added before the click passed), and the form was empty by the time the page was
+   * captured — so the app had REMOUNTED `/login` under the fill, most likely when its own auth
+   * bootstrap answered 401 and navigated here again.
+   *
+   * ⟶ Fill, press, and then wait for one of the three things that can follow: the code step,
+   *   a sentence, or the shell. If none of them arrives, the form is still sitting there and the
+   *   press reached nothing — so type it again. ⛔ Bounded, and the LAST failure is reported as
+   *   itself rather than as a timeout on a box that was never going to appear.
+   */
   await emailBox.waitFor({ state: 'visible', timeout: 30_000 });
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  let reached = false;
+  for (let attempt = 0; attempt < 4 && !reached; attempt += 1) {
     await emailBox.fill(email);
     await passwordBox.fill(password);
+    if ((await emailBox.inputValue()) !== email) continue;
+
+    await page.locator('button[type="submit"]').first().click();
     try {
-      await expect(emailBox).toHaveValue(email, { timeout: 2_000 });
-      break;
+      await Promise.race([
+        code.first().waitFor({ state: 'visible', timeout: 8_000 }),
+        anySentence.first().waitFor({ state: 'visible', timeout: 8_000 }),
+        page
+          .locator('[data-app-shell]')
+          .first()
+          .waitFor({ state: 'visible', timeout: 8_000 }),
+      ]);
+      reached = true;
     } catch {
-      /* The tree was replaced under the fill. Type it again — ⛔ never press the button on a
-         form whose own boxes do not hold what was typed. */
+      /* Nothing followed the press. The form was replaced under it — type it again. */
     }
   }
-  await expect(
-    emailBox,
-    'the sign-in form holds the typed address before the button is pressed',
-  ).toHaveValue(email);
+  expect(
+    reached,
+    'pressing sign-in produced a code step, a sentence or the shell — four presses reached none, ' +
+      'so the form is being replaced under the fill',
+  ).toBe(true);
 
-  await page.locator('button[type="submit"]').first().click();
+  /*
+   * ⚠️ AND THE SHELL IS A LEGITIMATE OUTCOME. A role whose account carries no second factor
+   * signs straight in, and this helper must not then wait fifteen seconds for a code box that is
+   * correctly absent — which is the failure the four runs above actually reported.
+   */
+  if ((await code.count()) === 0) {
+    await expect(
+      page.locator('[data-app-shell], main').first(),
+      'sign-in asked for no code, so the shell must be up',
+    ).toBeVisible({ timeout: 20_000 });
+    return;
+  }
 
   /*
    * ⚠️ THE CODE IS GENERATED AFTER THE BOX APPEARS, not before the click. A TOTP step is 30
@@ -485,9 +528,7 @@ export async function signInLive(
    * minted first is the recorded flake, and it fails as «invalid code», which reads like the
    * defect walk finding A0 is about rather than like a slow test.
    */
-  const code = page.locator('input[name="code"], input[autocomplete="one-time-code"]').first();
-  await code.waitFor({ state: 'visible', timeout: 15_000 });
-  await code.fill(await nextUnspentCode(cacheKey, secret));
+  await code.first().fill(await nextUnspentCode(cacheKey, secret));
   await page.locator('button[type="submit"]').first().click();
 
   /*

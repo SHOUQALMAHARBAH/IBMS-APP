@@ -219,6 +219,19 @@ export interface PolicyView {
  */
 export interface AcceptedCoverageView {
   limits: Prisma.JsonValue;
+  /**
+   * 🔴 WALK FINDING C5 — the agreed Sum Insured, from the accepted programme's own lines.
+   *
+   * ⚠️ The paragraph above said there was «nothing anywhere to prefill them from». That was a
+   * search for a column NAMED `sumsInsured`, and it was right about that: the figure is
+   * `InsuranceProgramLine.sumInsuredBasis`. A true measurement with a wrong conclusion — the
+   * third of that shape in this message.
+   *
+   * ⚠️ AN ARRAY, because a programme has a line per cover, and ⛔ a line with no basis is
+   * absent rather than zero: the form prefills from this, and «nothing agreed» must not arrive
+   * looking like «agreed to be nil».
+   */
+  sumsInsuredBasis: string[];
 }
 
 /**
