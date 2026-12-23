@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { FormWizard } from '../../../components/ui/FormWizard';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -391,196 +392,245 @@ export default function RegisterInsuranceCompanyPage() {
       <Form
         labels={{  }}
         onValidSubmit={onSubmit}>
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regInsSectionIdentity')}</legend>
-          <div style={fieldRow}>
-            {text('code', t('regInsCode'), { required: true })}
-            {text('legalNameAr', t('regOfficeLegalNameAr'), { required: true })}
-            {text('legalName', t('regOfficeLegalNameEn'), { required: true })}
-            {text('shortName', t('regInsShortName'), { required: true })}
-            {picker(
-              'legalFormId',
-              t('regOfficeLegalForm'),
-              reference?.legalForms ?? [],
-            )}
-            {text(
-              'nationalEstablishmentNo',
-              t('regOfficeNationalEstablishmentNo'),
-              { required: true },
-            )}
-            {text('commercialRegistrationNo', t('regOfficeCrNo'), {
-              required: true,
-            })}
-            {text('taxNumber', t('regOfficeTaxNo'), { required: true })}
-          </div>
-        </fieldset>
+        {/*
+          🔴 WALK FINDINGS O9 · O12 — THIS FORM IS WALKED, NOT SCROLLED.
 
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regInsSectionLicence')}</legend>
-          <div style={fieldRow}>
-            {text('insurerLicenseNumber', t('regInsLicenseNo'), {
-              required: true,
-            })}
-            {/*
-              BATCH 5 GROUP 7d — THE TWO DATES, which is what makes the licence standing derivable.
-              Without them the term columns would be unpopulatable by any path, which is the
-              capability-nobody-can-exercise class this module has measured twice.
+          Its sections are MOVED into `FormWizard` and nothing inside them is rewritten:
+          every control keeps its name, every label keeps its key, and the form still
+          posts ONE body. ⛔ Splitting a single POST into saved stages would invent a
+          half-registered office that nothing in the api knows how to finish.
 
-              THE EXPIRY IS REQUIRED and the issue date is not: the expiry is the only date the
-              derivation cannot do without, while a certificate may not print an issue date at all —
-              the same judgement `BrokerLicense.issuedAt` already makes.
-            */}
-            {text('insurerLicenseExpiresAt', t('regInsLicenseExpiry'), {
-              type: 'date',
-              required: true,
-            })}
-            {text('insurerLicenseIssuedAt', t('regInsLicenseIssued'), {
-              type: 'date',
-            })}
-            {picker(
-              'licensingAuthorityId',
-              t('regOfficeLicensingAuthority'),
-              reference?.licensingAuthorities ?? [],
-            )}
-            {picker(
-              'businessModelId',
-              t('regInsBusinessModel'),
-              reference?.businessModels ?? [],
-            )}
-            {text('certificateFileName', t('regInsCertificateFileName'), {
-              required: true,
-            })}
-            {text('certificateStorageRef', t('regInsCertificateStorageRef'), {
-              required: true,
-            })}
-          </div>
+          ⛔ AND THE STEP NAMES ARE THE `<legend>` WORDS THIS FORM ALREADY SHIPPED —
+          no word is written for the wizard (decision 180 ruling 1).
+        */}
+        <FormWizard
+          labels={{
+            pathLabel: t('regInsHeading'),
+            back: t('commonBack'),
+            next: t('commonNext'),
+            stateLabels: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+          }}
+          submit={(
+            <>
+            <button type="submit" disabled={submitting}>
+            {submitting ? t('regInsSubmitting') : t('regInsSubmit')}
+            </button>
+            </>
+          )}
+          steps={[
+          {
+            label: t('regInsSectionIdentity'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regInsSectionIdentity')}</legend>
+              <div style={fieldRow}>
+                {text('code', t('regInsCode'), { required: true })}
+                {text('legalNameAr', t('regOfficeLegalNameAr'), { required: true })}
+                {text('legalName', t('regOfficeLegalNameEn'), { required: true })}
+                {text('shortName', t('regInsShortName'), { required: true })}
+                {picker(
+                  'legalFormId',
+                  t('regOfficeLegalForm'),
+                  reference?.legalForms ?? [],
+                )}
+                {text(
+                  'nationalEstablishmentNo',
+                  t('regOfficeNationalEstablishmentNo'),
+                  { required: true },
+                )}
+                {text('commercialRegistrationNo', t('regOfficeCrNo'), {
+                  required: true,
+                })}
+                {text('taxNumber', t('regOfficeTaxNo'), { required: true })}
+              </div>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regInsSectionLicence'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regInsSectionLicence')}</legend>
+              <div style={fieldRow}>
+                {text('insurerLicenseNumber', t('regInsLicenseNo'), {
+                  required: true,
+                })}
+                {/*
+                  BATCH 5 GROUP 7d — THE TWO DATES, which is what makes the licence standing derivable.
+                  Without them the term columns would be unpopulatable by any path, which is the
+                  capability-nobody-can-exercise class this module has measured twice.
 
-          <fieldset>
-            <legend>{t('regInsLicensedLines')}</legend>
-            {/* THE TWO-SOURCE RULE, ON THE SCREEN. `InsurerDirectory.lines` shows what offices have
-                recorded BUYING; this is what the licence PERMITS. They render identically and
-                diverge in both directions, so each surface says which it is showing. */}
-            <p style={noteStyle} data-testid="licensed-lines-hint">
-              {t('regInsLicensedLinesHint')}
-            </p>
-            {lines.map((line) => (
-              <label
-                key={line.id}
-                style={{ display: 'inline-block', marginInlineEnd: '1rem' }}
-              >
-                <input
-                  type="checkbox"
-                  data-line={line.code}
-                  checked={selectedLines.includes(line.id)}
-                  onChange={(e) =>
-                    setSelectedLines((current) =>
-                      e.target.checked
-                        ? [...current, line.id]
-                        : current.filter((id) => id !== line.id),
-                    )
-                  }
-                />{' '}
-                {language === 'AR' ? line.nameAr : line.nameEn}
-              </label>
-            ))}
-          </fieldset>
+                  THE EXPIRY IS REQUIRED and the issue date is not: the expiry is the only date the
+                  derivation cannot do without, while a certificate may not print an issue date at all —
+                  the same judgement `BrokerLicense.issuedAt` already makes.
+                */}
+                {text('insurerLicenseExpiresAt', t('regInsLicenseExpiry'), {
+                  type: 'date',
+                  required: true,
+                })}
+                {text('insurerLicenseIssuedAt', t('regInsLicenseIssued'), {
+                  type: 'date',
+                })}
+                {picker(
+                  'licensingAuthorityId',
+                  t('regOfficeLicensingAuthority'),
+                  reference?.licensingAuthorities ?? [],
+                )}
+                {picker(
+                  'businessModelId',
+                  t('regInsBusinessModel'),
+                  reference?.businessModels ?? [],
+                )}
+                {text('certificateFileName', t('regInsCertificateFileName'), {
+                  required: true,
+                })}
+                {text('certificateStorageRef', t('regInsCertificateStorageRef'), {
+                  required: true,
+                })}
+              </div>
 
-          <p style={noteStyle} data-testid="status-derived-note">
-            {t('regOfficeStatusDerivedNote')}
-          </p>
-        </fieldset>
+              <fieldset>
+                <legend>{t('regInsLicensedLines')}</legend>
+                {/* THE TWO-SOURCE RULE, ON THE SCREEN. `InsurerDirectory.lines` shows what offices have
+                    recorded BUYING; this is what the licence PERMITS. They render identically and
+                    diverge in both directions, so each surface says which it is showing. */}
+                <p style={noteStyle} data-testid="licensed-lines-hint">
+                  {t('regInsLicensedLinesHint')}
+                </p>
+                {lines.map((line) => (
+                  <label
+                    key={line.id}
+                    style={{ display: 'inline-block', marginInlineEnd: '1rem' }}
+                  >
+                    <input
+                      type="checkbox"
+                      data-line={line.code}
+                      checked={selectedLines.includes(line.id)}
+                      onChange={(e) =>
+                        setSelectedLines((current) =>
+                          e.target.checked
+                            ? [...current, line.id]
+                            : current.filter((id) => id !== line.id),
+                        )
+                      }
+                    />{' '}
+                    {language === 'AR' ? line.nameAr : line.nameEn}
+                  </label>
+                ))}
+              </fieldset>
 
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regInsSectionAddress')}</legend>
-          <div style={fieldRow}>
-            {picker(
-              'countryId',
-              t('regOfficeCountry'),
-              reference?.countries ?? [],
-            )}
-            {picker('cityId', t('regOfficeCity'), reference?.cities ?? [])}
-            {text('address', t('regOfficeAddress'), { required: true })}
-            {text('phone', t('regOfficePhone'), { required: true })}
-            {text('email', t('regOfficeEmail'), {
-              type: 'email',
-              required: true,
-            })}
-            {text('website', t('regOfficeWebsite'))}
-            {text('quotationEmail', t('regInsQuotationEmail'), {
-              type: 'email',
-              required: true,
-            })}
-            {text('claimsEmail', t('regInsClaimsEmail'), {
-              type: 'email',
-              required: true,
-            })}
-          </div>
-          {/* THE THIRTEEN FIELDS THAT ARE NOT HERE, SAID OUT LOUD. An absent field reads as an
-              oversight; a stated absence reads as a decision — and this one is decision 63. */}
-          <p style={noteStyle} data-testid="office-scoped-note">
-            {t('regInsPublishedChannelsNote')}
-          </p>
-        </fieldset>
-
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regInsSectionIntegration')}</legend>
-          <div style={fieldRow}>
-            <label style={{ display: 'block' }}>
-              <span style={{ display: 'block', fontSize: '0.9rem' }}>
-                {t('regInsIntegrationMethod')}
-              </span>
-              <select
-                name="integrationMethod"
-                data-field="integrationMethod"
-                value={form.integrationMethod}
-                onChange={(e) => set('integrationMethod')(e.target.value)}
-                style={fullWidthControlStyle}
-              >
-                <option value="EMAIL">
-                  {t(ENUM_LABEL.IntegrationMethod.EMAIL)}
-                </option>
-                <option value="PORTAL">
-                  {t(ENUM_LABEL.IntegrationMethod.PORTAL)}
-                </option>
-                <option value="API">
-                  {t(ENUM_LABEL.IntegrationMethod.API)}
-                </option>
-                <option value="MANUAL">
-                  {t(ENUM_LABEL.IntegrationMethod.MANUAL)}
-                </option>
-              </select>
-            </label>
-            {text('apiEndpoint', t('regInsApiEndpoint'))}
-          </div>
-          <p style={noteStyle} data-testid="api-endpoint-hint">
-            {t('regInsApiEndpointHint')}
-          </p>
-        </fieldset>
-
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regInsSectionBanking')}</legend>
-          <div style={fieldRow}>
-            {picker('bankId', t('regOfficeBank'), reference?.banks ?? [])}
-            {text('iban', t('regOfficeIban'), { required: true })}
-          </div>
-          <p style={noteStyle}>{t('regOfficeIbanNote')}</p>
-        </fieldset>
-
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regInsSectionPlatform')}</legend>
-          <div style={fieldRow}>
-            {text('subdomain', t('regOfficeSubdomain'), { required: true })}
-          </div>
-          <p style={noteStyle}>{t('regOfficeSubdomainHint')}</p>
-        </fieldset>
-
-        {submitError && (
-          <ErrorState title={submitError} data-testid="submit-error" />
-        )}
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? t('regInsSubmitting') : t('regInsSubmit')}
-        </button>
+              <p style={noteStyle} data-testid="status-derived-note">
+                {t('regOfficeStatusDerivedNote')}
+              </p>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regInsSectionAddress'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regInsSectionAddress')}</legend>
+              <div style={fieldRow}>
+                {picker(
+                  'countryId',
+                  t('regOfficeCountry'),
+                  reference?.countries ?? [],
+                )}
+                {picker('cityId', t('regOfficeCity'), reference?.cities ?? [])}
+                {text('address', t('regOfficeAddress'), { required: true })}
+                {text('phone', t('regOfficePhone'), { required: true })}
+                {text('email', t('regOfficeEmail'), {
+                  type: 'email',
+                  required: true,
+                })}
+                {text('website', t('regOfficeWebsite'))}
+                {text('quotationEmail', t('regInsQuotationEmail'), {
+                  type: 'email',
+                  required: true,
+                })}
+                {text('claimsEmail', t('regInsClaimsEmail'), {
+                  type: 'email',
+                  required: true,
+                })}
+              </div>
+              {/* THE THIRTEEN FIELDS THAT ARE NOT HERE, SAID OUT LOUD. An absent field reads as an
+                  oversight; a stated absence reads as a decision — and this one is decision 63. */}
+              <p style={noteStyle} data-testid="office-scoped-note">
+                {t('regInsPublishedChannelsNote')}
+              </p>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regInsSectionIntegration'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regInsSectionIntegration')}</legend>
+              <div style={fieldRow}>
+                <label style={{ display: 'block' }}>
+                  <span style={{ display: 'block', fontSize: '0.9rem' }}>
+                    {t('regInsIntegrationMethod')}
+                  </span>
+                  <select
+                    name="integrationMethod"
+                    data-field="integrationMethod"
+                    value={form.integrationMethod}
+                    onChange={(e) => set('integrationMethod')(e.target.value)}
+                    style={fullWidthControlStyle}
+                  >
+                    <option value="EMAIL">
+                      {t(ENUM_LABEL.IntegrationMethod.EMAIL)}
+                    </option>
+                    <option value="PORTAL">
+                      {t(ENUM_LABEL.IntegrationMethod.PORTAL)}
+                    </option>
+                    <option value="API">
+                      {t(ENUM_LABEL.IntegrationMethod.API)}
+                    </option>
+                    <option value="MANUAL">
+                      {t(ENUM_LABEL.IntegrationMethod.MANUAL)}
+                    </option>
+                  </select>
+                </label>
+                {text('apiEndpoint', t('regInsApiEndpoint'))}
+              </div>
+              <p style={noteStyle} data-testid="api-endpoint-hint">
+                {t('regInsApiEndpointHint')}
+              </p>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regInsSectionBanking'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regInsSectionBanking')}</legend>
+              <div style={fieldRow}>
+                {picker('bankId', t('regOfficeBank'), reference?.banks ?? [])}
+                {text('iban', t('regOfficeIban'), { required: true })}
+              </div>
+              <p style={noteStyle}>{t('regOfficeIbanNote')}</p>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regInsSectionPlatform'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regInsSectionPlatform')}</legend>
+              <div style={fieldRow}>
+                {text('subdomain', t('regOfficeSubdomain'), { required: true })}
+              </div>
+              <p style={noteStyle}>{t('regOfficeSubdomainHint')}</p>
+            </fieldset>
+            ),
+          },
+          ]}
+        />
       </Form>
     </main>
   );

@@ -20,6 +20,7 @@ import {
 } from '../../lib/i18n/field-error';
 import { Note } from './Panels';
 import { orphanListStyle } from './form.styles';
+import { formInteractiveFieldsetStyle } from './design-system.styles';
 import { FormErrors, type FormErrorState } from './form-errors';
 import type { DataAttributes } from './data-attributes';
 
@@ -292,13 +293,7 @@ export function Form({
         <fieldset
           disabled={!interactive}
           data-form-interactive={interactive ? 'true' : 'false'}
-          style={{
-            display: 'contents',
-            border: 0,
-            margin: 0,
-            padding: 0,
-            minInlineSize: 0,
-          }}
+          style={formInteractiveFieldsetStyle}
         >
         {/*
           Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.

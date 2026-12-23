@@ -26,6 +26,7 @@ import {
   Select,
   TextInput,
 } from '../../../components/ui';
+import { twoActsRowStyle } from '../../../components/ui/design-system.styles';
 import { ListPage } from '../../../components/templates';
 import { ConsentRowActions } from '../../../components/pdpl/ConsentRowActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -675,7 +676,7 @@ export default function ConsentPage() {
                   is a fact an office must be able to file, and gating the one button on the tick
                   would have deleted that capability in the name of fixing this.
                 */}
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={twoActsRowStyle}>
                   <Button
                     type="submit"
                     variant="primary"

@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { FormWizard } from '../../../components/ui/FormWizard';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -600,335 +601,392 @@ export default function RegisterBrokerageOfficePage() {
         }}
         onValidSubmit={onSubmit}
       >
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionIdentity')}</legend>
-          <div style={fieldRow}>
-            {text('code', t('regOfficeCode'), { required: true })}
-            {text('legalNameAr', t('regOfficeLegalNameAr'), { required: true })}
-            {text('legalName', t('regOfficeLegalNameEn'), { required: true })}
-            {text('tradeName', t('regOfficeTradeName'))}
-            {picker(
-              'legalFormId',
-              t('regOfficeLegalForm'),
-              reference?.legalForms ?? [],
-            )}
-            {text(
-              'nationalEstablishmentNo',
-              t('regOfficeNationalEstablishmentNo'),
-              { required: true },
-            )}
-            {text('commercialRegistrationNo', t('regOfficeCrNo'), {
-              required: true,
-            })}
-            {text('commercialRegistrationDate', t('regOfficeCrDate'), {
-              type: 'date',
-            })}
-            {text('taxNumber', t('regOfficeTaxNo'), { required: true })}
-          </div>
-        </fieldset>
+        {/*
+          🔴 WALK FINDINGS O9 · O12 — THIS FORM IS WALKED, NOT SCROLLED.
 
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionLicence')}</legend>
-          <div style={fieldRow}>
-            <label style={fieldBlockStyle}>
-              <span style={fieldLabelStyle}>{t('regOfficeBrokerageKind')}</span>
-              <select
-                name="brokerageKind"
-                data-field="brokerageKind"
-                value={form.brokerageKind}
-                onChange={(e) => set('brokerageKind')(e.target.value)}
-                style={fieldControlStyle}
-              >
-                <option value="DIRECT">
-                  {t(ENUM_LABEL.BrokerageKind.DIRECT)}
-                </option>
-                <option value="REINSURANCE">
-                  {t(ENUM_LABEL.BrokerageKind.REINSURANCE)}
-                </option>
-              </select>
-              {/*
-               * DECLARED ON SCREEN, because the field is collected and carries no consequence.
-               * No guard reads it, and this product holds no text for reinsurance brokerage — so
-               * a reader choosing REINSURANCE must not believe the system will treat the office
-               * differently. Saying so here is the same rule as the derived-status note above: an
-               * unstated absence reads as a feature, a stated one reads as a decision.
-               */}
-              <span
-                data-testid="brokerage-kind-note"
-                style={{ display: 'block', fontSize: '0.8rem', opacity: 0.85 }}
-              >
-                {t('regOfficeBrokerageKindNote')}
-              </span>
-            </label>
-            <label style={fieldBlockStyle}>
-              <span style={fieldLabelStyle}>{t('regOfficeBrokerKind')}</span>
-              <select
-                name="brokerKind"
-                data-field="brokerKind"
-                value={form.brokerKind}
-                onChange={(e) => set('brokerKind')(e.target.value)}
-                style={fieldControlStyle}
-              >
-                <option value="CORPORATE">
-                  {t(ENUM_LABEL.BrokerKind.CORPORATE)}
-                </option>
-                <option value="NATURAL_PERSON">
-                  {t(ENUM_LABEL.BrokerKind.NATURAL_PERSON)}
-                </option>
-              </select>
-            </label>
-            {text('licenseNumber', t('regOfficeLicenseNo'), { required: true })}
-            {picker(
-              'licensingAuthorityId',
-              t('regOfficeLicensingAuthority'),
-              reference?.licensingAuthorities ?? [],
-            )}
-            {text('licenseIssuedAt', t('regOfficeLicenseIssuedAt'), {
-              type: 'date',
-              required: true,
-            })}
-            {text('licenseExpiresAt', t('regOfficeLicenseExpiresAt'), {
-              type: 'date',
-              required: true,
-            })}
-            {text('certificateFileName', t('regOfficeCertificateFileName'), {
-              required: true,
-            })}
-            {text(
-              'certificateStorageRef',
-              t('regOfficeCertificateStorageRef'),
-              {
-                required: true,
-              },
-            )}
-          </div>
+          Its sections are MOVED into `FormWizard` and nothing inside them is rewritten:
+          every control keeps its name, every label keeps its key, and the form still
+          posts ONE body. ⛔ Splitting a single POST into saved stages would invent a
+          half-registered office that nothing in the api knows how to finish.
 
-          <fieldset>
-            <legend>{t('regOfficeLicensedLines')}</legend>
-            <p style={noteStyle}>{t('regOfficeLicensedLinesHint')}</p>
-            {lines.map((line) => (
-              <label
-                key={line.id}
-                style={{ display: 'inline-block', marginInlineEnd: '1rem' }}
-              >
-                <input
-                  type="checkbox"
-                  data-line={line.code}
-                  checked={selectedLines.includes(line.id)}
-                  onChange={(e) =>
-                    setSelectedLines((current) =>
-                      e.target.checked
-                        ? [...current, line.id]
-                        : current.filter((id) => id !== line.id),
-                    )
-                  }
-                />{' '}
-                {language === 'AR' ? line.nameAr : line.nameEn}
-              </label>
-            ))}
-          </fieldset>
-
-          {/* A STATED ABSENCE, not a missing field. Decision 71: licence status is derived and has
-              no column, and a form that simply omitted it would read as an oversight. */}
-          <p style={noteStyle} data-testid="status-derived-note">
-            {t('regOfficeStatusDerivedNote')}
-          </p>
-        </fieldset>
-
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionAddress')}</legend>
-          <div style={fieldRow}>
-            {picker(
-              'countryId',
-              t('regOfficeCountry'),
-              reference?.countries ?? [],
-            )}
-            {picker('cityId', t('regOfficeCity'), reference?.cities ?? [])}
-            {text('address', t('regOfficeAddress'), { required: true })}
-            {text('phone', t('regOfficePhone'), { required: true })}
-            {text('email', t('regOfficeEmail'), {
-              type: 'email',
-              required: true,
-            })}
-            {text('website', t('regOfficeWebsite'))}
-          </div>
-        </fieldset>
-
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionPeople')}</legend>
-          <p style={noteStyle}>{t('regOfficePeopleNote')}</p>
-          <div style={fieldRow}>
-            {text('generalManagerName', t('regOfficeGmName'), {
-              required: true,
-            })}
-            {text(
-              'complianceOfficerName',
-              t('regOfficeComplianceOfficerName'),
-              {
-                required: true,
-              },
-            )}
-            {text(
-              'complianceOfficerEmail',
-              t('regOfficeComplianceOfficerEmail'),
-              { type: 'email', required: true },
-            )}
-            {text(
-              'complianceOfficerPhone',
-              t('regOfficeComplianceOfficerPhone'),
-            )}
-          </div>
-        </fieldset>
-
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionGuarantees')}</legend>
-          <p style={noteStyle} data-testid="guarantee-note">
-            {t('regOfficeGuaranteeNote')}
-          </p>
-          <div style={fieldRow}>
-            {text('bankGuaranteeNo', t('regOfficeBankGuaranteeNo'))}
-            {picker(
-              'bankGuaranteeBankId',
-              t('regOfficeBankGuaranteeBank'),
-              reference?.banks ?? [],
-              false,
-            )}
-            {text('bankGuaranteeAmount', t('regOfficeBankGuaranteeAmount'))}
-            {text('bankGuaranteeExpiry', t('regOfficeBankGuaranteeExpiry'), {
-              type: 'date',
-            })}
-          </div>
-          <p style={noteStyle} data-testid="pi-note">
-            {t('regOfficePiNote')}
-          </p>
-          <div style={fieldRow}>
-            {text('piPolicyNumber', t('regOfficePiPolicyNo'), {
-              required: true,
-            })}
-            {/*
-              🔴 CLOSURE B ITEM 22 — CHOSEN FROM THE REGISTERED COMPANIES, NOT TYPED.
-              «مُصدِر التأمين المهني كتابة حرّة مع وجود قائمة الشركات» — a free-text box beside a
-              list that exists. It was text, with a documented reason: «the office's PI insurer is
-              a company on the broker's own books, and at registration the office has no books».
-              ⚠️ TRUE OF THE WRONG LIST. That reasoning is about the tenant-scoped `Insurer` table,
-              which indeed does not exist yet for an office being created — and the GLOBAL
-              `InsurerMaster` registry, which the platform operator maintains and which this same
-              operator populates through `/provider-register-insurer`, does. Measured: 9 rows on
-              dev, 3 on db-test.
-
-              ⛔ THE STORED VALUE IS STILL THE NAME. `ProfessionalIndemnityPolicy.insurerName` is a
-              NOT NULL string that predates this module by a year; an FK would be a schema change
-              to a model whose own docblock explains why it holds text. So the OPTION's value is
-              the registry's `legalName` and nothing about the wire changed.
-
-              ⚠️ AND THE BOX FALLS BACK TO FREE TEXT WHEN THE REGISTRY IS EMPTY OR DID NOT LOAD.
-              A `<select>` with no options is a required field nobody can satisfy, which would
-              block every office registration behind one list read — the exact failure
-              `loadIndependently` exists upstairs to prevent.
-            */}
-            {insurerMasters.length === 0 ? (
-              text('piInsurerName', t('regOfficePiInsurerName'), {
-                required: true,
-              })
-            ) : (
-              <label key="piInsurerName" style={fieldBlockStyle}>
-                <span style={fieldLabelStyle}>
-                  {t('regOfficePiInsurerName')}
-                </span>
-                <select
-                  name="piInsurerName"
-                  data-field="piInsurerName"
-                  required
-                  value={form.piInsurerName}
-                  onChange={(e) => set('piInsurerName')(e.target.value)}
-                  style={fieldControlStyle}
-                >
-                  <option value="">—</option>
-                  {insurerMasters.map((m) => (
-                    <option key={m.id} value={m.legalName}>
-                      {legalDisplayName(m, language)}
+          ⛔ AND THE STEP NAMES ARE THE `<legend>` WORDS THIS FORM ALREADY SHIPPED —
+          no word is written for the wizard (decision 180 ruling 1).
+        */}
+        <FormWizard
+          labels={{
+            pathLabel: t('regOfficeHeading'),
+            back: t('commonBack'),
+            next: t('commonNext'),
+            stateLabels: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+          }}
+          submit={(
+            <>
+            <button type="submit" disabled={submitting}>
+            {submitting ? t('regOfficeSubmitting') : t('regOfficeSubmit')}
+            </button>
+            </>
+          )}
+          steps={[
+          {
+            label: t('regOfficeSectionIdentity'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionIdentity')}</legend>
+              <div style={fieldRow}>
+                {text('code', t('regOfficeCode'), { required: true })}
+                {text('legalNameAr', t('regOfficeLegalNameAr'), { required: true })}
+                {text('legalName', t('regOfficeLegalNameEn'), { required: true })}
+                {text('tradeName', t('regOfficeTradeName'))}
+                {picker(
+                  'legalFormId',
+                  t('regOfficeLegalForm'),
+                  reference?.legalForms ?? [],
+                )}
+                {text(
+                  'nationalEstablishmentNo',
+                  t('regOfficeNationalEstablishmentNo'),
+                  { required: true },
+                )}
+                {text('commercialRegistrationNo', t('regOfficeCrNo'), {
+                  required: true,
+                })}
+                {text('commercialRegistrationDate', t('regOfficeCrDate'), {
+                  type: 'date',
+                })}
+                {text('taxNumber', t('regOfficeTaxNo'), { required: true })}
+              </div>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionLicence'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionLicence')}</legend>
+              <div style={fieldRow}>
+                <label style={fieldBlockStyle}>
+                  <span style={fieldLabelStyle}>{t('regOfficeBrokerageKind')}</span>
+                  <select
+                    name="brokerageKind"
+                    data-field="brokerageKind"
+                    value={form.brokerageKind}
+                    onChange={(e) => set('brokerageKind')(e.target.value)}
+                    style={fieldControlStyle}
+                  >
+                    <option value="DIRECT">
+                      {t(ENUM_LABEL.BrokerageKind.DIRECT)}
                     </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {text('piCoverageLimit', t('regOfficePiLimit'), { required: true })}
-            {text('piExpiresAt', t('regOfficePiExpiry'), {
-              type: 'date',
-              required: true,
-            })}
-          </div>
-          <p style={noteStyle} data-testid="capital-note">
-            {t('regOfficeCapitalNote')}
-          </p>
-          {/* The SAME key as `/regulatory-compliance`, not a second sentence: one unsettled fact, one
-              wording. Both screens display a figure computed from the same function, so a reader
-              moving between them must not meet two different accounts of how settled it is. */}
-          <p style={noteStyle} data-testid="capital-counting-unit-unverified">
-            {t('rcCapitalCountingUnitUnverified')}
-          </p>
-          <div style={fieldRow}>
-            {text('paidUpCapital', t('regOfficePaidUpCapital'))}
-          </div>
-        </fieldset>
+                    <option value="REINSURANCE">
+                      {t(ENUM_LABEL.BrokerageKind.REINSURANCE)}
+                    </option>
+                  </select>
+                  {/*
+                   * DECLARED ON SCREEN, because the field is collected and carries no consequence.
+                   * No guard reads it, and this product holds no text for reinsurance brokerage — so
+                   * a reader choosing REINSURANCE must not believe the system will treat the office
+                   * differently. Saying so here is the same rule as the derived-status note above: an
+                   * unstated absence reads as a feature, a stated one reads as a decision.
+                   */}
+                  <span
+                    data-testid="brokerage-kind-note"
+                    style={{ display: 'block', fontSize: '0.8rem', opacity: 0.85 }}
+                  >
+                    {t('regOfficeBrokerageKindNote')}
+                  </span>
+                </label>
+                <label style={fieldBlockStyle}>
+                  <span style={fieldLabelStyle}>{t('regOfficeBrokerKind')}</span>
+                  <select
+                    name="brokerKind"
+                    data-field="brokerKind"
+                    value={form.brokerKind}
+                    onChange={(e) => set('brokerKind')(e.target.value)}
+                    style={fieldControlStyle}
+                  >
+                    <option value="CORPORATE">
+                      {t(ENUM_LABEL.BrokerKind.CORPORATE)}
+                    </option>
+                    <option value="NATURAL_PERSON">
+                      {t(ENUM_LABEL.BrokerKind.NATURAL_PERSON)}
+                    </option>
+                  </select>
+                </label>
+                {text('licenseNumber', t('regOfficeLicenseNo'), { required: true })}
+                {picker(
+                  'licensingAuthorityId',
+                  t('regOfficeLicensingAuthority'),
+                  reference?.licensingAuthorities ?? [],
+                )}
+                {text('licenseIssuedAt', t('regOfficeLicenseIssuedAt'), {
+                  type: 'date',
+                  required: true,
+                })}
+                {text('licenseExpiresAt', t('regOfficeLicenseExpiresAt'), {
+                  type: 'date',
+                  required: true,
+                })}
+                {text('certificateFileName', t('regOfficeCertificateFileName'), {
+                  required: true,
+                })}
+                {text(
+                  'certificateStorageRef',
+                  t('regOfficeCertificateStorageRef'),
+                  {
+                    required: true,
+                  },
+                )}
+              </div>
 
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionBanking')}</legend>
-          <div style={fieldRow}>
-            {picker('bankId', t('regOfficeBank'), reference?.banks ?? [])}
-            {text('iban', t('regOfficeIban'), { required: true })}
-            {picker(
-              'currencyId',
-              t('regOfficeCurrency'),
-              reference?.currencies ?? [],
-            )}
-          </div>
-          <p style={noteStyle}>{t('regOfficeIbanNote')}</p>
-        </fieldset>
+              <fieldset>
+                <legend>{t('regOfficeLicensedLines')}</legend>
+                <p style={noteStyle}>{t('regOfficeLicensedLinesHint')}</p>
+                {lines.map((line) => (
+                  <label
+                    key={line.id}
+                    style={{ display: 'inline-block', marginInlineEnd: '1rem' }}
+                  >
+                    <input
+                      type="checkbox"
+                      data-line={line.code}
+                      checked={selectedLines.includes(line.id)}
+                      onChange={(e) =>
+                        setSelectedLines((current) =>
+                          e.target.checked
+                            ? [...current, line.id]
+                            : current.filter((id) => id !== line.id),
+                        )
+                      }
+                    />{' '}
+                    {language === 'AR' ? line.nameAr : line.nameEn}
+                  </label>
+                ))}
+              </fieldset>
 
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionPack')}</legend>
-          {/* DECISION 88 — BOTH OPTIONAL. Absence does not block the save; it makes the derived
-              registration pack incomplete, and the marker on the result panel names what is missing
-              in words that state what WE hold. */}
-          <p style={noteStyle} data-testid="registration-pack-note">
-            {t('regOfficePackNote')}
-          </p>
-          <div style={fieldRow}>
-            {text(
-              'premisesTenureFileName',
-              t('regOfficePremisesTenureFileName'),
-            )}
-            {text(
-              'premisesTenureStorageRef',
-              t('regOfficePremisesTenureStorageRef'),
-            )}
-            {text(
-              'associationMembershipFileName',
-              t('regOfficeAssociationFileName'),
-            )}
-            {text(
-              'associationMembershipStorageRef',
-              t('regOfficeAssociationStorageRef'),
-            )}
-          </div>
-        </fieldset>
+              {/* A STATED ABSENCE, not a missing field. Decision 71: licence status is derived and has
+                  no column, and a form that simply omitted it would read as an oversight. */}
+              <p style={noteStyle} data-testid="status-derived-note">
+                {t('regOfficeStatusDerivedNote')}
+              </p>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionAddress'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionAddress')}</legend>
+              <div style={fieldRow}>
+                {picker(
+                  'countryId',
+                  t('regOfficeCountry'),
+                  reference?.countries ?? [],
+                )}
+                {picker('cityId', t('regOfficeCity'), reference?.cities ?? [])}
+                {text('address', t('regOfficeAddress'), { required: true })}
+                {text('phone', t('regOfficePhone'), { required: true })}
+                {text('email', t('regOfficeEmail'), {
+                  type: 'email',
+                  required: true,
+                })}
+                {text('website', t('regOfficeWebsite'))}
+              </div>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionPeople'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionPeople')}</legend>
+              <p style={noteStyle}>{t('regOfficePeopleNote')}</p>
+              <div style={fieldRow}>
+                {text('generalManagerName', t('regOfficeGmName'), {
+                  required: true,
+                })}
+                {text(
+                  'complianceOfficerName',
+                  t('regOfficeComplianceOfficerName'),
+                  {
+                    required: true,
+                  },
+                )}
+                {text(
+                  'complianceOfficerEmail',
+                  t('regOfficeComplianceOfficerEmail'),
+                  { type: 'email', required: true },
+                )}
+                {text(
+                  'complianceOfficerPhone',
+                  t('regOfficeComplianceOfficerPhone'),
+                )}
+              </div>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionGuarantees'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionGuarantees')}</legend>
+              <p style={noteStyle} data-testid="guarantee-note">
+                {t('regOfficeGuaranteeNote')}
+              </p>
+              <div style={fieldRow}>
+                {text('bankGuaranteeNo', t('regOfficeBankGuaranteeNo'))}
+                {picker(
+                  'bankGuaranteeBankId',
+                  t('regOfficeBankGuaranteeBank'),
+                  reference?.banks ?? [],
+                  false,
+                )}
+                {text('bankGuaranteeAmount', t('regOfficeBankGuaranteeAmount'))}
+                {text('bankGuaranteeExpiry', t('regOfficeBankGuaranteeExpiry'), {
+                  type: 'date',
+                })}
+              </div>
+              <p style={noteStyle} data-testid="pi-note">
+                {t('regOfficePiNote')}
+              </p>
+              <div style={fieldRow}>
+                {text('piPolicyNumber', t('regOfficePiPolicyNo'), {
+                  required: true,
+                })}
+                {/*
+                  🔴 CLOSURE B ITEM 22 — CHOSEN FROM THE REGISTERED COMPANIES, NOT TYPED.
+                  «مُصدِر التأمين المهني كتابة حرّة مع وجود قائمة الشركات» — a free-text box beside a
+                  list that exists. It was text, with a documented reason: «the office's PI insurer is
+                  a company on the broker's own books, and at registration the office has no books».
+                  ⚠️ TRUE OF THE WRONG LIST. That reasoning is about the tenant-scoped `Insurer` table,
+                  which indeed does not exist yet for an office being created — and the GLOBAL
+                  `InsurerMaster` registry, which the platform operator maintains and which this same
+                  operator populates through `/provider-register-insurer`, does. Measured: 9 rows on
+                  dev, 3 on db-test.
 
-        <fieldset style={sectionStyle}>
-          <legend style={legendStyle}>{t('regOfficeSectionPlatform')}</legend>
-          <div style={fieldRow}>
-            {text('subdomain', t('regOfficeSubdomain'), { required: true })}
-          </div>
-          <p style={noteStyle}>{t('regOfficeSubdomainHint')}</p>
-        </fieldset>
+                  ⛔ THE STORED VALUE IS STILL THE NAME. `ProfessionalIndemnityPolicy.insurerName` is a
+                  NOT NULL string that predates this module by a year; an FK would be a schema change
+                  to a model whose own docblock explains why it holds text. So the OPTION's value is
+                  the registry's `legalName` and nothing about the wire changed.
 
-        {errors.banner && (
-          <ErrorState title={errors.banner} data-testid="submit-error" />
-        )}
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? t('regOfficeSubmitting') : t('regOfficeSubmit')}
-        </button>
+                  ⚠️ AND THE BOX FALLS BACK TO FREE TEXT WHEN THE REGISTRY IS EMPTY OR DID NOT LOAD.
+                  A `<select>` with no options is a required field nobody can satisfy, which would
+                  block every office registration behind one list read — the exact failure
+                  `loadIndependently` exists upstairs to prevent.
+                */}
+                {insurerMasters.length === 0 ? (
+                  text('piInsurerName', t('regOfficePiInsurerName'), {
+                    required: true,
+                  })
+                ) : (
+                  <label key="piInsurerName" style={fieldBlockStyle}>
+                    <span style={fieldLabelStyle}>
+                      {t('regOfficePiInsurerName')}
+                    </span>
+                    <select
+                      name="piInsurerName"
+                      data-field="piInsurerName"
+                      required
+                      value={form.piInsurerName}
+                      onChange={(e) => set('piInsurerName')(e.target.value)}
+                      style={fieldControlStyle}
+                    >
+                      <option value="">—</option>
+                      {insurerMasters.map((m) => (
+                        <option key={m.id} value={m.legalName}>
+                          {legalDisplayName(m, language)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {text('piCoverageLimit', t('regOfficePiLimit'), { required: true })}
+                {text('piExpiresAt', t('regOfficePiExpiry'), {
+                  type: 'date',
+                  required: true,
+                })}
+              </div>
+              <p style={noteStyle} data-testid="capital-note">
+                {t('regOfficeCapitalNote')}
+              </p>
+              {/* The SAME key as `/regulatory-compliance`, not a second sentence: one unsettled fact, one
+                  wording. Both screens display a figure computed from the same function, so a reader
+                  moving between them must not meet two different accounts of how settled it is. */}
+              <p style={noteStyle} data-testid="capital-counting-unit-unverified">
+                {t('rcCapitalCountingUnitUnverified')}
+              </p>
+              <div style={fieldRow}>
+                {text('paidUpCapital', t('regOfficePaidUpCapital'))}
+              </div>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionBanking'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionBanking')}</legend>
+              <div style={fieldRow}>
+                {picker('bankId', t('regOfficeBank'), reference?.banks ?? [])}
+                {text('iban', t('regOfficeIban'), { required: true })}
+                {picker(
+                  'currencyId',
+                  t('regOfficeCurrency'),
+                  reference?.currencies ?? [],
+                )}
+              </div>
+              <p style={noteStyle}>{t('regOfficeIbanNote')}</p>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionPack'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionPack')}</legend>
+              {/* DECISION 88 — BOTH OPTIONAL. Absence does not block the save; it makes the derived
+                  registration pack incomplete, and the marker on the result panel names what is missing
+                  in words that state what WE hold. */}
+              <p style={noteStyle} data-testid="registration-pack-note">
+                {t('regOfficePackNote')}
+              </p>
+              <div style={fieldRow}>
+                {text(
+                  'premisesTenureFileName',
+                  t('regOfficePremisesTenureFileName'),
+                )}
+                {text(
+                  'premisesTenureStorageRef',
+                  t('regOfficePremisesTenureStorageRef'),
+                )}
+                {text(
+                  'associationMembershipFileName',
+                  t('regOfficeAssociationFileName'),
+                )}
+                {text(
+                  'associationMembershipStorageRef',
+                  t('regOfficeAssociationStorageRef'),
+                )}
+              </div>
+            </fieldset>
+            ),
+          },
+          {
+            label: t('regOfficeSectionPlatform'),
+            content: (
+            <fieldset style={sectionStyle}>
+              <legend style={legendStyle}>{t('regOfficeSectionPlatform')}</legend>
+              <div style={fieldRow}>
+                {text('subdomain', t('regOfficeSubdomain'), { required: true })}
+              </div>
+              <p style={noteStyle}>{t('regOfficeSubdomainHint')}</p>
+            </fieldset>
+            ),
+          },
+          ]}
+        />
       </Form>
     </main>
   );
