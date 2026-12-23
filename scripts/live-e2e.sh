@@ -107,6 +107,20 @@ WEB_LOG="${TMPDIR:-/tmp}/ibms-live-web.log"
 #   by leaving `webServer` undefined. Nothing is reused and nothing of anybody else's is touched.
 LIVE_WEB_PORT="${LIVE_WEB_PORT:-3100}"
 export PLAYWRIGHT_BASE_URL="http://localhost:${LIVE_WEB_PORT}"
+# 🔴 AND THE API IS TOLD WHICH ORIGIN THAT IS — MEASURED, 23 December.
+#
+# `main.ts` reads `WEB_ORIGIN ?? 'http://localhost:3000'`, so serving the acts on their own port
+# made the api refuse every request the BROWSER made: `/auth/refresh` blocked by CORS, the auth
+# bootstrap unable to finish, and the sign-in's own `login()` fetch blocked with it.
+#
+# ⚠️ IT LOOKED LIKE A HYDRATION FAILURE FOR TWO RUNS. The page was serving, the markup was
+# right, and `Form`'s disabled fieldset stayed disabled — so a `fill` waited 120 seconds for a
+# box that would never be enabled. Proved otherwise by loading the built page directly: the
+# attribute read `data-form-interactive = true` and the console named the CORS refusal.
+#
+# ⛔ THIS IS THE RUN'S OWN ENVIRONMENT, not a widening of the product's: the api process started
+# below is this script's, on the walk database, and nothing outside it is told anything.
+export WEB_ORIGIN="http://localhost:${LIVE_WEB_PORT}"
 
 echo "== building the web (so the acts photograph THIS commit)"
 npm run build -w web > "$WEB_LOG" 2>&1 || { tail -25 "$WEB_LOG"; exit 1; }
