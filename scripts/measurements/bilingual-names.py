@@ -128,8 +128,15 @@ LINE_DECLARED: dict[str, str] = {
     # red gate rather than a dormant exemption. That is the half that makes the list trustworthy.
     os.path.join("apps", "web", "app", "(app)", "dashboards", "policy", "page.tsx"):
         "the policy dashboard's cancellation rows. That aggregate sends no `insuranceLineAr`.",
-    os.path.join("apps", "web", "app", "(app)", "renewal-cases", "page.tsx"):
-        "a renewal case's line. `GET /renewal-cases` sends no `insuranceLineAr`.",
+    # 🔴 PAID 2026-12-23 (message 77, row 12 / walk finding ن6), AND THE STALE DIRECTION IS WHAT
+    # FORCED THE DELETION INTO THIS COMMIT — the third time this list has worked that way.
+    #
+    # `renewal-cases/page.tsx` was here with the reason «`GET /renewal-cases` sends no
+    # `insuranceLineAr`», which was true and was the whole of the debt. The live act read
+    # «Motor Fleet · Public Liability · Group Life» off that screen as a reader sees it, and the
+    # measurement was that all 32 `InsuranceLine` rows carry `nameAr` — so the name existed and
+    # was being dropped at the join. `RENEWAL_CASE_INCLUDE` names the shared include now and the
+    # screen calls `lineDisplayName`, so the row came off and the call went in.
     # 🔴 PAID 2026-11-24, AND THE STALE DIRECTION IS WHAT FORCED THE DELETION INTO THIS COMMIT.
     #
     # `RecommendationSection.tsx` was here with the reason «the quotation wire sends no
