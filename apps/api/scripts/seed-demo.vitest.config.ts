@@ -22,6 +22,19 @@ export default defineConfig({
     testTimeout: 30 * 60_000,
     hookTimeout: 30 * 60_000,
     fileParallelism: false,
+/*
+     * ⚠️ AND A POOL SIZE WAS TRIED HERE AND REMOVED — MEASURED, 23 December.
+     *
+     * The seeder is the heaviest thing this repository runs and was killed twice without a
+     * message on a host down to 226 MB free of 8 GB. `pool: 'forks'` with one fork looked like
+     * the fix — and this vitest's `InlineConfig` has no `poolOptions`, which `tsc` said by name,
+     * and `--poolOptions.forks.maxForks=1` on the command line is refused as an unknown option.
+     *
+     * ⛔ AND IT WOULD HAVE BOUGHT NOTHING ANYWAY: `include` names ONE file and
+     * `fileParallelism` is already false, so there was never more than one worker to limit. The
+     * real protection is `rebuild-walk.sh` refusing to start when the host has no memory to
+     * finish — which is a measurement rather than a hope.
+     */
   },
   plugins: [swc.vite()],
 });

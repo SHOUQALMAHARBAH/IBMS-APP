@@ -168,10 +168,7 @@ step "migrate" in_db npx prisma migrate deploy
 
 step "seed (roles + the permission catalogue)" in_db npx prisma db seed
 
-# ⚠️ ONE FORK, AND IT IS BOTH CHEAPER AND MORE HONEST. The seeder drives the real api in ORDER
-# — its config already sets `fileParallelism: false` — so a pool of workers buys nothing and
-# costs the run its memory headroom on a host that has little (see the refusal above).
-step "seed:demo (two offices, through the real HTTP api's own service layer)"   in_api npx vitest run --config ./scripts/seed-demo.vitest.config.ts \n  --pool=forks --poolOptions.forks.maxForks=1 --poolOptions.forks.minForks=1
+step "seed:demo (two offices, through the real HTTP api's own service layer)"   in_api npx vitest run --config ./scripts/seed-demo.vitest.config.ts
 
 step "top-up" in_api npx vitest run --config ./scripts/seed-demo-topup.vitest.config.ts
 
