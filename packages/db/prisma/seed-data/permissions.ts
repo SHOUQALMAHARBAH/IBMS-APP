@@ -745,7 +745,7 @@ const insuranceOperations: PermissionSeed[] = [
     roles: [PLACEMENT],
   },
   /*
-   * MODULE 19, PART 1 (2026-12-24) — THE SEVEN CODES OF AN INSURANCE COMPANY (OWNER DECISION 33:
+   * MODULE 19, PART 1 (2026-12-24) — THE SEVEN CODES OF AN INSURANCE COMPANY (THE OWNER'S RULING «٣٣»:
    * «ولكل نوع منظّمة مجموعة صلاحيات خاصة»).
    *
    * `scope: "INSURANCE_COMPANY"` — offered on a COMPANY's role screen and refused to a brokerage

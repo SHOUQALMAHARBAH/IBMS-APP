@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 486 |
-| distinct fields | 323 |
+| text controls on screens | 489 |
+| distinct fields | 325 |
 | decided `pick-list ✓` (done) | 80 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 241 |
+| decided `free text` | 243 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -208,6 +208,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `lineAdminCategory` | pick-list ✓ | components/admin/InsuranceLineControls | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `lineAdminNameAr` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `lineAdminNameEn` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
+| `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
+| `m19SetHours` | free text | components/module6/Decision221SettingsSection | a whole number of hours the OFFICE decides — how long before a cover note's end it is alerted (decision 221 ruling 2). Any number from 1 to 720; the default is 48. |
 | `m6AppReference` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
 | `m6AppRespKind` | pick-list ✓ | components/module6/ApplicationStanding | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m6AppRespNote` | free text | components/module6/ApplicationStanding | a note in the employee's own words about what the company said. Free by nature. |

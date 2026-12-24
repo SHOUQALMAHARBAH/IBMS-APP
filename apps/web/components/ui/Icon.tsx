@@ -370,6 +370,24 @@ const PATHS = {
     </>
   ),
   /** A formal application sent to a company and awaiting its answer. */
+  /* MODULE 19 — the insurer's portal. `gate-in` is a request ARRIVING at the company (a tray with
+     an arrow coming down into it); `gate-reply` is something COMING BACK to the office (an
+     envelope with a return arrow). Two glyphs because the collapsed rail is icons alone. */
+  'gate-in': (
+    <>
+      <path d="M12 3v9" />
+      <path d="m8 9 4 4 4-4" />
+      <path d="M3 14h5l2 3h4l2-3h5v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </>
+  ),
+  'gate-reply': (
+    <>
+      <path d="M21 11V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7" />
+      <path d="m3 7 9 6 9-6" />
+      <path d="M22 17h-6" />
+      <path d="m18 14-3 3 3 3" />
+    </>
+  ),
   'application-sent': (
     <>
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" />

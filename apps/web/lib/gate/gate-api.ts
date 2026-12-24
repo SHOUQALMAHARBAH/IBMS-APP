@@ -201,6 +201,8 @@ export interface DraftQuotationInput {
   sumsInsured?: GateSumInsured[];
   namedPerils?: string[];
   extensions?: string[];
+  /** Carried through unchanged from the version a change starts from; no screen edits it. */
+  limits?: Record<string, unknown>;
   deductible?: string;
   exclusions?: string;
   conditions?: string;

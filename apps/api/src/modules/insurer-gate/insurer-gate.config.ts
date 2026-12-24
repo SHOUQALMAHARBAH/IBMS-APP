@@ -7,7 +7,7 @@ import type { GateRequestState } from '@prisma/client';
  * decisions 33, 212 and 221. The issuance half (tasks 9–12) is part 2 and nothing of it is here.
  */
 
-/** The seven codes that belong to an insurance company (owner decision 33). */
+/** The seven codes that belong to an insurance company (the owner's ruling «٣٣»). */
 export const GATE_CODES = {
   read: 'gate.request.read',
   handle: 'gate.request.handle',

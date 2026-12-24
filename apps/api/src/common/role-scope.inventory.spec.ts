@@ -66,6 +66,16 @@ const SCOPED_WRITERS = [
  *   (3) THE SCOPE ITSELF — scoping that would make a scope unchangeable once set.
  */
 const UNSCOPED_WRITERS: Record<string, string> = {
+  /*
+   * MODULE 19 PART 1 — sending a request through the insurer's portal. `GateRequest` carries the
+   * line's code and names, so it lands in this matcher. It is a COPY of the line of a request for
+   * quotes whose CREATION already decided the role scope (`rfq.service.ts`, listed above), written
+   * so the company reads the line without reading the office's `RFQ`. The send itself has never
+   * decided scope a second time — `markInsurerSent` does not — and the portal is that same send
+   * with another channel value (module 19 item 10).
+   */
+  'modules/insurer-gate/gate-office.service.ts':
+    "a copy of an already-scoped request's line onto the row the company reads — the send, not a new placement",
   'modules/compliance-risk/broker-license-scope.service.ts':
     "the OFFICE's own licensed branches — the input to scope, item (e)",
   'modules/supporting-operations/employee-cbj-approval.service.ts':

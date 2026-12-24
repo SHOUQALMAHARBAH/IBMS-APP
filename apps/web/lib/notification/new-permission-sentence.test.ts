@@ -161,8 +161,9 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
     /* ⚠️ 84 → 86 AND 242 → 244 ON 2026-12-24 — module 5's two agreement codes (owner decision
        211 answer 6). Both land in the NAMED half: neither name is contained in its description. */
     /* ⚠️ 86 → 91 AND 244 → 249 ON 2026-12-24 — module 6's five codes, all in the NAMED half. */
-    expect(named).toBe(91);
-    expect(contained + named).toBe(249);
+    /* ⚠️ 91 → 98 AND 249 → 256 ON 2026-12-24 — module 19's seven company codes, NAMED half. */
+    expect(named).toBe(98);
+    expect(contained + named).toBe(256);
   });
 
   /*
@@ -225,7 +226,8 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 241 → 242 ON 2026-12-22 — walk finding S7's `user.mfa.reset`. See the pair above. */
     /* ⚠️ 242 → 244 ON 2026-12-24 — module 5's two agreement codes. See the pair above. */
     /* ⚠️ 244 → 249 ON 2026-12-24 — module 6's five codes. */
-    expect(PERMISSION_CATALOGUE.length).toBe(249);
+    /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven company codes. */
+    expect(PERMISSION_CATALOGUE.length).toBe(256);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

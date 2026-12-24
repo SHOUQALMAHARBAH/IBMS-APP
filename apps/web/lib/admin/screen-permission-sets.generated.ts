@@ -101,6 +101,18 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'opportunity.read',
     ],
   },
+  '/company-gate': {
+    labelKey: 'navCompanyGate',
+    codes: [
+      'gate.application.handle',
+      'gate.figures.read',
+      'gate.pricing-mode.declare',
+      'gate.quotation.approve',
+      'gate.quotation.prepare',
+      'gate.request.handle',
+      'gate.request.read',
+    ],
+  },
   '/company-record': {
     labelKey: 'navCompanyRecord',
     codes: [],
@@ -579,6 +591,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'retention.dispose.approve',
       'retention.dispose.nominate',
       'retention.extend',
+    ],
+  },
+  '/rfq-gate-replies': {
+    labelKey: 'navRfqGateReplies',
+    codes: [
+      'rfq.insurer.update',
+      'rfq.read',
     ],
   },
   '/rfqs': {

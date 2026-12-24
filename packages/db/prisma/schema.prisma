@@ -786,7 +786,7 @@ enum PermissionScope {
   /// `RoleAdminService.setPermissions` and hidden by the matrix — the flag hides it, the server
   /// refuses it.
   PLATFORM
-  /// OWNER DECISION 33 — «ولكل نوع منظّمة مجموعة صلاحيات خاصة». A code that belongs to an
+  /// THE OWNER'S RULING «٣٣» — «ولكل نوع منظّمة مجموعة صلاحيات خاصة». A code that belongs to an
   /// INSURANCE COMPANY: offered on a company's role screen, refused to a brokerage office.
   INSURANCE_COMPANY
 }

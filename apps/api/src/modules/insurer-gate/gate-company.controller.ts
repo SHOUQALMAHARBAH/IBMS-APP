@@ -17,7 +17,7 @@ import {
 
 /**
  * MODULE 19, PART 1 — the INSURANCE COMPANY's routes. Every code here is company-scoped (owner
- * decision 33): no brokerage office can be granted one, and the service refuses a caller whose
+ * ruling «٣٣»): no brokerage office can be granted one, and the service refuses a caller whose
  * organization is not an insurance company whatever it holds.
  *
  * ⛔ NO ROUTE TAKES AN ORGANIZATION ID. The company is the caller's own, always.

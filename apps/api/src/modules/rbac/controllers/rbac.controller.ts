@@ -241,7 +241,7 @@ export class RbacController {
       this.markFor(user),
     ]);
     /*
-     * MODULE 19 — OWNER DECISION 33. A company's matrix offers a company's codes and a
+     * MODULE 19 — THE OWNER'S RULING «٣٣». A company's matrix offers a company's codes and a
      * brokerage's offers none of them. The rule is `isCodeOfAnInsuranceCompany`, the same one the
      * grant enforces; this filter spares an administrator a refusal and is not the boundary.
      */

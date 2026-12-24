@@ -62,7 +62,7 @@ const FIXTURE = path.join(
  */
 const FIXTURE_FLOOR = 200;
 
-type Entry = { code: string; description: string; scope: "OFFICE" | "PLATFORM" };
+type Entry = { code: string; description: string; scope: "OFFICE" | "PLATFORM" | "INSURANCE_COMPANY" };
 
 /**
  * Reads the fixture's `PERMISSION_CATALOGUE` as text.
@@ -87,11 +87,11 @@ function readFixture(): Entry[] {
   ).toBeGreaterThan(start);
   const slice = text.slice(start, end);
   const pattern =
-    /\{ code: '([a-z0-9.-]+)', module: '[a-z0-9.-]+', description: "((?:[^"\\]|\\.)*)", scope: '(OFFICE|PLATFORM)' \}/g;
+    /\{ code: '([a-z0-9.-]+)', module: '[a-z0-9.-]+', description: "((?:[^"\\]|\\.)*)", scope: '(OFFICE|PLATFORM|INSURANCE_COMPANY)' \}/g;
   return [...slice.matchAll(pattern)].map((m) => ({
     code: m[1],
     description: m[2].replace(/\\"/g, '"').replace(/\\\\/g, "\\"),
-    scope: m[3] as "OFFICE" | "PLATFORM",
+    scope: m[3] as "OFFICE" | "PLATFORM" | "INSURANCE_COMPANY",
   }));
 }
 

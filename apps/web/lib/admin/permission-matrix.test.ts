@@ -54,8 +54,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     expect(new Set(covered).size).toBe(covered.length);
   });
 
-  it('groups into the 12 modules the catalogue declares', () => {
-    expect(matrix.length).toBe(12);
+  it('groups into the 13 modules the catalogue declares', () => {
+    /* ⚠️ 12 → 13 ON 2026-12-24 — `insurer-portal`, module 19's seven company codes. */
+    expect(matrix.length).toBe(13);
     expect(matrix.map((m) => m.module)).toEqual(
       [...matrix.map((m) => m.module)].sort(),
     );
@@ -242,7 +243,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* ⚠️ 242 → 244 ON 2026-12-24 — module 5's `insurer-agreement.read` and `.manage` (owner
        decision 211 answer 6): no role in any real office holds either. */
     /* ⚠️ 244 → 249 ON 2026-12-24 — module 6's five codes, demo offices only. */
-    expect(PERMISSION_CATALOGUE.length).toBe(249);
+    /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven codes, scoped INSURANCE_COMPANY. */
+    expect(PERMISSION_CATALOGUE.length).toBe(256);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -359,8 +361,14 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * `user.manage` serves, so a `user.mfa.read` would be a code nothing needs.
        *
        * 172 → 173 ON 2026-12-24: module 6's `data-transfer.read`, a single read with no pair.
+       *
+       * 173 → 180 ON 2026-12-24: module 19's seven company codes. Every one is a toggle — no
+       * two of them are a CRUD pair of one family (`gate.request.read` + `.handle`,
+       * `gate.quotation.prepare` + `.approve`: «handle», «prepare» and «approve» are acts, not
+       * states of one record). ⚠️ This fixture is the WHOLE catalogue; the api hands a brokerage
+       * its own codes and a company its own, so no reader sees all 180 in one matrix.
        */
-      173,
+      180,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

@@ -76,7 +76,7 @@ export interface PermissionCatalogueEntry {
    * one of them over a value none of them are about. Absent is read as OFFICE, which is the
    * non-widening reading: a caller that does not know must not treat a code as platform-wide.
    */
-  scope?: 'OFFICE' | 'PLATFORM';
+  scope?: 'OFFICE' | 'PLATFORM' | 'INSURANCE_COMPANY';
   /**
    * 🔴 OWNER DECISION 131 — «جديدة»: this office has not decided on this code yet.
    *
