@@ -89,6 +89,36 @@ export const HOME_FIGURE_KINDS = [
 
 export type HomeFigureKind = (typeof HOME_FIGURE_KINDS)[number];
 
+/**
+ * 🔴 ONE RECORD BEHIND A WORK ROW'S COUNT — WALK 2 ROWS 25 AND 35.
+ *
+ *   > «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة»
+ *
+ * ⛔ THE TITLE IS RESOLVED ON THE api AND NOT KEYED HERE: these are DATA — a customer's legal
+ * name, a policy number, an invoice number — and the api is where the record is read. ⛔ Never an
+ * id, which decision 182 forbids by name.
+ */
+export interface HomeWorkRecord {
+  id: string;
+  title: string;
+  subtitle?: string;
+  href: string;
+}
+
+/**
+ * The records one work row counted, capped by the api.
+ *
+ * ⚠️ ASKED ONLY WHEN A ROW IS OPENED, so a home screen does not load sixteen lists nobody looked
+ * at. ⛔ And a reader who does not hold the row's code gets `[]` rather than a 403: the api
+ * re-resolves the row's own permission, act code and ownership scope, because a gate on the
+ * screen alone is a gate on nothing.
+ */
+export function getHomeWorkRecords(
+  kind: HomeWorkKind,
+): Promise<HomeWorkRecord[]> {
+  return apiGet(`/home/work/${encodeURIComponent(kind)}/records`);
+}
+
 export interface HomeFigure {
   kind: HomeFigureKind;
   value: number;

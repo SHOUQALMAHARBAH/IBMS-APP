@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { ComplaintStatus, DsrStatus, OpportunityStatus } from '@ibms/db';
 import { AWAITING_CONTAINMENT } from '../modules/compliance-risk/incident.config';
+import type { HomeWorkKind } from '../modules/home/home.config';
+import type { HomeWorkRecord } from '../modules/home/home-work-records.config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
@@ -421,6 +423,413 @@ export class HomeRepository {
     return this.prisma.client.receipt.count({
       where: { remittance: { is: null } },
     });
+  }
+
+  /* ---- the records behind a row's count — walk 2 rows 25 and 35 ------------------------ */
+
+  /**
+   * 🔴 THE RECORDS A WORK ROW COUNTED, not the whole book.
+   *
+   *   > «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة»
+   *
+   * ⚠️ EVERY BRANCH REPEATS ITS COUNT'S OWN `where`, AND THAT IS WHAT THE SPEC IS FOR. Prisma's
+   * `where` types are per-model, so one shared map cannot hold sixteen of them without erasing
+   * the types that make each one checkable; `home-work-records.spec.ts` drives both halves of
+   * every kind over one fake client and asserts the filters are byte-identical.
+   *
+   * ⛔ AND THE TWO AGGREGATE SOURCES ARE THE SAME SQL WITHOUT THE OUTER `COUNT(*)`. Their inner
+   * `SELECT i.id … GROUP BY … HAVING` is already the id query — which is the reason this shape
+   * works for all sixteen and a per-route filter could not have covered these two at all.
+   */
+  async workRecordsFor(
+    kind: HomeWorkKind,
+    ownerUserId: string | null,
+    asOf: Date,
+    take: number,
+  ): Promise<HomeWorkRecord[]> {
+    switch (kind) {
+      case 'opportunity_awaiting_rfq':
+        return (
+          await this.prisma.client.opportunity.findMany({
+            where: {
+              status: 'NEEDS_CONFIRMED',
+              rfqs: { none: {} },
+              ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+            },
+            select: { id: true, customer: { select: { legalName: true } } },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.customer.legalName,
+          href: `/opportunities/${row.id}`,
+        }));
+
+      case 'rfq_awaiting_insurer':
+        /*
+         * ⚠️ THE COUNT IS OF `RFQInsurer` ROWS — one per insurer that has not answered — so a
+         * request sent to three insurers counts three. ⟶ The records are those rows, titled by
+         * the insurer who has not replied and linked to the REQUEST, which is where a reader
+         * acts. ⛔ Titling them by the request would make three rows read identically.
+         */
+        return (
+          await this.prisma.client.rFQInsurer.findMany({
+            where: {
+              status: { in: ['SENT', 'VIEWED'] },
+              sentAt: { not: null },
+              respondedAt: null,
+              ...(ownerUserId
+                ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+                : {}),
+            },
+            select: {
+              id: true,
+              rfqId: true,
+              rfq: {
+                select: {
+                  opportunity: {
+                    select: { customer: { select: { legalName: true } } },
+                  },
+                },
+              },
+            },
+            orderBy: { sentAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          /*
+           * ⚠️ THE CUSTOMER, NOT THE INSURER, and that is measured rather than chosen for
+           * brevity: `Insurer` carries no name of its own — the names live on `InsurerMaster`
+           * and `InsuranceCompany`, resolved by `InsurerRepository.namesForInsurerIds` through a
+           * three-source fallback — so titling by the insurer here would be a second, thinner
+           * copy of that resolution on the home screen.
+           *
+           * ⛔ AND THE ROW IS STILL THE UNANSWERED SEND, which is what the count counts: three
+           * insurers who have not replied to one request are three rows, each with the same
+           * customer and the same destination. The request's own page is where the insurer
+           * names are.
+           */
+          title: row.rfq.opportunity.customer.legalName,
+          href: `/rfqs/${row.rfqId}`,
+        }));
+
+      case 'quotation_awaiting_comparison':
+        return (
+          await this.prisma.client.quotation.findMany({
+            where: {
+              isCurrentVersion: true,
+              rfq: {
+                comparisonMatrix: { is: null },
+                ...(ownerUserId
+                  ? { opportunity: { customer: { ownerUserId } } }
+                  : {}),
+              },
+            },
+            select: {
+              id: true,
+              rfq: {
+                select: {
+                  opportunityId: true,
+                  opportunity: {
+                    select: { customer: { select: { legalName: true } } },
+                  },
+                },
+              },
+            },
+            /* ⚠️ `receivedAt` — `Quotation` has no `createdAt`; the date it ARRIVED is the one
+               that makes «oldest first» mean anything here. */
+            orderBy: { receivedAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.rfq.opportunity.customer.legalName,
+          href: `/opportunities/${row.rfq.opportunityId}`,
+        }));
+
+      case 'needs_assessment_draft':
+        return (
+          await this.prisma.client.needsAssessment.findMany({
+            where: {
+              status: 'DRAFT',
+              ...(ownerUserId
+                ? { riskProfile: { customer: { ownerUserId } } }
+                : {}),
+            },
+            select: {
+              id: true,
+              riskProfile: {
+                select: { customer: { select: { legalName: true } } },
+              },
+            },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.riskProfile.customer.legalName,
+          href: `/needs-assessments/${row.id}`,
+        }));
+
+      case 'customer_missing_consent':
+        return (
+          await this.prisma.client.customer.findMany({
+            where: {
+              status: 'ACTIVE',
+              ...(ownerUserId ? { ownerUserId } : {}),
+              consentRecords: {
+                none: { purpose: 'KYC_AML', granted: true, withdrawnAt: null },
+              },
+            },
+            select: { id: true, legalName: true },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.legalName,
+          href: `/customers/${row.id}`,
+        }));
+
+      case 'claim_open':
+        return (
+          await this.prisma.client.claim.findMany({
+            where: {
+              status: { in: [...CLAIM_OPEN_STATUSES] },
+              ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+            },
+            select: {
+              id: true,
+              claimNumber: true,
+              customer: { select: { legalName: true } },
+            },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          /*
+           * ⛔ NEVER THE UUID. A claim notified and not yet registered has no number — the state
+           * `/claims/[id]`'s own heading records as reachable — so the customer's name is what
+           * identifies it to a person, which is the same answer that heading reaches.
+           */
+          title: row.claimNumber ?? row.customer.legalName,
+          subtitle: row.claimNumber ? row.customer.legalName : undefined,
+          href: `/claims/${row.id}`,
+        }));
+
+      case 'complaint_open':
+        return (
+          await this.prisma.client.complaint.findMany({
+            where: { status: { in: [...COMPLAINT_OPEN_STATUSES] } },
+            select: { id: true, issue: true },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.issue,
+          href: '/complaints',
+        }));
+
+      case 'dsr_open':
+        return (
+          await this.prisma.client.dataSubjectRequest.findMany({
+            where: { status: { in: [...DSR_OPEN_STATUSES] } },
+            select: {
+              id: true,
+              type: true,
+              customer: { select: { legalName: true } },
+              insuredPerson: { select: { fullName: true } },
+            },
+            orderBy: { receivedAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          /*
+           * ⚠️ A DATA SUBJECT NEED NOT BE A CUSTOMER — `customerId` is NULLABLE, which this
+           * source's own count paragraph records as the reason it is office-wide. ⟶ The customer,
+           * else the insured person, else the REQUEST TYPE: a stored enum member the web already
+           * has a word for, and never the uuid.
+           */
+          title:
+            row.customer?.legalName ?? row.insuredPerson?.fullName ?? row.type,
+          href: '/dsr',
+        }));
+
+      case 'policy_awaiting_check':
+        return (
+          await this.prisma.client.policy.findMany({
+            where: {
+              status: { in: ['ISSUED', 'CHECKING_IN_PROGRESS'] },
+              ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+            },
+            select: {
+              id: true,
+              policyNumber: true,
+              customer: { select: { legalName: true } },
+            },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.policyNumber ?? row.customer.legalName,
+          subtitle: row.policyNumber ? row.customer.legalName : undefined,
+          href: `/policies/${row.id}`,
+        }));
+
+      case 'collection_overdue':
+      case 'invoice_awaiting_collection':
+        return this.outstandingInvoiceRecords(kind, asOf, take);
+
+      case 'reconciliation_exception_open':
+        return (
+          await this.prisma.client.reconciliationException.findMany({
+            where: { status: 'open' },
+            select: { id: true, varianceAmount: true },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          /*
+           * ⚠️ THE VARIANCE IS WHAT IDENTIFIES AN EXCEPTION TO A FINANCE OFFICER — it has no name
+           * and no number of its own. ⛔ `toFixed(3)` and not a formatted amount: the web renders
+           * money in the reader's own locale, and a pre-formatted figure here would be the second
+           * place this product decides what money looks like.
+           */
+          title: row.varianceAmount.toFixed(3),
+          href: '/bank-reconciliation',
+        }));
+
+      case 'premium_collected_not_remitted':
+        return (
+          await this.prisma.client.receipt.findMany({
+            where: { remittance: { is: null } },
+            select: { id: true, reference: true, amount: true },
+            orderBy: { receivedAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          /*
+           * ⚠️ `Receipt.reference` IS NULLABLE — a receipt taken in cash at the counter has no
+           * bank reference — so the AMOUNT is the fallback that identifies it to a finance
+           * officer. ⛔ Never the uuid, and `tsc` is what made this a decision: the field's own
+           * type refused the first version.
+           */
+          title: row.reference ?? row.amount.toFixed(3),
+          subtitle: row.reference ? row.amount.toFixed(3) : undefined,
+          href: '/insurer-accounting',
+        }));
+
+      case 'user_without_role':
+        return (
+          await this.prisma.client.user.findMany({
+            where: {
+              roles: { none: {} },
+              email: { not: SYSTEM_ACCOUNT_EMAIL },
+            },
+            select: { id: true, fullName: true, email: true },
+            orderBy: { createdAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.fullName,
+          subtitle: row.email,
+          href: '/settings/users',
+        }));
+
+      case 'employee_awaiting_deprovisioning':
+        return (
+          await this.prisma.client.accessDeprovisioningChecklist.findMany({
+            where: { completedAt: null },
+            select: {
+              id: true,
+              employeeId: true,
+              employee: { select: { fullName: true } },
+            },
+            orderBy: { triggeredAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.employee.fullName,
+          href: `/employees/${row.employeeId}`,
+        }));
+
+      case 'incident_awaiting_containment':
+        return (
+          await this.prisma.client.incidentReport.findMany({
+            where: { ...AWAITING_CONTAINMENT },
+            select: { id: true, title: true },
+            orderBy: { reportedAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.title,
+          href: '/incidents',
+        }));
+    }
+  }
+
+  /**
+   * 🔴 THE TWO AGGREGATE SOURCES — the same SQL their counts use, without the outer
+   * `COUNT(*)`.
+   *
+   * ⚠️ «Collected in full» is `SUM(receipts) < totalAmount`, a CROSS-ROW aggregate Prisma cannot
+   * put in a `where`, which is why both counts are raw. ⛔ And the receipt predicate stays in the
+   * JOIN: a WHERE on a LEFT JOIN's right-hand side turns it into an inner join and silently drops
+   * every NEVER-PAID invoice — the recorded trap, and the rows that matter most.
+   *
+   * ⚠️ AND THE ONE COMPARISON THAT DIFFERS IS THE WHOLE PARTITION: `<` is overdue and `>=` is
+   * awaiting, so no invoice falls in both and none falls in neither.
+   */
+  private async outstandingInvoiceRecords(
+    kind: 'collection_overdue' | 'invoice_awaiting_collection',
+    asOf: Date,
+    take: number,
+  ): Promise<HomeWorkRecord[]> {
+    const todayUtcMidnight = new Date(
+      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
+    );
+    const rows =
+      kind === 'collection_overdue'
+        ? await this.prisma.client.$queryRaw<
+            { id: string; invoiceNumber: string | null }[]
+          >`
+            SELECT i.id, i."invoiceNumber"
+            FROM "Invoice" i
+            LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+            WHERE i."dueDate" < ${todayUtcMidnight}
+            GROUP BY i.id
+            HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+            ORDER BY MIN(i."dueDate") ASC
+            LIMIT ${take}
+          `
+        : await this.prisma.client.$queryRaw<
+            { id: string; invoiceNumber: string | null }[]
+          >`
+            SELECT i.id, i."invoiceNumber"
+            FROM "Invoice" i
+            LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+            WHERE i."dueDate" >= ${todayUtcMidnight}
+            GROUP BY i.id
+            HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+            ORDER BY MIN(i."dueDate") ASC
+            LIMIT ${take}
+          `;
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.invoiceNumber ?? row.id,
+      href: '/invoices',
+    }));
   }
 
   /* ---- the figures -------------------------------------------------------------------- */

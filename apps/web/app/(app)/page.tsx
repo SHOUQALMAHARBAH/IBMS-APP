@@ -14,11 +14,13 @@ import {
 } from '../../components/app/destinations';
 import {
   getHome,
+  getHomeWorkRecords,
   type HomeCreateKind,
   type HomeFigure,
   type HomeFigureKind,
   type HomeResponse,
   type HomeWorkKind,
+  type HomeWorkRecord,
 } from '../../lib/home/home-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import {
@@ -214,6 +216,22 @@ export default function HomePage() {
   const { language, t, tPlural } = useLanguage();
 
   const [home, setHome] = useState<HomeResponse | null>(null);
+  /**
+   * 🔴 THE RECORDS BEHIND EACH OPENED ROW — WALK 2 ROWS 25 AND 35.
+   *
+   *   > «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة»
+   *
+   * ⚠️ KEYED BY KIND AND FETCHED ONCE. `WorkQueue` asks on the first open of a row's disclosure
+   * and never again, because `records` stops being `undefined` — so opening and closing a row
+   * does not re-request it.
+   *
+   * ⛔ A FAILED FETCH LEAVES THE ROW AS IT WAS. The count is still true and the act button still
+   * works, so taking the home screen down for a list nobody had before this message would be the
+   * worse outcome — the same choice `/incidents` makes for its own server-side count.
+   */
+  const [workRecords, setWorkRecords] = useState<
+    Partial<Record<HomeWorkKind, HomeWorkRecord[]>>
+  >({});
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -305,6 +323,11 @@ export default function HomePage() {
       actLabel: t(WORK_ACT[w.kind]),
       tone:
         w.severity === 'warning' ? ('warning' as const) : ('normal' as const),
+      /*
+       * 🔴 WALK 2 ROWS 25 AND 35 — the records this row counted, once they have been asked for.
+       * ⚠️ `undefined` until then, which is what `WorkQueue` reads to decide whether to ask.
+       */
+      records: workRecords[w.kind],
     })),
     /*
      * ⚠️ THE BELL'S OWN WORDS, THROUGH THE ONE MAP BOTH SURFACES READ.
@@ -494,6 +517,29 @@ export default function HomePage() {
             rows={rows}
             label={t('commonMyWorkToday')}
             limitLabel={t('commonFollowUpLimit')}
+            /*
+             * 🔴 WALK 2 ROWS 25 AND 35 — the row opens the records it counted.
+             *
+             * ⛔ «عرض» IS A SHIPPED WORD (`slaDashShow`, the filter control on `/sla-dashboard`),
+             * and it is the honest one here: the disclosure shows records rather than performing
+             * the row's act, which is what the ACT LABEL at the end of the link names.
+             */
+            showRecordsLabel={t('slaDashShow')}
+            onRequestRecords={(kind) => {
+              void (async () => {
+                try {
+                  const records = await getHomeWorkRecords(
+                    kind as HomeWorkKind,
+                  );
+                  setWorkRecords((current) => ({
+                    ...current,
+                    [kind]: records,
+                  }));
+                } catch {
+                  /* See the state's own note: the row keeps its count and its act. */
+                }
+              })();
+            }}
             data-home-queue="true"
           />
         )}

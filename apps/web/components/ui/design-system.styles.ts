@@ -425,6 +425,54 @@ export const queueList: CSSProperties = {
 
 export const queueItem: CSSProperties = { display: 'grid', minWidth: 0 };
 
+/* ---------------------------------------------------------------------------------------
+ * 🔴 THE RECORDS A WORK ROW COUNTED — WALK 2 ROWS 25 AND 35
+ * -------------------------------------------------------------------------------------
+ *
+ * «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة». The disclosure sits
+ * UNDER the row's anchor (a `<details>` inside one would be invalid HTML), so these five
+ * declarations are about a block that reads as part of the card above it rather than as a second
+ * card.
+ *
+ * ⚠️ NAMED CONSTANTS and not styles at the call site: `check:inline-styles` holds a primitive
+ * budget that may only FALL.
+ */
+export const queueRecords: CSSProperties = {
+  /* Inset to the row's own inline padding, so the list hangs under the subject rather than under
+     the card's edge. */
+  padding: '0 var(--space-5) var(--space-3)',
+  marginBlockStart: 'calc(var(--space-2) * -1)',
+};
+
+export const queueRecordsSummary: CSSProperties = {
+  cursor: 'pointer',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+  paddingBlock: 'var(--space-1)',
+};
+
+export const queueRecordList: CSSProperties = {
+  listStyle: 'none',
+  margin: 'var(--space-1) 0 0',
+  padding: 0,
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+export const queueRecordLink: CSSProperties = {
+  display: 'block',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-brand)',
+  textDecoration: 'underline',
+  /* A finger target: the rows above are 2.75rem and these must not be the one list that needs a
+     mouse. */
+  paddingBlock: 'var(--space-1)',
+};
+
+export const queueRecordSubtitle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+};
+
 const QUEUE_ROW: CSSProperties = {
   display: 'grid',
   /*

@@ -197,6 +197,29 @@ export const HOME_WORK_SOURCES: {
   scope: HomeWorkScope;
   /** Required for `'all-owners'` and meaningless otherwise — asserted in the config spec. */
   allOwnersCode?: string;
+  /**
+   * 🔴 THE CODE THAT LETS A READER DO THE WORK — WALK 2 ROW 25.
+   *
+   *   > «وهذا الدور لا يستطيع تسجيل موافقة أصلاً (لا تبويب موافقات عنده). يخالف البند ٦»
+   *
+   * Every row on this screen carries an ACT LABEL — «سجِّل الموافقة», «ابدأ طلب عرض» — and the
+   * row was gated on the code that lets a reader SEE the records. For `customer_missing_consent`
+   * those are different codes: the warning is behind `customer.360-view.read` (deliberately, so
+   * it travels with the customer file for every reader of it) and recording a consent needs
+   * `consent.manage`. ⚠️ MEASURED in message 77 item 25: `consent.manage` is held by
+   * `SALES_RELATIONSHIP_OFFICER`, `DATA_PROTECTION_OFFICER`, `CLAIMS_OFFICER` and
+   * `PLACEMENT_TECHNICAL_OFFICER`, and NOT by `COMPLIANCE_OFFICER` — who was being told to
+   * record one.
+   *
+   * ⟶ A row is shown only to a reader holding BOTH: the read code and this. ⛔ THIS IS A
+   *   NARROWING AND NEVER A GRANT — decision 131 is untouched, and the frontend directive's own
+   *   rule is that «a control a role cannot use does not exist on their screen».
+   *
+   * ⚠️ ABSENT WHERE THE READ CODE **IS** THE ACT CODE, which is most of them: a reader who may
+   * open `/complaints` with `complaint.log` may log one. ⛔ Declared absent rather than repeated,
+   * and `home.config.spec.ts` asserts every member is one or the other.
+   */
+  actPermission?: string;
 }[] = [
   /*
    * ── 🔴 WALK FINDING P1, 22 DECEMBER 2026 — «قائمة شغله فارغة». ──
@@ -294,6 +317,13 @@ export const HOME_WORK_SOURCES: {
      * of a customer file and silently not to others.
      */
     permission: ['customer.360-view.read'],
+    /*
+     * 🔴 WALK 2 ROW 25 — the act is «سجِّل الموافقة» and this is the code it needs. The
+     * paragraph above argues, correctly, why the row is not GATED on `consent.manage`: the
+     * warning travels with the customer file. ⟶ Both are true at once — the warning is behind the
+     * file's code and the WORK ROW is behind the act's, because a work row is an instruction.
+     */
+    actPermission: 'consent.manage',
     href: '/customers',
     severity: 'warning',
     /*
