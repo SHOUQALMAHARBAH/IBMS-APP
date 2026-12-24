@@ -39,7 +39,7 @@ import {
   type InsuranceLine,
 } from '../../lib/insurer/insurance-line-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { DateInput } from '../../components/ui';
+import { ActForm, DateInput } from '../../components/ui';
 
 const STATUSES: CbjApprovalStatus[] = ['CURRENT', 'SUSPENDED', 'CANCELLED'];
 
@@ -198,10 +198,36 @@ export function CbjApprovalPanel({
 
       {canUpdate ? (
         <div data-cbj-approval-form="">
+        {/*
+          🔴 WALK 2 ROW 14 — a raw silent submit; the status picker states its own
+          `required` now, so an unchosen one earns its sentence with focus on it.
+
+          ⚠️ AND THE THREE ACTS IN THIS BLOCK ARE SIBLINGS. One `<form>` around all of them would
+          have the withdrawal and the branch-adding refuse an unchosen status before running, and
+          a form inside a form is invalid markup the parser silently drops.
+        */}
+        <ActForm
+          labels={{ status: t('cbjApprovalStatusLabel') }}
+          onValidSubmit={() =>
+            void run(() =>
+              setCbjApproval(employeeId, {
+                status: status as CbjApprovalStatus,
+                // '' is sent as null, which is "no date on record" — the honest value, and the
+                // only one the CHECK accepts beside a real day.
+                approvalDate: approvalDate === '' ? null : approvalDate,
+              }),
+            )
+          }
+          submitLabel={t('cbjApprovalSave')}
+          busy={busy}
+          submitTestId={`cbj-approval-save-${employeeId}`}
+        >
           <label>
             {t('cbjApprovalStatusLabel')}
             <select
               aria-label={t('cbjApprovalStatusLabel')}
+              name="status"
+              required
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
@@ -221,22 +247,7 @@ export function CbjApprovalPanel({
               onChange={(e) => setApprovalDate(e.target.value)}
             />
           </label>
-          <button
-            type="button"
-            disabled={busy || status === ''}
-            onClick={() =>
-              void run(() =>
-                setCbjApproval(employeeId, {
-                  status: status as CbjApprovalStatus,
-                  // '' is sent as null, which is "no date on record" — the honest value, and the
-                  // only one the CHECK accepts beside a real day.
-                  approvalDate: approvalDate === '' ? null : approvalDate,
-                }),
-              )
-            }
-          >
-            {t('cbjApprovalSave')}
-          </button>
+        </ActForm>
 
           {approval.status !== null ? (
             <button
@@ -257,7 +268,26 @@ export function CbjApprovalPanel({
           ) : null}
 
           {approval.status !== null ? (
-            <div>
+            /* 🔴 WALK 2 ROW 14 — the third act, its own form. */
+            <ActForm
+              labels={{ branchLineId: t('cbjApprovalAddBranchLabel') }}
+              onValidSubmit={() =>
+                void run(async () => {
+                  const line = lines.find((l) => l.id === branchLineId);
+                  if (!line) return;
+                  await addCbjApprovalBranch(
+                    employeeId,
+                    line.isStandard
+                      ? { insuranceLineId: line.id }
+                      : { officeInsuranceLineId: line.id },
+                  );
+                  setBranchLineId('');
+                })
+              }
+              submitLabel={t('cbjApprovalAddBranch')}
+              busy={busy}
+              submitTestId={`cbj-approval-add-branch-${employeeId}`}
+            >
               <label>
                 {t('cbjApprovalAddBranchLabel')}
                 {/* A SELECT over the managed catalogue, never free text: a branch IS a catalogue
@@ -265,6 +295,8 @@ export function CbjApprovalPanel({
                     catalogues are addressed by different fields. */}
                 <select
                   aria-label={t('cbjApprovalAddBranchLabel')}
+                  name="branchLineId"
+                  required
                   value={branchLineId}
                   onChange={(e) => setBranchLineId(e.target.value)}
                 >
@@ -278,26 +310,7 @@ export function CbjApprovalPanel({
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                disabled={busy || !branchLineId}
-                onClick={() =>
-                  void run(async () => {
-                    const line = lines.find((l) => l.id === branchLineId);
-                    if (!line) return;
-                    await addCbjApprovalBranch(
-                      employeeId,
-                      line.isStandard
-                        ? { insuranceLineId: line.id }
-                        : { officeInsuranceLineId: line.id },
-                    );
-                    setBranchLineId('');
-                  })
-                }
-              >
-                {t('cbjApprovalAddBranch')}
-              </button>
-            </div>
+            </ActForm>
           ) : null}
         </div>
       ) : null}

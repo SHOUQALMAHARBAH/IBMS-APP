@@ -44,6 +44,8 @@ import { PickList } from "../ui/PickList";
 import { fieldErrors, fieldSummaryLine, refusalSentence } from "../../lib/i18n/field-error";
 import { useFocusFirstFieldError } from "../../lib/i18n/use-field-errors";
 import { FieldError } from "../ui/Field";
+import { ActForm } from "../ui/ActForm";
+import { Button } from "../ui/Button";
 /*
  * ⚠️ A POLICY-CHECK STYLE IN A RECOMMENDATION COMPONENT, DELIBERATELY AND WITH A LIMIT.
  *
@@ -407,8 +409,41 @@ export function RecommendationSection({
       ) : null}
 
       {canSetThreshold ? (
-        <div
+        /*
+         * 🔴 WALK 2 ROW 14 — a raw silent submit. The CLEAR button beside it stays a
+         * plain button on purpose: it is a different act that needs no figure, and making it a
+         * second submit would have the browser refuse an empty box before clearing it.
+         */
+        <ActForm
+          labels={{ targetPremiumThreshold: t("recThresholdLabel") }}
+          onValidSubmit={() =>
+            void run(async () => {
+              await setTargetPremiumThreshold(
+                opportunity.id,
+                thresholdInput.trim(),
+              );
+              setThresholdInput("");
+              onOpportunityChanged();
+            })
+          }
+          submitLabel={t("recSetButton")}
+          busy={busy}
           style={{ ...quoteFieldStyle, maxWidth: "22rem", marginTop: "1rem" }}
+          submitTestId="rec-set-threshold"
+          footer={
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await setTargetPremiumThreshold(opportunity.id, null);
+                  onOpportunityChanged();
+                })
+              }
+            >
+              {t("recClearButton")}
+            </Button>
+          }
         >
           <label htmlFor="rec-threshold">
             {t("recThresholdLabel")}{" "}
@@ -423,6 +458,8 @@ export function RecommendationSection({
           </label>
           <input
             id="rec-threshold"
+            name="targetPremiumThreshold"
+            required
             value={thresholdInput}
             inputMode="decimal"
             /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
@@ -439,39 +476,7 @@ export function RecommendationSection({
               {fieldErrorsByName.targetPremiumThreshold}
             </FieldError>
           ) : null}
-          <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.4rem" }}>
-            <button
-              type="button"
-              disabled={busy || thresholdInput.trim().length === 0}
-              style={{ ...buttonStyle, width: "auto" }}
-              onClick={() =>
-                void run(async () => {
-                  await setTargetPremiumThreshold(
-                    opportunity.id,
-                    thresholdInput.trim(),
-                  );
-                  setThresholdInput("");
-                  onOpportunityChanged();
-                })
-              }
-            >
-              {t("recSetButton")}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              style={{ ...buttonStyle, width: "auto" }}
-              onClick={() =>
-                void run(async () => {
-                  await setTargetPremiumThreshold(opportunity.id, null);
-                  onOpportunityChanged();
-                })
-              }
-            >
-              {t("recClearButton")}
-            </button>
-          </div>
-        </div>
+        </ActForm>
       ) : null}
 
       {formError ? (
@@ -916,10 +921,31 @@ export function RecommendationSection({
           !rec.conflictOfInterestDisclosure &&
           !rec.sentToClientAt &&
           !rec.discard ? (
-            <div style={{ ...quoteFieldStyle, marginTop: "0.8rem" }}>
+            /* 🔴 WALK 2 ROW 14 — and the twenty-character floor moves to `minLength`. */
+            <ActForm
+              labels={{ disclosureText: t("recCoiDisclosureLabel") }}
+              onValidSubmit={() =>
+                void run(() =>
+                  discloseConflictOfInterest(rec.id, disclosureText.trim()),
+                )
+              }
+              submitLabel={t("recRecordDisclosureButton")}
+              busy={busy}
+              style={{ ...quoteFieldStyle, marginTop: "0.8rem" }}
+              submitTestId={`rec-record-disclosure-${rec.id}`}
+            >
               <label htmlFor="rec-coi">{t("recCoiDisclosureLabel")}</label>
               <textarea
                 id="rec-coi"
+                name="disclosureText"
+                required
+                /*
+                 * ⚠️ THE SAME FLOOR THE BUTTON HELD, declared where the browser can read it.
+                 * `minlength` counts the raw value where the old check trimmed, so twenty spaces
+                 * pass here and the SERVER refuses them — with its own sentence, which is the
+                 * honest outcome rather than a second rule written in two places.
+                 */
+                minLength={20}
                 value={disclosureText}
                 rows={3}
                 maxLength={8000}
@@ -935,19 +961,7 @@ export function RecommendationSection({
                   {fieldErrorsByName.disclosureText}
                 </FieldError>
               ) : null}
-              <button
-                type="button"
-                disabled={busy || disclosureText.trim().length < 20}
-                style={{ ...buttonStyle, width: "auto", marginTop: "0.4rem" }}
-                onClick={() =>
-                  void run(() =>
-                    discloseConflictOfInterest(rec.id, disclosureText.trim()),
-                  )
-                }
-              >
-                {t("recRecordDisclosureButton")}
-              </button>
-            </div>
+            </ActForm>
           ) : null}
 
           {rec.conflictOfInterestDisclosure ? (

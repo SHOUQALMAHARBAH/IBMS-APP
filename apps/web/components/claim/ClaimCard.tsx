@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { ActForm } from '../ui/ActForm';
+import { Button } from '../ui/Button';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import {
   attachClaimDocuments,
@@ -546,19 +547,19 @@ function ClaimAssessment({
                 under assessment cannot be submitted for assessment again, and the route
                 refuses it (`it must be DOCUMENTATION_IN_PROGRESS`). */}
             {claim.status !== 'UNDER_ASSESSMENT' ? (
-              <button
+              <Button
                 type="button"
                 disabled={busy || !a.readyForAssessment}
-                title={
+                disabledReason={
                   a.readyForAssessment ? undefined : t('claimCompleteDocsFirst')
                 }
-                style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
+                data-testid={`claim-submit-assessment-${claim.id}`}
                 onClick={() =>
                   void run(() => submitClaimForAssessment(claim.id))
                 }
               >
                 {t('claimSubmitButton')}
-              </button>
+              </Button>
             ) : null}
           </div>
           {claim.status === 'UNDER_ASSESSMENT' ? (
@@ -576,21 +577,21 @@ function ClaimAssessment({
                   </option>
                 ))}
               </select>
-              <button
+              <Button
                 type="button"
                 disabled={busy || !a.adjusterWorkComplete}
-                title={
+                disabledReason={
                   a.adjusterWorkComplete
                     ? undefined
                     : t('claimAdjusterWorkFirstTitle')
                 }
-                style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
+                data-testid={`claim-record-verdict-${claim.id}`}
                 onClick={() =>
                   void run(() => decideClaimAssessment(claim.id, outcome))
                 }
               >
                 {t('claimRecordVerdictButton')}
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>

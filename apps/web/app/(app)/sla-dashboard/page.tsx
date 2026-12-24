@@ -2,6 +2,8 @@
 
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
+  ActForm,
+  Button,
   Card,
   ErrorState,
   KpiTile,
@@ -637,13 +639,38 @@ export default function SlaDashboardPage() {
                               {tr('slaDashResume')}
                             </button>
                           ) : pausingId === r.id ? (
-                            <div
+                            /*
+                             * 🔴 WALK 2 ROW 14 — the confirm button was disabled until the
+                             * reason was long enough, with nothing said. The floor was ALREADY on
+                             * the box as `minLength`; nothing read it, because there was no form.
+                             */
+                            <ActForm
+                              labels={{
+                                reason: tr('slaDashPauseReasonLabel'),
+                              }}
+                              onValidSubmit={() => void doPause(r.id, pauseReason)}
+                              submitLabel={tr('slaDashConfirmPause')}
+                              busy={busyId === r.id}
                               style={{
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '0.35rem',
                                 minWidth: '18rem',
                               }}
+                              submitTestId={`sla-pause-confirm-${r.id}`}
+                              footer={
+                                <Button
+                                  type="button"
+                                  data-testid={`sla-pause-cancel-${r.id}`}
+                                  onClick={() => {
+                                    setPausingId(null);
+                                    setPauseReason('');
+                                    setActionError(null);
+                                  }}
+                                >
+                                  {tr('slaDashCancel')}
+                                </Button>
+                              }
                             >
                               <label
                                 htmlFor={`sla-pause-reason-${r.id}`}
@@ -655,6 +682,8 @@ export default function SlaDashboardPage() {
                                 id={`sla-pause-reason-${r.id}`}
                                 data-testid={`sla-pause-reason-${r.id}`}
                                 rows={3}
+                                name="reason"
+                                required
                                 minLength={SLA_PAUSE_REASON_MIN_LENGTH}
                                 value={pauseReason}
                                 onChange={(ev) =>
@@ -670,33 +699,7 @@ export default function SlaDashboardPage() {
                               >
                                 {tr('slaDashPauseReasonHint')}
                               </p>
-                              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                <button
-                                  type="button"
-                                  data-testid={`sla-pause-confirm-${r.id}`}
-                                  disabled={
-                                    busyId === r.id ||
-                                    !slaPauseReasonIsValid(pauseReason)
-                                  }
-                                  onClick={() =>
-                                    void doPause(r.id, pauseReason)
-                                  }
-                                >
-                                  {tr('slaDashConfirmPause')}
-                                </button>
-                                <button
-                                  type="button"
-                                  data-testid={`sla-pause-cancel-${r.id}`}
-                                  onClick={() => {
-                                    setPausingId(null);
-                                    setPauseReason('');
-                                    setActionError(null);
-                                  }}
-                                >
-                                  {tr('slaDashCancel')}
-                                </button>
-                              </div>
-                            </div>
+                            </ActForm>
                           ) : (
                             <button
                               type="button"

@@ -1357,7 +1357,26 @@ export default function RegulatoryCompliancePage() {
               )}
 
               {canManage ? (
-                <div style={{ marginTop: '0.5rem' }}>
+                /* 🔴 WALK 2 ROW 14 — the same select-plus-silent-button as the CBJ panel. */
+                <ActForm
+                  labels={{ branchLineId: t('rcScopeBranchLabel') }}
+                  onValidSubmit={() =>
+                    void run(async () => {
+                      const line = lines.find((l) => l.id === branchLineId);
+                      if (!line) return;
+                      await addLicenseScopeBranch(
+                        line.isStandard
+                          ? { insuranceLineId: line.id }
+                          : { officeInsuranceLineId: line.id },
+                      );
+                      setBranchLineId('');
+                    })
+                  }
+                  submitLabel={t('rcScopeAddBranch')}
+                  busy={busy}
+                  style={{ marginTop: '0.5rem' }}
+                  submitTestId="rc-scope-add-branch"
+                >
                   <label style={labelStyle}>
                     {t('rcScopeBranchLabel')}
                     {/* A SELECT over the managed catalogue, not a free-text field: a branch is a
@@ -1366,6 +1385,8 @@ export default function RegulatoryCompliancePage() {
                         addressed by different fields and exactly one may be named. */}
                     <select
                       aria-label={t('rcScopeBranchLabel')}
+                      name="branchLineId"
+                      required
                       value={branchLineId}
                       onChange={(e) => setBranchLineId(e.target.value)}
                     >
@@ -1380,25 +1401,7 @@ export default function RegulatoryCompliancePage() {
                       ))}
                     </select>
                   </label>
-                  <button
-                    type="button"
-                    disabled={busy || !branchLineId}
-                    onClick={() =>
-                      void run(async () => {
-                        const line = lines.find((l) => l.id === branchLineId);
-                        if (!line) return;
-                        await addLicenseScopeBranch(
-                          line.isStandard
-                            ? { insuranceLineId: line.id }
-                            : { officeInsuranceLineId: line.id },
-                        );
-                        setBranchLineId('');
-                      })
-                    }
-                  >
-                    {t('rcScopeAddBranch')}
-                  </button>
-                </div>
+                </ActForm>
               ) : null}
 
               <h3>{t('rcStaffingHeading')}</h3>

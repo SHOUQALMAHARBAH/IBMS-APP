@@ -66,7 +66,47 @@ DISABLED = re.compile(r"disabled=\{")
 #: What «this field is empty» looks like in a `disabled` expression.
 EMPTINESS = re.compile(
     r"\.trim\(\)|\.length\s*===\s*0|\.length\s*<|===\s*''|===\s*\"\"|\.size\s*===\s*0"
+    #
+    # 🔴 AND THE SAME TEST WEARING A PREDICATE'S NAME — ADDED AFTER THE FIRST DRAFT READ ZERO
+    # FINDINGS ON FOUR LIVE SITES.
+    #
+    # `disabled={busy || !caseNoteIsValid(note)}` is the identical silent button: a named function
+    # one import away whose whole body is `value.trim().length >= N`. Measured across the tree when
+    # this clause was added: FOUR of them — `ScreeningCasePanel` (a case note),
+    # `WatchlistGenerations` (a rollback reason), `DsrClockControl` (a pause reason) and
+    # `InsuranceLineControls` (both line names, inside a `Form` whose `Field`s already carry
+    # `required`, so the button was refusing what the mechanism had already covered).
+    #
+    # ⚠️ THE SHAPE IS NARROW ON PURPOSE: a NEGATED call to a name ending in `IsValid`/`AreValid`.
+    # ⛔ It is not «any negated predicate» — `!canApprove(user)` is a permission and `!isClosed(x)`
+    # is a state, and both of those are reasons a `disabledReason` should SAY rather than defects
+    # this gate should refuse.
+    r"|![A-Za-z][A-Za-z0-9_]*(?:IsValid|AreValid)\("
 )
+
+#: ⚠️ WHAT THIS GATE DELIBERATELY DOES NOT SEE, MEASURED 24 DECEMBER — FIVE CONTROLS.
+#:
+#: `disabled={busy || !someValue}` is a BARE NEGATION, and the shape cannot be read: the same
+#: three characters cover three different facts, and only one of them is this gate's.
+#:
+#:   · `!ready` on `/incidents` — a COMPOSITE: a tri-state tick box that must be DECIDED (`null`
+#:     is not `false`), a description with a minimum length, and an integer estimate. Two of the
+#:     three are expressible as `minLength`/`min`/`step`; the tri-state is not, because `required`
+#:     on a checkbox demands TICKED and «no personal data» is a legitimate answer that leaves it
+#:     unticked. Its honest form is a required radio PAIR, which is a control change and not a
+#:     refusal change. ⟶ RECORDED, not converted.
+#:   · `!questions` on `NeedsAssessmentForm` — the questionnaire has not LOADED. A loading state,
+#:     which `Skeleton` and `Button`'s own `loading` own; nothing about a field.
+#:   · `!assignee` / `!retentionRef` on `DsrRowActions`, three controls — SEVEN acts share two
+#:     boxes, and they need DIFFERENT boxes: `verifyIdentity` and `start` need neither,
+#:     `reject` needs one, `partiallyFulfil` needs both. `required` is a property of the CONTROL
+#:     and cannot vary by which button was pressed, so one form cannot express it. ⛔ And
+#:     `formnovalidate` is all-or-nothing, so it answers the first split and not the second. ⟶ Its
+#:     answer is a `disabledReason` per act, which needs a sentence per act; RECORDED.
+#:
+#: ⛔ So the gate is NOT widened to `|| !ident`: it would refuse a loading state and a workflow
+#: state in the same breath as an empty box, and a gate that fires on three different facts gets
+#: its findings waived rather than fixed. The five above are a worklist, in the open.
 
 #: The primitive. ⛔ A raw `<button>` is refused whatever it tests: it paints no inert shape and
 #: has nowhere to put a reason.
@@ -252,6 +292,28 @@ def self_test() -> int:
     check(
         "a permission guard is not an emptiness check",
         flagged("<Button disabled={!canApprove}>x</Button>"),
+        0,
+    )
+    check(
+        "🔴 the same test wearing a predicate's name IS flagged",
+        flagged(
+            "<button type=\"button\" disabled={busy || !caseNoteIsValid(note)}>x</button>"
+        ),
+        1,
+    )
+    check(
+        "⚠️ and so is the plural spelling",
+        flagged("<Button disabled={!lineNamesAreValid(draft)}>x</Button>"),
+        1,
+    )
+    check(
+        "⛔ but a CALLED permission predicate is not — it is a reason to SAY",
+        flagged("<Button disabled={busy || !canApprove(user)}>x</Button>"),
+        0,
+    )
+    check(
+        "⛔ nor is a state predicate",
+        flagged("<Button disabled={busy || !isClosed(record)}>x</Button>"),
         0,
     )
     check(

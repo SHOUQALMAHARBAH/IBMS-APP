@@ -120,12 +120,40 @@ function emptyDocRow(): PolicyDocumentInput {
  * named «حريق، سرقة». ⟶ One input per item, so no separator is parsed at all.
  */
 
+/**
+ * Field name → the reader's own label, for every row this editor is drawing.
+ *
+ * ⚠️ IT REUSES THE SHIPPED `aria-label`, which already numbers the row («اسم الملف ٢»), so the
+ * sentence under the box names the box the reader is looking at and ⛔ no Arabic is written here.
+ */
+export function documentRowLabels(
+  rows: readonly PolicyDocumentInput[],
+  t: ReturnType<typeof useLanguage>['t'],
+): Record<string, string> {
+  return Object.fromEntries(
+    rows.flatMap((_, i) => [
+      [`docFileName${i}`, t('policyDocFileNameAria', { n: i + 1 })],
+      [`docStorageRef${i}`, t('policyDocStorageRefAria', { n: i + 1 })],
+    ]),
+  );
+}
+
 function DocumentRowsEditor({
   rows,
   setRows,
+  required = false,
 }: {
   rows: PolicyDocumentInput[];
   setRows: (rows: PolicyDocumentInput[]) => void;
+  /**
+   * Whether every row drawn must be filled in.
+   *
+   * ⛔ FALSE BY DEFAULT, AND THAT IS NOT TIMIDITY — the issuance form mounts this editor for
+   * documents that are genuinely optional at issuance, and a blanket `required` would refuse to
+   * issue a policy with no file attached. The ATTACH act is the one whose whole purpose is a
+   * document, so it is the one that asks.
+   */
+  required?: boolean;
 }) {
   const { t } = useLanguage();
   function update(i: number, patch: Partial<PolicyDocumentInput>) {
@@ -171,12 +199,16 @@ function DocumentRowsEditor({
           <input
             aria-label={t('policyDocFileNameAria', { n: i + 1 })}
             placeholder={t('policyDocFileNamePlaceholder')}
+            name={required ? `docFileName${i}` : undefined}
+            required={required}
             value={row.fileName}
             onChange={(e) => update(i, { fileName: e.target.value })}
           />
           <input
             aria-label={t('policyDocStorageRefAria', { n: i + 1 })}
             placeholder={t('policyDocStorageRefPlaceholder')}
+            name={required ? `docStorageRef${i}` : undefined}
+            required={required}
             value={row.storageRef}
             onChange={(e) => update(i, { storageRef: e.target.value })}
           />
@@ -819,34 +851,27 @@ export function PolicySection({
           ) : null}
 
           {isPlacement && policy.status !== 'PLACEMENT_CONFIRMED' ? (
-            <div style={{ marginTop: '0.8rem' }}>
+            /* 🔴 WALK 2 ROW 14 — see `documentRowLabels` above for why the rule moved. */
+            <ActForm
+              labels={documentRowLabels(attachDocs, t)}
+              onValidSubmit={() =>
+                void run(async () => {
+                  await attachPolicyDocuments(policy.id, attachDocs);
+                  setAttachDocs([emptyDocRow()]);
+                })
+              }
+              submitLabel={t('policyAttachDocsButton')}
+              busy={busy}
+              style={{ marginTop: '0.8rem' }}
+              submitTestId="policy-attach-docs"
+            >
               <p style={{ fontWeight: 600 }}>{t('policyAttachDocumentHeading')}</p>
-              <DocumentRowsEditor rows={attachDocs} setRows={setAttachDocs} />
-              <button
-                type="button"
-                disabled={
-                  busy ||
-                  attachDocs.every(
-                    (d) => d.fileName.trim().length === 0 || d.storageRef.trim().length === 0,
-                  )
-                }
-                style={{ ...buttonStyle, width: 'auto', marginTop: '0.4rem' }}
-                onClick={() =>
-                  void run(async () => {
-                    await attachPolicyDocuments(
-                      policy.id,
-                      attachDocs.filter(
-                        (d) =>
-                          d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
-                      ),
-                    );
-                    setAttachDocs([emptyDocRow()]);
-                  })
-                }
-              >
-                {t('policyAttachDocsButton')}
-              </button>
-            </div>
+              <DocumentRowsEditor
+                rows={attachDocs}
+                setRows={setAttachDocs}
+                required
+              />
+            </ActForm>
           ) : null}
 
           {policy.checking ? (

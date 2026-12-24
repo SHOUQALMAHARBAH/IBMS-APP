@@ -5,9 +5,8 @@ import {
   addScreeningCaseNote,
   assignScreeningCase,
   caseCanBeDecided,
-  caseNoteIsValid,
   escalateScreeningCase,
-  escalationReasonIsValid,
+  ESCALATION_REASON_MIN_LENGTH,
   getScreeningCase,
   startScreeningReview,
   type ScreeningCaseNote,
@@ -16,6 +15,7 @@ import {
   type ScreeningReviewer,
 } from '../../lib/screening/screening-match-api';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { ActForm } from '../ui/ActForm';
 import { formatDate } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { errorStyle } from '../auth/auth-form.styles';
@@ -163,7 +163,21 @@ export function ScreeningCasePanel({
           {nobodyToAssignTo ? (
             <p style={muted}>{t('smCaseNoReviewers')}</p>
           ) : (
-            <div style={row}>
+            /* 🔴 WALK 2 ROW 14 — a raw silent submit on the act that assigns a case. */
+            <ActForm
+              labels={{ assignee: t('smCaseReviewerLabel') }}
+              onValidSubmit={() =>
+                void run(() => assignScreeningCase(match.id, assignee))
+              }
+              submitLabel={
+                match.assignedToUserId == null
+                  ? t('smCaseAssign')
+                  : t('smCaseReassign')
+              }
+              busy={busy}
+              style={row}
+              submitTestId={`case-assign-${match.id}`}
+            >
               <label style={{ display: 'contents' }}>
                 <span style={{ position: 'absolute', left: '-9999px' }}>
                   {t('smCaseReviewerLabel')}
@@ -171,6 +185,8 @@ export function ScreeningCasePanel({
                 <select
                   aria-label={t('smCaseReviewerLabel')}
                   data-testid={`case-assignee-select-${match.id}`}
+                  name="assignee"
+                  required
                   value={assignee}
                   onChange={(e) => setAssignee(e.target.value)}
                 >
@@ -182,19 +198,7 @@ export function ScreeningCasePanel({
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                data-testid={`case-assign-${match.id}`}
-                disabled={busy || assignee === ''}
-                onClick={() =>
-                  void run(() => assignScreeningCase(match.id, assignee))
-                }
-              >
-                {match.assignedToUserId == null
-                  ? t('smCaseAssign')
-                  : t('smCaseReassign')}
-              </button>
-            </div>
+            </ActForm>
           )}
 
           {match.caseStatus === 'ASSIGNED' && (
@@ -211,11 +215,31 @@ export function ScreeningCasePanel({
           {match.caseStatus !== 'OPEN' &&
             match.caseStatus !== 'ESCALATED' &&
             !nobodyToAssignTo && (
-              <div style={stack}>
+              /*
+               * 🔴 WALK 2 ROW 14 — and the ten-character floor on the reason moves onto
+               * the box itself, so an empty one earns its own sentence under it.
+               */
+              <ActForm
+                labels={{
+                  escalateTo: t('smCaseEscalate'),
+                  escalateReason: t('smCaseEscalateReason'),
+                }}
+                onValidSubmit={() =>
+                  void run(() =>
+                    escalateScreeningCase(match.id, escalateTo, escalateReason),
+                  )
+                }
+                submitLabel={t('smCaseEscalate')}
+                busy={busy}
+                style={stack}
+                submitTestId={`case-escalate-${match.id}`}
+              >
                 <div style={row}>
                   <select
                     aria-label={t('smCaseEscalate')}
                     data-testid={`case-escalate-to-${match.id}`}
+                    name="escalateTo"
+                    required
                     value={escalateTo}
                     onChange={(e) => setEscalateTo(e.target.value)}
                   >
@@ -226,62 +250,60 @@ export function ScreeningCasePanel({
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    data-testid={`case-escalate-${match.id}`}
-                    disabled={
-                      busy ||
-                      escalateTo === '' ||
-                      !escalationReasonIsValid(escalateReason)
-                    }
-                    onClick={() =>
-                      void run(() =>
-                        escalateScreeningCase(
-                          match.id,
-                          escalateTo,
-                          escalateReason,
-                        ),
-                      )
-                    }
-                  >
-                    {t('smCaseEscalate')}
-                  </button>
                 </div>
                 <textarea
                   aria-label={t('smCaseEscalateReason')}
                   data-testid={`case-escalate-reason-${match.id}`}
                   placeholder={t('smCaseEscalateReason')}
                   rows={2}
+                  name="escalateReason"
+                  required
+                  /*
+                   * ⚠️ THE FLOOR THE BUTTON HELD, declared where the browser reads it.
+                   * `minlength` counts the raw value where `escalationReasonIsValid` trims, so ten
+                   * spaces pass here and the SERVER refuses them with its own sentence — one rule
+                   * in one place, rather than a second copy of it written in the markup.
+                   */
+                  minLength={ESCALATION_REASON_MIN_LENGTH}
                   value={escalateReason}
                   onChange={(e) => setEscalateReason(e.target.value)}
                 />
-              </div>
+              </ActForm>
             )}
 
           <div style={stack}>
-            <textarea
-              aria-label={t('smCaseAddNote')}
-              data-testid={`case-note-${match.id}`}
-              placeholder={t('smCaseNotePlaceholder')}
-              rows={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
+            {/*
+              🔴 WALK 2 ROW 14 — THE SAME DEFECT WEARING A PREDICATE'S NAME.
+              `!caseNoteIsValid(note)` reads as a rule rather than as an emptiness test, which is
+              why the gate's first draft could not see it; it is the identical silent button, and
+              the floor is one character — so `required` says all of it.
+            */}
+            <ActForm
+              labels={{ note: t('smCaseAddNote') }}
+              onValidSubmit={() =>
+                void run(async () => {
+                  await addScreeningCaseNote(match.id, note);
+                  setNote('');
+                  if (notes != null) await loadNotes();
+                })
+              }
+              submitLabel={t('smCaseAddNote')}
+              busy={busy}
+              style={stack}
+              submitTestId={`case-note-add-${match.id}`}
+            >
+              <textarea
+                aria-label={t('smCaseAddNote')}
+                data-testid={`case-note-${match.id}`}
+                placeholder={t('smCaseNotePlaceholder')}
+                rows={2}
+                name="note"
+                required
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </ActForm>
             <div style={row}>
-              <button
-                type="button"
-                data-testid={`case-note-add-${match.id}`}
-                disabled={busy || !caseNoteIsValid(note)}
-                onClick={() =>
-                  void run(async () => {
-                    await addScreeningCaseNote(match.id, note);
-                    setNote('');
-                    if (notes != null) await loadNotes();
-                  })
-                }
-              >
-                {t('smCaseAddNote')}
-              </button>
               <button
                 type="button"
                 data-testid={`case-notes-toggle-${match.id}`}

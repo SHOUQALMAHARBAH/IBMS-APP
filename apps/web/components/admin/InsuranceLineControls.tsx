@@ -26,7 +26,6 @@ import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   lineEditHasChanges,
-  lineNamesAreValid,
   type InsuranceLine,
 } from '../../lib/insurer/insurance-line-api';
 import { lineEditStackStyle, lineHintStyle } from './insurance-line.styles';
@@ -137,11 +136,18 @@ export function NewInsuranceLineForm({
           </Select>
         )}
       </Field>
+      {/*
+        🔴 WALK 2 ROW 14 — AND THIS ONE WAS REFUSING WHAT THE FORM ALREADY COVERED.
+        Both name boxes are `Field`s carrying `required` inside a `Form`, so an empty one earns
+        «{الخانة} مطلوبة.» under it with focus moved there — and the button's own
+        `!lineNamesAreValid(draft)` got in FIRST, leaving a reader pressing an inert control with
+        the mechanism that would have answered them sitting one line away. ⟶ The predicate goes;
+        the constraint stays where it is declared.
+      */}
       <Button
         type="submit"
         variant="primary"
         loading={busy}
-        disabled={!lineNamesAreValid(draft)}
         data-testid="line-add-save"
       >
         {t('lineAdminAdd')}
