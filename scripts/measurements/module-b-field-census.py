@@ -919,6 +919,103 @@ _free(
 )
 
 
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# 🔴 WALK 2 ROW 14 — TWENTY-EIGHT FIELDS THIS CENSUS COULD NOT SEE UNTIL THE BUTTONS WERE FIXED.
+#
+# ⚠️ THE THIRD TIME THIS HAS HAPPENED, AND THE CAUSE IS THE SAME EACH TIME. A field is identified
+# here by its `name` (or by `Field label={t('…')}`), and row 14's repair gives a `name` to every
+# control whose emptiness used to be tested in a BUTTON'S `disabled` — because `name` is what
+# `Form` keys «{الخانة} مطلوبة.» on. ⟶ Fixing the refusals made the fields countable. Message 74
+# row 9c (seventeen fields) and message 75 item 5 (sixteen) are the same mechanism.
+#
+# ⛔ NOT ONE OF THEM IS A PICK-LIST, and that is the finding rather than an omission: a money
+# figure, a free sentence a person writes, a reference number from another system, and a file
+# name are all open sets. The census's job here is to RECORD that, with the reason, so the next
+# reader does not re-ask.
+
+_free(
+    "a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a "
+    "premium, an instalment, a sum insured and a threshold are amounts, and the only thing a "
+    "pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when "
+    "walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as "
+    "`required`, which is also what gave it a `name`.",
+    "amount",
+    "approvedAmount",
+    "deductible",
+    "estimatedLoss",
+    "premium",
+    "premiumAmount",
+    "targetPremiumThreshold",
+)
+
+_free(
+    "a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's "
+    "claim number, a regulator's decision number, a storage locator, the evidence a submission "
+    "happened. ⛔ A pick-list would need this office to hold the other party's register, which it "
+    "does not and must not: the value's authority is that it was copied from the document it "
+    "appears on.",
+    "decisionRef",
+    "evidenceOfSubmissionRef",
+    "evidenceRef",
+    "insurerRef",
+    "reference",
+    "storageRef",
+)
+
+_free(
+    "a SENTENCE a person writes about this record and no other — why a case was escalated, why a "
+    "KYC file was rejected, what will be done about a finding or a risk, why no retention floor "
+    "applies, what a conflict of interest consists of, and the body of a message to an insurer. "
+    "⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several "
+    "carry a minimum length precisely because a word from a menu would not be an answer.",
+    "body",
+    "disclosureText",
+    "escalateReason",
+    "mitigationAction",
+    "noFloorReason",
+    "rejectReason",
+    "remediationAction",
+)
+
+_free(
+    "a PERSON'S OR A FILE'S OWN NAME, typed. The adjuster an insurer appointed, the person a "
+    "policy was handed to, and the name of an attached document. ⚠️ `adjusterName` is NOT the "
+    "office's own staff list — the adjuster is the insurer's appointee and this office holds no "
+    "register of them, which is exactly why it is typed.",
+    "adjusterName",
+    "fileName",
+    "recipient",
+)
+
+_free(
+    "an ORGANISATION UNIT'S name, in each language. ⛔ The office invents its own structure — that "
+    "is what the screen is for — so there is no list to choose from. ⚠️ Both halves appear here "
+    "because walk 2 row 51 corrected which of the two is mandatory (decision 151/3: the Arabic), "
+    "and giving the panel its refusal is what gave both boxes a `name`.",
+    "orgUnitNameAr",
+    "orgUnitNameEn",
+)
+
+_free(
+    "a FREE DESCRIPTION of history the broker summarises for a professional-indemnity renewal, "
+    "and the CAUSE OF LOSS as the client described it. ⚠️ `causeOfLoss` is the one on this list "
+    "with a real case for a pick-list one day — a loss cause is a classifiable thing — ⛔ and it "
+    "is NOT invented here: the classification an insurer uses is the insurer's, and decision "
+    "191 leaves that word to the owner. Recorded as a question rather than answered.",
+    "causeOfLoss",
+    "claimsHistory",
+)
+
+_free(
+    "a NOTE a reviewer adds to one record — a screening case's working note and a disposal "
+    "batch's. ⚠️ The two share a `name` because they are the same KIND of thing, and the "
+    "census counts by name: one decision covers both, which is correct here and is why the "
+    "duplicate-declaration guard did not fire. ⛔ Never a list: a note that could be chosen "
+    "from a menu is a status, and both screens already have one of those.",
+    "note",
+)
+
+
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""
     by_field: dict[str, list[dict]] = {}

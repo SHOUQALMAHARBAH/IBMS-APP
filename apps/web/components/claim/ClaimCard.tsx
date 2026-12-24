@@ -291,11 +291,27 @@ function ClaimDocumentation({
             </li>
           ))}
       </ul>
-      {claim.documents.length > 0 ? (
-        <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: '0.25rem 0' }}>
-          {tPlural('claimFilesOnRecord', claim.documents.length)}
-        </p>
-      ) : null}
+      {/*
+        🔴 WALK 2 ROW 14's SIDE EFFECT — AND THE SCREEN NEVER HAD AN EMPTY STATE.
+
+        This read `length > 0 ? … : null`, so a claim with no file attached said NOTHING about its
+        files — and `check:four-states` scored the screen as having an empty-state signal anyway,
+        because its `EMPTY` matcher counts `.length === 0` and `ClaimCard` carried EIGHT of them,
+        every one inside a button's `disabled`. ⟶ Row 14 removed all eight, the score fell 1 → 0,
+        and the gate reported the truth it had been hiding.
+
+        ⚠️ MESSAGE 77 ITEM 8-ب IS THE SAME FINDING ONE SCREEN OVER: removing four controls exposed
+        an empty state `/insurers/new` never had, «so the rating pickers were standing in for a
+        state the screen does not otherwise express».
+
+        ⛔ AND `docNone` IS NOT THE SENTENCE. «لا توجد مستندات مسجّلة لهذه الوثيقة» names a POLICY,
+        which is a false statement on a claim — the exact trap `operations.ts` records beside it.
+        ⟶ `claimFilesOnRecord`'s own `zero` form, «لا توجد ملفات مسجّلة.», which has shipped since
+          the plural was written and was simply never rendered. ⛔ No Arabic written.
+      */}
+      <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: '0.25rem 0' }}>
+        {tPlural('claimFilesOnRecord', claim.documents.length)}
+      </p>
 
       {canDocument ? (
         /*

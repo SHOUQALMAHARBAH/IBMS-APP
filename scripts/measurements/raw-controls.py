@@ -256,7 +256,13 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 210 → 206: walk findings S5, A10 and O9/O12. The revocation checklist's four raw buttons
 # became `Button`, and the insurer deactivation block moved into a `SidePanel` whose footer
 # carries its own.
-SCREEN_BUDGET = 206
+# 🔴 206 → 160 on 2026-12-24 (walk 2 row 14, «الزر مش شغال»). FORTY-SIX IN ONE STEP, and not one
+# of them was converted for this gate: `ActForm` renders its own submit, so every raw `<button
+# type="button" onClick={submit}>` whose `disabled` was doing the validating simply stopped
+# existing. ⚠️ The fall is therefore a SIDE EFFECT of the repair, which is the only kind of
+# ratchet movement worth having -- `check:silent-disabled-buttons` is what holds the defect at
+# zero, and this figure is what says the controls went away rather than being re-styled.
+SCREEN_BUDGET = 160
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
