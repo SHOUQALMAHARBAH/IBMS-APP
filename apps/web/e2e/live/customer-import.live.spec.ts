@@ -161,6 +161,15 @@ test.describe('live — a customer book is imported, not retyped', () => {
     cells[nameAt] = 'تجربة المشية — استيراد';
     const upload = `${headerLine}\n${cells.join(',')}\n`;
 
+    /*
+     * 🔴 AND THE SECOND UPLOAD IS BACK ON STEP TWO — run 32's own finding, and the last layer.
+     *
+     * Reading the mapping moved the reader to step three, so «اختر ملفاً» is no longer on
+     * screen and the file chooser never opened. ⚠️ Which is exactly what a clerk does who sees the
+     * mapping and wants to correct the file: they go BACK.
+     */
+    await page.locator('[data-testid="import-step-previous"]').click();
+
     const [chooser2] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.locator('[data-testid="import-file-choose"]').click(),
