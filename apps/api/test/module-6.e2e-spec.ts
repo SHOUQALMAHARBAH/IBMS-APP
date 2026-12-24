@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
@@ -108,6 +108,9 @@ async function makeUser(
   return { accessToken, userId: user.id };
 }
 
+/** A MARKER, not a label: the teardown finds this file's own published text by it. */
+const FIXTURE_PUBLISHER = 'module-6-e2e fixture';
+
 async function ensurePublishedConsentText(publisherId: string): Promise<void> {
   const existing = await prisma.consentTextVersion.findFirst({
     select: { id: true },
@@ -120,7 +123,7 @@ async function ensurePublishedConsentText(publisherId: string): Promise<void> {
       dataCategoriesAr: 'الاسم · بيانات الاتصال',
       sharingPartiesAr: 'شركات التأمين التي يوافق عليها العميل باسمها',
       publishedByUserId: publisherId,
-      publishedByNameShown: 'Module 6 fixture',
+      publishedByNameShown: FIXTURE_PUBLISHER,
     },
   });
 }
@@ -215,6 +218,45 @@ describe('Module 6 — requests for quotes and quotations (e2e)', () => {
   afterAll(async () => {
     await app?.close();
     app = null;
+
+    /*
+     * 🔴 THE PUBLISHED TEXT IS SWEPT — AND CI's FIRST RUN OF THIS FILE IS WHY.
+     *
+     * db-test is cumulative and `consent-text.e2e-spec.ts` asserts its premise first: «this
+     * office has published nothing». A version left behind here made that false, and that file
+     * failed on a database this one had run against — the exact trap `consent-record.e2e-spec.ts`
+     * records in its own teardown, which this spec copied the fixture from and not the sweep.
+     *
+     * ⛔ Only this file's own version, found by its marker; when another spec's text was already
+     * there, this one published nothing and removes nothing.
+     *
+     * The consents taken under it go first, and so do the data-transfer rows that name those
+     * consents — rows the database refuses to delete or rewrite, which is the product being
+     * right. One transaction on the owner connection with triggers off for its length, the
+     * pattern the insurer sweeps use; nothing is weakened outside it.
+     */
+    const mine = await rawPrisma.consentTextVersion.findMany({
+      where: { publishedByNameShown: FIXTURE_PUBLISHER },
+      select: { id: true },
+    });
+    if (mine.length === 0) return;
+    const ids = mine.map((v) => v.id);
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `SET LOCAL session_replication_role = replica`,
+      );
+      const consents = await tx.consentRecord.findMany({
+        where: { consentTextVersionId: { in: ids } },
+        select: { id: true },
+      });
+      await tx.dataTransferRecord.deleteMany({
+        where: { consentRecordId: { in: consents.map((c) => c.id) } },
+      });
+      await tx.consentRecord.deleteMany({
+        where: { consentTextVersionId: { in: ids } },
+      });
+      await tx.consentTextVersion.deleteMany({ where: { id: { in: ids } } });
+    });
   });
 
   it('item 4 + 11 — three companies, three response times, and a readable request number', async () => {
