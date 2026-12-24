@@ -17,6 +17,14 @@ import { anchoredCount, anchoredTexts, expectAbsentWithin } from '../support/anc
  * selector below was grepped out of the file that renders it, and the ones that had no hook are
  * asserted through what the screen actually carries instead.
  *
+ * ## 🔴 AND `count()` IS NOT USED ANYWHERE HERE — THE LINT RULE CAUGHT SIX OF THEM
+ *
+ * Every `if ((await x.count()) === 0) test.skip(…)` in the first draft could read ZERO off a page
+ * that had not rendered and skip, reporting green. That is message 77 item 24 arriving one message
+ * later, in a file whose own header above says a skip on a missing locator and a skip on an empty
+ * database are the same line of code. ⟶ `anchoredCount(target, anchor)`, with the anchor awaited
+ * visible first. ⛔ The rule was not suppressed anywhere.
+ *
  * ## ⚠️ WHY SOME ROWS ARE PROVED BY A GATE AND NOT HERE
  *
  * Four rows are PATTERNS rather than screens — the silent buttons (14), the printed placeholder
@@ -69,7 +77,7 @@ test.describe('live — the second walk, row by row', () => {
     await expect(first.locator('li').first()).toBeVisible({ timeout: 20_000 });
     await settleLive(page);
 
-    const opened = await first.locator('li').count();
+    const opened = await anchoredCount(first.locator('li'), first);
     /*
      * ⟶ EXACTLY what it counted, capped at the page the route returns. ⛔ Not «at least one»:
      *   that is what an unfiltered list would also satisfy, which is the defect.
@@ -103,8 +111,10 @@ test.describe('live — the second walk, row by row', () => {
     await page.goto('/policies');
     await settleLive(page);
 
+    const list = page.locator('main');
+    await expect(list).toBeVisible({ timeout: 20_000 });
     const link = page.locator('main a[href^="/policies/"]').first();
-    if ((await link.count()) === 0) {
+    if ((await anchoredCount(link, list)) === 0) {
       test.skip(true, 'no policy on this database');
       return;
     }
@@ -253,12 +263,14 @@ test.describe('live — the second walk, row by row', () => {
 
     const main = page.locator('main');
     await expect(main).toBeVisible({ timeout: 20_000 });
+    /* ⚠️ The anchor is awaited BEFORE anything is counted against it — `anchoredCount` refuses an
+       unrendered anchor, which is the whole reason a zero from it means something. */
     /*
      * ⟶ Row 51's half, on the screen her row names: the ARABIC name is the mandatory one
      *   (decision 151/3) and the English carries «(اختياري)» — it was built the other way round.
      */
     const open = page.locator('button', { hasText: 'قسم' }).first();
-    if ((await open.count()) === 0) {
+    if ((await anchoredCount(open, main)) === 0) {
       test.skip(true, 'the department panel is not reachable for this reader');
       return;
     }
@@ -286,8 +298,10 @@ test.describe('live — the second walk, row by row', () => {
     await page.goto('/settings/users');
     await settleLive(page);
 
+    const users = page.locator('main');
+    await expect(users).toBeVisible({ timeout: 20_000 });
     const revoke = page.locator('[data-testid="user-role-revoke-trigger"]').first();
-    if ((await revoke.count()) === 0) {
+    if ((await anchoredCount(revoke, users)) === 0) {
       test.skip(true, 'no account on this database holds a revocable role');
       return;
     }
@@ -332,8 +346,10 @@ test.describe('live — the second walk, row by row', () => {
     /* ⚠️ Found by its SHIPPED WORD rather than by an attribute, because the roles screen draws
        this control with no test id of its own — and inventing one in a spec is how a locator that
        names nothing gets written. */
+    const roles = page.locator('main');
+    await expect(roles).toBeVisible({ timeout: 20_000 });
     const open = page.getByRole('button', { name: 'الصلاحيات', exact: false }).first();
-    if ((await open.count()) === 0) {
+    if ((await anchoredCount(open, roles)) === 0) {
       test.skip(true, 'no role with an editable permission set on this database');
       return;
     }
@@ -373,8 +389,10 @@ test.describe('live — the second walk, row by row', () => {
     await page.goto('/customers');
     await settleLive(page);
 
+    const customers = page.locator('main');
+    await expect(customers).toBeVisible({ timeout: 20_000 });
     const box = page.locator('[data-date-order]').first();
-    if ((await box.count()) === 0) {
+    if ((await anchoredCount(box, customers)) === 0) {
       test.skip(true, 'no date box on this screen');
       return;
     }

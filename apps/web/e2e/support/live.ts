@@ -278,6 +278,24 @@ export async function nextUnspentCode(
     .generate(secret);
 }
 
+/**
+ * 🔴 WHAT PASSWORD THIS ACCOUNT HAS FOR THIS RUN — the seeded one, or the one we had to set.
+ *
+ * `livePassword()` is what `walk-and-live.sh` generated and seeded with, and on a database this
+ * run rebuilt it is always right. ⚠️ On a walk database that OUTLIVED its run it is always wrong,
+ * and no amount of re-running recovers it: the value died with the process that made it.
+ *
+ * ⟶ A recovered password is cached under `<key>.password`, and once one exists it WINS — both for
+ *   the api calls here and for the browser form in `signInLive`, which must type the same value.
+ */
+async function passwordFor(cacheKey: string): Promise<string> {
+  const recovered = readSecrets()[`${cacheKey}.password`];
+  if (recovered) return recovered;
+  const seeded = livePassword();
+  if (!seeded) throw new Error('LIVE_PASSWORD is not set.');
+  return seeded;
+}
+
 export async function ensureEnrolled(
   actor: LiveActor,
   orgSlug: string = LIVE_ORG_SLUG,
@@ -289,17 +307,55 @@ export async function ensureEnrolled(
   const cached = readSecrets()[cacheKey];
   if (cached) return cached;
 
-  const password = livePassword();
-  if (!password) throw new Error('LIVE_PASSWORD is not set.');
   const email = liveEmail(actor, orgSlug);
+  let password = await passwordFor(cacheKey);
   const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
   try {
-    const login = await ctx.post('/auth/login', { data: { email, password } });
-    const body = (await login.json()) as {
+    let login = await ctx.post('/auth/login', { data: { email, password } });
+    let body = (await login.json()) as {
       accessToken?: string;
       mfaRequired?: boolean;
       mfaChallengeToken?: string;
+      code?: string;
+      message?: string;
     };
+    /*
+     * 🔴 THE CREDENTIAL ITSELF WAS REFUSED — SO THE DATABASE OUTLIVED THE PASSWORD IT WAS SEEDED
+     * WITH, AND THAT IS RECOVERABLE RATHER THAN FATAL.
+     *
+     * ⚠️ NARROW ON PURPOSE, AND THE SHAPE WAS READ OUT OF THE API RATHER THAN GUESSED. A first
+     * draft tested `code === 'INVALID_CREDENTIALS'`, which appears NOWHERE in `apps/api/src` — so
+     * the branch would never have fired and the fallback would have looked built and been dead.
+     *
+     * A wrong password is `UnauthorizedException('Invalid email or password')`: a 401 carrying a
+     * MESSAGE and NO `code`. And that absence is the discriminator — every refusal that carries a
+     * code is about something other than the credential (`ACCOUNT_TEMPORARILY_LOCKED`,
+     * `ORGANIZATION_NOT_ACTIVE`, the session family). ⛔ Each of those is a real finding, and
+     * resetting a password on any refusal would hide every one of them behind a harness that
+     * quietly repaired itself.
+     *
+     * ⟶ One attempt, through the product's own reset flow, then the same login again. If the
+     *   second is refused too, the error below reports what the api actually said.
+     */
+    if (
+      !body.accessToken &&
+      login.status() === 401 &&
+      body.code === undefined &&
+      body.message === 'Invalid email or password'
+    ) {
+      password = await setPasswordViaResetFlow(
+        email,
+        `${cacheKey}.password`,
+        'The walk database was seeded by an earlier run whose throwaway password died with it — ' +
+          'by design, since it is never written to a file.',
+      );
+      login = await ctx.post('/auth/login', { data: { email, password } });
+      body = (await login.json()) as {
+        accessToken?: string;
+        mfaRequired?: boolean;
+        mfaChallengeToken?: string;
+      };
+    }
     if (!body.accessToken) {
       /*
        * ⚠️ THE MESSAGE NAMES WHAT THE API ACTUALLY SAID, AND IT USED NOT TO. Its one sentence was
@@ -437,12 +493,14 @@ export async function signInLive(
 ): Promise<void> {
   const language = options.language ?? 'AR';
   const theme = options.theme ?? 'light';
-  const password = livePassword();
-  if (!password) throw new Error('LIVE_PASSWORD is not set.');
 
   const orgSlug = options.orgSlug ?? LIVE_ORG_SLUG;
+  /* ⚠️ ENROL FIRST, THEN READ THE PASSWORD. `ensureEnrolled` is what discovers that the seeded
+     value is refused and sets a new one, so reading the password before it would type the dead
+     value into the form and fail on the step AFTER the one that was wrong. */
   const secret = await ensureEnrolled(actor, orgSlug);
   const cacheKey = orgSlug === LIVE_ORG_SLUG ? actor : `${actor}@${orgSlug}`;
+  const password = await passwordFor(cacheKey);
 
   await page.addInitScript(
     ([lang, stored]) => {
@@ -752,22 +810,38 @@ export async function signInProviderLive(
  */
 const PROVIDER_ACTOR = 'operator' as LiveActor;
 
-/** The operator's password for this run, set through the product's own reset flow. */
-async function ensureProviderPassword(): Promise<string> {
-  const cached = readSecrets()['operator.password'];
+/**
+ * 🔴 SET ONE ACCOUNT'S PASSWORD THROUGH THE PRODUCT'S OWN FIRST-SIGN-IN FLOW.
+ *
+ * ⚠️ EXTRACTED FROM `ensureProviderPassword`, WHICH WAS WRITTEN FOR ONE ACCOUNT AND ANSWERS TWO
+ * QUESTIONS. The operator needs it because `db:seed` gives that account NO usable password on
+ * purpose. ⟶ The second question is the one this extraction serves: a WALK DATABASE CAN OUTLIVE
+ * THE PASSWORD IT WAS SEEDED WITH.
+ *
+ * Measured 24 December: `ibms_walk` held a complete seeded office — 35 users, 512 customers, 32
+ * policies — and not one live act could run, because `walk-and-live.sh` generates the throwaway
+ * inside one process and lets it die there, which is exactly what the brief asks of it. The only
+ * route back was an 18-minute reseed, refused by the host's own memory floor.
+ *
+ * ⛔ IT IS NOT A BYPASS. It is the product's documented reset path (`docs/first-run.md` §٧), it
+ * needs `ENABLE_DEV_RESET_TOKEN`, which `NODE_ENV=production` hard-blocks regardless, and
+ * `scripts/live-e2e.sh` refuses any database but `ibms_walk` before it starts an api at all.
+ *
+ * ⚠️ GENERATED, NEVER A LITERAL — a password written into this repository is what
+ * `check:seed-password-in-docs` exists to refuse. It satisfies the Part 10.1 policy the reset
+ * endpoint enforces: twelve characters or more, upper and lower, a digit and a symbol.
+ */
+async function setPasswordViaResetFlow(
+  email: string,
+  cacheKey: string,
+  whyThisAccountNeedsIt: string,
+): Promise<string> {
+  const cached = readSecrets()[cacheKey];
   if (cached) return cached;
-  /*
-   * ⚠️ GENERATED, NEVER A LITERAL. A password written into this repository is the thing
-   * `check:seed-password-in-docs` exists to refuse, and a fixed one here would be that defect one
-   * directory over. It satisfies the Part 10.1 policy the reset endpoint enforces — at least
-   * twelve characters, upper and lower, a digit and a symbol.
-   */
   const chosen = `Walk!${randomBytes(9).toString('base64url')}aZ9`;
   const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
   try {
-    const forgot = await ctx.post('/auth/forgot-password', {
-      data: { email: PROVIDER_OPERATOR_EMAIL },
-    });
+    const forgot = await ctx.post('/auth/forgot-password', { data: { email } });
     expect(
       forgot.ok(),
       `POST /auth/forgot-password answered ${forgot.status()}`,
@@ -778,8 +852,8 @@ async function ensureProviderPassword(): Promise<string> {
     if (!devResetToken) {
       throw new Error(
         'POST /auth/forgot-password returned no devResetToken. The walk database must run with ' +
-          'ENABLE_DEV_RESET_TOKEN=true: there is no mailbox, so this is the only way a test can ' +
-          'reach the provider operator, whose account is seeded with NO password on purpose.',
+          `ENABLE_DEV_RESET_TOKEN=true: there is no mailbox, so this is the only way a test can ` +
+          `reach ${email}. ${whyThisAccountNeedsIt}`,
       );
     }
     const reset = await ctx.post('/auth/reset-password', {
@@ -791,8 +865,17 @@ async function ensureProviderPassword(): Promise<string> {
   } finally {
     await ctx.dispose();
   }
-  rememberSecret('operator.password', chosen);
+  rememberSecret(cacheKey, chosen);
   return chosen;
+}
+
+/** The operator's password for this run, set through the product's own reset flow. */
+async function ensureProviderPassword(): Promise<string> {
+  return setPasswordViaResetFlow(
+    PROVIDER_OPERATOR_EMAIL,
+    'operator.password',
+    'That account is seeded with NO password on purpose.',
+  );
 }
 
 /** Pair an authenticator for the operator — `PLATFORM_OPERATOR` carries `requiresMfaAlways`. */
