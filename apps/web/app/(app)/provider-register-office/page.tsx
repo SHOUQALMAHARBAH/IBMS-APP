@@ -7,7 +7,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ErrorState, Form, PageHeader } from '../../../components/ui';
+import { ErrorState, Form, Note, PageHeader } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { SelectedValueDescription } from '../../../components/ui/SelectedValueDescription';
 import { DateInput } from '../../../components/ui';
@@ -612,6 +612,25 @@ export default function RegisterBrokerageOfficePage() {
           ⛔ AND THE STEP NAMES ARE THE `<legend>` WORDS THIS FORM ALREADY SHIPPED —
           no word is written for the wizard (decision 180 ruling 1).
         */}
+        {/*
+          🔴 THE SERVER'S REFUSAL HAD NOWHERE TO LAND, AND TWO FIXTURE TESTS WERE THE ONLY THING
+          THAT SAW IT.
+
+          This screen captures every refusal — a duplicate establishment number, an art. 3/a
+          breach, a company already in the directory — and the element that printed it was lost.
+          ⚠️ The comment in the `catch` even said «it sets the banner … so the line above the form
+          and the lines under the fields cannot disagree about one refusal», and there was no line
+          above the form. ⟶ A registration the api refused looked to the reader like a button that
+          does nothing, which is the shape this whole message is about.
+
+          ⛔ NO WORD IS WRITTEN HERE. The sentence is the one `capture`/`actionErrorText` already
+          resolve, which is `refusalSentence` for anything that is not a field failure.
+        */}
+        {errors.banner ? (
+          <Note tone="warning" role="alert" data-testid="submit-error">
+            {errors.banner}
+          </Note>
+        ) : null}
         <FormWizard
           labels={{
             pathLabel: t('regOfficeHeading'),

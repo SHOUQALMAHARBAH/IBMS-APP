@@ -106,6 +106,31 @@ describe('a wizard over one form', () => {
     }
   });
 
+  it('🔴 and both of them RENDER the refusal they capture, which neither did', () => {
+    /*
+     * 🔴 MEASURED, AND ONLY TWO FIXTURE TESTS SAW IT. Both screens capture every refusal the api
+     * sends — a duplicate establishment number, an art. 3/a breach, a company already in the
+     * directory — and the element that printed it was gone from both. ⚠️ The office page's own
+     * `catch` comment said «it sets the banner … so the line above the form and the lines under
+     * the fields cannot disagree about one refusal», and there was no line above the form.
+     *
+     * ⛔ AND THE TESTS THAT SAW IT HAD NOT RUN SINCE `8ab73d4a`: the a11y step runs first in CI and
+     * a failure there SKIPS the e2e step, so «2 failed» meant two files and 45 unseen tests. A
+     * refused registration looked to the reader like a button that does nothing.
+     */
+    for (const [page, state] of [
+      [OFFICE, 'errors.banner'],
+      [INSURER, 'submitError'],
+    ] as const) {
+      const src = readFileSync(page, 'utf8');
+      expect(src, `${page} sets ${state}`).toContain(state);
+      /* The testid is the one both specs already name, so the pin and the act agree. */
+      expect(src, `${page} renders it`).toMatch(
+        /data-testid="submit-error"/,
+      );
+    }
+  });
+
   it('⚠️ and the step names are the forms’ own shipped legend words', () => {
     /*
      * ⛔ No word is written for the wizard — decision 180 ruling 1 gives the engineer refusals
