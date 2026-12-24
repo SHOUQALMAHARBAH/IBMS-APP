@@ -230,6 +230,27 @@ stop_tree() {
     fi
     kill "$pid" > /dev/null 2>&1 || true
   done
+  stop_ports
+}
+
+# 🔴 AND THE PID IS NOT ENOUGH ON THIS HOST, MEASURED 24 DECEMBER AFTER A CLEAN RUN.
+#
+# In Git Bash `$!` is an MSYS pid, and `taskkill //PID` speaks WINDOWS pids — so the paragraph
+# above is right about the tree and still addressed the wrong process table. ⚠️ Measured after a
+# run that exited **rc=0**: five node processes alive and BOTH ports still listening. The next run
+# then refuses to start, correctly, which is the only reason anybody notices.
+#
+# ⟶ So the two ports this script DECLARES AS ITS OWN are released by port. ⛔ Nothing else is
+#   touched: not 3000, not 4000, not the owner's dev stack — only the two the runner refuses to
+#   share in the first place, which is what makes killing by port safe here rather than rude.
+stop_ports() {
+  command -v powershell > /dev/null 2>&1 || return 0
+  powershell -NoProfile -Command "
+    Get-NetTCPConnection -State Listen -LocalPort ${LIVE_API_PORT:-4100},${LIVE_WEB_PORT:-3100} \
+      -ErrorAction SilentlyContinue |
+      Select-Object -ExpandProperty OwningProcess -Unique |
+      ForEach-Object { Stop-Process -Id \$_ -Force -ErrorAction SilentlyContinue }
+  " > /dev/null 2>&1 || true
 }
 
 ( cd apps/api && npx dotenv -e "$WALK_ENV" -- node dist/src/main.js >> "$API_LOG" 2>&1 ) &

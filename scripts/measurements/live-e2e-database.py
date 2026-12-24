@@ -114,6 +114,19 @@ def findings(runner_text: str | None = None) -> list[str]:
     # «1 worker · 73 passed / 1 failed» and the next «2 workers · 70 passed / 6 failed», five of
     # the six failing INSIDE the sign-in. A flag that reaches one branch is not a fix, and nothing
     # could see that but a reader.
+    # ⚠️ AND IT RELEASES ITS OWN TWO PORTS, BY PORT.
+    #
+    # `stop_tree` kills by pid, and in Git Bash `$!` is an MSYS pid while `taskkill //PID` speaks
+    # WINDOWS pids — so a run that exited **rc=0** left five node processes alive and both ports
+    # listening (measured 24 December). The next run then refuses to start, correctly, which is the
+    # only reason anybody notices. ⛔ Only the two ports the runner refuses to share are touched.
+    if "stop_ports" not in text:
+        out.append(
+            "%s does not release the ports it owns. `stop_tree` kills an MSYS pid with a Windows "
+            "tool, so the api and the web outlive a clean run and the NEXT one refuses to start."
+            % RUNNER.as_posix()
+        )
+
     starts = [line for line in text.splitlines() if "playwright test" in line]
     if not starts:
         out.append(
@@ -157,6 +170,7 @@ def _self_test() -> int:
         "else\n"
         "  npx playwright test --project=chromium --workers=1 e2e/live\n"
         "fi\n"
+        "stop_ports() { :; }\n"
     )
     cases = [
         ("a runner that refuses, names both, and uses dotenv", good, False),
@@ -186,6 +200,11 @@ def _self_test() -> int:
         (
             "a runner that starts Playwright nowhere is refused",
             good.replace("npx playwright test", "echo would run"),
+            True,
+        ),
+        (
+            "a runner that never releases its own ports is refused",
+            good.replace("stop_ports() { :; }\n", ""),
             True,
         ),
         (
