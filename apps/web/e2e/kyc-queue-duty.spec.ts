@@ -105,13 +105,32 @@ const SELF_APPROVED: KycQueueRecord = {
  * answer them with the list shape — which is what crashed the claims detail page in the settlement
  * spec on the same day.
  */
+/*
+ * 🔴 «بدها شغل» IS A QUERY NOW, NOT A CLIENT-SIDE FILTER — ROW 29 (walk finding L11).
+ *
+ * The queue PAGES, so filtering it in the browser would show fewer rows than the page claims
+ * beside a total that counts files the reader cannot see. ⟶ The screen sends `?needsWork=true`
+ * and the api answers with the six non-terminal stages.
+ *
+ * ⚠️ So the mock has to answer the question it was ASKED. It returned the same list whatever the
+ * url said, and the test that ticks the box and expects two terminal files to disappear watched
+ * them stay — which is the mock lying, not the screen.
+ */
+const TERMINAL_STATUSES = new Set(["APPROVED", "REJECTED"]);
+
 async function mockQueue(page: Page, records: KycQueueRecord[]) {
-  await page.route("http://localhost:4000/kyc-records", (route) =>
-    route.fulfill({ status: 200, json: kycPage(records) }),
-  );
-  await page.route("http://localhost:4000/kyc-records?*", (route) =>
-    route.fulfill({ status: 200, json: kycPage(records) }),
-  );
+  const answer = (route: import("@playwright/test").Route) => {
+    const needsWork = new URL(route.request().url()).searchParams.get(
+      "needsWork",
+    );
+    const rows =
+      needsWork === "true"
+        ? records.filter((r) => !TERMINAL_STATUSES.has(r.status))
+        : records;
+    return route.fulfill({ status: 200, json: kycPage(rows) });
+  };
+  await page.route("http://localhost:4000/kyc-records", answer);
+  await page.route("http://localhost:4000/kyc-records?*", answer);
 }
 
 test("shows that one person both created and approved a KYC file, and why", async ({
