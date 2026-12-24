@@ -141,6 +141,14 @@ test.describe('live — a customer book is imported, not retyped', () => {
       mimeType: 'text/csv',
       buffer: Buffer.from(csv, 'utf8'),
     });
+    /*
+     * 🔴 AND THE MAPPING IS ON STEP THREE — run 31's own finding. The strip reads
+     * «تنزيل قالب CSV» · «ملف CSV» · «ربط الأعمدة» · «استيراد», so choosing the file leaves
+     * the reader on step two and the mapping select is one press away. ⚠️ «Next» is disabled
+     * until the step is satisfied, which is why the file had to be chosen first.
+     */
+    await page.locator('[data-testid="import-step-next"]').click();
+
     const mapped = page.locator('[data-testid="import-map-legalName"]');
     await mapped.waitFor({ state: 'visible', timeout: 20_000 });
     const nameHeading = (await mapped.inputValue()).trim();
@@ -168,6 +176,12 @@ test.describe('live — a customer book is imported, not retyped', () => {
      * template whose headings the screen cannot recognise is exactly the defect this act exists
      * to catch, so the required-mapping hint must NOT be on screen.
      */
+    /* 🔴 AND THE IMPORT ITSELF IS STEP FOUR — `shownStep === 3` is the only state that draws
+       the submit. The second upload returns the reader to the file step, so the walk forward is
+       two presses: the mapping, then the import. */
+    await page.locator('[data-testid="import-step-next"]').click();
+    await page.locator('[data-testid="import-step-next"]').click();
+
     const submit = page.locator('[data-testid="import-submit"]');
     await submit.waitFor({ state: 'visible', timeout: 30_000 });
     await expect(
