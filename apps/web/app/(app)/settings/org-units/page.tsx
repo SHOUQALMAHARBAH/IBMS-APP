@@ -555,7 +555,12 @@ export default function OrgUnitsPage() {
       {loadError ? (
         <ErrorState title={loadError} />
       ) : null}
-      {actionError ? <p style={errorStyle}>{actionError}</p> : null}
+      {/* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the
+          sentence is INSIDE it (see its `error` prop) and this copy stands down: the page
+          is behind the scrim, and two copies also make every locator naming it ambiguous. */}
+      {actionError && !panelOpen ? (
+        <p style={errorStyle}>{actionError}</p>
+      ) : null}
       {message ? (
         <p role="status" style={successStyle}>
           {message}
@@ -622,6 +627,9 @@ export default function OrgUnitsPage() {
       <SidePanel
         open={panelOpen && activeTab !== undefined && canCreateOpen}
         heading={createLabel}
+        /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that raised it: a panel
+           dims the page behind it, so a sentence rendered out there is unreadable. */
+        error={actionError}
         closeLabel={t('commonClose')}
         onClose={() => setPanelOpen(false)}
         testId="org-unit-panel"

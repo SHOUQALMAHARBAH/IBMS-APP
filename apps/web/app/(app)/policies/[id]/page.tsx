@@ -350,6 +350,23 @@ export default function PolicyDetailPage() {
             </div>
           </div>
 
+          {/*
+            🔴 WALK 2 ROW 4 — «صفحة الوثيقة بلا تاريخ انتهاء، وهو موجود في القاعدة وفي ملف العميل».
+            `expiryDate` was on the wire from the first version of this route and this page drew
+            the inception, the created-at and the updated-at and not it. ⟶ Beside its own
+            inception, where a reader comparing the two is already looking.
+          */}
+          <div>
+            <div style={profileFieldLabelStyle}>{t('poldExpiryDate')}</div>
+            <div style={profileFieldValueStyle}>
+              <bdi data-policy-expiry={policy.expiryDate ?? ''}>
+                {policy.expiryDate
+                  ? formatDate(policy.expiryDate, language)
+                  : t('poldExpiryNotRecorded')}
+              </bdi>
+            </div>
+          </div>
+
           {policy.customer && (
             <div>
               <div style={profileFieldLabelStyle}>{t('poldCustomer')}</div>

@@ -390,6 +390,9 @@ export default function BankReconciliationPage() {
           open
           onClose={() => setResolvingId(null)}
           heading={t('brResolveButton')}
+          /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that raised it: a panel
+             dims the page behind it, so a sentence rendered out there is unreadable. */
+          error={actionError}
           closeLabel={t('commonClose')}
           testId={`resolve-panel-${resolvingException.id}`}
         >

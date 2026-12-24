@@ -1225,6 +1225,10 @@ export default function RfqDetailPage() {
             heading={t('rfqDeclineHeading')}
             closeLabel={t('commonClose')}
             onClose={() => setDecliningId(null)}
+            /* 🔴 WALK 2 ROW 19 — the decline's own refusal, inside the panel that raised it.
+               `rowError` is where `changeStatus` puts it, and that element is on the page
+               behind the scrim while this panel is open. */
+            error={rowError}
             testId="rfq-decline-panel"
             footer={
               <Button

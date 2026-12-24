@@ -691,7 +691,10 @@ export function UserAdminScreen({
         testId="role-created-from-users-toast"
       />
 
-      {actionError ? (
+      {/* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the
+          sentence is INSIDE it (see its `error` prop) and this copy stands down: the page
+          is behind the scrim, and two copies also make every locator naming it ambiguous. */}
+      {actionError && !managed ? (
         <ErrorState title={actionError} />
       ) : null}
       {listsMissing ? (
@@ -847,6 +850,10 @@ export function UserAdminScreen({
           onClose={() => setManaging(null)}
           heading={managed.fullName}
           closeLabel={t('commonClose')}
+          /* 🔴 WALK 2 ROW 19 — every act in this panel (grant, revoke, reset the second factor)
+             put its refusal in `actionError`, which renders at the top of the page behind the
+             scrim. The panel is where the reader is. */
+          error={actionError}
           testId="user-manage-panel"
         >
           <div style={managePanelBodyStyle}>

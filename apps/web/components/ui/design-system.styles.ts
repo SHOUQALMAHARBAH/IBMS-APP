@@ -725,6 +725,26 @@ export const sidePanelFooter: CSSProperties = {
   flexWrap: 'wrap',
 };
 
+/**
+ * 🔴 A REFUSAL INSIDE THE PANEL — WALK 2 ROW 19.
+ *
+ * The receipt refusal was rendered on the PAGE, behind `panelScrim`, where the reader could not
+ * read it. It belongs at the top of the panel's own content.
+ *
+ * ⚠️ IT PAINTS BOTH A GROUND AND AN INK, rather than colouring text on the panel's surface:
+ * `token-contrast.py` governs the pair, and a danger-coloured sentence on a card surface is the
+ * pairing this repository has already had to re-derive once.
+ */
+export const sidePanelError: CSSProperties = {
+  margin: '0 0 var(--space-3)',
+  padding: 'var(--space-2) var(--space-3)',
+  borderRadius: 'var(--radius-md)',
+  border: '1px solid var(--danger-border)',
+  background: 'var(--danger-bg)',
+  color: 'var(--danger-ink)',
+  fontSize: 'var(--text-sm)',
+};
+
 /* ---------------------------------------------------------------------------------------
  * Spinner
  * ------------------------------------------------------------------------------------- */

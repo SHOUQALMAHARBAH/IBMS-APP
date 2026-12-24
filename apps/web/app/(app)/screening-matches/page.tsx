@@ -269,7 +269,12 @@ export default function ScreeningMatchesPage() {
                 {t('smTheLocalSanctionsListIs')}
               </p>
             ) : null}
-            {actionError ? <ErrorState title={actionError} /> : null}
+            {/* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the
+                sentence is INSIDE it (see its `error` prop) and this copy stands down: the page
+                is behind the scrim, and two copies also make every locator naming it ambiguous. */}
+            {actionError && reviewingMatch === null ? (
+              <ErrorState title={actionError} />
+            ) : null}
           </>
         }
         list={{
@@ -436,6 +441,9 @@ export default function ScreeningMatchesPage() {
           open
           onClose={() => setReviewingId(null)}
           heading={reviewingMatch.subjectName}
+          /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that raised it: a panel
+             dims the page behind it, so a sentence rendered out there is unreadable. */
+          error={actionError}
           closeLabel={t('commonClose')}
           testId={`review-panel-${reviewingMatch.id}`}
         >
