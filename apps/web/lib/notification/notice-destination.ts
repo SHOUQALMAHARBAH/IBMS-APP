@@ -49,8 +49,31 @@ const OFFICE_LEGAL_VALUES = '/office-legal-values';
  * on the role matrix, which `GET /rbac/roles` guards with `role.read`. An administrator who can
  * provision accounts but cannot read roles would be sent to a screen that refuses them.
  */
-export function newPermissionNoticeHref(user: MeResponse | null): string | null {
-  return hasPermission(user, 'role.read') ? ROLE_MATRIX : null;
+export function newPermissionNoticeHref(
+  user: MeResponse | null,
+  /**
+   * 🔴 WHICH PERMISSION — WALK 2 ROW 47.
+   *
+   *   > «وزِّع الصلاحية» يفتح شاشة الأدوار ولا يقول أي صلاحية جديدة ولا أين»
+   *
+   * The notice NAMES the permission (decision 133's ratified sentence does) and then sent the
+   * reader to a matrix of two hundred and forty-two codes with nothing to say which one they had
+   * just read about. ⟶ The code travels, and `/settings/roles` opens with the matrix searched to
+   * it — which is the matrix's OWN mechanism: a search forces its module open «because a result
+   * must reveal what it matched», and the row it reveals carries the permission's Arabic NAME.
+   *
+   * ⛔ THE CODE IS A SEARCH TERM AND NOT A SELECTION. Nothing is ticked and nothing is granted:
+   * decision 131's whole point is that an arrived permission is the office's to decide on.
+   *
+   * ⚠️ OPTIONAL, because the href is also built where no single code is in hand — the home row
+   * counts several. A notice about one code names it; a row about four opens the matrix plain.
+   */
+  code?: string,
+): string | null {
+  if (!hasPermission(user, 'role.read')) return null;
+  return code
+    ? `${ROLE_MATRIX}?permission=${encodeURIComponent(code)}`
+    : ROLE_MATRIX;
 }
 
 /**

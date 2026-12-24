@@ -17,7 +17,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { SidePanel } from '../ui';
@@ -142,6 +142,15 @@ export function RoleAdminScreen({
   onCloseCreate?: () => void;
 } = {}) {
   const router = useRouter();
+  /*
+   * 🔴 WALK 2 ROW 47 — WHICH PERMISSION THE READER CAME FOR.
+   *
+   * `newPermissionNoticeHref` puts the code on the url, and the matrix opens searched to it. ⛔ A
+   * code this office's catalogue does not carry simply matches nothing, which is the honest
+   * outcome and needs no refusal of its own.
+   */
+  const searchParams = useSearchParams();
+  const arrivingPermission = searchParams.get('permission') ?? undefined;
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
   const isArabic = language === 'AR';
@@ -186,6 +195,22 @@ export function RoleAdminScreen({
 
   // The role whose matrix is open, with the grants it currently holds.
   const [editing, setEditing] = useState<RoleWithGrants | null>(null);
+  /**
+   * 🔴 THE EDITOR IS BROUGHT INTO VIEW AFTER IT EXISTS — WALK 2 ROW 46.
+   *
+   * ⚠️ KEYED ON THE ROLE'S ID, so it fires when a DIFFERENT role is opened and not on every
+   * re-render of the same one — a reader ticking permissions must not be scrolled on each tick.
+   *
+   * ⛔ `block: 'start'` AND `behavior: 'smooth'`, unchanged from the version that never ran: the
+   * fix is WHEN it runs, not what it does.
+   */
+  const editingId = editing?.id ?? null;
+  useEffect(() => {
+    if (editingId === null) return;
+    document
+      .querySelector('[data-matrix-for]')
+      ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [editingId]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [nameEn, setNameEn] = useState('');
   const [nameAr, setNameAr] = useState('');
@@ -411,14 +436,26 @@ export function RoleAdminScreen({
     try {
       const role = await getRoleWithGrants(roleId);
       setEditing(role);
-      // The editor now renders above the table, so it is already in view for most of the page — but
-      // not for someone who scrolled down a long list of roles to reach the row they clicked. A
-      // deliberate scroll is what makes the click's effect unmissable rather than merely present.
-      requestAnimationFrame(() => {
-        document
-          .querySelector('[data-matrix-for]')
-          ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      });
+      /*
+       * 🔴 WALK 2 ROW 46 — «يفتح المحرّر ١٦٥٠ نقطة أسفل الشاشة بلا انتقال إليه».
+       *
+       * ⚠️ AND THE SCROLL WAS ALREADY WRITTEN, RIGHT HERE. It read:
+       *
+       *     requestAnimationFrame(() => {
+       *       document.querySelector('[data-matrix-for]')?.scrollIntoView(…);
+       *     });
+       *
+       * ⛔ `requestAnimationFrame` RUNS BEFORE THE COMMIT THAT RENDERS THE ELEMENT. `setEditing`
+       * queues a render; this callback is scheduled for the next frame and reached the DOM while
+       * `[data-matrix-for]` still did not exist — so `querySelector` answered `null`, the
+       * optional chain swallowed it, and nothing scrolled. **A scroll to an element that is not
+       * there yet is a scroll nobody can see failing**, which is why the comment beside it read
+       * as a description of working behaviour for a month.
+       *
+       * ⟶ It moves to an EFFECT keyed on the role's id, which by definition runs AFTER the commit
+       *   that rendered the editor. ⚠️ Same class as `code.count()` in message 77 item 24: a read
+       *   taken at the instant it is written rather than when the thing it reads exists.
+       */
       setSelected(new Set(role.permissionCodes));
       setNameEn(role.nameEn);
       setNameAr(role.nameAr);
@@ -856,6 +893,8 @@ export function RoleAdminScreen({
             onChange={setSelected}
             disabled={editing.isSystem}
             onDismissNew={canUpdate ? onDismissNew : undefined}
+            /* 🔴 WALK 2 ROW 47 — the matrix opens searched to the code the notice named. */
+            findCode={arrivingPermission}
           />
 
           {editing.isSystem ? null : (
