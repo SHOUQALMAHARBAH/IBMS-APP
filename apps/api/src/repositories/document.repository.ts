@@ -242,6 +242,8 @@ export class DocumentRepository {
         customerId: filter.customerId,
         category: filter.category,
         classification: filter.classification,
+        // Owner decision 215: not this register's to list — see `SERVED_BY_THEIR_OWN_ROUTES`.
+        NOT: { category: { in: [...SERVED_BY_THEIR_OWN_ROUTES] } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -270,7 +272,12 @@ export class DocumentRepository {
     }[]
   > {
     return this.prisma.client.document.findMany({
-      where: { fileName: { contains: term, mode: 'insensitive' } },
+      where: {
+        fileName: { contains: term, mode: 'insensitive' },
+        // Owner decision 215: a file name is a fact about the form or the agreement it belongs
+        // to, so the picker does not find it for a reader who may hold neither code.
+        NOT: { category: { in: [...SERVED_BY_THEIR_OWN_ROUTES] } },
+      },
       select: {
         id: true,
         fileName: true,
@@ -372,6 +379,17 @@ export class DocumentRepository {
     });
   }
 }
+
+/**
+ * The categories stored here and served ONLY from their own routes, under their own codes
+ * (owner decision 215). The generic document register neither lists, finds, serves, versions
+ * nor deletes them.
+ */
+export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
+  new Set<DocumentCategory>([
+    'INSURER_FORM_SOURCE',
+    'INSURER_AGREEMENT_SIGNED_COPY',
+  ]);
 
 /**
  * 🔴 OWNER DECISION 215 — «STORE IT THE WAY CERTIFICATES ARE STORED TODAY… DO NOT BUILD A SECOND

@@ -149,8 +149,11 @@ BEGIN
     FROM "Organization" o CROSS JOIN "_default_duration" d
    WHERE o."type" = 'BROKERAGE_OFFICE'
      AND o."id" <> '00000000-0000-0000-0000-000000000001'  -- the seeded office: the seed's
+     -- the SAME test the insert used: an office that holds this default's CODE under another
+     -- process was skipped there, and must not then be reported here as missing a row.
      AND NOT EXISTS (SELECT 1 FROM "SlaPolicy" p
-                      WHERE p."organizationId" = o."id" AND p."processType" = d."processType");
+                      WHERE p."organizationId" = o."id"
+                        AND (p."processType" = d."processType" OR p."policyCode" = d."policyCode"));
   IF n <> 0 THEN
     RAISE EXCEPTION 'default durations: % office/process pair(s) still have no duration row', n;
   END IF;

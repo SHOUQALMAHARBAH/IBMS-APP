@@ -17,7 +17,9 @@ export function attachmentDisposition(fileName: string): string {
     .replace(/[^A-Za-z0-9._-]+/g, '_')
     .replace(/^_+|_+$/g, '');
   const fallback = `${stem === '' ? 'file' : stem}${extension}`;
-  const encoded = encodeURIComponent(fileName).replace(
+  // A lone surrogate — half of an emoji a truncation once split — makes `encodeURIComponent`
+  // THROW, which would be a 500 on every download of that file. It is replaced, not refused.
+  const encoded = encodeURIComponent(wellFormed(fileName)).replace(
     /['()*]/g,
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
@@ -32,7 +34,18 @@ export function storedFileName(raw: string, fallback: string): string {
   const last = uploadedName(raw).split(/[\\/]/).pop() ?? '';
   // eslint-disable-next-line no-control-regex
   const clean = last.replace(/[\u0000-\u001f\u007f]/g, '').trim();
-  return clean === '' ? fallback : clean.slice(0, 200);
+  if (clean === '') return fallback;
+  // BY CODE POINT. `slice(0, 200)` counts UTF-16 units and can cut an emoji in half, storing a
+  // lone surrogate that no later encoder accepts (found by review, 24 December, before merge).
+  return wellFormed([...clean].slice(0, 200).join(''));
+}
+
+/** The string with any unpaired surrogate replaced by U+FFFD. */
+function wellFormed(value: string): string {
+  return value.replace(
+    /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+    '\uFFFD',
+  );
 }
 
 /**

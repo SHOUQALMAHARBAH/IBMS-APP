@@ -47,16 +47,81 @@ export function decodeEntities(text: string): string {
   );
 }
 
-const ATTRIBUTE = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+/*
+ * A HAND-WRITTEN SCANNER, NOT A REGULAR EXPRESSION — and the regex it replaced is why.
+ *
+ * `/([^\s=]+)\s*=\s*(?:"…"|'…')/g` is QUADRATIC on a tag that is one long run with no `=`: the
+ * engine tries the name from every start position and walks to the end each time. A `.rels` part
+ * holding `<a ` + 19 MB of `x` + `>` deflates to about 20 KB, passes every size limit, and held
+ * the api's one thread for days (measured before the fix: 40k characters 2.7 s, 80k 10.3 s).
+ * Found by review on 24 December, before merge. This walks the tag ONCE.
+ */
+function isSpace(code: number): boolean {
+  return code === 32 || code === 9 || code === 10 || code === 13;
+}
 
 function attributesOf(source: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  ATTRIBUTE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = ATTRIBUTE.exec(source)) !== null) {
-    out[match[1]] = decodeEntities(match[2] ?? match[3] ?? '');
+  // No prototype: an attribute is named by the file, and `__proto__` is a name like any other.
+  const out = Object.create(null) as Record<string, string>;
+  const n = source.length;
+  let at = 0;
+  while (at < n) {
+    while (at < n && isSpace(source.charCodeAt(at))) at += 1;
+    const nameStart = at;
+    while (
+      at < n &&
+      !isSpace(source.charCodeAt(at)) &&
+      source.charCodeAt(at) !== 61 /* = */
+    ) {
+      at += 1;
+    }
+    const name = source.slice(nameStart, at);
+    while (at < n && isSpace(source.charCodeAt(at))) at += 1;
+    if (at >= n) break;
+    if (source.charCodeAt(at) !== 61) {
+      // A bare word with no value. Not XML; skipped rather than guessed at.
+      if (name === '') at += 1;
+      continue;
+    }
+    at += 1;
+    while (at < n && isSpace(source.charCodeAt(at))) at += 1;
+    const quote = source.charCodeAt(at);
+    if (quote !== 34 && quote !== 39) {
+      throw new XmlUnreadable('an attribute value with no quotes');
+    }
+    const end = source.indexOf(quote === 34 ? '"' : "'", at + 1);
+    if (end < 0) throw new XmlUnreadable('unterminated attribute value');
+    if (name !== '') out[name] = decodeEntities(source.slice(at + 1, end));
+    at = end + 1;
   }
   return out;
+}
+
+/**
+ * Where a tag that opens at `open` ends: the first `>` that is NOT inside a quoted value.
+ *
+ * ⚠️ `indexOf('>')` was the first version, and `Id="a>" TargetMode="External"` then ended the tag
+ * inside its first attribute — so the attribute this reader exists to refuse on was never read.
+ */
+function tagEnd(source: string, open: number): number {
+  let quote = 0;
+  for (let at = open + 1; at < source.length; at += 1) {
+    const code = source.charCodeAt(at);
+    if (quote !== 0) {
+      if (code === quote) quote = 0;
+    } else if (code === 34 || code === 39) {
+      quote = code;
+    } else if (code === 62 /* > */) {
+      return at;
+    }
+  }
+  return -1;
+}
+
+/** `r:Relationship` → `Relationship`. A prefix is the file's choice; the local name is the element. */
+export function localName(name: string): string {
+  const colon = name.indexOf(':');
+  return colon < 0 ? name : name.slice(colon + 1);
 }
 
 /** A depth no real Word document reaches; a file that does is built to exhaust the stack. */
@@ -98,7 +163,7 @@ export function parseXml(source: string): XmlElement {
     if (source.startsWith('<!', open)) {
       throw new XmlUnreadable('a declaration this reader does not accept');
     }
-    const close = source.indexOf('>', open + 1);
+    const close = tagEnd(source, open);
     if (close < 0) throw new XmlUnreadable('unterminated tag');
     const inner = source.slice(open + 1, close);
     if (inner.startsWith('/')) {

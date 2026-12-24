@@ -157,6 +157,62 @@ afterAll(async () => {
   app = null;
 });
 
+/**
+ * A file stored under one of decision 215's two categories is invisible to the generic document
+ * register: by id, in the list, in the picker, and to a new version. ⚠️ NON-VACUOUS: the row is
+ * read straight from the database first, so «not listed» is said of a row that exists.
+ */
+async function expectClosedOnTheGenericRegister(
+  documentId: string,
+  fileName: string,
+): Promise<void> {
+  const exists = await rawPrisma.document.findUnique({
+    where: { id: documentId },
+  });
+  expect(exists?.fileName).toBe(fileName);
+
+  await request(app!.getHttpServer())
+    .get(`/documents/${documentId}`)
+    .set(bearer(claims))
+    .expect(404);
+  const listed = await request(app!.getHttpServer())
+    .get('/documents')
+    .set(bearer(claims))
+    .expect(200);
+  expect((listed.body as { id: string }[]).map((d) => d.id)).not.toContain(
+    documentId,
+  );
+  const byCategory = await request(app!.getHttpServer())
+    .get('/documents')
+    .query({ category: exists!.category })
+    .set(bearer(claims))
+    .expect(200);
+  expect(byCategory.body).toEqual([]);
+  const found = await request(app!.getHttpServer())
+    .get('/documents/search')
+    .query({ q: fileName.slice(0, 6) })
+    .set(bearer(claims))
+    .expect(200);
+  expect((found.body as { id: string }[]).map((d) => d.id)).not.toContain(
+    documentId,
+  );
+  const version = await request(app!.getHttpServer())
+    .post(`/documents/${documentId}/versions`)
+    .set(bearer(claims))
+    .send({
+      classification: exists!.classification,
+      fileName: 'x.pdf',
+      storageRef: 'elsewhere',
+    });
+  // 404 and not 403: this reader HOLDS `document.create`, so the refusal is about the file.
+  expect(version.status).toBe(404);
+  expect(
+    await rawPrisma.document.count({
+      where: { previousVersionId: documentId },
+    }),
+  ).toBe(0);
+}
+
 describe('decision 215 — an insurer’s Word form', () => {
   it('PROPOSES the fields of each sample and SAVES NOTHING', async () => {
     const before = await counts();
@@ -294,6 +350,13 @@ describe('decision 215 — an insurer’s Word form', () => {
       .get(`/documents/${row.sourceDocumentId}/content`)
       .set(bearer(claims));
     expect(generic.status).toBe(404);
+    // 🔴 EVERY generic door, not the download alone (found by review before merge): the record
+    // carries the file's name and uploader, the list and the picker would name it, and a
+    // «new version» would append to its chain.
+    await expectClosedOnTheGenericRegister(
+      row.sourceDocumentId as string,
+      name,
+    );
 
     // A later version typed by hand has no file, and the first keeps its own.
     const typed = await request(app!.getHttpServer())
@@ -600,6 +663,10 @@ describe('decision 215 item 6 — the agreement’s signed copy', () => {
       .get(`/documents/${stored.signedCopyDocumentId}/content`)
       .set(bearer(claims))
       .expect(404);
+    const copyRow = await rawPrisma.document.findUniqueOrThrow({
+      where: { id: stored.signedCopyDocumentId as string },
+    });
+    await expectClosedOnTheGenericRegister(copyRow.id, copyRow.fileName);
 
     // A later ordinary change CARRIES the copy forward, and the text line stays optional.
     const changed = await request(app!.getHttpServer())

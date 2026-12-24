@@ -1,6 +1,7 @@
 import { readZip, ZipRefused } from './zip-reader';
 import {
   elementsOf,
+  localName,
   findDescendant,
   firstChild,
   parseXml,
@@ -48,8 +49,35 @@ const MAIN_DOCUMENT_TYPE =
 const HYPERLINK_RELATIONSHIP =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink';
 
+/** Part names are case-INSENSITIVE in the package format, so `X.RELS` is a relationships part. */
+function isRelsPart(name: string): boolean {
+  return name.toLowerCase().endsWith('.rels');
+}
+
 function isXmlPart(name: string): boolean {
-  return name.endsWith('.xml') || name.endsWith('.rels');
+  return name.toLowerCase().endsWith('.xml') || isRelsPart(name);
+}
+
+/** Every element under `parent`, at any depth. Iterative: depth is the file's to choose. */
+function allElements(parent: XmlElement): XmlElement[] {
+  const out: XmlElement[] = [];
+  const pending: XmlElement[] = [parent];
+  while (pending.length > 0) {
+    const next = pending.pop() as XmlElement;
+    out.push(next);
+    for (const child of next.children) {
+      if (typeof child !== 'string') pending.push(child);
+    }
+  }
+  return out;
+}
+
+/** An attribute by its LOCAL name, whatever prefix or letter case the file wrote it in. */
+function looseAttribute(element: XmlElement, wanted: string): string {
+  for (const key of Object.keys(element.attributes)) {
+    if (localName(key).toLowerCase() === wanted) return element.attributes[key];
+  }
+  return '';
 }
 
 /**
@@ -97,7 +125,23 @@ export function inspectWordForm(file: Buffer): Map<string, Buffer> {
     }
   }
 
-  const types = contentTypes.toString('utf8');
+  /*
+   * THE CONTENT TYPES ARE PARSED, NOT SEARCHED AS TEXT.
+   *
+   * The first version tested the raw bytes, and `vba&#80;roject` — a character reference Word
+   * reads as «vbaProject» — walked past it, with the plain document type sitting in a comment to
+   * satisfy the other test. The parser decodes references and drops comments, so what is compared
+   * here is what Word would see. Found by review on 24 December, before merge.
+   */
+  let typesRoot: XmlElement;
+  try {
+    typesRoot = parseXml(contentTypes.toString('utf8'));
+  } catch {
+    throw new WordFormRefused('WORD_FORM_NOT_A_WORD_DOCUMENT');
+  }
+  const declaredTypes = allElements(typesRoot).map((element) =>
+    looseAttribute(element, 'contenttype').trim().toLowerCase(),
+  );
   const names = [...parts.keys()];
   // Macros: the project itself, or a main part that declares itself macro-enabled, or an
   // ActiveX control — each is code that runs when the file is opened.
@@ -105,29 +149,38 @@ export function inspectWordForm(file: Buffer): Map<string, Buffer> {
     names.some((name) => /(^|\/)vbaProject\.bin$/i.test(name)) ||
     names.some((name) => /(^|\/)vbaData\.xml$/i.test(name)) ||
     names.some((name) => name.toLowerCase().startsWith('word/activex/')) ||
-    /macroEnabled|vbaProject|ms-office\.activeX/i.test(types)
+    declaredTypes.some(
+      (type) =>
+        type.includes('macroenabled') ||
+        type.includes('vbaproject') ||
+        type.includes('ms-office.activex'),
+    )
   ) {
     throw new WordFormRefused('WORD_FORM_HAS_MACROS');
   }
-  if (!types.includes(MAIN_DOCUMENT_TYPE)) {
+  if (!declaredTypes.includes(MAIN_DOCUMENT_TYPE.toLowerCase())) {
     throw new WordFormRefused('WORD_FORM_NOT_A_WORD_DOCUMENT');
   }
 
   // Anything Word would FETCH when the file is opened: a remote template, a linked picture, a
   // linked object, a frame. ⚠️ A plain hyperlink is not that — it is text a reader may click, and
   // nothing opens it for them — so a form that prints its insurer's web address is accepted.
+  //
+  // ⛔ EVERY element of every relationships part, by LOCAL name and at any depth. The first
+  // version asked for children literally named `Relationship`, and a part that declares a prefix
+  // (`<r:Relationship …>`, which Word reads identically) matched nothing and was accepted.
   for (const [name, bytes] of parts) {
-    if (!name.endsWith('.rels')) continue;
+    if (!isRelsPart(name)) continue;
     let rels: XmlElement;
     try {
       rels = parseXml(bytes.toString('utf8'));
     } catch {
       throw new WordFormRefused('WORD_FORM_NOT_A_WORD_DOCUMENT');
     }
-    for (const rel of elementsOf(rels, 'Relationship')) {
+    for (const rel of allElements(rels)) {
       if (
-        (rel.attributes.TargetMode ?? '').toLowerCase() === 'external' &&
-        rel.attributes.Type !== HYPERLINK_RELATIONSHIP
+        looseAttribute(rel, 'targetmode').trim().toLowerCase() === 'external' &&
+        looseAttribute(rel, 'type').trim() !== HYPERLINK_RELATIONSHIP
       ) {
         throw new WordFormRefused('WORD_FORM_HAS_EXTERNAL_CONTENT');
       }
@@ -365,11 +418,26 @@ function tidy(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+const LABEL_LEAD = new Set([...' \t\n\r:：؛،,.-–—*•·)]']);
+const LABEL_TAIL = new Set([...' \t\n\r:：؛،,-–—([']);
+/** Longer than any label a form prints; what is past it is not read as part of one. */
+const LABEL_SCAN_LIMIT = 2000;
+
+/*
+ * TRIMMED BY WALKING IN FROM EACH END, NOT BY A REGULAR EXPRESSION.
+ *
+ * `/[\s:…]+$/` is quadratic on a long run of those characters followed by anything else: the
+ * engine starts the run at every position and fails at the end each time. One `<w:t>` of 19 MB
+ * of colons — about 20 KB compressed — held the api for hours (measured before the fix: 80k
+ * characters 8.8 s). Found by review on 24 December, before merge.
+ */
 function asLabel(text: string): string {
-  return tidy(text)
-    .replace(/^[\s:：؛،,.\-–—*•·)\]]+/u, '')
-    .replace(/[\s:：؛،,\-–—([]+$/u, '')
-    .trim();
+  const value = tidy(text.slice(0, LABEL_SCAN_LIMIT));
+  let from = 0;
+  let to = value.length;
+  while (from < to && LABEL_LEAD.has(value[from])) from += 1;
+  while (to > from && LABEL_TAIL.has(value[to - 1])) to -= 1;
+  return value.slice(from, to);
 }
 
 function endsAsQuestion(text: string): boolean {

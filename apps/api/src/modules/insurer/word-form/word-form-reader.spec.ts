@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { crc32, deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   inspectWordForm,
@@ -177,5 +178,176 @@ describe('what is refused, and WHICH refusal', () => {
   it('the name is never consulted: a real form under any name is read by its content', () => {
     // `inspectWordForm` takes bytes and nothing else — there is no name for it to trust.
     expect(inspectWordForm.length).toBe(1);
+  });
+});
+
+/*
+ * WHAT A REVIEW FOUND BEFORE MERGE (24 December) — each a file built here, in the test, so the
+ * exact bytes that got through are the bytes that are now refused.
+ */
+function zipOf(
+  entries: [string, string | Buffer][],
+  declaredCount = entries.length,
+): Buffer {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+  for (const [name, content] of entries) {
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(content);
+    const packed = deflateRawSync(data);
+    const nameBytes = Buffer.from(name, 'utf8');
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(crc32(data), 14);
+    local.writeUInt32LE(packed.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBytes.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(crc32(data), 16);
+    central.writeUInt32LE(packed.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBytes.length, 28);
+    central.writeUInt32LE(offset, 42);
+    locals.push(local, nameBytes, packed);
+    centrals.push(central, nameBytes);
+    offset += 30 + nameBytes.length + packed.length;
+  }
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(declaredCount, 8);
+  end.writeUInt16LE(declaredCount, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+/** Sample 1's own parts, with some replaced or added — a real form, altered in one place. */
+function sampleWith(changes: Record<string, string | null>): Buffer {
+  const parts = new Map<string, string | Buffer>(
+    inspectWordForm(sample('sample-1-table.docx')),
+  );
+  for (const [name, content] of Object.entries(changes)) {
+    if (content === null) parts.delete(name);
+    else parts.set(name, content);
+  }
+  return zipOf([...parts.entries()]);
+}
+
+const RELS_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const TEMPLATE =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/attachedTemplate';
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+function elapsed(run: () => unknown): number {
+  const started = Date.now();
+  try {
+    run();
+  } catch {
+    // Refused or read — either is an answer. What is measured is that there IS one.
+  }
+  return Date.now() - started;
+}
+
+describe('🔴 found by review before merge — each was accepted, or never answered', () => {
+  it('⚠️ non-vacuity: the altered-sample builder produces a file that is ACCEPTED unaltered', () => {
+    expect(refusalOf(sampleWith({}))).toBe('ACCEPTED');
+  });
+
+  it('a tag that is megabytes of one word is answered at once, not in days', () => {
+    // 4 MB of `x` inside one tag: about 4 KB compressed, inside every size limit. The attribute
+    // regex this replaced took 10 s on 80 THOUSAND characters and grew with the square.
+    const file = sampleWith({
+      'word/_rels/document.xml.rels': `<a ${'x'.repeat(4_000_000)}>`,
+    });
+    expect(file.length).toBeLessThan(WORD_FORM_MAX_BYTES);
+    expect(elapsed(() => inspectWordForm(file))).toBeLessThan(3000);
+  });
+
+  it('a label that is megabytes of punctuation is answered at once', () => {
+    const body =
+      `<w:document xmlns:w="${W_NS}"><w:body><w:p><w:r><w:t>` +
+      `${':'.repeat(4_000_000)}ab_____</w:t></w:r></w:p></w:body></w:document>`;
+    const file = sampleWith({ 'word/document.xml': body });
+    expect(refusalOf(file)).toBe('ACCEPTED');
+    expect(elapsed(() => readWordForm(file))).toBeLessThan(3000);
+  });
+
+  it('a relationships part that declares a PREFIX is read like any other', () => {
+    const rels =
+      `<r:Relationships xmlns:r="${RELS_NS}"><r:Relationship Id="rId9" ` +
+      `Type="${TEMPLATE}" Target="http://example.invalid/t.dotm" ` +
+      `TargetMode="External"/></r:Relationships>`;
+    expect(
+      refusalOf(sampleWith({ 'word/_rels/settings.xml.rels': rels })),
+    ).toBe('WORD_FORM_HAS_EXTERNAL_CONTENT');
+  });
+
+  it('a `>` inside an earlier attribute does not hide the attributes after it', () => {
+    const rels =
+      `<Relationships xmlns="${RELS_NS}"><Relationship Id="a>" ` +
+      `Type="${TEMPLATE}" Target="http://example.invalid/t.dotm" ` +
+      `TargetMode="External"/></Relationships>`;
+    expect(
+      refusalOf(sampleWith({ 'word/_rels/settings.xml.rels': rels })),
+    ).toBe('WORD_FORM_HAS_EXTERNAL_CONTENT');
+  });
+
+  it('a relationships part named in CAPITALS is still a relationships part', () => {
+    const rels =
+      `<Relationships xmlns="${RELS_NS}"><Relationship Id="rId9" ` +
+      `Type="${TEMPLATE}" Target="http://example.invalid/t.dotm" ` +
+      `TargetMode="EXTERNAL"/></Relationships>`;
+    expect(
+      refusalOf(sampleWith({ 'word/_rels/settings.xml.RELS': rels })),
+    ).toBe('WORD_FORM_HAS_EXTERNAL_CONTENT');
+  });
+
+  it('a macro content type spelt with a character reference is the same content type', () => {
+    const types = inspectWordForm(sample('sample-1-table.docx'))
+      .get('[Content_Types].xml')!
+      .toString('utf8');
+    const spelt = types.replace(
+      '</Types>',
+      '<Override PartName="/word/x.bin" ContentType="application/vnd.ms-office.vba&#80;roject"/></Types>',
+    );
+    expect(spelt).not.toBe(types);
+    expect(
+      refusalOf(
+        sampleWith({ '[Content_Types].xml': spelt, 'word/x.bin': 'x' }),
+      ),
+    ).toBe('WORD_FORM_HAS_MACROS');
+  });
+
+  it('the main document type inside a COMMENT declares nothing', () => {
+    const types = inspectWordForm(sample('sample-1-table.docx'))
+      .get('[Content_Types].xml')!
+      .toString('utf8');
+    const main =
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml';
+    expect(types).toContain(main);
+    const hidden = types
+      .replace(main, 'application/xml')
+      .replace('</Types>', `<!-- ${main} --></Types>`);
+    expect(refusalOf(sampleWith({ '[Content_Types].xml': hidden }))).toBe(
+      'WORD_FORM_NOT_A_WORD_DOCUMENT',
+    );
+  });
+
+  it('a directory holding MORE entries than it declares is refused, not partly read', () => {
+    const parts = [...inspectWordForm(sample('sample-1-table.docx')).entries()];
+    const withExtra = zipOf(
+      [...parts, ['word/vbaProject.bin', 'x']],
+      parts.length,
+    );
+    expect(refusalOf(withExtra)).toBe('WORD_FORM_NOT_A_WORD_DOCUMENT');
   });
 });

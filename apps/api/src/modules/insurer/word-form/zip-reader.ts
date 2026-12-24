@@ -141,6 +141,10 @@ export function readZip(file: Buffer, limits: ZipLimits): Map<string, Buffer> {
     });
     at = nameEnd + extraLength + commentLength;
   }
+  // The directory holds EXACTLY the entries its own end record counts. A file that declares
+  // three and carries a fourth is asking this reader to inspect less than another reader — one
+  // that walks the directory by its size — would open.
+  if (at !== directoryOffset + directorySize) throw new ZipRefused('NOT_A_ZIP');
 
   const entries = new Map<string, Buffer>();
   let unpacked = 0;

@@ -27,6 +27,17 @@ describe('attachmentDisposition', () => {
 });
 
 describe('storedFileName', () => {
+  it('🔴 cuts by CHARACTER, so a long name never ends in half an emoji', () => {
+    // 199 letters, then an emoji whose two UTF-16 halves straddle position 200.
+    const stored = storedFileName(`${'a'.repeat(199)}😀.docx`, 'file');
+    expect([...stored]).toHaveLength(200);
+    expect(stored.endsWith('😀')).toBe(true);
+    // …and the header for it can be built: `encodeURIComponent` THROWS on a lone surrogate.
+    expect(() => attachmentDisposition(stored)).not.toThrow();
+    // A name that already holds one (stored before this fix) is served, not answered with a 500.
+    expect(() => attachmentDisposition('a\uD83D.docx')).not.toThrow();
+  });
+
   it('keeps the last segment only, and falls back when nothing is left', () => {
     expect(storedFileName('..\\..\\secret\\form.docx', 'x')).toBe('form.docx');
     expect(storedFileName('/etc/passwd', 'x')).toBe('passwd');
