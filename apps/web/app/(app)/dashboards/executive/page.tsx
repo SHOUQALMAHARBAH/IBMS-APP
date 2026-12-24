@@ -499,9 +499,23 @@ export default function ExecutiveDashboardPage() {
             ⚠️ AND THE SHAPE IS 8 + 4, which is the row's own «give it its own SMALL chart»: the
             money is the subject of an executive board and the count is the thing beside it.
 
-            ⛔ NO NEW ARABIC. The question heads the premium frame as before, and the claims frame
-            takes `execChartClaimsNotified` — the SERIES name this very chart already printed in
-            its legend and its table column. The caption's two clauses split the same way.
+            ⛔ NO NEW ARABIC. The caption's two clauses split the same way, each naming which half
+            its frame draws.
+
+            🔴 AND THE FIRST DRAFT'S TITLE CHOICE WAS WRONG, CAUGHT BY A LIVE ACT. It gave the
+            claims frame `execChartClaimsNotified` — the series name this chart already prints in
+            its legend and its table column — and the paragraph above argued for it on the ground
+            that it invents nothing. Every clause of that was true and the conclusion was not:
+            `executive-board.live.spec.ts` asserts that EVERY framed chart on this board is titled
+            with a QUESTION, which is the one thing the coordinator's walk PRAISED («العناوين أسئلة
+            جيّدة»), and «المطالبات المُبلَّغة» is a noun phrase. The act failed by name:
+            «these chart titles are not questions: ["المطالبات المُبلَّغة"]».
+
+            ⟶ BOTH FRAMES TAKE THE ONE SHIPPED QUESTION, and the captions under them say which
+              half each draws. ⛔ Still no new Arabic, and ⛔ the two series are still on two charts
+              with two scales, which is what row 5 asked for — «its own small chart, not a second
+              axis». ⚠️ Two frames answering one question reads as a pair, which they are: the same
+              twelve months, the money and the count.
           */}
           <Row>
             <FormCell span={8}>
@@ -549,7 +563,7 @@ export default function ExecutiveDashboardPage() {
             <FormCell span={4}>
               <ChartFrame
                 testId="exec-chart-claims-trend"
-                title={t('execChartClaimsNotified')}
+                title={t('execChartTrendQuestion')}
                 caption={t('execChartTrendClaimsCaption')}
                 series={[{ name: t('execChartClaimsNotified'), slot: 3 }]}
                 state={
