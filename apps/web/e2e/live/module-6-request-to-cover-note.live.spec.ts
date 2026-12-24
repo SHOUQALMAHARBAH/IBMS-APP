@@ -45,7 +45,7 @@ import { anchoredCount } from '../support/anchored';
 const ACCEPTANCE_TEXT = 'نعلمكم بموافقتنا على عرض السعر، نرجو تصدير البوليصة';
 const APOLOGY_TEXT =
   'نشكركم على تقديم عرض السعر، ولكن يؤسفنا إبلاغكم بعدم الموافقة';
-const ARTICLE = 'قانون التأمين رقم (11) لسنة 2026، المادة 4/ب';
+const ARTICLE = 'قانون عقود التأمين رقم (11) لسنة 2026، المادة 4/ب';
 const HELD_REASON = 'لم يوافق العميل';
 
 const PDF = Buffer.from(

@@ -26,13 +26,18 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { QuotationService } from '../quotation/quotation.service';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { LegalValueService } from '../compliance-risk/legal-value.service';
+import { UserRepository } from '../../repositories/user.repository';
 import { addBusinessDaysOn } from '../calendar/working-calendar.config';
 import { signedCopyContentType } from '../insurer/insurer-agreement.config';
 import { buildPlainDocx } from '../insurer/word-form/word-form-writer';
 import {
+  CORRECTION_REASON_MIN_LENGTH,
   DEEMED_ACCEPTANCE_ARTICLE,
-  DEEMED_ACCEPTANCE_WORKING_DAYS,
+  deemedAcceptanceWorkingDaysFrom,
   deriveApplicationStanding,
+  effectiveReceiptDate,
+  withdrawnResponseIds,
   deriveCoverNoteStanding,
   LETTER_BODY,
   type ApplicationStanding,
@@ -40,8 +45,10 @@ import {
 } from './placement-follow-up.config';
 import type {
   IssueLetterDto,
+  CorrectReceiptDateDto,
   RecordApplicationDto,
   RecordApplicationResponseDto,
+  WithdrawApplicationResponseDto,
   RecordCoverNoteDto,
 } from './dto/placement-follow-up.dto';
 
@@ -56,7 +63,22 @@ export interface ApplicationView extends ApplicationStanding {
   rfqId: string;
   requestNumber: string;
   applicationReference: string | null;
+  /** The date IN FORCE — the latest correction's, or the one first recorded. */
   receivedByInsurerOn: string;
+  /** The date first typed. Differs from the one above only after a correction. */
+  receivedByInsurerOnAsFirstRecorded: string;
+  /** Part 0 item 5 — every correction, oldest first: what, who, when, why. */
+  corrections: {
+    id: string;
+    kind: 'RECEIPT_DATE' | 'RESPONSE_WITHDRAWN';
+    previousReceivedOn: string | null;
+    correctedReceivedOn: string | null;
+    responseId: string | null;
+    reason: string;
+    correctedByUserId: string;
+    correctedByName: string | null;
+    correctedAt: string;
+  }[];
   insurer: { id: string; legalName: string | null; legalNameAr: string | null };
   customer: { id: string; legalName: string };
   /** The article «مقبول حكماً» is shown with. */
@@ -68,6 +90,8 @@ export interface ApplicationView extends ApplicationStanding {
     respondedOn: string;
     inWriting: boolean;
     note: string | null;
+    /** True when a correction withdrew it: it stays on the record and the standing ignores it. */
+    withdrawn: boolean;
   }[];
   recordedByUserId: string | null;
   createdAt: string;
@@ -113,7 +137,22 @@ export class PlacementFollowUpService {
     private readonly calendars: WorkingCalendarService,
     private readonly documents: DocumentRepository,
     private readonly audit: AuditService,
+    private readonly legalValues: LegalValueService,
+    private readonly users: UserRepository,
   ) {}
+
+  /**
+   * 🔴 PART 0 ITEM 4 — the working days are READ from the legal-values register, at the day the
+   * company received the application: an old application is counted with the figure in force on
+   * its own day. A missing row refuses, naming the code.
+   */
+  private async deemedAcceptanceWorkingDays(
+    receivedOn: string,
+  ): Promise<number> {
+    return deemedAcceptanceWorkingDaysFrom(
+      await this.legalValues.listInForce(atMidnight(receivedOn)),
+    );
+  }
 
   private ownerScope(actor: AuthenticatedUser): string | null {
     return canReadAllCustomerFileOwners(actor) ? null : actor.id;
@@ -134,24 +173,38 @@ export class PlacementFollowUpService {
     today: string,
   ): Promise<ApplicationView> {
     // The COMPANY's week: the fourteen working days are the company's to answer in.
+    /*
+     * 🔴 PART 0 ITEM 5. The date the count runs from is the LATEST CORRECTION's, and the last
+     * day is recomputed from it here — every read, so nothing stored can go stale. A withdrawn
+     * answer is shown, struck, and left OUT of the standing.
+     */
+    const facts = row.corrections.map((c) => ({
+      responseId: c.responseId,
+      correctedReceivedOn:
+        c.correctedReceivedOn === null ? null : day(c.correctedReceivedOn),
+      createdAt: c.createdAt,
+    }));
+    const firstRecorded = day(row.receivedByInsurerOn);
+    const receivedOn = effectiveReceiptDate(firstRecorded, facts);
+    const received = atMidnight(receivedOn);
+    const withdrawn = withdrawnResponseIds(facts);
+    const workingDays = await this.deemedAcceptanceWorkingDays(receivedOn);
     const calendar = await this.calendars.forCounterparty(
       row.insurerId,
-      row.receivedByInsurerOn,
+      received,
     );
-    const lastDay = day(
-      addBusinessDaysOn(
-        row.receivedByInsurerOn,
-        DEEMED_ACCEPTANCE_WORKING_DAYS,
-        calendar,
-      ),
-    );
+    const lastDay = day(addBusinessDaysOn(received, workingDays, calendar));
     const responses = row.responses.map((r) => ({
       id: r.id,
       kind: r.kind,
       respondedOn: day(r.respondedOn),
       inWriting: r.inWriting,
       note: r.note,
+      withdrawn: withdrawn.has(r.id),
     }));
+    const names = await this.users.displayNamesForUserIds(
+      row.corrections.map((c) => c.correctedByUserId),
+    );
     return {
       id: row.id,
       quotationId: row.quotationId,
@@ -159,12 +212,30 @@ export class PlacementFollowUpService {
       rfqId: row.quotation.rfqId,
       requestNumber: row.quotation.rfq.requestNumber,
       applicationReference: row.applicationReference,
-      receivedByInsurerOn: day(row.receivedByInsurerOn),
+      receivedByInsurerOn: receivedOn,
+      receivedByInsurerOnAsFirstRecorded: firstRecorded,
+      corrections: row.corrections.map((c) => ({
+        id: c.id,
+        kind: c.responseId === null ? 'RECEIPT_DATE' : 'RESPONSE_WITHDRAWN',
+        previousReceivedOn:
+          c.previousReceivedOn === null ? null : day(c.previousReceivedOn),
+        correctedReceivedOn:
+          c.correctedReceivedOn === null ? null : day(c.correctedReceivedOn),
+        responseId: c.responseId,
+        reason: c.reason,
+        correctedByUserId: c.correctedByUserId,
+        correctedByName: names.get(c.correctedByUserId) ?? null,
+        correctedAt: c.createdAt.toISOString(),
+      })),
       insurer: { id: row.insurerId, ...insurerNamePair(row.insurer) },
       customer: row.quotation.rfq.opportunity.customer,
       article: DEEMED_ACCEPTANCE_ARTICLE,
-      workingDays: DEEMED_ACCEPTANCE_WORKING_DAYS,
-      ...deriveApplicationStanding(lastDay, responses, today),
+      workingDays,
+      ...deriveApplicationStanding(
+        lastDay,
+        responses.filter((r) => !r.withdrawn),
+        today,
+      ),
       responses,
       recordedByUserId: row.recordedByUserId,
       createdAt: row.createdAt.toISOString(),
@@ -193,6 +264,9 @@ export class PlacementFollowUpService {
         ),
       );
     }
+    // The figure in force on THAT day is read BEFORE anything is written: a date no row covers
+    // refuses here, by the register's own code, rather than leaving a record nobody can open.
+    await this.deemedAcceptanceWorkingDays(day(received));
     let created: { id: string };
     try {
       created = await this.repo.createApplication({
@@ -348,6 +422,151 @@ export class PlacementFollowUpService {
    * no acceptance: stamp the notice ONCE, so the employee who recorded it is told. ⛔ It issues
    * nothing — no policy, no cover, no letter.
    */
+  private correctionReason(raw: string): string {
+    const reason = raw.trim();
+    if (reason.length < CORRECTION_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'APPLICATION_CORRECTION_NEEDS_REASON',
+          'A correction states its reason in at least ten characters: the earlier value stays on the record beside it, and the reason is what explains the difference.',
+        ),
+      );
+    }
+    return reason.slice(0, 1000);
+  }
+
+  /**
+   * 🔴 PART 0 ITEM 5 — a mistyped receipt date. The earlier date stays, with who changed it and
+   * why; the last day to refuse is recomputed from the new one on every read.
+   */
+  async correctReceiptDate(
+    applicationId: string,
+    dto: CorrectReceiptDateDto,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    const before = await this.getApplication(applicationId, actor);
+    const reason = this.correctionReason(dto.reason);
+    const corrected = atMidnight(dto.receivedByInsurerOn);
+    if (day(corrected) > day(new Date())) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'APPLICATION_DATE_IN_FUTURE',
+          'The date the company received the application cannot be in the future.',
+        ),
+      );
+    }
+    if (day(corrected) === before.receivedByInsurerOn) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'APPLICATION_CORRECTION_CHANGES_NOTHING',
+          'The corrected date is the date already in force; there is nothing to correct.',
+        ),
+      );
+    }
+    const earliestAnswer = before.responses
+      .filter((r) => !r.withdrawn)
+      .map((r) => r.respondedOn)
+      .sort()[0];
+    if (earliestAnswer !== undefined && day(corrected) > earliestAnswer) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'APPLICATION_RECEIPT_AFTER_ANSWER',
+          'The company cannot have answered before it received the application. Correct the answer first, or choose a receipt date on or before the answer.',
+        ),
+      );
+    }
+    // As at recording: a date no row of the register covers refuses BEFORE the correction is
+    // written — a correction is permanent, and one that made the record unreadable would be too.
+    await this.deemedAcceptanceWorkingDays(day(corrected));
+    const row = await this.repo.createCorrection({
+      applicationId,
+      responseId: null,
+      previousReceivedOn: atMidnight(before.receivedByInsurerOn),
+      correctedReceivedOn: corrected,
+      reason,
+      correctedByUserId: actor.id,
+    });
+    const after = await this.getApplication(applicationId, actor);
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'InsuranceApplication',
+      entityId: applicationId,
+      beforeValue: {
+        receivedByInsurerOn: before.receivedByInsurerOn,
+        lastDayToRefuse: before.lastDayToRefuse,
+        state: before.state,
+      },
+      afterValue: {
+        correctionId: row.id,
+        receivedByInsurerOn: after.receivedByInsurerOn,
+        lastDayToRefuse: after.lastDayToRefuse,
+        state: after.state,
+      },
+    });
+    return after;
+  }
+
+  /**
+   * A mistyped company ANSWER. The answer is withdrawn — it stays on the record, struck, with the
+   * reason — and the right one is recorded as a new answer by the ordinary route.
+   */
+  async withdrawResponse(
+    applicationId: string,
+    responseId: string,
+    dto: WithdrawApplicationResponseDto,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    const before = await this.getApplication(applicationId, actor);
+    const target = before.responses.find((r) => r.id === responseId);
+    if (target === undefined) {
+      throw new NotFoundException('Application response not found');
+    }
+    const reason = this.correctionReason(dto.reason);
+    if (target.withdrawn) {
+      throw new ConflictException(
+        refusal(
+          'APPLICATION_RESPONSE_ALREADY_WITHDRAWN',
+          'This answer has already been withdrawn.',
+        ),
+      );
+    }
+    let row: { id: string };
+    try {
+      row = await this.repo.createCorrection({
+        applicationId,
+        responseId,
+        previousReceivedOn: null,
+        correctedReceivedOn: null,
+        reason,
+        correctedByUserId: actor.id,
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          refusal(
+            'APPLICATION_RESPONSE_ALREADY_WITHDRAWN',
+            'This answer has already been withdrawn.',
+          ),
+        );
+      }
+      throw err;
+    }
+    const after = await this.getApplication(applicationId, actor);
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'InsuranceApplicationResponse',
+      entityId: responseId,
+      beforeValue: { withdrawn: false, state: before.state },
+      afterValue: { withdrawn: true, correctionId: row.id, state: after.state },
+    });
+    return after;
+  }
+
   async runDeemedAcceptanceSweep(
     actorUserId: string,
     now: Date = new Date(),
@@ -565,7 +784,11 @@ export class PlacementFollowUpService {
       },
     });
     const row = await this.repo.findCoverNote(created.id);
-    return coverNoteView(row as CoverNoteWithContext, new Date());
+    return coverNoteView(
+      row as CoverNoteWithContext,
+      new Date(),
+      await this.repo.coverNoteAlertHours(actor.organizationId),
+    );
   }
 
   async listCoverNotes(
@@ -577,7 +800,11 @@ export class PlacementFollowUpService {
       ownerUserId: this.ownerScope(actor),
     });
     const now = new Date();
-    return rows.map((row) => coverNoteView(row, now));
+    // Decision 221/2 — this office's own hours, read once for the list.
+    const alertHours = await this.repo.coverNoteAlertHours(
+      actor.organizationId,
+    );
+    return rows.map((row) => coverNoteView(row, now, alertHours));
   }
 
   async coverNoteFile(id: string, actor: AuthenticatedUser) {
@@ -610,7 +837,11 @@ function letterView(row: {
   };
 }
 
-function coverNoteView(row: CoverNoteWithContext, now: Date): CoverNoteView {
+function coverNoteView(
+  row: CoverNoteWithContext,
+  now: Date,
+  alertHours: number,
+): CoverNoteView {
   return {
     id: row.id,
     quotationId: row.quotationId,
@@ -619,7 +850,7 @@ function coverNoteView(row: CoverNoteWithContext, now: Date): CoverNoteView {
     coverNoteNumber: row.coverNoteNumber,
     startsAt: row.issuedAt.toISOString(),
     endsAt: row.expiresAt.toISOString(),
-    standing: deriveCoverNoteStanding(row, now),
+    standing: deriveCoverNoteStanding(row, now, alertHours),
     fileName: row.document?.fileName ?? null,
     insurer: row.quotation ? insurerNamePair(row.quotation.insurer) : null,
     customer: row.quotation?.rfq.opportunity.customer ?? null,

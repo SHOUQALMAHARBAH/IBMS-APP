@@ -20,6 +20,8 @@ import { LEADS } from './translations/leads';
 import { CUSTOMERS } from './translations/customers';
 import { RFQ } from './translations/rfq';
 import { MODULE6 } from './translations/module6';
+import { MODULE19_PART0 } from './translations/module19-part0';
+import { MODULE19_OFFICE } from './translations/module19-office';
 import { POLICY } from './translations/policy';
 import { COMPLAINTS } from './translations/complaints';
 import { CUSTOMER_SERVICE } from './translations/customer-service';
@@ -43,8 +45,8 @@ export type Language = 'AR' | 'EN';
 export const LANGUAGES: readonly Language[] = ['AR', 'EN'];
 
 const translations = {
-  AR: { ...COMMON.AR, ...AUTH.AR, ...NAV.AR, ...LEADS.AR, ...CUSTOMERS.AR, ...RFQ.AR, ...MODULE6.AR, ...POLICY.AR, ...COMPLAINTS.AR, ...CUSTOMER_SERVICE.AR, ...PDPL.AR, ...FINANCE.AR, ...COMPLIANCE_SCREENING.AR, ...COMPLIANCE_RISK.AR, ...DASHBOARDS.AR, ...OPERATIONS.AR, ...DETAIL_PAGES.AR, ...ENUMS.AR, ...INSURERS.AR, ...EMAIL.AR, ...PERMISSIONS.AR, ...PROVIDER.AR, ...COMPANY.AR, ...ERRORS.AR },
-  EN: { ...COMMON.EN, ...AUTH.EN, ...NAV.EN, ...LEADS.EN, ...CUSTOMERS.EN, ...RFQ.EN, ...MODULE6.EN, ...POLICY.EN, ...COMPLAINTS.EN, ...CUSTOMER_SERVICE.EN, ...PDPL.EN, ...FINANCE.EN, ...COMPLIANCE_SCREENING.EN, ...COMPLIANCE_RISK.EN, ...DASHBOARDS.EN, ...OPERATIONS.EN, ...DETAIL_PAGES.EN, ...ENUMS.EN, ...INSURERS.EN, ...EMAIL.EN, ...PERMISSIONS.EN, ...PROVIDER.EN, ...COMPANY.EN, ...ERRORS.EN },
+  AR: { ...COMMON.AR, ...AUTH.AR, ...NAV.AR, ...LEADS.AR, ...CUSTOMERS.AR, ...RFQ.AR, ...MODULE6.AR, ...MODULE19_PART0.AR, ...MODULE19_OFFICE.AR, ...POLICY.AR, ...COMPLAINTS.AR, ...CUSTOMER_SERVICE.AR, ...PDPL.AR, ...FINANCE.AR, ...COMPLIANCE_SCREENING.AR, ...COMPLIANCE_RISK.AR, ...DASHBOARDS.AR, ...OPERATIONS.AR, ...DETAIL_PAGES.AR, ...ENUMS.AR, ...INSURERS.AR, ...EMAIL.AR, ...PERMISSIONS.AR, ...PROVIDER.AR, ...COMPANY.AR, ...ERRORS.AR },
+  EN: { ...COMMON.EN, ...AUTH.EN, ...NAV.EN, ...LEADS.EN, ...CUSTOMERS.EN, ...RFQ.EN, ...MODULE6.EN, ...MODULE19_PART0.EN, ...MODULE19_OFFICE.EN, ...POLICY.EN, ...COMPLAINTS.EN, ...CUSTOMER_SERVICE.EN, ...PDPL.EN, ...FINANCE.EN, ...COMPLIANCE_SCREENING.EN, ...COMPLIANCE_RISK.EN, ...DASHBOARDS.EN, ...OPERATIONS.EN, ...DETAIL_PAGES.EN, ...ENUMS.EN, ...INSURERS.EN, ...EMAIL.EN, ...PERMISSIONS.EN, ...PROVIDER.EN, ...COMPANY.EN, ...ERRORS.EN },
 } as const;
 
 export type TranslationKey = keyof (typeof translations)['EN'];

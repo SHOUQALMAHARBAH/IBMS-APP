@@ -67,7 +67,7 @@ const APPLICATIONS = [
     receivedByInsurerOn: '2026-11-01T00:00:00.000Z',
     insurer: { id: 'ins-1', legalName: 'Acme Insurance', legalNameAr: null },
     customer: { id: 'cust-1', legalName: 'Northwind Trading' },
-    article: 'Insurance Law No. 11 of 2026, art. 4/b',
+    article: 'Insurance Contracts Law No. 11 of 2026, art. 4/b',
     workingDays: 14,
     state: 'DEEMED_ACCEPTED',
     lastDayToRefuse: '2026-11-19',
@@ -126,6 +126,33 @@ test.describe('/data-transfers — the register an inspection reads', () => {
     await expect(list.getByText('Acme Insurance')).toBeVisible();
     await expect(list.getByText('RFQ-2026-000041')).toBeVisible();
     await expect(list.getByText('Placement Officer')).toBeVisible();
+  });
+
+  test('module 19 part 0 item 2 — a send shows the LABELS of the boxes that left; an older row shows its categories as before', async ({
+    page,
+  }) => {
+    await mockAuth(page, ['COMPLIANCE_OFFICER']);
+    await mockLists(page, {
+      transfers: [
+        // Written before the labels existed: no `sentBoxLabels` on the wire at all.
+        TRANSFERS[0],
+        {
+          ...TRANSFERS[0],
+          id: 'dt-2',
+          rfq: { id: 'rfq-2', requestNumber: 'RFQ-2026-000042' },
+          sentBoxLabels: ['اسم المؤمن له', 'رقم الهاتف'],
+        },
+      ],
+    });
+    await page.goto('/data-transfers');
+    const list = page.locator('[data-pipeline="data-transfers"]');
+    await expect(list.getByText('What was sent')).toBeVisible();
+    await expect(
+      list.getByText('Boxes sent (2): اسم المؤمن له، رقم الهاتف'),
+    ).toBeVisible();
+    // The old row is untouched: its two categories, in words.
+    await expect(list.getByText('RFQ-2026-000041')).toBeVisible();
+    await expect(list.getByText(/Identity/)).toHaveCount(1);
   });
 
   test('says so when nothing has been sent', async ({ page }) => {

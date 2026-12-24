@@ -391,6 +391,9 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /insurance-applications/choice',
         'POST /insurance-applications',
         'POST /insurance-applications/:id/responses',
+        // Module 19 part 0 item 5 — the two corrections, held by the same code.
+        'POST /insurance-applications/:id/receipt-date-corrections',
+        'POST /insurance-applications/:id/responses/:responseId/withdrawals',
         'GET /quotation-letters',
         'POST /quotation-letters',
         'GET /quotation-letters/:id/file',

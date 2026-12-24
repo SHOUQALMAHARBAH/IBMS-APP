@@ -21,6 +21,14 @@ export interface OfficeSettingsView {
   leadStaleAfterDays: number;
   /** Owner decision 218 ruling 5 — the office's own quotation validity; null until it sets one. */
   quotationValidityDays: number | null;
+  /**
+   * 🔴 OWNER DECISION 221 RULING 1 — whether this office's commission is printed on the paper its
+   * customer sees. STARTS OFF; the office that wants it turns it on. ⛔ Nothing about how a
+   * commission is CALCULATED reads this.
+   */
+  showCommissionOnCustomerPaper: boolean;
+  /** Owner decision 221 ruling 2 — hours before a cover note's end at which the office is alerted. */
+  coverNoteAlertHours: number;
 }
 
 export interface CapitalSplitView {
@@ -68,6 +76,48 @@ export class OfficeSettingsService {
       afterValue: { quotationValidityDays: after },
     });
     return { ...before, quotationValidityDays: after };
+  }
+
+  async setShowCommissionOnCustomerPaper(
+    show: boolean,
+    actor: AuthenticatedUser,
+  ): Promise<OfficeSettingsView> {
+    const before = await this.get(actor);
+    const after = await this.smallItems.setShowCommissionOnCustomerPaper(
+      actor.organizationId,
+      show,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Organization',
+      entityId: actor.organizationId,
+      beforeValue: {
+        showCommissionOnCustomerPaper: before.showCommissionOnCustomerPaper,
+      },
+      afterValue: { showCommissionOnCustomerPaper: after },
+    });
+    return { ...before, showCommissionOnCustomerPaper: after };
+  }
+
+  async setCoverNoteAlertHours(
+    hours: number,
+    actor: AuthenticatedUser,
+  ): Promise<OfficeSettingsView> {
+    const before = await this.get(actor);
+    const after = await this.smallItems.setCoverNoteAlertHours(
+      actor.organizationId,
+      hours,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Organization',
+      entityId: actor.organizationId,
+      beforeValue: { coverNoteAlertHours: before.coverNoteAlertHours },
+      afterValue: { coverNoteAlertHours: after },
+    });
+    return { ...before, coverNoteAlertHours: after };
   }
 
   async capitalSplit(actor: AuthenticatedUser): Promise<CapitalSplitView> {
@@ -153,6 +203,8 @@ export class OfficeSettingsService {
     return {
       leadStaleAfterDays: office.leadStaleAfterDays,
       quotationValidityDays: office.quotationValidityDays,
+      showCommissionOnCustomerPaper: office.showCommissionOnCustomerPaper,
+      coverNoteAlertHours: office.coverNoteAlertHours,
     };
   }
 
@@ -193,6 +245,8 @@ export class OfficeSettingsService {
     return {
       leadStaleAfterDays: after.leadStaleAfterDays,
       quotationValidityDays: after.quotationValidityDays,
+      showCommissionOnCustomerPaper: after.showCommissionOnCustomerPaper,
+      coverNoteAlertHours: after.coverNoteAlertHours,
     };
   }
 }

@@ -1,3 +1,4 @@
+import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { Module } from '@nestjs/common';
 import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
@@ -28,6 +29,9 @@ import { TransferModule } from '../transfer/transfer.module';
   /** `OrganizationRepository` for decision 131's mark: a code is only «جديدة» for an office if it
    *  arrived AFTER that office's own `createdAt`, so the bell needs the office's row. */
   providers: [
+    // Module 19: the gate's two counts. The repository alone, not the gate module — that module
+    // imports the request and quotation modules, and a bell needs neither.
+    InsurerGateRepository,
     NotificationService,
     NotificationRepository,
     OrganizationRepository,

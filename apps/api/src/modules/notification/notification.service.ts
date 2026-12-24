@@ -1,9 +1,9 @@
-import { COVER_NOTE_ALERT_HOURS_BEFORE_END } from '../placement-follow-up/placement-follow-up.config';
 import { Injectable } from '@nestjs/common';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
+import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
@@ -48,6 +48,7 @@ export class NotificationService {
     private readonly transfers: OwnerTransferRepository,
     /** Owner decision 135 — the REPOSITORY, for the same reason the line above names one. */
     private readonly legalValues: LegalValueRepository,
+    private readonly gate: InsurerGateRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -225,6 +226,11 @@ export class NotificationService {
     // --- the reader's own desk. No permission check: these are scoped to
     // their own user id, so there is nothing here they could not already see.
 
+    // Owner decision 221 ruling 2 — «كل مكتب يحدّد وقته، والأصل ٤٨ ساعة»: the hours before a
+    // cover note's end are THIS OFFICE's own, read from its row, never a constant.
+    const coverNoteAlertHours =
+      (await this.organizations.findById(user.organizationId))
+        ?.coverNoteAlertHours ?? 48;
     const [assigned, pendingKyc, transferred, deemed, coverEnding] =
       await Promise.all([
         this.repo.countOpenServiceRequestsAssignedTo(user.id),
@@ -234,11 +240,41 @@ export class NotificationService {
         this.repo.countCoverNotesEndingFor(
           user.id,
           now,
-          new Date(
-            now.getTime() + COVER_NOTE_ALERT_HOURS_BEFORE_END * 3_600_000,
-          ),
+          new Date(now.getTime() + coverNoteAlertHours * 3_600_000),
         ),
       ]);
+    /*
+     * MODULE 19 ITEM 10. A company's people holding a gate code are told a request arrived; the
+     * office employee who SENT a request is told something came back (owner decision 212/أ).
+     * Each count is read under the reader's own organization, so a company counts only what was
+     * sent to it and an employee only what they sent.
+     */
+    if (
+      granted.has('gate.request.read') ||
+      granted.has('gate.request.handle')
+    ) {
+      const arrived = await this.gate.countNewForCompany(user.organizationId);
+      if (arrived > 0) {
+        items.push({
+          kind: 'gate_request_new',
+          count: arrived,
+          severity: 'action',
+          href: '/company-gate',
+        });
+      }
+    }
+    const replies = await this.gate.countAttentionForSender(
+      user.organizationId,
+      user.id,
+    );
+    if (replies > 0) {
+      items.push({
+        kind: 'gate_reply_received',
+        count: replies,
+        severity: 'action',
+        href: '/rfq-gate-replies',
+      });
+    }
     if (deemed > 0) {
       items.push({
         kind: 'application_deemed_accepted',

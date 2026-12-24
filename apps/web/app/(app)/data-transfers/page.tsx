@@ -86,7 +86,7 @@ export default function DataTransfersPage() {
             t('m6DtCompany'),
             t('m6DtRequest'),
             t('m6DtPurpose'),
-            t('m6DtCategories'),
+            t('m19DtWhatLeft'),
             t('m6DtConsent'),
             t('m6DtWho'),
             t('m6DtWhen'),
@@ -104,11 +104,22 @@ export default function DataTransfersPage() {
                     row.purpose === 'SHARING_WITH_INSURER'
                       ? t('m6DtPurposeSharing')
                       : row.purpose,
-                    row.dataCategories
-                      .map((code) =>
-                        code in CATEGORY_KEY ? t(CATEGORY_KEY[code]) : code,
-                      )
-                      .join('، '),
+                    /*
+                     * Module 19 part 0 item 2 — the LABELS of the boxes that actually left, as
+                     * the send recorded them. ⚠️ `?? []`: a row written before this existed, and
+                     * a fixture that answers with the old body, carries none — and shows its four
+                     * categories exactly as before.
+                     */
+                    (row?.sentBoxLabels ?? []).length > 0
+                      ? t('m19DtBoxes', {
+                          العدد: (row.sentBoxLabels ?? []).length,
+                          الخانات: (row.sentBoxLabels ?? []).join('، '),
+                        })
+                      : (row?.dataCategories ?? [])
+                          .map((code) =>
+                            code in CATEGORY_KEY ? t(CATEGORY_KEY[code]) : code,
+                          )
+                          .join('، '),
                     t('m6DtConsentCell', {
                       التاريخ: row.consent.grantedAt
                         ? formatDate(row.consent.grantedAt, language)

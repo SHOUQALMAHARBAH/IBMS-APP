@@ -1375,9 +1375,13 @@ async function ensureLegalValues(): Promise<void> {
         sourceInstrument: entry.instrument,
         sourceArticle: entry.article,
         sourcePrintedPage: entry.printedPage,
-        // Every figure below was in force from the day the instrument came into force. The
-        // instrument's own commencement row says which day that is, and it is the same date.
-        effectiveFrom: new Date("2026-06-24"),
+        // Filled only for the one row whose page was not recorded: it says where the figure
+        // was read instead, and the CHECK accepts a page-less provider row on that condition.
+        sourceReference: entry.sourceReference ?? null,
+        // Every CBJ-instrument figure was in force from the day the instrument came into force.
+        // The instrument's own commencement row says which day that is, and it is the same date.
+        // A figure from another instrument states its own date.
+        effectiveFrom: new Date(entry.effectiveFrom ?? "2026-06-24"),
         note: entry.note,
       },
     });

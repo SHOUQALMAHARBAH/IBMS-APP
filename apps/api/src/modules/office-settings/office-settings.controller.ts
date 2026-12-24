@@ -7,6 +7,10 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { OfficeSettingsService } from './office-settings.service';
 import { SetLeadStaleAfterDaysDto } from './dto/set-lead-stale-after-days.dto';
 import { SetQuotationValidityDaysDto } from './dto/set-quotation-validity-days.dto';
+import {
+  SetCoverNoteAlertHoursDto,
+  SetShowCommissionOnCustomerPaperDto,
+} from './dto/decision-221-settings.dto';
 
 /**
  * THE OFFICE'S OWN OPERATING VALUES — the numbers an office decides for itself and then works to.
@@ -82,5 +86,29 @@ export class OfficeSettingsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.settings.setQuotationValidityDays(dto.days ?? null, user);
+  }
+
+  /**
+   * 🔴 OWNER DECISION 221 RULING 1 — «المفتاح يبقى، ويبدأ مغلقاً، والمكتب الذي يريدها يفتحها».
+   * Until this route existed no office could set the switch at all, which is why its old default
+   * of «on» was nobody's choice. The same permission as the rest of this pane.
+   */
+  @RequirePermissions('duty-segregation.mode.declare')
+  @Patch('show-commission-on-customer-paper')
+  setShowCommissionOnCustomerPaper(
+    @Body() dto: SetShowCommissionOnCustomerPaperDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settings.setShowCommissionOnCustomerPaper(dto.show, user);
+  }
+
+  /** Owner decision 221 ruling 2 — «كل مكتب يحدّد وقته، والأصل ٤٨ ساعة». */
+  @RequirePermissions('duty-segregation.mode.declare')
+  @Patch('cover-note-alert-hours')
+  setCoverNoteAlertHours(
+    @Body() dto: SetCoverNoteAlertHoursDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settings.setCoverNoteAlertHours(dto.hours, user);
   }
 }

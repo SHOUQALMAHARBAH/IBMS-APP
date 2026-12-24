@@ -252,8 +252,25 @@ describe('the instrument own figures are readable by an office', () => {
     for (const row of provider) {
       expect(row.sourceInstrument, row.code).toBeTruthy();
       expect(row.sourceArticle, row.code).toBeTruthy();
-      expect(typeof row.sourcePrintedPage, row.code).toBe('number');
+      /*
+       * MODULE 19 PART 0 ITEM 4 — ONE NAMED EXCEPTION, ASSERTED IN BOTH DIRECTIONS. The fourteen
+       * working days are read from a LAW (Insurance Contracts Law No. 11 of 2026, art. 4/ب), and
+       * the page of that article was not recorded — so the page is EMPTY, never guessed, and the
+       * row says where the law was read instead. Every other provider row still carries a page.
+       */
+      if (row.code === 'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS') {
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(
+          (row as { sourceReference?: string | null }).sourceReference,
+          row.code,
+        ).toContain('6048');
+      } else {
+        expect(typeof row.sourcePrintedPage, row.code).toBe('number');
+      }
     }
+    expect(
+      provider.filter((r) => r.sourcePrintedPage === null).map((r) => r.code),
+    ).toEqual(['INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS']);
   });
 });
 

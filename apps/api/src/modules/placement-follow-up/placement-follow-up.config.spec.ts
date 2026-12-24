@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COVER_NOTE_ALERT_HOURS_BEFORE_END,
+  COVER_NOTE_ALERT_HOURS_DEFAULT,
+  DEEMED_ACCEPTANCE_ARTICLE,
+  DEEMED_ACCEPTANCE_ARTICLE_EN,
   deriveApplicationStanding,
   deriveCoverNoteStanding,
+  effectiveReceiptDate,
   LETTER_BODY,
+  withdrawnResponseIds,
 } from './placement-follow-up.config';
 
 const LAST = '2027-02-01';
@@ -83,7 +87,12 @@ describe('deriveCoverNoteStanding — by hour and minute', () => {
     issuedAt: new Date('2027-01-10T08:30:00.000Z'),
     expiresAt: new Date('2027-01-20T16:45:00.000Z'),
   };
-  const at = (iso: string) => deriveCoverNoteStanding(note, new Date(iso));
+  const at = (iso: string) =>
+    deriveCoverNoteStanding(
+      note,
+      new Date(iso),
+      COVER_NOTE_ALERT_HOURS_DEFAULT,
+    );
 
   it('is not started one minute before its start, and in force at it', () => {
     expect(at('2027-01-10T08:29:00.000Z')).toBe('NOT_STARTED');
@@ -92,16 +101,108 @@ describe('deriveCoverNoteStanding — by hour and minute', () => {
 
   it('warns from the alert window, to the minute', () => {
     const windowStart = new Date(
-      note.expiresAt.getTime() - COVER_NOTE_ALERT_HOURS_BEFORE_END * 3_600_000,
+      note.expiresAt.getTime() - COVER_NOTE_ALERT_HOURS_DEFAULT * 3_600_000,
     );
     expect(
-      deriveCoverNoteStanding(note, new Date(windowStart.getTime() - 60_000)),
+      deriveCoverNoteStanding(
+        note,
+        new Date(windowStart.getTime() - 60_000),
+        COVER_NOTE_ALERT_HOURS_DEFAULT,
+      ),
     ).toBe('IN_FORCE');
-    expect(deriveCoverNoteStanding(note, windowStart)).toBe('ENDING_SOON');
+    expect(
+      deriveCoverNoteStanding(
+        note,
+        windowStart,
+        COVER_NOTE_ALERT_HOURS_DEFAULT,
+      ),
+    ).toBe('ENDING_SOON');
+  });
+
+  it('decision 221/2 — the window is the OFFICE’s own hours: the same minute reads differently for 48 and for 6', () => {
+    // 20 hours before the end: inside a 48-hour window, outside a 6-hour one.
+    const twentyHoursBefore = new Date(
+      note.expiresAt.getTime() - 20 * 3_600_000,
+    );
+    expect(deriveCoverNoteStanding(note, twentyHoursBefore, 48)).toBe(
+      'ENDING_SOON',
+    );
+    expect(deriveCoverNoteStanding(note, twentyHoursBefore, 6)).toBe(
+      'IN_FORCE',
+    );
+    // And the 6-hour office is alerted at its own minute, not a minute before.
+    const sixBefore = new Date(note.expiresAt.getTime() - 6 * 3_600_000);
+    expect(
+      deriveCoverNoteStanding(note, new Date(sixBefore.getTime() - 60_000), 6),
+    ).toBe('IN_FORCE');
+    expect(deriveCoverNoteStanding(note, sixBefore, 6)).toBe('ENDING_SOON');
   });
 
   it('has ended AT its end minute, not a day later', () => {
     expect(at('2027-01-20T16:44:00.000Z')).toBe('ENDING_SOON');
     expect(at('2027-01-20T16:45:00.000Z')).toBe('ENDED');
+  });
+});
+
+describe('module 19 part 0 — the law’s name, and corrections', () => {
+  it('item 3 — it is the law of insurance CONTRACTS, in both languages', () => {
+    expect(DEEMED_ACCEPTANCE_ARTICLE).toBe(
+      'قانون عقود التأمين رقم (11) لسنة 2026، المادة 4/ب',
+    );
+    expect(DEEMED_ACCEPTANCE_ARTICLE_EN).toBe(
+      'Insurance Contracts Law No. 11 of 2026, art. 4/b',
+    );
+    // The wrong name, by its exact words: «قانون التأمين رقم» with no «عقود».
+    expect(DEEMED_ACCEPTANCE_ARTICLE).not.toContain('قانون التأمين رقم');
+    expect(DEEMED_ACCEPTANCE_ARTICLE_EN).not.toMatch(/(^|[^s] )Insurance Law/);
+  });
+
+  const at = (iso: string) => new Date(iso);
+
+  it('item 5 — the date in force is the LATEST correction’s; with none it is the one first typed', () => {
+    expect(effectiveReceiptDate('2027-01-04', [])).toBe('2027-01-04');
+    expect(
+      effectiveReceiptDate('2027-01-04', [
+        {
+          responseId: null,
+          correctedReceivedOn: '2027-01-11',
+          createdAt: at('2027-02-02T10:00:00Z'),
+        },
+        {
+          responseId: null,
+          correctedReceivedOn: '2027-01-06',
+          createdAt: at('2027-02-01T10:00:00Z'),
+        },
+      ]),
+    ).toBe('2027-01-11');
+  });
+
+  it('item 5 — a withdrawn answer does not move the receipt date, and is named', () => {
+    const corrections = [
+      {
+        responseId: 'r-1',
+        correctedReceivedOn: null,
+        createdAt: at('2027-02-03T10:00:00Z'),
+      },
+    ];
+    expect(effectiveReceiptDate('2027-01-04', corrections)).toBe('2027-01-04');
+    expect([...withdrawnResponseIds(corrections)]).toEqual(['r-1']);
+    expect(withdrawnResponseIds([]).size).toBe(0);
+  });
+
+  it('item 5 — the standing is derived WITHOUT a withdrawn refusal: a fixture on each side', () => {
+    const refusal = {
+      kind: 'REFUSED' as const,
+      respondedOn: '2027-01-20',
+      inWriting: true,
+    };
+    // Standing with the mistyped refusal on the record…
+    expect(deriveApplicationStanding(LAST, [refusal], '2027-02-05').state).toBe(
+      'REFUSED',
+    );
+    // …and with it withdrawn (the service filters it out before deriving).
+    expect(deriveApplicationStanding(LAST, [], '2027-02-05').state).toBe(
+      'DEEMED_ACCEPTED',
+    );
   });
 });

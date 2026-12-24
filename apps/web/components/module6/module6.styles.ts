@@ -30,6 +30,11 @@ export const m6QuietStyle: CSSProperties = {
   fontSize: 'var(--text-sm, 0.875rem)',
   color: 'var(--ink-secondary)',
 };
+/** A withdrawn company answer: it stays on the record, struck (module 19 part 0 item 5). */
+export const m6StruckStyle: CSSProperties = {
+  textDecoration: 'line-through',
+  color: 'var(--ink-secondary)',
+};
 export const m6CheckStyle: CSSProperties = {
   width: 'auto',
   minHeight: 0,

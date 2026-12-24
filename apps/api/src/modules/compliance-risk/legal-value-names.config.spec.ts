@@ -72,6 +72,8 @@ const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY',
   'ARTICLE_14C_SUSPENSION_LIMIT_YEARS',
   'MIN_INSURERS_PER_REQUEST',
+  // Module 19 part 0 item 4 — the fourteen working days of the Insurance Contracts Law.
+  'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS',
 ];
 
 describe('legal-value names — hers, or the article', () => {

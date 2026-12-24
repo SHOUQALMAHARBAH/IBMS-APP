@@ -1,3 +1,4 @@
+import { SecurityModule } from '../security/security.module';
 import { Module } from '@nestjs/common';
 import { RfqController } from './rfq.controller';
 import { RfqInsurerController } from './rfq-insurer.controller';
@@ -50,6 +51,9 @@ import { BranchStampService } from '../../common/branch-stamp.service';
      * than `RbacModule`: that module imports `AuthModule` and the dependency would be circular,
      * which is the reason `PermissionsModule` was extracted in the first place. */
     PermissionsModule,
+    // Decision 221/3 — the package opens the customer's own number, phone and email for the
+    // boxes that name them; `EncryptionService` audits each opening.
+    SecurityModule,
   ],
   controllers: [
     RfqController,
@@ -91,6 +95,6 @@ import { BranchStampService } from '../../common/branch-stamp.service';
   // QuotationModule (backlog Part C #13) reads the parent RFQ + its insurer
   // shortlist through RfqRepository — a quote can only come from a
   // shortlisted insurer.
-  exports: [RfqRepository],
+  exports: [RfqRepository, RfqService, RfqPackageService],
 })
 export class RfqModule {}

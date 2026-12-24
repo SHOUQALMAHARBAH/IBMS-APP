@@ -41,6 +41,10 @@ export const NOTIFICATION_KINDS = [
    * art. 4/b), and a cover note inside its last hours. Both clear when the work is done. */
   'application_deemed_accepted',
   'cover_note_ending',
+  /* MODULE 19 ITEM 10 — a request arrived at a COMPANY and nobody there has opened it; and, for
+   * the office employee who sent a request, something came back (owner decision 212/أ). */
+  'gate_request_new',
+  'gate_reply_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -146,32 +150,36 @@ export function listNotifications(): Promise<NotificationFeed> {
  * is now what makes a kind added to the api without a word here fail the build for BOTH readers
  * at once.
  */
-export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = {
-  sla_overdue: 'notifSlaOverdue',
-  claim_followup: 'notifClaimFollowup',
-  aml_alert: 'notifAmlAlert',
-  screening_match: 'notifScreeningMatch',
-  service_request_assigned: 'notifServiceRequestAssigned',
-  customer_pending_kyc: 'notifCustomerPendingKyc',
-  kyc_awaiting_decision: 'notifKycAwaitingDecision',
-  new_permission: 'notifNewPermission',
-  // OWNER DECISION 167/10. This is a total `Record<NotificationKind, TranslationKey>`, so the
-  // COMPILER demanded these three the moment the union grew — which is the mechanism
-  // `notification-kinds-parity.spec.ts` exists to back up one level out, where the union is
-  // hand-copied and the compiler cannot see the api at all.
-  claim_new: 'notifClaimNew',
-  policy_awaiting_check: 'notifPolicyAwaitingCheck',
-  recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
-  // OWNER DECISIONS 185/187 — and the total `Record` demanded this one too, the moment the union
-  // above grew. Fourth time that mechanism has caught a missing word before a reader could.
-  owner_transfer_received: 'notifOwnerTransferReceived',
-  // OWNER DECISION 135 — and the total `Record` demanded this one too, the FIFTH time that
-  // mechanism has caught a missing word before a reader could.
-  legal_value_changed: 'notifLegalValueChanged',
-  // MODULE 6 PART 3 — art. 4/b's deemed acceptance, and a cover note about to end.
-  application_deemed_accepted: 'notifApplicationDeemedAccepted',
-  cover_note_ending: 'notifCoverNoteEnding',
-};
+export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> =
+  {
+    sla_overdue: 'notifSlaOverdue',
+    claim_followup: 'notifClaimFollowup',
+    aml_alert: 'notifAmlAlert',
+    screening_match: 'notifScreeningMatch',
+    service_request_assigned: 'notifServiceRequestAssigned',
+    customer_pending_kyc: 'notifCustomerPendingKyc',
+    kyc_awaiting_decision: 'notifKycAwaitingDecision',
+    new_permission: 'notifNewPermission',
+    // OWNER DECISION 167/10. This is a total `Record<NotificationKind, TranslationKey>`, so the
+    // COMPILER demanded these three the moment the union grew — which is the mechanism
+    // `notification-kinds-parity.spec.ts` exists to back up one level out, where the union is
+    // hand-copied and the compiler cannot see the api at all.
+    claim_new: 'notifClaimNew',
+    policy_awaiting_check: 'notifPolicyAwaitingCheck',
+    recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
+    // OWNER DECISIONS 185/187 — and the total `Record` demanded this one too, the moment the union
+    // above grew. Fourth time that mechanism has caught a missing word before a reader could.
+    owner_transfer_received: 'notifOwnerTransferReceived',
+    // OWNER DECISION 135 — and the total `Record` demanded this one too, the FIFTH time that
+    // mechanism has caught a missing word before a reader could.
+    legal_value_changed: 'notifLegalValueChanged',
+    // MODULE 6 PART 3 — art. 4/b's deemed acceptance, and a cover note about to end.
+    application_deemed_accepted: 'notifApplicationDeemedAccepted',
+    cover_note_ending: 'notifCoverNoteEnding',
+    // MODULE 19 ITEM 10 — the portal's two notices.
+    gate_request_new: 'notifGateRequestNew',
+    gate_reply_received: 'notifGateReplyReceived',
+  };
 
 /**
  * The reader has SEEN their transfer notifications.

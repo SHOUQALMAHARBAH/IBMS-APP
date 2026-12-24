@@ -55,6 +55,7 @@ import {
   rfqDeclineReadbackStyle,
 } from '../../../../components/rfq/rfq.styles';
 import { SendReadinessPanel } from '../../../../components/module6/SendReadinessPanel';
+import { OfficeGatePanel } from '../../../../components/gate/OfficeGatePanel';
 import {
   useJourneySteps,
   NextStepButton,
@@ -729,6 +730,23 @@ export default function RfqDetailPage() {
                   heldSentence={held?.sentence ?? null}
                   reloadSignal={readinessSignal}
                   onChanged={() => setHeld(null)}
+                />
+                {/*
+            🔴 MODULE 19 ITEM 8 — WHICH ROUTE EACH COMPANY HAS, BEFORE SENDING. A company linked to
+            a portal organization receives inside the system; one this office registered itself
+            keeps the download above. What comes back through the portal — a question, an approved
+            price, a decline, the two letters — is read on the same card.
+          */}
+                <OfficeGatePanel
+                  rfqId={rfq.id}
+                  names={Object.fromEntries(
+                    rfq.insurerSubmissions.map((submission) => [
+                      submission.id,
+                      insurerDisplayName(submission.insurer, language),
+                    ]),
+                  )}
+                  reloadSignal={readinessSignal}
+                  onChanged={() => void load()}
                 />
                 <PrivacyNoticeDisplay
                   touchpoint="rfq_market_placement"

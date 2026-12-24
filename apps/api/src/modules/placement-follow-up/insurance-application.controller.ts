@@ -9,6 +9,8 @@ import {
   ByOpportunityRequiredQuery,
   RecordApplicationDto,
   RecordApplicationResponseDto,
+  CorrectReceiptDateDto,
+  WithdrawApplicationResponseDto,
 } from './dto/placement-follow-up.dto';
 
 /**
@@ -61,5 +63,31 @@ export class InsuranceApplicationController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.followUp.recordResponse(id, dto, user);
+  }
+
+  /**
+   * 🔴 MODULE 19 PART 0 ITEM 5 — a mistyped receipt date is CORRECTED: a new row with a written
+   * reason; the earlier date and who changed it stay; the last day is recomputed.
+   */
+  @RequirePermissions('insurance-application.manage')
+  @Post(':id/receipt-date-corrections')
+  correctReceiptDate(
+    @Param('id') id: string,
+    @Body() dto: CorrectReceiptDateDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.followUp.correctReceiptDate(id, dto, user);
+  }
+
+  /** The same for a mistyped company answer: withdrawn with its reason, never deleted. */
+  @RequirePermissions('insurance-application.manage')
+  @Post(':id/responses/:responseId/withdrawals')
+  withdrawResponse(
+    @Param('id') id: string,
+    @Param('responseId') responseId: string,
+    @Body() dto: WithdrawApplicationResponseDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.followUp.withdrawResponse(id, responseId, dto, user);
   }
 }
