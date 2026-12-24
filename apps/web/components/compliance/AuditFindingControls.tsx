@@ -21,7 +21,7 @@ import {
   type InternalAuditFinding,
 } from '../../lib/compliance-risk/internal-audit-finding-api';
 import { auditActionStackStyle, auditActionRowStyle } from './audit-finding.styles';
-import { DateInput } from '../../components/ui';
+import { ActForm, DateInput } from '../../components/ui';
 
 /**
  * Recording a finding.
@@ -161,7 +161,28 @@ export function AuditFindingActions({
   return (
     <span style={auditActionStackStyle}>
       {canRecord ? (
-        <span style={auditActionRowStyle}>
+        /*
+         * 🔴 WALK 2 ROW 14 — «زرّ معطَّل … تُضغَط ولا يحدث شيء ولا جملة».
+         *
+         * ⚠️ THE OLD GUARD'S REASONING WAS RIGHT AND ITS PLACE WAS WRONG: «the route records a
+         * remediation ACTION, so an empty one would write a row saying something was done and
+         * naming nothing» — true, and `required` on the box says it where the browser can act on
+         * it, which is what turns the refusal into a sentence under the right control.
+         */
+        <ActForm
+          labels={{ remediationAction: t('iafRemediationActionLabel') }}
+          onValidSubmit={() =>
+            void run(() =>
+              recordInternalAuditFindingRemediation(finding.id, text),
+            )
+          }
+          submitLabel={t('iafSaveRemediationButton')}
+          busy={busy}
+          variant="secondary"
+          size="sm"
+          style={auditActionRowStyle}
+          submitTestId={`iaf-save-remediation-${finding.id}`}
+        >
           {/*
             * ⚠️ `aria-label` AND NOT `Field` — this sits inside a table cell under a column
             * heading that already names it, so a visible label would be the same word twice in one
@@ -169,29 +190,14 @@ export function AuditFindingActions({
             */}
           <TextInput
             aria-label={t('iafRemediationActionAria')}
+            name="remediationAction"
+            required
             placeholder={t('iafRemediationActionLabel')}
             value={draft ?? ''}
             onChange={(e) => onDraft(e.target.value)}
             data-iaf-remediation={finding.id}
           />
-          <Button
-            variant="secondary"
-            size="sm"
-            /*
-             * ⚠️ DISABLED ON AN EMPTY DRAFT, which is the shipped guard and worth keeping: the
-             * route records a remediation ACTION, so an empty one would write a row saying
-             * something was done and naming nothing.
-             */
-            disabled={busy || text === ''}
-            onClick={() =>
-              void run(() =>
-                recordInternalAuditFindingRemediation(finding.id, text),
-              )
-            }
-          >
-            {t('iafSaveRemediationButton')}
-          </Button>
-        </span>
+        </ActForm>
       ) : null}
       {canClose ? (
         <Button
