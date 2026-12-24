@@ -468,8 +468,18 @@ def report() -> None:
     rows = parse(CHECKLIST.read_text(encoding="utf-8")) if CHECKLIST.exists() else []
     ready = [r for r in rows if r["state"].strip() == READY]
     opened = [r for r in rows if r["state"].strip() == OPEN]
-    say("message 77 — %d rows · %d ready for the walk · %d open"
-        % (len(rows), len(ready), len(opened)))
+    # ⚠️ BOTH POPULATIONS, NAMED. This printed «49 rows · 45 ready» while the two hand-over papers
+    #   print «45 · 41» — both correct, and a reader comparing them has no way to know why. The
+    #   requests are what the owner asked for; the four `0a`–`0d` rows are this branch's own
+    #   scaffolding, which `counted()` has always kept out of her figure.
+    r_total, r_ready, r_open = counted(rows)
+    say("message 77 — %d requests · %d ready for the walk · %d open"
+        % (r_total, r_ready, r_open))
+    say("           (+ %d scaffolding rows 0a–0d, each proved by a gate — %d table rows in all)"
+        % (len(rows) - r_total, len(rows)))
+    if len(ready) + len(opened) != len(rows):
+        say("           ⚠️ %d row(s) are in neither state, which the findings below name."
+            % (len(rows) - len(ready) - len(opened)))
     say("⛔ «done» is not a state here. The coordinator's walk is what closes a row.")
     found = findings()
     if found:

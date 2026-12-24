@@ -110,13 +110,26 @@ if command -v powershell > /dev/null 2>&1; then
     echo "REFUSED: could not read how much memory is free." >&2
     exit 1
   fi
-  # ⚠️ THE FLOOR IS BRACKETED, NOT PRECISE, AND SAYS SO. Measured: the seed was killed without a
-  # message at **226 MB** and completed at **1249 MB**; there is no measurement between, so the
-  # default sits at the only level it is KNOWN to work rather than at a guess below it.
+  # ⚠️ THE FLOOR IS BRACKETED, NOT PRECISE, AND SAYS SO — AND THE BRACKET HAS NARROWED.
+  #
+  # This comment used to read «killed at 226 MB, completed at 1249 MB; there is no measurement
+  # between». 🔴 There are nine now, all from message 77's own live runs, and every one of them
+  # COMPLETED a full rebuild-and-run: **841 · 1000 · 1040 · 1044 · 1112 · 1167 · 1206 · 1262 ·
+  # 1353 MB** (measured 2026-12-22 → 2026-12-24, on an 8 GB host where the agent itself holds a
+  # gigabyte). ⚠️ And the one run that started at **936 MB** and died owes nothing to memory — it
+  # died on `CACError: Unknown option --poolOptions`, which is why a figure printed beside a
+  # failure is not its cause.
+  #
+  # ⛔ THE DEFAULT IS NOT LOWERED TO 841. A floor is cheap and an OOM kill is twenty minutes and a
+  # 57-byte log, and the level at which the seed actually dies is still unmeasured between 226 and
+  # 841. ⟶ So the default stays where it is KNOWN to work and the measured range is written down,
+  # which is what a caller needs in order to override it honestly.
   #
   # ⛔ OVERRIDABLE, because the floor exists to catch a machine loaded with LEFTOVERS — and a
   # caller who has just proved there are none (no stray listener, one agent, nothing on the
-  # runner's ports) knows something this script cannot measure. `WALK_MEMORY_FLOOR_MB=1000`.
+  # runner's ports) knows something this script cannot measure. `WALK_MEMORY_FLOOR_MB=860`.
+  # ⚠️ And the reading MOVES: 963 → 892 → 713 → 1113 MB inside ten minutes on an otherwise idle
+  # host, so a refusal is worth re-reading before it is argued with.
   floor_mb="${WALK_MEMORY_FLOOR_MB:-1200}"
   if [ "$free_mb" -lt "$floor_mb" ]; then
     echo "REFUSED: only ${free_mb} MB of memory is free (floor ${floor_mb})." >&2
