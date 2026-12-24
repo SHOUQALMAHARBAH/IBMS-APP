@@ -495,7 +495,7 @@ _free(
     "emailRedirectLabel", "emailTenantLabel", "pcAccountLabel", "legalValuesCode",
     "legalValuesColArticle", "legalValuesColPage", "legalValuesValue", "officeValuesValue",
     "slapCreateCode", "slapCreateDuration", "bcpRpoHours", "bcpRtoHours",
-    "incSubjectsEstimateLabel", "spTargetNewProspects", "opPiCoverageLimitLabel",
+    "incSubjectsEstimateLabel", "spTargetNewProspects", "opPiCoverageLimitLabel", "opPiDeductibleLabel",
     "leadsStaleSettingLabel", "dpolRenewalWindowLabel", "crateRateAria", "crateVatAria",
 )
 

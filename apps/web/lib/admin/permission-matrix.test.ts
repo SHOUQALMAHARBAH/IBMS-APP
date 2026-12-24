@@ -239,7 +239,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * mints. `scope: 'OFFICE'` like its two predecessors, so the grid DOES offer it, with no role
      * holding it — which is the owner's own answer: «كل مكتب يقرّر (القاعدة ١٣١). أخضر، بلا دور».
      */
-    expect(PERMISSION_CATALOGUE.length).toBe(242);
+    /* ⚠️ 242 → 244 ON 2026-12-24 — module 5's `insurer-agreement.read` and `.manage` (owner
+       decision 211 answer 6): no role in any real office holds either. */
+    expect(PERMISSION_CATALOGUE.length).toBe(244);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -259,8 +261,15 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * ⚠️ And both new rows needed a FAMILY NAME, which neither family had — see
      * `PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION`.
      */
-    expect(crud.length).toBe(23);
-    expect(crud.flatMap(codesOfRow).length).toBe(63);
+    /*
+     * ⚠️ 23 → 24 FAMILIES AND 63 → 65 FAMILY CODES ON 2026-12-24: module 5's `insurer-agreement`
+     * (owner decision 211). Unlike the seven single codes before it, this one IS a family by the
+     * rule — `familyOf` gives both codes `insurer-agreement`, and `read` and `manage` are both in
+     * the verb list — so the grid offers it as one row of states rather than two toggles, and
+     * the toggle count below does not move.
+     */
+    expect(crud.length).toBe(24);
+    expect(crud.flatMap(codesOfRow).length).toBe(65);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*

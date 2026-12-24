@@ -82,6 +82,14 @@ const EXPECTED = {
   // would not see it because both rows pass their own policy.
   'ALTER TABLE "RegulatoryActionScopeBranch" DROP CONSTRAINT "RegulatoryActionScopeBranch_branch_same_org_fkey";':
     'composite tenant FK, raw SQL by design — an act that cited a branch belonging to a different office would suspend a branch the regulator never named',
+  // MODULE 5 — the office's agreement with an insurer, and the vendor row an insurer's
+  // data-processing agreement is recorded through. The same class as every sibling here: without
+  // the composite FK one office's row could name ANOTHER office's insurer record, and RLS would
+  // not see it because both rows pass their own policy.
+  'ALTER TABLE "InsurerAgreement" DROP CONSTRAINT "InsurerAgreement_insurer_same_org_fkey";':
+    'composite tenant FK, raw SQL by design — an agreement that cited an insurer record belonging to a different office would put one office\'s terms on a company another office recorded',
+  'ALTER TABLE "Vendor" DROP CONSTRAINT "Vendor_insurer_same_org_fkey";':
+    'composite tenant FK, raw SQL by design — a vendor that cited another office\'s insurer record would attach this office\'s data-processing agreement to a company it never recorded',
   'ALTER TABLE "InsurerOfferedLine" DROP CONSTRAINT "InsurerOfferedLine_insurer_same_org_fkey";':
     'composite tenant FK, raw SQL by design',
   'ALTER TABLE "InsurerOfferedLine" DROP CONSTRAINT "InsurerOfferedLine_office_line_same_org_fkey";':

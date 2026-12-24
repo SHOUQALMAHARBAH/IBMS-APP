@@ -320,6 +320,16 @@ describe('decision 131 — what the notification says a code controls', () => {
        * this line landed, which is the FIFTH time this guard has made a declaration earn itself.
        */
       ['calendar/working-week', ['calendar', 'working-week.controller.ts']],
+      /*
+       * 2026-12-24 — module 5's two agreement codes (owner decision 211). TWO controllers,
+       * because the codes are named on two: the agreement's own routes, and the insurer file's
+       * two reads, which admit them so an agreement reader can open the file the tab is on.
+       */
+      [
+        'insurers/:insurerId/agreement',
+        ['insurer', 'insurer-agreement.controller.ts'],
+      ],
+      ['insurers', ['insurer', 'insurer.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];

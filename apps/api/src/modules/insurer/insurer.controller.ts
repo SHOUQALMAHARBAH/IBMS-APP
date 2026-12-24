@@ -119,7 +119,23 @@ export class InsurerController {
     return this.insurers.searchForPicker(query);
   }
 
-  @RequirePermissions('insurer.read')
+  /*
+   * MODULE 5, OWNER DECISION 211 ANSWER 6 — A ROUTE WIDENING, NEVER A GRANT (decision 170
+   * ruling 1: «the screen's own permission opens the screen's own read»).
+   *
+   * The agreement is the FOURTH TAB of the insurer's file, so whoever she decided reads the
+   * agreement has to be able to open that file. Her set is manager · placement · finance ·
+   * compliance, and MEASURED 2026-12-24 finance does not hold `insurer.read` — so the tab she
+   * gave finance would have been a tab on a screen finance is refused. The any-of admits the
+   * two agreement codes beside it; `route-role-reach.spec.ts` pins the set BY NAME, and the one
+   * role it adds is the finance officer of the two DEMO offices. ⛔ Nobody is granted
+   * `insurer.read`, and no WRITE on this controller is widened.
+   */
+  @RequirePermissions(
+    'insurer.read',
+    'insurer-agreement.read',
+    'insurer-agreement.manage',
+  )
   @Get()
   list(@Query() query: ListInsurersQueryDto) {
     return this.insurers.list(query);
@@ -128,7 +144,12 @@ export class InsurerController {
   /** One record. Another office's id is a 404, not a 403 — see the service. The
    *  UUID pipe is what keeps a malformed id a 400 rather than a database round
    *  trip. */
-  @RequirePermissions('insurer.read')
+  // The same any-of as the list above, for the same reason (owner decision 211 answer 6).
+  @RequirePermissions(
+    'insurer.read',
+    'insurer-agreement.read',
+    'insurer-agreement.manage',
+  )
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.insurers.get(id);

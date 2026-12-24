@@ -9,6 +9,8 @@ export interface PiPolicy {
   id: string;
   insurerName: string;
   coverageLimit: string;
+  /** Module 5 Part 2 — the policy's deductible, a money string; `null` when none is recorded. */
+  deductible: string | null;
   expiresAt: string;
   claimsHistorySummary: string | null;
   isCurrentlyLapsed: boolean;
@@ -26,6 +28,7 @@ export function getCurrentPiPolicy(): Promise<PiPolicy> {
 export function createPiPolicy(body: {
   insurerName: string;
   coverageLimit: string;
+  deductible?: string;
   expiresAt: string;
   claimsHistorySummary?: string;
 }): Promise<PiPolicy> {

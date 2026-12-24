@@ -32,6 +32,7 @@ import { deriveRegistrationPackState } from './registration-pack.config';
 import type { RegisterBrokerageOfficeDto } from './dto/register-brokerage-office.dto';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import { rfqQuoteResponseBaselineData } from '../sla/rfq-quote-response-baseline';
 
 /**
  * MODULE 0-ب ITEM (d) — REGISTERING A BROKERAGE OFFICE.
@@ -362,6 +363,21 @@ export class OfficeRegistrationService {
             insurerName: dto.piInsurerName,
             coverageLimit: toMoney(dto.piCoverageLimit),
             expiresAt: parseCalendarDate(dto.piExpiresAt, 'piExpiresAt'),
+          },
+        });
+
+        /*
+         * OWNER DECISION 211 ANSWER 5 (module 5) — the office's general quote-response period.
+         * It was the schema's own default, true of every office with no row; it lives in the
+         * per-office durations table now, so a new office is GIVEN its row here — otherwise this
+         * office's first request for quotes would be refused. See `rfq-quote-response-baseline.ts`
+         * for why this is the only duration row registration writes.
+         */
+        await tx.slaPolicy.create({
+          data: {
+            organizationId,
+            ...rfqQuoteResponseBaselineData(),
+            createdByUserId: actor.id,
           },
         });
 

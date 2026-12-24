@@ -99,6 +99,12 @@ const ACTIVE_INSURER = {
   claimsContactEmail: "sami@yarmouk.test",
   underwriterContact: "Underwriting desk",
   createdAt: "2026-03-01T00:00:00.000Z",
+  // Module 5 part 1 — the wire shape since the update trail and the three broker-relations fields.
+  // `updatedAt: null` is «this office has never edited the record», which the file says in words.
+  updatedAt: null,
+  brokerRelationsName: null,
+  brokerRelationsEmail: null,
+  brokerRelationsPhone: null,
 };
 
 const LOCAL_INSURER = {

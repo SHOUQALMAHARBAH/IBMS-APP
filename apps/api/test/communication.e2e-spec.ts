@@ -150,7 +150,11 @@ describe('Customer Communication (e2e) — backlog Part C #44', () => {
       data: { customerId: customer.id },
     });
     const rfq = await prisma.rFQ.create({
-      data: { opportunityId: opp.id, insuranceLine: 'Property All Risks' },
+      data: {
+        followUpThresholdDays: 9,
+        opportunityId: opp.id,
+        insuranceLine: 'Property All Risks',
+      },
     });
     const rfqCorr = await prisma.communicationLog.create({
       data: {

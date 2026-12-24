@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 457 |
-| distinct fields | 303 |
-| decided `pick-list ✓` (done) | 73 |
+| text controls on screens | 463 |
+| distinct fields | 307 |
+| decided `pick-list ✓` (done) | 76 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 228 |
+| decided `free text` | 229 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -165,6 +165,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `incRootCauseAria` | free text | /incidents | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `incSubjectsEstimateLabel` | free text | /incidents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `incTitleLabel` | free text | /incidents | a person's or a company's own name — the thing a register exists to record, and no list contains it |
+| `insAgrCollectionByLabel` | pick-list ✓ | components/insurer/InsurerAgreementPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `insAgrRemittanceBasisLabel` | pick-list ✓ | components/insurer/InsurerAgreementPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `insAgrSettlementCycleLabel` | pick-list ✓ | components/insurer/InsurerAgreementPane | already a pick-list, fed from data |
 | `insDetailRatingAgencyLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
 | `insDetailRatingLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
 | `insDetailStructureLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | already a pick-list, fed from data |
@@ -216,6 +219,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `opEventPolicyIdLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
 | `opMitigationActionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opPiCoverageLimitLabel` | free text | /operational-pi-risk | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `opPiDeductibleLabel` | free text | /operational-pi-risk | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `opPiInsurerLabel` | free text | /operational-pi-risk | 7l — FREE TEXT, and the earlier decision here («`Insurer` is a register it keeps, so the name is a lookup») was wrong about WHICH set. 🔴 A professional-indemnity policy insures the BROKER, where `Insurer` is the register of companies the office PLACES BUSINESS WITH — the two overlap and are not the same, so a picker over that register would refuse the office's own PI insurer whenever it is not one of its markets. ⛔ And `ProfessionalIndemnityPolicy` carries no `insurerId` to resolve against: the column is a NAME because the company may be anyone |
 | `opRiskDescriptionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opRiskTypeLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |

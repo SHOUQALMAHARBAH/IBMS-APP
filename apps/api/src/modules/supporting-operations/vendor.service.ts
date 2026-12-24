@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { Prisma } from '@ibms/db';
 import type { Vendor } from '@ibms/db';
 import { VendorRepository } from '../../repositories/vendor.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -65,17 +67,63 @@ export class VendorService {
   ) {}
 
   async create(dto: CreateVendorDto, actorUserId: string): Promise<Vendor> {
-    const vendor = await this.vendors.create({
-      name: dto.name,
-      vendorType: dto.vendorType,
-    });
+    /*
+     * MODULE 5 PART 2 — a vendor row that names an insurer record. Three refusals, each by name,
+     * the first carrying its own code (`check:error-sentences` refuses an uncoded 400, rightly:
+     * the reason would reach a reader as «حدث خطأ ما»): a link on a non-insurer vendor; an
+     * insurer this office does not hold is «not found»; and a second vendor row for the same
+     * insurer is a conflict, because «this company's data-processing agreement» must have one
+     * answer (`Vendor_one_per_insurer`).
+     */
+    if (dto.insurerId !== undefined) {
+      if (dto.vendorType !== 'insurer') {
+        throw new BadRequestException(
+          refusal(
+            'VENDOR_INSURER_LINK_NEEDS_INSURER_TYPE',
+            'insurerId may only be sent with vendorType "insurer".',
+          ),
+        );
+      }
+      if (!(await this.vendors.insurerExists(dto.insurerId))) {
+        throw new NotFoundException('Insurer not found');
+      }
+      if ((await this.vendors.findByInsurerId(dto.insurerId)) !== null) {
+        throw new ConflictException(
+          'This insurer is already registered as a vendor. Open that vendor record to manage its data-processing agreement.',
+        );
+      }
+    }
+
+    let vendor: Vendor;
+    try {
+      vendor = await this.vendors.create({
+        name: dto.name,
+        vendorType: dto.vendorType,
+        ...(dto.insurerId === undefined ? {} : { insurerId: dto.insurerId }),
+      });
+    } catch (err) {
+      // The race the read above cannot close: two registrations for one insurer at once.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'This insurer is already registered as a vendor. Open that vendor record to manage its data-processing agreement.',
+        );
+      }
+      throw err;
+    }
 
     await this.safeAudit({
       userId: actorUserId,
       action: 'CREATE',
       entityType: 'Vendor',
       entityId: vendor.id,
-      afterValue: { name: vendor.name, vendorType: vendor.vendorType },
+      afterValue: {
+        name: vendor.name,
+        vendorType: vendor.vendorType,
+        ...(vendor.insurerId === null ? {} : { insurerId: vendor.insurerId }),
+      },
     });
 
     return vendor;

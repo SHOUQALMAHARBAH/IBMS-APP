@@ -557,7 +557,7 @@ model Organization {
   insurers                            Insurer[]
   insurerPerformanceScores            InsurerPerformanceScore[]
   insurerProducts                     InsurerProduct[]
-  insurerSlaAgreements                InsurerSlaAgreement[]
+  insurerAgreements                   InsurerAgreement[]
   interactions                        Interaction[]
   internalAuditFindings               InternalAuditFinding[]
   invoices                            Invoice[]
@@ -3012,7 +3012,13 @@ model RFQ {
   officeInsuranceLineId     String?
   officeInsuranceLine       OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
   issuedAt                  DateTime             @default(now())
-  followUpThresholdDays     Int                  @default(9) // Part 3.7-style configurable follow-up
+  /// OWNER DECISION 211 ANSWER 5 — THE DEFAULT OF NINE LEFT THIS COLUMN. It was `@default(9)`:
+  /// one number, in the schema, for every company and every office, with no source. The general
+  /// figure lives in the durations table now (`SlaPolicy`, process `rfq_quote_response`, seeded at
+  /// 9 working days, INTERNAL_POLICY and so editable by the office and ⛔ never called legal), and
+  /// `RfqService.create` reads the row in force when the request names no figure of its own. The
+  /// column keeps what each request STARTED on («والمعاملة تمشي على الرقم الذي بدأت عليه»).
+  followUpThresholdDays     Int
   // Process 11 (backlog Part C #11) provenance — the Placement Officer who
   // issued this RFQ. Bare scalar; the AuditLogEntry CREATE row is authoritative.
   issuedByUserId            String?
@@ -5129,6 +5135,15 @@ model ProfessionalIndemnityPolicy {
   policyNumber         String?
   insurerName          String
   coverageLimit        Decimal      @db.Decimal(18, 3)
+  /// MODULE 5 PART 2 (migration 2) — «مبلغ التحمّل المقتطَع» (module paper §٤.٤): the third of
+  /// the three things the paper lists, and the only one that had no column.
+  ///
+  /// ⛔ NULLABLE, NO DEFAULT, **NO CHECK CONSTRAINT AND NO MINIMUM ANYWHERE** — the paper's
+  /// prohibition 1: «ولا حدٌّ أدنى يُخترَع لوثيقةِ المسؤوليةِ المهنية. رقمٌ نكتبه نحن = نظامُنا يقول
+  /// لوسيطٍ إنّ القانونَ يفرض شيئاً والقانونُ ما يفرضه.» The Central Bank's decision on the terms and
+  /// amounts has not been issued. `pi-policy.no-minimum.spec.ts` and the e2e beside it assert the
+  /// ABSENCE: a deductible of 0.001 and a cover of 0.001 are both accepted.
+  deductible           Decimal?     @db.Decimal(18, 3)
   expiresAt            DateTime
   claimsHistorySummary String?
 
@@ -6403,10 +6418,26 @@ model Vendor {
   // Customer.searchVector's own comment.
   searchVector                     Unsupported("tsvector")?
 
+  /// MODULE 5 PART 2 (migration 3) — THE DATA-PROCESSING AGREEMENT REACHES AN INSURER THROUGH THIS.
+  ///
+  /// Module paper §٤.١: «اتفاقيةُ معالجةِ بياناتٍ لكلِّ شركة، لأنّ إرسالَ بياناتِ عميلٍ لشركةٍ نقلُ
+  /// بياناتٍ بمعنى القانون.» `DataProcessingAgreement` hangs off `Vendor` and `vendorType` already
+  /// lists `insurer` — but nothing said WHICH insurer a vendor row is. This nullable link does,
+  /// and it is on the VENDOR rather than on the agreement so that the existing maker-checker and
+  /// DPO approval are REUSED exactly as they are: an insurer's DPA is an ordinary vendor DPA
+  /// whose vendor happens to name an `Insurer` row. ⛔ Not a second approval flow.
+  ///
+  /// Same-office by the raw-SQL composite FK `Vendor_insurer_same_org_fkey`, and at most ONE
+  /// vendor row per insurer (`Vendor_one_per_insurer`, partial unique) so «the insurer's DPA»
+  /// has one answer.
+  insurerId String?
+  insurer   Insurer? @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+
   dataProcessingAgreements DataProcessingAgreement[]
   dataSharingApprovals     DataSharingApproval[]
 
   @@index([organizationId])
+  @@index([insurerId])
 }
 
 /// Part 7.5 — mandatory for Medium/High tier before go-live; High tier
@@ -7971,6 +8002,16 @@ model Insurer {
   isActive                    Boolean       @default(true)
   createdAt                   DateTime      @default(now())
 
+  /// MODULE 5 PART 1 (migration 4) — the office's own record of a company had NO UPDATE TRAIL
+  /// (`docs/field-report-v5.md` §2, fields 34–36: `updated_at` / `updated_by`). Both NULLABLE and
+  /// ⛔ NOT back-filled: a row nobody has edited since this column existed has no «last edited»
+  /// fact to state, and copying `createdAt` into it would be a date that never happened. NOT
+  /// `@updatedAt` either — Prisma would stamp it on ANY write, including the deactivate/reactivate
+  /// pair, which is a status act with its own audit row and not an edit of the record's fields.
+  /// `InsurerService.update` is the one writer.
+  updatedAt       DateTime?
+  updatedByUserId String?
+
   /// What the COMPANY offers — directory-visible. Replaced `linesOffered String[]`,
   /// which was free text with no referent and which nothing had ever written.
   offeredLines         InsurerOfferedLine[]
@@ -7982,7 +8023,12 @@ model Insurer {
   /// see `OfficeInsurerFormTemplate` for why the two are separate models rather than
   /// one table with an `organizationId`.
   officeFormTemplates  OfficeInsurerFormTemplate[]
-  slaAgreements        InsurerSlaAgreement[]
+  /// MODULE 5 — the office's agreement with this company, as a chain of dated rows. It REPLACED
+  /// `slaAgreements InsurerSlaAgreement[]`; see `InsurerAgreement`.
+  agreements           InsurerAgreement[]
+  /// MODULE 5 PART 2 — the vendor row (at most one) through which this company's data-processing
+  /// agreement is recorded and approved. See `Vendor.insurerId`.
+  vendors              Vendor[]
   rfqSubmissions       RFQInsurer[]
   quotations           Quotation[]
   policies             Policy[]
@@ -8032,22 +8078,118 @@ model InsurerProduct {
   @@index([organizationId])
 }
 
-/// Narrative process 33 ("إدارة اتفاقيات الخدمات") / Part 4.1 "SLAs" —
-/// Response Time, Claim Handling SLA, Quote Response SLA, Policy Issuance
-/// SLA per insurer; the system monitors compliance against these.
-model InsurerSlaAgreement {
+/// MODULE 5 PART 1 — WHO COLLECTS THE PREMIUM (v5 dictionary, agreement sheet field 8,
+/// «جهة تحصيل القسط»: «الوسيط أو شركة التأمين مباشرة»). Two members because the dictionary
+/// names two; a third is a decision, not an addition.
+enum PremiumCollectionBy {
+  BROKER
+  INSURER
+}
+
+/// v5 agreement sheet field 14, «أساس احتساب مدة التوريد»: «من تاريخ تحصيل القسط من العميل أو
+/// من نهاية الشهر وفق الكشف الشهري». ⛔ STORED AND SHOWN ONLY — nothing computes a remittance
+/// due date from it (module 5 paper §٤.٢ and prohibition 3; the money freeze until module 7).
+enum RemittanceBasis {
+  FROM_COLLECTION_DATE
+  FROM_MONTH_END
+}
+
+/// OWNER DECISION 211 ANSWER 4 — «دورة تصفية العمولة» is a LIST of exactly four:
+/// شهرية · كل ثلاثة أشهر · كل ستة أشهر · سنوية. Not a number of days; the days are a separate
+/// field beside it (`commissionPaymentDays`).
+enum CommissionSettlementCycle {
+  MONTHLY
+  QUARTERLY
+  SEMI_ANNUAL
+  ANNUAL
+}
+
+/// 🔴 MODULE 5 PART 1 (migration 1) — THE OFFICE'S AGREEMENT WITH ONE INSURER. OWNER DECISION 211.
+///
+/// The fourth record the module paper asked to be MEASURED before it was built
+/// (`docs/module-05-opening-measurement.md` §2 point 1): `CommissionAgreement` is a rate table,
+/// `DataProcessingAgreement` belongs to a vendor, and `InsurerSlaAgreement` — which this model
+/// REPLACES, see migration `…_module_5_retire_insurer_sla_agreement` — had one reader and no
+/// screen. (Its header read: «Narrative process 33 ("إدارة اتفاقيات الخدمات") / Part 4.1 "SLAs" —
+/// Response Time, Claim Handling SLA, Quote Response SLA, Policy Issuance SLA per insurer».)
+///
+/// ## ONE RECORD PER INSURER, AND A CHANGE ADDS A DATED ROW (decision 211 answer 1, 137 ruling 5)
+///
+/// «سجل واحد لكل شركة، وكل تعديل يُضاف بتاريخه ولا يمحو القديم.» So this is a CHAIN: the row in
+/// force has `effectiveTo IS NULL`, saving a change closes it at the new row's `effectiveFrom` and
+/// inserts the new one, and nothing here is ever UPDATEd in its terms or DELETEd. The partial
+/// unique index `InsurerAgreement_one_in_force_per_insurer` (raw SQL — Prisma cannot express a
+/// WHERE) is what makes «one record» a property of the database rather than of the service.
+///
+/// ## ⛔ EVERY TERM IS NULLABLE, AND NOT ONE HAS A DEFAULT
+///
+/// Decision 137: no field is mandatory before an office may work with a company. And the module
+/// paper's prohibition 2 — «ولا مدّةٌ واحدةٌ للكلّ» — is why no column carries a default: a default
+/// IS one number for every company. An absent term reads as «not recorded», never as a figure.
+///
+/// ## ⛔ NOTHING COMPUTES FROM THESE (module paper §٤.٢, prohibition 3; the freeze until module 7)
+///
+/// `remittanceDays`, `remittanceBasis`, `commissionPaymentDays`, `commissionSettlementCycle` and
+/// `maxClientCreditDays` are STORED AND SHOWN. No invoice, receipt, remittance or commission code
+/// reads this table. `quoteResponseDays` has exactly one reader, the insurer performance score's
+/// TARGET (the reader `InsurerSlaAgreement` had), and replacing an RFQ's follow-up threshold with
+/// it is module 6's wiring (Part 3), recorded in that module's paper and not built here.
+///
+/// ⚠️ `remittanceDays` is NOT art. 15/ي's ceiling. v5's own cell says the ceiling is the
+/// provider's legal value and «الاتفاقيةُ قد تُقصِّر المدّة ولا تُطيلها» — comparing the two is a
+/// deadline rule, and belongs to the module that computes remittance deadlines. ⛔ No figure for
+/// it is typed here and none is seeded («ولا تُزرَع ٣٠ يوماً»).
+///
+/// ## `signedFileRef` IS TEXT, AND THAT IS A STATED LIMIT
+///
+/// v5 field 10 is an attachment. File upload waits on the hosting decision
+/// (`docs/modules/waiting-on-hosting.md`), so this holds where the signed contract is kept, in the
+/// office's own words — the shape `OfficeInsurerFormTemplate.sourceDocumentRef` already has.
+model InsurerAgreement {
   id             String       @id @default(uuid())
-  /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
-  /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId String       @default(dbgenerated())
   organization   Organization @relation(fields: [organizationId], references: [id])
   insurerId      String
-  insurer        Insurer      @relation(fields: [insurerId], references: [id])
-  slaType        String // response_time | claim_handling | quote_response | policy_issuance
-  targetDays     Int
-  effectiveFrom  DateTime     @default(now())
+  /// The same-office guarantee is the raw-SQL composite FK
+  /// `InsurerAgreement_insurer_same_org_fkey` → `Insurer(id, organizationId)`; this single-column
+  /// relation is what Prisma navigates.
+  insurer        Insurer      @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+
+  /// v5 field 4 «الرقم المرجعي للاتفاقية» — the number printed in the signed contract.
+  agreementReference String?
+  /// v5 fields 5 and 6 «تاريخ البداية» / «تاريخ الانتهاء» — the CONTRACT's own dates, which are
+  /// not this row's `effectiveFrom`/`effectiveTo`: a contract running all year may have its
+  /// remittance days changed in June, and that is a new ROW inside the same contract dates.
+  startsOn           DateTime? @db.Date
+  endsOn             DateTime? @db.Date
+  signedFileRef      String?
+
+  premiumCollectionBy PremiumCollectionBy?
+  remittanceDays      Int?
+  remittanceBasis     RemittanceBasis?
+  /// OWNER DECISION 211 ANSWER 3 — the credit ceiling is DAYS ONLY, and there is no amount column.
+  /// v5 field 15 «الحد الأقصى لمدة الائتمان الممنوحة للعميل (أيام)»; a commercial term, «فلا يُجعل
+  /// مانعاً للحفظ». ⚠️ NOT `Insurer.creditTermsDays`, which is the company's terms TO THE OFFICE.
+  maxClientCreditDays Int?
+
+  /// How long THIS company takes to answer a request for quotes, in working days counted on the
+  /// company's own week (decision 200 ruling 2). The office's general figure is the durations
+  /// table's `rfq_quote_response` row (decision 211 answer 5); this is the company's own.
+  quoteResponseDays         Int?
+  commissionPaymentDays     Int?
+  commissionSettlementCycle CommissionSettlementCycle?
+
+  /// Why this row replaced the one before it, in the office's words. Optional: the first row of
+  /// a chain replaces nothing.
+  changeNote String?
+
+  effectiveFrom   DateTime  @default(now())
+  effectiveTo     DateTime?
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
 
   @@index([organizationId])
+  @@index([insurerId, effectiveFrom])
 }
 
 // ============================================================================

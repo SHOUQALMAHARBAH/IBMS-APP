@@ -477,3 +477,81 @@ source.
 
 It does correct one thing the brief said, in section 0: the credit maximum **warns and
 records, and does not refuse**. v5 says so twice and gives its reason both times.
+
+---
+
+## 8. The re-run after module 5 — 24 December 2026
+
+**This section is the re-run the module 5 brief asks for (Part 2: «The v5 field report
+re-run»). Sections 1–7 above are left exactly as they were written, because they are the
+record of what was true on that day; what changed is stated here, row by row.**
+
+### How it was re-run
+
+1. **Mechanically, for every `Model.field` the tables in §1–§4 name.** Each was looked up in
+   `packages/db/prisma/schema.prisma` as it stands on this branch: **104 references, 0 that no
+   longer resolve.** Nothing this report said was held has been dropped or renamed.
+2. **By hand, for the rows module 5 was built to move** — the agreement sheet's seven
+   absences, the insurer sheet's update trail, and the three broker-relations fields.
+
+The xlsx itself is on the owner's machine and was not re-read; the field NAMES below are
+`docs/forms/broker-insurer-field-dictionary.md`'s, which is the copy in this repository.
+
+### The agreement sheet — seven absences, now seven held
+
+«The agreement as a record» was the third of the four jobs §6 counts. It is built: owner
+decision 211 answer 1, `model InsurerAgreement`, one record per insurer in dated rows.
+
+| # | v5 field | Was | Now |
+|---|---|---|---|
+| 4 | `agreement_ref` | **ABSENT** | `InsurerAgreement.agreementReference` |
+| 7 | `agreement_status_id` | **ABSENT** | derived from `InsurerAgreement.endsOn` — «سارية» / «منتهية». ⚠️ The dictionary's third value, «موقوفة», is **not derivable from anything stored and is not built** (measured 2026-12-24); it is question ب in `docs/questions-for-owner-module-05.md` |
+| 8 | `collection_mode_id` | **ABSENT** | `InsurerAgreement.premiumCollectionBy` |
+| 9 | `remittance_days` | **ABSENT** | `InsurerAgreement.remittanceDays` |
+| 10 | `agreement_file` | **ABSENT** | `InsurerAgreement.signedFileRef` — a reference, not an upload: file upload waits on the hosting decision |
+| 14 | `remittance_basis_id` | **ABSENT** | `InsurerAgreement.remittanceBasis` |
+| 15 | `max_credit_days` | **ABSENT** | `InsurerAgreement.maxClientCreditDays` — days only, decision 211 answer 3 |
+| 5 · 6 | `start_date` · `end_date` | held on the rate table under another name | **also** `InsurerAgreement.startsOn` · `endsOn`, which are the agreement's own dates rather than a rate's |
+
+Fields 1–3, 11–13 and 16 are unchanged: the rate table (`CommissionAgreement`) is untouched
+by module 5 — no commission code was touched — and field 16 stays correctly absent.
+
+**And three terms the office records that v5 does not name**, recorded for the same reason
+§1 records «what the system holds that v5 does not name»: `quoteResponseDays` (module 5's
+per-insurer response time), `commissionPaymentDays` and `commissionSettlementCycle` (decision
+211 answer 4).
+
+⚠️ **Held is not used.** Nothing computes a remittance or a commission deadline from any of
+these fields yet — the brief's own «done» sentence — so sheet 6's seven absences (the
+per-instalment credit and remittance clock) are exactly where §4 left them.
+
+### The insurer sheet — the update trail §2 reported is closed, and three fields are reachable
+
+| # | v5 field | Was | Now |
+|---|---|---|---|
+| 35 · 36 | `updated_at` · `updated_by` on the office's own record | «`Insurer` carries `createdAt` and nothing else» | `Insurer.updatedAt` · `Insurer.updatedByUserId`, stamped by the office's own edit and shown on the file. ⛔ Deliberately not Prisma's `@updatedAt`, which would stamp a deactivation as an edit |
+| 25 · 26 · 27 | `broker_relations_name` · `_email` · `_phone` | «holds» | **holds, and is now reachable.** The three columns existed and no screen wrote or showed them (measured 2026-12-23) — module 5's opening measurement found that, and this report's «holds» was true of the schema and silent about the screen. They are on the edit panel and the relationship tab now |
+| 12 | `license_status_id` | **ABSENT** | **still absent** — an insurer licence TERM is not part of module 5 |
+
+And one the sheet does not carry: the company's weekly rest days (`Insurer.restDays`,
+decision 200) are editable by the office now.
+
+### The count, re-derived
+
+| Sheet | Fields | Held | Held under another name | Absent | Correctly absent |
+|---|---|---|---|---|---|
+| Broker | 50 | 34 | 15 | **1** | — |
+| Insurer | 38 | 33 | 4 | **1** | — |
+| Agreement | 16 | **12** | 3 | **0** | 1 |
+| Credit | 13 | 4 | 2 | **7** | — |
+| **Total** | **117** | **83** | **24** | **9** | **1** |
+
+Only the agreement row moved: seven absences became seven held. ⟶ **The 9 that remain are
+three jobs, not nine:** paid-up capital per type (broker 45), an insurer licence term
+(insurer 12), and the per-instalment credit and remittance clock (credit 1, 3, 5, 9, 11, 12,
+13), which is money and behind the freeze.
+
+⚠️ **What «held» means here, so the number is not read as more than it is.** It means a
+column exists and a screen writes it. It does not mean the dictionary's «إلزامي» is enforced:
+decision 137 forbids a mandatory field before working with a company, so every term on the
+agreement is optional, and an office may record a reference and nothing else.

@@ -114,7 +114,9 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
      */
     expect(byType).toEqual({
       REGULATORY: 12,
-      INTERNAL_POLICY: 5,
+      // 5 → 6: `rfq_quote_response` (module 5, owner decision 211 answer 5). INTERNAL_POLICY and
+      // not REGULATORY on her own word — «يعدّله المكتب، ولا يُسمّى قانونياً».
+      INTERNAL_POLICY: 6,
       OPERATIONAL: 3,
     });
   });

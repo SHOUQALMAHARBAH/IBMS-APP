@@ -85,6 +85,7 @@ export default function OperationalPiRiskPage() {
 
   const [insurerName, setInsurerName] = useState('');
   const [coverageLimit, setCoverageLimit] = useState('');
+  const [deductible, setDeductible] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [claimsHistoryDrafts, setClaimsHistoryDrafts] = useState<Record<string, string>>({});
 
@@ -189,9 +190,17 @@ export default function OperationalPiRiskPage() {
 
   async function submitPolicy() {
     await run(async () => {
-      await createPiPolicy({ insurerName, coverageLimit, expiresAt });
+      /* MODULE 5 PART 2 — an empty box sends NO deductible, which the api stores as «none
+         recorded»; ⛔ it is not sent as a zero, because zero is a deductible somebody agreed. */
+      await createPiPolicy({
+        insurerName,
+        coverageLimit,
+        ...(deductible.trim() === '' ? {} : { deductible: deductible.trim() }),
+        expiresAt,
+      });
       setInsurerName('');
       setCoverageLimit('');
+      setDeductible('');
       setExpiresAt('');
     });
   }
@@ -375,6 +384,7 @@ export default function OperationalPiRiskPage() {
             <tr>
               <Th>{t('opColInsurer')}</Th>
               <Th>{t('opColCoverageLimit')}</Th>
+              <Th>{t('opColDeductible')}</Th>
               <Th>{t('opExpires')}</Th>
               <Th>{t('opColClaimsHistory')}</Th>
               <Th>{t('opColStatus')}</Th>
@@ -384,7 +394,7 @@ export default function OperationalPiRiskPage() {
           <tbody>
             {policies.length === 0 ? (
               <Tr>
-                <Td colSpan={5}>
+                <Td colSpan={canManagePiPolicy ? 7 : 6}>
                   {t('opNoPiPolicy')}
                 </Td>
               </Tr>
@@ -395,6 +405,9 @@ export default function OperationalPiRiskPage() {
                   <bdi>{p.insurerName}</bdi>
                 </Td>
                 <Td>{p.coverageLimit}</Td>
+                <Td data-pi-deductible="">
+                  {p.deductible ?? t('opPiDeductibleNone')}
+                </Td>
                 <Td>{formatDate(p.expiresAt, language)}</Td>
                 <Td>{p.claimsHistorySummary ?? '—'}</Td>
                 <Td>
@@ -649,6 +662,7 @@ export default function OperationalPiRiskPage() {
                 labels={{
                   insurerName: t('opPiInsurerLabel'),
                   coverageLimit: t('opPiCoverageLimitLabel'),
+                  deductible: t('opPiDeductibleLabel'),
                   expiresAt: t('opPiExpiresFieldLabel'),
                 }}
                 onValidSubmit={() => void submitPolicy()}
@@ -679,6 +693,22 @@ export default function OperationalPiRiskPage() {
                       onChange={(e) => setCoverageLimit(e.target.value)}
                       /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
                       required
+                    />
+                  )}
+                </Field>
+                {/* MODULE 5 PART 2. ⛔ No `required`, no `min`: the owner's module paper says
+                    the office records its deductible and the system imposes no floor on it. */}
+                <Field
+                  label={t('opPiDeductibleLabel')}
+                  name="deductible"
+                  hint={t('opPiDeductibleHint')}
+                >
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="deductible"
+                      value={deductible}
+                      onChange={(e) => setDeductible(e.target.value)}
                     />
                   )}
                 </Field>

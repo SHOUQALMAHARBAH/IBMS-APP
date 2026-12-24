@@ -9,6 +9,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   id: 'pi-1',
   insurerName: 'Jordan Insurance Co.',
   coverageLimit: new Prisma.Decimal('1000000.000'),
+  deductible: null,
   expiresAt: new Date('2027-01-01T00:00:00.000Z'),
   claimsHistorySummary: null,
   ...over,

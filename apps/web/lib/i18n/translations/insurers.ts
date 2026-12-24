@@ -216,6 +216,82 @@ export const INSURERS = {
     insDetailUnderwriterLabel: 'جهة الاكتتاب',
     insDetailRegisteredLabel: 'تاريخ التسجيل',
     insDetailEmptyField: '—',
+    /*
+     * MODULE 5, OWNER DECISION 211 — the agreement tab, the broker-relations contact and the
+     * update trail. FIELD NAMES ARE THE V5 DICTIONARY'S, byte for byte, wherever it has one
+     * (`docs/forms/broker-insurer-field-dictionary.md`, the agreement sheet and fields 25–27);
+     * the four settlement cycles are the owner's own list (answer 4). Every other sentence here
+     * is engineer-written under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md` §٥٤.
+     */
+    insAgrTab: 'الاتفاقية',
+    insAgrIntro:
+      'اتفاقية مكتبك مع هذه الشركة ومُددها. كلُّ تعديلٍ يُضاف سطراً مؤرَّخاً ولا يمحو ما قبله.',
+    insAgrNone: 'لم تُسجَّل اتفاقية مع هذه الشركة بعد.',
+    insAgrNotRecorded: 'لم تُسجَّل',
+    insAgrRecordedSince: 'مسجَّلة منذ {from}',
+    insAgrReferenceLabel: 'الرقم المرجعي للاتفاقية',
+    insAgrStartsLabel: 'تاريخ البداية',
+    insAgrEndsLabel: 'تاريخ الانتهاء',
+    insAgrStatusLabel: 'حالة الاتفاقية',
+    insAgrStatusInEffect: 'سارية',
+    insAgrStatusEnded: 'منتهية',
+    insAgrSignedFileLabel: 'نسخة العقد الموقّع',
+    insAgrSignedFileHint:
+      'اكتب أين تُحفَظ النسخة الموقّعة: رقم الملف أو مكانه. رفعُ الملف نفسه ليس مبنيّاً هنا.',
+    insAgrCollectionByLabel: 'جهة تحصيل القسط',
+    insAgrCollectionBroker: 'الوسيط',
+    insAgrCollectionInsurer: 'شركة التأمين',
+    insAgrRemittanceDaysLabel: 'مدة تحويل الأقساط (أيام)',
+    insAgrRemittanceBasisLabel: 'أساس احتساب مدة التوريد',
+    insAgrBasisCollection: 'من تاريخ تحصيل القسط من العميل',
+    insAgrBasisMonthEnd: 'من نهاية الشهر',
+    insAgrMaxCreditLabel: 'الحد الأقصى لمدة الائتمان الممنوحة للعميل (أيام)',
+    insAgrQuoteResponseLabel: 'مدّة ردّها على طلب السعر (أيام عمل)',
+    insAgrQuoteResponseHint:
+      'إن تُركت فارغة سرت على هذه الشركة المدّةُ العامّة للمكتب من جدول المُدد.',
+    insAgrCommissionPaymentLabel: 'مدّة سداد العمولة (أيام)',
+    insAgrSettlementCycleLabel: 'دورة تصفية العمولة',
+    insAgrCycleMonthly: 'شهرية',
+    insAgrCycleQuarterly: 'كل ثلاثة أشهر',
+    insAgrCycleSemiAnnual: 'كل ستة أشهر',
+    insAgrCycleAnnual: 'سنوية',
+    insAgrUnset: 'لم تُحدَّد',
+    insAgrDays: '{days} يوماً',
+    insAgrWorkingDays: '{days} يوم عمل',
+    insAgrRecordButton: '+ تسجيل الاتفاقية',
+    insAgrChangeButton: 'تعديل الاتفاقية',
+    insAgrPanelHeading: 'اتفاقية المكتب مع الشركة',
+    insAgrPanelNote:
+      'لا بندَ هنا إلزاميّ. ما تحفظه يصير السطرَ الساري، والسطرُ السابق يبقى في سجلّ التغييرات.',
+    insAgrChangeNoteLabel: 'سبب التعديل',
+    insAgrChangeNoteHint: 'اختياري. يظهر في سجلّ التغييرات.',
+    insAgrSaveError: 'تعذّر حفظ الاتفاقية — حاول مرة أخرى.',
+    insAgrLoadError: 'تعذّر تحميل الاتفاقية — حاول مرة أخرى.',
+    insAgrRefusalAct: 'عرض اتفاقية المكتب مع الشركة',
+    insAgrHistoryHeading: 'سجلّ التغييرات',
+    insAgrHistoryNone: 'لا تغييرات سابقة.',
+    insAgrHistoryRange: 'من {from} إلى {to}',
+    insAgrDpaHeading: 'اتفاقية معالجة البيانات',
+    insAgrDpaInForce: 'سارية. وُقّعت في {signed}.',
+    insAgrDpaInForceUntil: 'سارية. وُقّعت في {signed} وتنتهي في {expires}.',
+    insAgrDpaNotInForce:
+      'لا اتفاقية معالجة بيانات سارية مع هذه الشركة. سُجِّل ذلك، ولا يمنع أيَّ عمل.',
+    insAgrDpaNoVendor:
+      'هذه الشركة غير مسجَّلة في سجلّ المورّدين، فلا اتفاقية معالجة بيانات لها. سُجِّل ذلك، ولا يمنع أيَّ عمل.',
+    insAgrDpaOpenVendor: 'فتح سجلّ المورّد',
+    insAgrDpaRegisterVendor: 'تسجيل الشركة في سجلّ المورّدين',
+    insAgrDpaRegisterError: 'تعذّر تسجيل الشركة في سجلّ المورّدين — حاول مرة أخرى.',
+    insAgrRatesNote:
+      'تظهر النسب هنا لأنك تحمل صلاحية قراءتها. تعديلها من شاشة نسب العمولة.',
+    insBrokerRelationsHeading: 'علاقات الوسطاء',
+    insBrokerRelationsNameLabel: 'اسم مسؤول علاقات الوسطاء',
+    insBrokerRelationsEmailLabel: 'بريد مسؤول علاقات الوسطاء',
+    insBrokerRelationsPhoneLabel: 'هاتف مسؤول علاقات الوسطاء',
+    insRestDaysHint:
+      'أيام إغلاق الشركة الأسبوعية. تُحسَب عليها مهلةُ ردّها على طلب السعر.',
+    insDetailUpdatedLabel: 'آخر تعديل',
+    insDetailNeverUpdated: 'لم يُعدَّل منذ تسجيله',
 
     // deactivation / reactivation
     insDeactivateButton: 'أوقف التعامل',
@@ -429,6 +505,75 @@ export const INSURERS = {
     insDetailUnderwriterLabel: 'Underwriter contact',
     insDetailRegisteredLabel: 'Registered',
     insDetailEmptyField: '—',
+    // Module 5, owner decision 211 — the agreement tab, the broker-relations contact, the trail.
+    insAgrTab: 'Agreement',
+    insAgrIntro:
+      "Your office's agreement with this company and its durations. A change adds a dated row and never erases the one before it.",
+    insAgrNone: 'No agreement with this company has been recorded yet.',
+    insAgrNotRecorded: 'Not recorded',
+    insAgrRecordedSince: 'Recorded since {from}',
+    insAgrReferenceLabel: 'Agreement reference number',
+    insAgrStartsLabel: 'Start date',
+    insAgrEndsLabel: 'End date',
+    insAgrStatusLabel: 'Agreement status',
+    insAgrStatusInEffect: 'In effect',
+    insAgrStatusEnded: 'Ended',
+    insAgrSignedFileLabel: 'Signed contract copy',
+    insAgrSignedFileHint:
+      'Write where the signed copy is kept: its file number or location. Uploading the file itself is not built here.',
+    insAgrCollectionByLabel: 'Premium collected by',
+    insAgrCollectionBroker: 'The broker',
+    insAgrCollectionInsurer: 'The insurance company',
+    insAgrRemittanceDaysLabel: 'Premium remittance period (days)',
+    insAgrRemittanceBasisLabel: 'Basis for counting the remittance period',
+    insAgrBasisCollection: 'From the date the premium is collected from the client',
+    insAgrBasisMonthEnd: 'From the end of the month',
+    insAgrMaxCreditLabel: 'Maximum credit period granted to the client (days)',
+    insAgrQuoteResponseLabel: 'Its response time to a quote request (working days)',
+    insAgrQuoteResponseHint:
+      "Left empty, the office's general period from the durations table applies to this company.",
+    insAgrCommissionPaymentLabel: 'Commission payment period (days)',
+    insAgrSettlementCycleLabel: 'Commission settlement cycle',
+    insAgrCycleMonthly: 'Monthly',
+    insAgrCycleQuarterly: 'Every three months',
+    insAgrCycleSemiAnnual: 'Every six months',
+    insAgrCycleAnnual: 'Yearly',
+    insAgrUnset: 'Not set',
+    insAgrDays: '{days} days',
+    insAgrWorkingDays: '{days} working days',
+    insAgrRecordButton: '+ Record the agreement',
+    insAgrChangeButton: 'Change the agreement',
+    insAgrPanelHeading: "The office's agreement with the company",
+    insAgrPanelNote:
+      'Nothing here is mandatory. What you save becomes the row in force; the previous row stays in the change history.',
+    insAgrChangeNoteLabel: 'Reason for the change',
+    insAgrChangeNoteHint: 'Optional. Shown in the change history.',
+    insAgrSaveError: 'Could not save the agreement — try again.',
+    insAgrLoadError: 'Could not load the agreement — try again.',
+    insAgrRefusalAct: "view the office's agreement with the company",
+    insAgrHistoryHeading: 'Change history',
+    insAgrHistoryNone: 'No earlier versions.',
+    insAgrHistoryRange: 'From {from} to {to}',
+    insAgrDpaHeading: 'Data-processing agreement',
+    insAgrDpaInForce: 'In force. Signed on {signed}.',
+    insAgrDpaInForceUntil: 'In force. Signed on {signed}, expires on {expires}.',
+    insAgrDpaNotInForce:
+      'No data-processing agreement is in force with this company. That is recorded, and it blocks nothing.',
+    insAgrDpaNoVendor:
+      'This company is not in the vendor register, so it has no data-processing agreement. That is recorded, and it blocks nothing.',
+    insAgrDpaOpenVendor: 'Open the vendor record',
+    insAgrDpaRegisterVendor: 'Register the company in the vendor register',
+    insAgrDpaRegisterError: 'Could not register the company in the vendor register — try again.',
+    insAgrRatesNote:
+      'The rates appear here because you hold the permission to read them. They are changed on the commission rates screen.',
+    insBrokerRelationsHeading: 'Broker relations',
+    insBrokerRelationsNameLabel: 'Broker relations officer',
+    insBrokerRelationsEmailLabel: 'Broker relations email',
+    insBrokerRelationsPhoneLabel: 'Broker relations phone',
+    insRestDaysHint:
+      "The company's weekly closing days. Its quote-response period is counted on them.",
+    insDetailUpdatedLabel: 'Last edited',
+    insDetailNeverUpdated: 'Not edited since it was registered',
 
     // deactivation / reactivation
     insDeactivateButton: 'Stop dealing with them',

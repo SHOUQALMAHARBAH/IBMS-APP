@@ -106,7 +106,16 @@ export interface InsurerView {
   claimsContactName: string | null;
   claimsContactEmail: string | null;
   underwriterContact: string | null;
+  brokerRelationsName: string | null;
+  brokerRelationsEmail: string | null;
+  brokerRelationsPhone: string | null;
   createdAt: Date;
+  /**
+   * MODULE 5 PART 1 — when this office last edited its record of the company, or `null` if it
+   * never has since the trail existed. ⛔ The actor's id is stored and NOT served: «never show an
+   * internal id», and the audit trail already answers «who» with a name.
+   */
+  updatedAt: Date | null;
 }
 
 /**
@@ -189,7 +198,11 @@ export function deriveInsurerView(row: InsurerRecord): InsurerView {
     claimsContactName: row.claimsContactName,
     claimsContactEmail: row.claimsContactEmail,
     underwriterContact: row.underwriterContact,
+    brokerRelationsName: row.brokerRelationsName,
+    brokerRelationsEmail: row.brokerRelationsEmail,
+    brokerRelationsPhone: row.brokerRelationsPhone,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   };
 }
 

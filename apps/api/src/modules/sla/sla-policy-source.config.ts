@@ -199,6 +199,23 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'DRAFT, UNSOURCED. A published service-standard / contractual courtesy target, not a statutory SLA.',
   },
+  /*
+   * OWNER DECISION 211 ANSWER 5. INTERNAL_POLICY and not CONTRACTUAL: this is the office's GENERAL
+   * figure, the one that applies when no agreement says otherwise — a company's own agreed
+   * figure is contractual and lives on its agreement record. ⛔ And never REGULATORY: «ولا يُسمّى
+   * قانونياً» is her sentence, and no instrument states a period for an insurer's quotation.
+   *
+   * ⚠️ The rationale is the SAME sentence migration `20270120130000` writes for every existing
+   * office, so an office seeded and an office migrated read alike.
+   */
+  rfq_quote_response: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      "The office's general figure for how long an insurer takes to answer a request for quotes, after which a follow-up alert is raised. An office default (owner decision 211 answer 5): not a legal period, and editable by the office. A company with its own agreed figure carries it on its agreement record.",
+  },
   complaint_resolution: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

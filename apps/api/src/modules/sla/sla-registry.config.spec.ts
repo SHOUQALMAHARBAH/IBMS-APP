@@ -41,6 +41,9 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   // UNSOURCED like the two KYC rows: nothing in pdpl-sla-timers.md or
   // kyc-aml-sla-timers.md names a turnaround for this.
   'sanctions_match_review',
+  // Module 5, owner decision 211 answer 5 — the office's general figure for an insurer's answer
+  // to a request for quotes. The office's own, editable, and never called legal.
+  'rfq_quote_response',
 ].sort();
 
 describe('SLA_REGISTRY', () => {
@@ -59,10 +62,23 @@ describe('SLA_REGISTRY', () => {
   });
 
   it('gives every entry a non-empty citation and at least one escalation stage', () => {
+    /*
+     * MODULE 5, OWNER DECISION 211 ANSWER 5 — ONE ENTRY HAS NO STAGE, DECLARED BY NAME.
+     * `rfq_quote_response` is a FIGURE the durations table holds, not a timer anything opens: the
+     * RFQ copies its number at creation and the existing follow-up sweep does the reminding. A
+     * stage here would name somebody to escalate to on a clock that never runs. Checked in BOTH
+     * directions, so a second stage-less entry fails and so does this one gaining a stage nobody
+     * decided.
+     */
+    const READ_AS_A_FIGURE_NEVER_TIMED = ['rfq_quote_response'];
     for (const entry of SLA_REGISTRY) {
       expect(entry.citation.length).toBeGreaterThan(0);
-      expect(entry.escalationStages.length).toBeGreaterThan(0);
     }
+    expect(
+      SLA_REGISTRY.filter((e) => e.escalationStages.length === 0).map(
+        (e) => e.workflowName,
+      ),
+    ).toEqual(READ_AS_A_FIGURE_NEVER_TIMED);
   });
 
   it('gives the two DSR workflows a T-3-business-day DPO stage before a General Manager stage at the due date', () => {
@@ -93,7 +109,21 @@ describe('SLA_REGISTRY', () => {
   });
 
   it('marks every non-PDPL entry as drafted/unsourced, unlike the 14 PDPL rows', () => {
+    /*
+     * `rfq_quote_response` is neither: it is not a statutory period AND it is not a draft nobody
+     * sourced — the owner DECIDED it (decision 211 answer 5: nine working days, the office's own).
+     * So it cites her decision, and calling it «DRAFT, UNSOURCED» would be a false statement
+     * about a figure that has an author. Asserted on its own line, both ways.
+     */
+    const OWNER_DECIDED = ['rfq_quote_response'];
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
+      if (OWNER_DECIDED.includes(workflowName)) {
+        const { citation } = getSlaRegistryEntry(workflowName);
+        expect(citation).toMatch(/Owner decision 211 answer 5/);
+        expect(citation).toMatch(/not a legal period/);
+        expect(citation).not.toMatch(/DRAFT, UNSOURCED/);
+        continue;
+      }
       expect(getSlaRegistryEntry(workflowName).citation).toMatch(
         /DRAFT, UNSOURCED/,
       );

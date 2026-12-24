@@ -262,7 +262,12 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      */
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
-    ).toHaveLength(7);
+    /*
+     * ⚠ 7 → 9 ON 2026-12-24 with module 5's two agreement codes (owner decision 211 answer 6), and
+     * the DENOMINATOR moved 242 → 244 in the same commit. This half rose, so both names are the
+     * ENGINEER's: her answer settled who holds the codes and stated no name for either.
+     */
+    ).toHaveLength(9);
     expect(
       CODES.filter(
         (c) =>
@@ -359,10 +364,17 @@ describe('the two names awaiting her ruling', () => {
      * route back in at all. So the unratified name is the only word an administrator has to go on
      * when deciding whether to grant the repair.
      */
+    /*
+     * 🔴 AN EIGHTH AND A NINTH, 2026-12-24 — module 5's `insurer-agreement.read` and `.manage`
+     * (owner decision 211 answer 6). Their nouns are shipped words and their verbs are the
+     * engineer's, which is why they sit here and not in her map.
+     */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
       'calendar.working-week.declare',
       'commission-rate.read',
       'consent-text.publish',
+      'insurer-agreement.manage',
+      'insurer-agreement.read',
       'provider.legal-value.declare',
       'provider.organization.deactivate',
       'retention-schedule.read',

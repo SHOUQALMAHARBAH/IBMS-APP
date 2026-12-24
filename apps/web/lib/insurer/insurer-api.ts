@@ -81,7 +81,13 @@ export interface Insurer {
   claimsContactName: string | null;
   claimsContactEmail: string | null;
   underwriterContact: string | null;
+  /** Module 5 Part 1 — the office's named contact in the company's broker-relations department. */
+  brokerRelationsName: string | null;
+  brokerRelationsEmail: string | null;
+  brokerRelationsPhone: string | null;
   createdAt: string;
+  /** Module 5 Part 1 — when this office last edited the record; `null` if it never has. */
+  updatedAt: string | null;
 }
 
 /**
@@ -175,6 +181,11 @@ export type UpdateInsurerInput = Partial<{
   claimsContactName: string;
   claimsContactEmail: string;
   underwriterContact: string;
+  brokerRelationsName: string;
+  brokerRelationsEmail: string;
+  brokerRelationsPhone: string;
+  /** Weekday numbers, 0 = Sunday — the company's own weekly closing days. */
+  restDays: number[];
   creditTermsDays: number;
   financialStrengthRating: string;
   /**

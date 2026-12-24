@@ -41,6 +41,11 @@ export class PiPolicyService {
     const row = await this.repo.create({
       insurerName: dto.insurerName,
       coverageLimit: toMoney(dto.coverageLimit, 'coverageLimit'),
+      // Module 5 Part 2. Recorded as entered; ⛔ compared with nothing.
+      deductible:
+        dto.deductible === undefined
+          ? null
+          : toMoney(dto.deductible, 'deductible'),
       expiresAt: parseCalendarDate(dto.expiresAt, 'expiresAt'),
       claimsHistorySummary: dto.claimsHistorySummary ?? null,
     });

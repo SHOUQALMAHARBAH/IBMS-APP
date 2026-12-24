@@ -45,7 +45,9 @@ export interface CreateRfqInput {
    */
   insuranceLineId: string | null;
   officeInsuranceLineId: string | null;
-  followUpThresholdDays?: number;
+  /** REQUIRED since module 5: the schema default of nine is gone (owner decision 211 answer 5),
+   * so every writer names the figure — `RfqService.followUpThresholdFor` resolves it. */
+  followUpThresholdDays: number;
   issuedByUserId: string;
   /** 🔴 OWNER DECISION 128 — the term the office was past the expiry of when this request was
    *  sent, or null (the ordinary case). Stamped at creation; no update path exists for it. */

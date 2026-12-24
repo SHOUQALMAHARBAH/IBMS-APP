@@ -53,6 +53,9 @@ export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
   legal_hold_necessity_review: 'slaProcLegalHoldReview',
   quarterly_access_review: 'slaProcQuarterlyAccessReview',
   renewal_workflow_start: 'slaProcRenewalStart',
+  /* MODULE 5, OWNER DECISION 211 ANSWER 5 — the office's default time for an insurer to answer a
+     request for quotes. The twenty-first name; ⛔ never called legal, because it is the office's. */
+  rfq_quote_response: 'slaProcRfqQuoteResponse',
   sanctions_match_review: 'slaProcSanctionsMatchReview',
   service_request_fulfilment: 'slaProcServiceRequest',
   termination_access_revocation: 'slaProcTerminationRevocation',

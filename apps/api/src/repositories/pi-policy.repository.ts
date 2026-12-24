@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface CreatePiPolicyInput {
   insurerName: string;
   coverageLimit: Prisma.Decimal;
+  deductible: Prisma.Decimal | null;
   expiresAt: Date;
   claimsHistorySummary: string | null;
 }
@@ -32,6 +33,7 @@ export class PiPolicyRepository {
       data: {
         insurerName: input.insurerName,
         coverageLimit: input.coverageLimit,
+        deductible: input.deductible,
         expiresAt: input.expiresAt,
         claimsHistorySummary: input.claimsHistorySummary,
       },

@@ -96,6 +96,7 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
   'insurer.master.read': 'يقرأ السجل العام لشركات التأمين',
   'insurer.form.map': 'يربط نموذج شركة التأمين الرسمي',
   'insurer.office-form.map': 'يربط نسخة هذا المكتب وحده من نموذج شركة',
+  // Module 5, owner decision 211 — the office's agreement with an insurer.
   'insurer.company.link': 'تسجيل العمل مع شركة تأمين',
   'insurer.company.unlink': 'إنهاء العمل مع شركة تأمين',
   'rfq.insurer.update': 'يحدّث حالة رد شركة تأمين على طلب عرض الأسعار',
@@ -411,6 +412,19 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
    * ⟶ Register row in `docs/arabic-written-by-engineer.md`.
    */
   'user.mfa.reset': 'يُزيل المصادقة الثنائية عن حساب شخص آخر ليقترن من جديد',
+  /*
+   * 🔴 MODULE 5, OWNER DECISION 211 ANSWER 6 — the two agreement codes, AND THEIR NAMES ARE THE
+   * ENGINEER'S. Her answer settled WHO HOLDS them («no role in any real office and none in the
+   * new-office template») and said nothing about what they are called.
+   *
+   * ⚠️ «اتفاقية المكتب مع شركة تأمين» is assembled from shipped words — «الاتفاقية» is the v5
+   * dictionary's own sheet name and «شركة تأمين» is `vendTypeInsurer` — and «مُددها» is the word
+   * the durations screen is headed by. The verbs and the join are not hers.
+   *
+   * ⟶ Register rows in `docs/arabic-written-by-engineer.md` §٥٤.
+   */
+  'insurer-agreement.read': 'يقرأ اتفاقية المكتب مع شركة تأمين',
+  'insurer-agreement.manage': 'يسجّل اتفاقية المكتب مع شركة تأمين ويعدّل مُددها',
   /*
    * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
    *

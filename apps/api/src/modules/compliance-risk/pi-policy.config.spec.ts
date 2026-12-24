@@ -14,6 +14,8 @@ function row(overrides: Partial<PiPolicyRow> = {}): PiPolicyRow {
     id: 'pi-1',
     insurerName: 'Jordan Insurance Co.',
     coverageLimit: new Prisma.Decimal('1000000.000'),
+    // Module 5 Part 2 — none recorded, which is every row's state before the column existed.
+    deductible: null,
     expiresAt: new Date('2027-01-01T00:00:00.000Z'),
     claimsHistorySummary: null,
     ...overrides,

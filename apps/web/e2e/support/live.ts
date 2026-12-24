@@ -815,3 +815,251 @@ async function ensureProviderEnrolled(password: string): Promise<string> {
     await ctx.dispose();
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+ * MODULE 5 — SIGNING IN AS AN INSURANCE COMPANY.
+ *
+ * The brief: «sign in as an insurance company and walk its users and roles screens … because the
+ * insurer portal (module 19) is built on them». No seeder writes an INSURANCE_COMPANY organization
+ * with a usable account, so this builds one the way the product itself does, and by no other way:
+ *
+ *   1. the provider operator REGISTERS the company (`POST /provider/insurance-companies`), every
+ *      reference id read from the same reference routes the registration wizard reads;
+ *   2. the operator INVITES its first administrator (`POST …/administrator`) — decision 25, the
+ *      invitation reuses the password reset, and the walk database returns the invitation token
+ *      because it has no mailbox (`ENABLE_DEV_RESET_TOKEN`);
+ *   3. that person sets a password with the token, pairs a real authenticator, and then signs in
+ *      on the real `/login` page with a real code.
+ *
+ * ⛔ Nothing is inserted into the database and no guard is bypassed: every step is a route a
+ * person reaches. ⚠️ A NEW company each run, named by the clock — the walk database outlives a
+ * run, and the previous run's administrator has a secret this one cannot recover.
+ * ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** A bearer token for the provider operator, through its own password and second factor. */
+export async function providerAccessTokenLive(): Promise<string> {
+  const password = await ensureProviderPassword();
+  const secret = await ensureProviderEnrolled(password);
+  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  try {
+    const login = await ctx.post('/auth/login', {
+      data: { email: PROVIDER_OPERATOR_EMAIL, password },
+    });
+    const first = (await login.json()) as {
+      accessToken?: string;
+      mfaChallengeToken?: string;
+    };
+    if (first.accessToken) return first.accessToken;
+    if (!first.mfaChallengeToken) {
+      throw new Error(
+        `the provider operator was neither issued a token nor challenged: ${JSON.stringify(first).slice(0, 160)}`,
+      );
+    }
+    const verified = await ctx.post('/auth/mfa/totp/challenge/verify', {
+      data: {
+        mfaChallengeToken: first.mfaChallengeToken,
+        code: await nextUnspentCode(PROVIDER_ACTOR, secret),
+      },
+    });
+    const second = (await verified.json()) as { accessToken?: string };
+    if (!second.accessToken) {
+      throw new Error(
+        `the provider operator's TOTP challenge answered ${verified.status()}: ${JSON.stringify(second).slice(0, 160)}`,
+      );
+    }
+    return second.accessToken;
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+export interface LiveInsuranceCompany {
+  companyId: string;
+  legalNameAr: string;
+  administratorEmail: string;
+}
+
+/**
+ * Registers an insurance company and its first administrator, then signs that administrator in
+ * through `/login`. Returns once the app shell is up — the only thing that proves it landed.
+ */
+export async function signInInsuranceCompanyAdminLive(
+  page: Page,
+): Promise<LiveInsuranceCompany> {
+  const operatorToken = await providerAccessTokenLive();
+  const run = `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;
+  const upper = run.toUpperCase();
+  const administratorEmail = `admin.${run}@example.test`;
+  const legalNameAr = `شركة المشية للتأمين ${run}`;
+  const firstPassword = `First!${randomBytes(9).toString('base64url')}aZ9`;
+  const chosen = `Walk!${randomBytes(9).toString('base64url')}aZ9`;
+  const actorKey = `company-admin-${run}`;
+
+  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  let companyId: string;
+  let secret: string;
+  try {
+    const auth = { Authorization: `Bearer ${operatorToken}` };
+    const refs = await ctx.get('/reference-data', { headers: auth });
+    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(true);
+    const ref = (await refs.json()) as Record<string, { id: string }[]>;
+    const linesRes = await ctx.get('/insurance-lines', { headers: auth });
+    expect(linesRes.ok(), `GET /insurance-lines answered ${linesRes.status()}`).toBe(true);
+    const lines = (await linesRes.json()) as { id: string; category: string }[];
+    const first = (key: string): string => {
+      const id = ref[key]?.[0]?.id;
+      if (!id) throw new Error(`/reference-data carries no ${key} — the walk database is not seeded`);
+      return id;
+    };
+
+    const registered = await ctx.post('/provider/insurance-companies', {
+      headers: auth,
+      data: {
+        legalName: `Walk Insurance ${run}`,
+        legalNameAr,
+        shortName: `WALK${upper}`.slice(0, 40),
+        code: `WK${upper}`.slice(0, 40),
+        subdomain: `wk${run}`,
+        nationalEstablishmentNo: `NE${upper}`,
+        commercialRegistrationNo: `CR${upper}`,
+        taxNumber: `TX${upper}`,
+        legalFormId: first('legalForms'),
+        insurerLicenseNumber: `IL${upper}`,
+        insurerLicenseExpiresAt: '2099-12-31',
+        licensingAuthorityId: first('licensingAuthorities'),
+        businessModelId: first('businessModels'),
+        countryId: first('countries'),
+        cityId: first('cities'),
+        address: 'عمّان',
+        phone: '+962-6-0000000',
+        email: `co.${run}@example.test`,
+        quotationEmail: `q.${run}@example.test`,
+        claimsEmail: `c.${run}@example.test`,
+        integrationMethod: 'EMAIL',
+        bankId: first('banks'),
+        iban: 'JO94CBJO0010000000000131000302',
+        certificateFileName: 'licence.pdf',
+        certificateStorageRef: `walk/${run}/licence.pdf`,
+        licensedLineIds: lines
+          .filter((l) => l.category === 'GENERAL')
+          .slice(0, 2)
+          .map((l) => l.id),
+      },
+    });
+    expect(
+      registered.ok(),
+      `POST /provider/insurance-companies answered ${registered.status()}: ${(await registered.text()).slice(0, 300)}`,
+    ).toBe(true);
+    companyId = ((await registered.json()) as { id: string }).id;
+
+    const invited = await ctx.post(
+      `/provider/insurance-companies/${companyId}/administrator`,
+      {
+        headers: auth,
+        data: {
+          email: administratorEmail,
+          fullName: 'مدير الشركة التجريبي',
+          reason: 'Handing the company its first account, for the module 5 walk.',
+        },
+      },
+    );
+    expect(
+      invited.ok(),
+      `the administrator invitation answered ${invited.status()}: ${(await invited.text()).slice(0, 300)}`,
+    ).toBe(true);
+    const token = ((await invited.json()) as {
+      invitation?: { devInvitationToken?: string };
+    }).invitation?.devInvitationToken;
+    if (!token) {
+      throw new Error(
+        'the invitation returned no devInvitationToken — the walk database must run with ' +
+          'ENABLE_DEV_RESET_TOKEN=true, because there is no mailbox to read it from.',
+      );
+    }
+    const reset = await ctx.post('/auth/reset-password', {
+      data: { token, newPassword: firstPassword },
+    });
+    expect(reset.ok(), `POST /auth/reset-password answered ${reset.status()}`).toBe(true);
+
+    /*
+     * ⚠️ THE FIRST SIGN-IN IS NOT A SESSION — measured on the first run of this helper. An invited
+     * administrator is created with `mustChangePassword`, «so even a reset lands on the
+     * change-password step» (the invitation service's own words), and `/auth/login` answers
+     * `MUST_CHANGE_PASSWORD` with an onboarding token rather than an access token. ⟶ So the
+     * password set from the invitation is the FIRST one, and the one this person keeps is set on
+     * the forced change. ⛔ Neither response body is ever put into an error message: both carry
+     * a token.
+     */
+    const firstLogin = await ctx.post('/auth/login', {
+      data: { email: administratorEmail, password: firstPassword },
+    });
+    const onboarding = (await firstLogin.json()) as {
+      outcome?: string;
+      onboardingToken?: string;
+    };
+    if (onboarding.outcome !== 'MUST_CHANGE_PASSWORD' || !onboarding.onboardingToken) {
+      throw new Error(
+        `an invited company administrator's first sign-in answered ${firstLogin.status()} with ` +
+          `outcome «${String(onboarding.outcome)}», not the forced password change`,
+      );
+    }
+    const changed = await ctx.post('/auth/password/force-change', {
+      data: { onboardingToken: onboarding.onboardingToken, newPassword: chosen },
+    });
+    expect(
+      changed.ok(),
+      `POST /auth/password/force-change answered ${changed.status()}`,
+    ).toBe(true);
+    const body = (await changed.json()) as { accessToken?: string };
+    if (!body.accessToken) {
+      throw new Error(
+        `the forced password change answered ${changed.status()} and issued no session ` +
+          `(keys: ${Object.keys(body).join(', ')})`,
+      );
+    }
+    const mine = { Authorization: `Bearer ${body.accessToken}` };
+    const enrol = await ctx.post('/auth/mfa/totp/enroll', { headers: mine });
+    expect(enrol.ok(), `enrol answered ${enrol.status()}`).toBe(true);
+    const { credentialId, otpAuthUri } = (await enrol.json()) as {
+      credentialId: string;
+      otpAuthUri: string;
+    };
+    secret = secretFromUri(otpAuthUri);
+    const verify = await ctx.post('/auth/mfa/totp/enroll/verify', {
+      headers: mine,
+      data: { credentialId, code: await nextUnspentCode(actorKey, secret) },
+    });
+    expect(verify.ok(), `verify answered ${verify.status()}`).toBe(true);
+  } finally {
+    await ctx.dispose();
+  }
+
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.language', 'AR');
+      window.localStorage.setItem('ibms.theme', 'light');
+    } catch {
+      /* storage refused — the page falls back to its defaults */
+    }
+  });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/login');
+  await page
+    .locator('input[name="email"], input[type="email"]')
+    .first()
+    .fill(administratorEmail);
+  await page.locator('input[type="password"]').first().fill(chosen);
+  await page.locator('button[type="submit"]').first().click();
+  const code = page
+    .locator('input[name="code"], input[autocomplete="one-time-code"]')
+    .first();
+  await code.waitFor({ state: 'visible', timeout: 20_000 });
+  await code.fill(await nextUnspentCode(actorKey, secret));
+  await page.locator('button[type="submit"]').first().click();
+  await expect(
+    page.locator('[data-app-shell]').first(),
+    'the insurance-company administrator did not land in the app',
+  ).toBeVisible({ timeout: 20_000 });
+
+  return { companyId, legalNameAr, administratorEmail };
+}

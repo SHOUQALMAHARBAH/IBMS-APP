@@ -222,13 +222,34 @@ echo "== starting the api on the walk database"
 # ⚠️ `taskkill //T` is what kills a tree on this host; `kill` is kept as the fallback so the
 # script still behaves on a POSIX machine. ⛔ Both are quiet: a server that has already stopped is
 # not an error, and a noisy trap hides the run's own last words.
+#
+# 🔴 AND ON A POSIX HOST THE FALLBACK WAS THE SAME DEFECT — MEASURED 24 December, on the first
+# Linux machine to run this script (module 5's cloud session). `kill "$pid"` takes the `npx`
+# wrapper down and leaves `node dist/src/main.js` and `next-server` alive: after a run that failed
+# in eleven seconds both were still listening, re-parented to pid 1, and the next two runs were
+# refused. ⟶ The DESCENDANTS are collected first — `pgrep -P`, walked to the leaves BEFORE
+# anything is killed, because a child whose parent has died is re-parented and can no longer be
+# found from the pid this script holds. ⛔ Only this script's own tree: nothing is matched by name.
+descendants_of() {
+  command -v pgrep > /dev/null 2>&1 || return 0
+  local child
+  for child in $(pgrep -P "$1" 2> /dev/null); do
+    descendants_of "$child"
+    echo "$child"
+  done
+}
+
 stop_tree() {
   for pid in "$@"; do
     [ -n "$pid" ] || continue
     if command -v taskkill > /dev/null 2>&1; then
       taskkill //PID "$pid" //T //F > /dev/null 2>&1 || true
     fi
+    local tree
+    tree="$(descendants_of "$pid")"
     kill "$pid" > /dev/null 2>&1 || true
+    # shellcheck disable=SC2086
+    [ -z "$tree" ] || kill $tree > /dev/null 2>&1 || true
   done
   stop_ports
 }
@@ -308,6 +329,18 @@ rm -f apps/web/test-results/live-secrets.json
 # the owner's database.
 echo "== releasing the demo accounts' second factor, so the harness can enrol one it knows"
 ( cd apps/api && npx dotenv -e "$WALK_ENV" --     npx vitest run --config ./scripts/release-demo-logins.vitest.config.ts 2>&1 | tail -4 )   || echo "   (the release reported nothing to release, which is also a valid state)"
+
+# ⚠️ AND THE PROVIDER OPERATOR'S, FOR THE SAME REASON — MEASURED 24 December (module 5).
+#
+# The cache cleared above holds the operator's secret too, and the release above matches the
+# `demo.` prefix only. So on a walk database that was NOT rebuilt since the last run, every act
+# that signs in as the operator stopped at «already enrolled with a secret this run cannot
+# recover» — the error names this very command. `walk-and-live.sh` never met it, because it
+# rebuilds first; a second `live-e2e.sh` on the same database did, on its first provider act.
+# ⛔ Through the release's own vitest config on the WALK env, never `npm run operator:release`,
+# which hard-codes `dotenv -e ../../.env` — the demo release's rule, one paragraph above.
+echo "== releasing the provider operator's second factor, for the same reason"
+( cd apps/api && npx dotenv -e "$WALK_ENV" -- npx vitest run --config ./scripts/release-operator-login.vitest.config.ts 2>&1 | tail -4 ) || echo "   (nothing to release, which is also fine)"
 
 # 🔴 PRE-FLIGHT: CAN THE HARNESS SIGN IN AT ALL?
 #

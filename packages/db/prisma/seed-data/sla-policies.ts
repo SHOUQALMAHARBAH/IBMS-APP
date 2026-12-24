@@ -484,4 +484,19 @@ export const SLA_POLICY_SEEDS: SlaPolicySeed[] = [
       },
     ],
   },
+  {
+    policyCode: "SLA-RFQ-QUOTE-RESPONSE",
+    policyName: "Insurer response to a request for quotes",
+    processType: "rfq_quote_response",
+    description:
+      "The office's general figure for how long an insurer takes to answer a request for quotes, after which a follow-up alert is raised. An office default (owner decision 211 answer 5): not a legal period, and editable by the office. A company with its own agreed figure carries it on its agreement record.",
+    durationValue: 9,
+    durationUnit: "BUSINESS_DAYS",
+    calendarType: "JORDAN_STANDARD",
+    sourceType: "INTERNAL_POLICY",
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    escalations: [],
+  },
 ];

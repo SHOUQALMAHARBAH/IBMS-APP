@@ -219,6 +219,19 @@ const AWAITING_OWNER_REVIEW: string[] = [
    */
   'user.mfa.reset',
   /*
+   * 🔴 AN EIGHTH AND A NINTH, 2026-12-24 — module 5's two agreement codes (owner decision 211
+   * answer 6). The engineer wrote both lines, so `OWNER_REVIEWED_COUNT` does NOT move and the
+   * balance becomes 235 reviewed + 9 awaiting = 244 codes.
+   *
+   * ⚠️ BOTH LINES SAY WHAT THE CODE DOES **NOT** SHOW, which is the one thing an administrator
+   * deciding whether to grant it must know: reading the agreement does not reveal a commission
+   * rate (her answer 7), and that is in the description rather than left to be discovered.
+   *
+   * Register rows in `docs/arabic-written-by-engineer.md` §٥٤.
+   */
+  'insurer-agreement.read',
+  'insurer-agreement.manage',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

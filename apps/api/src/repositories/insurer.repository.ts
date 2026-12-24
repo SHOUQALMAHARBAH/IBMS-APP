@@ -108,8 +108,14 @@ export const INSURER_RECORD_SELECT = {
   claimsContactName: true,
   claimsContactEmail: true,
   underwriterContact: true,
+  // MODULE 5 PART 1 — in the schema since module 0-ب item (e), selected by nothing until now.
+  brokerRelationsName: true,
+  brokerRelationsEmail: true,
+  brokerRelationsPhone: true,
   creditTermsDays: true,
   createdAt: true,
+  // MODULE 5 PART 1 (migration 4) — the update trail. NULL until the first edit after it shipped.
+  updatedAt: true,
 } as const satisfies Prisma.InsurerSelect;
 
 export type InsurerRecord = Prisma.InsurerGetPayload<{
@@ -167,6 +173,9 @@ export interface InsurerRelationshipFields {
   claimsContactName?: string | null;
   claimsContactEmail?: string | null;
   underwriterContact?: string | null;
+  brokerRelationsName?: string | null;
+  brokerRelationsEmail?: string | null;
+  brokerRelationsPhone?: string | null;
   creditTermsDays?: number | null;
   financialStrengthRating?: string | null;
   /** MODULE 0-ب ITEM (e) — the pair `Insurer_rating_carries_its_date` refuses apart. The service
@@ -556,10 +565,27 @@ export class InsurerRepository {
         legalName?: string;
         legalNameAr?: string;
       },
+    actorUserId: string,
   ): Promise<InsurerRecord> {
     return this.prisma.client.insurer.update({
       where: { id },
-      data: patch,
+      // MODULE 5 PART 1 (migration 4) — THE ONE WRITER OF THE UPDATE TRAIL. Stamped here and not
+      // by `@updatedAt`, which would also fire on deactivate/reactivate: those are status acts
+      // with their own audit rows, not edits of the record's fields.
+      data: { ...patch, updatedAt: new Date(), updatedByUserId: actorUserId },
+      select: INSURER_RECORD_SELECT,
+    });
+  }
+
+  /**
+   * The trail for an edit that changed ONLY the offered lines — which live in their own table,
+   * so `update` above never ran. Without this, «changed which lines the company offers» would be
+   * an edit the record's own trail did not know about.
+   */
+  stampUpdated(id: string, actorUserId: string): Promise<InsurerRecord> {
+    return this.prisma.client.insurer.update({
+      where: { id },
+      data: { updatedAt: new Date(), updatedByUserId: actorUserId },
       select: INSURER_RECORD_SELECT,
     });
   }
