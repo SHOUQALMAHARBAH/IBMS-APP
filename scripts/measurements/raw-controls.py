@@ -267,7 +267,7 @@ SCREEN_BUDGET = 206
 # pressable»), the SCREEN budget read 261 against 260, and the honest answer to «a control a screen
 # improvised» is a primitive rather than a bigger screen budget. ⟶ The shape moved into
 # `components/ui/`, where the next of the ~36 untemplated routes can use the same one.
-UI_BUDGET = 14
+UI_BUDGET = 13
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -283,7 +283,16 @@ UI_SITES: dict[str, str] = {
         "a confirm-in-place control: a trigger and two answers, all three needing their own "
         "element because the middle state is a form"
     ),
-    "apps/web/components/ui/EntitySearch.tsx": "each result row is a button that picks it",
+    # 🔴 PAID 2026-12-24 — WALK FINDING A19, and the stale direction is what forced the
+    # deletion into this commit.
+    #
+    # `EntitySearch.tsx` was declared here as «each result row is a button that picks it». Its
+    # last bare `<button>` was the «مسح» control, which is the product's own `Button` now:
+    # the browser's default padding made it 39px against a 37px box, so the picker rose two
+    # pixels the moment it appeared and every field below it dropped.
+    #
+    # ⚠️ AND THE BUDGET FELL WITH IT, 14 → 13, which is the ratchet working: a fall is lowered
+    # in the commit that earns it, never later.
     "apps/web/components/ui/Pagination.tsx": "previous and next",
     "apps/web/components/ui/OpenableCard.tsx": (
         "a CARD THAT IS ONE CONTROL -- owner decision 195 ruling 2's «every stage and every card "

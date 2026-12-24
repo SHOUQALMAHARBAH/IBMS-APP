@@ -1,6 +1,7 @@
 'use client';
 
 import { claimEscape } from './escape-claim';
+import { Button } from './Button';
 import {
   useCallback,
   useEffect,
@@ -1064,9 +1065,34 @@ export function EntitySearch({
           style={chosenBoxStyle}
         />
         {selected ? (
-          <button type="button" onClick={clear} data-entity-search-clear={kind}>
+          /*
+           * 🔴 WALK FINDING A19'S TWO PIXELS, AND THE DESIGN SYSTEM'S OWN RULE IN ONE CHANGE.
+           *
+           * This was a BARE `<button>` — the browser's own chrome beside a `CONTROL`-styled box,
+           * which is the very thing the input above this one was fixed for («beside a
+           * `Field`-wrapped `TextInput` the two looked like controls from two different
+           * applications»).
+           *
+           * ⚠️ AND IT WAS TALLER THAN THE BOX. The live act measured the picker rising 66 → 68 px
+           * when it appeared, and its own diagnostic named the cause: `LABEL:21 · SPAN:39` with a
+           * 37px input, so the user agent's default padding was lifting the row and dropping
+           * every field below it — her «فتنزل الخانات تحت المؤشّر».
+           *
+           * ⟶ The product's own small secondary button is SHORTER than the control
+           *   (`--space-1` against `--space-2`, `--text-sm` against `--text-base`), so the row's
+           *   height goes back to being the box's. ⛔ And it is a PRIMITIVE, not a style written
+           *   here: `check:inline-styles` counts style objects at a site and its budget may only
+           *   fall.
+           */
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={clear}
+            data-entity-search-clear={kind}
+          >
             {t('commonClear')}
-          </button>
+          </Button>
         ) : null}
       </span>
 
