@@ -4,6 +4,19 @@ import { anchoredCount } from './support/anchored';
 import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
 
 /**
+ * 🔴 THE SUBMIT IS ON THE WIZARD'S LAST STEP — ROW 31.
+ *
+ * The fields are filled across several steps, so by the time a test presses «Register office» the
+ * reader may be standing anywhere. ⚠️ `reveal` walks to whichever step holds it, which is what a
+ * reader does: they finish the form and then submit it.
+ */
+async function revealSubmit(page: Page, label: string): Promise<void> {
+  const button = page.getByRole('button', { name: label });
+  await reveal(page, button);
+  await button.click();
+}
+
+/**
  * MODULE 0-ب ITEM (d) — the registration screen.
  *
  * The api e2e proves the four refusals over real HTTP and the grant set on the real database. What
@@ -379,7 +392,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     await expect(page.getByTestId('administrator-grants')).toContainText('45');
     await expect(page.getByTestId('administrator-grants')).toContainText(
@@ -399,7 +412,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
     await expect(page.getByTestId('capital-unrecorded')).toContainText(
       'missing fact about the office',
     );
@@ -423,7 +436,7 @@ test.describe('registering a brokerage office', () => {
         }),
     );
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
     await expect(page.getByTestId('capital-short')).toContainText('4000.000');
     await expect(page.getByTestId('capital-unrecorded')).toHaveCount(0);
   });
@@ -449,7 +462,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     await expect(page.getByTestId('expiry-not-year-end')).toContainText(
       '31 December',
@@ -481,7 +494,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     /*
      * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and it cited a
@@ -593,7 +606,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     // THE SAVE SUCCEEDED.
     await expect(page.getByTestId('registered-office')).toBeVisible();
@@ -636,7 +649,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     const marker = page.getByTestId('registration-pack-missing');
     await expect(marker).toBeVisible();
@@ -657,7 +670,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     // Anchored on something that IS visible from the same render, so an unmounted page cannot satisfy
     // the absence.
@@ -704,7 +717,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     const section = page.getByTestId('registration-pack');
     await expect(section).toBeVisible();
