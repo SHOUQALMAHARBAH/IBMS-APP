@@ -1,6 +1,12 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { FormWizard } from '../../../components/ui/FormWizard';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -8,7 +14,10 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { ErrorState, Form, Note, PageHeader, PickList } from '../../../components/ui';
+import { FieldError } from '../../../components/ui/Field';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { asIdentifierCode } from '../../../lib/provider/identifier-code';
 import {
   getReferenceData,
   listStandardInsuranceLines,
@@ -24,7 +33,6 @@ import {
   loadIndependently,
   namedFailures,
 } from '../../../lib/load-independently';
-import { actionErrorText } from '../../../lib/i18n/action-error';
 import { ApiError } from '../../../lib/auth/api-client';
 
 /**
@@ -137,6 +145,53 @@ export default function RegisterInsuranceCompanyPage() {
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  /**
+   * 🔴 ONE LABEL MAP, AND THIS SCREEN HAD NONE AT ALL — WALK 2 ROW 53.
+   *
+   * Her row is about the OFFICE wizard and ends «Apply both to the insurer wizard and every other
+   * wizard». ⚠️ Measured here: `Form` was given `labels={{ }}` — an EMPTY object — and there was
+   * no `useFieldErrors` at all, so a 400 naming `code` reached this screen as a banner above an
+   * eight-step wizard, with no field marked and no step revealed. Worse than the office's, which
+   * at least marked the box.
+   *
+   * ⟶ Every field this form DRAWS, taken from its own `text(name, label)` call sites, so a field
+   *   added through that helper is named here or its refusal falls to the generic sentence.
+   *
+   * ⛔ `useMemo` rather than a module constant: every value is a `t()` call.
+   */
+  const fieldLabels = useMemo(
+    () => ({
+      code: t('regInsCode'),
+      legalNameAr: t('regOfficeLegalNameAr'),
+      legalName: t('regOfficeLegalNameEn'),
+      shortName: t('regInsShortName'),
+      commercialRegistrationNo: t('regOfficeCrNo'),
+      taxNumber: t('regOfficeTaxNo'),
+      insurerLicenseNumber: t('regInsLicenseNo'),
+      insurerLicenseExpiresAt: t('regInsLicenseExpiry'),
+      insurerLicenseIssuedAt: t('regInsLicenseIssued'),
+      certificateFileName: t('regInsCertificateFileName'),
+      certificateStorageRef: t('regInsCertificateStorageRef'),
+      address: t('regOfficeAddress'),
+      phone: t('regOfficePhone'),
+      email: t('regOfficeEmail'),
+      website: t('regOfficeWebsite'),
+      quotationEmail: t('regInsQuotationEmail'),
+      claimsEmail: t('regInsClaimsEmail'),
+      apiEndpoint: t('regInsApiEndpoint'),
+      iban: t('regOfficeIban'),
+      subdomain: t('regOfficeSubdomain'),
+    }),
+    [t],
+  );
+
+  /*
+   * 🔴 THE SERVER'S REFUSALS, PER FIELD — walk 2 row 53. `submitError` STAYS: `capture` falls
+   * through to `refusalSentence` for anything that names no field, which is how a duplicate
+   * establishment number and an art. 3/a breach still reach the banner above the wizard.
+   */
+  const errors = useFieldErrors(fieldLabels);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<RegisteredInsuranceCompany | null>(null);
 
@@ -205,8 +260,22 @@ export default function RegisterInsuranceCompanyPage() {
     );
   }
 
+  /**
+   * 🔴 THE CODE IS UPPER-CASED AS IT IS TYPED — WALK 2 ROW 53.
+   *
+   * `code` carries `@Matches(/^[A-Z0-9][A-Z0-9_-]*$/)` on the api, whose own message says why it
+   * is capitals; the screen left the rule to the server, so a reader who typed a lower-case code
+   * filled every box and was refused on press. ⟶ `asIdentifierCode`, which carries the whole
+   * argument for why this is a transform and not a refusal, a submit-time fixup or a key filter.
+   *
+   * ⛔ ONE FIELD AND NOT EVERY FIELD. A name, an address and an email are the reader's own text,
+   * and upper-casing any of them would be the screen rewriting what they wrote.
+   */
   const set = (key: string) => (value: string) =>
-    setForm((f) => ({ ...f, [key]: value }));
+    setForm((f) => ({
+      ...f,
+      [key]: key === 'code' ? asIdentifierCode(value) : value,
+    }));
 
   const text = (
     key: string,
@@ -216,7 +285,15 @@ export default function RegisterInsuranceCompanyPage() {
       type?: 'text' | 'email' | 'number' | 'tel' | 'date';
       required?: boolean;
     } = {},
-  ) => (
+  ) => {
+    /*
+     * 🔴 WALK 2 ROW 53 — THE REFUSAL IS UNDER THE BOX IT IS ABOUT, and `aria-invalid` is what
+     * `FormWizard` reads to reveal the step holding it and to mark the others. ⛔ Without the
+     * attribute the wizard is blind: a server refusal fires no `invalid` event, so the attribute
+     * is the only trace of it in the DOM.
+     */
+    const fieldError = errors.fieldError(key);
+    return (
     <label key={key} style={{ display: 'block' }}>
       <span style={{ display: 'block', fontSize: '0.9rem' }}>{label}</span>
       {/* 🔴 A COMPUTED `type` IS STILL A NATIVE DATE INPUT — message 74 row 7j. See the office
@@ -231,6 +308,8 @@ export default function RegisterInsuranceCompanyPage() {
           value={form[key]}
           onChange={(e) => set(key)(e.target.value)}
           style={fullWidthControlStyle}
+          aria-invalid={fieldError ? true : undefined}
+          aria-describedby={fieldError ? `${key}-error` : undefined}
         />
       ) : (
         <input
@@ -241,10 +320,16 @@ export default function RegisterInsuranceCompanyPage() {
           value={form[key]}
           onChange={(e) => set(key)(e.target.value)}
           style={fullWidthControlStyle}
+          aria-invalid={fieldError ? true : undefined}
+          aria-describedby={fieldError ? `${key}-error` : undefined}
         />
       )}
+      {fieldError ? (
+        <FieldError id={`${key}-error`}>{fieldError}</FieldError>
+      ) : null}
     </label>
-  );
+    );
+  };
 
   /*
    * 🔴 A SEARCHABLE PICK-LIST, NOT A `<select>` — owner decision 195 ruling 5: «every field whose
@@ -286,6 +371,10 @@ export default function RegisterInsuranceCompanyPage() {
     event.preventDefault();
     setSubmitting(true);
     setSubmitError(null);
+    /* 🔴 WALK 2 ROW 53 — the previous attempt's per-field sentences go with its banner. A stale
+       mark on a box the reader has since corrected is a lie, and it would also send the wizard
+       back to a step that is now fine. */
+    errors.clear();
     try {
       const optional = (key: string) =>
         form[key].trim() === '' ? undefined : form[key].trim();
@@ -348,7 +437,22 @@ export default function RegisterInsuranceCompanyPage() {
       ) {
         setSubmitError(t('regInsAlreadyInDirectory'));
       } else {
-        setSubmitError(actionErrorText(error, t, 'regOfficeLoadError'));
+        /*
+         * 🔴 WALK 2 ROW 53 — `errors.capture` DOES BOTH HALVES, which `actionErrorText` cannot.
+         *
+         * It fills the per-FIELD sentences the boxes render AND returns nothing for a refusal
+         * that names no field, so `submitError` keeps the banner for the business refusals this
+         * screen has always shown. ⛔ A 400 naming `code` used to arrive here as a banner over an
+         * eight-step wizard with no field marked — so the reader was told the registration failed
+         * and not which of seventy-six boxes was wrong.
+         */
+        errors.capture(error, 'regOfficeLoadError');
+        /*
+         * ⛔ AND `setSubmitError(errors.banner)` IS NOT WRITTEN HERE, which the first draft did.
+         * `banner` is REACT STATE that `capture` has only just queued — reading it in the same
+         * tick returns the PREVIOUS refusal, so the screen would show the last attempt's sentence
+         * beside this attempt's marked fields. ⟶ The render below reads `errors.banner` directly.
+         */
       }
     } finally {
       setSubmitting(false);
@@ -390,7 +494,10 @@ export default function RegisterInsuranceCompanyPage() {
       )}
 
       <Form
-        labels={{  }}
+        labels={fieldLabels}
+        /* 🔴 WALK 2 ROW 53 — the server's sentence wins over the browser's, which is `Field`'s own
+           precedence and had no resolver to order until now. */
+        serverError={errors.fieldError}
         onValidSubmit={onSubmit}>
         {/*
           🔴 WALK FINDINGS O9 · O12 — THIS FORM IS WALKED, NOT SCROLLED.
@@ -417,9 +524,16 @@ export default function RegisterInsuranceCompanyPage() {
           ⛔ NO WORD IS WRITTEN HERE. The sentence is the one `capture`/`actionErrorText` already
           resolve, which is `refusalSentence` for anything that is not a field failure.
         */}
-        {submitError ? (
+        {/*
+          ⚠️ TWO SOURCES, ONE ELEMENT. `submitError` carries the one refusal this screen words
+          itself (a company already in the directory) and `errors.banner` carries everything
+          `capture` resolved — either the summary line for two or more marked fields, or the
+          business refusal for one that names none. ⛔ Never both at once: `capture` clears the
+          first and the branch above sets only one of them.
+        */}
+        {submitError ?? errors.banner ? (
           <Note tone="warning" role="alert" data-testid="submit-error">
-            {submitError}
+            {submitError ?? errors.banner}
           </Note>
         ) : null}
         <FormWizard
@@ -432,6 +546,8 @@ export default function RegisterInsuranceCompanyPage() {
               current: t('commonStageCurrent'),
               todo: t('commonStageTodo'),
             },
+            /* 🔴 WALK 2 ROW 53 — the mark on a step the server refused a field in. */
+            needsCorrecting: t('errStepNeedsCorrecting'),
           }}
           submit={(
             <>

@@ -219,6 +219,24 @@ export const ERRORS = {
     /** Decision 176 ruling 2 — above the form, when TWO OR MORE fields are wrong. */
     errSomeFieldsNeedCorrecting: 'بعض الخانات تحتاج تصحيحاً.',
     /*
+     * 🔴 WALK 2 ROW 53 — THE MARK ON A WIZARD STEP HOLDING A REFUSED FIELD.
+     *
+     *   > «والمستخدم في الخطوة ٨ والجملة مخفية في الخطوة ١، **والخطوة ١ عليها «تمّت»**»
+     *
+     * `Stepper`'s state was positional, so a step the server had just refused announced itself
+     * as finished. The step the reader is sent to becomes «current» by being revealed; any OTHER
+     * marked step needs a word inside its box, and `Stepper`'s `note` is the slot for one.
+     *
+     * ⛔ IT IS NOT A NEW SENTENCE. It is the run of characters `errSomeFieldsNeedCorrecting`
+     * above it already ships — «بعض الخانات **تحتاج تصحيحاً**.» — with its subject and full stop
+     * dropped, because a step box holds two or three words. `message-78-strings.test.ts` asserts
+     * the containment rather than letting two spellings drift.
+     *
+     * ⚠️ AND IT IS A STATE OF THE STEP, not of one field: the sentence under the box still names
+     * which box and why.
+     */
+    errStepNeedsCorrecting: 'تحتاج تصحيحاً',
+    /*
      * 🔴 THE DOMAIN-REFUSAL SENTENCES — OWNER DECISIONS 178 AND 180.
      *
      * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1, and every one is recorded in
@@ -1430,6 +1448,7 @@ export const ERRORS = {
       'Write the recommendation rationale, at least 10 characters, to enable the button.',
     // Decision 176 ruling 2 — its engineer note gives this half: "Some fields need correcting."
     errSomeFieldsNeedCorrecting: 'Some fields need correcting.',
+    errStepNeedsCorrecting: 'needs correcting',
     /* The English halves of the domain-refusal sentences — see the Arabic block. */
     drDeploymentNotConfigured:
       'This feature is not configured on this deployment. Tell whoever administers the system.',
