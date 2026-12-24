@@ -78,7 +78,12 @@ export interface InsurerAgreementVersion extends InsurerAgreementTerms {
   /** The written reason of the latest suspension act. */
   suspensionNote: string | null;
   /** OWNER DECISION 215 item 6 — the signed copy itself, when one was uploaded. */
-  signedCopy: { fileName: string; byteSize: number } | null;
+  /**
+   * OPTIONAL ON THE WIRE, deliberately. An api that predates this field sends none, and a pane
+   * that tests `!== null` then reads a property of `undefined` and takes the whole tab down —
+   * the fixture suite found exactly that on the first push. Read it as `?? null`.
+   */
+  signedCopy?: { fileName: string; byteSize: number } | null;
 }
 
 export interface InsurerDpa {

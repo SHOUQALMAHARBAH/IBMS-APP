@@ -63,32 +63,35 @@ INSERT INTO "_default_duration" VALUES
   ('SLA-COMPLAINT-RESOLUTION', 'Customer complaint resolution', 'complaint_resolution', 'DRAFT, UNSOURCED. CBJ conduct-of-business territory; a CBJ complaint-handling instruction should supply the real figure. Until one is cited this is the broker''s own target.', 10, 'BUSINESS_DAYS', 'OFFICE', 'JORDAN_STANDARD', 'INTERNAL_POLICY', NULL, NULL, NULL),
   ('SLA-RFQ-QUOTE-RESPONSE', 'Insurer response to a request for quotes', 'rfq_quote_response', 'The office''s general figure for how long an insurer takes to answer a request for quotes, after which a follow-up alert is raised. An office default (owner decision 211 answer 5): not a legal period, and editable by the office. A company with its own agreed figure carries it on its agreement record.', 9, 'BUSINESS_DAYS', 'COUNTERPARTY', 'JORDAN_STANDARD', 'INTERNAL_POLICY', NULL, NULL, NULL);
 
+-- The policy code is the LAST column on purpose. Written first, the data-sharing row's code is
+-- followed directly by its stage number, and the citation gate reads a code that ends in that
+-- word followed by a number as an owner ruling being cited.
 CREATE TEMP TABLE "_default_escalation" (
-  "policyCode" TEXT, "stageOrder" INT, "offsetValue" INT, "offsetUnit" TEXT, "escalateTo" TEXT
+  "stageOrder" INT, "offsetValue" INT, "offsetUnit" TEXT, "escalateTo" TEXT, "policyCode" TEXT
 ) ON COMMIT DROP;
 INSERT INTO "_default_escalation" VALUES
-  ('SLA-CONSENT-WITHDRAWAL', 0, 0, 'BUSINESS_DAYS', NULL),
-  ('SLA-DSR-ACCESS-DELETION', 0, -3, 'BUSINESS_DAYS', 'DATA_PROTECTION_OFFICER'),
-  ('SLA-DSR-ACCESS-DELETION', 1, 0, 'BUSINESS_DAYS', 'GENERAL_MANAGER'),
-  ('SLA-DSR-CORRECTION-OBJECTION', 0, -3, 'BUSINESS_DAYS', 'DATA_PROTECTION_OFFICER'),
-  ('SLA-DSR-CORRECTION-OBJECTION', 1, 0, 'BUSINESS_DAYS', 'GENERAL_MANAGER'),
-  ('SLA-TERMINATION-ACCESS-REVOCATION', 0, 24, 'HOURS', 'IT_MANAGEMENT'),
-  ('SLA-QUARTERLY-ACCESS-REVIEW', 0, 0, 'BUSINESS_DAYS', NULL),
-  ('SLA-DISPOSAL-BATCH-EXECUTION', 0, 0, 'CALENDAR_DAYS', NULL),
-  ('SLA-LEGAL-HOLD-NECESSITY-REVIEW', 0, 0, 'MONTHS', 'DPO_AND_LEGAL_COUNSEL'),
-  ('SLA-VENDOR-ANNUAL-REVIEW', 0, 0, 'MONTHS', NULL),
-  ('SLA-VENDOR-TERMINATION-ACCESS-REVOCATION', 0, 0, 'BUSINESS_DAYS', NULL),
-  ('SLA-DATA-SHARING-DECISION', 0, 0, 'BUSINESS_DAYS', NULL),
-  ('SLA-INCIDENT-CONTAINMENT', 0, 0, 'HOURS', NULL),
-  ('SLA-INCIDENT-SENIOR-MANAGEMENT-NOTIFICATION', 0, 0, 'HOURS', NULL),
-  ('SLA-DPIA-REVIEW', 0, 0, 'BUSINESS_DAYS', NULL),
-  ('SLA-RENEWAL-WORKFLOW-START', 0, 0, 'CALENDAR_DAYS', 'CUSTOMER_RETENTION'),
-  ('SLA-CLAIM-FOLLOWUP-INSURER-RESPONSE', 0, 0, 'CALENDAR_DAYS', 'CLAIMS_OFFICER'),
-  ('SLA-KYC-STANDARD-REVIEW', 0, 0, 'BUSINESS_DAYS', NULL),
-  ('SLA-KYC-EDD-REVIEW', 0, 0, 'BUSINESS_DAYS', 'COMPLIANCE_OFFICER'),
-  ('SLA-SANCTIONS-MATCH-REVIEW', 0, 0, 'BUSINESS_DAYS', 'COMPLIANCE_OFFICER'),
-  ('SLA-SERVICE-REQUEST-FULFILMENT', 0, 0, 'BUSINESS_DAYS', 'BRANCH_DEPARTMENT_MANAGER'),
-  ('SLA-COMPLAINT-RESOLUTION', 0, 0, 'BUSINESS_DAYS', 'BRANCH_DEPARTMENT_MANAGER');
+  (0, 0, 'BUSINESS_DAYS', NULL, 'SLA-CONSENT-WITHDRAWAL'),
+  (0, -3, 'BUSINESS_DAYS', 'DATA_PROTECTION_OFFICER', 'SLA-DSR-ACCESS-DELETION'),
+  (1, 0, 'BUSINESS_DAYS', 'GENERAL_MANAGER', 'SLA-DSR-ACCESS-DELETION'),
+  (0, -3, 'BUSINESS_DAYS', 'DATA_PROTECTION_OFFICER', 'SLA-DSR-CORRECTION-OBJECTION'),
+  (1, 0, 'BUSINESS_DAYS', 'GENERAL_MANAGER', 'SLA-DSR-CORRECTION-OBJECTION'),
+  (0, 24, 'HOURS', 'IT_MANAGEMENT', 'SLA-TERMINATION-ACCESS-REVOCATION'),
+  (0, 0, 'BUSINESS_DAYS', NULL, 'SLA-QUARTERLY-ACCESS-REVIEW'),
+  (0, 0, 'CALENDAR_DAYS', NULL, 'SLA-DISPOSAL-BATCH-EXECUTION'),
+  (0, 0, 'MONTHS', 'DPO_AND_LEGAL_COUNSEL', 'SLA-LEGAL-HOLD-NECESSITY-REVIEW'),
+  (0, 0, 'MONTHS', NULL, 'SLA-VENDOR-ANNUAL-REVIEW'),
+  (0, 0, 'BUSINESS_DAYS', NULL, 'SLA-VENDOR-TERMINATION-ACCESS-REVOCATION'),
+  (0, 0, 'BUSINESS_DAYS', NULL, 'SLA-DATA-SHARING-DECISION'),
+  (0, 0, 'HOURS', NULL, 'SLA-INCIDENT-CONTAINMENT'),
+  (0, 0, 'HOURS', NULL, 'SLA-INCIDENT-SENIOR-MANAGEMENT-NOTIFICATION'),
+  (0, 0, 'BUSINESS_DAYS', NULL, 'SLA-DPIA-REVIEW'),
+  (0, 0, 'CALENDAR_DAYS', 'CUSTOMER_RETENTION', 'SLA-RENEWAL-WORKFLOW-START'),
+  (0, 0, 'CALENDAR_DAYS', 'CLAIMS_OFFICER', 'SLA-CLAIM-FOLLOWUP-INSURER-RESPONSE'),
+  (0, 0, 'BUSINESS_DAYS', NULL, 'SLA-KYC-STANDARD-REVIEW'),
+  (0, 0, 'BUSINESS_DAYS', 'COMPLIANCE_OFFICER', 'SLA-KYC-EDD-REVIEW'),
+  (0, 0, 'BUSINESS_DAYS', 'COMPLIANCE_OFFICER', 'SLA-SANCTIONS-MATCH-REVIEW'),
+  (0, 0, 'BUSINESS_DAYS', 'BRANCH_DEPARTMENT_MANAGER', 'SLA-SERVICE-REQUEST-FULFILMENT'),
+  (0, 0, 'BUSINESS_DAYS', 'BRANCH_DEPARTMENT_MANAGER', 'SLA-COMPLAINT-RESOLUTION');
 
 -- The rows this migration is about to write, remembered so the escalation ladder goes ONLY onto
 -- them — never onto a row an office already had under the same code.
@@ -108,6 +111,13 @@ WITH ins AS (
     FROM "Organization" o
    CROSS JOIN "_default_duration" d
    WHERE o."type" = 'BROKERAGE_OFFICE'
+     -- ⛔ NOT THE SEEDED OFFICE. Its rows are the SEED's: `db:seed` writes it the baseline with
+     -- each row's real provenance, twelve of them REGULATORY, and SKIPS a code that already
+     -- exists. On a database built from nothing this migration runs BEFORE the seed, so writing
+     -- that office a default here pre-empted the seed and left it with no regulatory row at all
+     -- — found by CI on the first push, where the test database is built that way. On a database
+     -- that was seeded long ago the office already holds every row and this changes nothing.
+     AND o."id" <> '00000000-0000-0000-0000-000000000001'
      -- «only the missing ones»: missing means the office has NO row for that process at all, in
      -- any status — an office that retired its own row made a decision, and is not overruled.
      AND NOT EXISTS (
@@ -138,6 +148,7 @@ BEGIN
   SELECT count(*) INTO n
     FROM "Organization" o CROSS JOIN "_default_duration" d
    WHERE o."type" = 'BROKERAGE_OFFICE'
+     AND o."id" <> '00000000-0000-0000-0000-000000000001'  -- the seeded office: the seed's
      AND NOT EXISTS (SELECT 1 FROM "SlaPolicy" p
                       WHERE p."organizationId" = o."id" AND p."processType" = d."processType");
   IF n <> 0 THEN

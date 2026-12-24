@@ -45,11 +45,11 @@ describe('the default durations: registration and the backfill migration agree',
       for (const e of r.escalations) {
         stages += 1;
         expect(sql, `${r.processType} stage ${e.stageOrder}`).toContain(
-          `  (${q(r.policyCode)}, ${e.stageOrder}, ${e.offsetValue}, ${q(e.offsetUnit)}, ${q(e.escalateTo)})`,
+          `  (${e.stageOrder}, ${e.offsetValue}, ${q(e.offsetUnit)}, ${q(e.escalateTo)}, ${q(r.policyCode)})`,
         );
       }
     }
-    expect(sql.match(/^ {2}\('SLA-[A-Z-]+', \d+, -?\d+, /gm)).toHaveLength(
+    expect(sql.match(/^ {2}\(\d+, -?\d+, '[A-Z_]+', /gm)).toHaveLength(
       stages,
     );
     expect(stages).toBeGreaterThan(0);

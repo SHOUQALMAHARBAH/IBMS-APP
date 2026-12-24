@@ -270,7 +270,7 @@ export function InsurerAgreementPane({
     {
       term: t('insAgrSignedCopyLabel'),
       value:
-        v.signedCopy === null ? (
+        !v.signedCopy ? (
           t('insAgrSignedCopyNone')
         ) : (
           <>
@@ -390,8 +390,9 @@ export function InsurerAgreementPane({
     })();
   }
   function downloadSignedCopy(v: InsurerAgreementVersion) {
-    if (v.signedCopy === null) return;
-    const name = v.signedCopy.fileName;
+    const copy = v.signedCopy ?? null;
+    if (copy === null) return;
+    const name = copy.fileName;
     setCopyError(null);
     void (async () => {
       try {
@@ -554,7 +555,7 @@ export function InsurerAgreementPane({
                 >
                   {copyBusy
                     ? t('commonWorking')
-                    : inForce.signedCopy === null
+                    : !inForce.signedCopy
                       ? t('insAgrSignedCopyUpload')
                       : t('insAgrSignedCopyReplace')}
                 </Button>

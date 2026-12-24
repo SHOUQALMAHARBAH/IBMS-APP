@@ -102,7 +102,12 @@ export interface OfficeInsurerFormTemplate {
   createdByUserId: string;
   /** OWNER DECISION 215 — the insurer's own Word file this version was read from, or `null` for
    *  a version typed by hand. A NAME and a SIZE: the bytes are fetched only when asked for. */
-  sourceFile: { fileName: string; byteSize: number } | null;
+  /**
+   * OPTIONAL ON THE WIRE, deliberately. An api that predates this field sends none, and a pane
+   * that tests `!== null` then reads a property of `undefined` and takes the whole tab down —
+   * the fixture suite found exactly that on the first push. Read it as `?? null`.
+   */
+  sourceFile?: { fileName: string; byteSize: number } | null;
   fields: InsurerFormFieldView[];
 }
 

@@ -272,12 +272,13 @@ export function InsurerFormTemplatesPane({
     }
   }
   async function downloadSource(form: OfficeInsurerFormTemplate) {
-    if (form.sourceFile === null) return;
+    const source = form.sourceFile ?? null;
+    if (source === null) return;
     setDownloadError(null);
     try {
       saveBlob(
         await downloadFormSourceFile(insurerId, form.id),
-        form.sourceFile.fileName,
+        source.fileName,
       );
     } catch (error: unknown) {
       setDownloadError(actionErrorText(error, t, 'insWordDownloadError'));
@@ -450,7 +451,7 @@ export function InsurerFormTemplatesPane({
                     downloaded by whoever may read the form: no permission of its own, and the
                     button is here, on the version, rather than on the tab.
                   */}
-                  {form.sourceFile !== null ? (
+                  {form.sourceFile ? (
                     <p data-testid={`insurer-form-source-${form.id}`}>
                       {t('insWordSourceFile')} <bdi>{form.sourceFile.fileName}</bdi>{' '}
                       <Button

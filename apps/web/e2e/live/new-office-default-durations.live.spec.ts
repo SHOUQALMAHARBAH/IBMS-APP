@@ -70,13 +70,13 @@ test.describe('live — module 5: a registered office starts on the default dura
       await expect(notice).toBeVisible({ timeout: 20_000 });
       await expect(notice).toHaveText(NOTICE);
 
-      const marks = page.locator('[data-testid="sla-policies"] [data-regulatory]');
+      const marks = page.locator('main table [data-regulatory]');
       await expect(marks.first()).toBeVisible({ timeout: 20_000 });
       // Every default row is here — twenty-one, the registry's own count, not one…
       await expect(marks).toHaveCount(21);
       // …and ⛔ not one of them is marked legal. Anchored to the 21 rows counted above.
       await expect(
-        page.locator('[data-testid="sla-policies"] [data-regulatory="true"]'),
+        page.locator('main table [data-regulatory="true"]'),
       ).toHaveCount(0);
 
       // ── THE OWNER'S TEST: neither request is refused `SLA_POLICY_NOT_IN_FORCE` ───────────
