@@ -684,6 +684,68 @@ const insuranceOperations: PermissionSeed[] = [
   },
   {
     /*
+     * 🔴 MODULE 6 — FIVE CODES, ALL DATED, ALL HELD BY THE DEMO OFFICES' SEEDED ROLES ONLY.
+     *
+     * The brief: «New permission codes land green with no role in any real office and none in
+     * the new-office template; the two demo offices only.» This `roles` array seeds the DEFAULT
+     * office (a demo office) and the demo seeder mirrors it to the second — the
+     * `insurer-agreement.*` precedent directly above. ⛔ `OFFICE_ADMIN` is in none of the five
+     * and none is in `office-administrator-grants.ts`: a real office's administrator sees each
+     * marked «جديدة» and decides (decision 131). ⛔ No migration back-fills a grant.
+     *
+     * Everything else module 6 built rides on a code that already existed — sending and filling
+     * a form on `rfq.insurer.update`, coverage and validity on the quotation codes, the product
+     * reference number on the insurer codes, the capital split on `license.manage`.
+     *
+     * `data-transfer.read` — the register an inspection reads: every time a customer's data left
+     * the office for an insurance company, and the consent each send relied on (item 3).
+     */
+    code: "data-transfer.read",
+    module: "pdpl",
+    scope: "OFFICE",
+    description:
+      "Read the register of data transfers to insurance companies: each time a request for quotes was sent, to which company, for which customer, for what purpose, which categories of data it carried, who sent it and when, and the customer's consent the send relied on. A row is written only by the send itself; this permission does not permit sending, changing or deleting anything",
+    introducedAt: "2026-12-24",
+    roles: [COMPLIANCE, DPO, MANAGER],
+  },
+  {
+    code: "insurance-application.read",
+    module: "insurance-operations",
+    scope: "OFFICE",
+    description:
+      "Read the formal insurance applications made to insurance companies after a customer accepts a quotation: the date the company received each one, the last day it may refuse in writing, the company's answer, whether the application is deemed accepted, and the acceptance and apology letters issued. It does not permit recording an application, an answer or a letter",
+    introducedAt: "2026-12-24",
+    roles: [PLACEMENT, MANAGER, SALES, COMPLIANCE],
+  },
+  {
+    code: "insurance-application.manage",
+    module: "insurance-operations",
+    scope: "OFFICE",
+    description:
+      "Record the formal insurance application to the company whose quotation the customer accepted, with the date the company received it; record the company's answer; and issue the acceptance letter to that company and the apology letters to the others. Nothing here issues a policy, and an application that becomes deemed accepted issues nothing by itself",
+    introducedAt: "2026-12-24",
+    roles: [PLACEMENT],
+  },
+  {
+    code: "cover-note.read",
+    module: "insurance-operations",
+    scope: "OFFICE",
+    description:
+      "Read cover notes: the temporary cover an insurance company issues before the policy, with its number, the hour and minute it starts and ends, the quotation it belongs to, and the stamped file the office uploaded. It does not permit recording a cover note",
+    introducedAt: "2026-12-24",
+    roles: [PLACEMENT, MANAGER, SALES, POLICY_CHECK],
+  },
+  {
+    code: "cover-note.manage",
+    module: "insurance-operations",
+    scope: "OFFICE",
+    description:
+      "Record a cover note issued by an insurance company for the quotation the customer accepted: upload the stamped file and enter the hour and minute it starts and ends. A recorded cover note is not edited or deleted",
+    introducedAt: "2026-12-24",
+    roles: [PLACEMENT],
+  },
+  {
+    /*
      * MODULE 0-ب ITEM (e), DECISION 63 — LINKING THIS OFFICE'S COUNTERPARTY RECORD TO A REGISTERED
      * INSURANCE COMPANY.
      *

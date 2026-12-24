@@ -165,7 +165,35 @@ function makeDeps() {
       }),
     );
   const findCommunicationsByRfqId = vi.fn().mockResolvedValue([]);
+  /*
+   * MODULE 6 — what each company's line starts on, and the consent a send relies on. The
+   * defaults are the QUIET state (no agreement names a response time, no form is mapped, and the
+   * customer has agreed to every company asked about) so the tests above keep meaning what they
+   * meant; each new rule's own tests below override them.
+   */
+  const agreementTermsFor = vi.fn().mockResolvedValue(new Map());
+  const currentFormTemplateIds = vi.fn().mockResolvedValue(new Map());
+  const activeDisclosureConsents = vi
+    .fn()
+    .mockImplementation((_customerId: string, insurerIds: string[]) =>
+      Promise.resolve(
+        new Map(
+          insurerIds.map((id) => [
+            id,
+            {
+              id: `consent-${id}`,
+              channel: 'IN_PERSON',
+              consentTextVersion: 'v1',
+              grantedAt: new Date('2027-01-01T00:00:00.000Z'),
+            },
+          ]),
+        ),
+      ),
+    );
   const rfqs = {
+    agreementTermsFor,
+    currentFormTemplateIds,
+    activeDisclosureConsents,
     createRfq,
     findRfqById,
     findRfqsByOpportunityId,
@@ -319,6 +347,9 @@ function makeDeps() {
     mocks: {
       /* Module 5, owner decision 211 answer 5: the office's general quote-response row. */
       findActiveSlaPolicy,
+      agreementTermsFor,
+      currentFormTemplateIds,
+      activeDisclosureConsents,
       createRfq,
       findRfqById,
       findRfqsByOpportunityId,
@@ -395,6 +426,76 @@ describe('RfqService', () => {
      * purpose: the default this replaces was nine, so a nine here could not tell «read from the
      * row» from «the old default came back».
      */
+    /*
+     * 🔴 MODULE 6 ITEM 4 (owner decision 211) — each company's OWN response time replaces the
+     * office's general figure FOR THAT COMPANY.
+     */
+    describe("each company's line starts on its own response time", () => {
+      it('three companies, three numbers: two from their agreements, one falling to the request', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.agreementTermsFor.mockResolvedValue(
+          new Map([
+            [
+              'ins-1',
+              { quoteResponseDays: 3, suspended: false, suspensionNote: null },
+            ],
+            [
+              'ins-2',
+              { quoteResponseDays: 14, suspended: true, suspensionNote: 'x' },
+            ],
+            // ins-3's agreement names no response time.
+            [
+              'ins-3',
+              {
+                quoteResponseDays: null,
+                suspended: false,
+                suspensionNote: null,
+              },
+            ],
+          ]),
+        );
+        await service.createRfq(
+          { ...CREATE_DTO, insurerIds: ['ins-1', 'ins-2', 'ins-3'] },
+          placement(),
+        );
+        const byInsurer = Object.fromEntries(
+          mocks.createInsurerSubmission.mock.calls.map((call) => [
+            call[1] as string,
+            (call[2] as { followUpThresholdDays: number })
+              .followUpThresholdDays,
+          ]),
+        );
+        expect(byInsurer).toEqual({ 'ins-1': 3, 'ins-2': 14, 'ins-3': 9 });
+      });
+
+      it('⛔ a SUSPENDED agreement does not stop the company being put on the request (decision 217: it warns)', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.agreementTermsFor.mockResolvedValue(
+          new Map([
+            [
+              'ins-1',
+              { quoteResponseDays: 5, suspended: true, suspensionNote: 'x' },
+            ],
+          ]),
+        );
+        await service.createRfq(CREATE_DTO, placement());
+        expect(mocks.createInsurerSubmission).toHaveBeenCalled();
+      });
+
+      it('pins the form version the company has for this line, at the moment it is put on the request', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.currentFormTemplateIds.mockResolvedValue(
+          new Map([['ins-1', 'template-v2']]),
+        );
+        await service.createRfq(CREATE_DTO, placement());
+        expect(mocks.createInsurerSubmission).toHaveBeenCalledWith(
+          expect.anything(),
+          'ins-1',
+          expect.objectContaining({ formTemplateId: 'template-v2' }),
+        );
+      });
+    });
+
     describe('the follow-up period comes from the durations table, never from a number here', () => {
       it("starts a request that names no figure on the office's row in force", async () => {
         const { service, mocks } = makeDeps();
@@ -581,6 +682,7 @@ describe('RfqService', () => {
       expect(mocks.createInsurerSubmission).toHaveBeenCalledWith(
         'rfq-1',
         'ins-2',
+        expect.objectContaining({ formTemplateId: null }),
       );
       expect(mocks.record).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -608,6 +710,116 @@ describe('RfqService', () => {
   });
 
   describe('markInsurerSent — owner decision 167/11', () => {
+    /*
+     * 🔴 OWNER DECISION 218 RULING 3 — «شركةٌ لم يوافق العميلُ عليها لا تستلمُ بياناتِه».
+     */
+    describe('the consent hold and the transfer row — module 6 items 2 and 3', () => {
+      it('REFUSES the send, by name, when the customer has not agreed to THIS company — and moves nothing', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.activeDisclosureConsents.mockResolvedValue(new Map());
+        await expect(
+          service.markInsurerSent('sub-1', placement()),
+        ).rejects.toMatchObject({
+          response: { code: 'RFQ_SEND_HELD_NO_CONSENT' },
+        });
+        expect(mocks.transition).not.toHaveBeenCalled();
+        expect(mocks.record).not.toHaveBeenCalled();
+      });
+
+      it('asks for the consent of THIS customer and THIS company, by id — never «any sharing consent»', async () => {
+        const { service, mocks } = makeDeps();
+        await service.markInsurerSent('sub-1', placement());
+        expect(mocks.activeDisclosureConsents).toHaveBeenCalledWith('cust-1', [
+          'ins-1',
+        ]);
+      });
+
+      it('agreement for ONE company never covers another: of three, only the one agreed to is sent', async () => {
+        const { service, mocks } = makeDeps();
+        // The customer agreed to company B and to nobody else.
+        mocks.activeDisclosureConsents.mockImplementation(
+          (_customer: string, insurerIds: string[]) =>
+            Promise.resolve(
+              new Map(
+                insurerIds
+                  .filter((id) => id === 'ins-B')
+                  .map((id) => [
+                    id,
+                    {
+                      id: 'consent-B',
+                      channel: 'PHONE',
+                      consentTextVersion: 'v3',
+                      grantedAt: new Date(),
+                    },
+                  ]),
+              ),
+            ),
+        );
+        const line = (insurerId: string) => ({
+          id: `sub-${insurerId}`,
+          rfqId: 'rfq-1',
+          insurerId,
+          status: 'READY_TO_SEND',
+          insurer: { id: insurerId, name: insurerId, nameAr: null },
+          rfq: {
+            id: 'rfq-1',
+            opportunityId: 'opp-1',
+            opportunity: { id: 'opp-1', customerId: 'cust-1' },
+          },
+        });
+        const outcome: Record<string, string> = {};
+        for (const insurerId of ['ins-A', 'ins-B', 'ins-C']) {
+          mocks.findInsurerSubmissionById.mockResolvedValue(line(insurerId));
+          try {
+            await service.markInsurerSent(`sub-${insurerId}`, placement());
+            outcome[insurerId] = 'sent';
+          } catch (err) {
+            outcome[insurerId] = (
+              err as { response: { code: string } }
+            ).response.code;
+          }
+        }
+        expect(outcome).toEqual({
+          'ins-A': 'RFQ_SEND_HELD_NO_CONSENT',
+          'ins-B': 'sent',
+          'ins-C': 'RFQ_SEND_HELD_NO_CONSENT',
+        });
+        expect(mocks.transition).toHaveBeenCalledTimes(1);
+      });
+
+      it('writes the transfer row INSIDE the transition — recipient, purpose, consent, categories, who, when', async () => {
+        const { service, mocks } = makeDeps();
+        await service.markInsurerSent('sub-1', placement());
+        const call = mocks.transition.mock.calls[0]?.[0] as {
+          data: { sentAt: Date; sendChannel: string };
+          inTransaction: (tx: unknown) => Promise<void>;
+        };
+        const create = vi.fn().mockResolvedValue({});
+        await call.inTransaction({ dataTransferRecord: { create } });
+        const row = (
+          create.mock.calls[0]?.[0] as { data: Record<string, unknown> }
+        ).data;
+        expect(row).toMatchObject({
+          rfqInsurerId: 'sub-1',
+          insurerId: 'ins-1',
+          customerId: 'cust-1',
+          purpose: 'SHARING_WITH_INSURER',
+          consentRecordId: 'consent-ins-1',
+          channel: 'DOWNLOADED_BY_EMPLOYEE',
+          sentByUserId: placement().id,
+        });
+        expect(row.dataCategories).toEqual([
+          'IDENTITY',
+          'CONTACT',
+          'INSURANCE_REQUIREMENT',
+          'RISK_DESCRIPTION',
+        ]);
+        // ONE instant: the row's «when» is the line's own send time, not a second clock.
+        expect(row.sentAt).toBe(call.data.sentAt);
+        expect(call.data.sendChannel).toBe('DOWNLOADED_BY_EMPLOYEE');
+      });
+    });
+
     it('moves ONE company to SENT and stamps the send time in the SAME write', async () => {
       const { service, mocks } = makeDeps();
       await service.markInsurerSent('sub-1', placement());

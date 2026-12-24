@@ -1,3 +1,4 @@
+import { COVER_NOTE_ALERT_HOURS_BEFORE_END } from '../placement-follow-up/placement-follow-up.config';
 import { Injectable } from '@nestjs/common';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
@@ -223,11 +224,37 @@ export class NotificationService {
 
     // --- the reader's own desk. No permission check: these are scoped to
     // their own user id, so there is nothing here they could not already see.
-    const [assigned, pendingKyc, transferred] = await Promise.all([
-      this.repo.countOpenServiceRequestsAssignedTo(user.id),
-      this.repo.countOwnedCustomersPendingKyc(user.id),
-      this.transfers.countUnacknowledgedFor(user.id),
-    ]);
+
+    const [assigned, pendingKyc, transferred, deemed, coverEnding] =
+      await Promise.all([
+        this.repo.countOpenServiceRequestsAssignedTo(user.id),
+        this.repo.countOwnedCustomersPendingKyc(user.id),
+        this.transfers.countUnacknowledgedFor(user.id),
+        this.repo.countDeemedAcceptedApplicationsFor(user.id),
+        this.repo.countCoverNotesEndingFor(
+          user.id,
+          now,
+          new Date(
+            now.getTime() + COVER_NOTE_ALERT_HOURS_BEFORE_END * 3_600_000,
+          ),
+        ),
+      ]);
+    if (deemed > 0) {
+      items.push({
+        kind: 'application_deemed_accepted',
+        count: deemed,
+        severity: 'action',
+        href: '/insurance-applications',
+      });
+    }
+    if (coverEnding > 0) {
+      items.push({
+        kind: 'cover_note_ending',
+        count: coverEnding,
+        severity: 'warning',
+        href: '/insurance-applications',
+      });
+    }
     if (assigned > 0) {
       items.push({
         kind: 'service_request_assigned',

@@ -91,7 +91,48 @@ export class QuotationRepository {
         terms.limits === null
           ? undefined
           : (terms.limits as Prisma.InputJsonValue),
+      sumsInsured: terms.sumsInsured === null ? undefined : terms.sumsInsured,
+      namedPerils: terms.namedPerils,
+      extensions: terms.extensions,
+      validUntil: terms.validUntil,
     };
+  }
+
+  /** The catalogue code of a line, which decides the coverage lists a quotation picks from. */
+  async lineCodeOf(insuranceLineId: string | null): Promise<string | null> {
+    if (insuranceLineId === null) return null;
+    const line = await this.prisma.client.insuranceLine.findUnique({
+      where: { id: insuranceLineId },
+      select: { code: true },
+    });
+    return line?.code ?? null;
+  }
+
+  /** 🔴 OWNER DECISION 218 RULING 5 — the office's OWN validity number; null until it sets one. */
+  async officeValidityDays(organizationId: string): Promise<number | null> {
+    const office = await this.prisma.client.organization.findUnique({
+      where: { id: organizationId },
+      select: { quotationValidityDays: true },
+    });
+    return office?.quotationValidityDays ?? null;
+  }
+
+  listValidityConfirmations(quotationIds: readonly string[]) {
+    return this.prisma.client.quotationValidityConfirmation.findMany({
+      where: { quotationId: { in: [...quotationIds] } },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  createValidityConfirmation(data: {
+    quotationId: string;
+    confirmedByName: string;
+    confirmedAt: Date;
+    method: 'PHONE' | 'EMAIL' | 'LETTER' | 'IN_PERSON';
+    note: string | null;
+    recordedByUserId: string;
+  }) {
+    return this.prisma.client.quotationValidityConfirmation.create({ data });
   }
 
   createInitial(input: CreateInitialQuotationInput): Promise<Quotation> {

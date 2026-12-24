@@ -38,6 +38,11 @@ export interface QuotationVersion {
   exclusions: string | null;
   conditions: string | null;
   commissionRatePercent: string | null;
+  /** Module 6 — optional on the wire: a version captured before the module has none. */
+  sumsInsured?: { code: string; amount: string }[] | null;
+  namedPerils?: string[] | null;
+  extensions?: string[] | null;
+  validUntil?: string | null;
   receivedAt: string;
   capturedByUserId: string | null;
   /** Part C #15 — the broker's rationale for the negotiation round this
@@ -90,6 +95,11 @@ export interface QuotationTermsInput {
   exclusions?: string;
   conditions?: string;
   commissionRatePercent?: string;
+  /** Module 6 item 8 (decision 175) — picks from the line's lists; and the company's own date. */
+  sumsInsured?: { code: string; amount: string }[];
+  namedPerils?: string[];
+  extensions?: string[];
+  validUntil?: string;
 }
 
 export interface CaptureQuotationInput extends QuotationTermsInput {

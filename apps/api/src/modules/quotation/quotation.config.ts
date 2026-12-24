@@ -68,6 +68,11 @@ export interface QuotationTermsInput {
   exclusions?: string | null;
   conditions?: string | null;
   commissionRatePercent?: MoneyInput | null;
+  /** Owner decision 175 — codes from the per-line lists; decision 218/5 — the company's date. */
+  sumsInsured?: { code: string; amount: MoneyInput }[] | null;
+  namedPerils?: string[] | null;
+  extensions?: string[] | null;
+  validUntil?: string | null;
   /** Backlog Part C #15 — the broker's rationale for this negotiation round.
    * Only ever supplied by `revise` (a version-1 capture is an insurer's
    * opening quote, not a negotiation round); `capture`'s DTO has no such
@@ -88,6 +93,11 @@ export interface NormalizedQuotationTerms {
   conditions: string | null;
   commissionRatePercent: Prisma.Decimal | null;
   negotiationNotes: string | null;
+  /** `[{ code, amount }]` with the amount as a fils-quantized string; null when none was given. */
+  sumsInsured: { code: string; amount: string }[] | null;
+  namedPerils: string[];
+  extensions: string[];
+  validUntil: Date | null;
 }
 
 function requireNonNegativeMoney(
@@ -225,6 +235,20 @@ export function normalizeQuotationTerms(
     conditions: trimOrNull(input.conditions),
     commissionRatePercent,
     negotiationNotes: trimOrNull(input.negotiationNotes),
+    sumsInsured:
+      input.sumsInsured && input.sumsInsured.length > 0
+        ? input.sumsInsured.map((row) => ({
+            code: row.code,
+            amount: requireNonNegativeMoney(row.amount, 'sumsInsured').toFixed(
+              3,
+            ),
+          }))
+        : null,
+    namedPerils: [...new Set(input.namedPerils ?? [])],
+    extensions: [...new Set(input.extensions ?? [])],
+    validUntil: input.validUntil
+      ? new Date(`${input.validUntil.slice(0, 10)}T00:00:00.000Z`)
+      : null,
   };
 }
 

@@ -218,6 +218,12 @@ export interface Policy {
  */
 export interface AcceptedCoverage {
   limits: unknown;
+  /** Module 6 item 8 — the accepted quotation's picks, in words. Narrowed in the form module. */
+  quoted?: {
+    sumsInsured?: { name: string; amount: string }[];
+    namedPerils?: string[];
+    extensions?: string[];
+  } | null;
 }
 
 /**

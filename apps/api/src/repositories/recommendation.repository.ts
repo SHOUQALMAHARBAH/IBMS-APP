@@ -211,6 +211,9 @@ export class RecommendationRepository {
   async findAcceptedCoverageForOpportunity(opportunityId: string): Promise<{
     limits: Prisma.JsonValue;
     sumsInsuredBasis: string[];
+    quotedSumsInsured: Prisma.JsonValue;
+    quotedNamedPerils: string[];
+    quotedExtensions: string[];
   } | null> {
     const row = await this.prisma.client.recommendation.findFirst({
       where: {
@@ -219,7 +222,15 @@ export class RecommendationRepository {
         sentToClientAt: { not: null },
       },
       select: {
-        recommendedQuotation: { select: { limits: true } },
+        // OWNER DECISION 175 — the three the accepted quotation now carries beside the limits.
+        recommendedQuotation: {
+          select: {
+            limits: true,
+            sumsInsured: true,
+            namedPerils: true,
+            extensions: true,
+          },
+        },
         /*
          * 🔴 WALK FINDING C5 — THE AGREED SUM INSURED, WHICH WAS RECORDED AS NOT EXISTING.
          *
@@ -247,6 +258,9 @@ export class RecommendationRepository {
     if (!row) return null;
     return {
       limits: row.recommendedQuotation.limits,
+      quotedSumsInsured: row.recommendedQuotation.sumsInsured,
+      quotedNamedPerils: row.recommendedQuotation.namedPerils,
+      quotedExtensions: row.recommendedQuotation.extensions,
       /*
        * ⚠️ DECIMAL → STRING AT THE BOUNDARY, never a number: `meta/lex/money-decimal-jod.md`,
        * and `JSON.stringify` on a Prisma Decimal is not a figure anybody can compare at fils

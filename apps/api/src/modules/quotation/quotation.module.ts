@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { QuotationController } from './quotation.controller';
 import { QuotationService } from './quotation.service';
+import { QuotationValidityService } from './quotation-validity.service';
+import { QuotationValidityController } from './quotation-validity.controller';
+import { CoverageTermsController } from './coverage-terms.controller';
 import { QuotationRepository } from '../../repositories/quotation.repository';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
@@ -31,10 +34,14 @@ import { CustomerModule } from '../customer/customer.module';
     OpportunityModule,
     CustomerModule,
   ],
-  controllers: [QuotationController],
-  providers: [QuotationService, QuotationRepository],
+  controllers: [
+    QuotationController,
+    QuotationValidityController,
+    CoverageTermsController,
+  ],
+  providers: [QuotationService, QuotationValidityService, QuotationRepository],
   // ComparisonModule (backlog Part C #14) reads every current-version
   // Quotation on an RFQ through QuotationRepository.
-  exports: [QuotationRepository],
+  exports: [QuotationRepository, QuotationService],
 })
 export class QuotationModule {}

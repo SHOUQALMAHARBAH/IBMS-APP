@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { grantInsurerConsent } from './utils/insurer-consent';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
 
@@ -228,6 +229,8 @@ describe('Quotation negotiation & immutability (e2e) — backlog Part C #15', ()
       }),
     ).toBe(0);
 
+    // Module 6: no send to a company the customer has not agreed to, by name.
+    await grantInsurerConsent(rfqId, insurer.id);
     // «وضع علامة أُرسل» — one company, no body, and the server stamps the time.
     const marked = await request(app!.getHttpServer())
       .post(`/rfq-insurers/${submission.id}/mark-sent`)

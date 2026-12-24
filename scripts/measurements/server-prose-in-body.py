@@ -107,6 +107,17 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "module6", "RfqLineFormPanel.tsx"): {
+        "field.options": (
+            VOCABULARY,
+            "MODULE 6 ITEM 5 — the choices of ONE «قائمة اختيار» field of an insurer's form, "
+            "rendered as the options of its select when the employee fills the form inside a "
+            "request for quotes. They are the OFFICE's own words: typed in the form builder or "
+            "reviewed out of the company's Word file (decision 215), stored on the template "
+            "version, and handed back unchanged. ⛔ Nothing the api composed — it wrote none of "
+            "them and no Arabic frame could or should translate a company's own answer list.",
+        ),
+    },
     os.path.join("components", "charts", "ChartFrame.tsx"): {
         "table.columns": (
             VOCABULARY,

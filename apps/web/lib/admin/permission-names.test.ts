@@ -267,7 +267,8 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * the DENOMINATOR moved 242 → 244 in the same commit. This half rose, so both names are the
      * ENGINEER's: her answer settled who holds the codes and stated no name for either.
      */
-    ).toHaveLength(9);
+    /* ⚠ 9 → 14 ON 2026-12-24 with module 6's five codes; the denominator moved 244 → 249. */
+    ).toHaveLength(14);
     expect(
       CODES.filter(
         (c) =>
@@ -373,6 +374,12 @@ describe('the two names awaiting her ruling', () => {
       'calendar.working-week.declare',
       'commission-rate.read',
       'consent-text.publish',
+      // MODULE 6 (2026-12-24) — five more, all the engineer's: see the map's own comment.
+      'cover-note.manage',
+      'cover-note.read',
+      'data-transfer.read',
+      'insurance-application.manage',
+      'insurance-application.read',
       'insurer-agreement.manage',
       'insurer-agreement.read',
       'provider.legal-value.declare',

@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { RfqController } from './rfq.controller';
 import { RfqInsurerController } from './rfq-insurer.controller';
 import { RfqService } from './rfq.service';
+import { RfqPackageService } from './rfq-package.service';
+import { RfqLineFormController } from './rfq-line-form.controller';
+import { RfqSendReadinessController } from './rfq-send-readiness.controller';
+import { DataTransferController } from './data-transfer.controller';
+import { DocumentRepository } from '../../repositories/document.repository';
 import { RfqFollowUpScheduler } from './rfq-followup.scheduler';
 import { RfqRepository } from '../../repositories/rfq.repository';
 import { AuditModule } from '../audit/audit.module';
@@ -46,7 +51,13 @@ import { BranchStampService } from '../../common/branch-stamp.service';
      * which is the reason `PermissionsModule` was extracted in the first place. */
     PermissionsModule,
   ],
-  controllers: [RfqController, RfqInsurerController],
+  controllers: [
+    RfqController,
+    RfqInsurerController,
+    RfqLineFormController,
+    RfqSendReadinessController,
+    DataTransferController,
+  ],
   providers: [
     /*
      * 🔴 OWNER DECISION 124 — the branch stamp's one implementation.
@@ -62,6 +73,9 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     BranchStampService,
     RfqService,
     RfqRepository,
+    // MODULE 6 — the form, the package and the transfer register of a request for quotes.
+    RfqPackageService,
+    DocumentRepository,
     RfqFollowUpScheduler,
     // Module 0 item (h). A missing provider is a RUNTIME DI failure TypeScript cannot see —
     // item (e) shipped exactly that — so it lands in the SAME commit as the dependency.

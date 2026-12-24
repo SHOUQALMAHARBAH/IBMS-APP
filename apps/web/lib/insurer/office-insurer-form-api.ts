@@ -307,6 +307,8 @@ export interface WordFormProposal {
     displayOrder: number;
   }[];
   unrecognised: { kind: UnrecognisedKind; text: string | null; count: number }[];
+  /** How many fields the file holds; more than `fields.length` when the proposal was cut. */
+  fieldsFound?: number;
 }
 
 /** READS the file and proposes. ⛔ Saves nothing — «Nothing is saved without that review». */

@@ -28,6 +28,9 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   // `money.util.ts`. COLLECTED AND NEVER REQUIRED — the bank guarantee has no basis in
   // Instructions No. 9 of 2026, which is recorded on the column itself.
   'Organization.bankGuaranteeAmount',
+  // Module 6 part 0 item (f) — the office's own split of its paid-up capital by type.
+  'OrganizationCapitalSplit.generalAmount',
+  'OrganizationCapitalSplit.lifeAmount',
   'Prospect.expectedPremium',
   'UpSellRecommendation.currentSumInsured',
   'UpSellRecommendation.currentAssetValue',

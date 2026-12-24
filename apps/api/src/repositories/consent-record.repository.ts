@@ -1,3 +1,4 @@
+import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import { Injectable } from '@nestjs/common';
 import type { ConsentRecord, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +18,9 @@ import type { ConsentChannel } from '@prisma/client';
 export const WITH_SUBJECT = {
   include: {
     customer: { select: { legalName: true } },
+    // The whole identity, not the two office-local columns: those are NULL for a company that
+    // comes from the registry, and a consent that NAMES a company has to be able to say which.
+    insurer: { select: INSURER_IDENTITY_SELECT },
     lead: { select: { fullName: true } },
     insuredPerson: { select: { fullName: true } },
   },
@@ -48,6 +52,34 @@ export class ConsentRecordRepository {
       .then((n) => n > 0);
   }
 
+  insurerExists(insurerId: string): Promise<boolean> {
+    return this.prisma.client.insurer
+      .count({ where: { id: insurerId } })
+      .then((n) => n > 0);
+  }
+
+  /**
+   * 🔴 OWNER DECISION 218 RULING 3 — the consent a send relies on: THIS customer, THIS insurer,
+   * granted and not withdrawn. ⛔ Never «any sharing consent of the customer»: agreement for one
+   * company never covers another, and a consent that names no company covers none.
+   */
+  findActiveSharingConsents(
+    customerId: string,
+    insurerIds: readonly string[],
+  ): Promise<{ id: string; insurerId: string | null }[]> {
+    return this.prisma.client.consentRecord.findMany({
+      where: {
+        customerId,
+        purpose: 'SHARING_WITH_INSURER',
+        insurerId: { in: [...insurerIds] },
+        granted: true,
+        withdrawnAt: null,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, insurerId: true },
+    });
+  }
+
   insuredPersonExists(insuredPersonId: string): Promise<boolean> {
     return this.prisma.client.insuredPerson
       .count({ where: { id: insuredPersonId } })
@@ -64,6 +96,8 @@ export class ConsentRecordRepository {
     customerId: string | null;
     insuredPersonId: string | null;
     leadId: string | null;
+    /** Owner decision 218 ruling 2 — the one insurer a disclosure consent names, or none. */
+    insurerId?: string | null;
     purpose: string;
     isMarketing: boolean;
     granted: boolean;
@@ -88,6 +122,7 @@ export class ConsentRecordRepository {
         customerId: input.customerId,
         insuredPersonId: input.insuredPersonId,
         leadId: input.leadId,
+        insurerId: input.insurerId ?? null,
         purpose: input.purpose as ConsentRecord['purpose'],
         isMarketing: input.isMarketing,
         granted: input.granted,

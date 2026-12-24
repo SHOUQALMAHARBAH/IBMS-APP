@@ -95,7 +95,9 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
        * floor follows the schema; the totality assertion below is what proves coverage. */
       /* 17 -> 19: OWNER DECISION 215 stores an insurer's Word form and an agreement's signed
        * copy in the same store, each under its own category. */
-      ['DocumentCategory', 19],
+      /* 19 -> 20: MODULE 6 stores an insurer's stamped cover note in the same store, under its
+       * own category (`COVER_NOTE`), served by its own route. */
+      ['DocumentCategory', 20],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

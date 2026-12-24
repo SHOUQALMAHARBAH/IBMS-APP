@@ -228,8 +228,22 @@ enum MfaCredentialType {
 /// reasoning as `Customer.legalNameAr` / `Insurer.nameAr` elsewhere in this
 /// schema.
 model Organization {
-  id                  String           @id @default(uuid())
-  legalName           String
+  // MODULE 6 (decisions 218 and 219) — back-relations and the office's own quotation validity.
+  insurerProductReferences       InsurerProductReference[]
+  capitalSplits                  OrganizationCapitalSplit[]
+  officeCounters                 OfficeCounter[]
+  dataTransferRecords            DataTransferRecord[]
+  quotationValidityConfirmations QuotationValidityConfirmation[]
+  insuranceApplications          InsuranceApplication[]
+  insuranceApplicationResponses  InsuranceApplicationResponse[]
+  quotationLetters               QuotationLetter[]
+  /// 🔴 OWNER DECISION 218 RULING 5 — «إن لم تحدّد الشركةُ تاريخاً فالرقمُ رقمُ المكتب».
+  /// How many days a quotation stays valid when the insurer named no date. ⛔ NULLABLE and with NO
+  /// default: nobody but the office knows this number, and a figure in the schema would be ours.
+  /// Absent ⟶ a quotation with no company date has no validity to warn about, and says so.
+  quotationValidityDays          Int?
+  id                             String                          @id @default(uuid())
+  legalName                      String
   /// Arabic legal name. NOT NULL since module 0-ب: the field dictionary marks it mandatory on
   /// both sheets, and this system's base language is Arabic — a name that exists only in Latin
   /// script prints untranslated mid-sentence on every Arabic screen.
@@ -238,11 +252,11 @@ model Organization {
   /// confirmed", which was true while NOTHING COULD ONBOARD AN OFFICE AT ALL. The provider
   /// registration form changes that, and the measurement that decided it found ZERO rows without
   /// one on either database. Empty string is NOT caught here — the DTO refuses it.
-  legalNameAr         String
+  legalNameAr                    String
   /// Brokerage office or insurance company — see `OrganizationType`. NOT NULL with no default:
   /// the kind is stated at creation, never inferred. Tenant isolation is UNCHANGED by this column;
   /// `Organization` carries no `organizationId` and so was never in `TENANT_SCOPED_MODELS`.
-  type                OrganizationType
+  type                           OrganizationType
   /// PAID-UP CAPITAL in JOD — CBJ Instructions No. 9 of 2026, art. 4/a, which scales the
   /// requirement by how many branches the office is licensed for. Module 0 item (e) compares the
   /// two and WARNS; it never refuses, because the authority on an office's capital is its
@@ -252,19 +266,19 @@ model Organization {
   /// zero would be a false statement rather than a missing one. `money-fields.inventory.ts`
   /// classifies it as a real JOD amount, so every arithmetic touching it goes through
   /// `money.util.ts`.
-  paidUpCapital       Decimal?         @db.Decimal(18, 3)
+  paidUpCapital                  Decimal?                        @db.Decimal(18, 3)
   /// Natural person (sole establishment) or corporate — CBJ Instructions No. 9 of 2026, art. 3/a.
   /// NULL exactly when this is an insurance company; the CHECK constraint
   /// `Organization_broker_kind_matches_type` is what makes that structural rather than a habit.
-  brokerKind          BrokerKind?
+  brokerKind                     BrokerKind?
   /// This office's own CBJ broker license number. Distinct from the
   /// `BrokerLicense` model, which tracks a license's lifecycle per office.
-  brokerLicenseNumber String?
+  brokerLicenseNumber            String?
   /// Tenant resolution key (spec §4.10) — e.g. "alsalam" resolves
   /// alsalam.ibms-app.example to this row BEFORE any login step runs.
   /// Nothing consumes it yet; `GET /orgs/resolve` arrives in Phase 4.
-  subdomain           String           @unique
-  status              OrgStatus        @default(ACTIVE)
+  subdomain                      String                          @unique
+  status                         OrgStatus                       @default(ACTIVE)
   /// SUPERSEDED by the per-office duty-segregation MODE — see
   /// `docs/duty-segregation-mode.md`. Kept until the deferred cleanup track removes it, and
   /// deliberately NOT given a consumer in the meantime: two live mechanisms for one problem is how the
@@ -2076,6 +2090,7 @@ enum CustomerStatus {
 /// Part 4.1 core entity — the central Customer record (individual or
 /// corporate). Process 3-4 (Onboarding/KYC).
 model Customer {
+  dataTransferRecords     DataTransferRecord[]
   id                      String                   @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -2949,6 +2964,11 @@ model Opportunity {
 /// Process 11 — RFQ / Market Submission per product/line to a shortlist of
 /// insurers.
 model RFQ {
+  /// MODULE 6 ITEM 11 — a number a person can read out on the phone: `RFQ-2026-000042`, per
+  /// office and per year, drawn from `OfficeCounter` inside the transaction that creates the row.
+  /// ⛔ ASSIGNED BY THE DATABASE (trigger `RFQ_assign_request_number`), never by a caller: a
+  /// writer cannot forget it and two requests created together cannot draw the same one.
+  requestNumber             String               @default(dbgenerated())
   /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
   /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
   ///
@@ -3033,6 +3053,7 @@ model RFQ {
   // an RFQ per insurance line"). Re-marketing a line is a deliberate future
   // relaxation (Negotiation #15 / Client Decision #17).
   @@unique([opportunityId, insuranceLine])
+  @@unique([organizationId, requestNumber])
   @@index([organizationId])
   @@index([insuranceLineId])
   /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
@@ -3066,16 +3087,16 @@ enum RfqInsurerStatus {
 /// Process 12 — per-insurer tracking of an RFQ (sent/viewed/quoted/declined/
 /// no response), with SLA follow-up alerting.
 model RFQInsurer {
-  id                  String           @id @default(uuid())
+  id                    String                     @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId      String           @default(dbgenerated())
-  organization        Organization     @relation(fields: [organizationId], references: [id])
-  rfqId               String
-  rfq                 RFQ              @relation(fields: [rfqId], references: [id])
-  insurerId           String
-  insurer             Insurer          @relation(fields: [insurerId], references: [id])
-  status              RfqInsurerStatus @default(READY_TO_SEND)
+  organizationId        String                     @default(dbgenerated())
+  organization          Organization               @relation(fields: [organizationId], references: [id])
+  rfqId                 String
+  rfq                   RFQ                        @relation(fields: [rfqId], references: [id])
+  insurerId             String
+  insurer               Insurer                    @relation(fields: [insurerId], references: [id])
+  status                RfqInsurerStatus           @default(READY_TO_SEND)
   /// OWNER DECISION 167/11 — NULL until the officer marks it sent.
   ///
   /// Nullable because a READY row has no honest send time: `now()` is the shortlisting instant
@@ -3083,8 +3104,8 @@ model RFQInsurer {
   /// A SEND MUST BE ABLE TO SAY «NOT YET» — `insurer-performance.repository.ts` excludes a NULL by
   /// its `gte`/`lt` window, and the follow-up sweep by selecting SENT/VIEWED only. Both are
   /// asserted in `rfq-insurer-ready.config.spec.ts` rather than left to be inferred.
-  sentAt              DateTime?
-  respondedAt         DateTime?
+  sentAt                DateTime?
+  respondedAt           DateTime?
   /// MESSAGE 74 ROW 7h — WHY, when `status` is `DECLINED`. A `DeclineReason.code`.
   ///
   /// ⚠️ A CODE RATHER THAN A RELATION, the `Claim.causeOfLossCode` call: a retired reason must go
@@ -3092,11 +3113,35 @@ model RFQInsurer {
   ///
   /// ⛔ AND NULLABLE, because it is only ever set on ONE transition. A submission that is still
   /// `SENT` has no reason and must not be made to carry one.
-  declineReasonCode   String?
+  declineReasonCode     String?
   /// The optional note beside it — decision 167/12's shape, «قائمة جاهزة … وملاحظة اختيارية».
   /// ⚠️ The reason is what a report groups by; this is what a person reads.
-  declineNote         String?
-  followUpAlertSentAt DateTime?
+  declineNote           String?
+  followUpAlertSentAt   DateTime?
+  /**
+   * 🔴 OWNER DECISION 211 + MODULE 6 ITEM 4 — THE RESPONSE TIME IS THE COMPANY'S OWN.
+   * One request goes to several insurers and each agreement carries its own `quoteResponseDays`,
+   * so the threshold lives HERE and not on the request. Written when the company is put on the
+   * request: its agreement's figure, else the office's `rfq_quote_response` row.
+   * ⚠️ Requests already open keep the number they began with: the back-fill copies the request's
+   * own figure to every line, and nothing recomputes a line afterwards.
+   */
+  followUpThresholdDays Int?
+  /// How the request reached the company. Null until it is sent.
+  sendChannel           RfqSendChannel?
+  /**
+   * 🔴 OWNER DECISION 204 RULING 2 + MODULE 6 ITEM 5 — «A request stays on the form version it
+   * began with». The office's form for this company and line at the moment the company was put on
+   * the request; a newer version saved later does not move it. Null ⟶ the company has no form,
+   * and the office's own form is used.
+   */
+  formTemplateId        String?
+  formTemplate          OfficeInsurerFormTemplate? @relation(fields: [formTemplateId], references: [id], onDelete: Restrict)
+  /// `{ [fieldKey]: string }` — the answers as typed. Free until the request is sent.
+  formAnswers           Json?
+  formFilledByUserId    String?
+  formFilledAt          DateTime?
+  dataTransfer          DataTransferRecord?
 
   communications CommunicationLog[]
 
@@ -3175,6 +3220,21 @@ model Quotation {
   /// carries only a `hasNegotiationNotes` boolean, never this text (Part 6.1,
   /// same "metadata not body" shape as exclusions / conditions).
   negotiationNotes      String?
+  /**
+   * 🔴 OWNER DECISION 175 — «مكان للمبالغ المؤمَّن عليها والأخطار المسمّاة والتوسعات بجانب الحدود».
+   * `sumsInsured` is `[{ code, amount }]`; the two lists hold CODES from the per-line pick-lists
+   * in `coverage-terms.config.ts`, never typed words, so the policy check compares like with like.
+   */
+  sumsInsured           Json?
+  namedPerils           String[]     @default([])
+  extensions            String[]     @default([])
+  /// 🔴 OWNER DECISION 218 RULING 5 — the COMPANY's own date. Null ⟶ the office's number applies.
+  validUntil            DateTime?    @db.Date
+
+  validityConfirmations QuotationValidityConfirmation[]
+  insuranceApplication  InsuranceApplication?
+  letters               QuotationLetter[]
+  coverNotes            CoverNote[]
 
   comparisonRows          ComparisonMatrixRow[]
   /// One-to-MANY for the same reason: a quotation may have been recommended by a recommendation that was
@@ -3683,17 +3743,36 @@ model PolicySchedule {
 /// Process 18 (interim state) — urgent cover before full policy issuance,
 /// with a tracked expiry.
 model CoverNote {
-  id             String       @id @default(uuid())
-  /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
-  /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  policyId       String       @unique
-  policy         Policy       @relation(fields: [policyId], references: [id])
-  issuedAt       DateTime     @default(now())
-  expiresAt      DateTime
+  id                String       @id @default(uuid())
+  organizationId    String       @default(dbgenerated())
+  organization      Organization @relation(fields: [organizationId], references: [id])
+  /**
+   * 🔴 MODULE 6 ITEM 14 — «linked to the accepted quotation before a policy exists».
+   * A cover note is what the company issues BEFORE the policy, so requiring a policy made the
+   * table unreachable: it held a row in no office and was referenced by no code. `policyId` is
+   * optional now and `quotationId` is the link; a database CHECK requires one of the two, and
+   * the migration moved the table WITHOUT dropping a row.
+   */
+  policyId          String?      @unique
+  policy            Policy?      @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  quotationId       String?
+  quotation         Quotation?   @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  /// The company's own number on the note, as printed.
+  coverNoteNumber   String?
+  /// Start and end BY HOUR AND MINUTE — `issuedAt` is the start, `expiresAt` the end.
+  issuedAt          DateTime     @default(now())
+  expiresAt         DateTime
+  /// The stamped note the company issued, in the document store (`COVER_NOTE`).
+  documentId        String?
+  document          Document?    @relation("CoverNoteFile", fields: [documentId], references: [id], onDelete: Restrict)
+  recordedByUserId  String?
+  /// Stamped once by the sweep that told the employee it is about to end.
+  expiryAlertSentAt DateTime?
+  createdAt         DateTime     @default(now())
 
   @@index([organizationId])
+  @@index([quotationId])
+  @@index([expiresAt])
 }
 
 /// Process 20 — MANDATORY maker/checker line-by-line comparison of
@@ -5771,24 +5850,34 @@ enum ConsentPurpose {
 /// consent defaults unchecked; contractual-necessity and marketing consent
 /// are ALWAYS two separate, independently-actionable controls (Part 6.3).
 model ConsentRecord {
-  id                    String              @id @default(uuid())
+  id                    String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId        String              @default(dbgenerated())
-  organization          Organization        @relation(fields: [organizationId], references: [id])
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
   customerId            String?
-  customer              Customer?           @relation(fields: [customerId], references: [id])
+  customer              Customer?            @relation(fields: [customerId], references: [id])
   insuredPersonId       String?
-  insuredPerson         InsuredPerson?      @relation(fields: [insuredPersonId], references: [id])
+  insuredPerson         InsuredPerson?       @relation(fields: [insuredPersonId], references: [id])
   // Part D touchpoint #1 (lead capture) — the one touchpoint that pre-dates
   // a Customer/InsuredPerson row existing at all. Exactly one of
   // customerId/insuredPersonId/leadId is app-level validated (service layer,
   // not a DB CHECK — see consent.config.ts's hasExactlyOneConsentOwner).
   leadId                String?
-  lead                  Lead?               @relation(fields: [leadId], references: [id])
+  lead                  Lead?                @relation(fields: [leadId], references: [id])
+  /**
+   * 🔴 OWNER DECISION 218 RULINGS 2 AND 3 — THE CONSENT NAMES THE COMPANY.
+   * «الموافقةُ على الإفصاحِ لكلِّ شركةِ تأمينٍ باسمِها»: a `SHARING_WITH_INSURER` consent that names
+   * no insurer covers NO insurer, so the 82+ rows captured before this column are kept and open
+   * nothing. ⛔ NULLABLE for that reason and for every other purpose, which names no company.
+   * One company's consent never covers another: the send reads THIS column, by id.
+   */
+  insurerId             String?
+  insurer               Insurer?             @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  dataTransfers         DataTransferRecord[]
   purpose               ConsentPurpose
-  isMarketing           Boolean             @default(false) // never combined with contractual-necessity processing
-  granted               Boolean             @default(false) // defaults unchecked — pre-ticked boxes prohibited
+  isMarketing           Boolean              @default(false) // never combined with contractual-necessity processing
+  granted               Boolean              @default(false) // defaults unchecked — pre-ticked boxes prohibited
   /// 🔴 OWNER DECISION 189, 2 ك١ 2026 — THE STANDING RULE OVER THIS COLUMN IS LIFTED, FOR ONE
   /// BUILD, AND NOTHING HERE HAS MOVED YET.
   ///
@@ -5827,7 +5916,7 @@ model ConsentRecord {
    * version a consent points at cannot be removed even by a path that bypassed the trigger.
    */
   consentTextVersionId  String?
-  consentTextVersionRow ConsentTextVersion? @relation(fields: [consentTextVersionId], references: [id], onDelete: Restrict)
+  consentTextVersionRow ConsentTextVersion?  @relation(fields: [consentTextVersionId], references: [id], onDelete: Restrict)
   /**
    * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN, and nothing more than that.
    * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
@@ -5841,10 +5930,10 @@ model ConsentRecord {
    * the recorded trap that silently matches nothing.
    */
   capturedByUserId      String?
-  capturedBy            User?               @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
+  capturedBy            User?                @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
   grantedAt             DateTime?
   withdrawnAt           DateTime? // must reflect in register within 2 business days (SLA)
-  createdAt             DateTime            @default(now())
+  createdAt             DateTime             @default(now())
 
   communicationLogs CommunicationLog[] // Process 44 — marketing sends that relied on this consent
 
@@ -5855,6 +5944,7 @@ model ConsentRecord {
   /// taken on version N» is a question an inspector asks. Declared here as well as in the
   /// migration, which `db:divergence` requires — see the branch stamp's own four indexes.
   @@index([consentTextVersionId])
+  @@index([customerId, insurerId])
 }
 
 /// 🔴 OWNER DECISION 189 — THE OFFICE'S OWN CONSENT TEXT, ONE ROW PER PUBLISHED VERSION.
@@ -6996,6 +7086,7 @@ enum InsurerFormFieldType {
 /// an `InsurerFormTemplate` row; an office's own form takes precedence FOR THAT OFFICE and
 /// the shared row is untouched and unaware.
 model OfficeInsurerFormTemplate {
+  rfqInsurers    RFQInsurer[]
   id             String       @id @default(uuid())
   /// Part I §3.2 — supplied by `tenantScopeExtension`, never by hand.
   organizationId String       @default(dbgenerated())
@@ -7780,7 +7871,8 @@ model InsurerLicensedLine {
 }
 
 model InsurerOfferedLine {
-  id             String       @id @default(uuid())
+  productReferences InsurerProductReference[]
+  id                String                    @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization this row belongs to.
   /// Supplied by `tenantScopeExtension`, never by hand.
   ///
@@ -7792,8 +7884,8 @@ model InsurerOfferedLine {
   /// and `(officeInsuranceLineId, organizationId)` (raw SQL in the migration;
   /// Prisma models the single-column relations below and does not express those)
   /// make a row that claims an office its parent does not belong to unINSERTable.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId    String                    @default(dbgenerated())
+  organization      Organization              @relation(fields: [organizationId], references: [id])
 
   insurerId String
   insurer   Insurer @relation(fields: [insurerId], references: [id])
@@ -7827,7 +7919,11 @@ model InsurerOfferedLine {
 /// stays here is what genuinely differs per office and must never be visible
 /// to another one: the negotiated commercial terms and the named contacts.
 model Insurer {
-  id              String         @id @default(uuid())
+  productReferences     InsurerProductReference[]
+  consentRecords        ConsentRecord[]
+  dataTransferRecords   DataTransferRecord[]
+  insuranceApplications InsuranceApplication[]
+  id                    String                    @id @default(uuid())
   /// 🔴 THIS COMPANY'S OWN WEEKLY REST DAYS — owner decision 200 ruling 2.
   ///
   /// «ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.» An insurer
@@ -7841,11 +7937,11 @@ model Insurer {
   /// ⛔ And it is on the OFFICE'S OWN RECORD of the company rather than only on the global
   /// catalogue, because ruling 2 says the office fills it in today and the company edits it when
   /// it gets a sign-in of its own (module 19). `InsurerMaster.restDays` seeds this.
-  restDays        Int[]          @default([])
+  restDays              Int[]                     @default([])
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId  String         @default(dbgenerated())
-  organization    Organization   @relation(fields: [organizationId], references: [id])
+  organizationId        String                    @default(dbgenerated())
+  organization          Organization              @relation(fields: [organizationId], references: [id])
   /// The GLOBAL company this relationship is with — NULLABLE, and that is the
   /// whole insurer-management feature.
   ///
@@ -7860,7 +7956,7 @@ model Insurer {
   ///
   /// NULL means the identity below is authoritative. A row with neither is
   /// nameless, which a CHECK constraint refuses — see the migration.
-  insurerMasterId String?
+  insurerMasterId       String?
   /// `onDelete: Restrict` is DECLARED rather than defaulted, and the declaration is the fix
   /// for a real divergence. The database has enforced `ON DELETE RESTRICT` since
   /// `20260929100000_insurer_master_split` created this FK; Prisma's default for an OPTIONAL
@@ -7874,7 +7970,7 @@ model Insurer {
   /// insurer into a locally registered one carrying no `legalName`, which `Insurer_has_identity`
   /// forbids — so the delete fails either way, and this way it fails as the foreign-key
   /// violation it is rather than as a confusing CHECK violation on an unrelated column.
-  insurerMaster   InsurerMaster? @relation(fields: [insurerMasterId], references: [id], onDelete: Restrict)
+  insurerMaster         InsurerMaster?            @relation(fields: [insurerMasterId], references: [id], onDelete: Restrict)
 
   /// MODULE 0-ب ITEM (e), DECISION 63 — the registered INSURANCE COMPANY this counterparty record is,
   /// when there is one. The whole of the field split, which is a RESOLVER and not a move.
@@ -8253,6 +8349,8 @@ enum DocumentCategory {
   /// pointer: `storageRef` is supplied by the uploader and no service here writes object storage.
   /// A `DocumentContent` row beside this one is what «stored» means.
   CERTIFICATE_OF_INSURANCE
+  /// MODULE 6 ITEM 14 — the stamped cover note the insurer issued, uploaded by the office.
+  COVER_NOTE
   /// OWNER DECISION 215 — the Word file (`.docx`) an insurer's form was read from. Its bytes are
   /// stored beside it in `DocumentContent`, exactly as an issued certificate's are, and it is
   /// reached only through the form version that points at it
@@ -8336,6 +8434,7 @@ model Document {
   associationMembershipFor      Organization[]              @relation("OrganizationAssociationMembership")
   insurerFormSourceFor          OfficeInsurerFormTemplate[] @relation("OfficeInsurerFormSource")
   insurerAgreementSignedCopyFor InsurerAgreement[]          @relation("InsurerAgreementSignedCopy")
+  coverNoteFileFor              CoverNote[]                 @relation("CoverNoteFile")
 
   @@index([policyId])
   @@index([customerId])
@@ -9977,4 +10076,195 @@ enum RegulatoryActionKind {
   /// printed dates it moves nothing. The office is past expiry or it is not, and only a NEW
   /// CERTIFICATE lifts the refusal that follows — there is no cured state and no timer.
   RENEWAL_REFUSAL
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// MODULE 6 — requests for quotes and quotations (owner decisions 212, 217, 218, 219, 175, 204/2)
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+enum RfqSendChannel {
+  /// The employee downloaded the package and handed or sent it himself — «as today».
+  DOWNLOADED_BY_EMPLOYEE
+  /// Through the office's connected mailbox. Waits on hosting; no row carries it yet.
+  OFFICE_MAILBOX
+}
+
+/// 🔴 OWNER DECISION 219 — «الرقم المرجعي للمنتج» on the insurer's file, ONE PER LINE OF INSURANCE.
+/// OPTIONAL: empty neither blocks nor warns, and no text says the law requires it — the
+/// instrument is still a draft, so there is NO format rule either. A change is a NEW dated row
+/// and the earlier number stays with its dates; emptying it is a row whose number is null.
+model InsurerProductReference {
+  id                   String             @id @default(uuid())
+  organizationId       String             @default(dbgenerated())
+  organization         Organization       @relation(fields: [organizationId], references: [id])
+  insurerId            String
+  insurer              Insurer            @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insurerOfferedLineId String
+  insurerOfferedLine   InsurerOfferedLine @relation(fields: [insurerOfferedLineId], references: [id], onDelete: Restrict)
+  referenceNumber      String?
+  effectiveFrom        DateTime           @default(now())
+  effectiveTo          DateTime?
+  recordedByUserId     String?
+  createdAt            DateTime           @default(now())
+
+  @@index([organizationId])
+  @@index([insurerId])
+  @@index([insurerOfferedLineId, effectiveFrom])
+}
+
+/// MODULE 6 PART 0 (f) — v5 field 45 wants paid-up capital PER TYPE (general, life).
+/// `Organization.paidUpCapital` is kept exactly as it is; this is the office's own split of that
+/// figure. ⛔ NEVER GUESSED: no row exists until the office writes one, and the two amounts must
+/// add up to the figure they split. A change is a new dated row.
+model OrganizationCapitalSplit {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  generalAmount    Decimal      @db.Decimal(18, 3)
+  lifeAmount       Decimal      @db.Decimal(18, 3)
+  effectiveFrom    DateTime     @default(now())
+  effectiveTo      DateTime?
+  recordedByUserId String?
+  createdAt        DateTime     @default(now())
+
+  @@index([organizationId])
+}
+
+/// MODULE 6 ITEM 11 — the first sequence scheme in this codebase. One row per office, kind and
+/// year; `lastValue` moves by `UPDATE … SET lastValue = lastValue + 1 RETURNING` inside the
+/// transaction that uses the number, so two requests created together cannot draw the same one.
+model OfficeCounter {
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  kind           String
+  year           Int
+  lastValue      Int          @default(0)
+
+  @@id([organizationId, kind, year])
+}
+
+/// 🔴 MODULE 6 ITEM 3 — «Every send writes one data-transfer row in the same transaction … No row,
+/// no send». Recipient, purpose, the consent relied on, the categories, who and when. Append-only
+/// (trigger), one per company line, and a DEFERRED constraint trigger on `RFQInsurer` refuses a
+/// commit that moved a line to SENT without one — the rule holds even for a writer that is not
+/// the service.
+model DataTransferRecord {
+  id              String         @id @default(uuid())
+  organizationId  String         @default(dbgenerated())
+  organization    Organization   @relation(fields: [organizationId], references: [id])
+  rfqInsurerId    String         @unique
+  rfqInsurer      RFQInsurer     @relation(fields: [rfqInsurerId], references: [id], onDelete: Restrict)
+  insurerId       String
+  insurer         Insurer        @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  customerId      String
+  customer        Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  purpose         ConsentPurpose
+  consentRecordId String
+  consentRecord   ConsentRecord  @relation(fields: [consentRecordId], references: [id], onDelete: Restrict)
+  dataCategories  String[]
+  channel         RfqSendChannel
+  sentByUserId    String
+  sentAt          DateTime       @default(now())
+
+  @@index([organizationId, sentAt])
+  @@index([insurerId])
+  @@index([customerId])
+}
+
+enum ValidityConfirmationMethod {
+  PHONE
+  EMAIL
+  LETTER
+  IN_PERSON
+}
+
+/// 🔴 OWNER DECISION 218 RULING 5 — after a quotation's validity ends, accepting it WARNS and asks
+/// for the company's confirmation: who, when, how. ⛔ It never blocks, and nothing is deleted.
+model QuotationValidityConfirmation {
+  id               String                     @id @default(uuid())
+  organizationId   String                     @default(dbgenerated())
+  organization     Organization               @relation(fields: [organizationId], references: [id])
+  quotationId      String
+  quotation        Quotation                  @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  confirmedByName  String
+  confirmedAt      DateTime
+  method           ValidityConfirmationMethod
+  note             String?
+  recordedByUserId String?
+  createdAt        DateTime                   @default(now())
+
+  @@index([organizationId])
+  @@index([quotationId])
+}
+
+/// 🔴 OWNER DECISION 218 RULING 7 + MODULE 6 ITEMS 12–13 — the FORMAL insurance application to the
+/// chosen company, with the date the COMPANY received it. The fourteen working days of Law 11 of
+/// 2026 art. 4/b count from `receivedByInsurerOn`, never from the request for quotes.
+model InsuranceApplication {
+  id                         String       @id @default(uuid())
+  organizationId             String       @default(dbgenerated())
+  organization               Organization @relation(fields: [organizationId], references: [id])
+  quotationId                String       @unique
+  quotation                  Quotation    @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  insurerId                  String
+  insurer                    Insurer      @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  opportunityId              String
+  applicationReference       String?
+  receivedByInsurerOn        DateTime     @db.Date
+  recordedByUserId           String?
+  /// Stamped once by the sweep that told the employee the fourteen working days had passed.
+  deemedAcceptanceNotifiedAt DateTime?
+  createdAt                  DateTime     @default(now())
+
+  responses InsuranceApplicationResponse[]
+
+  @@index([organizationId])
+  @@index([opportunityId])
+}
+
+enum InsuranceApplicationResponseKind {
+  ACCEPTED
+  REFUSED
+}
+
+/// What the company answered, each as its OWN dated row — «A late refusal is recorded beside it,
+/// never over it»: a refusal that arrives after the fourteen days does not remove «مقبول حكماً».
+model InsuranceApplicationResponse {
+  id               String                           @id @default(uuid())
+  organizationId   String                           @default(dbgenerated())
+  organization     Organization                     @relation(fields: [organizationId], references: [id])
+  applicationId    String
+  application      InsuranceApplication             @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  kind             InsuranceApplicationResponseKind
+  respondedOn      DateTime                         @db.Date
+  inWriting        Boolean                          @default(true)
+  note             String?
+  recordedByUserId String?
+  createdAt        DateTime                         @default(now())
+
+  @@index([organizationId])
+  @@index([applicationId])
+}
+
+enum QuotationLetterKind {
+  ACCEPTANCE
+  APOLOGY
+}
+
+/// 🔴 OWNER DECISION 212 — the acceptance and apology letters, in HER texts, issued only after the
+/// customer agreed. The text is stored as issued so a later wording change cannot rewrite a
+/// letter a company already received.
+model QuotationLetter {
+  id             String              @id @default(uuid())
+  organizationId String              @default(dbgenerated())
+  organization   Organization        @relation(fields: [organizationId], references: [id])
+  quotationId    String
+  quotation      Quotation           @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  kind           QuotationLetterKind
+  bodyText       String
+  issuedByUserId String?
+  issuedAt       DateTime            @default(now())
+
+  @@unique([quotationId, kind])
+  @@index([organizationId])
 }

@@ -241,6 +241,16 @@ export const PERMISSIONS = {
       'يقرأ حاملُها اتفاقيةَ المكتبِ مع شركةِ تأمين: مرجعَها وتاريخَيها ومُددَها وسجلَّ تغييراتها. لا تُظهر نسبةَ العمولة؛ تلك لمن يحمل صلاحيةَ قراءتها. ولا تسمح بتعديل أيّ بند.',
     'perm:insurer-agreement.manage':
       'يسجّل حاملُها اتفاقيةَ المكتبِ مع شركةِ تأمين ويعدّل مُددَها. كلُّ تعديلٍ يُضاف سطراً مؤرَّخاً ولا يمحو ما قبله. لا بندَ فيها إلزاميّ، ولا يُحسَب منها موعدٌ ولا مبلغ. ولا تسمح بتعديل نسبةِ العمولة.',
+    'perm:data-transfer.read':
+      'يقرأ حاملُها سجلَّ إرسال البيانات: كلَّ مرةٍ أُرسل فيها طلبُ عروض أسعار إلى شركة تأمين، ولأيّ عميل، ولأيّ غرض، وفئاتِ البيانات، ومَن أرسل ومتى، والموافقةَ التي استند إليها الإرسال. السطرُ يكتبه الإرسالُ نفسه؛ ولا تسمح هذه الصلاحية بإرسالٍ ولا تعديلٍ ولا حذف.',
+    'perm:insurance-application.read':
+      'يقرأ حاملُها طلباتِ التأمين المقدَّمة إلى الشركات بعد قبول العميل عرضاً: تاريخَ استلام الشركة، وآخرَ يومٍ للرفض المكتوب، وردَّ الشركة، وهل صار الطلب مقبولاً حكماً، والكتبَ الصادرة. ولا تسمح بتسجيل طلبٍ ولا ردٍّ ولا كتاب.',
+    'perm:insurance-application.manage':
+      'يسجّل حاملُها طلبَ التأمين إلى الشركة التي قبل العميل عرضها مع تاريخ استلامها له، ويسجّل ردَّها، ويُصدر كتابَ القبول لها وكتبَ الاعتذار لغيرها. لا تُصدر وثيقةً، والطلبُ المقبول حكماً لا يُصدِر شيئاً من نفسه.',
+    'perm:cover-note.read':
+      'يقرأ حاملُها مذكراتِ التغطية: التغطيةَ المؤقتة التي تصدرها الشركة قبل الوثيقة، برقمها وساعةِ بدئها وانتهائها والعرضِ الذي تتبعه وملفِّها المختوم. ولا تسمح بتسجيل مذكرة.',
+    'perm:cover-note.manage':
+      'يسجّل حاملُها مذكرةَ التغطية التي أصدرتها الشركة للعرض الذي قبله العميل: يرفع ملفَّها المختوم ويُدخل ساعةَ بدئها وانتهائها. والمذكرةُ المسجَّلة لا تُعدَّل ولا تُحذف.',
     'perm:insurer.company.link':
       'يُسجّل حاملُها أنّ المكتبَ يعمل مع شركةِ تأمينٍ مسجَّلةٍ في النظام. لا يُنشئ الشركةَ ولا يُعدّل بياناتها ولا رخصَها.',
     'perm:insurer.company.unlink':
@@ -554,6 +564,16 @@ export const PERMISSIONS = {
       "The holder reads the office's agreement with an insurance company: its reference and two dates, its durations and its change history. It does not show a commission rate; that is for whoever holds the permission to read rates. It does not allow changing any term.",
     'perm:insurer-agreement.manage':
       "The holder records the office's agreement with an insurance company and changes its durations. Every change is added as a dated row and never erases the one before it. No term is mandatory, and no deadline or amount is computed from them. It does not allow setting commission rates.",
+    'perm:data-transfer.read':
+      "The holder reads the register of data transfers: every time a request for quotes was sent to an insurance company, for which customer, for what purpose, which categories of data, who sent it and when, and the consent the send relied on. A row is written only by the send itself; this permission allows no sending, changing or deleting.",
+    'perm:insurance-application.read':
+      "The holder reads the insurance applications made to companies after a customer accepts a quotation: the date the company received each, the last day for a written refusal, the company's answer, whether the application is deemed accepted, and the letters issued. It does not allow recording an application, an answer or a letter.",
+    'perm:insurance-application.manage':
+      "The holder records the insurance application to the company whose quotation the customer accepted, with the date the company received it, records its answer, and issues the acceptance letter to it and the apology letters to the others. It issues no policy, and an application deemed accepted issues nothing by itself.",
+    'perm:cover-note.read':
+      "The holder reads cover notes: the temporary cover a company issues before the policy, with its number, the hour it starts and ends, the quotation it belongs to and its stamped file. It does not allow recording a cover note.",
+    'perm:cover-note.manage':
+      "The holder records a cover note the company issued for the quotation the customer accepted: uploads its stamped file and enters the hour it starts and ends. A recorded cover note is not edited or deleted.",
     'perm:insurer.read': "Read this office's own insurer relationships — contacts, credit terms, financial strength and the lines they offer",
     'perm:insurer.update': "Maintain this office's own record of an insurer and its relationship terms",
     'perm:interaction.log': 'Log a customer interaction (meeting/call/email/...)',

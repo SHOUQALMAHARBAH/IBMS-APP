@@ -3,6 +3,8 @@ import {
   INSURER_IDENTITY_SELECT,
   insurerIdentity,
   insurerName,
+  insurerNamePair,
+  insurerPrintedName,
   resolveInsurerName,
   type InsurerIdentity,
 } from './insurer-identity';
@@ -202,5 +204,40 @@ describe('INSURER_IDENTITY_SELECT', () => {
       isActive: true,
       insurerMaster: { select: { legalName: true, legalNameAr: true } },
     });
+  });
+});
+
+/**
+ * MODULE 6 — the two shapes a register, a letter and a package print the company by.
+ *
+ * 🔴 The live act found six sites reading `insurer.legalName` / `.legalNameAr` directly. Those
+ * are NULL on a MASTER-LINKED row — the first fixture in this file, and every company in a
+ * seeded office — so the data-transfer register showed «—» for its recipient. The api e2e could
+ * not see it: its insurers are office-local rows. So the master-linked case is the one asserted.
+ */
+describe('insurerNamePair / insurerPrintedName — a registry company is still NAMED', () => {
+  it('names a master-linked company whose own two columns are NULL', () => {
+    expect(MASTER_LINKED.legalName).toBeNull();
+    expect(insurerNamePair(MASTER_LINKED)).toEqual({
+      legalName: 'AIG Jordan',
+      legalNameAr: 'إي آي جي الأردن',
+    });
+    expect(insurerPrintedName(MASTER_LINKED)).toBe('إي آي جي الأردن');
+  });
+
+  it('names an office-local company from its own row', () => {
+    expect(insurerNamePair(OFFICE_LOCAL)).toEqual({
+      legalName: 'Wadi Rum Mutual',
+      legalNameAr: 'وادي رم التعاونية',
+    });
+    expect(insurerPrintedName(OFFICE_LOCAL)).toBe('وادي رم التعاونية');
+  });
+
+  it('prints the Latin name when the chosen source has no Arabic one — never an empty title', () => {
+    const latinOnly: InsurerIdentity = {
+      ...MASTER_LINKED,
+      insurerMaster: { legalName: 'AIG Jordan', legalNameAr: null },
+    };
+    expect(insurerPrintedName(latinOnly)).toBe('AIG Jordan');
   });
 });

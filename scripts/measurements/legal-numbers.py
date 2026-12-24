@@ -158,6 +158,22 @@ DECLARED: dict[str, str] = {
     #
     # An entry added here is a statement that a figure a legal instrument states is STILL a literal
     # in source. After module 1 that should need an argument, not a line.
+    #
+    # ── MODULE 6, 2026-12-24 — ONE ENTRY, AND THIS IS ITS ARGUMENT ──────────────────────────────
+    #
+    # Insurance Law No. 11 of 2026, art. 4/b: fourteen working days without a written refusal and
+    # the application is deemed accepted (owner decision 218 ruling 7 gives the figure and the
+    # article). It is a literal for ONE reason: a `LegalValue` row carries the article's own text
+    # and the PAGE it was read on (decision 123), and that law's file is in the owner's folder,
+    # which the session that built module 6 could not open. ⛔ A row written from a brief's
+    # summary would be a citation nobody read — the defect `statutory-deadline-places` shipped
+    # with for a week (message 77 §6). So the figure sits in one named constant, read by one
+    # function, with its article beside it, and the move into the table is a recorded question
+    # for the owner in `docs/questions-for-owner-module-06.md`.
+    "apps/api/src/modules/placement-follow-up/placement-follow-up.config.ts:DEEMED_ACCEPTANCE_WORKING_DAYS":
+        "Law 11 of 2026 art. 4/b, 14 working days — given by owner decision 218 ruling 7; not a "
+        "LegalValue row because that row needs the article's page read from the law's own file, "
+        "which is in the owner's folder. Recorded as a question for her.",
 }
 
 # ---------------------------------------------------------------------------

@@ -154,6 +154,9 @@ export const NOTIFICATION_KINDS = [
    * reader does removes it. It clears when they SEE it.
    */
   'legal_value_changed',
+  // Module 6: an application deemed accepted (decision 218/7), and a cover note about to end.
+  'application_deemed_accepted',
+  'cover_note_ending',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

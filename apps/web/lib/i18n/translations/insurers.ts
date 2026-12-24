@@ -290,6 +290,8 @@ export const INSURERS = {
       'جارٍ قراءة الملف…',
     insWordProposed:
       'قرأنا «{file}» واقترحنا {count} حقلاً. راجع الأسماء والأنواع والترتيب، وصحّح أو أضف أو احذف، ثم احفظ.',
+    insWordCapped:
+      'في الملف {found} خانة، والنموذج الواحد يحمل {kept} حقلاً على الأكثر. اقترحنا أول {kept} حقلاً بترتيبها في الملف، وما بعدها لم يُقترَح. قسّم النموذج إلى أكثر من ملف إن احتجت الباقي.',
     insWordNoFields:
       'لم نتعرّف على أيّ حقل في «{file}»، فأدخل الحقول يدوياً، وسيُحفَظ الملف مع النموذج.',
     insWordUnrecHeading:
@@ -661,6 +663,8 @@ export const INSURERS = {
       'Reading the file…',
     insWordProposed:
       'We read “{file}” and proposed {count} fields. Review the names, types and order, correct, add or delete, then save.',
+    insWordCapped:
+      'The file holds {found} blanks, and one form carries at most {kept} fields. The first {kept} are proposed in the file\'s order; the rest are not. Split the form into more than one file if you need the rest.',
     insWordNoFields:
       'We recognised no field in “{file}”, so enter the fields by hand; the file will be saved with the form.',
     insWordUnrecHeading:

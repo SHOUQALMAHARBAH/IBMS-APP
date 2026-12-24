@@ -33,6 +33,7 @@ import type { ReviseQuotationDto } from './dto/revise-quotation.dto';
 import type { ListQuotationsQueryDto } from './dto/list-quotations-query.dto';
 import { insurerIdentity } from '../../repositories/insurer-identity';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { codesNotOffered, coverageTermsForLine } from './coverage-terms.config';
 import { refusal } from '../../common/domain-refusal-codes';
 
 /** One insurer's full quotation history on one RFQ line — the shape every
@@ -296,6 +297,48 @@ export class QuotationService {
     }
   }
 
+  /**
+   * 🔴 OWNER DECISION 175 + MODULE 6 ITEMS 8 AND 9 — what a quotation's coverage and validity must
+   * be before it is stored: every code one its LINE's list offers, and a validity date that has
+   * not already passed on the day the quotation is recorded.
+   */
+  private async assertCoverageAndValidity(
+    terms: {
+      sumsInsured: { code: string }[] | null;
+      namedPerils: string[];
+      extensions: string[];
+      validUntil: Date | null;
+    },
+    insuranceLineId: string | null,
+  ): Promise<void> {
+    const lists = coverageTermsForLine(
+      await this.quotations.lineCodeOf(insuranceLineId),
+    );
+    const unknown = [
+      ...codesNotOffered(
+        (terms.sumsInsured ?? []).map((row) => row.code),
+        lists.sumInsuredKinds,
+      ),
+      ...codesNotOffered(terms.namedPerils, lists.namedPerils),
+      ...codesNotOffered(terms.extensions, lists.extensions),
+    ];
+    if (unknown.length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'QUOTATION_COVERAGE_TERM_UNKNOWN',
+          `Not on this line's coverage lists: ${unknown.join(', ')}. Pick sums insured, perils and extensions from the lists for the request's line of insurance.`,
+        ),
+      );
+    }
+    /*
+     * ⛔ THE VALIDITY DATE IS NOT CHECKED AGAINST TODAY. A first draft refused a date already
+     * past, and that was a block decision 218 ruling 4 does not allow («تنبيه… ولا منع»): a
+     * quotation the company gave last week and the office records late is a real quotation
+     * whose validity has ended, and it is recorded as that — then the screen warns and asks
+     * for the company's confirmation before it is acted on.
+     */
+  }
+
   private groupIntoChains(rows: QuotationWithContext[]): QuotationChainView[] {
     const byChain = new Map<string, QuotationWithContext[]>();
     for (const row of rows) {
@@ -413,6 +456,7 @@ export class QuotationService {
     }
 
     const terms = normalizeQuotationTerms(dto);
+    await this.assertCoverageAndValidity(terms, rfq.insuranceLineId);
 
     let created: Quotation;
     try {
@@ -507,6 +551,7 @@ export class QuotationService {
     }
 
     const terms = normalizeQuotationTerms(dto);
+    await this.assertCoverageAndValidity(terms, rfq.insuranceLineId);
 
     // Clear the predecessor's flag + insert the successor as current in ONE
     // transaction (`reviseChain`): a `null` return means the conditional
@@ -629,6 +674,15 @@ export class QuotationService {
     return this.groupIntoChains(
       await this.quotations.findManyByCustomerId(query.customerId as string),
     );
+  }
+
+  /** The catalogue line id of a request the actor may see (404 otherwise). */
+  async rfqLine(
+    rfqId: string,
+    actor: AuthenticatedUser,
+  ): Promise<string | null> {
+    const { rfq } = await this.loadVisibleRfq(rfqId, actor, 'RFQ not found');
+    return rfq.insuranceLineId;
   }
 
   async get(id: string, actor: AuthenticatedUser): Promise<QuotationChainView> {

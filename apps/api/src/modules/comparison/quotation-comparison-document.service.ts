@@ -1,3 +1,9 @@
+import {
+  COVERAGE_EXTENSIONS,
+  NAMED_PERILS,
+  SUM_INSURED_KINDS,
+} from '../quotation/coverage-terms.config';
+import { deriveQuotationValidity } from '../quotation/quotation-validity.config';
 import { Injectable } from '@nestjs/common';
 import { ComparisonService } from './comparison.service';
 import { DocumentTemplateRepository } from '../../repositories/document-template.repository';
@@ -78,27 +84,43 @@ export class QuotationComparisonDocumentService {
         insuranceLineAr: view.insuranceLineAr,
         customerLegalName: customer.legalName,
         builtAt: view.builtAt,
-        rows: view.rows.map((r) => ({
-          // `.name`, not `insurerName(...)`: the view flattens each row's insurer
-          // through `insurerIdentity()` now, so the name is already resolved here
-          // and re-resolving it would need the raw join this no longer receives.
-          insurerName: r.quotation.insurer.name,
-          // Decision 153 §U2 — the Arabic half, from the SAME flatten. `insurerIdentity()`
-          // picks one source and reads both names from it, so reading `.nameAr` off the row
-          // here cannot disagree with the `.name` directly above it.
-          insurerNameAr: r.quotation.insurer.nameAr,
-          isCurrentVersion: r.quotation.isCurrentVersion,
-          premium: r.quotation.premium,
-          currency: r.quotation.currency,
-          deductible: r.quotation.deductible,
-          liabilityLimit: r.quotation.liabilityLimit,
-          biPeriodMonths: r.quotation.biPeriodMonths,
-          commissionRatePercent: r.quotation.commissionRatePercent,
-          insurerQualityScore: r.insurerQualityScore,
-          serviceScore: r.serviceScore,
-          exclusions: r.quotation.exclusions,
-          conditions: r.quotation.conditions,
-        })),
+        /*
+         * 🔴 MODULE 6 ITEM 10 — «never the commission, and never ordered by it». The rows came in
+         * whatever order the matrix stored them; they are ordered HERE, explicitly, by what the
+         * customer pays (lowest first) and then by the company's name — two things printed on the
+         * page, so the order can be checked by reading it.
+         */
+        rows: [...view.rows]
+          .sort(
+            (a, b) =>
+              Number(a.quotation.premium) - Number(b.quotation.premium) ||
+              a.quotation.insurer.name.localeCompare(b.quotation.insurer.name),
+          )
+          .map((r) => ({
+            ...coverageAndValidity(
+              r.quotation,
+              office?.quotationValidityDays ?? null,
+            ),
+            // `.name`, not `insurerName(...)`: the view flattens each row's insurer
+            // through `insurerIdentity()` now, so the name is already resolved here
+            // and re-resolving it would need the raw join this no longer receives.
+            insurerName: r.quotation.insurer.name,
+            // Decision 153 §U2 — the Arabic half, from the SAME flatten. `insurerIdentity()`
+            // picks one source and reads both names from it, so reading `.nameAr` off the row
+            // here cannot disagree with the `.name` directly above it.
+            insurerNameAr: r.quotation.insurer.nameAr,
+            isCurrentVersion: r.quotation.isCurrentVersion,
+            premium: r.quotation.premium,
+            currency: r.quotation.currency,
+            deductible: r.quotation.deductible,
+            liabilityLimit: r.quotation.liabilityLimit,
+            biPeriodMonths: r.quotation.biPeriodMonths,
+            commissionRatePercent: r.quotation.commissionRatePercent,
+            insurerQualityScore: r.insurerQualityScore,
+            serviceScore: r.serviceScore,
+            exclusions: r.quotation.exclusions,
+            conditions: r.quotation.conditions,
+          })),
         missingInsurers: view.missingInsurers,
         declinedInsurers: view.declinedInsurers,
         bodyEn: template?.bodyEn ?? FALLBACK_BODY_EN,
@@ -124,4 +146,51 @@ export class QuotationComparisonDocumentService {
       fileName: `quotation-comparison-${view.id}.pdf`,
     };
   }
+}
+
+function words(
+  codes: readonly string[],
+  list: readonly { code: string; nameAr: string; nameEn: string }[],
+  lang: 'nameAr' | 'nameEn',
+): string[] {
+  const byCode = new Map(list.map((term) => [term.code, term[lang]]));
+  return codes.map((code) => byCode.get(code) ?? code);
+}
+
+function coverageAndValidity(
+  quotation: {
+    sumsInsured: unknown;
+    namedPerils: string[];
+    extensions: string[];
+    validUntil: Date | null;
+    receivedAt: Date;
+  },
+  officeValidityDays: number | null,
+): { coverageEn: string[]; coverageAr: string[]; validUntil: string | null } {
+  const sums = (
+    Array.isArray(quotation.sumsInsured) ? quotation.sumsInsured : []
+  ).flatMap((row) => {
+    if (row === null || typeof row !== 'object') return [];
+    const { code, amount } = row as { code?: unknown; amount?: unknown };
+    return typeof code === 'string' && typeof amount === 'string'
+      ? [{ code, amount }]
+      : [];
+  });
+  const side = (lang: 'nameAr' | 'nameEn'): string[] => [
+    ...sums.map(
+      (row) =>
+        `${words([row.code], SUM_INSURED_KINDS, lang)[0]}: ${row.amount}`,
+    ),
+    ...words(quotation.namedPerils, NAMED_PERILS, lang),
+    ...words(quotation.extensions, COVERAGE_EXTENSIONS, lang),
+  ];
+  return {
+    coverageEn: side('nameEn'),
+    coverageAr: side('nameAr'),
+    validUntil: deriveQuotationValidity(
+      quotation,
+      officeValidityDays,
+      new Date(),
+    ).validUntil,
+  };
 }

@@ -31,6 +31,8 @@ import {
 } from '../../../../components/rfq/rfq.styles';
 import { RecommendationSection } from '../../../../components/recommendation/RecommendationSection';
 import { ClientDecisionSection } from '../../../../components/client-decision/ClientDecisionSection';
+import { QuotationValiditySection } from '../../../../components/module6/QuotationValiditySection';
+import { PlacementFollowUpSection } from '../../../../components/module6/PlacementFollowUpSection';
 import { PolicySection } from '../../../../components/policy/PolicySection';
 import { EndorsementSection } from '../../../../components/policy/EndorsementSection';
 import { ClaimSection } from '../../../../components/policy/ClaimSection';
@@ -676,10 +678,27 @@ export default function OpportunityDetailPage() {
 
             {pane === 'decision' ? (
               <div data-testid="opportunity-pane-decision">
+            {/*
+              🔴 MODULE 6 (owner decision 218 ruling 5) — VALIDITY IS READ BESIDE THE DECISION,
+              because that is the moment it matters: a quotation whose validity ended can still
+              be accepted, and the reader is told and asked for the company's confirmation.
+              ⛔ It is a sibling ABOVE the form, not a gate around it.
+            */}
+            <QuotationValiditySection
+              opportunityId={opportunity.id}
+              canConfirm={
+                canCaptureDecision || hasPermission(user, 'quotation.capture')
+              }
+            />
             <ClientDecisionSection
               opportunity={opportunity}
               canCapture={canCaptureDecision}
               onOpportunityChanged={() => void load()}
+            />
+            {/* Part 3 — re-keyed on the status so it re-reads the moment the customer accepts. */}
+            <PlacementFollowUpSection
+              key={opportunity.status}
+              opportunityId={opportunity.id}
             />
               </div>
             ) : null}

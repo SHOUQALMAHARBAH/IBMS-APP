@@ -232,6 +232,16 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'insurer-agreement.read',
   'insurer-agreement.manage',
   /*
+   * MODULE 6 (2026-12-24) — five more lines the engineer wrote, so `OWNER_REVIEWED_COUNT` does
+   * NOT move and the balance becomes 235 reviewed + 14 awaiting = 249 codes. Each says what the
+   * code does NOT allow. Register rows in `docs/arabic-written-by-engineer.md` §٥٦.
+   */
+  'data-transfer.read',
+  'insurance-application.read',
+  'insurance-application.manage',
+  'cover-note.read',
+  'cover-note.manage',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

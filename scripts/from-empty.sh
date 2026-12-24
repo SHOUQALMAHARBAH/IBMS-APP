@@ -281,7 +281,12 @@ say "asserting the structure"
 #   real office and none in the new-office template» — so the registration list is untouched and
 #   only the demo office's seeded roles hold them (manager: both; placement, finance, compliance:
 #   read). This time the script WAS run before the push, which is the paragraph above working.
-check "permission codes seeded" 244 \
+#   ⚠️ 244 → 249 ON 2026-12-24 (MODULE 6): `data-transfer.read`, `insurance-application.read`
+#   and `.manage`, `cover-note.read` and `.manage`. The brief — «new permission codes land green
+#   with no role in any real office and none in the new-office template; the two demo offices
+#   only» — so the registration list is untouched and only the demo office's seeded roles hold
+#   them.
+check "permission codes seeded" 249 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -357,7 +362,11 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # exactly that column, so a policy on any other table matches nothing, forever.
 # ⚠️ `LossCause`, `FinancialRating` and the rating-agency rows are NOT here, and that is the point
 # of checking rather than assuming: they are PROVIDER-maintained registers with no office column.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 153   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 153 -> 161 ON 2026-12-24 (MODULE 6): eight tenant-scoped tables, each with RLS and a policy in
+# the migration that creates it — InsurerProductReference, OrganizationCapitalSplit,
+# OfficeCounter, DataTransferRecord, QuotationValidityConfirmation, InsuranceApplication,
+# InsuranceApplicationResponse, QuotationLetter. The floor beside this («WITHOUT RLS» = 0) held.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 161   "$(psql_scratch "$TENANT_TABLES_SQL")"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"
 # 13 -> 14, batch 5 group 7b: `RetentionExtension_legalHold_same_org_fkey`, so an extension cannot

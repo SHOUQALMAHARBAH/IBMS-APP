@@ -1,4 +1,9 @@
 import {
+  COVERAGE_EXTENSIONS,
+  NAMED_PERILS,
+  SUM_INSURED_KINDS,
+} from '../quotation/coverage-terms.config';
+import {
   ConflictException,
   Injectable,
   Logger,
@@ -232,6 +237,17 @@ export interface AcceptedCoverageView {
    * looking like «agreed to be nil».
    */
   sumsInsuredBasis: string[];
+  /**
+   * 🔴 OWNER DECISION 175 + MODULE 6 ITEM 8 — what the accepted QUOTATION carried: each sum
+   * insured with the word for what it is a sum of, and the named perils and extensions AS WORDS.
+   * The quotation stores codes; the check's form is filled with what a person reads, so the
+   * words are resolved here, once, from the same lists the quotation was picked from.
+   */
+  quoted: {
+    sumsInsured: { name: string; amount: string }[];
+    namedPerils: string[];
+    extensions: string[];
+  };
 }
 
 /**
@@ -1215,7 +1231,17 @@ export class PolicyService {
         policy.opportunityId,
       ),
     ]);
-    return { ...view, acceptedCoverage: accepted };
+    return {
+      ...view,
+      acceptedCoverage:
+        accepted === null
+          ? null
+          : {
+              limits: accepted.limits,
+              sumsInsuredBasis: accepted.sumsInsuredBasis,
+              quoted: quotedCoverageInWords(accepted),
+            },
+    };
   }
   /**
    * DISCARD — this policy was raised in error and never took effect.
@@ -1260,4 +1286,34 @@ export class PolicyService {
 
     return this.present(await this.loadVisible(id, actor));
   }
+}
+
+const WORD_OF = (list: readonly { code: string; nameAr: string }[]) => {
+  const byCode = new Map(list.map((term) => [term.code, term.nameAr]));
+  return (code: string): string => byCode.get(code) ?? code;
+};
+
+function quotedCoverageInWords(accepted: {
+  quotedSumsInsured?: Prisma.JsonValue;
+  quotedNamedPerils?: string[];
+  quotedExtensions?: string[];
+}): AcceptedCoverageView['quoted'] {
+  const kind = WORD_OF(SUM_INSURED_KINDS);
+  const sums = Array.isArray(accepted.quotedSumsInsured)
+    ? accepted.quotedSumsInsured
+    : [];
+  return {
+    sumsInsured: sums.flatMap((row) => {
+      if (row === null || typeof row !== 'object' || Array.isArray(row))
+        return [];
+      const { code, amount } = row as { code?: unknown; amount?: unknown };
+      return typeof code === 'string' && typeof amount === 'string'
+        ? [{ name: kind(code), amount }]
+        : [];
+    }),
+    namedPerils: (accepted.quotedNamedPerils ?? []).map(WORD_OF(NAMED_PERILS)),
+    extensions: (accepted.quotedExtensions ?? []).map(
+      WORD_OF(COVERAGE_EXTENSIONS),
+    ),
+  };
 }

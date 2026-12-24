@@ -1,0 +1,358 @@
+import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import {
+  insurerNamePair,
+  insurerPrintedName,
+} from '../../repositories/insurer-identity';
+import { UserRepository } from '../../repositories/user.repository';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { refusal } from '../../common/domain-refusal-codes';
+import { RfqRepository } from '../../repositories/rfq.repository';
+import { DocumentRepository } from '../../repositories/document.repository';
+import { CustomerRepository } from '../../repositories/customer.repository';
+import { AuditService } from '../audit/audit.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { RfqService } from './rfq.service';
+import {
+  buildPlainDocx,
+  fillWordForm,
+} from '../insurer/word-form/word-form-writer';
+import { WordFormRefused } from '../insurer/word-form/word-form-reader';
+import {
+  OFFICE_OWN_FORM_FIELDS,
+  OFFICE_OWN_FORM_TITLE,
+  prefillFromKnownFacts,
+  type PackageFormField,
+} from './rfq-package.config';
+
+export type RfqFormSource =
+  'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
+
+export interface RfqLineFormView {
+  submissionId: string;
+  source: RfqFormSource;
+  /** The version the request began on (decision 204 ruling 2); null for the office's own form. */
+  templateVersion: number | null;
+  fields: PackageFormField[];
+  /** What the system already knows, per field key. Shown as a suggestion, saved only on «حفظ». */
+  prefilled: Record<string, string>;
+  /** What the employee saved. Empty until the first save. */
+  answers: Record<string, string>;
+  /** True once the request has been sent to this company: the answers are a record now. */
+  locked: boolean;
+}
+
+export interface RfqSendReadinessLine {
+  submissionId: string;
+  insurerId: string;
+  status: string;
+  /** The consent THIS company's send would rely on, or null — and null holds the send. */
+  consent: {
+    id: string;
+    channel: string | null;
+    consentTextVersion: string;
+    grantedAt: string | null;
+  } | null;
+  /** Owner decision 217 — «موقوفة» warns here and never blocks. */
+  agreementSuspended: boolean;
+  suspensionNote: string | null;
+  followUpThresholdDays: number;
+  /** Whose number it is: the company's own agreement, or the office's general period. */
+  thresholdSource: 'INSURER_AGREEMENT' | 'OFFICE';
+  formSource: RfqFormSource;
+  formFilled: boolean;
+}
+
+/**
+ * MODULE 6, PART 1 — what stands between a request for quotes and each company on it: the
+ * customer's consent for THAT company, the company's own response time, the form it is sent on,
+ * and the package the employee downloads.
+ */
+@Injectable()
+export class RfqPackageService {
+  constructor(
+    private readonly rfqService: RfqService,
+    private readonly rfqs: RfqRepository,
+    private readonly documents: DocumentRepository,
+    private readonly customers: CustomerRepository,
+    private readonly audit: AuditService,
+    private readonly users: UserRepository,
+  ) {}
+
+  async readiness(
+    rfqId: string,
+    actor: AuthenticatedUser,
+  ): Promise<{ customerId: string; lines: RfqSendReadinessLine[] }> {
+    const rfq = await this.rfqService.get(rfqId, actor);
+    const insurerIds = rfq.insurerSubmissions.map((s) => s.insurerId);
+    const customerId = rfq.opportunity.customerId;
+    const [consents, agreements] = await Promise.all([
+      this.rfqs.activeDisclosureConsents(customerId, insurerIds),
+      this.rfqs.agreementTermsFor(insurerIds),
+    ]);
+    const lines: RfqSendReadinessLine[] = [];
+    for (const s of rfq.insurerSubmissions) {
+      const consent = consents.get(s.insurerId) ?? null;
+      const agreement = agreements.get(s.insurerId);
+      const threshold = s.followUpThresholdDays ?? rfq.followUpThresholdDays;
+      const own = agreement?.quoteResponseDays ?? null;
+      const template =
+        s.formTemplateId === null
+          ? null
+          : await this.rfqs.findPinnedFormTemplate(s.formTemplateId);
+      lines.push({
+        submissionId: s.id,
+        insurerId: s.insurerId,
+        status: s.status,
+        consent:
+          consent === null
+            ? null
+            : {
+                id: consent.id,
+                channel: consent.channel,
+                consentTextVersion: consent.consentTextVersion,
+                grantedAt: consent.grantedAt?.toISOString() ?? null,
+              },
+        agreementSuspended: agreement?.suspended ?? false,
+        suspensionNote: agreement?.suspended ? agreement.suspensionNote : null,
+        followUpThresholdDays: threshold,
+        thresholdSource:
+          own !== null && own >= 1 && own === threshold
+            ? 'INSURER_AGREEMENT'
+            : 'OFFICE',
+        formSource: sourceOf(template),
+        formFilled: s.formFilledAt !== null,
+      });
+    }
+    return { customerId, lines };
+  }
+
+  private async lineForm(submissionId: string, actor: AuthenticatedUser) {
+    const submission = await this.rfqService.findVisibleSubmission(
+      submissionId,
+      actor,
+    );
+    const template =
+      submission.formTemplateId === null
+        ? null
+        : await this.rfqs.findPinnedFormTemplate(submission.formTemplateId);
+    const fields: PackageFormField[] =
+      template === null
+        ? [...OFFICE_OWN_FORM_FIELDS]
+        : template.fields.map((f) => ({
+            fieldKey: f.fieldKey,
+            labelAr: f.labelAr,
+            labelEn: f.labelEn,
+            dataType: f.dataType,
+            isRequired: f.isRequired,
+            options: f.options,
+            displayOrder: f.displayOrder,
+          }));
+    return { submission, template, fields };
+  }
+
+  async form(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<RfqLineFormView> {
+    const { submission, template, fields } = await this.lineForm(
+      submissionId,
+      actor,
+    );
+    const customer = await this.customers.findById(
+      submission.rfq.opportunity.customerId,
+    );
+    return {
+      submissionId,
+      source: sourceOf(template),
+      templateVersion: template?.version ?? null,
+      fields,
+      prefilled: prefillFromKnownFacts(fields, {
+        customerName: customer?.legalName ?? '',
+        requestNumber: submission.rfq.requestNumber,
+        // The Arabic name when the catalogue knows one: this goes into a form the company
+        // reads, and the stored string is the English name («Burglary» sat in an Arabic form on
+        // the first live run). ⛔ No name is invented: with none known, the stored string stays.
+        insuranceLine:
+          insuranceLineNameAr(submission.rfq) ?? submission.rfq.insuranceLine,
+        requestDate: submission.rfq.issuedAt.toISOString().slice(0, 10),
+      }),
+      answers: answersOf(submission.formAnswers),
+      locked: submission.status !== 'READY_TO_SEND',
+    };
+  }
+
+  async saveAnswers(
+    submissionId: string,
+    answers: Record<string, string>,
+    actor: AuthenticatedUser,
+  ): Promise<RfqLineFormView> {
+    const { submission, fields } = await this.lineForm(submissionId, actor);
+    if (submission.status !== 'READY_TO_SEND') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RFQ_FORM_LOCKED_AFTER_SEND',
+          'The request has been sent to this insurer; its form answers are a record and are not edited.',
+        ),
+      );
+    }
+    const known = new Set(fields.map((f) => f.fieldKey));
+    const clean: Record<string, string> = {};
+    for (const [key, value] of Object.entries(answers)) {
+      if (!known.has(key)) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'RFQ_FORM_FIELD_UNKNOWN',
+            `"${key}" is not a field of the form version this request began on.`,
+          ),
+        );
+      }
+      const text = String(value).trim().slice(0, 2000);
+      if (text !== '') clean[key] = text;
+    }
+    const saved = await this.rfqs.saveFormAnswers(
+      submissionId,
+      clean,
+      actor.id,
+    );
+    if (saved === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RFQ_FORM_LOCKED_AFTER_SEND',
+          'The request was sent to this insurer while the answers were being saved.',
+        ),
+      );
+    }
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'RFQInsurer',
+      entityId: submissionId,
+      // Keys only: a form may carry health or financial answers, which never enter the trail.
+      afterValue: { formAnswersSaved: Object.keys(clean).length },
+    });
+    return this.form(submissionId, actor);
+  }
+
+  /**
+   * The package the employee downloads and hands to the company: the company's own Word file
+   * with the answers written into it when one was uploaded, otherwise a document built here from
+   * the same fields — the company's typed form, or the office's own.
+   */
+  async package(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<{
+    bytes: Buffer;
+    fileName: string;
+    /** Answers written at their own place in the company's file. */
+    placed: number;
+    /** Answers whose place was not found, written in a table at the end. */
+    appended: number;
+  }> {
+    const { submission, template, fields } = await this.lineForm(
+      submissionId,
+      actor,
+    );
+    const view = await this.form(submissionId, actor);
+    const values = { ...view.prefilled, ...view.answers };
+    const fileName = `${submission.rfq.requestNumber} - ${insurerPrintedName(
+      submission.insurer,
+    )}.docx`;
+    const answered = fields
+      .filter((f) => (values[f.fieldKey] ?? '') !== '')
+      .map((f) => ({
+        label: f.labelAr ?? f.labelEn ?? f.fieldKey,
+        dataType: f.dataType,
+        value: values[f.fieldKey],
+      }));
+
+    if (template !== null && template.sourceDocumentId !== null) {
+      const stored = await this.documents.findStoredContent(
+        template.sourceDocumentId,
+      );
+      if (stored === null) {
+        throw new NotFoundException(
+          'The form file of this version is missing.',
+        );
+      }
+      try {
+        const filled = fillWordForm(stored.bytes, answered);
+        return {
+          bytes: filled.file,
+          fileName,
+          placed: filled.placed,
+          appended: filled.appended,
+        };
+      } catch (err) {
+        // A file stored before a refusal existed (module 6 part 0 added two) is not rewritten:
+        // the answers go out in a document built here, and none is lost.
+        if (!(err instanceof WordFormRefused)) throw err;
+      }
+    }
+    const bytes = buildPlainDocx({
+      title: OFFICE_OWN_FORM_TITLE,
+      paragraphs: [`${insurerPrintedName(submission.insurer)}`],
+      rows: fields.map((f) => [
+        f.labelAr ?? f.labelEn ?? f.fieldKey,
+        displayValue(f, values[f.fieldKey] ?? ''),
+      ]),
+    });
+    return { bytes, fileName, placed: answered.length, appended: 0 };
+  }
+
+  async dataTransfers(filter: { insurerId?: string; customerId?: string }) {
+    const rows = await this.rfqs.listDataTransfers(filter);
+    // «Who» is a NAME on a register an inspector reads; an id answers nothing to a person.
+    const names = await this.users.displayNamesForUserIds(
+      rows.map((row) => row.sentByUserId),
+    );
+    return rows.map((row) => ({
+      sentByName: names.get(row.sentByUserId) ?? null,
+      id: row.id,
+      sentAt: row.sentAt.toISOString(),
+      sentByUserId: row.sentByUserId,
+      channel: row.channel,
+      purpose: row.purpose,
+      dataCategories: row.dataCategories,
+      insurer: { id: row.insurerId, ...insurerNamePair(row.insurer) },
+      customer: { id: row.customer.id, legalName: row.customer.legalName },
+      consent: {
+        id: row.consentRecord.id,
+        channel: row.consentRecord.channel,
+        consentTextVersion: row.consentRecord.consentTextVersion,
+        grantedAt: row.consentRecord.grantedAt?.toISOString() ?? null,
+      },
+      rfq: {
+        id: row.rfqInsurer.rfq.id,
+        requestNumber: row.rfqInsurer.rfq.requestNumber,
+      },
+    }));
+  }
+}
+
+function sourceOf(
+  template: { sourceDocumentId: string | null } | null,
+): RfqFormSource {
+  if (template === null) return 'OFFICE_FORM';
+  return template.sourceDocumentId === null
+    ? 'INSURER_FORM'
+    : 'INSURER_WORD_FILE';
+}
+
+function answersOf(raw: unknown): Record<string, string> {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'string') out[key] = value;
+  }
+  return out;
+}
+
+function displayValue(field: PackageFormField, value: string): string {
+  if (field.dataType !== 'BOOLEAN' || value === '') return value;
+  return value === 'true' ? 'نعم' : 'لا';
+}

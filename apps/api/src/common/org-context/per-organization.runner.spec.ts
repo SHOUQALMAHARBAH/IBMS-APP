@@ -28,6 +28,7 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     // Module 0 item (e). NULL rather than a figure: "no capital recorded" and "recorded and too
     // low" are deliberately different states, and this runner is about neither.
     paidUpCapital: null,
+    quotationValidityDays: null,
     status: 'ACTIVE',
     /*
      * MODULE 0-ب ITEM (d) — the 35 registration columns, all null.

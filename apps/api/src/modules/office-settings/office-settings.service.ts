@@ -1,4 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { refusal } from '../../common/domain-refusal-codes';
+import {
+  addMoney,
+  compareMoney,
+  formatMoney,
+  quantizeMoney,
+} from '../../common/money.util';
+import { Module6SmallItemsRepository } from '../../repositories/module-6-small-items.repository';
 
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { AuditService } from '../audit/audit.service';
@@ -7,6 +19,21 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 export interface OfficeSettingsView {
   /** 🔴 OWNER DECISION 167/15 — whole days a lead may sit in one stage before it reads «راكد». */
   leadStaleAfterDays: number;
+  /** Owner decision 218 ruling 5 — the office's own quotation validity; null until it sets one. */
+  quotationValidityDays: number | null;
+}
+
+export interface CapitalSplitView {
+  /** The ONE figure the office has always had, untouched by any split. Null when unrecorded. */
+  paidUpCapital: string | null;
+  /** The split in force, or null — and null is «not split», never «zero each». */
+  split: { generalAmount: string; lifeAmount: string; since: string } | null;
+  history: {
+    generalAmount: string;
+    lifeAmount: string;
+    from: string;
+    to: string;
+  }[];
 }
 
 /**
@@ -20,12 +47,113 @@ export class OfficeSettingsService {
   constructor(
     private readonly organizations: OrganizationRepository,
     private readonly audit: AuditService,
+    private readonly smallItems: Module6SmallItemsRepository,
   ) {}
+
+  async setQuotationValidityDays(
+    days: number | null,
+    actor: AuthenticatedUser,
+  ): Promise<OfficeSettingsView> {
+    const before = await this.get(actor);
+    const after = await this.smallItems.setQuotationValidityDays(
+      actor.organizationId,
+      days,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Organization',
+      entityId: actor.organizationId,
+      beforeValue: { quotationValidityDays: before.quotationValidityDays },
+      afterValue: { quotationValidityDays: after },
+    });
+    return { ...before, quotationValidityDays: after };
+  }
+
+  async capitalSplit(actor: AuthenticatedUser): Promise<CapitalSplitView> {
+    const [capital, rows] = await Promise.all([
+      this.smallItems.paidUpCapital(actor.organizationId),
+      this.smallItems.capitalSplits(),
+    ]);
+    const inForce = rows.find((row) => row.effectiveTo === null) ?? null;
+    return {
+      paidUpCapital: capital === null ? null : formatMoney(capital),
+      split:
+        inForce === null
+          ? null
+          : {
+              generalAmount: formatMoney(inForce.generalAmount),
+              lifeAmount: formatMoney(inForce.lifeAmount),
+              since: inForce.effectiveFrom.toISOString(),
+            },
+      history: rows
+        .filter((row) => row.effectiveTo !== null)
+        .map((row) => ({
+          generalAmount: formatMoney(row.generalAmount),
+          lifeAmount: formatMoney(row.lifeAmount),
+          from: row.effectiveFrom.toISOString(),
+          to: (row.effectiveTo as Date).toISOString(),
+        })),
+    };
+  }
+
+  /**
+   * 🔴 «Keep an existing figure as it is, and let the office split it. Never guess the split.»
+   *
+   * The recorded capital is NOT edited here and is not derived from the two parts: the office
+   * states how its one figure divides between general and life, and the two must add up to it
+   * exactly, to the fils. Nothing is pre-filled, halved or inferred from the licence's types.
+   */
+  async setCapitalSplit(
+    generalAmount: string,
+    lifeAmount: string,
+    actor: AuthenticatedUser,
+  ): Promise<CapitalSplitView> {
+    const capital = await this.smallItems.paidUpCapital(actor.organizationId);
+    if (capital === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CAPITAL_NOT_RECORDED',
+          'The office has no paid-up capital on record, so there is no figure to split.',
+        ),
+      );
+    }
+    const general = quantizeMoney(generalAmount);
+    const life = quantizeMoney(lifeAmount);
+    if (compareMoney(addMoney(general, life), capital) !== 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CAPITAL_SPLIT_DOES_NOT_ADD_UP',
+          `The two amounts must add up to the recorded paid-up capital (${formatMoney(capital)}).`,
+        ),
+      );
+    }
+    const row = await this.smallItems.setCapitalSplit({
+      generalAmount: general,
+      lifeAmount: life,
+      recordedByUserId: actor.id,
+      at: new Date(),
+    });
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'OrganizationCapitalSplit',
+      entityId: row.id,
+      afterValue: {
+        generalAmount: formatMoney(general),
+        lifeAmount: formatMoney(life),
+      },
+    });
+    return this.capitalSplit(actor);
+  }
 
   async get(actor: AuthenticatedUser): Promise<OfficeSettingsView> {
     const office = await this.organizations.findById(actor.organizationId);
     if (!office) throw new NotFoundException('Organization not found');
-    return { leadStaleAfterDays: office.leadStaleAfterDays };
+    return {
+      leadStaleAfterDays: office.leadStaleAfterDays,
+      quotationValidityDays: office.quotationValidityDays,
+    };
   }
 
   /**
@@ -62,6 +190,9 @@ export class OfficeSettingsService {
       afterValue: { leadStaleAfterDays: after.leadStaleAfterDays },
     });
 
-    return { leadStaleAfterDays: after.leadStaleAfterDays };
+    return {
+      leadStaleAfterDays: after.leadStaleAfterDays,
+      quotationValidityDays: after.quotationValidityDays,
+    };
   }
 }

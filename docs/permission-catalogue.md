@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **230 permission codes across 12 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **249 permission codes across 13 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -8,7 +8,7 @@
 >
 > **A code held by NO role is not a mistake.** It means the seeded grid grants it to nobody yet; an office can still grant it from the Role screen.
 
-## admin — الإدارة والأمن  (26)
+## admin — الإدارة والأمن  (27)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -38,6 +38,7 @@
 | `security-config.manage` | Update the security configuration | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `security-config.read` | Read the security configuration (idle timeout, lockout policy, ...) | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `user.manage` | Provision/deprovision user accounts and role assignments | OFFICE_ADMINISTRATOR, PLATFORM_OPERATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `user.mfa.reset` | Clear another person's paired authenticator so they can pair a new one — the repair for a lost or replaced phone. Requires a written reason, which is recorded. It deletes every second-factor credential on that account and ends every live session and refresh token it holds, so a stolen phone stops working the moment the reset is recorded. It does NOT change, read or reset a password, and it does NOT exempt anybody from pairing again: the next sign-in lands on the ordinary forced-enrolment step, and a role that must always step up still must | _(no seeded role)_ |
 
 ## claims — المطالبات  (13)
 
@@ -57,7 +58,7 @@
 | `claim.settle.second-approve` | Second-approve a large claim settlement or any broker-processed claim payment (never the same person as the first approver) | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## commercial-front-office — المكتب الأمامي التجاري  (34)
+## commercial-front-office — المكتب الأمامي التجاري  (35)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -67,6 +68,7 @@
 | `customer-file.all-owners.read` | See any customer's COMMERCIAL file — risk profile, needs assessment, insurance program, opportunity, RFQ, quotation, comparison, client decision — regardless of owner | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER |
 | `customer.360-view.read` | Read the aggregated 360° customer view | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, SALES_RELATIONSHIP_OFFICER |
 | `customer.create` | Create a Customer (individual/corporate) | SALES_RELATIONSHIP_OFFICER |
+| `customer.owner.transfer` | Transfer a Customer, Lead or Prospect to another responsible employee in the same office, with a mandatory written reason (owner decisions 185 and 187) | BRANCH_DEPARTMENT_MANAGER |
 | `customer.read` | List customers and read a customer's basic identity — the path for finding a customer. Does NOT cover the aggregated 360° view, the UBO register, the document list or revealing a masked field, all of which stay under customer.360-view.read | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER, OFFICE_ADMINISTRATOR, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `customer.update` | Correct a customer's contact details — phone, email and registered address. Does NOT cover name, date of birth, nationality or identity numbers: changing one of those is a screening event under the AMLU rules, not an edit | SALES_RELATIONSHIP_OFFICER |
 | `interaction.log` | Log a customer interaction (meeting/call/email/...) | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
@@ -96,7 +98,7 @@
 | `up-sell.detect` | Run an on-demand under-insurance scan for a customer | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `up-sell.read` | List/read up-sell recommendations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
 
-## compliance-risk — الالتزام والمخاطر  (21)
+## compliance-risk — الالتزام والمخاطر  (25)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -105,6 +107,7 @@
 | `audit-log.read` | Read the immutable audit log | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `compliance-calendar.manage` | Manage the regulatory compliance calendar | COMPLIANCE_OFFICER |
 | `conflict-of-interest.register.read` | Read the conflict-of-interest disclosure register — the conflicts this office's people have declared about themselves | BRANCH_DEPARTMENT_MANAGER |
+| `declared-act.article-15-d.declare` | Declare that a quote request is going to fewer than three insurance companies with none of art. 15/d's five exemptions applying — writing the reason, ticking the acknowledgement, and recording the act against the request. SEPARATE from the permission to send a quote request, deliberately: whoever may act is not thereby able to admit a breach on the office's behalf. It does not permit editing or deleting a declaration once made, which no permission does | _(no seeded role)_ |
 | `document-history.read` | Read document version/workflow history | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
 | `duty-segregation.mode.declare` | Declare whether this office separates the two halves of a maker/checker pair, with a recorded reason | OFFICE_ADMINISTRATOR |
 | `incident.classification.co-sign` | Co-sign a Material incident classification as Senior Management — the independent second actor, never the one who classified it | EXECUTIVE_MANAGEMENT |
@@ -116,6 +119,9 @@
 | `internal-audit.close` | Close an internal audit finding after remediation | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `internal-audit.record` | Record an internal audit finding | COMPLIANCE_OFFICER |
 | `internal-controls.view` | View the periodic self-approval (maker/checker) audit report | COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
+| `legal-value.declare` | Declare, for this office, a legal value the instrument defers to a Central Bank decision that has not been issued — entering it with the reference it rests on and the date it takes effect, both mandatory. It does NOT permit entering or changing a figure the instrument itself states: those belong to the provider and the database refuses an office account that tries. A value already declared is never edited in place; a change is a new entry from its own date, so every transaction keeps computing at the value in force on the day it happened | _(no seeded role)_ |
+| `legal-value.read` | Read the legal values the system computes with: the figures Instructions No. 9 of 2026 states, each with its article and the printed page it was read on, and any value this office has itself declared for a figure the Central Bank has deferred to a decision it has not issued. Reading shows the whole dated history, not only the figure in force today, because an old transaction was computed at the value in force on its own day and the record has to be able to show which one that was | _(no seeded role)_ |
+| `license-renewal.declare` | Declare, once for a licence term, that the office has received no renewal refusal and no deficiency notice from the Central Bank — the standing declaration that, together with a timely filing and its attached proof, lets the office keep issuing past the printed expiry while the renewal is under study. SEPARATE from the permission to maintain the licence record, deliberately: attaching the filing proof records a fact, and this swears to one. It does not permit editing or deleting a declaration once made, which no permission does | _(no seeded role)_ |
 | `license.manage` | Manage the broker's regulatory license record | COMPLIANCE_OFFICER |
 | `pi-policy.manage` | Manage the broker's own Professional Indemnity policy record | COMPLIANCE_OFFICER |
 | `risk-register.manage` | Manage the operational/cyber/financial/compliance/reputational risk register | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
@@ -143,14 +149,15 @@
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `sla-dashboard.view` | Monitor the SLA dashboard across modules | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## finance — المالية  (16)
+## finance — المالية  (17)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `client-accounting.read` | View the client accounts-receivable/ageing report | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `commission-override.approve` | Approve a manual commission override (separately logged from the raiser) | BRANCH_DEPARTMENT_MANAGER |
 | `commission-override.raise` | Raise a manual commission override with a mandatory reason | FINANCE_COLLECTIONS_OFFICER |
-| `commission-rate.manage` | Alter a commission rate agreement/table (Finance may never do this without approval) | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `commission-rate.manage` | Alter a commission rate agreement/table (Finance may never do this without approval) | BRANCH_DEPARTMENT_MANAGER |
+| `commission-rate.read` | Read the governed commission rate agreements/table (read-only; altering one is a separate permission) | COMPLIANCE_OFFICER |
 | `commission.calculate` | Apply the governed commission rate from the agreement table | FINANCE_COLLECTIONS_OFFICER |
 | `commission.reconcile` | Reconcile a commission ledger entry against the insurer statement and mark it paid | FINANCE_COLLECTIONS_OFFICER |
 | `financial-report.view` | View financial reporting/dashboards | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
@@ -164,7 +171,7 @@
 | `reconciliation-exception.resolve` | Close a reconciliation exception | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `remittance.record` | Record a remittance to an insurer | FINANCE_COLLECTIONS_OFFICER |
 
-## insurance-operations — العمليات التأمينية  (53)
+## insurance-operations — العمليات التأمينية  (59)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -175,6 +182,8 @@
 | `comparison.build` | Build/rebuild the quote comparison matrix from the current-version quotations | PLACEMENT_TECHNICAL_OFFICER |
 | `comparison.read` | List/read the quote comparison matrix | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `conflict-of-interest.disclose` | Record the mandatory conflict-of-interest disclosure for a flagged recommendation before it can be sent (Process 16). The acknowledger must differ from the drafter (assertDifferentActors). | COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
+| `cover-note.manage` | Record a cover note issued by an insurance company for the quotation the customer accepted: upload the stamped file and enter the hour and minute it starts and ends. A recorded cover note is not edited or deleted | PLACEMENT_TECHNICAL_OFFICER |
+| `cover-note.read` | Read cover notes: the temporary cover an insurance company issues before the policy, with its number, the hour and minute it starts and ends, the quotation it belongs to, and the stamped file the office uploaded. It does not permit recording a cover note | BRANCH_DEPARTMENT_MANAGER, PLACEMENT_TECHNICAL_OFFICER, POLICY_CHECKING_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `email.integration.manage` | Connect, test or disconnect this office's own outbound mailbox (Part I §6). Holds the OAuth consent that lets the platform send as a real company address, so it is administrator-only. | OFFICE_ADMINISTRATOR, PLATFORM_OPERATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `email.integration.read` | See which mailbox this office sends from and whether it is working (Part I §6). Never exposes the stored credential. | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, OFFICE_ADMINISTRATOR, PLATFORM_OPERATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `endorsement.all-owners.read` | See any Endorsement regardless of owner (Finance handles the premium adjustment an endorsement produces) | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
@@ -182,8 +191,12 @@
 | `endorsement.create` | Request a positive/negative endorsement | PLACEMENT_TECHNICAL_OFFICER |
 | `endorsement.discard` | Mark an endorsement raised in error as discarded, before it is applied — terminal, with a mandatory reason | PLACEMENT_TECHNICAL_OFFICER |
 | `endorsement.read` | List/read endorsements, their premium adjustment, the tied commission reversal, the refund approval state and the versioned coverage schedule | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `insurance-application.manage` | Record the formal insurance application to the company whose quotation the customer accepted, with the date the company received it; record the company's answer; and issue the acceptance letter to that company and the apology letters to the others. Nothing here issues a policy, and an application that becomes deemed accepted issues nothing by itself | PLACEMENT_TECHNICAL_OFFICER |
+| `insurance-application.read` | Read the formal insurance applications made to insurance companies after a customer accepts a quotation: the date the company received each one, the last day it may refuse in writing, the company's answer, whether the application is deemed accepted, and the acceptance and apology letters issued. It does not permit recording an application, an answer or a letter | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `insurance-line.create` | Add a line of business to this office's vocabulary | OFFICE_ADMINISTRATOR |
 | `insurance-line.update` | Correct a line of business this office added | OFFICE_ADMINISTRATOR |
+| `insurer-agreement.manage` | Record this office's agreement with an insurance company and change its terms. A change never overwrites: it adds a new dated version and keeps the previous one, which can no longer be edited or removed. No term is mandatory, and none of them computes a deadline or an amount. It does NOT permit setting commission rates, which is a separate code | BRANCH_DEPARTMENT_MANAGER |
+| `insurer-agreement.read` | Read this office's agreement with an insurance company: its reference and dates, who collects the premium, the remittance period and its basis, the credit period the client may be given, the company's quote-response time, the commission payment period and settlement cycle, and every earlier version of those terms. It does NOT show the commission rates — those appear only to someone who also holds the separate permission to read commission rates. It does NOT permit changing any term, which is a separate code | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `insurer.company.link` | Link this office's insurer record to an insurance company registered on the platform. Changes which source answers for the company's name and published contact details — the company's own record then wins — and makes this office's own copies of those fields read-only. The office's values are kept and still shown, labelled as what the office recorded. Nothing is written on the company's record. | OFFICE_ADMINISTRATOR, PLACEMENT_TECHNICAL_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `insurer.company.unlink` | Remove the link between this office's insurer record and a registered insurance company. The office's own stored values answer again and become editable. Nothing on the company's record changes. Audited, because it returns a published fact to being an office note. | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `insurer.create` | Register an insurer for this office, whether it is in the global catalogue or in none | OFFICE_ADMINISTRATOR |
@@ -240,14 +253,16 @@
 | `profitability-analysis.view` | View profitability analysis (commission income vs. cost-to-serve) | EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER |
 | `sales-target.manage` | Set and revise sales targets per employee/team | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 
-## pdpl — حماية البيانات الشخصية  (19)
+## pdpl — حماية البيانات الشخصية  (22)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `consent-text.publish` | Write and edit this office's own consent text — its purpose, the categories of data it covers, and the parties the data may be shared with — which is what every customer is shown before they consent. There is no built-in text: each office writes its own. Editing never overwrites: every save publishes a NEW version, the previous version can no longer be changed or removed, and each consent recorded from then on points at the exact version that was shown to that customer. Until this office publishes a first version, consent cannot be recorded at any touchpoint and the staff are told to refer to their system administrator. It does NOT permit taking or withdrawing a consent, which is a separate code | OFFICE_ADMINISTRATOR |
 | `consent.manage` | Capture/withdraw consent at a defined touchpoint | CLAIMS_OFFICER, DATA_PROTECTION_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `cross-border-transfer.approve` | Approve a cross-border personal-data transfer | DATA_PROTECTION_OFFICER |
 | `data-sharing.approve` | Approve a third-party data-sharing request | DATA_PROTECTION_OFFICER |
 | `data-sharing.request` | Request a one-off data share with a third party | CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `data-transfer.read` | Read the register of data transfers to insurance companies: each time a request for quotes was sent, to which company, for which customer, for what purpose, which categories of data it carried, who sent it and when, and the customer's consent the send relied on. A row is written only by the send itself; this permission does not permit sending, changing or deleting anything | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `dpia.review` | Review a DPIA screening result / escalate to a Full DPIA | DATA_PROTECTION_OFFICER |
 | `dpo-workspace.view` | View the DPO Workspace aggregate screen (consent, DSR, incident, DPIA, Legal Hold, cross-border transfer registers) | DATA_PROTECTION_OFFICER |
 | `dsr.close` | Close a Data Subject Request (never closeable while a retention flag is open) | DATA_PROTECTION_OFFICER |
@@ -257,17 +272,26 @@
 | `privacy-notice.publish` | Publish a version-controlled bilingual privacy notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.read` | Read the privacy notice applicable to a touchpoint (read-only; publishing is a separate permission) | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `retention-schedule.confirm` | Confirm a retention period as Legal Counsel, stamping the date AND the actor. The CHECKER half: refused for whoever set the period, unless the office has declared merged duties — in which case the declaration is recorded against the row | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
+| `retention-schedule.read` | Read the office's retention schedule — each record category, its period and its legal basis (read-only) | BRANCH_DEPARTMENT_MANAGER |
 | `retention-schedule.update` | Set a record category's retention period and its legal basis. The MAKER half of a maker/checker pair: whoever sets a period cannot also confirm it as Legal Counsel unless the office has declared merged duties, in which case the act is recorded | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
-| `retention.archive.retrieve` | Read a record that is in the BLOCKED retention phase — past the period its category was given, kept only to satisfy a statutory minimum, and otherwise out of every ongoing report and sweep. Retrieval is permitted on exactly two bases, both external compulsion: a judicial request, or an official audit by the Central Bank of Jordan. Each retrieval is recorded in an append-only register with the basis, who asked and for what, which cannot afterwards be edited or deleted. Holding this does NOT permit retrieval for the office's own purposes — that is the processing the block exists to prevent | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
+| `retention.archive.retrieve` | Read a record that is in the BLOCKED retention phase — past the period its category was given, kept only to satisfy a statutory minimum, and otherwise out of every ongoing report and sweep. Retrieval is permitted on these bases and no others: a judicial request; an official audit by the Central Bank of Jordan; a request from the Anti-Money Laundering and Counter-Terrorist Financing Unit; or another legitimate reason that none of those covers, written out in the box. Each retrieval is recorded in an append-only register with the basis, who asked and for what, which cannot afterwards be edited or deleted. Holding this does NOT permit retrieval for the office's own purposes — that is the processing the block exists to prevent | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `retention.dispose.approve` | Give final DPO approval on a disposal batch (checker side of dual control) | DATA_PROTECTION_OFFICER |
 | `retention.dispose.nominate` | Nominate a disposal batch (maker side of dual control) | BRANCH_DEPARTMENT_MANAGER |
 | `retention.extend` | Extend the retention of specific records past the period set for their category, on one of exactly three bases — a named legislative provision, a live legal hold or dispute, or the customer's explicit consent. Free text may accompany a basis; it may not BE one. Every extension is recorded in the register with which records, which basis, who, when and until when, so it can be justified from one place. Extending WITHOUT legislative cover and WITHOUT the customer's consent carries real liability under the PDPL, which is why the basis is a closed list rather than a field | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `ropa.manage` | Maintain the Records of Processing Activities register | DATA_PROTECTION_OFFICER |
 
-## sla — مستويات الخدمة  (7)
+## provider — provider  (2)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `provider.legal-value.declare` | Enter, for every office at once, a figure Instructions No. 9 of 2026 itself states — with its article, the printed page it was read on, and the date it takes effect — and correct one entered in error. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction does not erase either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does NOT permit declaring a value the instrument defers to a decision the Central Bank has not issued — that is each office's own, under its own code | PLATFORM_OPERATOR |
+| `provider.organization.deactivate` | Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, a written reason is required, and both acts are audited | PLATFORM_OPERATOR |
+
+## sla — مستويات الخدمة  (8)
+
+| Code | English description (stored) | Held by |
+|---|---|---|
+| `calendar.working-week.declare` | Declare which days of the week this office rests, from a chosen date onwards — which is what every deadline counted in working days then skips. Declaring never overwrites: each declaration is a new dated link in a chain carrying who declared it and when, and a deadline already computed keeps the week that produced it, so an old date can still be explained. It does NOT permit adding a public holiday or changing how long any deadline is, which are separate codes | _(no seeded role)_ |
 | `sla.holiday.create` | Add a public holiday to the business-day calendar every SLA deadline is counted against | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `sla.policy.create` | Create an SLA policy — its duration, calendar and escalation stages | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `sla.policy.deactivate` | Switch an SLA policy off so it stops applying, and switch a dormant one back on | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
@@ -295,15 +319,15 @@
 | `training.record` | Record security-awareness training completion | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.create` | Register a vendor | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.deactivate` | Terminate a vendor and revoke its access | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
-| `vendor.read` | View the vendor register, a vendor's record, and its data-share readiness | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `vendor.read` | View the vendor register, a vendor's record, and its data-share readiness | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.update` | Correct a vendor record, set its risk tier, record an annual review, raise and sign a data-processing agreement | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 
 ---
 
 ## Measured, so the numbers are checkable
 
-- **230** codes, **12** modules.
-- **0** held by no seeded role; **92** held by exactly one.
+- **249** codes, **13** modules.
+- **6** held by no seeded role; **102** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

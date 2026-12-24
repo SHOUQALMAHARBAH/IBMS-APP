@@ -122,6 +122,8 @@ function makeDeps() {
     findManyByRfqId,
     findManyByOpportunityId,
     findManyByCustomerId,
+    // Module 6 item 8 — the line's catalogue code decides the coverage lists; null = every term.
+    lineCodeOf: vi.fn().mockResolvedValue(null),
   } as unknown as QuotationRepository;
 
   const findRfqById = vi.fn().mockResolvedValue({ ...RFQ_ROW });

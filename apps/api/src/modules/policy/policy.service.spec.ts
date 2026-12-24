@@ -1205,6 +1205,23 @@ describe('PolicyService', () => {
    * them. So the figures travel WITH the policy. Owner decision 170's shape.
    */
   describe('getDetail — the agreed coverage travels with the policy', () => {
+    it('resolves the quotation coverage CODES into the words the check form shows (decision 175)', async () => {
+      const { service } = makeDeps({
+        acceptedCoverage: {
+          limits: null,
+          quotedSumsInsured: [{ code: 'BUILDINGS', amount: '250000.000' }],
+          quotedNamedPerils: ['FIRE', 'THEFT'],
+          quotedExtensions: ['DEBRIS_REMOVAL'],
+        } as never,
+      });
+      const view = await service.getDetail('pol-1', placement());
+      expect(view.acceptedCoverage?.quoted).toEqual({
+        sumsInsured: [{ name: 'المباني', amount: '250000.000' }],
+        namedPerils: ['حريق', 'سرقة'],
+        extensions: ['إزالة الأنقاض'],
+      });
+    });
+
     it('sends the accepted quotation limits, read for THIS policy opportunity', async () => {
       const { service, mocks } = makeDeps({
         acceptedCoverage: { limits: { 'لكل حادث': '63484.000' } },
@@ -1212,8 +1229,12 @@ describe('PolicyService', () => {
 
       const view = await service.getDetail('pol-1', placement());
 
+      // Module 6 item 8: the accepted quotation's own coverage travels too, AS WORDS. This
+      // fixture's quotation carried none, and «none» arrives as three empty lists — never absent.
       expect(view.acceptedCoverage).toEqual({
         limits: { 'لكل حادث': '63484.000' },
+        sumsInsuredBasis: undefined,
+        quoted: { sumsInsured: [], namedPerils: [], extensions: [] },
       });
       expect(mocks.findAcceptedCoverageForOpportunity).toHaveBeenCalledWith(
         'opp-1',

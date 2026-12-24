@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 465 |
-| distinct fields | 308 |
-| decided `pick-list ✓` (done) | 76 |
+| text controls on screens | 486 |
+| distinct fields | 323 |
+| decided `pick-list ✓` (done) | 80 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 230 |
+| decided `free text` | 241 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -208,6 +208,21 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `lineAdminCategory` | pick-list ✓ | components/admin/InsuranceLineControls | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `lineAdminNameAr` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `lineAdminNameEn` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
+| `m6AppReference` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
+| `m6AppRespKind` | pick-list ✓ | components/module6/ApplicationStanding | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m6AppRespNote` | free text | components/module6/ApplicationStanding | a note in the employee's own words about what the company said. Free by nature. |
+| `m6CapGeneral` | free text | components/module6/CapitalSplitSection | a money amount in dinars — the office's own split of its ONE recorded paid-up capital between general and life (v5 field 45). ⛔ Never a list and never pre-filled: the brief's own words are «never guess the split». |
+| `m6CapLife` | free text | components/module6/CapitalSplitSection | a money amount in dinars — the office's own split of its ONE recorded paid-up capital between general and life (v5 field 45). ⛔ Never a list and never pre-filled: the brief's own words are «never guess the split». |
+| `m6CnEnds` | free text | components/module6/PlacementFollowUpSection | an instant, by hour and minute — when a cover note starts and ends (module 6 item 14). Every instant is a possible value; the browser's own date-and-time control is the picker. |
+| `m6CnFile` | free text | components/module6/PlacementFollowUpSection | not a typed value at all — the file chooser for the stamped cover note. It reaches this census because it is an input inside a `Field`. |
+| `m6CnNumber` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
+| `m6CnStarts` | free text | components/module6/PlacementFollowUpSection | an instant, by hour and minute — when a cover note starts and ends (module 6 item 14). Every instant is a possible value; the browser's own date-and-time control is the picker. |
+| `m6ConfirmHow` | pick-list ✓ | components/module6/QuotationValiditySection | already a pick-list, fed from data |
+| `m6ConfirmNote` | free text | components/module6/QuotationValiditySection | a note in the employee's own words about what the company said. Free by nature. |
+| `m6ConfirmWho` | free text | components/module6/QuotationValiditySection | the NAME of the person at the insurance company who confirmed the quotation still stands (decision 218 ruling 4: who, when, how). The office keeps no register of every insurer's staff; the insurer file's contacts are the people the office writes to, and the one who answers a telephone need not be among them. |
+| `m6CovExtensions` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
+| `m6CovPerils` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
+| `m6OvdLabel` | free text | components/module6/QuotationValidityDaysSection | a whole number of days the OFFICE decides — how long a quotation stands when the company gave no date (decision 218 ruling 4). Any number from 1 to 365; empty means the office has stated none, and then nothing is assumed. |
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nanNewProfileSite` | free text | /needs-assessments/new | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `nanPriorClaims` | free text | /needs-assessments/new | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

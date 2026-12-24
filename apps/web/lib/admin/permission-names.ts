@@ -426,6 +426,15 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurer-agreement.read': 'يقرأ اتفاقية المكتب مع شركة تأمين',
   'insurer-agreement.manage': 'يسجّل اتفاقية المكتب مع شركة تأمين ويعدّل مُددها',
   /*
+   * MODULE 6 (2026-12-24) — five names, the engineer's. The nouns are the screens' own words
+   * («سجلّ إرسال البيانات», «طلب التأمين», «مذكرة التغطية»), registered in §٥٦.
+   */
+  'data-transfer.read': 'يقرأ سجلّ إرسال البيانات إلى شركات التأمين',
+  'insurance-application.read': 'يقرأ طلبات التأمين المقدَّمة إلى الشركات',
+  'insurance-application.manage': 'يسجّل طلب التأمين وردّ الشركة ويُصدر كتابَي القبول والاعتذار',
+  'cover-note.read': 'يقرأ مذكرات التغطية',
+  'cover-note.manage': 'يسجّل مذكرة التغطية ويرفع ملفها',
+  /*
    * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
    *
    * ⚠️ «نصّ الموافقة» IS NOT INVENTED — it is decision 189's own phrase, used throughout her

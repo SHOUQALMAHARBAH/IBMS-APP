@@ -193,6 +193,7 @@ export const ENUM_LABEL = {
        has its word for the day one does. */
     INSURER_FORM_SOURCE: 'docCategoryInsurerFormSource',
     INSURER_AGREEMENT_SIGNED_COPY: 'docCategoryInsurerAgreementSignedCopy',
+    COVER_NOTE: 'docCategoryCoverNote',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

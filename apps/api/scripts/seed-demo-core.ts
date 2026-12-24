@@ -25,6 +25,7 @@
  * Module-level side effects are the same two this file always had: `DEMO_PASSWORD` throws if the
  * operator set none, and `prisma` opens a client. Both scripts need both, so neither moved.
  */
+import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
   RATIONALE_FACTOR_KEYS,
@@ -3413,6 +3414,22 @@ export async function runFullPipeline(
       ),
     );
     for (const submission of issued?.insurerSubmissions ?? []) {
+      /*
+       * 🔴 MODULE 6 ITEMS 1–2 (owner decision 218 rulings 1 and 3) — THE CUSTOMER AGREES TO EACH
+       * COMPANY BY NAME BEFORE HIS DATA GOES TO IT, and the api refuses the send otherwise
+       * (`RFQ_SEND_HELD_NO_CONSENT`). So the seed does what the officer does: one consent per
+       * company, naming it, through the real route. Without this every chain stops here —
+       * measured, not supposed: the first run after the rule landed wrote no quotation at all.
+       */
+      await attempt(tally, 'rfqInsurerConsent', () =>
+        postAs(app, actors.placement.token, '/consent-records', {
+          customerId,
+          purpose: 'SHARING_WITH_INSURER',
+          insurerId: submission.insurerId,
+          granted: true,
+          channel: 'IN_PERSON',
+        }),
+      );
       await attempt(tally, 'rfqMarkSent', () =>
         postAs(
           app,
@@ -4956,6 +4973,33 @@ export async function seedOrganization(
 
   console.log(`- ${NUM.employeesPerOrg} employees...`);
   await seedEmployees(app, actors, NUM.employeesPerOrg, tally);
+
+  /*
+   * 🔴 MODULE 6 — THE SAMPLE CONSENT TEXT IS PUBLISHED HERE NOW, BEFORE THE PIPELINE.
+   *
+   * It was published by the top-up alone (part D, decision 195/3 and 196), which runs AFTER this
+   * script. That order was harmless while no step here needed a consent; sending a request for
+   * quotes needs one per company now, and a consent cannot be recorded with no published text
+   * (`CONSENT_TEXT_NOT_PUBLISHED`, decision 173 row 28). ⛔ Same text, same marker «نصّ تجريبي»,
+   * same role (the demo office administrator, decision 196) — the top-up finds a version already
+   * there and leaves it alone, which is the branch it has always had.
+   */
+  if (actors.officeAdmin) {
+    const published = await rawPrisma.consentTextVersion.count({
+      where: { organizationId: orgId },
+    });
+    if (published === 0) {
+      console.log('- sample consent text (marked تجريبي)...');
+      await attempt(tally, 'sampleConsentText', () =>
+        postAs(
+          app,
+          actors.officeAdmin.token,
+          '/consent-text',
+          SAMPLE_CONSENT_TEXT,
+        ),
+      );
+    }
+  }
 
   console.log(`- ${NUM.leadsPerOrg} leads across the funnel...`);
   const leadFunnelCustomers: SeededCustomer[] = [];

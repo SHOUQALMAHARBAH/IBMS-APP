@@ -267,7 +267,12 @@ test.describe('the eight panes', () => {
     await page.getByRole('tablist').locator('[data-tab="decision"]').click();
 
     const decisionPane = pane(page, 'decision');
-    await expect(decisionPane.getByRole('alert')).toBeVisible();
+    // The DECISION's own alert, by its sentence. Module 6 put two more reads in this pane (the
+    // quotations' validity, and the application/letters/cover notes), and this fixture answers
+    // neither — so each says so too, which is right and is not what this test is about.
+    await expect(
+      decisionPane.getByRole('alert').filter({ hasText: 'Something went wrong' }),
+    ).toBeVisible();
     await expect(
       decisionPane.getByText('has not been sent to the client yet'),
       'a failed read must not read as «no recommendation sent yet»',

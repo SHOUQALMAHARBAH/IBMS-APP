@@ -153,6 +153,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   recommendation_awaiting_disclosure: 'homeActRecommendationAwaitingDisclosure',
   owner_transfer_received: 'homeActOwnerTransferReceived',
   legal_value_changed: 'homeActLegalValueChanged',
+  application_deemed_accepted: 'homeActApplicationDeemedAccepted',
+  cover_note_ending: 'homeActCoverNoteEnding',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

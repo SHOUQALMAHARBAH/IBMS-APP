@@ -820,6 +820,57 @@ _free(
     "dashDatePlaceholder",
 )
 
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# MODULE 6, 2026-12-24 — eleven typed boxes, each decided. The fields of this module whose values
+# ARE a known set were built as pick-lists from the start and so never arrive here undecided: the
+# consent channel, the confirmation method, the company's answer, and the perils, extensions and
+# sum-insured kinds of a quotation (decision 175), which are lists per line of insurance.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+_free(
+    "a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the "
+    "cover note's number. No register of them exists outside the company, and decision 219 says "
+    "of the neighbouring product reference that the instrument is still a draft and no format "
+    "rule is applied.",
+    "m6AppReference",
+    "m6CnNumber",
+)
+_free(
+    "a note in the employee's own words about what the company said. Free by nature.",
+    "m6AppRespNote",
+    "m6ConfirmNote",
+)
+_free(
+    "the NAME of the person at the insurance company who confirmed the quotation still stands "
+    "(decision 218 ruling 4: who, when, how). The office keeps no register of every insurer's "
+    "staff; the insurer file's contacts are the people the office writes to, and the one who "
+    "answers a telephone need not be among them.",
+    "m6ConfirmWho",
+)
+_free(
+    "a money amount in dinars — the office's own split of its ONE recorded paid-up capital "
+    "between general and life (v5 field 45). ⛔ Never a list and never pre-filled: the brief's "
+    "own words are «never guess the split».",
+    "m6CapGeneral",
+    "m6CapLife",
+)
+_free(
+    "an instant, by hour and minute — when a cover note starts and ends (module 6 item 14). "
+    "Every instant is a possible value; the browser's own date-and-time control is the picker.",
+    "m6CnStarts",
+    "m6CnEnds",
+)
+_free(
+    "not a typed value at all — the file chooser for the stamped cover note. It reaches this "
+    "census because it is an input inside a `Field`.",
+    "m6CnFile",
+)
+_free(
+    "a whole number of days the OFFICE decides — how long a quotation stands when the company "
+    "gave no date (decision 218 ruling 4). Any number from 1 to 365; empty means the office has "
+    "stated none, and then nothing is assumed.",
+    "m6OvdLabel",
+)
+
 
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""

@@ -53,6 +53,10 @@ const WORD_FORM_REFUSAL_TEXT: Readonly<Record<WordFormRefusal, string>> = {
     'The file carries macros. Save it as a plain .docx without macros and upload it again.',
   WORD_FORM_HAS_EXTERNAL_CONTENT:
     'The file links to a picture, template or object outside itself. Nothing is fetched; embed it or remove the link and upload again.',
+  WORD_FORM_HAS_ACTIVE_FIELD:
+    'The file holds a field that runs a program or pulls in another file when opened (DDE, INCLUDETEXT, INCLUDEPICTURE, LINK). Convert the fields to plain text and upload again.',
+  WORD_FORM_HAS_EMBEDDED_OBJECT:
+    'The file holds an embedded object or an ActiveX control. Remove it and upload again.',
   WORD_FORM_UNPACKS_TOO_LARGE:
     'The file unpacks to far more than a form holds, and was not read.',
   WORD_FORM_TOO_MANY_PARTS:
@@ -94,6 +98,20 @@ function refuseWordForm(err: unknown): never {
         refusal(
           'WORD_FORM_HAS_EXTERNAL_CONTENT',
           WORD_FORM_REFUSAL_TEXT.WORD_FORM_HAS_EXTERNAL_CONTENT,
+        ),
+      );
+    case 'WORD_FORM_HAS_ACTIVE_FIELD':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_HAS_ACTIVE_FIELD',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_HAS_ACTIVE_FIELD,
+        ),
+      );
+    case 'WORD_FORM_HAS_EMBEDDED_OBJECT':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_HAS_EMBEDDED_OBJECT',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_HAS_EMBEDDED_OBJECT,
         ),
       );
     case 'WORD_FORM_UNPACKS_TOO_LARGE':

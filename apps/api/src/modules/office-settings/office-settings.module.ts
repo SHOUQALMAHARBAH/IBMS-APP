@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { OfficeSettingsController } from './office-settings.controller';
 import { OfficeSettingsService } from './office-settings.service';
+import { OfficeCapitalSplitController } from './office-capital-split.controller';
+import { Module6SmallItemsRepository } from '../../repositories/module-6-small-items.repository';
 
 /**
  * The office's own operating values. See the controller for why this is its own module, and why
@@ -23,8 +25,8 @@ import { OfficeSettingsService } from './office-settings.service';
  */
 @Module({
   imports: [AuditModule],
-  controllers: [OfficeSettingsController],
-  providers: [OfficeSettingsService],
+  controllers: [OfficeSettingsController, OfficeCapitalSplitController],
+  providers: [OfficeSettingsService, Module6SmallItemsRepository],
   exports: [OfficeSettingsService],
 })
 export class OfficeSettingsModule {}

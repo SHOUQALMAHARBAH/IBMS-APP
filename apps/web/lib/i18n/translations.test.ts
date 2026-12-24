@@ -8,6 +8,7 @@ import { NAV } from './translations/nav';
 import { LEADS } from './translations/leads';
 import { CUSTOMERS } from './translations/customers';
 import { RFQ } from './translations/rfq';
+import { MODULE6 } from './translations/module6';
 import { POLICY } from './translations/policy';
 import { COMPLAINTS } from './translations/complaints';
 import { CUSTOMER_SERVICE } from './translations/customer-service';
@@ -72,6 +73,7 @@ describe('the merged dictionary', () => {
     'leads.ts': LEADS,
     'customers.ts': CUSTOMERS,
     'rfq.ts': RFQ,
+    'module6.ts': MODULE6,
     'policy.ts': POLICY,
     'complaints.ts': COMPLAINTS,
     'customer-service.ts': CUSTOMER_SERVICE,

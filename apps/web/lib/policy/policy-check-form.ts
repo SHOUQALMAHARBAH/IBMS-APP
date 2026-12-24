@@ -124,6 +124,17 @@ export interface AcceptedCoverage {
    * check run against an old payload must keep working.
    */
   sumsInsuredBasis?: string[];
+  /**
+   * 🔴 MODULE 6 ITEM 8 (owner decision 175) — `Quotation` CARRIES THE OTHER THREE NOW, which is
+   * the condition the paragraph above set. What the accepted quotation PICKED, in the words of
+   * the lists it was picked from. Optional on the wire: a fixture, or a policy whose quotation
+   * predates the module, carries none.
+   */
+  quoted?: {
+    sumsInsured?: { name: string; amount: string }[];
+    namedPerils?: string[];
+    extensions?: string[];
+  } | null;
 }
 
 function scalarToString(value: unknown): string | null {
@@ -189,16 +200,38 @@ export function buildPolicyCheckForm(
       const keys = objectKeys(schedule?.sumsInsured).sort();
       const bases = accepted?.sumsInsuredBasis ?? [];
       const unambiguous = keys.length === 1 && bases.length === 1;
-      return keys.map((key) => ({
-        key,
-        value: unambiguous ? bases[0] : '',
-        prefilled: unambiguous,
-      }));
+      /*
+       * 🔴 MODULE 6 — THE QUOTATION'S OWN SUMS, UNDER THE SAME RULE: ONLY WHERE IT CANNOT BE THE
+       * WRONG ROW. A quoted sum fills a row when its NAME IS that row's key exactly, or when
+       * the quotation states one sum and the schedule carries one. ⛔ Never by likeness.
+       */
+      const quotedSums = accepted?.quoted?.sumsInsured ?? [];
+      const single =
+        keys.length === 1 && quotedSums.length === 1 ? quotedSums[0].amount : null;
+      return keys.map((key) => {
+        const byName = quotedSums.find((sum) => sum.name === key)?.amount ?? null;
+        const fromQuotation = byName ?? single;
+        if (fromQuotation !== null) {
+          return { key, value: fromQuotation, prefilled: true };
+        }
+        return {
+          key,
+          value: unambiguous ? bases[0] : '',
+          prefilled: unambiguous,
+        };
+      });
     })(),
     // Add-only — see the module docblock. An empty list here is the correct starting state and not
     // a missing prefill.
-    namedPerils: [],
-    extensions: [],
+    /*
+     * 🔴 MODULE 6 ITEM 8 — AND NOW THERE IS A SOURCE. The paragraph above was true while the
+     * quotation carried neither list; it carries both now, picked from the line's own lists, and
+     * the ACCEPTED QUOTATION is «the authoritative record of what was agreed» by this module's
+     * own reasoning. ⛔ Still never from the ISSUED list. A policy whose quotation picked
+     * nothing starts empty exactly as before.
+     */
+    namedPerils: (accepted?.quoted?.namedPerils ?? []).map((value) => ({ value })),
+    extensions: (accepted?.quoted?.extensions ?? []).map((value) => ({ value })),
   };
 }
 

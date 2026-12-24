@@ -35,6 +35,8 @@ export type WordFormRefusal =
   | 'WORD_FORM_NOT_A_WORD_DOCUMENT'
   | 'WORD_FORM_HAS_MACROS'
   | 'WORD_FORM_HAS_EXTERNAL_CONTENT'
+  | 'WORD_FORM_HAS_ACTIVE_FIELD'
+  | 'WORD_FORM_HAS_EMBEDDED_OBJECT'
   | 'WORD_FORM_UNPACKS_TOO_LARGE'
   | 'WORD_FORM_TOO_MANY_PARTS';
 
@@ -186,7 +188,142 @@ export function inspectWordForm(file: Buffer): Map<string, Buffer> {
       }
     }
   }
+  refuseEmbeddedObjects(parts, declaredTypes);
+  refuseActiveFields(parts);
   return parts;
+}
+
+/*
+ * 🔴 MEASURED BY THE COORDINATOR ON HIS OWN FILES (module 6, part 0) — FOUR THINGS PASSED THAT
+ * SHOULD NOT. The original file is kept and handed back to an employee who OPENS it in Word, so
+ * what matters is what Word does on opening, not only what this reader would do.
+ *
+ * (a) A FIELD CODE THAT RUNS OR FETCHES. `DDE`/`DDEAUTO` start another program; `INCLUDETEXT`,
+ * `INCLUDEPICTURE`, `LINK` and `IMPORT` pull a file or an address into the document. Word writes
+ * an instruction either whole, in `w:fldSimple w:instr="…"`, or in pieces: `w:instrText` runs
+ * between a `begin` and a `separate`/`end` mark — «INCLUDE» in one run and «TEXT» in the next is
+ * the same instruction. So the pieces of ONE field are joined before they are read, with a stack
+ * because a field may sit inside another field's instruction.
+ */
+const ACTIVE_FIELD =
+  /^\s*(DDEAUTO|DDE|INCLUDETEXT|INCLUDEPICTURE|LINK|IMPORT)(?![A-Za-z])/i;
+
+function isWordXmlPart(name: string): boolean {
+  const lower = name.toLowerCase();
+  return lower.startsWith('word/') && lower.endsWith('.xml');
+}
+
+function refuseActiveFields(parts: Map<string, Buffer>): void {
+  for (const [name, bytes] of parts) {
+    if (!isWordXmlPart(name)) continue;
+    let root: XmlElement;
+    try {
+      root = parseXml(bytes.toString('utf8'));
+    } catch {
+      throw new WordFormRefused('WORD_FORM_NOT_A_WORD_DOCUMENT');
+    }
+    const open: string[] = [];
+    let loose = '';
+    const check = (instruction: string): void => {
+      if (ACTIVE_FIELD.test(instruction)) {
+        throw new WordFormRefused('WORD_FORM_HAS_ACTIVE_FIELD');
+      }
+    };
+    // Document order, iteratively: a stack of [element, next child index].
+    const walk: [XmlElement, number][] = [[root, 0]];
+    while (walk.length > 0) {
+      const frame = walk[walk.length - 1];
+      const [element, index] = frame;
+      if (index === 0) {
+        const local = localName(element.name);
+        if (local === 'fldSimple') {
+          check(looseAttribute(element, 'instr'));
+        } else if (local === 'fldChar') {
+          const kind = looseAttribute(element, 'fldchartype').toLowerCase();
+          if (kind === 'begin') {
+            open.push('');
+          } else if (open.length > 0) {
+            check(open[open.length - 1]);
+            if (kind === 'end') open.pop();
+          }
+        } else if (local === 'instrText' || local === 'delInstrText') {
+          const text = element.children
+            .filter((c): c is string => typeof c === 'string')
+            .join('');
+          if (open.length > 0) open[open.length - 1] += text;
+          else loose += text;
+        }
+      }
+      let next: XmlElement | undefined;
+      let at = index;
+      while (at < element.children.length && next === undefined) {
+        const child = element.children[at];
+        at += 1;
+        if (typeof child !== 'string') next = child;
+      }
+      frame[1] = at;
+      if (next) walk.push([next, 0]);
+      else walk.pop();
+    }
+    // A field never closed, or instruction text outside any field: read it all the same.
+    for (const instruction of open) check(instruction);
+    check(loose);
+  }
+}
+
+/*
+ * (b) AN EMBEDDED OBJECT. A spreadsheet, a package, an executable wrapped as an «object», an
+ * ActiveX control: the employee double-clicks it inside the form and it opens. It is found by
+ * where it is stored, by what the package declares it to be, by the relationship that points at
+ * it, and by the element that draws it — any one is enough.
+ */
+function refuseEmbeddedObjects(
+  parts: Map<string, Buffer>,
+  declaredTypes: string[],
+): void {
+  const refuse = (): never => {
+    throw new WordFormRefused('WORD_FORM_HAS_EMBEDDED_OBJECT');
+  };
+  for (const name of parts.keys()) {
+    const lower = `/${name.toLowerCase()}`;
+    if (lower.includes('/embeddings/') || lower.includes('/activex/')) refuse();
+    if (/\.(ole|exe|dll|scr|js|vbs|bat|cmd|ps1)$/.test(lower)) refuse();
+  }
+  if (
+    declaredTypes.some(
+      (type) => type.includes('oleobject') || type.includes('activex'),
+    )
+  ) {
+    refuse();
+  }
+  for (const [name, bytes] of parts) {
+    if (isRelsPart(name)) {
+      // Already parsed once above without error.
+      for (const rel of allElements(parseXml(bytes.toString('utf8')))) {
+        const type = looseAttribute(rel, 'type').trim().toLowerCase();
+        if (/\/(oleobject|package|control|activexcontrol\w*)$/.test(type)) {
+          refuse();
+        }
+      }
+    } else if (isWordXmlPart(name)) {
+      let root: XmlElement;
+      try {
+        root = parseXml(bytes.toString('utf8'));
+      } catch {
+        throw new WordFormRefused('WORD_FORM_NOT_A_WORD_DOCUMENT');
+      }
+      for (const element of allElements(root)) {
+        const local = localName(element.name).toLowerCase();
+        if (
+          local === 'oleobject' ||
+          local === 'control' ||
+          local === 'object'
+        ) {
+          refuse();
+        }
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -224,7 +361,19 @@ export interface UnrecognisedItem {
 export interface WordFormProposal {
   fields: ProposedField[];
   unrecognised: UnrecognisedItem[];
+  /**
+   * How many fields the file HOLDS. Greater than `fields.length` when the proposal was cut at
+   * `WORD_FORM_MAX_PROPOSED_FIELDS` — and the screen says so, in both numbers, never silently.
+   */
+  fieldsFound: number;
 }
+
+/**
+ * (c) 150,000 blanks produced 150,000 proposed fields (measured by the coordinator). A form
+ * template saves at most this many — the save's own `@ArrayMaxSize(300)` — so a longer proposal
+ * could never have been saved, only drawn. The first 300 are proposed and the count is stated.
+ */
+export const WORD_FORM_MAX_PROPOSED_FIELDS = 300;
 
 type Token =
   | { kind: 'text'; value: string }
@@ -232,7 +381,7 @@ type Token =
   | { kind: 'checkbox' }
   | { kind: 'control'; dataType: ProposedFieldType; options: string[] };
 
-const CHECKBOX_GLYPHS = '☐☑☒□▢◻◽⬜❏❐❑❒○◯⭕';
+export const CHECKBOX_GLYPHS = '☐☑☒□▢◻◽⬜❏❐❑❒○◯⭕';
 const CHECKBOX_SPLIT = new RegExp(`([${CHECKBOX_GLYPHS}])`, 'u');
 /** Wingdings code points Word uses for an empty or ticked box when it writes `w:sym`. */
 const WINGDINGS_BOXES = new Set([
@@ -245,7 +394,7 @@ const WINGDINGS_BOXES = new Set([
   'F0FD',
 ]);
 /** Three underscores, four dots or two ellipses in a row: an answer line drawn in characters. */
-const BLANK_RUN = /(_{3,}|\.{4,}|…{2,}|ـ{4,})/u;
+export const BLANK_RUN = /(_{3,}|\.{4,}|…{2,}|ـ{4,})/u;
 
 function attr(
   element: XmlElement | undefined,
@@ -431,7 +580,7 @@ const LABEL_SCAN_LIMIT = 2000;
  * of colons — about 20 KB compressed — held the api for hours (measured before the fix: 80k
  * characters 8.8 s). Found by review on 24 December, before merge.
  */
-function asLabel(text: string): string {
+export function asLabel(text: string): string {
   const value = tidy(text.slice(0, LABEL_SCAN_LIMIT));
   let from = 0;
   let to = value.length;
@@ -470,6 +619,7 @@ class Proposal {
   private pendingQuestion: string | null = null;
   private pendingOptions: string[] = [];
   readonly tally: Tally = { pictures: 0, textBoxes: 0 };
+  private found = 0;
 
   add(
     rawLabel: string,
@@ -481,6 +631,8 @@ class Proposal {
     // A «label» with no letter in it is the punctuation between two blanks of ONE answer —
     // the slashes of «____ / ____ / ________» — and not a second and third field.
     if (!/\p{L}/u.test(label)) return;
+    this.found += 1;
+    if (this.fields.length >= WORD_FORM_MAX_PROPOSED_FIELDS) return;
     const arabic = ARABIC.test(label);
     this.fields.push({
       fieldKey: `field_${this.fields.length + 1}`,
@@ -632,7 +784,11 @@ class Proposal {
       this.note('PICTURE', null, this.tally.pictures);
     if (this.tally.textBoxes > 0)
       this.note('TEXT_BOX', null, this.tally.textBoxes);
-    return { fields: this.fields, unrecognised: [...this.loose.values()] };
+    return {
+      fields: this.fields,
+      unrecognised: [...this.loose.values()],
+      fieldsFound: this.found,
+    };
   }
 }
 

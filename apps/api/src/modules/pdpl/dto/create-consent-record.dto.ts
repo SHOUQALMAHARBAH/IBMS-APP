@@ -41,6 +41,17 @@ export class CreateConsentRecordDto {
   @IsUUID()
   leadId?: string;
 
+  /**
+   * 🔴 OWNER DECISION 218 RULING 2 — THE COMPANY THIS DISCLOSURE CONSENT NAMES.
+   * Only with `SHARING_WITH_INSURER` and a customer; the service refuses it anywhere else. A
+   * sharing consent captured WITHOUT it is still accepted (the customer file's general card
+   * predates this) and opens no company: the send reads this column by id.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  insurerId?: string;
+
   @IsIn(Object.values(ConsentPurpose))
   purpose!: string;
 

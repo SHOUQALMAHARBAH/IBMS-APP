@@ -43,6 +43,17 @@ const DECLARED_READERS: Record<string, string> = {
     'validates the shape of each term',
   'repositories/insurer-performance.repository.ts':
     'quoteResponseDays ONLY — the target the performance score compares a response time against, which is the read the retired InsurerSlaAgreement table existed for',
+  /*
+   * MODULE 6 ITEM 4 (owner decision 211 part 3) — the company's own response time replaces the
+   * office's 9 for THAT company's line of a request for quotes. Three files, one term, and no
+   * money-side term in any of them: the test below asserts it for each.
+   */
+  'repositories/rfq.repository.ts':
+    'quoteResponseDays ONLY — read from the agreement row in force when a request line is created, and stored on the line so an open request keeps the number it began with',
+  'modules/rfq/rfq.service.ts':
+    'quoteResponseDays ONLY — decides the line threshold: the agreement figure when there is one, else the request figure',
+  'modules/rfq/rfq-package.service.ts':
+    'quoteResponseDays ONLY — tells the sending screen where each company line threshold came from',
 };
 
 function strip(source: string): string {
@@ -87,6 +98,16 @@ describe('who reads the insurer agreement’s terms', () => {
     expect(
       readers.get('repositories/insurer-performance.repository.ts'),
     ).toEqual(['quoteResponseDays']);
+  });
+
+  it('the three request-for-quotes readers touch the quote-response figure and NO money-side term', () => {
+    for (const file of [
+      'repositories/rfq.repository.ts',
+      'modules/rfq/rfq.service.ts',
+      'modules/rfq/rfq-package.service.ts',
+    ]) {
+      expect(readers.get(file), file).toEqual(['quoteResponseDays']);
+    }
   });
 
   it('⛔ no file under the finance modules names a term at all', () => {

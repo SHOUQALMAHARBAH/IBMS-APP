@@ -6,6 +6,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { OfficeSettingsService } from './office-settings.service';
 import { SetLeadStaleAfterDaysDto } from './dto/set-lead-stale-after-days.dto';
+import { SetQuotationValidityDaysDto } from './dto/set-quotation-validity-days.dto';
 
 /**
  * THE OFFICE'S OWN OPERATING VALUES — the numbers an office decides for itself and then works to.
@@ -71,5 +72,15 @@ export class OfficeSettingsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.settings.setLeadStaleAfterDays(dto.days, user);
+  }
+
+  /** 🔴 OWNER DECISION 218 RULING 5 — the office's OWN quotation validity, in days. */
+  @RequirePermissions('duty-segregation.mode.declare')
+  @Patch('quotation-validity-days')
+  setQuotationValidityDays(
+    @Body() dto: SetQuotationValidityDaysDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settings.setQuotationValidityDays(dto.days ?? null, user);
   }
 }

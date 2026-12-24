@@ -109,6 +109,39 @@ export class NotificationRepository {
   }
 
   /**
+   * 🔴 OWNER DECISION 218 RULING 7 — «يُشعَر الموظّف». The applications THIS employee recorded
+   * whose fourteenth working day passed with no written refusal (the daily sweep stamps that)
+   * and which the company has not since accepted in writing.
+   */
+  countDeemedAcceptedApplicationsFor(userId: string): Promise<number> {
+    return this.prisma.client.insuranceApplication.count({
+      where: {
+        recordedByUserId: userId,
+        deemedAcceptanceNotifiedAt: { not: null },
+        responses: { none: { kind: 'ACCEPTED' } },
+      },
+    });
+  }
+
+  /**
+   * MODULE 6 ITEM 14 — «Alert before it ends». The cover notes THIS employee recorded that end
+   * inside the alert window, have not ended, and are not yet replaced by a policy.
+   */
+  countCoverNotesEndingFor(
+    userId: string,
+    now: Date,
+    until: Date,
+  ): Promise<number> {
+    return this.prisma.client.coverNote.count({
+      where: {
+        recordedByUserId: userId,
+        policyId: null,
+        expiresAt: { gt: now, lte: until },
+      },
+    });
+  }
+
+  /**
    * OWNER DECISION 167/10 — claims NOTIFIED and not yet registered.
    *
    * `NOTIFIED` alone, which is the whole point: it is the state a claim is in between somebody

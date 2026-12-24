@@ -1090,6 +1090,12 @@ export interface LiveNewOffice {
  */
 export async function signInNewOfficeAdminLive(
   page: Page,
+  /**
+   * Further fields of the registration itself — what the operator's wizard also offers. Module 6
+   * part 0 (f) registers an office WITH a paid-up capital, because that one figure is recorded
+   * at registration and nowhere else, and an office without it has nothing to split.
+   */
+  registrationExtras: Record<string, unknown> = {},
 ): Promise<LiveNewOffice> {
   const operatorToken = await providerAccessTokenLive();
   const run = `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;
@@ -1157,6 +1163,7 @@ export async function signInNewOfficeAdminLive(
         bankId: first('banks'),
         iban: 'JO94CBJO0010000000000131000302',
         currencyId: first('currencies'),
+        ...registrationExtras,
       },
     });
     expect(
