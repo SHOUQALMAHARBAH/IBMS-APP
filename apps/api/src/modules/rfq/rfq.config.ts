@@ -24,3 +24,11 @@ export { isFollowUpDue } from '../../common/follow-up.util';
  * rendering and fall back to showing the server's English.
  */
 export const OPPORTUNITY_NOT_OPEN_FOR_RFQ = 'OPPORTUNITY_NOT_OPEN_FOR_RFQ';
+
+/**
+ * OWNER DECISION 211 ANSWER 5 (module 5) — the durations-table process the office's GENERAL
+ * quote-response figure is filed under. The literal is the registry's own `workflowName`
+ * (`sla-registry.config.ts`), and `sla-registry.coverage.spec.ts` checks it is referenced by real
+ * code — this is that reference.
+ */
+export { RFQ_QUOTE_RESPONSE_WORKFLOW as RFQ_QUOTE_RESPONSE_SLA_WORKFLOW } from '../sla/rfq-quote-response-baseline';

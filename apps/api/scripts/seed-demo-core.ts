@@ -1379,6 +1379,61 @@ export async function ensureOfficeAdministrator(orgId: string): Promise<void> {
   await ensureRoleMirroringDefaultOffice(orgId, 'OFFICE_ADMINISTRATOR');
 }
 
+/**
+ * OWNER DECISION 211 ANSWER 5 (module 5) — office B's general quote-response period.
+ *
+ * `POST /rfqs` used to start every request on the schema's `@default(9)`. That default is gone:
+ * the figure is a row in the per-office durations table, and a request for quotes in an office
+ * with no row is REFUSED rather than given a number from the code. `db:seed` writes the default
+ * office's row and migration `20270120130000` every office that existed when it ran — but on a
+ * database built from nothing, office B is created by THIS seeder, after every migration.
+ *
+ * ⚠️ Without this, office B's whole chain would stop at the request for quotes: the exact
+ * «stranded, not halted» state message 75 measured (20 opportunities and zero RFQs), arriving by
+ * a different road.
+ *
+ * MIRRORED from the default office's row, the way `ensureRoleMirroringDefaultOffice` mirrors a
+ * role — so this file types no figure, and an office A that changed its own period hands office
+ * B the same one. Idempotent: an office that already holds a row for the process is left alone,
+ * whatever its figure.
+ */
+export async function ensureQuoteResponsePeriod(orgId: string): Promise<void> {
+  const PROCESS = 'rfq_quote_response';
+  const held = await rawPrisma.slaPolicy.count({
+    where: { organizationId: orgId, processType: PROCESS },
+  });
+  if (held > 0) return;
+  const template = await rawPrisma.slaPolicy.findFirst({
+    where: { organizationId: ORG_A_ID, processType: PROCESS, status: 'ACTIVE' },
+    orderBy: { effectiveFrom: 'desc' },
+  });
+  if (!template) {
+    throw new Error(
+      `The default office holds no "${PROCESS}" duration, so there is nothing to mirror into ${orgId}. ` +
+        'Run `npm run db:migrate:dev` and `npm run db:seed` against the DEV .env first.',
+    );
+  }
+  await rawPrisma.slaPolicy.create({
+    data: {
+      organizationId: orgId,
+      policyCode: template.policyCode,
+      policyName: template.policyName,
+      processType: template.processType,
+      description: template.description,
+      durationValue: template.durationValue,
+      durationUnit: template.durationUnit,
+      calendarType: template.calendarType,
+      calendarOwner: template.calendarOwner,
+      sourceType: template.sourceType,
+      sourceReference: template.sourceReference,
+      sourceDocument: template.sourceDocument,
+      sourceSection: template.sourceSection,
+      status: 'ACTIVE',
+      createdByUserId: template.createdByUserId,
+    },
+  });
+}
+
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s
  * `ensureSampleUsers` and every e2e spec's cross-org fixtures: there is no
  * HTTP endpoint to create the FIRST account in an Organization once a second

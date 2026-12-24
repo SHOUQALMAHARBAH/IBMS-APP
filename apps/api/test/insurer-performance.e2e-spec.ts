@@ -192,7 +192,7 @@ describe('Insurer Performance (e2e) — backlog Part C #60', () => {
       data: { customerId: customer.id },
     });
     const rfq = await prisma.rFQ.create({
-      data: { opportunityId: opportunity.id, insuranceLine: 'property' },
+      data: { followUpThresholdDays: 9, opportunityId: opportunity.id, insuranceLine: 'property' },
     });
 
     const periodLabel = uniqueLabel('2020-06');

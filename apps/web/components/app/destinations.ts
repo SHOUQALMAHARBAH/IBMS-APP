@@ -176,7 +176,14 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/insurers',
         icon: 'building',
         labelKey: 'navInsurers',
-        permissions: ['insurer.read'],
+        // Module 5, owner decision 211 answer 6: whoever reads or records the office's agreement
+        // with a company opens the company's file to do it, and `GET /insurers` admits these same
+        // three codes — so the link never leads a holder to a refusal.
+        permissions: [
+          'insurer.read',
+          'insurer-agreement.read',
+          'insurer-agreement.manage',
+        ],
       },
       // Its OWN entry and its own permission, never a tab on `/insurers`. They answer opposite
       // questions — "who does my office deal with, on what terms" versus "which companies exist at

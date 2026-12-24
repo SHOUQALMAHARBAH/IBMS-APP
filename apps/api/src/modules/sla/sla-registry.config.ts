@@ -431,6 +431,39 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
     citation:
       'DRAFT, UNSOURCED — no PRIV-SOP/PRIV-STD or pdpl-sla-timers.md row covers customer-complaint resolution turnaround; Part 3.8 names no figure (CBJ conduct-of-business, not PDPL). See ibms-brain/meta/context/customer-service-lifecycle.md',
   },
+  /*
+   * 🔴 OWNER DECISION 211 ANSWER 5 (module 5) — THE GENERAL FIGURE FOR AN INSURER'S ANSWER TO A
+   * REQUEST FOR QUOTES. «يبقى ٩، ويخرج من الكود إلى جدول المُدد، ولا يُسمّى قانونياً.»
+   *
+   * It WAS `RFQ.followUpThresholdDays Int @default(9)`: a number in the SCHEMA, applied by the
+   * database to every company and every office when a request named none. It is the SEED's
+   * baseline for one more `SlaPolicy` row now, like every entry above, and `RfqService.create`
+   * reads the ROW in force — refusing by name when there is none, never falling back to this 9
+   * (module 2 quality criterion 5; `check:sla-numbers-in-code`).
+   *
+   * ⛔ NOT A TIMER. No `SlaTimer` is started under this name: the follow-up alert is
+   * `RfqFollowUpScheduler`'s, on the per-request column, counted on the INSURER's working week
+   * (decision 200 ruling 2). So it carries NO escalation stage — a stage is a thing a timer
+   * fires — and `sla-registry.coverage.spec.ts` lists it as escalated elsewhere — the same shape
+   * `claim_followup_insurer_response` has.
+   *
+   * ⚠️ BUSINESS days, where the claim follow-up above says calendar: the column this replaces has
+   * been counted in business days since it shipped (`rfq.service.ts`, «business-day
+   * `followUpThresholdDays`»), and her answer says «٩ أيام عمل».
+   *
+   * A company with its own agreed figure carries it on `InsurerAgreement.quoteResponseDays`.
+   * Replacing this general figure with that one when a request is created is MODULE 6's wiring
+   * (module 5 Part 3) and is recorded in that module's paper, not built here.
+   */
+  {
+    workflowName: 'rfq_quote_response',
+    label: 'Insurer response to a request for quotes',
+    entityType: 'RFQ',
+    duration: { value: 9, unit: 'businessDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 211 answer 5 (2026-12-24): an office default of 9 working days, editable by the office, not a legal period. See docs/questions-for-owner-module-05.md',
+  },
 ];
 
 const SLA_REGISTRY_BY_NAME = new Map(

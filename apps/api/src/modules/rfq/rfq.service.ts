@@ -34,7 +34,12 @@ import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
-import { isFollowUpDue, OPPORTUNITY_NOT_OPEN_FOR_RFQ } from './rfq.config';
+import {
+  isFollowUpDue,
+  OPPORTUNITY_NOT_OPEN_FOR_RFQ,
+  RFQ_QUOTE_RESPONSE_SLA_WORKFLOW,
+} from './rfq.config';
+import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateRfqDto } from './dto/create-rfq.dto';
 import type { AddRfqInsurersDto } from './dto/add-rfq-insurers.dto';
@@ -312,7 +317,59 @@ export class RfqService {
      * and `tsc` only notices when two of them happen to have different types.
      */
     private readonly calendars: WorkingCalendarService,
+    /*
+     * 🔴 OWNER DECISION 211 ANSWER 5 (module 5) — the office's GENERAL figure for an insurer's
+     * answer to a request for quotes, read from the durations table. LAST, for the reason the two
+     * parameters above give. A REPOSITORY across the module boundary (`SlaModule` is `@Global`
+     * and exports it), because what is needed is one row, not the timer machinery.
+     */
+    private readonly slaPolicies: SlaPolicyRepository,
   ) {}
+
+  /**
+   * The follow-up threshold a NEW request starts on.
+   *
+   * It WAS the schema's `@default(9)` — one number, in the database's own DDL, for every company
+   * and every office. Her answer: «يبقى ٩، ويخرج من الكود إلى جدول المُدد، ولا يُسمّى قانونياً.»
+   * So:
+   *
+   *   1. a figure the REQUEST names wins, exactly as before;
+   *   2. otherwise the office's row in force for `rfq_quote_response` answers;
+   *   3. ⛔ otherwise the request is REFUSED BY NAME — never a number from this file. That is
+   *      module 2's quality criterion 5 («ولا رقمَ مهلةٍ في الكود») applied to the one deadline
+   *      that was still a literal, and message 74 row 9's reasoning: a refusal is a thing somebody
+   *      fixes, and a silently-defaulted figure is one nobody questions.
+   *
+   * Every brokerage office holds the row: `db:seed` writes it for the default office, migration
+   * `20270120130000` for every office that existed, and office registration for a new one. So
+   * (3) fires only for an office that RETIRED its row without a replacement.
+   *
+   * ⚠️ The row must be in BUSINESS DAYS, which is what the column has always been counted in
+   * (`listPendingFollowUp`, on the insurer's own week). A row re-entered in another unit has no
+   * honest conversion — «2 months» is not a count of working days — so it is refused the same
+   * way rather than read as a number of a different thing.
+   *
+   * ⛔ NOT BUILT HERE: a company's OWN agreed figure (`InsurerAgreement.quoteResponseDays`)
+   * replacing this one. That is module 6's wiring (module 5 Part 3), recorded in module 6's paper.
+   */
+  private async followUpThresholdFor(dto: CreateRfqDto): Promise<number> {
+    if (dto.followUpThresholdDays !== undefined) {
+      return dto.followUpThresholdDays;
+    }
+    const policy = await this.slaPolicies.findActiveFor(
+      RFQ_QUOTE_RESPONSE_SLA_WORKFLOW,
+      null,
+    );
+    if (policy === null || policy.durationUnit !== 'BUSINESS_DAYS') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SLA_POLICY_NOT_IN_FORCE',
+          `No duration in working days is in force for "${RFQ_QUOTE_RESPONSE_SLA_WORKFLOW}", so this request for quotes has no follow-up period to start on. This system does not fall back to a figure in its own code (module 2, quality criterion 5; owner decision 211 answer 5). Set the general quote-response period on the durations screen, or name one on the request.`,
+        ),
+      );
+    }
+    return policy.durationValue;
+  }
 
   private canReachAnyCustomer(actor: AuthenticatedUser): boolean {
     return canReadAllCustomerFileOwners(actor);
@@ -697,7 +754,7 @@ export class RfqService {
         // Copied from the programme line, not resolved from the string above.
         insuranceLineId: inheritedLine.insuranceLineId,
         officeInsuranceLineId: inheritedLine.officeInsuranceLineId,
-        followUpThresholdDays: dto.followUpThresholdDays,
+        followUpThresholdDays: await this.followUpThresholdFor(dto),
         issuedByUserId: actorId,
         issuedUnderStudyLicenseId: stamp.issuedUnderStudyLicenseId,
       });

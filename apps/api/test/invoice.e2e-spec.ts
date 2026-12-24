@@ -266,6 +266,8 @@ async function activePolicy(
   });
   const rfq = await prisma.rFQ.create({
     data: {
+      /* the schema default of nine left this column — module 5, owner decision 211 answer 5 */
+      followUpThresholdDays: 9,
       opportunityId: opportunity.id,
       insuranceLine: 'Property All Risks',
     },

@@ -37,6 +37,7 @@ import {
   ORG_B_SUBDOMAIN,
   brokenPromises,
   ensureOfficeAdministrator,
+  ensureQuoteResponsePeriod,
   expireOfficeLicenceAwaitingDeclaration,
   findLockedDemoActors,
   newTally,
@@ -94,6 +95,8 @@ it(
       // one — the same reason every other step here is idempotent.
       for (const orgId of [ORG_A_ID, ORG_B_ID]) {
         await ensureOfficeAdministrator(orgId);
+        // Module 5: office B's quote-response period, mirrored from office A's (a no-op for A).
+        await ensureQuoteResponsePeriod(orgId);
       }
 
       /*

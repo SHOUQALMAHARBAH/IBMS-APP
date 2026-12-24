@@ -14,6 +14,11 @@ import { OfficeInsurerFormController } from './office-insurer-form.controller';
 import { OfficeInsurerFormService } from './office-insurer-form.service';
 import { OfficeInsurerFormRepository } from '../../repositories/office-insurer-form.repository';
 import { InsurerMasterModule } from './insurer-master.module';
+import { InsurerAgreementController } from './insurer-agreement.controller';
+import { InsurerAgreementService } from './insurer-agreement.service';
+import { InsurerAgreementRepository } from '../../repositories/insurer-agreement.repository';
+import { VendorRepository } from '../../repositories/vendor.repository';
+import { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
 import { AuditModule } from '../audit/audit.module';
 
 /**
@@ -45,6 +50,7 @@ import { AuditModule } from '../audit/audit.module';
     // rows are tenant-scoped — which is the one property that decides which half a thing
     // belongs to, and the reason the two modules exist.
     OfficeInsurerFormController,
+    InsurerAgreementController,
   ],
   providers: [
     InsurerService,
@@ -64,6 +70,14 @@ import { AuditModule } from '../audit/audit.module';
     InsurerMasterRepository,
     OfficeInsurerFormService,
     OfficeInsurerFormRepository,
+    /* MODULE 5 — the office's agreement with an insurer. The two REPOSITORIES below are the
+       vendor module's, taken as plain providers (each needs only `PrismaService`) so this module
+       can state an insurer's data-processing agreement without importing the vendor MODULE and
+       its SLA and audit wiring. Read-only here: nothing in this module writes a vendor or a DPA. */
+    InsurerAgreementService,
+    InsurerAgreementRepository,
+    VendorRepository,
+    DataProcessingAgreementRepository,
   ],
   // Exported: the screens and any later insurer work (the directory, deactivation)
   // read through this service rather than reaching for the repository.

@@ -43,6 +43,8 @@ export interface PiPolicyRow {
   id: string;
   insurerName: string;
   coverageLimit: Prisma.Decimal;
+  /** MODULE 5 PART 2 — the deductible; null when the office recorded none. */
+  deductible: Prisma.Decimal | null;
   expiresAt: Date;
   claimsHistorySummary: string | null;
 }
@@ -51,6 +53,7 @@ export interface PiPolicyView {
   id: string;
   insurerName: string;
   coverageLimit: string;
+  deductible: string | null;
   expiresAt: string;
   claimsHistorySummary: string | null;
   /** Live-derived — see `isPiPolicyCurrentlyLapsed`. */
@@ -70,6 +73,7 @@ export function derivePiPolicyView(
     id: row.id,
     insurerName: row.insurerName,
     coverageLimit: formatMoney(row.coverageLimit),
+    deductible: row.deductible === null ? null : formatMoney(row.deductible),
     expiresAt: row.expiresAt.toISOString(),
     claimsHistorySummary: row.claimsHistorySummary,
     isCurrentlyLapsed: isPiPolicyCurrentlyLapsed(row, now),
@@ -90,6 +94,8 @@ export function piPolicyAuditSnapshot(
     piPolicyId: input.id,
     insurerName: input.insurerName,
     coverageLimit: formatMoney(input.coverageLimit),
+    deductible:
+      input.deductible === null ? null : formatMoney(input.deductible),
     expiresAt: input.expiresAt.toISOString(),
     claimsHistorySummary: input.claimsHistorySummary,
   };

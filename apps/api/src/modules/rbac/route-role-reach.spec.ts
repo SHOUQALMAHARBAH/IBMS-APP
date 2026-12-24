@@ -609,6 +609,68 @@ const DECIDED: {
       'SALES_RELATIONSHIP_OFFICER',
     ],
   },
+  {
+    route: 'GET /insurers/:insurerId/agreement',
+    why:
+      'Owner decision 211 answer 6 (module 5): «read for the manager, placement, finance and ' +
+      'compliance», in the two demo offices and in NO real office — neither code is in the ' +
+      "new-office template. The any-of is the read code and the manage code, and the manager's " +
+      'manage code adds nobody the read code does not already admit. ⛔ OFFICE_ADMINISTRATOR is ' +
+      'ABSENT on purpose: that is her answer 6 differing from the recommendation put to her.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'PLACEMENT_TECHNICAL_OFFICER',
+    ],
+  },
+  {
+    route: 'POST /insurers/:insurerId/agreement',
+    why:
+      'Owner decision 211 answer 6 (module 5): «manage for the office manager», in the two demo ' +
+      'offices and nowhere else. One role, by name.',
+    roles: ['BRANCH_DEPARTMENT_MANAGER'],
+  },
+  {
+    route: 'GET /insurers',
+    why:
+      'Owner decision 211 answer 6 (module 5), applied through decision 170 ruling 1. The agreement ' +
+      "is the fourth tab of the insurer's file, and she decided who reads it in the two demo offices: " +
+      'manager, placement, finance, compliance. MEASURED 2026-12-24: finance does not hold ' +
+      '`insurer.read`, so the route admits the two agreement codes beside it. The set is the seven ' +
+      'holders of `insurer.read` plus FINANCE_COLLECTIONS_OFFICER, and nobody else. ⛔ A route ' +
+      'widening and never a grant: nobody gained `insurer.read`, and no write is widened.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'OFFICE_ADMINISTRATOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /insurers/:id',
+    why:
+      'Owner decision 211 answer 6 (module 5), applied through decision 170 ruling 1. The agreement ' +
+      "is the fourth tab of the insurer's file, and she decided who reads it in the two demo offices: " +
+      'manager, placement, finance, compliance. MEASURED 2026-12-24: finance does not hold ' +
+      '`insurer.read`, so the route admits the two agreement codes beside it. The set is the seven ' +
+      'holders of `insurer.read` plus FINANCE_COLLECTIONS_OFFICER, and nobody else. ⛔ A route ' +
+      'widening and never a grant: nobody gained `insurer.read`, and no write is widened.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'OFFICE_ADMINISTRATOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
 ];
 
 describe('a widened route is specified by the exact role set that reaches it', () => {

@@ -359,7 +359,7 @@ export class InsurerService {
     let updated: InsurerRecord = row;
     try {
       if (delta.changed.length > 0) {
-        updated = await this.insurers.update(id, patch);
+        updated = await this.insurers.update(id, patch, actorUserId);
       }
     } catch (err) {
       throw this.asCollision(
@@ -371,7 +371,11 @@ export class InsurerService {
 
     if (resolvedLines) {
       await this.insurers.replaceOfferedLines(id, resolvedLines);
-      updated = (await this.insurers.findById(id)) ?? updated;
+      // A lines-only edit never reached `update`, so it stamps the trail itself.
+      updated =
+        delta.changed.length > 0
+          ? ((await this.insurers.findById(id)) ?? updated)
+          : await this.insurers.stampUpdated(id, actorUserId);
     }
 
     const before = deriveInsurerView(row);
@@ -549,10 +553,14 @@ export class InsurerService {
       return deriveInsurerView(row);
     }
 
-    await this.insurers.update(id, {
-      financialStrengthRating: null,
-      financialStrengthRatingAsOf: null,
-    });
+    await this.insurers.update(
+      id,
+      {
+        financialStrengthRating: null,
+        financialStrengthRatingAsOf: null,
+      },
+      actorUserId,
+    );
 
     await this.audit.record({
       userId: actorUserId,
@@ -691,6 +699,12 @@ export class InsurerService {
       fields.claimsContactEmail = dto.claimsContactEmail;
     if (dto.underwriterContact !== undefined)
       fields.underwriterContact = dto.underwriterContact;
+    if (dto.brokerRelationsName !== undefined)
+      fields.brokerRelationsName = dto.brokerRelationsName;
+    if (dto.brokerRelationsEmail !== undefined)
+      fields.brokerRelationsEmail = dto.brokerRelationsEmail;
+    if (dto.brokerRelationsPhone !== undefined)
+      fields.brokerRelationsPhone = dto.brokerRelationsPhone;
     if (dto.creditTermsDays !== undefined)
       fields.creditTermsDays = dto.creditTermsDays;
     if (dto.financialStrengthRating !== undefined)

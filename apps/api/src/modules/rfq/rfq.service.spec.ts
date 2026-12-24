@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { describe, expect, it, vi } from 'vitest';
 import type { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { CustomerFileAnchorService } from './customer-file-anchor.service';
@@ -228,6 +231,16 @@ function makeDeps() {
    * which is why every figure in this file still holds: what changed is that the week is now a
    * question the product asks rather than a constant it assumed.
    */
+  /*
+   * MODULE 5, OWNER DECISION 211 ANSWER 5. The durations row a request with no figure of its own
+   * starts on. Seven and not nine ON PURPOSE: the schema default this replaces was nine, so a
+   * double answering nine could not tell «read from the row» from «the old default came back».
+   */
+  const findActiveSlaPolicy = vi
+    .fn()
+    .mockResolvedValue({ durationValue: 7, durationUnit: 'BUSINESS_DAYS' });
+  const slaPolicies = { findActiveFor: findActiveSlaPolicy };
+
   const calendars = {
     forOffice: vi.fn().mockResolvedValue({
       restDays: [5, 6],
@@ -301,8 +314,11 @@ function makeDeps() {
         forActor: () => Promise.resolve(null),
       } as unknown as BranchStampService,
       calendars as unknown as WorkingCalendarService,
+      slaPolicies as unknown as SlaPolicyRepository,
     ),
     mocks: {
+      /* Module 5, owner decision 211 answer 5: the office's general quote-response row. */
+      findActiveSlaPolicy,
       createRfq,
       findRfqById,
       findRfqsByOpportunityId,
@@ -369,6 +385,75 @@ describe('RfqService', () => {
           actorUserId: 'plc-1',
         }),
       );
+    });
+
+    /*
+     * 🔴 MODULE 5, OWNER DECISION 211 ANSWER 5 — THE NINE LEFT THE SCHEMA.
+     *
+     * «يبقى ٩، ويخرج من الكود إلى جدول المُدد، ولا يُسمّى قانونياً.» The follow-up period a new
+     * request starts on is the office's row in the durations table. The double answers SEVEN, on
+     * purpose: the default this replaces was nine, so a nine here could not tell «read from the
+     * row» from «the old default came back».
+     */
+    describe('the follow-up period comes from the durations table, never from a number here', () => {
+      it("starts a request that names no figure on the office's row in force", async () => {
+        const { service, mocks } = makeDeps();
+        await service.createRfq(CREATE_DTO, placement());
+        expect(mocks.findActiveSlaPolicy).toHaveBeenCalledWith(
+          'rfq_quote_response',
+          null,
+        );
+        expect(mocks.createRfq).toHaveBeenCalledWith(
+          expect.objectContaining({ followUpThresholdDays: 7 }),
+        );
+      });
+
+      it('a figure the request names wins, and the table is not even read', async () => {
+        const { service, mocks } = makeDeps();
+        await service.createRfq(
+          { ...CREATE_DTO, followUpThresholdDays: 4 },
+          placement(),
+        );
+        expect(mocks.createRfq).toHaveBeenCalledWith(
+          expect.objectContaining({ followUpThresholdDays: 4 }),
+        );
+        expect(mocks.findActiveSlaPolicy).not.toHaveBeenCalled();
+      });
+
+      it('⛔ REFUSES BY CODE when the office holds no row — and writes no request', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.findActiveSlaPolicy.mockResolvedValue(null);
+        await expect(
+          service.createRfq(CREATE_DTO, placement()),
+        ).rejects.toMatchObject({
+          response: { code: 'SLA_POLICY_NOT_IN_FORCE' },
+        });
+        expect(mocks.createRfq).not.toHaveBeenCalled();
+      });
+
+      it('⛔ and refuses a row that is not in WORKING DAYS rather than read its number as days', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.findActiveSlaPolicy.mockResolvedValue({
+          durationValue: 2,
+          durationUnit: 'MONTHS',
+        });
+        await expect(
+          service.createRfq(CREATE_DTO, placement()),
+        ).rejects.toMatchObject({
+          response: { code: 'SLA_POLICY_NOT_IN_FORCE' },
+        });
+        expect(mocks.createRfq).not.toHaveBeenCalled();
+      });
+
+      it('the service source carries no literal nine for it (comments stripped)', () => {
+        const source = readFileSync(join(__dirname, 'rfq.service.ts'), 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^\s*\/\/.*$/gm, '');
+        // The scan is on the real file: the resolver is declared in what is left.
+        expect(source).toContain('followUpThresholdFor');
+        expect(source).not.toMatch(/followUpThresholdDays\s*(\?\?|\|\|)\s*\d/);
+        expect(source).not.toMatch(/followUpThresholdDays:\s*\d/);
+      });
     });
 
     it('does not transition an Opportunity already in RFQ_ISSUED', async () => {

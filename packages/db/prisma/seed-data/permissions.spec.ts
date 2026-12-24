@@ -206,6 +206,13 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "customer.owner.transfer",
       "declared-act.article-15-d.declare",
+      /*
+       * MODULE 5, OWNER DECISION 211 ANSWER 6 (2026-12-24) — the agreement pair. Both land with
+       * no role in any real office and none in the new-office template; the demo offices' seeded
+       * roles alone hold them, so the mark and the bell are how a real office learns of them.
+       */
+      "insurer-agreement.manage",
+      "insurer-agreement.read",
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",

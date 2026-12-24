@@ -237,6 +237,10 @@ export const PERMISSIONS = {
     'perm:insurer.form.map': 'يربط نموذج شركة التأمين الرسمي لنوع تأمين واحد. أثره على المنصة كلها: النموذج يصير النموذج الذي تقدّم عليه كل المكاتب — ولهذا لا تُمنح لمن يستعمل النموذج فقط',
     'perm:insurer.master.read': 'يقرأ السجل العام لشركات التأمين وربط النماذج المشترك بين كل المؤسسات. ولا يحمل شروط أي مكتب التجارية — تلك على سجل المكتب نفسه',
     'perm:insurer.office-form.map': 'يربط نسخة هذا المكتب وحده من نموذج شركة يتعامل معها مباشرة. أثره داخل المكتب فقط: لا يقرأه غيره، ويتقدّم على النموذج المشترك في تقديمات هذا المكتب، ولا يعدّل المشترك أبداً. وبخلاف السابقة يجوز أن يشير إلى نوع تأمين أضافه المكتب بنفسه',
+    'perm:insurer-agreement.read':
+      'يقرأ حاملُها اتفاقيةَ المكتبِ مع شركةِ تأمين: مرجعَها وتاريخَيها ومُددَها وسجلَّ تغييراتها. لا تُظهر نسبةَ العمولة؛ تلك لمن يحمل صلاحيةَ قراءتها. ولا تسمح بتعديل أيّ بند.',
+    'perm:insurer-agreement.manage':
+      'يسجّل حاملُها اتفاقيةَ المكتبِ مع شركةِ تأمين ويعدّل مُددَها. كلُّ تعديلٍ يُضاف سطراً مؤرَّخاً ولا يمحو ما قبله. لا بندَ فيها إلزاميّ، ولا يُحسَب منها موعدٌ ولا مبلغ. ولا تسمح بتعديل نسبةِ العمولة.',
     'perm:insurer.company.link':
       'يُسجّل حاملُها أنّ المكتبَ يعمل مع شركةِ تأمينٍ مسجَّلةٍ في النظام. لا يُنشئ الشركةَ ولا يُعدّل بياناتها ولا رخصَها.',
     'perm:insurer.company.unlink':
@@ -546,6 +550,10 @@ export const PERMISSIONS = {
     'perm:insurer.form.map': "Map an insurer's official submission form for one product line (Part I §5). Platform-wide in effect: the mapping becomes the form every other office submits against, which is why it is not granted to the roles that merely consume it.",
     'perm:insurer.master.read': 'Read the GLOBAL insurer master registry and the form mappings shared across every Organization (Part I §5). Carries no per-office commercial terms — those are on the tenant-scoped Insurer row.',
     'perm:insurer.office-form.map': "Map THIS OFFICE's own copy of an insurer's submission form, for a company it deals with directly (Q9). Office-scoped in effect: the mapping is readable only by this office, takes precedence over the shared mapping for this office's own submissions, and never alters the shared one. Unlike insurer.form.map it may point at a line this office added itself.",
+    'perm:insurer-agreement.read':
+      "Read this office's agreement with an insurance company: its reference and dates, who collects the premium, the remittance period and its basis, the credit period the client may be given, the company's quote-response time, the commission payment period and settlement cycle, and every earlier version of those terms. It does NOT show the commission rates — those appear only to someone who also holds the separate permission to read commission rates. It does NOT permit changing any term, which is a separate code",
+    'perm:insurer-agreement.manage':
+      "Record this office's agreement with an insurance company and change its terms. A change never overwrites: it adds a new dated version and keeps the previous one, which can no longer be edited or removed. No term is mandatory, and none of them computes a deadline or an amount. It does NOT permit setting commission rates, which is a separate code",
     'perm:insurer.read': "Read this office's own insurer relationships — contacts, credit terms, financial strength and the lines they offer",
     'perm:insurer.update': "Maintain this office's own record of an insurer and its relationship terms",
     'perm:interaction.log': 'Log a customer interaction (meeting/call/email/...)',

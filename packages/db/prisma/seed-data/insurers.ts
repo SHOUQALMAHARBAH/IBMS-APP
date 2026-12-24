@@ -12,11 +12,6 @@ export interface SampleInsurerProductSeed {
   productName: string;
 }
 
-export interface SampleInsurerSlaSeed {
-  slaType: string;
-  targetDays: number;
-}
-
 export interface SampleInsurerSeed {
   name: string;
   nameAr: string;
@@ -41,7 +36,13 @@ export interface SampleInsurerSeed {
    */
   financialStrengthRatingAsOf: string;
   products: SampleInsurerProductSeed[];
-  slaAgreements: SampleInsurerSlaSeed[];
+  /**
+   * MODULE 5 — the sample's quote-response figure, in working days. It is what the retired
+   * `InsurerSlaAgreement` rows carried under `quote_response` (3, 5 and 4), and the only one of
+   * that table's four types anything ever read. The other three left with the table; see
+   * migration `20270120120000_module_5_retire_insurer_sla_agreement`.
+   */
+  quoteResponseDays: number;
 }
 
 export const SAMPLE_INSURERS: SampleInsurerSeed[] = [
@@ -73,11 +74,7 @@ export const SAMPLE_INSURERS: SampleInsurerSeed[] = [
         productName: "General Liability",
       },
     ],
-    slaAgreements: [
-      { slaType: "quote_response", targetDays: 3 },
-      { slaType: "policy_issuance", targetDays: 5 },
-      { slaType: "claim_handling", targetDays: 15 },
-    ],
+    quoteResponseDays: 3,
   },
   {
     name: "Sample Health & Life Assurance Co.",
@@ -98,10 +95,7 @@ export const SAMPLE_INSURERS: SampleInsurerSeed[] = [
       { insuranceLine: "Group Life", productName: "Group Life" },
       { insuranceLine: "Individual Life", productName: "Individual Life" },
     ],
-    slaAgreements: [
-      { slaType: "quote_response", targetDays: 5 },
-      { slaType: "claim_handling", targetDays: 10 },
-    ],
+    quoteResponseDays: 5,
   },
   {
     name: "Sample Composite Insurance Co.",
@@ -120,11 +114,6 @@ export const SAMPLE_INSURERS: SampleInsurerSeed[] = [
       { insuranceLine: "Group Life", productName: "Group Life" },
       { insuranceLine: "Workers Comp", productName: "Workers Compensation" },
     ],
-    slaAgreements: [
-      { slaType: "response_time", targetDays: 2 },
-      { slaType: "quote_response", targetDays: 4 },
-      { slaType: "policy_issuance", targetDays: 7 },
-      { slaType: "claim_handling", targetDays: 20 },
-    ],
+    quoteResponseDays: 4,
   },
 ];

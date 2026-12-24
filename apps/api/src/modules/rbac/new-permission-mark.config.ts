@@ -323,6 +323,37 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
      * route list that claimed it would be a claim about what the code opens, and this file's spec
      * reads the decorators and would say so.
      */
+    /*
+     * 🔴 MODULE 5, OWNER DECISION 211 — THE OFFICE'S AGREEMENT WITH AN INSURER, read and manage.
+     *
+     * Granted to no role in any real office (her answer 6), so the «جديدة» mark and the bell are
+     * the whole of how an administrator learns the two codes exist.
+     *
+     * ⚠️ THE SCREEN IS `/insurers` AND THE HOLDER CAN OPEN IT: the nav entry and `GET /insurers`
+     * both admit these codes beside `insurer.read`, so the link lands on the list of companies —
+     * each of whose files carries the agreement as its fourth tab — rather than on a refusal.
+     * That is the trap `provider.legal-value.declare` records, avoided the same way.
+     *
+     * Each code lists every route whose decorator names it, because this list is DERIVED: the
+     * spec reads the decorators and refuses a list that disagrees with them.
+     */
+    'insurer-agreement.read': {
+      screen: '/insurers',
+      routes: [
+        'GET /insurers',
+        'GET /insurers/:id',
+        'GET /insurers/:insurerId/agreement',
+      ],
+    },
+    'insurer-agreement.manage': {
+      screen: '/insurers',
+      routes: [
+        'GET /insurers',
+        'GET /insurers/:id',
+        'GET /insurers/:insurerId/agreement',
+        'POST /insurers/:insurerId/agreement',
+      ],
+    },
     'calendar.working-week.declare': {
       screen: '/settings/working-calendar',
       /*

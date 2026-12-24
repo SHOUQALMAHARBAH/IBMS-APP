@@ -40,19 +40,29 @@ export class InsurerPerformanceRepository {
     return this.prisma.client.insurer.findMany({ select: { id: true } });
   }
 
-  /** The latest-effective SLA target for one insurer/slaType, or `null` if
-   * none has ever been agreed — `InsurerSlaAgreement` is dormant elsewhere
-   * in this codebase (`Claim.followUpAlertThresholdDays` derives from a
-   * per-line default, never this table); this is its first real consumer. */
+  /**
+   * The agreed target, in days, for one insurer and one kind of SLA — or `null` if the office has
+   * agreed none.
+   *
+   * MODULE 5 PART 1 (migration 5): this read `InsurerSlaAgreement`, a table whose only writer was
+   * the seed and whose only reader was this method. That table is retired; the company's agreed
+   * durations have ONE home now, the row in force of `InsurerAgreement`.
+   *
+   * `quote_response` is the only `slaType` any caller has ever passed, and the only one of the
+   * retired table's four kinds the new record carries a column for. Any other kind answers
+   * `null` — «no figure agreed» — which is exactly what the old table answered for a kind it held
+   * no row of, so the caller's fallback is unchanged.
+   */
   async findSlaTargetDays(
     insurerId: string,
     slaType: string,
   ): Promise<number | null> {
-    const row = await this.prisma.client.insurerSlaAgreement.findFirst({
-      where: { insurerId, slaType },
-      orderBy: { effectiveFrom: 'desc' },
+    if (slaType !== 'quote_response') return null;
+    const row = await this.prisma.client.insurerAgreement.findFirst({
+      where: { insurerId, effectiveTo: null },
+      select: { quoteResponseDays: true },
     });
-    return row?.targetDays ?? null;
+    return row?.quoteResponseDays ?? null;
   }
 
   /** RFQInsurer rows sent in the window with a real response (`respondedAt`

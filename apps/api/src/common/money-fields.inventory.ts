@@ -80,6 +80,9 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'LossRatio.periodClaims',
   'LossRatio.periodPremium',
   'ProfessionalIndemnityPolicy.coverageLimit',
+  // Module 5 Part 2 — the same policy's deductible. An amount in JOD, so it is money by this
+  // inventory's rule; it is entered and shown and takes part in no calculation.
+  'ProfessionalIndemnityPolicy.deductible',
   'EmployeePerformanceRecord.premiumWritten',
   'EmployeePerformanceRecord.commissionEarned',
   /*

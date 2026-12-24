@@ -276,7 +276,12 @@ say "asserting the structure"
 #   🔴 FOURTH TIME THIS PIN HAS CAUGHT A BATCH, and this time the batch was mine: I ran the api
 #   typecheck, the unit suite and five local gates, and not this script. Its own paragraph has
 #   warned about exactly that since message 74.
-check "permission codes seeded" 242 \
+#   ⚠️ 242 → 244 ON 2026-12-24 (MODULE 5, OWNER DECISION 211): `insurer-agreement.read` and
+#   `insurer-agreement.manage`. Her answer 6 — «the two new codes land green with no role in any
+#   real office and none in the new-office template» — so the registration list is untouched and
+#   only the demo office's seeded roles hold them (manager: both; placement, finance, compliance:
+#   read). This time the script WAS run before the push, which is the paragraph above working.
+check "permission codes seeded" 244 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -390,7 +395,13 @@ check "the one-provider partial unique still carries its WHERE" 1 \
 # their own policy.
 # ⚠️ AND THIS PARAGRAPH'S WARNING ABOVE FIRED A THIRD TIME. Row 9b ran `db:validate`,
 # `db:divergence` 28/28, the db unit suite and two targeted e2e specs, and NOT this script.
-check "composite tenant FKs" 17 \
+# 17 -> 19 ON 2026-12-24 (MODULE 5): `InsurerAgreement_insurer_same_org_fkey` — an office's
+# agreement row may name only an insurer record of the SAME office — and
+# `Vendor_insurer_same_org_fkey`, the same guarantee for the vendor row through which an insurer's
+# data-processing agreement is recorded. Both are in `check-schema-divergence.mjs`'s EXPECTED list
+# by name. ⚠️ The tenant-scoped TABLE count above did not move, and that is arithmetic rather than
+# nothing happening: `InsurerAgreement` arrived and `InsurerSlaAgreement` left in the same module.
+check "composite tenant FKs" 19 \
   "$(psql_scratch $'SELECT count(*) FROM pg_constraint WHERE contype = \'f\' AND conname LIKE \'%\\_same\\_org\\_fkey\'')"
 check "the eight reference tables are seeded" 8 \
   "$(psql_scratch 'SELECT count(*) FROM (SELECT 1 FROM "LegalForm" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "LicensingAuthority" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "Country" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "City" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "Bank" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "Currency" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "BusinessModel" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "RatingAgency" HAVING count(*) > 0) t')"

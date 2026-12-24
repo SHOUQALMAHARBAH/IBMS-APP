@@ -96,6 +96,9 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
   'insurer.master.read': 'يقرأ السجل العام لشركات التأمين',
   'insurer.form.map': 'يربط نموذج شركة التأمين الرسمي',
   'insurer.office-form.map': 'يربط نسخة هذا المكتب وحده من نموذج شركة',
+  // Module 5, owner decision 211 — the office's agreement with an insurer.
+  'insurer-agreement.read': 'يقرأ اتفاقية المكتب مع شركة تأمين',
+  'insurer-agreement.manage': 'يسجّل اتفاقية المكتب مع شركة تأمين ويعدّل مُددها',
   'insurer.company.link': 'تسجيل العمل مع شركة تأمين',
   'insurer.company.unlink': 'إنهاء العمل مع شركة تأمين',
   'rfq.insurer.update': 'يحدّث حالة رد شركة تأمين على طلب عرض الأسعار',

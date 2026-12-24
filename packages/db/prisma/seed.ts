@@ -991,7 +991,7 @@ async function ensureDocumentTemplates(): Promise<void> {
 /**
  * Part B — "sample insurers". Dev/demo-only fictional insurer master data
  * (see seed-data/insurers.ts). Skipped entirely once created — `Insurer`
- * has no unique key to upsert nested `products`/`slaAgreements` against
+ * has no unique key to upsert nested `products`/`agreements` against
  * without either duplicating them or hand-rolling per-child reconciliation,
  * neither of which is worth it for sample data.
  *
@@ -1069,7 +1069,7 @@ async function ensureSampleInsurers(): Promise<void> {
         financialStrengthRatingAsOf: new Date(
           `${insurer.financialStrengthRatingAsOf}T00:00:00.000Z`,
         ),
-        // InsurerProduct and InsurerSlaAgreement are tenant-scoped in their
+        // InsurerProduct and InsurerAgreement are tenant-scoped in their
         // own right (spec §3.2 — so RLS can enforce them independently in
         // Phase 2, not only transitively through the parent Insurer).
         products: {
@@ -1078,11 +1078,20 @@ async function ensureSampleInsurers(): Promise<void> {
             ...product,
           })),
         },
-        slaAgreements: {
-          create: insurer.slaAgreements.map((sla) => ({
-            organizationId: DEFAULT_ORGANIZATION_ID,
-            ...sla,
-          })),
+        /*
+         * MODULE 5 — `InsurerSlaAgreement` was retired into `InsurerAgreement` (migration
+         * `20270120120000`). The sample's quote-response figure is the ONE term seeded, because
+         * it is the one the retired table held that anything read; ⛔ no remittance period, credit
+         * ceiling or settlement cycle is seeded for a sample company («ولا تُزرَع ٣٠ يوماً»).
+         */
+        agreements: {
+          create: [
+            {
+              organizationId: DEFAULT_ORGANIZATION_ID,
+              quoteResponseDays: insurer.quoteResponseDays,
+              changeNote: "Sample figure, seeded.",
+            },
+          ],
         },
       },
     });
@@ -1227,8 +1236,20 @@ async function ensureSlaPolicies(): Promise<void> {
          * statement about whose deadline it is, and neither a migration nor a seed has standing to
          * make it. It is set by a person, on the durations screen.
          */
+        /*
+         * ⚠️ ONE ROW IS `COUNTERPARTY`, AND IT HAS A DECISION BEHIND IT (module 5, 2026-12-24).
+         * `rfq_quote_response` is the insurer's answer to a request for quotes, which decision 200
+         * ruling 2 settles by name — «ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب» — and
+         * which the RFQ follow-up has counted on the insurer's week since module 2. So this is the
+         * row stating what the code already does, not a seed deciding whose deadline something is.
+         * Migration `20270120130000` writes the same value for every office that predates it.
+         */
         calendarOwner:
-          seed.calendarType === "CONTINUOUS_24_7" ? "CALENDAR_DAYS" : "OFFICE",
+          seed.processType === "rfq_quote_response"
+            ? "COUNTERPARTY"
+            : seed.calendarType === "CONTINUOUS_24_7"
+              ? "CALENDAR_DAYS"
+              : "OFFICE",
         sourceType: seed.sourceType,
         sourceReference: seed.sourceReference,
         sourceDocument: seed.sourceDocument,

@@ -96,7 +96,12 @@ const LINKED: InsurerRecord = {
   claimsContactName: null,
   claimsContactEmail: null,
   underwriterContact: null,
+  // MODULE 5 PART 1 — the broker-relations contact, and the update trail (null: never edited).
+  brokerRelationsName: null,
+  brokerRelationsEmail: null,
+  brokerRelationsPhone: null,
   createdAt: new Date('2026-09-01T00:00:00.000Z'),
+  updatedAt: null,
 };
 
 const LOCAL: InsurerRecord = {
@@ -421,6 +426,18 @@ describe('the view keeps company-level and relationship data distinguishable', (
       'claimsContactName',
       'claimsContactEmail',
       'underwriterContact',
+      /*
+       * MODULE 5 PART 1 — RELATIONSHIP, all four, and the guard is why they are classified rather
+       * than appended. The broker-relations contact is the named person THIS office deals with
+       * (the schema's own paragraph: «each brokerage office deals with a DIFFERENT named contact
+       * inside the same company»). And `updatedAt` is when THIS OFFICE last edited ITS record —
+       * «this competitor touched its file on that company yesterday» is exactly what the boundary
+       * keeps in. ⛔ Neither may reach the directory.
+       */
+      'brokerRelationsName',
+      'brokerRelationsEmail',
+      'brokerRelationsPhone',
+      'updatedAt',
     ];
     expect(Object.keys(deriveInsurerView(LINKED)).sort()).toEqual(
       [...COMPANY_HALF, ...RELATIONSHIP_HALF].sort(),

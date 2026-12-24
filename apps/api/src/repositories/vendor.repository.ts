@@ -7,6 +7,8 @@ import { expandSearchTerms } from '../common/name-transliteration.config';
 export interface CreateVendorInput {
   name: string;
   vendorType: string;
+  /** MODULE 5 PART 2 — the insurer record this vendor row IS, when it is one. */
+  insurerId?: string;
 }
 
 export interface UpdateVendorInput {
@@ -77,6 +79,22 @@ export class VendorRepository {
 
   findById(id: string): Promise<Vendor | null> {
     return this.prisma.client.vendor.findUnique({ where: { id } });
+  }
+
+  /**
+   * MODULE 5 PART 2 — the vendor row through which an insurer's data-processing agreement is
+   * recorded. At most one (`Vendor_one_per_insurer`), so this is a single answer, not a list.
+   */
+  findByInsurerId(insurerId: string): Promise<Vendor | null> {
+    return this.prisma.client.vendor.findFirst({ where: { insurerId } });
+  }
+
+  /** Does THIS OFFICE hold an insurer record with this id? Tenant-scoped, so another office's
+   * record answers false — the same answer as one that does not exist. */
+  async insurerExists(insurerId: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.insurer.count({ where: { id: insurerId } })) > 0
+    );
   }
 
   /**

@@ -530,6 +530,8 @@ beforeAll(async () => {
   });
   const rfqB = await rawPrisma.rFQ.create({
     data: {
+      /* the schema default of nine left this column — module 5, owner decision 211 answer 5 */
+      followUpThresholdDays: 9,
       organizationId: ORG_B_ID,
       opportunityId: opportunityB.id,
       insuranceLine: 'MOTOR',
@@ -569,6 +571,8 @@ beforeAll(async () => {
   });
   const rfqA = await rawPrisma.rFQ.create({
     data: {
+      /* the schema default of nine left this column — module 5, owner decision 211 answer 5 */
+      followUpThresholdDays: 9,
       organizationId: TEST_ORGANIZATION_ID,
       opportunityId: opportunityA.id,
       insuranceLine: 'MOTOR',

@@ -613,6 +613,77 @@ const insuranceOperations: PermissionSeed[] = [
   },
   {
     /*
+     * 🔴 MODULE 5, OWNER DECISION 211 — THE OFFICE'S AGREEMENT WITH AN INSURER: READ.
+     *
+     * A code of its own and NOT `insurer.read`, because the two answer different questions.
+     * `insurer.read` is «who is this company and how do I reach it», held by nine roles. The
+     * agreement is the office's COMMERCIAL TERMS with that company — how long it may hold a
+     * premium, when its commission is paid, what credit it may extend — and the people who look
+     * a phone number up are not thereby the people who read the contract.
+     *
+     * ## ⛔ AND IT DOES NOT SHOW THE COMMISSION RATE (her answer 7, added by her)
+     *
+     * «whoever reads the agreement does not see the commission rate unless he already holds the
+     * existing permission to read it. The api omits the rate; hiding it on screen is not enough.»
+     * So `GET /insurers/:id/agreement` carries NO RATE FOR ANYBODY — not null, not hidden: the
+     * key does not exist in the response, whoever asks. A reader who may see rates gets them
+     * from the route that has always served them, `GET /commission/agreements`, whose own four
+     * codes (`commission-rate.manage` · `commission-rate.read` · `commission.calculate` ·
+     * `commission.reconcile`) are UNTOUCHED — so «already holds the existing permission» is
+     * decided by the existing guard and by nothing written here. ⛔ The stronger of the two
+     * shapes on purpose: an agreement route that added the rate for some readers would be a
+     * second door to it, and its test would have to be right for ever.
+     * `insurer-agreement.e2e-spec.ts` asserts both sides by ROLE NAME.
+     *
+     * ## THE GRANT — HER ANSWER 6, WHICH DIFFERS FROM THE RECOMMENDATION PUT TO HER
+     *
+     * «the two new codes land green with no role in any real office and none in the new-office
+     * template. Only the two demo offices hold them: manage for the office manager; read for the
+     * manager, placement, finance and compliance.»
+     *
+     * This `roles` array seeds the legacy roles of the DEFAULT office, which is a demo office,
+     * and `ensureRoleMirroringDefaultOffice` copies them to the second — the
+     * `customer.owner.transfer` precedent, which reaches «ONE role in the DEMO office and no
+     * role in any real one» by exactly this array. ⛔ `OFFICE_ADMIN` is NOT in it and the code
+     * is NOT in `office-administrator-grants.ts`, which is what a REGISTRATION writes: a real
+     * office's administrator sees the code marked «جديدة» in the matrix and decides (decision
+     * 131). ⛔ And no migration back-fills a grant.
+     */
+    code: "insurer-agreement.read",
+    module: "insurance-operations",
+    scope: "OFFICE",
+    description:
+      "Read this office's agreement with an insurance company: its reference and dates, who collects the premium, the remittance period and its basis, the credit period the client may be given, the company's quote-response time, the commission payment period and settlement cycle, and every earlier version of those terms. It does NOT show the commission rates — those appear only to someone who also holds the separate permission to read commission rates. It does NOT permit changing any term, which is a separate code",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-24",
+    roles: [MANAGER, PLACEMENT, FINANCE, COMPLIANCE],
+  },
+  {
+    /*
+     * 🔴 MODULE 5, OWNER DECISION 211 — THE OFFICE'S AGREEMENT WITH AN INSURER: RECORD A CHANGE.
+     *
+     * «manage for the office manager», in the two demo offices and nowhere else. See the read
+     * code above for where the grant lives and why the administrator is not in it.
+     *
+     * NOT `insurer.update`: correcting a company's phone number and changing the terms the
+     * office trades on are different authorities, and `insurer.update` is held by roles
+     * (placement, the administrator) her answer does not name for this.
+     *
+     * ⚠️ «CHANGE» NEVER MEANS «EDIT». Every save adds a dated row and closes the one before it
+     * (decision 211 answer 1); the database refuses an UPDATE of a row's terms and any DELETE
+     * (`InsurerAgreement_no_rewrite`). So this code cannot be used to make an old term disappear.
+     */
+    code: "insurer-agreement.manage",
+    module: "insurance-operations",
+    scope: "OFFICE",
+    description:
+      "Record this office's agreement with an insurance company and change its terms. A change never overwrites: it adds a new dated version and keeps the previous one, which can no longer be edited or removed. No term is mandatory, and none of them computes a deadline or an amount. It does NOT permit setting commission rates, which is a separate code",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-24",
+    roles: [MANAGER],
+  },
+  {
+    /*
      * MODULE 0-ب ITEM (e), DECISION 63 — LINKING THIS OFFICE'S COUNTERPARTY RECORD TO A REGISTERED
      * INSURANCE COMPANY.
      *

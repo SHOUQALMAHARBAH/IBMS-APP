@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 522 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 527 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -61,6 +61,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'financial-report.view',
     'incident.report',
     'insurer-accounting.read',
+    'insurer-agreement.manage',
+    'insurer-agreement.read',
     'insurer-performance.view',
     'insurer.directory.read',
     'insurer.master.read',
@@ -166,6 +168,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'incident.notify-regulator',
     'incident.report',
     'information-asset.manage',
+    'insurer-agreement.read',
     'insurer.read',
     'interaction.log',
     'internal-audit.close',
@@ -331,6 +334,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'financial-report.view',
     'incident.report',
     'insurer-accounting.read',
+    'insurer-agreement.read',
     'interaction.log',
     'invoice.create',
     'payment-channel.create',
@@ -417,6 +421,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'endorsement.discard',
     'endorsement.read',
     'incident.report',
+    'insurer-agreement.read',
     'insurer.company.link',
     'insurer.directory.read',
     'insurer.form.map',
@@ -581,7 +586,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 242 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 244 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -734,6 +739,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'endorsement.read', module: 'insurance-operations', description: "List/read endorsements, their premium adjustment, the tied commission reversal, the refund approval state and the versioned coverage schedule", scope: 'OFFICE' },
   { code: 'insurance-line.create', module: 'insurance-operations', description: "Add a line of business to this office's vocabulary", scope: 'OFFICE' },
   { code: 'insurance-line.update', module: 'insurance-operations', description: "Correct a line of business this office added", scope: 'OFFICE' },
+  { code: 'insurer-agreement.manage', module: 'insurance-operations', description: "Record this office's agreement with an insurance company and change its terms. A change never overwrites: it adds a new dated version and keeps the previous one, which can no longer be edited or removed. No term is mandatory, and none of them computes a deadline or an amount. It does NOT permit setting commission rates, which is a separate code", scope: 'OFFICE' },
+  { code: 'insurer-agreement.read', module: 'insurance-operations', description: "Read this office's agreement with an insurance company: its reference and dates, who collects the premium, the remittance period and its basis, the credit period the client may be given, the company's quote-response time, the commission payment period and settlement cycle, and every earlier version of those terms. It does NOT show the commission rates — those appear only to someone who also holds the separate permission to read commission rates. It does NOT permit changing any term, which is a separate code", scope: 'OFFICE' },
   { code: 'insurer.company.link', module: 'insurance-operations', description: "Link this office's insurer record to an insurance company registered on the platform. Changes which source answers for the company's name and published contact details — the company's own record then wins — and makes this office's own copies of those fields read-only. The office's values are kept and still shown, labelled as what the office recorded. Nothing is written on the company's record.", scope: 'OFFICE' },
   { code: 'insurer.company.unlink', module: 'insurance-operations', description: "Remove the link between this office's insurer record and a registered insurance company. The office's own stored values answer again and become editable. Nothing on the company's record changes. Audited, because it returns a published fact to being an office note.", scope: 'OFFICE' },
   { code: 'insurer.create', module: 'insurance-operations', description: "Register an insurer for this office, whether it is in the global catalogue or in none", scope: 'OFFICE' },

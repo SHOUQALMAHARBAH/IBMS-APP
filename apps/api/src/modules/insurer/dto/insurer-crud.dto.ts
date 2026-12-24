@@ -194,6 +194,29 @@ export class RegisterInsurerDto {
   @Matches(NO_CONTROL_CHARACTERS, printable('underwriterContact'))
   underwriterContact?: string;
 
+  /*
+   * MODULE 5 PART 1 — the office's named contact in the company's BROKER RELATIONS department.
+   * The three columns have been in the schema since module 0-ب item (e) and were on no DTO and
+   * no screen (measured 2026-12-23). Relationship-level, like the contacts above: each office
+   * deals with its own named person, so these never leave the office.
+   */
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  @Matches(NO_CONTROL_CHARACTERS, printable('brokerRelationsName'))
+  brokerRelationsName?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @Length(3, 320)
+  brokerRelationsEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(3, 40)
+  @Matches(NO_CONTROL_CHARACTERS, printable('brokerRelationsPhone'))
+  brokerRelationsPhone?: string;
+
   /**
    * Days of credit the insurer extends this office. Bounded at two years: the
    * column is a plain Int, and a typo'd 3650 is a commercial term nobody would
@@ -354,6 +377,29 @@ export class UpdateInsurerDto {
   @Length(1, 200)
   @Matches(NO_CONTROL_CHARACTERS, printable('underwriterContact'))
   underwriterContact?: string;
+
+  /*
+   * MODULE 5 PART 1 — the office's named contact in the company's BROKER RELATIONS department.
+   * The three columns have been in the schema since module 0-ب item (e) and were on no DTO and
+   * no screen (measured 2026-12-23). Relationship-level, like the contacts above: each office
+   * deals with its own named person, so these never leave the office.
+   */
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  @Matches(NO_CONTROL_CHARACTERS, printable('brokerRelationsName'))
+  brokerRelationsName?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @Length(3, 320)
+  brokerRelationsEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(3, 40)
+  @Matches(NO_CONTROL_CHARACTERS, printable('brokerRelationsPhone'))
+  brokerRelationsPhone?: string;
 
   @IsOptional()
   @Type(() => Number)
