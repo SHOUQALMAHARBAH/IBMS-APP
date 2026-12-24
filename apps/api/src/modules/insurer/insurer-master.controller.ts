@@ -57,7 +57,34 @@ export class InsurerMasterController {
    * public half only — the commercially sensitive side of an insurer relationship lives on the
    * tenant-scoped `Insurer` row, as the paragraph at the head of this file says.
    */
-  @RequirePermissions('insurer.master.read', 'provider.office.register')
+  /*
+   * 🔴 WALK 2 ROW 50 — AND A SECOND SCREEN'S CODE JOINS THE ANY-OF, FOR THE SAME REASON.
+   *
+   *   > «**إضافة شركة من الدليل طريق مسدود:** البيانات تُحمَل للنموذج، ثم تقول الشاشة «الدليل العام
+   *   >  غير متاح لك»، وخانة «الشركة في الدليل» فارغة وإلزامية، والحفظ يردّ «أدخل الشركة في
+   *   >  الدليل». مدير المكتب يرى الدليل ولا يستطيع الإضافة منه»
+   *
+   * `/insurers/new` resolves the arriving company through `GET /insurer-directory/:directoryKey`
+   * — which the office administrator CAN read — and then, because the entry is `catalogued`,
+   * switches the form to the catalogue path and asks this route for the list. MEASURED: the
+   * office administrator holds `insurer.create` and `insurer.directory.read` and NOT
+   * `insurer.master.read`, so the list came back `null`, the required picker rendered EMPTY, and
+   * the save was refused for a field the reader could not fill.
+   *
+   * ⟶ `insurer.create` IS THE SCREEN'S OWN CODE — `POST /insurers` requires it and the directory's
+   *   «أضف» button is gated on it — so this is ruling 1's prescribed shape exactly, and the
+   *   paragraph above is its precedent in this very file.
+   *
+   * ⛔ NO ROLE WAS GRANTED ANYTHING, and ruling 3's bound still holds: this route serves the
+   * global registry's PUBLIC half only. A reader who may create an insurer record may already see
+   * every company in the cross-office directory; the catalogue is the same companies with their
+   * canonical identity, which is what makes a LINK possible instead of a second copy.
+   */
+  @RequirePermissions(
+    'insurer.master.read',
+    'provider.office.register',
+    'insurer.create',
+  )
   @Get()
   list() {
     return this.masters.list();
