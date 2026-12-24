@@ -951,6 +951,9 @@ export default function ProviderOfficesPage() {
             busy={standingBusy}
             data-standing-form={standingFor.subdomain}
             submitTestId={`standing-submit-${standingFor.subdomain}`}
+            /* ⛔ THE SHIPPED HOOK, KEPT — see `ActForm.submitAttributes`. Two live acts name
+               `data-standing-submit`, and it belonged to the raw button this conversion removed. */
+            submitAttributes={{ 'data-standing-submit': standingFor.subdomain }}
           >
             <p>
               <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>

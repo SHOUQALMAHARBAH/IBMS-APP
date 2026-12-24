@@ -115,6 +115,20 @@ export interface ActFormProps extends DataAttributes {
   footer?: ReactNode;
   style?: CSSProperties;
   submitTestId?: string;
+  /**
+   * Data attributes for the SUBMIT button itself — `{ 'data-record-receipt': invoice.id }`.
+   *
+   * 🔴 ADDED BECAUSE A SHIPPED HOOK MOVED WITH THE BUTTON AND FOUR SPECS NAME IT. The invoice
+   * collection row carried `data-record-receipt={invoice.id}` on the raw `<button>` walk 2 row 14
+   * removed, and `success-messages.live.spec.ts` waits twenty seconds for it — a live failure that
+   * reads as «the control is gone» rather than «its attribute moved».
+   *
+   * ⛔ The four specs are NOT rewritten to follow it. Their claim is unchanged and only the
+   * element's spelling changed; editing a test to follow a refactor is how a hook several screens
+   * share drifts one caller at a time. ⚠️ `submitTestId` stays separate because a `data-testid` is
+   * what a NEW act is found by, and these are what the OLD ones already name.
+   */
+  submitAttributes?: Record<string, string>;
 }
 
 export function ActForm({
@@ -133,6 +147,7 @@ export function ActForm({
   footer,
   style,
   submitTestId,
+  submitAttributes,
   ...dataAttributes
 }: ActFormProps) {
   /*
@@ -206,6 +221,7 @@ export function ActForm({
           disabledReason={blockedReason ?? undefined}
           data-testid={submitTestId}
           data-act-submit=""
+          {...submitAttributes}
         >
           {busy && busyLabel ? busyLabel : submitLabel}
         </Button>

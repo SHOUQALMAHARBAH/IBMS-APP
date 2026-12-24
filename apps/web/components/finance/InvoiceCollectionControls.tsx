@@ -219,6 +219,9 @@ export function InvoiceCollectionControls({
           }}
           data-collection-form={invoice.id}
           submitTestId={`record-receipt-${invoice.id}`}
+          /* ⛔ THE SHIPPED HOOK, KEPT. Four specs name `data-record-receipt` — three fixture and
+             one live — and it belonged to the raw button this conversion removed. */
+          submitAttributes={{ 'data-record-receipt': invoice.id }}
         >
           <label>
             {t('financeReceivedViaLabel')}

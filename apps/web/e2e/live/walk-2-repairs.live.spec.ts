@@ -217,7 +217,17 @@ test.describe('live — the second walk, row by row', () => {
     await page.goto('/settings/insurance-lines');
     await settleLive(page);
 
-    const form = page.locator('form').first();
+    /*
+     * 🔴 THE FORM IS IN A SIDE PANEL AND THE FIRST DRAFT READ THE PAGE WITHOUT OPENING IT.
+     * It waited twenty seconds for `locator('form')` and failed «element(s) not found», which
+     * reads as «there is no form» — a product defect that does not exist. ⟶ Owner decision 195/2
+     * puts every create form behind a named button at the top edge, so the act presses it first.
+     */
+    const open = page.locator('[data-testid="line-add"]');
+    await expect(open).toBeVisible({ timeout: 20_000 });
+    await open.click();
+
+    const form = page.locator('[role="dialog"] form').first();
     await expect(form).toBeVisible({ timeout: 20_000 });
     const submit = form.locator('button[type="submit"]').first();
 
@@ -269,14 +279,18 @@ test.describe('live — the second walk, row by row', () => {
      * ⟶ Row 51's half, on the screen her row names: the ARABIC name is the mandatory one
      *   (decision 151/3) and the English carries «(اختياري)» — it was built the other way round.
      */
-    const open = page.locator('button', { hasText: 'قسم' }).first();
+    /* ⚠️ BOTH HOOKS READ OUT OF `settings/org-units/page.tsx`: the opener is
+       `data-testid="org-unit-new"` and the panel is `testId="org-unit-panel"`. ⛔ A first draft
+       guessed `[data-side-panel]`, which `SidePanel` does not render at all — it draws
+       `role="dialog"` plus three `data-side-panel-*` hooks for its own parts. */
+    const open = page.locator('[data-testid="org-unit-new"]');
     if ((await anchoredCount(open, main)) === 0) {
       test.skip(true, 'the department panel is not reachable for this reader');
       return;
     }
     await open.click();
 
-    const panel = page.locator('[data-side-panel]');
+    const panel = page.locator('[data-testid="org-unit-panel"]');
     await expect(panel).toBeVisible({ timeout: 10_000 });
     const arabic = panel.locator('[name="nameAr"]').first();
     const english = panel.locator('[name="nameEn"]').first();
