@@ -40,7 +40,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatMoney } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { type FormErrors, useFieldErrors } from '../../lib/i18n/use-field-errors';
-import { DateInput } from '../../components/ui';
+import { ActForm, DateInput } from '../../components/ui';
 
 interface Props {
   opportunityId: string;
@@ -437,7 +437,39 @@ export function EndorsementSection({
       )}
 
       {canRaise ? (
-        <div style={{ marginTop: '1.5rem', maxWidth: '32rem' }}>
+        /*
+         * 🔴 WALK 2 ROW 14 — TWO RAW SILENT SUBMITS IN ONE SECTION, and both screens'
+         * per-field server sentences are already rendered under their boxes. ⟶ `ActForm` adds the
+         * BROWSER half and hands its own `serverError` resolver in, so the two order by
+         * `useFieldError`'s stated precedence rather than by which one rendered.
+         *
+         * ⚠️ NESTED FORMS ARE INVALID, so the cancellation block below is its OWN `ActForm` and
+         * this one closes before it — the two acts are siblings, not parent and child.
+         */
+        <ActForm
+          labels={{
+            premiumAmount: t('endorsementPremiumUnsigned'),
+            effectiveFrom: t('endorsementEffectiveFromInputLabel'),
+          }}
+          serverError={endErrors.fieldError}
+          onValidSubmit={() =>
+            void run(
+              () =>
+                requestEndorsement(policy.id, {
+                  type,
+                  changeType,
+                  premiumAmount: premiumAmount.trim(),
+                  effectiveFrom,
+                }),
+              endErrors,
+            )
+          }
+          submitLabel={t('endorsementCreateButton')}
+          busyLabel={t('endorsementRequesting')}
+          busy={busy}
+          style={{ marginTop: '1.5rem', maxWidth: '32rem' }}
+          submitTestId="endorsement-request"
+        >
           <strong>{t('endorsementRequestHeading')}</strong>
           <div style={quoteFieldStyle}>
             <label htmlFor="end-type">{t('policyTypeLabel')}</label>
@@ -478,6 +510,8 @@ export function EndorsementSection({
               {...endErrors.fieldProps('premiumAmount', 'end-premium-error')}
               id="end-premium"
               inputMode="decimal"
+              name="premiumAmount"
+              required
               /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={premiumAmount}
               onChange={(ev) => setPremiumAmount(ev.target.value)}
@@ -491,6 +525,8 @@ export function EndorsementSection({
             <DateInput
               {...endErrors.fieldProps('effectiveFrom', 'end-effective-error')}
               id="end-effective"
+              name="effectiveFrom"
+              required
               aria-describedby="end-effective-hint"
               value={effectiveFrom}
               onChange={(ev) => setEffectiveFrom(ev.target.value)}
@@ -502,30 +538,33 @@ export function EndorsementSection({
               {t('endorsementEffectiveFromHint')}
             </Hint>
           </div>
-          <button
-            type="button"
-            disabled={
-              busy ||
-              premiumAmount.trim().length === 0 ||
-              effectiveFrom.trim().length === 0
-            }
-            style={{ ...buttonStyle, width: 'auto' }}
-            onClick={() =>
-              void run(
-                () =>
-                  requestEndorsement(policy.id, {
-                    type,
-                    changeType,
-                    premiumAmount: premiumAmount.trim(),
-                    effectiveFrom,
-                  }),
-                endErrors,
-              )
-            }
-          >
-            {busy ? t('endorsementRequesting') : t('endorsementCreateButton')}
-          </button>
-
+        </ActForm>
+      ) : null}
+      {canRaise ? (
+        /* 🔴 WALK 2 ROW 14 — the second act, its own form (nested forms are invalid). */
+        <ActForm
+          labels={{
+            reason: t('endorsementCancellationReasonLabel'),
+            effectiveFrom: t('endorsementCoverCeases'),
+          }}
+          serverError={cancelErrors.fieldError}
+          onValidSubmit={() =>
+            void run(
+              () =>
+                requestCancellation(policy.id, {
+                  reason: cancelReason.trim(),
+                  basis: cancelBasis,
+                  effectiveFrom: cancelDate,
+                }),
+              cancelErrors,
+            )
+          }
+          submitLabel={t('endorsementCancelButton')}
+          busyLabel={t('endorsementRequesting')}
+          busy={busy}
+          style={{ marginTop: '1.5rem', maxWidth: '32rem' }}
+          submitTestId="endorsement-cancel"
+        >
           <div style={{ marginTop: '1.5rem' }}>
             <strong>{t('endorsementRequestCancellation')}</strong>
             <div style={quoteFieldStyle}>
@@ -533,6 +572,10 @@ export function EndorsementSection({
               <input
                 {...cancelErrors.fieldProps('reason', 'cancel-reason-error')}
                 id="cancel-reason"
+                name="reason"
+                required
+                /* ⚠️ The same three-character floor the button used. */
+                minLength={3}
                 maxLength={2000}
                 value={cancelReason}
                 onChange={(ev) => setCancelReason(ev.target.value)}
@@ -580,6 +623,8 @@ export function EndorsementSection({
               <DateInput
                 {...cancelErrors.fieldProps('effectiveFrom', 'cancel-date-error')}
                 id="cancel-date"
+                name="effectiveFrom"
+                required
                 aria-describedby="cancel-date-hint"
                 value={cancelDate}
                 onChange={(ev) => setCancelDate(ev.target.value)}
@@ -589,30 +634,8 @@ export function EndorsementSection({
               ) : null}
               <Hint id="cancel-date-hint">{t('endorsementCoverCeasesHint')}</Hint>
             </div>
-            <button
-              type="button"
-              disabled={
-                busy ||
-                cancelReason.trim().length < 3 ||
-                cancelDate.trim().length === 0
-              }
-              style={{ ...buttonStyle, width: 'auto' }}
-              onClick={() =>
-                void run(
-                  () =>
-                    requestCancellation(policy.id, {
-                      reason: cancelReason.trim(),
-                      basis: cancelBasis,
-                      effectiveFrom: cancelDate,
-                    }),
-                  cancelErrors,
-                )
-              }
-            >
-              {busy ? t('endorsementRequesting') : t('endorsementCancelButton')}
-            </button>
           </div>
-        </div>
+        </ActForm>
       ) : null}
     </section>
   );
