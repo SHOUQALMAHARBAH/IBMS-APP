@@ -14,6 +14,12 @@ import { permissionsForRoles } from "./fixtures/role-permissions";
  * a spec following its screen rather than a property being relaxed.
  */
 async function openDecision(page: Page): Promise<void> {
+  /*
+   * ⚠️ IDEMPOTENT SINCE WALK FINDING ن3. The case controls moved into this panel, so a test may
+   * already have opened it to read the case STATUS before it comes here to decide — and pressing
+   * the row's button again toggles it shut. ⛔ Opening what is already open is not an act.
+   */
+  if (await page.locator('[role="dialog"]').first().isVisible()) return;
   await page.locator('[data-testid^="review-match-"]').first().click();
   await expect(page.locator('[role="dialog"]')).toBeVisible();
 }
@@ -500,6 +506,8 @@ test("escalates only with a stated reason of at least ten characters", async ({
   const calls = await captureCaseCalls(page);
 
   await page.goto("/screening-matches");
+  /* 🔴 Walk finding ن3 — every case control is in the review panel; a reviewer opens it. */
+  await page.getByTestId("review-match-sm-1").click();
   const escalate = page.getByTestId("case-escalate-sm-1");
   await page.getByTestId("case-escalate-to-sm-1").selectOption("user-2");
 
