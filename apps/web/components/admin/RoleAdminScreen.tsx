@@ -464,6 +464,17 @@ export function RoleAdminScreen({
        */
     setToast(t('roleCreatedToast'));
     setToastToken((n) => n + 1);
+    /*
+     * 🔴 WALK 2 ROW 45 — AND THE PANEL CLOSES, which is the other half.
+     *
+     * The toast above has shipped since decision 164, and it appeared BEHIND the open panel's
+     * scrim beside a form that had emptied itself. ⟶ The panel goes, so the toast is the first
+     * thing on screen and the new role is visible in the list underneath it.
+     *
+     * ⛔ BEFORE `load()`, not after: the reload is a round trip, and a panel that lingers for it
+     * is a panel the reader presses «حفظ» in twice.
+     */
+    onCloseCreate?.();
       /*
        * ⚠️ OWNER DECISION 163 RULING 5 — THE SEARCH THAT FOUND NOTHING, AND THE REPORT IT
        * PRODUCED. Answered by decision 164 above.

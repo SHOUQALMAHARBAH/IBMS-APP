@@ -31,13 +31,23 @@ import { lookupOptional } from './translations';
  * dictionary that drifted the same way — which is how a hand-spelled anchor drifted by one
  * shadda on 2026-11-17 and reported zero occurrences of a span plainly in the file.
  *
- * ## ⚠️ §٣ IS NOT BUILT, AND ITS ABSENCE IS ASSERTED RATHER THAN SKIPPED
+ * ## ✅ §٣ IS BUILT — WALK 2 ROW 51, 24 DECEMBER 2026
  *
  * Two of §٧'s twenty-one rows — `orgUnitNameEn` and `orgUnitNameAr` — belong to ruling 3-أ,
- * which her own annex defers in terms: **«يُبنى بعد نسخة العرض»**, built after the demo
- * version. The rehearsal is 25 November. So those two are pinned in the NOT-YET-BUILT
- * direction below: whoever builds §٣ must come here and move them deliberately, rather than
- * finding a test that quietly passed either way.
+ * which her own annex deferred in terms: **«يُبنى بعد نسخة العرض»**, built after the demo
+ * version. They were pinned in the NOT-YET-BUILT direction, with this file's own instruction
+ * that *«whoever builds §٣ must come here and move them deliberately»*.
+ *
+ * ⟶ THEY ARE MOVED, IN THE COMMIT THAT BUILT IT, and the pin fired exactly as designed — the
+ *   deferral test failed on the new strings and is what brought a session reading a WALK row to
+ *   her annex. The coordinator's row is the trigger:
+ *
+ *     > «إضافة قسم (البند ٣٣): العربي «اختياري» والإنجليزي هو الإلزامي، عكس القرار ١٥١/٣.
+ *     >  والبند معلَّم «جاهزاً».»
+ *
+ * ⚠️ AND THE MARKUP HAD ALREADY MOVED WITHOUT THE WORDS. Closure B item 12 put `required` on the
+ * Arabic box and took it off the English one; «(اختياري)» stayed on the Arabic label. So the form
+ * behaved under ruling 3-أ and READ as its opposite, which is why the item was reported ready.
  *
  * ## ⚠️ AND NOTHING HERE NEEDED COMPOSING WITH 146 OR 150, WHICH WAS MEASURED, NOT ASSUMED
  *
@@ -84,8 +94,17 @@ function ratifiedText(): Map<string, string> {
 
 const RATIFIED = ratifiedText();
 
-/** Ruling 3-أ's two keys — deferred past the demo by her own annex. */
-const NOT_BUILT_YET = ['orgUnitNameEn', 'orgUnitNameAr'];
+/**
+ * Ruling 3-أ's two keys were deferred past the demo by her own annex and are BUILT now (walk 2
+ * row 51) — so the list is empty and the two rows are checked by «every §٧ key that this batch
+ * builds matches her text BYTE FOR BYTE» like the other nineteen.
+ *
+ * ⛔ THE CONSTANT IS KEPT RATHER THAN DELETED. §٧ can defer a row again, and the mechanism that
+ * made this one visible — a pin asserted in the direction that is true TODAY — is the thing worth
+ * keeping. ⚠️ Its emptiness is asserted below, so a row added here silently is a row nothing
+ * checks.
+ */
+const NOT_BUILT_YET: string[] = [];
 
 describe('owner decision 151 — the ratified strings', () => {
   it('§٧ carries exactly twenty-one keys — the floor for everything below', () => {
@@ -114,24 +133,30 @@ describe('owner decision 151 — the ratified strings', () => {
     ).toEqual([]);
   });
 
-  it('⛔ ruling 3-أ is NOT built, and that is pinned so a later batch cannot drift into it', () => {
+  it('✅ ruling 3-أ is built — the parenthetical is on the field it is true of', () => {
     /*
-     * Asserted in the direction that is TRUE TODAY. «(اختياري)» currently sits on the ARABIC
-     * label and ruling 3-أ moves it to the English one — the Arabic name becoming mandatory.
-     * Her annex defers it: «يُبنى بعد نسخة العرض».
+     * 🔴 WALK 2 ROW 51. The previous version of this test asserted the OPPOSITE pair and carried
+     * its own instruction: *«THIS TEST IS SUPPOSED TO FAIL THE DAY §٣ IS BUILT … the two rows
+     * being moved out of NOT_BUILT_YET in the same commit, deliberately»*. This is that commit.
      *
-     * ⚠️ THIS TEST IS SUPPOSED TO FAIL THE DAY §٣ IS BUILT. That is not a defect: it is the
-     * two rows above being moved out of NOT_BUILT_YET in the same commit, deliberately.
+     * ⚠️ THE EXPECTED STRINGS ARE STILL SLICED FROM HER ANNEX, not retyped here — the direction
+     * flipped and the authority did not.
      */
-    expect(lookupOptional('AR', 'orgUnitNameEn')).toBe('الاسم بالإنجليزية');
-    expect(lookupOptional('AR', 'orgUnitNameAr')).toBe('الاسم بالعربية (اختياري)');
-    for (const key of NOT_BUILT_YET) {
-      expect(
-        RATIFIED.get(key),
-        `${key} must still be one of §٧'s rows — if it is not, ruling 3-أ moved and this ` +
-          'deferral is describing something that no longer exists.',
-      ).toBeDefined();
-    }
+    expect(lookupOptional('AR', 'orgUnitNameEn')).toBe(
+      RATIFIED.get('orgUnitNameEn'),
+    );
+    expect(lookupOptional('AR', 'orgUnitNameAr')).toBe(
+      RATIFIED.get('orgUnitNameAr'),
+    );
+    /*
+     * ⚠️ AND THE DEFERRAL LIST IS EMPTY, asserted rather than assumed: a key added to it silently
+     * would leave that key checked by nothing at all, which is what the list was FOR.
+     */
+    expect(
+      NOT_BUILT_YET,
+      'A deferred §٧ row is a row the byte-for-byte test skips. Adding one is a decision, and it ' +
+        'belongs beside the annex span that defers it.',
+    ).toEqual([]);
   });
 
   it('⛔ `iassetIntro` KEEPS its ISO reference — the one clause citation ruling 2-أ spares', () => {

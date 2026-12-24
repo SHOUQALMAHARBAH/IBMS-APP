@@ -359,12 +359,30 @@ export function UserAdminScreen({
     })();
   }, [creatingRole, canCreateRole, permissionCatalogue.length]);
 
-  async function run(fn: () => Promise<unknown>) {
+  /**
+   * 🔴 `okMsg` — WALK 2 ROW 44: «صفِّر المصادقة» ينجح بلا أي رسالة؛ ضغطتُه ثلاث مرّات
+   * أظنّه لا يعمل.»
+   *
+   * She pressed it three times. The server answered 201 every time and the only thing that
+   * changed on screen was `disabled`, for as long as the request was in flight — which is
+   * `ActionStatus`'s own subject («a screen which says nothing is indistinguishable from a screen
+   * that is broken, and the reasonable conclusion is the wrong one»).
+   *
+   * ⚠️ ON `run` AND NOT AT THE CALL SITE, which is `/invoices`' own shape and for the same reason:
+   * every act on this screen goes through here, and a message written at each call site is a
+   * chance for the next act to ship without one. ⛔ OPTIONAL, because an act whose outcome is
+   * visible on the row it changed needs no sentence and must not say «تمّ».
+   */
+  async function run(fn: () => Promise<unknown>, okMsg?: string) {
     setBusy(true);
     setActionError(null);
     try {
       await fn();
       await load();
+      if (okMsg) {
+        setRoleToast(okMsg);
+        setRoleToastToken((n) => n + 1);
+      }
     } catch (err) {
       setActionError(
         actionErrorText(err, t, 'usrThatActionFailedTryAgain'),
@@ -780,7 +798,16 @@ export function UserAdminScreen({
                                   confirmLabel={t('usrRevoke')}
                                   cancelLabel={t('commonCancel')}
                                   heading={t('commonConfirmHeading')}
-                                  body={roleLabelForHeld(held)}
+                                  /*
+                                   * 🔴 WALK 2 ROW 43 — the act, the role and the employee.
+                                   * This was `roleLabelForHeld(held)` alone: a role's name under
+                                   * the word «تأكيد», naming no act and no person, on a screen
+                                   * that lists every account in the office.
+                                   */
+                                  body={t('usrRevokeRoleFromPerson', {
+                                    الدور: roleLabelForHeld(held),
+                                    الموظف: u.fullName,
+                                  })}
                                   irreversibleNote={t('commonIrreversible')}
                                   testId="user-role-revoke"
                                 />
@@ -1000,11 +1027,31 @@ export function UserAdminScreen({
                       MFA_RESET_REASON_MIN
                   }
                   onClick={() =>
-                    void run(() =>
-                      resetSecondFactor(
-                        managed.id,
-                        (resetReason[managed.id] ?? '').trim(),
-                      ),
+                    void run(
+                      async () => {
+                        await resetSecondFactor(
+                          managed.id,
+                          (resetReason[managed.id] ?? '').trim(),
+                        );
+                        /* ⚠️ The reason box empties with the act it justified. A reason left
+                           standing reads as one still waiting to be used. */
+                        setResetReason((current) => ({
+                          ...current,
+                          [managed.id]: '',
+                        }));
+                      },
+                      /*
+                       * 🔴 WALK 2 ROW 44 — AND THE SENTENCE IS THE STATE THE ACCOUNT IS NOW IN.
+                       *
+                       * ⛔ NOT «تمّ», which `ActionStatus`'s own rule forbids by name: «never the
+                       * bare word done — name the state the record is now in». After a reset there
+                       * is no authenticator paired, and `usrMfaResetNotPaired` is the shipped
+                       * sentence that says exactly that, on this very panel, two elements up.
+                       *
+                       * ⟶ So the confirmation and the panel's own status line are ONE string, and
+                       *   no Arabic is written (decision 180 ruling 1's boundary).
+                       */
+                      t('usrMfaResetNotPaired'),
                     )
                   }
                 >

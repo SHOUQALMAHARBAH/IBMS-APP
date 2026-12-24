@@ -24,6 +24,7 @@ import {
   Button,
   ConfirmButton,
   ErrorState,
+  Field,
   PageHeader,
   SidePanel,
   Table,
@@ -38,7 +39,6 @@ import {
   buttonStyle,
   errorStyle,
   inputStyle,
-  labelStyle,
   successStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
@@ -254,36 +254,59 @@ export default function OrgUnitsPage() {
     const draft = kind === 'department' ? newDept : newBranch;
     const setDraft = kind === 'department' ? setNewDept : setNewBranch;
     return (
+      /*
+       * 🔴 WALK 2 ROW 51's SECOND HALF — «والضغط على «إضافة» والخانات فارغة لا يقول شيئاً».
+       *
+       * ⚠️ THE CAUSE IS TWO MISSING ATTRIBUTES AND AN EMPTY MAP, and it is the exact failure
+       * `form-errors.ts` warns about: `nativeFieldErrors` iterates the form's elements and skips
+       * any control with no `name` (`if (!el.name || el.disabled) continue`). Neither input had
+       * one. ⟶ `Form` collected ZERO sentences from a form it had correctly found invalid, the
+       * summary line's two-field threshold was never met, and `noValidate` had already taken the
+       * browser's own bubble away. **A submit button that does nothing and says nothing** —
+       * «worse than the defect», in that file's own words.
+       *
+       * ⟶ A `name` on each control, the labels map filled from the same keys the `<label>`s draw,
+       *   and `Field` so the sentence lands UNDER the box it is about rather than in `Form`'s
+       *   leftover note.
+       *
+       * ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses these
+       * inputs by.
+       */
       <Form
-        labels={{  }}
+        labels={{
+          nameAr: t('orgUnitNameAr'),
+          name: t('orgUnitNameEn'),
+        }}
         onValidSubmit={onCreate(kind)}>
         {/*
           🔴 ARABIC FIRST AND `required`; ENGLISH SECOND AND NOT — owner decision 151/3,
           closure B item 12. The two were the other way round, with `required` on BOTH.
-
-          ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses
-          these inputs by, and renaming a test hook to record a reordering would make the
-          reordering look like a rewrite.
         */}
-        <label style={labelStyle}>
-          {t('orgUnitNameAr')}
-          <input
-            value={draft.nameAr}
-            onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
-            required
-            style={inputStyle}
-            data-new-name-ar={kind}
-          />
-        </label>
-        <label style={labelStyle}>
-          {t('orgUnitNameEn')}
-          <input
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            style={inputStyle}
-            data-new-name={kind}
-          />
-        </label>
+        <Field name="nameAr" label={t('orgUnitNameAr')} required>
+          {(fieldProps) => (
+            <input
+              {...fieldProps}
+              name="nameAr"
+              value={draft.nameAr}
+              onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
+              required
+              style={inputStyle}
+              data-new-name-ar={kind}
+            />
+          )}
+        </Field>
+        <Field name="name" label={t('orgUnitNameEn')}>
+          {(fieldProps) => (
+            <input
+              {...fieldProps}
+              name="name"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              style={inputStyle}
+              data-new-name={kind}
+            />
+          )}
+        </Field>
         <button
           type="submit"
           disabled={busy}
