@@ -1208,6 +1208,59 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────
+ * THE RAIL'S OWN SCROLLBAR — WALK 2 ROW 1, AND IT IS A WINDOWS DEFECT BEFORE IT IS A STYLE ONE
+ * ─────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ *   > «القائمة الجانبية المطوية: شريط التمرير الأبيض يغطي نصف كل أيقونة (ويندوز)»
+ *
+ * 🔴 THE COLLAPSED RAIL IS 3.5rem — 56px — AND A CLASSIC WINDOWS SCROLLBAR IS 17px OF IT.
+ * `navScrollCollapsedStyle` is `overflow-y: auto` by a deliberate decision (its own note: «a
+ * worse rail and a better failure than a destination silently clipped»), and on a platform that
+ * draws a CLASSIC bar rather than an overlay one that costs 30% of the rail's width. The icons
+ * are `justify-items: center`, so every one of them shifts under the bar.
+ *
+ * ⚠️ AND IT IS WHITE ON A NAVY RAIL, which is the second half of what she read: the user agent
+ * paints a scrollbar from the SYSTEM palette, not from this page's, so the rail's own surface
+ * tokens never reached it. That is `check:ua-default-surfaces`' subject arriving on an element
+ * no screen declares.
+ *
+ * ⟶ THREE DECLARATIONS, AND EACH ANSWERS ONE HALF:
+ *
+ *   · `scrollbar-width: thin` — the standard property, Firefox since 64 and Chromium since 121.
+ *     It takes the bar from 17px to about 8px.
+ *   · `scrollbar-color` — the ink and the track as TOKENS, so the rail's dark field keeps its
+ *     own palette in both themes and `token-contrast.py` governs the pair.
+ *   · `scrollbar-gutter: stable` — the room is RESERVED whether or not the content scrolls, so
+ *     an office administrator's eighteen destinations and a branch manager's fifty centre their
+ *     icons on the same axis. ⛔ Without it the column jumps sideways the moment a permission is
+ *     granted, which is a layout that moves for a reason no reader can see.
+ *
+ * ⚠️ `::-webkit-scrollbar` IS DECLARED TOO, and that is not redundancy: a Chromium older than 121
+ * ignores `scrollbar-width` entirely, and that is the browser the walk was taken in. The two
+ * mechanisms are mutually exclusive in any one engine — a browser that honours the standard
+ * property ignores the pseudo-elements — so there is no «which wins» question to answer.
+ */
+.ws-rail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--nav-ink-muted) transparent;
+  scrollbar-gutter: stable;
+}
+
+.ws-rail-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.ws-rail-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ws-rail-scroll::-webkit-scrollbar-thumb {
+  background: var(--nav-ink-muted);
+  border-radius: 999px;
+}
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────────────────────────
  * THE BUTTON'S FOUR LOOKS, AND THE PRIMARY'S HOVER — owner decision 197 ruling 4, message 71
  * item 9. `bundle.css` has specified `--brand-700` for this since the design system landed.
  * ─────────────────────────────────────────────────────────────────────────────────────────────

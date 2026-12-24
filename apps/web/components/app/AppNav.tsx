@@ -398,7 +398,19 @@ export function AppNav() {
         parameter. `navScrollCollapsedStyle` spreads the shared half, so the scroll contract stays
         one declaration.
       */}
+      {/*
+        🔴 WALK 2 ROW 1 — «شريط التمرير الأبيض يغطي نصف كل أيقونة (ويندوز)».
+
+        A user agent paints a scrollbar from the SYSTEM palette, so no inline style on this element
+        could ever have reached it: the bar needs `::-webkit-scrollbar` on one engine and the
+        standard `scrollbar-*` properties on the other, and a pseudo-element cannot be an inline
+        style. ⟶ `globals.css`, where the reasoning and the 17px-of-56px measurement live.
+
+        ⚠️ ON BOTH RAILS, not only the collapsed one. The bar was unreadable at 56px and is white
+        on navy at every width, which is the same defect with only one of its two halves visible.
+      */}
       <div
+        className="ws-rail-scroll"
         style={collapsed ? navScrollCollapsedStyle : navScrollStyle}
         data-nav-scroll
       >
