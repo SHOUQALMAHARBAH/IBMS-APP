@@ -292,8 +292,20 @@ test.describe('live — the second walk, row by row', () => {
 
     const panel = page.locator('[data-testid="org-unit-panel"]');
     await expect(panel).toBeVisible({ timeout: 10_000 });
+    /*
+     * ⚠️ THE ENGLISH BOX IS `name="name"`, NOT `nameEn` — read out of the page. A first draft
+     * guessed the symmetrical spelling and waited two minutes for a control that does not exist,
+     * which reads as «the panel never opened». ⛔ Third instance of an invented locator in this
+     * one file; the only cure is to read the file that renders it.
+     *
+     * ⟶ Decision 151/3: the ARABIC name is the mandatory one. It was built the other way round,
+     *   and «(اختياري)» had stayed on the Arabic label — that parenthetical is now on the field
+     *   it is true of.
+     */
     const arabic = panel.locator('[name="nameAr"]').first();
-    const english = panel.locator('[name="nameEn"]').first();
+    const english = panel.locator('[name="name"]').first();
+    await expect(arabic).toBeVisible({ timeout: 10_000 });
+    await expect(english).toBeVisible();
     await expect(arabic).toHaveAttribute('required', '');
     expect(await english.getAttribute('required')).toBeNull();
   });

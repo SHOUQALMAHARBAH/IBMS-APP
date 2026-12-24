@@ -432,10 +432,17 @@ export async function liveAccessToken(
   actor: LiveActor,
   orgSlug: string = LIVE_ORG_SLUG,
 ): Promise<string> {
-  const password = livePassword();
-  if (!password) throw new Error('LIVE_PASSWORD is not set.');
+  /*
+   * ⚠️ ENROL FIRST, THEN READ THE PASSWORD — the same order `signInLive` keeps, and for the
+   * same reason: `ensureEnrolled` is what discovers that the seeded value is refused and sets a
+   * new one. 🔴 A first draft of the recovery fixed `signInLive` and left this one reading
+   * `livePassword()` before it, and the live run said so by name: «demo.sales@office-a… was
+   * neither issued a token nor challenged: {"message":"Invalid email or password"}» — a refusal
+   * about the CREDENTIAL reported as a refusal about the CHALLENGE, one step later.
+   */
   const secret = await ensureEnrolled(actor, orgSlug);
   const cacheKey = orgSlug === LIVE_ORG_SLUG ? actor : `${actor}@${orgSlug}`;
+  const password = await passwordFor(cacheKey);
   const email = liveEmail(actor, orgSlug);
 
   const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
