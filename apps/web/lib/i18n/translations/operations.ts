@@ -980,6 +980,23 @@ export const OPERATIONS = {
      */
     orgUnitNameEn: 'الاسم بالإنجليزية (اختياري)',
     orgUnitNameAr: 'الاسم بالعربية',
+    /*
+     * 🔴 WALK 2 ROW 14's OTHER HALF, ON THE RENAME ROW — «حيث يكون الزرّ معطَّلاً لسبب آخر … يقول
+     * ذلك السبب».
+     *
+     * ⛔ THIS ONE CANNOT BECOME A `required`, and that is the reason it keeps its `disabled`:
+     * «one of these two boxes» is a CROSS-FIELD rule, and `required` on either would demand that
+     * one specifically. `RenameOrgUnitDto` accepts a DIFF — each half only when it carries a
+     * value — so neither box is individually mandatory and both being blank is the one thing the
+     * service refuses.
+     *
+     * ⚠️ AND IT IS NOT `errChooseAtLeastOne` («اختر واحداً على الأقل.»), which is about CHOOSING
+     * from a list; this is about filling one of two boxes.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`.
+     */
+    orgUnitRenameNeedsAName: 'أدخل اسماً بالعربية أو بالإنجليزية.',
     orgUnitCreateButton: 'إضافة',
     /* 🔴 TWO CREATE LABELS THAT NAME THEIR OBJECT — OWNER DECISION 195 RULING 2, which says
        «+ مطالبة جديدة» and never «+ جديد». Measured: `orgUnitCreateButton` is «إضافة», a
@@ -1832,6 +1849,7 @@ export const OPERATIONS = {
     orgUnitBranches: 'Branches',
     orgUnitNameEn: 'Name (English) — optional',
     orgUnitNameAr: 'Name (Arabic)',
+    orgUnitRenameNeedsAName: 'Enter a name in Arabic or in English.',
     orgUnitCreateButton: 'Add',
     orgUnitAddDepartment: 'Add a department',
     orgUnitAddBranch: 'Add a branch',

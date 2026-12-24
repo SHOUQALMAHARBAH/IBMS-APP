@@ -597,10 +597,17 @@ export default function EmailIntegrationPage() {
               )}
 
               <div style={{ marginTop: '0.5rem' }}>
+                {/*
+                  🔴 WALK 2 ROW 14 — THE CONTROL ALREADY HAD `required` AND THE BUTTON STILL
+                  REFUSED FIRST. `Field name="mailbox"` with `required` on the input is the whole
+                  mechanism, inside a `Form` that was already here — so the sentence and the focus
+                  move were built and the `disabled` reached the reader before either could. ⟶ The
+                  emptiness leaves `disabled`; `busy` is all that stays.
+                */}
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={busy || connectedEmail.trim() === ''}
+                  disabled={busy}
                   data-testid="email-connect"
                 >
                   {t('emailConnectButton')}

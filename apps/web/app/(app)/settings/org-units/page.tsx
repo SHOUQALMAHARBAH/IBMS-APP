@@ -422,12 +422,20 @@ export default function OrgUnitsPage() {
               ) : null}
 
               {can.update && draft !== undefined ? (
-                <button
+                <Button
                   type="button"
                   disabled={
                     busy ||
                     (draft.name.trim().length === 0 &&
                       draft.nameAr.trim().length === 0)
+                  }
+                  /* 🔴 WALK 2 ROW 14 — see `orgUnitRenameNeedsAName` for why this one keeps its
+                     `disabled` and says why rather than becoming a `required`. */
+                  disabledReason={
+                    draft.name.trim().length === 0 &&
+                    draft.nameAr.trim().length === 0
+                      ? t('orgUnitRenameNeedsAName')
+                      : undefined
                   }
                   data-save-rename={u.id}
                   onClick={() =>
@@ -464,7 +472,7 @@ export default function OrgUnitsPage() {
                   }
                 >
                   {t('commonSave')}
-                </button>
+                </Button>
               ) : null}
 
               {can.retire ? (
