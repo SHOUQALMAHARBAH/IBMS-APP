@@ -60,7 +60,7 @@ import {
 } from '../../lib/load-independently';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { orgUnitDisplayName } from '../../lib/i18n/names';
-import { Form } from '../../components/ui';
+import { ActForm, Form } from '../../components/ui';
 
 /** The keys `ENUM_LABEL.RoleName` actually has — the eleven seeded names. A role
  *  an office defines is deliberately NOT one of these. */
@@ -673,11 +673,28 @@ export function UserAdminScreen({
               <Link href="/settings/org-units">{t('empOrgUnitsLink')}</Link>
             </p>
           )}
+          {/*
+            🔴 WALK 2 ROW 14 — AND BOTH HALVES OF HER RULE ARE HERE, ALREADY HALF BUILT.
+
+            `departmentId` and `branchId` are `Field … required` with `required` on the `Select`
+            inside this very `Form` — so the sentence and the focus move were built and the
+            `disabled` reached the reader first. ⟶ Those two leave `disabled` entirely.
+
+            ⛔ THE ROLES DO NOT, and they cannot: «at least one role» is a checkbox GROUP, which
+            `required` cannot express (it would demand one specific box; the group semantics exist
+            for radio buttons only). ⟶ It keeps `disabled` and SAYS why — with
+            `usrPickAtLeastOneRole`, the sentence this screen ALREADY printed below the button for
+            exactly that state. ⚠️ So the reader now reads it ON the control they pressed rather
+            than under it.
+          */}
           <Button
             type="submit"
             variant="primary"
             loading={busy}
-            disabled={busy || roleIds.length === 0 || !departmentId || !branchId}
+            disabled={busy || roleIds.length === 0}
+            disabledReason={
+              roleIds.length === 0 ? t('usrPickAtLeastOneRole') : undefined
+            }
           >
             {busy ? t('usrSaving') : t('usrProvisionUser')}
           </Button>
@@ -982,7 +999,43 @@ export function UserAdminScreen({
               and a deleted credential is gone until the person pairs a new one.
             */}
             {canResetMfa ? (
-              <div style={managePanelResetStyle} data-mfa-reset={managed.id}>
+              /*
+               * 🔴 WALK 2 ROW 14 — `Field … required` WAS ALREADY HERE AND REACHED NOBODY.
+               * There was no form around it, so the mark was drawn and nothing enforced it, and
+               * the button carried the ten-character floor instead. ⟶ `ActForm`, with the floor as
+               * `minLength` on the box.
+               */
+              <ActForm
+                labels={{ mfaResetReason: t('usrMfaResetReason') }}
+                onValidSubmit={() =>
+                  void run(
+                    async () => {
+                      await resetSecondFactor(
+                        managed.id,
+                        (resetReason[managed.id] ?? '').trim(),
+                      );
+                      /* ⚠️ The reason box empties with the act it justified. */
+                      setResetReason((current) => ({
+                        ...current,
+                        [managed.id]: '',
+                      }));
+                    },
+                    /*
+                     * 🔴 WALK 2 ROW 44 — AND THE SENTENCE IS THE STATE THE ACCOUNT IS NOW IN.
+                     * ⛔ Never «تمّ»: `ActionStatus`'s own rule forbids it by name, and after a
+                     * reset there is no authenticator paired — which `usrMfaResetNotPaired` says,
+                     * on this very panel, two elements up.
+                     */
+                    t('usrMfaResetNotPaired'),
+                  )
+                }
+                submitLabel={t('usrResetMfa')}
+                busy={busy}
+                variant="secondary"
+                style={managePanelResetStyle}
+                data-mfa-reset={managed.id}
+                submitTestId={`mfa-reset-${managed.id}`}
+              >
                 <p style={managePanelSubtitleStyle}>{t('usrMfaResetHeading')}</p>
                 {/*
                   ⚠️ WHAT THE ACCOUNT'S SECOND FACTOR CURRENTLY IS, so the reader is not resetting
@@ -1004,6 +1057,12 @@ export function UserAdminScreen({
                   {(fieldProps) => (
                     <TextArea
                       {...fieldProps}
+                      name="mfaResetReason"
+                      required
+                      /* ⚠️ THE SAME FLOOR THE BUTTON USED, measured the way the server measures it
+                         — trimmed, at ten characters. ⛔ Not a different number here: two floors
+                         for one rule is how a screen comes to refuse what the server accepts. */
+                      minLength={MFA_RESET_REASON_MIN}
                       value={resetReason[managed.id] ?? ''}
                       onChange={(e) =>
                         setResetReason((current) => ({
@@ -1014,50 +1073,7 @@ export function UserAdminScreen({
                     />
                   )}
                 </Field>
-                <Button
-                  variant="secondary"
-                  /*
-                   * ⚠️ DISABLED UNTIL THE REASON IS LONG ENOUGH, measured the way the server
-                   * measures it — trimmed, at ten characters. ⛔ Not a different number here: two
-                   * floors for one rule is how a screen comes to refuse what the server accepts.
-                   */
-                  disabled={
-                    busy ||
-                    (resetReason[managed.id] ?? '').trim().length <
-                      MFA_RESET_REASON_MIN
-                  }
-                  onClick={() =>
-                    void run(
-                      async () => {
-                        await resetSecondFactor(
-                          managed.id,
-                          (resetReason[managed.id] ?? '').trim(),
-                        );
-                        /* ⚠️ The reason box empties with the act it justified. A reason left
-                           standing reads as one still waiting to be used. */
-                        setResetReason((current) => ({
-                          ...current,
-                          [managed.id]: '',
-                        }));
-                      },
-                      /*
-                       * 🔴 WALK 2 ROW 44 — AND THE SENTENCE IS THE STATE THE ACCOUNT IS NOW IN.
-                       *
-                       * ⛔ NOT «تمّ», which `ActionStatus`'s own rule forbids by name: «never the
-                       * bare word done — name the state the record is now in». After a reset there
-                       * is no authenticator paired, and `usrMfaResetNotPaired` is the shipped
-                       * sentence that says exactly that, on this very panel, two elements up.
-                       *
-                       * ⟶ So the confirmation and the panel's own status line are ONE string, and
-                       *   no Arabic is written (decision 180 ruling 1's boundary).
-                       */
-                      t('usrMfaResetNotPaired'),
-                    )
-                  }
-                >
-                  {t('usrResetMfa')}
-                </Button>
-              </div>
+              </ActForm>
             ) : null}
           </div>
         </SidePanel>
