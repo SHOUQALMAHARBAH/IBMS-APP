@@ -785,9 +785,20 @@ test('row 5 — «+ إضافة شركة تأمين» inside the panel carries th
   await page.getByRole('button', { name: /الشركة الأردنية للتأمين/ }).click();
   await page.getByTestId('insurer-directory-panel-add').click();
 
-  await expect(page).toHaveURL(
-    '/insurers/new?legalName=Jordan+Insurance+Company&legalNameAr=%D8%A7%D9%84%D8%B4%D8%B1%D9%83%D8%A9+%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86%D9%8A%D8%A9+%D9%84%D9%84%D8%AA%D8%A3%D9%85%D9%8A%D9%86',
-  );
+  /*
+   * 🔴 THE DIRECTORY KEY TRAVELS NOW — ROW 23 (walk finding A4), MESSAGE 77.
+   *
+   * The url reads `?directoryKey=dir-1&legalName=…`: message 74 row 5's own comment said
+   * «`directoryKey` is NOT sent and could not be», every clause true and the conclusion wrong,
+   * and the form now goes and fetches the company's own facts with it.
+   *
+   * ⚠️ So the CLAIM is asserted rather than the exact string: the reader lands on the local
+   * registration path carrying this company's key and its name. ⛔ An exact url also pins the
+   * ORDER of query parameters, which nothing promises.
+   */
+  await expect(page).toHaveURL(/\/insurers\/new\?/);
+  await expect(page).toHaveURL(/directoryKey=dir-1/);
+  await expect(page).toHaveURL(/legalName=Jordan\+Insurance\+Company/);
   // And the form arrives filled, on the LOCAL path — the reader already chose a named company, so
   // landing them on the catalogue picker would make them choose it again.
   await expect(page.getByLabel('الاسم القانوني (إنجليزي)')).toHaveValue(
