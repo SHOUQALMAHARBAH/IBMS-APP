@@ -28,6 +28,7 @@ import {
 } from '../../../lib/compliance-risk/pi-risk-event-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  ActForm,
   Button,
   Card,
   DateInput,
@@ -421,27 +422,41 @@ export default function OperationalPiRiskPage() {
                 </Td>
                 {canManagePiPolicy ? (
                   <Td>
-                    <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                    {/*
+                      🔴 WALK 2 ROW 14 — a raw `<button disabled={…empty box…}>` in a table
+                      cell, which paints no inert shape and said nothing. ⟶ `ActForm`: the button
+                      works and the empty box earns «{الخانة} مطلوبة.» with focus on it.
+
+                      ⚠️ A FORM INSIDE A TABLE CELL IS VALID, and it is the right scope here: each
+                      row's act is about that row's record, so one form per cell keeps the
+                      `required` and the sentence attached to the box a reader is looking at.
+                    */}
+                    <ActForm
+                      labels={{ claimsHistory: t('opClaimsHistoryLabel') }}
+                      onValidSubmit={() =>
+                        void run(() =>
+                          recordPiClaimsHistory(
+                            p.id,
+                            (claimsHistoryDrafts[p.id] ?? '').trim(),
+                          ),
+                        )
+                      }
+                      submitLabel={t('opSaveButton')}
+                      busy={busy}
+                      style={{ display: 'flex', gap: 'var(--space-2)' }}
+                      submitTestId={`pi-claims-history-${p.id}`}
+                    >
                       <input
                         aria-label={t('opClaimsHistoryRowAria')}
+                        name="claimsHistory"
+                        required
                         placeholder={t('opClaimsHistoryLabel')}
                         value={claimsHistoryDrafts[p.id] ?? ''}
                         onChange={(e) =>
                           setClaimsHistoryDrafts((d) => ({ ...d, [p.id]: e.target.value }))
                         }
                       />
-                      <button
-                        type="button"
-                        disabled={busy || !(claimsHistoryDrafts[p.id] ?? '').trim()}
-                        onClick={() =>
-                          void run(() =>
-                            recordPiClaimsHistory(p.id, (claimsHistoryDrafts[p.id] ?? '').trim()),
-                          )
-                        }
-                      >
-                        {t('opSaveButton')}
-                      </button>
-                    </div>
+                    </ActForm>
                   </Td>
                 ) : null}
               </Tr>
@@ -486,30 +501,33 @@ export default function OperationalPiRiskPage() {
                 <Td>{ev.mitigationAction ?? '—'}</Td>
                 {canManagePiPolicy ? (
                   <Td>
-                    <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                    {/* 🔴 WALK 2 ROW 14 — see the claims-history cell above. */}
+                    <ActForm
+                      labels={{ mitigationAction: t('opMitigationActionLabel') }}
+                      onValidSubmit={() =>
+                        void run(() =>
+                          recordPiRiskEventMitigation(
+                            ev.id,
+                            (eventMitigationDrafts[ev.id] ?? '').trim(),
+                          ),
+                        )
+                      }
+                      submitLabel={t('commonSave')}
+                      busy={busy}
+                      style={{ display: 'flex', gap: 'var(--space-2)' }}
+                      submitTestId={`pi-event-mitigation-${ev.id}`}
+                    >
                       <input
                         aria-label={t('opEventMitigationAria')}
+                        name="mitigationAction"
+                        required
                         placeholder={t('opMitigationActionLabel')}
                         value={eventMitigationDrafts[ev.id] ?? ''}
                         onChange={(e) =>
                           setEventMitigationDrafts((d) => ({ ...d, [ev.id]: e.target.value }))
                         }
                       />
-                      <button
-                        type="button"
-                        disabled={busy || !(eventMitigationDrafts[ev.id] ?? '').trim()}
-                        onClick={() =>
-                          void run(() =>
-                            recordPiRiskEventMitigation(
-                              ev.id,
-                              (eventMitigationDrafts[ev.id] ?? '').trim(),
-                            ),
-                          )
-                        }
-                      >
-                        {t('commonSave')}
-                      </button>
-                    </div>
+                    </ActForm>
                   </Td>
                 ) : null}
               </Tr>
@@ -572,6 +590,11 @@ export default function OperationalPiRiskPage() {
                 <TextInput
                   {...fp}
                   name="mitigationAction"
+                  /* 🔴 WALK 2 ROW 14 — this one was ALREADY inside a `Form` with a
+                     `type="submit"` button, and the emptiness was still in `disabled`: so the
+                     mechanism was in place and the button refused before it could use it. ⟶ The
+                     constraint moves to the control, where `Form` reads it. */
+                  required
                   value={mitigationDrafts[mitigatingRisk.id] ?? ''}
                   onChange={(e) =>
                     setMitigationDrafts((d) => ({
@@ -586,7 +609,7 @@ export default function OperationalPiRiskPage() {
               type="submit"
               variant="primary"
               loading={busy}
-              disabled={busy || !(mitigationDrafts[mitigatingRisk.id] ?? '').trim()}
+              disabled={busy}
             >
               {busy ? t('commonSaving') : t('opSaveMitigationButton')}
             </Button>
