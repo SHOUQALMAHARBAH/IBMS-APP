@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
+import { ActForm } from '../ui/ActForm';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import {
   attachClaimDocuments,
@@ -131,7 +132,27 @@ function ClaimRegistrationForm({
   }
 
   return (
-    <div style={{ marginTop: '0.75rem', maxWidth: '30rem' }}>
+    /*
+     * 🔴 WALK 2 ROW 14 — ONE OF THE FOUR SHE NAMED.
+     *
+     *   > «زرّ معطَّل بشكل زرّ شغّال، وبلا سبب … تُضغَط ولا يحدث شيء ولا جملة. والنمط عام»
+     *
+     * A raw `<button disabled={…empty field…}>` paints no inert shape, so it looked exactly
+     * like a button that works. ⟶ `ActForm`: the button works, each empty box earns
+     * «{الخانة} مطلوبة.», and focus goes to the first — the owner's own named pattern.
+     */
+    <ActForm
+      labels={{
+        insurerRef: t('claimInsurerRefLabel'),
+        adjusterName: t('claimAdjusterLabel'),
+      }}
+      onValidSubmit={() => void submit()}
+      submitLabel={t('claimRegisterButton')}
+      busyLabel={t('claimRegisteringButton')}
+      busy={busy}
+      style={{ marginTop: '0.75rem', maxWidth: '30rem' }}
+      submitTestId={`claim-register-${claimId}`}
+    >
       <strong style={{ fontSize: '0.9rem' }}>{t('claimRegistrationHeading')}</strong>
       {error ? (
         <p role="alert" style={errorStyle}>
@@ -142,6 +163,8 @@ function ClaimRegistrationForm({
         <label htmlFor={`reg-ref-${claimId}`}>{t('claimInsurerRefLabel')}</label>
         <input
           id={`reg-ref-${claimId}`}
+          name="insurerRef"
+          required
           maxLength={200}
           value={insurerRef}
           onChange={(ev) => setInsurerRef(ev.target.value)}
@@ -160,6 +183,10 @@ function ClaimRegistrationForm({
         <label htmlFor={`reg-adj-${claimId}`}>{t('claimAdjusterLabel')}</label>
         <input
           id={`reg-adj-${claimId}`}
+          name="adjusterName"
+          required
+          /* ⚠️ The same two-character floor the button used, stated where the browser reads it. */
+          minLength={2}
           maxLength={200}
           dir="auto"
           value={adjusterName}
@@ -176,19 +203,7 @@ function ClaimRegistrationForm({
           onChange={(ev) => setAdjusterFirm(ev.target.value)}
         />
       </div>
-      <button
-        type="button"
-        disabled={
-          busy ||
-          insurerRef.trim().length === 0 ||
-          adjusterName.trim().length < 2
-        }
-        style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-        onClick={() => void submit()}
-      >
-        {busy ? t('claimRegisteringButton') : t('claimRegisterButton')}
-      </button>
-    </div>
+    </ActForm>
   );
 }
 
@@ -282,7 +297,23 @@ function ClaimDocumentation({
       ) : null}
 
       {canDocument ? (
-        <div style={{ maxWidth: '30rem' }}>
+        /*
+         * 🔴 WALK 2 ROW 14 — «إرسال المستند», the third of the four she named. See the
+         * register form above for the mechanism: a raw `<button disabled={…empty field…}>` paints
+         * no inert shape, so it read as a button that works and did nothing.
+         */
+        <ActForm
+          labels={{
+            fileName: t('claimFileNameLabel'),
+            storageRef: t('claimStorageRefLabel'),
+          }}
+          onValidSubmit={() => void submit()}
+          submitLabel={t('claimFileButton')}
+          busyLabel={t('claimFilingButton')}
+          busy={busy}
+          style={{ maxWidth: '30rem' }}
+          submitTestId={`claim-file-document-${claim.id}`}
+        >
           {error ? (
             <p role="alert" style={errorStyle}>
               {error}
@@ -322,6 +353,8 @@ function ClaimDocumentation({
             <label htmlFor={`doc-name-${claim.id}`}>{t('claimFileNameLabel')}</label>
             <input
               id={`doc-name-${claim.id}`}
+              name="fileName"
+              required
               maxLength={300}
               value={fileName}
               onChange={(ev) => setFileName(ev.target.value)}
@@ -331,24 +364,14 @@ function ClaimDocumentation({
             <label htmlFor={`doc-ref-${claim.id}`}>{t('claimStorageRefLabel')}</label>
             <input
               id={`doc-ref-${claim.id}`}
+              name="storageRef"
+              required
               maxLength={500}
               value={storageRef}
               onChange={(ev) => setStorageRef(ev.target.value)}
             />
           </div>
-          <button
-            type="button"
-            disabled={
-              busy ||
-              fileName.trim().length === 0 ||
-              storageRef.trim().length === 0
-            }
-            style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-            onClick={() => void submit()}
-          >
-            {busy ? t('claimFilingButton') : t('claimFileButton')}
-          </button>
-        </div>
+        </ActForm>
       ) : null}
     </div>
   );
@@ -459,47 +482,66 @@ function ClaimAssessment({
             ⟶ So the stamps render for every status the server accepts them at, and only
             the two TERMINAL controls fork: submit before `UNDER_ASSESSMENT`, verdict at it.
           */}
-          <div style={quoteFieldStyle}>
-            <label htmlFor={`asmt-when-${claim.id}`}>
-              {t('claimCompletionDateLabel')}
-            </label>
-            <DateInput
-              id={`asmt-when-${claim.id}`}
-              value={when}
-              onChange={(ev) => setWhen(ev.target.value)}
-            />
-          </div>
+          {/*
+            🔴 WALK 2 ROW 14 — TWO ACTS OVER ONE DATE BOX, AND BOTH HALVES OF HER RULE.
+            «إرسال للتقييم» is the fourth of the four she named and sits below these two.
+
+            ⟶ The DATE's emptiness becomes `required` on the control, where the browser reads it
+              and `Form` words it («{الخانة} مطلوبة.», focus on it). ⛔ And the FINISHED STATE
+              stays `disabled` and SAYS so, which is the case her row carves out by name: «where a
+              button is disabled for another reason, such as a missing permission or a finished
+              state, it says that reason instead».
+
+            ⚠️ ONE FORM AND TWO SUBMITS, told apart by the browser's own `submitter`. ⛔ Two forms
+            would mean two copies of the date box, and two `onClick` handlers outside a form would
+            validate neither — which is the defect being removed.
+          */}
+          <ActForm
+            labels={{ completedAt: t('claimCompletionDateLabel') }}
+            submits={[
+              {
+                value: 'survey',
+                label: t('claimSurveyButton'),
+                blockedReason: a.surveyCompletedAt
+                  ? t('claimAlreadyRecorded')
+                  : null,
+                testId: `claim-survey-${claim.id}`,
+              },
+              {
+                value: 'investigation',
+                label: t('claimInvestigationButton'),
+                blockedReason: a.investigationCompletedAt
+                  ? t('claimAlreadyRecorded')
+                  : null,
+                testId: `claim-investigation-${claim.id}`,
+              },
+            ]}
+            onValidSubmitValue={(act) =>
+              void run(() =>
+                recordAdjusterProgress(
+                  claim.id,
+                  act === 'survey'
+                    ? { surveyCompletedAt: instant() }
+                    : { investigationCompletedAt: instant() },
+                ),
+              )
+            }
+            busy={busy}
+          >
+            <div style={quoteFieldStyle}>
+              <label htmlFor={`asmt-when-${claim.id}`}>
+                {t('claimCompletionDateLabel')}
+              </label>
+              <DateInput
+                id={`asmt-when-${claim.id}`}
+                name="completedAt"
+                required
+                value={when}
+                onChange={(ev) => setWhen(ev.target.value)}
+              />
+            </div>
+          </ActForm>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              disabled={busy || instant().length === 0 || !!a.surveyCompletedAt}
-              style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-              onClick={() =>
-                void run(() =>
-                  recordAdjusterProgress(claim.id, {
-                    surveyCompletedAt: instant(),
-                  }),
-                )
-              }
-            >
-              {t('claimSurveyButton')}
-            </button>
-            <button
-              type="button"
-              disabled={
-                busy || instant().length === 0 || !!a.investigationCompletedAt
-              }
-              style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-              onClick={() =>
-                void run(() =>
-                  recordAdjusterProgress(claim.id, {
-                    investigationCompletedAt: instant(),
-                  }),
-                )
-              }
-            >
-              {t('claimInvestigationButton')}
-            </button>
             {/* The one control that really does belong to a single status: a file already
                 under assessment cannot be submitted for assessment again, and the route
                 refuses it (`it must be DOCUMENTATION_IN_PROGRESS`). */}
@@ -739,12 +781,38 @@ function ClaimSettlement({
       canSettle &&
       (claim.status === 'APPROVED' ||
         claim.status === 'PARTIALLY_APPROVED') ? (
-        <div style={{ maxWidth: '30rem' }}>
+        /*
+         * 🔴 WALK 2 ROW 14 — the settlement, and this screen's own `useFieldErrors` goes
+         * straight into the form: `serverError` is what orders the server's refusal above the
+         * browser's, which is `useFieldError`'s stated precedence.
+         */
+        <ActForm
+          labels={{
+            approvedAmount: t('claimApprovedAmountLabel'),
+            deductible: t('poldDeductible'),
+          }}
+          serverError={errors.fieldError}
+          onValidSubmit={() =>
+            void run(() =>
+              recordClaimSettlement(claim.id, {
+                approvedAmount: approvedAmount.trim(),
+                deductible: deductible.trim(),
+                brokerProcessedPayment: brokerProcessedPayment || undefined,
+              }),
+            )
+          }
+          submitLabel={t('claimRecordSettlementButton')}
+          busy={busy}
+          style={{ maxWidth: '30rem' }}
+          submitTestId={`claim-settle-${claim.id}`}
+        >
           <div style={quoteFieldStyle}>
             <label htmlFor={`stl-appr-${claim.id}`}>{t('claimApprovedAmountLabel')}</label>
             <input
               {...errors.fieldProps('approvedAmount', `stl-appr-${claim.id}-error`)}
               id={`stl-appr-${claim.id}`}
+              name="approvedAmount"
+              required
               inputMode="decimal"
               /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={approvedAmount}
@@ -761,6 +829,8 @@ function ClaimSettlement({
             <input
               {...errors.fieldProps('deductible', `stl-ded-${claim.id}-error`)}
               id={`stl-ded-${claim.id}`}
+              name="deductible"
+              required
               inputMode="decimal"
               /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={deductible}
@@ -778,25 +848,7 @@ function ClaimSettlement({
               checked={brokerProcessedPayment}
               onChange={(ev) => setBrokerProcessedPayment(ev.target.checked)}
             />{t('claimBrokerProcessesPayment')}</label>
-          <button
-            type="button"
-            disabled={
-              busy ||
-              approvedAmount.trim().length === 0 ||
-              deductible.trim().length === 0
-            }
-            style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-            onClick={() =>
-              void run(() =>
-                recordClaimSettlement(claim.id, {
-                  approvedAmount: approvedAmount.trim(),
-                  deductible: deductible.trim(),
-                  brokerProcessedPayment: brokerProcessedPayment || undefined,
-                }),
-              )
-            }
-          >{t('claimRecordSettlementButton')}</button>
-        </div>
+        </ActForm>
       ) : null}
 
       {s &&
@@ -936,26 +988,28 @@ function ClaimClosure({
           ) : null}
         </>
       ) : canClose ? (
-        <div style={{ maxWidth: '30rem' }}>
+        /* 🔴 WALK 2 ROW 14 — the sixth and last of this file's silent submits. */
+        <ActForm
+          labels={{ clientPaymentConfirmedAt: t('claimClientReceivedOn') }}
+          onValidSubmit={() =>
+            void close({ clientPaymentConfirmedAt: confirmedOn.trim() })
+          }
+          submitLabel={t('polClaimConfirmPaymentClose')}
+          busy={busy}
+          style={{ maxWidth: '30rem' }}
+          submitTestId={`claim-close-${claim.id}`}
+        >
           <div style={quoteFieldStyle}>
             <label htmlFor={`close-paid-${claim.id}`}>{t('claimClientReceivedOn')}</label>
             <DateInput
               id={`close-paid-${claim.id}`}
+              name="clientPaymentConfirmedAt"
+              required
               value={confirmedOn}
               onChange={(ev) => setConfirmedOn(ev.target.value)}
             />
           </div>
-          <button
-            type="button"
-            disabled={busy || confirmedOn.trim().length === 0}
-            style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-            onClick={() =>
-              void close({ clientPaymentConfirmedAt: confirmedOn.trim() })
-            }
-          >
-            {t('polClaimConfirmPaymentClose')}
-          </button>
-        </div>
+        </ActForm>
       ) : null}
     </div>
   );

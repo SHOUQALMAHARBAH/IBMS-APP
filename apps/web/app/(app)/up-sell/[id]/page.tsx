@@ -15,6 +15,7 @@ import {
   buttonStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
+  ActForm,
   ErrorState,
   PageHeader,
 } from '../../../../components/ui';
@@ -175,13 +176,30 @@ export default function UpSellRecommendationDetailPage() {
         }
         moreActions={
           recommendation && recommendation.status === 'OPEN' && canConvert ? (
+            /* 🔴 WALK 2 ROW 14 — see the list screen's own note. */
             dismissing ? (
-              <div style={upsdDismissRowStyle}>
+              <ActForm
+                labels={{ reason: t('upsdWhyNotPursued') }}
+                onValidSubmit={() =>
+                  void run(
+                    () =>
+                      dismissUpSellRecommendation(recommendation.id, reason.trim()),
+                    t('upsDismissError'),
+                  )
+                }
+                submitLabel={t('upsConfirmDismiss')}
+                busyLabel={t('upsWorking')}
+                busy={busy}
+                style={upsdDismissRowStyle}
+                submitTestId="up-sell-record-dismiss"
+              >
                 <Field label={t('upsdWhyNotPursued')} name="reason" required>
                   {(p) => (
                     <TextInput
                       {...p}
                       name="reason"
+                      required
+                      minLength={3}
                       dir="auto"
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
@@ -189,22 +207,15 @@ export default function UpSellRecommendationDetailPage() {
                     />
                   )}
                 </Field>
+                {/* ⚠️ `type="button"` ON THE CANCEL — see the sibling screen's note. */}
                 <Button
-                  disabled={busy || reason.trim().length < 3}
-                  onClick={() =>
-                    void run(
-                      () =>
-                        dismissUpSellRecommendation(recommendation.id, reason.trim()),
-                      t('upsDismissError'),
-                    )
-                  }
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setDismissing(false)}
                 >
-                  {t('upsConfirmDismiss')}
-                </Button>
-                <Button variant="ghost" onClick={() => setDismissing(false)}>
                   {t('commonCancel')}
                 </Button>
-              </div>
+              </ActForm>
             ) : (
               /*
                * 🔴 THIS BUTTON SAID «Dismiss…» IN ENGLISH ON AN ARABIC SCREEN — the fourth copy of

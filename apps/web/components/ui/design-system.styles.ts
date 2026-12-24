@@ -437,6 +437,20 @@ export const queueItem: CSSProperties = { display: 'grid', minWidth: 0 };
  * ⚠️ NAMED CONSTANTS and not styles at the call site: `check:inline-styles` holds a primitive
  * budget that may only FALL.
  */
+/**
+ * 🔴 SEVERAL ACTS OVER ONE SET OF FIELDS — `ActForm`'s multi-submit row.
+ *
+ * `ClaimCard`'s adjuster stamps are the shape: «سجِّل المعاينة» and «سجِّل التحرّي» share one
+ * completion-date box. ⚠️ `flexWrap` because two or three act words in Arabic can exceed a panel's
+ * width, and walk pattern ن٤'s lesson is that a wrap which fires UNCONDITIONALLY is the defect —
+ * here the row has no `width: 100%` child, so it wraps only when it genuinely must.
+ */
+export const actFormSubmits: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-2)',
+  flexWrap: 'wrap',
+};
+
 export const queueRecords: CSSProperties = {
   /* Inset to the row's own inline padding, so the list hangs under the subject rather than under
      the card's edge. */

@@ -14,6 +14,7 @@ import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteFieldStyle } from '../quotation/quotation.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { PickList } from '../ui/PickList';
+import { ActForm } from '../ui/ActForm';
 import {
   listLossCauses,
   type ReferenceRow,
@@ -195,7 +196,38 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
         </p>
       ) : null}
       {canRecord ? (
-        <div style={{ marginTop: '1.5rem', maxWidth: '32rem' }}>
+        /*
+         * 🔴 WALK 2 ROW 14 — «الإبلاغ عن مطالبة» WAS THE FIRST OF HER FOUR.
+         *
+         *   > «زرّ معطَّل بشكل زرّ شغّال، وبلا سبب … تُضغَط ولا يحدث شيء ولا جملة. والنمط عام»
+         *
+         * The submit carried `disabled={busy || lossDate.trim().length === 0 || …}` on a RAW
+         * `<button>`, which paints no inert shape at all — so it looked exactly like a button
+         * that works, and pressing it did nothing and said nothing.
+         *
+         * ⟶ `ActForm`: the button WORKS, each empty box earns «{الخانة} مطلوبة.» and focus goes
+         *   to the first. The emptiness is stated as `required` on the control, where the browser
+         *   can see it, instead of as an expression only the button can see.
+         *
+         * ⚠️ THE SERVER'S SENTENCES ARE UNTOUCHED. This screen already renders a 422's per-field
+         * sentence under each box from `fieldErrorsByName`, and `serverError` hands the same
+         * resolver to `Form` so the two halves order by `useFieldError`'s own precedence: a
+         * server refusal WINS over anything the browser could know.
+         */
+        <ActForm
+          labels={{
+            lossDate: t('claimLossDueDateLabel'),
+            causeOfLoss: t('claimCauseOfLossLabel'),
+            estimatedLoss: t('claimEstimatedLossLabel'),
+          }}
+          serverError={(field) => fieldErrorsByName[field]}
+          onValidSubmit={() => void submit()}
+          submitLabel={t('claimNotifySubmitButton')}
+          busyLabel={t('claimNotifyingButton')}
+          busy={busy}
+          style={{ marginTop: '1.5rem', maxWidth: '32rem' }}
+          submitTestId="claim-notify-submit"
+        >
           <strong>{t('claimNotifyButton')}</strong>
           <div style={quoteFieldStyle}>
             <label htmlFor="claim-loss-date">
@@ -203,6 +235,9 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
             </label>
             <DateInput
               id="claim-loss-date"
+              /* 🔴 WALK 2 ROW 14 — the requirement is HERE now, where the browser reads it. */
+              name="lossDate"
+              required
               value={lossDate}
               onChange={(ev) => setLossDate(ev.target.value)}
               max={todayForDateInput()}
@@ -253,6 +288,11 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
             <label htmlFor="claim-cause">{t('claimCauseOfLossLabel')}</label>
             <input
               id="claim-cause"
+              name="causeOfLoss"
+              required
+              /* ⚠️ THE SAME FLOOR THE BUTTON USED — three characters — stated as a constraint the
+                 browser enforces rather than as an expression only the button could see. */
+              minLength={3}
               maxLength={2000}
               dir="auto"
               value={causeOfLoss}
@@ -285,6 +325,8 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
             </label>
             <input
               id="claim-estimate"
+              name="estimatedLoss"
+              required
               inputMode="decimal"
               /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
               value={estimatedLoss}
@@ -351,20 +393,7 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               </label>
             </>
           ) : null}
-          <button
-            type="button"
-            disabled={
-              busy ||
-              lossDate.trim().length === 0 ||
-              causeOfLoss.trim().length < 3 ||
-              estimatedLoss.trim().length === 0
-            }
-            style={{ ...buttonStyle, width: 'auto' }}
-            onClick={() => void submit()}
-          >
-            {busy ? t('claimNotifyingButton') : t('claimNotifySubmitButton')}
-          </button>
-        </div>
+        </ActForm>
       ) : null}
     </>
   );

@@ -15,6 +15,7 @@ import {
   buttonStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
+  ActForm,
   ErrorState,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
@@ -162,13 +163,31 @@ export default function CrossSellOpportunityDetailPage() {
         }
         moreActions={
           opportunity && opportunity.status === 'OPEN' && canConvert ? (
+            /* 🔴 WALK 2 ROW 14 — see the list screen's own note: `Field required` draws the
+               mark and only a FORM enforces it. */
             dismissing ? (
-              <div style={xsdDismissRowStyle}>
+              <ActForm
+                labels={{ reason: t('xsdWhyNotPursued') }}
+                onValidSubmit={() =>
+                  void run(
+                    () =>
+                      dismissCrossSellOpportunity(opportunity.id, reason.trim()),
+                    t('xsDismissError'),
+                  )
+                }
+                submitLabel={t('xsConfirmDismiss')}
+                busyLabel={t('xsWorking')}
+                busy={busy}
+                style={xsdDismissRowStyle}
+                submitTestId="cross-sell-record-dismiss"
+              >
                 <Field label={t('xsdWhyNotPursued')} name="reason" required>
                   {(p) => (
                     <TextInput
                       {...p}
                       name="reason"
+                      required
+                      minLength={3}
                       dir="auto"
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
@@ -176,22 +195,16 @@ export default function CrossSellOpportunityDetailPage() {
                     />
                   )}
                 </Field>
+                {/* ⚠️ `type="button"` ON THE CANCEL, inside a form: a `<button>` with no type
+                    defaults to SUBMIT, so a reader pressing «إلغاء» would have posted the form. */}
                 <Button
-                  disabled={busy || reason.trim().length < 3}
-                  onClick={() =>
-                    void run(
-                      () =>
-                        dismissCrossSellOpportunity(opportunity.id, reason.trim()),
-                      t('xsDismissError'),
-                    )
-                  }
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setDismissing(false)}
                 >
-                  {t('xsConfirmDismiss')}
-                </Button>
-                <Button variant="ghost" onClick={() => setDismissing(false)}>
                   {t('commonCancel')}
                 </Button>
-              </div>
+              </ActForm>
             ) : (
               /*
                * 🔴 THIS BUTTON SAID «Dismiss…» IN ENGLISH ON AN ARABIC SCREEN, and it is the THIRD

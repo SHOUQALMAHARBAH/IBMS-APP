@@ -205,6 +205,21 @@ export const POLICY = {
     claimDocError: 'تعذر إرسال هذا المستند — حاول مرة أخرى.',
     claimAssessmentHeading: 'التقييم',
     claimCompletionDateLabel: 'تاريخ الاكتمال (مسح المُقيِّم / التحقيق)',
+    /*
+     * 🔴 WALK 2 ROW 14's SECOND HALF — «حيث يكون الزرّ معطَّلاً لسبب آخر … يقول ذلك السبب».
+     *
+     * The adjuster's two stamps are write-once: once «المعاينة» is recorded the button is
+     * genuinely unavailable, and that is a FINISHED STATE rather than an empty box — so it keeps
+     * its `disabled` and says why, which is exactly the case the owner's row carves out.
+     *
+     * ⚠️ «سُجِّل» IS THE PRODUCT'S OWN VERB for this — `cmpLoggedToast`, `calWeekDeclared`,
+     * `renewalAlreadyRecorded` all use it — and the DATE is already printed above the buttons by
+     * `stamp()`, so the sentence says the fact and not the figure.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`.
+     */
+    claimAlreadyRecorded: 'سُجِّل هذا من قبل.',
     claimSurveyButton: 'تأكيد اكتمال المسح',
     claimInvestigationButton: 'تأكيد اكتمال التحقيق',
     claimSubmitButton: 'إرسال للتقييم',
@@ -629,6 +644,7 @@ export const POLICY = {
     claimDocError: 'That document could not be filed — try again.',
     claimAssessmentHeading: 'Assessment',
     claimCompletionDateLabel: 'Completion date (adjuster survey / investigation)',
+    claimAlreadyRecorded: 'This has already been recorded.',
     claimSurveyButton: 'Mark survey complete',
     claimInvestigationButton: 'Mark investigation complete',
     claimSubmitButton: 'Submit for assessment',
