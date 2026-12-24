@@ -257,7 +257,9 @@ export class GateOfficeService {
           purpose: 'SHARING_WITH_INSURER',
           consentRecordId,
           kind: 'INFORMATION_ANSWER',
-          dataCategories: [],
+          // What a company asks for before pricing is a description of the risk. The CATEGORY
+          // is the coarse word the register is filtered by; the labels beside it are the record.
+          dataCategories: ['RISK_DESCRIPTION'],
           sentBoxLabels: answers.map((a) => a.label),
           channel: 'PORTAL',
           sentByUserId: actor.id,

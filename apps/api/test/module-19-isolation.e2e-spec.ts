@@ -18,6 +18,7 @@ import {
   standUpCompany,
   standUpOffice,
   userIn,
+  was201,
 } from './utils/gate-fixture';
 
 /**
@@ -126,7 +127,7 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
         insuranceLine: 'Motor Comprehensive',
         insurerIds: [iA, iB, iC],
       })
-      .expect(201);
+      .expect(was201);
     rfq1 = (created.body as { id: string }).id;
     const lines = await rawPrisma.rFQInsurer.findMany({
       where: { rfqId: rfq1 },
@@ -152,15 +153,15 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
     await http()
       .post(`/rfq-gate/rfq-insurers/${lineA1}/send`)
       .set(bearer(office1.accessToken))
-      .expect(201);
+      .expect(was201);
     await http()
       .post(`/rfq-gate/rfq-insurers/${lineB1}/send`)
       .set(bearer(office1.accessToken))
-      .expect(201);
+      .expect(was201);
     await http()
       .post(`/rfq-gate/rfq-insurers/${lineA2}/send`)
       .set(bearer(office2.accessToken))
-      .expect(201);
+      .expect(was201);
     gateA1 = await gateIdOfLine(lineA1);
     gateB1 = await gateIdOfLine(lineB1);
     gateA2 = await gateIdOfLine(lineA2);
@@ -170,12 +171,12 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
       .post(`/company-gate/requests/${gateB1}/move`)
       .set(bearer(userB.accessToken))
       .send({ to: 'UNDER_REVIEW' })
-      .expect(201);
+      .expect(was201);
     await http()
       .post(`/company-gate/requests/${gateB1}/notes`)
       .set(bearer(userB.accessToken))
       .send({ body: B_NOTE })
-      .expect(201);
+      .expect(was201);
     await http()
       .post(`/company-gate/requests/${gateB1}/quotation-drafts`)
       .set(bearer(userB.accessToken))
@@ -186,7 +187,7 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
           .toISOString()
           .slice(0, 10),
       })
-      .expect(201);
+      .expect(was201);
   }, 300_000);
 
   afterAll(async () => {
@@ -500,7 +501,7 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
       await http()
         .post(`/company-gate/quotation-drafts/${draftId}/submit`)
         .set(bearer(userB.accessToken))
-        .expect(201);
+        .expect(was201);
       // Submitted is not approved: still nothing at the office.
       const pending = await http()
         .get(`/rfq-gate/rfq-insurers/${lineB1}`)
@@ -518,7 +519,7 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
       await http()
         .post(`/company-gate/quotation-drafts/${draftId}/approve`)
         .set(bearer(userB2.accessToken))
-        .expect(201);
+        .expect(was201);
 
       const after = await http()
         .get(`/rfq-gate/rfq-insurers/${lineB1}`)

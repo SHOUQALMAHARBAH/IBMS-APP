@@ -38,6 +38,18 @@ export function bearer(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
 }
 
+/**
+ * `.expect(was201)` — 201, and when it is not, the BODY in the failure. supertest's own
+ * `.expect(201)` says only «got 422», and which refusal it was is the whole of what one needs.
+ */
+export function was201(res: { status: number; body: unknown }): void {
+  if (res.status !== 201) {
+    throw new Error(
+      `expected 201, got ${res.status}: ${JSON.stringify(res.body).slice(0, 600)}`,
+    );
+  }
+}
+
 export function runTag(): string {
   return Math.random().toString(36).slice(2, 8);
 }
