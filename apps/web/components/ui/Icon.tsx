@@ -369,6 +369,16 @@ const PATHS = {
       <path d="M19 10l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L17 12.3l2-.3z" />
     </>
   ),
+  /** A formal application sent to a company and awaiting its answer. */
+  'application-sent': (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" />
+      <path d="M14 3v5h5" />
+      <path d="M19 8v3" />
+      <path d="M14 18h7" />
+      <path d="m18 15 3 3-3 3" />
+    </>
+  ),
   certificate: (
     <>
       <rect x="3" y="4" width="18" height="12" rx="2" />
@@ -417,6 +427,16 @@ const PATHS = {
       <path d="M3 18h18" />
       <path d="M3 18 5 7l5 5 2-7 2 7 5-5 2 11" />
       <circle cx="12" cy="21" r="0.5" />
+    </>
+  ),
+  /** Data leaving the office for a named recipient — the transfer register. */
+  'data-out': (
+    <>
+      <path d="M4 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3z" />
+      <path d="M4 6v6c0 1.7 3.1 3 7 3" />
+      <path d="M4 12v6c0 1.7 3.1 3 7 3" />
+      <path d="M14 18h7" />
+      <path d="m18 15 3 3-3 3" />
     </>
   ),
   database: (

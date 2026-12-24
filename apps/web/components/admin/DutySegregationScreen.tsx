@@ -25,6 +25,8 @@ import {
 import { formatDateTime } from '../../lib/i18n/format';
 import { DpoAssignmentSection } from '../admin/DpoAssignmentSection';
 import { LeadStaleThresholdSection } from '../admin/LeadStaleThresholdSection';
+import { QuotationValidityDaysSection } from '../module6/QuotationValidityDaysSection';
+import { m6PairStyle } from '../module6/module6.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
 /**
@@ -290,7 +292,12 @@ export function DutySegregationScreen() {
         screen itself (OFFICE_ADMINISTRATOR does not hold `lead.list.read`). ⚠️ Reported as a
         stated judgement rather than presented as the obvious home.
       */}
-      <LeadStaleThresholdSection canDeclare={canDeclare} />
+      {/* Module 6 — the office's own quotation validity, BESIDE the other office-wide figure:
+          stacked, the pane passed a screen and a half (decision 199 item 17). */}
+      <div style={m6PairStyle}>
+        <LeadStaleThresholdSection canDeclare={canDeclare} />
+        <QuotationValidityDaysSection canDeclare={canDeclare} />
+      </div>
     </>
   );
 }

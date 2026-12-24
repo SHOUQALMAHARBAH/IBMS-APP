@@ -105,7 +105,7 @@ Building the refusal the brief named would have shipped a gate v5 deliberately d
 | 42 | `updated_by` | `Organization.updatedByUserId` | different name |
 | 43 | `broker_kind` | `Organization.brokerKind` `BrokerKind` | holds |
 | 44 | `licensed_insurance_types` (derived) | `typesInScope`, in catalogue order | holds, derived |
-| 45 | `paid_up_capital_per_type` | `Organization.paidUpCapital` — **ONE** figure | **SHORT OF THE SPEC** |
+| 45 | `paid_up_capital_per_type` | `Organization.paidUpCapital` — **ONE** figure | ~~**SHORT OF THE SPEC**~~ ⟶ **2026-12-24 (module 6, part 0-f): holds.** `OrganizationCapitalSplit` records the office's own split of that one figure into general and life, in dated rows. The existing figure is untouched; an office that has not split it shows the one figure and «لم يُقسَّم بعد»; ⛔ no split is ever guessed, and the two parts must add up to the recorded figure |
 | 46 | `license_certificate_document_id` | `BrokerLicense.certificateDocumentId` NOT NULL | holds, stronger |
 | 47 | `renewal_requested_at` | `BrokerLicense.renewalRequestedAt`, write-once | holds, stronger |
 | 48 | `premises_tenure_document_id` | `Organization.premisesTenureDocumentId` | holds |
@@ -181,7 +181,7 @@ apart: a linked record's **company** facts are read-only to the office, while th
 | 9 | `tax_no` | `Organization.taxNumber` | different name |
 | 10 | `license_no` | `Organization.insurerLicenseNumber` | holds |
 | 11 | `licensing_authority_id` | `Organization.licensingAuthorityId` | holds |
-| 12 | `license_status_id` (derived) | **nothing to derive from** | **ABSENT** — see below |
+| 12 | `license_status_id` (derived) | ~~**nothing to derive from**~~ ⟶ `InsuranceCompanyLicenseTerm.expiresAt`, NOT NULL, written at registration | ~~**ABSENT** — see below~~ ⟶ **CORRECTED 2026-12-24 (module 6, part 0-f): NOT absent.** The expiry is stored when the operator registers the company (`insurance-company-registration.service.ts`), one row per term, and the status derives from that date. The original cell is kept struck through |
 | 13 | `business_model_id` | `Organization.businessModelId` to `BusinessModel` | holds |
 | 14 | `licensed_lines` | `InsurerLicensedLine` | holds |
 | 15 | `fs_rating` | `Insurer.financialStrengthRating` | holds — **and v5 confirms the placement** |
@@ -531,7 +531,7 @@ per-instalment credit and remittance clock) are exactly where §4 left them.
 |---|---|---|---|
 | 35 · 36 | `updated_at` · `updated_by` on the office's own record | «`Insurer` carries `createdAt` and nothing else» | `Insurer.updatedAt` · `Insurer.updatedByUserId`, stamped by the office's own edit and shown on the file. ⛔ Deliberately not Prisma's `@updatedAt`, which would stamp a deactivation as an edit |
 | 25 · 26 · 27 | `broker_relations_name` · `_email` · `_phone` | «holds» | **holds, and is now reachable.** The three columns existed and no screen wrote or showed them (measured 2026-12-23) — module 5's opening measurement found that, and this report's «holds» was true of the schema and silent about the screen. They are on the edit panel and the relationship tab now |
-| 12 | `license_status_id` | **ABSENT** | **still absent** — an insurer licence TERM is not part of module 5 |
+| 12 | `license_status_id` | **ABSENT** | ~~**still absent** — an insurer licence TERM is not part of module 5~~ ⟶ **CORRECTED 2026-12-24: it was never absent.** `InsuranceCompanyLicenseTerm` holds the licence number and its expiry from registration; this row and row 12 of the insurer sheet above both misread it |
 
 And one the sheet does not carry: the company's weekly rest days (`Insurer.restDays`,
 decision 200) are editable by the office now.

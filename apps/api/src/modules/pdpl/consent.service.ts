@@ -108,6 +108,24 @@ export class ConsentService {
     if (dto.leadId && !(await this.repo.leadExists(dto.leadId))) {
       throw new NotFoundException(`Lead ${dto.leadId} not found.`);
     }
+    /*
+     * 🔴 OWNER DECISION 218 RULING 2 — «الموافقة على الإفصاح لكلّ شركة تأمين باسمها».
+     * An insurer is named only on a CUSTOMER's disclosure consent. Anywhere else it would be a
+     * column that means nothing, and a marketing consent «for a company» is not a thing she ruled.
+     */
+    if (dto.insurerId) {
+      if (dto.purpose !== 'SHARING_WITH_INSURER' || !dto.customerId) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CONSENT_INSURER_ONLY_ON_DISCLOSURE',
+            "An insurer is named only on a customer's consent to share data with an insurer.",
+          ),
+        );
+      }
+      if (!(await this.repo.insurerExists(dto.insurerId))) {
+        throw new NotFoundException(`Insurer ${dto.insurerId} not found.`);
+      }
+    }
 
     /*
      * 🔴 OWNER DECISION 189 — THE VERSION IS RESOLVED HERE, AND A MISSING TEXT REFUSES.
@@ -152,6 +170,7 @@ export class ConsentService {
       customerId: dto.customerId ?? null,
       insuredPersonId: dto.insuredPersonId ?? null,
       leadId: dto.leadId ?? null,
+      insurerId: dto.insurerId ?? null,
       purpose: dto.purpose,
       isMarketing,
       granted: dto.granted,

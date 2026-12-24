@@ -241,7 +241,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      */
     /* ⚠️ 242 → 244 ON 2026-12-24 — module 5's `insurer-agreement.read` and `.manage` (owner
        decision 211 answer 6): no role in any real office holds either. */
-    expect(PERMISSION_CATALOGUE.length).toBe(244);
+    /* ⚠️ 244 → 249 ON 2026-12-24 — module 6's five codes, demo offices only. */
+    expect(PERMISSION_CATALOGUE.length).toBe(249);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -268,8 +269,14 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * the verb list — so the grid offers it as one row of states rather than two toggles, and
      * the toggle count below does not move.
      */
-    expect(crud.length).toBe(24);
-    expect(crud.flatMap(codesOfRow).length).toBe(65);
+    /*
+     * ⚠️ 24 → 26 FAMILIES AND 65 → 69 FAMILY CODES ON 2026-12-24: module 6's
+     * `insurance-application` and `cover-note`, each a `read` + `manage` pair and so a family by
+     * the rule, exactly as `insurer-agreement` above. `data-transfer.read` stands alone and is
+     * the one toggle the module adds (172 → 173 below).
+     */
+    expect(crud.length).toBe(26);
+    expect(crud.flatMap(codesOfRow).length).toBe(69);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*
@@ -350,8 +357,10 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * capability, not a read/create/update/deactivate family. ⛔ And it is NOT paired with a
        * read: whether an account has a paired authenticator is already on the user row that
        * `user.manage` serves, so a `user.mfa.read` would be a code nothing needs.
+       *
+       * 172 → 173 ON 2026-12-24: module 6's `data-transfer.read`, a single read with no pair.
        */
-      172,
+      173,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

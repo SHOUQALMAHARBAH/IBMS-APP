@@ -46,6 +46,7 @@ import {
 import { InsurerAgreementPane } from '../../../../components/insurer/InsurerAgreementPane';
 import { RecordPage } from '../../../../components/templates';
 import { InsurerFormTemplatesPane } from '../../../../components/insurer/InsurerFormTemplatesPane';
+import { ProductReferencesPane } from '../../../../components/module6/ProductReferencesPane';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { restDayWords } from '../../../../lib/calendar/weekday-words';
 import { formatDate } from '../../../../lib/i18n/format';
@@ -667,11 +668,24 @@ export default function InsurerDetailPage() {
            * Offering the whole catalogue would let a reader map a form for a line this insurer
            * does not write, which the server answers 422 — a refusal they could not have avoided.
            */
-          <InsurerFormTemplatesPane
-            insurerId={insurer.id}
-            lines={insurer.linesOffered}
-            canMap={canMapForm}
-          />
+          <>
+            <InsurerFormTemplatesPane
+              insurerId={insurer.id}
+              lines={insurer.linesOffered}
+              canMap={canMapForm}
+            />
+            {/*
+              🔴 OWNER DECISION 219 — the product reference number, per line, on the tab that
+              already holds what the office keeps PER LINE for this company (its forms). Read
+              by `insurer.read`, changed by `insurer.update`: the file's own two codes.
+            */}
+            {hasPermission(user, 'insurer.read') ? (
+              <ProductReferencesPane
+                insurerId={insurer.id}
+                canEdit={hasPermission(user, 'insurer.update')}
+              />
+            ) : null}
+          </>
         )}
       </RecordPage>
     </main>

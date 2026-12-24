@@ -335,6 +335,17 @@ describe('decision 131 — what the notification says a code controls', () => {
         'insurer-agreements',
         ['insurer', 'insurer-agreement-marks.controller.ts'],
       ],
+      // MODULE 6 (2026-12-24) — five codes over four controllers, one prefix each.
+      ['data-transfers', ['rfq', 'data-transfer.controller.ts']],
+      [
+        'insurance-applications',
+        ['placement-follow-up', 'insurance-application.controller.ts'],
+      ],
+      [
+        'quotation-letters',
+        ['placement-follow-up', 'quotation-letter.controller.ts'],
+      ],
+      ['cover-notes', ['placement-follow-up', 'cover-note.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];

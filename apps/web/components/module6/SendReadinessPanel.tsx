@@ -1,0 +1,334 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from '../../lib/auth/api-client';
+import { hasPermission } from '../../lib/auth/permissions';
+import { useAuth } from '../../lib/auth/auth-context';
+import { saveBlob } from '../../lib/download-blob';
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { formatDate } from '../../lib/i18n/format';
+import { useLanguage } from '../../lib/i18n/language-context';
+import type { TranslationKey } from '../../lib/i18n/translations';
+import { createConsentRecord } from '../../lib/pdpl/consent-api';
+import {
+  getConsentText,
+  type ConsentTextView,
+} from '../../lib/pdpl/consent-text-api';
+import {
+  downloadRfqPackage,
+  getSendReadiness,
+  type SendReadinessLine,
+} from '../../lib/rfq/module-6-api';
+import { Button, Note, Select, TextInput } from '../ui';
+import { RfqLineFormPanel } from './RfqLineFormPanel';
+import {
+  m6CardStyle,
+  m6CheckLabelStyle,
+  m6CheckStyle,
+  m6HeadingStyle,
+  m6HeldStyle,
+  m6QuietStyle,
+  m6RowStyle,
+  m6StackStyle,
+} from './module6.styles';
+
+const CHANNELS = [
+  { value: 'IN_PERSON', key: 'consentChannelInPerson' },
+  { value: 'PHONE', key: 'consentChannelPhone' },
+  { value: 'SIGNED_FORM', key: 'consentChannelSignedForm' },
+] as const satisfies readonly { value: string; key: TranslationKey }[];
+
+const FORM_SOURCE_KEY: Record<SendReadinessLine['formSource'], TranslationKey> =
+  {
+    INSURER_WORD_FILE: 'm6FormSourceWord',
+    INSURER_FORM: 'm6FormSourceInsurer',
+    OFFICE_FORM: 'm6FormSourceOffice',
+  };
+
+function channelWord(
+  channel: string | null,
+  t: (key: TranslationKey) => string,
+): string {
+  const found = CHANNELS.find((c) => c.value === channel);
+  return found ? t(found.key) : t('commonEmptyField');
+}
+
+/**
+ * 🔴 MODULE 6, PART 1 — WHAT STANDS BETWEEN A CHOSEN COMPANY AND THE SEND, ONE CARD PER COMPANY.
+ *
+ * Owner decision 218 ruling 3: «a company the customer has not agreed to does not receive his
+ * data». So the consent is PER COMPANY and each card carries its own box — UNTICKED, with the
+ * channel and the text version beside it. Nothing here is pre-ticked, and ticking one company's
+ * box says nothing about another's: each is its own consent record naming its own company.
+ *
+ * ⛔ THE API ENFORCES IT. This panel is where the employee does the work; `mark-sent` refuses a
+ * company with no consent whatever the screen shows, and `heldSubmissionId` is that refusal
+ * coming back — the card it names says why and puts the reader on its consent box.
+ */
+export function SendReadinessPanel({
+  rfqId,
+  names,
+  heldSubmissionId,
+  heldSentence,
+  reloadSignal,
+  onChanged,
+}: {
+  rfqId: string;
+  /** submissionId → the company's display name, from the request the page already holds. */
+  names: Record<string, string>;
+  heldSubmissionId: string | null;
+  heldSentence: string | null;
+  /** Bumped by the page when a send succeeded, so the cards re-read. */
+  reloadSignal: number;
+  onChanged: () => void;
+}) {
+  const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const canConsent = hasPermission(user, 'consent.manage');
+  const canFill = hasPermission(user, 'rfq.insurer.update');
+
+  const [lines, setLines] = useState<SendReadinessLine[] | null>(null);
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [consentText, setConsentText] = useState<ConsentTextView | null>(null);
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const [channel, setChannel] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [formFor, setFormFor] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const view = await getSendReadiness(rfqId);
+      // `?? []`: a payload with no lines is «nothing to prepare», not a crash. A fixture that
+      // answers this route with another route's body took the whole request page down (the
+      // class PR 119 met on `updatedAt` and PR 120 on `sourceFile`).
+      setLines(view?.lines ?? []);
+      setCustomerId(view?.customerId ?? null);
+      setLoadError(null);
+    } catch (err) {
+      // A reader without the code is shown the request as before; this panel is simply absent.
+      if (err instanceof ApiError && err.status === 403) {
+        setLines([]);
+        return;
+      }
+      setLoadError(actionErrorText(err, t, 'm6ReadinessLoadError'));
+    }
+  }, [rfqId, t]);
+
+  useEffect(() => {
+    void (async () => {
+      await load();
+    })();
+  }, [load, reloadSignal]);
+
+  useEffect(() => {
+    if (!canConsent) return;
+    void (async () => {
+      try {
+        setConsentText(await getConsentText());
+      } catch {
+        // No text read → the boxes stay inert, the same state as an office that published none.
+        setConsentText(null);
+      }
+    })();
+  }, [canConsent]);
+
+  useEffect(() => {
+    if (heldSubmissionId === null) return;
+    document
+      .getElementById(`m6-consent-${heldSubmissionId}`)
+      ?.scrollIntoView({ block: 'center' });
+  }, [heldSubmissionId]);
+
+  async function recordConsent(line: SendReadinessLine) {
+    if (customerId === null) return;
+    setBusy(line.submissionId);
+    setRowError((prev) => ({ ...prev, [line.submissionId]: '' }));
+    try {
+      await createConsentRecord({
+        customerId,
+        purpose: 'SHARING_WITH_INSURER',
+        granted: true,
+        channel: channel[line.submissionId],
+        insurerId: line.insurerId,
+      });
+      await load();
+      onChanged();
+    } catch (err) {
+      setRowError((prev) => ({
+        ...prev,
+        [line.submissionId]: actionErrorText(err, t, 'm6ConsentRecordError'),
+      }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function download(line: SendReadinessLine) {
+    setBusy(line.submissionId);
+    setRowError((prev) => ({ ...prev, [line.submissionId]: '' }));
+    try {
+      const blob = await downloadRfqPackage(line.submissionId);
+      saveBlob(blob, `${names[line.submissionId] ?? line.insurerId}.docx`);
+    } catch (err) {
+      setRowError((prev) => ({
+        ...prev,
+        [line.submissionId]: actionErrorText(err, t, 'm6PackageError'),
+      }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (loadError) return <p role="alert">{loadError}</p>;
+  if (lines === null || lines.length === 0) return null;
+
+  const inForce = consentText?.inForce ?? null;
+  const version = inForce === null ? null : String(inForce.versionNumber);
+
+  return (
+    <section style={m6StackStyle} data-testid="rfq-send-readiness">
+      <p style={m6QuietStyle}>{t('m6SendIntro')}</p>
+      <p style={m6QuietStyle}>{t('m6PackageHint')}</p>
+      {lines.map((line) => {
+        const name = names[line.submissionId] ?? line.insurerId;
+        const held = heldSubmissionId === line.submissionId;
+        const id = line.submissionId;
+        return (
+          <div
+            key={id}
+            style={held ? m6HeldStyle : m6CardStyle}
+            data-testid={`rfq-readiness-${id}`}
+            data-consent={line.consent ? 'granted' : 'missing'}
+          >
+            <h3 style={m6HeadingStyle}>{name}</h3>
+            {held && heldSentence ? (
+              <p role="alert" data-testid={`rfq-held-${id}`}>
+                {heldSentence}
+              </p>
+            ) : null}
+            {line.agreementSuspended ? (
+              <Note tone="warning" data-testid={`rfq-suspended-${id}`}>
+                {t('m6Suspended')}
+                {line.suspensionNote
+                  ? ` ${t('m6SuspendedReason', { السبب: line.suspensionNote })}`
+                  : ''}
+              </Note>
+            ) : null}
+
+            <div id={`m6-consent-${id}`} style={m6StackStyle}>
+              {line.consent ? (
+                <p style={m6QuietStyle} data-testid={`rfq-consent-granted-${id}`}>
+                  {t('m6ConsentGranted', {
+                    التاريخ: line.consent.grantedAt
+                      ? formatDate(line.consent.grantedAt, language)
+                      : t('commonEmptyField'),
+                    القناة: channelWord(line.consent.channel, t),
+                    الإصدار: line.consent.consentTextVersion,
+                  })}
+                </p>
+              ) : !canConsent ? (
+                <p style={m6QuietStyle}>{t('m6ConsentMissing')}</p>
+              ) : version === null ? (
+                <p role="status" data-consent-no-text="">
+                  {t('drConsentTextNotPublished')}
+                </p>
+              ) : (
+                <>
+                  <label style={m6CheckLabelStyle}>
+                    <TextInput
+                      type="checkbox"
+                      style={m6CheckStyle}
+                      checked={ticked[id] === true}
+                      onChange={(e) =>
+                        setTicked((prev) => ({ ...prev, [id]: e.target.checked }))
+                      }
+                      data-testid={`rfq-consent-box-${id}`}
+                    />
+                    <span>{t('m6ConsentBox', { الشركة: name })}</span>
+                  </label>
+                  <div style={m6RowStyle}>
+                    <Select
+                      aria-label={t('m6ConsentChannelFor', { الشركة: name })}
+                      value={channel[id] ?? ''}
+                      onChange={(e) =>
+                        setChannel((prev) => ({ ...prev, [id]: e.target.value }))
+                      }
+                      data-testid={`rfq-consent-channel-${id}`}
+                    >
+                      <option value="">{t('consentChannelLabel')}</option>
+                      {CHANNELS.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {t(c.key)}
+                        </option>
+                      ))}
+                    </Select>
+                    <span style={m6QuietStyle} data-testid={`rfq-consent-version-${id}`}>
+                      {t('m6ConsentTextVersion', { الإصدار: version })}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      disabled={
+                        busy === id || ticked[id] !== true || !channel[id]
+                      }
+                      onClick={() => void recordConsent(line)}
+                      data-testid={`rfq-consent-record-${id}`}
+                    >
+                      {t('m6ConsentRecord')}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <p style={m6QuietStyle} data-testid={`rfq-threshold-${id}`}>
+              {t('m6ColResponse')}
+              {': '}
+              {t(
+                line.thresholdSource === 'INSURER_AGREEMENT'
+                  ? 'm6ThresholdAgreement'
+                  : 'm6ThresholdOffice',
+                { العدد: line.followUpThresholdDays },
+              )}
+            </p>
+
+            <div style={m6RowStyle}>
+              <span style={m6QuietStyle} data-testid={`rfq-form-source-${id}`}>
+                {t(FORM_SOURCE_KEY[line.formSource])}
+                {' · '}
+                {t(line.formFilled ? 'm6FormFilled' : 'm6FormNotFilled')}
+              </span>
+              {canFill ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setFormFor(id)}
+                    data-testid={`rfq-form-open-${id}`}
+                  >
+                    {t('m6FormFill')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={busy === id}
+                    onClick={() => void download(line)}
+                    data-testid={`rfq-package-${id}`}
+                  >
+                    {t('m6PackageDownload')}
+                  </Button>
+                </>
+              ) : null}
+            </div>
+            {rowError[id] ? <p role="alert">{rowError[id]}</p> : null}
+          </div>
+        );
+      })}
+      <RfqLineFormPanel
+        submissionId={formFor}
+        companyName={formFor ? (names[formFor] ?? '') : ''}
+        onClose={() => setFormFor(null)}
+        onSaved={() => void load()}
+      />
+    </section>
+  );
+}

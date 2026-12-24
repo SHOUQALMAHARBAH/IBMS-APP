@@ -1,3 +1,4 @@
+import { RFQ_PACKAGE_DATA_CATEGORIES } from './rfq-package.config';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import {
@@ -352,6 +353,49 @@ export class RfqService {
    * ⛔ NOT BUILT HERE: a company's OWN agreed figure (`InsurerAgreement.quoteResponseDays`)
    * replacing this one. That is module 6's wiring (module 5 Part 3), recorded in module 6's paper.
    */
+  /**
+   * 🔴 MODULE 6 ITEM 4 — WHAT EACH COMPANY'S LINE STARTS ON.
+   *
+   * The response time is the company's own (`InsurerAgreement.quoteResponseDays`, owner
+   * decision 211), and only where its agreement names none does the request's figure apply —
+   * which is the office's `rfq_quote_response` row unless the employee named one. So three
+   * companies on one request may carry three numbers, and each is counted on its own week.
+   *
+   * ⚠️ Written ONCE, when the company is put on the request. Nothing recomputes a line later, so
+   * an agreement changed tomorrow does not move a request sent today.
+   *
+   * The form version is pinned in the same read (owner decision 204 ruling 2).
+   */
+  private async lineTermsFor(
+    rfq: {
+      followUpThresholdDays: number;
+      insuranceLineId: string | null;
+      officeInsuranceLineId: string | null;
+    },
+    insurerIds: readonly string[],
+  ): Promise<
+    Map<
+      string,
+      { followUpThresholdDays: number; formTemplateId: string | null }
+    >
+  > {
+    const agreements = await this.rfqs.agreementTermsFor(insurerIds);
+    const forms = await this.rfqs.currentFormTemplateIds(insurerIds, rfq);
+    return new Map(
+      insurerIds.map((insurerId) => {
+        const own = agreements.get(insurerId)?.quoteResponseDays ?? null;
+        return [
+          insurerId,
+          {
+            followUpThresholdDays:
+              own !== null && own >= 1 ? own : rfq.followUpThresholdDays,
+            formTemplateId: forms.get(insurerId) ?? null,
+          },
+        ];
+      }),
+    );
+  }
+
   private async followUpThresholdFor(dto: CreateRfqDto): Promise<number> {
     if (dto.followUpThresholdDays !== undefined) {
       return dto.followUpThresholdDays;
@@ -943,9 +987,17 @@ export class RfqService {
       },
     });
 
+    const lineTerms = await this.lineTermsFor(rfq, insurerIds);
     for (const insurerId of insurerIds) {
       try {
-        await this.rfqs.createInsurerSubmission(rfq.id, insurerId);
+        await this.rfqs.createInsurerSubmission(
+          rfq.id,
+          insurerId,
+          lineTerms.get(insurerId) as {
+            followUpThresholdDays: number;
+            formTemplateId: string | null;
+          },
+        );
       } catch (err) {
         if (isUniqueViolation(err)) continue;
         throw err;
@@ -1090,10 +1142,18 @@ export class RfqService {
       await this.rfqs.findExistingShortlistInsurerIds(rfqId, insurerIds),
     );
     const added: string[] = [];
+    const lineTerms = await this.lineTermsFor(visible.rfq, insurerIds);
     for (const insurerId of insurerIds) {
       if (alreadyOn.has(insurerId)) continue;
       try {
-        await this.rfqs.createInsurerSubmission(rfqId, insurerId);
+        await this.rfqs.createInsurerSubmission(
+          rfqId,
+          insurerId,
+          lineTerms.get(insurerId) as {
+            followUpThresholdDays: number;
+            formTemplateId: string | null;
+          },
+        );
         added.push(insurerId);
       } catch (err) {
         if (isUniqueViolation(err)) continue;
@@ -1143,6 +1203,24 @@ export class RfqService {
    * already-sent row refuses through the engine's own illegal-move path rather than through a
    * second check here.
    */
+  /** One company line the actor may see, or 404 — the door every per-line read goes through. */
+  async findVisibleSubmission(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<RfqInsurerWithParents> {
+    const submission = await this.rfqs.findInsurerSubmissionById(submissionId);
+    if (!submission) throw new NotFoundException('RFQ submission not found');
+    try {
+      await this.assertCustomerVisible(
+        submission.rfq.opportunity.customerId,
+        actor,
+      );
+    } catch {
+      throw new NotFoundException('RFQ submission not found');
+    }
+    return submission;
+  }
+
   async markInsurerSent(
     submissionId: string,
     actor: AuthenticatedUser,
@@ -1170,12 +1248,58 @@ export class RfqService {
      * The engine's `data` passthrough is what makes the pair atomic, and it is the same mechanism
      * `transitionInsurer` uses for `respondedAt`.
      */
+    /*
+     * 🔴 OWNER DECISION 218 RULING 3 — «شركةٌ لم يوافق العميلُ عليها لا تستلمُ بياناتِه».
+     *
+     * A NEW REFUSAL BY THE OWNER, and it is enforced HERE, in the api, on the one route that
+     * sends: no screen state can get around it. The consent read is for THIS customer and THIS
+     * insurer by id — a consent that names another company, or names none, opens nothing.
+     * ⛔ ONLY THIS COMPANY IS HELD. The route acts on one line, so the others are untouched by
+     * construction and are sent by their own calls.
+     */
+    const customerId = submission.rfq.opportunity.customerId;
+    const consent = (
+      await this.rfqs.activeDisclosureConsents(customerId, [
+        submission.insurerId,
+      ])
+    ).get(submission.insurerId);
+    if (consent === undefined) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RFQ_SEND_HELD_NO_CONSENT',
+          'The customer has not consented to sharing data with this insurer, so the request is not sent to it (owner decision 218 ruling 3). Record the consent for this insurer, then send. The other insurers on the request are not affected.',
+        ),
+      );
+    }
+
+    /*
+     * 🔴 ITEM 3 — «Every send writes one data-transfer row in the same transaction … No row, no
+     * send». The row is written INSIDE the transition's transaction, so the two commit or fail
+     * together; and a deferred constraint trigger on `RFQInsurer` refuses any commit that moved
+     * a line to SENT without one, so the rule holds for a writer that is not this method.
+     */
+    const sentAt = new Date();
     await this.workflow.transition({
       entityType: 'RFQInsurer',
       entityId: submissionId,
       toStatus: 'SENT',
       actorUserId: actor.id,
-      data: { sentAt: new Date() },
+      data: { sentAt, sendChannel: 'DOWNLOADED_BY_EMPLOYEE' },
+      inTransaction: async (tx) => {
+        await tx.dataTransferRecord.create({
+          data: {
+            rfqInsurerId: submissionId,
+            insurerId: submission.insurerId,
+            customerId,
+            purpose: 'SHARING_WITH_INSURER',
+            consentRecordId: consent.id,
+            dataCategories: [...RFQ_PACKAGE_DATA_CATEGORIES],
+            channel: 'DOWNLOADED_BY_EMPLOYEE',
+            sentByUserId: actor.id,
+            sentAt,
+          },
+        });
+      },
     });
 
     await this.safeAudit({
@@ -1697,7 +1821,8 @@ export class RfqService {
       if (
         !isFollowUpDue(
           submission.sentAt,
-          submission.rfq.followUpThresholdDays,
+          submission.followUpThresholdDays ??
+            submission.rfq.followUpThresholdDays,
           now,
           calendar,
         )
@@ -1718,7 +1843,9 @@ export class RfqService {
               followUpAlert: true,
               rfqId: submission.rfqId,
               insurerId: submission.insurerId,
-              followUpThresholdDays: submission.rfq.followUpThresholdDays,
+              followUpThresholdDays:
+                submission.followUpThresholdDays ??
+                submission.rfq.followUpThresholdDays,
               sentAt: submission.sentAt?.toISOString() ?? null,
             },
           });

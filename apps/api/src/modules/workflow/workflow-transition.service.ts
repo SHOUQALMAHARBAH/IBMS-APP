@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import {
   discardableEntity,
   discardedRefusal,
@@ -36,6 +37,13 @@ export interface TransitionParams<E extends WorkflowEntityType> {
    *  not thrown, so a notification/timer bug never rolls back — or hides —
    *  an already-committed, already-audited state change. */
   sideEffect?: (record: { id: string; status: string }) => Promise<void>;
+  /**
+   * MODULE 6 ITEM 3 — a write that must COMMIT OR FAIL WITH the status change: the data-transfer
+   * row of a request for quotes («No row, no send»). Runs inside the transition's transaction,
+   * after the status-conditional update and before the audit row; a throw rolls all three back.
+   * ⛔ Not for notifications or timers — those are `sideEffect`, which must never undo a move.
+   */
+  inTransaction?: (tx: TenantTransactionClient) => Promise<void>;
 }
 
 /**
@@ -65,8 +73,15 @@ export class WorkflowTransitionService {
   async transition<E extends WorkflowEntityType>(
     params: TransitionParams<E>,
   ): Promise<{ id: string; status: string }> {
-    const { entityType, entityId, toStatus, actorUserId, data, sideEffect } =
-      params;
+    const {
+      entityType,
+      entityId,
+      toStatus,
+      actorUserId,
+      data,
+      sideEffect,
+      inTransaction,
+    } = params;
     const delegate = getWorkflowDelegate(this.prisma.client, entityType);
 
     const current = await delegate.findUnique({ where: { id: entityId } });
@@ -155,6 +170,8 @@ export class WorkflowTransitionService {
             `${entityType} ${entityId} not found immediately after transition`,
           );
         }
+
+        if (inTransaction) await inTransaction(tx);
 
         const entry = await this.audit.recordInTransaction(tx, {
           userId: actorUserId,

@@ -92,11 +92,24 @@ const API_SRC = path.join(__dirname, '..');
  *
  * ⟶ Each is a single-file, size-bounded, memory-buffered upload by an authenticated holder of a
  * named code: the same shape as the import route, at 8 MiB a request.
+ *
+ * ## 3 -> 4 ON 2026-12-24 (MODULE 6 ITEM 14), AND THE ACKNOWLEDGEMENT WAS RE-READ AGAIN
+ *
+ * `scripts/audit-check.mjs` was read before this line was added: `ACKNOWLEDGED` is still EMPTY, so
+ * no accepted advisory rests on reachability and a fourth route moves nobody's grounds.
+ *
+ * `placement-follow-up/cover-note.controller.ts` — `POST /cover-notes`, the stamped cover note an
+ * insurance company issued. Gated on `cover-note.manage`, which NO ROLE IN ANY REAL OFFICE HOLDS
+ * (the module's brief: demo offices only), so outside them it is reachable by nobody until an
+ * office grants the code itself. Authenticated session; the same
+ * `limits: { fileSize: 8 MiB, files: 1 }`; no `fileFilter`; the store's own 2 MiB refuses a larger
+ * file with its Arabic sentence. The same shape as the three above.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
   'modules/customer/legacy-import.controller.ts',
   'modules/insurer/insurer-agreement.controller.ts',
   'modules/insurer/office-insurer-form.controller.ts',
+  'modules/placement-follow-up/cover-note.controller.ts',
 ];
 
 /** The three spellings that make a route multipart in a Nest application. */

@@ -191,6 +191,27 @@ export function legalDisplayName(
 }
 
 /**
+ * AN INSURANCE COMPANY AS MODULE 6's VIEWS CARRY IT — both halves nullable, or no company at all.
+ *
+ * A cover note recorded before the module may have no quotation and so no company; the placement
+ * views carry the name as two nullable strings. This adapts that shape to `legalDisplayName` and
+ * adds no rule of its own. Empty string when there is no name, so the CALLER words the absence
+ * — ⛔ never an id, and never a dash invented here.
+ */
+export function nullableLegalDisplayName(
+  insurer: { legalName?: string | null; legalNameAr?: string | null } | null,
+  language: Language,
+): string {
+  if (!insurer) return '';
+  const latin = insurer.legalName?.trim() ?? '';
+  const arabic = insurer.legalNameAr?.trim() ?? '';
+  return legalDisplayName(
+    { legalName: latin || arabic, legalNameAr: arabic || null },
+    language,
+  );
+}
+
+/**
  * AN OFFICE'S OWN DEPARTMENT OR BRANCH, in the reader's language — the shape where BOTH halves
  * are nullable, which no other helper in this file has to handle.
  *

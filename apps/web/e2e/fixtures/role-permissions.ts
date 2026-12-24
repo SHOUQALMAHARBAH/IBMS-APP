@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 527 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 540 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -37,6 +37,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'complaint.escalate',
     'complaint.log',
     'conflict-of-interest.register.read',
+    'cover-note.read',
     'cross-sell.detect',
     'cross-sell.read',
     'customer-file.all-owners.read',
@@ -50,6 +51,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'dashboard.financial.view',
     'dashboard.policy.view',
     'dashboard.sales.view',
+    'data-transfer.read',
     'department.read',
     'email.integration.read',
     'employee-performance.view',
@@ -60,6 +62,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'endorsement.read',
     'financial-report.view',
     'incident.report',
+    'insurance-application.read',
     'insurer-accounting.read',
     'insurer-agreement.manage',
     'insurer-agreement.read',
@@ -159,6 +162,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'customer.read',
     'dashboard.compliance.view',
     'data-sharing.request',
+    'data-transfer.read',
     'document-history.read',
     'document.create',
     'document.read',
@@ -168,6 +172,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'incident.notify-regulator',
     'incident.report',
     'information-asset.manage',
+    'insurance-application.read',
     'insurer-agreement.read',
     'insurer.read',
     'interaction.log',
@@ -211,6 +216,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'customer.all-owners.read',
     'dashboard.compliance.view',
     'data-sharing.approve',
+    'data-transfer.read',
     'document.delete-override',
     'dpa.approve',
     'dpia.review',
@@ -408,6 +414,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'comparison.read',
     'conflict-of-interest.disclose',
     'consent.manage',
+    'cover-note.manage',
+    'cover-note.read',
     'customer-file.all-owners.read',
     'customer.all-owners.read',
     'customer.read',
@@ -421,6 +429,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'endorsement.discard',
     'endorsement.read',
     'incident.report',
+    'insurance-application.manage',
+    'insurance-application.read',
     'insurer-agreement.read',
     'insurer.company.link',
     'insurer.directory.read',
@@ -462,6 +472,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'risk-profile.update',
   ],
   "POLICY_CHECKING_OFFICER": [
+    'cover-note.read',
     'dashboard.policy.view',
     'policy.all-owners.read',
     'policy.check',
@@ -477,6 +488,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'comparison.read',
     'complaint.log',
     'consent.manage',
+    'cover-note.read',
     'cross-sell.convert',
     'cross-sell.detect',
     'cross-sell.read',
@@ -492,6 +504,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'endorsement.read',
     'feedback.log',
     'incident.report',
+    'insurance-application.read',
     'insurer.directory.read',
     'insurer.master.read',
     'insurer.read',
@@ -586,7 +599,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 244 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 249 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -730,6 +743,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'comparison.build', module: 'insurance-operations', description: "Build/rebuild the quote comparison matrix from the current-version quotations", scope: 'OFFICE' },
   { code: 'comparison.read', module: 'insurance-operations', description: "List/read the quote comparison matrix", scope: 'OFFICE' },
   { code: 'conflict-of-interest.disclose', module: 'insurance-operations', description: "Record the mandatory conflict-of-interest disclosure for a flagged recommendation before it can be sent (Process 16). The acknowledger must differ from the drafter (assertDifferentActors).", scope: 'OFFICE' },
+  { code: 'cover-note.manage', module: 'insurance-operations', description: "Record a cover note issued by an insurance company for the quotation the customer accepted: upload the stamped file and enter the hour and minute it starts and ends. A recorded cover note is not edited or deleted", scope: 'OFFICE' },
+  { code: 'cover-note.read', module: 'insurance-operations', description: "Read cover notes: the temporary cover an insurance company issues before the policy, with its number, the hour and minute it starts and ends, the quotation it belongs to, and the stamped file the office uploaded. It does not permit recording a cover note", scope: 'OFFICE' },
   { code: 'email.integration.manage', module: 'insurance-operations', description: "Connect, test or disconnect this office's own outbound mailbox (Part I §6). Holds the OAuth consent that lets the platform send as a real company address, so it is administrator-only.", scope: 'OFFICE' },
   { code: 'email.integration.read', module: 'insurance-operations', description: "See which mailbox this office sends from and whether it is working (Part I §6). Never exposes the stored credential.", scope: 'OFFICE' },
   { code: 'endorsement.all-owners.read', module: 'insurance-operations', description: "See any Endorsement regardless of owner (Finance handles the premium adjustment an endorsement produces)", scope: 'OFFICE' },
@@ -737,6 +752,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'endorsement.create', module: 'insurance-operations', description: "Request a positive/negative endorsement", scope: 'OFFICE' },
   { code: 'endorsement.discard', module: 'insurance-operations', description: "Mark an endorsement raised in error as discarded, before it is applied — terminal, with a mandatory reason", scope: 'OFFICE' },
   { code: 'endorsement.read', module: 'insurance-operations', description: "List/read endorsements, their premium adjustment, the tied commission reversal, the refund approval state and the versioned coverage schedule", scope: 'OFFICE' },
+  { code: 'insurance-application.manage', module: 'insurance-operations', description: "Record the formal insurance application to the company whose quotation the customer accepted, with the date the company received it; record the company's answer; and issue the acceptance letter to that company and the apology letters to the others. Nothing here issues a policy, and an application that becomes deemed accepted issues nothing by itself", scope: 'OFFICE' },
+  { code: 'insurance-application.read', module: 'insurance-operations', description: "Read the formal insurance applications made to insurance companies after a customer accepts a quotation: the date the company received each one, the last day it may refuse in writing, the company's answer, whether the application is deemed accepted, and the acceptance and apology letters issued. It does not permit recording an application, an answer or a letter", scope: 'OFFICE' },
   { code: 'insurance-line.create', module: 'insurance-operations', description: "Add a line of business to this office's vocabulary", scope: 'OFFICE' },
   { code: 'insurance-line.update', module: 'insurance-operations', description: "Correct a line of business this office added", scope: 'OFFICE' },
   { code: 'insurer-agreement.manage', module: 'insurance-operations', description: "Record this office's agreement with an insurance company and change its terms. A change never overwrites: it adds a new dated version and keeps the previous one, which can no longer be edited or removed. No term is mandatory, and none of them computes a deadline or an amount. It does NOT permit setting commission rates, which is a separate code", scope: 'OFFICE' },
@@ -796,6 +813,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'cross-border-transfer.approve', module: 'pdpl', description: "Approve a cross-border personal-data transfer", scope: 'OFFICE' },
   { code: 'data-sharing.approve', module: 'pdpl', description: "Approve a third-party data-sharing request", scope: 'OFFICE' },
   { code: 'data-sharing.request', module: 'pdpl', description: "Request a one-off data share with a third party", scope: 'OFFICE' },
+  { code: 'data-transfer.read', module: 'pdpl', description: "Read the register of data transfers to insurance companies: each time a request for quotes was sent, to which company, for which customer, for what purpose, which categories of data it carried, who sent it and when, and the customer's consent the send relied on. A row is written only by the send itself; this permission does not permit sending, changing or deleting anything", scope: 'OFFICE' },
   { code: 'dpia.review', module: 'pdpl', description: "Review a DPIA screening result / escalate to a Full DPIA", scope: 'OFFICE' },
   { code: 'dpo-workspace.view', module: 'pdpl', description: "View the DPO Workspace aggregate screen (consent, DSR, incident, DPIA, Legal Hold, cross-border transfer registers)", scope: 'OFFICE' },
   { code: 'dsr.close', module: 'pdpl', description: "Close a Data Subject Request (never closeable while a retention flag is open)", scope: 'OFFICE' },

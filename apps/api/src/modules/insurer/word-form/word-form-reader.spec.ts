@@ -7,6 +7,7 @@ import {
   readWordForm,
   WordFormRefused,
   WORD_FORM_MAX_BYTES,
+  WORD_FORM_MAX_PROPOSED_FIELDS,
   type WordFormRefusal,
 } from './word-form-reader';
 
@@ -125,6 +126,7 @@ describe('the three sample forms — what is proposed', () => {
     expect(readWordForm(sample('sample-4-no-fields.docx'))).toEqual({
       fields: [],
       unrecognised: [],
+      fieldsFound: 0,
     });
   });
 });
@@ -349,5 +351,166 @@ describe('🔴 found by review before merge — each was accepted, or never answ
       parts.length,
     );
     expect(refusalOf(withExtra)).toBe('WORD_FORM_NOT_A_WORD_DOCUMENT');
+  });
+});
+
+/*
+ * MODULE 6, PART 0 — FOUR GAPS THE COORDINATOR MEASURED ON HIS OWN FILES. Each file is built
+ * here, from sample 1 altered in one place, so the bytes that passed are the bytes now refused.
+ */
+function bodyWith(inner: string): string {
+  return (
+    `<w:document xmlns:w="${W_NS}"><w:body>` +
+    `<w:p><w:r><w:t>الاسم: ________</w:t></w:r></w:p>${inner}</w:body></w:document>`
+  );
+}
+
+describe('module 6 part 0 (a) — a field code that runs or fetches when the file is opened', () => {
+  const instructions = [
+    'DDE cmd "/c calc" x',
+    'DDEAUTO c:\\\\windows\\\\system32\\\\cmd.exe "/k calc"',
+    'INCLUDETEXT "\\\\\\\\host\\\\share\\\\a.docx"',
+    'INCLUDEPICTURE "http://example.invalid/p.png" \\d',
+  ];
+
+  it.each(instructions)('as w:fldSimple — %s', (instruction) => {
+    const xml = bodyWith(
+      `<w:p><w:fldSimple w:instr=" ${instruction.replace(/"/g, '&quot;')} "><w:r><w:t>x</w:t></w:r></w:fldSimple></w:p>`,
+    );
+    expect(refusalOf(sampleWith({ 'word/document.xml': xml }))).toBe(
+      'WORD_FORM_HAS_ACTIVE_FIELD',
+    );
+  });
+
+  it.each(instructions)(
+    'as w:instrText SPLIT over several runs — %s',
+    (instruction) => {
+      // Cut inside the keyword itself: «INCLU» in one run, «DETEXT …» in the next.
+      const cut = 3;
+      const piece = (text: string): string =>
+        `<w:r><w:instrText xml:space="preserve">${text.replace(/"/g, '&quot;')}</w:instrText></w:r>`;
+      const xml = bodyWith(
+        `<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r>` +
+          piece(` ${instruction.slice(0, cut)}`) +
+          piece(instruction.slice(cut, cut + 4)) +
+          piece(instruction.slice(cut + 4)) +
+          `<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>x</w:t></w:r>` +
+          `<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`,
+      );
+      expect(refusalOf(sampleWith({ 'word/document.xml': xml }))).toBe(
+        'WORD_FORM_HAS_ACTIVE_FIELD',
+      );
+    },
+  );
+
+  it('…also in a HEADER, and nested inside another field', () => {
+    const nested =
+      `<w:hdr xmlns:w="${W_NS}"><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r>` +
+      `<w:r><w:instrText> IF </w:instrText></w:r>` +
+      `<w:r><w:fldChar w:fldCharType="begin"/></w:r>` +
+      `<w:r><w:instrText> DDEAUTO a b </w:instrText></w:r>` +
+      `<w:r><w:fldChar w:fldCharType="end"/></w:r>` +
+      `<w:r><w:instrText> = 1 </w:instrText></w:r>` +
+      `<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:hdr>`;
+    expect(refusalOf(sampleWith({ 'word/header1.xml': nested }))).toBe(
+      'WORD_FORM_HAS_ACTIVE_FIELD',
+    );
+  });
+
+  it('⚠️ non-vacuity: an ordinary field (a page number, a date) is ACCEPTED', () => {
+    const xml = bodyWith(
+      `<w:p><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>` +
+        `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> DATE \\@ "yyyy" </w:instrText></w:r>` +
+        `<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`,
+    );
+    expect(refusalOf(sampleWith({ 'word/document.xml': xml }))).toBe(
+      'ACCEPTED',
+    );
+  });
+});
+
+describe('module 6 part 0 (b) — an embedded object', () => {
+  it('a part under word/embeddings/', () => {
+    expect(
+      refusalOf(
+        sampleWith({ 'word/embeddings/Microsoft_Excel_Sheet1.xlsx': 'PK' }),
+      ),
+    ).toBe('WORD_FORM_HAS_EMBEDDED_OBJECT');
+  });
+
+  it('a w:object that draws one, even when its part has another name', () => {
+    const xml = bodyWith(
+      `<w:p><w:r><w:object><o:OLEObject xmlns:o="urn:schemas-microsoft-com:office:office" Type="Embed" ProgID="Package"/></w:object></w:r></w:p>`,
+    );
+    expect(refusalOf(sampleWith({ 'word/document.xml': xml }))).toBe(
+      'WORD_FORM_HAS_EMBEDDED_OBJECT',
+    );
+  });
+
+  it('an ActiveX control placed by w:control and a relationship, outside word/activex/', () => {
+    const rels =
+      `<Relationships xmlns="${RELS_NS}"><Relationship Id="rId7" ` +
+      `Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/control" ` +
+      `Target="controls/c1.xml"/></Relationships>`;
+    expect(
+      refusalOf(sampleWith({ 'word/_rels/settings.xml.rels': rels })),
+    ).toBe('WORD_FORM_HAS_EMBEDDED_OBJECT');
+    const xml = bodyWith(
+      `<w:p><w:r><w:control w:name="c1" r:id="rId7" xmlns:r="x"/></w:r></w:p>`,
+    );
+    expect(refusalOf(sampleWith({ 'word/document.xml': xml }))).toBe(
+      'WORD_FORM_HAS_EMBEDDED_OBJECT',
+    );
+  });
+});
+
+describe('module 6 part 0 (c) — a file with far more blanks than a form holds', () => {
+  it('proposes the first 300 and SAYS how many it found', () => {
+    const paragraphs = Array.from(
+      { length: 5000 },
+      (_, i) => `<w:p><w:r><w:t>خانة ${i + 1}: ________</w:t></w:r></w:p>`,
+    ).join('');
+    const proposal = readWordForm(
+      sampleWith({ 'word/document.xml': bodyWith(paragraphs) }),
+    );
+    expect(proposal.fields).toHaveLength(WORD_FORM_MAX_PROPOSED_FIELDS);
+    expect(proposal.fieldsFound).toBe(5001);
+    // The ones kept are the FIRST ones, in the document's order.
+    expect(proposal.fields[1].labelAr).toBe('خانة 1');
+  });
+
+  it('⚠️ and an ordinary form reports exactly what it proposes', () => {
+    const proposal = readWordForm(sample('sample-1-table.docx'));
+    expect(proposal.fieldsFound).toBe(proposal.fields.length);
+  });
+});
+
+describe('module 6 part 0 (d) — two forms SAVED BY A REAL WORD PROCESSOR (LibreOffice Writer 24.2)', () => {
+  it('a table written as a web page and saved as .docx', () => {
+    const name = 'sample-6-saved-by-libreoffice-table.docx';
+    expect(refusalOf(sample(name))).toBe('ACCEPTED');
+    expect(
+      readWordForm(sample(name)).fields.map((f) => [f.labelAr, f.dataType]),
+    ).toEqual([
+      ['اسم المسافر', 'TEXT'],
+      ['رقم جواز السفر', 'TEXT'],
+      ['تاريخ المغادرة', 'DATE'],
+      ['تاريخ العودة', 'DATE'],
+      ['وجهة السفر', 'TEXT'],
+      ['عدد المسافرين', 'NUMBER'],
+      ['رقم الهاتف', 'TEXT'],
+      ['توقيع طالب التأمين', 'TEXT'],
+    ]);
+  });
+
+  it('sample 3 opened and saved again: the same fields come back', () => {
+    const resaved = readWordForm(
+      sample('sample-7-saved-by-libreoffice-checkboxes.docx'),
+    );
+    const original = readWordForm(sample('sample-3-checkboxes.docx'));
+    expect(
+      resaved.fields.map((f) => [f.labelAr, f.dataType, f.options]),
+    ).toEqual(original.fields.map((f) => [f.labelAr, f.dataType, f.options]));
+    expect(resaved.fields).toHaveLength(7);
   });
 });

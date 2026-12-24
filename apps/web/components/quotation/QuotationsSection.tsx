@@ -1,5 +1,17 @@
 'use client';
 
+import {
+  coverageDraftFrom,
+  coverageInput,
+  EMPTY_COVERAGE,
+  QuotationCoverageFields,
+  QuotationCoverageSummary,
+  type CoverageDraft,
+} from '../module6/QuotationCoverageFields';
+import {
+  getCoverageTerms,
+  type CoverageTermLists,
+} from '../../lib/rfq/module-6-api';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   captureQuotation,
@@ -198,6 +210,40 @@ export function QuotationsSection({
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
   useFocusFirstFieldError(fieldErrorsByName);
   const [busy, setBusy] = useState(false);
+  /*
+   * 🔴 MODULE 6 ITEM 8 (owner decision 175) — the coverage picks, kept BESIDE the term form
+   * rather than inside `FormState`: they are lists and a date, not the strings that form holds.
+   */
+  const [coverage, setCoverage] = useState<CoverageDraft>(EMPTY_COVERAGE);
+  const [coverageTerms, setCoverageTerms] = useState<CoverageTermLists | null>(
+    null,
+  );
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const lists = await getCoverageTerms(rfqId);
+        /*
+         * Read field by field: a body that is not this route's (a fixture that answers every
+         * unknown path with one payload) is «no lists», not `undefined.map` taking the request
+         * page down — the class PR 119 met on `updatedAt`.
+         */
+        if (!cancelled)
+          setCoverageTerms({
+            family: lists?.family ?? null,
+            sumInsuredKinds: lists?.sumInsuredKinds ?? [],
+            namedPerils: lists?.namedPerils ?? [],
+            extensions: lists?.extensions ?? [],
+          });
+      } catch {
+        // No lists → the form shows «no coverage lists for this line» and saves without picks.
+        if (!cancelled) setCoverageTerms(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [rfqId]);
 
   /*
    * «{الخانة}» IS THIS SCREEN'S OWN WORD FOR THE FIELD — her ruling in as many words.
@@ -252,6 +298,7 @@ export function QuotationsSection({
   function startCapture() {
     setMode('capture');
     setForm(EMPTY_FORM);
+    setCoverage(EMPTY_COVERAGE);
     setCaptureInsurerId('');
     setFormError(null);
     setFieldErrorsByName({});
@@ -260,6 +307,7 @@ export function QuotationsSection({
   function startRevise(chain: QuotationChain) {
     setMode({ reviseId: chain.current.id });
     setForm(formFor(chain.current));
+    setCoverage(coverageDraftFrom(chain.current));
     setFormError(null);
     setFieldErrorsByName({});
   }
@@ -283,11 +331,13 @@ export function QuotationsSection({
           rfqId,
           insurerId: captureInsurerId,
           ...toTermsInput(form),
+          ...coverageInput(coverage),
         });
       } else {
         const notes = form.negotiationNotes.trim();
         await reviseQuotation(mode.reviseId, {
           ...toTermsInput(form),
+          ...coverageInput(coverage),
           negotiationNotes: notes.length > 0 ? notes : undefined,
         });
       }
@@ -440,6 +490,7 @@ export function QuotationsSection({
                 </div>
               </div>
 
+              <QuotationCoverageSummary terms={coverageTerms} version={c} />
               {c.exclusions ? (
                 <p style={quoteHistoryPreStyle}>
                   <span style={quoteTermLabelStyle}>
@@ -835,6 +886,11 @@ export function QuotationsSection({
               </Hint>
             </div>
           </div>
+          <QuotationCoverageFields
+            terms={coverageTerms}
+            value={coverage}
+            onChange={setCoverage}
+          />
           <div style={quoteFieldStyle}>
             <label htmlFor="quote-exclusions">
               {t('quoteExclusionsLabel')}

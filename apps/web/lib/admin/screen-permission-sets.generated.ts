@@ -230,6 +230,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'data-sharing.request',
     ],
   },
+  '/data-transfers': {
+    labelKey: 'navDataTransfers',
+    codes: [
+      'data-transfer.read',
+    ],
+  },
   '/declared-acts': {
     labelKey: 'navDeclaredActs',
     codes: [
@@ -308,6 +314,15 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navInformationAssets',
     codes: [
       'information-asset.manage',
+    ],
+  },
+  '/insurance-applications': {
+    labelKey: 'navInsuranceApplications',
+    codes: [
+      'cover-note.manage',
+      'cover-note.read',
+      'insurance-application.manage',
+      'insurance-application.read',
     ],
   },
   '/insurance-programs': {

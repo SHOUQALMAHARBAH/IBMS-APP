@@ -263,6 +263,13 @@ export const CATEGORY_RESOLUTIONS: readonly CategoryResolution[] = [
      * quote the client never answered therefore has no trigger and is never swept. That is the safe
      * direction, and it is the honest one — this product does not know when such a quote stopped
      * being useful.
+     *
+     * ⚠️ CORRECTED 2026-12-24 (MODULE 6 ITEM 9): `Quotation` DOES carry a validity date now
+     * (`QuotationVersion.validUntil`, the company's own date or the office's number). ⛔ It is
+     * deliberately NOT made a trigger here: the owner's ruling for that module is «no quotation
+     * is ever deleted or swept, expired or not» — an ended validity warns the employee who
+     * accepts the quotation and does nothing else. `quotation-never-swept.inventory.spec.ts`
+     * holds this line where it is.
      */
     recordCategory: 'Quotation',
     modelProperty: 'quotation',

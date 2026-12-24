@@ -1,3 +1,7 @@
+import {
+  insurerNamePair,
+  type InsurerIdentity,
+} from '../../repositories/insurer-identity';
 import { Prisma } from '@ibms/db';
 import { hasExactlyOneOwner } from '../../common/dto.util';
 
@@ -82,6 +86,10 @@ export interface ConsentRecordRow {
    * `Lead.fullName`, `InsuredPerson.fullName`), so whenever a subject is named there is a name.
    */
   customer: { legalName: string } | null;
+  /** Optional on the row TYPE (older fixtures build rows without them); the repository always selects them. */
+  insurerId?: string | null;
+  insurer?: InsurerIdentity | null;
+  channel?: string | null;
   lead: { fullName: string } | null;
   insuredPerson: { fullName: string } | null;
 }
@@ -91,6 +99,12 @@ export interface ConsentRecordView {
   customerId: string | null;
   insuredPersonId: string | null;
   leadId: string | null;
+  /** Owner decision 218 ruling 2 — the company a disclosure consent names; null names none. */
+  insurerId: string | null;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+  /** How it was taken (decision 189 ruling 2). Null on rows that predate the column. */
+  channel: string | null;
   purpose: string;
   isMarketing: boolean;
   granted: boolean;
@@ -118,6 +132,12 @@ export function deriveConsentView(row: ConsentRecordRow): ConsentRecordView {
     customerId: row.customerId,
     insuredPersonId: row.insuredPersonId,
     leadId: row.leadId,
+    insurerId: row.insurerId ?? null,
+    insurerName: row.insurer ? insurerNamePair(row.insurer).legalName : null,
+    insurerNameAr: row.insurer
+      ? insurerNamePair(row.insurer).legalNameAr
+      : null,
+    channel: row.channel ?? null,
     purpose: row.purpose,
     isMarketing: row.isMarketing,
     granted: row.granted,

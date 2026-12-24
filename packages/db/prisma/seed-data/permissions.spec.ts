@@ -204,8 +204,18 @@ describe("permission grid — every code is independent and traceable", () => {
        * «جديدة» mark and the bell notification are the ONLY way an office learns the control is
        * there. ⛔ Do not pre-grant it.
        */
+      /*
+       * MODULE 6 (2026-12-24) — FIVE, all dated, all with no role in any real office and none in
+       * the new-office template: the cover note pair, the data-transfer register, and the
+       * insurance application pair. The demo offices' seeded roles alone hold them.
+       */
+      "cover-note.manage",
+      "cover-note.read",
       "customer.owner.transfer",
+      "data-transfer.read",
       "declared-act.article-15-d.declare",
+      "insurance-application.manage",
+      "insurance-application.read",
       /*
        * MODULE 5, OWNER DECISION 211 ANSWER 6 (2026-12-24) — the agreement pair. Both land with
        * no role in any real office and none in the new-office template; the demo offices' seeded

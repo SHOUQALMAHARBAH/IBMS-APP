@@ -81,6 +81,21 @@ const REFUSALS = [
  *  the other direction. */
 const WINDOW = 6;
 
+/**
+ * A REFUSAL BESIDE A CAPITAL READ THAT IS NOT ABOUT ART. 4/a — declared by file, with what it is.
+ *
+ * Module 6 item f (v5 field 45) lets an office state how its ONE recorded figure divides between
+ * general and life. The office's own two numbers must add up to its own recorded figure, and an
+ * office with no figure has nothing to split: both refusals are about the ARITHMETIC OF AN ENTRY,
+ * compare the capital with nothing the instrument requires, and block no registration, licence
+ * or policy. ⛔ A file listed here that stops matching fails the spec too — a stale declaration
+ * is how an exemption outlives its reason.
+ */
+const DECLARED_NOT_ABOUT_THE_THRESHOLD: Record<string, string> = {
+  'modules/office-settings/office-settings.service.ts':
+    'the capital SPLIT: two amounts the office enters must sum to its own recorded figure',
+};
+
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -151,7 +166,17 @@ describe("art. 4/a's capital figure", () => {
      * the test pass" but "did somebody just make a money figure block a registration, on a count the
      * regulator may not share".
      */
-    const { hits } = scan();
+    const all = scan().hits;
+    const hits = all.filter(
+      (h) => !(h.file in DECLARED_NOT_ABOUT_THE_THRESHOLD),
+    );
+    // Both directions: every declared file still has the refusal it was declared for.
+    expect(
+      Object.keys(DECLARED_NOT_ABOUT_THE_THRESHOLD).filter(
+        (file) => !all.some((h) => h.file === file),
+      ),
+      'a file is declared as refusing beside a capital read and no longer does — remove the declaration',
+    ).toEqual([]);
     expect(
       hits.map((h) => `${h.file}:${h.line} — ${h.refusal} near ${h.read}`),
       'a refusal sits beside a capital read. Art. 4/a is INFORMATION in this system: the counting unit for its slabs is not settled, and a refusal built on it would stop a legitimate registration of an office the Central Bank has already licensed',

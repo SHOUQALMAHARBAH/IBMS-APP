@@ -39,6 +39,15 @@ export interface QuotationComparisonRow {
   serviceScore: { toString(): string } | null;
   exclusions: string | null;
   conditions: string | null;
+  /**
+   * 🔴 MODULE 6 ITEM 10 (owner decision 175, and the module paper's rule that the comparison is its own document) — the coverage and the validity, which the
+   * comparison did not carry. Coverage arrives AS WORDS in each language (the quotation stores
+   * codes); `validUntil` is `YYYY-MM-DD` or null when neither the company nor the office stated
+   * an end.
+   */
+  coverageEn: string[];
+  coverageAr: string[];
+  validUntil: string | null;
 }
 
 /**
@@ -88,7 +97,9 @@ const COLUMN_HEADERS: Record<'en' | 'ar', string[]> = {
     'Commission %',
     'Quality',
     'Service',
+    'Coverage',
     'Exclusions / Conditions',
+    'Valid until',
   ],
   ar: [
     'شركة التأمين',
@@ -99,7 +110,9 @@ const COLUMN_HEADERS: Record<'en' | 'ar', string[]> = {
     'نسبة العمولة',
     'تقييم الجودة',
     'تقييم الخدمة',
+    'التغطية',
     'الاستثناءات / الشروط',
+    'صالح حتى',
   ],
 };
 
@@ -143,8 +156,15 @@ function renderRow(
     scoreCell(row.insurerQualityScore),
     scoreCell(row.serviceScore),
     escapeHtml(
+      (lang === 'ar' ? row.coverageAr : row.coverageEn).join(
+        lang === 'ar' ? '، ' : ', ',
+      ) || '—',
+    ),
+    escapeHtml(
       [row.exclusions, row.conditions].filter(Boolean).join(' / ') || '—',
     ),
+    // An ISO date reads the same in both languages and in Western digits (decision 146).
+    row.validUntil === null ? '—' : escapeHtml(row.validUntil),
   ];
   // insurerName's own cell is already escaped/tag-wrapped above — every
   // OTHER cell is escaped by its own formatter/scoreCell/commissionCell,

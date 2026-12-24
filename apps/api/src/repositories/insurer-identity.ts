@@ -380,3 +380,30 @@ export function officeMayEditCompanyFacts(insurer: {
 }): boolean {
   return insurer.insuranceCompanyId === null;
 }
+
+/**
+ * The company's name as a register or a letter prints it: the Arabic when the chosen source
+ * carries one, else that source's Latin name.
+ *
+ * 🔴 MODULE 6 — FOUND BY THE LIVE ACT, NOT BY A TEST. Six new sites read `insurer.legalName` and
+ * `.legalNameAr` straight off an `INSURER_IDENTITY_SELECT` row. Those two columns are the
+ * OFFICE-LOCAL half, and they are NULL for every company that comes from the registry — which is
+ * every company in a seeded office — so the data-transfer register an inspection reads showed
+ * «—» where the recipient's name belongs, and a letter would have been titled with nothing.
+ * The api e2e passed throughout: its fixture insurers are office-local rows. This is the defect
+ * `quotation.service.ts` records in its own words — «did not go through `insurerIdentity()`
+ * [and] silently stopped naming anybody» — and these were the next six callers.
+ */
+export function insurerNamePair(insurer: InsurerIdentity): {
+  legalName: string;
+  legalNameAr: string | null;
+} {
+  const identity = insurerIdentity(insurer);
+  return { legalName: identity.name, legalNameAr: identity.nameAr };
+}
+
+/** One printed name: Arabic first, as the office's own paper is Arabic. */
+export function insurerPrintedName(insurer: InsurerIdentity): string {
+  const pair = insurerNamePair(insurer);
+  return pair.legalNameAr?.trim() || pair.legalName;
+}

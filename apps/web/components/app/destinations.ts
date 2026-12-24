@@ -157,6 +157,23 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navRfqs',
         permissions: ['rfq.read'],
       },
+      /*
+       * MODULE 6 PART 3 — the formal applications and the cover notes, after the request for
+       * quotes because that is where they follow in the work. Any of the four codes opens it:
+       * each tab is asked for only by its own holders, and `GET` on both routes admits the
+       * manage code beside the read code, so the link never leads a holder to a refusal.
+       */
+      {
+        href: '/insurance-applications',
+        icon: 'application-sent',
+        labelKey: 'navInsuranceApplications',
+        permissions: [
+          'insurance-application.read',
+          'insurance-application.manage',
+          'cover-note.read',
+          'cover-note.manage',
+        ],
+      },
       // ## Why the insurer register lives HERE and not in Operations
       //
       // It was in Operations first, beside `/vendors`, on the argument that both are counterparty
@@ -613,6 +630,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'share',
         labelKey: 'navDataSharing',
         permissions: ['data-sharing.approve', 'data-sharing.request'],
+      },
+      // MODULE 6 ITEM 3 — the register of every send to an insurance company, for an inspection.
+      {
+        href: '/data-transfers',
+        icon: 'data-out',
+        labelKey: 'navDataTransfers',
+        permissions: ['data-transfer.read'],
       },
       {
         href: '/dpia-screenings',

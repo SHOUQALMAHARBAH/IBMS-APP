@@ -419,7 +419,9 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * moved with the mint and this one was found by the full e2e run, not by memory. Both are
      * OFFICE codes; the platform operator holds neither, which the next test still asserts.
      */
-    expect(total).toBe(244);
+    // ⚠️ 244 -> 249 ON 2026-12-24 (module 6): the data-transfer register, the insurance
+    // application pair and the cover note pair, demo offices only.
+    expect(total).toBe(249);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

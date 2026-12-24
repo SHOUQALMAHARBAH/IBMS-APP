@@ -54,7 +54,7 @@ import {
   rfqDeclineFieldStyle,
   rfqDeclineReadbackStyle,
 } from '../../../../components/rfq/rfq.styles';
-import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
+import { SendReadinessPanel } from '../../../../components/module6/SendReadinessPanel';
 import {
   useJourneySteps,
   NextStepButton,
@@ -363,6 +363,12 @@ export default function RfqDetailPage() {
     }
   }
 
+  const [held, setHeld] = useState<{
+    submissionId: string;
+    sentence: string;
+  } | null>(null);
+  const [readinessSignal, setReadinessSignal] = useState(0);
+
   /**
    * OWNER DECISION 167/11 — «وضع علامة أُرسل», for ONE company.
    *
@@ -374,11 +380,23 @@ export default function RfqDetailPage() {
   async function markSent(submissionId: string): Promise<void> {
     setBusyRow(submissionId);
     setRowError(null);
+    setHeld(null);
     try {
       await markRfqInsurerSent(submissionId);
       await load();
+      setReadinessSignal((n) => n + 1);
     } catch (err) {
-      setRowError(actionErrorText(err, t, 'rfqUpdateStatusError'));
+      const sentence = actionErrorText(err, t, 'rfqUpdateStatusError');
+      /*
+       * 🔴 DECISION 218/3 — THIS COMPANY IS HELD, AND ONLY THIS ONE. The sentence goes on the
+       * company's own card, beside its consent box, rather than above a table of several
+       * companies where it would read as if the whole request were stopped.
+       */
+      if (err instanceof ApiError && err.code === 'RFQ_SEND_HELD_NO_CONSENT') {
+        setHeld({ submissionId, sentence });
+      } else {
+        setRowError(sentence);
+      }
     } finally {
       setBusyRow(null);
     }
@@ -643,6 +661,11 @@ export default function RfqDetailPage() {
             be a head FACT — it renders a `<p>`, and a fact's value lands inside a `<span><bdi>`.
           */}
                 <IssuedFromBranch branch={rfq.issuedFromBranch} />
+                {rfq.requestNumber ? (
+                  <div style={cardMetaStyle} data-testid="rfq-request-number">
+                    {t('m6RequestNumber', { الرقم: rfq.requestNumber })}
+                  </div>
+                ) : null}
                 <div style={cardMetaStyle}>
                   {t(
                     rfq.followUpThresholdDays === 1
@@ -687,10 +710,25 @@ export default function RfqDetailPage() {
                   onEvidenceAttached={() => void load()}
                 />
 
-                <ConsentCaptureWidget
-                  customerId={rfq.opportunity.customerId}
-                  purpose="SHARING_WITH_INSURER"
-                  label={t('rfqConsentLabel')}
+                {/*
+            🔴 OWNER DECISION 218 RULING 3 — CONSENT TO DISCLOSE IS PER COMPANY, AND IT LIVES HERE.
+            The one consent box this pane carried named no company, so it could not say who the
+            customer had agreed to. Each chosen company has its own box now, unticked, with the
+            channel and the text version; a company without one is held by the api and the
+            others go.
+          */}
+                <SendReadinessPanel
+                  rfqId={rfq.id}
+                  names={Object.fromEntries(
+                    rfq.insurerSubmissions.map((submission) => [
+                      submission.id,
+                      insurerDisplayName(submission.insurer, language),
+                    ]),
+                  )}
+                  heldSubmissionId={held?.submissionId ?? null}
+                  heldSentence={held?.sentence ?? null}
+                  reloadSignal={readinessSignal}
+                  onChanged={() => setHeld(null)}
                 />
                 <PrivacyNoticeDisplay
                   touchpoint="rfq_market_placement"

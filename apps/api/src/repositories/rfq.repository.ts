@@ -136,7 +136,9 @@ function buildRfqListWhere(filter: ListRfqsFilter): Prisma.RFQWhereInput {
 export type RfqInsurerWithParents = Prisma.RFQInsurerGetPayload<{
   include: {
     insurer: { select: typeof INSURER_IDENTITY_SELECT };
-    rfq: { include: { opportunity: true } };
+    rfq: {
+      include: { opportunity: true } & typeof INSURANCE_LINE_NAME_INCLUDE;
+    };
   };
 }>;
 
@@ -308,8 +310,187 @@ export class RfqRepository {
   createInsurerSubmission(
     rfqId: string,
     insurerId: string,
+    terms: { followUpThresholdDays: number; formTemplateId: string | null },
   ): Promise<RFQInsurer> {
-    return this.prisma.client.rFQInsurer.create({ data: { rfqId, insurerId } });
+    return this.prisma.client.rFQInsurer.create({
+      data: {
+        rfqId,
+        insurerId,
+        followUpThresholdDays: terms.followUpThresholdDays,
+        formTemplateId: terms.formTemplateId,
+      },
+    });
+  }
+
+  /**
+   * 🔴 MODULE 6 ITEM 4 (owner decisions 211 and 217) — what each company's agreement in force
+   * says about a request for quotes: its OWN response time, and whether the office suspended it.
+   * ⛔ Two facts and no others: nothing about remittance or commission is read here.
+   */
+  async agreementTermsFor(insurerIds: readonly string[]): Promise<
+    Map<
+      string,
+      {
+        quoteResponseDays: number | null;
+        suspended: boolean;
+        suspensionNote: string | null;
+      }
+    >
+  > {
+    const rows = await this.prisma.client.insurerAgreement.findMany({
+      where: { insurerId: { in: [...insurerIds] }, effectiveTo: null },
+      select: {
+        insurerId: true,
+        quoteResponseDays: true,
+        suspended: true,
+        suspensionNote: true,
+      },
+    });
+    return new Map(rows.map((row) => [row.insurerId, row]));
+  }
+
+  /**
+   * 🔴 OWNER DECISION 204 RULING 2 — the office's form for each company and THIS line, newest
+   * version. Read once, when the company is put on the request, and pinned on the line.
+   */
+  async currentFormTemplateIds(
+    insurerIds: readonly string[],
+    line: {
+      insuranceLineId: string | null;
+      officeInsuranceLineId: string | null;
+    },
+  ): Promise<Map<string, string>> {
+    if (line.insuranceLineId === null && line.officeInsuranceLineId === null) {
+      return new Map();
+    }
+    const rows = await this.prisma.client.officeInsurerFormTemplate.findMany({
+      where: {
+        insurerId: { in: [...insurerIds] },
+        ...(line.insuranceLineId !== null
+          ? { insuranceLineId: line.insuranceLineId }
+          : { officeInsuranceLineId: line.officeInsuranceLineId }),
+      },
+      orderBy: { version: 'desc' },
+      select: { id: true, insurerId: true },
+    });
+    const out = new Map<string, string>();
+    for (const row of rows)
+      if (!out.has(row.insurerId)) out.set(row.insurerId, row.id);
+    return out;
+  }
+
+  /**
+   * 🔴 OWNER DECISION 218 RULING 3 — the consent a send relies on: THIS customer and THIS
+   * insurer, granted and not withdrawn. ⛔ A sharing consent that names no company, or another
+   * company, is not returned: agreement for one company never covers another.
+   */
+  async activeDisclosureConsents(
+    customerId: string,
+    insurerIds: readonly string[],
+  ): Promise<
+    Map<
+      string,
+      {
+        id: string;
+        channel: string | null;
+        consentTextVersion: string;
+        grantedAt: Date | null;
+      }
+    >
+  > {
+    const rows = await this.prisma.client.consentRecord.findMany({
+      where: {
+        customerId,
+        purpose: 'SHARING_WITH_INSURER',
+        insurerId: { in: [...insurerIds] },
+        granted: true,
+        withdrawnAt: null,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        insurerId: true,
+        channel: true,
+        consentTextVersion: true,
+        grantedAt: true,
+      },
+    });
+    const out = new Map<
+      string,
+      {
+        id: string;
+        channel: string | null;
+        consentTextVersion: string;
+        grantedAt: Date | null;
+      }
+    >();
+    for (const row of rows) {
+      if (row.insurerId !== null && !out.has(row.insurerId)) {
+        out.set(row.insurerId, row);
+      }
+    }
+    return out;
+  }
+
+  /** The form version a company line is pinned on, with its fields in order. */
+  findPinnedFormTemplate(templateId: string) {
+    return this.prisma.client.officeInsurerFormTemplate.findUnique({
+      where: { id: templateId },
+      select: {
+        id: true,
+        version: true,
+        sourceDocumentId: true,
+        fields: { orderBy: { displayOrder: 'asc' } },
+      },
+    });
+  }
+
+  /**
+   * The answers of one company line. STATUS-CONDITIONAL: only while the line is still
+   * READY_TO_SEND, so a save racing a send loses explicitly (count 0) rather than changing what
+   * a company has already been handed.
+   */
+  async saveFormAnswers(
+    submissionId: string,
+    answers: Record<string, string>,
+    userId: string,
+  ): Promise<number> {
+    const result = await this.prisma.client.rFQInsurer.updateMany({
+      where: { id: submissionId, status: 'READY_TO_SEND' },
+      data: {
+        formAnswers: answers,
+        formFilledByUserId: userId,
+        formFilledAt: new Date(),
+      },
+    });
+    return result.count;
+  }
+
+  /** MODULE 6 ITEM 3 — the register an inspection reads: every send, newest first. */
+  listDataTransfers(filter: { insurerId?: string; customerId?: string }) {
+    return this.prisma.client.dataTransferRecord.findMany({
+      where: {
+        ...(filter.insurerId ? { insurerId: filter.insurerId } : {}),
+        ...(filter.customerId ? { customerId: filter.customerId } : {}),
+      },
+      orderBy: { sentAt: 'desc' },
+      take: 500,
+      include: {
+        insurer: { select: INSURER_IDENTITY_SELECT },
+        customer: { select: { id: true, legalName: true } },
+        consentRecord: {
+          select: {
+            id: true,
+            channel: true,
+            consentTextVersion: true,
+            grantedAt: true,
+          },
+        },
+        rfqInsurer: {
+          select: { rfq: { select: { id: true, requestNumber: true } } },
+        },
+      },
+    });
   }
 
   findInsurerSubmissionById(id: string): Promise<RfqInsurerWithParents | null> {
@@ -317,7 +498,9 @@ export class RfqRepository {
       where: { id },
       include: {
         insurer: { select: INSURER_IDENTITY_SELECT },
-        rfq: { include: { opportunity: true } },
+        // The line's two catalogue rows: the company's form is Arabic paper, and the stored
+        // `insuranceLine` string is the English name.
+        rfq: { include: { opportunity: true, ...INSURANCE_LINE_NAME_INCLUDE } },
       },
     });
   }

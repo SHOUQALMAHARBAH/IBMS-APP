@@ -64,7 +64,14 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
 
   const [insuranceLine, setInsuranceLine] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [threshold, setThreshold] = useState('9');
+  /*
+   * 🔴 MODULE 6 ITEM 4 — THE BOX STARTS EMPTY. It was `useState('9')`, so every request this
+   * screen created SENT a 9: a literal on the web overriding the office's own durations row,
+   * which is where the figure has lived since decision 211 answer 5, and making «each company's
+   * own response time» impossible to tell from «the employee typed 9». Empty sends nothing, and
+   * the server reads the office's row and each company's agreement.
+   */
+  const [threshold, setThreshold] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 

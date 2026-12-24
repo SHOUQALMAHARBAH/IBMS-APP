@@ -13,6 +13,8 @@ import { apiGet, apiPatch } from '../auth/api-client';
  */
 export interface OfficeSettingsView {
   leadStaleAfterDays: number;
+  /** Owner decision 218 ruling 5. Optional on the wire: an older fixture has no such field. */
+  quotationValidityDays?: number | null;
 }
 
 /** Mirrors the DTO's `@Min`/`@Max`, which mirror the database CHECK. The server is the authority. */

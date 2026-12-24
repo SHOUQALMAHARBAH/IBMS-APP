@@ -96,6 +96,12 @@ export function createConsentRecord(body: {
    */
   /** Her row 27's channel. REQUIRED — there is no safe default for how a consent was obtained. */
   channel: string;
+  /**
+   * 🔴 OWNER DECISION 218 RULING 3 — the insurance company THIS consent names. Only on
+   * `SHARING_WITH_INSURER`: a consent to disclose names who the data is disclosed to, and one
+   * company's consent never covers another.
+   */
+  insurerId?: string;
 }): Promise<ConsentRecord> {
   return apiPost('/consent-records', body);
 }

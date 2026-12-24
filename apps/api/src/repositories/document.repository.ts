@@ -389,6 +389,9 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
   new Set<DocumentCategory>([
     'INSURER_FORM_SOURCE',
     'INSURER_AGREEMENT_SIGNED_COPY',
+    // Module 6 item 14 — a cover note's stamped file is read by whoever may read cover notes,
+    // which is not the set that holds `document.read`.
+    'COVER_NOTE',
   ]);
 
 /**
@@ -412,7 +415,8 @@ export const STORED_FILE_MAX_BYTES = 2 * 1024 * 1024;
 export async function storeUploadedFile(
   tx: TenantTransactionClient,
   input: {
-    category: 'INSURER_FORM_SOURCE' | 'INSURER_AGREEMENT_SIGNED_COPY';
+    category:
+      'INSURER_FORM_SOURCE' | 'INSURER_AGREEMENT_SIGNED_COPY' | 'COVER_NOTE';
     fileName: string;
     contentType: string;
     bytes: Buffer;

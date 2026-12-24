@@ -264,7 +264,25 @@ stop_tree() {
 # ⟶ So the two ports this script DECLARES AS ITS OWN are released by port. ⛔ Nothing else is
 #   touched: not 3000, not 4000, not the owner's dev stack — only the two the runner refuses to
 #   share in the first place, which is what makes killing by port safe here rather than rude.
+#
+# 🔴 AND THE SAME ON LINUX, MEASURED 24 DECEMBER (MODULE 6) AFTER A RUN THAT EXITED rc=0.
+# `descendants_of` walks from the pid this script holds, and that is the SUBSHELL around `npx`.
+# After a twelve-act run that passed, `node …/dotenv -e … -- node dist/src/main.js` and its child
+# were both alive with ppid 1: the wrapper between them and the subshell had already gone, so
+# `pgrep -P` found no child to follow and the api kept port 4100. The next run was refused,
+# correctly — nine minutes into rebuilding its database. ⚠️ The two runs before it had FAILED and
+# were cleaned up properly, so «it works on Linux» was true of the failing path only.
+# ⟶ The same remedy as Windows, by the same argument: whatever still LISTENS on the two ports
+#   this script refused to share was started by this script.
 stop_ports() {
+  if command -v ss > /dev/null 2>&1; then
+    local port pid
+    for port in "${LIVE_API_PORT:-4100}" "${LIVE_WEB_PORT:-3100}"; do
+      for pid in $(ss -Hltnp "sport = :$port" 2> /dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+        kill "$pid" > /dev/null 2>&1 || true
+      done
+    done
+  fi
   command -v powershell > /dev/null 2>&1 || return 0
   powershell -NoProfile -Command "
     Get-NetTCPConnection -State Listen -LocalPort ${LIVE_API_PORT:-4100},${LIVE_WEB_PORT:-3100} \

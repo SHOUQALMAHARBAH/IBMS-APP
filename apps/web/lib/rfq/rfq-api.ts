@@ -46,11 +46,15 @@ export interface RfqInsurerSubmission {
   /** Row 7h — the optional note beside it (167/12). */
   declineNote?: string | null;
   followUpAlertSentAt: string | null;
+  /** Decision 211 — THIS company's response time; null on a row older than module 6. */
+  followUpThresholdDays?: number | null;
   insurer: SelectableInsurer;
 }
 
 export interface Rfq {
   id: string;
+  /** Module 6 item 11 — the readable, unique number. Optional: an older fixture has none. */
+  requestNumber?: string | null;
   opportunityId: string;
   insuranceLine: string;
   /** §P4 — the line's Arabic name, sent by the server. null when none is known. */

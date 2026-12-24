@@ -568,6 +568,18 @@ export function InsurerFormTemplatesPane({
                 sentence, with the document's own words where it had any, so the reader can find
                 the place in the file and add the field by hand.
               */}
+              {/*
+                MODULE 6 PART 0 (c) — a file with more blanks than a form may hold. The first 300
+                are proposed and BOTH numbers are said; a silent cut would read as «this is all».
+              */}
+              {(proposal.fieldsFound ?? 0) > proposal.fields.length ? (
+                <Note tone="warning" data-testid="insurer-forms-word-capped">
+                  {t('insWordCapped', {
+                    found: proposal.fieldsFound ?? 0,
+                    kept: proposal.fields.length,
+                  })}
+                </Note>
+              ) : null}
               {proposal.unrecognised.length > 0 ? (
                 <div data-testid="insurer-forms-word-unrecognised">
                   <strong>{t('insWordUnrecHeading')}</strong>

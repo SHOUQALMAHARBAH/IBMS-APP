@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { grantInsurerConsent } from './utils/insurer-consent';
 import { exemptionLacksEvidence } from '../src/modules/compliance-risk/article-15-d.config';
 import { freshTotp } from './utils/totp';
 
@@ -133,6 +134,8 @@ async function markSent(
     where: { rfqId, insurerId },
     select: { id: true },
   });
+  // Module 6: no send to a company the customer has not agreed to, by name.
+  await grantInsurerConsent(rfqId, insurerId);
   await request(app!.getHttpServer())
     .post(`/rfq-insurers/${submission.id}/mark-sent`)
     .set(bearer(token))

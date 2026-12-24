@@ -1,5 +1,6 @@
 'use client';
 
+import { CapitalSplitSection } from '../../../components/module6/CapitalSplitSection';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
   DateInput,
@@ -1439,6 +1440,8 @@ export default function RegulatoryCompliancePage() {
                   </Tr>
                 </tbody>
               </Table>
+              {/* Module 6 part 0 item (f) — the same figure, per type, when the office split it. */}
+              <CapitalSplitSection canManage={canManage} />
 
               {/* Three STATES, not two. "Nothing recorded" is a missing fact about the office;
                   "recorded and short" is a finding about its capital. Conflating them would tell an

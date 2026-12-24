@@ -45,6 +45,9 @@ const ROW_A: QuotationComparisonRow = {
   serviceScore: { toString: () => '75' },
   exclusions: 'War risks',
   conditions: 'Annual inspection required',
+  coverageEn: ['Fire', 'Theft'],
+  coverageAr: ['حريق', 'سرقة'],
+  validUntil: '2027-03-01',
 };
 
 const ROW_B: QuotationComparisonRow = {
@@ -61,6 +64,9 @@ const ROW_B: QuotationComparisonRow = {
   serviceScore: null,
   exclusions: null,
   conditions: null,
+  coverageEn: ['Fire', 'Theft'],
+  coverageAr: ['حريق', 'سرقة'],
+  validUntil: '2027-03-01',
 };
 
 const BASE_DATA: QuotationComparisonData = {

@@ -843,6 +843,44 @@ export const ERRORS = {
       'الاتفاقية موقوفة أصلاً. حدّث الصفحة لترى حالتها.',
     drInsurerAgreementNotSuspended:
       'الاتفاقية غير موقوفة، فلا إيقاف لرفعه. حدّث الصفحة لترى حالتها.',
+    drProductReferenceLineNotOffered:
+      'هذا الفرع ليس من فروع التأمين المسجَّلة لهذه الشركة عندك. أضف الفرع للشركة أولاً.',
+    drCapitalNotRecorded:
+      'لم يُسجَّل رأس المال المدفوع لمكتبك، فلا يوجد مبلغ لتقسيمه. راجع مزوّد النظام لتسجيله.',
+    drCapitalSplitDoesNotAddUp:
+      'مجموع المبلغين لا يساوي رأس المال المدفوع المسجَّل لمكتبك. صحّح المبلغين حتى يساوي مجموعهما الرقم المسجَّل.',
+    drCoverNoteNotPdfOrImage:
+      'إشعار التغطية يُقبَل ملف PDF أو صورة (PNG أو JPEG) فقط. حوّل الملف ثم ارفعه.',
+    drCoverNoteFileTooLarge:
+      'حجم الملف أكبر من 2 ميغابايت، وهو الحدّ الأقصى. صغّر النسخة الممسوحة ثم ارفعها.',
+    drCoverNoteEndsBeforeItStarts:
+      'نهاية إشعار التغطية يجب أن تكون بعد بدايته. صحّح التاريخ والوقت.',
+    drCoverNoteNeedsAcceptedQuotation:
+      'إشعار التغطية يُربَط بالعرض الذي وافق عليه العميل. سجّل قرار العميل أولاً.',
+    drLetterKindDoesNotFit:
+      'رسالة القبول للشركة التي اختارها العميل، ورسالة الاعتذار لباقي الشركات. اختر الرسالة المناسبة لهذا العرض.',
+    drLetterNeedsCustomerAcceptance:
+      'لا تصدر رسالة القبول أو الاعتذار قبل موافقة العميل. سجّل قرار العميل أولاً.',
+    drApplicationDateInFuture:
+      'هذا التاريخ في المستقبل. اكتب التاريخ الذي حصل فيه الاستلام أو الردّ فعلاً.',
+    drApplicationAlreadyRecorded:
+      'سُجّل طلب التأمين لهذا العرض من قبل. افتحه من ملف طلب العروض.',
+    drApplicationNeedsCustomerAcceptance:
+      'لم يُسجَّل قرار العميل بالموافقة على هذا العرض. سجّل قرار العميل أولاً ثم سجّل طلب التأمين.',
+    drQuotationCoverageTermUnknown:
+      'في العرض خطر أو توسعة أو مبلغ تأمين ليس في قائمة هذا الفرع. اختر من القائمة.',
+    drRfqFormFieldUnknown:
+      'في الإجابات خانة ليست في نموذج هذه الشركة. حدّث الصفحة ثم أعد التعبئة.',
+    drRfqFormLockedAfterSend:
+      'أُرسل الطلب إلى هذه الشركة، فلا تُعدَّل إجابات نموذجها بعد الإرسال.',
+    drRfqSendHeldNoConsent:
+      'لم يوافق العميل على مشاركة بياناته مع هذه الشركة، فلم يُرسَل إليها الطلب. سجّل موافقته عليها من بطاقة الموافقات في هذا الطلب ثم أرسل. باقي الشركات لا تتأثّر.',
+    drConsentInsurerOnlyOnDisclosure:
+      'تُسمّى شركة التأمين في موافقة العميل على مشاركة بياناته مع شركة تأمين فقط. اختر هذا الغرض، أو احذف اسم الشركة.',
+    drWordFormHasEmbeddedObject:
+      'في هذا الملف كائن مضمَّن (ملف آخر داخل المستند) أو عنصر تحكّم، ولا نقبل ذلك. احذفه من المستند، أو ضع مكانه صورة له، ثم احفظ الملف وارفعه.',
+    drWordFormHasActiveField:
+      'في هذا الملف حقل يشغّل برنامجاً أو يجلب محتوى من ملف آخر عند فتحه، ولا نقبل ذلك. افتح الملف في Word، حوّل الحقول إلى نص عادي (حدّد الكل ثم Ctrl+Shift+F9)، احفظه ثم ارفعه.',
     drHoldSubjectAtMostOne:
       'الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.',
     drImportFileIsEmpty:
@@ -1870,6 +1908,44 @@ export const ERRORS = {
       'The agreement is already suspended. Refresh the page to see its state.',
     drInsurerAgreementNotSuspended:
       'The agreement is not suspended, so there is no suspension to lift. Refresh the page to see its state.',
+    drProductReferenceLineNotOffered:
+      'This line is not among the lines recorded for this company in your office. Add the line to the company first.',
+    drCapitalNotRecorded:
+      'No paid-up capital is recorded for your office, so there is nothing to split. Ask the system provider to record it.',
+    drCapitalSplitDoesNotAddUp:
+      'The two amounts do not add up to your office\'s recorded paid-up capital. Correct them so that they do.',
+    drCoverNoteNotPdfOrImage:
+      'A cover note is accepted as a PDF or an image (PNG or JPEG) only. Convert the file, then upload it.',
+    drCoverNoteFileTooLarge:
+      'The file is larger than 2 MB, which is the limit. Make the scanned copy smaller, then upload it.',
+    drCoverNoteEndsBeforeItStarts:
+      'The cover note must end after it starts. Correct the date and time.',
+    drCoverNoteNeedsAcceptedQuotation:
+      'A cover note is linked to the quotation the customer accepted. Record the customer\'s decision first.',
+    drLetterKindDoesNotFit:
+      'The acceptance letter is for the company the customer chose, and the apology letter is for the others. Choose the letter that fits this quotation.',
+    drLetterNeedsCustomerAcceptance:
+      'The acceptance or apology letter is not issued before the customer agrees. Record the customer\'s decision first.',
+    drApplicationDateInFuture:
+      'This date is in the future. Enter the date the receipt or the reply actually happened.',
+    drApplicationAlreadyRecorded:
+      'The insurance application for this quotation is already recorded. Open it from the request\'s file.',
+    drApplicationNeedsCustomerAcceptance:
+      'The customer\'s decision to accept this quotation has not been recorded. Record the customer\'s decision first, then record the insurance application.',
+    drQuotationCoverageTermUnknown:
+      'The quotation names a peril, an extension or a sum insured that is not in this line\'s list. Choose from the list.',
+    drRfqFormFieldUnknown:
+      'The answers name a field that is not in this company\'s form. Refresh the page and fill it in again.',
+    drRfqFormLockedAfterSend:
+      'The request has been sent to this company, so its form answers can no longer be changed.',
+    drRfqSendHeldNoConsent:
+      'The customer has not agreed to share his data with this company, so the request was not sent to it. Record his consent for it on this request\'s consent card, then send. The other companies are not affected.',
+    drConsentInsurerOnlyOnDisclosure:
+      'An insurer is named only on a customer\'s consent to share data with an insurer. Choose that purpose, or remove the insurer.',
+    drWordFormHasEmbeddedObject:
+      'This file holds an embedded object (another file inside the document) or a control, which is not accepted. Delete it from the document, or put a picture of it in its place, then save the file and upload it.',
+    drWordFormHasActiveField:
+      'This file holds a field that starts a program or pulls in another file when it is opened, which is not accepted. Open it in Word, turn the fields into plain text (select all, then Ctrl+Shift+F9), save it, then upload it.',
     drHoldSubjectAtMostOne:
       'A hold names at most one data subject: a customer or an insured person. Clear one of the two.',
     drImportFileIsEmpty:

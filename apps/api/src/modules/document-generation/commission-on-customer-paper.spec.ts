@@ -47,6 +47,9 @@ const COMPARISON = {
       serviceScore: { toString: () => '7' },
       exclusions: null,
       conditions: null,
+      coverageEn: ['Fire', 'Theft'],
+      coverageAr: ['حريق', 'سرقة'],
+      validUntil: '2027-03-01',
     },
   ],
   missingInsurers: [],
@@ -69,6 +72,9 @@ const REPORT = {
   commissionRatePercent: { toString: () => '12.50' },
   exclusions: null,
   conditions: null,
+  coverageEn: ['Fire', 'Theft'],
+  coverageAr: ['حريق', 'سرقة'],
+  validUntil: '2027-03-01',
   rationale: 'Best balance of coverage and price.',
   /*
    * ⚠️ REQUIRED, and the template dies without it. A first version of this fixture omitted

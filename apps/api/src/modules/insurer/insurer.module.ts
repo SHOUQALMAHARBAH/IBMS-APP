@@ -1,3 +1,6 @@
+import { InsurerProductReferenceController } from './insurer-product-reference.controller';
+import { InsurerProductReferenceService } from './insurer-product-reference.service';
+import { Module6SmallItemsRepository } from '../../repositories/module-6-small-items.repository';
 import { Module } from '@nestjs/common';
 import { InsurerController } from './insurer.controller';
 import { InsurerService } from './insurer.service';
@@ -53,6 +56,8 @@ import { AuditModule } from '../audit/audit.module';
     // belongs to, and the reason the two modules exist.
     OfficeInsurerFormController,
     InsurerAgreementController,
+    // Owner decision 219 — the product reference number per line of insurance.
+    InsurerProductReferenceController,
     InsurerAgreementMarksController,
   ],
   providers: [
@@ -78,6 +83,8 @@ import { AuditModule } from '../audit/audit.module';
        can state an insurer's data-processing agreement without importing the vendor MODULE and
        its SLA and audit wiring. Read-only here: nothing in this module writes a vendor or a DPA. */
     InsurerAgreementService,
+    InsurerProductReferenceService,
+    Module6SmallItemsRepository,
     InsurerAgreementRepository,
     VendorRepository,
     DataProcessingAgreementRepository,

@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { grantInsurerConsent } from './utils/insurer-consent';
 import { makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
 
@@ -86,6 +87,13 @@ async function removeFixtureInsurers(): Promise<void> {
   await rawPrisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe(`SET LOCAL session_replication_role = replica`);
     await tx.$executeRaw`DELETE FROM "Quotation" WHERE "insurerId" = ANY(${ids})`;
+    // THE FOURTH TIME THIS SWEEP FOLLOWS A NEW FK (module 6). A send now writes one
+    // `DataTransferRecord` naming the company and the consent it went out under, and that row
+    // refuses UPDATE and DELETE by trigger — it is what an inspection reads. Bypassed here for
+    // this file's own fixture rows only, inside the same replica-role transaction and for the
+    // same reason as the quotations above; then the consent the fixture granted.
+    await tx.$executeRaw`DELETE FROM "DataTransferRecord" WHERE "insurerId" = ANY(${ids})`;
+    await tx.$executeRaw`DELETE FROM "ConsentRecord" WHERE "insurerId" = ANY(${ids})`;
   });
   await prisma.rFQInsurer.deleteMany({ where: { insurerId: { in: ids } } });
   await prisma.insurerProduct.deleteMany({ where: { insurerId: { in: ids } } });
@@ -619,6 +627,8 @@ async function markSent(
     where: { rfqId, insurerId },
     select: { id: true },
   });
+  // Module 6: no send to a company the customer has not agreed to, by name.
+  await grantInsurerConsent(rfqId, insurerId);
   await request(app!.getHttpServer())
     .post(`/rfq-insurers/${submission.id}/mark-sent`)
     .set(bearer(token))

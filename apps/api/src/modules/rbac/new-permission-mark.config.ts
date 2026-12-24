@@ -367,6 +367,47 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /insurer-agreements/suspended',
       ],
     },
+    /*
+     * MODULE 6 (2026-12-24) — five codes, each with the screen its holder can open: the nav
+     * entry of each screen admits the code, so the link lands on the screen and not a refusal.
+     */
+    'data-transfer.read': {
+      screen: '/data-transfers',
+      routes: ['GET /data-transfers'],
+    },
+    'insurance-application.read': {
+      screen: '/insurance-applications',
+      routes: [
+        'GET /insurance-applications',
+        'GET /insurance-applications/choice',
+        'GET /quotation-letters',
+        'GET /quotation-letters/:id/file',
+      ],
+    },
+    'insurance-application.manage': {
+      screen: '/insurance-applications',
+      routes: [
+        'GET /insurance-applications',
+        'GET /insurance-applications/choice',
+        'POST /insurance-applications',
+        'POST /insurance-applications/:id/responses',
+        'GET /quotation-letters',
+        'POST /quotation-letters',
+        'GET /quotation-letters/:id/file',
+      ],
+    },
+    'cover-note.read': {
+      screen: '/insurance-applications',
+      routes: ['GET /cover-notes', 'GET /cover-notes/:id/file'],
+    },
+    'cover-note.manage': {
+      screen: '/insurance-applications',
+      routes: [
+        'GET /cover-notes',
+        'POST /cover-notes',
+        'GET /cover-notes/:id/file',
+      ],
+    },
     'calendar.working-week.declare': {
       screen: '/settings/working-calendar',
       /*

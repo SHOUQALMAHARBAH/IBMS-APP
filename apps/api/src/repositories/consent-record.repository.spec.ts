@@ -47,6 +47,8 @@ const INPUT = {
   customerId: 'cust-1',
   insuredPersonId: null,
   leadId: null,
+  // Module 6 item 1 (owner decision 218 ruling 1): the company the disclosure consent names.
+  insurerId: 'insurer-1',
   purpose: 'KYC_AML',
   isMarketing: false,
   granted: true,
@@ -95,7 +97,7 @@ describe('ConsentRecordRepository.create — the data object carries every decla
     }
 
     // Non-vacuity: the loop really did compare something, and over every key.
-    expect(Object.keys(INPUT).length).toBe(11);
+    expect(Object.keys(INPUT).length).toBe(12);
   });
 
   it('⛔ and it does not invent a field the input never carried', async () => {
