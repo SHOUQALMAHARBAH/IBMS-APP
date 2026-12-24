@@ -115,11 +115,21 @@ export interface IncidentReport {
  * flag across the rows it had LOADED, and that list is truncated at a read limit with nothing
  * but a server log line — so the figure was taken from a subset, silently and always too low.
  */
-export async function getContainmentOverdueCount(): Promise<number> {
-  const answer = await apiGet<{ count: number }>(
+/**
+ * 🔴 WALK 2 ROW 26 — BOTH FIGURES, FROM THE ONE READ THAT ANSWERS THEM.
+ *
+ * «Awaiting containment» is what the HOME screen counts and `/incidents` drew only «overdue», so
+ * the number she pressed existed nowhere on the screen it opened. ⛔ Not two calls: two requests
+ * are two instants, and two tiles on one board must be as at one.
+ */
+export async function getContainmentCounts(): Promise<{
+  overdue: number;
+  awaiting: number;
+}> {
+  const answer = await apiGet<{ overdue: number; awaiting: number }>(
     '/incidents/containment-overdue-count',
   );
-  return answer.count;
+  return { overdue: answer.overdue, awaiting: answer.awaiting };
 }
 
 export function listIncidents(

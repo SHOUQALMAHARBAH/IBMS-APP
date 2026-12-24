@@ -240,6 +240,9 @@ export class HomeService {
         if (elapsed !== null && limit !== null) {
           row.elapsed = Math.max(0, elapsed);
           row.limit = limit;
+          // 🔴 WALK 2 ROW 26 — `slaLimitHours` is in the name. Both figures are HOURS and the web
+          // labelled them «يوم عمل» until this field existed.
+          row.elapsedUnit = 'hours';
         }
       }
 
@@ -251,6 +254,8 @@ export class HomeService {
         if (elapsed !== null && limit !== null) {
           row.elapsed = Math.max(0, elapsed);
           row.limit = limit;
+          // 🔴 WALK 2 ROW 26 — this is the row she read: 424 hours under «يوم عمل», limit 4 hours.
+          row.elapsedUnit = 'hours';
         }
       }
 

@@ -14,7 +14,7 @@ import {
   needsCombinedDutyDeclaration,
 } from '../../../components/ui/CombinedDutyReasonField';
 import {
-  getContainmentOverdueCount,
+  getContainmentCounts,
   assessIncidentImpact,
   classifyIncident,
   closeIncident,
@@ -188,8 +188,13 @@ export default function IncidentsPage() {
   const canSeeRowAction = hasPermission(user, 'workflow-history.read');
 
   const [incidents, setIncidents] = useState<IncidentReport[] | null>(null);
-  /* Walk finding A14 · Q7 — the office's own overdue count, or `null` until it arrives. */
-  const [overdueCount, setOverdueCount] = useState<number | null>(null);
+  /* Walk finding A14 · Q7 and walk 2 row 26 — the office's own containment figures, or `null`
+     until they arrive. BOTH, because the home screen counts one of them and this screen drew the
+     other, so a reader pressing the home row met a board with no matching number on it. */
+  const [containmentCounts, setContainmentCounts] = useState<{
+    overdue: number;
+    awaiting: number;
+  } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   /*
@@ -247,7 +252,7 @@ export default function IncidentsPage() {
    * in a different order on the first render than on the rest.
    */
   const [tileFilter, setTileFilter] = useState<
-    'reported' | 'overdue' | 'material' | 'closed' | null
+    'reported' | 'awaiting' | 'overdue' | 'material' | 'closed' | null
   >(null);
   // Which row is in flight. `busy` is screen-level here (twelve `disabled={busy}`
   // sites) and a screen-level pending line would claim every row is working.
@@ -266,7 +271,7 @@ export default function IncidentsPage() {
       /* ⚠️ SEPARATELY AND TOLERANTLY: the list is the screen's subject and this is a figure
          on it, so a count that fails leaves the tile on the loaded number rather than taking
          the whole screen down with it. */
-      setOverdueCount(await getContainmentOverdueCount().catch(() => null));
+      setContainmentCounts(await getContainmentCounts().catch(() => null));
       setLoadError(null);
     } catch (err) {
       setIncidents(null);
@@ -371,13 +376,21 @@ export default function IncidentsPage() {
            * limit the one screen reporting overdue containments reported a number from a
            * subset: silently, and always too low.
            *
-           * ⚠️ `overdueCount === null` means the figure has not arrived; the loaded count
-           * stands in until it does, rather than the tile showing a zero that is not yet known
+           * ⚠️ `containmentCounts === null` means the figures have not arrived; the loaded count
+           * stands in until they do, rather than the tile showing a zero that is not yet known
            * to be true.
            */
           overdue:
-            overdueCount ??
+            containmentCounts?.overdue ??
             incidents.filter((i) => i.isContainmentOverdue).length,
+          /*
+           * 🔴 WALK 2 ROW 26 — and it falls back the same way and for the same reason. ⚠️ The
+           * fallback is a count over the LOADED rows, so it is a floor rather than the office's
+           * figure; that is the whole argument for the server-side count beside it.
+           */
+          awaiting:
+            containmentCounts?.awaiting ??
+            incidents.filter((i) => i.containedAt === null).length,
           material: incidents.filter((i) => i.classification === 'MATERIAL')
             .length,
           closed: incidents.filter((i) => i.status === 'CLOSED').length,
@@ -402,6 +415,14 @@ export default function IncidentsPage() {
   const visibleIncidents = (incidents ?? []).filter((i) => {
     if (tileFilter === null) return true;
     if (tileFilter === 'reported') return i.status === 'REPORTED';
+    /*
+     * 🔴 WALK 2 ROW 26 — TWO BRANCHES, BECAUSE THEY ARE TWO QUESTIONS.
+     *
+     * «Awaiting containment» is every uncontained incident; «containment overdue» is the subset
+     * the four-hour clock covers and has passed. The home screen counted the first and this screen
+     * drew only the second, so pressing «٤ تنتظر الاحتواء» landed on a board reading 0.
+     */
+    if (tileFilter === 'awaiting') return i.containedAt === null;
     if (tileFilter === 'overdue') return i.isContainmentOverdue;
     if (tileFilter === 'material') return i.classification === 'MATERIAL';
     return i.status === 'CLOSED';
@@ -1099,6 +1120,19 @@ export default function IncidentsPage() {
                   onOpen={toggleTile('reported')}
                   openLabel={t('incStatusReported')}
                   data-inc-tile="reported"
+                />
+                {/*
+                  🔴 WALK 2 ROW 26 — THE HOME SCREEN'S OWN FIGURE, UNDER THE HOME SCREEN'S OWN
+                  WORD. `homeWorkIncidentAwaitingContainment` is the key the home row prints, so
+                  the two cannot be worded differently about one number. ⛔ No Arabic written.
+                */}
+                <Tile
+                  icon="clock"
+                  value={formatNumber(tiles.awaiting, language)}
+                  label={t('homeWorkIncidentAwaitingContainment')}
+                  onOpen={toggleTile('awaiting')}
+                  openLabel={t('homeWorkIncidentAwaitingContainment')}
+                  data-inc-tile="awaiting"
                 />
                 <Tile
                   icon="alert"

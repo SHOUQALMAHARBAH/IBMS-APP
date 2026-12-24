@@ -52,10 +52,21 @@ export class IncidentController {
    *
    * ⛔ `incident.report`, the code the list already requires. No new code and no grant.
    */
+  /*
+   * 🔴 WALK 2 ROW 26 — IT ANSWERS BOTH CONTAINMENT FIGURES NOW, and the route keeps its name.
+   *
+   * ⛔ NOT A SECOND ROUTE. «Awaiting containment» and «containment overdue» are two readings of one
+   * table at one instant, and two routes would be two instants and two permission decisions for
+   * what a reader sees as one pair of tiles.
+   *
+   * ⚠️ `count` IS KEPT BESIDE THE PAIR, so nothing that already reads this route breaks while the
+   * screens move over. It is the overdue figure, which is what it has always been.
+   */
   @RequirePermissions('incident.report')
   @Get('containment-overdue-count')
   async containmentOverdueCount(@Query() query: ListIncidentsQueryDto) {
-    return { count: await this.incidents.countContainmentOverdue(query) };
+    const counts = await this.incidents.containmentCounts(query);
+    return { count: counts.overdue, ...counts };
   }
 
   @RequirePermissions('incident.report')

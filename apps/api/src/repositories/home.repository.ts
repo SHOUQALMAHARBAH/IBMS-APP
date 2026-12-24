@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ComplaintStatus, DsrStatus, OpportunityStatus } from '@ibms/db';
+import { AWAITING_CONTAINMENT } from '../modules/compliance-risk/incident.config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
@@ -543,9 +544,17 @@ export class HomeRepository {
    * (`IncidentReport_contained_needs_an_action`) refuses a contained report with no action -- so
    * the timestamp is the fact, where a status can be moved by hand.
    */
+  /**
+   * ⚠️ THE PREDICATE IS SHARED WITH `/incidents` — WALK 2 ROW 26.
+   *
+   * This clause was written here and an equivalent one in `IncidentRepository`, so the home screen
+   * and the screen it OPENS each decided for themselves what «awaiting containment» means. They
+   * agreed, and nothing was keeping them agreeing. ⟶ `AWAITING_CONTAINMENT`, one declaration, with
+   * the reasoning for why severity is NOT part of it on the constant itself.
+   */
   countIncidentsAwaitingContainment(): Promise<number> {
     return this.prisma.client.incidentReport.count({
-      where: { containedAt: null },
+      where: { ...AWAITING_CONTAINMENT },
     });
   }
 

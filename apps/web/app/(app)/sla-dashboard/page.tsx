@@ -259,6 +259,33 @@ export default function SlaDashboardPage() {
               <KpiTile label={tr('slaDashColTimers')} value={String(t!.total)} />
               <KpiTile label={tr('slaDashOnTrack')} value={String(t!.onTrack)} />
               <KpiTile label={tr('slaDashDueSoon')} value={String(t!.dueSoon)} />
+              {/*
+                🔴 WALK 2 ROW 3 — THE FIGURE THE BELL COUNTS, DRAWN AT LAST.
+
+                  > «الجرس: «المتجاوزة ٨»، ولوحة المهل: «تجاوزت المهلة ٠» و«مصعّدة ١٩»»
+
+                `openBreached` is «unresolved and past its deadline» — the two leaf states below
+                this tile added together — and the api has computed it since this screen was
+                written. It was on the wire and nothing drew it, so a reader comparing the bell
+                with the dashboard had to add two tiles in their head and had no reason to know
+                that is the sum they wanted: «تجاوزت المهلة» read ZERO because the sweep escalates
+                every past-due timer, and `classifyTimer` puts `escalated` ahead of `breached`.
+
+                ⛔ NO NEW ARABIC. `slaDashStateOpenBreached` — «متجاوزة أو مُصعَّدة» — already ships
+                as the name of the `open_breached` FILTER on this very screen, which is the same
+                set by the same definition. ⟶ The tile and the filter cannot disagree about what
+                the word means, because it is one word.
+
+                ⚠️ AND IT IS A ROLL-UP AMONG LEAF STATES, which the `peers` note above this block
+                does not anticipate: the other seven tiles sum to `total` and this one does not
+                join that sum. It is FIRST of the three so it reads as the headline and the two
+                leaves read as its parts — the breaches are this board's subject, and the number a
+                compliance officer is asked about is this one.
+              */}
+              <KpiTile
+                label={tr('slaDashStateOpenBreached')}
+                value={String(t!.openBreached)}
+              />
               <KpiTile label={tr('slaDashBreached')} value={String(t!.breached)} />
               <KpiTile label={tr('slaDashEscalated')} value={String(t!.escalated)} />
               {/* Shown unconditionally, including at zero. A paused clock is an

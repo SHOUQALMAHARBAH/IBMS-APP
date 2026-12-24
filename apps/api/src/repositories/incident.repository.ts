@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  AWAITING_CONTAINMENT,
   CONTAINMENT_SLA_SEVERITIES,
   CONTAINMENT_WINDOW_MS,
 } from '../modules/compliance-risk/incident.config';
@@ -151,13 +152,56 @@ export class IncidentRepository {
     return this.prisma.client.incidentReport.count({
       where: {
         ...(scope.status ? { status: scope.status as never } : {}),
+        ...(scope.classification
+          ? { classification: scope.classification as never }
+          : {}),
+        /*
+         * ⚠️ AND `scope.severity` IS DELIBERATELY NOT SPREAD HERE — WALK 2 ROW 26's NEIGHBOUR.
+         *
+         * It was, immediately above a `severity: { in: … }` of this method's own, so the later key
+         * won and a caller's severity filter was DISCARDED IN SILENCE. ⛔ `tsc` cannot see it: a
+         * spread followed by a literal key is legal and later-wins is the defined behaviour.
+         *
+         * ⟶ The containment SLA covers `critical` and only `critical`, so a severity filter on
+         *   this count is either that same value or an empty answer — and silently answering the
+         *   wrong question is the worse of the two. Named rather than quietly dropped.
+         */
+        severity: { in: CONTAINMENT_SLA_SEVERITIES as string[] },
+        containedAt: null,
+        reportedAt: { lt: new Date(now.getTime() - CONTAINMENT_WINDOW_MS) },
+      },
+    });
+  }
+
+  /**
+   * 🔴 WALK 2 ROW 26 — THE FIGURE THE HOME SCREEN COUNTS, ASKED OF THE SAME TABLE.
+   *
+   *   > «الرئيسية تقول ٤ تنتظر الاحتواء وأقدمها منذ ٤٢٤ يوم عمل والحد ٤، وشاشة الحوادث تقول
+   *   >  «فات موعد الاحتواء ٠»»
+   *
+   * Both numbers were right and they answered DIFFERENT QUESTIONS: «how many still need
+   * containing» (any severity, any age) against «how many have missed the containment deadline»
+   * (`critical` only, past four hours). ⛔ The screen the home item OPENS drew only the second, so
+   * a reader who pressed «٤ تنتظر الاحتواء» arrived at a board whose every figure disagreed with
+   * the one they had just read.
+   *
+   * ⟶ Both figures come from here now, and `/incidents` draws both — so the home's number is on
+   *   the screen it opens. ⛔ The populations are NOT merged: an incident below `critical` still
+   *   needs containing and has no clock, and folding it into the overdue count would invent a
+   *   deadline the backlog does not give it.
+   *
+   * ⚠️ `HomeRepository.countIncidentsAwaitingContainment` reads this same predicate, so the home
+   * and this screen cannot drift about what «awaiting containment» means.
+   */
+  countAwaitingContainment(scope: IncidentScope): Promise<number> {
+    return this.prisma.client.incidentReport.count({
+      where: {
+        ...(scope.status ? { status: scope.status as never } : {}),
         ...(scope.severity ? { severity: scope.severity } : {}),
         ...(scope.classification
           ? { classification: scope.classification as never }
           : {}),
-        severity: { in: CONTAINMENT_SLA_SEVERITIES as string[] },
-        containedAt: null,
-        reportedAt: { lt: new Date(now.getTime() - CONTAINMENT_WINDOW_MS) },
+        ...AWAITING_CONTAINMENT,
       },
     });
   }

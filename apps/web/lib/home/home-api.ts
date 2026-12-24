@@ -67,9 +67,17 @@ export interface HomeWorkRow {
   kind: HomeWorkKind;
   count: number;
   href: string;
-  /** Working-day age and its threshold, for the limit bar. ⛔ Both or neither. */
+  /** The oldest one's age and its threshold, for the limit bar. ⛔ Both or neither. */
   elapsed?: number;
   limit?: number;
+  /**
+   * 🔴 WALK 2 ROW 26 — WHICH UNIT THE PAIR IS COUNTED IN. Absent means working days.
+   *
+   * This field did not exist and two of the three sources send HOURS, so the containment row read
+   * «أقدمها منذ ٤٢٤ يوم عمل والحد ٤» — 424 hours labelled as working days. See
+   * `HomeWorkItem.elapsedUnit` on the api for why the figures are NOT converted to days instead.
+   */
+  elapsedUnit?: 'businessDays' | 'hours';
   severity: 'action' | 'warning';
 }
 

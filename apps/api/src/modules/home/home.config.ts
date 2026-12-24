@@ -42,14 +42,37 @@ export interface HomeWorkRow {
   /** Where the reader goes to act on it. A real screen that exists today. */
   href: string;
   /**
-   * The oldest one's age in working days, and the threshold it is measured against — so the web
-   * can draw `WorkQueue`'s limit bar.
+   * The oldest one's age, and the threshold it is measured against — so the web can draw
+   * `WorkQueue`'s limit bar.
    *
    * ⛔ BOTH OR NEITHER. A bar with an invented denominator reads as «80% of the way to
    * something» when there is no something, which is why `WorkQueue` draws none without a limit.
+   *
+   * ## 🔴 WALK 2 ROW 26 — THIS SAID «IN WORKING DAYS» AND TWO OF THREE SOURCES SENT HOURS
+   *
+   *   > «أقدمها منذ ٤٢٤ يوم عمل والحد ٤»
+   *
+   * 424 HOURS, drawn under a word that says working days, against a limit of 4 HOURS. Both
+   * figures were internally consistent — the bar's fraction was right — and the SENTENCE beside
+   * them was wrong by a factor of twenty-four, which is the only part a reader reads.
+   *
+   * ⚠️ AND THE API WAS NOT WRONG TO SEND HOURS. `oldestUncontainedIncidentAgeHours` carries its
+   * own note: `incident_containment` is `{ value: 4, unit: 'hours' }`, so «reported in days, every
+   * incident inside its own target would read 0 against a limit of 0». ⛔ So the repair is not to
+   * convert — it is to SAY WHICH UNIT, because a figure whose unit is a comment is a figure the
+   * next reader will label from the comment.
    */
   elapsed?: number;
   limit?: number;
+  /**
+   * Which unit `elapsed` and `limit` are counted in. ABSENT means working days, which is what
+   * every caller predating walk 2 row 26 sent and what the web's own `homeQueueOldest` says.
+   *
+   * ⛔ A UNION OF THE TWO THAT OCCUR, not `SlaDurationUnit`: the web has to have a plural set per
+   * member, and declaring three that no source sends would be three sentences nobody can read in
+   * place.
+   */
+  elapsedUnit?: 'businessDays' | 'hours';
   severity: 'action' | 'warning';
 }
 

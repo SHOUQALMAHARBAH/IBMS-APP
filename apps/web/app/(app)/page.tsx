@@ -285,10 +285,23 @@ export default function HomePage() {
        * ⛔ `undefined` where there is no figure, NOT «0 days»: an absent age and an age of zero are
        * different facts, and `WorkQueue` renders nothing for the first.
        */
+      /*
+       * 🔴 WALK 2 ROW 26 — THE SENTENCE NAMES THE UNIT, SO IT HAS TO BE THE RIGHT ONE.
+       *
+       * `homeQueueOldest` says «يوم عمل» and two of the three sources send HOURS, so the
+       * containment row read «أقدمها منذ ٤٢٤ يوم عمل والحد ٤». ⚠️ The BAR was right throughout —
+       * its fraction is elapsed ÷ limit and both are in one unit — which is why nothing but a
+       * reader could see it.
+       */
       ageLabel:
         w.elapsed === undefined
           ? undefined
-          : tPlural('homeQueueOldest', w.elapsed),
+          : tPlural(
+              w.elapsedUnit === 'hours'
+                ? 'homeQueueOldestHours'
+                : 'homeQueueOldest',
+              w.elapsed,
+            ),
       actLabel: t(WORK_ACT[w.kind]),
       tone:
         w.severity === 'warning' ? ('warning' as const) : ('normal' as const),

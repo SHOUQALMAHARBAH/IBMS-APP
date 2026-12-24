@@ -304,6 +304,31 @@ const AR: PluralDictionary = {
     many: 'أقدمها منذ {count} يوم عمل',
     other: 'أقدمها منذ {count} يوم عمل',
   },
+  /*
+   * 🔴 WALK 2 ROW 26 — «أقدمها منذ ٤٢٤ يوم عمل والحد ٤», AND THE FIGURE WAS IN HOURS.
+   *
+   * The set above states its unit in the sentence — «يوم عمل», which the note on it argues for at
+   * length — and TWO of the three sources that fill it send HOURS: the incident containment clock
+   * (`{ value: 4, unit: 'hours' }`) and the de-provisioning one. So 424 hours were drawn as 424
+   * working days beside a limit of 4, and the fraction on the bar was the only correct thing in
+   * the row.
+   *
+   * ⟶ `HomeWorkItem.elapsedUnit` says which, and this is the hours sentence. ⛔ NOT a conversion
+   *   to days: `oldestUncontainedIncidentAgeHours` already records why — every incident inside a
+   *   four-hour target would read «0» against a limit of «0».
+   *
+   * ⚠️ THE UNIT WORD IS THE SHIPPED ONE. «ساعة» / «ساعات» is what `slapUnitHours` and
+   * `shHealthFresh` («آخر تحديث للقائمة قبل {n} ساعة») already print, so no vocabulary is
+   * invented here — only the plural forms Arabic requires, in the shape the set above uses.
+   */
+  homeQueueOldestHours: {
+    zero: 'أقدمها هذه الساعة',
+    one: 'أقدمها منذ ساعة واحدة',
+    two: 'أقدمها منذ ساعتين',
+    few: 'أقدمها منذ {count} ساعات',
+    many: 'أقدمها منذ {count} ساعة',
+    other: 'أقدمها منذ {count} ساعة',
+  },
 };
 
 const EN: PluralDictionary = {
@@ -384,6 +409,11 @@ const EN: PluralDictionary = {
     zero: 'oldest is from today',
     one: 'oldest is {count} working day old',
     other: 'oldest is {count} working days old',
+  },
+  homeQueueOldestHours: {
+    zero: 'oldest is from this hour',
+    one: 'oldest is {count} hour old',
+    other: 'oldest is {count} hours old',
   },
 };
 
