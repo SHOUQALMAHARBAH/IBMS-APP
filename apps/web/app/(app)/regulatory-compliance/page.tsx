@@ -3,6 +3,7 @@
 import { CapitalSplitSection } from '../../../components/module6/CapitalSplitSection';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
+  ActForm,
   DateInput,
   ErrorState,
   SkeletonList,
@@ -917,9 +918,40 @@ export default function RegulatoryCompliancePage() {
                 office own screen behind the office own `license.manage`.
               */}
               {canManage ? (
-                <div
+                /*
+                 * 🔴 WALK 2 ROW 14 — a raw `<button disabled={…}>` on the record of a
+                 * regulator's own decision. Its comment said the control «refuses rather than
+                 * sending a request it knows will 400», which is right about the REQUEST and
+                 * silent about the READER. ⟶ `ActForm`: the two mandatory boxes state their own
+                 * `required`, so an empty one earns «{الخانة} مطلوبة.» with focus on it, and the
+                 * request is still never sent.
+                 */
+                <ActForm
+                  labels={{
+                    effectiveFrom: t('rcActionEffectiveFrom'),
+                    decisionRef: t('rcActionDecisionRef'),
+                  }}
+                  onValidSubmit={() =>
+                    void run(async () => {
+                      await recordRegulatoryAction({
+                        kind: actionKind,
+                        basis: actionBasis,
+                        effectiveFrom: actionEffectiveFrom,
+                        decisionRef: actionDecisionRef.trim(),
+                        suspendedUntil:
+                          actionKind === 'SUSPENSION' && actionSuspendedUntil
+                            ? actionSuspendedUntil
+                            : undefined,
+                      });
+                      setActionDecisionRef('');
+                      setActionSuspendedUntil('');
+                    })
+                  }
+                  submitLabel={t('rcRecordActionButton')}
+                  busy={busy}
                   style={{ marginTop: '0.75rem' }}
                   data-regulatory-action-form=""
+                  submitTestId="regulatory-action-submit"
                 >
                   <h3 style={licenceSubHeadingStyle}>{t('rcActionsHeading')}</h3>
                   <p style={noteStyle}>{t('rcActionReplacesMarker')}</p>
@@ -959,6 +991,8 @@ export default function RegulatoryCompliancePage() {
                   <label style={labelStyle}>
                     {t('rcActionEffectiveFrom')}
                     <DateInput
+                      name="effectiveFrom"
+                      required
                       value={actionEffectiveFrom}
                       onChange={(e) => setActionEffectiveFrom(e.target.value)}
                     />
@@ -966,6 +1000,8 @@ export default function RegulatoryCompliancePage() {
                   <label style={labelStyle}>
                     {t('rcActionDecisionRef')}
                     <input
+                      name="decisionRef"
+                      required
                       value={actionDecisionRef}
                       onChange={(e) => setActionDecisionRef(e.target.value)}
                     />
@@ -981,35 +1017,7 @@ export default function RegulatoryCompliancePage() {
                       />
                     </label>
                   ) : null}
-                  <button
-                    type="button"
-                    /* The reference is NOT NULL in the database and required by the DTO, so the control
-                       refuses rather than sending a request it knows will 400. */
-                    disabled={
-                      busy ||
-                      actionEffectiveFrom === '' ||
-                      actionDecisionRef.trim() === ''
-                    }
-                    onClick={() =>
-                      void run(async () => {
-                        await recordRegulatoryAction({
-                          kind: actionKind,
-                          basis: actionBasis,
-                          effectiveFrom: actionEffectiveFrom,
-                          decisionRef: actionDecisionRef.trim(),
-                          suspendedUntil:
-                            actionKind === 'SUSPENSION' && actionSuspendedUntil
-                              ? actionSuspendedUntil
-                              : undefined,
-                        });
-                        setActionDecisionRef('');
-                        setActionSuspendedUntil('');
-                      })
-                    }
-                  >
-                    {t('rcRecordActionButton')}
-                  </button>
-                </div>
+                </ActForm>
               ) : null}
               {/* Write-once: art. 11 measures lateness from the filing date, so the control disappears
                   once one is recorded rather than offering an edit the API would refuse. */}
@@ -1625,11 +1633,33 @@ export default function RegulatoryCompliancePage() {
                       <Td>{it.evidenceOfSubmissionRef ?? '—'}</Td>
                       <Td>
                         {canManage && !it.isSubmitted ? (
-                          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                          /* 🔴 WALK 2 ROW 14 — a raw silent submit in a table cell; one form per
+                             row keeps the `required` and the sentence on the box a reader is
+                             looking at. */
+                          <ActForm
+                            labels={{
+                              evidenceOfSubmissionRef: t('rcEvidenceRefLabel'),
+                            }}
+                            onValidSubmit={() =>
+                              void run(() =>
+                                recordComplianceSubmission(it.id, {
+                                  evidenceOfSubmissionRef: (
+                                    evidenceDrafts[it.id] ?? ''
+                                  ).trim(),
+                                }),
+                              )
+                            }
+                            submitLabel={t('rcRecordSubmissionButton')}
+                            busy={busy}
+                            style={{ display: 'flex', gap: 'var(--space-2)' }}
+                            submitTestId={`compliance-submission-${it.id}`}
+                          >
                             <input
                               aria-label={t('rcEvidenceRefAria', {
                                 name: it.obligationName,
                               })}
+                              name="evidenceOfSubmissionRef"
+                              required
                               value={evidenceDrafts[it.id] ?? ''}
                               onChange={(e) =>
                                 setEvidenceDrafts((prev) => ({
@@ -1640,21 +1670,7 @@ export default function RegulatoryCompliancePage() {
                               placeholder={t('rcEvidenceRefLabel')}
                               style={{ width: '9rem' }}
                             />
-                            <button
-                              type="button"
-                              disabled={busy || !evidenceDrafts[it.id]?.trim()}
-                              onClick={() =>
-                                void run(() =>
-                                  recordComplianceSubmission(it.id, {
-                                    evidenceOfSubmissionRef:
-                                      evidenceDrafts[it.id]!.trim(),
-                                  }),
-                                )
-                              }
-                            >
-                              {t('rcRecordSubmissionButton')}
-                            </button>
-                          </div>
+                          </ActForm>
                         ) : null}
                       </Td>
                     </Tr>
