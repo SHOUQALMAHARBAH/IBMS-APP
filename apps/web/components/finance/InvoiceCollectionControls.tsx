@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, useState } from 'react';
+import { ActForm } from '../ui/ActForm';
 import {
   recordReceipt,
   recordRemittance,
@@ -171,13 +172,53 @@ export function InvoiceCollectionControls({
       {canRecordReceipt &&
       invoice.status === 'INVOICED' &&
       receiptForm === 'inline' ? (
-        <div
+        /*
+         * 🔴 WALK 2 ROW 14 — AND BOTH BOXES ALREADY CARRIED `required`.
+         *
+         * `instalmentAmount` and `paymentReference` are both `required` with `aria-required`, and
+         * there was no FORM around them — so nothing read either one and the raw `<button>` carried
+         * the emptiness instead, painting no inert shape. Its own comment said «a blank amount
+         * cannot reach the server, because the button is disabled until one is typed», which is
+         * true of the REQUEST and silent about the reader.
+         *
+         * ⟶ `ActForm`: the button works and the empty box earns «{الخانة} مطلوبة.» with focus on
+         *   it. The request is still never sent blank — by the constraint rather than by the
+         *   button.
+         */
+        <ActForm
+          labels={{
+            amount: t('financeInstalmentAmountLabel'),
+            reference: t('financePaymentReferenceLabel'),
+          }}
+          onValidSubmit={() =>
+            void run(async () => {
+              const result = await recordReceipt(invoice.id, {
+                amount: instalmentAmount.trim(),
+                method: receiptMethod,
+                // Mandatory: it is the idempotency key. Without it a double-click books the
+                // client's payment twice.
+                reference: paymentReference.trim(),
+              });
+              setInstalmentAmount('');
+              setPaymentReference('');
+              await onDone();
+              return result;
+              /*
+               * ⚠️ THE SENTENCE DOES NOT SAY «paid in full». A partial receipt is a legitimate
+               * and common act here — the walk's own F3 names one — and the invoice's status
+               * after it is the row's business, not this toast's.
+               */
+            }, t('financeCreateError'), t('finReceiptRecordedToast'))
+          }
+          submitLabel={t(receiptLabelKey)}
+          busy={busy}
           style={{
             display: 'grid',
             gap: 'var(--space-2)',
             maxWidth: '22rem',
           }}
           data-collection-form={invoice.id}
+          submitTestId={`record-receipt-${invoice.id}`}
         >
           <label>
             {t('financeReceivedViaLabel')}
@@ -196,6 +237,7 @@ export function InvoiceCollectionControls({
           <label>
             {t('financeInstalmentAmountLabel')}
             <input
+              name="amount"
               value={instalmentAmount}
               onChange={(e) => setInstalmentAmount(e.target.value)}
               inputMode="decimal"
@@ -223,6 +265,7 @@ export function InvoiceCollectionControls({
           <label>
             {t('financePaymentReferenceLabel')}
             <input
+              name="reference"
               value={paymentReference}
               onChange={(e) => setPaymentReference(e.target.value)}
               required
@@ -230,41 +273,7 @@ export function InvoiceCollectionControls({
               style={{ width: '100%' }}
             />
           </label>
-          <button
-            type="button"
-            data-record-receipt={invoice.id}
-            onClick={() =>
-              void run(async () => {
-                const result = await recordReceipt(invoice.id, {
-                  // No fallback. A blank amount cannot reach the server, because the button is
-                  // disabled until one is typed.
-                  amount: instalmentAmount.trim(),
-                  method: receiptMethod,
-                  // Mandatory: it is the idempotency key. Without it a double-click books the
-                  // client's payment twice.
-                  reference: paymentReference.trim(),
-                });
-                setInstalmentAmount('');
-                setPaymentReference('');
-                await onDone();
-                return result;
-                /*
-                 * ⚠️ THE SENTENCE DOES NOT SAY «paid in full». A partial receipt is a legitimate
-                 * and common act here — the walk's own F3 names one — and the invoice's status
-                 * after it is the row's business, not this toast's.
-                 */
-              }, t('financeCreateError'), t('finReceiptRecordedToast'))
-            }
-            disabled={
-              busy ||
-              paymentReference.trim().length === 0 ||
-              instalmentAmount.trim().length === 0
-            }
-            style={buttonStyle}
-          >
-            {t(receiptLabelKey)}
-          </button>
-        </div>
+        </ActForm>
       ) : null}
 
       {canRecordReceipt && invoice.status === 'COLLECTED' ? (

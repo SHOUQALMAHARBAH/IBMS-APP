@@ -499,10 +499,23 @@ export function InsurerFormTemplatesPane({
         testId="insurer-forms-panel"
         footer={
           <>
+            {/*
+              🔴 WALK 2 ROW 14 — «يقول ذلك السبب».
+
+              ⛔ NOT AN `ActForm`, and the reason is structural: this is a `SidePanel` FOOTER, which
+              renders outside the panel's own content region — a form cannot wrap both the fields
+              and a footer the primitive draws for it. ⟶ It keeps `disabled` and names the one
+              field it is waiting for, with that field's own shipped label.
+            */}
             <Button
               variant="primary"
               onClick={() => void save()}
               disabled={saving || lineId === ''}
+              disabledReason={
+                lineId === ''
+                  ? t('errRequired', { الخانة: t('insFormsLineLabel') })
+                  : undefined
+              }
               data-testid="insurer-forms-save"
             >
               {t('commonSave')}
