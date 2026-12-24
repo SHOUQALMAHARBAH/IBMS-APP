@@ -416,6 +416,74 @@ fetch(api + "/auth/login", {
 ' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}")"
 echo "   -> $pf_status"
 
+# 🔴 AND A 401 IS RECOVERABLE NOW, WHICH IT WAS NOT WHEN THIS CHECK WAS WRITTEN.
+#
+# ⚠️ MEASURED, 24 December: the walk database can OUTLIVE the password it was seeded with.
+# `walk-and-live.sh` generates the throwaway inside one process and lets it die there — exactly
+# what the brief asks of it — so a database seeded by an earlier run holds a password nothing can
+# recover. `ibms_walk` was found holding 35 users, 512 customers and 32 policies with every
+# sign-in refused.
+#
+# ⟶ `live.ts` recovers such an account through the product's OWN reset flow (forgot-password, the
+#   dev reset token, reset-password) — the same path `signInProviderLive` has always used for the
+#   operator, and its own paragraph calls that «more faithful than a seeded password, not less».
+#   So «the harness cannot sign in» stopped being true before this check did.
+#
+# ⛔ THE REFUSAL BELOW STAYS. Its value is that 36 specs do not fail at one step and blame the
+# next; what moves is WHEN it gives up — after the recovery the harness itself would attempt.
+# ⚠️ And a recovery SPENDS NOTHING: unlike the enrolment probe further down, which is why that one
+# deliberately uses office B's sales account.
+case "$pf_status" in
+  2*) : ;;
+  *)
+    echo "== pre-flight: the seeded password is refused — recovering through the product's own reset flow"
+    node -e '
+const [email, password, api] = process.argv.slice(1);
+const post = async (path, body) => {
+  const r = await fetch(api + path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  return { status: r.status, body: j };
+};
+(async () => {
+  const forgot = await post("/auth/forgot-password", { email });
+  /* ⛔ THE TOKEN IS NEVER PRINTED — only whether one came back. */
+  console.log("   forgot-password:", forgot.status, forgot.body.devResetToken ? "token issued" : "no token");
+  if (!forgot.body.devResetToken) {
+    console.log("   (the walk database must run with ENABLE_DEV_RESET_TOKEN=true)");
+    process.exitCode = 1;
+    return;
+  }
+  const reset = await post("/auth/reset-password", {
+    token: forgot.body.devResetToken,
+    newPassword: password,
+  });
+  console.log("   reset-password :", reset.status, reset.body.code || "");
+  if (reset.status >= 300) process.exitCode = 1;
+})().catch((e) => { console.log("   unreachable:", e.code || String(e).slice(0, 60)); process.exitCode = 1; });
+' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}"
+    pf_status="$(node -e '
+const email = process.argv[1], password = process.argv[2], api = process.argv[3];
+fetch(api + "/auth/login", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email, password }),
+})
+  .then(async (r) => {
+    const body = await r.json().catch(() => ({}));
+    const code = typeof body.code === "string" ? body.code : "";
+    const mfa = body.mfaRequired === true ? "mfaRequired" : body.accessToken ? "token" : "neither";
+    process.stdout.write(r.status + " " + mfa + " " + code);
+  })
+  .catch((e) => process.stdout.write("0 unreachable " + (e.code || "")));
+' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}")"
+    echo "   -> $pf_status (after the reset)"
+    ;;
+esac
+
 # 🔴 AND THE WHOLE ENROLMENT DANCE, ONCE, BECAUSE THREE RUNS BLAMED THE WRONG STEP.
 #
 # `signInLive` enrols a second factor through the api and then expects the BROWSER sign-in to ask
