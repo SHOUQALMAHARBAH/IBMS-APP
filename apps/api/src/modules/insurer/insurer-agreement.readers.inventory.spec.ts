@@ -124,8 +124,22 @@ describe('who reads the insurer agreement’s terms', () => {
     );
     expect(offenders).toEqual([]);
     // Non-vacuity: the commission module really is where this spec thinks it is.
+    /*
+     * ⚠️ AND THE SEPARATOR IS `join`'s ON BOTH SIDES — IT WAS MIXED, AND THIS TEST FAILED
+     * ON WINDOWS ONLY. `files` holds `join()` output, so on Windows its entries read
+     * `modules\\commission\\...`; the needle was `join('modules', 'commission') + '/'`, which
+     * composes a backslash from `join` and then a hard-coded FORWARD slash — a string that appears
+     * in no path on either platform's Windows run. It passed in CI (Linux, where `join` gives `/`)
+     * and failed locally, which is the worst way round: the non-vacuity clause, whose whole job is
+     * to prove the spec is looking where it thinks, was the one clause that could not be trusted.
+     *
+     * ⛔ The `readers` keys above are already normalised to `/` on line 71, which is why the
+     * other two tests in this file pass on Windows.
+     */
     expect(
-      files.some((f) => f.includes(join('modules', 'commission') + '/')),
+      files.some((f) =>
+        f.split('\\').join('/').includes('modules/commission/'),
+      ),
     ).toBe(true);
   });
 });

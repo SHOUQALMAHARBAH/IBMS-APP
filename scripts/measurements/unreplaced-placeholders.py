@@ -145,6 +145,38 @@ def source_files() -> list[pathlib.Path]:
     return sorted(out)
 
 
+def _is_a_type_annotation(body: str, at: int) -> bool:
+    """🔴 IS THIS `Key` A PROP, OR THE TAIL OF A TYPE?
+
+    ⚠️ FOUND BY THIS GATE REPORTING ITS OWN FALSE POSITIVE, 24 December, on a file merged from
+    another branch:
+
+        const days = (v: number | null, key: TranslationKey = 'insAgrDays') =>
+          v === null ? unset : t(key, { days: v });
+
+    `TranslationKey` ends in `Key`, so `KEY_PROP` read `TranslationKey = 'insAgrDays'` as a prop
+    handing a marker-carrying key to a component — when it is a PARAMETER'S TYPE with a default,
+    and the next line resolves it WITH the figure. ⛔ The marker reaches nobody.
+
+    ⟶ THE READER IS FIXED, NOT THE CODE. Declaring `TranslationKey` in `MARKER_PROPS` would have
+      been the wrong answer twice over: it is not a prop, and the declaration would then exempt
+      every genuine `TranslationKey=` prop anywhere in the tree — the gate going quiet on a whole
+      shape to silence one line. ⚠️ Eleventh instance of that class in this repository, and the
+      recorded rule each time is the same: fix the reader.
+
+    The test is positional and narrow: scan back over the identifier and any whitespace, and
+    answer true only when the character before it is a `:` — which is a type position in
+    TypeScript and nothing else. ⛔ A JSX prop is never preceded by a colon.
+    """
+    i = at
+    # Step back over the identifier itself, which the match starts at.
+    while i > 0 and (body[i - 1].isalnum() or body[i - 1] == "_"):
+        i -= 1
+    while i > 0 and body[i - 1] in " \t":
+        i -= 1
+    return i > 0 and body[i - 1] == ":"
+
+
 def _attribute_before(body: str, at: int) -> str:
     """The JSX attribute a call sits inside, looking back from its opening paren.
 
@@ -181,6 +213,8 @@ def findings() -> list[str]:
         for match in KEY_PROP.finditer(body):
             prop, key = match.group(1), match.group(2)
             if key not in keys or prop in MARKER_PROPS:
+                continue
+            if _is_a_type_annotation(body, match.start()):
                 continue
             number = body[: match.start()].count("\n") + 1
             out.append(
@@ -292,6 +326,28 @@ def self_test() -> int:
     check(
         "a non-key prop is not matched",
         bool(KEY_PROP.search('basePath="/crm"')),
+        False,
+    )
+    # --- 🔴 a TYPE ANNOTATION ending in `Key` is not a prop (the gate's own false positive)
+    ANNOTATION = (
+        "const days = (v: number | null, key: TranslationKey = 'insAgrDays') =>\n"
+        "  v === null ? unset : t(key, { days: v });"
+    )
+    annotation_at = ANNOTATION.index("TranslationKey")
+    check(
+        "🔴 a parameter's TYPE ending in `Key` is recognised as a type, not a prop",
+        _is_a_type_annotation(ANNOTATION, annotation_at),
+        True,
+    )
+    PROP = '<SentenceWithLink sentenceKey="crmNoCustomerSelected" />'
+    check(
+        "⛔ and a real JSX prop is still NOT a type annotation",
+        _is_a_type_annotation(PROP, PROP.index("sentenceKey")),
+        False,
+    )
+    check(
+        "⚠️ nor is an object literal's key, which is followed by a colon rather than preceded",
+        _is_a_type_annotation("{ sentenceKey: 'x' }", 2),
         False,
     )
 

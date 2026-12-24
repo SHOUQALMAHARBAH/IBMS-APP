@@ -245,6 +245,25 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     # decision 131 creates (a new office holds `OFFICE_ADMINISTRATOR` and nothing else), which is
     # the one screen a person reaches before they can reach any other.
     "modules/home/home.controller.ts:forUser": "the caller's OWN home screen (owner decision 182 ruling 1) — and the filtering is per SOURCE inside `home.service.ts`, on the permission guarding each source's own screen, exactly as `GET /notifications` does. ⛔ No permission code exists for it: owner message 65's standing rule for §4-§5 is that every new read is guarded by the permission the record's own screen already needs",
+    # AND A SEVENTEENTH ON 2026-12-24 — WALK 2 ROWS 25 AND 35, the row that opens what it counted.
+    #
+    # ⚠️ IT IS THE FIFTEENTH'S ROUTE ONE STEP FURTHER IN, and the argument is the SAME argument
+    # rather than a new one: the row the reader pressed was itself produced by `HomeService` after
+    # filtering on that source's own permission, and `workRecords` RE-RESOLVES all of it — the
+    # source's `permission`, its `actPermission` where it has one, and its ownership scope — before
+    # it reads a row. A reader with no such row gets `[]`, which is what «you have no such row»
+    # means and is not a refusal.
+    #
+    # ⛔ AND A CODE ON THE ROUTE WOULD BE THE WRONG SHAPE, not merely unnecessary: ONE route serves
+    # sixteen sources whose permissions differ (`claim.read`, `consent.manage`, `incident.read` …).
+    # A single `@RequirePermissions` would have to name either the union — which admits a reader to
+    # fifteen kinds they may not open — or one code, which refuses the other fifteen. The
+    # per-source resolution is the only shape that is right for all sixteen, and it is where the
+    # fifteenth already put it.
+    #
+    # ⚠️ Driven in both directions by `home-work-records.spec.ts`: a reader holding the source's
+    # read code but NOT its act code gets no row of that kind at all.
+    "modules/home/home.controller.ts:workRecords": "the records the caller's OWN home row counted (walk 2 rows 25/35) — re-resolves that source's permission, act code and ownership scope per kind before any query, and answers `[]` rather than refusing. ⛔ A route-level code cannot be right here: one route serves sixteen sources with sixteen different permissions, so any single code either over-admits or refuses fifteen of them",
     # AND A SIXTEENTH ON 2026-12-02 — owner decisions 185/187's «نقل» acknowledgement.
     #
     # ⚠️ 15 -> 16, AND THE ARGUMENT IS NARROWER THAN THE FIFTEENTH'S RATHER THAN WIDER. The home
