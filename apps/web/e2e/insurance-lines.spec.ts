@@ -183,13 +183,26 @@ test("adds a line, requiring BOTH names", async ({ page }) => {
    */
   await page.getByTestId("line-add").click();
   const add = page.getByTestId("line-add-save");
-  await expect(add).toBeDisabled();
+  /*
+   * 🔴 WALK 2 ROW 14 — AND THIS ONE WAS REFUSING WHAT THE FORM ALREADY COVERED. Both name
+   * boxes are `Field`s carrying `required` inside a `Form`, so an empty one earns
+   * «{الخانة} مطلوبة.» under it with focus moved there — and the button's own
+   * `!lineNamesAreValid(draft)` got in FIRST, leaving a reader pressing an inert control with the
+   * mechanism that would have answered them one line away.
+   *
+   * ⟶ The claim is unchanged — BOTH names before anything is sent — and it is now asserted on
+   *   the REQUEST rather than on the button's attribute, which is what it was always about.
+   */
+  await expect(add).toBeEnabled();
+  await add.click();
+  expect(calls).toHaveLength(0);
 
   // English alone is NOT enough, and that is the point of asserting it: Arabic is
   // this platform's primary language and a line name appears on documents a client
   // reads, so a one-script entry renders untranslated mid-sentence.
   await page.getByTestId("line-name-en").fill("Pet insurance");
-  await expect(add).toBeDisabled();
+  await add.click();
+  expect(calls).toHaveLength(0);
 
   await page.getByTestId("line-name-ar").fill("  تأمين الحيوانات الأليفة  ");
   await expect(add).toBeEnabled();

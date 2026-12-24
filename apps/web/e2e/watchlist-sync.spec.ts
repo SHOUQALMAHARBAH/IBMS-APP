@@ -241,13 +241,15 @@ test("restores a generation only with a stated reason of at least ten characters
   // NINE characters, not zero: a test that types nothing cannot tell a
   // ten-character floor from a non-empty check.
   await page.getByTestId("restore-reason-ver-old").fill("Nine char");
-  await expect(confirm).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the button works and the BOX carries the floor. The claim is
+     unchanged and stronger: the press happens and the REQUEST does not. */
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
   expect(calls).toHaveLength(0);
 
   await page
     .getByTestId("restore-reason-ver-old")
     .fill("  The 2026-09-05 ingest truncated the SDN list at 400 rows  ");
-  await expect(confirm).toBeEnabled();
   await confirm.click();
 
   await expect.poll(() => calls.length).toBe(1);
