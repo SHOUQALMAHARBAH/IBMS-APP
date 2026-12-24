@@ -117,9 +117,19 @@ export interface LegalValueCatalogueEntry {
    */
   article: string | null;
   instrument: string | null;
-  /** The printed page of the scanned instrument the figure was READ on. Null only for an
-   *  OFFICE-owned code, where there is no figure of ours to cite. */
+  /** The printed page of the scanned instrument the figure was READ on. Null for an
+   *  OFFICE-owned code, where there is no figure of ours to cite — and for the ONE provider code
+   *  named in `PROVIDER_CODES_WITH_NO_RECORDED_PAGE`, which says where it was read instead. */
   printedPage: number | null;
+  /**
+   * Where the figure was read, in words, when the page itself was not recorded. The database
+   * accepts a provider row without a page ONLY when this is filled
+   * (`LegalValue_provider_row_cites_its_source`). ⛔ A page is never guessed to satisfy a check.
+   */
+  sourceReference?: string;
+  /** `YYYY-MM-DD`. Only for a figure that is NOT from CBJ Instructions No. 9 of 2026, whose
+   *  commencement (24 June 2026) is the default every other row is written with. */
+  effectiveFrom?: string;
   /** The value, as the instrument states it. `null` for every OFFICE-owned code: the Central Bank
    *  has issued none of them, so the row ships with its shape and its guards and NO value, and an
    *  empty field is DORMANT (criterion 6) — never a zero, never an exemption, never an alert. */
@@ -129,6 +139,23 @@ export interface LegalValueCatalogueEntry {
 }
 
 const INSTR = "CBJ Instructions No. 9 of 2026";
+
+/**
+ * The Insurance Contracts Law. Its NAME was wrong in this repository until module 19 part 0 —
+ * «قانون التأمين رقم (11) لسنة 2026» — and the owner corrected it: it is the law of insurance
+ * CONTRACTS. Written in Arabic because it is printed on an Arabic screen beside the figure.
+ */
+const CONTRACTS_LAW = "قانون عقود التأمين رقم (11) لسنة 2026";
+
+/**
+ * ⚠️ THE ONE PROVIDER CODE WITH NO PRINTED PAGE, BY NAME. The owner supplied the Gazette issue and
+ * the page the law BEGINS on; the page of article 4 itself was not recorded, and it is left empty
+ * and said so rather than guessed. `legal-values-parity.spec.ts` asserts this list is exactly the
+ * provider entries with no page, in both directions — so a second page cannot go missing quietly.
+ */
+export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
+  "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
+];
 
 /**
  * SEEDED IN THIS BATCH: the instrument's own figures only, each read from the page image.
@@ -293,6 +320,36 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
       "Read AT THE REQUEST'S OWN DATE, never at today's. The legal adviser's art. 15/d window " +
       "text carries this figure in his own sentence and is not ours to edit, so " +
       "`declared-act.spec.ts` pins the two together: the build fails the day this row moves.",
+  },
+  {
+    /*
+     * 🔴 MODULE 19 PART 0 ITEM 4 — the fourteen working days were ONE CODE CONSTANT
+     * (`DEEMED_ACCEPTANCE_WORKING_DAYS`), recorded as a question in module 6 because the article's
+     * page was in a file that session could not read. The owner answered: the figure moves to
+     * this register, shown and not editable (decision 137), with the source as she gave it.
+     *
+     * Article 4/ب as our reading quotes it: «ويُعتبر طلبُ التأمين مقبولاً في حال مضي هذه المدّة دون
+     * الردّ بالرفض خطياً».
+     *
+     * ⚠️ `effectiveFrom` is the GAZETTE'S DATE, 6 May 2026 — the day the law was published. The
+     * law's own commencement date was not supplied; recorded as a question with this default.
+     */
+    code: "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
+    owner: "PROVIDER",
+    kind: "WORKING_DAYS",
+    name: "Working days after which an unanswered insurance application is deemed accepted",
+    article: "المادة ٤/ب",
+    instrument: CONTRACTS_LAW,
+    printedPage: null,
+    sourceReference:
+      "الجريدة الرسمية، العدد 6048، بتاريخ 6/5/2026؛ يبدأ القانون في الصفحة 1878. " +
+      "صفحة المادة 4 نفسها لم تُسجَّل.",
+    effectiveFrom: "2026-05-06",
+    value: "14",
+    note:
+      "نصّ المادة 4/ب كما في قراءتنا: «ويُعتبر طلبُ التأمين مقبولاً في حال مضي هذه المدّة دون " +
+      "الردّ بالرفض خطياً». The clock starts the day the COMPANY received the application, and " +
+      "the standing it produces issues nothing.",
   },
   {
     code: "NET_EQUITY_FALL_SANCTION_PERCENT",

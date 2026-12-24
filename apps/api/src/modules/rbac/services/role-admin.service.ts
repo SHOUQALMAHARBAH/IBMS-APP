@@ -1,3 +1,4 @@
+import { isCodeOfAnInsuranceCompany } from '../company-permission-set';
 import {
   Injectable,
   Logger,
@@ -369,6 +370,49 @@ export class RoleAdminService {
               'operator organization. This office cannot grant it to itself, and no permission grant ' +
               'will change that — it is a property of the code, not of your role. ' +
               'See the header of packages/db/prisma/seed-data/permissions.ts.',
+          ),
+        );
+      }
+    }
+    /*
+     * 🔴 MODULE 19 — THE OWNER'S RULING «٣٣»: «ولكل نوع منظّمة مجموعة صلاحيات خاصة».
+     *
+     * Until this branch a company's role screen offered the WHOLE broker catalogue and this method
+     * accepted any of it, so a company's administrator could grant a role `customer.read` — a code
+     * that names another kind of organization's records. Tenancy made it harmless (the company has
+     * no customers), and harmless is not the rule she gave.
+     *
+     * BOTH DIRECTIONS, each by name:
+     *   * a company may hold a company-scoped code or one of the eight administration codes its
+     *     administrator is born with — nothing else;
+     *   * a brokerage office (and the provider) may hold no company-scoped code.
+     *
+     * The matrix filters the same way (`GET /rbac/permissions`), and as above, the filter is a
+     * courtesy: this is the boundary.
+     */
+    const scopes = await this.catalogue.findScopesOf(requested);
+    const organization = await this.organizations.findById(organizationId);
+    if (organization?.type === 'INSURANCE_COMPANY') {
+      const notForACompany = scopes
+        .filter((row) => !isCodeOfAnInsuranceCompany(row))
+        .map((row) => row.code);
+      if (notForACompany.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CODE_NOT_FOR_AN_INSURANCE_COMPANY',
+            `${notForACompany.join(', ')} ${notForACompany.length === 1 ? 'is not a permission' : 'are not permissions'} of an insurance company, so no role in this company can hold ${notForACompany.length === 1 ? 'it' : 'them'}.`,
+          ),
+        );
+      }
+    } else {
+      const companyOnly = scopes
+        .filter((row) => row.scope === 'INSURANCE_COMPANY')
+        .map((row) => row.code);
+      if (companyOnly.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'INSURANCE_COMPANY_CODE_CANNOT_BE_GRANTED',
+            `${companyOnly.join(', ')} ${companyOnly.length === 1 ? 'belongs' : 'belong'} to insurance companies, so no role in this organization can hold ${companyOnly.length === 1 ? 'it' : 'them'}.`,
           ),
         );
       }

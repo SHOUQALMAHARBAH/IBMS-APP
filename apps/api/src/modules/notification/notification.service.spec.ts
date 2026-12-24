@@ -1,3 +1,4 @@
+import type { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { describe, expect, it, vi } from 'vitest';
 import { NotificationService } from './notification.service';
 import type { LegalValueRepository } from '../../repositories/legal-value.repository';
@@ -116,6 +117,10 @@ function makeService(
     organizations as unknown as OrganizationRepository,
     transfers as unknown as OwnerTransferRepository,
     legalValues as unknown as LegalValueRepository,
+    {
+      countNewForCompany: vi.fn().mockResolvedValue(0),
+      countAttentionForSender: vi.fn().mockResolvedValue(0),
+    } as unknown as InsurerGateRepository,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

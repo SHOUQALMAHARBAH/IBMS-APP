@@ -14,6 +14,7 @@ import { useAuth } from '../auth/auth-context';
 import { updateLanguagePreference as patchLanguagePreference } from '../auth/auth-api';
 import { translate, type Language, type TranslationKey } from './translations';
 import { translatePlural, type PluralKey } from './plurals';
+import { declareWordingAudience } from './company-wording';
 
 // Part F — Bilingual UI, item #1. "Instant" means the UI flips the moment a
 // user picks a language — never waiting on the network — so `setLanguage`
@@ -113,10 +114,26 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  /*
+   * MODULE 19 ITEM 9 — WHO IS READING, declared once, here. An insurance company's person reads
+   * «شركتك» on the screens a brokerage reads «مكتبك» on (`company-wording.ts`); the wording is
+   * resolved inside `translate`, so this provider's only part is to say which audience it is.
+   *
+   * ⚠️ DECLARED DURING RENDER, NOT IN AN EFFECT: an effect runs after the first paint, so a
+   * company would be shown «مكتبك» for one frame on every load. The write is idempotent and is a
+   * pure function of the account, and this provider sits above every reader of the dictionary.
+   *
+   * ⚠️ AND `companyAudience` IS IN `t`'s DEPENDENCIES ON PURPOSE. `t` changing identity is what
+   * re-renders every consumer on the render in which the account arrives; without it the
+   * sentences already on screen would keep the wording of «nobody signed in yet».
+   */
+  const companyAudience = declareWordingAudience(user?.organizationType);
+
   const t = useCallback(
     (key: TranslationKey, params?: Record<string, string | number>) =>
       translate(language, key, params),
-    [language],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see the note above: it is the trigger
+    [language, companyAudience],
   );
 
   const tPlural = useCallback(

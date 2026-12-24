@@ -13,6 +13,7 @@
 // phrase itself — unchanged from the original convention. Each domain file
 // prefixes its own keys (`nav*`, `leads*`, `customers*`, ...) so the merged
 // flat namespace never collides.
+import { companyWording } from './company-wording';
 import { COMMON } from './translations/common';
 import { AUTH } from './translations/auth';
 import { NAV } from './translations/nav';
@@ -20,6 +21,9 @@ import { LEADS } from './translations/leads';
 import { CUSTOMERS } from './translations/customers';
 import { RFQ } from './translations/rfq';
 import { MODULE6 } from './translations/module6';
+import { MODULE19_PART0 } from './translations/module19-part0';
+import { MODULE19_OFFICE } from './translations/module19-office';
+import { MODULE19_COMPANY } from './translations/module19-company';
 import { POLICY } from './translations/policy';
 import { COMPLAINTS } from './translations/complaints';
 import { CUSTOMER_SERVICE } from './translations/customer-service';
@@ -43,8 +47,8 @@ export type Language = 'AR' | 'EN';
 export const LANGUAGES: readonly Language[] = ['AR', 'EN'];
 
 const translations = {
-  AR: { ...COMMON.AR, ...AUTH.AR, ...NAV.AR, ...LEADS.AR, ...CUSTOMERS.AR, ...RFQ.AR, ...MODULE6.AR, ...POLICY.AR, ...COMPLAINTS.AR, ...CUSTOMER_SERVICE.AR, ...PDPL.AR, ...FINANCE.AR, ...COMPLIANCE_SCREENING.AR, ...COMPLIANCE_RISK.AR, ...DASHBOARDS.AR, ...OPERATIONS.AR, ...DETAIL_PAGES.AR, ...ENUMS.AR, ...INSURERS.AR, ...EMAIL.AR, ...PERMISSIONS.AR, ...PROVIDER.AR, ...COMPANY.AR, ...ERRORS.AR },
-  EN: { ...COMMON.EN, ...AUTH.EN, ...NAV.EN, ...LEADS.EN, ...CUSTOMERS.EN, ...RFQ.EN, ...MODULE6.EN, ...POLICY.EN, ...COMPLAINTS.EN, ...CUSTOMER_SERVICE.EN, ...PDPL.EN, ...FINANCE.EN, ...COMPLIANCE_SCREENING.EN, ...COMPLIANCE_RISK.EN, ...DASHBOARDS.EN, ...OPERATIONS.EN, ...DETAIL_PAGES.EN, ...ENUMS.EN, ...INSURERS.EN, ...EMAIL.EN, ...PERMISSIONS.EN, ...PROVIDER.EN, ...COMPANY.EN, ...ERRORS.EN },
+  AR: { ...COMMON.AR, ...AUTH.AR, ...NAV.AR, ...LEADS.AR, ...CUSTOMERS.AR, ...RFQ.AR, ...MODULE6.AR, ...MODULE19_PART0.AR, ...MODULE19_OFFICE.AR, ...MODULE19_COMPANY.AR, ...POLICY.AR, ...COMPLAINTS.AR, ...CUSTOMER_SERVICE.AR, ...PDPL.AR, ...FINANCE.AR, ...COMPLIANCE_SCREENING.AR, ...COMPLIANCE_RISK.AR, ...DASHBOARDS.AR, ...OPERATIONS.AR, ...DETAIL_PAGES.AR, ...ENUMS.AR, ...INSURERS.AR, ...EMAIL.AR, ...PERMISSIONS.AR, ...PROVIDER.AR, ...COMPANY.AR, ...ERRORS.AR },
+  EN: { ...COMMON.EN, ...AUTH.EN, ...NAV.EN, ...LEADS.EN, ...CUSTOMERS.EN, ...RFQ.EN, ...MODULE6.EN, ...MODULE19_PART0.EN, ...MODULE19_OFFICE.EN, ...MODULE19_COMPANY.EN, ...POLICY.EN, ...COMPLAINTS.EN, ...CUSTOMER_SERVICE.EN, ...PDPL.EN, ...FINANCE.EN, ...COMPLIANCE_SCREENING.EN, ...COMPLIANCE_RISK.EN, ...DASHBOARDS.EN, ...OPERATIONS.EN, ...DETAIL_PAGES.EN, ...ENUMS.EN, ...INSURERS.EN, ...EMAIL.EN, ...PERMISSIONS.EN, ...PROVIDER.EN, ...COMPANY.EN, ...ERRORS.EN },
 } as const;
 
 export type TranslationKey = keyof (typeof translations)['EN'];
@@ -68,7 +72,10 @@ export function lookupOptional(
   language: Language,
   key: string,
 ): string | undefined {
-  return (translations[language] as Record<string, string | undefined>)[key];
+  return (
+    companyWording(language, key) ??
+    (translations[language] as Record<string, string | undefined>)[key]
+  );
 }
 
 export function translate(
@@ -76,10 +83,15 @@ export function translate(
   key: TranslationKey,
   params?: Record<string, string | number>,
 ): string {
-  const raw = translations[language][key];
+  /*
+   * MODULE 19 ITEM 9 — an insurance company reads «شركتك» where a brokerage reads «مكتبك». Asked
+   * HERE, where a key is resolved, so no screen has to know who is reading it. For every other
+   * reader `companyWording` answers `undefined` and this line is the dictionary, as before.
+   */
+  const raw: string = companyWording(language, key) ?? translations[language][key];
   if (!params) return raw;
   return Object.entries(params).reduce(
     (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-    raw as string,
+    raw,
   );
 }

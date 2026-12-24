@@ -12,6 +12,7 @@ import {
 } from '../../lib/rfq/module-6-api';
 import { Badge, Button, Field, Note, Select, SidePanel, TextArea, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
+import { ApplicationCorrections } from './ApplicationCorrections';
 import {
   m6CheckLabelStyle,
   m6CheckStyle,
@@ -135,6 +136,11 @@ export function ApplicationStanding({
           </Button>
         </div>
       ) : null}
+      <ApplicationCorrections
+        application={application}
+        canManage={canManage}
+        onChanged={onChanged}
+      />
       <SidePanel
         open={open}
         heading={t('m6AppRespond')}

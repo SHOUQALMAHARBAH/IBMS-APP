@@ -286,7 +286,14 @@ say "asserting the structure"
 #   with no role in any real office and none in the new-office template; the two demo offices
 #   only» — so the registration list is untouched and only the demo office's seeded roles hold
 #   them.
-check "permission codes seeded" 249 \
+#   ⚠️ 249 → 256 ON 2026-12-24 (MODULE 19 PART 1): the seven codes of an INSURANCE COMPANY —
+#   `gate.request.read` and `.handle`, `gate.quotation.prepare` and `.approve`,
+#   `gate.application.handle`, `gate.figures.read`, `gate.pricing-mode.declare`. They are the
+#   first codes scoped `INSURANCE_COMPANY`: no brokerage office's matrix offers them, no role in
+#   any real company holds them and no new-organization template names them — only the two
+#   fictional demo companies' seeded roles do, and those are written by the DEMO seeder, so on
+#   this database (the base seed alone) nobody holds one.
+check "permission codes seeded" 256 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -366,7 +373,21 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # the migration that creates it — InsurerProductReference, OrganizationCapitalSplit,
 # OfficeCounter, DataTransferRecord, QuotationValidityConfirmation, InsuranceApplication,
 # InsuranceApplicationResponse, QuotationLetter. The floor beside this («WITHOUT RLS» = 0) held.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 161   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 161 -> 164 ON 2026-12-24 (MODULE 19 PART 1): `CompanyQuotationDraft` and `CompanyRequestNote`
+# (an insurance company's unapproved price and its internal notes — tenant tables of the COMPANY,
+# which is what keeps them from the office) and `InsuranceApplicationCorrection` (Part 0 item 5).
+# ⚠️ THE SIX GATE TABLES ARE NOT IN THIS COUNT, ON PURPOSE: they carry TWO organization columns
+# and no `organizationId`, so this matcher cannot see them. They have their own check directly
+# below — a table this floor cannot see must not be a table nothing checks.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 164   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
+# office AND the company and is readable by either; nothing else in this database is. So each
+# must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
+# table — and the count is pinned, so a seventh cannot arrive without this line moving.
+check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 6 \
+  "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
+check "two-party gate tables found at all" 6 \
+  "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"
 # 13 -> 14, batch 5 group 7b: `RetentionExtension_legalHold_same_org_fkey`, so an extension cannot

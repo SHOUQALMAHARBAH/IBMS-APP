@@ -196,6 +196,82 @@ export class QuotationRepository {
     });
   }
 
+  /**
+   * 🔴 MODULE 19 ITEM 13 — A PRICE THE COMPANY APPROVED IN ITS PORTAL BECOMES AN ORDINARY
+   * QUOTATION OF THE OFFICE, «with no retyping». One transaction: the chain's current version (if
+   * any) steps down and the new row is written with EVERY column, the portal's mark included —
+   * never a create followed by a second write that marks it, which would leave a window in which
+   * a company's price reads as one the office typed and may edit.
+   *
+   * IDEMPOTENT on `gateQuotationId` (a unique column): landing twice returns the first row.
+   */
+  async landFromPortal(input: {
+    rfqId: string;
+    insurerId: string;
+    gateQuotationId: string;
+    quotationNumber: string;
+    fees: Prisma.Decimal;
+    taxes: Prisma.Decimal;
+    totalPremium: Prisma.Decimal;
+    terms: NormalizedQuotationTerms;
+  }): Promise<{ quotation: Quotation; created: boolean }> {
+    const { rfqId, insurerId, gateQuotationId, terms } = input;
+    return this.prisma.client.$transaction(async (tx) => {
+      const already = await tx.quotation.findUnique({
+        where: { gateQuotationId },
+      });
+      if (already !== null) return { quotation: already, created: false };
+      const current = await tx.quotation.findFirst({
+        where: { rfqId, insurerId, isCurrentVersion: true },
+        select: { id: true, versionNumber: true },
+      });
+      if (current !== null) {
+        await tx.quotation.updateMany({
+          where: { id: current.id, isCurrentVersion: true },
+          data: { isCurrentVersion: false },
+        });
+      }
+      const quotation = await tx.quotation.create({
+        data: {
+          rfqId,
+          insurerId,
+          capturedByUserId: null,
+          versionNumber: (current?.versionNumber ?? 0) + 1,
+          previousVersionId: current?.id ?? null,
+          isCurrentVersion: true,
+          source: 'INSURER_PORTAL',
+          gateQuotationId,
+          quotationNumber: input.quotationNumber,
+          fees: input.fees,
+          taxes: input.taxes,
+          totalPremium: input.totalPremium,
+          ...this.toColumns(terms),
+        },
+      });
+      return { quotation, created: true };
+    });
+  }
+
+  /** The line a portal quotation lands on, with what the follow-on moves need. */
+  portalLine(rfqInsurerId: string) {
+    return this.prisma.client.rFQInsurer.findUnique({
+      where: { id: rfqInsurerId },
+      select: {
+        id: true,
+        status: true,
+        insurerId: true,
+        rfqId: true,
+        rfq: {
+          select: {
+            insuranceLineId: true,
+            opportunityId: true,
+            opportunity: { select: { status: true } },
+          },
+        },
+      },
+    });
+  }
+
   findById(id: string): Promise<QuotationWithContext | null> {
     return this.prisma.client.quotation.findUnique({
       where: { id },

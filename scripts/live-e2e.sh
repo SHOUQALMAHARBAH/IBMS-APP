@@ -275,14 +275,23 @@ stop_tree() {
 # ⟶ The same remedy as Windows, by the same argument: whatever still LISTENS on the two ports
 #   this script refused to share was started by this script.
 stop_ports() {
-  if command -v ss > /dev/null 2>&1; then
-    local port pid
-    for port in "${LIVE_API_PORT:-4100}" "${LIVE_WEB_PORT:-3100}"; do
+  # ⚠️ `ss` IS NOT ON EVERY LINUX — MEASURED 24 DECEMBER (MODULE 19). The cloud container this was
+  # run in has `lsof` and no `ss`, so the branch below was skipped in silence and the api kept
+  # port 4100 after every run, passed or failed; three runs in a row were refused nine minutes
+  # into rebuilding their database. Whichever of the two tools exists is used, and BOTH name only
+  # what LISTENS on the two ports this script refused to share.
+  local port pid
+  for port in "${LIVE_API_PORT:-4100}" "${LIVE_WEB_PORT:-3100}"; do
+    if command -v ss > /dev/null 2>&1; then
       for pid in $(ss -Hltnp "sport = :$port" 2> /dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
         kill "$pid" > /dev/null 2>&1 || true
       done
-    done
-  fi
+    elif command -v lsof > /dev/null 2>&1; then
+      for pid in $(lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2> /dev/null | sort -u); do
+        kill "$pid" > /dev/null 2>&1 || true
+      done
+    fi
+  done
   command -v powershell > /dev/null 2>&1 || return 0
   powershell -NoProfile -Command "
     Get-NetTCPConnection -State Listen -LocalPort ${LIVE_API_PORT:-4100},${LIVE_WEB_PORT:-3100} \

@@ -1,3 +1,4 @@
+import type { GateOfficeService } from '../insurer-gate/gate-office.service';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ConflictException,
@@ -122,6 +123,7 @@ function makeDeps(opts: { startStatus?: string } = {}) {
       customers,
       audit,
       workflow,
+      { announceChoice: vi.fn() } as unknown as GateOfficeService,
     ),
     state,
     mocks: {

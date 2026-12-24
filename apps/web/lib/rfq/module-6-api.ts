@@ -93,6 +93,11 @@ export interface DataTransferRow {
   channel: string;
   purpose: string;
   dataCategories: string[];
+  /**
+   * Module 19 part 0 item 2 — the LABELS of the boxes that left, never a value. Optional on the
+   * wire: a row written before this existed carries none and shows its four categories.
+   */
+  sentBoxLabels?: string[];
   insurer: { id: string; legalName: string | null; legalNameAr: string | null };
   customer: { id: string; legalName: string };
   consent: {
@@ -191,6 +196,21 @@ export interface ApplicationResponse {
   respondedOn: string;
   inWriting: boolean;
   note?: string | null;
+  /** Part 0 item 5 — withdrawn by a correction: it stays, struck, and the standing ignores it. */
+  withdrawn?: boolean;
+}
+
+/** Part 0 item 5 — one append-only correction: who, when and why. */
+export interface ApplicationCorrection {
+  id: string;
+  kind: 'RECEIPT_DATE' | 'RESPONSE_WITHDRAWN';
+  previousReceivedOn: string | null;
+  correctedReceivedOn: string | null;
+  responseId: string | null;
+  reason: string;
+  correctedByUserId: string;
+  correctedByName: string | null;
+  correctedAt: string;
 }
 
 export interface InsuranceApplication {
@@ -201,6 +221,9 @@ export interface InsuranceApplication {
   requestNumber: string;
   applicationReference: string | null;
   receivedByInsurerOn: string;
+  /** What was typed first; differs from the date in force only after a correction. */
+  receivedByInsurerOnAsFirstRecorded?: string;
+  corrections?: ApplicationCorrection[];
   insurer: { id: string; legalName: string | null; legalNameAr: string | null };
   customer: { id: string; legalName: string };
   article: string;
@@ -261,6 +284,27 @@ export function recordApplicationResponse(
 ): Promise<InsuranceApplication> {
   return apiPost(
     `/insurance-applications/${encodeURIComponent(id)}/responses`,
+    body,
+  );
+}
+
+export function correctApplicationReceiptDate(
+  id: string,
+  body: { receivedByInsurerOn: string; reason: string },
+): Promise<InsuranceApplication> {
+  return apiPost(
+    `/insurance-applications/${encodeURIComponent(id)}/receipt-date-corrections`,
+    body,
+  );
+}
+
+export function withdrawApplicationResponse(
+  id: string,
+  responseId: string,
+  body: { reason: string },
+): Promise<InsuranceApplication> {
+  return apiPost(
+    `/insurance-applications/${encodeURIComponent(id)}/responses/${encodeURIComponent(responseId)}/withdrawals`,
     body,
   );
 }

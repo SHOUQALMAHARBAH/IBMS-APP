@@ -275,9 +275,17 @@ describe('⛔ owner decision 167/4 — THE COMPUTATION IS NOT TOUCHED', () => {
       'modules/comparison/quotation-comparison-document.service.ts',
       'modules/comparison/quotation-comparison.template.spec.ts',
       'modules/comparison/quotation-comparison.template.ts',
+      'modules/office-settings/office-settings.service.ts', // decision 221/1, see below
       'modules/recommendation/recommendation-report-document.service.ts',
       'modules/recommendation/recommendation-report.template.spec.ts',
       'modules/recommendation/recommendation-report.template.ts',
+      /*
+       * 🔴 OWNER DECISION 221 RULING 1 — «المفتاح يبقى، ويبدأ مغلقاً، والمكتب الذي يريدها يفتحها».
+       * Until these two existed NOTHING could set the switch, so its old default of «on» was no
+       * office's choice. They WRITE and show the setting; ⛔ neither is under
+       * `modules/commission/`, and the assertion below still says so by name.
+       */
+      'repositories/module-6-small-items.repository.ts',
     ]);
     // And the claim that actually matters, said as its own assertion rather than inferred from
     // the list above: no file under the commission module reads it.

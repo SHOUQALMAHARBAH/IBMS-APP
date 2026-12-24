@@ -42,6 +42,26 @@ export class RecordApplicationResponseDto {
   note?: string;
 }
 
+/**
+ * Module 19 part 0 item 5. The reason's LENGTH is checked in the service, not here: a short
+ * reason must answer with its own code and Arabic sentence, and a class-validator message is
+ * neither.
+ */
+export class CorrectReceiptDateDto {
+  @IsISO8601({ strict: true })
+  receivedByInsurerOn!: string;
+
+  @IsString()
+  @MaxLength(1000)
+  reason!: string;
+}
+
+export class WithdrawApplicationResponseDto {
+  @IsString()
+  @MaxLength(1000)
+  reason!: string;
+}
+
 export class IssueLetterDto {
   @IsUUID()
   quotationId!: string;

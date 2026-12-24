@@ -16,6 +16,8 @@ import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { RfqService } from './rfq.service';
+import { EncryptionService } from '../security/encryption.service';
+import { decryptEntityFields } from '../security/encrypted-fields';
 import {
   buildPlainDocx,
   fillWordForm,
@@ -24,7 +26,9 @@ import { WordFormRefused } from '../insurer/word-form/word-form-reader';
 import {
   OFFICE_OWN_FORM_FIELDS,
   OFFICE_OWN_FORM_TITLE,
+  identityFactsWanted,
   prefillFromKnownFacts,
+  type IdentityFact,
   type PackageFormField,
 } from './rfq-package.config';
 
@@ -80,6 +84,7 @@ export class RfqPackageService {
     private readonly customers: CustomerRepository,
     private readonly audit: AuditService,
     private readonly users: UserRepository,
+    private readonly encryption: EncryptionService,
   ) {}
 
   async readiness(
@@ -179,10 +184,88 @@ export class RfqPackageService {
         insuranceLine:
           insuranceLineNameAr(submission.rfq) ?? submission.rfq.insuranceLine,
         requestDate: submission.rfq.issuedAt.toISOString().slice(0, 10),
+        identityFacts: await this.identityFacts(customer, fields, actor),
       }),
       answers: answersOf(submission.formAnswers),
       locked: submission.status !== 'READY_TO_SEND',
     };
+  }
+
+  /**
+   * OWNER DECISION 221 RULING 3 — the customer's own number, phone, email and address, for the
+   * boxes whose label names them outright.
+   *
+   * ⛔ NOTHING ENCRYPTED IS OPENED FOR A FORM THAT DOES NOT ASK. The national number, the phone
+   * and the email are stored encrypted and every decryption is an audited sensitive access; a
+   * form with no such box opens none of them.
+   */
+  private async identityFacts(
+    customer: Awaited<ReturnType<CustomerRepository['findById']>>,
+    fields: readonly PackageFormField[],
+    actor: AuthenticatedUser,
+  ): Promise<Partial<Record<IdentityFact, string>>> {
+    if (customer === null) return {};
+    const wanted = identityFactsWanted(fields);
+    if (wanted.size === 0) return {};
+    const out: Partial<Record<IdentityFact, string>> = {};
+    const individual = customer.customerType === 'INDIVIDUAL';
+    if (wanted.has('ESTABLISHMENT_NUMBER') && !individual) {
+      out.ESTABLISHMENT_NUMBER = customer.registrationNumber ?? '';
+    }
+    if (wanted.has('ADDRESS')) out.ADDRESS = customer.registeredAddress ?? '';
+    const sealed = {
+      nationalIdEnc:
+        wanted.has('NATIONAL_NUMBER') && individual
+          ? customer.nationalIdEnc
+          : null,
+      contactPhoneEnc: wanted.has('PHONE') ? customer.contactPhoneEnc : null,
+      contactEmailEnc: wanted.has('EMAIL') ? customer.contactEmailEnc : null,
+    };
+    if (Object.values(sealed).some((v) => v !== null && v !== '')) {
+      const open = await decryptEntityFields(
+        this.encryption,
+        'Customer',
+        sealed,
+        { userId: actor.id, entityType: 'Customer', entityId: customer.id },
+      );
+      out.NATIONAL_NUMBER = open.nationalIdEnc ?? '';
+      out.PHONE = open.contactPhoneEnc ?? '';
+      out.EMAIL = open.contactEmailEnc ?? '';
+    }
+    return out;
+  }
+
+  /**
+   * 🔴 THE BOXES THAT LEAVE — the non-empty boxes of the package, as the company will read them.
+   * The ONE list: the Word file is filled from it, the send records its LABELS (module 19 part 0
+   * item 2, never a value), and the portal send copies it whole.
+   */
+  async sentBoxes(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<
+    { label: string; dataType: PackageFormField['dataType']; value: string }[]
+  > {
+    const view = await this.form(submissionId, actor);
+    const values = { ...view.prefilled, ...view.answers };
+    return view.fields
+      .filter((f) => (values[f.fieldKey] ?? '') !== '')
+      .map((f) => ({
+        label: f.labelAr ?? f.labelEn ?? f.fieldKey,
+        dataType: f.dataType,
+        value: values[f.fieldKey],
+      }));
+  }
+
+  /**
+   * «Mark sent» for a package the employee downloaded and handed over himself. The labels of the
+   * boxes that left are read HERE and written by the send in its own transaction.
+   */
+  async markSent(submissionId: string, actor: AuthenticatedUser) {
+    const boxes = await this.sentBoxes(submissionId, actor);
+    return this.rfqService.markInsurerSent(submissionId, actor, {
+      sentBoxLabels: boxes.map((box) => box.label),
+    });
   }
 
   async saveAnswers(
@@ -253,23 +336,39 @@ export class RfqPackageService {
     /** Answers whose place was not found, written in a table at the end. */
     appended: number;
   }> {
+    /*
+     * 🔴 MODULE 19 PART 0 ITEM 1 — THE FILE IS THE DATA. This route never read the consent, so an
+     * employee could download the filled package for a company the customer had not agreed to
+     * and hand it over: decision 218 ruling 3 refused at «mark sent» and nowhere else. The same
+     * check, the same code and the same sentence stand in front of the download now.
+     * ⛔ `form()` and `saveAnswers()` are NOT behind it: viewing and filling stay open.
+     */
+    await this.rfqService.requireDisclosureConsent(submissionId, actor);
     const { submission, template, fields } = await this.lineForm(
       submissionId,
       actor,
     );
     const view = await this.form(submissionId, actor);
     const values = { ...view.prefilled, ...view.answers };
+    const answered = await this.sentBoxes(submissionId, actor);
+    /*
+     * And every download is on the record — who took the file, for which company, how many
+     * boxes. Labels and a count; never a value.
+     */
+    await this.audit.record({
+      userId: actor.id,
+      action: 'EXPORT',
+      entityType: 'RFQInsurer',
+      entityId: submissionId,
+      afterValue: {
+        packageDownloaded: true,
+        insurerId: submission.insurerId,
+        boxes: answered.length,
+      },
+    });
     const fileName = `${submission.rfq.requestNumber} - ${insurerPrintedName(
       submission.insurer,
     )}.docx`;
-    const answered = fields
-      .filter((f) => (values[f.fieldKey] ?? '') !== '')
-      .map((f) => ({
-        label: f.labelAr ?? f.labelEn ?? f.fieldKey,
-        dataType: f.dataType,
-        value: values[f.fieldKey],
-      }));
-
     if (template !== null && template.sourceDocumentId !== null) {
       const stored = await this.documents.findStoredContent(
         template.sourceDocumentId,
@@ -318,6 +417,8 @@ export class RfqPackageService {
       channel: row.channel,
       purpose: row.purpose,
       dataCategories: row.dataCategories,
+      sentBoxLabels: row.sentBoxLabels ?? [],
+      kind: row.kind,
       insurer: { id: row.insurerId, ...insurerNamePair(row.insurer) },
       customer: { id: row.customer.id, legalName: row.customer.legalName },
       consent: {

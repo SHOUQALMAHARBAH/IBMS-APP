@@ -450,8 +450,11 @@ export default function ProviderLegalValuesPage() {
                        nobody has named, so this cell is never blank. */
                     row.nameAr,
                     row.sourceArticle ?? t('commonEmptyField'),
+                    /* Module 19 part 0 item 4 — a figure read from a LAW has no page of the
+                       Instructions; the page stays empty, never guessed, and the row says where
+                       it was read instead. */
                     row.sourcePrintedPage === null
-                      ? t('commonEmptyField')
+                      ? (row.sourceReference ?? t('commonEmptyField'))
                       : formatNumber(row.sourcePrintedPage, language),
                     formatDate(row.effectiveFrom, language),
                     /*

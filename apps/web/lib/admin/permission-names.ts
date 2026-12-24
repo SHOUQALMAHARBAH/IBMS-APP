@@ -4,6 +4,7 @@ import {
   translate,
   type TranslationKey,
 } from '../i18n/translations';
+import { companyWording } from '../i18n/company-wording';
 
 /**
  * 🔴 OWNER DECISION 127 — THE ONE HOME FOR A PERMISSION'S NAME.
@@ -350,6 +351,38 @@ export const PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION: Readonly<
   'retention-schedule': 'جدول مدد الاحتفاظ',
 };
 
+/**
+ * 🔴 OWNER DECISION 221 (MODULE 6's Q4 AND Q5) — «your names and titles stand (decision 191); name
+ * the three permission families too».
+ *
+ * Modules 5 and 6 each minted a `read` + `manage` pair, and `buildMatrix` makes a five-state ROW
+ * out of any family with two CRUD-verb members — so `insurer-agreement`, `insurance-application`
+ * and `cover-note` became matrix rows whose heading fell through `familyDisplayName` to the raw
+ * family string: three Latin identifiers in an Arabic column, decision 160 ruling 2's own defect.
+ *
+ * ## Why a THIRD map and not a row in either of the two above
+ *
+ * `PERMISSION_FAMILY_NAMES` is annex 144 §٢'s twenty-one, re-sliced from her paper at test time.
+ * `PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION` holds names SLICED FROM A RATIFIED ROW of the
+ * same family, and its test proves that slice — these three families have no ratified row to
+ * slice from, so adding them there would make that proof fail or, worse, be loosened to pass.
+ *
+ * These are the engineer's words under decision 191, which the owner said stand. Each is the
+ * noun its own screen is already headed by — «طلب التأمين» and «مذكرة التغطية» are module 6's
+ * tab words, «اتفاقية شركة التأمين» is module 5's tab — and each is in the register
+ * (`docs/arabic-written-by-engineer.md` §٥٧), which `permission-names.test.ts` asserts.
+ *
+ * ⚠️ `data-transfer` IS NOT HERE, and that is measured rather than forgotten: it has ONE code
+ * (`data-transfer.read`), so it never becomes a row and is shown by its own name as a toggle.
+ */
+export const PERMISSION_FAMILY_NAMES_BY_ENGINEER: Readonly<
+  Record<string, string>
+> = {
+  'insurer-agreement': 'اتفاقية شركة التأمين',
+  'insurance-application': 'طلب التأمين',
+  'cover-note': 'مذكرة التغطية',
+};
+
 export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   Record<string, string>
 > = {
@@ -434,6 +467,14 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurance-application.manage': 'يسجّل طلب التأمين وردّ الشركة ويُصدر كتابَي القبول والاعتذار',
   'cover-note.read': 'يقرأ مذكرات التغطية',
   'cover-note.manage': 'يسجّل مذكرة التغطية ويرفع ملفها',
+  // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
+  'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
+  'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',
+  'gate.quotation.prepare': 'يُعِدّ سعر العرض ويرسله للاعتماد',
+  'gate.quotation.approve': 'يعتمد سعر العرض فيُرسَل إلى المكتب',
+  'gate.application.handle': 'يستلم طلب التأمين ويردّ عليه كتابةً',
+  'gate.figures.read': 'يقرأ مؤشرات شركته في البوابة',
+  'gate.pricing-mode.declare': 'يحدّد أن التسعير والاعتماد بشخصين أو بشخص واحد',
   /*
    * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
    *
@@ -493,7 +534,9 @@ export function permissionNameAr(code: string): string {
    */
   const awaiting = PERMISSION_NAMES_AWAITING_RATIFICATION[code];
   if (awaiting) return awaiting;
-  const family = PERMISSION_FAMILY_NAMES[familyOf(code)];
+  const family =
+    companyWording('AR', `family:${familyOf(code)}`) ??
+    PERMISSION_FAMILY_NAMES[familyOf(code)];
   if (!family) return code;
   const verbKey = VERB_LABEL[verbOf(code)];
   if (!verbKey) return family;
@@ -524,10 +567,14 @@ export function permissionDisplayName(
  */
 export function familyDisplayName(family: string, language: Language): string {
   if (language !== 'AR') return family;
-  // Hers first, always — see the note on `permissionNameAr`.
+  // Hers first, always — see the note on `permissionNameAr`. (An insurance company reads its own
+  // two administration families as «فروع الشركة» / «أقسام الشركة» — module 19 item 9; for every
+  // other reader `companyWording` answers `undefined`.)
   return (
+    companyWording('AR', `family:${family}`) ??
     PERMISSION_FAMILY_NAMES[family] ??
     PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION[family] ??
+    PERMISSION_FAMILY_NAMES_BY_ENGINEER[family] ??
     family
   );
 }

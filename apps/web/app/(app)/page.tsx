@@ -8,7 +8,10 @@ import { pageStackStyle } from '../../components/lead/lead.styles';
 import { useAuth } from '../../lib/auth/auth-context';
 import { formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { canReach, DESTINATION_GROUPS } from '../../components/app/destinations';
+import {
+  canReach,
+  DESTINATION_GROUPS,
+} from '../../components/app/destinations';
 import {
   getHome,
   type HomeCreateKind,
@@ -155,6 +158,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   legal_value_changed: 'homeActLegalValueChanged',
   application_deemed_accepted: 'homeActApplicationDeemedAccepted',
   cover_note_ending: 'homeActCoverNoteEnding',
+  gate_request_new: 'homeActGateRequestNew',
+  gate_reply_received: 'homeActGateReplyReceived',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
@@ -285,7 +290,8 @@ export default function HomePage() {
           ? undefined
           : tPlural('homeQueueOldest', w.elapsed),
       actLabel: t(WORK_ACT[w.kind]),
-      tone: w.severity === 'warning' ? ('warning' as const) : ('normal' as const),
+      tone:
+        w.severity === 'warning' ? ('warning' as const) : ('normal' as const),
     })),
     /*
      * ⚠️ THE BELL'S OWN WORDS, THROUGH THE ONE MAP BOTH SURFACES READ.
@@ -305,7 +311,8 @@ export default function HomePage() {
         about: String(n.count),
         href: n.href,
         actLabel: t(BELL_ACT[n.kind]),
-        tone: n.severity === 'warning' ? ('warning' as const) : ('normal' as const),
+        tone:
+          n.severity === 'warning' ? ('warning' as const) : ('normal' as const),
       })),
   ];
 
@@ -490,7 +497,6 @@ export default function HomePage() {
           </div>
         </section>
       ) : null}
-
     </main>
   );
 }

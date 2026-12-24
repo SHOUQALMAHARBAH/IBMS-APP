@@ -214,6 +214,23 @@ describe("permission grid — every code is independent and traceable", () => {
       "customer.owner.transfer",
       "data-transfer.read",
       "declared-act.article-15-d.declare",
+      /*
+       * 🔴 SEVEN ON 2026-12-24 — MODULE 19 PART 1, THE INSURER'S PORTAL, AND THEY ARE A COMPANY'S.
+       *
+       * The first codes scoped `INSURANCE_COMPANY`: a brokerage office's matrix does not offer
+       * them and `RoleAdminService.setPermissions` refuses one there, exactly as a company's
+       * matrix offers none of the broker's (the owner's ruling «٣٣», «ولكل نوع منظّمة مجموعة صلاحيات
+       * خاصة»). ⛔ Granted to NO role and in NO new-organization template: a company's
+       * administrator sees them marked «جديدة», reads each one's name and description, and decides
+       * who holds it (decision 131). Only the two fictional demo companies' seeded roles hold them.
+       */
+      "gate.application.handle",
+      "gate.figures.read",
+      "gate.pricing-mode.declare",
+      "gate.quotation.approve",
+      "gate.quotation.prepare",
+      "gate.request.handle",
+      "gate.request.read",
       "insurance-application.manage",
       "insurance-application.read",
       /*

@@ -487,6 +487,7 @@ const MODULE_LABEL: Record<
   | 'roleModulePdpl'
   | 'roleModuleSla'
   | 'roleModuleSupporting'
+  | 'roleModuleInsurerPortal'
 > = {
   admin: 'roleModuleAdmin',
   claims: 'roleModuleClaims',
@@ -500,4 +501,7 @@ const MODULE_LABEL: Record<
   pdpl: 'roleModulePdpl',
   sla: 'roleModuleSla',
   'supporting-operations': 'roleModuleSupporting',
+  // MODULE 19 — the seven codes of an insurance company. Without this line a company's own role
+  // screen would head its one real family «أخرى».
+  'insurer-portal': 'roleModuleInsurerPortal',
 };

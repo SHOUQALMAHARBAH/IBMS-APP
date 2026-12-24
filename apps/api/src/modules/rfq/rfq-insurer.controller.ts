@@ -1,6 +1,7 @@
 import { Body, Controller, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { RfqService } from './rfq.service';
+import { RfqPackageService } from './rfq-package.service';
 import { TransitionRfqInsurerDto } from './dto/transition-rfq-insurer.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -13,7 +14,10 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('rfq-insurers')
 @Controller('rfq-insurers')
 export class RfqInsurerController {
-  constructor(private readonly rfqs: RfqService) {}
+  constructor(
+    private readonly rfqs: RfqService,
+    private readonly packages: RfqPackageService,
+  ) {}
 
   @RequirePermissions('rfq.insurer.update')
   @Post(':id/transition')
@@ -41,6 +45,6 @@ export class RfqInsurerController {
   @RequirePermissions('rfq.insurer.update')
   @Post(':id/mark-sent')
   markSent(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.rfqs.markInsurerSent(id, user);
+    return this.packages.markSent(id, user);
   }
 }

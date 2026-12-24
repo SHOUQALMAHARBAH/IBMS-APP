@@ -391,6 +391,9 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /insurance-applications/choice',
         'POST /insurance-applications',
         'POST /insurance-applications/:id/responses',
+        // Module 19 part 0 item 5 — the two corrections, held by the same code.
+        'POST /insurance-applications/:id/receipt-date-corrections',
+        'POST /insurance-applications/:id/responses/:responseId/withdrawals',
         'GET /quotation-letters',
         'POST /quotation-letters',
         'GET /quotation-letters/:id/file',
@@ -406,6 +409,62 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /cover-notes',
         'POST /cover-notes',
         'GET /cover-notes/:id/file',
+      ],
+    },
+    'gate.request.read': {
+      screen: '/company-gate',
+      routes: ['GET /company-gate/requests', 'GET /company-gate/requests/:id'],
+    },
+    'gate.request.handle': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/requests',
+        'GET /company-gate/requests/:id',
+        'POST /company-gate/requests/:id/move',
+        'POST /company-gate/requests/:id/information-requests',
+        'POST /company-gate/requests/:id/notes',
+      ],
+    },
+    'gate.quotation.prepare': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/requests',
+        'GET /company-gate/requests/:id',
+        'GET /company-gate/pricing-mode',
+        'POST /company-gate/requests/:id/quotation-drafts',
+        'POST /company-gate/requests/:id/extend',
+        'PATCH /company-gate/quotation-drafts/:draftId',
+        'POST /company-gate/quotation-drafts/:draftId/submit',
+      ],
+    },
+    'gate.quotation.approve': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/requests',
+        'GET /company-gate/requests/:id',
+        'GET /company-gate/pricing-mode',
+        'POST /company-gate/quotation-drafts/:draftId/approve',
+        'POST /company-gate/quotation-drafts/:draftId/return',
+      ],
+    },
+    'gate.application.handle': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/requests',
+        'GET /company-gate/requests/:id',
+        'POST /company-gate/applications/:id/open',
+        'POST /company-gate/applications/:id/respond',
+      ],
+    },
+    'gate.figures.read': {
+      screen: '/company-gate',
+      routes: ['GET /company-gate/figures'],
+    },
+    'gate.pricing-mode.declare': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/pricing-mode',
+        'POST /company-gate/pricing-mode',
       ],
     },
     'calendar.working-week.declare': {

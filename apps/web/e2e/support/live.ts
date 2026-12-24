@@ -68,7 +68,12 @@ export type LiveActor =
   | 'managerApprover'
   | 'admin'
   | 'officeAdmin'
-  | 'dpo';
+  | 'dpo'
+  /* MODULE 19 — the two working accounts of a DEMO INSURANCE COMPANY, written by
+     `apps/api/scripts/seed-demo-insurer-companies.ts`. Pass the company's slug as `orgSlug`:
+     `signInLive(page, 'underwriter', { orgSlug: LIVE_COMPANY_ONE })`. */
+  | 'underwriter'
+  | 'approver';
 
 /**
  * 🔴 THE PROVIDER OPERATOR, WHICH IS NOT A `demo.` ACCOUNT AND HAS NO SEEDED PASSWORD.
@@ -98,6 +103,20 @@ export const PROVIDER_OPERATOR_EMAIL = 'operator@ibms.local';
  * the kind of quiet substitution this whole message exists to stop.
  */
 export const LIVE_ORG_SLUG_B = 'office-b';
+
+/**
+ * MODULE 19 — THE TWO FICTIONAL DEMO INSURANCE COMPANIES, linked to an insurer record in each
+ * demo office so a request for quotes can reach them through the portal.
+ *
+ *   ONE — prices and approves with TWO persons (`underwriter` prepares, `approver` approves).
+ *   TWO — one person does both: `approver` holds the prepare AND the approve code, and that
+ *         company has declared that the same person may approve.
+ *
+ * Their accounts carry the same `DEMO_PASSWORD` as the offices', which is how `signInLive`
+ * reaches them with no second credential.
+ */
+export const LIVE_COMPANY_ONE = 'demo-insurer-one';
+export const LIVE_COMPANY_TWO = 'demo-insurer-two';
 
 export function liveEmail(
   actor: LiveActor,

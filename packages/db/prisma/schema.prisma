@@ -659,7 +659,29 @@ model Organization {
   /// DEFAULT TRUE, which is conservative rather than a preference: every document generated before
   /// this column existed printed the figure, so `false` would have changed what every office's
   /// customer paper says on the day a migration ran.
-  showCommissionOnCustomerPaper       Boolean                           @default(true)
+  ///
+  /// 🔴 OWNER DECISION 221 RULING 1 (24 Dec 2026) — «المفتاح يبقى، ويبدأ مغلقاً، والمكتب الذي
+  /// يريدها يفتحها. كان مفتوحاً من الأصل». THE DEFAULT IS FALSE NOW. The paragraph above was the
+  /// reasoning for `true` and it had a hole: no route ever let an office set this column, so every
+  /// office printed its commission on the customer's paper without having chosen to. The migration
+  /// that changed the default also set every existing row to false, for that reason — no office
+  /// could have chosen `true`. ⛔ The commission CALCULATION is still untouched.
+  showCommissionOnCustomerPaper       Boolean                           @default(false)
+  /// OWNER DECISION 221 RULING 2 — «كل مكتب يحدّد وقته، والأصل ٤٨ ساعة». Hours before a cover
+  /// note's end at which the office is alerted.
+  coverNoteAlertHours                 Int                               @default(48)
+  /// OWNER DECISION 221 RULING 4 — «كل شركة تختار، التسعير والاعتماد بشخصين أو بالشخص نفسه، مثل
+  /// المكاتب». Read ONLY for an insurance company, and only by the portal's approval step. Its own
+  /// column and not `dutySegregationMode`: that one is read by a database trigger about the
+  /// broker's eighteen operations, which are not a company's.
+  pricingApprovalMode                 DutySegregationMode               @default(SEGREGATED)
+  pricingApprovalModeDeclaredAt       DateTime?
+  pricingApprovalModeDeclaredByUserId String?
+  gateRequestsAsOffice                GateRequest[]                     @relation("GateRequestOffice")
+  gateRequestsAsCompany               GateRequest[]                     @relation("GateRequestCompany")
+  companyQuotationDrafts              CompanyQuotationDraft[]
+  companyRequestNotes                 CompanyRequestNote[]
+  insuranceApplicationCorrections     InsuranceApplicationCorrection[]
   /// 🔴 OWNER DECISION 167/15 — «حدّ "راكد" في مسار العملاء إعداد للمكتب، الافتراضي ١٠ أيام».
   ///
   /// How many whole days a record may sit in one pipeline stage before the list marks it «راكد».
@@ -764,6 +786,9 @@ enum PermissionScope {
   /// `RoleAdminService.setPermissions` and hidden by the matrix — the flag hides it, the server
   /// refuses it.
   PLATFORM
+  /// THE OWNER'S RULING «٣٣» — «ولكل نوع منظّمة مجموعة صلاحيات خاصة». A code that belongs to an
+  /// INSURANCE COMPANY: offered on a company's role screen, refused to a brokerage office.
+  INSURANCE_COMPANY
 }
 
 /// ONE LICENSED BRANCH on one licence term — Module 0 item (e).
@@ -3141,7 +3166,8 @@ model RFQInsurer {
   formAnswers           Json?
   formFilledByUserId    String?
   formFilledAt          DateTime?
-  dataTransfer          DataTransferRecord?
+  dataTransfers         DataTransferRecord[]
+  gateRequest           GateRequest?
 
   communications CommunicationLog[]
 
@@ -3184,30 +3210,30 @@ model RFQInsurer {
 /// own `@unique` additionally serializes two concurrent revisions of the
 /// same node (only one successor can exist).
 model Quotation {
-  id                    String       @id @default(uuid())
+  id                    String          @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId        String       @default(dbgenerated())
-  organization          Organization @relation(fields: [organizationId], references: [id])
+  organizationId        String          @default(dbgenerated())
+  organization          Organization    @relation(fields: [organizationId], references: [id])
   rfqId                 String
-  rfq                   RFQ          @relation(fields: [rfqId], references: [id])
+  rfq                   RFQ             @relation(fields: [rfqId], references: [id])
   insurerId             String
-  insurer               Insurer      @relation(fields: [insurerId], references: [id])
-  versionNumber         Int          @default(1)
-  previousVersionId     String?      @unique
-  previousVersion       Quotation?   @relation("QuotationVersionChain", fields: [previousVersionId], references: [id])
-  nextVersion           Quotation?   @relation("QuotationVersionChain")
-  isCurrentVersion      Boolean      @default(true)
-  premium               Decimal      @db.Decimal(18, 3)
-  currency              String       @default("JOD")
-  deductible            Decimal?     @db.Decimal(18, 3)
+  insurer               Insurer         @relation(fields: [insurerId], references: [id])
+  versionNumber         Int             @default(1)
+  previousVersionId     String?         @unique
+  previousVersion       Quotation?      @relation("QuotationVersionChain", fields: [previousVersionId], references: [id])
+  nextVersion           Quotation?      @relation("QuotationVersionChain")
+  isCurrentVersion      Boolean         @default(true)
+  premium               Decimal         @db.Decimal(18, 3)
+  currency              String          @default("JOD")
+  deductible            Decimal?        @db.Decimal(18, 3)
   limits                Json?
   biPeriodMonths        Int?
-  liabilityLimit        Decimal?     @db.Decimal(18, 3)
+  liabilityLimit        Decimal?        @db.Decimal(18, 3)
   exclusions            String?
   conditions            String?
-  commissionRatePercent Decimal?     @db.Decimal(5, 2)
-  receivedAt            DateTime     @default(now())
+  commissionRatePercent Decimal?        @db.Decimal(5, 2)
+  receivedAt            DateTime        @default(now())
   /// Backlog Part C #13 provenance — the Placement Officer who captured this
   /// version. Bare scalar, no relation; the AuditLogEntry CREATE row is the
   /// authoritative trail (same shape as RFQ.issuedByUserId, migration
@@ -3226,10 +3252,18 @@ model Quotation {
    * in `coverage-terms.config.ts`, never typed words, so the policy check compares like with like.
    */
   sumsInsured           Json?
-  namedPerils           String[]     @default([])
-  extensions            String[]     @default([])
+  namedPerils           String[]        @default([])
+  extensions            String[]        @default([])
   /// 🔴 OWNER DECISION 218 RULING 5 — the COMPANY's own date. Null ⟶ the office's number applies.
-  validUntil            DateTime?    @db.Date
+  validUntil            DateTime?       @db.Date
+  /// MODULE 19 ITEM 13 — a quotation the COMPANY sent through its portal lands here as an ordinary
+  /// quotation, marked. The office reads it, compares it and cannot edit it.
+  source                QuotationSource @default(CAPTURED_BY_OFFICE)
+  gateQuotationId       String?         @unique
+  quotationNumber       String?
+  fees                  Decimal?        @db.Decimal(18, 3)
+  taxes                 Decimal?        @db.Decimal(18, 3)
+  totalPremium          Decimal?        @db.Decimal(18, 3)
 
   validityConfirmations QuotationValidityConfirmation[]
   insuranceApplication  InsuranceApplication?
@@ -10087,6 +10121,9 @@ enum RfqSendChannel {
   DOWNLOADED_BY_EMPLOYEE
   /// Through the office's connected mailbox. Waits on hosting; no row carries it yet.
   OFFICE_MAILBOX
+  /// MODULE 19 — through the insurer's portal: the company reads the request inside this system.
+  /// Only a company LINKED to a portal organization can be sent to this way.
+  PORTAL
 }
 
 /// 🔴 OWNER DECISION 219 — «الرقم المرجعي للمنتج» on the insurer's file, ONE PER LINE OF INSURANCE.
@@ -10149,26 +10186,40 @@ model OfficeCounter {
 /// commit that moved a line to SENT without one — the rule holds even for a writer that is not
 /// the service.
 model DataTransferRecord {
-  id              String         @id @default(uuid())
-  organizationId  String         @default(dbgenerated())
-  organization    Organization   @relation(fields: [organizationId], references: [id])
-  rfqInsurerId    String         @unique
-  rfqInsurer      RFQInsurer     @relation(fields: [rfqInsurerId], references: [id], onDelete: Restrict)
+  id              String           @id @default(uuid())
+  organizationId  String           @default(dbgenerated())
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  /// ⚠️ Was `@unique`. A request now has ONE row for its package (held by a partial unique index
+  /// in the migration) and one more for each answer to the company's «information required»,
+  /// because an answer is data leaving too (module 19 item 12).
+  rfqInsurerId    String
+  kind            DataTransferKind @default(REQUEST_PACKAGE)
+  /// 🔴 MODULE 19 PART 0 ITEM 2 — the LABELS of the boxes that actually left, never their values.
+  /// `dataCategories` said the same four words for a medical form and a motor one; rows written
+  /// before this column keep those words and an empty list here.
+  sentBoxLabels   String[]         @default([])
+  rfqInsurer      RFQInsurer       @relation(fields: [rfqInsurerId], references: [id], onDelete: Restrict)
   insurerId       String
-  insurer         Insurer        @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insurer         Insurer          @relation(fields: [insurerId], references: [id], onDelete: Restrict)
   customerId      String
-  customer        Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customer        Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
   purpose         ConsentPurpose
   consentRecordId String
-  consentRecord   ConsentRecord  @relation(fields: [consentRecordId], references: [id], onDelete: Restrict)
+  consentRecord   ConsentRecord    @relation(fields: [consentRecordId], references: [id], onDelete: Restrict)
   dataCategories  String[]
   channel         RfqSendChannel
   sentByUserId    String
-  sentAt          DateTime       @default(now())
+  sentAt          DateTime         @default(now())
 
   @@index([organizationId, sentAt])
   @@index([insurerId])
   @@index([customerId])
+  @@index([rfqInsurerId])
+}
+
+enum DataTransferKind {
+  REQUEST_PACKAGE
+  INFORMATION_ANSWER
 }
 
 enum ValidityConfirmationMethod {
@@ -10216,7 +10267,11 @@ model InsuranceApplication {
   deemedAcceptanceNotifiedAt DateTime?
   createdAt                  DateTime     @default(now())
 
-  responses InsuranceApplicationResponse[]
+  /// MODULE 19 ITEM 17 — set when the row was written by the company OPENING the application in
+  /// its portal; the receipt date is then the day it opened it, not a date somebody typed.
+  gateApplicationId String?                          @unique
+  responses         InsuranceApplicationResponse[]
+  corrections       InsuranceApplicationCorrection[]
 
   @@index([organizationId])
   @@index([opportunityId])
@@ -10241,6 +10296,9 @@ model InsuranceApplicationResponse {
   note             String?
   recordedByUserId String?
   createdAt        DateTime                         @default(now())
+  /// True when the company wrote it in its portal — «a written refusal in the portal is a written
+  /// refusal» (module 19 item 17).
+  throughPortal    Boolean                          @default(false)
 
   @@index([organizationId])
   @@index([applicationId])
@@ -10267,4 +10325,322 @@ model QuotationLetter {
 
   @@unique([quotationId, kind])
   @@index([organizationId])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// MODULE 19, PART 1 — THE INSURER'S PORTAL: PRICING.
+//
+// 🔴 OWNER DECISION 212 RULING 3 — «النظامُ نفسُه وقاعدةُ البياناتِ نفسُها». An insurance company
+// signs in to this system and reads the requests sent to IT. The isolation is built from two kinds
+// of table and NO existing table's policy was widened:
+//
+//   GATE TABLES (`Gate*`) — what has CROSSED between one office and one company. Each row carries
+//   BOTH organizations (`officeOrganizationId`, `companyOrganizationId`) and its own forced
+//   policy: a session reads a row only when it is one of the two. Written when the office sends,
+//   so a request still «جاهز للإرسال» has no row here and a company cannot see it. One row per
+//   company per request: nothing on it says how many companies were asked, or who they are.
+//
+//   COMPANY TABLES (`Company*`) — the company's own work before it crosses: its internal notes and
+//   the price before approval. Ordinary tenant tables owned by the COMPANY, so the office cannot
+//   read them by the same rule that keeps two offices apart.
+//
+// ⛔ A GATE TABLE HAS NO `organizationId` COLUMN AT ALL, deliberately: the tenant extension derives
+// «tenant-scoped» from that column and would add `organizationId = me` to every read, which is
+// false for one of the two readers. `TWO_PARTY_MODELS` in `tenant-scope.extension.ts` is derived
+// from the two columns instead.
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+/// The company's states, from the source paper `brokerage-gate-ins-brk-pr-001.md` tasks 1–8.
+/// The four issuance states (Issuance Pending … Completed) are part 2 and are not here.
+enum GateRequestState {
+  NEW
+  UNDER_REVIEW
+  INFORMATION_REQUIRED
+  UNDERWRITING
+  QUOTATION_PREPARED
+  QUOTATION_SENT
+  SELECTED
+  NOT_SELECTED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
+enum GateActorSide {
+  OFFICE
+  COMPANY
+  SYSTEM
+}
+
+enum GateQuotationKind {
+  /// The first price the company sends for a request.
+  ORIGINAL
+  /// A new price after one was sent: a new version, the old one stays.
+  REVISION
+  /// Only the validity moved. Counts as the company's confirmation of an ended quotation.
+  EXTENSION
+  /// A change AFTER the customer selected this quotation: needs its recorded reason and a new approval.
+  AMENDMENT
+}
+
+enum CompanyQuotationDraftStatus {
+  DRAFT
+  AWAITING_APPROVAL
+  RETURNED
+  APPROVED
+}
+
+enum QuotationSource {
+  CAPTURED_BY_OFFICE
+  INSURER_PORTAL
+}
+
+/// One request for quotes as ONE company received it.
+model GateRequest {
+  id                    String           @id @default(uuid())
+  officeOrganizationId  String
+  officeOrganization    Organization     @relation("GateRequestOffice", fields: [officeOrganizationId], references: [id], onDelete: Restrict)
+  companyOrganizationId String
+  companyOrganization   Organization     @relation("GateRequestCompany", fields: [companyOrganizationId], references: [id], onDelete: Restrict)
+  /// The office's line for this company. ⛔ Never selected on the company's side: the row it
+  /// points at is the office's, and the office's policy hides it from a company's session.
+  rfqInsurerId          String           @unique
+  rfqInsurer            RFQInsurer       @relation(fields: [rfqInsurerId], references: [id], onDelete: Restrict)
+  requestNumber         String
+  /// Copied at send, so the company reads names without a read of the office's tables.
+  officeNameAr          String?
+  officeNameEn          String?
+  customerName          String
+  insuranceLineCode     String?
+  insuranceLineNameAr   String?
+  insuranceLineNameEn   String?
+  formTitle             String?
+  /// `[{ label, dataType, value }]` — the boxes that left, exactly as the package carried them.
+  formBoxes             Json
+  sentAt                DateTime
+  sentByUserId          String
+  sentByName            String?
+  state                 GateRequestState @default(NEW)
+  stateChangedAt        DateTime         @default(now())
+  firstOpenedAt         DateTime?
+  declineReason         String?
+  /// Set when something came back from the company (a question, a quotation, a decline); cleared
+  /// when the employee who sent the request opens it. What the sender's notice counts.
+  officeAttentionAt     DateTime?
+  createdAt             DateTime         @default(now())
+
+  events              GateRequestEvent[]
+  informationRequests GateInformationRequest[]
+  quotations          GateQuotation[]
+  applications        GateApplication[]
+
+  @@index([companyOrganizationId, state])
+  @@index([officeOrganizationId])
+  @@index([sentByUserId])
+}
+
+/// «Each move records who and when; a decline needs its reason». Append-only.
+model GateRequestEvent {
+  id                    String            @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest       @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  fromState             GateRequestState?
+  toState               GateRequestState
+  actorSide             GateActorSide
+  actorUserId           String?
+  actorName             String?
+  reason                String?
+  /// The text that travelled with the move: decision 212's letter for SELECTED / NOT_SELECTED.
+  message               String?
+  occurredAt            DateTime          @default(now())
+
+  @@index([gateRequestId, occurredAt])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// «Information required names the missing boxes or documents, goes back to the office, and the
+/// answer returns to the same request».
+model GateInformationRequest {
+  id                    String      @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  /// `[{ kind: 'BOX' | 'DOCUMENT', label }]`
+  items                 Json
+  note                  String?
+  askedByUserId         String
+  askedByName           String?
+  askedAt               DateTime    @default(now())
+  answeredAt            DateTime?
+  answeredByUserId      String?
+  answeredByName        String?
+  /// `[{ label, value }]` — one per item the office answered.
+  answerBoxes           Json?
+  answerNote            String?
+
+  @@index([gateRequestId])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// A price the company APPROVED and sent. The office sees nothing of a price before this row.
+/// Written once; the only later change is the office's landing stamp.
+model GateQuotation {
+  id                    String            @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest       @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  versionNumber         Int
+  kind                  GateQuotationKind
+  quotationNumber       String
+  premium               Decimal           @db.Decimal(18, 3)
+  fees                  Decimal           @default(0) @db.Decimal(18, 3)
+  taxes                 Decimal           @default(0) @db.Decimal(18, 3)
+  total                 Decimal           @db.Decimal(18, 3)
+  currency              String            @default("JOD")
+  sumsInsured           Json?
+  namedPerils           String[]          @default([])
+  extensions            String[]          @default([])
+  limits                Json?
+  deductible            Decimal?          @db.Decimal(18, 3)
+  exclusions            String?
+  conditions            String?
+  validUntil            DateTime          @db.Date
+  amendmentReason       String?
+  approvedByName        String?
+  approvedAt            DateTime
+  sentAt                DateTime          @default(now())
+  /// The office's own `Quotation` row this landed as, stamped by the OFFICE side once.
+  officeQuotationId     String?           @unique
+  landedAt              DateTime?
+
+  applications GateApplication[]
+
+  @@unique([gateRequestId, versionNumber])
+  @@unique([companyOrganizationId, quotationNumber, versionNumber])
+  @@index([officeOrganizationId])
+}
+
+/// The formal application as it reached the chosen company. Opening it there is the receipt.
+model GateApplication {
+  id                    String        @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String        @unique
+  gateRequest           GateRequest   @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  gateQuotationId       String
+  gateQuotation         GateQuotation @relation(fields: [gateQuotationId], references: [id], onDelete: Restrict)
+  applicationReference  String?
+  sentAt                DateTime      @default(now())
+  sentByUserId          String
+  sentByName            String?
+  openedAt              DateTime?
+  openedByUserId        String?
+  openedByName          String?
+  /// The office's `InsuranceApplication`, stamped by the OFFICE side once it has landed.
+  officeApplicationId   String?       @unique
+  landedAt              DateTime?
+
+  responses GateApplicationResponse[]
+
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// The company's written answer to the application, written in its portal.
+model GateApplicationResponse {
+  id                    String                           @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateApplicationId     String
+  gateApplication       GateApplication                  @relation(fields: [gateApplicationId], references: [id], onDelete: Restrict)
+  kind                  InsuranceApplicationResponseKind
+  note                  String?
+  respondedAt           DateTime                         @default(now())
+  respondedByUserId     String
+  respondedByName       String?
+  officeResponseId      String?                          @unique
+  landedAt              DateTime?
+
+  @@index([gateApplicationId])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// 🔴 «An office never sees a company's … unapproved price». The price BEFORE approval, owned by
+/// the company like any tenant row. On approval its figures are copied into a `GateQuotation`.
+model CompanyQuotationDraft {
+  id               String                      @id @default(uuid())
+  organizationId   String                      @default(dbgenerated())
+  organization     Organization                @relation(fields: [organizationId], references: [id])
+  gateRequestId    String
+  kind             GateQuotationKind
+  quotationNumber  String
+  premium          Decimal                     @db.Decimal(18, 3)
+  fees             Decimal                     @default(0) @db.Decimal(18, 3)
+  taxes            Decimal                     @default(0) @db.Decimal(18, 3)
+  total            Decimal                     @db.Decimal(18, 3)
+  sumsInsured      Json?
+  namedPerils      String[]                    @default([])
+  extensions       String[]                    @default([])
+  limits           Json?
+  deductible       Decimal?                    @db.Decimal(18, 3)
+  exclusions       String?
+  conditions       String?
+  validUntil       DateTime                    @db.Date
+  amendmentReason  String?
+  status           CompanyQuotationDraftStatus @default(DRAFT)
+  preparedByUserId String
+  submittedAt      DateTime?
+  decidedByUserId  String?
+  decidedAt        DateTime?
+  returnReason     String?
+  /// Set once, when the approved price was sent.
+  gateQuotationId  String?                     @unique
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+
+  @@index([organizationId])
+  @@index([gateRequestId])
+}
+
+/// 🔴 «An office never sees a company's internal notes». Append-only, the company's alone.
+model CompanyRequestNote {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  gateRequestId  String
+  body           String
+  authorUserId   String
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([gateRequestId])
+}
+
+/// 🔴 MODULE 19 PART 0 ITEM 5 — a mistyped receipt date, or a mistyped company answer, is
+/// CORRECTED and never overwritten. The application row keeps the date first typed; the date the
+/// fourteen working days run from is the LATEST correction's, and every correction says who and why.
+/// With `responseId`, the row withdraws that answer instead: it stays on the record, struck, and
+/// the standing is derived without it.
+model InsuranceApplicationCorrection {
+  id                  String               @id @default(uuid())
+  organizationId      String               @default(dbgenerated())
+  organization        Organization         @relation(fields: [organizationId], references: [id])
+  applicationId       String
+  application         InsuranceApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  responseId          String?              @unique
+  previousReceivedOn  DateTime?            @db.Date
+  correctedReceivedOn DateTime?            @db.Date
+  reason              String
+  correctedByUserId   String
+  createdAt           DateTime             @default(now())
+
+  @@index([organizationId])
+  @@index([applicationId, createdAt])
 }

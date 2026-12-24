@@ -9,6 +9,8 @@ import {
 
 const APPLICATION_INCLUDE = {
   responses: { orderBy: { respondedOn: 'asc' } },
+  // Module 19 part 0 item 5 — in the order they were made: the LAST dated one is the date in force.
+  corrections: { orderBy: { createdAt: 'asc' } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   quotation: {
     select: {
@@ -182,6 +184,31 @@ export class PlacementFollowUpRepository {
   }
 
   /** Applications the sweep has not yet given a notice for, and with nothing from the company. */
+  /**
+   * 🔴 A correction is a NEW ROW beside the application: the date first typed and the answer
+   * first recorded are never rewritten (the database refuses both). `responseId` is unique, so
+   * an answer is withdrawn once.
+   */
+  createCorrection(data: {
+    applicationId: string;
+    responseId: string | null;
+    previousReceivedOn: Date | null;
+    correctedReceivedOn: Date | null;
+    reason: string;
+    correctedByUserId: string;
+  }) {
+    return this.prisma.client.insuranceApplicationCorrection.create({ data });
+  }
+
+  /** Decision 221/2 — the office's own hours before a cover note's end. */
+  async coverNoteAlertHours(organizationId: string): Promise<number> {
+    const office = await this.prisma.client.organization.findUnique({
+      where: { id: organizationId },
+      select: { coverNoteAlertHours: true },
+    });
+    return office?.coverNoteAlertHours ?? 48;
+  }
+
   findApplicationsAwaitingNotice(): Promise<ApplicationWithContext[]> {
     return this.prisma.client.insuranceApplication.findMany({
       where: { deemedAcceptanceNotifiedAt: null },

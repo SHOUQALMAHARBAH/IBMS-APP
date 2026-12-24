@@ -421,7 +421,9 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      */
     // ⚠️ 244 -> 249 ON 2026-12-24 (module 6): the data-transfer register, the insurance
     // application pair and the cover note pair, demo offices only.
-    expect(total).toBe(249);
+    // ⚠️ 249 -> 256 ON 2026-12-24 (module 19 part 1): the seven codes of an insurance company.
+    // They are scoped INSURANCE_COMPANY — the platform operator holds none of them either.
+    expect(total).toBe(256);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

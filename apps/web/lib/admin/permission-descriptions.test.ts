@@ -242,6 +242,18 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'cover-note.read',
   'cover-note.manage',
   /*
+   * MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company, all the engineer's,
+   * so the balance becomes 235 reviewed + 21 awaiting = 256 codes. Register rows in
+   * `docs/arabic-written-by-engineer.md` §٥٧.
+   */
+  'gate.request.read',
+  'gate.request.handle',
+  'gate.quotation.prepare',
+  'gate.quotation.approve',
+  'gate.application.handle',
+  'gate.figures.read',
+  'gate.pricing-mode.declare',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

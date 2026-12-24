@@ -108,4 +108,30 @@ export class Module6SmallItemsRepository {
     });
     return office.quotationValidityDays;
   }
+
+  /** Owner decision 221 ruling 1 — the office turns its commission on, or off again. */
+  async setShowCommissionOnCustomerPaper(
+    organizationId: string,
+    show: boolean,
+  ): Promise<boolean> {
+    const office = await this.prisma.client.organization.update({
+      where: { id: organizationId },
+      data: { showCommissionOnCustomerPaper: show },
+      select: { showCommissionOnCustomerPaper: true },
+    });
+    return office.showCommissionOnCustomerPaper;
+  }
+
+  /** Owner decision 221 ruling 2 — the office's own hours before a cover note's end. */
+  async setCoverNoteAlertHours(
+    organizationId: string,
+    hours: number,
+  ): Promise<number> {
+    const office = await this.prisma.client.organization.update({
+      where: { id: organizationId },
+      data: { coverNoteAlertHours: hours },
+      select: { coverNoteAlertHours: true },
+    });
+    return office.coverNoteAlertHours;
+  }
 }

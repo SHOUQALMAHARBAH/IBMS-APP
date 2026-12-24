@@ -26,6 +26,7 @@ import { formatDateTime } from '../../lib/i18n/format';
 import { DpoAssignmentSection } from '../admin/DpoAssignmentSection';
 import { LeadStaleThresholdSection } from '../admin/LeadStaleThresholdSection';
 import { QuotationValidityDaysSection } from '../module6/QuotationValidityDaysSection';
+import { Decision221SettingsSection } from '../module6/Decision221SettingsSection';
 import { m6PairStyle } from '../module6/module6.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
@@ -297,6 +298,9 @@ export function DutySegregationScreen() {
       <div style={m6PairStyle}>
         <LeadStaleThresholdSection canDeclare={canDeclare} />
         <QuotationValidityDaysSection canDeclare={canDeclare} />
+        {/* Owner decision 221 rulings 1 and 2 — in the SAME grid, one card for both, so the
+            pane does not grow a row it has no budget for. */}
+        <Decision221SettingsSection canDeclare={canDeclare} />
       </div>
     </>
   );

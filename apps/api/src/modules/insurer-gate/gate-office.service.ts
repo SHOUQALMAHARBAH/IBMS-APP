@@ -1,0 +1,385 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { refusal } from '../../common/domain-refusal-codes';
+import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { UserRepository } from '../../repositories/user.repository';
+import { AuditService } from '../audit/audit.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { OFFICE_OWN_FORM_TITLE } from '../rfq/rfq-package.config';
+import { RfqPackageService } from '../rfq/rfq-package.service';
+import { RfqService } from '../rfq/rfq.service';
+import { GateLandingService } from './gate-landing.service';
+import {
+  GATE_STATE_LABEL_AR,
+  type GateFormBox,
+  type GateInformationItem,
+} from './insurer-gate.config';
+
+export type GateRoute = 'PORTAL' | 'DOWNLOAD';
+
+/**
+ * MODULE 19, PART 1 — THE OFFICE'S SIDE OF THE GATE.
+ *
+ * Nothing here is a new kind of act. Sending through the portal IS module 6's send — the same
+ * consent check, the same transfer row in the same transaction — with a new channel and one more
+ * row written with it. Answering the company's question is data leaving again, so it passes the
+ * same consent check and writes its own transfer row.
+ */
+@Injectable()
+export class GateOfficeService {
+  constructor(
+    private readonly gate: InsurerGateRepository,
+    private readonly rfqs: RfqService,
+    private readonly packages: RfqPackageService,
+    private readonly landing: GateLandingService,
+    private readonly users: UserRepository,
+    private readonly organizations: OrganizationRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  private async nameOf(actor: AuthenticatedUser): Promise<string> {
+    return (await this.users.displayNameForUserId(actor.id)) ?? actor.email;
+  }
+
+  /**
+   * Item 8 — «The office sees which route each company has before sending». A company LINKED to a
+   * portal organization receives through the portal; one the office registered locally keeps the
+   * download route. Read for every line of the request, sent or not.
+   */
+  async routes(rfqId: string, actor: AuthenticatedUser) {
+    await this.rfqs.get(rfqId, actor);
+    await this.landing.land(actor.organizationId);
+    const lines = await this.gate.routesForRfq(rfqId);
+    return lines.map((line) => {
+      const route: GateRoute =
+        line.insurer.insuranceCompanyId === null ? 'DOWNLOAD' : 'PORTAL';
+      return {
+        rfqInsurerId: line.id,
+        insurerId: line.insurerId,
+        route,
+        sentThrough: line.sendChannel,
+        gate:
+          line.gateRequest === null
+            ? null
+            : {
+                state: line.gateRequest.state,
+                stateLabelAr: GATE_STATE_LABEL_AR[line.gateRequest.state],
+                needsAttention: line.gateRequest.officeAttentionAt !== null,
+              },
+      };
+    });
+  }
+
+  /**
+   * 🔴 ITEM 10 — «SENDING THROUGH THE PORTAL IS THE SEND OF MODULE 6: same consent check, same
+   * transfer row, new channel value». It is `markInsurerSent` with one more write inside its
+   * transaction — the gate row — so the line becomes «أُرسل», the transfer row is written and the
+   * company can read the request, or none of the three happens.
+   *
+   * ⛔ ONLY A LINKED COMPANY. A company an office registered locally has no portal organization
+   * and nobody to read the request; it keeps the download route and this refuses.
+   */
+  async sendThroughPortal(rfqInsurerId: string, actor: AuthenticatedUser) {
+    // Visibility and consent first — the same order and the same refusal as the send.
+    await this.rfqs.requireDisclosureConsent(rfqInsurerId, actor);
+    const line = await this.gate.lineForPortal(rfqInsurerId);
+    if (line === null) throw new NotFoundException('RFQ submission not found');
+    const companyOrganizationId = line.insurer.insuranceCompanyId;
+    if (companyOrganizationId === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_COMPANY_NOT_ON_THE_PORTAL',
+          'This insurance company is registered by the office only and has no portal account, so the request cannot be sent through the portal — download the package and send it yourself.',
+        ),
+      );
+    }
+    if (line.gateRequest !== null) {
+      throw new ConflictException(
+        refusal(
+          'GATE_REQUEST_ALREADY_SENT',
+          'This request has already been sent to this company through the portal.',
+        ),
+      );
+    }
+    const boxes: GateFormBox[] = await this.packages.sentBoxes(
+      rfqInsurerId,
+      actor,
+    );
+    const [office, senderName, catalogueLine] = await Promise.all([
+      this.organizations.findById(actor.organizationId),
+      this.nameOf(actor),
+      this.gate.catalogueLine(line.rfq.insuranceLineId),
+    ]);
+    const form = await this.packages.form(rfqInsurerId, actor);
+    const formTitle =
+      form.source === 'OFFICE_FORM' ? OFFICE_OWN_FORM_TITLE : null;
+
+    await this.rfqs.markInsurerSent(rfqInsurerId, actor, {
+      channel: 'PORTAL',
+      sentBoxLabels: boxes.map((b) => b.label),
+      alsoInTransaction: async (tx, { sentAt }) => {
+        const parties = await this.gate.createRequest(tx, {
+          officeOrganizationId: actor.organizationId,
+          companyOrganizationId,
+          rfqInsurerId,
+          requestNumber: line.rfq.requestNumber,
+          officeNameAr: office?.legalNameAr ?? null,
+          officeNameEn: office?.legalName ?? null,
+          customerName: line.rfq.opportunity.customer.legalName,
+          insuranceLineCode: catalogueLine?.code ?? null,
+          insuranceLineNameAr: catalogueLine?.nameAr ?? null,
+          insuranceLineNameEn: catalogueLine?.nameEn ?? line.rfq.insuranceLine,
+          formTitle,
+          formBoxes: boxes as unknown as Prisma.InputJsonValue,
+          sentAt,
+          sentByUserId: actor.id,
+          sentByName: senderName,
+        });
+        await tx.gateRequestEvent.create({
+          data: {
+            officeOrganizationId: parties.officeOrganizationId,
+            companyOrganizationId: parties.companyOrganizationId,
+            gateRequestId: parties.id,
+            fromState: null,
+            toState: 'NEW',
+            actorSide: 'OFFICE',
+            actorUserId: actor.id,
+            actorName: senderName,
+            occurredAt: sentAt,
+          },
+        });
+      },
+    });
+    return this.view(rfqInsurerId, actor);
+  }
+
+  /** The request as the office sees it. Opening it clears the sender's notice. */
+  async view(rfqInsurerId: string, actor: AuthenticatedUser) {
+    await this.rfqs.findVisibleSubmission(rfqInsurerId, actor);
+    await this.landing.land(actor.organizationId);
+    const parties = await this.gate.partiesByLine(rfqInsurerId);
+    if (parties === null) return null;
+    if (parties.sentByUserId === actor.id) {
+      await this.gate.clearAttention(parties.id);
+    }
+    const detail = await this.gate.officeDetail(
+      rfqInsurerId,
+      actor.organizationId,
+    );
+    if (detail === null) return null;
+    return {
+      ...detail,
+      stateLabelAr: GATE_STATE_LABEL_AR[detail.state],
+      events: detail.events.map((e) => ({
+        ...e,
+        toStateLabelAr: GATE_STATE_LABEL_AR[e.toState],
+      })),
+    };
+  }
+
+  /**
+   * 🔴 ITEM 12 — THE ANSWER TO «INFORMATION REQUIRED» IS DATA LEAVING, SO IT PASSES THE CONSENT
+   * CHECK AGAIN. «Consent withdrawn stops any new data from leaving; what was already sent stays
+   * recorded» — the request and its first transfer row are untouched by a refusal here, and the
+   * answer simply does not go. An answer that does go writes its own transfer row with the
+   * labels answered, never the values.
+   */
+  async answerInformation(
+    informationRequestId: string,
+    input: { answers: { label: string; value: string }[]; note: string | null },
+    actor: AuthenticatedUser,
+  ) {
+    const asked = await this.gate.findInformationRequest(informationRequestId);
+    if (asked === null) throw new NotFoundException('Request not found');
+    const parties = await this.gate.parties(asked.gateRequestId);
+    if (
+      parties === null ||
+      parties.officeOrganizationId !== actor.organizationId
+    ) {
+      throw new NotFoundException('Request not found');
+    }
+    const { submission, customerId, consentRecordId } =
+      await this.rfqs.requireDisclosureConsent(parties.rfqInsurerId, actor);
+    if (asked.answeredAt !== null) {
+      throw new ConflictException(
+        refusal(
+          'GATE_INFORMATION_ALREADY_ANSWERED',
+          'This information request has already been answered.',
+        ),
+      );
+    }
+    const wanted = new Set(
+      (asked.items as unknown as GateInformationItem[]).map((i) => i.label),
+    );
+    const answers = input.answers
+      .map((a) => ({ label: a.label.trim(), value: a.value.trim() }))
+      .filter((a) => a.value !== '');
+    const stray = answers.filter((a) => !wanted.has(a.label));
+    if (answers.length === 0 || stray.length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_INFORMATION_ANSWER_DOES_NOT_MATCH',
+          'Answer at least one of the items the company asked for, and only those items.',
+        ),
+      );
+    }
+    const name = await this.nameOf(actor);
+    await this.gate.transaction(async (tx) => {
+      const { count } = await this.gate.answerInformationRequest(
+        tx,
+        informationRequestId,
+        {
+          answeredByUserId: actor.id,
+          answeredByName: name,
+          answerBoxes: answers,
+          answerNote: input.note,
+        },
+      );
+      if (count === 0) {
+        throw new ConflictException(
+          refusal(
+            'GATE_INFORMATION_ALREADY_ANSWERED',
+            'This information request has already been answered.',
+          ),
+        );
+      }
+      await tx.dataTransferRecord.create({
+        data: {
+          rfqInsurerId: parties.rfqInsurerId,
+          insurerId: submission.insurerId,
+          customerId,
+          purpose: 'SHARING_WITH_INSURER',
+          consentRecordId,
+          kind: 'INFORMATION_ANSWER',
+          // What a company asks for before pricing is a description of the risk. The CATEGORY
+          // is the coarse word the register is filtered by; the labels beside it are the record.
+          dataCategories: ['RISK_DESCRIPTION'],
+          sentBoxLabels: answers.map((a) => a.label),
+          channel: 'PORTAL',
+          sentByUserId: actor.id,
+          sentAt: new Date(),
+        },
+      });
+      await this.gate.move(tx, parties, {
+        from: ['INFORMATION_REQUIRED'],
+        to: 'UNDER_REVIEW',
+        side: 'OFFICE',
+        actorUserId: actor.id,
+        actorName: name,
+      });
+    });
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'GateInformationRequest',
+      entityId: informationRequestId,
+      afterValue: { answeredLabels: answers.map((a) => a.label) },
+    });
+    return this.view(parties.rfqInsurerId, actor);
+  }
+
+  /**
+   * Item 17 — «The formal application reaches the chosen company through the portal». Only for the
+   * company the customer's choice went to. No office application row is written here: that row's
+   * receipt date is the day the company OPENS the application, and it is written then.
+   */
+  async sendApplication(
+    rfqInsurerId: string,
+    input: { applicationReference: string | null },
+    actor: AuthenticatedUser,
+  ) {
+    await this.rfqs.findVisibleSubmission(rfqInsurerId, actor);
+    await this.landing.land(actor.organizationId);
+    // The choice is announced when the customer's decision is recorded; repeating it here costs
+    // nothing (every move is conditional on its `from`) and covers a decision recorded before
+    // the request reached the portal's «sent» state.
+    const line = await this.gate.lineForPortal(rfqInsurerId);
+    if (line !== null) {
+      await this.announceChoice(line.rfq.opportunity.id, actor);
+    }
+    const parties = await this.gate.partiesByLine(rfqInsurerId);
+    if (parties === null) throw new NotFoundException('Request not found');
+    if (parties.state !== 'SELECTED') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_APPLICATION_NEEDS_THE_CUSTOMERS_CHOICE',
+          'The formal application goes only to the company whose quotation the customer accepted.',
+        ),
+      );
+    }
+    const quotation = await this.gate.latestQuotation(parties.id);
+    if (quotation === null || quotation.officeQuotationId === null) {
+      throw new NotFoundException('Quotation not found');
+    }
+    const already = await this.gate.officeApplicationByQuotation(
+      quotation.officeQuotationId,
+    );
+    if (
+      already !== null ||
+      (await this.gate.applicationForRequest(parties.id)) !== null
+    ) {
+      throw new ConflictException(
+        refusal(
+          'GATE_APPLICATION_ALREADY_SENT',
+          'An insurance application is already recorded for this quotation.',
+        ),
+      );
+    }
+    const name = await this.nameOf(actor);
+    const created = await this.gate.transaction(async (tx) => {
+      const row = await this.gate.createApplication(tx, parties, {
+        gateQuotationId: quotation.id,
+        applicationReference: input.applicationReference,
+        sentByUserId: actor.id,
+        sentByName: name,
+      });
+      await this.gate.note(tx, parties, {
+        state: 'SELECTED',
+        side: 'OFFICE',
+        actorUserId: actor.id,
+        actorName: name,
+        reason: 'APPLICATION_SENT',
+      });
+      return row;
+    });
+    await this.audit.record({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'GateApplication',
+      entityId: created.id,
+      afterValue: { rfqInsurerId, gateQuotationId: quotation.id },
+    });
+    return this.view(rfqInsurerId, actor);
+  }
+
+  /** Called when the customer's decision is recorded; also safe on any later read. */
+  async announceChoice(opportunityId: string, actor: AuthenticatedUser) {
+    await this.landing.announceChoice(opportunityId, {
+      id: actor.id,
+      name: await this.nameOf(actor),
+    });
+  }
+
+  /** Item 10 — what came back for the employee who sent the request (decision 212/أ). */
+  async attention(actor: AuthenticatedUser) {
+    await this.landing.land(actor.organizationId);
+    const rows = await this.gate.attentionForSender(
+      actor.organizationId,
+      actor.id,
+    );
+    return rows.map((r) => ({
+      rfqId: r.rfqInsurer.rfqId,
+      rfqInsurerId: r.rfqInsurerId,
+      requestNumber: r.requestNumber,
+      state: r.state,
+      stateLabelAr: GATE_STATE_LABEL_AR[r.state],
+      since: r.officeAttentionAt,
+    }));
+  }
+}

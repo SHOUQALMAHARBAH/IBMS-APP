@@ -86,6 +86,8 @@ export const MODULE_AR: Record<string, string> = {
   'compliance-risk': 'الالتزام والمخاطر',
   customer: 'العملاء',
   'customer-service': 'خدمة العملاء',
+  // MODULE 19 — the Role screen's own `roleModuleInsurerPortal`, the same words.
+  'insurer-portal': 'بوابة شركة التأمين',
   finance: 'المالية',
   'insurance-operations': 'العمليات التأمينية',
   /*

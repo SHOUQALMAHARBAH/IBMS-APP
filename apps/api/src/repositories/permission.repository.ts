@@ -208,6 +208,21 @@ export class PermissionRepository {
     return rows.map((r) => r.code);
   }
 
+  /**
+   * MODULE 19 (the owner's ruling «٣٣») — each requested code with its scope AS STORED, so the caller
+   * can refuse a broker's code for a company and a company's code for a broker, by name.
+   */
+  async findScopesOf(
+    codes: string[],
+  ): Promise<{ code: string; scope: Permission['scope'] }[]> {
+    if (codes.length === 0) return [];
+    return this.prisma.client.permission.findMany({
+      where: { code: { in: codes } },
+      select: { code: true, scope: true },
+      orderBy: { code: 'asc' },
+    });
+  }
+
   async findCodesForRoles(roleIds: string[]): Promise<string[]> {
     if (roleIds.length === 0) return [];
     const links = await this.prisma.client.rolePermission.findMany({

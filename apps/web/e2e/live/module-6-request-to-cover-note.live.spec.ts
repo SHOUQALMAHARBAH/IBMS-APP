@@ -45,7 +45,7 @@ import { anchoredCount } from '../support/anchored';
 const ACCEPTANCE_TEXT = 'نعلمكم بموافقتنا على عرض السعر، نرجو تصدير البوليصة';
 const APOLOGY_TEXT =
   'نشكركم على تقديم عرض السعر، ولكن يؤسفنا إبلاغكم بعدم الموافقة';
-const ARTICLE = 'قانون التأمين رقم (11) لسنة 2026، المادة 4/ب';
+const ARTICLE = 'قانون عقود التأمين رقم (11) لسنة 2026، المادة 4/ب';
 const HELD_REASON = 'لم يوافق العميل';
 
 const PDF = Buffer.from(
@@ -251,8 +251,12 @@ test.describe('live — module 6: one request for quotes, from three companies t
       // ITEM 11 — a unique, readable request number, on the request itself.
       const number = page.getByTestId('rfq-request-number');
       await expect(number).toBeVisible({ timeout: 20_000 });
-      requestNumber = /RFQ-\d{4}-\d{6}/.exec((await number.textContent()) ?? '')?.[0] ?? '';
-      expect(requestNumber, 'the request carries no number of the readable shape').not.toBe('');
+      requestNumber =
+        /RFQ-\d{4}-\d{6}/.exec((await number.textContent()) ?? '')?.[0] ?? '';
+      expect(
+        requestNumber,
+        'the request carries no number of the readable shape',
+      ).not.toBe('');
 
       // ITEM 4 — each company's own figure, on its own line, from its own agreement.
       const lines = await readiness(placement);
@@ -323,19 +327,32 @@ test.describe('live — module 6: one request for quotes, from three companies t
         completed = true;
       }
     }
-    expect(prefilled, 'no field of the form arrived filled from the system').toBeGreaterThan(0);
-    expect(completed, 'the form had no empty text box for the employee to complete').toBe(true);
+    expect(
+      prefilled,
+      'no field of the form arrived filled from the system',
+    ).toBeGreaterThan(0);
+    expect(
+      completed,
+      'the form had no empty text box for the employee to complete',
+    ).toBe(true);
     await form.getByTestId('rfq-form-save').click();
-    await expect(form.getByTestId('rfq-form-saved')).toBeVisible({ timeout: 20_000 });
+    await expect(form.getByTestId('rfq-form-saved')).toBeVisible({
+      timeout: 20_000,
+    });
     await form.getByRole('button', { name: 'إغلاق' }).first().click();
     await expect(form).toBeHidden({ timeout: 20_000 });
 
     // ITEM 6 — until the office's mailbox is connected, the package is a file the employee
     // downloads and sends himself.
-    const download = page.waitForEvent('download', { timeout: 30_000 });
+    // 🔴 MODULE 19 PART 0 ITEM 1 — BUT NOT BEFORE THE CUSTOMER AGREES. The package IS the
+    // customer's data leaving, so its download is held on the send's own consent check, in the
+    // send's own sentence; viewing and filling the form above stayed open. The file comes down in
+    // the next step, once the customer has agreed to this company.
     await panel.getByTestId(`rfq-package-${sub.a}`).click();
-    const file = await download;
-    expect(file.suggestedFilename()).toMatch(/\.docx$/);
+    await expect(
+      panel.getByRole('alert').filter({ hasText: HELD_REASON }).first(),
+      'the package came down for a company the customer has not agreed to',
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   test('items 1 · 2 — consent per company from an unticked box; the company without it is held and the other two go', async ({
@@ -371,16 +388,27 @@ test.describe('live — module 6: one request for quotes, from three companies t
     ] as const) {
       const box = panel.getByTestId(`rfq-consent-box-${id}`);
       await expect(box).not.toBeChecked();
-      await expect(panel.getByTestId(`rfq-consent-version-${id}`)).toBeVisible();
+      await expect(
+        panel.getByTestId(`rfq-consent-version-${id}`),
+      ).toBeVisible();
       // Not recordable until the box is ticked AND a channel is chosen.
-      await expect(panel.getByTestId(`rfq-consent-record-${id}`)).toBeDisabled();
+      await expect(
+        panel.getByTestId(`rfq-consent-record-${id}`),
+      ).toBeDisabled();
       await box.check();
-      await panel.getByTestId(`rfq-consent-channel-${id}`).selectOption(channel);
+      await panel
+        .getByTestId(`rfq-consent-channel-${id}`)
+        .selectOption(channel);
       await panel.getByTestId(`rfq-consent-record-${id}`).click();
       await expect(panel.getByTestId(`rfq-consent-granted-${id}`)).toBeVisible({
         timeout: 20_000,
       });
     }
+    // ITEM 6 — with the customer's agreement recorded, the package comes down as a file.
+    const download = page.waitForEvent('download', { timeout: 30_000 });
+    await panel.getByTestId(`rfq-package-${sub.a}`).click();
+    expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+
     // Agreement for A and B covers neither of them for C.
     await expect(panel.getByTestId(`rfq-readiness-${sub.c}`)).toHaveAttribute(
       'data-consent',
@@ -419,7 +447,9 @@ test.describe('live — module 6: one request for quotes, from three companies t
     // Anchored to the two rows counted above: the held company has no row.
     await expect(mine.filter({ hasText: company[2].name })).toHaveCount(0);
     // Each row says under WHICH consent it went — the channel and the version are in the cell.
-    await expect(mine.filter({ hasText: company[0].name })).toContainText('حضورياً');
+    await expect(mine.filter({ hasText: company[0].name })).toContainText(
+      'حضورياً',
+    );
   });
 
   test('items 8 · 9 — quotations carry picked sums, perils and extensions; one arrives with a validity that has already ended and is recorded all the same', async ({
@@ -430,7 +460,11 @@ test.describe('live — module 6: one request for quotes, from three companies t
     await openRfq(page, rfqId, 'quotations');
     const pane = page.getByTestId('rfq-quotations');
 
-    const capture = async (insurerId: string, premium: string, validUntil: string | null) => {
+    const capture = async (
+      insurerId: string,
+      premium: string,
+      validUntil: string | null,
+    ) => {
       await pane.locator('#quote-insurer').selectOption(insurerId);
       await pane.locator('#quote-premium').fill(premium);
       const coverage = pane.getByTestId('quote-coverage');
@@ -438,7 +472,9 @@ test.describe('live — module 6: one request for quotes, from three companies t
       const sums = coverage.locator('[data-testid^="quote-sum-"]');
       await expect(sums.first()).toBeVisible({ timeout: 20_000 });
       await sums.first().fill('25000.000');
-      const perils = coverage.locator('[data-testid="quote-perils"] [data-pick-option]');
+      const perils = coverage.locator(
+        '[data-testid="quote-perils"] [data-pick-option]',
+      );
       await perils.nth(0).click();
       await perils.nth(1).click();
       await coverage
@@ -453,7 +489,9 @@ test.describe('live — module 6: one request for quotes, from three companies t
 
     // A: the company's own date, two days ago. ⛔ Recorded, not refused: «تنبيه… ولا منع».
     await capture(company[0].id, '900.000', day(-2));
-    await expect(pane.getByTestId('quote-coverage-summary').first()).toBeVisible({
+    await expect(
+      pane.getByTestId('quote-coverage-summary').first(),
+    ).toBeVisible({
       timeout: 30_000,
     });
     // B: the company gave no date.
@@ -465,9 +503,18 @@ test.describe('live — module 6: one request for quotes, from three companies t
     const placement = await apiAs('placement');
     try {
       const chains = await json<
-        { insurerId: string; current: { id: string; namedPerils: string[]; extensions: string[]; sumsInsured: unknown[] } }[]
+        {
+          insurerId: string;
+          current: {
+            id: string;
+            namedPerils: string[];
+            extensions: string[];
+            sumsInsured: unknown[];
+          };
+        }[]
       >(await placement.get(`/quotations?rfqId=${rfqId}`), 'GET /quotations');
-      const of = (id: string) => chains.find((c) => c.insurerId === id)!.current;
+      const of = (id: string) =>
+        chains.find((c) => c.insurerId === id)!.current;
       quote = { a: of(company[0].id).id, b: of(company[1].id).id };
       for (const current of [of(company[0].id), of(company[1].id)]) {
         expect(current.namedPerils).toHaveLength(2);
@@ -561,7 +608,9 @@ test.describe('live — module 6: one request for quotes, from three companies t
     const followUp = page.getByTestId('placement-follow-up');
     await expect(followUp).toBeVisible({ timeout: 30_000 });
     await expect(followUp.getByTestId('follow-up-not-accepted')).toBeVisible();
-    await expect(followUp.getByTestId('application-record-open')).toHaveCount(0);
+    await expect(followUp.getByTestId('application-record-open')).toHaveCount(
+      0,
+    );
 
     // ITEM 9 — A's validity has ended: a warning, and the company's confirmation is asked for.
     const validity = page.getByTestId('quotation-validity');
@@ -570,7 +619,9 @@ test.describe('live — module 6: one request for quotes, from three companies t
       timeout: 20_000,
     });
     await expect(rowA).toHaveAttribute('data-validity-source', 'INSURER_DATE');
-    await expect(validity.getByTestId(`validity-warning-${quote.a}`)).toBeVisible();
+    await expect(
+      validity.getByTestId(`validity-warning-${quote.a}`),
+    ).toBeVisible();
     // B gave no date: its validity is the office's own number, or nothing is assumed.
     await expect(validity.getByTestId(`validity-${quote.b}`)).toHaveAttribute(
       'data-validity-ended',
@@ -657,7 +708,10 @@ test.describe('live — module 6: one request for quotes, from three companies t
         'GET /policies',
       );
       const rows = Array.isArray(policies) ? policies : (policies.items ?? []);
-      expect(rows, 'a policy exists for an opportunity that only had a date pass').toHaveLength(0);
+      expect(
+        rows,
+        'a policy exists for an opportunity that only had a date pass',
+      ).toHaveLength(0);
     } finally {
       await api.dispose();
     }
@@ -665,15 +719,13 @@ test.describe('live — module 6: one request for quotes, from three companies t
     // The letters — acceptance to the chosen company, apology to the other, in the owner's words.
     const letters = followUp.getByTestId('follow-up-letters');
     await letters.getByTestId(`letter-issue-${company[0].id}`).click();
-    await expect(letters.getByTestId(`letter-body-${company[0].id}`)).toContainText(
-      ACCEPTANCE_TEXT,
-      { timeout: 20_000 },
-    );
+    await expect(
+      letters.getByTestId(`letter-body-${company[0].id}`),
+    ).toContainText(ACCEPTANCE_TEXT, { timeout: 20_000 });
     await letters.getByTestId(`letter-issue-${company[1].id}`).click();
-    await expect(letters.getByTestId(`letter-body-${company[1].id}`)).toContainText(
-      APOLOGY_TEXT,
-      { timeout: 20_000 },
-    );
+    await expect(
+      letters.getByTestId(`letter-body-${company[1].id}`),
+    ).toContainText(APOLOGY_TEXT, { timeout: 20_000 });
     const file = page.waitForEvent('download', { timeout: 30_000 });
     await letters.getByTestId(`letter-download-${company[0].id}`).click();
     expect((await file).suggestedFilename()).toMatch(/\.docx$/);
@@ -713,9 +765,13 @@ test.describe('live — module 6: one request for quotes, from three companies t
     // And it is on the office's own list, on its own tab, with no policy behind it yet.
     await page.goto('/insurance-applications');
     await settleLive(page);
-    const applications = page.locator('[data-pipeline="insurance-applications"]');
+    const applications = page.locator(
+      '[data-pipeline="insurance-applications"]',
+    );
     await expect(applications).toBeVisible({ timeout: 30_000 });
-    await expect(applications.locator('tr', { hasText: requestNumber })).toHaveCount(1);
+    await expect(
+      applications.locator('tr', { hasText: requestNumber }),
+    ).toHaveCount(1);
     await page.locator('[data-tab="cover-notes"]').click();
     const list = page.locator('[data-pipeline="cover-notes"]');
     await expect(list).toBeVisible({ timeout: 20_000 });
@@ -725,9 +781,12 @@ test.describe('live — module 6: one request for quotes, from three companies t
     const manager = await apiAs('manager');
     try {
       await json(
-        await manager.post(`/insurers/${company[1].id}/agreement/lift-suspension`, {
-          data: { reason: `انتهت المشية ${stamp}` },
-        }),
+        await manager.post(
+          `/insurers/${company[1].id}/agreement/lift-suspension`,
+          {
+            data: { reason: `انتهت المشية ${stamp}` },
+          },
+        ),
         'POST /insurers/:id/agreement/lift-suspension',
       );
     } finally {

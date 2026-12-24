@@ -1,3 +1,4 @@
+import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { RFQ_PACKAGE_DATA_CATEGORIES } from './rfq-package.config';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { businessDayOptionsFor } from '../calendar/working-calendar.config';
@@ -1221,10 +1222,67 @@ export class RfqService {
     return submission;
   }
 
+  /**
+   * 🔴 THE ONE CONSENT CHECK, for everything that puts this customer's data in front of this
+   * company: the send (decision 218 ruling 3), the package DOWNLOAD (module 19 part 0 item 1 —
+   * the file is the data, so downloading it without consent was the send without the refusal),
+   * the portal send, and an answer to the company's «information required».
+   *
+   * Same read, same code, same sentence. Returns the line and the consent it rests on.
+   */
+  async requireDisclosureConsent(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<{
+    submission: RfqInsurerWithParents;
+    customerId: string;
+    consentRecordId: string;
+  }> {
+    const submission = await this.rfqs.findInsurerSubmissionById(submissionId);
+    if (!submission) {
+      throw new NotFoundException('RFQ submission not found');
+    }
+    try {
+      await this.assertCustomerVisible(
+        submission.rfq.opportunity.customerId,
+        actor,
+      );
+    } catch {
+      throw new NotFoundException('RFQ submission not found');
+    }
+    const customerId = submission.rfq.opportunity.customerId;
+    const consent = (
+      await this.rfqs.activeDisclosureConsents(customerId, [
+        submission.insurerId,
+      ])
+    ).get(submission.insurerId);
+    if (consent === undefined) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RFQ_SEND_HELD_NO_CONSENT',
+          'The customer has not consented to sharing data with this insurer, so the request is not sent to it (owner decision 218 ruling 3).',
+        ),
+      );
+    }
+    return { submission, customerId, consentRecordId: consent.id };
+  }
+
   async markInsurerSent(
     submissionId: string,
     actor: AuthenticatedUser,
+    options: {
+      /** The labels of the boxes that left — never their values (module 19 part 0 item 2). */
+      sentBoxLabels?: readonly string[];
+      /** `PORTAL` when the company reads the request inside this system (module 19 item 10). */
+      channel?: 'DOWNLOADED_BY_EMPLOYEE' | 'PORTAL';
+      /** Further writes that must commit or fail WITH the send — the portal's gate row. */
+      alsoInTransaction?: (
+        tx: TenantTransactionClient,
+        sent: { sentAt: Date; consentRecordId: string },
+      ) => Promise<void>;
+    } = {},
   ): Promise<RfqInsurerWithParents> {
+    const channel = options.channel ?? 'DOWNLOADED_BY_EMPLOYEE';
     const submission = await this.rfqs.findInsurerSubmissionById(submissionId);
     if (!submission) {
       throw new NotFoundException('RFQ submission not found');
@@ -1284,7 +1342,7 @@ export class RfqService {
       entityId: submissionId,
       toStatus: 'SENT',
       actorUserId: actor.id,
-      data: { sentAt, sendChannel: 'DOWNLOADED_BY_EMPLOYEE' },
+      data: { sentAt, sendChannel: channel },
       inTransaction: async (tx) => {
         await tx.dataTransferRecord.create({
           data: {
@@ -1294,10 +1352,15 @@ export class RfqService {
             purpose: 'SHARING_WITH_INSURER',
             consentRecordId: consent.id,
             dataCategories: [...RFQ_PACKAGE_DATA_CATEGORIES],
-            channel: 'DOWNLOADED_BY_EMPLOYEE',
+            sentBoxLabels: [...(options.sentBoxLabels ?? [])],
+            channel,
             sentByUserId: actor.id,
             sentAt,
           },
+        });
+        await options.alsoInTransaction?.(tx, {
+          sentAt,
+          consentRecordId: consent.id,
         });
       },
     });

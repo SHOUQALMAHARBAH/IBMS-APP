@@ -1,3 +1,4 @@
+import { GateOfficeService } from '../insurer-gate/gate-office.service';
 import {
   ConflictException,
   Injectable,
@@ -96,6 +97,7 @@ export class ClientDecisionService {
     private readonly customers: CustomerRepository,
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
+    private readonly gate: GateOfficeService,
   ) {}
 
   private canReachAnyCustomer(actor: AuthenticatedUser): boolean {
@@ -313,6 +315,25 @@ export class ClientDecisionService {
 
     // Re-read the Opportunity so the view reports where the routing actually
     // landed.
+    /*
+     * 🔴 MODULE 19 ITEM 16 — «AFTER THE CUSTOMER AGREES, AND NOT WHEN THE EMPLOYEE PICKS»
+     * (owner decision 212/ب). THIS is the moment: the customer's decision has just been recorded.
+     * The companies that received the request through the portal are told now — the chosen one
+     * the acceptance text, the others the apology text. Nothing is announced on a recommendation.
+     *
+     * Never this route's failure: the decision is recorded and stands; the announcement is
+     * conditional on each request's own state, so the next act on the request repeats it safely.
+     */
+    if (dto.decision === 'ACCEPT') {
+      try {
+        await this.gate.announceChoice(dto.opportunityId, actor);
+      } catch (err) {
+        this.logger.warn(
+          `Client decision ${created.id} was recorded but the portal announcement did not complete: ${(err as Error).message}`,
+        );
+      }
+    }
+
     const after = await this.opportunities.findById(dto.opportunityId);
     return this.toView(
       created,

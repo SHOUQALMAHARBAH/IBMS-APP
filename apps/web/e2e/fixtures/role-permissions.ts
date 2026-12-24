@@ -599,14 +599,14 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 249 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 256 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
   module: string;
   description: string;
   /** Module 0 item (j). PLATFORM codes reach across offices and the matrix never offers them. */
-  scope: 'OFFICE' | 'PLATFORM';
+  scope: 'OFFICE' | 'PLATFORM' | 'INSURANCE_COMPANY';
 }[] = [
   { code: 'access-recertification.cycle.start', module: 'admin', description: "Start an access-recertification cycle", scope: 'OFFICE' },
   { code: 'access-recertification.review', module: 'admin', description: "Review and decide an access-recertification item (never one's own)", scope: 'OFFICE' },
@@ -795,6 +795,13 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'rfq.create', module: 'insurance-operations', description: "Create an RFQ and select an insurer shortlist", scope: 'OFFICE' },
   { code: 'rfq.insurer.update', module: 'insurance-operations', description: "Update an insurer's RFQ response status", scope: 'OFFICE' },
   { code: 'rfq.read', module: 'insurance-operations', description: "List/read RFQs and insurer submissions", scope: 'OFFICE' },
+  { code: 'gate.application.handle', module: 'insurer-portal', description: "Open the insurance application sent to this insurance company, which records its date of receipt, and record the company's written answer. Does not permit pricing or issuing a policy.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.figures.read', module: 'insurer-portal', description: "Read this insurance company's own portal figures: response time, response rate, information-request rate, decline rate. Does not permit opening a request.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.pricing-mode.declare', module: 'insurer-portal', description: "Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.quotation.approve', module: 'insurer-portal', description: "Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.quotation.prepare', module: 'insurer-portal', description: "Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.request.handle', module: 'insurer-portal', description: "Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.request.read', module: 'insurer-portal', description: "Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request.", scope: 'INSURANCE_COMPANY' },
   { code: 'dashboard.claims.view', module: 'management-reporting', description: "View the Claims dashboard", scope: 'OFFICE' },
   { code: 'dashboard.compliance.view', module: 'management-reporting', description: "View the Compliance dashboard", scope: 'OFFICE' },
   { code: 'dashboard.executive.view', module: 'management-reporting', description: "View the executive management dashboard", scope: 'OFFICE' },

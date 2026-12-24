@@ -1,3 +1,4 @@
+import { isCodeOfAnInsuranceCompany } from '../company-permission-set';
 import {
   Body,
   Controller,
@@ -239,7 +240,20 @@ export class RbacController {
       this.permissions.findAll(),
       this.markFor(user),
     ]);
-    return rows.map((row) => ({ ...row, isNew: marks.has(row.code) }));
+    /*
+     * MODULE 19 — THE OWNER'S RULING «٣٣». A company's matrix offers a company's codes and a
+     * brokerage's offers none of them. The rule is `isCodeOfAnInsuranceCompany`, the same one the
+     * grant enforces; this filter spares an administrator a refusal and is not the boundary.
+     */
+    const organization = await this.organizations.findById(user.organizationId);
+    const isCompany = organization?.type === 'INSURANCE_COMPANY';
+    return rows
+      .filter((row) =>
+        isCompany
+          ? isCodeOfAnInsuranceCompany(row)
+          : row.scope !== 'INSURANCE_COMPANY',
+      )
+      .map((row) => ({ ...row, isNew: marks.has(row.code) }));
   }
 
   /**

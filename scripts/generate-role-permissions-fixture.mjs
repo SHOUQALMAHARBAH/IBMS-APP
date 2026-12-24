@@ -189,7 +189,7 @@ export const PERMISSION_CATALOGUE: readonly {
   module: string;
   description: string;
   /** Module 0 item (j). PLATFORM codes reach across offices and the matrix never offers them. */
-  scope: 'OFFICE' | 'PLATFORM';
+  scope: 'OFFICE' | 'PLATFORM' | 'INSURANCE_COMPANY';
 }[] = [
 ${catalogueBody}
 ];

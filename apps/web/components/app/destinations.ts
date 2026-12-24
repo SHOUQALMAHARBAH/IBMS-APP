@@ -158,6 +158,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: ['rfq.read'],
       },
       /*
+       * MODULE 19 ITEM 10 — what came back from the insurance companies through the portal: a
+       * quotation, a question, a decline. It is where the «رد من شركة التأمين» notice leads
+       * (decision 212/أ), so it must be reachable by a click as well as by the bell. `rfq.read`
+       * is the route's own code — the list is each reader's OWN sent requests, so the link
+       * never shows one employee another's.
+       */
+      {
+        href: '/rfq-gate-replies',
+        icon: 'gate-reply',
+        labelKey: 'navRfqGateReplies',
+        permissions: ['rfq.read', 'rfq.insurer.update'],
+      },
+      /*
        * MODULE 6 PART 3 — the formal applications and the cover notes, after the request for
        * quotes because that is where they follow in the work. Any of the four codes opens it:
        * each tab is asked for only by its own holders, and `GET` on both routes admits the
@@ -974,6 +987,37 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        * own: a company administrator holds six self-administration codes, so this is the only other
        * destination it will ever see, and a one-item group for it would read as a product area.
        */
+      /*
+       * 🔴 MODULE 19, PART 1 — THE INSURANCE COMPANY'S INCOMING REQUESTS, AND BOTH GATES AT ONCE.
+       *
+       * The first destination here that needs a code AND a type. The seven `gate.*` codes are
+       * INSURANCE_COMPANY-scoped, so no brokerage role can be granted one (the api refuses
+       * `INSURANCE_COMPANY_CODE_CANNOT_BE_GRANTED`) — but a fixture or a stale session could
+       * still carry one, and the type gate is what keeps the card off a brokerage's screen then.
+       *
+       * ⚠️ ALL SEVEN CODES, not the five that read a request: `gate.figures.read` and
+       * `gate.pricing-mode.declare` each open a TAB of this same screen, and a company's analyst
+       * holding the figures code alone must still find the door. The screen itself asks for the
+       * request list only on behalf of a reader who holds one of the five.
+       *
+       * It sits beside «سجلّ شركتنا» for that entry's own measured reason: a company sees this
+       * group and no other, and a one-item group would read as a product area.
+       */
+      {
+        href: '/company-gate',
+        icon: 'gate-in',
+        labelKey: 'navCompanyGate',
+        permissions: [
+          'gate.request.read',
+          'gate.request.handle',
+          'gate.quotation.prepare',
+          'gate.quotation.approve',
+          'gate.application.handle',
+          'gate.figures.read',
+          'gate.pricing-mode.declare',
+        ],
+        organizationTypes: ['INSURANCE_COMPANY'],
+      },
       {
         href: '/company-record',
         icon: 'id-card',

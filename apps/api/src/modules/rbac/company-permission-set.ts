@@ -1,0 +1,27 @@
+import { INSURANCE_COMPANY_ADMINISTRATOR_GRANTS } from '../provider/insurance-company-administrator-grants';
+
+/**
+ * MODULE 19 — THE OWNER'S RULING «٣٣»: «ولكل نوع منظّمة مجموعة صلاحيات خاصة».
+ *
+ * THE ONE RULE for which catalogue codes belong to an insurance company, read by the matrix
+ * (`GET /rbac/permissions`) and by the grant (`RoleAdminService.setPermissions`) so the two
+ * cannot disagree:
+ *
+ *   1. a code whose stored scope is INSURANCE_COMPANY — the portal's own; and
+ *   2. the eight administration codes a company's administrator is born with (ruling «٣٣»'s
+ *      «يبني أدوارها ومستخدميها بنفسه»). They are OFFICE-scoped because a brokerage uses the same
+ *      eight, and re-scoping them would take them from every office.
+ *
+ * ⛔ Nothing else. A new company capability is a new INSURANCE_COMPANY-scoped code, never a
+ * broker's code added to this list.
+ */
+const ADMINISTRATION: ReadonlySet<string> = new Set(
+  INSURANCE_COMPANY_ADMINISTRATOR_GRANTS,
+);
+
+export function isCodeOfAnInsuranceCompany(row: {
+  code: string;
+  scope: string;
+}): boolean {
+  return row.scope === 'INSURANCE_COMPANY' || ADMINISTRATION.has(row.code);
+}

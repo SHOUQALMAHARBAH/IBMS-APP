@@ -41,6 +41,10 @@ export const NOTIFICATION_KINDS = [
    * art. 4/b), and a cover note inside its last hours. Both clear when the work is done. */
   'application_deemed_accepted',
   'cover_note_ending',
+  /* MODULE 19 ITEM 10 — a request arrived at a COMPANY and nobody there has opened it; and, for
+   * the office employee who sent a request, something came back (owner decision 212/أ). */
+  'gate_request_new',
+  'gate_reply_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -171,6 +175,9 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   // MODULE 6 PART 3 — art. 4/b's deemed acceptance, and a cover note about to end.
   application_deemed_accepted: 'notifApplicationDeemedAccepted',
   cover_note_ending: 'notifCoverNoteEnding',
+  // MODULE 19 ITEM 10 — the portal's two notices.
+  gate_request_new: 'notifGateRequestNew',
+  gate_reply_received: 'notifGateReplyReceived',
 };
 
 /**

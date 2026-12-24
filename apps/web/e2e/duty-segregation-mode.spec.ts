@@ -473,3 +473,88 @@ test.describe("the DPO assignment", () => {
     );
   });
 });
+
+/*
+ * OWNER DECISION 221, RULINGS 1 AND 2 — the two office settings module 19 part 0 put on this pane:
+ * whether the commission is printed on the customer's paper (it starts OFF), and the hours before
+ * a cover note's end (48 unless the office says otherwise).
+ *
+ * ⚠️ `mockModePage` answers `GET /office-settings` with the body it had BEFORE these two fields
+ * existed — deliberately left as it is, so this is also the test that an old body reads as the
+ * two defaults rather than taking the pane down (the class PR 119 and PR 120 met).
+ */
+test.describe("decision 221 — the customer's paper and the cover-note alert", () => {
+  test("an old body reads as OFF and 48, and saving writes only what was changed", async ({
+    page,
+  }) => {
+    const patched: { path: string; body: unknown }[] = [];
+    await mockModePage(page);
+    await page.route("http://localhost:4000/office-settings/*", (route) => {
+      patched.push({
+        path: new URL(route.request().url()).pathname,
+        body: route.request().postDataJSON(),
+      });
+      return route.fulfill({
+        status: 200,
+        json: {
+          leadStaleAfterDays: 10,
+          showCommissionOnCustomerPaper: true,
+          coverNoteAlertHours: 48,
+        },
+      });
+    });
+    await page.goto("/settings/duty-segregation");
+
+    const card = page.getByTestId("decision-221-settings");
+    await expect(card).toBeVisible();
+    const commission = page.getByTestId("show-commission-on-customer-paper");
+    await expect(commission).not.toBeChecked();
+    await expect(page.getByTestId("cover-note-alert-hours-input")).toHaveValue(
+      "48",
+    );
+    // It says, in words, that the calculation is not what this changes.
+    await expect(card).toContainText("never how the commission is calculated");
+
+    /*
+     * ⚠️ MEASURED THE WAY `every-route-both-themes` MEASURES IT (decision 199 item 17, budget
+     * zero): the open pane against a screen and a half. Module 6 pushed this very pane to 1.6
+     * screens with one more card; this card shares the row instead, and this line says so.
+     */
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const screens = await page.evaluate(() => {
+      const main = document.querySelector("main")!;
+      const pane = main.querySelector('[role="tabpanel"]') ?? main;
+      return (pane as HTMLElement).scrollHeight / window.innerHeight;
+    });
+    expect(screens, `the pane is ${screens.toFixed(2)} screens`).toBeLessThanOrEqual(1.5);
+
+    // The office turns the commission ON and leaves the hours alone: ONE write.
+    await commission.check();
+    await page.getByTestId("decision-221-settings-save").click();
+    await expect(page.getByTestId("decision-221-settings-saved")).toBeVisible();
+    expect(patched).toEqual([
+      {
+        path: "/office-settings/show-commission-on-customer-paper",
+        body: { show: true },
+      },
+    ]);
+
+    // Then its own hours: the second write is the hours alone.
+    await page.getByTestId("cover-note-alert-hours-input").fill("6");
+    await page.getByTestId("decision-221-settings-save").click();
+    await expect.poll(() => patched.length).toBe(2);
+    expect(patched[1]).toEqual({
+      path: "/office-settings/cover-note-alert-hours",
+      body: { hours: 6 },
+    });
+  });
+
+  test("whoever only reviews the pane is offered neither control", async ({
+    page,
+  }) => {
+    await mockModePage(page, { roles: ["COMPLIANCE_OFFICER"] });
+    await page.goto("/settings/duty-segregation");
+    await expect(page.getByTestId("duty-mode-current")).toBeVisible();
+    await expect(page.getByTestId("decision-221-settings")).toHaveCount(0);
+  });
+});

@@ -157,6 +157,18 @@ export const NOTIFICATION_KINDS = [
   // Module 6: an application deemed accepted (decision 218/7), and a cover note about to end.
   'application_deemed_accepted',
   'cover_note_ending',
+  /*
+   * MODULE 19 ITEM 10 — the two notices of the insurer's portal.
+   *
+   * `gate_request_new` is a COMPANY's: requests that arrived and nobody there has opened. It is a
+   * standing count and clears when the request is opened.
+   *
+   * `gate_reply_received` is the office EMPLOYEE's who sent the request (owner decision 212/أ): a
+   * quotation, a question or a decline came back. It clears when THAT employee opens the request
+   * — nobody else's reading clears it, because nobody else was told.
+   */
+  'gate_request_new',
+  'gate_reply_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

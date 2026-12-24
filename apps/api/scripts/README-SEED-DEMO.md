@@ -176,6 +176,33 @@ screens you want to demo; a Sales officer's login will show the leads,
 prospects and customers it created, a Placement officer's the
 opportunities/RFQs/policies, and so on.
 
+### The two demo insurance companies — module 19, 2026-12-24
+
+The run ends by writing **two fictional insurance companies**, so the insurer's portal has
+somebody on the other side of it. Their names say what they are: «شركة التأمين التجريبية الأولى
+(وهمية)» and «شركة التأمين التجريبية الثانية (وهمية)». The code is its own file,
+`seed-demo-insurer-companies.ts`, and `seed-demo.script.ts` calls it in one line after both
+offices are done — it writes with Prisma rather than through the api, because registering an
+insurance company is the platform operator's act and the demo seed holds no operator session.
+
+| Company | Slug | Prices with | Sign in as |
+|---|---|---|---|
+| الأولى | `demo-insurer-one` | **two persons** — one prepares, another approves | `demo.underwriter@…` prepares · `demo.approver@…` approves |
+| الثانية | `demo-insurer-two` | **one person** — the same person may approve | `demo.approver@…` — that role holds both the prepare and the approve code |
+
+Each has three accounts, `demo.admin@`, `demo.underwriter@` and `demo.approver@<slug>.ibms.internal`,
+under the **same `DEMO_PASSWORD`** as the offices'. Each is linked to one insurer record in each
+demo office, with the lines it offers, which is what makes «بوابة الشركة» appear as its route on
+a request for quotes.
+
+- ⛔ **The seven portal codes are held by the two demo working roles only** — «مكتتب (تجريبي)» and
+  «معتمِد التسعير (تجريبي)». The company's administrator holds none of them, exactly as a real
+  company's would on day one: sign in as `demo.admin` and the seven are in the matrix, marked new.
+- The run is idempotent: a second run finds the companies and changes nothing.
+- `demo:release` matches the `demo.` prefix, so it releases these six accounts' second factor
+  with the offices'.
+- It also sets «اطبع نسبة العمولة على ورق العميل» **off** in both demo offices (decision 221/1).
+
 ## Verifying tenant isolation
 
 Log in as an Office A actor and an Office B actor (two different browser

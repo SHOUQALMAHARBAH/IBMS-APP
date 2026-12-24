@@ -115,6 +115,10 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
     'مهلةُ تقديمِ طلبِ تجديدِ ترخيصِ الوسيط',
   ARTICLE_14C_SUSPENSION_LIMIT_YEARS: 'حدُّ مدّةِ وقفِ الترخيص',
   MIN_INSURERS_PER_REQUEST: 'أقلُّ عددِ شركاتٍ لكلِّ طلبِ عرض',
+  // Module 19 part 0 item 4 — the engineer's name (decision 191), registered in
+  // `docs/arabic-written-by-engineer.md`. Art. 4/ب of the Insurance Contracts Law.
+  INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS:
+    'مهلةُ ردِّ الشركةِ على طلبِ التأمينِ قبل اعتبارِه مقبولاً',
 };
 
 /**

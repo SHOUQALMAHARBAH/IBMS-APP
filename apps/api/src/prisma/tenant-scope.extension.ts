@@ -31,6 +31,60 @@ export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set(
 );
 
 /**
+ * MODULE 19 — THE GATE TABLES: A ROW THAT BELONGS TO **TWO** ORGANIZATIONS.
+ *
+ * A request sent to an insurance company through its portal is read by the office that sent it
+ * AND by the company it was sent to (owner decision 212 ruling 3: the same system, the same
+ * database). Such a row carries `officeOrganizationId` and `companyOrganizationId`, and
+ * ⛔ NO `organizationId` — so it is NOT in `TENANT_SCOPED_MODELS`, whose `{ organizationId: me }`
+ * filter would be false for one of the two readers.
+ *
+ * Derived from the DMMF for the same reason the set above is: a gate table added tomorrow is
+ * covered the moment it is generated. For these models the extension:
+ *
+ *   - REQUIRES an organization in context, exactly as for a tenant table;
+ *   - appends «I am one of the two» to every `where` (layer 1);
+ *   - opens the RLS session, so the table's own forced policy decides too (layer 2);
+ *   - ⛔ STAMPS NOTHING on create. Which of the two the caller is cannot be known here, so the
+ *     service names both and the database's INSERT policy + triggers refuse a wrong pair.
+ */
+export const TWO_PARTY_MODELS: ReadonlySet<string> = new Set(
+  Prisma.dmmf.datamodel.models
+    .filter(
+      (model) =>
+        model.fields.some((f) => f.name === 'officeOrganizationId') &&
+        model.fields.some((f) => f.name === 'companyOrganizationId'),
+    )
+    .map((model) => model.name),
+);
+
+/** «I am one of the two», appended to `AND` for the reasons `withOrgOrProvider` gives below. */
+function withEitherParty(
+  where: Record<string, unknown> | undefined,
+  organizationId: string,
+): Record<string, unknown> {
+  const base = where ?? {};
+  const existing = base.AND;
+  const and: unknown[] = Array.isArray(existing)
+    ? (existing as unknown[])
+    : existing === undefined
+      ? []
+      : [existing];
+  return {
+    ...base,
+    AND: [
+      ...and,
+      {
+        OR: [
+          { officeOrganizationId: organizationId },
+          { companyOrganizationId: organizationId },
+        ],
+      },
+    ],
+  };
+}
+
+/**
  * MODELS WHERE A NULL `organizationId` MEANS **PROVIDER-OWNED**, AND EVERY OFFICE MAY READ IT.
  *
  * ## WHY THIS EXISTS AT ALL
@@ -482,6 +536,23 @@ export function applyTenantScope(
   operation: string,
   args: unknown,
 ): unknown {
+  if (TWO_PARTY_MODELS.has(model)) {
+    if (orgContext.unscopedReason() !== null) return args;
+    const me = orgContext.currentOrNull();
+    if (me === null) throw new MissingOrgContextError(model, operation);
+    if (!HANDLED_OPERATIONS.has(operation)) {
+      throw new UnhandledOperationError(model, operation);
+    }
+    const next = { ...((args ?? {}) as Record<string, unknown>) };
+    if (WHERE_OPERATIONS.has(operation)) {
+      next.where = withEitherParty(
+        next.where as Record<string, unknown> | undefined,
+        me,
+      );
+    }
+    return next;
+  }
+
   if (!TENANT_SCOPED_MODELS.has(model)) return args;
 
   // An explicitly justified bypass (authentication resolving who the caller
@@ -638,7 +709,7 @@ export function tenantScopeExtension(
           // policy, and the bootstrap reads run before any org is known.
           const organizationId = orgContext.currentOrNull();
           if (
-            !TENANT_SCOPED_MODELS.has(model) ||
+            !(TENANT_SCOPED_MODELS.has(model) || TWO_PARTY_MODELS.has(model)) ||
             orgContext.unscopedReason() !== null ||
             organizationId === null
           ) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  PROVIDER_CODES_WITH_NO_RECORDED_PAGE,
   LEGAL_VALUES,
   OFFICE_SUPPLIED_LEGAL_VALUES,
   PROVIDER_LEGAL_VALUES,
@@ -104,10 +105,39 @@ describe("legal values — the catalogue's own invariants", () => {
       expect(v.value, `${v.code} has no value`).not.toBeNull();
       expect(v.instrument, `${v.code} has no instrument`).toBeTruthy();
       expect(v.article, `${v.code} has no article`).toBeTruthy();
+      if (PROVIDER_CODES_WITH_NO_RECORDED_PAGE.includes(v.code)) continue;
       expect(
         typeof v.printedPage,
         `${v.code} has no printed page — the page it was READ on is what makes the citation checkable`,
       ).toBe("number");
+    }
+  });
+
+  it("exactly ONE provider entry has no printed page, by name, and it says where it was read", () => {
+    /*
+     * Module 19 part 0 item 4. The fourteen working days of the Insurance Contracts Law are cited
+     * by Gazette issue and the page the law BEGINS on; the page of article 4 itself was not
+     * recorded, and the owner's instruction is «leave it empty and say so; do not guess it».
+     *
+     * BOTH DIRECTIONS: a named code that has since gained its page must leave the list, and an
+     * entry that lost its page without being named fails here rather than at the database's CHECK.
+     */
+    const pageless = PROVIDER_LEGAL_VALUES.filter((v) => v.printedPage === null).map(
+      (v) => v.code,
+    );
+    expect(pageless).toEqual([...PROVIDER_CODES_WITH_NO_RECORDED_PAGE]);
+    expect(pageless).toEqual(["INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS"]);
+    for (const code of pageless) {
+      const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
+      expect(entry.sourceReference ?? "", `${code} has neither a page nor a source reference`).toMatch(
+        /6048/,
+      );
+      expect(entry.sourceReference).toContain("1878");
+      expect(entry.sourceReference).toContain("لم تُسجَّل");
+    }
+    // And no entry WITH a page borrows the escape hatch.
+    for (const v of PROVIDER_LEGAL_VALUES.filter((e) => e.printedPage !== null)) {
+      expect(v.sourceReference, `${v.code} has a page and a source reference`).toBeUndefined();
     }
   });
 

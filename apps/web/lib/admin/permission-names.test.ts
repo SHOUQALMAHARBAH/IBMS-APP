@@ -10,6 +10,7 @@ import {
   FAMILY_VERB_SEPARATOR,
   PERMISSION_FAMILY_NAMES,
   PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION,
+  PERMISSION_FAMILY_NAMES_BY_ENGINEER,
   PERMISSION_NAMES,
   PERMISSION_NAMES_AWAITING_RATIFICATION,
   familyDisplayName,
@@ -268,7 +269,8 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * ENGINEER's: her answer settled who holds the codes and stated no name for either.
      */
     /* ⚠ 9 → 14 ON 2026-12-24 with module 6's five codes; the denominator moved 244 → 249. */
-    ).toHaveLength(14);
+    /* ⚠ 14 → 21 ON 2026-12-24 with module 19's seven company codes; 249 → 256. */
+    ).toHaveLength(21);
     expect(
       CODES.filter(
         (c) =>
@@ -378,6 +380,14 @@ describe('the two names awaiting her ruling', () => {
       'cover-note.manage',
       'cover-note.read',
       'data-transfer.read',
+      // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
+      'gate.application.handle',
+      'gate.figures.read',
+      'gate.pricing-mode.declare',
+      'gate.quotation.approve',
+      'gate.quotation.prepare',
+      'gate.request.handle',
+      'gate.request.read',
       'insurance-application.manage',
       'insurance-application.read',
       'insurer-agreement.manage',
@@ -426,6 +436,51 @@ describe('the two names awaiting her ruling', () => {
     })) {
       expect(register, `«${code}» is not in the register`).toContain(code);
       expect(register).toContain(name);
+    }
+  });
+});
+
+describe('owner decision 221 — the three family names modules 5 and 6 left raw', () => {
+  it('holds EXACTLY the three families, and none of them is hers or sliced', () => {
+    // An exact set: a fourth engineer-written family heading arrives BY NAME or not at all.
+    expect(Object.keys(PERMISSION_FAMILY_NAMES_BY_ENGINEER).sort()).toEqual([
+      'cover-note',
+      'insurance-application',
+      'insurer-agreement',
+    ]);
+    for (const family of Object.keys(PERMISSION_FAMILY_NAMES_BY_ENGINEER)) {
+      expect(PERMISSION_FAMILY_NAMES[family]).toBeUndefined();
+      expect(
+        PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION[family],
+      ).toBeUndefined();
+    }
+  });
+
+  it('each is a family the matrix really draws as a ROW, and is shown by its Arabic name', () => {
+    for (const [family, heading] of Object.entries(
+      PERMISSION_FAMILY_NAMES_BY_ENGINEER,
+    )) {
+      // Non-vacuity: two CRUD-verb codes of this family are in the catalogue, which is what makes
+      // it a row — a name for a family that is never a row would be a name nobody reads.
+      const members = CODES.filter((code) => familyOf(code) === family);
+      expect(members.length, `«${family}» is not a matrix row`).toBeGreaterThanOrEqual(2);
+      expect(familyDisplayName(family, 'AR')).toBe(heading);
+      expect(familyDisplayName(family, 'AR')).not.toBe(family);
+    }
+  });
+
+  it('and each is in the register the owner reads', () => {
+    const register = readFileSync(
+      join(REPO, 'docs', 'arabic-written-by-engineer.md'),
+      'utf8',
+    );
+    for (const [family, heading] of Object.entries(
+      PERMISSION_FAMILY_NAMES_BY_ENGINEER,
+    )) {
+      expect(register, `«${family}» is not in the register`).toContain(
+        `\`${family}\` (العائلة)`,
+      );
+      expect(register).toContain(heading);
     }
   });
 });
