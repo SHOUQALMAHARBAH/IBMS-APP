@@ -330,6 +330,11 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['insurer', 'insurer-agreement.controller.ts'],
       ],
       ['insurers', ['insurer', 'insurer.controller.ts']],
+      /* 2026-12-24 — owner decision 217's mark on the insurers list, under the same two codes. */
+      [
+        'insurer-agreements',
+        ['insurer', 'insurer-agreement-marks.controller.ts'],
+      ],
     ];
 
     const pairs: { code: string; route: string }[] = [];

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InsurerAgreement } from '@ibms/db';
+import type { InsurerAgreementWithCopy } from '../../repositories/insurer-agreement.repository';
 import {
   agreementStatus,
   COMMISSION_SETTLEMENT_CYCLES,
@@ -7,6 +8,7 @@ import {
   deriveDpaView,
   EMPTY_TERMS,
   sameTerms,
+  signedCopyContentType,
   termsOf,
 } from './insurer-agreement.config';
 
@@ -18,7 +20,9 @@ import {
  * role name) is in `test/insurer-agreement.e2e-spec.ts`. What is here is what needs no database.
  */
 
-function row(over: Partial<InsurerAgreement> = {}): InsurerAgreement {
+function row(
+  over: Partial<InsurerAgreementWithCopy> = {},
+): InsurerAgreementWithCopy {
   return {
     id: 'agr-1',
     organizationId: 'org-1',
@@ -27,6 +31,10 @@ function row(over: Partial<InsurerAgreement> = {}): InsurerAgreement {
     startsOn: new Date('2026-01-01T00:00:00.000Z'),
     endsOn: new Date('2026-12-31T00:00:00.000Z'),
     signedFileRef: null,
+    signedCopyDocumentId: null,
+    signedCopyDocument: null,
+    suspended: false,
+    suspensionNote: null,
     premiumCollectionBy: 'BROKER',
     remittanceDays: 30,
     remittanceBasis: 'FROM_MONTH_END',
@@ -95,9 +103,13 @@ describe('⛔ the agreement view carries no commission rate — answer 7', () =>
         'quoteResponseDays',
         'remittanceBasis',
         'remittanceDays',
+        'signedCopy',
         'signedFileRef',
         'startsOn',
         'status',
+        'suspended',
+        'suspensionAct',
+        'suspensionNote',
       ].sort(),
     );
   });
@@ -222,5 +234,77 @@ describe("the insurer's data-processing agreement — stated, and it never block
     ] as const) {
       expect(() => deriveDpaView(args[0], args[1])).not.toThrow();
     }
+  });
+});
+
+describe('«موقوفة» — owner decision 217', () => {
+  it('names what each row DID about suspension, against the row it superseded', () => {
+    const today = new Date('2026-06-01T00:00:00.000Z');
+    const plain = row();
+    const suspended = row({
+      suspended: true,
+      suspensionNote: 'نزاع على العمولة',
+    });
+    const lifted = row({ suspended: false, suspensionNote: 'سُوّي النزاع' });
+
+    // suspended against a plain row: this row is the suspension
+    expect(deriveAgreementView(suspended, today, plain)).toMatchObject({
+      suspended: true,
+      suspensionAct: 'SUSPENDED',
+      suspensionNote: 'نزاع على العمولة',
+    });
+    // an ordinary change made WHILE suspended stays suspended and is not a second suspension
+    expect(deriveAgreementView(suspended, today, suspended)).toMatchObject({
+      suspended: true,
+      suspensionAct: null,
+    });
+    // not suspended against a suspended row: this row is the lifting
+    expect(deriveAgreementView(lifted, today, suspended)).toMatchObject({
+      suspended: false,
+      suspensionAct: 'LIFTED',
+      suspensionNote: 'سُوّي النزاع',
+    });
+    // the first row of a chain has nothing before it
+    expect(deriveAgreementView(plain, today, null).suspensionAct).toBeNull();
+  });
+
+  it('is NOT a status: a suspended agreement that has ended is both', () => {
+    const view = deriveAgreementView(
+      row({
+        suspended: true,
+        suspensionNote: 'x',
+        endsOn: new Date('2026-01-31T00:00:00.000Z'),
+      }),
+      new Date('2026-06-01T00:00:00.000Z'),
+    );
+    expect(view.status).toBe('ENDED');
+    expect(view.suspended).toBe(true);
+  });
+});
+
+describe('the signed copy is recognised by its first bytes — owner decision 215 item 6', () => {
+  it.each([
+    ['a PDF', Buffer.from('%PDF-1.7\n…', 'latin1'), 'application/pdf'],
+    [
+      'a PNG',
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]),
+      'image/png',
+    ],
+    ['a JPEG', Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0]), 'image/jpeg'],
+  ])('%s', (_name, bytes, type) => {
+    expect(signedCopyContentType(bytes)).toBe(type);
+  });
+
+  it.each([
+    ['a Word file (a zip)', Buffer.from([0x50, 0x4b, 0x03, 0x04])],
+    ['a script', Buffer.from('<script>alert(1)</script>')],
+    [
+      'an SVG image, which can carry script',
+      Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+    ],
+    ['a GIF', Buffer.from('GIF89a')],
+    ['nothing', Buffer.alloc(0)],
+  ])('refuses %s', (_name, bytes) => {
+    expect(signedCopyContentType(bytes)).toBeNull();
   });
 });

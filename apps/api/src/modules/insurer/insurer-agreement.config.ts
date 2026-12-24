@@ -1,5 +1,8 @@
 import type { InsurerAgreement } from '@ibms/db';
-import type { InsurerAgreementTerms } from '../../repositories/insurer-agreement.repository';
+import type {
+  InsurerAgreementTerms,
+  InsurerAgreementWithCopy,
+} from '../../repositories/insurer-agreement.repository';
 
 /*
  * MODULE 5 PART 1 — the pure half of the office's agreement with an insurer.
@@ -86,11 +89,28 @@ export interface InsurerAgreementView {
   effectiveFrom: string;
   effectiveTo: string | null;
   status: AgreementStatus;
+  /**
+   * OWNER DECISION 217 — «موقوفة». Its own field and NOT a third `status`: an agreement can be
+   * suspended and ended at once, and both are true. It warns; nothing reads it to refuse.
+   */
+  suspended: boolean;
+  /**
+   * What THIS row did about suspension, against the row before it: it suspended, it lifted, or
+   * neither. The chain is how «when, and why» is read back, so the act is named per row.
+   */
+  suspensionAct: SuspensionAct;
+  /** The written reason of that act; carried on the rows that follow while it stays suspended. */
+  suspensionNote: string | null;
+  /** OWNER DECISION 215 item 6 — the stored signed copy this row points at, by name and size. */
+  signedCopy: { fileName: string; byteSize: number | null } | null;
 }
+export type SuspensionAct = 'SUSPENDED' | 'LIFTED' | null;
 
 export function deriveAgreementView(
-  row: InsurerAgreement,
+  row: InsurerAgreementWithCopy,
   today: Date,
+  /** The row this one superseded, or null for the first of the chain. */
+  previous: Pick<InsurerAgreement, 'suspended'> | null = null,
 ): InsurerAgreementView {
   return {
     id: row.id,
@@ -109,7 +129,50 @@ export function deriveAgreementView(
     effectiveFrom: row.effectiveFrom.toISOString(),
     effectiveTo: row.effectiveTo?.toISOString() ?? null,
     status: agreementStatus(row.endsOn, today),
+    suspended: row.suspended,
+    suspensionAct:
+      row.suspended && !(previous?.suspended ?? false)
+        ? 'SUSPENDED'
+        : !row.suspended && (previous?.suspended ?? false)
+          ? 'LIFTED'
+          : null,
+    suspensionNote: row.suspensionNote,
+    signedCopy:
+      row.signedCopyDocument === null
+        ? null
+        : {
+            fileName: row.signedCopyDocument.fileName,
+            byteSize: row.signedCopyDocument.content?.byteSize ?? null,
+          },
   };
+}
+
+/**
+ * What a signed copy may be, DECIDED BY ITS FIRST BYTES (owner decision 215 item 6: «PDF or
+ * images, checked by content»). The name and the browser's declared type are never consulted:
+ * both are whatever the sender chose.
+ */
+export function signedCopyContentType(bytes: Buffer): string | null {
+  if (bytes.subarray(0, 5).toString('latin1') === '%PDF-') {
+    return 'application/pdf';
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes
+      .subarray(0, 8)
+      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
+    return 'image/jpeg';
+  }
+  return null;
 }
 
 export function termsOf(row: InsurerAgreement): InsurerAgreementTerms {

@@ -38,6 +38,7 @@ import {
   brokenPromises,
   ensureOfficeAdministrator,
   ensureQuoteResponsePeriod,
+  ensureDefaultDurations,
   expireOfficeLicenceAwaitingDeclaration,
   findLockedDemoActors,
   newTally,
@@ -97,6 +98,7 @@ it(
         await ensureOfficeAdministrator(orgId);
         // Module 5: office B's quote-response period, mirrored from office A's (a no-op for A).
         await ensureQuoteResponsePeriod(orgId);
+        await ensureDefaultDurations(orgId);
       }
 
       /*

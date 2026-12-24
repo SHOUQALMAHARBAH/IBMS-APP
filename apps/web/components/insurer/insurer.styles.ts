@@ -208,10 +208,35 @@ export const formFieldsHeadStyle: CSSProperties = {
 /** One row of the builder in the side panel. */
 export const formBuilderRowStyle: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(7rem, 0.8fr) auto',
+  gridTemplateColumns:
+    'minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(7rem, 0.8fr) auto auto',
   gap: 'var(--space-2)',
   alignItems: 'end',
   marginBlockEnd: 'var(--space-3)',
+};
+
+/** The two «إلى أعلى / إلى أسفل» buttons of a builder row, side by side. */
+export const formBuilderMoveStyle: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-1)',
+};
+
+/** The Word-file block at the top of the form panel: set apart from the fields it fills. */
+export const formWordBlockStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+  justifyItems: 'start',
+  paddingBlockEnd: 'var(--space-3)',
+  marginBlockEnd: 'var(--space-3)',
+  borderBlockEnd: '1px solid var(--border-subtle)',
+};
+
+/** The suspension mark and its buttons on the agreement tab, on one line. */
+export const agreementSuspensionRowStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
 };
 
 /* ── Module 5 — the agreement tab ─────────────────────────────────────────────────────────── */

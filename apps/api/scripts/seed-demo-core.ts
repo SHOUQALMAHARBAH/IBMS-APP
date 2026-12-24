@@ -31,6 +31,7 @@ import {
   type RationaleFactorKey,
 } from '../src/modules/recommendation/recommendation.config';
 import { reasonCodesFor } from '../src/modules/recommendation/recommendation-reasons';
+import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 // Message 53 §2 item 7 — the PRODUCT's own line-family classifier, imported rather than
 // re-implemented: a second copy would disagree the first time a line was renamed, and the
 // disagreement would surface as exactly the defect it is here to fix.
@@ -1432,6 +1433,51 @@ export async function ensureQuoteResponsePeriod(orgId: string): Promise<void> {
       createdByUserId: template.createdByUserId,
     },
   });
+}
+
+/**
+ * OWNER DECISION 137 §9 — office B starts on the default durations, like any registered office.
+ *
+ * Office B is created by THIS seeder and not by the registration route, so it is given here what
+ * a registration writes: every default row it does not already hold, none of them marked legal
+ * (`officeDefaultDurationRows` — the one definition, shared with `office-registration.service`).
+ * Runs AFTER `ensureQuoteResponsePeriod`, so the quote-response period stays the one mirrored
+ * from office A. Idempotent, and it never touches a row the office already has.
+ */
+export async function ensureDefaultDurations(orgId: string): Promise<void> {
+  const held = new Set(
+    (
+      await rawPrisma.slaPolicy.findMany({
+        where: { organizationId: orgId },
+        select: { processType: true },
+      })
+    ).map((row) => row.processType),
+  );
+  const author = await rawPrisma.slaPolicy.findFirst({
+    where: { organizationId: ORG_A_ID },
+    select: { createdByUserId: true },
+  });
+  if (!author) {
+    throw new Error(
+      'The default office holds no duration rows. Run `npm run db:seed` against the DEV .env first.',
+    );
+  }
+  for (const { escalations, ...row } of officeDefaultDurationRows()) {
+    if (held.has(row.processType)) continue;
+    await rawPrisma.slaPolicy.create({
+      data: {
+        organizationId: orgId,
+        ...row,
+        createdByUserId: author.createdByUserId,
+        escalations: {
+          create: escalations.map((stage) => ({
+            organizationId: orgId,
+            ...stage,
+          })),
+        },
+      },
+    });
+  }
 }
 
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s

@@ -449,6 +449,19 @@ esac
 
 # ── 5. THE SPECS ──────────────────────────────────────────────────────────────────────────────
 echo "== running the live acts"
+# 🔴 A UTF-8 LOCALE, OR CHROMIUM CANNOT NAME AN ARABIC DOWNLOAD — MEASURED, 24 December.
+#
+# A cloud container runs with LANG and LC_ALL both EMPTY. With no UTF-8 locale Chromium cannot
+# write a non-ASCII file name, so a download the product named «الاتفاقية الموقّعة ….pdf»
+# reached the test as the literal `download` — and «a b.pdf» from the same code arrived intact,
+# which is what made it read as a product defect about Arabic names. It is not one: the same
+# page with `LC_ALL=C.UTF-8` names the file exactly as the product asked.
+#
+# ⛔ SET ONLY WHEN NOTHING IS SET. A machine that already has a locale (the owner's, a
+# developer's) keeps it; this fills an absence and overrides nothing.
+if [ -z "${LC_ALL:-}" ] && [ -z "${LANG:-}" ]; then
+  export LC_ALL=C.UTF-8
+fi
 if [ "$#" -gt 0 ]; then
   # 🔴 ONE WORKER — MEASURED, 23 December. Two workers each call `ensureEnrolled` for the
   # same account, so BOTH enrol: `demo.finance@office-a` was left holding TWO `MfaCredential`

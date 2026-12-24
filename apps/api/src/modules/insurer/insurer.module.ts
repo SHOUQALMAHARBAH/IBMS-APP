@@ -15,6 +15,8 @@ import { OfficeInsurerFormService } from './office-insurer-form.service';
 import { OfficeInsurerFormRepository } from '../../repositories/office-insurer-form.repository';
 import { InsurerMasterModule } from './insurer-master.module';
 import { InsurerAgreementController } from './insurer-agreement.controller';
+import { InsurerAgreementMarksController } from './insurer-agreement-marks.controller';
+import { DocumentRepository } from '../../repositories/document.repository';
 import { InsurerAgreementService } from './insurer-agreement.service';
 import { InsurerAgreementRepository } from '../../repositories/insurer-agreement.repository';
 import { VendorRepository } from '../../repositories/vendor.repository';
@@ -51,6 +53,7 @@ import { AuditModule } from '../audit/audit.module';
     // belongs to, and the reason the two modules exist.
     OfficeInsurerFormController,
     InsurerAgreementController,
+    InsurerAgreementMarksController,
   ],
   providers: [
     InsurerService,
@@ -78,6 +81,9 @@ import { AuditModule } from '../audit/audit.module';
     InsurerAgreementRepository,
     VendorRepository,
     DataProcessingAgreementRepository,
+    /* Owner decision 215 — the one store an uploaded Word form and a signed copy share with the
+       issued certificate. A plain provider: it needs only `PrismaService`. */
+    DocumentRepository,
   ],
   // Exported: the screens and any later insurer work (the directory, deactivation)
   // read through this service rather than reaching for the repository.

@@ -128,6 +128,16 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "⛔ Not a sentence the server composed, and ⛔ not ours to translate — renaming an "
             "office's field would change what an already-submitted form meant.",
         ),
+        "f.options": (
+            VOCABULARY,
+            "MODULE 5, LAST PART (decision 215) — the CHOICES of one proposed «قائمة اختيار» "
+            "field, joined into the one box the reviewer edits them in. ⚠️ They are the "
+            "INSURER'S OWN WORDS, read out of the Word file the office just uploaded: the "
+            "labels printed beside the form's checkboxes. ⛔ Not a sentence the server "
+            "composed and ⛔ not ours to translate — a choice re-worded here would no longer "
+            "match the box it has to tick on the insurer's paper. The reviewer may correct "
+            "them, which is why they land in an input and not in a paragraph.",
+        ),
     },
     os.path.join("components", "prospect", "ProspectConversionForm.tsx"): {
         "next": (

@@ -87,6 +87,9 @@ export const COMPLIANCE_SCREENING = {
     slapCouldNotLoadSlaPolicies: 'تعذّر تحميل سياسات مستوى الخدمة — حاول مرة أخرى.',
     slapThatActionFailedTryAgain: 'فشل تنفيذ الإجراء — حاول مرة أخرى.',
     slapSlaPolicies: 'مُدَدُ الخدمةِ التي يضعها مكتبك',
+    /* OWNER DECISION 137 §9 — the decision's ratified sentence, unchanged. */
+    slapDefaultsNotice:
+      'هذه المُدد قيم افتراضية وضعها النظام. يمكنك تعديلها بما يناسب عمل مكتبك، أو تركها كما هي إن كانت ملائمة.',
     slapEveryDeadlineInTheSystem:
       'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. ويوضّح هذا الجدول سند كل مهلة ومن يملك تغييرها: المهلة التي تنصّ عليها مادة قانونية تُقرأ ولا تُعدَّل ومعها رقم المادة، وما عداها معيار داخلي يضعه مكتبك ويغيّره.',
     slapDurationLocked: 'تنصّ عليها مادة — تُقرأ ولا تُعدَّل',
@@ -618,6 +621,8 @@ export const COMPLIANCE_SCREENING = {
     slapCouldNotLoadSlaPolicies: 'Could not load SLA policies — try again.',
     slapThatActionFailedTryAgain: 'That action failed — try again.',
     slapSlaPolicies: 'Service durations your office sets',
+    slapDefaultsNotice:
+      'These durations are default values set by the system. You can change them to suit your office’s work, or leave them as they are if they fit.',
     slapEveryDeadlineInTheSystem:
       "Every deadline in the system is configured here, with no code change. This table also states what each deadline RESTS ON and who may change it: a deadline a legal article states is read-only and shows the article; everything else is an internal standard your office sets and changes.",
     slapDurationLocked: 'Stated by an article — read-only',

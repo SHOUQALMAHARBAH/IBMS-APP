@@ -44,6 +44,11 @@ export interface OfficeInsurerFormTemplateView {
   insuranceLine: OfficeFormLineView;
   version: number;
   sourceDocumentRef: string | null;
+  /**
+   * Owner decision 215 — the uploaded Word file this version was reviewed from, or null for a
+   * version typed by hand. Downloaded from `GET …/form-templates/:id/source`.
+   */
+  sourceFile: { fileName: string; byteSize: number | null } | null;
   createdByUserId: string;
   fields: OfficeInsurerFormFieldView[];
 }
@@ -115,6 +120,13 @@ export function deriveOfficeTemplateView(
     insuranceLine: line,
     version: template.version,
     sourceDocumentRef: template.sourceDocumentRef,
+    sourceFile:
+      template.sourceDocument === null
+        ? null
+        : {
+            fileName: template.sourceDocument.fileName,
+            byteSize: template.sourceDocument.content?.byteSize ?? null,
+          },
     createdByUserId: template.createdByUserId,
     fields: template.fields.map((f) => ({
       fieldKey: f.fieldKey,

@@ -7022,12 +7022,17 @@ model OfficeInsurerFormTemplate {
   officeInsuranceLineId String?
   officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
 
-  version           Int      @default(1)
+  version           Int       @default(1)
   sourceDocumentRef String?
-  createdAt         DateTime @default(now())
+  /// OWNER DECISION 215 — the uploaded Word file this version was reviewed from, when there is
+  /// one. A version typed by hand has none. The file stays linked to ITS version: a later version
+  /// read from a newer file points at the newer file and this one keeps its own.
+  sourceDocumentId  String?
+  sourceDocument    Document? @relation("OfficeInsurerFormSource", fields: [sourceDocumentId], references: [id], onDelete: Restrict)
+  createdAt         DateTime  @default(now())
   /// Stored, unlike the global table which records its author only in the audit log: "who
   /// mapped this" is the first question asked when a submission is rejected.
-  createdByUser     User     @relation(fields: [createdByUserId], references: [id])
+  createdByUser     User      @relation(fields: [createdByUserId], references: [id])
   createdByUserId   String
 
   fields OfficeInsurerFormField[]
@@ -8142,9 +8147,10 @@ enum CommissionSettlementCycle {
 ///
 /// ## `signedFileRef` IS TEXT, AND THAT IS A STATED LIMIT
 ///
-/// v5 field 10 is an attachment. File upload waits on the hosting decision
-/// (`docs/modules/waiting-on-hosting.md`), so this holds where the signed contract is kept, in the
-/// office's own words — the shape `OfficeInsurerFormTemplate.sourceDocumentRef` already has.
+/// v5 field 10 is an attachment. ⚠️ CORRECTED 24 December (owner decision 215): this said «file
+/// upload waits on the hosting decision». It does not — the signed copy is stored the way an
+/// issued certificate is (`signedCopyDocumentId`), and `signedFileRef` STAYS beside it, optional,
+/// holding where the paper contract is kept in the office's own words — the shape `OfficeInsurerFormTemplate.sourceDocumentRef` already has.
 model InsurerAgreement {
   id             String       @id @default(uuid())
   organizationId String       @default(dbgenerated())
@@ -8156,13 +8162,25 @@ model InsurerAgreement {
   insurer        Insurer      @relation(fields: [insurerId], references: [id], onDelete: Restrict)
 
   /// v5 field 4 «الرقم المرجعي للاتفاقية» — the number printed in the signed contract.
-  agreementReference String?
+  agreementReference   String?
   /// v5 fields 5 and 6 «تاريخ البداية» / «تاريخ الانتهاء» — the CONTRACT's own dates, which are
   /// not this row's `effectiveFrom`/`effectiveTo`: a contract running all year may have its
   /// remittance days changed in June, and that is a new ROW inside the same contract dates.
-  startsOn           DateTime? @db.Date
-  endsOn             DateTime? @db.Date
-  signedFileRef      String?
+  startsOn             DateTime? @db.Date
+  endsOn               DateTime? @db.Date
+  signedFileRef        String?
+  /// OWNER DECISION 215 item 6 — the signed copy ITSELF, beside the text line above (which stays,
+  /// optional). Carried forward by every later row until a newer copy replaces it.
+  signedCopyDocumentId String?
+  signedCopyDocument   Document? @relation("InsurerAgreementSignedCopy", fields: [signedCopyDocumentId], references: [id], onDelete: Restrict)
+
+  /// OWNER DECISION 217 — «موقوفة». Suspending and lifting are each a NEW dated row like every
+  /// other change, so the chain shows when it was suspended, by whom, and why. `suspensionNote`
+  /// is the written reason of whichever of the two acts this row records, and is carried forward
+  /// while the agreement stays suspended. It WARNS and never blocks: nothing reads this flag to
+  /// refuse an act.
+  suspended      Boolean @default(false)
+  suspensionNote String?
 
   premiumCollectionBy PremiumCollectionBy?
   remittanceDays      Int?
@@ -8235,6 +8253,16 @@ enum DocumentCategory {
   /// pointer: `storageRef` is supplied by the uploader and no service here writes object storage.
   /// A `DocumentContent` row beside this one is what «stored» means.
   CERTIFICATE_OF_INSURANCE
+  /// OWNER DECISION 215 — the Word file (`.docx`) an insurer's form was read from. Its bytes are
+  /// stored beside it in `DocumentContent`, exactly as an issued certificate's are, and it is
+  /// reached only through the form version that points at it
+  /// (`OfficeInsurerFormTemplate.sourceDocumentId`) — never through `/documents`, because who may
+  /// read it is «whoever may read the form», which is a different set from `document.read`.
+  INSURER_FORM_SOURCE
+  /// OWNER DECISION 215 item 6 — the signed copy of the office's agreement with an insurer (a PDF
+  /// or an image), stored the same way and reached only through the agreement row that points at
+  /// it (`InsurerAgreement.signedCopyDocumentId`), by whoever may read the agreement.
+  INSURER_AGREEMENT_SIGNED_COPY
   OTHER
 }
 
@@ -8291,21 +8319,23 @@ model Document {
   /// GENERATED and persisted — today only an insurance certificate.
   content DocumentContent?
 
-  claimDocuments               ClaimDocument[]
+  claimDocuments                ClaimDocument[]
   /// Module 0 item (c) — the terms whose certificate this document is.
-  brokerLicenses               BrokerLicense[]    @relation("BrokerLicenseCertificate")
+  brokerLicenses                BrokerLicense[]             @relation("BrokerLicenseCertificate")
   /// 🔴 OWNER DECISION 128 — the terms whose renewal-application PROOF this document is.
-  renewalProofForLicenses      BrokerLicense[]    @relation("BrokerLicenseRenewalProof")
-  regulatoryActions            RegulatoryAction[]
+  renewalProofForLicenses       BrokerLicense[]             @relation("BrokerLicenseRenewalProof")
+  regulatoryActions             RegulatoryAction[]
   /// MODULE 0-ب ITEM (e) — the organizations whose INSURER licence certificate this document is.
   /// A NAMED relation, because `Document` already relates to `Organization` as its tenant and Prisma
   /// cannot tell two relations between the same pair apart without one.
-  insurerLicenseCertificateFor Organization[]     @relation("OrganizationInsurerLicenseCertificate")
+  insurerLicenseCertificateFor  Organization[]              @relation("OrganizationInsurerLicenseCertificate")
   /// MODULE 0-ب, DECISION 88 — the offices whose art. 10/a registration documents these are. NAMED
   /// relations, because `Document` already relates to `Organization` as its tenant and Prisma cannot
   /// tell several relations between one pair apart without names.
-  premisesTenureFor            Organization[]     @relation("OrganizationPremisesTenure")
-  associationMembershipFor     Organization[]     @relation("OrganizationAssociationMembership")
+  premisesTenureFor             Organization[]              @relation("OrganizationPremisesTenure")
+  associationMembershipFor      Organization[]              @relation("OrganizationAssociationMembership")
+  insurerFormSourceFor          OfficeInsurerFormTemplate[] @relation("OfficeInsurerFormSource")
+  insurerAgreementSignedCopyFor InsurerAgreement[]          @relation("InsurerAgreementSignedCopy")
 
   @@index([policyId])
   @@index([customerId])

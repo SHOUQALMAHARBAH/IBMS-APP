@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { storeUploadedFile } from './document.repository';
 
 /**
  * Q9 — an office's OWN mapped submission forms.
@@ -26,6 +27,15 @@ const OFFICE_FORM_TEMPLATE_INCLUDE = {
     select: { id: true, nameEn: true, nameAr: true },
   },
   fields: { orderBy: { displayOrder: 'asc' } },
+  // Owner decision 215 — the uploaded Word file this version was reviewed from, if any. The
+  // NAME and the size only: the bytes are fetched by the download route, never with a list.
+  sourceDocument: {
+    select: {
+      id: true,
+      fileName: true,
+      content: { select: { byteSize: true } },
+    },
+  },
 } as const satisfies Prisma.OfficeInsurerFormTemplateInclude;
 
 export type OfficeFormTemplateWithFields =
@@ -81,10 +91,23 @@ export class OfficeInsurerFormRepository {
    * 409 rather than a 500. This is the `race-safe-invariants` rule applied — "the next version"
    * is a database invariant, not something a reader remembers to check.
    */
+  /** One version of one insurer's forms, or null — the insurer is part of the key on purpose. */
+  findTemplate(
+    insurerId: string,
+    templateId: string,
+  ): Promise<{ id: string; sourceDocumentId: string | null } | null> {
+    return this.prisma.client.officeInsurerFormTemplate.findFirst({
+      where: { id: templateId, insurerId },
+      select: { id: true, sourceDocumentId: true },
+    });
+  }
+
   async createNextVersion(input: {
     insurerId: string;
     line: OfficeFormLineRef;
     sourceDocumentRef: string | null;
+    /** The uploaded original, stored in the SAME transaction as the version that points at it. */
+    sourceFile?: { fileName: string; contentType: string; bytes: Buffer };
     createdByUserId: string;
     fields: {
       fieldKey: string;
@@ -104,12 +127,21 @@ export class OfficeInsurerFormRepository {
         orderBy: { version: 'desc' },
         select: { version: true },
       });
+      const source =
+        input.sourceFile === undefined
+          ? null
+          : await storeUploadedFile(tx, {
+              category: 'INSURER_FORM_SOURCE',
+              ...input.sourceFile,
+              uploadedByUserId: input.createdByUserId,
+            });
       return tx.officeInsurerFormTemplate.create({
         data: {
           insurerId: input.insurerId,
           ...whereLine(input.line),
           version: (latest?.version ?? 0) + 1,
           sourceDocumentRef: input.sourceDocumentRef,
+          sourceDocumentId: source?.id ?? null,
           createdByUserId: input.createdByUserId,
           // Nested, so a template never exists without its fields. The scoped client stamps
           // `organizationId` on the children too, which is what the composite

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { lineDisplayName } from '../../lib/i18n/names';
@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  Note,
   OpenableCard,
   Select,
   SidePanel,
@@ -18,18 +19,28 @@ import {
 } from '../ui';
 import {
   deriveFieldKeys,
+  downloadFormSourceFile,
   FORM_FIELD_TYPE_LABEL_KEY,
   listOfficeInsurerForms,
   mapOfficeInsurerForm,
+  mapOfficeInsurerFormFromWord,
+  proposeFormFromWord,
   resolveOfficeInsurerForm,
+  UNRECOGNISED_LABEL_KEY,
+  WORD_FORM_MAX_BYTES,
   type InsurerFormFieldType,
   type MapOfficeFormField,
   type OfficeInsurerFormTemplate,
   type ResolvedOfficeForm,
+  type WordFormProposal,
 } from '../../lib/insurer/office-insurer-form-api';
 import type { InsuranceLine } from '../../lib/insurer/insurance-line-api';
+import { saveBlob } from '../../lib/download-blob';
+import { visuallyHiddenFileInput } from '../customer/customer-import.styles';
 import {
   formBuilderRowStyle,
+  formBuilderMoveStyle,
+  formWordBlockStyle,
   formFieldsGridStyle,
   formFieldsHeadStyle,
   formLineNameStyle,
@@ -45,7 +56,24 @@ import {
  * that CARRIED one would invite the next change to render it. That is walk finding A9 («the panel
  * asks an office administrator for «مفتاح الحقل»») coming straight back.
  */
-type DraftField = Omit<MapOfficeFormField, 'fieldKey' | 'displayOrder'>;
+/**
+ * One row of the builder. `optionsText` is the ENUM's choices as the reader types them, comma
+ * separated — split at save. ⚠️ The builder had NO box for them before module 5's last part, so
+ * a «قائمة اختيار» field typed by hand was refused `FORM_MAPPING_ENUM_NEEDS_OPTIONS` with nothing
+ * on screen to put right; a Word form proposes such fields, which is what made it unavoidable.
+ */
+type DraftField = Omit<
+  MapOfficeFormField,
+  'fieldKey' | 'displayOrder' | 'options'
+> & { optionsText?: string };
+
+/** Arabic and Latin commas both separate: an Arabic keyboard types «،». */
+function splitOptions(text: string | undefined): string[] {
+  return (text ?? '')
+    .split(/[,،]/)
+    .map((option) => option.trim())
+    .filter((option) => option !== '');
+}
 
 /**
  * 🔴 OWNER DECISION 204 RULING 2 — the insurer's form for a line, entered ONCE from the insurer's
@@ -123,6 +151,20 @@ export function InsurerFormTemplatesPane({
   const [draft, setDraft] = useState<DraftField[]>([
     { labelAr: '', labelEn: '', dataType: 'TEXT' },
   ]);
+  /*
+   * OWNER DECISION 215 — THE INSURER'S OWN WORD FILE.
+   *
+   * `wordFile` is the file the reader chose and `proposal` what the server made of it. ⛔ Reading
+   * SAVES NOTHING: the proposal only fills the same builder a hand-typed form uses, and the same
+   * «حفظ» is the one act that writes — «Nothing is saved without that review». The file travels
+   * again WITH the save, and the server reads it again there rather than trusting this screen.
+   */
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [wordFile, setWordFile] = useState<File | null>(null);
+  const [proposal, setProposal] = useState<WordFormProposal | null>(null);
+  const [reading, setReading] = useState(false);
+  const [wordError, setWordError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     /*
@@ -185,6 +227,71 @@ export function InsurerFormTemplatesPane({
     setSourceRef('');
     setDraft([{ labelAr: '', labelEn: '', dataType: 'TEXT' }]);
     setSaveError(null);
+    clearWordFile();
+  }
+  function clearWordFile() {
+    setWordFile(null);
+    setProposal(null);
+    setWordError(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+  async function chooseWordFile(file: File | null) {
+    if (file === null) return;
+    setWordError(null);
+    setProposal(null);
+    setWordFile(null);
+    /* The store's ceiling, said BEFORE the upload. The sentence is the server's own refusal for
+       the same file, so the reader is told one thing whichever side notices first. */
+    if (file.size > WORD_FORM_MAX_BYTES) {
+      setWordError(t('drWordFormFileTooLarge'));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+    setReading(true);
+    try {
+      const answer = await proposeFormFromWord(insurerId, file);
+      setWordFile(file);
+      setProposal(answer);
+      /* ⛔ A DOCUMENT WITH NO RECOGNISABLE FIELD IS NOT AN ERROR (decision 215 item 3): the
+         builder opens EMPTY — one blank row, as for a form typed by hand — under one sentence. */
+      setDraft(
+        answer.fields.length === 0
+          ? [{ labelAr: '', labelEn: '', dataType: 'TEXT' }]
+          : answer.fields.map((f) => ({
+              labelAr: f.labelAr ?? '',
+              labelEn: f.labelEn ?? '',
+              dataType: f.dataType,
+              optionsText: f.options.join('، '),
+            })),
+      );
+    } catch (error: unknown) {
+      setWordError(actionErrorText(error, t, 'insWordReadError'));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    } finally {
+      setReading(false);
+    }
+  }
+  async function downloadSource(form: OfficeInsurerFormTemplate) {
+    const source = form.sourceFile ?? null;
+    if (source === null) return;
+    setDownloadError(null);
+    try {
+      saveBlob(
+        await downloadFormSourceFile(insurerId, form.id),
+        source.fileName,
+      );
+    } catch (error: unknown) {
+      setDownloadError(actionErrorText(error, t, 'insWordDownloadError'));
+    }
+  }
+  function move(index: number, by: -1 | 1) {
+    setDraft((rows) => {
+      const target = index + by;
+      if (target < 0 || target >= rows.length) return rows;
+      const next = [...rows];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
   }
 
   async function save() {
@@ -215,17 +322,25 @@ export function InsurerFormTemplatesPane({
         labelEn: f.labelEn?.trim() ? f.labelEn.trim() : undefined,
         labelAr: f.labelAr?.trim() ? f.labelAr.trim() : undefined,
         dataType: f.dataType,
+        options:
+          f.dataType === 'ENUM' ? splitOptions(f.optionsText) : undefined,
         /* 🔴 WALK FINDING A8's SECOND HALF — this was MISSING and the DTO requires it, so every
            save answered 400 from the day the pane shipped. The order is the order the
            administrator built the rows in, which is the order they are reading them off the
            insurer's paper. */
         displayOrder: index,
       }));
-      const created = await mapOfficeInsurerForm(insurerId, {
+      const body = {
         lineId,
         sourceDocumentRef: sourceRef.trim() ? sourceRef.trim() : undefined,
         fields,
-      });
+      };
+      /* With a Word file chosen the save carries it: ONE version, with its original linked. It
+         is the same kind of version either way — «not a second kind of form». */
+      const created =
+        wordFile === null
+          ? await mapOfficeInsurerForm(insurerId, body)
+          : await mapOfficeInsurerFormFromWord(insurerId, body, wordFile);
       /*
        * ⚠️ THE NEW VERSION IS PREPENDED RATHER THAN THE LIST RE-FETCHED. A re-fetch is a second
        * request that can fail on its own and leave the reader looking at a list that does not
@@ -331,6 +446,29 @@ export function InsurerFormTemplatesPane({
                   <p data-testid={`insurer-form-count-${form.id}`}>
                     {t('insFormsFieldCount')} {form.fields.length}
                   </p>
+                  {/*
+                    OWNER DECISION 215 item 4 — the original stays linked to ITS version and is
+                    downloaded by whoever may read the form: no permission of its own, and the
+                    button is here, on the version, rather than on the tab.
+                  */}
+                  {form.sourceFile ? (
+                    <p data-testid={`insurer-form-source-${form.id}`}>
+                      {t('insWordSourceFile')} <bdi>{form.sourceFile.fileName}</bdi>{' '}
+                      <Button
+                        variant="secondary"
+                        onClick={() => void downloadSource(form)}
+                        data-testid={`insurer-form-download-${form.id}`}
+                      >
+                        {t('insWordDownload')}
+                      </Button>
+                    </p>
+                  ) : null}
+                  {downloadError ? (
+                    <ErrorState
+                      title={downloadError}
+                      data-testid="insurer-form-download-error"
+                    />
+                  ) : null}
                   <div style={formFieldsGridStyle}>
                     <span style={formFieldsHeadStyle}>
                       {t('insFormsColLabel')}
@@ -378,6 +516,89 @@ export function InsurerFormTemplatesPane({
         {saveError ? (
           <ErrorState title={saveError} data-testid="insurer-forms-save-error" />
         ) : null}
+        {/*
+          OWNER DECISION 215 — «يرفع المكتب نموذج الشركة Word». The browser's own English
+          «Choose File / No file chosen» is taken off the screen and an Arabic button clicks the
+          input, the way the customer import does it. `accept` is a courtesy to the file dialog
+          and nothing else: the server decides what the file IS from its bytes.
+        */}
+        <div style={formWordBlockStyle} data-testid="insurer-forms-word">
+          <p>{t('insWordIntro')}</p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onChange={(e) => void chooseWordFile(e.target.files?.[0] ?? null)}
+            data-testid="insurer-forms-word-file"
+            style={visuallyHiddenFileInput}
+            aria-label={t('insWordFileAria')}
+            tabIndex={-1}
+          />
+          <Button
+            variant="secondary"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={reading}
+            data-testid="insurer-forms-word-choose"
+          >
+            {reading ? t('insWordReading') : t('insWordChoose')}
+          </Button>
+          {wordError ? (
+            <ErrorState title={wordError} data-testid="insurer-forms-word-error" />
+          ) : null}
+          {wordFile !== null && proposal !== null ? (
+            <>
+              <Note
+                tone={proposal.fields.length === 0 ? 'warning' : 'info'}
+                role="status"
+                data-testid={
+                  proposal.fields.length === 0
+                    ? 'insurer-forms-word-none'
+                    : 'insurer-forms-word-proposed'
+                }
+              >
+                {proposal.fields.length === 0
+                  ? t('insWordNoFields', { file: wordFile.name })
+                  : t('insWordProposed', {
+                      file: wordFile.name,
+                      count: proposal.fields.length,
+                    })}
+              </Note>
+              {/*
+                ⛔ ITEM 3 — «State honestly on screen what was not recognised». Each kind in a
+                sentence, with the document's own words where it had any, so the reader can find
+                the place in the file and add the field by hand.
+              */}
+              {proposal.unrecognised.length > 0 ? (
+                <div data-testid="insurer-forms-word-unrecognised">
+                  <strong>{t('insWordUnrecHeading')}</strong>
+                  <ul>
+                    {proposal.unrecognised.map((item, index) => (
+                      <li key={index}>
+                        {t(UNRECOGNISED_LABEL_KEY[item.kind])}
+                        {item.text ? (
+                          <>
+                            {' — '}
+                            <bdi>{item.text}</bdi>
+                          </>
+                        ) : null}
+                        {item.count > 1
+                          ? ` (${t('insWordUnrecCount', { count: item.count })})`
+                          : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <Button
+                variant="ghost"
+                onClick={clearWordFile}
+                data-testid="insurer-forms-word-remove"
+              >
+                {t('insWordRemoveFile')}
+              </Button>
+            </>
+          ) : null}
+        </div>
 
         {/*
           ⚠️ THE LINE IS A PICKER OVER THE LINES THIS INSURER WRITES, not a free id box. Decision
@@ -498,6 +719,42 @@ export function InsurerFormTemplatesPane({
                 </Select>
               )}
             </Field>
+            {field.dataType === 'ENUM' ? (
+              <Field label={t('insFormsOptionsLabel')} name={`options-${index}`}>
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    value={field.optionsText ?? ''}
+                    onChange={(e) =>
+                      setDraft((rows) =>
+                        rows.map((r, i) =>
+                          i === index ? { ...r, optionsText: e.target.value } : r,
+                        ),
+                      )
+                    }
+                    data-testid={`insurer-forms-options-${index}`}
+                  />
+                )}
+              </Field>
+            ) : null}
+            <div style={formBuilderMoveStyle}>
+              <Button
+                variant="ghost"
+                onClick={() => move(index, -1)}
+                disabled={index === 0}
+                data-testid={`insurer-forms-up-${index}`}
+              >
+                {t('insFormsMoveUp')}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => move(index, 1)}
+                disabled={index === draft.length - 1}
+                data-testid={`insurer-forms-down-${index}`}
+              >
+                {t('insFormsMoveDown')}
+              </Button>
+            </div>
             <Button
               variant="ghost"
               onClick={() =>

@@ -93,7 +93,9 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 16 -> 17: OWNER DECISION 142 stores an issued certificate, so `DocumentCategory`
        * gains `CERTIFICATE_OF_INSURANCE`, and OWNER DECISION 148 gives it its word. The
        * floor follows the schema; the totality assertion below is what proves coverage. */
-      ['DocumentCategory', 17],
+      /* 17 -> 19: OWNER DECISION 215 stores an insurer's Word form and an agreement's signed
+       * copy in the same store, each under its own category. */
+      ['DocumentCategory', 19],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

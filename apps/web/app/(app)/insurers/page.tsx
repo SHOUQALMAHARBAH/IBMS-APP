@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { listInsurers, type Insurer } from '../../../lib/insurer/insurer-api';
+import { listSuspendedAgreementInsurerIds } from '../../../lib/insurer/insurer-agreement-api';
+import { Badge } from '../../../components/ui';
 import { ApiError, isMfaEnrolmentError } from '../../../lib/auth/api-client';
 import {
   Button,
@@ -54,6 +56,35 @@ export default function InsurersPage() {
   // blanket "can manage insurers". A reader who may edit an insurer but not register one should not be
   // offered a register button they would be refused.
   const canRegister = !!user && hasPermission(user, 'insurer.create');
+
+  /*
+   * OWNER DECISION 217 — «موقوفة» in the insurers list.
+   *
+   * ⛔ ASKED ONLY FOR A READER WHO HOLDS AN AGREEMENT CODE, and on a route of its own. The list's
+   * payload carries nothing about agreements, so a reader who may open the list and not the
+   * agreement is sent nothing about it and no request is made on their behalf — the module's own
+   * rule (a reader who may not see a fact is not sent it), applied to a mark.
+   */
+  const canReadAgreements =
+    !!user &&
+    (hasPermission(user, 'insurer-agreement.read') ||
+      hasPermission(user, 'insurer-agreement.manage'));
+  const [suspended, setSuspended] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!canReadAgreements) return;
+    let live = true;
+    void listSuspendedAgreementInsurerIds()
+      .then((ids) => {
+        if (live) setSuspended(new Set(ids));
+      })
+      .catch(() => {
+        /* A failed mark must not replace the list with an error about another route. The tab
+           itself says «موقوفة» from its own request. */
+      });
+    return () => {
+      live = false;
+    };
+  }, [canReadAgreements]);
 
   const [insurers, setInsurers] = useState<Insurer[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -220,6 +251,14 @@ export default function InsurersPage() {
                     <bdi>{insurerDisplayName(ins, language)}</bdi>
                   </Link>
                   <DeactivatedInsurerBadge isActive={ins.isActive} />
+                  {suspended.has(ins.id) ? (
+                    <>
+                      {' '}
+                      <Badge tone="warning" data-agreement-suspended-mark="">
+                        {t('insListAgreementSuspended')}
+                      </Badge>
+                    </>
+                  ) : null}
                 </h2>
                 {ins.isOfficeLocal ? (
                   <p style={cardMetaStyle} title={t('insOfficeLocalExplain')}>

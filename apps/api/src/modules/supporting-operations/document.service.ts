@@ -25,6 +25,7 @@ import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { SearchDocumentsDto } from '../../common/picker-search.dto';
 import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
 import { refusal } from '../../common/domain-refusal-codes';
+import { SERVED_BY_THEIR_OWN_ROUTES } from '../../repositories/document.repository';
 
 const P2002 = 'P2002';
 
@@ -48,6 +49,26 @@ export class DocumentService {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * 🔴 OWNER DECISION 215 — A DOCUMENT THIS REGISTER SERVES, OR 404.
+   *
+   * An insurer's Word form and an agreement's signed copy are stored in this same table and are
+   * NOT this register's: each is «downloadable by whoever may read» the form or the agreement,
+   * a different set of people from `document.read`, so each has its own route under its own
+   * code. ⛔ EVERY by-id act here goes through this — read, download, new version, deletion
+   * lock, delete. The first version refused the DOWNLOAD alone, and review (24 December,
+   * before merge) found the other doors: `GET /documents/:id` still handed over the file's name
+   * and uploader, and `POST /documents/:id/versions` could append a pointer «version 2» to a
+   * signed copy's chain. The list and the search exclude the two categories in the repository.
+   */
+  private async ownDocument(id: string): Promise<Document> {
+    const document = await this.documents.findById(id);
+    if (!document || SERVED_BY_THEIR_OWN_ROUTES.has(document.category)) {
+      throw new NotFoundException('Document not found');
+    }
+    return document;
+  }
+
   list(query: ListDocumentsQueryDto): Promise<Document[]> {
     const filter: DocumentFilter = {
       policyId: query.policyId,
@@ -59,8 +80,7 @@ export class DocumentService {
   }
 
   async get(id: string): Promise<Document> {
-    const document = await this.documents.findById(id);
-    if (!document) throw new NotFoundException('Document not found');
+    const document = await this.ownDocument(id);
     return document;
   }
 
@@ -85,8 +105,7 @@ export class DocumentService {
     byteSize: number;
     fileName: string;
   }> {
-    const document = await this.documents.findById(id);
-    if (!document) throw new NotFoundException('Document not found');
+    const document = await this.ownDocument(id);
     const stored = await this.documents.findStoredContent(id);
     if (stored === null) {
       throw new NotFoundException(
@@ -149,8 +168,7 @@ export class DocumentService {
     dto: CreateDocumentVersionDto,
     actorUserId: string,
   ): Promise<Document> {
-    const current = await this.documents.findById(id);
-    if (!current) throw new NotFoundException('Document not found');
+    const current = await this.ownDocument(id);
 
     if (await this.documents.hasSuccessor(id)) {
       throw new UnprocessableEntityException(
@@ -222,8 +240,7 @@ export class DocumentService {
     id: string,
     actorUserId: string,
   ): Promise<Document> {
-    const existing = await this.documents.findById(id);
-    if (!existing) throw new NotFoundException('Document not found');
+    await this.ownDocument(id);
 
     if (await this.documents.hasStoredContent(id)) {
       throw new ConflictException(
@@ -261,8 +278,7 @@ export class DocumentService {
    * `document.repository.ts`), and only if no `ClaimDocument` still links to
    * it (the DB's own `ON DELETE RESTRICT` backstops this one). */
   async remove(id: string, actorUserId: string): Promise<void> {
-    const existing = await this.documents.findById(id);
-    if (!existing) throw new NotFoundException('Document not found');
+    const existing = await this.ownDocument(id);
 
     if (existing.deletionLocked) {
       throw new ConflictException(
