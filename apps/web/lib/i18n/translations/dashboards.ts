@@ -471,6 +471,17 @@ export const DASHBOARDS = {
     execChartTrendQuestion: 'كيف تحرّك العمل خلال اثني عشر شهراً؟',
     execChartTrendCaption:
       'الأقساط المكتتَبة حسب شهر بدء التغطية، وعدد المطالبات حسب شهر الإبلاغ.',
+    /*
+     * 🔴 WALK 2 ROW 5 — the two halves of the caption above, one per frame.
+     *
+     * The chart it described became two (a count cannot share an axis with six figures of JOD),
+     * and its caption already had exactly two clauses — one about each series, separated by a
+     * «و». ⛔ So neither sentence is written: each is a span of the shipped one, with its own
+     * full stop. `execChartTrendCaption` itself is KEPT: nine other boards copy this one, and a
+     * key removed is a key the next board cannot reach for.
+     */
+    execChartTrendPremiumCaption: 'الأقساط المكتتَبة حسب شهر بدء التغطية.',
+    execChartTrendClaimsCaption: 'عدد المطالبات حسب شهر الإبلاغ.',
     execChartTrendEmpty:
       'لا وثيقة بدأت ولا مطالبة وردت في الاثني عشر شهراً الماضية، فلا اتجاه بعد.',
     execChartPremiumWritten: 'الأقساط المكتتَبة',
@@ -905,6 +916,8 @@ export const DASHBOARDS = {
       'Premium written by the month cover started, and claims by the month they were notified.',
     execChartTrendEmpty:
       'No policy incepted and no claim was notified in the last twelve months, so there is no trend yet.',
+    execChartTrendPremiumCaption: 'Premium written by month of inception.',
+    execChartTrendClaimsCaption: 'Claims notified by month of notification.',
     execChartPremiumWritten: 'Premium written',
     execChartClaimsNotified: 'Claims notified',
     execChartColMonth: 'Month',

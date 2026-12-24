@@ -263,6 +263,10 @@ export default function BankReconciliationPage() {
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            /* 🔴 WALK 2 ROW 20 — the customer, beside the policy the row's `name` carries.
+               ⛔ A shipped label: `poldCustomer` is what `/policies/[id]`, the claim record and
+               the receipt panel all head this fact with. */
+            t('poldCustomer'),
             t('brColStatement'),
             t('brColBroker'),
             t('brColVariance'),
@@ -277,18 +281,22 @@ export default function BankReconciliationPage() {
                     🔴 THE WALK'S OWN FINDING — this printed `r.invoiceId`, a bare uuid, unlinked
                     and with nothing beside it. Nothing in the product resolves one for a reader.
 
-                    ⟶ It names the POLICY, looked up among the invoices already on this screen.
-                      ⚠️ And where it is not among them — an exception on another insurer's invoice,
-                      or one raised before this insurer was picked — it is an ABSENCE rather than
-                      the uuid: a reader who cannot act on an id is not helped by seeing it, and the
-                      row's variance and status still say what happened.
+                    ⟶ It names the POLICY. ⚠️ AND THE LOOKUP WAS THE SECOND DEFECT, FOUND ON WALK 2
+                      (row 20): it searched `openInvoices`, the OPEN list this screen loads to
+                      DETECT against — and an exception is raised on an invoice the statement
+                      covers, which is normally one already collected and so not in that list. So
+                      «—» was not the rare case the paragraph below describes; it was every row.
+
+                    ⟶ `GET /reconciliation-exceptions` resolves both names now, from the
+                      exception's own invoice. ⛔ The fallback stays and is now what its own
+                      sentence always claimed to be: the genuinely absent case.
                   */
-                  name:
-                    (r.invoiceId === null
-                      ? null
-                      : (openInvoices ?? []).find((i) => i.id === r.invoiceId)
-                          ?.policyNumber) ?? t('commonEmptyField'),
+                  name: r.policyNumber ?? t('brNoPolicyOnThisDifference'),
                   cells: [
+                    /* 🔴 WALK 2 ROW 20 — «ولا اسم عميل». */
+                    <bdi key="customer" data-recon-customer={r.customerLegalName ?? ''}>
+                      {r.customerLegalName ?? t('commonEmptyField')}
+                    </bdi>,
                     /*
                      * 🔴 WALK FINDING F5 — MONEY IN THE SYSTEM'S ONE FORMAT.
                      *

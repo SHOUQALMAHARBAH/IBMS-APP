@@ -148,6 +148,26 @@ export interface ReconExceptionView {
   createdAt: string;
 }
 
+/**
+ * 🔴 ONE EXCEPTION, PLUS WHAT IT IS ABOUT — WALK 2 ROW 20.
+ *
+ *   > «عمود «رقم الوثيقة» مبني وفارغ «—» في كل الصفوف، ولا اسم عميل: لا يُعرَف الفرق على أي وثيقة»
+ *
+ * ⛔ A SEPARATE INTERFACE and not two more optional fields on `ReconExceptionView`. The view is
+ * derived from ONE row by a pure function with no database in it (`deriveReconExceptionView`),
+ * and the two names here need a second read — so putting them on that type would declare fields
+ * the pure derivation cannot fill, and the first caller to forget the join would ship `undefined`
+ * where a customer's name belongs. ⟶ The list route's own shape says it reads more.
+ *
+ * ⚠️ BOTH NULLABLE, FOR THREE DIFFERENT REASONS the screen keeps apart: the exception may carry
+ * no `invoiceId` at all, the invoice may carry no policy (`Invoice.policyId` is nullable), and a
+ * policy has no number until the insurer issues one.
+ */
+export interface ReconExceptionListRow extends ReconExceptionView {
+  customerLegalName: string | null;
+  policyNumber: string | null;
+}
+
 export function deriveReconExceptionView(
   row: ReconExceptionRow,
 ): ReconExceptionView {
