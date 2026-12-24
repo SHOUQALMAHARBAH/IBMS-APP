@@ -494,7 +494,13 @@ export class InsurerGateRepository {
           r.quotations[0] !== undefined &&
           r.quotations[0].validUntil.getTime() < today.getTime(),
       )
-      .map(({ quotations: _q, ...parties }) => parties);
+      .map((row) => {
+        const parties: Omit<typeof row, 'quotations'> & {
+          quotations?: unknown;
+        } = { ...row };
+        delete parties.quotations;
+        return parties;
+      });
   }
 
   // ── information ──────────────────────────────────────────────────────────────────────────

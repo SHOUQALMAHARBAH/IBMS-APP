@@ -237,7 +237,7 @@ export class GateOfficeService {
         {
           answeredByUserId: actor.id,
           answeredByName: name,
-          answerBoxes: answers as unknown as Prisma.InputJsonValue,
+          answerBoxes: answers,
           answerNote: input.note,
         },
       );

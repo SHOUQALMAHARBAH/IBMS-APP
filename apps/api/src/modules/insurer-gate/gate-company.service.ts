@@ -106,10 +106,14 @@ export class GateCompanyService {
     await this.company(actor);
     await this.landing.expireDue();
     const rows = await this.gate.listForCompany(actor.organizationId);
-    return rows.map(({ formBoxes: _boxes, ...row }) => ({
-      ...row,
-      stateLabelAr: GATE_STATE_LABEL_AR[row.state],
-    }));
+    return rows.map((full) => {
+      // The list carries no form boxes: they are read on the request itself.
+      const row: Omit<typeof full, 'formBoxes'> & { formBoxes?: unknown } = {
+        ...full,
+      };
+      delete row.formBoxes;
+      return { ...row, stateLabelAr: GATE_STATE_LABEL_AR[row.state] };
+    });
   }
 
   /** Opening a request stamps the first look, once, and the office's line follows. */
@@ -560,10 +564,10 @@ export class GateCompanyService {
           fees: draft.fees,
           taxes: draft.taxes,
           total: draft.total,
-          sumsInsured: (draft.sumsInsured as Prisma.InputJsonValue) ?? null,
+          sumsInsured: draft.sumsInsured ?? null,
           namedPerils: draft.namedPerils,
           extensions: draft.extensions,
-          limits: (draft.limits as Prisma.InputJsonValue) ?? null,
+          limits: draft.limits ?? null,
           deductible: draft.deductible,
           exclusions: draft.exclusions,
           conditions: draft.conditions,

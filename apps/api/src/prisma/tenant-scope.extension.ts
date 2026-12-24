@@ -65,8 +65,8 @@ function withEitherParty(
 ): Record<string, unknown> {
   const base = where ?? {};
   const existing = base.AND;
-  const and = Array.isArray(existing)
-    ? existing
+  const and: unknown[] = Array.isArray(existing)
+    ? (existing as unknown[])
     : existing === undefined
       ? []
       : [existing];
