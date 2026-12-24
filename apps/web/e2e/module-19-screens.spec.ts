@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { permissionsForRoles } from './fixtures/role-permissions';
+import { expectAbsentWithin } from './support/anchored';
 
 /**
  * MODULE 19's THREE NEW SCREENS, ON FIXTURES — their SHAPE and their states.
@@ -246,7 +247,9 @@ test.describe('/company-gate — the requests that arrived at an insurance compa
     const refusal = page.getByRole('alert').filter({ hasText: 'شركتك' });
     await expect(refusal).toBeVisible();
     await expect(refusal).not.toContainText('مكتبك');
-    await expect(page.getByText('RFQ-2026-000041')).toHaveCount(0);
+    await expectAbsentWithin(page.locator('main'), (main) =>
+      main.getByText('RFQ-2026-000041'),
+    );
   });
 
   test('has no serious/critical accessibility violations @a11y', async ({
@@ -421,7 +424,9 @@ test.describe('/rfq-gate-replies — what came back to the employee who sent the
       .getByRole('alert')
       .filter({ hasText: 'ليست لديك صلاحية عرض ردود شركات التأمين' });
     await expect(refusal).toBeVisible();
-    await expect(page.getByText('RFQ-2026-000041')).toHaveCount(0);
+    await expectAbsentWithin(page.locator('main'), (main) =>
+      main.getByText('RFQ-2026-000041'),
+    );
   });
 
   test('has no serious/critical accessibility violations @a11y', async ({
