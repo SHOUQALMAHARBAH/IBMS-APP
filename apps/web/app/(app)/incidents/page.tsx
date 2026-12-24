@@ -33,6 +33,7 @@ import {
   type IncidentReport,
 } from '../../../lib/compliance-risk/incident-api';
 import {
+  ActForm,
   ActionStatus,
   Badge,
   Button,
@@ -578,13 +579,51 @@ export default function IncidentsPage() {
                             a capability nobody can exercise, which is the class
                             `docs/unreachable-routes-triage.md` exists for.
                           */}
+        {/*
+          🔴 WALK 2 ROW 14 — «زرّ معطَّل بشكل زرّ شغّال، وبلا سبب … والنمط عام».
+          ⟶ `ActForm`: the button works, the empty box earns «{الخانة} مطلوبة.» and focus goes to
+          it. ⚠️ The `CONTAINMENT_DESCRIPTION_MIN_LENGTH` floor moves to `minLength`, where the
+          browser reads it — it was an expression only the button could see.
+        */}
         {canContain &&
         (inc.status === 'REPORTED' || inc.status === 'CONTAINED') ? (
-          <div style={actionStackStyle}>
-            <Field label={t('incContainDescLabel')}>
+          <ActForm
+            labels={{ description: t('incContainDescLabel') }}
+            onValidSubmit={() =>
+              void run(
+                () =>
+                  containIncident(inc.id, {
+                    description: (containDrafts[inc.id] ?? '').trim(),
+                  }),
+                {
+                  id: inc.id,
+                  // THE FIGURE THE ACT PRODUCED, not the state it reached: a
+                  // second containment leaves the status at CONTAINED, so a
+                  // status line would print the same sentence before and after
+                  // and say nothing. The log length is what actually moved.
+                  describe: (updated) =>
+                    `${t('incContainmentLogHeading')}: ${formatNumber(
+                      updated.containmentActions.length,
+                      language,
+                    )}`,
+                },
+              ).then(() => setContainDrafts((d) => ({ ...d, [inc.id]: '' })))
+            }
+            submitLabel={t('incContainButton')}
+            busyLabel={t('commonWorking')}
+            busy={busy && actingId === inc.id}
+            size="sm"
+            variant="primary"
+            style={actionStackStyle}
+            submitTestId={`incident-contain-${inc.id}`}
+          >
+            <Field label={t('incContainDescLabel')} name="description" required>
               {(p) => (
                 <TextArea
                   {...p}
+                  name="description"
+                  required
+                  minLength={CONTAINMENT_DESCRIPTION_MIN_LENGTH}
                   // HER OWN EXAMPLE, which is why this screen needs no invented
                   // placeholder: «كعزل نظام أو تعطيل حساب» is the parenthetical
                   // from PRIV-FRM-06 § III.
@@ -600,41 +639,7 @@ export default function IncidentsPage() {
                 />
               )}
             </Field>
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              disabled={
-                busy ||
-                (containDrafts[inc.id] ?? '').trim().length <
-                  CONTAINMENT_DESCRIPTION_MIN_LENGTH
-              }
-              onClick={() =>
-                void run(
-                  () =>
-                    containIncident(inc.id, {
-                      description: (containDrafts[inc.id] ?? '').trim(),
-                    }),
-                  {
-                    id: inc.id,
-                    // THE FIGURE THE ACT PRODUCED, not the state it reached: a
-                    // second containment leaves the status at CONTAINED, so a
-                    // status line would print the same sentence before and after
-                    // and say nothing. The log length is what actually moved.
-                    describe: (updated) =>
-                      `${t('incContainmentLogHeading')}: ${formatNumber(
-                        updated.containmentActions.length,
-                        language,
-                      )}`,
-                  },
-                ).then(() => setContainDrafts((d) => ({ ...d, [inc.id]: '' })))
-              }
-            >
-              {busy && actingId === inc.id
-                ? t('commonWorking')
-                : t('incContainButton')}
-            </Button>
-          </div>
+          </ActForm>
         ) : null}
       </DetailSection>
 
@@ -940,11 +945,28 @@ export default function IncidentsPage() {
                       {t(INCIDENT_REGULATOR_LABEL_KEY[r])}
                     </label>
                   ))}
+                  {/*
+                    🔴 WALK 2 ROW 14's OTHER HALF — «حيث يكون الزرّ معطَّلاً لسبب آخر … يقول ذلك
+                    السبب».
+
+                    ⛔ THIS ONE IS NOT AN `ActForm`, and the reason is the control: «at least one
+                    of these checkboxes» is the one common constraint HTML cannot express. `required`
+                    on a checkbox means THAT box must be ticked, and `required` on each of five
+                    would demand all five; the group semantics exist for RADIO buttons only.
+                    ⟶ So it stays disabled and SAYS why, with `errChooseAtLeastOne` —
+                    «اختر واحداً على الأقل.» — which already ships as the sentence for
+                    `@ArrayMinSize` on the server side of this very act.
+                  */}
                   <Button
                     type="button"
                     size="sm"
                     disabled={
                       busy || (regulatorDrafts[inc.id] ?? []).length === 0
+                    }
+                    disabledReason={
+                      (regulatorDrafts[inc.id] ?? []).length === 0
+                        ? t('errChooseAtLeastOne')
+                        : undefined
                     }
                     onClick={() =>
                       void run(() =>
@@ -984,7 +1006,25 @@ export default function IncidentsPage() {
                 </Button>
               ) : null}
               {canContain && inc.status === 'RECOVERED' ? (
-                <div style={actionStackStyle}>
+                /* 🔴 WALK 2 ROW 14 — the third of this screen's silent submits. */
+                <ActForm
+                  labels={{ rootCause: t('incRootCauseAria') }}
+                  onValidSubmit={() =>
+                    void run(() =>
+                      closeIncident(
+                        inc.id,
+                        (rootCauseDrafts[inc.id] ?? '').trim(),
+                      ),
+                    )
+                  }
+                  submitLabel={t('incCloseButton')}
+                  busyLabel={t('commonWorking')}
+                  busy={busy && actingId === inc.id}
+                  size="sm"
+                  variant="primary"
+                  style={actionStackStyle}
+                  submitTestId={`incident-close-${inc.id}`}
+                >
                   {/*
                                   `incRootCauseAria` IS THE VISIBLE LABEL NOW and
                                   `incRootCauseLabel` is withdrawn. This input had NO visible label
@@ -994,10 +1034,12 @@ export default function IncidentsPage() {
                                   vanished, which is the one thing a placeholder must never be
                                   asked to do.
                                 */}
-                  <Field label={t('incRootCauseAria')}>
+                  <Field label={t('incRootCauseAria')} name="rootCause" required>
                     {(p) => (
                       <TextInput
                         {...p}
+                        name="rootCause"
+                        required
                         value={rootCauseDrafts[inc.id] ?? ''}
                         onChange={(e) =>
                           setRootCauseDrafts((d) => ({
@@ -1008,23 +1050,7 @@ export default function IncidentsPage() {
                       />
                     )}
                   </Field>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    disabled={busy || !(rootCauseDrafts[inc.id] ?? '').trim()}
-                    onClick={() =>
-                      void run(() =>
-                        closeIncident(
-                          inc.id,
-                          (rootCauseDrafts[inc.id] ?? '').trim(),
-                        ),
-                      )
-                    }
-                  >
-                    {t('incCloseButton')}
-                  </Button>
-                </div>
+                </ActForm>
               ) : null}
               {inc.status === 'CLOSED' ? '—' : null}
               {/*
