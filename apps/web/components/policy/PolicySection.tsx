@@ -23,6 +23,14 @@ import {
   type Policy,
   type PolicyDocumentInput,
 } from '../../lib/policy/policy-api';
+import {
+  emptyIssuanceForm,
+  issuanceBlockedReason,
+  issuanceSchedulePayload,
+  type IssuanceFigureGroup,
+  type IssuanceListGroup,
+  type PolicyIssuanceForm,
+} from '../../lib/policy/policy-issuance-form';
 import type { OpportunityWithContext } from '../../lib/opportunity/opportunity-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
@@ -36,7 +44,21 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { DateInput } from '../../components/ui';
+import {
+  Button,
+  DateInput,
+  Field,
+  Form,
+  TextInput,
+} from '../../components/ui';
+import {
+  checkBlockedReasonStyle,
+  checkGroupHeadingStyle,
+  checkGroupStyle,
+  checkRowStyle,
+  checkRowValueStyle,
+  issuanceRowNameStyle,
+} from './policy-check.styles';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -46,6 +68,24 @@ const DELIVERY_METHOD_LABEL_KEY: Record<DeliveryMethod, TranslationKey> = {
   portal: 'policyDeliveryMethodPortal',
   courier: 'policyDeliveryMethodCourier',
   in_person: 'policyDeliveryMethodInPerson',
+};
+
+/**
+ * 🔴 WALK 2 ROW 34 — THE FOUR DIMENSIONS, UNDER THE WORDS THE CHECKING SCREEN USES.
+ *
+ * The issuance form had its own four keys and two of them ended «(JSON)». These are
+ * `PolicyCheckingBlock`'s `GROUP_LABEL_KEY` targets one level down — the group headings rather
+ * than the «المطلوبة» variants, because nothing is being requested here: the insurer has issued
+ * and this is the transcription. ⛔ One vocabulary across the two screens that compare.
+ */
+const ISSUANCE_GROUP_LABEL_KEY: Record<
+  IssuanceFigureGroup | IssuanceListGroup,
+  TranslationKey
+> = {
+  limits: 'policyQcGroupLimits',
+  sumsInsured: 'policyQcGroupSums',
+  namedPerils: 'policyQcGroupPerils',
+  extensions: 'policyQcGroupExtensions',
 };
 
 interface Props {
@@ -67,24 +107,17 @@ function emptyDocRow(): PolicyDocumentInput {
   return { category: 'POLICY', classification: 'CONFIDENTIAL', fileName: '', storageRef: '' };
 }
 
-function parseJsonObject(text: string): Record<string, unknown> | null {
-  if (text.trim().length === 0) return null;
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function splitList(text: string): string[] {
-  return text
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-}
+/*
+ * 🔴 WALK 2 ROW 34 — `parseJsonObject` AND `splitList` ARE GONE WITH THE BOXES THEY SERVED.
+ *
+ * The issuance form took four free-text boxes, two of them raw JSON typed by hand against keys
+ * the officer could not see. See `lib/policy/policy-issuance-form.ts` for what the defaults cost
+ * on a real policy and why the rows start empty.
+ *
+ * ⚠️ `splitList` IS NOT REPLACED EITHER, and the checking form already recorded why: it split on
+ * an ASCII comma only, so «حريق، سرقة» written with the Arabic comma U+060C arrived as ONE peril
+ * named «حريق، سرقة». ⟶ One input per item, so no separator is parsed at all.
+ */
 
 function DocumentRowsEditor({
   rows,
@@ -183,10 +216,19 @@ export function PolicySection({
 
   const [policyNumber, setPolicyNumber] = useState('');
   const [issuedPremium, setIssuedPremium] = useState('');
-  const [limitsText, setLimitsText] = useState('{\n  "buildings": "5000000.000"\n}');
-  const [sumsInsuredText, setSumsInsuredText] = useState('{\n  "total": "5000000.000"\n}');
-  const [namedPerilsText, setNamedPerilsText] = useState('fire, flood, theft');
-  const [extensionsText, setExtensionsText] = useState('');
+  /*
+   * 🔴 WALK 2 ROW 34 — EMPTY, AND IN ROWS.
+   *
+   * These four were two raw-JSON boxes and two comma-separated ones, shipping
+   * `{"buildings": "5000000.000"}`, `{"total": "5000000.000"}` and `fire, flood, theft` as their
+   * defaults — labelled «الحدود (JSON)» and «المبالغ المؤمَّن عليها (JSON)» on an Arabic screen.
+   * They were SAVED onto the policy the coordinator issued on 24 December, and the checking
+   * officer's comparison then reported three differences that were nobody's mistake.
+   *
+   * `lib/policy/policy-issuance-form.ts` carries the measurement and the argument for why there is
+   * nothing here to prefill FROM.
+   */
+  const [issuance, setIssuance] = useState<PolicyIssuanceForm>(emptyIssuanceForm);
   const [issuanceDocs, setIssuanceDocs] = useState<PolicyDocumentInput[]>([
     emptyDocRow(),
   ]);
@@ -280,6 +322,134 @@ export function PolicySection({
     }
   }
 
+  /*
+   * 🔴 WALK 2 ROW 34 — ONE GROUP OF ROWS, TWICE: `limits` AND `sumsInsured`.
+   *
+   * ⚠️ THE NAME IS AN INPUT HERE AND A `<label>` ON THE CHECKING FORM, which is the one asymmetry
+   * between the two screens and the reason they are not one component. `PolicyCheckingBlock`
+   * DERIVES its keys from the issued schedule precisely so a key cannot be mistyped against it —
+   * and this form is what CREATES that schedule, so the officer transcribes the insurer's own item
+   * names. `lib/policy/policy-issuance-form.ts` carries the argument.
+   *
+   * ⛔ BOTH WORDS ARE SHIPPED: `policyQcGroupLimits` / `policyQcGroupSums` head the group on the
+   * checking screen, and `policyQcColIssued` («الصادر») is that screen's own column heading for
+   * the figure the insurer issued — which is exactly the figure being recorded here.
+   */
+  const setFigure = (
+    group: IssuanceFigureGroup,
+    index: number,
+    patch: { name?: string; value?: string },
+  ): void =>
+    setIssuance((prev) => ({
+      ...prev,
+      [group]: prev[group].map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    }));
+
+  const addFigureRow = (group: IssuanceFigureGroup): void =>
+    setIssuance((prev) => ({ ...prev, [group]: [...prev[group], { name: '', value: '' }] }));
+
+  const removeFigureRow = (group: IssuanceFigureGroup, index: number): void =>
+    setIssuance((prev) => ({
+      ...prev,
+      [group]: prev[group].filter((_, i) => i !== index),
+    }));
+
+  const setListItem = (group: IssuanceListGroup, index: number, value: string): void =>
+    setIssuance((prev) => ({
+      ...prev,
+      [group]: prev[group].map((row, i) => (i === index ? { value } : row)),
+    }));
+
+  const addListRow = (group: IssuanceListGroup): void =>
+    setIssuance((prev) => ({ ...prev, [group]: [...prev[group], { value: '' }] }));
+
+  const removeListRow = (group: IssuanceListGroup, index: number): void =>
+    setIssuance((prev) => ({
+      ...prev,
+      [group]: prev[group].filter((_, i) => i !== index),
+    }));
+
+  const issuanceFigureGroup = (group: IssuanceFigureGroup) => (
+    <div style={checkGroupStyle} data-issuance-group={group}>
+      <p style={checkGroupHeadingStyle}>{t(ISSUANCE_GROUP_LABEL_KEY[group])}</p>
+      {issuance[group].map((row, index) => (
+        <div key={index} style={checkRowStyle}>
+          <TextInput
+            id={`iss-${group}-name-${index}`}
+            aria-label={t(ISSUANCE_GROUP_LABEL_KEY[group])}
+            style={issuanceRowNameStyle}
+            value={row.name}
+            onChange={(e) => setFigure(group, index, { name: e.target.value })}
+          />
+          <TextInput
+            id={`iss-${group}-value-${index}`}
+            aria-label={t('policyQcColIssued')}
+            inputMode="decimal"
+            style={checkRowValueStyle}
+            value={row.value}
+            onChange={(e) => setFigure(group, index, { value: e.target.value })}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => removeFigureRow(group, index)}
+          >
+            {t('policyQcRemoveItem')}
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        data-issuance-add={group}
+        onClick={() => addFigureRow(group)}
+      >
+        {t('policyQcAddItem')}
+      </Button>
+    </div>
+  );
+
+  const issuanceListGroup = (group: IssuanceListGroup) => (
+    <div style={checkGroupStyle} data-issuance-group={group}>
+      <p style={checkGroupHeadingStyle}>{t(ISSUANCE_GROUP_LABEL_KEY[group])}</p>
+      {issuance[group].map((row, index) => (
+        <div key={index} style={checkRowStyle}>
+          {/*
+            ONE INPUT PER ITEM, so no separator is parsed at all. The box this replaces split on
+            an ASCII comma only — so «حريق، سرقة» written with the Arabic comma U+060C arrived as
+            ONE peril, which the check then reported as missing from the policy.
+          */}
+          <TextInput
+            id={`iss-${group}-${index}`}
+            aria-label={t(ISSUANCE_GROUP_LABEL_KEY[group])}
+            style={checkRowValueStyle}
+            value={row.value}
+            onChange={(e) => setListItem(group, index, e.target.value)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => removeListRow(group, index)}
+          >
+            {t('policyQcRemoveItem')}
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        data-issuance-add={group}
+        onClick={() => addListRow(group)}
+      >
+        {t('policyQcAddItem')}
+      </Button>
+    </div>
+  );
+
   if (policy === undefined) {
     return (
       <section>
@@ -294,13 +464,16 @@ export function PolicySection({
     return null;
   }
 
-  const limits = parseJsonObject(limitsText);
-  const sumsInsured = parseJsonObject(sumsInsuredText);
-  const issuanceReady =
-    policyNumber.trim().length >= 2 &&
-    issuedPremium.trim().length > 0 &&
-    limits !== null &&
-    sumsInsured !== null;
+  /*
+   * ⚠️ A REASON, NOT A BOOLEAN. It was `limits !== null && sumsInsured !== null` — a JSON parse
+   * result — so a missing closing brace produced a dead button and nothing to read, which is the
+   * defect message 60 §1 item 3 removed from the CHECKING form and left standing here.
+   *
+   * ⛔ AND THE POLICY NUMBER AND PREMIUM ARE NO LONGER IN IT: both are `required` controls inside
+   * the `Form`, so an empty one earns «{الخانة} مطلوبة.» under its own box with focus on it
+   * (walk 2 row 14). A `disabled` button cannot say which of two boxes is empty.
+   */
+  const issuanceBlocked = issuanceBlockedReason(issuance);
 
   return (
     <section>
@@ -430,93 +603,126 @@ export function PolicySection({
           </p>
 
           {policy.status === 'PLACEMENT_CONFIRMED' && isPlacement && !policy.discard ? (
-            <div style={{ marginTop: '0.8rem', maxWidth: '36rem' }}>
+            /*
+             * 🔴 WALK 2 ROW 34 — THE ISSUANCE FORM, IN ROWS, STARTING EMPTY.
+             *
+             * It was four free-text boxes under labels reading «الحدود (JSON)» and
+             * «المبالغ المؤمَّن عليها (JSON)», prefilled with `buildings 5000000`,
+             * `total 5000000` and `fire, flood, theft`. ALL THREE WERE SAVED onto
+             * `POL-A-2026-WALK2`, and the checking officer then read three differences that were
+             * nobody's mistake.
+             *
+             * ⚠️ AND THE LABELS ARE THE ONES THE CHECKING SCREEN ALREADY USES —
+             * `policyQcGroupLimits` «الحدود», `policyQcGroupSums`, `policyQcGroupPerils`,
+             * `policyQcGroupExtensions`. ⛔ No Arabic is written and the two `(JSON)` keys lose
+             * their only caller, so the two screens now name the same four dimensions identically.
+             */
+            <Form
+              labels={{
+                policyNumber: t('policyPolicyNumberLabel'),
+                issuedPremium: t('policyIssuedPremiumLabel'),
+              }}
+              onValidSubmit={() =>
+                void run(() =>
+                  recordPolicyIssuance(policy.id, {
+                    policyNumber: policyNumber.trim(),
+                    issuedPremium: issuedPremium.trim(),
+                    schedule: issuanceSchedulePayload(issuance),
+                    documents: issuanceDocs.filter(
+                      (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
+                    ),
+                  }),
+                )
+              }
+              data-policy-issuance-form="true"
+            >
               <strong>{t('policyRecordIssuanceHeading')}</strong>
-              <div style={quoteFieldStyle}>
-                <label htmlFor="pol-number">{t('policyPolicyNumberLabel')}</label>
-                <input
-                  id="pol-number"
-                  value={policyNumber}
-                  onChange={(e) => setPolicyNumber(e.target.value)}
-                />
-              </div>
-              <div style={quoteFieldStyle}>
-                <label htmlFor="pol-issued-premium">{t('policyIssuedPremiumLabel')}</label>
-                <input
-                  id="pol-issued-premium"
-                  inputMode="decimal"
-                  /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
-                  value={issuedPremium}
-                  onChange={(e) => setIssuedPremium(e.target.value)}
-                />
-              </div>
-              <div style={quoteFieldStyle}>
-                <label htmlFor="pol-limits">{t('policyLimitsLabel')}</label>
-                <textarea
-                  id="pol-limits"
-                  rows={3}
-                  value={limitsText}
-                  onChange={(e) => setLimitsText(e.target.value)}
-                />
-                {limits === null ? (
-                  <span style={{ ...errorStyle, fontSize: '0.8rem' }}>{t('policyMustBeJsonObject')}</span>
-                ) : null}
-              </div>
-              <div style={quoteFieldStyle}>
-                <label htmlFor="pol-sums-insured">{t('policySumsInsuredLabel')}</label>
-                <textarea
-                  id="pol-sums-insured"
-                  rows={3}
-                  value={sumsInsuredText}
-                  onChange={(e) => setSumsInsuredText(e.target.value)}
-                />
-                {sumsInsured === null ? (
-                  <span style={{ ...errorStyle, fontSize: '0.8rem' }}>{t('policyMustBeJsonObject')}</span>
-                ) : null}
-              </div>
-              <div style={quoteFieldStyle}>
-                <label htmlFor="pol-perils">{t('policyNamedPerilsLabel')}</label>
-                <input
-                  id="pol-perils"
-                  value={namedPerilsText}
-                  onChange={(e) => setNamedPerilsText(e.target.value)}
-                />
-              </div>
-              <div style={quoteFieldStyle}>
-                <label htmlFor="pol-extensions">{t('policyExtensionsLabel')}</label>
-                <input
-                  id="pol-extensions"
-                  value={extensionsText}
-                  onChange={(e) => setExtensionsText(e.target.value)}
-                />
-              </div>
+              {/*
+                🔴 WALK 2 ROW 14 — THE BUTTON WORKS AND EACH MISSING BOX SAYS SO.
+                `required` on both, so `Form` renders «{الخانة} مطلوبة.» under the box that
+                is empty and moves focus to the first — the staff registration form's pattern, which
+                the owner named as the correct one.
+              */}
+              <Field
+                name="policyNumber"
+                label={t('policyPolicyNumberLabel')}
+                required
+              >
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="policyNumber"
+                    required
+                    minLength={2}
+                    value={policyNumber}
+                    onChange={(e) => setPolicyNumber(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                name="issuedPremium"
+                label={t('policyIssuedPremiumLabel')}
+                required
+              >
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="issuedPremium"
+                    required
+                    inputMode="decimal"
+                    /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as
+                       the VALUE, not as a hint. `check:numeric-placeholders` holds this at zero. */
+                    value={issuedPremium}
+                    onChange={(e) => setIssuedPremium(e.target.value)}
+                  />
+                )}
+              </Field>
+
+              {issuanceFigureGroup('limits')}
+              {issuanceFigureGroup('sumsInsured')}
+              {issuanceListGroup('namedPerils')}
+              {issuanceListGroup('extensions')}
+
               <p style={{ fontWeight: 600, marginTop: '0.6rem' }}>{t('policyIssuedDocumentsHeading')}</p>
               <DocumentRowsEditor rows={issuanceDocs} setRows={setIssuanceDocs} />
-              <button
-                type="button"
-                disabled={busy || !issuanceReady}
-                style={{ ...buttonStyle, width: 'auto', marginTop: '0.6rem' }}
-                onClick={() =>
-                  void run(() =>
-                    recordPolicyIssuance(policy.id, {
-                      policyNumber: policyNumber.trim(),
-                      issuedPremium: issuedPremium.trim(),
-                      schedule: {
-                        limits: limits ?? {},
-                        sumsInsured: sumsInsured ?? {},
-                        namedPerils: splitList(namedPerilsText),
-                        extensions: splitList(extensionsText),
-                      },
-                      documents: issuanceDocs.filter(
-                        (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
-                      ),
-                    }),
-                  )
+              {/*
+                ⚠️ WHY THE SUBMIT CAN STILL BE BLOCKED, SAID OUT LOUD. The two reasons left are
+                properties of the ROWS rather than of a control — a mandatory group with nothing in
+                it, and two rows sharing one name, which the payload would silently collapse to one
+                — so the browser cannot express either and `Form` has no sentence for them.
+                `aria-describedby` ties the reason to the button, so it reaches a screen reader.
+              */}
+              {issuanceBlocked ? (
+                <p
+                  id="pol-issuance-blocked"
+                  style={checkBlockedReasonStyle}
+                  data-issuance-blocked={issuanceBlocked}
+                >
+                  {t(
+                    issuanceBlocked === 'duplicateName'
+                      ? 'policyIssuanceDuplicateItem'
+                      : 'policyQcBlockedBlankRow',
+                  )}
+                </p>
+              ) : null}
+              <Button
+                type="submit"
+                disabled={busy || issuanceBlocked !== null}
+                disabledReason={
+                  issuanceBlocked === null
+                    ? undefined
+                    : t(
+                        issuanceBlocked === 'duplicateName'
+                          ? 'policyIssuanceDuplicateItem'
+                          : 'policyQcBlockedBlankRow',
+                      )
                 }
+                aria-describedby={issuanceBlocked ? 'pol-issuance-blocked' : undefined}
+                data-policy-issue-submit=""
               >
                 {busy ? t('policyIssuingButton') : t('policyIssueButton')}
-              </button>
-            </div>
+              </Button>
+            </Form>
           ) : null}
 
           {policy.schedules.length > 0 ? (

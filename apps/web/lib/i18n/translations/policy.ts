@@ -49,6 +49,19 @@ export const POLICY = {
     policyQcAddItem: 'إضافة',
     policyQcRemoveItem: 'إزالة',
     policyQcBlockedBlankRow: 'أدخل التغطية المطلوبة',
+    /*
+     * 🔴 WALK 2 ROW 34 — TWO ROWS WITH ONE NAME, AND THE PAYLOAD IS AN OBJECT.
+     *
+     * The schedule is keyed by the item's name, so a second row carrying a name the first row
+     * already used OVERWRITES it: one of the two figures is gone, the form looks complete, and
+     * nothing on screen says which one went. ⛔ The form cannot resolve it — only the officer
+     * knows which of the two they meant — so it refuses and names the act.
+     *
+     * ⚠️ AN ENGINEER SENTENCE UNDER DECISION 180 RULING 1, registered in
+     * `docs/arabic-written-by-engineer.md`. ⛔ No shipped sentence covers it:
+     * `policyQcBlockedBlankRow` is about an EMPTY row, which is the opposite fault.
+     */
+    policyIssuanceDuplicateItem: 'تكرَّر اسم بند في التغطية — غيِّر الاسم أو احذف السطر المكرَّر.',
     policyRequestedCoverageNote: 'أدخل التغطية المطلوبة — يقارنها النظام بنداً بنداً مع الجدول الصادر.',
     policyPiRiskEventLogged: 'تم تسجيل واقعة مخاطر مسؤولية مهنية.',
     policyAttachDocumentHeading: 'إرفاق مستند',
@@ -508,6 +521,8 @@ export const POLICY = {
     policyQcAddItem: 'Add',
     policyQcRemoveItem: 'Remove',
     policyQcBlockedBlankRow: 'Enter the Requested Coverage',
+    policyIssuanceDuplicateItem:
+      'A coverage item name is repeated — rename it or remove the duplicate row.',
     policyRequestedCoverageNote: 'Enter the Requested Coverage — the system compares it line-by-line against the issued schedule.',
     policyPiRiskEventLogged: 'A Professional Indemnity risk event has been logged.',
     policyAttachDocumentHeading: 'Attach a document',

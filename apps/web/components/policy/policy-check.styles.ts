@@ -92,3 +92,20 @@ export const checkResultMatchCellStyle: CSSProperties = {
 export const checkResultNoneStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
 };
+
+/**
+ * 🔴 THE ISSUANCE ROW'S NAME BOX — WALK 2 ROW 34.
+ *
+ * The checking form's item name is a `<label>` of a fixed inline-size, because the key is DERIVED
+ * and may not be typed. At ISSUANCE there is nothing to derive it from — this form is what creates
+ * the schedule — so the name is an input, and it takes the same width so the figure boxes line up
+ * into the same scannable column on both screens.
+ *
+ * ⚠️ A NAMED CONSTANT and not a style at the call site: `check:inline-styles` holds a screen budget
+ * that may only FALL.
+ */
+export const issuanceRowNameStyle: CSSProperties = {
+  inlineSize: '12rem',
+  flex: 'none',
+  minInlineSize: '6rem',
+};
