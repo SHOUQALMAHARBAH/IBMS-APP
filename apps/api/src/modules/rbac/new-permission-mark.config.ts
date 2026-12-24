@@ -196,6 +196,36 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: ['GET /retention-schedule', 'GET /retention-schedule/:id'],
     },
     /*
+     * 🔴 WALK FINDING S7 — «إعادة ضبط المصادقة» for somebody who lost their authenticator.
+     *
+     * ⚠️ AND THE NOTICE IS THE WHOLE DELIVERY MECHANISM HERE, more than for any code before it.
+     * The owner's answer is *«كل مكتب يقرّر … أخضر، بلا دور»*, so NOBODY holds it on the day it
+     * ships: an office administrator learns the repair exists from this notification and from the
+     * «جديدة» mark, or they do not learn it at all — and the gap S7 reported («من فقد تطبيقه لا
+     * طريق له») stays open with the fix sitting in the product unreachable.
+     */
+    'user.mfa.reset': {
+      /*
+       * 🔴 A ROUTE AND NOT A SCREEN, AND THE GATE IS WHAT SAID SO — in its own words: *«user.mfa.reset
+       * now appears in the nav map, so the notification can name a SCREEN instead of a route»*, in
+       * the reverse direction. It does NOT appear there: `/settings/users` is gated on
+       * `user.manage`, and this code is a second one the pane's reset control asks for on top.
+       *
+       * ⚠️ WHICH CARRIES A CONSEQUENCE AN OFFICE SHOULD KNOW, and it is recorded for the owner
+       * rather than decided here: a role granted `user.mfa.reset` WITHOUT `user.manage` cannot
+       * reach the pane the control lives in, so the grant gives them nothing. ⛔ Widening
+       * `/settings/users` to admit the reset code alone would put the whole user list in front of a
+       * reader the office only meant to let repair a phone — a list widening, which is the owner's
+       * call and not an engineer's (decision 170 ruling 1).
+       *
+       * ⚠️ `screen: null` IS WRITTEN RATHER THAN OMITTED, and the gate asked for it in that
+       * direction too: it compares `namedInNav` against `controls.screen !== null`, so an omitted
+       * field reads as «there is a screen» by being `undefined`. The absence is DECLARED.
+       */
+      screen: null,
+      routes: ['POST /admin/users/:id/mfa/reset'],
+    },
+    /*
      * 🔴 OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل» for an office or an insurance company,
      * held by the PLATFORM-OPERATOR role alone (decision 180 ruling 7).
      *

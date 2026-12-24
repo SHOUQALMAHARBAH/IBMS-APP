@@ -39,10 +39,34 @@ import type {
 export const PORTFOLIO_ANALYSIS_READ_LIMIT = 5000;
 
 /** A customer whose owning Sales Officer has no `branchId` on file. */
-export const UNASSIGNED_GEOGRAPHY_LABEL = 'Unassigned';
+/**
+ * 🔴 THE API USED TO SEND THE WORD «Unassigned» AS DATA — walk finding M8, pattern ن٦.
+ *
+ * `/planning-export`'s own header already named it: *«`UNASSIGNED_GEOGRAPHY_LABEL` is the
+ * api sending an English WORD as data. The fix is the api sending absence and the web
+ * wording it, not the web matching an English sentinel.»* ⟶ This is that: the key is an
+ * EMPTY STRING, which is absence, and the screen says what absence means in the reader's
+ * own language.
+ *
+ * ⛔ IT IS STILL EXPORTED, because two specs and `/planning-export` assert on the shape
+ * of the grouping and need to name the bucket; what changed is what reaches a reader.
+ */
+export const UNASSIGNED_GEOGRAPHY_LABEL = '';
 
 export interface PortfolioBreakdownRow {
   key: string;
+  /**
+   * The same group's name in Arabic, where one exists — walk finding M8, pattern ن٦.
+   *
+   * ⚠️ `null` IS A REAL ANSWER, not a gap: a group whose rows resolve to two different Arabic
+   * names has no single name, and a breakdown that picked one would put it on rows it does not
+   * describe. The screen falls back to `key`, which is what it rendered before.
+   *
+   * ⛔ ONLY `byLine` CARRIES ONE TODAY. `byInsurer` resolves through its own name map,
+   * `byClientSegment` is an enum the screen maps, and `byGeography` is a branch name — three
+   * different kinds of thing, which is why `keyKind` exists on the screen at all.
+   */
+  keyAr: string | null;
   policyCount: number;
   totalIssuedPremiumJod: string;
 }
@@ -70,10 +94,19 @@ function sortByPremiumDesc(
  * is already a display-ready string, so no map is passed for it). */
 export function deriveLineOrInsurerBreakdown(
   rows: LineOrInsurerGroup[],
-  nameById?: Map<string, string>,
+  nameById?: Map<string, { name: string; nameAr: string | null }>,
 ): PortfolioBreakdownRow[] {
   const mapped = rows.map((r) => ({
-    key: nameById ? (nameById.get(r.key) ?? r.key) : r.key,
+    key: nameById ? (nameById.get(r.key)?.name ?? r.key) : r.key,
+    /*
+     * Walk finding M8: the group's Arabic name travels with it, or `null`.
+     *
+     * ⚠️ TWO SOURCES, ONE FIELD. `byInsurer` resolves through the name MAP (a company
+     * whose Arabic name the catalogue holds); `byLine` carries its own, computed by
+     * `unanimousGroupName` over the group's rows. Both answer the same question, so
+     * both land in the same field and the screen needs no second branch.
+     */
+    keyAr: nameById ? (nameById.get(r.key)?.nameAr ?? null) : (r.keyAr ?? null),
     policyCount: r.policyCount,
     totalIssuedPremiumJod: formatMoneySum(r.totalIssuedPremium),
   }));
@@ -99,6 +132,9 @@ export function reduceByGeography(
   );
 }
 
+/* ⚠️ The two CROSS-TABLE breakdowns carry no Arabic name: a client segment is an enum the
+   screen maps from `ENUM_LABEL`, and a geography is a branch name. Both are `null` here so
+   the row shape stays total — see `PortfolioBreakdownRow.keyAr`. */
 function reduceByKey(
   rows: PolicyForCrossTableGrouping[],
   keyOf: (row: PolicyForCrossTableGrouping) => string,
@@ -114,6 +150,7 @@ function reduceByKey(
   }
   const result = [...byKey.entries()].map(([key, premiums]) => ({
     key,
+    keyAr: null,
     policyCount: countByKey.get(key)!,
     totalIssuedPremiumJod: formatMoney(sumMoney(premiums)),
   }));

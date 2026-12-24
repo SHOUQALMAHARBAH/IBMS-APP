@@ -195,6 +195,7 @@ export default function ClientAccountingPage() {
                       {...fieldProps}
                       value={asOf}
                       max={new Date().toISOString().slice(0, 10)}
+                      boundsLabel={t('caAsOf')}
                       onChange={(ev) => setAsOf(ev.target.value)}
                     />
                   </>

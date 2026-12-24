@@ -122,12 +122,13 @@ describe('deriveInsurerPerformanceScoreView', () => {
     expect(
       deriveInsurerPerformanceScoreView(
         row,
-        new Map([['insurer-1', 'Jordan Insurance Co']]),
+        new Map([['insurer-1', { name: 'Jordan Insurance Co', nameAr: null }]]),
       ),
     ).toEqual({
       id: 'score-1',
       insurerId: 'insurer-1',
       insurerName: 'Jordan Insurance Co',
+      insurerNameAr: null,
       periodLabel: '2026-08',
       quoteResponseScore: '85.50',
       claimsServiceScore: '100.00',

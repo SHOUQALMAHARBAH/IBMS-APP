@@ -35,6 +35,10 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import {
+  listStatutoryDeadlinePlaces,
+  type StatutoryDeadlinePlace,
+} from '../../../lib/sla/sla-policy-api';
+import {
   legalValuesFooterStyle,
   legalValuesIntroStyle,
 } from '../../../components/compliance/legal-values.styles';
@@ -87,6 +91,13 @@ const KINDS: readonly LegalValueKind[] = [
   'MONEY_JOD',
   'COUNT',
   'CALENDAR_DAYS',
+  /* 🔴 THE THREE art. 15 NEEDS — walk finding O5, «الأنواع بلا «أيام عمل/شهر/ساعة»». They sit
+     beside CALENDAR_DAYS rather than at the end, because the choice a reader is making is
+     «which kind of day», and an option four rows below the one it is being told apart from is
+     an option nobody compares it with. */
+  'WORKING_DAYS',
+  'MONTHS',
+  'HOURS',
   'YEARS',
   'PERCENT',
   'DATE',
@@ -99,6 +110,25 @@ export default function ProviderLegalValuesPage() {
   const { language, t } = useLanguage();
 
   const [rows, setRows] = useState<LegalValueRow[] | null>(null);
+  /**
+   * 🔴 THE FOUR STATUTORY PLACES — WALK FINDING O5's LAST CLAUSE, «والأماكن الأربعة للمُهل ليست
+   * صفوفاً تنتظر التعبئة».
+   *
+   * Message 74 row 8 built the places and showed them ABOVE `/sla-policies`, which is where an
+   * office reads its own durations. The owner's instruction in message 77 puts them HERE, on the
+   * screen she enters a figure from: *«On `/provider-legal-values`: the four appear as named rows
+   * «بانتظار الإدخال»; the owner opens the row and enters the figure, article and page — she does
+   * not type a code or an English name»*.
+   *
+   * ⛔ AND THEY ARE NOT A SECOND HOME FOR THE FIGURES. A place with a figure entered IS a
+   * `LegalValue` row and arrives in `rows`; what is listed below is only the places that have
+   * none, which is a fact about this database rather than a second copy of anything.
+   *
+   * ⚠️ A FAILED READ IS SILENT, deliberately. These rows are an invitation; a screen that refused
+   * to show thirteen entered figures because an invitation did not load would be worse than one
+   * that shows them with the invitation missing.
+   */
+  const [places, setPlaces] = useState<StatutoryDeadlinePlace[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Which panel is open: the add form, a correction of one row, or nothing. */
@@ -159,6 +189,13 @@ export default function ProviderLegalValuesPage() {
   }, [isLoading, user, router]);
 
   useEffect(() => {
+    /* ⚠️ ITS OWN EFFECT, and its failure does not touch `loadError`: see `places`. */
+    void listStatutoryDeadlinePlaces()
+      .then(setPlaces)
+      .catch(() => setPlaces([]));
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
     void (async () => {
       await load();
@@ -179,6 +216,31 @@ export default function ProviderLegalValuesPage() {
     errors.clear();
     setCode('');
     setName('');
+    setKind('MONEY_JOD');
+    setValue('');
+    setInstrument('');
+    setArticle('');
+    setPage('');
+    setEffectiveFrom('');
+    setNote('');
+  }
+
+  /**
+   * 🔴 OPEN THE ENTRY PANEL FOR ONE STATUTORY PLACE — walk finding O5.
+   *
+   * Her instruction: *«the owner opens the row and enters the figure, article and page — she does
+   * not type a code or an English name»*. ⟶ The code and the English name come from the place;
+   * what is left blank is exactly the three things she supplies.
+   *
+   * ⛔ AND THE KIND IS NOT PRE-CHOSEN. `unitFromThePaper` records what the instrument SAYS, which
+   * is evidence; choosing the stored kind from it would be this screen deciding a legal fact on
+   * her behalf, and the whole of §٤.٥ is that it does not.
+   */
+  function openAddForPlace(place: StatutoryDeadlinePlace) {
+    setPanel({ kind: 'add' });
+    errors.clear();
+    setCode(place.code);
+    setName(place.nameEn);
     setKind('MONEY_JOD');
     setValue('');
     setInstrument('');
@@ -313,6 +375,10 @@ export default function ProviderLegalValuesPage() {
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            /* 🔴 THE NAME COLUMN — walk finding O4, her own instruction in message 77. It is
+               FIRST, because it is what a reader looks for: the figure is the row's own name (see
+               the note below) and «2» tells nobody which 2 it is. */
+            t('legalValuesColName'),
             t('legalValuesColArticle'),
             t('legalValuesColPage'),
             t('legalValuesColEffectiveFrom'),
@@ -378,6 +444,11 @@ export default function ProviderLegalValuesPage() {
                       }
                     : {}),
                   cells: [
+                    /* ⚠️ `nameAr` AND NOT `name`. The English `name` the catalogue carries stays
+                       out of the Arabic table entirely — decision 160 ruling 2, «الجملة العربية لا
+                       تحمل … كلمة لاتينية» — and the api falls back to the ARTICLE for a figure
+                       nobody has named, so this cell is never blank. */
+                    row.nameAr,
                     row.sourceArticle ?? t('commonEmptyField'),
                     row.sourcePrintedPage === null
                       ? t('commonEmptyField')
@@ -415,7 +486,43 @@ export default function ProviderLegalValuesPage() {
                         {t('legalValuesCorrect')}
                       </Button>
                     ) : null,
-                })),
+                })).concat(
+                  /*
+                   * 🔴 THE PLACES WITH NO FIGURE YET — walk finding O5. Appended AFTER the
+                   * entered figures, because a reader opens this screen to read what the
+                   * instrument says and these are the rows that say nothing yet.
+                   *
+                   * ⛔ «بانتظار الإدخال», NEVER A DASH. Decision 125: «—» reads as «there is
+                   * none», and none is not what is true — one is a fact about the law, the other
+                   * about this database.
+                   *
+                   * ⚠️ A PLACE WHOSE FIGURE IS ENTERED IS NOT HERE: it is a `LegalValue` and is
+                   * already in the list above, so the filter is on the codes `rows` carries.
+                   */
+                  places
+                    .filter(
+                      (place) =>
+                        !(rows ?? []).some((row) => row.code === place.code),
+                    )
+                    .map((place) => ({
+                      id: `place-${place.code}`,
+                      name: place.nameAr,
+                      /* ⚠️ THE ROW IS PRESSABLE AND OPENS THE ENTRY PANEL FOR THIS PLACE, with
+                         the code and the name already in it — «she does not type a code or an
+                         English name». */
+                      onOpen: () => openAddForPlace(place),
+                      cells: [
+                        t('legalValuesAwaitingEntry'),
+                        t('commonEmptyField'),
+                        t('commonEmptyField'),
+                        t('commonEmptyField'),
+                      ],
+                      /* ⛔ NO «تصحيح» ON A ROW WITH NOTHING TO CORRECT — and `null` rather than
+                         omitted, because the entered rows above always supply the key and
+                         `concat` needs one element type. */
+                      action: null,
+                    })),
+                ),
           loadError,
           /* ⚠️ ONE PAGE, STATED: `GET /legal-values` returns the register. */
           page: 0,
@@ -684,6 +791,9 @@ const LEGAL_VALUE_KIND_KEY: Record<
   | 'legalValueKindMoney'
   | 'legalValueKindCount'
   | 'legalValueKindDays'
+  | 'legalValueKindWorkingDays'
+  | 'legalValueKindMonths'
+  | 'legalValueKindHours'
   | 'legalValueKindYears'
   | 'legalValueKindPercent'
   | 'legalValueKindDate'
@@ -692,6 +802,9 @@ const LEGAL_VALUE_KIND_KEY: Record<
   MONEY_JOD: 'legalValueKindMoney',
   COUNT: 'legalValueKindCount',
   CALENDAR_DAYS: 'legalValueKindDays',
+  WORKING_DAYS: 'legalValueKindWorkingDays',
+  MONTHS: 'legalValueKindMonths',
+  HOURS: 'legalValueKindHours',
   YEARS: 'legalValueKindYears',
   PERCENT: 'legalValueKindPercent',
   DATE: 'legalValueKindDate',

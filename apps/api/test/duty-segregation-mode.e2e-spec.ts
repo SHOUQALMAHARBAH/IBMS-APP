@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma, rawPrisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * PART 4 STEP 4 — declaring the office's mode. **THE SHIPPING GATE IS LIFTED AND THIS HEADER USED TO
@@ -121,9 +121,7 @@ async function actorHolding(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(
-        /[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1],
-      ),
+      code: await freshTotp(/[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1]),
     })
     .expect(200);
 

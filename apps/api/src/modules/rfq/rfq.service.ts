@@ -57,6 +57,7 @@ import type { Article15DOptions } from '../compliance-risk/article-15-d.service'
 import type { Article15DOptionsQueryDto } from './dto/article-15-d-options-query.dto';
 import { BranchStampService } from '../../common/branch-stamp.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import { isReadyForRfq } from '../opportunity/opportunity.config';
 
 /**
  * 🔴 THE INSURER'S NAME, RESOLVED BEFORE THE RFQ LEAVES THIS SERVICE — AND IT WAS A LIVE DEFECT.
@@ -381,7 +382,7 @@ export class RfqService {
    * #16-17, which add the CLOSED_LOST / PLACEMENT moves that make this
    * meaningful. */
   private assertOpportunityInMarketPhase(status: OpportunityStatus): void {
-    if (status !== 'NEEDS_CONFIRMED' && status !== 'RFQ_ISSUED') {
+    if (!isReadyForRfq(status)) {
       throw new UnprocessableEntityException(
         refusal(
           'RFQ_PARENT_OPPORTUNITY_IS_CLOSED',
@@ -776,10 +777,10 @@ export class RfqService {
       'Opportunity not found',
     );
 
-    if (
-      opportunity.status !== 'NEEDS_CONFIRMED' &&
-      opportunity.status !== 'RFQ_ISSUED'
-    ) {
+    /* ⚠️ ONE DECLARATION — `OPPORTUNITY_STATUSES_READY_FOR_RFQ`, which `GET /opportunities?
+       readyForRfq=true` also reads when it OFFERS one. ⛔ Two copies of this condition is a
+       screen offering an opportunity this line then refuses (walk finding P2). */
+    if (!isReadyForRfq(opportunity.status)) {
       /*
        * OWNER DECISION 157 ruling 1 — the refusal carries a STABLE CODE and the status that
        * caused it, so the screen can render her ratified sentence naming the stage by name.

@@ -38,6 +38,33 @@
  *
  * Decision 80: the office grants, edits and revokes freely. Nothing refuses a category this file
  * does not name, and nothing stops an office deleting one it does.
+ *
+ * ## 🔴 22 DECEMBER 2026 — WALK FINDING M16. `legalBasis` IS A SENTENCE A BROKER READS
+ *
+ * The coordinator opened `/retention-disposal` as the branch manager and read, in the first row
+ * of the schedule table, this file's own `legalBasis` for `AuditLogEntry`:
+ *
+ *   > DRAFT, UNCONFIRMED — no specific figure is cited anywhere in ibms-brain/meta… 120 months
+ *   > (10 years) is the longer-side candidate… not a figure any article supports…
+ *
+ * **That is an engineer's working note, in English, rendered to a manager as a retention rule.**
+ * Every one of the nine rows carried one. ⟶ `legalBasis` is now a short ARABIC sentence stating
+ * the floor and its article, and the reasoning that used to travel inside it lives here, in a
+ * comment, where markers and English are what the repository's own gates expect.
+ *
+ * ⛔ AND `AuditLogEntry`'s 120 MONTHS IS GONE. The owner's rule is that no unsourced figure
+ * stands, and her answer on 22 December was «لا مصدر معتمَد. تبقى غير محدَّدة». The row seeds with
+ * NO period and says «لم تُحدَّد — يضعها المكتب»; with no period and no decided floor it is inert,
+ * which `inertReason` already guaranteed and nothing had to change to keep.
+ *
+ * ⚠️ THE ONE ENGINEER CAVEAT WORTH KEEPING, which must NOT be on a broker's screen: the AML/CTF
+ * citation (Law No. 20 of 2021, art. 17/أ) is PROVISIONAL pending verification against the
+ * Official Gazette (No. 5743, 16 September 2021). It is stated here and nowhere a reader sees it.
+ *
+ * ⚠️ AND TWO ROWS CAN NEVER RAISE AN ELAPSED NOTICE, for reasons that ARE in the Arabic because a
+ * reader needs them: `KYCRecord`/`CustomerFile` (this system records no date for a relationship
+ * ENDING, so art. 17/أ's longer-of-two trigger cannot be computed) and `Invoice` (a due date is
+ * not a closing; the Receipt is what closes it, and that is its own watched category).
  */
 export interface RetentionTemplateSeed {
   recordCategory: string;
@@ -51,54 +78,54 @@ export const RETENTION_TEMPLATE_SEED: RetentionTemplateSeed[] = [
     recordCategory: "KYCRecord",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: Anti-Money Laundering and Counter-Terrorism Financing Law No. 20 of 2021, art. 17/a (المادة ١٧/أ) — customer due-diligence records and account files must be kept for at least five years, counted from completing the transaction OR ending the relationship, whichever is longer. The office sets its own period at or above sixty months on its own legal advice; the system refuses anything shorter. CITATION PROVISIONAL pending verification against the Official Gazette (No. 5743, 16 September 2021). NOTE: this category can never raise an elapsed notice — this system records no date for a relationship ending, so the longer-of-two trigger cannot be computed, and approximating it would start a five-year clock from the wrong day.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون مكافحة غسل الأموال وتمويل الإرهاب رقم ٢٠ لسنة ٢٠٢١، المادة ١٧/أ — تُحفَظ سجلّات العناية الواجبة بالعميل خمس سنوات على الأقلّ. يضع المكتب مدّته عند ستّين شهراً أو فوقها بمشورة محاميه، والنظام يرفض ما دونها.",
   },
   {
     recordCategory: "CustomerFile",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: AML/CTF Law No. 20 of 2021, art. 17/a (المادة ١٧/أ) — the 'account files' limb of the same article, at least five years from the end of the relationship or the transaction, whichever is longer. The office sets its own period at or above sixty months. Same limit as KYCRecord: no date marks a relationship ending, so no notice is possible.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون مكافحة غسل الأموال وتمويل الإرهاب رقم ٢٠ لسنة ٢٠٢١، المادة ١٧/أ — تُحفَظ ملفّات الحسابات خمس سنوات على الأقلّ. يضع المكتب مدّته عند ستّين شهراً أو فوقها بمشورة محاميه.",
   },
   {
     recordCategory: "Receipt",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: Commercial Law No. 12 of 1966, art. 19 (المادة ١٩) — financial and commercial records must be kept for ten years, counted from the closing of the transaction, which the owner has defined for this system as the closing date of the financial transaction. The office sets its own period at or above 120 months. This category IS watchable: the clock runs from the date the client payment was received.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون التجارة رقم ١٢ لسنة ١٩٦٦، المادة ١٩ — تُحفَظ الدفاتر والسجلّات التجارية عشر سنوات من إقفال المعاملة. يضع المكتب مدّته عند مئة وعشرين شهراً أو فوقها، وتُحسَب من تاريخ قبض دفعة العميل.",
   },
   {
     recordCategory: "Remittance",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: Commercial Law No. 12 of 1966, art. 19 (المادة ١٩), ten years from the closing of the transaction. Watchable: the clock runs from the date the premium was remitted to the insurer. An unremitted premium has not closed its transaction and is never counted.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون التجارة رقم ١٢ لسنة ١٩٦٦، المادة ١٩ — عشر سنوات من إقفال المعاملة. وتُحسَب من تاريخ توريد القسط إلى شركة التأمين؛ وقسطٌ لم يُورَّد لم تُقفَل معاملته ولا يُحسَب.",
   },
   {
     recordCategory: "CommissionLedgerEntry",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: Commercial Law No. 12 of 1966, art. 19 (المادة ١٩), ten years from the closing of the transaction. Watchable: the clock runs from the date the commission was paid. An unpaid commission has not closed and is never counted.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون التجارة رقم ١٢ لسنة ١٩٦٦، المادة ١٩ — عشر سنوات من إقفال المعاملة. وتُحسَب من تاريخ دفع العمولة؛ وعمولةٌ لم تُدفَع لم تُقفَل ولا تُحسَب.",
   },
   {
     recordCategory: "Settlement",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: Commercial Law No. 12 of 1966, art. 19 (المادة ١٩), ten years from the closing of the transaction. Watchable: the clock runs from the date the client settlement payment was confirmed.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون التجارة رقم ١٢ لسنة ١٩٦٦، المادة ١٩ — عشر سنوات من إقفال المعاملة. وتُحسَب من تاريخ تأكيد دفعة التسوية للعميل.",
   },
   {
     recordCategory: "Invoice",
     retentionPeriodMonths: null,
     legalBasis:
-      "A STATUTORY FLOOR GOVERNS THIS CATEGORY, so no period ships: Commercial Law No. 12 of 1966, art. 19 (المادة ١٩), ten years from the closing of the transaction. NOTE: this category can never raise an elapsed notice. An invoice carries a due date and a creation date, and a DUE DATE IS NOT A CLOSING — an unpaid invoice has not closed, so counting from it would start the clock on a transaction still running. An invoice is closed by its Receipt, which is its own category and is watched.",
+      "يحكم هذه الفئة حدٌّ قانونيٌّ أدنى، فلا تُشحَن معها مدّة: قانون التجارة رقم ١٢ لسنة ١٩٦٦، المادة ١٩ — عشر سنوات من إقفال المعاملة. ولا يُحسَب على الفاتورة إشعارٌ بانقضاء مدّة: تاريخ الاستحقاق ليس إقفالاً، والذي يُقفِل الفاتورة هو سند قبضها، وله فئته الخاصّة.",
   },
   {
     recordCategory: "Quotation",
     retentionPeriodMonths: 1,
     legalBasis:
-      "NO STATUTORY FLOOR IS DECIDED FOR THIS CATEGORY, so this one month is the office's own default rather than a minimum — set it shorter or longer freely. A quote requested and never bought. COUNTED FROM THE END OF THE PURPOSE, NOT FROM ARRIVAL: the clock runs from the date the client REFUSED, because a month counted from arrival would delete a quote the customer is still considering. A quote the client accepted, or has not answered, has no trigger and is never counted. The quote's own expiry is the other limb of that trigger and is NOT recorded anywhere in this system — Quotation carries no validity date — so it is not approximated.",
+      "لا حدَّ قانونيّاً مقرَّراً لهذه الفئة، فهذا الشهر مدّةُ المكتب الافتراضية لا حدٌّ أدنى — يطيلها أو يقصّرها كما يشاء. عرضٌ طُلب ولم يُشترَ. وتُحسَب المدّة من تاريخ رفض العميل لا من تاريخ وصول العرض، فعرضٌ قبله العميل أو لم يُجب عليه بعدُ لا بدايةَ لمهلته ولا يُحسَب.",
   },
   {
     recordCategory: "AuditLogEntry",
-    retentionPeriodMonths: 120,
+    retentionPeriodMonths: null,
     legalBasis:
-      "DRAFT, UNCONFIRMED — no specific figure is cited anywhere in ibms-brain/meta for AuditLogEntry, and no decided floor governs this category. 120 months (10 years) is the longer-side candidate against typical CBJ/insurance-broker record-keeping practice, not a figure any article supports; PDPL No. 24/2023 sets no fixed figure for this record type. It needs a cited figure from Legal/Compliance/DPO before confirmedByLegalCounselAt can be set, and until it is set this row is INERT: nothing is measured against it and no records are proposed. PRE-EXISTING row, kept with its own history — this is the one row the schedule held before the template shipped.",
+      "لم تُحدَّد — يضعها المكتب. لا مصدرَ معتمَداً لمدّة الاحتفاظ بسجلّ التدقيق: لا تنصُّ تعليماتٌ ولا مادّةٌ على رقمٍ لهذه الفئة، ولا حدَّ قانونيّاً مقرَّراً يحكمها. والصفّ خاملٌ حتى تُدخَل مدّته: لا يُقاس عليه شيء ولا يُقترَح منه سجلٌّ للإتلاف.",
   },
 ];

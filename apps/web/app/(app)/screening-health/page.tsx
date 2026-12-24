@@ -12,13 +12,15 @@ import {
 import { DashboardPage, dashCardGrid } from '../../../components/templates';
 import { Fragment, type CSSProperties, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { providerHealthSentence } from '../../../lib/screening/provider-health-sentence';
 import { CASE_STATUS_KEY } from '../../../components/screening/ScreeningCasePanel';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
 import { ApiError } from "../../../lib/auth/api-client";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
-import { formatDate } from '../../../lib/i18n/format';
+import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
 import { useLanguage } from "../../../lib/i18n/language-context";
+import { screeningProviderWord } from '../../../lib/i18n/stored-value-words';
 import {
   loadIndependently,
   namedFailures,
@@ -235,9 +237,24 @@ export default function ScreeningHealthPage() {
             </div>
             <div style={row}>
               <span>{t('shName')}</span>
-              <span>{health.providerName}</span>
+              <span>
+                {screeningProviderWord(
+                  health.provider,
+                  health.providerName,
+                  language,
+                )}
+              </span>
             </div>
-            <p style={{ marginBottom: 0, color: 'var(--ink-secondary)' }}>{health.detail}</p>
+            {/*
+              🔴 OWNER DECISION 214, ANSWER 18 — HER SENTENCE, FROM THE SERVER'S FACTS.
+              This printed `health.detail`, which the api composes in ENGLISH: «Sanctions cache
+              refreshed 0h ago. Covers SANCTIONS only (OFAC SDN + UN Consolidated)», read off the
+              live screen by the act. ⛔ `detail` still travels for the logs and the api's own
+              tests; nothing renders it.
+            */}
+            <p style={{ marginBottom: 0, color: 'var(--ink-secondary)' }}>
+              {providerHealthSentence(health.healthFacts, t)}
+            </p>
 
             {health.missing.length > 0 ? (
               /*
@@ -362,7 +379,19 @@ export default function ScreeningHealthPage() {
           <Card title={t('shDataset')}>
             <div style={row}>
               <span>{t('shVersion')}</span>
-              <span>{health.datasetVersion ?? "—"}</span>
+              {/*
+                🔴 WALK FINDING ن٦ — THE VERSION WAS A MACHINE KEY: «local-2026-12-23T17:57:05.784Z».
+                The same cell class as the watchlist generations table, fixed the same way: what a
+                reader needs from this row is WHICH dataset, and its moment answers that to the
+                minute. ⛔ The exact key stays on the cell's `title`, because an operator naming a
+                dataset in a support exchange still needs it — it stops being the thing an Arabic
+                reader is handed, which is all this finding asks.
+              */}
+              <span title={health.datasetVersion ?? undefined}>
+                {health.datasetUpdatedAt
+                  ? formatDateTimeToMinute(health.datasetUpdatedAt, language)
+                  : t('commonEmptyField')}
+              </span>
             </div>
             <div style={row}>
               <span>{t('shLastUpdated')}</span>
@@ -487,7 +516,13 @@ export default function ScreeningHealthPage() {
                   {overview.attempts.recentUnresolved.map((row_) => (
                     <Tr key={row_.correlationId}>
                       <Td>{t(ENUM_LABEL.ScreeningAttemptOutcome[row_.outcome])}</Td>
-                      <Td>{row_.providerName}</Td>
+                      <Td>
+                        {screeningProviderWord(
+                          row_.provider,
+                          row_.providerName,
+                          language,
+                        )}
+                      </Td>
                       {/* The reason names the remedy, never the customer. */}
                       <Td>{row_.failureReason ?? "—"}</Td>
                     </Tr>

@@ -37,7 +37,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionMayBeMissing, permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
-import { NotifyClaimForm } from '../../../components/claim/NotifyClaimForm';
+import { NotifyClaimPanel } from '../../../components/claim/NotifyClaimPanel';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 
 export default function DocumentsPage() {
@@ -80,13 +80,13 @@ export default function DocumentsPage() {
    */
   const [claimPanel, setClaimPanel] = useState(false);
   /*
-   * THE POLICY THE CLAIM IS AGAINST. ⛔ Deliberately NOT the list's filter value: the filter is
-   * «which policy's documents am I reading», and silently notifying a claim against whatever was
-   * last looked up is how a claim lands on the wrong policy. It STARTS from the filter, because
-   * that is almost always the right answer and retyping it is the complaint this row is about,
-   * and the reader can change it before recording anything.
+   * ⚠️ THE POLICY THE CLAIM IS AGAINST NOW LIVES IN `NotifyClaimPanel`, with the picker it
+   * belongs to — and the behaviour this screen had is KEPT, not dropped: the panel opens with
+   * `initialPolicyId={policyId}`, so the filter the reader already typed is the picker's starting
+   * value. ⛔ Starting value and nothing more: the filter answers «which policy's documents am I
+   * reading», and silently notifying a claim against whatever was last looked up is how a claim
+   * lands on the wrong policy, so the field stays visible and changeable above the form.
    */
-  const [claimPolicyId, setClaimPolicyId] = useState('');
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -238,7 +238,6 @@ export default function DocumentsPage() {
             <Button
               variant="primary"
               onClick={() => {
-                setClaimPolicyId(policyId);
                 setVersioningId(null);
                 setClaimPanel(true);
               }}
@@ -361,43 +360,28 @@ export default function DocumentsPage() {
               setClaimPanel(false);
             },
             children: claimPanel ? (
-              <div data-notify-claim-panel="">
-                {/*
-                  🔴 THE POLICY IS CHOSEN HERE, AND THAT IS THE DIFFERENCE BETWEEN THIS MOUNT AND
-                  THE OTHER TWO. `NotifyClaimForm` is already mounted on `/opportunities/[id]` and
-                  `/policies/[id]`, where the policy IS the page. On a documents list there is no
-                  policy in hand, so the panel asks for one first — and the form below it is the
-                  same component, not a third copy of the eight fields.
-                */}
-                <EntitySearch
-                  kind="policy"
-                  name="claimPolicyId"
-                  value={claimPolicyId}
-                  onChange={setClaimPolicyId}
-                  label={t('docPolicyIdLabel')}
-                  required
-                />
-                {/* ⛔ NO NEW ARABIC FOR «pick a policy first». The panel opens on ONE required
-                    field carrying its own label, which says what to do without a sentence —
-                    and decision 180 ruling 1's amendment covers refusals and errors, not a hint
-                    a labelled field already gives. */}
-                {claimPolicyId ? (
-                  <NotifyClaimForm
-                    /*
-                     * ⚠️ `issuanceComplete` IS TRUE BY NECESSITY AND THE API IS WHAT DECIDES.
-                     * This screen holds no policy record — it holds an id the reader picked — so
-                     * it cannot know. ⛔ Passing `false` would hide the form behind a claim this
-                     * screen is not entitled to make; the server refuses an unissued policy by
-                     * code, and `refusalSentence` is what turns that into her Arabic.
-                     */
-                    policy={{ id: claimPolicyId, issuanceComplete: true }}
-                    canNotify={canNotifyClaim}
-                    onDone={async () => {
-                      setClaimPanel(false);
-                    }}
-                  />
-                ) : null}
-              </div>
+              /*
+               * 🔴 THE PAIR MOVED INTO `NotifyClaimPanel` — WALK FINDING K2.
+               *
+               * This screen wrote the policy picker and the form inline, and `/claims` then needed
+               * the same pair: the coordinator found that its create control pushed to
+               * `/opportunities`, a screen the claims officer is refused. Copying these thirty
+               * lines across would be the second home, and the first reworded one would let the
+               * two screens disagree about what «الإبلاغ عن مطالبة» asks for.
+               *
+               * ⛔ `/opportunities/[id]` and `/policies/[id]` still mount `NotifyClaimForm`
+               * directly, because on those two the policy IS the page and asking for one would be
+               * asking a reader to retype what they are looking at.
+               */
+              <NotifyClaimPanel
+                canNotify={canNotifyClaim}
+                /* ⚠️ THE FILTER THE READER ALREADY TYPED, as a STARTING value — the convenience
+                   this screen had before the pair moved, kept rather than lost in the move. */
+                initialPolicyId={policyId}
+                onDone={async () => {
+                  setClaimPanel(false);
+                }}
+              />
             ) : versioningId === null ? null : (
                 <Form
                   labels={{

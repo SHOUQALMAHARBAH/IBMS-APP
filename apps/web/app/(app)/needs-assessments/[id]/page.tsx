@@ -440,6 +440,17 @@ export default function NeedsAssessmentDetailPage() {
                        `scripts/measurements/api-hrefs-resolve.py` now refuses. */
                       quotations: `/opportunities?customerId=${assessment.customerId}`,
                       comparison: `/opportunities?customerId=${assessment.customerId}`,
+                      /*
+                       * 🔴 WALK FINDING M19's THREE — the chain's new tail.
+                       *
+                       * This map answers «where does the act that creates this stage happen».
+                       * ⚠️ A RENEWAL CASE OPENS BY ITSELF (`/renewal-cases` says so in its own
+                       * shipped sentence), so the honest destination is the screen where a reader
+                       * can run the sweep — ⛔ not a create form that does not exist.
+                       */
+                      policy: `/policies?customerId=${assessment.customerId}`,
+                      claim: `/claims?customerId=${assessment.customerId}`,
+                      renewal: '/renewal-cases',
                     };
                     router.push(start[stage]);
                   }}

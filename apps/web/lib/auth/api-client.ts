@@ -176,13 +176,49 @@ async function fetchWithRetry(
   return res;
 }
 
+/**
+ * 🔴 WHAT AN EMPTY RESPONSE BODY MEANS HERE — AND WHY IT IS `null` RATHER THAN `undefined`.
+ *
+ * ## THE DEFECT THIS LINE IS, measured 2026-12-22 (walk finding A8)
+ *
+ * NestJS writes NO BODY when a handler returns `null`. On the wire that is indistinguishable
+ * from a `Promise<void>` handler, so this function cannot tell them apart and has to pick one
+ * value for both. It picked `undefined`.
+ *
+ * `GET /insurers/:id/form-templates/resolved` legitimately answers `null` — «no form is mapped
+ * for this line», which the type `ResolvedOfficeForm` states. The screen then read:
+ *
+ *     resolved.answer === null ? «none» : resolved.answer.source === 'OFFICE' ? … : …
+ *
+ * `undefined === null` is **false**, so it fell through to `.source` on `undefined` and
+ * `InsurerFormTemplatesPane.tsx:380` threw **Cannot read properties of undefined (reading
+ * 'source')** — which React turns into a blank page. The office administrator's form was not
+ * saved and the whole screen went down, on the one screen owner decision 204 ruling 2 ordered.
+ *
+ * ## ⚠️ AND IT IS A CLASS, NOT ONE SCREEN
+ *
+ * Every endpoint whose contract includes `null` has the same hole, and the correct-looking
+ * `x === null` is the spelling that breaks. ⟶ One value, at the one chokepoint: **an absent body
+ * resolves to `null`**, so `=== null` is true wherever the contract says it should be.
+ *
+ * ⛔ NOT FIXED PER CALLER with `?? null`, which leaves the next nullable endpoint to find the
+ * same crash, and ⛔ not fixed in the api by making handlers send a JSON `null` — that would
+ * change what all 154 `Promise<void>` handlers put on the wire, for the sake of a handful that
+ * answer `null`.
+ *
+ * ⚠️ AND A `void` CALLER IS UNAFFECTED, measured before the change: `apps/web` holds no
+ * comparison of an api result against `undefined`. A caller typed `Promise<void>` ignores the
+ * value; one typed `Promise<T | null>` is now right for the first time.
+ */
+const EMPTY_BODY = null;
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
   options: { skipAuthRetry?: boolean } = {},
 ): Promise<T> {
   const res = await fetchWithRetry(path, init, options);
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) return EMPTY_BODY as T;
   // An empty body is NOT always a 204. A NestJS handler typed `Promise<void>`
   // under `@HttpCode(200)` answers 200 with nothing in the body — this API has
   // 154 such service methods — and `res.json()` on an empty body throws a
@@ -195,7 +231,7 @@ export async function apiFetch<T>(
   // body as text first fixes the whole class at the one chokepoint every
   // request goes through, rather than endpoint by endpoint.
   const text = await res.text();
-  if (text.trim().length === 0) return undefined as T;
+  if (text.trim().length === 0) return EMPTY_BODY as T;
   return JSON.parse(text) as T;
 }
 

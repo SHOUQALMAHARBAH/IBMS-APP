@@ -50,11 +50,46 @@ export interface ExecutiveDashboardSummary {
   periodEnd: string;
   asOf: string;
   headlines: ExecutiveHeadlines;
-  sales: { premiumWritten: { newJod: string; renewalJod: string } };
+  /*
+   * ⚠️ THESE FIVE WERE NARROWED TO WHAT THE BOARD DREW, AND THE BOARD DREW ALMOST NOTHING. The api
+   * has always sent each sibling's WHOLE summary; the type here listed only the fields in use, so
+   * `claims.ageing` — which exists and is populated — was invisible to this screen, and the board's
+   * own comment said «this dashboard's claims figures are a count and a value with no buckets».
+   * ⟶ Widened to what is actually on the wire, for message 77 part 3's five charts.
+   */
+  sales: {
+    premiumWritten: { newJod: string; renewalJod: string; totalJod: string };
+    leads: {
+      newLeadsCount: number;
+      convertedToProspectCount: number;
+      conversionRatePercent: number | null;
+    };
+  };
   policy: { cancelledPolicies: { policyId: string; reason: string | null }[] };
-  claims: { lossRatioByLine: { label: string; ratio: string }[] };
+  claims: {
+    /** ⚠️ `labelAr` is populated for the LINE grouping — M8's «الأسماء إنجليزية». */
+    lossRatioByLine: { label: string; labelAr: string | null; ratio: string }[];
+    /** Keyed by bucket; each row a count and a value. Walk finding M5's own chart. */
+    ageing: Record<string, { count: number; valueJod: string }>;
+  };
   financial: { receivables: { totals: { invoiceCount: number } } };
   compliance: { kyc: { byStatus: Record<string, number> } };
+  /**
+   * 🔴 THE TWELVE-MONTH TREND — message 77 part 3, row 42, and the first time series in this
+   * product. The walk's verdict on all ten boards was «لا اتجاه زمني في أيّ لوحة», and it was
+   * literally true: no monthly series existed anywhere, on any payload.
+   *
+   * ⚠️ TWELVE ENTRIES ALWAYS, oldest first, INCLUDING the empty months — the api builds the axis
+   * from the CLOCK, not from the rows, so a quiet month is a visible dip rather than a gap the
+   * chart closes up.
+   */
+  trend: {
+    /** `YYYY-MM`. ⛔ The screen formats it; the api never sends a month NAME. */
+    month: string;
+    /** A decimal string — `money-decimal-jod`, summed as integer fils on the api. */
+    premiumWrittenJod: string;
+    claimsNotified: number;
+  }[];
 }
 
 export interface ExecutiveDashboardQuery {

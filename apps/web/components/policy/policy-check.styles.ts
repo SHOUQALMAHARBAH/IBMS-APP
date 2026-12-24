@@ -26,6 +26,18 @@ export const checkGroupHeadingStyle: CSSProperties = {
   margin: '0 0 0.25rem',
 };
 
+/**
+ * 🔴 WALK FINDING C7 — the check's OUTCOME, above the line-by-line table.
+ *
+ * ⚠️ A NAMED CONSTANT RATHER THAN A STYLE AT THE SITE, because `check:inline-styles` counts a
+ * style object written in a component and its budget may only FALL. The weight is the sibling
+ * heading's; the margin separates the sentence from the first group's table.
+ */
+export const checkOutcomeStyle: CSSProperties = {
+  fontWeight: 600,
+  margin: '0 0 0.5rem',
+};
+
 /** One editable row: the item's name, its figure, and the remove control. */
 export const checkRowStyle: CSSProperties = {
   display: 'flex',

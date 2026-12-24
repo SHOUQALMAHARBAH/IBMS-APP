@@ -16,7 +16,10 @@ import {
   licenceFiguresFrom,
   type LicenceLegalFigures,
 } from './legal-figures.config';
-import { OFFICE_OWNED_LEGAL_VALUE_CODES } from './legal-value-names.config';
+import {
+  legalValueNameAr,
+  OFFICE_OWNED_LEGAL_VALUE_CODES,
+} from './legal-value-names.config';
 
 /**
  * THE ONE PLACE A LEGAL FIGURE IS READ — module 1, OWNER DECISION 123.
@@ -139,8 +142,22 @@ export class LegalValueService {
   // ───────────────────────────────────────────────────────────────────────────────────────────
 
   /** Every instrument row, newest first — the provider screen's whole table, history included. */
-  async listInstrumentRows(): Promise<LegalValue[]> {
-    return this.rows.findAllInstrumentRows();
+  async listInstrumentRows(): Promise<(LegalValue & { nameAr: string })[]> {
+    /*
+     * 🔴 THE ARABIC NAME TRAVELS WITH THE ROW — walk finding O4, 2026-12-22. The coordinator read
+     * «الجدول بلا عمود اسم — «2» · «6» · «12» · «30» بلا ما يقول ما هي»: four bare figures in a
+     * column, told apart only by an article reference printed in English.
+     *
+     * ⛔ RESOLVED HERE AND NOT MIRRORED IN THE WEB. `legalValueNameAr` is the one home for «which
+     * name does this code have», and it also carries the ARTICLE FALLBACK for a figure nobody has
+     * named — a second copy in the web dictionary would be two answers to that question, and the
+     * first reworded one would let the screen and the bell disagree about what a figure is called.
+     */
+    const rows = await this.rows.findAllInstrumentRows();
+    return rows.map((row) => ({
+      ...row,
+      nameAr: legalValueNameAr(row.code, row.sourceArticle),
+    }));
   }
 
   /**

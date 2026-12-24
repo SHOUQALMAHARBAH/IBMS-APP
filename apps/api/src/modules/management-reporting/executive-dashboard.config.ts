@@ -10,6 +10,7 @@ import {
   SALES_DASHBOARD_METRIC_SCOPE,
   type SalesDashboardSummary,
 } from './sales-dashboard.config';
+import type { TrendMonth } from '../../repositories/executive-trend.repository';
 
 /**
  * Process 64 — Executive Management Reporting (backlog Part C #64 / Part E).
@@ -123,6 +124,15 @@ export interface ExecutiveDashboardSummary {
   claims: ClaimsDashboardSummary;
   financial: FinancialDashboardSummary;
   compliance: ComplianceDashboardSummary;
+  /*
+   * 🔴 THE FIRST TIME SERIES IN THIS PRODUCT — message 77 part 3, row 42, and the walk's own
+   * «لا اتجاه زمني في أيّ لوحة», which was literally true of all ten boards.
+   *
+   * ⚠️ TWELVE ENTRIES ALWAYS, oldest first, INCLUDING the months with nothing in them. A month
+   * missing from the array is a month the chart closes up, and a line that never dips is the
+   * «بيانات مسطّحة» defect arriving from the other direction.
+   */
+  trend: TrendMonth[];
 }
 
 /**
@@ -165,8 +175,10 @@ export function buildExecutiveDashboardSummary(input: {
   claims: ClaimsDashboardSummary;
   financial: FinancialDashboardSummary;
   compliance: ComplianceDashboardSummary;
+  /* 🔴 The twelve-month trend — the executive board's own read, not a sibling's. Row 42. */
+  trend: TrendMonth[];
 }): ExecutiveDashboardSummary {
-  const { now, sales, policy, claims, financial, compliance } = input;
+  const { now, sales, policy, claims, financial, compliance, trend } = input;
   return {
     generatedAt: now.toISOString(),
     // The Sales and Policy dashboards resolve the same period window from the
@@ -188,5 +200,8 @@ export function buildExecutiveDashboardSummary(input: {
     claims,
     financial,
     compliance,
+    /* 🔴 The twelve-month trend — row 42. ⛔ NOT folded into `headlines`: a headline is one
+       figure as at a moment, and this is twelve of two over a year. */
+    trend,
   };
 }

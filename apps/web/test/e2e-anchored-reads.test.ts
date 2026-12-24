@@ -247,7 +247,13 @@ describe("the three non-waiting reads are reached only through the helper", () =
      * wrong-element failure; it does not fix not-yet-rendered, because `toHaveCount(0)` passes on
      * its first poll. So a helper that took a scope and did not assert it visible would close one
      * trap and leave the other — which is what this number refuses.
+     *
+     * 🔴 SIX -> SEVEN ON 2026-12-22 with `anchoredTextContents` (message 77 part 3). It reads the
+     * DOM rather than the rendering, because a chart's table lives in a CLOSED `<details>` and
+     * `allInnerTexts` returns an empty string for every cell of it — which is the text
+     * alternative a screen reader reads, hidden on purpose. ⚠️ It anchors like the other six, and
+     * this count is what forced the question to be asked.
      */
-    expect(helper.match(/toBeVisible/g)?.length, "every helper must assert its anchor first").toBe(6);
+    expect(helper.match(/toBeVisible/g)?.length, "every helper must assert its anchor first").toBe(7);
   });
 });

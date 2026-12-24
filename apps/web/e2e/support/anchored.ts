@@ -104,6 +104,38 @@ export async function anchoredTexts(target: Locator, anchor: Locator = target.fi
 }
 
 /**
+ * 🔴 THE SAME, BUT READING THE **DOM** RATHER THAN THE RENDERING — for text that is present and
+ * not displayed.
+ *
+ * ## WHY THIS EXISTS, AND IT IS A REAL CASE RATHER THAN A LOOPHOLE
+ *
+ * `allInnerTexts` returns what is RENDERED. A `<details>` that is closed is `display: none`, so
+ * every cell of the table inside it comes back as an empty string — and `ChartFrame` puts every
+ * chart's table in exactly such a `<details>`, deliberately: it is the chart's TEXT ALTERNATIVE,
+ * read by a screen reader whether or not a sighted reader has opened it.
+ *
+ * ⚠️ MEASURED: `executive-board.live.spec.ts` read twelve rows of a trend table with
+ * `allInnerTexts`, got twelve empty strings, and reported «every month reports the same claims
+ * figure — the demo data is still flat». The data was fine; the reader was wrong.
+ *
+ * ⛔ AND IT IS STILL ANCHORED. The anchor is what stops this becoming the defect the whole file
+ * exists to prevent: `textContent` on an unrendered page answers `[]` just as happily.
+ *
+ * ⚠️ USE `anchoredTexts` UNLESS THE TEXT IS DELIBERATELY HIDDEN. What a sighted reader sees is
+ * the usual question, and this one cannot tell «hidden on purpose» from «hidden by a defect».
+ */
+export async function anchoredTextContents(
+  target: Locator,
+  anchor: Locator,
+): Promise<string[]> {
+  await expect(
+    anchor,
+    "anchoredTextContents: nothing to anchor on, so this would read an unrendered page.",
+  ).toBeVisible();
+  return (await target.allTextContents()).map((s) => s.trim());
+}
+
+/**
  * Nothing matches — and the page it does not match on is really there.
  *
  * The anchor has no default and must be something OTHER than the set under test. This is the whole

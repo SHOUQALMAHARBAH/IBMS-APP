@@ -117,7 +117,7 @@ export function CommissionRateForm({
             name="ratePercent"
             value={ratePercent}
             onChange={(e) => onRatePercent(e.target.value)}
-            placeholder="15"
+            /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
             inputMode="decimal"
             required
           />
@@ -130,7 +130,7 @@ export function CommissionRateForm({
             name="vatRatePercent"
             value={vatRatePercent}
             onChange={(e) => onVatRatePercent(e.target.value)}
-            placeholder="16"
+            /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
             inputMode="decimal"
           />
         )}

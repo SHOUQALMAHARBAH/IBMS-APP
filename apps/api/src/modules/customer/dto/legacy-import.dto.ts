@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsObject } from 'class-validator';
+import { IsObject, IsOptional } from 'class-validator';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { LEGACY_IMPORT_FIELDS } from '../legacy-import.config';
 
@@ -66,4 +66,81 @@ export class LegacyImportDto {
   })
   @IsObject()
   mapping!: Record<string, string>;
+
+  /**
+   * The two customer-type words in the uploader's own language — walk finding A26.
+   *
+   * ## ⛔ WHY THEY ARE SENT AND NOT KNOWN
+   *
+   * The api parses the CSV, so a cell reading «شركة» can only be understood here. ⛔ And the api
+   * may not hold that vocabulary: `ENUM_LABEL` and the i18n tree own it, and a second copy is the
+   * one-fact-two-homes defect this repository keeps paying for. ⟶ So the words travel with the
+   * request, exactly as the column headings in `mapping` already do.
+   *
+   * ⚠️ OPTIONAL, AND THAT IS LOAD-BEARING: every file an office has already filled carries the
+   * api's own tokens, and a required field here would start refusing them.
+   *
+   * ⛔ It cannot widen what the import accepts — `mapRows` still narrows to `INDIVIDUAL` or
+   * `CORPORATE` and rejects the line otherwise. These two strings only decide which SPELLINGS
+   * reach those two members.
+   */
+  @IsOptional()
+  @Transform(({ value }) => {
+    /*
+     * ⛔ A MALFORMED VALUE IS IGNORED, NOT REFUSED — and that is deliberate.
+     *
+     * Only this product's own import screen sends `typeWords`, built from `ENUM_LABEL`. A
+     * malformed one is therefore a programming fault in our own code and never something a broker
+     * typed — so there is no reader for a refusal sentence, and minting a refusal CODE for it
+     * would put a word in the register that nobody can ever see.
+     *
+     * ⟶ Falling back to the api's own tokens is the SAFE direction: the import still works, and
+     *   it works the way every file filled before walk finding A26 expects.
+     */
+    if (typeof value !== 'string' || value === '') return undefined;
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        !Array.isArray(parsed) &&
+        typeof (parsed as { individual?: unknown }).individual === 'string' &&
+        typeof (parsed as { corporate?: unknown }).corporate === 'string'
+      ) {
+        return parsed;
+      }
+    } catch {
+      /* see above */
+    }
+    return undefined;
+  })
+  typeWords?: { individual: string; corporate: string };
+
+  /**
+   * 🔴 OWNER DECISION 214, ANSWER 11 — the channel words, sent the way `typeWords` is.
+   *
+   * ⛔ A MALFORMED VALUE IS IGNORED, NOT REFUSED, for the reason written above: only this
+   * product's own screen sends it, built from `ENUM_LABEL`, so a malformed one is our fault and
+   * has no reader. ⟶ Falling back to the api's own tokens keeps every file that was filled
+   * before this column existed working.
+   */
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value !== 'string' || value === '') return undefined;
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        !Array.isArray(parsed) &&
+        Object.values(parsed).every((v) => typeof v === 'string')
+      ) {
+        return parsed as Record<string, string>;
+      }
+    } catch {
+      /* see above */
+    }
+    return undefined;
+  })
+  channelWords?: Record<string, string>;
 }

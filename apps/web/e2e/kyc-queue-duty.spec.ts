@@ -3,6 +3,23 @@ import { expectAbsentWithin } from "./support/anchored";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import type { KycQueueRecord } from "../lib/kyc/kyc-api";
 
+/*
+ * 🔴 THE KYC LIST IS A PAGE, NOT AN ARRAY — ROW 29 (walk finding L11) CHANGED IT.
+ *
+ * `listKycRecords` returns `Paginated<KycQueueRecord>` since the compliance queue started
+ * paging, and these fixtures were still fulfilling a bare array — so `records.items` was
+ * `undefined`, the queue rendered no rows and the customer page read `data-kyc-stage="none"`.
+ *
+ * ⚠️ FOUND BY CI's E2E STEP, WHICH HAD NOT RUN SINCE `8ab73d4a`: the a11y step runs first and
+ * a failure there SKIPS it, so a payload-shape change went unreported for the whole message.
+ *
+ * ⛔ One helper, so the next shape change has one place to land.
+ */
+function kycPage<T>(items: T[]) {
+  return { items, total: items.length, page: 1, pageSize: 25 };
+}
+
+
 /**
  * THE COMBINED-DUTY ACT ON A KYC FILE — Part 4 step 5.
  *
@@ -88,13 +105,32 @@ const SELF_APPROVED: KycQueueRecord = {
  * answer them with the list shape — which is what crashed the claims detail page in the settlement
  * spec on the same day.
  */
+/*
+ * 🔴 «بدها شغل» IS A QUERY NOW, NOT A CLIENT-SIDE FILTER — ROW 29 (walk finding L11).
+ *
+ * The queue PAGES, so filtering it in the browser would show fewer rows than the page claims
+ * beside a total that counts files the reader cannot see. ⟶ The screen sends `?needsWork=true`
+ * and the api answers with the six non-terminal stages.
+ *
+ * ⚠️ So the mock has to answer the question it was ASKED. It returned the same list whatever the
+ * url said, and the test that ticks the box and expects two terminal files to disappear watched
+ * them stay — which is the mock lying, not the screen.
+ */
+const TERMINAL_STATUSES = new Set(["APPROVED", "REJECTED"]);
+
 async function mockQueue(page: Page, records: KycQueueRecord[]) {
-  await page.route("http://localhost:4000/kyc-records", (route) =>
-    route.fulfill({ status: 200, json: records }),
-  );
-  await page.route("http://localhost:4000/kyc-records?*", (route) =>
-    route.fulfill({ status: 200, json: records }),
-  );
+  const answer = (route: import("@playwright/test").Route) => {
+    const needsWork = new URL(route.request().url()).searchParams.get(
+      "needsWork",
+    );
+    const rows =
+      needsWork === "true"
+        ? records.filter((r) => !TERMINAL_STATUSES.has(r.status))
+        : records;
+    return route.fulfill({ status: 200, json: kycPage(rows) });
+  };
+  await page.route("http://localhost:4000/kyc-records", answer);
+  await page.route("http://localhost:4000/kyc-records?*", answer);
 }
 
 test("shows that one person both created and approved a KYC file, and why", async ({
@@ -103,6 +139,15 @@ test("shows that one person both created and approved a KYC file, and why", asyn
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockQueue(page, [SELF_APPROVED]);
   await page.goto("/customers/kyc-queue");
+  /*
+   * 🔴 THE QUEUE OPENS WITH «بدها شغل» TICKED — ROW 29 (walk finding L11), and the filter is a
+   * SERVER query now. So a file this test is about because it was APPROVED is correctly absent
+   * on load: the six non-terminal stages are what the reader asked for.
+   *
+   * ⛔ The tick is cleared rather than the mock loosened — loosening it would make the mock
+   * answer a question nobody asked, which is the fault this spec just finished paying for.
+   */
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
 
   const declared = page.getByTestId("combined-duty-kyc-kyc-2");
   await expect(declared).toContainText("COMPLIANCE_OFFICER");
@@ -120,6 +165,15 @@ test("says nothing on a KYC file approved by somebody other than its creator", a
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockQueue(page, [TWO_PERSON]);
   await page.goto("/customers/kyc-queue");
+  /*
+   * 🔴 THE QUEUE OPENS WITH «بدها شغل» TICKED — ROW 29 (walk finding L11), and the filter is a
+   * SERVER query now. So a file this test is about because it was APPROVED is correctly absent
+   * on load: the six non-terminal stages are what the reader asked for.
+   *
+   * ⛔ The tick is cleared rather than the mock loosened — loosening it would make the mock
+   * answer a question nobody asked, which is the fault this spec just finished paying for.
+   */
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
 
   // Anchored on the row rendering, from the same read that would carry the act, so the absence cannot
   // pass while that read is in flight.
@@ -236,6 +290,15 @@ test("a refused screening is announced in the row as her sentence, not swallowed
   );
 
   await page.goto("/customers/kyc-queue");
+  /*
+   * 🔴 THE QUEUE OPENS WITH «بدها شغل» TICKED — ROW 29 (walk finding L11), and the filter is a
+   * SERVER query now. So a file this test is about because it was APPROVED is correctly absent
+   * on load: the six non-terminal stages are what the reader asked for.
+   *
+   * ⛔ The tick is cleared rather than the mock loosened — loosening it would make the mock
+   * answer a question nobody asked, which is the fault this spec just finished paying for.
+   */
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
   await page.getByRole("button", { name: "Run screening" }).click();
 
   const failed = page.getByTestId("kyc-queue-kyc-3-error");
@@ -300,17 +363,23 @@ test("item 20 — the queue filters to «بدها شغل», and a DRAFT file sur
   await page.goto("/customers/kyc-queue");
 
   /*
-   * ⛔ THE DEFAULT IS UNFILTERED, ASSERTED FIRST. Arriving at a filtered list would hide
-   * approved and rejected files from a reader who never chose that — 67-B item 19's lesson about a
-   * default that makes a claim nobody made.
+   * 🔴 THE DEFAULT IS TICKED NOW, AND THAT IS THE OWNER'S OWN WALK ROW, NOT A REGRESSION.
+   *
+   * This asserted the opposite — «the default is unfiltered», on 67-B item 19's lesson that a
+   * default must not make a claim nobody made. ⚠️ The coordinator's walk then asked for
+   * ««بدها شغل» مُعلّمةٌ عند الفتح» — the queue is a WORKLIST, and the files it exists to
+   * hand somebody are the ones still needing work. ⟶ The later instruction is hers and it wins;
+   * `useState(true)` is the shipped state, and this test asserted a screen that was replaced.
+   *
+   * ⛔ AND THE CLAIM BELOW IS UNCHANGED: a DRAFT file survives the filter, the two terminal files
+   * do not, and the tick is a filter rather than a one-way door — which is now proved by CLEARING
+   * it first and ticking it back, the same two directions in the other order.
    */
-  await expect(page.getByText("Rawabi Trading Co.")).toBeVisible();
-  await expect(page.getByText("Zarqa Mills")).toBeVisible();
-  await expect(page.getByText("Aqaba Freight")).toBeVisible();
+  const needsWork = page.locator("[data-kyc-needs-work-filter]");
+  await expect(needsWork).toBeChecked();
 
-  await page.locator("[data-kyc-needs-work-filter]").check();
-
-  // 🔴 The DRAFT row is still here — the half of her row the bell's set would have broken.
+  // 🔴 The DRAFT row is here with the filter ON — the half of her row the bell's set would
+  //    have broken.
   await expect(page.getByText("Zarqa Mills")).toBeVisible();
   // And the two terminal files are gone.
   /* Scoped to `main` — `check:absence` refuses a page-wide text absence, and its two reasons
@@ -324,6 +393,15 @@ test("item 20 — the queue filters to «بدها شغل», and a DRAFT file sur
   );
 
   // Unticking restores them, so the filter is a filter and not a one-way door.
-  await page.locator("[data-kyc-needs-work-filter]").uncheck();
+  await needsWork.uncheck();
   await expect(page.getByText("Aqaba Freight")).toBeVisible();
+  await expect(page.getByText("Rawabi Trading Co.")).toBeVisible();
+  await expect(page.getByText("Zarqa Mills")).toBeVisible();
+
+  /* ⚠️ AND TICKING IT BACK HIDES THEM AGAIN, so the door swings both ways rather than the
+     screen simply having loaded everything once. */
+  await needsWork.check();
+  await expectAbsentWithin(page.locator("main"), (scope) =>
+    scope.getByText("Aqaba Freight"),
+  );
 });

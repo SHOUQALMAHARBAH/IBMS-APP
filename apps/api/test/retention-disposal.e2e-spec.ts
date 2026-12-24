@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -183,7 +183,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(totpSecret),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
@@ -295,7 +295,7 @@ async function stepUp(
     .set(bearer(actor.accessToken))
     .send({
       password: PASSWORD,
-      code: authenticator.generate(actor.totpSecret),
+      code: await freshTotp(actor.totpSecret),
     })
     .expect(200);
 }

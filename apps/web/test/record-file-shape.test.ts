@@ -82,18 +82,26 @@ describe('the record-file read refuses a body that is not a record file', () => 
 
   it('rejects a HALF payload — tabs present, journey missing', async () => {
     // The shape a partial server change produces, and the one a coercing parser would paper over
-    // by rendering an empty journey bar: six stages silently reported as not started.
+    // by rendering an empty journey bar: every stage silently reported as not started.
     const mod = await withBody({ ...VALID, journey: undefined });
     await expect(mod.getCustomerFile('c1')).rejects.toThrow(/not a record file/);
   });
 
-  it('rejects a nextStep that is not one of her six stages', async () => {
+  it('rejects a nextStep that is not one of her stages', async () => {
     /*
      * `nextStep` indexes a total `Record<JourneyStage, string>` on both screens, so an unknown
      * value is a button whose press navigates to `undefined`. ⛔ Checked here rather than guarded
      * at the call site, because there are two call sites and there will be more.
+     *
+     * 🔴 THE EXAMPLE CHANGED AND THE CLAIM DID NOT — WALK FINDING M19. This read
+     * `nextStep: 'renewal'`, which was a fine example of «not a stage» until the journey gained
+     * its policy/claim/renewal tail; leaving it would have turned a test that refuses an unknown
+     * value into a test asserting that a REAL stage is refused. ⚠️ `placement` is an act this
+     * product performs and has never been a stage, so it cannot become one by accident the way
+     * `renewal` did. And the title says «her stages» rather than a count, because the count is
+     * the thing that moved.
      */
-    const mod = await withBody({ ...VALID, nextStep: 'renewal' });
+    const mod = await withBody({ ...VALID, nextStep: 'placement' });
     await expect(mod.getCustomerFile('c1')).rejects.toThrow(/not a record file/);
   });
 

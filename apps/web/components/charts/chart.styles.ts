@@ -53,6 +53,57 @@ export const chartPlotStyle: CSSProperties = {
   minWidth: 0,
 };
 
+/**
+ * 🔴 THE PLOT'S OWN BOX — WALK FINDING M4, «مستطيل أخضر مصمت يملأ الشاشة كلها».
+ *
+ * ## WHY THE FINANCIAL DASHBOARD WAS A GREEN BLOCK
+ *
+ * Every plot renders `<svg viewBox="0 0 640 220" width="100%">` with **no height**. An SVG with a
+ * viewBox and a width but no height keeps its ASPECT RATIO: on a 1396px-wide card the browser
+ * renders it 1396 × 480, more than twice the 220 the plot was drawn for. ⛔ Nothing in the SVG is
+ * wrong — the browser is doing exactly what the markup asks.
+ *
+ * ⟶ `maxHeight` on THE `<svg>` ITSELF stops it growing past the height the plot was composed at.
+ *   A chart is read at a glance; one that is half a screen tall is read by scrolling.
+ *
+ * ⛔ AND IT IS NOT A STYLE ON A WRAPPER, WHICH WAS THE FIRST ATTEMPT AND MEASURED 340px AGAINST A
+ * 240px CEILING. A wrapper's `maxHeight` does not constrain a child that sizes ITSELF: the
+ * `<svg>` computed its own height from its own width and simply overflowed. The bound has to be
+ * where the sizing happens.
+ */
+export function plotSvgStyle(height: number): CSSProperties {
+  return {
+    width: '100%',
+    /*
+     * ⛔ `maxHeight` AND NOT `height`. With a plain `height` the drawing would stretch — strokes
+     * thicken and the trend plot's markers become ellipses. With `maxHeight` the browser computes
+     * the height from the aspect ratio as before and CLAMPS it at the height the plot was composed
+     * at; past that point `preserveAspectRatio`'s default («xMidYMid meet») centres the drawing
+     * with a little room either side, which costs nothing and distorts nothing.
+     */
+    maxHeight: `${height}px`,
+    /* ⚠️ An inline `<svg>` sits on the text baseline and carries a few px of descender space
+       under it, which reads as a gap between the plot and its table. */
+    display: 'block',
+  };
+}
+
+/**
+ * The DONUT's box — bounded, but not stretched.
+ *
+ * ⛔ `plotSvgStyle` WOULD BE WRONG FOR IT. That one sets `width: 100%`, and the donut sizes itself
+ * SQUARE on purpose: a full-card box for a 220px ring is a thousand pixels of empty space with a
+ * circle centred in it. ⟶ The donut takes only the half of walk finding M4's fix that bounds.
+ *
+ * ⚠️ AND IT IS A FUNCTION IN THIS FILE RATHER THAN AN OBJECT INLINE IN `plots.tsx` — which is
+ * where it was, and `check:inline-styles` refused it: SCREEN 600 against a budget of 599. The
+ * gate's own sentence is the instruction («move the declaration into a `*.styles.ts`»), and it is
+ * right: a style written at the render site is a style the next plot copies rather than imports.
+ */
+export function donutSvgStyle(height: number): CSSProperties {
+  return { maxHeight: `${height}px`, display: 'block' };
+}
+
 /** The legend. Present whenever there are two or more series — identity is never colour alone. */
 export const chartLegendStyle: CSSProperties = {
   display: 'flex',

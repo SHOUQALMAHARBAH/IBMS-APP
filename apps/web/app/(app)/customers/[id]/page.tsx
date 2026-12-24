@@ -78,6 +78,12 @@ import {
 } from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
+import {
+  CustomerClaimsPane,
+  CustomerComplaintsPane,
+  CustomerInvoicesPane,
+  CustomerPoliciesPane,
+} from '../../../../components/customer/CustomerRecordPanes';
 import { CustomerConsentsPane } from '../../../../components/customer/CustomerConsentsPane';
 import { CustomerDsrPane } from '../../../../components/customer/CustomerDsrPane';
 import { initialsFrom } from '../../../../lib/i18n/initials';
@@ -189,6 +195,19 @@ const PANE_KEYS = [
   'survey',
   'program',
   'market',
+  /*
+   * 🔴 WALK FINDING M19 — the half of the file that comes AFTER the sale.
+   *
+   * They sit after `market` and before the cross/up-sell panes because that is the order the
+   * work happens in: the office places a policy, a claim arrives on it, an invoice is raised
+   * against it, and a complaint is about one of the three. ⛔ Not at the end after `activity`,
+   * which would put the records an account handler opens the file FOR behind three panes about
+   * selling something else.
+   */
+  'policies',
+  'claims',
+  'invoices',
+  'complaints',
   'crosssell',
   'upsell',
   'activity',
@@ -353,7 +372,7 @@ export default function CustomerProfilePage() {
         // The MOST RECENT file, which is what "what stage is this customer at" means. A customer can
         // hold several over time — a rejection followed by a fresh capture, or a periodic re-review —
         // and the api returns them newest first.
-        if (!cancelled) setKyc(records[0] ?? null);
+        if (!cancelled) setKyc(records.items[0] ?? null);
       } catch {
         // Deliberately silent. The stage is a read ALONGSIDE the file, not the reason the page exists,
         // and an error banner for it would report the customer as unloadable when the customer loaded
@@ -450,6 +469,19 @@ export default function CustomerProfilePage() {
    */
   const canReadConsents = hasPermission(user, 'consent.manage');
   const canReadDsrs = hasPermission(user, 'dsr.log');
+  /*
+   * 🔴 WALK FINDING M19's FOUR, each on THE CODE ITS OWN LIST SCREEN ENFORCES — measured on
+   * the controllers, not guessed: `/policies` on `policy.read`, `/claims` on `claim.read`,
+   * `/invoices` on `client-accounting.read` (⚠️ there is NO `invoice.read`), and `/complaints`
+   * on `complaint.log` (⚠️ there is no `complaint.read` either).
+   *
+   * ⛔ NO CODE IS MINTED AND NO ROLE IS GRANTED ANYTHING. A reader without the code never sees
+   * the tab — decision 182 ruling 6 — and a reader with it was always entitled to these rows.
+   */
+  const canReadPolicies = hasPermission(user, 'policy.read');
+  const canReadClaims = hasPermission(user, 'claim.read');
+  const canReadInvoices = hasPermission(user, 'client-accounting.read');
+  const canReadComplaints = hasPermission(user, 'complaint.log');
   /* ⚠️ ABOVE `paneTabs` AND THEREFORE ABOVE THE `!user` GUARD, which is safe by the helper's own
      signature: `hasPermission` takes `null | undefined` and answers false. The strip is computed
      before that guard, so a read placed with the others below it is a use-before-declaration —
@@ -487,6 +519,20 @@ export default function CustomerProfilePage() {
        something its own label does not say. Caught by a spec looking for a tab called
        «Opportunities» and finding none. */
     { key: 'market', label: t('oppListHeading'), count: null },
+    /* Walk finding M19's four — CONDITIONALLY PRESENT, like the two PDPL panes above and for
+       the same reason: a tab that is visible and answers with a refusal is worse than no tab. */
+    ...(canReadPolicies
+      ? [{ key: 'policies', label: t('navPolicies'), count: null }]
+      : []),
+    ...(canReadClaims
+      ? [{ key: 'claims', label: t('navClaims'), count: null }]
+      : []),
+    ...(canReadInvoices
+      ? [{ key: 'invoices', label: t('navInvoices'), count: null }]
+      : []),
+    ...(canReadComplaints
+      ? [{ key: 'complaints', label: t('navComplaints'), count: null }]
+      : []),
     { key: 'crosssell', label: t('customerCrossSellHeading'), count: null },
     { key: 'upsell', label: t('customerUpSellHeading'), count: null },
     { key: 'activity', label: t('customerCrmHeading'), count: null },
@@ -612,6 +658,17 @@ export default function CustomerProfilePage() {
                        */
                       quotations: `/opportunities?customerId=${customer.id}`,
                       comparison: `/opportunities?customerId=${customer.id}`,
+                      /*
+                       * 🔴 WALK FINDING M19's THREE — the chain's new tail.
+                       *
+                       * This map answers «where does the act that creates this stage happen».
+                       * ⚠️ A RENEWAL CASE OPENS BY ITSELF (`/renewal-cases` says so in its own
+                       * shipped sentence), so the honest destination is the screen where a reader
+                       * can run the sweep — ⛔ not a create form that does not exist.
+                       */
+                      policy: `/policies?customerId=${customer.id}`,
+                      claim: `/claims?customerId=${customer.id}`,
+                      renewal: '/renewal-cases',
                     };
                     router.push(start[stage]);
                   }}
@@ -1184,6 +1241,28 @@ export default function CustomerProfilePage() {
                 </Card>
               </div>
             ) : null}
+            {/*
+              🔴 WALK FINDING M19 — THE RECORDS THEMSELVES, not a button to a list elsewhere.
+              ⚠️ EACH IS GUARDED BY ITS OWN CODE AS WELL AS BY `pane`: `pane` is client state and
+              `?pane=claims` is a value a reader without `claim.read` can type. The tab's absence
+              hides the door; this is the lock.
+            */}
+            {pane === 'policies' && canReadPolicies ? (
+              <CustomerPoliciesPane customerId={customer.id} />
+            ) : null}
+
+            {pane === 'claims' && canReadClaims ? (
+              <CustomerClaimsPane customerId={customer.id} />
+            ) : null}
+
+            {pane === 'invoices' && canReadInvoices ? (
+              <CustomerInvoicesPane customerId={customer.id} />
+            ) : null}
+
+            {pane === 'complaints' && canReadComplaints ? (
+              <CustomerComplaintsPane customerId={customer.id} />
+            ) : null}
+
             {pane === 'crosssell' ? (
               <div data-testid="customer-pane-crosssell">
                 <Card title={t('customerCrossSellHeading')}>

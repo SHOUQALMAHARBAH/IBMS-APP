@@ -75,10 +75,15 @@ import type { TranslationKey } from '../../lib/i18n/translations';
  */
 
 const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
-  my_rfq_awaiting_insurer: 'homeWorkRfqAwaitingInsurer',
-  my_quotation_awaiting_comparison: 'homeWorkQuotationAwaitingComparison',
-  my_needs_assessment_draft: 'homeWorkNeedsAssessmentDraft',
-  my_customer_missing_consent: 'homeWorkCustomerMissingConsent',
+  /* ── 🔴 WALK FINDINGS P1 AND F1 — and the TOTAL `Record` demanded all four words at once. ── */
+  opportunity_awaiting_rfq: 'homeWorkOpportunityAwaitingRfq',
+  invoice_awaiting_collection: 'homeWorkInvoiceAwaitingCollection',
+  reconciliation_exception_open: 'homeWorkReconciliationExceptionOpen',
+  premium_collected_not_remitted: 'homeWorkPremiumCollectedNotRemitted',
+  rfq_awaiting_insurer: 'homeWorkRfqAwaitingInsurer',
+  quotation_awaiting_comparison: 'homeWorkQuotationAwaitingComparison',
+  needs_assessment_draft: 'homeWorkNeedsAssessmentDraft',
+  customer_missing_consent: 'homeWorkCustomerMissingConsent',
   /*
    * OWNER MESSAGE 66 §8 — and the TOTAL `Record` demanded all five the moment the union grew,
    * which is the mechanism that makes a new source without a word a build failure rather than a
@@ -107,10 +112,14 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
  * times in this file alone.
  */
 const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
-  my_rfq_awaiting_insurer: 'homeActRfqAwaitingInsurer',
-  my_quotation_awaiting_comparison: 'homeActQuotationAwaitingComparison',
-  my_needs_assessment_draft: 'homeActNeedsAssessmentDraft',
-  my_customer_missing_consent: 'homeActCustomerMissingConsent',
+  opportunity_awaiting_rfq: 'homeActOpportunityAwaitingRfq',
+  invoice_awaiting_collection: 'homeActInvoiceAwaitingCollection',
+  reconciliation_exception_open: 'homeActReconciliationExceptionOpen',
+  premium_collected_not_remitted: 'homeActPremiumCollectedNotRemitted',
+  rfq_awaiting_insurer: 'homeActRfqAwaitingInsurer',
+  quotation_awaiting_comparison: 'homeActQuotationAwaitingComparison',
+  needs_assessment_draft: 'homeActNeedsAssessmentDraft',
+  customer_missing_consent: 'homeActCustomerMissingConsent',
   claim_open: 'homeActClaimOpen',
   complaint_open: 'homeActComplaintOpen',
   dsr_open: 'homeActDsrOpen',
@@ -161,13 +170,35 @@ const CREATE_LABEL: Record<HomeCreateKind, TranslationKey> = {
   complaint: 'homeCreateComplaint',
 };
 
+/**
+ * 🔴 WHERE «ابدأ جديد» ACTUALLY GOES — walk findings K2, P2, M1 and L1.
+ *
+ * ## WHAT THESE SIX USED TO BE
+ *
+ * Four of them were the LIST screen: `/leads`, `/customers`, `/needs-assessments`, `/claims`. A
+ * reader who pressed «ابدأ جديد: مطالبة» landed on the claims list — which, for the claims
+ * officer, is the screen they were already looking at. The coordinator's words: «يفتح قائمة
+ * المطالبات نفسها». «ابدأ جديد» that starts nothing is a label that is simply untrue.
+ *
+ * ⟶ **Each one opens the ACT now**, by the shape that screen already has: a `?new=1` the list
+ *   reads to open its own create panel, or the create route where one exists.
+ *
+ * ⛔ AND `?new=1` IS READ ONCE INTO STATE BY EACH SCREEN, never used as the open condition
+ * directly — with the query string as the condition, pressing «إغلاق» re-opens the panel on the
+ * next render and the reader is trapped.
+ *
+ * ⚠️ `/rfqs/new` IS UNCHANGED HERE AND WAS FIXED AT THE OTHER END. It answered «لم تُحدَّد فرصة»
+ * (walk P2) because an RFQ needs an opportunity and home cannot know which; the route offers the
+ * opportunities that are ready for one instead of refusing. A different href would have hidden
+ * that rather than fixed it.
+ */
 const CREATE_HREF: Record<HomeCreateKind, string> = {
-  lead: '/leads',
-  customer: '/customers',
-  needs_assessment: '/needs-assessments',
+  lead: '/leads?new=1',
+  customer: '/customers/new',
+  needs_assessment: '/needs-assessments/new',
   rfq: '/rfqs/new',
-  claim: '/claims',
-  complaint: '/complaints',
+  claim: '/claims?notify=1',
+  complaint: '/complaints?new=1',
 };
 
 export default function HomePage() {
@@ -373,10 +404,24 @@ export default function HomePage() {
         <section style={homeSectionStyle} data-home-create>
           <h2 style={homeGroupHeadingStyle}>{t('commonStartNew')}</h2>
           <div style={homeCreateRowStyle}>
+            {/*
+              🔴 BUTTONS, NOT BARE TEXT — walk findings M1 and L1, the same complaint from two
+              roles: «ابدأ جديد / شكوى» نصّ عارٍ بلا شكل زرّ».
+              ⚠️ A `Button` WITH `router.push`, NOT A `Link` WEARING A BUTTON'S CLASS. `Button`
+              renders a `<button>` and nothing else — measured, it takes no `href` — and nesting
+              an anchor inside one is markup no two browsers resolve alike. ⛔ And a bare `<a>`
+              with the variant class copied onto it would be the raw control `check:raw-controls`
+              exists to count.
+            */}
             {home.create.map((kind) => (
-              <Link key={kind} href={CREATE_HREF[kind]} data-home-create-action={kind}>
+              <Button
+                key={kind}
+                variant="secondary"
+                onClick={() => router.push(CREATE_HREF[kind])}
+                data-home-create-action={kind}
+              >
                 {t(CREATE_LABEL[kind])}
-              </Link>
+              </Button>
             ))}
           </div>
         </section>

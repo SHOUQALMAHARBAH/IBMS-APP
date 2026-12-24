@@ -246,7 +246,17 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # cell -- a permanently-expanded edit form inside the table, beside a column already showing the
 # value it edited. Decision 195 ruling 2: the row opens its detail BESIDE it, so one named control
 # per row opens the side panel the screen already had. Read in a capture (199), not in the source.
-SCREEN_BUDGET = 213
+# 🔴 213 -> 210 on 2026-12-22 (message 77 row 8, walk finding A25): «التأكيد يظهر أعلى الصفحة
+# والموظف في أسفلها — يضغط ولا يرى شيئاً. (الحذف نفسه يعمل.)» The role screen's delete
+# confirmation was a hand-rolled `<section>` after the table with two raw `<button>`s in it, plus
+# a third raw `<button>` to open it. ⟶ `ConfirmButton`, which this product has had since message
+# 65 §2: one dialog over a backdrop, centred, focus trapped, named after the record. ⛔ The
+# primitive was not missing — its adoption was, which is the same finding `Toast` produced one
+# part earlier in this very message.
+# 210 → 206: walk findings S5, A10 and O9/O12. The revocation checklist's four raw buttons
+# became `Button`, and the insurer deactivation block moved into a `SidePanel` whose footer
+# carries its own.
+SCREEN_BUDGET = 206
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
@@ -257,7 +267,7 @@ SCREEN_BUDGET = 213
 # pressable»), the SCREEN budget read 261 against 260, and the honest answer to «a control a screen
 # improvised» is a primitive rather than a bigger screen budget. ⟶ The shape moved into
 # `components/ui/`, where the next of the ~36 untemplated routes can use the same one.
-UI_BUDGET = 14
+UI_BUDGET = 13
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -273,7 +283,16 @@ UI_SITES: dict[str, str] = {
         "a confirm-in-place control: a trigger and two answers, all three needing their own "
         "element because the middle state is a form"
     ),
-    "apps/web/components/ui/EntitySearch.tsx": "each result row is a button that picks it",
+    # 🔴 PAID 2026-12-24 — WALK FINDING A19, and the stale direction is what forced the
+    # deletion into this commit.
+    #
+    # `EntitySearch.tsx` was declared here as «each result row is a button that picks it». Its
+    # last bare `<button>` was the «مسح» control, which is the product's own `Button` now:
+    # the browser's default padding made it 39px against a 37px box, so the picker rose two
+    # pixels the moment it appeared and every field below it dropped.
+    #
+    # ⚠️ AND THE BUDGET FELL WITH IT, 14 → 13, which is the ratchet working: a fall is lowered
+    # in the commit that earns it, never later.
     "apps/web/components/ui/Pagination.tsx": "previous and next",
     "apps/web/components/ui/OpenableCard.tsx": (
         "a CARD THAT IS ONE CONTROL -- owner decision 195 ruling 2's «every stage and every card "

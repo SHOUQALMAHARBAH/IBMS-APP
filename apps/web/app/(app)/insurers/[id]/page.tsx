@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { SidePanel } from '../../../../components/ui/SidePanel';
 import { organisationInitials } from '../../../../lib/i18n/initials';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -276,108 +277,135 @@ export default function InsurerDetailPage() {
                     {t('insReactivateButton')}
                   </button>
                 )
-              ) : (
-                <div>
-                  {confirming === 'DEACTIVATE' ? (
-                    <div style={impactPanelStyle} data-impact-panel="">
-                      <h3 style={{ margin: 0, fontSize: '1rem' }}>{t('insImpactHeading')}</h3>
-                      <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-                        {t('insImpactIntro')}
-                      </p>
-                      {impactError ? (
-                        <ErrorState title={impactError} />
-                      ) : impact === null ? (
-                        <SkeletonList rows={4} label={t('insImpactLoading')} />
-                      ) : (
-                        <dl style={{ margin: 0 }}>
-                          <div style={impactRowStyle}>
-                            <dt>{t('insImpactInForce')}</dt>
-                            <dd style={impactCountStyle} data-impact="in-force">
-                              {impact.policiesInForce}
-                            </dd>
-                          </div>
-                          <div style={impactRowStyle}>
-                            {/* Emphasised, and NOT added to the figure above: this is work the insurer
-                                still owes. The API reports the two separately for that reason. */}
-                            <dt>{t('insImpactInIssuance')}</dt>
-                            <dd
-                              style={impactCountAttentionStyle}
-                              data-impact="in-issuance"
-                            >
-                              {impact.policiesInIssuance}
-                            </dd>
-                          </div>
-                          <div style={impactRowStyle}>
-                            <dt>{t('insImpactRenewals')}</dt>
-                            <dd style={impactCountStyle} data-impact="renewals">
-                              {impact.openRenewalCases}
-                            </dd>
-                          </div>
-                          <div style={impactRowStyle}>
-                            <dt>{t('insImpactRfqs')}</dt>
-                            <dd style={impactCountStyle} data-impact="rfqs">
-                              {impact.pendingRfqSubmissions}
-                            </dd>
-                          </div>
-                          <div style={impactRowStyle}>
-                            <dt>{t('insImpactInvoices')}</dt>
-                            <dd style={impactCountStyle} data-impact="invoices">
-                              {impact.unsettledInvoices}
-                            </dd>
-                          </div>
-                        </dl>
-                      )}
-                    </div>
-                  ) : null}
-    
-                  <label
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.25rem',
-                      marginTop: '0.75rem',
-                    }}
-                  >
-                    {confirming === 'DEACTIVATE'
-                      ? t('insDeactivateReasonLabel')
-                      : t('insReactivateReasonLabel')}
-                    <input
-                      aria-label={
-                        confirming === 'DEACTIVATE'
-                          ? t('insDeactivateReasonLabel')
-                          : t('insReactivateReasonLabel')
-                      }
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      required={confirming === 'DEACTIVATE'}
-                    />
-                  </label>
-    
-                  {statusError ? (
-                    <ErrorState title={statusError} />
-                  ) : null}
-    
-                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                    <button type="button" disabled={busy} onClick={() => void confirm()}>
-                      {busy
-                        ? t('insStatusBusyButton')
-                        : confirming === 'DEACTIVATE'
-                          ? t('insDeactivateConfirmButton')
-                          : t('insReactivateConfirmButton')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
+                ) : (
+                  <>
+                    {/*
+                      🔴 WALK FINDING A10 — «ما سيتأثر» IS A SIDE PANEL NOW.
+
+                      It was wedged into the record head's ACTION AREA: the impact figures,
+                      the reason box and the two buttons all expanded in place of a button,
+                      pushing the head of the record down the screen and leaving the reader
+                      reading a consequential decision in the narrow strip a control lives in.
+
+                      ⛔ NOTHING ABOUT THE ACT CHANGED. The same impact read, the same
+                      required reason, the same two buttons — `SidePanel` is where decision
+                      195 ruling 2 puts a form opened from an edge control, and the figures a
+                      reader is weighing need the room it gives.
+                    */}
+                    <SidePanel
+                      open
+                      heading={t('insImpactHeading')}
+                      closeLabel={t('commonClose')}
+                      testId="insurer-status-panel"
+                      onClose={() => {
                         setConfirming(null);
                         setImpact(null);
                         setStatusError(null);
                       }}
+                      footer={(
+                        <>
+                        <button type="button" disabled={busy} onClick={() => void confirm()}>
+                        {busy
+                        ? t('insStatusBusyButton')
+                        : confirming === 'DEACTIVATE'
+                        ? t('insDeactivateConfirmButton')
+                        : t('insReactivateConfirmButton')}
+                        </button>
+                        <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                        setConfirming(null);
+                        setImpact(null);
+                        setStatusError(null);
+                        }}
+                        >
+                        {t('insStatusCancelButton')}
+                        </button>
+                        </>
+                      )}
                     >
-                      {t('insStatusCancelButton')}
-                    </button>
-                  </div>
-                </div>
+                      {confirming === 'DEACTIVATE' ? (
+                      <div style={impactPanelStyle} data-impact-panel="">
+                      <h3 style={{ margin: 0, fontSize: '1rem' }}>{t('insImpactHeading')}</h3>
+                      <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
+                      {t('insImpactIntro')}
+                      </p>
+                      {impactError ? (
+                      <ErrorState title={impactError} />
+                      ) : impact === null ? (
+                      <SkeletonList rows={4} label={t('insImpactLoading')} />
+                      ) : (
+                      <dl style={{ margin: 0 }}>
+                      <div style={impactRowStyle}>
+                      <dt>{t('insImpactInForce')}</dt>
+                      <dd style={impactCountStyle} data-impact="in-force">
+                      {impact.policiesInForce}
+                      </dd>
+                      </div>
+                      <div style={impactRowStyle}>
+                      {/* Emphasised, and NOT added to the figure above: this is work the insurer
+                      still owes. The API reports the two separately for that reason. */}
+                      <dt>{t('insImpactInIssuance')}</dt>
+                      <dd
+                      style={impactCountAttentionStyle}
+                      data-impact="in-issuance"
+                      >
+                      {impact.policiesInIssuance}
+                      </dd>
+                      </div>
+                      <div style={impactRowStyle}>
+                      <dt>{t('insImpactRenewals')}</dt>
+                      <dd style={impactCountStyle} data-impact="renewals">
+                      {impact.openRenewalCases}
+                      </dd>
+                      </div>
+                      <div style={impactRowStyle}>
+                      <dt>{t('insImpactRfqs')}</dt>
+                      <dd style={impactCountStyle} data-impact="rfqs">
+                      {impact.pendingRfqSubmissions}
+                      </dd>
+                      </div>
+                      <div style={impactRowStyle}>
+                      <dt>{t('insImpactInvoices')}</dt>
+                      <dd style={impactCountStyle} data-impact="invoices">
+                      {impact.unsettledInvoices}
+                      </dd>
+                      </div>
+                      </dl>
+                      )}
+                      </div>
+                      ) : null}
+                      
+                      <label
+                      style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
+                      marginTop: '0.75rem',
+                      }}
+                      >
+                      {confirming === 'DEACTIVATE'
+                      ? t('insDeactivateReasonLabel')
+                      : t('insReactivateReasonLabel')}
+                      <input
+                      aria-label={
+                      confirming === 'DEACTIVATE'
+                      ? t('insDeactivateReasonLabel')
+                      : t('insReactivateReasonLabel')
+                      }
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      required={confirming === 'DEACTIVATE'}
+                      />
+                      </label>
+                      
+                      {statusError ? (
+                      <ErrorState title={statusError} />
+                      ) : null}
+                      
+                    </SidePanel>
+                  </>
               )}
             </section>
           ) : null

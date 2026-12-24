@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 
 import type { DataAttributes } from './data-attributes';
@@ -10,31 +10,44 @@ import {
   dateFieldLabel,
   dateFieldWrap,
 } from './design-system.styles';
-import {
-  DateEcho,
-  FieldError,
-  localDateOrderPlaceholder,
-  MonthEcho,
-  todayForDateInput,
-} from './Field';
+import { Button } from './Button';
+import { DateEcho, FieldError, MonthEcho, todayForDateInput } from './Field';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { datePlaceholderWrap, datePlaceholderText } from './field.styles';
+import {
+  dateBoxCalendarButton,
+  dateBoxPicker,
+  dateBoxRow,
+  dateBoxTextInput,
+} from './field.styles';
 
 /*
  * ONE DATE CONTROL FOR THE WHOLE PRODUCT. Owner message 65 §2's «Arabic date picker … date shape
  * per decision 156, `max=today` where 172/20 applies», replacing the hand-rolled
  * `<label>` + `<input type="date">` pairs on the demo path.
  *
- * ## ⛔ IT IS STILL `<input type="date">`, AND THAT IS A DECISION RATHER THAN A SHORTCUT
+ * ## 🔴 THE READER TYPES INTO THE PRODUCT'S OWN BOX — WALK PATTERN ن٧, 22 DECEMBER
  *
- * A hand-built calendar grid would have to reimplement: the whole Arabic month and weekday
- * vocabulary (⛔ which nobody here may invent — decision 125, and 180's amendment covers refusal
- * sentences, not calendars), keyboard entry in two scripts, the reader's own locale for the first
- * day of the week, and a date's accessible announcement. The browser already has every one of
- * those, in the reader's own language, tested against their own screen reader.
+ * **«ن٧ native date inputs — «شهر/يوم/سنة»: none left.»** Every header in this file used to argue
+ * the opposite, and the argument had one true premise and one false conclusion.
  *
- * ⟶ What the product was ACTUALLY missing is the four things around the control, which is what
- *   this composes:
+ * TRUE: `<input type="date">` draws its segments in the USER AGENT's order, which no page setting
+ * reaches — measured in Chromium with `lang` unset, `en-GB` and `ar-JO`, all three identical. So
+ * while the browser owned the box, a placeholder could only MIRROR that order, and
+ * `localDateOrderPlaceholder` did exactly that: on a machine set to US English it rendered the
+ * owner's three words as **«شهر/يوم/سنة»**, which is the string her walk names. ⚠️ Translating the
+ * mirror was the furthest that design could go — and it is not where she asked it to stop.
+ *
+ * FALSE: that the only alternative was a hand-built calendar inventing the Arabic month and
+ * weekday vocabulary (decision 125). ⟶ **The box and the calendar are separable.** The visible
+ * control is now the product's own text box — ISO order, the owner's own «سنة-شهر-يوم» as a real
+ * `placeholder`, `inputMode="numeric"` — and the browser's calendar is kept BEHIND A BUTTON on a
+ * picker-only input, so nothing invents a month name and nothing loses a picker.
+ *
+ * ⛔ AND THE ORDER IS NOT A GUESS NOW, IT IS THE VALUE'S OWN. `YYYY-MM-DD` is what the field holds,
+ * what every api takes and what `DateEcho` reads; a reader typing the order the box asks for types
+ * the order the field stores, which is the one thing the mirrored placeholder could never promise.
+ *
+ * ⟶ And the four things around the control are unchanged:
  *
  *     1. THE ECHO. `DateEcho` renders the chosen day through `formatDate` (decision 156), so a
  *        reader can see that `02/03` was understood as the day they meant. The native control's
@@ -51,9 +64,15 @@ import { datePlaceholderWrap, datePlaceholderText } from './field.styles';
  *
  * ## ⚠️ AND `notFuture` IS NOT THE RULE
  *
- * `max` is enforced by the browser and bypassed by any request that does not come from the form.
- * `@IsNotFutureDate` on the api is the half that holds, and it shares its constant with
+ * The ceiling is enforced where the reader is and bypassed by any request that does not come from
+ * the form. `@IsNotFutureDate` on the api is the half that holds, and it shares its constant with
  * `parseHistoricalInstant`. Both exist because the picker is where a reader finds out.
+ *
+ * 🔴 AND THE ENFORCEMENT MOVED WITH THE BOX. A text input has no `max`: `rangeOverflow` cannot
+ * fire on one, so handing the segments to the product would have silently deleted the ceiling from
+ * nine call sites that set one. ⟶ `DateBox` re-asserts both bounds through `setCustomValidity`,
+ * which `nativeFieldErrors` already prefers over every derived sentence — the path `EntitySearch`
+ * opened — so `Form` renders the refusal under the field exactly as it did before.
  */
 
 export interface DateFieldProps extends DataAttributes {
@@ -122,38 +141,34 @@ export function DateField({
         {label}
       </label>
       {/*
-        🔴 THE BROWSER'S `mm/dd/yyyy` IS HIDDEN WHILE THE FIELD IS EMPTY — row 1 of message 73.
-        `globals.css` makes the native segments transparent for `[data-empty='true']:not(:focus)`,
-        and this says the same thing in the reader's own words, in the order this browser actually
-        draws. ⛔ `pointer-events: none`, so the overlay cannot take a click the control needs.
+        THE BOX, THE CALENDAR BUTTON AND THE ECHO — all three in `DateBox`, which is the only
+        place in this product a date is drawn.
+
+        ⚠️ AND IT CARRIES THE ECHO, which is why there is no second `DateEcho` below: message 73's
+        overlay used to live here and the echo there, and leaving both would print the chosen day
+        twice under every date on every screen.
       */}
-      <span style={datePlaceholderWrap}>
-        <input
-          id={id}
-          name={name}
-          type="date"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          min={min}
-          max={ceiling}
-          required={required}
-          disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          data-testid={testId}
-          data-date-max={ceiling}
-          data-empty={value === '' ? 'true' : undefined}
-          style={dateFieldInput}
-        />
-        {value === '' ? <DateOrderPlaceholder /> : null}
-      </span>
+      <DateBox
+        boundsLabel={label}
+        min={min}
+        max={ceiling}
+        inputProps={{
+          id,
+          name,
+          value,
+          onChange: (e) => onChange(e.target.value),
+          required,
+          disabled,
+          'aria-invalid': error ? true : undefined,
+          'aria-describedby': describedBy || undefined,
+          'data-testid': testId,
+        }}
+      />
       {hint ? (
         <p id={hintId} style={dateFieldHint}>
           {hint}
         </p>
       ) : null}
-      {/* The echo of what the control understood, in the shape decision 156 ruled. */}
-      <DateEcho value={value} />
       {/* Her sentence, under the field. ⛔ Not beside it, and ⛔ not a second error path. */}
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>
@@ -192,6 +207,7 @@ export function DateField({
 export function DateInput({
   notFuture = false,
   max,
+  boundsLabel,
   style,
   ...rest
 }: {
@@ -201,6 +217,18 @@ export function DateInput({
   notFuture?: boolean;
   min?: string;
   max?: string;
+  /**
+   * The words over this control, for `{الخانة}` in the owner's own bound sentences.
+   *
+   * ⚠️ IT IS NOT READ FROM THE `Field` AROUND IT, and the attempt is recorded so nobody repeats
+   * it: `form-errors.ts` carries errors, a clear and a registration, and deliberately NOT the
+   * labels map — that lives on `Form`'s own props, two components above this one. ⟶ Widening the
+   * context to publish labels would make every `Field` write to it on mount for the sake of nine
+   * call sites, so the word is passed instead.
+   *
+   * ⛔ Without it a bound is still enforced; the sentence just falls back to the slot-free one.
+   */
+  boundsLabel?: string;
   style?: CSSProperties;
 } & Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -212,22 +240,14 @@ export function DateInput({
    * earlier of the two, which the caller knows and this component does not.
    */
   const ceiling = max ?? (notFuture ? todayForDateInput() : undefined);
-  const empty = String(rest.value ?? '') === '';
   return (
-    <>
-      <span style={datePlaceholderWrap}>
-        <input
-          {...rest}
-          type="date"
-          max={ceiling}
-          data-date-max={ceiling}
-          data-empty={empty ? 'true' : undefined}
-          style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
-        />
-        {empty ? <DateOrderPlaceholder /> : null}
-      </span>
-      <DateEcho value={String(rest.value ?? '')} />
-    </>
+    <DateBox
+      boundsLabel={boundsLabel}
+      min={rest.min}
+      max={ceiling}
+      style={style}
+      inputProps={rest}
+    />
   );
 }
 
@@ -247,14 +267,241 @@ export function DateInput({
  * description here would be the same fact twice on every focus — the call `DateEcho` already
  * records one component over.
  */
-function DateOrderPlaceholder() {
+function DateBox({
+  boundsLabel,
+  min,
+  max,
+  style,
+  inputProps,
+}: {
+  boundsLabel?: string;
+  min?: string;
+  max?: string;
+  style?: CSSProperties;
+  /*
+   * ⚠️ `& DataAttributes`, AND THE TYPE'S OWN HEADER SAYS WHY. A hyphenated JSX attribute is
+   * exempt from excess-property checking, so `data-testid` on a JSX element compiles against any
+   * component and goes nowhere — but this is an object LITERAL rather than JSX, where the check
+   * does apply, and `tsc` refused it by name. ⟶ Declaring the family is the same repair
+   * `data-attributes.ts` made five times over, reached from the other direction.
+   */
+  inputProps: React.InputHTMLAttributes<HTMLInputElement> & DataAttributes;
+}) {
   const { t } = useLanguage();
-  const shape = localDateOrderPlaceholder(t('dashDatePlaceholder'));
-  if (shape === null) return null;
+  const textRef = useRef<HTMLInputElement | null>(null);
+  const pickerRef = useRef<HTMLInputElement | null>(null);
+  const pickerId = useId();
+  const value = String(inputProps.value ?? '');
+
+  /*
+   * 🔴 THE BOUNDS, RE-ASSERTED WHERE THE READER IS.
+   *
+   * A text input has no `max`, so `rangeOverflow` can never fire on one and the nine call sites
+   * that set a ceiling would have lost it in silence. ⟶ `setCustomValidity`, which
+   * `nativeFieldErrors` prefers over every rule it could derive — so `Form` renders the sentence
+   * under the field and focuses it, unchanged.
+   *
+   * ⛔ THE SENTENCES ARE THE OWNER'S, ALL THREE. «{الخانة} لا تزيد على {الأعلى}.» (#13) and
+   * «{الخانة} لا تقلّ عن {الأدنى}.» (#12) take the field's words and the bound; where this control
+   * was given no words, the slot-free «هذا التاريخ سجلّ لما وقع فعلاً…» (#20) is used instead —
+   * ⚠️ and only when the ceiling IS today, because that is the only case it is true of. A param
+   * with no slot is discarded in silence, which `domain-refusal-slots.test.ts` exists to catch.
+   *
+   * ⚠️ AND A HALF-TYPED VALUE IS NOT OUT OF RANGE. `2026-` compares as a string below every
+   * bound; the shape is `pattern`'s to refuse, and reporting both at once would put a ceiling
+   * sentence under a box whose problem is that it is unfinished.
+   */
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      el.setCustomValidity('');
+      return;
+    }
+    const today = todayForDateInput();
+    if (max !== undefined && value > max) {
+      el.setCustomValidity(
+        boundsLabel
+          ? t('errAboveMaximum', { الخانة: boundsLabel, الأعلى: max })
+          : max === today
+            ? t('errPastEventDate')
+            : '',
+      );
+      return;
+    }
+    if (min !== undefined && value < min) {
+      el.setCustomValidity(
+        boundsLabel ? t('errBelowMinimum', { الخانة: boundsLabel, الأدنى: min }) : '',
+      );
+      return;
+    }
+    el.setCustomValidity('');
+  }, [value, min, max, boundsLabel, t]);
+
   return (
-    <span aria-hidden="true" data-date-placeholder={shape} style={datePlaceholderText}>
-      {shape}
-    </span>
+    <>
+      <span style={dateBoxRow}>
+        <input
+          {...inputProps}
+          ref={textRef}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          /*
+           * ⚠️ THE SHAPE IS REFUSED BY `pattern` AND NOT BY A KEY FILTER. Blocking keystrokes
+           * breaks paste, the Arabic numeral keyboard and every assistive input; `pattern` fails
+           * at submit, where `Form` already has a sentence for it (#7, «matches»).
+           */
+          pattern="\d{4}-\d{2}-\d{2}"
+          placeholder={t('dashDatePlaceholder')}
+          data-date-order={t('dashDatePlaceholder')}
+          data-date-min={min}
+          data-date-max={max}
+          style={style ? { ...dateBoxTextInput, ...style } : dateBoxTextInput}
+        />
+        <CalendarButton pickerRef={pickerRef} disabled={inputProps.disabled} />
+        {/*
+          ⛔ THE BROWSER'S CALENDAR, KEPT — and this is the ONE `<input type="date">` left in the
+          product. It draws nothing: `aria-hidden`, out of the tab order, no `name`, so it is in
+          no form payload and `nativeFieldErrors` never sees it. Its only job is to be the thing
+          `showPicker()` is called on, in the reader's own language, with the month and weekday
+          vocabulary nobody here may invent (decision 125).
+
+          ⚠️ IT IS RENDERED, NOT `display: none` — `showPicker()` throws `InvalidStateError` on an
+          element that is not being rendered, so it is a zero-opacity box inside the button.
+        */}
+        <input
+          id={pickerId}
+          ref={pickerRef}
+          type="date"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={value}
+          min={min}
+          max={max}
+          disabled={inputProps.disabled}
+          onChange={inputProps.onChange}
+          data-date-picker-for={inputProps.name ?? inputProps.id ?? ''}
+          style={dateBoxPicker}
+        />
+      </span>
+      <DateEcho value={value} />
+    </>
+  );
+}
+
+/* ⛔ A MODULE CONSTANT, NOT AN INLINE ARROW. An unstable `subscribe` makes React tear down and
+   re-establish the subscription on every single render. */
+function subscribeNothing(): () => void {
+  return () => {
+    /* `showPicker` does not come and go while a page is open. */
+  };
+}
+
+function getShowPickerSupport(): boolean {
+  return (
+    typeof HTMLInputElement !== 'undefined' &&
+    typeof HTMLInputElement.prototype.showPicker === 'function'
+  );
+}
+
+/* The server renders no button: it cannot know, and a button that vanishes on hydration is worse
+   than one that appears. */
+function getShowPickerServerSnapshot(): boolean {
+  return false;
+}
+
+/**
+ * The button that opens the browser's calendar.
+ *
+ * ## ⛔ IT REMOVES ITSELF WHERE `showPicker` DOES NOT EXIST
+ *
+ * «A control a role cannot use does not exist on their screen» is this product's rule for
+ * permissions, and the same reasoning answers a missing browser API: a calendar button on a
+ * runtime with no `showPicker` is a control that does nothing when pressed. ⟶ It is not rendered
+ * at all, and the text box — which is the whole control now — is unaffected.
+ *
+ * ⚠️ AND THE CHECK CANNOT BE IN THE RENDER, because `HTMLInputElement` is not defined while the
+ * page is being rendered on the server — see `getShowPickerServerSnapshot` below.
+ */
+function CalendarButton({
+  pickerRef,
+  disabled,
+}: {
+  pickerRef: React.RefObject<HTMLInputElement | null>;
+  disabled?: boolean;
+}) {
+  const { t } = useLanguage();
+  /*
+   * ⚠️ `useSyncExternalStore`, AND `eslint` IS WHAT SENT IT HERE. The first draft read the feature
+   * in an effect and called `setSupported`, which `react-hooks/set-state-in-effect` refused by
+   * name — correctly: that is a cascading render on every date control on the screen.
+   *
+   * ⟶ This is the pattern the product already uses THREE TIMES for exactly this shape
+   *   (`nav-open-groups.ts`, `nav-rail-collapsed.ts`, `theme-preference.ts`): a value that only
+   *   the client can know, with `getServerSnapshot` supplying what the server must render.
+   *
+   * ⛔ `subscribe` IS A NO-OP ON PURPOSE — a browser does not grow `showPicker` while the page is
+   * open, so there is nothing to subscribe to. ⚠️ It must still be a STABLE reference, or React
+   * re-subscribes on every render; it is a module constant below for that reason.
+   */
+  const supported = useSyncExternalStore(
+    subscribeNothing,
+    getShowPickerSupport,
+    getShowPickerServerSnapshot,
+  );
+
+  if (!supported) return null;
+  return (
+    /*
+     * ⛔ `Button`, NOT A RAW `<button>` — AND `check:raw-controls` IS WHAT SAID SO, by name:
+     * *«a primitive hand-rolling a control that `Button` already provides is the defect this gate
+     * is about, one layer in»*. The first draft of this file was exactly that, and the gate also
+     * read its exact budget 15 against 14. ⟶ Nothing is declared; the primitive is used.
+     *
+     * ⚠️ AND IT CARRIES THE FOCUS RING, THE DISABLED TREATMENT AND THE HOVER FILL for free, which
+     * a hand-rolled square would each have had to restate — three more places for this one button
+     * to drift from every other button in the product.
+     */
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      disabled={disabled}
+      /*
+       * ⚠️ THE WORD IS ALREADY SHIPPED. «التقويم» is in this product's register three times over
+       * (`slapCalendar`, `slapHolidayCalendar`, `slapCreateCalendar`), so nothing is written here
+       * — decision 180 ruling 1 hands the engineer refusals and errors, not labels, and a label
+       * that already exists in Arabic is used rather than invented.
+       */
+      /*
+       * 🔴 THE NAME IS «التقويم» ALONE, AND THE FIRST DRAFT'S WAS A REAL DEFECT.
+       *
+       * It read `${t('commonCalendar')} — ${label}`, so the BUTTON's accessible name contained
+       * the FIELD's. ⟶ Every `getByLabel('تاريخ الرصيد')` in the suite then resolved to two
+       * elements and **32 specs failed at once** — which is the a11y tree saying, correctly, that
+       * two controls now answer to one name.
+       *
+       * ⚠️ AND SEVERAL BUTTONS NAMED «التقويم» ON ONE SCREEN IS THE RIGHT ANSWER, not a
+       * compromise: it is exactly what the native control did — its picker indicator carries no
+       * per-field name either — and each one sits inside its own labelled field, which is how a
+       * screen reader reports where it is.
+       */
+      aria-label={t('commonCalendar')}
+      data-date-calendar=""
+      onClick={() => {
+        const el = pickerRef.current;
+        if (!el) return;
+        try {
+          el.showPicker();
+        } catch {
+          /* A runtime that has the method and refuses the call leaves the text box, which works. */
+        }
+      }}
+      style={dateBoxCalendarButton}
+    >
+      <span aria-hidden="true">📅</span>
+    </Button>
   );
 }
 

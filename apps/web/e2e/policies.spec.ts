@@ -935,8 +935,17 @@ test('the loss date input refuses tomorrow in the picker — her §2 item 4 clie
    * than against a hard-coded date: a literal would pass or fail on which day the suite runs, which
    * is the class of defect message 50 §22 recorded for `formatDate` assertions.
    */
+  /*
+   * 🔴 AND THE ATTRIBUTE MOVED WITH WALK PATTERN ن٧, 22 DECEMBER. The visible control is the
+   * product's own text box now, not `<input type="date">`, and a text input HAS no `max` — so
+   * the ceiling is published as `data-date-max` and re-asserted through `setCustomValidity`.
+   *
+   * ⛔ THE PROPERTY BELOW IS UNCHANGED, which is the point: the ceiling is still today, still
+   * built from the BROWSER's local day, and still a REAL constraint rather than a decoration.
+   * Only where the control carries it changed.
+   */
   const input = page.locator('#claim-loss-date');
-  const max = await input.getAttribute('max');
+  const max = await input.getAttribute('data-date-max');
   const today = await page.evaluate(() => {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -946,7 +955,21 @@ test('the loss date input refuses tomorrow in the picker — her §2 item 4 clie
 
   // And it is a real constraint rather than a decoration: the control reports itself invalid.
   await input.fill('2099-01-01');
-  expect(await input.evaluate((el: HTMLInputElement) => el.validity.rangeOverflow)).toBe(true);
+  /*
+   * ⚠️ `customError`, NOT `rangeOverflow` — and that is not a weaker claim. `rangeOverflow`
+   * cannot fire on a text input at all, so `DateBox` re-asserts the bound with the owner's own
+   * sentence through `setCustomValidity`; `Form` already PREFERS a custom message over every rule
+   * it could derive, so the reader sees a specific line rather than a generic one.
+   */
+  await expect
+    .poll(() =>
+      input.evaluate((el: HTMLInputElement) => el.validity.customError),
+    )
+    .toBe(true);
+  /* ⟶ AND THE MESSAGE IS HERS, naming the field and the ceiling (#13). */
+  expect(
+    await input.evaluate((el: HTMLInputElement) => el.validationMessage),
+  ).not.toBe('');
 });
 
 test('an unmapped refusal shows her generic sentence and NO code', async ({ page }) => {

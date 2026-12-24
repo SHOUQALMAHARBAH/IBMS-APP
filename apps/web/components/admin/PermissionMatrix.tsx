@@ -77,7 +77,27 @@ export function PermissionMatrix({
 }) {
   const { t, language } = useLanguage();
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  /*
+   * 🔴 THERE IS NO `open` STATE ANY MORE, AND REMOVING IT IS THE FIX — 22 December.
+   *
+   * This held `useState<Set<string>>` and rendered `<details open={isOpen}>`, syncing back from
+   * `onToggle`. ⛔ That is a race the component cannot win: **`toggle` is an ASYNCHRONOUS event**.
+   * The browser opens the element, and the `toggle` event is queued — so ANY re-render that
+   * lands in between re-applies `open={false}` and snaps the module shut before React is ever
+   * told it was opened.
+   *
+   * ⚠️ AND A PARENT RE-RENDER ON THE SAME CLICK IS ORDINARY. Walk finding A24 gave the English
+   * name field an `onBlur`, and clicking a module header BLURS it — so expanding a module after
+   * touching that box stopped working entirely. ⟶ Isolated by bisection: pre-A24
+   * `RoleCreateForm` + this component = pass; A24 with only its `onBlur` removed = pass.
+   *
+   * ⛔ IT WAS NOT A TEST ARTIFACT. A reader who types a name and then opens a module meets
+   * exactly this, and nothing in the product told anyone.
+   *
+   * ⟶ The DOM owns a `<details>` the reader toggles, which is what `<details>` is for. React
+   *   forces `open` ONLY while a search is running, because a result must reveal what it
+   *   matched; with no query the attribute is `undefined` and React leaves the element alone.
+   */
 
   const modules = useMemo(() => buildMatrix(catalogue), [catalogue]);
   const normalisedQuery = query.trim().toLowerCase();
@@ -282,12 +302,33 @@ export function PermissionMatrix({
             `data-crud-family` keeps the family string for the tests. */}
         {/* Same as the toggle row above: the family's ratified Arabic name is text, and the
             English half still renders an identifier. */}
+        {/*
+          🔴 WALK FINDING A24 — THE SUBJECT CARRIES AN ID, SO EVERY CHECKBOX BESIDE IT IS NAMED.
+          ════════════════════════════════════════════════════════════════════════════════════
+
+          Each verb box is wrapped in a `<label>` whose text is the verb alone — «عرض», «إنشاء»
+          — so a reader using a screen reader hears «عرض» dozens of times down the screen with
+          nothing saying of WHAT, and the grant they are about to make is the one fact the
+          control does not state.
+
+          ⛔ AND NO PHRASE IS COMPOSED. Joining the family's name to the verb would be
+          «عرض الفرص» — the exact join decision 125 forbids and message 74 had to put back to
+          the owner before it could ship. ⟶ `aria-labelledby` names the two ELEMENTS and lets
+          the browser read them in order, so the accessible name is her two ratified words side
+          by side and not a third string an engineer wrote.
+        */}
         {language === 'AR' ? (
-          <span style={matrixNameStyle} data-permission-family-name={row.family}>
+          <span
+            id={`perm-family-${row.family}`}
+            style={matrixNameStyle}
+            data-permission-family-name={row.family}
+          >
             {familyDisplayName(row.family, language)}
           </span>
         ) : (
-          <code>{familyDisplayName(row.family, language)}</code>
+          <code id={`perm-family-${row.family}`}>
+            {familyDisplayName(row.family, language)}
+          </code>
         )}
         <span style={matrixVerbStyle}>
           {/* Full is a convenience over the same codes, never a separate grant — so a role can never
@@ -296,11 +337,13 @@ export function PermissionMatrix({
             <input
               type="checkbox"
               data-verb="full"
+              /* Walk finding A24 — the family, then the verb, read in that order. */
+              aria-labelledby={`perm-family-${row.family} perm-verb-full-${row.family}`}
               checked={every}
               disabled={disabled}
               onChange={(e) => apply(all, e.target.checked)}
             />
-            {t('roleVerbFull')}
+            <span id={`perm-verb-full-${row.family}`}>{t('roleVerbFull')}</span>
           </label>
           {Object.entries(row.codes).map(([verb, code]) => (
             <label key={code} title={explain(code) ?? undefined}>
@@ -308,11 +351,16 @@ export function PermissionMatrix({
                 type="checkbox"
                 data-code={code}
                 data-verb={verb}
+                /* Walk finding A24 — «{the family} {the verb}», read from the two elements
+                   rather than written as one string. */
+                aria-labelledby={`perm-family-${row.family} perm-verb-${code}`}
                 checked={selected.has(code)}
                 disabled={disabled}
                 onChange={(e) => apply([code], e.target.checked)}
               />
-              {t(VERB_LABEL[verb] ?? 'roleVerbOther')}
+              <span id={`perm-verb-${code}`}>
+                {t(VERB_LABEL[verb] ?? 'roleVerbOther')}
+              </span>
             </label>
           ))}
         </span>
@@ -367,21 +415,13 @@ export function PermissionMatrix({
         // A search result opens what it matched: making someone expand a module to see the row they
         // just searched for is the same as not finding it.
         const isOpen =
-          normalisedQuery.length > 0 || open.has(moduleEntry.module);
+          normalisedQuery.length > 0 || undefined;
         return (
           <details
             key={moduleEntry.module}
             open={isOpen}
             style={matrixModuleStyle}
             data-module={moduleEntry.module}
-            onToggle={(e) => {
-              if (normalisedQuery) return;
-              const next = new Set(open);
-              if ((e.currentTarget as HTMLDetailsElement).open)
-                next.add(moduleEntry.module);
-              else next.delete(moduleEntry.module);
-              setOpen(next);
-            }}
           >
             <summary>
               {t(MODULE_LABEL[moduleEntry.module] ?? 'roleModuleOther')}

@@ -46,6 +46,10 @@ export class DeclareLegalValueDto {
     'MONEY_JOD',
     'COUNT',
     'CALENDAR_DAYS',
+    // 🔴 THE UNITS art. 15 USES — walk finding O5. See the enum's own comment in schema.prisma.
+    'WORKING_DAYS',
+    'MONTHS',
+    'HOURS',
     'YEARS',
     'PERCENT',
     'DATE',
@@ -55,6 +59,9 @@ export class DeclareLegalValueDto {
     | 'MONEY_JOD'
     | 'COUNT'
     | 'CALENDAR_DAYS'
+    | 'WORKING_DAYS'
+    | 'MONTHS'
+    | 'HOURS'
     | 'YEARS'
     | 'PERCENT'
     | 'DATE'

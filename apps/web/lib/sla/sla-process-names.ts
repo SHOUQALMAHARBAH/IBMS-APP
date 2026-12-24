@@ -75,3 +75,44 @@ export function slaProcessName(
   const key = SLA_PROCESS_LABEL_KEY[processType];
   return key ? t(key) : processType;
 }
+
+/**
+ * A DURATION UNIT'S WORD — walk finding M14, pattern ن٦.
+ *
+ * ## ⛔ WHY IT IS HERE AND NOT ON A SCREEN
+ *
+ * It was a local `UNIT_KEY` + `unitLabel` inside `/sla-policies`, and `/sla-dashboard` rendered
+ * its own `${n}d` instead — «1d» and «58d» on an Arabic screen, which her walk names. Copying the
+ * map to the second screen would make one fact live in two places, free to disagree the first
+ * time a unit is added; ⟶ so it moved here, beside `SLA_PROCESS_LABEL_KEY`, and both read it.
+ *
+ * ⛔ A TOTAL `Record` over the five units, so a sixth is a COMPILE ERROR rather than a raw
+ * `MINUTES` rendered at a reader.
+ *
+ * ⚠️ AND `slapUnitCalendarDays` IS «أيام» WITH NO QUALIFIER, which is the dictionary's own choice
+ * and is why the dashboard's overdue count reads «58 أيام» rather than anything this file invents.
+ */
+export const SLA_UNIT_LABEL_KEY = {
+  MINUTES: 'slapUnitMinutes',
+  HOURS: 'slapUnitHours',
+  BUSINESS_DAYS: 'slapUnitBusinessDays',
+  CALENDAR_DAYS: 'slapUnitCalendarDays',
+  MONTHS: 'slapUnitMonths',
+} as const satisfies Record<string, TranslationKey>;
+
+/**
+ * The word for one unit, falling back to the STORED value.
+ *
+ * ⛔ Never `translate()` directly — the same rule `slaProcessName` above carries: a missing key
+ * renders NOTHING, and an empty cell beside a number reads as «no limit», which is worse than a
+ * raw identifier.
+ */
+export function slaUnitWord(
+  unit: string,
+  t: (key: TranslationKey) => string,
+): string {
+  const key = (SLA_UNIT_LABEL_KEY as Record<string, TranslationKey | undefined>)[
+    unit
+  ];
+  return key === undefined ? unit : t(key);
+}

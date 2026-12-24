@@ -1,6 +1,7 @@
 'use client';
 
 import { claimEscape } from './escape-claim';
+import { Button } from './Button';
 import {
   useCallback,
   useEffect,
@@ -358,10 +359,37 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
         // The status is a KEY (translated at render); the customer name and line are literal text off
         // the record. An unnumbered policy gets a key too, so the reason is stated in the reader's own
         // language rather than as an empty first column.
+        /*
+         * 🔴 DECISION 209, Q9 — «show the status and the end date beside each».
+         *
+         * ⚠️ THE STATUS WAS ALREADY ON THE WIRE AND THIS LIST THREW IT AWAY. Her ruling keeps
+         * every issued policy in the picker, expired ones included — a claims officer needs a
+         * lapsed policy when the loss happened before it lapsed — so the list is UNCHANGED and
+         * what changes is that a reader can tell which is which without opening each one.
+         *
+         * ⛔ BOTH USE SHAPES `DetailPart` ALREADY HAS — `{ key }` for a word and `{ date }` for a
+         * day — so nothing new was invented to carry them. ⚠️ And both resolve at RENDER, which
+         * this type's own header records the measurement for: resolving at fetch time pins the
+         * label to whatever language was active when the keystroke went out, and once showed
+         * Arabic to an English reader.
+         */
         detail: [
           ...(r.policyNumber ? [] : [{ key: 'entitySearchPolicyUnnumbered' as const }]),
           r.customerLegalName,
           r.insuranceLine,
+          /* ⚠️ GUARDED, not cast: `status` is a bare `string` on the wire, and an unmapped
+             value would render NOTHING through `translate()` — the silent blank this
+             repository already paid for on `/vendors`. An unknown status shows as itself. */
+          (ENUM_LABEL.PolicyStatus as Record<string, TranslationKey | undefined>)[
+            r.status
+          ]
+            ? {
+                key: (
+                  ENUM_LABEL.PolicyStatus as Record<string, TranslationKey>
+                )[r.status],
+              }
+            : r.status,
+          ...(r.expiryDate ? [{ date: r.expiryDate }] : []),
         ],
       }));
     },
@@ -609,11 +637,53 @@ const optionStyle = (active: boolean): CSSProperties => ({
   cursor: 'pointer',
   background: active ? 'var(--surface-sunken)' : 'transparent',
 });
+/*
+ * 🔴 WALK FINDING A19, PATTERN ن٤ — «بعد اختيار المالك يظهر زرّ «مسح» فتنزل الخانات تحت المؤشّر».
+ *
+ * This was `flexWrap: 'wrap'` around an input carrying `CONTROL`, whose `width: '100%'` takes the
+ * whole line. ⟶ The Clear button could therefore NEVER fit beside the box: it wrapped to a second
+ * line EVERY time, the row grew by a control's height, and every field under it dropped — under
+ * the reader's cursor, which is how she met it.
+ *
+ * ⚠️ AND IT WAS NOT A NARROW-SCREEN CASE. `flexWrap` reads like a responsive courtesy; with a
+ * 100%-wide child it is unconditional. The measurement is the markup, not a viewport.
+ *
+ * ⟶ `nowrap`, with the box allowed to SHRINK (`minWidth: 0`, or a flex child refuses to go below
+ *   its intrinsic width) and the button's room reserved from the first paint by `clearSlotStyle`.
+ *   ⛔ Reserved ALWAYS, so the box does not change width either when a choice is made — a fix
+ *   that only stopped the vertical jump would leave the horizontal one.
+ */
+/*
+ * The box inside the chosen row.
+ *
+ * ⚠️ `minWidth: 0` — a GRID child will not shrink below its intrinsic width without it, so the
+ * `1fr` track would be pushed wider than its cell by a long name instead of the text ellipsing.
+ *
+ * ⛔ AND IT IS A NAMED CONSTANT RATHER THAN `style={{ ...CONTROL, minWidth: 0 }}` AT THE SITE,
+ * which is what the first draft wrote: `check:inline-styles` counts a literal style OBJECT in the
+ * primitive set and read **123 against a UI budget of 122**. Every other style in this file is
+ * already a constant; the inline one was the odd member.
+ */
+const chosenBoxStyle: CSSProperties = { ...CONTROL, minWidth: 0 };
+
 const chosenStyle: CSSProperties = {
-  display: 'flex',
+  /*
+   * ⟶ A TWO-COLUMN GRID, AND THAT IS WHAT RESERVES THE ROOM. A grid COLUMN exists whether or
+   * not a child occupies it, so the Clear button's space is held with no element standing in for
+   * it — the box keeps one width from the first paint to the last.
+   *
+   * ⚠️ THE FIRST DRAFT USED A WRAPPER SPAN, and `check:inline-styles` read **123 against a
+   * UI budget of 122**: a primitive had grown a styled element. The budget's own message says it
+   * may only FALL and is raised only for a new primitive — which a spacer is not. ⟶ The column
+   * does the same job with nothing in it.
+   *
+   * ⚠️ `4.5rem` RATHER THAN `auto`, because «مسح» and «Clear» are not the same length and an
+   * `auto` track is zero when the button is absent — which is the jump this exists to stop.
+   */
+  display: 'grid',
+  gridTemplateColumns: '1fr 4.5rem',
   alignItems: 'center',
   gap: 'var(--space-2)',
-  flexWrap: 'wrap',
 };
 
 /**
@@ -992,12 +1062,37 @@ export function EntitySearch({
            * Nothing but the appearance changes — the combobox role, every ARIA attribute, the
            * required-on-the-visible-input decision and the keyboard handling are untouched.
            */
-          style={CONTROL}
+          style={chosenBoxStyle}
         />
         {selected ? (
-          <button type="button" onClick={clear} data-entity-search-clear={kind}>
+          /*
+           * 🔴 WALK FINDING A19'S TWO PIXELS, AND THE DESIGN SYSTEM'S OWN RULE IN ONE CHANGE.
+           *
+           * This was a BARE `<button>` — the browser's own chrome beside a `CONTROL`-styled box,
+           * which is the very thing the input above this one was fixed for («beside a
+           * `Field`-wrapped `TextInput` the two looked like controls from two different
+           * applications»).
+           *
+           * ⚠️ AND IT WAS TALLER THAN THE BOX. The live act measured the picker rising 66 → 68 px
+           * when it appeared, and its own diagnostic named the cause: `LABEL:21 · SPAN:39` with a
+           * 37px input, so the user agent's default padding was lifting the row and dropping
+           * every field below it — her «فتنزل الخانات تحت المؤشّر».
+           *
+           * ⟶ The product's own small secondary button is SHORTER than the control
+           *   (`--space-1` against `--space-2`, `--text-sm` against `--text-base`), so the row's
+           *   height goes back to being the box's. ⛔ And it is a PRIMITIVE, not a style written
+           *   here: `check:inline-styles` counts style objects at a site and its budget may only
+           *   fall.
+           */
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={clear}
+            data-entity-search-clear={kind}
+          >
             {t('commonClear')}
-          </button>
+          </Button>
         ) : null}
       </span>
 

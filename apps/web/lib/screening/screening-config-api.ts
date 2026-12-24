@@ -179,6 +179,18 @@ export interface ScreeningHealth {
   providerName: string;
   status: ProviderHealthStatus;
   detail: string;
+  /**
+   * 🔴 OWNER DECISION 214, ANSWER 18 — the facts her sentences are written from.
+   *
+   * ⛔ `detail` is the api's own English and is NOT rendered any more: «the server sends facts
+   * and the screen writes the sentence».
+   */
+  healthFacts?: {
+    kind: 'FRESH' | 'STALE' | 'NEVER_REFRESHED' | 'NOT_CONFIGURED' | 'UNREACHABLE';
+    ageHours?: number;
+    staleAfterHours?: number;
+    sanctionsOnly?: boolean;
+  };
   datasetVersion?: string | null;
   datasetUpdatedAt?: string | null;
   checkedAt: string;
@@ -271,6 +283,8 @@ export interface ScreeningOverview {
       correlationId: string;
       outcome: ScreeningAttemptOutcome;
       failureReason: string | null;
+      /** The provider's KIND, which has an Arabic label — walk finding Q5. */
+      provider: ScreeningProviderKind;
       providerName: string;
       startedAt: string;
       durationMs: number | null;

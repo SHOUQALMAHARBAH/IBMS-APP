@@ -79,6 +79,19 @@ const SERVICE = path.join(HERE, 'policy.service.ts');
  */
 const ALLOWED_RESULT_FIELDS = [
   'customerLegalName',
+  /*
+   * 🔴 ADDED BY OWNER DECISION 209, Q9 — «keep every issued policy including expired ones; show
+   * the status and the end date beside each».
+   *
+   * ⚠️ THIS SPEC REFUSED THE WIDENING FIRST, which is it working: a sixth column is exactly what
+   * it exists to stop, and the only thing that may add one is a ruling. Hers is recorded here
+   * and in `docs/questions-for-owner-after-77.md`.
+   *
+   * ⛔ AND IT IS STILL NARROW. A cover's last day is what tells a claims officer whether a policy
+   * had lapsed when the loss happened — the question the picker is opened to answer. ⛔ A
+   * premium, a commission figure or an insurer still does NOT belong here.
+   */
+  'expiryDate',
   'id',
   'insuranceLine',
   'policyNumber',
@@ -91,6 +104,8 @@ const ALLOWED_RESULT_FIELDS = [
  */
 const ALLOWED_SELECT_COLUMNS = [
   'customer',
+  /* Decision 209, Q9 — see `ALLOWED_RESULT_FIELDS` above for the ruling and the reason. */
+  'expiryDate',
   'id',
   'insuranceLine',
   'legalName',
@@ -167,7 +182,21 @@ describe('the policy picker stays narrow (decision 170 ruling 3)', () => {
      * outer key and never the inner one. **THIRD RECORDED INSTANCE of prettier's line layout
      * defeating a matcher of ours**, after `dbCheckConstraint` and the four-line `.slice(`.
      */
-    const selected = [...block.matchAll(/(\w+):/g)]
+    /*
+     * 🔴 COMMENTS ARE STRIPPED FIRST — THE TWELFTH INSTANCE OF THAT CLASS HERE, and the first
+     * inside a spec's own parser rather than a gate's.
+     *
+     * Decision 209's `expiryDate` landed with a comment naming the ruling («Decision 209, Q9»),
+     * and `(\w+):/g` read **«Q9»** out of it as a selected column. The query was correct and the
+     * reader was not. ⛔ Fix the reader, never the comment: a select block that records WHY a
+     * column is there is a query doing the right thing.
+     */
+    const selected = [
+      ...block
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/\/\/[^\n]*/g, ' ')
+        .matchAll(/(\w+):/g),
+    ]
       .map((m) => m[1])
       .filter((k) => k !== 'select')
       .sort();

@@ -324,7 +324,17 @@ SITE = re.compile(r"style=\{\{")
 # 609 -> 608 on 2026-12-16: the two inline `style={{ display: 'flex', ... }}` wrappers that laid
 # out `/operational-pi-risk`'s in-row edit form went with the form itself -- see `raw-controls.py`'s
 # own note for her sentence and the reason.
-SCREEN_BUDGET = 599
+# 🔴 599 -> 597 on 2026-12-22 (message 77 row 8, walk finding A25). The role screen's hand-rolled
+# delete confirmation carried two inline `style` objects — a `marginInlineStart` on each of its two
+# buttons — and the whole section went when `ConfirmButton` replaced it. ⚠️ The fall is a
+# CONSEQUENCE of adopting a primitive rather than a sweep: a dialog that owns its own spacing is
+# one no caller has to space by hand.
+# 597 -> 593 on 2026-12-22: comments are STRIPPED now (see the note above `strip_comments`),
+# and FOUR of the sites this gate has been counting were docblocks QUOTING a style object
+# rather than writing one. The ratchet falls to the truth; nothing on a screen changed.
+# 593 → 592: walk finding A10 moved `/insurers/[id]`'s deactivation block into a `SidePanel`,
+# and the panel owns the spacing the block used to improvise.
+SCREEN_BUDGET = 592
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
@@ -443,7 +453,9 @@ SCREEN_BUDGET = 599
 # ⟶ So the net is a FALL of one rather than a rise of one, and the gate demanded the figure BY NAME.
 #   ⚠️ The lesson is the sequencing: a declared rise is a claim about a final state, and this one was
 #   written before two other gates had finished speaking.
-UI_BUDGET = 122
+# 122 -> 121 on 2026-12-22, for the same reason and in the same commit: one of the counted
+# sites was `EntitySearch`'s own docblock explaining why its style is a named constant.
+UI_BUDGET = 121
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 
@@ -452,13 +464,102 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 FILE_FLOOR = 100
 
 
+# 🔴 COMMENTS ARE STRIPPED BEFORE THIS SCANS — THE ELEVENTH INSTANCE OF THAT CLASS HERE.
+#
+# Found on 2026-12-22 by this gate refusing walk pattern ن٣'s own work: `EntitySearch` gained a
+# docblock explaining why its style is a NAMED CONSTANT rather than `style={{ ...CONTROL }}` at
+# the site — and the matcher counted the pattern inside the sentence that says not to write it.
+# The count read 123 against 122 with the file already at its original number.
+#
+# ⛔ FIX THE READER, NEVER THE COMMENT. A primitive whose docblock records why a style lives
+# where it does is a primitive doing the right thing, and a gate that punished the explanation
+# would teach the next engineer to delete it.
+#
+# ⚠️ AND IT MOVED BOTH BUDGETS DOWN, which is the honest half: the real figures are below what
+# this gate has been reporting, because every docblock in the product that QUOTES a style object
+# was being counted as one. A ratchet may only fall, and this is it falling to the truth.
+#
+# ⟶ Lifted verbatim from `browser-refusal-in-arabic.py`, which already carries this repair.
+
+
+def strip_comments(source: str) -> str:
+    """Blank out `//`, `/* */` and `{/* */}`, KEEPING every newline.
+
+    🔴 THE TENTH INSTANCE OF THIS CLASS IN THIS REPOSITORY, and the first run of this gate is
+    what found it: `apps/web/app/(app)/dashboards/claims/page.tsx` carries a docblock that says
+    «AND THE `<form>` BECOMES `Form`» — a comment ABOUT the conversion, on a screen that had
+    already been converted — and the matcher read it as an unconverted form. `/audit-trail`
+    carries another («its own BARE `<form>` of hand-drawn `<label>`s»), and the same page then
+    supplied the `required` that confirmed it, because a comment has no `</form>` to stop at.
+
+    ⛔ FIX THE READER, NEVER THE COMMENT. A screen whose docblock explains why it was converted
+    is a screen doing the right thing, and a gate that punished it would teach the next engineer
+    to delete the explanation.
+
+    ⚠️ The newlines are load-bearing: every finding is reported as `file:line`.
+    """
+    out = []
+    i, n = 0, len(source)
+    in_line = in_block = False
+    quote = None
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if in_line:
+            if ch == "\n":
+                in_line = False
+                out.append(ch)
+            else:
+                out.append(" ")
+            i += 1
+            continue
+        if in_block:
+            if ch == "*" and nxt == "/":
+                in_block = False
+                out.append("  ")
+                i += 2
+                continue
+            out.append("\n" if ch == "\n" else " ")
+            i += 1
+            continue
+        if quote:
+            out.append(ch)
+            if ch == "\\":
+                if i + 1 < n:
+                    out.append(nxt)
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "\"'`":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            in_line = True
+            out.append("  ")
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            in_block = True
+            out.append("  ")
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def main() -> int:
     counts: dict[str, int] = {}
     for root in ROOTS:
         if not root.is_dir():
             sys.exit("REFUSED: %s is not a directory — run from the repository root" % root)
         for path in sorted(root.rglob("*.tsx")):
-            text = path.read_text(encoding="utf-8")
+            text = strip_comments(path.read_text(encoding="utf-8"))
             n = len(SITE.findall(text))
             if n:
                 counts[path.as_posix()] = n

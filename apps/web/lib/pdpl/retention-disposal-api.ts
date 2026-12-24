@@ -58,6 +58,8 @@ export interface RetentionScheduleItem {
    * at least N months" is.
    */
   floor: {
+    /** The floor's machine key — what `statutoryFloorCitation` resolves its Arabic through. */
+    key: string;
     instrument: string;
     article: string;
     operativeText: string;
@@ -111,7 +113,13 @@ export interface RetentionNotice {
   elapsedRecordIds: string[];
   heldCount: number;
   extendedCount: number;
-  floor: { instrument: string; article: string; operativeText: string } | null;
+  floor: {
+    /** The floor's machine key — what `statutoryFloorCitation` resolves its Arabic through. */
+    key: string;
+    instrument: string;
+    article: string;
+    operativeText: string;
+  } | null;
   countedFrom: string | null;
   noLegalHoldStatement: string;
 }

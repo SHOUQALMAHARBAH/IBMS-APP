@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma, rawPrisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * MODULE 1 — THE LEGAL-VALUES TABLE, OWNER DECISION 123's criteria, against a real database.
@@ -172,9 +172,7 @@ async function actorHolding(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(
-        /[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1],
-      ),
+      code: await freshTotp(/[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1]),
     })
     .expect(200);
 
@@ -227,7 +225,19 @@ describe('the instrument own figures are readable by an office', () => {
     expect(band2).toBeDefined();
     // SEVEN THOUSAND FIVE HUNDRED. The OCR extraction publishes 7,000 here and marks it trusted.
     expect(band2!.numericValue).toBe('7500');
-    expect(band2!.sourceArticle).toBe('art. 4/a/2');
+    /*
+     * 🔴 «المادة ٤/أ/٢», NOT `art. 4/a/2` — WALK FINDING O4, AND THIS ASSERTION WAS THE DEFECT.
+     *
+     * The owner read the provider's register on 22 December and found every article rendered in
+     * Latin letters on an Arabic screen, which decision 160 ruling 2 forbids. The seeded value is
+     * Arabic now, rewritten in place by `ensureLegalValues` while it still began `art. ` — 13
+     * rewritten on the walk database, then 0.
+     *
+     * ⚠️ AND IT IS THE SEEDED VALUE THAT MOVED, NOT A RENDERER. The column is what the screen
+     * prints and what the CHECK constrains; translating at the edge would leave the stored citation
+     * in a language the instrument is not written in, and every export of it wrong.
+     */
+    expect(band2!.sourceArticle).toBe('المادة ٤/أ/٢');
     expect(band2!.sourcePrintedPage).toBe(5);
     expect(band2!.sourceType).toBe('INSTRUMENT');
 

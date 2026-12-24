@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { rawPrisma } from '../tenant-prisma';
+import { freshTotp } from './totp';
 
 /**
  * A signed-in, MFA-enrolled user inside the PROVIDER organization.
@@ -128,7 +128,7 @@ export async function createUserInOrganization(
     .set(...bearerHeader(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

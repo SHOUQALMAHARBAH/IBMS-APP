@@ -13,6 +13,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { insurerDisplayName } from '../../../lib/i18n/names';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -347,7 +348,21 @@ export default function PaymentChannelsPage() {
                      still never «the name is this uuid». Owner decision 60 gives that state its
                      word: the id is HELD and does not resolve, which is the third of her three
                      cases exactly. */
-                  name: r.ownerName ?? t('commonNameNotResolved'),
+                  /*
+                   * 🔴 WALK FINDING F6, PATTERN ن٦ — «أسماء الشركات إنجليزية».
+                   *
+                   * ⚠️ THE RESOLVER WAS DROPPING A NAME IT HAD: `namesForInsurerIds`
+                   * selects `legalNameAr` and returned only the Latin half, so this
+                   * screen had one name to print. ⟶ `namePairsForInsurerIds` now, and
+                   * the resolver nine other screens use picks the reader's own.
+                   */
+                  name:
+                    r.ownerName === null
+                      ? t('commonNameNotResolved')
+                      : insurerDisplayName(
+                          { name: r.ownerName, nameAr: r.ownerNameAr },
+                          language,
+                        ),
                   cells: [
                     ownerKindLabel(r.ownerType),
                     channelTypeLabel(r.channelType),

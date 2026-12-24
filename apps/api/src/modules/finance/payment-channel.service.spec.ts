@@ -46,6 +46,22 @@ function makeService(over: Partial<Record<string, unknown>> = {}) {
     namesForInsurerIds: vi
       .fn()
       .mockResolvedValue(new Map([['ins-1', 'Jordan Insurance Co']])),
+    /*
+     * 🔴 WALK FINDING F6 — the service asks for BOTH names now, and this double did not have the
+     * method. `TypeError: namePairsForInsurerIds is not a function` is what three tests said,
+     * which is the double doing its job: a stub's surface is a declared contract, and widening
+     * the real repository without widening the stub is how a green suite hides a missing call.
+     */
+    namePairsForInsurerIds: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'ins-1',
+            { name: 'Jordan Insurance Co', nameAr: 'الأردنية للتأمين' },
+          ],
+        ]),
+      ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new PaymentChannelService(

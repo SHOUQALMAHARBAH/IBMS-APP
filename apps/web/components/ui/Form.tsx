@@ -1,13 +1,14 @@
 'use client';
 
 import {
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
   useCallback,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
-  type FormEvent,
-  type ReactNode,
+  useSyncExternalStore,
 } from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -19,6 +20,7 @@ import {
 } from '../../lib/i18n/field-error';
 import { Note } from './Panels';
 import { orphanListStyle } from './form.styles';
+import { formInteractiveFieldsetStyle } from './design-system.styles';
 import { FormErrors, type FormErrorState } from './form-errors';
 import type { DataAttributes } from './data-attributes';
 
@@ -102,6 +104,40 @@ export interface FormProps extends DataAttributes {
    */
   style?: CSSProperties;
   children: ReactNode;
+}
+
+/**
+ * The three stable callbacks `useSyncExternalStore` needs for «has this hydrated yet».
+ *
+ * ⚠️ MODULE CONSTANTS, not inline arrows: an inline `subscribe` is a new reference every render,
+ * which makes React tear down and re-subscribe each time — the same reason `DateField` declares
+ * its own three at module scope.
+ */
+function subscribeOnceHydrated(onChange: () => void): () => void {
+  /*
+   * 🔴 IT MUST SPEAK ONCE, AND THE FIRST VERSION NEVER DID — 30 FILLS TIMED OUT IN CI.
+   *
+   * `useSyncExternalStore` re-reads the snapshot when the STORE says it changed. A `subscribe`
+   * that never calls back therefore leaves the value at the one React took while hydrating —
+   * `false` here — so the fieldset below stayed disabled and every control in every converted
+   * form was unreachable: `locator.fill: Test timeout` thirty times, `selectOption` six, in
+   * specs that have nothing to do with hydration.
+   *
+   * ⚠️ A MICROTASK, NOT A SYNCHRONOUS CALL: notifying inside `subscribe` itself asks React to
+   * schedule an update in the middle of committing one.
+   */
+  queueMicrotask(onChange);
+  return () => undefined;
+}
+
+/** On the client the form is interactive the moment this runs: the handler exists. */
+function getIsInteractive(): boolean {
+  return true;
+}
+
+/** ⛔ On the server it is NOT, which is the whole point — see the note inside `Form`. */
+function getIsInteractiveOnTheServer(): boolean {
+  return false;
 }
 
 export function Form({
@@ -209,11 +245,104 @@ export function Form({
     onValidSubmit(event);
   };
 
+  /*
+   * 🔴 WHETHER THIS FORM IS INTERACTIVE YET — MEASURED, 23 December.
+   *
+   * `submit` prevents the browser's own submit, and that is a REACT handler: before hydration a
+   * `<form>` is plain HTML and a press submits it for real. With no `method` that put every
+   * named control in the ADDRESS BAR — the live sign-in was found at `/login?email=…&password=…`
+   * — and with `method="post"` it POSTs to a page that has no POST handler, which Next.js
+   * answers **500** and the browser renders, losing the form and everything typed into it.
+   *
+   * ⚠️ BOTH OF THOSE ARE THE SAME DEFECT: a control that looks ready and is not. The honest
+   * state before hydration is NOT READY.
+   *
+   * ## ⛔ AND IT IS NOT A `useEffect` + `setState`, BECAUSE CI REFUSED THAT BY NAME
+   *
+   * The first version read `useEffect(() => setInteractive(true), [])`, and
+   * `react-hooks/set-state-in-effect` called it out — correctly: that is a cascading render on
+   * EVERY form in the product, and `npx eslint` over the files I had touched passed while the
+   * project's own lint failed. ⚠️ `DateField` records the identical first draft three hundred
+   * lines away, and the product already uses this pattern four times
+   * (`nav-open-groups`, `nav-rail-collapsed`, `theme-preference`, `DateField`).
+   *
+   * ⟶ `useSyncExternalStore`, whose `getServerSnapshot` IS the answer to «what must the server
+   *   render»: false there and on the first paint, true from the moment the client has it.
+   *
+   * ⛔ `subscribe` IS A NO-OP ON PURPOSE — hydration happens once and never un-happens — and it
+   * is a module constant so React does not re-subscribe on every render.
+   */
+  const interactive = useSyncExternalStore(
+    subscribeOnceHydrated,
+    getIsInteractive,
+    getIsInteractiveOnTheServer,
+  );
+
   const summary = fieldSummaryLine(errors, t);
 
   return (
     <FormErrors.Provider value={value}>
-      <form ref={ref} noValidate onSubmit={submit} style={style} {...dataAttributes}>
+      {/*
+        🔴 `method="post"` — AND IT IS A CREDENTIAL FIX, NOT A FORMALITY.
+        ════════════════════════════════════════════════════════════════
+
+        `submit` above prevents the default for every submit, and that is true only ONCE REACT HAS
+        HYDRATED. Before hydration a `<form>` is plain HTML with no handler attached, so a press
+        submits it NATIVELY — and a form with no `method` is a GET, which serialises every named
+        control into the address bar.
+
+        ⚠️ MEASURED, 23 December, on the live sign-in: the page was found at
+
+            /login?email=…&password=…
+
+        so a reader who types their password and presses Enter before the JavaScript finishes
+        loading puts it in their browser history, in the proxy's access log, and in the `Referer`
+        of the next request. Four live runs reported «the one-time-code box never appeared»,
+        which is what that navigation looks like from a test: the page reloads and the form comes
+        back empty.
+
+        ⟶ `method="post"` cannot put a field value in a URL. The pre-hydration press still
+          navigates — nothing in HTML can stop that — but it carries the values in a BODY that
+          goes nowhere instead of in an address that is written down in three places.
+
+        ⛔ AND THE BUTTON IS NOT DISABLED UNTIL HYDRATION INSTEAD. That hides a working control
+        for as long as the bundle takes, on the one screen a reader cannot get past, and it fails
+        closed for anybody whose JavaScript never arrives.
+
+        ⚠️ IT REACHES ALL TWENTY-TWO CALLERS, which is the point: every `Form` in this product
+        talks to the api itself and none of them wants a document submit. The same argument the
+        `preventDefault` note above makes about leaving the duty with the caller.
+      */}
+      <form
+        ref={ref}
+        method="post"
+        noValidate
+        onSubmit={submit}
+        style={style}
+        {...dataAttributes}
+      >
+        {/*
+          🔴 EVERY CONTROL IS DISABLED UNTIL THE HANDLER EXISTS.
+          ══════════════════════════════════════════════
+
+          ⚠️ A `<fieldset disabled>` IS THE ONLY THING THAT CAN DO THIS FROM HERE. The submit
+          button belongs to the CALLER — all twenty-two of them pass their own — so `Form`
+          cannot disable it directly, and leaving the duty with the caller is what the
+          `preventDefault` note above already argues against at length.
+
+          ⚠️ `display: contents`, so the element is in the DOM for the browser's disabled
+          semantics and absent from layout: a fieldset that affected the grid would re-lay out
+          every form in the product.
+
+          ⛔ AND IT IS NOT A SPINNER OR A SENTENCE. Nothing is said, because nothing has gone
+          wrong — the page is still arriving, and a notice about that is a notice on every form
+          on every first paint.
+        */}
+        <fieldset
+          disabled={!interactive}
+          data-form-interactive={interactive ? 'true' : 'false'}
+          style={formInteractiveFieldsetStyle}
+        >
         {/*
           Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.
           One wrong box already says so under itself; a summary over one error is the same fact
@@ -251,6 +380,7 @@ export function Form({
           </Note>
         ) : null}
         {children}
+        </fieldset>
       </form>
     </FormErrors.Provider>
   );

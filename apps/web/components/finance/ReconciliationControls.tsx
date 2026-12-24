@@ -145,23 +145,42 @@ export function StatementEntryForm({
  * ⚠️ THE THREE ARE A STACK AND THE ORDER IS THE PROCESS — investigate first (and only while the
  * exception is still open), then the note, then the resolve that reads it.
  */
-export function ExceptionActions({
-  exception,
-  note,
-  onNote,
-  resume,
-  onResume,
-  busy,
-  run,
-}: {
+/*
+ * ONE PROP TYPE FOR THE CELL AND THE PANEL — the panel needs every member but `onOpen`.
+ */
+export interface ExceptionActionsProps {
   exception: ReconciliationException;
   note: string;
   onNote: (value: string) => void;
   resume: string;
   onResume: (value: string) => void;
   busy: boolean;
+  /** Opens the resolution form for this exception — walk finding F4, pattern ن٣. */
+  onOpen: (exception: ReconciliationException) => void;
   run: (fn: () => Promise<unknown>) => void;
-}) {
+}
+
+/**
+ * THE CELL — walk finding F4, pattern ن٣.
+ *
+ *   > «والنمط نفسه في «التسوية البنكية» (أربعة عناصر في الخلية)»
+ *
+ * Four, exactly as she counted: an investigate button, a note box, a resume picker and a resolve
+ * button, on every row.
+ *
+ * ⟶ TWO BUTTONS NOW, AND THE SPLIT IS BY SHAPE RATHER THAN BY COUNT. «فحص» is a one-click act
+ *   with nothing to fill in, so putting it behind a panel would add a click for nothing; the
+ *   other three are a FORM, and a form does not belong in a cell.
+ *
+ * ⛔ BOTH WORDS ARE SHIPPED (`brInvestigateButton`, `brResolveButton`) — decision 180 ruling 1
+ * gives the engineer refusals and errors, not labels.
+ */
+export function ExceptionActions({
+  exception,
+  busy,
+  onOpen,
+  run,
+}: ExceptionActionsProps) {
   const { t } = useLanguage();
   return (
     <span style={reconActionStackStyle}>
@@ -177,9 +196,49 @@ export function ExceptionActions({
           {t('brInvestigateButton')}
         </Button>
       ) : null}
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={busy}
+        onClick={() => onOpen(exception)}
+        data-open-resolve={exception.id}
+      >
+        {t('brResolveButton')}
+      </Button>
+    </span>
+  );
+}
+
+/**
+ * The resolution form itself, for the page's `SidePanel`.
+ *
+ * ⛔ EXTRACTED, NOT COPIED — the note, the resume picker and the act are byte-for-byte what the
+ * cell held, so there is no second set of rules to drift.
+ */
+export function ExceptionResolveForm({
+  exception,
+  note,
+  onNote,
+  resume,
+  onResume,
+  busy,
+  run,
+}: Omit<ExceptionActionsProps, 'onOpen'>) {
+  const { t } = useLanguage();
+  return (
+    <div style={reconActionStackStyle}>
       {/*
        * ⚠️ `aria-label` AND NOT `Field` — these sit inside a table cell under a column heading
        * that names it, so a visible label would be the same word twice in one row.
+       *
+       * 🔴 AND THAT REASONING EXPIRED WITH THE MOVE, which is recorded rather than quietly
+       * dropped: in a side panel there IS no column heading overhead, so the `aria-label` is now
+       * the control's ONLY name and a sighted reader sees a placeholder where a label belongs.
+       * ⛔ Converting these to `Field` needs the two labels as visible words, and
+       * `brResolutionNoteRowAria` / `brResumeInvoiceRowAria` are written as screen-reader
+       * sentences («ملاحظة تسوية هذا البند») rather than as field labels — turning one into the
+       * other is WRITING A LABEL, which decision 180 ruling 1 does not authorise. ⟶ Left as it
+       * is, declared here, and named in row 10's own cell so the owner can rule on the two words.
        */}
       <TextInput
         aria-label={t('brResolutionNoteRowAria')}
@@ -210,7 +269,7 @@ export function ExceptionActions({
       >
         {t('brResolveButton')}
       </Button>
-    </span>
+    </div>
   );
 }
 

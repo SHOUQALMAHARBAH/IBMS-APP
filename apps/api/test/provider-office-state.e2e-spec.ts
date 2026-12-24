@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import {
   ensureRole,
   prisma,
@@ -13,6 +12,7 @@ import {
 } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { PROVIDER_OFFICE_STATE_COLUMNS } from '../src/repositories/provider-office-state.repository';
+import { freshTotp } from './utils/totp';
 
 /**
  * MODULE 0 ITEM (j) — THE PROVIDER DASHBOARD, over REAL HTTP.
@@ -102,7 +102,7 @@ async function signUp(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 
@@ -200,7 +200,7 @@ async function providerUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

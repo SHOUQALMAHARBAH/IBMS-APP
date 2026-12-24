@@ -150,8 +150,16 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
      * name-then-description template. ⛔ Neither string is shortened to move a counter: the name
      * is what the matrix row says and the description is what the grant decision is read from.
      */
-    expect(named).toBe(83);
-    expect(contained + named).toBe(241);
+    /*
+     * ⚠️ 83 → 84 AND 241 → 242 ON 2026-12-22 — walk finding S7's `user.mfa.reset`, and it lands in
+     * the NAMED half, which this pair is what reveals. Its name is «يُزيل المصادقة الثنائية عن
+     * حساب شخص آخر ليقترن من جديد» and its description opens «يُزيل مُصادِق شخص آخر» — the same act
+     * said two ways, so the description does not CONTAIN the name byte for byte and the sentence
+     * takes the name-then-description template. ⛔ Neither string is shortened to move a counter:
+     * the name is the matrix row and the description is what the grant decision is read from.
+     */
+    expect(named).toBe(84);
+    expect(contained + named).toBe(242);
   });
 
   /*
@@ -211,7 +219,8 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     // ⚠️ 237 → 238 on 2026-12-02: `customer.owner.transfer` (owner decisions 185/187).
     // ⚠️ 238 → 239 the same day: `provider.legal-value.declare` (owner decision 135).
     // ⚠️ 240 → 241 on 2026-12-14: `calendar.working-week.declare` (owner decision 200 ruling 1).
-    expect(PERMISSION_CATALOGUE.length).toBe(241);
+    /* ⚠️ 241 → 242 ON 2026-12-22 — walk finding S7's `user.mfa.reset`. See the pair above. */
+    expect(PERMISSION_CATALOGUE.length).toBe(242);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

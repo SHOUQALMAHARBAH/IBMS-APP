@@ -197,7 +197,9 @@ test.describe('the office working week', () => {
      */
     const date = page.getByTestId('working-week-effective-from');
     await expect(date).toHaveAttribute('required', '');
-    await expect(date).toHaveAttribute('min', /\d{4}-\d{2}-\d{2}/);
+    /* ⚠️ `data-date-min` since walk pattern ن٧: the visible control is the product's own
+       text box and a text input has no `min`. ⛔ The floor itself is unchanged. */
+    await expect(date).toHaveAttribute('data-date-min', /\d{4}-\d{2}-\d{2}/);
   });
 
   test('@shot the working calendar', async ({ page }) => {

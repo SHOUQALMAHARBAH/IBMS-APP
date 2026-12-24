@@ -91,8 +91,23 @@ export interface ListNeedsAssessmentsFilter {
   status?: NeedsAssessmentStatus;
 }
 
-export function getQuestionnaire(): Promise<Questionnaire> {
-  return apiGet("/needs-assessments/questionnaire");
+/**
+ * The question set this risk profile's customer should be asked — walk finding L15.
+ *
+ * ⛔ THE KIND IS NOT SENT. The api resolves it from the profile's own customer row, because a
+ * kind chosen on the screen is a value the screen can get wrong — and getting it wrong means an
+ * individual is read a commercial survey, which is the defect this row is about.
+ *
+ * ⚠️ The argument is OPTIONAL and omitting it keeps the behaviour every caller had before.
+ */
+export function getQuestionnaire(
+  riskProfileId?: string,
+): Promise<Questionnaire> {
+  return apiGet(
+    riskProfileId
+      ? `/needs-assessments/questionnaire?riskProfileId=${encodeURIComponent(riskProfileId)}`
+      : "/needs-assessments/questionnaire",
+  );
 }
 
 export function createNeedsAssessment(input: {

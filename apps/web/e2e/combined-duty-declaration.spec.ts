@@ -90,10 +90,24 @@ async function openComplaints(page: Page, mode: "SEGREGATED" | "COMBINED") {
   });
   await page.goto("/complaints");
   await expect(page.getByRole("heading", { name: "Complaints" })).toBeVisible();
+  /*
+   * 🔴 THE CLOSE FORM IS IN THE ROW'S PANEL SINCE WALK FINDING M13, PATTERN ن٣ (22 December):
+   * «في كل صفّ نموذج إسناد كامل … ستة صفوف بطول شاشتين ونصف». ⛔ Every assertion in this
+   * file is unchanged — only the step that reaches the form is new.
+   *
+   * ⚠️ AND THE PANEL IS OPENED HERE, in the shared setup, so each test states its own duty-mode
+   * claim and nothing else.
+   */
+  await page.locator("[data-open-complaint-actions]").first().click();
+  await expect(page.locator('[role="dialog"]')).toBeVisible();
 }
 
 const reasonField = (page: Page) => page.getByTestId(`combined-duty-reason-${OWN_RESOLVED_COMPLAINT.id}`);
-const closeButton = (page: Page) => page.getByRole("button", { name: "Close" });
+/* ⚠️ BY ITS HOOK, NOT BY ITS NAME — walk finding M13 put this act in a `SidePanel` whose own
+   dismiss control is also «Close». ⛔ The words are right for both; the test needed to say
+   which one it means. */
+const closeButton = (page: Page) =>
+  page.locator(`[data-close-complaint="${OWN_RESOLVED_COMPLAINT.id}"]`);
 
 test("a COMBINED office is asked why, and cannot approve until it says", async ({ page }) => {
   await openComplaints(page, "COMBINED");

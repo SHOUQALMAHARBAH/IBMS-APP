@@ -3,6 +3,27 @@ import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
+/**
+ * 🔴 OPEN THE DECISION PANEL — WALK FINDING Q4, PATTERN ن٣, 22 DECEMBER.
+ *
+ * The reason box, the clearance block and the three decision buttons used to be IN the table
+ * cell; «صفّ واحد فيه قائمة إسناد وزرّ ومربّع ملاحظة ومربّع سبب وزرّا قرار». They are in a
+ * `SidePanel` now, behind one «المراجعة» button per row.
+ *
+ * ⛔ EVERY ASSERTION IN THIS FILE IS UNCHANGED. Only the step that reaches them is new, which is
+ * a spec following its screen rather than a property being relaxed.
+ */
+async function openDecision(page: Page): Promise<void> {
+  /*
+   * ⚠️ IDEMPOTENT SINCE WALK FINDING ن3. The case controls moved into this panel, so a test may
+   * already have opened it to read the case STATUS before it comes here to decide — and pressing
+   * the row's button again toggles it shut. ⛔ Opening what is already open is not an act.
+   */
+  if (await page.locator('[role="dialog"]').first().isVisible()) return;
+  await page.locator('[data-testid^="review-match-"]').first().click();
+  await expect(page.locator('[role="dialog"]')).toBeVisible();
+}
+
 // Process 49 — the sanctions match review queue.
 //
 // This screen is the ENTIRE justification for fuzzy matching. Containment
@@ -222,6 +243,7 @@ test("shows a pending fuzzy match and refuses a decision without a written reaso
   // The reason IS the control — it is the record a regulator asks for when
   // questioning why a name that matched a sanctions list was let through. Both
   // buttons stay disabled until one is written.
+  await openDecision(page);
   const clear = page.getByRole("button", { name: "Clear (false positive)" });
   const confirm = page.getByRole("button", { name: "Confirm match" });
   await expect(clear).toBeDisabled();
@@ -282,6 +304,7 @@ test("a first press records the officer's own half, not the decision", async ({
   });
 
   await page.goto("/screening-matches");
+  await openDecision(page);
   await page
     .getByLabel("Review reason for Ahmad Khalid Yousef Al Hashimi")
     .fill(
@@ -321,6 +344,7 @@ test("a second person's press records the decision and sends the written reason"
   await page.goto("/screening-matches");
   // The colleague's own basis is ON THE ROW, because a second person asked to agree with a
   // conclusion has to be able to read it. Presence first, so the absence below is anchored.
+  await openDecision(page);
   await expect(page.getByTestId("clearance-state-sm-1")).toContainText(
     "A colleague recorded this as a false positive",
   );
@@ -362,6 +386,7 @@ test("the recorder sees that it is waiting, and can withdraw their own half", as
   );
 
   await page.goto("/screening-matches");
+  await openDecision(page);
   await expect(page.getByTestId("clearance-state-sm-1")).toContainText(
     "Waiting for a second person",
   );
@@ -385,6 +410,12 @@ test("an OPEN case cannot be decided, says why, and offers the assignment", asyn
   await mockQueue(page, [matchRow({ caseStatus: "OPEN", assignedToUserId: null })]);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS MOVED INTO THE REVIEW PANEL — walk finding ن3, this message's own:
+   * the row is ONE named button and the form is a `SidePanel`. ⚠️ So these assertions were
+   * describing a screen that has changed; the panel is opened, which is what a reviewer does.
+   */
+  await page.getByTestId("review-match-sm-1").click();
 
   // Anchor: the row rendered for this reader before anything is asserted absent
   // or disabled.
@@ -400,6 +431,7 @@ test("an OPEN case cannot be decided, says why, and offers the assignment", asyn
   // `caseCanBeDecided` left all 13 tests green, which is § 1.51(d) — a guard
   // whose test cannot observe it. With a valid reason present, the ONLY
   // remaining cause of the disabled button is that the case is not decidable.
+  await openDecision(page);
   await page
     .getByLabel(/Review reason/i)
     .fill("Checked the identifiers and this is a clear false positive.");
@@ -425,6 +457,12 @@ test("assigns a case to a named reviewer and then starts the review", async ({
   const calls = await captureCaseCalls(page);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS MOVED INTO THE REVIEW PANEL — walk finding ن3, this message's own:
+   * the row is ONE named button and the form is a `SidePanel`. ⚠️ So these assertions were
+   * describing a screen that has changed; the panel is opened, which is what a reviewer does.
+   */
+  await page.getByTestId("review-match-sm-1").click();
 
   const assign = page.getByTestId("case-assign-sm-1");
   // Nobody chosen yet: the button must not send a request the API would 400.
@@ -447,6 +485,8 @@ test("starts the review on an assigned case", async ({ page }) => {
   const calls = await captureCaseCalls(page);
 
   await page.goto("/screening-matches");
+  /* 🔴 Walk finding ن3 — the case controls are in the review panel; a reviewer opens it. */
+  await page.getByTestId("review-match-sm-1").click();
   // The reviewer's NAME, resolved from the picker source — never the raw uuid,
   // which is the defect the audit screen had.
   await expect(page.getByTestId("case-assignee-sm-1")).toContainText(
@@ -466,6 +506,8 @@ test("escalates only with a stated reason of at least ten characters", async ({
   const calls = await captureCaseCalls(page);
 
   await page.goto("/screening-matches");
+  /* 🔴 Walk finding ن3 — every case control is in the review panel; a reviewer opens it. */
+  await page.getByTestId("review-match-sm-1").click();
   const escalate = page.getByTestId("case-escalate-sm-1");
   await page.getByTestId("case-escalate-to-sm-1").selectOption("user-2");
 
@@ -514,6 +556,8 @@ test("records a working note and reads the case notes back", async ({ page }) =>
   );
 
   await page.goto("/screening-matches");
+  /* 🔴 Walk finding ن3 — the case controls are in the review panel; a reviewer opens it. */
+  await page.getByTestId("review-match-sm-1").click();
 
   const add = page.getByTestId("case-note-add-sm-1");
   await expect(add).toBeDisabled();
@@ -546,6 +590,12 @@ test("a one-officer office is told there is nobody to assign to", async ({
   await mockReviewers(page, []);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS MOVED INTO THE REVIEW PANEL — walk finding ن3, this message's own:
+   * the row is ONE named button and the form is a `SidePanel`. ⚠️ So these assertions were
+   * describing a screen that has changed; the panel is opened, which is what a reviewer does.
+   */
+  await page.getByTestId("review-match-sm-1").click();
   await expect(page.getByTestId("case-status-sm-1")).toBeVisible();
   await expect(page.getByText("nobody to assign to")).toBeVisible();
   await expect(page.getByTestId("case-assignee-select-sm-1")).toHaveCount(0);
@@ -561,6 +611,15 @@ test("a non-reviewer can read the queue but cannot adjudicate it", async ({
 
   await expect(page.getByText("Acme Trading Co.")).toBeVisible();
   await expect(page.getByText("Compliance Officer only")).toBeVisible();
+  /*
+   * ⛔ AND THE WAY IN IS ABSENT, WHICH IS THE CLAIM SINCE WALK FINDING Q4 (pattern ن٣): the
+   * decision form lives in a `SidePanel` now, so what a non-reviewer must not have is the
+   * «المراجعة» BUTTON that opens it. ⚠️ Asserting only the buttons INSIDE the panel would
+   * now pass for the wrong reason — they are absent for everybody until a panel is opened.
+   */
+  await expect(
+    page.locator('[data-testid^="review-match-"]'),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Clear (false positive)" }),
   ).toHaveCount(0);
@@ -611,6 +670,18 @@ test("the case workflow controls have no serious/critical accessibility violatio
   await mockQueue(page, [matchRow({ caseStatus: "OPEN", assignedToUserId: null })]);
 
   await page.goto("/screening-matches");
+  /*
+   * 🔴 THE CASE CONTROLS ARE IN THE REVIEW PANEL NOW — WALK FINDING ن3, THIS MESSAGE'S OWN.
+   *
+   * The assignment picker and the two textareas used to sit IN THE ROW; the row is one named
+   * button («فحص») and the form is a `SidePanel`. ⚠️ So this test asserted a control that is
+   * correctly absent until the reader asks for it — and the a11y suite is where it showed,
+   * because `npm run e2e` excludes `@a11y` and that step runs FIRST in CI.
+   *
+   * ⛔ The analysis still runs against the SAME controls: the panel is opened, which is what a
+   * reviewer does, and the select and both textareas are inside it.
+   */
+  await page.getByTestId("review-match-sm-1").click();
   await expect(page.getByTestId("case-assignee-select-sm-1")).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();

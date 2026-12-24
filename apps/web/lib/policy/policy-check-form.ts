@@ -112,6 +112,18 @@ export interface PolicyCheckForm {
  */
 export interface AcceptedCoverage {
   limits: unknown;
+  /**
+   * 🔴 WALK FINDING C5 — the agreed Sum Insured, one per line of the accepted programme.
+   *
+   * ⚠️ The paragraph above said «it stays at one field until `Quotation` carries the other
+   * three», and that was a search for a column NAMED `sumsInsured`. The figure is
+   * `InsuranceProgramLine.sumInsuredBasis` — the designed Sum Insured on the programme the
+   * client's accepted recommendation points at. A true measurement, a wrong conclusion.
+   *
+   * ⚠️ OPTIONAL, because every caller that predates this row passes an object without it and a
+   * check run against an old payload must keep working.
+   */
+  sumsInsuredBasis?: string[];
 }
 
 function scalarToString(value: unknown): string | null {
@@ -155,9 +167,34 @@ export function buildPolicyCheckForm(
       const value = quoted ? scalarToString(quoted[key]) : null;
       return { key, value: value ?? '', prefilled: value !== null };
     }),
-    sumsInsured: objectKeys(schedule?.sumsInsured)
-      .sort()
-      .map((key) => ({ key, value: '', prefilled: false })),
+    /*
+     * 🔴 WALK FINDING C5 — THE AGREED SUM INSURED FILLS THE ROW, AND ONLY WHERE IT CANNOT BE
+     * THE WRONG ROW.
+     *
+     * ⛔ ONE FIGURE AND ONE ROW, OR NOTHING. A programme carries a basis per LINE and a schedule
+     * carries sums under its own KEYS («الإجمالي», «الإجمالي السنوي» —
+     * measured), and there is no mapping between the two. Filling a key by picking the
+     * likeliest one is the key-name artefact this whole module exists to remove: it produced
+     * 8 phantom mismatches on 4 of 4 policies and a `DISCREPANCY` with a professional-indemnity
+     * event logged against the broker.
+     *
+     * ⟶ So the prefill fires only when the programme states exactly ONE basis and the schedule
+     *   carries exactly ONE sum: then the figure belongs to that row and to no other, and no
+     *   choice is being made. In every other case the officer supplies it, exactly as before.
+     *
+     * ⚠️ AND `prefilled` IS TRUE WHERE IT FIRES, which is what the screen reads to show that a
+     * figure came from the record rather than from a keyboard — her sentence's own point.
+     */
+    sumsInsured: (() => {
+      const keys = objectKeys(schedule?.sumsInsured).sort();
+      const bases = accepted?.sumsInsuredBasis ?? [];
+      const unambiguous = keys.length === 1 && bases.length === 1;
+      return keys.map((key) => ({
+        key,
+        value: unambiguous ? bases[0] : '',
+        prefilled: unambiguous,
+      }));
+    })(),
     // Add-only — see the module docblock. An empty list here is the correct starting state and not
     // a missing prefill.
     namedPerils: [],

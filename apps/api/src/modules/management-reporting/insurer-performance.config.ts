@@ -63,6 +63,9 @@ export interface InsurerPerformanceScoreView {
    * which is the fallback that looks like it always works and reintroduces the defect.
    */
   insurerName: string | null;
+  /** The same company in Arabic, where one exists — walk finding M9, pattern ن٦:
+   *  «أداء الشركات والموظفين: أسماء «Sample…» و«Middle…» و«Jordan…» إنجليزية». */
+  insurerNameAr: string | null;
   periodLabel: string;
   quoteResponseScore: string;
   claimsServiceScore: string;
@@ -132,12 +135,13 @@ export function deriveInsurerPerformanceScoreView(
   row: InsurerPerformanceScore,
   /** Resolved by `InsurerRepository.namesForInsurerIds`. A REQUIRED parameter rather than an
    * optional one, so the compiler names every call site — it named four. */
-  insurerNames: Map<string, string>,
+  insurerNames: Map<string, { name: string; nameAr: string | null }>,
 ): InsurerPerformanceScoreView {
   return {
     id: row.id,
     insurerId: row.insurerId,
-    insurerName: insurerNames.get(row.insurerId) ?? null,
+    insurerName: insurerNames.get(row.insurerId)?.name ?? null,
+    insurerNameAr: insurerNames.get(row.insurerId)?.nameAr ?? null,
     periodLabel: row.periodLabel,
     quoteResponseScore: row.quoteResponseScore.toFixed(2),
     claimsServiceScore: row.claimsServiceScore.toFixed(2),

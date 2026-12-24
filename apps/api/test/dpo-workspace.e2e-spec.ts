@@ -3,7 +3,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
@@ -12,6 +11,7 @@ import {
   DSR_QUEUE_TAKE,
   INCIDENT_REGISTER_TAKE,
 } from '../src/modules/pdpl/dpo-workspace.service';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -86,7 +86,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

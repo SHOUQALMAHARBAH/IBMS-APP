@@ -60,6 +60,15 @@ function repo() {
     countOpenDataSubjectRequests: vi.fn().mockResolvedValue(0),
     countPoliciesAwaitingCheck: vi.fn().mockResolvedValue(8),
     countOverdueCollections: vi.fn().mockResolvedValue(0),
+    /*
+     * 🔴 WALK FINDINGS P1 AND F1 — four more sources, each a DISTINCT value for the reason stated
+     * above, and `countReceiptsNotRemitted` deliberately 0 so the omit-an-empty-source rule is
+     * exercised by the newest row too.
+     */
+    countOpportunitiesAwaitingRfq: vi.fn().mockResolvedValue(13),
+    countInvoicesAwaitingCollection: vi.fn().mockResolvedValue(14),
+    countOpenReconciliationExceptions: vi.fn().mockResolvedValue(15),
+    countReceiptsNotRemitted: vi.fn().mockResolvedValue(0),
     countOpenOpportunities: vi.fn().mockResolvedValue(11),
     countRfqsAwaitingReply: vi.fn().mockResolvedValue(5),
     countActiveCustomers: vi.fn().mockResolvedValue(42),
@@ -104,7 +113,7 @@ describe('home — a source reaches only a holder of its own code', () => {
   it('`rfq.read` alone brings the RFQ row and NOTHING else', async () => {
     const { service, repo: r } = build(['rfq.read']);
     const out = await service.forUser(actor());
-    expect(out.work.map((w) => w.kind)).toEqual(['my_rfq_awaiting_insurer']);
+    expect(out.work.map((w) => w.kind)).toEqual(['rfq_awaiting_insurer']);
     expect(r.countMyQuotationsAwaitingComparison).not.toHaveBeenCalled();
     expect(r.countMyActiveCustomersMissingConsent).not.toHaveBeenCalled();
   });
@@ -116,7 +125,7 @@ describe('home — a source reaches only a holder of its own code', () => {
       expect(
         out.work.map((w) => w.kind),
         `${code} should bring the row`,
-      ).toEqual(['my_quotation_awaiting_comparison']);
+      ).toEqual(['quotation_awaiting_comparison']);
     }
   });
 
@@ -137,7 +146,7 @@ describe('home — a source reaches only a holder of its own code', () => {
      * why the row is keyed this way here.
      */
     const source = HOME_WORK_SOURCES.find(
-      (s) => s.kind === 'my_customer_missing_consent',
+      (s) => s.kind === 'customer_missing_consent',
     );
     expect(source?.permission).toEqual(['customer.360-view.read']);
     expect(source?.permission).not.toContain('consent.manage');
@@ -235,14 +244,14 @@ describe('home — «mine» and the ordering', () => {
     ]);
     const out = await service.forUser(actor());
     // The RFQ row is 4 of 9 days; the other two carry no limit, so they sort after it.
-    expect(out.work[0]?.kind).toBe('my_rfq_awaiting_insurer');
+    expect(out.work[0]?.kind).toBe('rfq_awaiting_insurer');
     expect(out.work[0]?.elapsed).toBe(4);
     expect(out.work[0]?.limit).toBe(9);
     // ⚠️ And the two limitless rows keep a STABLE order, by kind — without a tie-break the home
     // screen reorders itself between requests.
     expect(out.work.slice(1).map((w) => w.kind)).toEqual([
-      'my_customer_missing_consent',
-      'my_quotation_awaiting_comparison',
+      'customer_missing_consent',
+      'quotation_awaiting_comparison',
     ]);
   });
 

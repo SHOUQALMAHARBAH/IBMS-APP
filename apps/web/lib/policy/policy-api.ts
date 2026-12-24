@@ -292,6 +292,21 @@ export function listPolicies(
   return apiGet(`/policies${suffix ? `?${suffix}` : ''}`);
 }
 
+/**
+ * Every policy on one customer — walk finding M19's policies pane.
+ *
+ * ⚠️ The ENVELOPE is unwrapped here, exactly as `listPoliciesForOpportunity` does: a pane
+ * shows the rows a file holds, and a page object would make every caller unwrap it again.
+ */
+export async function listPoliciesForCustomer(
+  customerId: string,
+): Promise<Policy[]> {
+  const page: Paginated<Policy> = await apiGet(
+    `/policies?customerId=${encodeURIComponent(customerId)}`,
+  );
+  return page.items;
+}
+
 export function placePolicy(input: PlacePolicyInput): Promise<Policy> {
   return apiPost('/policies', input);
 }

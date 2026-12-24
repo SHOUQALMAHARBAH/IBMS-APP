@@ -183,7 +183,23 @@ export function PolicyCheckingBlock({
     <div style={checkGroupStyle} data-check-form-group={group}>
       <p style={checkGroupHeadingStyle}>{t(GROUP_LABEL_KEY[group])}</p>
       {rows.map((row, index) => (
-        <div key={row.key} style={checkRowStyle} data-check-form-item={row.key}>
+        <div
+          key={row.key}
+          style={checkRowStyle}
+          data-check-form-item={row.key}
+          /*
+           * 🔴 WALK FINDING C5 — WHETHER THIS FIGURE CAME FROM THE RECORD OR FROM A KEYBOARD.
+           *
+           * `CoverageFieldRow.prefilled` has been in the form's data since message 60 §1 and
+           * reached the DOM nowhere, so «the checker's required coverage comes from the accepted
+           * recommendation, not from his keyboard» was unprovable from the screen — a prefilled
+           * row and a typed one were the same markup.
+           *
+           * ⛔ IT IS A DATA ATTRIBUTE AND NOT A VISIBLE BADGE: a word beside every figure would be
+           * a label, which decision 180 ruling 1 does not authorise the engineer to write.
+           */
+          data-check-prefilled={String(row.prefilled)}
+        >
           {/*
             A `<label>` bound to the input by `htmlFor`, not a bare span: the item's name IS this
             field's label, and a figure box whose only context is the text beside it is a box a

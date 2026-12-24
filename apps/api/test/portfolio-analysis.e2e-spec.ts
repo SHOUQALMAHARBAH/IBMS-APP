@@ -2,13 +2,13 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { PortfolioAnalysisRepository } from '../src/repositories/portfolio-analysis.repository';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
+import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -84,7 +84,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 
@@ -227,7 +227,14 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
 
     const lineRow = findRow(after.byLine, line);
     expect(lineRow).toEqual({
+      /*
+       * ⚠️ `keyAr` IS THE FOURTH KEY — walk finding ن6. Every breakdown row carries the
+       * Arabic name now, and the two cross-table breakdowns carry a literal `null` so the row
+       * shape stays TOTAL. ⛔ `null` is asserted rather than omitted: this fixture names no
+       * Arabic anything, so a future change that INVENTED one would fail here.
+       */
       key: line,
+      keyAr: null,
       policyCount: 2,
       totalIssuedPremiumJod: '3000.000',
     });
@@ -235,6 +242,7 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
     const insurerRow = findRow(after.byInsurer, insurer.name);
     expect(insurerRow).toEqual({
       key: insurer.name,
+      keyAr: null,
       policyCount: 2,
       totalIssuedPremiumJod: '3000.000',
     });
@@ -242,6 +250,7 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
     const geographyRow = findRow(after.byGeography, branchName);
     expect(geographyRow).toEqual({
       key: branchName,
+      keyAr: null,
       policyCount: 2,
       totalIssuedPremiumJod: '3000.000',
     });

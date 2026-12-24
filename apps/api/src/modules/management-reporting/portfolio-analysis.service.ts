@@ -33,7 +33,10 @@ export class PortfolioAnalysisService {
 
   async summary(actorUserId: string): Promise<PortfolioAnalysisSummary> {
     const [lineGroups, insurerGroups, crossTableRows] = await Promise.all([
-      this.repo.groupByLine(),
+      /* ⚠️ THE SAME LIMIT THE CROSS-TABLE READ USES. `groupByLine` reads policies now rather
+         than grouping in the database (walk finding M8 — the Arabic name is on a relation),
+         so it is capped by the same figure and covered by the same truncation warning. */
+      this.repo.groupByLine(PORTFOLIO_ANALYSIS_READ_LIMIT),
       this.repo.groupByInsurerId(),
       this.repo.findPoliciesForCrossTableGrouping(
         PORTFOLIO_ANALYSIS_READ_LIMIT,
@@ -42,7 +45,8 @@ export class PortfolioAnalysisService {
 
     this.warnIfTruncated(crossTableRows.length);
 
-    const insurerNameById = await this.insurerRepo.namesForInsurerIds(
+    /* Walk finding M8: BOTH names, so `byInsurer` can be read in either language. */
+    const insurerNameById = await this.insurerRepo.namePairsForInsurerIds(
       insurerGroups.map((g) => g.key),
     );
 

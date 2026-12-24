@@ -1236,6 +1236,7 @@ export function CustomerOnboardingWizard() {
                   id="cust-date-of-birth"
                   required
                   max={TODAY_ISO}
+                  boundsLabel={t('customerFieldDateOfBirth')}
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
                   style={inputStyle}
@@ -1642,6 +1643,7 @@ export function CustomerOnboardingWizard() {
                   )}
                   id="ubo-date-of-birth"
                   max={TODAY_ISO}
+                  boundsLabel={t('customerFieldDateOfBirth')}
                   value={uboDateOfBirth}
                   onChange={(e) => setUboDateOfBirth(e.target.value)}
                   style={inputStyle}

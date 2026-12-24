@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * Office-scoped custom RBAC, PHASE 3 workstreams B and C — the office administers
@@ -82,7 +82,7 @@ async function makeUser(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(totpSecret),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
@@ -560,7 +560,7 @@ describe('the security attributes are behind a step-up challenge', () => {
       // anyone sitting at an unlocked machine relax the control.
       .send({
         password: PASSWORD,
-        code: authenticator.generate(admin.totpSecret),
+        code: await freshTotp(admin.totpSecret),
       })
       .expect(200);
 

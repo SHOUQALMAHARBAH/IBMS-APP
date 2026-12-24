@@ -53,7 +53,9 @@ export function NeedsAssessmentForm({
   useEffect(() => {
     void (async () => {
       try {
-        const { questions: qs } = await getQuestionnaire();
+        /* Walk finding L15 — the profile travels, and the api decides which questions its
+           customer should be asked. */
+        const { questions: qs } = await getQuestionnaire(riskProfileId);
         setQuestions(qs);
         setAnswers((current) =>
           Object.keys(current).length > 0 ? current : defaultAnswers(qs),
@@ -64,7 +66,7 @@ export function NeedsAssessmentForm({
         );
       }
     })();
-  }, [t]);
+  }, [t, riskProfileId]);
 
   function setAnswer(id: string, value: boolean | number) {
     setAnswers((current) => ({ ...current, [id]: value }));

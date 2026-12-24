@@ -56,6 +56,22 @@ function read(path: string): string {
  */
 const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'SERVICE_DEADLINE_DURATIONS',
+  /*
+   * 🔴 THE NINE THE OWNER ASKED FOR ON 22 DECEMBER 2026 — walk finding O4, «The table gains an
+   * Arabic name column for every row». Each is the ENGINEER's Arabic, written under her own
+   * instruction and registered in `docs/arabic-written-by-engineer.md` §٥١ — ⛔ none is sliced
+   * from decision 123's paper, which names none of them, and the both-directions check below is
+   * what proves that rather than taking it on trust.
+   */
+  'CAPITAL_MIN_JOD_BAND_1',
+  'CAPITAL_MAX_BRANCHES_BAND_1',
+  'CAPITAL_MIN_JOD_BAND_2',
+  'CAPITAL_MAX_BRANCHES_BAND_2',
+  'CAPITAL_MIN_JOD_BAND_3',
+  'MIN_CAPITAL_JOD_ABOVE_FIVE_PHYSICAL_BRANCHES',
+  'RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY',
+  'ARTICLE_14C_SUSPENSION_LIMIT_YEARS',
+  'MIN_INSURERS_PER_REQUEST',
 ];
 
 describe('legal-value names — hers, or the article', () => {
@@ -135,10 +151,27 @@ describe('legal-value names — hers, or the article', () => {
       'CAPITAL_MAX_BRANCHES_BAND_2',
       'CAPITAL_MIN_JOD_BAND_3',
     ];
-    for (const code of capitalCodes) {
-      expect(LEGAL_VALUE_NAME_AR[code]).toBeUndefined();
-      expect(ARTICLE_IS_THE_NAME).toContain(code);
+    /*
+     * 🔴 INVERTED ON 22 DECEMBER 2026 BY THE OWNER'S OWN INSTRUCTION — walk finding O4, «The
+     * table gains an Arabic name column for every row». ⛔ The assertion is KEPT and turned
+     * round rather than deleted, because the thing it was protecting still has to hold: what
+     * was forbidden was SHARING م(٤/أ)'s single name across five rows, and what is required now
+     * is that each row says WHICH figure it is. ⟶ Each is named, and the five names DIFFER.
+     */
+    const capitalNames = capitalCodes.map((code) => LEGAL_VALUE_NAME_AR[code]);
+    for (const [index, code] of capitalCodes.entries()) {
+      expect(
+        capitalNames[index],
+        `${code} has no Arabic name — walk finding O4 requires one on every row`,
+      ).toBeTruthy();
+      expect(ARTICLE_IS_THE_NAME).not.toContain(code);
     }
+    expect(
+      new Set(capitalNames).size,
+      'two capital-band codes share one Arabic name — which is the defect the original note ' +
+        'against naming them described: five figures under one label, on a screen whose job is ' +
+        'to let an operator pick the row they mean',
+    ).toBe(capitalCodes.length);
   });
 
   it('every code is in exactly one list — named, or article-identified', () => {
@@ -222,12 +255,18 @@ describe('legal-value names — hers, or the article', () => {
 
   it('⛔ falls back to the ARTICLE and never to the code or the English name', () => {
     /*
-     * `MIN_INSURERS_PER_REQUEST` on a broker's screen is the defect decision 182's own rule names
-     * («Never show an internal id or a permission code»), and Latin text in an Arabic column is
-     * decision 160 ruling 2's. The article is what the instrument itself calls the figure.
+     * A code on a broker's screen is the defect decision 182's own rule names («Never show an
+     * internal id or a permission code»), and Latin text in an Arabic column is decision 160
+     * ruling 2's. The article is what the instrument itself calls the figure.
+     *
+     * ⚠️ THE CODE IS A HYPOTHETICAL ONE SINCE 22 DECEMBER 2026, and that is the point. This test
+     * used `MIN_INSURERS_PER_REQUEST`, which walk finding O4 has since NAMED — so the assertion
+     * passed for a reason that stopped being true, and a test pinned to a code somebody may name
+     * tomorrow is a test about the naming rather than about the FALLBACK. ⟶ A code the catalogue
+     * does not declare exercises the default path and cannot be named out from under it.
      */
-    expect(legalValueNameAr('MIN_INSURERS_PER_REQUEST', 'art. 15/d')).toBe(
-      'art. 15/d',
+    expect(legalValueNameAr('A_FIGURE_NOBODY_HAS_NAMED', 'المادة ١٥/د')).toBe(
+      'المادة ١٥/د',
     );
     // A named code ignores the article and takes her words.
     expect(legalValueNameAr('FORMER_AGENT_BAR_DAYS', 'art. 22/m')).toBe(

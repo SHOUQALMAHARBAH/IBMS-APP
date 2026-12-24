@@ -9,6 +9,7 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
 import { InsurerDirectoryController } from './insurer-directory.controller';
 import { InsurerDirectoryService } from './insurer-directory.service';
 import { InsurerDirectoryRepository } from '../../repositories/insurer-directory.repository';
+import { InsurerMasterRepository } from '../../repositories/insurer-master.repository';
 import { OfficeInsurerFormController } from './office-insurer-form.controller';
 import { OfficeInsurerFormService } from './office-insurer-form.service';
 import { OfficeInsurerFormRepository } from '../../repositories/office-insurer-form.repository';
@@ -56,6 +57,11 @@ import { AuditModule } from '../audit/audit.module';
     InsuranceLineRepository,
     InsurerDirectoryService,
     InsurerDirectoryRepository,
+    /* Walk findings A4 · A12 — the directory's by-key read answers «is this key a catalogue
+       row» by LOOKING IT UP. ⚠️ The repository and not `InsurerMasterService`: this module must
+       not import the master MODULE, which would close a Nest cycle (the same reason message 74
+       row 8 gave for taking a repository rather than `LegalValueService`). */
+    InsurerMasterRepository,
     OfficeInsurerFormService,
     OfficeInsurerFormRepository,
   ],

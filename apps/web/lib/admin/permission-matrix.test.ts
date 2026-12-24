@@ -234,7 +234,12 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * the ONE code message 73 mints. `scope: 'OFFICE'` like its predecessor, so the grid DOES offer
      * it, with no role holding it (decision 131).
      */
-    expect(PERMISSION_CATALOGUE.length).toBe(241);
+    /*
+     * ⚠️ 241 → 242 ON 2026-12-22 — walk finding S7's `user.mfa.reset`, the ONE code message 77
+     * mints. `scope: 'OFFICE'` like its two predecessors, so the grid DOES offer it, with no role
+     * holding it — which is the owner's own answer: «كل مكتب يقرّر (القاعدة ١٣١). أخضر، بلا دور».
+     */
+    expect(PERMISSION_CATALOGUE.length).toBe(242);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -330,7 +335,14 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * with a read: `sla.policy.read` already serves that, by `permissions.ts`'s own argument
        * that a code nothing needs is worse than a shared one.
        */
-      171,
+      /*
+       * ⚠️ 171 → 172 ON 2026-12-22: walk finding S7's `user.mfa.reset`, and it too is a TOGGLE
+       * rather than one of the five CRUD states — «clear another person's authenticator» is one
+       * capability, not a read/create/update/deactivate family. ⛔ And it is NOT paired with a
+       * read: whether an account has a paired authenticator is already on the user row that
+       * `user.manage` serves, so a `user.mfa.read` would be a code nothing needs.
+       */
+      172,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

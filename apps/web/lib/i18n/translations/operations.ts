@@ -587,6 +587,18 @@ export const OPERATIONS = {
     homeActDsrOpen: 'نفِّذ الطلبات',
     homeActPolicyAwaitingCheck: 'دقِّق الوثائق',
     homeActCollectionOverdue: 'حصِّل المتأخرات',
+    /*
+     * ── 🔴 WALK FINDINGS P1 AND F1 — four acts for four new rows. ──
+     *
+     * ⚠️ EACH NAMES THE ACT, not «افتح» (decision 195 ruling 2, and message 73 row 3's
+     * own sentence: *«name the act»*). ⛔ And «تابِع» is not reused for the premium row: the
+     * insurer-follow-up act already carries it and a reader meeting the same verb twice on one
+     * screen learns nothing from either.
+     */
+    homeActOpportunityAwaitingRfq: 'اطلب عرضاً',
+    homeActInvoiceAwaitingCollection: 'تابِع القبض',
+    homeActReconciliationExceptionOpen: 'سوِّ الفروق',
+    homeActPremiumCollectedNotRemitted: 'ورِّد الأقساط',
     homeActUserWithoutRole: 'أسنِد دوراً',
     homeActEmployeeAwaitingDeprovisioning: 'اسحب الصلاحيات',
     homeActIncidentAwaitingContainment: 'احتوِ الحادثة',
@@ -661,6 +673,19 @@ export const OPERATIONS = {
     /* ⚠️ «تأخّر موعد سدادها» لا «متأخّرة»: الثانية تُقرأ وصفاً للفاتورة نفسها، والمعنى
      * هو أنّ تاريخ الاستحقاق مضى — وهو ما يقيسه `daysOverdue` حرفياً. */
     homeWorkCollectionOverdue: 'فواتير تأخّر موعد سدادها',
+    /*
+     * ── 🔴 WALK FINDINGS P1 AND F1 — the four rows that did not exist. ──
+     *
+     * ⚠️ «تنتظر القبض» لا «غير مقبوضة»، و«تأخّر موعد سدادها» فوقه: الصفّان يقسمان الدفتر
+     * قسمةً لا تتداخل — واحدٌ لم يحِنْ موعده وواحدٌ مضى، فلا تُعَدّ فاتورةٌ مرّتين.
+     *
+     * ⚠️ و«لم تُورَّد» لا «متأخّرة التوريد»: رقمُ مهلةِ التوريد في المادة ١٥ لم يُدخِلْه
+     * المالِك بعد، فالصفّ يقول إنَّ القسط ما زال عند المكتب و⛔ لا يقول إنَّه تأخّر.
+     */
+    homeWorkOpportunityAwaitingRfq: 'فرص تنتظر طلب عرض',
+    homeWorkInvoiceAwaitingCollection: 'فواتير تنتظر القبض',
+    homeWorkReconciliationExceptionOpen: 'فروق تسوية بنكية مفتوحة',
+    homeWorkPremiumCollectedNotRemitted: 'أقساط مقبوضة لم تُورَّد',
     /*
      * ── OWNER DECISION 199 RULING 2, ITEM 5 — the office administrator's three. ──
      *
@@ -769,6 +794,33 @@ export const OPERATIONS = {
      * opening clause rather than written: that string reads «الدور المراد منحه لـ{email}», so the
      * label it already carried for a screen reader is the label it now shows.
      */
+    /*
+     * ── 🔴 WALK FINDING S7 — «إعادة ضبط المصادقة» والأدوار المحمولة أصلاً. ──
+     *
+     * ⚠️ «صفِّر المصادقة» على الزرّ و«إعادة ضبط المصادقة الثنائية» على العنوان: الفعل على الزرّ
+     * والاسم على العنوان، كما في كل لوحة هنا. ⛔ ولا كلمة «حذف»: ما يزول هو الاقتران، والشخص
+     * يقترن من جديد في أوّل دخول.
+     *
+     * ⚠️ و«لا مُصادِق مقترن» ليست «لا حاجة لإعادة الضبط»: حسابٌ عليه العلَم بلا مُصادِق يطلب رمزاً
+     * لا أحد يقدر أن ينتجه — وهو الحال الذي سجّلته `docs/first-run.md` §٧ والذي يُصلحه هذا الزرّ.
+     */
+    usrHeldRoles: 'أدواره الحالية',
+    usrHoldsNoRole: 'لا دور — لا يصل إلى شيء بعد.',
+    usrMfaResetHeading: 'إعادة ضبط المصادقة الثنائية',
+    usrMfaResetPaired: 'مُصادِق مقترن بهذا الحساب.',
+    usrMfaResetNotPaired:
+      'لا مُصادِق مقترن بهذا الحساب — ومع ذلك قد يطلب الدخولُ رمزاً، وهذا ما يُصلحه الزرّ.',
+    usrMfaResetReason: 'سبب إعادة الضبط',
+    usrMfaResetReasonHint:
+      'يُسجَّل في سجلّ التدقيق. عشرة أحرف على الأقل — مثلاً: فقد هاتفه، أو استبدله.',
+    /*
+     * ⚠️ `usrResetMfa` AND NOT `usrMfaResetAct` — THE NAME MATTERED AND A TEST SAID SO. Any key
+     * ending in `Act` is, by this product's convention, half a sentence for `permissionRefusal()`
+     * («view payment channels»), and `screen-copy.test.ts` refuses one rendered through a bare
+     * `t()`. ⟶ This is a BUTTON LABEL, so it takes the verb shape its neighbours `usrDeactivate`
+     * and `usrActivate` already use. ⛔ The gate was not widened to admit it.
+     */
+    usrResetMfa: 'صفِّر المصادقة',
     usrRoleToGrant: 'الدور المراد منحه',
     usrNone: '— بلا دور',
     // The unified User/Employee screen (Phase 3). `usrNone` stays because it is
@@ -1513,6 +1565,10 @@ export const OPERATIONS = {
     homeActDsrOpen: 'Fulfil the requests',
     homeActPolicyAwaitingCheck: 'Check the policies',
     homeActCollectionOverdue: 'Collect the arrears',
+    homeActOpportunityAwaitingRfq: 'Request a quote',
+    homeActInvoiceAwaitingCollection: 'Follow up collection',
+    homeActReconciliationExceptionOpen: 'Settle the differences',
+    homeActPremiumCollectedNotRemitted: 'Remit the premiums',
     homeActUserWithoutRole: 'Assign a role',
     homeActEmployeeAwaitingDeprovisioning: 'Revoke the access',
     homeActIncidentAwaitingContainment: 'Contain the incident',
@@ -1541,6 +1597,10 @@ export const OPERATIONS = {
     homeWorkDsrOpen: 'Data-subject requests still running',
     homeWorkPolicyAwaitingCheck: 'Policies awaiting their check',
     homeWorkCollectionOverdue: 'Invoices past their due date',
+    homeWorkOpportunityAwaitingRfq: 'Opportunities awaiting a quote request',
+    homeWorkInvoiceAwaitingCollection: 'Invoices awaiting collection',
+    homeWorkReconciliationExceptionOpen: 'Open bank-reconciliation differences',
+    homeWorkPremiumCollectedNotRemitted: 'Premiums collected and not remitted',
     homeWorkUserWithoutRole: 'Accounts with no role',
     homeWorkEmployeeAwaitingDeprovisioning: 'Employees whose access is not yet revoked',
     homeWorkIncidentAwaitingContainment: 'Incidents awaiting containment',
@@ -1595,6 +1655,16 @@ export const OPERATIONS = {
     usrActive: 'Active',
     usrAction: 'Action',
     usrManageRow: 'Manage',
+    usrHeldRoles: 'Roles already held',
+    usrHoldsNoRole: 'No role — this account reaches nothing yet.',
+    usrMfaResetHeading: 'Reset two-factor authentication',
+    usrMfaResetPaired: 'An authenticator is paired with this account.',
+    usrMfaResetNotPaired:
+      'No authenticator is paired with this account — sign-in may still ask for a code, and this is what the button repairs.',
+    usrMfaResetReason: 'Reason for the reset',
+    usrMfaResetReasonHint:
+      'Recorded in the audit trail. At least ten characters — for example: lost the phone, or replaced it.',
+    usrResetMfa: 'Reset the authenticator',
     usrRoleToGrant: 'Role to grant',
     usrNone: '— none',
     usrNoRolesBadge: 'No roles assigned',

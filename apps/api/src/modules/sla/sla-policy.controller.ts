@@ -41,8 +41,24 @@ export class SlaPolicyController {
    * ⚠️ AND IT IS A READ WITH NO WRITE BESIDE IT, deliberately: the figures are entered on the
    * PROVIDER's legal-values screen (decision 138 keeps that screen out of an office's reach),
    * and a write here would be a second door into a register that has one.
+   *
+   * ## 🔴 AND `provider.legal-value.declare` WAS ADDED 2026-12-22 — WALK FINDING O5
+   *
+   * The owner's instruction puts the four places on `/provider-legal-values` as rows reading
+   * «بانتظار الإدخال» that she opens to enter the figure. ⟶ That screen is the PROVIDER's and is
+   * gated on `provider.legal-value.declare`; the route above was reachable only with
+   * `sla.policy.read`, **which the `PLATFORM_OPERATOR` role does not hold** — measured on the walk
+   * database 2026-12-22, fifteen codes and not that one. So the places 403'd and the rows she was
+   * told to open could never appear.
+   *
+   * ⛔ A ROUTE WIDENING (decision 170 ruling 1), NOT A GRANT. Nothing is granted to any role in any
+   * office; the guard became an any-of. ⚠️ And ruling 3 bounds a widened route to what it
+   * DISPLAYS: this one answers with a code, an Arabic name, the act that starts the clock and
+   * whatever unit the instrument states — the places themselves, with no figure in them. A reader
+   * who may DECLARE the figure for a place is being shown the name of the place she declares it
+   * for, which is strictly less than the authority she already holds.
    */
-  @RequirePermissions('sla.policy.read')
+  @RequirePermissions('sla.policy.read', 'provider.legal-value.declare')
   @Get('statutory-places')
   statutoryPlaces() {
     return this.policies.statutoryDeadlinePlaces();

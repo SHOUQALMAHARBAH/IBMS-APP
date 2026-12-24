@@ -115,6 +115,7 @@ export const DOMAIN_REFUSAL_CODES = [
   /** A figure is outside its bound. Takes the figure and the bound. */
   'VALUE_OUT_OF_RANGE',
   /** The thing named is not one of this office's own. Takes what kind. */
+  'NEEDS_ASSESSMENT_NO_QUESTIONS_FOR_CUSTOMER_KIND',
   'NOT_ONE_OF_YOURS',
   /** A second person is required — decision 172 #27's territory. */
   'SECOND_PERSON_REQUIRED',
@@ -357,6 +358,11 @@ export const DOMAIN_REFUSAL_CODES = [
   'CANCELLATION_POLICY_HAS_NO_PREMIUM',
   'CANCELLATION_PREMIUM_IN_FORCE_NOT_POSITIVE',
   'CANNOT_DEACTIVATE_YOUR_OWN_ACCOUNT',
+  /* 🔴 WALK FINDING S7 — an administrator clearing their OWN second factor from the
+     administration screen. ⛔ Refused rather than quietly allowed: re-pairing your own
+     authenticator is a self-service act that proves the password and the current code first, and
+     this route proves neither. */
+  'CANNOT_RESET_YOUR_OWN_SECOND_FACTOR',
   'CATEGORY_HAS_NOTHING_BLOCKED',
   'CATEGORY_HAS_NO_RETENTION_CLOCK',
   'CATEGORY_RAISES_NO_NOTICE',
@@ -466,6 +472,7 @@ export const DOMAIN_REFUSAL_CODES = [
   'DECLARED_ACT_REASON_TOO_SHORT',
   'DELIVERY_NEEDS_A_VERIFIED_POLICY',
   'DIRECTORY_LINE_CODE_UNKNOWN',
+  'INSURER_DIRECTORY_ENTRY_NOT_FOUND',
   'DISCARD_REASON_TOO_SHORT',
   'DISCARD_RECORD_IS_COMMITTED',
   'DISCLOSURE_TOO_SHORT',
@@ -507,6 +514,7 @@ export const DOMAIN_REFUSAL_CODES = [
   'EXPORT_NEEDS_A_WATERMARK',
   'EXTENSION_NAMES_NO_RECORDS',
   'FORM_MAPPING_DUPLICATE_KEYS',
+  'FORM_MAPPING_FIELD_HAS_NO_NAME',
   'FORM_MAPPING_ENUM_NEEDS_OPTIONS',
   'HOLD_SUBJECT_AT_MOST_ONE',
   'IMPORT_FILE_IS_EMPTY',

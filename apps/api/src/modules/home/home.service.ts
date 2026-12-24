@@ -67,6 +67,22 @@ function slaLimitHours(workflowName: string): number | null {
   return first ? toHours(first.offset.value, first.offset.unit) : null;
 }
 
+/**
+ * 🔴 WHICH BELL LINE IS THE SAME FACT AS WHICH WORK ROW — WALK FINDING C1.
+ *
+ * ⛔ A DECLARED PAIRING AND NOT A HEURISTIC. «The counts are equal» is a coincidence waiting to
+ * happen; «these two sources read the same table for the same reason» is a fact about the code,
+ * and it belongs written down where somebody adding a third source will meet it.
+ *
+ * ⚠️ AND IT IS ONE ENTRY TODAY, DELIBERATELY. The other bell kinds are genuinely about rows a
+ * reader does NOT own — `claim_new` is the office's intake and `my_*` work rows are the reader's
+ * own book — so collapsing them would hide the half of decision 182 that makes the two layers
+ * worth having.
+ */
+const DUPLICATED_BY_WORK_KIND: Readonly<Record<string, string | undefined>> = {
+  policy_awaiting_check: 'policy_awaiting_check',
+};
+
 @Injectable()
 export class HomeService {
   constructor(
@@ -99,7 +115,30 @@ export class HomeService {
       create: HOME_CREATE_ACTIONS.filter((a) =>
         holdsAny(granted, a.permission),
       ).map((a) => a.kind),
-      bookWide: bell.items,
+      /*
+       * 🔴 A BELL ITEM THAT SAYS WHAT A WORK ROW ALREADY SAID IS DROPPED — WALK FINDING C1.
+       *
+       * The policy-checking officer's home screen carried TWO near-identical items: «وثائق
+       * بانتظار التدقيق 1» (the work row) and «وثائق صادرة بانتظار التدقيق 1» (the bell's
+       * book-wide line). Same policies, same count, both opening `/policies`. The coordinator
+       * read them as «بندان شبه متطابقان».
+       *
+       * ⟶ The two LAYERS are not redundant in general — «mine» and «the whole book» are different
+       *   questions, and decision 182 separates them on purpose. They collapse for a reader whose
+       *   OWN work IS the whole book: a policy checker checks every issued policy in the office,
+       *   so the mine-scoped count and the office-wide count are the same rows counted twice.
+       *
+       * ⛔ DECIDED BY THE PAIRING, NOT BY COMPARING THE COUNTS. Two equal numbers can be a
+       * coincidence — an office with one policy awaiting check and one claim open would have the
+       * counts collapse an unrelated pair. `DUPLICATED_BY_WORK_KIND` says which bell kind is the
+       * same FACT as which work kind, and the bell line goes only when that work row is actually
+       * on this reader's screen.
+       */
+      bookWide: bell.items.filter((item) => {
+        const pairedWorkKind = DUPLICATED_BY_WORK_KIND[item.kind];
+        if (pairedWorkKind === undefined) return true;
+        return !work.some((row) => row.kind === pairedWorkKind);
+      }),
     };
   }
 
@@ -150,13 +189,21 @@ export class HomeService {
        * `WorkQueue` draws no bar without a limit, because a bar with an invented denominator
        * reads as «80% of the way to something» when there is no something.
        */
-      if (source.kind === 'my_rfq_awaiting_insurer') {
-        /* ⚠️ `me` AND NOT `owner`: this source's scope is `'mine'`, so the two are equal — and
-         * naming `me` keeps it true if that ever changes, since the age of «the oldest of MY
-         * unanswered» is a different question from the age of the oldest in the office. */
+      if (source.kind === 'rfq_awaiting_insurer') {
+        /*
+         * 🔴 `owner` AND NOT `me` — AND THE OLD COMMENT HERE PREDICTED THIS EXACTLY. It read: *«`me`
+         * AND NOT `owner`: this source's scope is `'mine'`, so the two are equal — and naming `me`
+         * keeps it true if that ever changes, since the age of «the oldest of MY unanswered» is a
+         * different question from the age of the oldest in the office.»*
+         *
+         * ⟶ Walk finding P1 is that change: the source is `'all-owners'` now. So `me` would draw a
+         *   bar measuring the oldest of THIS READER'S unanswered requests beneath a count of the
+         *   whole OFFICE'S — a numerator and a denominator from two different populations, which is
+         *   worse than no bar at all. The bar follows the count.
+         */
         const [sentAt, limit] = await Promise.all([
-          this.repo.oldestUnansweredSentAt(me),
-          this.repo.thresholdForOldestUnanswered(me),
+          this.repo.oldestUnansweredSentAt(owner),
+          this.repo.thresholdForOldestUnanswered(owner),
         ]);
         if (sentAt && limit) {
           row.elapsed = Math.max(
@@ -240,13 +287,24 @@ export class HomeService {
     owner: string | null,
   ): Promise<number> {
     switch (kind) {
-      case 'my_rfq_awaiting_insurer':
+      /* ── 🔴 WALK FINDINGS P1 AND F1 — the four sources that did not exist. ── */
+      case 'opportunity_awaiting_rfq':
+        return this.repo.countOpportunitiesAwaitingRfq(owner);
+      case 'invoice_awaiting_collection':
+        /* The clock is read once here, for `collection_overdue`'s own stated reason — and it is
+           the SAME instant for both, which is what makes the two rows a partition. */
+        return this.repo.countInvoicesAwaitingCollection(new Date());
+      case 'reconciliation_exception_open':
+        return this.repo.countOpenReconciliationExceptions();
+      case 'premium_collected_not_remitted':
+        return this.repo.countReceiptsNotRemitted();
+      case 'rfq_awaiting_insurer':
         return this.repo.countMyUnansweredInsurers(owner);
-      case 'my_quotation_awaiting_comparison':
+      case 'quotation_awaiting_comparison':
         return this.repo.countMyQuotationsAwaitingComparison(owner);
-      case 'my_needs_assessment_draft':
+      case 'needs_assessment_draft':
         return this.repo.countMyDraftNeedsAssessments(owner);
-      case 'my_customer_missing_consent':
+      case 'customer_missing_consent':
         return this.repo.countMyActiveCustomersMissingConsent(owner);
       // ── owner message 66 §8 ──
       case 'claim_open':

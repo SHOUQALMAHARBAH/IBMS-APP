@@ -172,6 +172,7 @@ describe('deriveAgreementView', () => {
         id: 'ag-1',
         insurerId: 'ins-1',
         insurerName: 'Acme Insurance',
+        insurerNameAr: null,
         insuranceLine: 'Property All Risks',
         // §3 finding 10 — the Arabic the server now sends. `null` is the UNMAPPED case,
         // which `lineDisplayName` renders as the stored English rather than inventing a name.
@@ -185,6 +186,7 @@ describe('deriveAgreementView', () => {
       id: 'ag-1',
       insurerId: 'ins-1',
       insurerName: 'Acme Insurance',
+      insurerNameAr: null,
       insuranceLine: 'Property All Risks',
       insuranceLineAr: null,
       ratePercent: '15.00',
@@ -200,6 +202,7 @@ describe('deriveAgreementView', () => {
       id: 'ag-0',
       insurerId: 'ins-1',
       insurerName: 'Acme',
+      insurerNameAr: null,
       insuranceLine: 'Motor',
       insuranceLineAr: null,
       ratePercent: d('12'),

@@ -21,6 +21,7 @@ import { applyDuration } from '../../common/business-days.util';
 import { canReadAllCustomerOwners } from '../../common/rbac-visibility.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { ScheduleReviewDto } from './dto/schedule-review.dto';
+import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
@@ -655,14 +656,33 @@ export class KycService {
     throw new NotFoundException('KYCRecord not found');
   }
 
-  list(
+  /**
+   * 🔴 WALK FINDING L11 — THE QUEUE PAGES, AND THE TOTAL COMES FROM THE SAME FILTER.
+   *
+   * ⚠️ THE OWNER SCOPE IS PART OF THE FILTER, so the count a sales officer reads is the count
+   * of THEIR files — a total taken over the whole queue would tell them how many files other
+   * people's customers have, which is the one thing this scope exists to prevent.
+   */
+  async list(
     query: ListKycRecordsQueryDto,
     actor: AuthenticatedUser,
-  ): Promise<KycRecordWithCustomer[]> {
-    return this.kycRecords.findMany({
+  ): Promise<Paginated<KycRecordWithCustomer>> {
+    const filter = {
       status: query.status,
       customerId: query.customerId,
       customerOwnerUserId: this.isCrossOwner(actor) ? undefined : actor.id,
-    });
+      needsWork: query.needsWork,
+    };
+    const window = pageWindow(query.page, query.pageSize);
+    const [items, total] = await Promise.all([
+      this.kycRecords.findMany(filter, window),
+      this.kycRecords.countMany(filter),
+    ]);
+    return {
+      items,
+      total,
+      page: window.page,
+      pageSize: window.pageSize,
+    };
   }
 }

@@ -262,7 +262,16 @@
    * own list. The rail collapses to icons only (§3), and the width it collapses TO is a token so
    * the frame's grid and the rail itself cannot disagree about it.
    */
-  --sidebar-width-collapsed: 4.5rem;
+  /*
+   * 🔴 3.5rem = 56px — THE OWNER'S OWN FIGURE, 22 December 2026, note 2 of three: the collapsed
+   * rail «must become ONE icon column ≈56px». It was 4.5rem (72px), and she measured the rail she
+   * met at 248px and then 216px, which is this token times three — see `sidebarCollapsedStyle`.
+   *
+   * ⚠️ 56px IS EXACT AND NOT APPROXIMATE, and it is reached by arithmetic rather than by eye:
+   * a 16px icon + the link's 2×12px (`--space-3`) + the collapsed rail's 2×8px (`--space-2`) = 56.
+   * ⛔ The link's own padding is NOT reduced — that is the hit target a finger presses.
+   */
+  --sidebar-width-collapsed: 3.5rem;
 
   /*
    * The top bar's height, as a property both readers can see.
@@ -1439,24 +1448,21 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 }
 
 /*
- * 🔴 AN EMPTY DATE FIELD STOPS SAYING `mm/dd/yyyy` — message 73 row 1, owner §0a.
+ * 🔴 THE `mm/dd/yyyy` RULE STOOD HERE AND IS GONE — WALK PATTERN ن٧, 22 DECEMBER.
  *
- * The coordinator photographed `mm/dd/yyyy` and `03/04/2026` on an Arabic screen. `DateField`'s own
- * header records why the placeholder cannot be TRANSLATED — measured in Chromium with `lang`
- * unset, `en-GB` and `ar-JO`, all three identical, because the native control follows the BROWSER'S
- * locale and no page setting reaches it. ⟶ It can still be HIDDEN while the field is empty, which
- * is a different thing, and the product's own words go over it.
+ * It made the native segments of an EMPTY date input transparent
+ * (`input[type='date'][data-empty='true']:not(:focus)::-webkit-datetime-edit`) so the product's own
+ * words could be drawn over them. That was message 73 row 1's answer to the coordinator's
+ * photograph of `mm/dd/yyyy` on an Arabic screen, and it worked — but what it revealed was still
+ * the BROWSER's order translated, which her 22 December walk names as «شهر/يوم/سنة».
  *
- * ⚠️ `:not(:focus)` IS LOAD-BEARING. The moment a reader focuses the control its segments must come
- * back, or they are typing into something they cannot see. The same applies the moment it has a
- * value, which is why `data-empty` is set from the value rather than from `:placeholder-shown`
- * (a date input is never «placeholder shown»).
+ * ⟶ `DateBox` draws the box itself now: an ordinary text input whose `placeholder` is the owner's
+ *   own «سنة-شهر-يوم», with the browser's calendar kept behind a button on a picker-only
+ *   input that renders nothing. ⚠️ So there are no native segments left to hide, `data-empty` has
+ *   no date reader anywhere in the product, and a rule that matches nothing is worse than no rule:
+ *   it reads as protection that is no longer there.
  *
- * ⛔ AND THE INDICATOR IS LEFT ALONE: `::-webkit-calendar-picker-indicator` is the only affordance
- * saying this box opens a calendar, and hiding it would trade an English placeholder for a control
- * that looks like a text box.
+ * ⚠️ THE `type='month'` HALF WENT WITH IT AND NEVER MATCHED. `MonthInput` sets no `data-empty`,
+ * so the selector it was written for was already inert — found by looking for the attribute's
+ * readers rather than by trusting the rule's own comment.
  */
-input[type='date'][data-empty='true']:not(:focus)::-webkit-datetime-edit,
-input[type='month'][data-empty='true']:not(:focus)::-webkit-datetime-edit {
-  color: transparent;
-}

@@ -456,6 +456,54 @@ export const DASHBOARDS = {
     execReceivablesOutstandingJod: 'ذمم مدينة قائمة (دينار أردني)',
     execPayablesToInsurersJod: 'مستحقات للمؤمِّنين (دينار أردني)',
     execCompliance: 'الالتزام',
+    /*
+     * ── 🔴 MESSAGE 77 PART 3, ROW 42 — THE FIVE CHARTS' OWN WORDS. ──
+     *
+     * ⚠️ EVERY TITLE IS A QUESTION, which is the one thing the walk PRAISED about a board:
+     * «العناوين أسئلة جيّدة («كم من عملائك المحتملين صاروا مرتقبين؟»)». A reader who can answer
+     * the title from the picture has read the chart; one facing «المطالبات» has to work out what
+     * it is telling them first.
+     *
+     * ⚠️ AND EVERY EMPTY SENTENCE SAYS WHAT IS MISSING AND WHY, never «لا توجد بيانات» —
+     * `ChartFrame` refuses a default for exactly that reason: «a caller that cannot say what an
+     * empty chart means has not decided what the chart is for».
+     */
+    execChartTrendQuestion: 'كيف تحرّك العمل خلال اثني عشر شهراً؟',
+    execChartTrendCaption:
+      'الأقساط المكتتَبة حسب شهر بدء التغطية، وعدد المطالبات حسب شهر الإبلاغ.',
+    execChartTrendEmpty:
+      'لا وثيقة بدأت ولا مطالبة وردت في الاثني عشر شهراً الماضية، فلا اتجاه بعد.',
+    execChartPremiumWritten: 'الأقساط المكتتَبة',
+    execChartClaimsNotified: 'المطالبات المُبلَّغة',
+    execChartColMonth: 'الشهر',
+
+    execChartLossRatioQuestion: 'أيُّ فروع التأمين يكلّفك أكثر ممّا يأتي به؟',
+    execChartLossRatioCaption: 'نسبة الخسارة لكل فرع تأمين في هذه الفترة.',
+    execChartLossRatioEmpty:
+      'لا قسط ولا مطالبة على أيّ فرع في هذه الفترة، فلا نسبة خسارة تُحسَب.',
+    execChartColLine: 'فرع التأمين',
+    execChartColRatio: 'نسبة الخسارة',
+
+    execChartPremiumShareQuestion: 'كم من أقساطك أعمال جديدة وكم تجديد؟',
+    execChartPremiumShareCaption: 'الأقساط المكتتَبة في هذه الفترة، مقسومة على مصدرها.',
+    execChartPremiumShareEmpty: 'لم يُكتتَب قسط في هذه الفترة، فلا قسمة تُعرَض.',
+    execChartNewBusiness: 'أعمال جديدة',
+    execChartRenewal: 'تجديد',
+    execChartColKind: 'المصدر',
+    execChartColPremium: 'القسط',
+
+    execChartFunnelQuestion: 'كم من عملائك المحتملين صاروا مرتقبين؟',
+    execChartFunnelCaption: 'العملاء المحتملون في هذه الفترة، وكم منهم تحوّل.',
+    execChartFunnelEmpty: 'لم يصل عميل محتمل في هذه الفترة، فلا قمع يُرسَم.',
+    execChartConvertedToProspect: 'تحوّلوا إلى مرتقبين',
+    execChartColStage: 'المرحلة',
+    execChartColCount: 'العدد',
+
+    execChartAgeingQuestion: 'منذ متى والمطالبات المفتوحة مفتوحة؟',
+    execChartAgeingCaption: 'المطالبات المفتوحة حسب عدد الأيام منذ الإبلاغ عنها.',
+    execChartAgeingEmpty: 'لا مطالبة مفتوحة الآن، فلا أعمار تُحسَب.',
+    execChartColBucket: 'الشريحة',
+    execChartColValue: 'القيمة',
     execOpenDataSubjectRequests: 'طلبات أصحاب البيانات المفتوحة',
     execOpenComplianceExceptions: 'استثناءات التزام مفتوحة',
     execExceptionsOpenAmlCftAlerts:
@@ -852,6 +900,42 @@ export const DASHBOARDS = {
     execReceivablesOutstandingJod: 'Receivables outstanding (JOD)',
     execPayablesToInsurersJod: 'Payables to insurers (JOD)',
     execCompliance: 'Compliance',
+    execChartTrendQuestion: 'How has the business moved over twelve months?',
+    execChartTrendCaption:
+      'Premium written by the month cover started, and claims by the month they were notified.',
+    execChartTrendEmpty:
+      'No policy incepted and no claim was notified in the last twelve months, so there is no trend yet.',
+    execChartPremiumWritten: 'Premium written',
+    execChartClaimsNotified: 'Claims notified',
+    execChartColMonth: 'Month',
+
+    execChartLossRatioQuestion: 'Which lines cost you more than they bring in?',
+    execChartLossRatioCaption: 'Loss ratio per insurance line for this period.',
+    execChartLossRatioEmpty:
+      'No premium and no claim on any line this period, so no loss ratio can be computed.',
+    execChartColLine: 'Insurance line',
+    execChartColRatio: 'Loss ratio',
+
+    execChartPremiumShareQuestion: 'How much of your premium is new business, and how much renewal?',
+    execChartPremiumShareCaption: 'Premium written this period, split by where it came from.',
+    execChartPremiumShareEmpty: 'No premium was written this period, so there is no split to show.',
+    execChartNewBusiness: 'New business',
+    execChartRenewal: 'Renewal',
+    execChartColKind: 'Source',
+    execChartColPremium: 'Premium',
+
+    execChartFunnelQuestion: 'How many of your leads became prospects?',
+    execChartFunnelCaption: 'Leads that arrived this period, and how many converted.',
+    execChartFunnelEmpty: 'No lead arrived this period, so there is no funnel to draw.',
+    execChartConvertedToProspect: 'Converted to prospects',
+    execChartColStage: 'Stage',
+    execChartColCount: 'Count',
+
+    execChartAgeingQuestion: 'How long have the open claims been open?',
+    execChartAgeingCaption: 'Open claims by the number of days since they were notified.',
+    execChartAgeingEmpty: 'No claim is open right now, so there are no ages to compute.',
+    execChartColBucket: 'Bucket',
+    execChartColValue: 'Value',
     execOpenDataSubjectRequests: 'Open data-subject requests',
     execOpenComplianceExceptions: 'Open compliance exceptions',
     execExceptionsOpenAmlCftAlerts:

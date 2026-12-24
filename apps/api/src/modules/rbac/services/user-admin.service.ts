@@ -14,6 +14,9 @@ import { PasswordService } from '../../auth/services/password.service';
 import { EmployeeRepository } from '../../../repositories/employee.repository';
 import type { CreateEmployeeInput } from '../../../repositories/employee.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { MfaCredentialRepository } from '../../../repositories/mfa-credential.repository';
+import { RefreshTokenRepository } from '../../../repositories/refresh-token.repository';
+import { SessionService } from '../../auth/services/session.service';
 import { resolveDisplayName } from '../../../common/display-name.util';
 import { AuditService } from '../../audit/audit.service';
 import type { RecordAuditEntryInput } from '../../audit/audit.service';
@@ -199,6 +202,16 @@ export class UserAdminService {
     /** Only for `$transaction` — the person-and-account pair. Every read and write still goes
      *  through a repository. */
     private readonly prisma: PrismaService,
+    /*
+     * 🔴 WALK FINDING S7 — the three a second-factor reset needs, and every one of them is
+     * ALREADY SHARED rather than newly minted. The credentials to remove, the live sessions to end
+     * and the refresh tokens that would otherwise mint new ones; `auth.service.ts` revokes the last
+     * two together at every paired site, and a reset that ended sessions and left refresh tokens
+     * alive would hand the old phone a new session on its next poll.
+     */
+    private readonly mfaCredentials: MfaCredentialRepository,
+    private readonly sessions: SessionService,
+    private readonly refreshTokens: RefreshTokenRepository,
   ) {}
 
   async list(page = 0): Promise<{ users: AdminUserView[]; total: number }> {
@@ -769,6 +782,109 @@ export class UserAdminService {
       afterValue: { isActive },
     });
     return { userId, isActive };
+  }
+
+  /**
+   * 🔴 CLEAR ANOTHER PERSON'S PAIRED AUTHENTICATOR — WALK FINDING S7.
+   *
+   * What the coordinator read: *«S7 — «إدارة» المستخدم: منح دور وتعطيل فقط … ولا «إعادة ضبط
+   * المصادقة» … فمن فقد تطبيقه لا طريق له.»* Somebody whose authenticator is on a lost phone could
+   * not sign in and nobody in their office could help: the only repair that existed was a
+   * command-line script for seeded accounts.
+   *
+   * ## ⛔ WHAT IT IS NOT
+   *
+   * ⛔ IT IS NOT A BYPASS. It deletes the credentials and sets `mfaEnabled = false`, so the next
+   * sign-in lands on the ORDINARY forced-enrolment step. `Role.requiresMfaAlways` is untouched —
+   * a role that must always step up still must, with the authenticator it pairs next.
+   *
+   * ⛔ IT DOES NOT TOUCH A PASSWORD. Not the hash, not `mustChangePassword`, not a reset token.
+   * S7 names a password reset as missing too and that is a SEPARATE capability with a separate
+   * consequence; bundling them would mean one control that takes over an account outright.
+   *
+   * ⛔ AND IT IS NOT `user.manage`. Whoever may provision an account is not thereby able to take a
+   * second factor off one — see `user.mfa.reset`'s own entry in the catalogue.
+   *
+   * ## ⚠️ THE SESSIONS GO WITH THE CREDENTIAL, REFRESH TOKENS INCLUDED
+   *
+   * A reset is most often asked for because a phone was lost or stolen, and a live session on that
+   * phone is the thing the prompt stands in front of. ⟶ Both are revoked, which is what every
+   * paired site in `auth.service.ts` does. ⛔ Revoking sessions alone would leave a refresh token
+   * able to mint a new one on its next poll.
+   *
+   * ## ⚠️ A REASON IS REQUIRED, AND IT IS RECORDED
+   *
+   * Her own instruction for this row: «reason required, audited, sessions revoked». The reason is
+   * what makes the trail answerable later — «why did this account's second factor disappear on the
+   * fourteenth» has an answer in the row rather than in somebody's memory.
+   *
+   * ⛔ AND NO SECRET REACHES THE AUDIT ROW — a count and the credential TYPES, which is
+   * `operator:release`'s own rule for the same act.
+   */
+  async resetSecondFactor(
+    userId: string,
+    reason: string,
+    actorUserId: string,
+  ): Promise<{
+    userId: string;
+    credentialsRemoved: number;
+    sessionsEnded: number;
+  }> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new NotFoundException(`User ${userId} not found.`);
+
+    /*
+     * ⛔ NOT YOUR OWN ACCOUNT. A holder who locked themselves out cannot be the one to unlock
+     * themselves — they would have to sign in to do it, which is the thing they cannot do. ⟶ So a
+     * self-reset is either impossible (no session) or a person clearing their own second factor
+     * while holding a live session, which is a self-service act and belongs on «الأمان», not here.
+     * ⚠️ It is refused rather than quietly allowed, so the screen can say which.
+     */
+    if (userId === actorUserId) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CANNOT_RESET_YOUR_OWN_SECOND_FACTOR',
+          'Refusing to clear your own authenticator from the administration screen. Re-pair it yourself under Settings -> Security, which proves the password and the current code first.',
+        ),
+      );
+    }
+
+    const removed = await this.mfaCredentials.deleteAllForUser(userId);
+
+    /*
+     * ⚠️ `mfaEnabled` IS CLEARED WHETHER OR NOT A CREDENTIAL WAS FOUND, and the two are separate
+     * facts: `docs/first-run.md` §٧ records the state the owner actually met — `mfaEnabled` true
+     * with ZERO credentials, which is an account that demands a code nobody can produce. A reset
+     * that only ran when a credential existed would refuse to repair exactly that case.
+     */
+    await this.users.setMfaEnabled(userId, false);
+
+    const sessionsEnded = await this.sessions.revokeAllForUser(
+      userId,
+      'admin_revoked',
+    );
+    await this.refreshTokens.revokeAllForUser(userId);
+
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'User',
+      entityId: userId,
+      beforeValue: {
+        mfaEnabled: user.mfaEnabled,
+        mfaCredentialCount: removed.count,
+      },
+      afterValue: {
+        mfaEnabled: false,
+        mfaCredentialCount: 0,
+        /* ⛔ A TYPE, never a label and never a secret — see this method's header. */
+        removedCredentialTypes: removed.types,
+        sessionsEnded,
+        reason,
+      },
+    });
+
+    return { userId, credentialsRemoved: removed.count, sessionsEnded };
   }
 
   /** A user's active roles as `{ id, name }` — the id is what a later grant or

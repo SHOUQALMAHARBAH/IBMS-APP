@@ -68,6 +68,11 @@ export const FINANCE = {
      * one key serving two screens is one key that cannot move. Sliced from her paper's own
      * guillemets and re-sliced at test time by `decision-169.strings.test.ts`. */
     invRefusalAct: 'عرض الفواتير',
+    /* Walk finding M19 — the customer file's invoices pane. Written by the engineer under
+       decision 180 ruling 1 (`/invoices` ships no load-error sentence of its own) and
+       registered in `docs/arabic-written-by-engineer.md`. */
+    invLoadError:
+      'تعذّر تحميل فواتير هذا العميل. حاول مرة أخرى، وإن تكرّر الأمر فراجع مسؤولَ النظام.',
     caHeading: 'حسابات العملاء',
     caAgeingFromWhen:
       'يُحسَب العمر من تاريخ استحقاق الفاتورة حتى التاريخ المرجعي.',
@@ -226,7 +231,14 @@ export const FINANCE = {
     brActionError: 'تعذّر تنفيذ الإجراء — حاول مرة أخرى.',
     brRefusalAct: 'معالجة فروق التسوية البنكية',
     brStatusReconciled: 'مُسوّاة',
-    brResumeInvoiceAs: 'استئناف الفاتورة كـ…',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 14 — HER WORDS FOR THIS LABEL.
+     *
+     * It read «استئناف الفاتورة كـ…» — a verb plus a trailing «كـ…» that asked the reader to
+     * finish the sentence from the control beside it. ⛔ Her replacement names the FIELD:
+     * «الحالة التي تعود إليها الفاتورة», which is what the picker is choosing.
+     */
+    brResumeInvoiceAs: 'الحالة التي تعود إليها الفاتورة',
     brResolutionNoteRowAria: 'ملاحظة المعالجة',
     brResumeInvoiceRowAria: 'رقم الفاتورة لإعادة الربط',
     brDetectReconciled: '{count} مُسوّاة',
@@ -293,6 +305,8 @@ export const FINANCE = {
     invColDue: 'Due date',
     // Decision 169 ruling 1's own English, given in its engineer note: "view invoices".
     invRefusalAct: 'view invoices',
+    invLoadError:
+      'Could not load this customer’s invoices. Try again; if it keeps happening, contact your system administrator.',
     caHeading: 'Client accounting',
     caAgeingFromWhen:
       'Age is counted from the invoice due date to the reference date.',

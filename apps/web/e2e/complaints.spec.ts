@@ -1,6 +1,37 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+
+/**
+ * 🔴 OPEN A ROW'S ACTIONS — WALK FINDING M13, PATTERN ن٣, 22 DECEMBER.
+ *
+ * «في كل صفّ نموذج إسناد كامل (عنوان وخانة وزرّ) وزرّ PDF داخل الخلية؛ ستة صفوف بطول شاشتين
+ * ونصف». Every control the cell held is in a `SidePanel` now, behind one button per row that
+ * names that row's own next act.
+ *
+ * ⛔ EVERY ASSERTION IN THIS FILE IS UNCHANGED — only the step that reaches them is new.
+ *
+ * ⚠️ AND IT TAKES THE ROW, because several tests act on a named complaint among many and
+ * `.first()` would quietly pick whichever the fixture happened to order first.
+ */
+async function openActions(
+  page: Page,
+  complaintId?: string,
+): Promise<Locator> {
+  const trigger = complaintId
+    ? page.locator(`[data-open-complaint-actions="${complaintId}"]`)
+    : page.locator('[data-open-complaint-actions]').first();
+  await trigger.click();
+  const panel = page.locator('[role="dialog"]');
+  await expect(panel).toBeVisible();
+  /*
+   * ⟶ AND IT HANDS THE PANEL BACK, because the row's trigger NAMES that row's own next act
+   *   (owner decision 195 ruling 2) — so «Start» is both the button that opens this panel and
+   *   the button inside it. ⛔ That is right for a READER and ambiguous for a locator, so every
+   *   assertion made after this point says which one it means.
+   */
+  return panel;
+}
 
 const ME_BASE = {
   id: "user-1",
@@ -132,8 +163,14 @@ test("lists complaints with SLA + escalation state and the log form", async ({
     .getByRole("button", { name: "Log complaint" }),
   ).toBeVisible();
   // ESCALATED + Manager -> Start, Resolve visible
-  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Resolve" })).toBeVisible();
+  /* ⚠️ THE CREATE PANEL IS CLOSED FIRST. It was opened above to read the log form, and a
+     `SidePanel`'s scrim covers the table behind it — so the row's own actions button is there,
+     enabled, and not clickable. ⛔ Two panels is the state walk finding A24 warns about. */
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  const panel = await openActions(page);
+  await expect(panel.getByRole("button", { name: "Start" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Resolve" })).toBeVisible();
 });
 
 test("downloads a bilingual acknowledgement PDF for a permitted user", async ({
@@ -152,6 +189,9 @@ test("downloads a bilingual acknowledgement PDF for a permitted user", async ({
   );
 
   await page.goto("/complaints");
+  /* ⚠️ THE PDF BUTTON IS IN THE ROW'S PANEL since walk finding M13 — she names it in her own
+     sentence, «وزرّ PDF داخل الخلية». */
+  await openActions(page);
   const downloadPromise = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download acknowledgement (PDF)" })
@@ -371,6 +411,22 @@ test("finds a customer on the SECOND search too, after a complaint was logged", 
     customerId: "11111111-1111-1111-1111-111111111111",
   });
 
+  /*
+   * 🔴 THE PANEL CLOSES ON SUCCESS — WALK FINDING M12, 22 December 2026. «لا رسالة نجاح واللوحة
+   * تبقى مفتاحة» was two defects, and this is the half that moves this spec: the form used to stay
+   * open with cleared boxes, which is indistinguishable from a form that reset itself after
+   * failing.
+   *
+   * ⚠️ AND THE PROPERTY BELOW IS NOT WEAKENED BY IT — IT MOVES. «The field followed the caller's
+   * clear» still has to be true, because a reader who logs a second complaint must meet an EMPTY
+   * form and not the previous customer. ⟶ So the panel is REOPENED and the same two assertions are
+   * made there. ⛔ Deleting them because the element is no longer on screen would throw away the
+   * fix they were written for.
+   */
+  await expect(page.getByTestId("complaints-panel")).toBeHidden();
+  await page.getByTestId("complaint-new").click();
+  await expect(page.getByTestId("complaints-panel")).toBeVisible();
+
   // THE FIELD FOLLOWED THE CALLER'S CLEAR. Before this it still read
   // "Al-Yarmouk Trading Company" for an id the form no longer held.
   await expect(field).toHaveValue("");
@@ -435,7 +491,10 @@ test("a validation complaint naming one of our columns never reaches the screen"
     .getByTestId("complaints-panel")
     .getByRole("button", { name: "Log complaint" }).click();
 
-  const alert = page.locator("main").getByRole("alert");
+  /* ⚠️ THE CREATE PANEL's OWN ALERT — this test logs a complaint from the register, so the
+     sentence appears in the panel the form is in. ⛔ Scoped by that panel's test id rather than
+     page-wide, because the row's action panel carries alerts of its own. */
+  const alert = page.getByTestId("complaints-panel").getByRole("alert");
   /*
    * ⚠️ THE EXPECTED SENTENCE MOVED, AND THE TEST'S OWN SUBJECT IS UNCHANGED. It read «That action
    * failed» — the screen's own fallback — and owner decision 172 puts her #32 there instead: an
@@ -563,17 +622,28 @@ test("assigns a complaint by picking a person, and the row then names them", asy
   const assigneeCell = page.locator("[data-complaint-assignee='c-20']");
   await expect(assigneeCell).toHaveText("—");
 
-  // The row's own user picker. Scoped to the ROW rather than the page: `EntitySearch` keys its
-  // data attributes on the KIND, so one selector per kind would match every row that has one.
-  const row = page.getByRole("row").filter({ hasText: "Al-Yarmouk" });
-  const field = row.locator('[data-entity-search-term="user"]');
+  /*
+   * ⟶ WALK FINDING M13: the assign form is in the row's own `SidePanel` now, so the picker is
+   *   read THERE. The old comment here explained scoping to the ROW because `EntitySearch` keys
+   *   its data attributes on the KIND — that reasoning is unchanged and the SCOPE is now the
+   *   panel, which holds exactly one.
+   *
+   * ⚠️ AND THE ROW BINDING IS GONE: a first draft of this repair kept it with a note claiming it
+   * was «still used below», and `eslint` said otherwise. What the test reads afterwards is
+   * `[data-complaint-assignee='c-20']` — the cell, not the row — which is its real subject.
+   */
+  const panel = await openActions(page);
+  const field = panel.locator('[data-entity-search-term="user"]');
   await field.fill("Sam");
-  await expect(row.locator('[data-entity-search-list="user"]')).toBeVisible();
+  await expect(panel.locator('[data-entity-search-list="user"]')).toBeVisible();
   await field.press("Enter");
   // THE NAME IS IN THE BOX, never the id — the picker's whole contract.
   await expect(field).toHaveValue("Samer Al-Khatib");
 
-  await row.getByRole("button", { name: "Assign" }).click();
+  /* ⟶ THE ACT IS PRESSED IN THE PANEL, where the form is since walk finding M13. ⚠️ The ROW's
+     own button is also named «Assign» — it is what OPENS this panel — and it is behind the
+     scrim, so pressing it here would wait for ever. */
+  await panel.getByRole("button", { name: "Assign" }).click();
 
   // THE ID REACHED THE SERVER.
   await expect.poll(() => posted.length).toBe(1);
@@ -603,15 +673,18 @@ test("each action has its own input, and the one-box-for-four-routes control is 
   });
 
   await page.goto("/complaints");
-  const main = page.locator("main");
+  /* ⟶ THE ROW'S ACTIONS ARE IN A `SidePanel` since walk finding M13 (pattern ن٣):
+     «في كل صفّ نموذج إسناد كامل … ستة صفوف بطول شاشتين ونصف». ⛔ Every assertion below is unchanged;
+     only the scope it is read in moved. */
+  const panel = await openActions(page);
 
   // IN_PROGRESS offers three acts, and each now names its own box.
-  await expect(main.getByLabel("Action", { exact: true })).toBeVisible();
-  await expect(main.getByLabel("Resolution", { exact: true })).toBeVisible();
-  await expect(main.getByLabel("Reason", { exact: true })).toBeVisible();
+  await expect(panel.getByLabel("Action", { exact: true })).toBeVisible();
+  await expect(panel.getByLabel("Resolution", { exact: true })).toBeVisible();
+  await expect(panel.getByLabel("Reason", { exact: true })).toBeVisible();
 
   // ⛔ AND THE FOUR-PURPOSE PLACEHOLDER IS NOT ON THE SCREEN.
-  await expect(main).not.toContainText("assignee id / action / resolution");
+  await expect(panel).not.toContainText("assignee id / action / resolution");
   await expect(
     page.getByPlaceholder("assignee id / action / resolution / reason"),
   ).toHaveCount(0);
@@ -635,18 +708,18 @@ test("each action control is shown only to a holder of its own permission code",
   });
 
   await page.goto("/complaints");
-  const main = page.locator("main");
 
   // `complaint.log` — present.
-  await expect(main.getByRole("button", { name: "Add action" })).toBeVisible();
-  await expect(main.getByRole("button", { name: "Resolve" })).toBeVisible();
+  const panel = await openActions(page);
+  await expect(panel.getByRole("button", { name: "Add action" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Resolve" })).toBeVisible();
   // `complaint.escalate` and `complaint.close` — absent, and ANCHORED inside `main` rather than
   // asserted page-wide, which is what `check:absence` requires of an absence claim.
-  await expect(main.getByRole("button", { name: "Escalate" })).toHaveCount(0);
-  await expect(main.getByRole("button", { name: "Close" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Escalate" })).toHaveCount(0);
+  await expect(panel.locator("[data-close-complaint]")).toHaveCount(0);
   // AND THE ESCALATION REASON FIELD GOES WITH ITS BUTTON — a field for an act the reader cannot
   // perform is the control-that-can-only-403 shape.
-  await expect(main.getByLabel("Reason", { exact: true })).toHaveCount(0);
+  await expect(panel.getByLabel("Reason", { exact: true })).toHaveCount(0);
 });
 
 test("a manager holding complaint.escalate sees the escalate control the Sales officer does not", async ({
@@ -665,11 +738,14 @@ test("a manager holding complaint.escalate sees the escalate control the Sales o
   });
 
   await page.goto("/complaints");
+  /* ⟶ Walk finding M13: the acts are in the row's own `SidePanel`, so the absences below
+     are asserted INSIDE it — which is where this role either has them or does not. */
+  const panel = await openActions(page);
   await expect(
-    page.locator("main").getByRole("button", { name: "Escalate" }),
+    panel.getByRole("button", { name: "Escalate" }),
   ).toBeVisible();
   await expect(
-    page.locator("main").getByLabel("Reason", { exact: true }),
+    panel.getByLabel("Reason", { exact: true }),
   ).toBeVisible();
 });
 
@@ -818,15 +894,31 @@ test("a custom office role holding complaint.log ALONE gets both pickers", async
 
   // THE DISPUTED-CLAIM CHOOSER. This is the control decision 170 ruling 1 is about: its route is
   // gated on the claim read codes PLUS this one, and a role holding only `complaint.log` reaches it.
+  /* ⛔ NO ROW PANEL HERE. «both pickers» are the CREATE form's own — the customer and
+     the disputed claim — so this test stays in the register panel it just opened. */
   const claimField = page.locator('[data-entity-search-term="claim"]');
   await claimField.fill("CLM");
   await expect(page.locator('[data-entity-search-list="claim"]')).toBeVisible();
 
-  // AND THE ASSIGN CHOOSER, on the row. Same ruling, the other route.
-  const row = page.getByRole("row").filter({ hasText: "Al-Yarmouk" });
-  const userField = row.locator('[data-entity-search-term="user"]');
+  /*
+   * AND THE ASSIGN CHOOSER — which is in the ROW'S OWN PANEL since walk finding M13, not in the
+   * cell. ⚠️ The create panel is closed first: a `SidePanel`'s scrim covers the table behind it,
+   * so the row's actions button is present, enabled, and not clickable.
+   */
+  /*
+   * ⚠️ CLOSED BY ITS OWN BUTTON, NOT BY `Escape`. Focus is inside an `EntitySearch` at this
+   * point and that control handles Escape itself — it shuts its own dropdown and the key never
+   * reaches the panel, so the scrim stayed up and the row's trigger stayed unclickable.
+   */
+  /* ⚠️ BY THE OPEN DIALOG, NOT BY A TEST ID — there is no `complaints-panel` test id anywhere
+     in the product, so that selector matched NOTHING and the click waited for ever. Only the
+     register panel is open at this point, so the dialog is unambiguous. */
+  await page.locator('[role="dialog"] [data-side-panel-close]').click();
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  const panel = await openActions(page);
+  const userField = panel.locator('[data-entity-search-term="user"]');
   await userField.fill("Sam");
-  await expect(row.locator('[data-entity-search-list="user"]')).toBeVisible();
+  await expect(panel.locator('[data-entity-search-list="user"]')).toBeVisible();
   await userField.press("Enter");
   await expect(userField).toHaveValue("Samer Al-Khatib");
 
@@ -840,14 +932,16 @@ test("a custom office role holding complaint.log ALONE gets both pickers", async
    * offers them, which is only visible with the create form shut. ⛔ Scoped to the panel's own
    * test id rather than `.first()`.
    */
-  await page
-    .getByTestId("complaints-panel")
-    .getByRole("button", { name: "Close" })
-    .click();
+  /* ⚠️ BY THE OPEN DIALOG, NOT BY A TEST ID — there is no `complaints-panel` test id anywhere
+     in the product, so that selector matched NOTHING and the click waited for ever. Only the
+     register panel is open at this point, so the dialog is unambiguous. */
+  await page.locator('[role="dialog"] [data-side-panel-close]').click();
 
   // ⛔ AND THE TWO ACTS THIS ROLE DOES NOT HOLD ARE STILL WITHHELD — the pair that stops this test
   // reading as "a screen that shows everything to everybody".
-  const main = page.locator("main");
-  await expect(main.getByRole("button", { name: "Escalate" })).toHaveCount(0);
-  await expect(main.getByRole("button", { name: "Close" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Escalate" })).toHaveCount(0);
+  /* ⚠️ BY ITS HOOK — the `SidePanel`'s own dismiss control is ALSO named «Close», so a
+     by-name absence inside the panel would fail on the wrong button and read as this role
+     holding an act it does not. */
+  await expect(panel.locator("[data-close-complaint]")).toHaveCount(0);
 });

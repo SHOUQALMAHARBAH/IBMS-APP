@@ -10,6 +10,23 @@
  *
  * ⛔ EVERY CONDITION IS CARRIED OVER UNCHANGED, with its reason. They were argued once on that
  * page, and re-deriving them here would be a second set of rules free to disagree with the api.
+ *
+ * ## 🔴 AND ON 22 DECEMBER SHE READ THE SAME CELL AGAIN — WALK FINDING Q4, PATTERN ن٣
+ *
+ *   > «مطابقات العقوبات»: صفّ واحد فيه قائمة إسناد وزرّ ومربّع ملاحظة ومربّع سبب وزرّا قرار، كلها
+ *   > داخل الجدول (جملة المشية ٩٩ — لم تُنجَز).
+ *
+ * ⚠️ «لم تُنجَز» — her own note that walk sentence 99 had NOT been done. Moving the cluster into
+ * its own FILE answered «this page is too long»; it did not answer «this is a whole form inside
+ * a table cell», because the cell still rendered all of it.
+ *
+ * ⟶ The cell is ONE named button now (`smReview`, «المراجعة» — ⛔ a SHIPPED word, not one written
+ *   here: decision 180 ruling 1 gives the engineer refusals and errors, not labels), and the form
+ *   is `ScreeningDecisionPanel` inside the page's `SidePanel`.
+ *
+ * ⛔ AND THE FIVE CONDITIONS DID NOT MOVE WITH IT. The decided block and the
+ * «compliance officer only» line still render IN THE CELL, because they are not a form — they are
+ * what the column SAYS, and putting a fact behind a button is how a reader stops seeing it.
  */
 
 import { Button } from '../ui/Button';
@@ -27,19 +44,11 @@ import {
   reasonBoxStyle,
 } from './screening-match.styles';
 
-export function ScreeningDecisionControls({
-  match,
-  reason,
-  onReason,
-  canReview,
-  canBeDecided,
-  minReason,
-  meId,
-  busy,
-  onClearFalsePositive,
-  onWithdrawMine,
-  onConfirm,
-}: {
+/*
+ * ONE PROP TYPE FOR THE CELL AND THE PANEL. The panel takes every member but the two the CELL
+ * owns, which `Omit` states rather than a second interface restating nine fields.
+ */
+export interface ScreeningDecisionControlsProps {
   match: ScreeningMatch;
   reason: string;
   onReason: (value: string) => void;
@@ -48,10 +57,19 @@ export function ScreeningDecisionControls({
   minReason: number;
   meId: string | null;
   busy: boolean;
+  /** Opens the review panel for this match — walk finding Q4. */
+  onOpen: (match: ScreeningMatch) => void;
   onClearFalsePositive: (match: ScreeningMatch) => void;
   onWithdrawMine: (id: string) => void;
   onConfirm: (id: string) => void;
-}) {
+}
+
+export function ScreeningDecisionControls({
+  match,
+  canReview,
+  busy,
+  onOpen,
+}: ScreeningDecisionControlsProps) {
   const { t } = useLanguage();
 
   /* A match already decided shows the verdict and WHY — ⚠️ and the reason is `--ink-secondary`
@@ -70,6 +88,53 @@ export function ScreeningDecisionControls({
     return <span style={complianceOnlyStyle}>{t('smComplianceOfficerOnly')}</span>;
   }
 
+  /*
+   * ⟶ ONE NAMED BUTTON, AND ITS NAME IS ITS VISIBLE WORD.
+   *
+   * 🔴 A FIRST DRAFT GAVE IT `aria-label={t('smReviewReasonAria', { name })}` so a screen reader
+   * would hear WHICH match — and that string is the REASON BOX's own accessible name, so the
+   * trigger and the textarea inside the panel it opens answered to one name. `screening-
+   * matches.spec.ts` reported it as a strict-mode violation, which is the accessibility tree
+   * saying two controls are indistinguishable.
+   *
+   * ⚠️ SEVERAL BUTTONS READING «المراجعة» IN ONE TABLE IS THE RIGHT ANSWER, not a compromise:
+   * each sits in a row that names its own match, which is how a screen reader reports where it
+   * is — the same conclusion `DateBox`'s calendar button reached on the same day.
+   */
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={busy}
+      onClick={() => onOpen(match)}
+      data-testid={`review-match-${match.id}`}
+    >
+      {t('smReview')}
+    </Button>
+  );
+}
+
+/**
+ * The decision form itself, for the page's `SidePanel`.
+ *
+ * ⛔ EXTRACTED, NOT COPIED. Every condition below stood in the cell and is unchanged; a second
+ * copy written for the panel would be free to disagree with the first the next time one is
+ * edited, which is the defect `ScreeningDecisionControls`'s own header already warns about one
+ * level up.
+ */
+export function ScreeningDecisionPanel({
+  match,
+  reason,
+  onReason,
+  canBeDecided,
+  minReason,
+  meId,
+  busy,
+  onClearFalsePositive,
+  onWithdrawMine,
+  onConfirm,
+}: Omit<ScreeningDecisionControlsProps, 'canReview' | 'onOpen'>) {
+  const { t } = useLanguage();
   const tooShort = reason.trim().length < minReason;
 
   return (

@@ -581,7 +581,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 241 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 242 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -616,6 +616,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'security-config.manage', module: 'admin', description: "Update the security configuration", scope: 'OFFICE' },
   { code: 'security-config.read', module: 'admin', description: "Read the security configuration (idle timeout, lockout policy, ...)", scope: 'OFFICE' },
   { code: 'user.manage', module: 'admin', description: "Provision/deprovision user accounts and role assignments", scope: 'OFFICE' },
+  { code: 'user.mfa.reset', module: 'admin', description: "Clear another person's paired authenticator so they can pair a new one — the repair for a lost or replaced phone. Requires a written reason, which is recorded. It deletes every second-factor credential on that account and ends every live session and refresh token it holds, so a stolen phone stops working the moment the reset is recorded. It does NOT change, read or reset a password, and it does NOT exempt anybody from pairing again: the next sign-in lands on the ordinary forced-enrolment step, and a role that must always step up still must", scope: 'OFFICE' },
   { code: 'claim.all-owners.read', module: 'claims', description: "See any Claim regardless of who owns its Customer — the Claims Officer works the whole claims book", scope: 'OFFICE' },
   { code: 'claim.assess', module: 'claims', description: "Track claim survey/investigation and log status changes", scope: 'OFFICE' },
   { code: 'claim.close', module: 'claims', description: "Close a claim after the client's receipt of payment is confirmed", scope: 'OFFICE' },

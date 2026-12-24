@@ -44,6 +44,20 @@ export class IncidentController {
     return this.incidents.list(query, user.id);
   }
 
+  /**
+   * 🔴 WALK FINDING A14 · Q7 — one number, counted in the database over EVERY matching row.
+   *
+   * ⚠️ DECLARED BEFORE `:id`, so «containment-overdue-count» is never parsed as an incident id
+   * — the same ordering `/needs-assessments/questionnaire` needs and says so.
+   *
+   * ⛔ `incident.report`, the code the list already requires. No new code and no grant.
+   */
+  @RequirePermissions('incident.report')
+  @Get('containment-overdue-count')
+  async containmentOverdueCount(@Query() query: ListIncidentsQueryDto) {
+    return { count: await this.incidents.countContainmentOverdue(query) };
+  }
+
   @RequirePermissions('incident.report')
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

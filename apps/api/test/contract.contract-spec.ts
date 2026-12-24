@@ -8,7 +8,6 @@ import {
 import Ajv from 'ajv';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 // The tenant-scoped client, same as the 74 e2e specs. Phase 2 dropped the
 // temporary `organizationId` default, so a fixture write through the RAW
 // `@ibms/db` client inserts a row with no Organization and fails NOT NULL —
@@ -17,6 +16,7 @@ import { authenticator } from 'otplib';
 // header of ./tenant-prisma for why specs no longer reach for the raw client.
 import { ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 interface MfaEnrollBody {
   credentialId: string;
@@ -129,7 +129,7 @@ describe('API contract (OpenAPI)', () => {
       .set('Authorization', `Bearer ${accessToken}`)
       .send({
         credentialId: enrollBody.credentialId,
-        code: authenticator.generate(secret),
+        code: await freshTotp(secret),
       })
       .expect(200);
     const role = await ensureRole('SYSTEM_SECURITY_ADMINISTRATOR');

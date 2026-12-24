@@ -42,8 +42,50 @@ export const ERRORS = {
   AR: {
     /* ── ب — أخطاء الخانات: sentences ٣–٢٥ ─────────────────────────────────────────────────── */
 
-    /** #3 — a required field left empty, and the replacement for «Please fill out this field». */
-    errRequired: '{الخانة} مطلوبة.',
+    /**
+     * #3 — a required field left empty, and the replacement for «Please fill out this field».
+     *
+     * 🔴 REWORDED 22 DECEMBER 2026 BY THE OWNER'S OWN INSTRUCTION — walk pattern ن٨, and her
+     * wording: *«P7 «مطلوبة» for every field: the sentence agrees with the field, or is reworded
+     * so it need not («أدخل …»)»*.
+     *
+     * ## WHY THE RATIFIED SENTENCE COULD NOT STAND
+     *
+     * «{الخانة} مطلوبة.» is an ADJECTIVE agreeing with its subject, and `{الخانة}` is every field
+     * name in the product. The coordinator read «رمز المكتب **مطلوبة**» — masculine noun,
+     * feminine adjective — ten times on one form. ⛔ And agreement cannot be computed: Arabic
+     * gender is a property of each noun, so the alternative is a gender column on all 292 field
+     * labels, maintained by hand, wrong the first time somebody adds a field.
+     *
+     * ⟶ **An IMPERATIVE takes no agreement at all.** «أدخل اسم العميل.» and «أدخل رمز المكتب.»
+     *   are both correct, for every noun in the product, for ever. That is her own second
+     *   option and it is the one that cannot rot.
+     *
+     * ⚠️ DECISION 172 ROW 3 IS AMENDED, NOT IGNORED — `docs/decision-172-arabic-errors.md` says
+     * so in its own row, and `decision-172.strings.test.ts` still pins the shipped string against
+     * that paper, so the two cannot drift apart again.
+     */
+    errRequired: 'أدخل {الخانة}.',
+    /**
+     * 🔴 #3 WITHOUT A FIELD NAME — WALK FINDING O10, «الملخّص يكتب «حدث خطأ ما — حاول مرة أخرى»
+     * عشر مرات».
+     *
+     * A sentence that needs a label and meets a screen with no label for that field used to fall
+     * all the way to #32, the generic catch-all. On the provider's registration form — 76 fields
+     * — submitting empty produced «حدث خطأ ما» TEN TIMES, under ten different boxes, as if ten
+     * unrelated things had gone wrong.
+     *
+     * ⛔ AND THE OLD FALLBACK'S REASONING WAS RIGHT ABOUT WHAT IT REFUSED. It refused to render
+     * the COLUMN NAME («قيمة customerId غير صحيحة.») and refused to humanise it into English on
+     * an Arabic screen. Both still hold. ⟶ What it got wrong is the ALTERNATIVE: the honest
+     * answer is not «something went wrong», it is the same instruction with no name in it — the
+     * box is already marked, focused and scrolled to, so «this one» is unambiguous.
+     *
+     * ⚠️ AND IT TAKES NO AGREEMENT EITHER. «الخانة» is feminine and fixed, so this sentence is
+     * correct beside every field in the product — the same property that made «أدخل {الخانة}.»
+     * the answer to ن٨ one line up.
+     */
+    errRequiredUnnamed: 'أكمل هذه الخانة.',
     /** #4 — THE FIELD-LEVEL CATCH-ALL, in her own words: «قيمة بشكل غلط ما إلها جملة خاصّة». */
     errInvalidValue: 'قيمة {الخانة} غير صحيحة.',
     /** #5 — text shorter than the limit. */
@@ -457,6 +499,15 @@ export const ERRORS = {
       'القسط الساري على هذه الوثيقة بعد ملاحقها المطبَّقة ليس موجَباً، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. راجع ملاحق الوثيقة.',
     drCannotDeactivateSelf:
       'لا توقف حسابك الإداري بنفسك. يوقفه مسؤولٌ ثانٍ إن كان ذلك المطلوب.',
+    /*
+     * 🔴 WALK FINDING S7, AND THE SENTENCE SAYS WHERE THE READER GOES INSTEAD — decision 180 ruling
+     * 1's own requirement: say what happened and what the broker does next.
+     *
+     * ⚠️ «من «الأمان»» rather than «من إعداداتك»: «الأمان» is the shipped tab label, and a refusal
+     * naming a screen by a word that is not on it sends the reader looking for something else.
+     */
+    drCannotResetOwnSecondFactor:
+      'لا تُصفِّر مصادقتك من شاشة الإدارة. أعِد اقترانها بنفسك من «الأمان»، فهي تتحقّق من كلمة مرورك ومن رمزك الحالي أولاً.',
     drCategoryNothingBlocked:
       'لا سجلّ في هذه الفئة في مرحلة الحجب الآن — إمّا لا مدّة احتفاظ محدَّدة لها، أو حجزٌ قانونيٌّ ساري يغطّيها كلها فتُحفَظ تحته لا تحت حجب الاحتفاظ.',
     drCategoryNoRetentionClock:
@@ -672,6 +723,15 @@ export const ERRORS = {
       'يُسجَّل التسليم مرّة واحدة بعد أن تجتاز الوثيقة الفحص. اقرأ حالتها عليها.',
     drDirectoryLineCodeUnknown:
       'رمز فرع التأمين غير معروف في القائمة المشتركة التي يُصفّى عليها الدليل. اختر فرعاً من القائمة — الصفحة الفارغة ستُقرأ «لا شركة تكتب هذا الفرع» وهي ليست كذلك.',
+    /* Walk findings A4 · A12 — adding a company from the directory. Engineer sentence under
+       decision 180 ruling 1, registered in `docs/arabic-written-by-engineer.md`. */
+    /* Walk finding L15 — an individual gets an individual's questionnaire. Engineer sentence
+       under decision 180 ruling 1; the QUESTIONS themselves are the owner's and are a
+       reported empty cell in `docs/questions-for-owner-after-77.md`. */
+    drNeedsAssessmentNoQuestionsForCustomerKind:
+      'لا توجد أسئلة تقييم احتياج معتمدة لهذا النوع من العملاء بعد. أسئلة النموذج الحالي عن المنشآت، ولا تنطبق على عميل فرد. راجع مسؤولَ النظام.',
+    drInsurerDirectoryEntryNotFound:
+      'لم نعد نجد هذه الشركة في الدليل المشترك. ارجع إلى الدليل واخترها من جديد، أو سجّلها بإدخال بياناتها.',
     drDiscardReasonTooShort:
       'إلغاء السجلّ يحتاج سبباً مكتوباً، {الأدنى} أحرف على الأقل، يقول لماذا سُجِّل خطأً. يبقى على السجلّ دائماً وهو كل ما يقرؤه من يعود إليه.',
     drDiscardRecordIsCommitted:
@@ -753,6 +813,8 @@ export const ERRORS = {
       'في جدول المطابقة أكثر من خانة بالمفتاح نفسه. أبقِ واحدة لكل مفتاح.',
     drFormMappingEnumNeedsOptions:
       'خانة الاختيار من قائمة تحتاج خياراً واحداً على الأقل. اكتب خياراتها، أو غيّر نوع الخانة.',
+    drFormMappingFieldHasNoName:
+      'خانة بلا اسم. اكتب اسم الخانة بالعربية — وهو ما يراه من يعبّئ النموذج.',
     drHoldSubjectAtMostOne:
       'الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.',
     drImportFileIsEmpty:
@@ -1195,6 +1257,8 @@ export const ERRORS = {
 
   EN: {
     errRequired: '{الخانة} is required.',
+    /** #3 with no field name — see the Arabic for why. Walk finding O10. */
+    errRequiredUnnamed: 'Complete this field.',
     errInvalidValue: '{الخانة} is not valid.',
     errTooShort: '{الخانة} must be at least {العدد} characters.',
     errTooLong: '{الخانة} must be at most {العدد} characters.',
@@ -1440,6 +1504,8 @@ export const ERRORS = {
       "The premium in force on this policy after its applied endorsements is not positive, so a cancellation return premium cannot be computed. Check the policy's endorsements.",
     drCannotDeactivateSelf:
       'You do not deactivate your own administrator account. A second administrator does it if that is what is wanted.',
+    drCannotResetOwnSecondFactor:
+      'You do not clear your own authenticator from the administration screen. Re-pair it yourself under Security, which proves your password and your current code first.',
     drCategoryNothingBlocked:
       'No record in this category is in the blocked phase right now — either no retention period is set for it, or an active legal hold covers the whole category, in which case the records are kept under that hold rather than under a retention block.',
     drCategoryNoRetentionClock:
@@ -1658,6 +1724,10 @@ export const ERRORS = {
       'Delivery is recorded once, after the policy passes checking. Read its status on it.',
     drDirectoryLineCodeUnknown:
       'The insurance-line code is not known in the shared catalogue the directory filters on. Pick one from the list — an empty page would read as "no company writes this", which is not the case.',
+    drNeedsAssessmentNoQuestionsForCustomerKind:
+      'No needs-assessment questions have been approved for this kind of customer yet. The current set asks about businesses and does not apply to an individual. Contact your system administrator.',
+    drInsurerDirectoryEntryNotFound:
+      'That company is no longer in the shared directory. Open the directory and choose it again, or register it by entering its details.',
     drDiscardReasonTooShort:
       'Discarding a record needs a written reason of at least {الأدنى} characters saying why it was raised in error. It stays on the record permanently and is all anybody reading it later has to go on.',
     drDiscardRecordIsCommitted:
@@ -1742,6 +1812,8 @@ export const ERRORS = {
       'The mapping carries more than one field with the same key. Keep one per key.',
     drFormMappingEnumNeedsOptions:
       "A choose-from-a-list field needs at least one option. Enter its options, or change the field's type.",
+    drFormMappingFieldHasNoName:
+      'A field with no name. Enter the field’s Arabic name — it is what whoever fills the form reads.',
     drHoldSubjectAtMostOne:
       'A hold names at most one data subject: a customer or an insured person. Clear one of the two.',
     drImportFileIsEmpty:

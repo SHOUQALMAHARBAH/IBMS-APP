@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { COVERAGE_LINE_CODES } from '../src/modules/insurance-program/insurance-program.config';
+import { freshTotp } from './utils/totp';
 
 /**
  * Do the WRITERS populate the managed-line FK?
@@ -67,7 +67,7 @@ async function makeUser(label: string, ...roleNames: string[]) {
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrolled.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

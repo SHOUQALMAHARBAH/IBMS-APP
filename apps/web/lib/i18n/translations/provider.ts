@@ -215,9 +215,25 @@ export const PROVIDER = {
     legalValuesIntro:
       'هذه هي الأرقام التي تنصّ عليها التعليمات، تُدخَل مرّة واحدة وتسري على كل المكاتب. الإضافة لا تُعدِّل: الرقم النافذ يُقفَل بتاريخ الجديد ويبقى في التاريخ، فتبقى كل حركة قديمة محسوبة بالرقم الذي كان نافذاً يومها.',
     legalValuesEmpty: 'لا أرقام قانونية مُدخَلة بعد.',
+    /**
+     * 🔴 A PLACE THE INSTRUMENT STATES AND NOBODY HAS ENTERED — WALK FINDING O5.
+     *
+     * ⛔ NEVER A DASH. Decision 125: «—» reads as «there is none», and none is not what is true.
+     * One is a fact about the law and the other about this database, and the row exists precisely
+     * to say which.
+     */
+    legalValuesAwaitingEntry: 'بانتظار الإدخال',
     legalValuesLoadError: 'تعذّر تحميل الأرقام القانونية — حاول مرة أخرى.',
     legalValuesCode: 'رمز الرقم',
     legalValuesName: 'اسم الرقم بالإنجليزية',
+    /**
+     * 🔴 THE TABLE'S OWN NAME HEADING — WALK FINDING O4, and it is NOT `legalValuesName`.
+     *
+     * That one labels the form's ENGLISH name box, and my first draft of the column reused it —
+     * so the table's Arabic names sat under a heading reading «اسم الرقم بالإنجليزية», which is
+     * the column saying the opposite of what it holds. Read off the screen, not from the code.
+     */
+    legalValuesColName: 'اسم الرقم',
     legalValuesKind: 'نوع الرقم',
     legalValuesValue: 'القيمة',
     legalValuesInstrument: 'الصكّ',
@@ -239,7 +255,10 @@ export const PROVIDER = {
      */
     legalValueKindMoney: 'مبلغ بالدينار الأردني',
     legalValueKindCount: 'عدد',
-    legalValueKindDays: 'عدد أيام',
+    legalValueKindDays: 'عدد أيام تقويمية',
+    legalValueKindWorkingDays: 'عدد أيام عمل',
+    legalValueKindMonths: 'عدد أشهر',
+    legalValueKindHours: 'عدد ساعات',
     legalValueKindYears: 'عدد سنوات',
     legalValueKindPercent: 'نسبة مئوية',
     legalValueKindDate: 'تاريخ',
@@ -419,9 +438,14 @@ export const PROVIDER = {
     legalValuesIntro:
       'These are the figures Instructions No. 9 of 2026 itself states. They are entered once and apply to every office. Adding never edits: the figure in force is closed at the new one’s date and kept, so every past transaction still computes at the value in force on its own day.',
     legalValuesEmpty: 'No figures have been entered yet.',
+    /** A place the instrument states and nobody has entered — walk finding O5. ⛔ Never a dash. */
+    legalValuesAwaitingEntry: 'Awaiting entry',
     legalValuesLoadError: 'Could not load the figures — try again.',
     legalValuesCode: 'Figure code',
     legalValuesName: 'Figure name (English)',
+    /** The table's own name heading — walk finding O4. See the Arabic for why it is not the one
+     *  above, which labels the form's English box. */
+    legalValuesColName: 'Figure name',
     legalValuesKind: 'Kind',
     legalValuesValue: 'Value',
     legalValuesInstrument: 'Instrument',
@@ -436,7 +460,10 @@ export const PROVIDER = {
     legalValuesCorrected: 'Corrected',
     legalValueKindMoney: 'Amount in Jordanian dinars',
     legalValueKindCount: 'Count',
-    legalValueKindDays: 'Number of days',
+    legalValueKindDays: 'Number of calendar days',
+    legalValueKindWorkingDays: 'Number of working days',
+    legalValueKindMonths: 'Number of months',
+    legalValueKindHours: 'Number of hours',
     legalValueKindYears: 'Number of years',
     legalValueKindPercent: 'Percentage',
     legalValueKindDate: 'Date',

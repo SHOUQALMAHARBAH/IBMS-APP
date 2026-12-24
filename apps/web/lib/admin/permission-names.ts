@@ -392,6 +392,26 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'provider.legal-value.declare':
     'يُدخل الأرقام القانونية لكل المكاتب ويصحّح ما أُدخل خطأً',
   /*
+   * 🔴 WALK FINDING S7's CODE, AND ITS NAME IS THE ENGINEER'S — 22 December 2026.
+   *
+   * ⚠️ AND THIS TEST IS WHAT STOPPED ME PUTTING IT IN HER MAP. My first attempt added a line to
+   * `PERMISSION_NAMES` and eight tests went red at once: decision 127 is «the permission names are
+   * HERS, byte for byte», `PERMISSION_NAMES` is SLICED from `docs/decision-144-ratified-strings.md`
+   * at test time, and a 177th entry there is a name credited to her that she has never read.
+   * ⛔ Decision 180 ruling 1's amendment does not reach this: it is bounded to refusals and errors.
+   *
+   * ⚠️ «المصادقة الثنائية» IS NOT INVENTED — it is the shipped phrase on «الأمان», the tab every
+   * employee enrols from, and the heading this repair's own panel block carries. What the engineer
+   * supplies is the VERB and the join: «يُزيل» against `user.manage`'s ratified «يُنشئ … ويلغيها»,
+   * because the pair sits adjacent on the matrix and a reader has to tell them apart.
+   *
+   * ⛔ «يُزيل» RATHER THAN «يحذف», deliberately: what goes is the PAIRING, not the account, and
+   * «يحذف مُصادِق» would read to an administrator as deleting something of the person's.
+   *
+   * ⟶ Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'user.mfa.reset': 'يُزيل المصادقة الثنائية عن حساب شخص آخر ليقترن من جديد',
+  /*
    * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
    *
    * ⚠️ «نصّ الموافقة» IS NOT INVENTED — it is decision 189's own phrase, used throughout her

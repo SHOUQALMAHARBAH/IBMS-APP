@@ -427,6 +427,15 @@ _free(
     "reason",
 )
 _free(
+    # 🔴 WALK FINDING S7 — why somebody's second factor is being cleared.
+    "why this person's authenticator is being cleared, written by the administrator doing it and "
+    "read in the audit trail afterwards. ⛔ A picker would collapse four different causes with "
+    "four different follow-ups — a lost phone, a replaced phone, a STOLEN phone, and an app "
+    "uninstalled during an office migration — into whichever option is nearest, and the stolen "
+    "one is the case where what happens next is not the same at all",
+    "usrMfaResetReason",
+)
+_free(
     "the file's own name and where it is stored — a reference to one document, which is the "
     "opposite of a value drawn from a vocabulary",
     "doc-file-name", "doc-storage-ref",
@@ -775,8 +784,35 @@ _free(
     "`insFormsSourceRefLabel` is free because the API's own DTO says so — «a reference an "
     "administrator types, not a resolvable id: this system has no object storage» — so a picker "
     "would have nothing to pick from; it is the first field that should become one the day "
-    "object storage lands",
-    "insFormsColLabel", "insFormsColKey", "insFormsSourceRefLabel",
+    "object storage lands. 🔴 AND `insFormsColKey` IS GONE FROM THIS LIST AS A FIELD AT "
+    "ALL (walk finding A9, 2026-12-22): the panel no longer asks an office administrator for a "
+    "programmer's key — it is DERIVED from the field's name at save. What replaced it is "
+    "`insFormsColLabelEn`, the OPTIONAL English half of the same transcription, free for exactly "
+    "the reason `insFormsColLabel` is: it is what this insurer's own paper says, and a closed "
+    "list would be a list of what WE think it says",
+    "insFormsColLabel", "insFormsColLabelEn", "insFormsSourceRefLabel",
+)
+
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# 🔴 WALK PATTERN ن٧, 22 DECEMBER — THE DATE BOX BECAME VISIBLE TO THIS CENSUS BY BEING BUILT.
+#
+# `DateBox` draws the product's own text input now, with the owner's «سنة-شهر-يوم» as a real
+# `placeholder` — and a `placeholder={t(…)}` is one of the shapes this census identifies a field
+# by, so `dashDatePlaceholder` arrived as a new, undecided row the moment the control shipped.
+#
+# ⚠️ IT IS NOT A FIELD AT ALL, which is why it is declared rather than counted. It is ONE
+# primitive's placeholder, shared by every date in the product; the census's question — «are this
+# field's values a known set that should become a pick-list?» — has no meaning for it. ⛔ And the
+# answer could not be «pick-list» in any case: a date's values are every date.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+_free(
+    "not a field — the ONE date primitive's placeholder, shared by every date control in the "
+    "product. ⛔ A date is not a closed set and never becomes a pick-list: `DateBox` already "
+    "offers the browser's own calendar behind a button, which is the picker a date has. ⚠️ It "
+    "appears here only because walk pattern ن٧ replaced `<input type=\"date\">` with the "
+    "product's own box, and a real `placeholder` is one of the shapes this census reads a field "
+    "by — the same way message 74 row 9c's seventeen fields became visible by being converted.",
+    "dashDatePlaceholder",
 )
 
 

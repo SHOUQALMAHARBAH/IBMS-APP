@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ComplaintStatus, DsrStatus, OpportunityStatus } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
 import { CLAIM_OPEN_STATUSES } from '../modules/claim/claim.config';
 
@@ -343,6 +344,84 @@ export class HomeRepository {
     return Number(rows[0]?.n ?? 0);
   }
 
+  /**
+   * 🔴 AN OPPORTUNITY READY FOR ITS FIRST QUOTE REQUEST, WITH NONE ISSUED — WALK FINDING P1.
+   *
+   * ⛔ `NEEDS_CONFIRMED` ALONE, not `OPPORTUNITY_STATUSES_READY_FOR_RFQ`. That constant admits
+   * `RFQ_ISSUED` too, because one opportunity takes an RFQ per insurance line and a second request
+   * is legitimate — but a row that says «waiting for a quote request» must not count one that
+   * already has three. ⟶ `rfqs: { none: {} }` is what makes the sentence true, and the status is
+   * asserted beside it so a future status rename cannot quietly widen the row.
+   */
+  countOpportunitiesAwaitingRfq(ownerUserId: string | null): Promise<number> {
+    return this.prisma.client.opportunity.count({
+      where: {
+        status: 'NEEDS_CONFIRMED',
+        rfqs: { none: {} },
+        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+      },
+    });
+  }
+
+  /**
+   * 🔴 AN INVOICE NOT YET DUE AND NOT COLLECTED IN FULL — WALK FINDING F1.
+   *
+   * ⛔ IT EXCLUDES THE OVERDUE ONES, which is the whole reason it can stand beside
+   * `countOverdueCollections`: the two rows PARTITION the uncollected book rather than counting one
+   * invoice twice. `>=` on today's UTC midnight is the exact complement of the sibling's `<`, so no
+   * invoice falls in both and none falls in neither.
+   *
+   * ⚠️ AND THE RECEIPT PREDICATE IS IN THE JOIN, not the WHERE — the recorded trap, and the sibling
+   * query carries the same warning: a WHERE on a LEFT JOIN's right-hand side turns it into an inner
+   * join and silently drops every NEVER-PAID invoice, which is exactly this row's population.
+   */
+  async countInvoicesAwaitingCollection(asOf: Date): Promise<number> {
+    const todayUtcMidnight = new Date(
+      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
+    );
+    const rows = await this.prisma.client.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*)::bigint AS n FROM (
+        SELECT i.id
+        FROM "Invoice" i
+        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+        WHERE i."dueDate" >= ${todayUtcMidnight}
+        GROUP BY i.id
+        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+      ) AS awaiting
+    `;
+    return Number(rows[0]?.n ?? 0);
+  }
+
+  /** A bank-reconciliation exception still open — walk finding F1. */
+  countOpenReconciliationExceptions(): Promise<number> {
+    return this.prisma.client.reconciliationException.count({
+      where: { status: 'open' },
+    });
+  }
+
+  /**
+   * 🔴 A PREMIUM COLLECTED FROM A CUSTOMER WITH NO REMITTANCE TO THE INSURER AGAINST IT — F1.
+   *
+   * ⚠️ MEASURED ZERO ON THE WALK DATABASE — 8 receipts, 8 remittances, none unmatched — and the row
+   * is built anyway: the source is right and the SEEDER is what is thin. A source that exists and
+   * reads zero is honest; the ABSENCE of the source is what made the officer's home empty.
+   *
+   * ⛔ AND IT CLAIMS NO DEADLINE. Art. 15's premium-remittance figure is one of the four statutory
+   * places whose value the owner has not entered (message 77 row 4) and `SLA_REGISTRY` carries no
+   * entry for it — so this counts what is outstanding and does NOT say it is late.
+   */
+  countReceiptsNotRemitted(): Promise<number> {
+    /*
+     * ⚠️ `remittance: { is: null }` AND NOT `remittances: { none: {} }` — `Receipt.remittance` is a
+     * ONE-TO-ONE relation, so there is no list to be empty. `tsc` named it: *«'remittances' does not
+     * exist … Did you mean to write 'remittance'?»*, which is the schema telling the query what the
+     * ledger's shape actually is — one receipt is remitted once or not at all.
+     */
+    return this.prisma.client.receipt.count({
+      where: { remittance: { is: null } },
+    });
+  }
+
   /* ---- the figures -------------------------------------------------------------------- */
 
   countOpenOpportunities(ownerUserId: string | null): Promise<number> {
@@ -400,7 +479,23 @@ export class HomeRepository {
    */
   countUsersWithoutRole(): Promise<number> {
     return this.prisma.client.user.count({
-      where: { roles: { none: {} } },
+      where: {
+        roles: { none: {} },
+        /*
+         * 🔴 THE INTERNAL SERVICE ACCOUNT IS NOT A PROVISIONING JOB — WALK FINDING S4.
+         *
+         * The system and security administrator opened home on 22 December and read «حسابات بلا
+         * دور: 1 ← أسنِد دوراً». The account was `IBMS System (scheduled jobs)` — the row every
+         * `@Cron` job attributes its writes to, which exists BECAUSE `AuditLogEntry.userId` is a
+         * FK to `User` and holds no role BY DESIGN. ⟶ The one item on that administrator's home
+         * screen was a task that must never be done.
+         *
+         * ⛔ AND IT IS EXCLUDED BY ADDRESS, NOT BY «has no role and never signs in». A rule about
+         * behaviour would also hide a real account somebody provisioned and abandoned, which is
+         * exactly what this row exists to surface.
+         */
+        email: { not: SYSTEM_ACCOUNT_EMAIL },
+      },
     });
   }
 

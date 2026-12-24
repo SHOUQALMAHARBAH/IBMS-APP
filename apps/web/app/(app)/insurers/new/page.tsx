@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { errorStyle } from '../../../../components/auth/auth-form.styles';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
+import { getInsurerDirectoryEntry } from '../../../../lib/insurer/insurer-directory-api';
 import {
   registerInsurer,
   STRUCTURE_LABEL_KEY,
@@ -87,6 +88,19 @@ export default function RegisterInsurerPage() {
   const arrivingName = searchParams.get('legalName') ?? '';
   const arrivingNameAr = searchParams.get('legalNameAr') ?? '';
   const arrivedNamed = arrivingName !== '' || arrivingNameAr !== '';
+  /*
+   * 🔴 WALK FINDINGS A4 · A12 — THE DIRECTORY'S OWN KEY, WHICH THE COMMENT ABOVE SAID COULD
+   * NOT TRAVEL.
+   *
+   * It said `directoryKey` «is not an `Insurer.id` and cannot be used to fetch one». True, and
+   * the conclusion does not follow — walk finding S3's shape. The key is an `InsurerMaster.id` or
+   * a canonical name key, and `GET /insurer-directory/:directoryKey` resolves it under
+   * `insurer.directory.read`, which this reader already holds to have seen the entry at all.
+   *
+   * ⟶ With it, nothing on this form is retyped, and a company the shared catalogue knows is
+   *   LINKED rather than copied.
+   */
+  const arrivingDirectoryKey = searchParams.get('directoryKey') ?? '';
 
   const [path, setPath] = useState<'MASTER' | 'LOCAL'>(
     arrivedNamed ? 'LOCAL' : 'MASTER',
@@ -123,7 +137,59 @@ export default function RegisterInsurerPage() {
     setMasters(ms);
     setLines(ls);
     if (ms === null) setPath('LOCAL');
-  }, []);
+
+    /*
+     * 🔴 THE COMPANY'S OWN RECORD, FETCHED RATHER THAN RETYPED — walk findings A4 and A12.
+     *
+     * ⚠️ IT DOES NOT OVERWRITE WHAT THE READER HAS TYPED. The fields are seeded only where they
+     * are still empty, because this effect can land after a reader has started filling the form
+     * — clobbering their typing to «help» is the defect this would otherwise introduce.
+     *
+     * ⚠️ AND A FAILURE IS SILENT HERE, DELIBERATELY. The entry can vanish between the press and
+     * the fetch (two offices' records merging), and the form already carries the company's NAME
+     * from the same press — so the honest outcome is a form that is named but not pre-filled,
+     * never an empty form and a refusal about a key the reader never saw.
+     */
+    if (!arrivingDirectoryKey) return;
+    const entry = await getInsurerDirectoryEntry(arrivingDirectoryKey).catch(
+      () => null,
+    );
+    if (!entry) return;
+    /*
+     * 🔴 THE LINES THE COMPANY WRITES COME OVER TOO — «nothing retyped» includes these.
+     *
+     * ⚠️ MATCHED ON THE PLATFORM `code`, which is the only identity the two lists share: the
+     * directory's entry carries a line's CODE and name, and this form picks from
+     * `InsuranceLine` rows by id. ⛔ A name match would be a shape match standing in for an
+     * identity — two offices can write the same line under different words, which is exactly
+     * what the shared code exists to prevent.
+     *
+     * ⚠️ A LINE WITH NO CODE IS SKIPPED, not guessed at: `code` is nullable on both sides, and
+     * an office's own line is deliberately not resolvable from the shared catalogue.
+     */
+    const byCode = new Map(
+      ls.filter((l) => l.code).map((l) => [l.code as string, l.id]),
+    );
+    const matched = entry.lines
+      .map((l) => (l.code ? byCode.get(l.code) : undefined))
+      .filter((id): id is string => id !== undefined);
+    if (matched.length > 0) setLineIds((v) => (v.length > 0 ? v : matched));
+
+    if (entry.catalogued) {
+      /* The catalogue owns this company's identity, so the link IS the registration path. */
+      setPath('MASTER');
+      setInsurerMasterId(arrivingDirectoryKey);
+    }
+    setStructure((v) => v || (entry.structure ?? ''));
+    setCompanyPhone((v) => v || (entry.companyPhone ?? ''));
+    setCompanyEmail((v) => v || (entry.companyEmail ?? ''));
+    setCompanyWebsite((v) => v || (entry.companyWebsite ?? ''));
+    setCompanyCorrespondenceAddress(
+      (v) => v || (entry.companyCorrespondenceAddress ?? ''),
+    );
+    setLegalName((v) => v || (entry.name ?? ''));
+    setLegalNameAr((v) => v || (entry.nameAr ?? ''));
+  }, [arrivingDirectoryKey]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');

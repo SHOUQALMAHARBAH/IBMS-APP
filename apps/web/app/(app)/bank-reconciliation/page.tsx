@@ -14,11 +14,13 @@ import {
   type DetectResult,
   type ReconciliationException,
 } from '../../../lib/finance/reconciliation-api';
+import { formatMoney } from '../../../lib/i18n/format';
 import { ApiError } from '../../../lib/auth/api-client';
-import { ActionStatus, Button } from '../../../components/ui';
+import { ActionStatus, Button, SidePanel } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import {
   ExceptionActions,
+  ExceptionResolveForm,
   StatementEntryForm,
   exceptionStatusLabel,
 } from '../../../components/finance/ReconciliationControls';
@@ -53,7 +55,7 @@ export default function BankReconciliationPage() {
   const { user, isLoading } = useAuth();
   /* `language` ADDED — decision 167/13: the open-invoice table formats money through
    * `formatMoney`, which renders in the reader's locale. */
-  const { t, tPlural } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const canReconcile =
     !!user &&
     hasPermission(user, 'reconciliation-exception.investigate');
@@ -71,6 +73,9 @@ export default function BankReconciliationPage() {
   const [detectResult, setDetectResult] = useState<DetectResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  /* 🔴 WALK FINDING F4, PATTERN ن٣ — the exception whose resolution form is open.
+     ⛔ ONE PANEL, holding an ID: `load()` replaces every row on each refresh. */
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [resumes, setResumes] = useState<Record<string, string>>({});
   const [panelOpen, setPanelOpen] = useState(false);
@@ -197,6 +202,10 @@ export default function BankReconciliationPage() {
 
   if (isLoading || !user) return null;
 
+  /* ⟶ RESOLVED FROM THE CURRENT ROWS, not held: see `resolvingId`'s own note. */
+  const resolvingException =
+    (rows ?? []).find((r) => r.id === resolvingId) ?? null;
+
   return (
     <main style={pageStackStyle}>
       {/*
@@ -280,9 +289,24 @@ export default function BankReconciliationPage() {
                       : (openInvoices ?? []).find((i) => i.id === r.invoiceId)
                           ?.policyNumber) ?? t('commonEmptyField'),
                   cells: [
-                    r.insurerStatementAmount,
-                    r.brokerRecordAmount,
-                    <strong key="variance">{r.varianceAmount}</strong>,
+                    /*
+                     * 🔴 WALK FINDING F5 — MONEY IN THE SYSTEM'S ONE FORMAT.
+                     *
+                     * These three printed the api's raw decimal strings — `1250.000` beside
+                     * every other figure in the product rendered as the reader's own locale
+                     * money. ⚠️ On the one screen whose whole subject is a DIFFERENCE between
+                     * two amounts, the two being compared were the two drawn least like money.
+                     *
+                     * ⚠️ `formatMoney`'s own default currency is JOD and no currency travels
+                     * on a reconciliation exception — an office reconciles its own bank account,
+                     * and `meta/lex/money-decimal-jod.md` is what makes that the right default
+                     * rather than a guess.
+                     */
+                    formatMoney(r.insurerStatementAmount, language),
+                    formatMoney(r.brokerRecordAmount, language),
+                    <strong key="variance">
+                      {formatMoney(r.varianceAmount, language)}
+                    </strong>,
                     exceptionStatusLabel(r.status, t),
                   ],
                   action: canReconcile ? (
@@ -297,6 +321,7 @@ export default function BankReconciliationPage() {
                         setResumes((x) => ({ ...x, [r.id]: value }))
                       }
                       busy={busy}
+                      onOpen={(x) => setResolvingId(x.id)}
                       run={run}
                     />
                   ) : undefined,
@@ -352,6 +377,37 @@ export default function BankReconciliationPage() {
           },
         }}
       />
+
+      {/*
+        THE RESOLUTION FORM, OUT OF THE CELL — walk finding F4, pattern ن٣.
+
+        ⚠️ The exception is resolved from the CURRENT rows each render, and the panel closes
+        itself when the row leaves the list — resolved by somebody else, or the filter moved —
+        rather than rendering a form against nothing.
+      */}
+      {resolvingException === null ? null : (
+        <SidePanel
+          open
+          onClose={() => setResolvingId(null)}
+          heading={t('brResolveButton')}
+          closeLabel={t('commonClose')}
+          testId={`resolve-panel-${resolvingException.id}`}
+        >
+          <ExceptionResolveForm
+            exception={resolvingException}
+            note={notes[resolvingException.id] ?? ''}
+            onNote={(value) =>
+              setNotes((n) => ({ ...n, [resolvingException.id]: value }))
+            }
+            resume={resumes[resolvingException.id] ?? ''}
+            onResume={(value) =>
+              setResumes((x) => ({ ...x, [resolvingException.id]: value }))
+            }
+            busy={busy}
+            run={run}
+          />
+        </SidePanel>
+      )}
     </main>
   );
 }

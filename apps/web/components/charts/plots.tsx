@@ -1,7 +1,11 @@
 'use client';
 
 import type { ChartSlot } from '../ui';
-import { chartAxisTextStyle } from './chart.styles';
+import {
+  chartAxisTextStyle,
+  donutSvgStyle,
+  plotSvgStyle,
+} from './chart.styles';
 
 /**
  * THE FIVE PLOTS — owner decision 204 ruling 3.
@@ -37,6 +41,16 @@ import { chartAxisTextStyle } from './chart.styles';
  */
 
 const PAD = { top: 12, right: 44, bottom: 28, left: 44 };
+
+/**
+ * 🔴 THE WIDEST A SINGLE BAR MAY BE — walk finding M4.
+ *
+ * ⛔ A bar whose width is «the space available» stops being a bar when there is one category: the
+ * financial dashboard's ageing plot drew 536 of 640 units and read as a solid block. 72 units of
+ * a 640-unit canvas is about 11% — wide enough to carry five stacked segments legibly, narrow
+ * enough that one of them is still a MARK rather than a background.
+ */
+const MAX_BAR = 72;
 
 function slot(n: ChartSlot): string {
   return `var(--chart-${n})`;
@@ -98,6 +112,7 @@ export function TrendPlot({
       width="100%"
       role="presentation"
       data-plot="trend"
+      style={plotSvgStyle(height)}
     >
       <Baseline width={width} height={height} />
       {slots.map((s, si) => {
@@ -165,6 +180,7 @@ export function ColumnPlot({
       width="100%"
       role="presentation"
       data-plot="column"
+      style={plotSvgStyle(height)}
     >
       <Baseline width={width} height={height} />
       {points.map((p, i) =>
@@ -231,6 +247,9 @@ export function DonutPlot({
       height={size}
       role="presentation"
       data-plot="donut"
+      /* ⚠️ ITS OWN STYLE, because `plotSvgStyle`'s `width: 100%` would give a 220px ring a
+         thousand-pixel box. See `donutSvgStyle`'s own note. */
+      style={donutSvgStyle(height)}
     >
       <g transform={`translate(${size / 2} ${size / 2}) rotate(-90)`}>
         {points.map((p, i) => {
@@ -269,18 +288,33 @@ export function StackedPlot({
   const max = Math.max(1, ...totals);
   const usable = width - PAD.left - PAD.right;
   const groupWidth = usable / Math.max(1, points.length);
-  const barWidth = Math.max(10, groupWidth - 16);
+  /*
+   * 🔴 A BAR IS NEVER WIDER THAN `MAX_BAR` — WALK FINDING M4's second half.
+   *
+   * With ONE point `groupWidth` is the whole usable canvas, so `groupWidth - 16` drew a bar 536
+   * of 640 units across: a block, not a bar. ⛔ And an ageing chart has exactly one point by
+   * design — `/dashboards/financial` passes a single «receivables» row split into five buckets —
+   * so this was not an edge case, it was the ONLY case that screen ever rendered.
+   *
+   * ⚠️ AND THE CAP IS ON THE BAR, NOT ON THE CANVAS. Narrowing the viewBox would make every
+   * category label collide; the bar is centred in its own group instead and the axis keeps its
+   * room.
+   */
+  const barWidth = Math.min(MAX_BAR, Math.max(10, groupWidth - 16));
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       role="presentation"
       data-plot="stacked"
+      style={plotSvgStyle(height)}
     >
       <Baseline width={width} height={height} />
       {points.map((p, i) => {
         let run = 0;
-        const groupStart = PAD.left + groupWidth * i + 8;
+        /* ⚠️ CENTRED IN ITS GROUP, which only matters once the bar is capped: at the old full
+           width «centred» and «at the left edge» were the same pixel. */
+        const groupStart = PAD.left + groupWidth * i + (groupWidth - barWidth) / 2;
         const x = rtl ? width - groupStart - barWidth : groupStart;
         return (
           <g key={p.label}>
@@ -348,6 +382,7 @@ export function FunnelPlot({
       width="100%"
       role="presentation"
       data-plot="funnel"
+      style={plotSvgStyle(height)}
     >
       {points.map((p, i) => {
         const value = p.values[0] ?? 0;

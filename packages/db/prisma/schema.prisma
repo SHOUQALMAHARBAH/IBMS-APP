@@ -1100,6 +1100,12 @@ model MfaCredential {
   isActive             Boolean           @default(true)
   createdAt            DateTime          @default(now())
   lastUsedAt           DateTime?
+  /// 🔴 THE LAST TOTP TIME-STEP THIS CREDENTIAL ACCEPTED — walk finding A0, and RFC 6238 §5.2's
+  /// requirement that a verifier not accept a second authentication with the same step.
+  /// `floor(unixSeconds / 30)`. ⛔ NOT the code and not a hash of one: a step number is a
+  /// monotonic counter and discloses nothing. NULL means «has never verified», which is a real
+  /// state for a credential enrolled before this column existed.
+  lastAcceptedTotpStep Int?
   // Reserved for the WebAuthn/hardware-token fast-follow — unused by TOTP.
   webauthnCredentialId String?           @unique
   webauthnPublicKeyEnc String? // -- ENCRYPT
@@ -7026,7 +7032,14 @@ model OfficeInsurerFormField {
   template   OfficeInsurerFormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   fieldKey     String
-  labelEn      String
+  /// 🔴 BOTH LABELS ARE OPTIONAL AND AT LEAST ONE MUST BE SET — walk finding A9, 2026-12-22.
+  /// `labelEn` was NOT NULL and `labelAr` nullable, which is backwards for an Arabic-first
+  /// product: the office administrator types in Arabic and had no Arabic box at all, so the
+  /// panel asked for an ENGLISH label and a programmer's «مفتاح الحقل». ⛔ Neither is made
+  /// mandatory in its place: an insurer's own paper form may genuinely be English-only, and an
+  /// invented label is worse than an absent one. The CHECK
+  /// `OfficeInsurerFormField_has_a_label` is what forbids a field with no name at all.
+  labelEn      String?
   labelAr      String?
   dataType     InsurerFormFieldType
   isRequired   Boolean              @default(false)
@@ -8546,6 +8559,13 @@ enum LegalValueKind {
   MONEY_JOD
   COUNT
   CALENDAR_DAYS
+  /// 🔴 THE THREE UNITS art. 15 USES — walk finding O5, 2026-12-22. «سبعة أيام عمل» (15/ي/١),
+  /// «ثلاثة أيام عمل» (15/ي/٢), «قبل شهر على الأقل» (15/ن) and «خمس عشرة ساعة سنوياً» (15/ل) could
+  /// none of them be entered: the only near-fit was CALENDAR_DAYS, and seven WORKING days recorded
+  /// as seven calendar days is a Thursday against a Sunday on a Jordanian week.
+  WORKING_DAYS
+  MONTHS
+  HOURS
   YEARS
   PERCENT
   DATE

@@ -208,18 +208,57 @@ export class RecommendationRepository {
    * Returns null where there is no such recommendation. ⛔ NOT an empty object: "no agreed figures on
    * record" and "an agreement that listed no limits" are different states, and the form says so.
    */
-  async findAcceptedCoverageForOpportunity(
-    opportunityId: string,
-  ): Promise<{ limits: Prisma.JsonValue } | null> {
+  async findAcceptedCoverageForOpportunity(opportunityId: string): Promise<{
+    limits: Prisma.JsonValue;
+    sumsInsuredBasis: string[];
+  } | null> {
     const row = await this.prisma.client.recommendation.findFirst({
       where: {
         opportunityId,
         discardedAt: null,
         sentToClientAt: { not: null },
       },
-      select: { recommendedQuotation: { select: { limits: true } } },
+      select: {
+        recommendedQuotation: { select: { limits: true } },
+        /*
+         * 🔴 WALK FINDING C5 — THE AGREED SUM INSURED, WHICH WAS RECORDED AS NOT EXISTING.
+         *
+         * `AcceptedCoverageView`'s own docblock reads: «`sumsInsured`, `namedPerils` and
+         * `extensions` are columns on `PolicySchedule` and on NO other model, so there is nothing
+         * anywhere to prefill them from». That measurement searched for a column NAMED
+         * `sumsInsured` and was right about it — and the agreed figure is
+         * `InsuranceProgramLine.sumInsuredBasis`, which is the designed Sum Insured the client's
+         * accepted programme carries. ⚠️ A true measurement, a wrong conclusion: walk findings
+         * ن6 and S3's shape, for the third time in this message.
+         *
+         * ⛔ AND THE SELECT STAYS NARROW. One column, through the opportunity's own programme —
+         * no rationale, no conflict-of-interest disclosure, no competing quotation, which is what
+         * this method's caller says the narrow select enforces structurally.
+         */
+        opportunity: {
+          select: {
+            insuranceProgram: {
+              select: { lines: { select: { sumInsuredBasis: true } } },
+            },
+          },
+        },
+      },
     });
-    return row ? { limits: row.recommendedQuotation.limits } : null;
+    if (!row) return null;
+    return {
+      limits: row.recommendedQuotation.limits,
+      /*
+       * ⚠️ DECIMAL → STRING AT THE BOUNDARY, never a number: `meta/lex/money-decimal-jod.md`,
+       * and `JSON.stringify` on a Prisma Decimal is not a figure anybody can compare at fils
+       * precision. ⛔ And a line with no basis is DROPPED rather than sent as zero — «nothing
+       * agreed» and «zero agreed» are different facts and the form prefills from this.
+       */
+      sumsInsuredBasis: (
+        row.opportunity?.insuranceProgram?.lines ?? []
+      ).flatMap((l) =>
+        l.sumInsuredBasis === null ? [] : [l.sumInsuredBasis.toString()],
+      ),
+    };
   }
 
   /**

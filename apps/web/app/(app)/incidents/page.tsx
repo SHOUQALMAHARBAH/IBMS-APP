@@ -14,6 +14,7 @@ import {
   needsCombinedDutyDeclaration,
 } from '../../../components/ui/CombinedDutyReasonField';
 import {
+  getContainmentOverdueCount,
   assessIncidentImpact,
   classifyIncident,
   closeIncident,
@@ -187,6 +188,8 @@ export default function IncidentsPage() {
   const canSeeRowAction = hasPermission(user, 'workflow-history.read');
 
   const [incidents, setIncidents] = useState<IncidentReport[] | null>(null);
+  /* Walk finding A14 · Q7 — the office's own overdue count, or `null` until it arrives. */
+  const [overdueCount, setOverdueCount] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   /*
@@ -260,6 +263,10 @@ export default function IncidentsPage() {
   const load = useCallback(async () => {
     try {
       setIncidents(await listIncidents());
+      /* ⚠️ SEPARATELY AND TOLERANTLY: the list is the screen's subject and this is a figure
+         on it, so a count that fails leaves the tile on the loaded number rather than taking
+         the whole screen down with it. */
+      setOverdueCount(await getContainmentOverdueCount().catch(() => null));
       setLoadError(null);
     } catch (err) {
       setIncidents(null);
@@ -355,7 +362,22 @@ export default function IncidentsPage() {
       ? null
       : {
           reported: incidents.filter((i) => i.status === 'REPORTED').length,
-          overdue: incidents.filter((i) => i.isContainmentOverdue).length,
+          /*
+           * 🔴 WALK FINDING A14 · Q7 — THE OFFICE'S NUMBER, NOT THIS PAGE'S.
+           *
+           * This read `incidents.filter((i) => i.isContainmentOverdue).length` — a count over
+           * the rows THIS SCREEN had loaded. `IncidentService.list` truncates at
+           * `INCIDENT_READ_LIMIT` and says so only in a server log, so on an office past that
+           * limit the one screen reporting overdue containments reported a number from a
+           * subset: silently, and always too low.
+           *
+           * ⚠️ `overdueCount === null` means the figure has not arrived; the loaded count
+           * stands in until it does, rather than the tile showing a zero that is not yet known
+           * to be true.
+           */
+          overdue:
+            overdueCount ??
+            incidents.filter((i) => i.isContainmentOverdue).length,
           material: incidents.filter((i) => i.classification === 'MATERIAL')
             .length,
           closed: incidents.filter((i) => i.status === 'CLOSED').length,

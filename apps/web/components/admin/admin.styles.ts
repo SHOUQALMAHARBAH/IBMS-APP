@@ -304,6 +304,32 @@ export const managePanelActionsStyle: CSSProperties = {
 };
 
 /**
+ * 🔴 THE SECOND-FACTOR RESET BLOCK — WALK FINDING S7.
+ *
+ * ⚠️ SEPARATED BY A RULE AND NOT MERELY BY SPACE. It is the one act in this panel that repeating
+ * does not undo: a granted role is revoked, a disabled account is enabled, and a deleted credential
+ * is gone until the person pairs a new one. ⟶ A reader who meant to press «تعطيل» must see that
+ * they have crossed into something else.
+ *
+ * ⛔ AND IT IS NOT RED. The block is not a warning about a dangerous act — it IS the repair
+ * somebody asked for, and dressing a help desk's only tool in alarm colours is how it stops being
+ * used. The separation says «different kind of thing»; the border tone says nothing more.
+ */
+export const managePanelResetStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+  paddingBlockStart: 'var(--space-4)',
+  /*
+   * ⚠️ `--border-subtle` AND NOT `--line`, WHICH I INVENTED AND CI CAUGHT. `check:css-properties`
+   * failed by name — «Every custom property a screen references is defined in the stylesheet» —
+   * and `--line` is defined nowhere: this product's three are `--border-subtle`, `--border-default`
+   * and `--border-strong`. ⛔ And that gate is NOT inside `check:screen-pass`, so a local sweep of
+   * the bundle says nothing about it.
+   */
+  borderBlockStart: '1px solid var(--border-subtle)',
+};
+
+/**
  * ONE HELD ROLE IN THE ROLES COLUMN — its name, and the control that takes it away.
  *
  * 🔴 §0d OF MESSAGE 73: *«the «إلغاء» button touching the role name on `/settings/users`»*. It was

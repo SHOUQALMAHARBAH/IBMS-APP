@@ -4,10 +4,10 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * THE TWO FILES IN `docs/walkthrough/` DO WHAT THE WALKTHROUGH SAYS THEY DO.
@@ -89,7 +89,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
   for (const roleName of roles) {

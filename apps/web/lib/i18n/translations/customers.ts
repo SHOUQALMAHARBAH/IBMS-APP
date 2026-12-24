@@ -249,6 +249,14 @@ export const CUSTOMERS = {
     customerFieldDateOfBirth: "تاريخ الميلاد",
     customerFieldNatureOfBusiness: "طبيعة النشاط",
     customerFieldLanguagePreference: "تفضيل اللغة",
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 11 — «وسيلة التواصل المفضّلة», and answer 12 — the
+     * example row says «الأردن». ⚠️ The country word was a reported empty cell: it lives in the
+     * ISO register's `nameAr`, which the web does not import, and the i18n tree carried it only
+     * inside longer phrases — so slicing it would have been authoring a word.
+     */
+    customerFieldPreferredContactChannel: "وسيلة التواصل المفضّلة",
+    impExampleNationality: "الأردن",
     customerFieldGivenName: "الاسم الأول",
     customerFieldFatherName: "اسم الأب",
     customerFieldGrandfatherName: "اسم الجد",
@@ -585,6 +593,8 @@ export const CUSTOMERS = {
     customerFieldDateOfBirth: "Date of birth",
     customerFieldNatureOfBusiness: "Nature of business",
     customerFieldLanguagePreference: "Language preference",
+    customerFieldPreferredContactChannel: "Preferred contact channel",
+    impExampleNationality: "Jordan",
     customerFieldGivenName: "Given name",
     customerFieldFatherName: "Father's name",
     customerFieldGrandfatherName: "Grandfather's name",

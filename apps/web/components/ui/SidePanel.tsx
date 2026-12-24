@@ -181,7 +181,16 @@ export function SidePanel({
           >
             {heading}
           </h2>
-          <Button variant="ghost" size="sm" onClick={close} aria-label={closeLabel}>
+          {/* ⚠️ A STRUCTURAL HOOK, because the label is the reader's own word: a test that
+              reaches for «Close» finds nothing on an Arabic screen, and a screen may carry a
+              second control with the same word — `/complaints` does. */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={close}
+            aria-label={closeLabel}
+            data-side-panel-close=""
+          >
             {closeLabel}
           </Button>
         </div>

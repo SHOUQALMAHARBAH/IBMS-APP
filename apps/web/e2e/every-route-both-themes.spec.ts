@@ -450,11 +450,28 @@ async function measure(page: Page, viewportHeight: number) {
      * ⛔ CHECKBOXES AND RADIOS ARE EXCLUDED BY TYPE, not by size: a tick box is SUPPOSED to be
      * small, and a floor that flagged one would be measuring the wrong thing on every form in the
      * product. ⚠️ So is a `color` and a `range`, for the same reason.
+     *
+     * ⚠️ AND SO IS `[aria-hidden="true"]`, ADDED 22 DECEMBER — the narrowest exclusion that is
+     * still a RULE rather than a declaration. This floor asks «can a reader use this control»,
+     * and a control removed from the accessibility tree is one no reader is offered at all: the
+     * question does not apply to it, so a width is not an answer about it.
+     *
+     * 🔴 IT WAS FOUND BY THIS GATE CATCHING WALK PATTERN ن٧'s OWN WORK. `DateBox` keeps the
+     * browser's calendar on a 2rem picker-only input that is `aria-hidden`, out of the tab order
+     * and at zero opacity — and the gate read six of them as crushed controls, alongside four
+     * REAL findings it was right about (the date boxes had lost 2.25rem to a button in the flow).
+     * ⛔ The four were FIXED, which is what this budget's own message demands; only the six that
+     * are not controls were excluded.
+     *
+     * ⚠️ `visible()` WAS DELIBERATELY NOT WIDENED. Teaching it that `opacity: 0` means invisible
+     * would have been one line and would have changed FIVE other gates in this file at once —
+     * the «a gate goes blind by passing» class this repository keeps paying for. The exclusion
+     * belongs to the gate whose question it answers.
      */
     const MIN = 120;
     const controls = Array.from(
       main.querySelectorAll(
-        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea',
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([aria-hidden="true"]), select:not([aria-hidden="true"]), textarea:not([aria-hidden="true"])',
       ),
     ).filter(visible);
 
@@ -622,6 +639,25 @@ for (const theme of ['light', 'dark'] as const) {
               continue;
             }
           }
+          /*
+           * 🔴 THE POINTER IS MOVED AWAY FIRST, AND A MEASUREMENT TAKEN MID-TRANSITION IS NOT A
+           * MEASUREMENT — found 22 December, twice, with two DIFFERENT answers.
+           *
+           * `/declared-acts → button.ws-btn-secondary` was reported at `rgb(247, 248, 251)` on
+           * one run and `rgb(252, 253, 254)` on the next. Neither is a token, and that is the
+           * tell: both lie BETWEEN `--surface-card` (#fff) and `--surface-hover` (#f7f9fc). The
+           * button was under the mouse, and `.ws-btn-secondary:hover` swaps `--btn-fill` across
+           * a `var(--transition-base)` of 180ms — so the sweep sampled a frame of the fade.
+           *
+           * ⛔ THE GATE WAS NOT WEAKENED TO ABSORB IT. A hover colour IS a token colour once the
+           * transition finishes; what was wrong was reading it before it did. ⟶ Move the pointer
+           * off any control and let the transition run out, then sample.
+           *
+           * ⚠️ `0, 0` is the viewport corner, which no control occupies on any of the 111 routes.
+           */
+          await page.mouse.move(0, 0);
+          await page.waitForTimeout(250);
+
           const found = await offTokenControls(page);
           for (const f of found) offenders.push(`${route} → ${f}`);
 

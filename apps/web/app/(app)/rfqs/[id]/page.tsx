@@ -597,6 +597,17 @@ export default function RfqDetailPage() {
                       /* ⛔ The opportunity's own screen — there is no `/quotations` screen. */
                       quotations: `/opportunities/${rfq.opportunityId}`,
                       comparison: `/opportunities/${rfq.opportunityId}`,
+                      /*
+                       * 🔴 WALK FINDING M19's THREE — the chain's new tail.
+                       *
+                       * This map answers «where does the act that creates this stage happen».
+                       * ⚠️ A RENEWAL CASE OPENS BY ITSELF (`/renewal-cases` says so in its own
+                       * shipped sentence), so the honest destination is the screen where a reader
+                       * can run the sweep — ⛔ not a create form that does not exist.
+                       */
+                      policy: `/policies?opportunityId=${rfq.opportunityId}`,
+                      claim: `/claims`,
+                      renewal: '/renewal-cases',
                     };
                     router.push(start[stage]);
                   }}

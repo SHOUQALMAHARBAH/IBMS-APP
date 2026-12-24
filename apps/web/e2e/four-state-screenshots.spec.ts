@@ -340,9 +340,20 @@ test("four-state screenshots: /complaints (item #7 slice — complaint acknowled
     route.fulfill({ status: 200, json: COMPLAINTS }),
   );
   await page.goto(page.url());
+  /*
+   * 🔴 THE PDF BUTTON MOVED INTO THE ROW'S PANEL — WALK FINDING M13, PATTERN ن٣, 22 December.
+   * She names it in her own sentence: «وزرّ PDF داخل الخلية». ⛔ The CAPTURE is still of the
+   * populated LIST, which is what this four-state slice is about; the button is proven present
+   * behind its row and the panel is closed again so the picture shows the screen a reader meets.
+   */
+  const actions = page.locator("[data-open-complaint-actions]").first();
+  await expect(actions).toBeVisible();
+  await actions.click();
   await expect(
     page.getByRole("button", { name: "Download acknowledgement (PDF)" }),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
   await capture(page, "complaints", "populated");
 });
 

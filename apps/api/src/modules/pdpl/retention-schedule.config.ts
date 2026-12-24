@@ -77,6 +77,19 @@ export interface RetentionScheduleItemView {
    * this explains a number the office still has to choose.
    */
   floor: {
+    /**
+     * 🔴 THE FLOOR'S OWN KEY, SO AN ARABIC SCREEN CAN NAME THE INSTRUMENT — 22 December 2026.
+     *
+     * `instrument`, `article` and `operativeText` are English, and `/retention-disposal` rendered
+     * them verbatim into an Arabic cell on every category whose period is unset — eight of the nine
+     * after walk finding M16 unset them. The Arabic for both instruments is already shipped, inside
+     * `retention-template.ts`'s registered `legalBasis` sentences.
+     *
+     * ⟶ The key is what `apps/web/lib/pdpl/statutory-floor-citation.ts` resolves them through. ⛔ It
+     * is never displayed, and the map falls back to this English for a key it has no row for —
+     * which is the same fallback `retentionCategoryName` uses, rather than a blank cell.
+     */
+    key: string;
     instrument: string;
     article: string;
     operativeText: string;
@@ -135,6 +148,7 @@ function floorView(recordCategory: string) {
   return f === null
     ? null
     : {
+        key: f.key,
         instrument: f.instrument,
         article: f.article,
         operativeText: f.operativeText,

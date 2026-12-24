@@ -89,6 +89,10 @@ export class LegacyImportController {
     return this.legacyImport.import({
       file,
       mapping: dto.mapping,
+      /* Walk finding A26 — the uploader's own two words, passed straight through. */
+      typeWords: dto.typeWords,
+      /* Owner decision 214, answer 11 — the channel words, the same way. */
+      channelWords: dto.channelWords,
       actorUserId: user.id,
       // The duplicate lookup is `$queryRaw` and so bypasses `tenantScopeExtension`; the office id
       // comes from the session rather than being derived inside the service.

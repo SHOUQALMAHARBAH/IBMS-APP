@@ -119,8 +119,17 @@ export const COMPLIANCE_RISK = {
     rcScopeHeading: 'نطاق الترخيص',
     providerOfficesHeading: 'مكاتب الوساطة على المنصّة',
     providerOfficesRefusalAct: 'يقرأ حالة مكاتب الوساطة على المنصّة',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 16 — TWO WORDS DELETED AND NOTHING ELSE.
+     *
+     * Her instruction: «تُحذَف كلمتا «أخرى غير مكتبك» فتصير الجملة «مكاتب وساطة»،
+     * ولا يُغيَّر شيءٌ آخر.» ⚠️ The reason the question existed: this screen's reader is the
+     * PROVIDER operator, who has no office — so «other than your office» named a thing they do
+     * not have. ⛔ The rest of the sentence is untouched, including the two clauses about what
+     * the screen does NOT carry.
+     */
     providerOfficesCrossOfficeNote:
-      'تنبيه: هذه الشاشة تعبُر حدود المكاتب — وهي تُظهر مكاتب وساطة أخرى غير مكتبك. ولا تحتوي أي بيانات عملاء أو وثائق أو أقساط أو عمولات، ولا أي بيانات تخصّ شخصاً بعينه؛ وتاريخ آخر استخدام هو للمكتب لا لأي مستخدم.',
+      'تنبيه: هذه الشاشة تعبُر حدود المكاتب — وهي تُظهر مكاتب وساطة. ولا تحتوي أي بيانات عملاء أو وثائق أو أقساط أو عمولات، ولا أي بيانات تخصّ شخصاً بعينه؛ وتاريخ آخر استخدام هو للمكتب لا لأي مستخدم.',
     /*
      * 🔴 OWNER DECISION 173 ROW 22 — «الرقم المجمّع عند المزوّد», hers byte-exact.
      *
@@ -251,6 +260,14 @@ export const COMPLIANCE_RISK = {
      * heading on this screen already has.
      */
     providerOfficesDeactivate: 'تعطيل',
+    /*
+     * 🔴 WALK FINDING O7 — «ولا رسالة نجاح بعد التعطيل ولا بعد إعادة التفعيل».
+     *
+     * ⚠️ جملتان لا واحدة: زرٌّ واحد يؤدّي فعلَين متعاكسَين، و«تمّ» بعد أيٍّ منهما جملةٌ لا يستطيع
+     * القارئ أن يقابلها بما قصد. ⛔ ولا اسمَ مكتبٍ فيهما: الرسالة تطفو فوق قائمةٍ صفُّ المكتب فيها.
+     */
+    providerOfficesDeactivatedToast: 'عُطِّل المكتب. لم يعد أحدٌ من موظّفيه يستطيع الدخول.',
+    providerOfficesReactivatedToast: 'أُعيد تفعيل المكتب. عاد موظّفوه يستطيعون الدخول.',
     providerOfficesReactivate: 'إعادة تفعيل',
     providerOfficesStandingReasonHint:
       'اكتب لماذا. يُحفظ السبب في السجل مع من نفّذ ومتى، ولا يُحذف.',
@@ -707,7 +724,7 @@ export const COMPLIANCE_RISK = {
     // ---- Internal controls (#56) --------------------------------------------
     icHeading: 'الضوابط الداخلية — تدقيق الموافقة الذاتية',
     icIntro:
-      'كل ثنائية «منفّذ/مدقّق» في المخطّط (الجزء A.5)، تُفحص مباشرةً بحثاً عن صف يكون فيه المنفّذ والمدقّق الشخص نفسه. وكل ثنائية مسنودة أصلاً بقيد في قاعدة البيانات يُفترض أن يجعل ذلك مستحيلاً — فالنتيجة النظيفة هي المتوقّع لا المفاجئ. ويُنفَّذ هذا الفحص تلقائياً كل ليلة أيضاً.',
+      'كل ثنائية «منفّذ/مدقّق» في المخطّط، تُفحص مباشرةً بحثاً عن صف يكون فيه المنفّذ والمدقّق الشخص نفسه. وكل ثنائية مسنودة أصلاً بقيد في قاعدة البيانات يُفترض أن يجعل ذلك مستحيلاً — فالنتيجة النظيفة هي المتوقّع لا المفاجئ. ويُنفَّذ هذا الفحص تلقائياً كل ليلة أيضاً.',
     icViolationsHeading: 'مخالفات الموافقة الذاتية المكتشفة',
     /*
      * OWNER DECISION 54 — HERS VERBATIM, and the reasoning is part of the decision.
@@ -755,6 +772,15 @@ export const COMPLIANCE_RISK = {
      */
     icPairKycRecord: 'من أنشأ الملف / من اعتمده',
     icPairPolicyChecking: 'من أبرم الوثيقة / من دقّقها',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 19 — `PolicyChecking`'s SECOND control.
+     *
+     * The pair above compares the PLACER with the checker; this one compares the ISSUER
+     * with the checker, and `/internal-controls` printed its field names —
+     * «issuedByUserId (Policy) / checkedByUserId» — to an Arabic officer. ⛔ One word from
+     * the sentence above, and that one word was hers to write.
+     */
+    icPairPolicyCheckingIssuer: 'من أصدر الوثيقة / من دقّقها',
     icPairRefund: 'من طلب الاسترداد / من اعتمده',
     icPairDisposalBatch: 'من رشّح للإتلاف / من اعتمده من حماية البيانات',
     icPairRetentionScheduleItem:
@@ -1470,6 +1496,10 @@ export const COMPLIANCE_RISK = {
     providerOfficesInviteCancel: 'Cancel invitation',
     // OWNER DECISION 168 — the English halves, which her paper does not rule.
     providerOfficesDeactivate: 'Deactivate',
+    providerOfficesDeactivatedToast:
+      'The office is deactivated. None of its staff can sign in.',
+    providerOfficesReactivatedToast:
+      'The office is active again. Its staff can sign in.',
     providerOfficesReactivate: 'Reactivate',
     providerOfficesStandingReasonHint:
       'Say why. The reason is kept on the record with who did it and when, and is never deleted.',
@@ -1767,7 +1797,7 @@ export const COMPLIANCE_RISK = {
 
     icHeading: 'Internal controls — self-approval audit',
     icIntro:
-      'Every maker/checker pair in the schema (Part A.5), scanned live for a row where the maker and checker resolve to the same person. Each pair is already backed by a database constraint that should make this impossible — a clean run is the expected outcome, not a surprise. This also runs automatically every night.',
+      'Every maker/checker pair in the schema, scanned live for a row where the maker and checker resolve to the same person. Each pair is already backed by a database constraint that should make this impossible — a clean run is the expected outcome, not a surprise. This also runs automatically every night.',
     icViolationsHeading: 'Self-approval violations found',
     icTruncatedNote:
       '(incomplete result — only the first 20,000 records were scanned)',
@@ -1776,6 +1806,7 @@ export const COMPLIANCE_RISK = {
     icColPair: 'Pair',
     icPairKycRecord: 'Who created the file / who approved it',
     icPairPolicyChecking: 'Who placed the policy / who checked it',
+    icPairPolicyCheckingIssuer: 'Who issued the policy / who checked it',
     icPairRefund: 'Who raised the refund / who approved it',
     icPairDisposalBatch:
       'Who nominated it for disposal / who approved it for data protection',

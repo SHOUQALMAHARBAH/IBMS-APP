@@ -71,6 +71,29 @@ export function watchlistSourceWord(value: string, language: Language): string {
   );
 }
 
+/**
+ * A screening provider's name, in the reader's own language — walk finding Q5, pattern ن٦.
+ *
+ * ⚠️ THE FALLBACK IS THE PROVIDER'S OWN NAME, AND IT IS NOT A STOPGAP. A COMMERCIAL provider is
+ * a vendor whose name belongs on screen exactly as the vendor writes it — the same rule an
+ * insurer's legal name follows. What this replaces is the BUILT-IN provider's name, which is
+ * ours: «Built-in watchlist cache (OFAC SDN + UN Consolidated)» on an Arabic screen.
+ */
+export function screeningProviderWord(
+  kind: string,
+  fallbackName: string,
+  language: Language,
+): string {
+  return (
+    lookupOptional(
+      language,
+      ENUM_LABEL.ScreeningProviderKind[
+        kind as keyof typeof ENUM_LABEL.ScreeningProviderKind
+      ],
+    ) ?? fallbackName
+  );
+}
+
 /** What an endorsement changed — `EndorsementSection`, on three record screens. */
 export function endorsementChangeTypeWord(
   value: string,

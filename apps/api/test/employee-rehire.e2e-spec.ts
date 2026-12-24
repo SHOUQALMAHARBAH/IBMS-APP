@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * THE EVIDENCE FOR `Employee_one_active_person_per_office`.
@@ -100,9 +100,7 @@ describe('Employee uniqueness (e2e) — active service only, and a rehire is a n
       .set(bearer(accessToken))
       .send({
         credentialId: enrollBody.credentialId,
-        code: authenticator.generate(
-          secretFromOtpAuthUri(enrollBody.otpAuthUri),
-        ),
+        code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
       })
       .expect(200);
 

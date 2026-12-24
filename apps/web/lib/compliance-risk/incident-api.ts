@@ -108,6 +108,20 @@ export interface IncidentReport {
   reportedByUserId: string | null;
 }
 
+/**
+ * 🔴 WALK FINDING A14 · Q7 — one number for incidents overdue, for any screen that wants it.
+ *
+ * ⚠️ COUNTED IN THE DATABASE over every matching row. The incidents screen used to count the
+ * flag across the rows it had LOADED, and that list is truncated at a read limit with nothing
+ * but a server log line — so the figure was taken from a subset, silently and always too low.
+ */
+export async function getContainmentOverdueCount(): Promise<number> {
+  const answer = await apiGet<{ count: number }>(
+    '/incidents/containment-overdue-count',
+  );
+  return answer.count;
+}
+
 export function listIncidents(
   opts: { status?: string; severity?: string; classification?: string } = {},
 ): Promise<IncidentReport[]> {

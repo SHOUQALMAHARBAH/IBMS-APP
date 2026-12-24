@@ -58,7 +58,8 @@ export interface NotificationItem {
    *  an empty source rather than reporting "0 things to do". */
   count: number;
   severity: 'action' | 'warning';
-  href: string;
+  /** `null` for an item whose content is complete in the bell — walk finding S3. */
+  href: string | null;
   /**
    * OWNER DECISION 131 — present only on `new_permission`, and the only item that carries more
    * than a number.

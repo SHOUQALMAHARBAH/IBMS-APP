@@ -2,6 +2,23 @@ import { expect, test, type Page } from '@playwright/test';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { expectNone } from './support/anchored';
 
+/*
+ * 🔴 THE KYC LIST IS A PAGE, NOT AN ARRAY — ROW 29 (walk finding L11) CHANGED IT.
+ *
+ * `listKycRecords` returns `Paginated<KycQueueRecord>` since the compliance queue started
+ * paging, and these fixtures were still fulfilling a bare array — so `records.items` was
+ * `undefined`, the queue rendered no rows and the customer page read `data-kyc-stage="none"`.
+ *
+ * ⚠️ FOUND BY CI's E2E STEP, WHICH HAD NOT RUN SINCE `8ab73d4a`: the a11y step runs first and
+ * a failure there SKIPS it, so a payload-shape change went unreported for the whole message.
+ *
+ * ⛔ One helper, so the next shape change has one place to land.
+ */
+function kycPage<T>(items: T[]) {
+  return { items, total: items.length, page: 1, pageSize: 25 };
+}
+
+
 /**
  * THE KYC PATH, MADE FOLLOWABLE — the four defects `docs/kyc-path.md` measured.
  *
@@ -122,7 +139,7 @@ async function openCustomer(
   await page.route('http://localhost:4000/kyc-records?**', (route) =>
     opts.kycFails
       ? route.fulfill({ status: 403, json: { message: 'nope' } })
-      : route.fulfill({ status: 200, json: opts.records ?? [KYC_RECORD] }),
+      : route.fulfill({ status: 200, json: kycPage(opts.records ?? [KYC_RECORD]) }),
   );
   await page.route('http://localhost:4000/consent**', (route) =>
     route.fulfill({ status: 200, json: [] }),
@@ -272,11 +289,11 @@ async function openQueue(
   // to know whether anything is holding the file. A `COMPLIANCE_REVIEW` row fetches no hold at all,
   // which is what my first version of these two tests used, and why they found nothing.
   const queue = [{ ...KYC_RECORD, status: 'SCREENING', isEdd: false }];
-  await page.route('http://localhost:4000/kyc-records', (route) =>
-    route.fulfill({ status: 200, json: queue }),
+  await page.route('http://localhost:4000/kyc-records**', (route) =>
+    route.fulfill({ status: 200, json: kycPage(queue) }),
   );
   await page.route('http://localhost:4000/kyc-records?*', (route) =>
-    route.fulfill({ status: 200, json: queue }),
+    route.fulfill({ status: 200, json: kycPage(queue) }),
   );
   // The EXACT path, no wildcard: `**/kyc-records**` would also swallow this one, and the row would
   // then render against the queue's own payload. `kyc-queue-duty.spec.ts` records that trap.

@@ -48,6 +48,12 @@ function health(over: Record<string, unknown> = {}) {
     // *no PEP source is configured*, which is the clause that matters on this screen.
     detail:
       "Sanctions cache refreshed 2h ago. Covers SANCTIONS only (OFAC SDN + UN Consolidated) — no PEP source is configured.",
+    /*
+     * 🔴 THE FACTS THE SCREEN WRITES FROM — owner decision 214, answer 18. Every fixture
+     * below overrides what it needs; this base is the healthy sanctions-only cache the
+     * built-in provider reports.
+     */
+    healthFacts: { kind: "FRESH", ageHours: 2, sanctionsOnly: true },
     datasetVersion: "local-2026-09-10T00:00:00.000Z",
     datasetUpdatedAt: "2026-09-10T00:00:00.000Z",
     checkedAt: "2026-09-10T12:00:00.000Z",
@@ -242,6 +248,7 @@ test("shows an empty cache as UNAVAILABLE, not as a healthy clear system", async
     health({
       status: "UNAVAILABLE",
       state: "CONFIGURED",
+      healthFacts: { kind: "NEVER_REFRESHED", sanctionsOnly: true },
       datasetVersion: null,
       datasetUpdatedAt: null,
       detail:
@@ -252,7 +259,15 @@ test("shows an empty cache as UNAVAILABLE, not as a healthy clear system", async
   await page.goto("/screening-health");
 
   await expect(page.locator('[data-status="UNAVAILABLE"]')).toBeVisible();
-  await expect(page.getByText("never completed successfully")).toBeVisible();
+  /*
+   * 🔴 THE SCREEN WRITES THE SENTENCE NOW — OWNER DECISION 214, ANSWER 18.
+   *
+   * It printed `ProviderHealth.detail`, which four providers compose in ENGLISH; her ruling is
+   * «the server sends facts and the screen writes the sentence». ⛔ `detail` still travels for
+   * the logs and the api's own tests, and nothing renders it — so an assertion on its words is
+   * an assertion about a string no reader sees.
+   */
+  await expect(page.getByText("The list has not been refreshed yet.")).toBeVisible();
 });
 
 test("shows a stale dataset as DEGRADED", async ({ page }) => {
@@ -262,6 +277,12 @@ test("shows a stale dataset as DEGRADED", async ({ page }) => {
     health({
       status: "DEGRADED",
       state: "DEGRADED",
+      healthFacts: {
+        kind: "STALE",
+        ageHours: 100,
+        staleAfterHours: 48,
+        sanctionsOnly: true,
+      },
       detail:
         "The sanctions cache was last refreshed 100h ago, beyond the 48h staleness tolerance.",
     }),
@@ -270,7 +291,8 @@ test("shows a stale dataset as DEGRADED", async ({ page }) => {
   await page.goto("/screening-health");
 
   await expect(page.locator('[data-status="DEGRADED"]')).toBeVisible();
-  await expect(page.getByText("staleness tolerance")).toBeVisible();
+  /* Her stale sentence, with both figures — see the note above. */
+  await expect(page.getByText(/The list is out of date/)).toBeVisible();
 });
 
 test("presents thresholds as the broker's own risk appetite, not a rule", async ({

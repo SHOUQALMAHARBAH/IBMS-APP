@@ -57,6 +57,7 @@ import { ApiError, isMfaEnrolmentError } from '../../../../lib/auth/api-client';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { formatDate } from '../../../../lib/i18n/format';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
 import {
@@ -98,6 +99,29 @@ const FIELD_LABEL = {
   contactEmail: 'impFieldContactEmail',
   contactPhone: 'impFieldContactPhone',
   registeredAddress: 'impFieldRegisteredAddress',
+  /*
+   * 🔴 WALK FINDING A26's EIGHT — «القالب سبعة أعمدة فقط (جملة المشية ٢٣ طلبت كل معلومات العميل)».
+   *
+   * ⛔ EVERY WORD BELOW ALREADY SHIPS. Seven are the intake wizard's own `customerField*` labels —
+   * the same questions, asked of the same customer — and the tax number is `companyTaxNumber`.
+   * ⛔ Nothing is written here; decision 180 ruling 1 leaves the engineer refusals and errors.
+   *
+   * ⚠️ AND `preferredContactChannel` IS ABSENT FOR EXACTLY THAT REASON: the api accepts it and
+   * the wizard asks it, and NO Arabic label for it exists anywhere in the product. A column needs
+   * a heading, a heading is a label, so it is REPORTED rather than invented — as is `nationalId`,
+   * for the different reason `LEGACY_IMPORT_FIELDS` records (Highly Confidential, the owner's
+   * call whether it may travel in a spreadsheet at all).
+   */
+  givenName: 'customerFieldGivenName',
+  fatherName: 'customerFieldFatherName',
+  grandfatherName: 'customerFieldGrandfatherName',
+  familyName: 'customerFieldFamilyName',
+  dateOfBirth: 'customerFieldDateOfBirth',
+  taxRegistrationNumber: 'companyTaxNumber',
+  natureOfBusiness: 'customerFieldNatureOfBusiness',
+  languagePreference: 'customerFieldLanguagePreference',
+  /* 🔴 Owner decision 214, answer 11 — her own heading for the new column. */
+  preferredContactChannel: 'customerFieldPreferredContactChannel',
 } satisfies Record<ImportField, TranslationKey>;
 
 /**
@@ -258,7 +282,42 @@ export default function CustomerImportPage() {
         // "this file does not carry that field".
         if (heading !== '') trimmed[field] = heading;
       }
-      setResult(await importCustomers(file, trimmed));
+      /*
+       * 🔴 WALK FINDING A26 — THE TWO TYPE WORDS TRAVEL WITH THE REQUEST.
+       *
+       * The api parses the CSV, so a cell reading «شركة» can only be understood server-side — and
+       * ⛔ the api may not hold a copy of that vocabulary: `ENUM_LABEL` and the i18n tree own it,
+       * and a second home is the defect this repository keeps paying for.
+       *
+       * ⟶ So the words are SENT, exactly as the column headings already are. The api holds
+       *   nothing and still accepts its own tokens, so a template filled the old way still works.
+       */
+      setResult(
+        await importCustomers(
+          file,
+          trimmed,
+          {
+            individual: t(ENUM_LABEL.CustomerType.INDIVIDUAL),
+            corporate: t(ENUM_LABEL.CustomerType.CORPORATE),
+          },
+          /*
+           * 🔴 OWNER DECISION 214, ANSWER 11 — the channel words, sent the way the type words are.
+           *
+           * ⛔ READ FROM `ENUM_LABEL`, never written here: a clerk types «اتصال» or «بريد
+           * إلكتروني» in their own template, and only the api — which parses the CSV — can match
+           * the cell. ⚠️ The five are the ones a customer can PREFER; `InteractionChannel` also
+           * carries things that HAPPEN (a claim, a renewal, a proposal), which are not ways to
+           * reach somebody and are not offered as one.
+           */
+          {
+            CALL: t(ENUM_LABEL.InteractionChannel.CALL),
+            EMAIL: t(ENUM_LABEL.InteractionChannel.EMAIL),
+            WHATSAPP: t(ENUM_LABEL.InteractionChannel.WHATSAPP),
+            VISIT: t(ENUM_LABEL.InteractionChannel.VISIT),
+            PORTAL: t(ENUM_LABEL.InteractionChannel.PORTAL),
+          },
+        ),
+      );
       // The import just wrote a batch, so the register below is stale the moment the panel appears.
       await loadBatches();
     } catch (err) {
@@ -307,6 +366,35 @@ export default function CustomerImportPage() {
       label: (field) => t(FIELD_LABEL[field]),
       requiredWord: t('commonRequired'),
       exampleWord: t('impTemplateExampleWord'),
+      /*
+       * 🔴 WALK FINDING A26 — «وسطر المثال يكتب «CORPORATE» … والجنسية رمز «JO»».
+       *
+       * ⛔ BOTH WORDS ARE SHIPPED: the type word is `ENUM_LABEL.CustomerType`'s own, which this
+       * screen's heading already uses, and the country is the ISO register's `nameAr` for Jordan.
+       * `translateImportValues` turns them back into `CORPORATE` and `JO` before the upload, so
+       * ⛔ the api is not loosened and the database constraint still holds.
+       */
+      exampleCustomerType: t(ENUM_LABEL.CustomerType.CORPORATE),
+      /*
+       * ⚠️ AND THE NATIONALITY EXAMPLE IS STILL THE CODE — a REPORTED empty cell, not an oversight.
+       *
+       * `translateImportValues` accepts a country's Arabic NAME now, so «الأردن» in that cell
+       * imports correctly. ⛔ But the example cannot SAY «الأردن»: the word lives in the ISO
+       * register's `nameAr` (seed data the web does not import), and the i18n tree carries it only
+       * inside longer phrases («البنك المركزي الأردني»). Slicing «الأردن» out of an adjective is
+       * authoring a word, which decision 180 ruling 1 does not cover. ⟶ Reported in
+       * `docs/questions-for-owner-after-77.md`: the example needs either a web-visible country
+       * register or one word from her.
+       */
+      /*
+       * 🔴 OWNER DECISION 214, ANSWER 12 — «الأردن» IN THE EXAMPLE ROW.
+       *
+       * It read `JO`, and the paragraph here recorded why: the word lives in the ISO
+       * register's `nameAr`, which the web does not import, and the i18n tree carried it only
+       * inside longer phrases — so slicing it would have been authoring a word. ⚠️ She has
+       * written it, so it is a dictionary key now like every other word on this screen.
+       */
+      exampleNationality: t('impExampleNationality'),
     });
     // THE MAPPING IS PRE-FILLED FROM THE SAME CALL, not from a second copy of the
     // headings. `mapRows` matches on `header.indexOf(heading.trim())` — an exact

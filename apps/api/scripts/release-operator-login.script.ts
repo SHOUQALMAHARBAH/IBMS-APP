@@ -322,7 +322,10 @@ it('releases the provider operator from an authenticator nobody holds', async ()
       },
     });
     expect(
-      { mfaEnabled: after?.mfaEnabled, credentials: after?._count.mfaCredentials },
+      {
+        mfaEnabled: after?.mfaEnabled,
+        credentials: after?._count.mfaCredentials,
+      },
       'the provider operator is still behind a prompt nobody can answer after the release ran',
     ).toEqual({ mfaEnabled: false, credentials: 0 });
     const stillLive = await prisma.userSession.count({

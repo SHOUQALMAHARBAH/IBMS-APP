@@ -445,7 +445,7 @@ export function PolicySection({
                 <input
                   id="pol-issued-premium"
                   inputMode="decimal"
-                  placeholder="118500.000"
+                  /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
                   value={issuedPremium}
                   onChange={(e) => setIssuedPremium(e.target.value)}
                 />

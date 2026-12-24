@@ -1,8 +1,6 @@
 import type { OfficeFormTemplateWithFields } from '../../repositories/office-insurer-form.repository';
-import type {
-  InsurerFormFieldView,
-  InsurerFormTemplateView,
-} from './insurer-master.config';
+import type { InsurerFormTemplateView } from './insurer-master.config';
+import type { InsurerFormFieldType } from '@ibms/db';
 
 /**
  * The line a form is for, in a shape that can name EITHER catalogue.
@@ -19,6 +17,27 @@ export interface OfficeFormLineView {
   nameAr: string;
 }
 
+/**
+ * 🔴 ONE FIELD OF AN OFFICE'S OWN FORM — ITS OWN TYPE SINCE 2026-12-22 (walk finding A9).
+ *
+ * ⚠️ IT WAS `InsurerFormFieldView`, the GLOBAL registry's, and the two have stopped being the
+ * same shape: `OfficeInsurerFormField.labelEn` is nullable and `InsurerFormField.labelEn` is
+ * not. ⛔ Widening the shared view instead would have told every reader of the global registry
+ * that an English label may be absent there, which is false and which a renderer would then
+ * write a needless fallback for.
+ */
+export interface OfficeInsurerFormFieldView {
+  fieldKey: string;
+  /** `null` where the office named the field in Arabic only. At least one of the two is set. */
+  labelEn: string | null;
+  /** `null` where the insurer's own paper form is English-only. */
+  labelAr: string | null;
+  dataType: InsurerFormFieldType;
+  isRequired: boolean;
+  options: string[];
+  displayOrder: number;
+}
+
 export interface OfficeInsurerFormTemplateView {
   id: string;
   insurerId: string;
@@ -26,7 +45,7 @@ export interface OfficeInsurerFormTemplateView {
   version: number;
   sourceDocumentRef: string | null;
   createdByUserId: string;
-  fields: InsurerFormFieldView[];
+  fields: OfficeInsurerFormFieldView[];
 }
 
 /**

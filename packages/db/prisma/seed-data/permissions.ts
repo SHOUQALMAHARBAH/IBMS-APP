@@ -2295,6 +2295,43 @@ const admin: PermissionSeed[] = [
     description: "Provision/deprovision user accounts and role assignments",
     roles: [ADMIN, OFFICE_ADMIN],
   },
+  {
+    /*
+     * 🔴 CLEAR ANOTHER PERSON'S SECOND FACTOR — WALK FINDING S7, OWNER ANSWER OF 22 DECEMBER 2026.
+     *
+     * What the coordinator read: *«S7 — «إدارة» المستخدم: منح دور وتعطيل فقط … ولا «إعادة ضبط
+     * المصادقة» ولا «إعادة كلمة المرور» — فمن فقد تطبيقه لا طريق له.»* A person whose authenticator
+     * is on a lost phone cannot sign in and nobody in their office can help them: the only repair
+     * that existed is `npm run demo:release`/`operator:release`, which are COMMAND-LINE scripts for
+     * seeded accounts, and `docs/first-run.md` §٧ has carried that gap since 26 October.
+     *
+     * ## ⛔ IT IS NOT `user.manage`, AND THAT IS THE WHOLE REASON IT IS A SEPARATE CODE
+     *
+     * `user.manage` provisions accounts and assigns roles. This clears the thing that proves a
+     * person is who they say they are, and the next sign-in pairs a NEW authenticator — so between
+     * the reset and the pairing, a password alone opens that account. ⟶ Whoever may create a user
+     * is not thereby able to take a second factor off one, which is the same split
+     * `provider.legal-value.declare` makes against `legal-value.declare` one module over.
+     *
+     * ## IT IS GRANTED TO NOBODY — OWNER DECISION 131 AND HER ANSWER OF 22 DECEMBER
+     *
+     * *«كل مكتب يقرّر (القاعدة ١٣١). أخضر، بلا دور.»* ⛔ `roles: []` is therefore the SHIPPED state
+     * and not an omission: the code lands green, every office administrator is notified that it
+     * exists, and each office decides who holds it. ⚠️ A grant written here would be this
+     * repository deciding, for every real office at once, who can clear a second factor.
+     *
+     * ⚠️ AND THE SCREEN BEHIND IT IS BUILT AND REACHABLE AND WILL REFUSE EVERY READER until an
+     * office grants it. That is decision 131 working rather than a defect — `check:guards` and the
+     * permission fixture both pin the zero.
+     */
+    code: "user.mfa.reset",
+    module: "admin",
+    description:
+      "Clear another person's paired authenticator so they can pair a new one — the repair for a lost or replaced phone. Requires a written reason, which is recorded. It deletes every second-factor credential on that account and ends every live session and refresh token it holds, so a stolen phone stops working the moment the reset is recorded. It does NOT change, read or reset a password, and it does NOT exempt anybody from pairing again: the next sign-in lands on the ordinary forced-enrolment step, and a role that must always step up still must",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-22",
+    roles: [],
+  },
 
   // ---------------------------------------------------------------------------
   // Departments and branches — THE FIRST CLEAN INSTANCE OF THE FOUR-ACTION SCHEME.

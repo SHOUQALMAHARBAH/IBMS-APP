@@ -26,6 +26,11 @@
  * operator set none, and `prisma` opens a client. Both scripts need both, so neither moved.
  */
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
+import {
+  RATIONALE_FACTOR_KEYS,
+  type RationaleFactorKey,
+} from '../src/modules/recommendation/recommendation.config';
+import { reasonCodesFor } from '../src/modules/recommendation/recommendation-reasons';
 // Message 53 §2 item 7 — the PRODUCT's own line-family classifier, imported rather than
 // re-implemented: a second copy would disagree the first time a line was renamed, and the
 // disagreement would surface as exactly the defect it is here to fix.
@@ -2968,16 +2973,17 @@ export async function runFullPipeline(
   /* ⛔ AND A RESUME CREATES NO SECOND RISK PROFILE. Both resume points reach a customer that
      already has one; posting again would file a second site for the same office under the same
      name, which is a duplicate record rather than a duplicate request. */
-  const riskProfile = (resumeFrom ?? resumeOpportunity)
-    ? { id: '(already recorded)' }
-    : await attempt(tally, 'riskProfile', () =>
-        postAs<{ id: string }>(app, actors.sales.token, '/risk-profiles', {
-          customerId,
-          siteLabel: 'المقرّ الرئيسي',
-          priorClaimsHistorySummary:
-            'لا مطالبات سابقة في السنوات الثلاث الماضية.',
-        }),
-      );
+  const riskProfile =
+    (resumeFrom ?? resumeOpportunity)
+      ? { id: '(already recorded)' }
+      : await attempt(tally, 'riskProfile', () =>
+          postAs<{ id: string }>(app, actors.sales.token, '/risk-profiles', {
+            customerId,
+            siteLabel: 'المقرّ الرئيسي',
+            priorClaimsHistorySummary:
+              'لا مطالبات سابقة في السنوات الثلاث الماضية.',
+          }),
+        );
   if (!riskProfile) return undefined;
 
   /* ⚠️ A chain resumed AT ITS OPPORTUNITY has an assessment, a programme and an opportunity
@@ -3003,33 +3009,33 @@ export async function runFullPipeline(
   const naOk =
     resumeOpportunity !== undefined ||
     (await attempt(tally, 'needsAssessmentApproval', async () => {
-    /*
-     * A RESUMED chain is already at `REVIEWED` — both of these succeeded on the seeder's own run
-     * and would 422 now, because `workflow-state-transitions` permits each move exactly once.
-     * Only the approval below was refused, so only the approval is replayed.
-     */
-    if (!resumeFrom) {
-      await postAs(
-        app,
-        actors.sales.token,
-        `/needs-assessments/${needsAssessment.id}/submit`,
-        {},
-      );
-      await postAs(
-        app,
-        actors.manager.token,
-        `/needs-assessments/${needsAssessment.id}/review`,
-        {},
-      );
-    }
-    /*
-     * 🔴 A SECOND MANAGER APPROVES — OWNER DECISION 193 RULING 1.
-     *
-     * Both halves were `actors.manager` until 2026-12-06, and the eighteenth maker/checker pair
-     * refuses that: 48 of 48 chains died here with `SECOND_PERSON_REQUIRED`. The full account is
-     * on `ActorKey`'s `managerApprover` member — including why this is a second PERSON and
-     * neither a grant nor a declared merger of duties.
-     */
+      /*
+       * A RESUMED chain is already at `REVIEWED` — both of these succeeded on the seeder's own run
+       * and would 422 now, because `workflow-state-transitions` permits each move exactly once.
+       * Only the approval below was refused, so only the approval is replayed.
+       */
+      if (!resumeFrom) {
+        await postAs(
+          app,
+          actors.sales.token,
+          `/needs-assessments/${needsAssessment.id}/submit`,
+          {},
+        );
+        await postAs(
+          app,
+          actors.manager.token,
+          `/needs-assessments/${needsAssessment.id}/review`,
+          {},
+        );
+      }
+      /*
+       * 🔴 A SECOND MANAGER APPROVES — OWNER DECISION 193 RULING 1.
+       *
+       * Both halves were `actors.manager` until 2026-12-06, and the eighteenth maker/checker pair
+       * refuses that: 48 of 48 chains died here with `SECOND_PERSON_REQUIRED`. The full account is
+       * on `ActorKey`'s `managerApprover` member — including why this is a second PERSON and
+       * neither a grant nor a declared merger of duties.
+       */
       await postAs(
         app,
         actors.managerApprover.token,
@@ -3444,6 +3450,104 @@ export async function runFullPipeline(
    * which is the right kind of break, because a policy issued at some OTHER insurer's
    * premium would have been a quiet inconsistency in money.
    */
+  /**
+   * 🔴 THE SIX FACTORS, BUILT FROM THE API'S OWN LISTS — and this is a REPAIR, measured on
+   * 2026-12-22 on a database built from nothing.
+   *
+   * ## WHAT WAS BROKEN, AND FOR HOW LONG
+   *
+   * Message 74 row 7k turned each factor from a free-text sentence into `{ code, note? }` — a reason
+   * PICKED from that factor's ready list (owner decision 167 ruling 12). It swept `apps/api/test`
+   * and `apps/web`. **It did not sweep `apps/api/scripts/`**, and this call still sent six
+   * SENTENCES. Every one of them is refused:
+   *
+   *     POST /recommendations -> 400  nested property coverage must be either object or array
+   *
+   * ⟶ **32 recommendations failed on every `seed:demo` run from 16 December onward**, in both
+   *   offices, and the chain stops there: no recommendation, so no client decision, so no accepted
+   *   quotation for the policy checker's «التغطية المطلوبة» to be drawn from. The walk's C5 — «the
+   *   checker types the required coverage by hand» — has this as half its cause on a fresh database.
+   *
+   * ⚠️ AND THE SEEDER REPORTED IT ALL ALONG. `seed-demo-report.json` carried `"recommendation": 32`
+   * under `failed` and the run still exited 0, because a demo seeder that halted on one refusal
+   * would seed nothing at all. ⛔ The lesson is the one `README-SEED-DEMO.md` already records in its
+   * own words — «`apps/api/scripts/` was a third population that sweep never opened» — met again,
+   * by the same route, one month on.
+   *
+   * ## ⛔ WHY THE CODES ARE RESOLVED RATHER THAN WRITTEN
+   *
+   * A literal `'MATCHES_SURVEY'` here is a seventh home for a vocabulary that already has one, and
+   * it fails the same silent way: the api renames a code, the seeder keeps the old string, and the
+   * only sign is a number in a report nobody opens. ⟶ Each factor's code is CHECKED against
+   * `reasonCodesFor` at run time and the seeder THROWS if it is gone, so a rename is a loud stop on
+   * the next run rather than thirty-two quiet refusals.
+   */
+  const DEMO_RATIONALE_CODES: Record<
+    RationaleFactorKey,
+    { code: string; note: string }
+  > = {
+    /*
+     * 🔴 THE `note` IS THE OWNER'S RATIFIED SENTENCE, AND IT IS NOT DECORATION — DECISION 158
+     * TABLE هـ.
+     *
+     * ⚠️ THE FIRST DRAFT OF THIS REPAIR DROPPED ALL SEVEN. Message 74 row 7k turned each factor
+     * from a free-text sentence into a picked reason, so the obvious fix was `{ code }` alone —
+     * and `decision-158-seed-arabic.spec.ts` failed by name: «التغطية تطابق كل فرع أوصى به تقييم
+     * الاحتياجات.» is a sentence the OWNER RATIFIED, and a repair that silently removed it would
+     * have traded one defect for a quieter one.
+     *
+     * ⟶ `{ code, note }` is the shape the DTO already has, and the note is exactly where ruling 12
+     *   puts «وملاحظة اختيارية». The code is what the screen renders from its ready list; the note
+     *   is what a client reads in the recommendation document.
+     *
+     * ⛔ The seventh ratified sentence — «أفضل توازن بين اتّساع التغطية والسعر…» — is the SUMMARY
+     * `rationale`, a different field, and is unchanged.
+     */
+    coverage: {
+      code: 'MATCHES_SURVEY',
+      note: 'التغطية تطابق كل فرع أوصى به تقييم الاحتياجات.',
+    },
+    price: {
+      code: 'BEST_VALUE_NOT_LOWEST',
+      note: 'أقلّ قسط بين الشركات التي طُلب منها عرض.',
+    },
+    financialStrength: {
+      code: 'RATED_ADEQUATE',
+      note: 'للشركة تصنيف قوّة مالية جيّد.',
+    },
+    claimsService: {
+      code: 'SETTLES_PROMPTLY',
+      note: 'سجلّها في تسوية المطالبات محلياً جيّد وسريع.',
+    },
+    deductible: {
+      code: 'MATCHES_CAPACITY',
+      note: 'مبلغ التحمّل مناسب لحجم العميل.',
+    },
+    policyConditions: {
+      code: 'NO_ONEROUS_CLAUSE',
+      note: 'نصّ الوثيقة معتاد في السوق وبلا استثناءات غير مألوفة.',
+    },
+  };
+
+  function demoRationaleFactors(): Record<
+    string,
+    { code: string; note: string }
+  > {
+    const out: Record<string, { code: string; note: string }> = {};
+    for (const factor of RATIONALE_FACTOR_KEYS) {
+      const { code, note } = DEMO_RATIONALE_CODES[factor];
+      if (!reasonCodesFor(factor).includes(code)) {
+        throw new Error(
+          `seed:demo picks the reason "${code}" for the factor "${factor}" and ` +
+            `recommendation-reasons.ts no longer offers it. The ready list moved and this ` +
+            `seeder did not; pick one of: ${reasonCodesFor(factor).join(', ')}.`,
+        );
+      }
+      out[factor] = { code, note };
+    }
+    return out;
+  }
+
   const premium = quotes[0].premium;
   if (!quotationId) {
     bump(tally, 'failed', 'quotationId');
@@ -3463,15 +3567,7 @@ export async function runFullPipeline(
       recommendedQuotationId: quotationId,
       rationale:
         'أفضل توازن بين اتّساع التغطية والسعر ومكانة شركة التأمين لهذا الخطر.',
-      rationaleFactors: {
-        coverage: 'التغطية تطابق كل فرع أوصى به تقييم الاحتياجات.',
-        price: 'أقلّ قسط بين الشركات التي طُلب منها عرض.',
-        financialStrength: 'للشركة تصنيف قوّة مالية جيّد.',
-        claimsService: 'سجلّها في تسوية المطالبات محلياً جيّد وسريع.',
-        deductible: 'مبلغ التحمّل مناسب لحجم العميل.',
-        policyConditions:
-          'نصّ الوثيقة معتاد في السوق وبلا استثناءات غير مألوفة.',
-      },
+      rationaleFactors: demoRationaleFactors(),
     }),
   );
   if (!recommendation) return undefined;
@@ -3525,9 +3621,28 @@ export async function runFullPipeline(
    * outside it; the band's far end keeps `expiryDate` in the FUTURE, which the DTO requires.
    */
   const insideRenewalWindowFloor = 365 - DEFAULT_RENEWAL_WINDOW_DAYS + 5;
+  /*
+   * 🔴 45–200 BECAME 45–(floor − 10) ON 2026-12-22 — MESSAGE 77 PART 3, ROW 43.
+   *
+   * Her row: «the demo top-up seeds TWELVE MONTHS of varied data, so no chart is one bar or a
+   * flat line». ⚠️ MEASURED on the walk database before changing anything: 45–200 days produced
+   * inceptions across EIGHT distinct months, and every board that trends by month showed most of
+   * its bars in a handful of them.
+   *
+   * ⟶ The ceiling is `insideRenewalWindowFloor - 10` rather than a literal, for the same reason
+   *   the floor above is derived: an inception older than that lands the expiry INSIDE the renewal
+   *   window, and this band must not do that — ⛔ the expiring-soon set is chosen by the CALLER so
+   *   the count is deterministic and the run can report it, and an ordinary chain drifting into
+   *   the window would silently break that.
+   *
+   * ⚠️ The ten-day margin is the same kind of clearance as the `+ 5` above, and in the other
+   * direction: it keeps an ordinary policy's expiry outside the boundary rather than one day
+   * inside it.
+   */
+  const ordinaryInceptionCeiling = insideRenewalWindowFloor - 10;
   const inceptionDaysAgo = expiringSoon
     ? randomInt(insideRenewalWindowFloor, 340)
-    : randomInt(45, 200);
+    : randomInt(45, ordinaryInceptionCeiling);
   const policy = await attempt(tally, 'policy', () =>
     postAs<{ id: string }>(app, actors.placement.token, '/policies', {
       opportunityId: opportunity.id,

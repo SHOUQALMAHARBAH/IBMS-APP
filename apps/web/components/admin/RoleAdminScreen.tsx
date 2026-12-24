@@ -2,6 +2,7 @@
 
 import { errorStyle } from '../auth/auth-form.styles';
 import {
+  ConfirmButton,
   ErrorState,
   Table,
   Td,
@@ -185,7 +186,6 @@ export function RoleAdminScreen({
 
   // The role whose matrix is open, with the grants it currently holds.
   const [editing, setEditing] = useState<RoleWithGrants | null>(null);
-  const [deleting, setDeleting] = useState<RoleAdminEntry | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [nameEn, setNameEn] = useState('');
   const [nameAr, setNameAr] = useState('');
@@ -261,7 +261,6 @@ export function RoleAdminScreen({
       setActionError(null);
       try {
         await deleteRole(role.id);
-        setDeleting(null);
         // Close the matrix if it was open on the role that no longer exists.
         setEditing((current) =>
           current && current.id === role.id ? null : current,
@@ -765,29 +764,7 @@ export function RoleAdminScreen({
         </section>
       ) : null}
 
-      {deleting ? (
-        <section style={sectionStyle} data-delete-confirm={deleting.name}>
-          <h2>
-            {t('roleDeleteConfirmHeading', { role: roleLabel(deleting) })}
-          </h2>
-          <p>{t('roleDeleteConfirmBody')}</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onDelete(deleting)}
-            data-confirm-delete
-          >
-            {t('roleDeleteConfirmButton')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeleting(null)}
-            style={{ marginInlineStart: '0.4rem' }}
-          >
-            {t('commonCancel')}
-          </button>
-        </section>
-      ) : null}
+
 
       {editing ? (
         <section style={sectionStyle} data-matrix-for={editing.name}>
@@ -1071,15 +1048,37 @@ export function RoleAdminScreen({
                       {/* Absent on a system role, like the retire control beside it — the platform
                           defined those rows and the office's screen does not get to remove them. */}
                       {!role.isSystem ? (
-                        <button
-                          type="button"
+                        <ConfirmButton
+                          /*
+                           * 🔴 WALK FINDING A25 — «التأكيد يظهر أعلى الصفحة والموظف في أسفلها —
+                           * يضغط ولا يرى شيئاً. (الحذف نفسه يعمل.)»
+                           *
+                           * The confirmation was a `<section>` rendered after the table, so a
+                           * reader at the bottom of a long role list pressed «حذف» and nothing
+                           * appeared where they were looking. That is pattern ن١, «ما ينفتح أو
+                           * يُقال يقع خارج المرأى».
+                           *
+                           * ⟶ `ConfirmButton`, which this product already had: a real dialog over
+                           *   a backdrop, centred, trapping focus, named after the record. ⛔ The
+                           *   primitive was not missing — its adoption was, exactly as with
+                           *   `Toast` one row over.
+                           *
+                           * ⚠️ AND THE THREE SENTENCES ARE THE SHIPPED ONES. The heading already
+                           * names the role («roleDeleteConfirmHeading» takes it as a slot), so
+                           * nothing is written here and the dialog says what the section said.
+                           */
+                          heading={t('roleDeleteConfirmHeading', {
+                            role: roleLabel(role),
+                          })}
+                          body={t('roleDeleteConfirmBody')}
+                          confirmLabel={t('roleDeleteConfirmButton')}
+                          cancelLabel={t('commonCancel')}
+                          triggerLabel={t('roleDeleteButton')}
                           disabled={busy}
-                          onClick={() => setDeleting(role)}
+                          onConfirm={() => onDelete(role)}
                           data-delete-role={role.name}
-                          style={{ marginInlineStart: '0.4rem' }}
-                        >
-                          {t('roleDeleteButton')}
-                        </button>
+                          testId={`role-delete-${role.name}`}
+                        />
                       ) : null}
                     </Td>
                   ) : null}

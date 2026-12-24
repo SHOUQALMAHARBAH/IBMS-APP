@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { dateFieldInput } from './design-system.styles';
 
 /**
  * ONE APPEARANCE FOR A FIELD'S ERROR SENTENCE — OWNER DECISION 172.
@@ -52,64 +53,161 @@ export const echoStyle: CSSProperties = {
 };
 
 /**
- * The frame a date control's own placeholder is positioned against — message 73 row 1.
+ * The row a date control occupies: the product's own text box, then the calendar button.
  *
- * ⚠️ `display: block` AND NOT `inline-block`: the input inside is `width: 100%`, and an
- * inline-block wrapper would shrink to its content and take the field off the grid line its
- * `FilterBar` put it on.
+ * ## 🔴 WHAT THIS REPLACES — WALK PATTERN ن٧, AND THE MEASUREMENT IS KEPT
+ *
+ * Until 22 December a date was `<input type="date">` with the reader's own three words drawn OVER
+ * it while empty (`datePlaceholderWrap` + `datePlaceholderText`). Those two declarations are gone
+ * because there is no overlay any more — the box is a text input and its `placeholder` is a real
+ * one — but the finding that shaped them is worth more than the code was:
+ *
+ * ⚠️ **`::-webkit-calendar-picker-indicator` DOES NOT MIRROR.** Measured in Chromium on a bare
+ * `<input type="date">` rendered twice, once under `dir="ltr"` and once under `dir="rtl"`: the two
+ * element screenshots are byte-identical — segments at the PHYSICAL left, indicator at the
+ * PHYSICAL right, in both directions. An overlay reserving its gap with `insetInlineEnd` therefore
+ * resolved backwards in Arabic and `/audit-trail` read «📅هر/يوم/سنة».
+ *
+ * ⟶ That whole class of defect is unreachable now: the visible control is an ordinary text input,
+ *   which mirrors like everything else in the product, and the one native date input left draws
+ *   nothing at all.
  */
-export const datePlaceholderWrap: CSSProperties = {
+export const dateBoxRow: CSSProperties = {
+  /*
+   * 🔴 `block`, NOT `flex` — AND `check:every-route-both-themes` IS WHAT SETTLED IT.
+   *
+   * The first draft laid the box and the button out as a FLEX ROW, which read fine and cost the
+   * field 2.25rem plus a gap inside filter cells that were already at their minimum. The gate
+   * measured it: **«/audit-trail [crushed] input[from] is 108px wide, under 120px»**, four
+   * controls on two screens, in a budget whose own message says a screen leaves the list by
+   * being fixed rather than declared.
+   *
+   * ⟶ The button is positioned INSIDE the box instead, at the inline end, with the input
+   *   reserving room for it in its own padding. The field keeps every pixel it had and no filter
+   *   bar moved.
+   *
+   * ⚠️ `position: relative` is therefore load-bearing twice over: it is what both the button and
+   * the invisible picker are positioned against.
+   */
   position: 'relative',
   display: 'block',
 };
 
 /**
- * The words themselves, over the empty control.
+ * The box the reader types into — `dateFieldInput` plus the room the button takes.
  *
- * ⛔ `pointerEvents: 'none'` is load-bearing: without it the overlay eats the click that opens the
- * browser's own date picker, which would trade an English placeholder for a control that does not
- * open. ⚠️ And the colour is `--ink-muted`, the same token every other placeholder in the product
- * uses, so this reads as a placeholder rather than as a value.
+ * ⚠️ `minWidth: 0` BECAUSE IT IS A FLEX CHILD. Without it an input's default intrinsic width
+ * wins over `flex: 1` and the button is pushed out of a narrow filter cell.
  */
-export const datePlaceholderText: CSSProperties = {
-  position: 'absolute',
+export const dateBoxTextInput: CSSProperties = {
+  ...dateFieldInput,
   /*
-   * 🔴 PHYSICAL `left`/`right`, AND THAT IS THE WHOLE FIX — message 73-b row 22.
-   *
-   * This reserved its gap with `insetInlineEnd: '2rem'`, which MIRRORS, against a calendar
-   * indicator that does NOT. Measured in Chromium on a bare `<input type="date">` rendered twice,
-   * once under `dir="ltr"` and once under `dir="rtl"`: **the two element screenshots are
-   * byte-identical** — the date segments sit at the PHYSICAL left (15px) and
-   * `::-webkit-calendar-picker-indicator` at the PHYSICAL right (~18px from that edge) in BOTH
-   * directions. The control does not mirror itself.
-   *
-   * ⟶ So in Arabic the logical pair resolved backwards: `insetInlineStart` put the words 12px
-   *   from the RIGHT, directly under the icon, and the 2rem gap was reserved on the LEFT where
-   *   there is no icon. `/audit-trail`'s two date boxes read «📅هر/يوم/سنة», the first glyph
-   *   under the glyph — and the defect was in the one declaration every date in the product reads.
-   *
-   * ⛔ AND IT IS NOT FIXED BY RESERVING 2rem ON BOTH SIDES, which would be direction-proof and
-   *   wrong: the native segments start at the field's own `var(--space-3)` padding, so an overlay
-   *   indented further would JUMP leftwards the moment a reader types a date.
-   *
-   * ⚠️ This is the recorded `transform-origin` class — a logical property paired with a box the
-   *   user agent lays out physically. The overflow rules below still cut a longer word set
-   *   cleanly rather than drawing it over the icon.
+   * ⚠️ ROOM FOR THE BUTTON, RESERVED IN THE PADDING rather than taken from the width. `2.5rem`
+   * is the button's 2.25rem plus the 0.25rem it is inset by, so a long value stops before the
+   * glyph instead of running under it.
    */
-  left: 'var(--space-3)',
-  right: '2rem',
+  paddingInlineEnd: '2.5rem',
+  width: '100%',
   /*
-   * ⚠️ AND THE WORDS ARE PHYSICALLY LEFT-ALIGNED, for the same measurement: they stand in for
-   * the native segments, which are at the physical left in both directions. `textAlign: 'start'`
-   * would flip them to the right in Arabic and re-create the collision inside the clear box.
+   * ⚠️ PHYSICALLY LEFT-ALIGNED, AND `direction: ltr`, which is the one thing this control
+   * keeps from the old design. The value is `YYYY-MM-DD` — digits and hyphens, no letters — and
+   * under `dir="rtl"` the bidi algorithm puts the trailing hyphen of a half-typed `2026-` on the
+   * wrong side, so the box appears to rewrite itself as the reader types. ⚠️ The LABEL above it
+   * and the ECHO below it are both in the page's own direction; only the digits are pinned.
    */
+  direction: 'ltr',
   textAlign: 'left',
+};
+
+/**
+ * The calendar button. Square, the same height as the box beside it.
+ *
+ * ⚠️ `flex: '0 0 auto'` so it never shrinks under a long placeholder, and the emoji inside is
+ * `aria-hidden` with the accessible name on the button itself — a screen reader announcing
+ * «calendar emoji» is the control naming its glyph rather than its act.
+ */
+export const dateBoxCalendarButton: CSSProperties = {
+  /*
+   * ⚠️ BOX METRICS ONLY — ⛔ NOT ONE COLOUR, and that is load-bearing. `Button` paints itself
+   * through the `--btn-fill` / `--btn-border` / `--btn-ink` mechanism, and a `style` prop is
+   * spread AFTER its own declarations: a `background` here would win over the variable and the
+   * hover state would stop working — silently, on the one button that now sits beside every date
+   * in the product. ⟶ The square shape is all this contributes.
+   */
+  position: 'absolute',
+  insetInlineEnd: '0.25rem',
   insetBlockStart: '50%',
   transform: 'translateY(-50%)',
+  width: '2rem',
+  minWidth: '2rem',
+  minHeight: '2rem',
+  paddingInline: 0,
+  lineHeight: 1,
+};
+
+/**
+ * The browser's calendar, rendered and invisible.
+ *
+ * ⛔ NOT `display: none` AND NOT `visibility: hidden`. `showPicker()` throws `InvalidStateError`
+ * on an element that is not being rendered, so the one thing this style may not do is the obvious
+ * thing. ⟶ Zero opacity over the button's own box, out of the tab order, `pointer-events: none`
+ * so the button underneath takes every click.
+ */
+export const dateBoxPicker: CSSProperties = {
+  position: 'absolute',
+  insetInlineEnd: '0.25rem',
+  insetBlockStart: '50%',
+  transform: 'translateY(-50%)',
+  width: '2rem',
+  height: '2rem',
+  opacity: 0,
   pointerEvents: 'none',
-  color: 'var(--ink-muted)',
-  fontSize: 'var(--text-sm)',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
+  border: 0,
+  padding: 0,
+};
+
+/**
+ * A date FIELD's own cell on a stacked form — walk finding A17.
+ *
+ * 🔴 `DateBox` is `width: 100%` and that is right: it has to fill a filter cell, and
+ * `dateBoxRow`'s own header records the 108px crush that settled its layout. ⚠️ On a STACKED
+ * form the container is the form, so a ten-character date stretched the whole 26rem — a box four
+ * times wider than anything that can be typed into it, which is her «the date field sized».
+ *
+ * ⛔ THE PRIMITIVE IS NOT CHANGED. A max width inside `DateBox` would reach every filter bar in
+ * the product and undo the measurement above; the room a field needs is the SITE's question.
+ */
+export const dateFieldCellStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-1)',
+  maxInlineSize: '11rem',
+};
+
+/* ---- the revocation checklist (walk finding S5) ------------------------------------------ */
+
+/**
+ * ⛔ NO BULLETS. A revocation checklist is a record an auditor reads, and the browser's own dots
+ * made it a bulleted paragraph.
+ */
+export const revocationChecklistStyle: CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+/** State · name · act, in that order — the state is what a reader scans the column for. */
+export const revocationChecklistRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(5rem, auto) 1fr auto',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+};
+
+/** ⚠️ `--ink-secondary` rather than opacity — `globals.css` forbids muting text with opacity. */
+export const revocationChecklistStateStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-xs)',
 };

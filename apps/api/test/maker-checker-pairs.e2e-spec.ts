@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { MAKER_CHECKER_REGISTRY } from '../src/common/maker-checker-pairs.config';
+import { freshTotp } from './utils/totp';
 
 /**
  * THE REGISTRY IS WHAT THE DATABASE ENFORCES — derived, not declared twice.
@@ -109,9 +109,7 @@ describe('maker/checker pairs (e2e)', () => {
       .set(bearer(accessToken))
       .send({
         credentialId: eb.credentialId,
-        code: authenticator.generate(
-          /[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1],
-        ),
+        code: await freshTotp(/[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1]),
       })
       .expect(200);
 

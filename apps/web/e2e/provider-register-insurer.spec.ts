@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
 
 /**
  * MODULE 0-ب ITEM (e) — the insurance-company registration screen.
@@ -57,7 +58,12 @@ const REFERENCE = {
   ],
   ratingAgencies: [ROW('ra-1', 'AM_BEST', 'AM Best', 'إيه إم بست')],
   legalForms: [
-    ROW('lf-1', 'PUBLIC_SHAREHOLDING', 'Public shareholding company', 'شركة مساهمة عامة'),
+    ROW(
+      'lf-1',
+      'PUBLIC_SHAREHOLDING',
+      'Public shareholding company',
+      'شركة مساهمة عامة',
+    ),
   ],
   businessModels: [ROW('bm-1', 'COMPOSITE', 'Composite', 'مركّبة')],
 };
@@ -133,7 +139,8 @@ async function fillValidForm(page: Page) {
     subdomain: 'reg-ins',
   };
   for (const [field, v] of Object.entries(value)) {
-    await page.locator(`[data-field="${field}"]`).fill(v);
+    /* 🔴 Row 31 made this form a WIZARD; a field on a later step is mounted and hidden. */
+    await revealAndFill(page, page.locator(`[data-field="${field}"]`), v);
   }
   /*
    * ⚠️ THE SIX REFERENCE FIELDS ARE SEARCHABLE PICK-LISTS SINCE MESSAGE 70 §6 (decision 195 ruling
@@ -152,12 +159,30 @@ async function fillValidForm(page: Page) {
     ['cityId', 'city-1'],
     ['bankId', 'bank-1'],
   ] as const) {
-    await page
-      .locator(`[data-field="${field}"] [data-pick-option="${id}"]`)
-      .click();
+    /* ⚠️ REVEALED FIRST, like every other control here. A `PickList` option on an inactive step
+       RESOLVES — it is mounted — and is not visible, so `click` waited thirty seconds and the
+       failure read «element is not visible» about a button the form definitely draws. */
+    const option = page.locator(`[data-field="${field}"] [data-pick-option="${id}"]`);
+    await reveal(page, option);
+    await option.click();
   }
-  await page.locator('[data-line="MOTOR_COMPREHENSIVE"]').check();
-  await page.locator('[data-line="GROUP_LIFE"]').check();
+  for (const line of ['MOTOR_COMPREHENSIVE', 'GROUP_LIFE'] as const) {
+    const box = page.locator(`[data-line="${line}"]`);
+    await reveal(page, box);
+    await box.check();
+  }
+}
+
+/**
+ * Press this form's submit, wherever the wizard is standing.
+ *
+ * ⚠️ The fields are filled across several steps and the submit renders on the LAST one only, so
+ * a direct click waits for a button the reader has not reached.
+ */
+async function revealSubmit(page: Page, label: string): Promise<void> {
+  const button = page.getByRole('button', { name: label });
+  await reveal(page, button);
+  await button.click();
 }
 
 test.describe('registering an insurance company', () => {
@@ -176,9 +201,10 @@ test.describe('registering an insurance company', () => {
       'Banking',
       'Platform data',
     ]) {
-      await expect(
-        page.getByRole('group', { name: section, exact: true }),
-      ).toBeVisible();
+      /* 🔴 Row 31 made this form a WIZARD; each group lives on its own step. */
+      const group = page.getByRole('group', { name: section, exact: true });
+      await reveal(page, group);
+      await expect(group).toBeVisible();
     }
   });
 
@@ -196,6 +222,8 @@ test.describe('registering an insurance company', () => {
      * every `toContainText` assertion green, because text content is readable from a hidden element.
      * For a sentence whose entire purpose is to be READ, "it is in the DOM" is not the claim.
      */
+    /* 🔴 On its own wizard step since row 31. */
+    await reveal(page, page.getByTestId('office-scoped-note'));
     await expect(page.getByTestId('office-scoped-note')).toBeVisible();
     await expect(page.getByTestId('office-scoped-note')).toContainText(
       'recorded by each office',
@@ -203,6 +231,9 @@ test.describe('registering an insurance company', () => {
     await expect(page.getByTestId('office-scoped-note')).toContainText(
       'financial strength rating',
     );
+    /* ⚠️ A SECOND REVEAL, because the two notes are on two different steps — revealing one
+       HIDES the other, which is what a wizard is. */
+    await reveal(page, page.getByTestId('status-derived-note'));
     await expect(page.getByTestId('status-derived-note')).toBeVisible();
     await expect(page.getByTestId('status-derived-note')).toContainText(
       'neither entered nor stored',
@@ -217,6 +248,8 @@ test.describe('registering an insurance company', () => {
     // behaviour.
     await page.goto('/provider-register-insurer');
     // VISIBLE, for the reason the test above records.
+    /* 🔴 On its own wizard step since row 31. */
+    await reveal(page, page.getByTestId('licensed-lines-hint'));
     await expect(page.getByTestId('licensed-lines-hint')).toBeVisible();
     await expect(page.getByTestId('licensed-lines-hint')).toContainText(
       'permits it to underwrite',
@@ -244,7 +277,7 @@ test.describe('registering an insurance company', () => {
     );
     await page.goto('/provider-register-insurer');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register company' }).click();
+    await revealSubmit(page, 'Register company');
 
     await expect(page.getByTestId('registered-company')).toContainText('INS-1');
     await expect(page.getByTestId('licensed-categories')).toContainText(
@@ -255,7 +288,9 @@ test.describe('registering an insurance company', () => {
     await expect(page.getByTestId('licensed-lines')).toContainText('2');
   });
 
-  test("renders her sentence - and the SERVER'S own reason is lost with it", async ({ page }) => {
+  test("renders her sentence - and the SERVER'S own reason is lost with it", async ({
+    page,
+  }) => {
     await page.route(
       'http://localhost:4000/provider/insurance-companies',
       (route) =>
@@ -270,8 +305,12 @@ test.describe('registering an insurance company', () => {
     );
     await page.goto('/provider-register-insurer');
     await fillValidForm(page);
-    await page.locator('[data-field="integrationMethod"]').selectOption('API');
-    await page.getByRole('button', { name: 'Register company' }).click();
+    await revealAndSelect(
+      page,
+      page.locator('[data-field="integrationMethod"]'),
+      'API',
+    );
+    await revealSubmit(page, 'Register company');
 
     /*
      * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («needs its endpoint»).

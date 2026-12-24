@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import {
@@ -35,8 +35,11 @@ import {
   Field,
   Icon,
   Select,
+  SidePanel,
   TextArea,
   TextInput,
+  /* 🔴 WALK FINDING M12 — owner decision 164 ruling 1's confirmation, adopted here. */
+  Toast,
   Form,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -96,6 +99,35 @@ function slaLabel(
 /** One per-complaint text box's value, keyed by complaint id so two rows cannot share one. */
 type ByComplaint = Record<string, string>;
 
+/**
+ * THE ROW BUTTON'S WORD — walk finding M13, pattern ن٣.
+ *
+ * ## ⚠️ IT MIRRORS THE PANEL'S BRANCH ORDER, AND THAT IS THE RISK IN IT
+ *
+ * The panel offers several acts in a status; the row can name ONE. This returns the first the
+ * panel would render, so the button says what pressing it leads to. ⛔ It deliberately reads the
+ * STATUS ONLY and never a permission: the caller already has `canLog`, and a second copy of a
+ * permission test here would be a rule free to disagree with the one above it.
+ *
+ * ⚠️ A STATUS WITH NO ACT FALLS BACK TO THE OPENING ONE rather than to a generic word. Every
+ * branch in the panel is keyed on these five statuses and `isClosed` is handled before this is
+ * reached, so the fallback is unreachable today — it exists because a sixth status would
+ * otherwise render an empty button.
+ */
+function principalActKey(c: Complaint): TranslationKey {
+  switch (c.status) {
+    case 'LOGGED':
+      return 'complaintsAssignButton';
+    case 'ASSIGNED':
+    case 'ESCALATED':
+      return 'complaintsStartButton';
+    case 'IN_PROGRESS':
+      return 'complaintsAddActionButton';
+    default:
+      return 'complaintsAssignButton';
+  }
+}
+
 export default function ComplaintsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -105,10 +137,32 @@ export default function ComplaintsPage() {
   const canClose = hasAnyPermission(user, CLOSE_ROLES);
 
   const [rows, setRows] = useState<Complaint[] | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
+  /*
+   * 🔴 HOME'S «ابدأ جديد» OPENS THE ACT, NOT THE LIST — walk findings M1, L1 and K2's third route.
+   *
+   * ⛔ READ ONCE INTO STATE, never used as the open condition directly: with the query string as
+   * the condition, pressing «إغلاق» re-opens the panel on the next render and the reader is
+   * trapped on a form they just closed.
+   */
+  const [panelOpen, setPanelOpen] = useState(
+    useSearchParams().get('new') === '1',
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* 🔴 WALK FINDING M13 — the complaint whose actions are open. ⛔ ONE panel for the page, and
+     an ID rather than the row, because `load()` replaces every complaint on each refresh. */
+  const [actingId, setActingId] = useState<string | null>(null);
+  /*
+   * 🔴 WALK FINDING M12 — the confirmation a logged complaint owes its reader.
+   *
+   * ⚠️ A MESSAGE AND A TOKEN, not a boolean. `Toast`'s own contract: the token is «bumped by the
+   * caller on every act, so a repeat of the same text restarts the clock» — two complaints logged
+   * in a row produce the same sentence, and a boolean would leave the first one's fading toast in
+   * place rather than showing a fresh one.
+   */
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
   // Part 4 — the combined-duty reason, keyed by record so two rows cannot share one box.
   const [declarations, setDeclarations] = useState<Record<string, string>>({});
 
@@ -135,9 +189,25 @@ export default function ComplaintsPage() {
   const [resolution, setResolution] = useState<ByComplaint>({});
   const [escalationReason, setEscalationReason] = useState<ByComplaint>({});
 
+  /*
+   * 🔴 WALK FINDING M19 — `?customerId=` NARROWS THIS LIST.
+   *
+   * The customer file's counted tab links here with that parameter, and before this row the
+   * screen ignored it: a reader pressing a tab that counts four records arrived at every record
+   * in the office. A destination that answers a different question from the count beside it is
+   * the dead-link class decision 197 and walk finding S3 each cost a row to fix.
+   *
+   * ⚠️ THE API HAS ALWAYS TAKEN IT — this screen simply never asked.
+   */
+  const urlCustomerId = useSearchParams().get('customerId') ?? '';
+
   const load = useCallback(async () => {
     try {
-      setRows(await listComplaints());
+      setRows(
+        await listComplaints(
+          urlCustomerId ? { customerId: urlCustomerId } : {},
+        ),
+      );
       setLoadError(null);
     } catch (err) {
       setRows(null);
@@ -228,6 +298,25 @@ export default function ComplaintsPage() {
       setIssue('');
       setCategory('');
       setClaimId('');
+      /*
+       * 🔴 WALK FINDING M12 — «لا رسالة نجاح واللوحة تبقى مفتوحة».
+       *
+       * The complaint WAS logged, its ten-working-day deadline WAS set and the receipt PDF did
+       * download — and the screen said nothing and kept the panel open over the list the new row
+       * had just joined. ⟶ The reader's only evidence that anything happened was that the boxes
+       * went blank, which is indistinguishable from a form that reset itself after failing.
+       *
+       * ⛔ THE PANEL CLOSES **BEFORE** THE CONFIRMATION IS SET, and the order is the whole point:
+       * a sentence rendered under a panel that is still open is a sentence behind a scrim. Walk
+       * finding ن١ («ما ينفتح أو يُقال يقع خارج المرأى») is the same defect one layer over.
+       *
+       * ⚠️ AND `Toast` RATHER THAN A LOCAL `<p>`. Owner decision 164 ruling 1 built it — «بتطلع زي
+       * بوب أب صغيرة … و فيها صح أخضر … وتختفي وحدها» — and it had TWO callers in the whole
+       * product. The primitive was not missing; its adoption was.
+       */
+      setPanelOpen(false);
+      setToast(t('cmpLoggedToast'));
+      setToastToken((n) => n + 1);
       await load();
     } catch (err) {
       logErrors.capture(err, 'complaintsActionError');
@@ -269,7 +358,19 @@ export default function ComplaintsPage() {
    * and the combined-duty block inside reads `user.dutySegregationMode`, which `tsc` then
    * named as possibly null. A const declared after the guard keeps the narrowing.
    */
-  const rowActions = (c: Complaint) => {
+  /*
+   * 🔴 WALK FINDING M13, PATTERN ن٣ — «في كل صفّ نموذج إسناد كامل (عنوان وخانة وزرّ) وزرّ PDF
+   * داخل الخلية؛ ستة صفوف بطول شاشتين ونصف».
+   *
+   * Six rows, two and a half screens. ⟶ Everything below moved into a `SidePanel`, BYTE FOR
+   * BYTE: this function is unchanged apart from its name, because every status condition in it
+   * is the server's rule and re-deriving one for a panel would be a second set free to disagree.
+   *
+   * ⛔ THE PDF BUTTON WENT WITH IT, which she names separately. It is a one-click act and would
+   * have been defensible in a cell on its own — but it is not on its own, and «زرّ PDF داخل
+   * الخلية» is in her sentence.
+   */
+  const rowActionsPanel = (c: Complaint) => {
     return (
       <>
         {/* Owner decision 41 — fills `/audit-trail`'s workflow-history fields from
@@ -495,6 +596,13 @@ export default function ComplaintsPage() {
                               ),
                             )
                           }
+                          /* ⚠️ AN EXPLICIT HOOK — walk finding M13 put this act inside a
+                             `SidePanel`, whose own dismiss control is also named «إغلاق».
+                             Two buttons with one accessible name in one panel is a real
+                             ambiguity, and a test reaching for «Close» cannot tell them
+                             apart. ⛔ The WORDS are not changed: both are correct for what
+                             they do, and renaming either would be writing a label. */
+                          data-close-complaint={c.id}
                         >
                           {t('complaintsCloseButton')}
                         </button>
@@ -508,6 +616,9 @@ export default function ComplaintsPage() {
       </>
     );
   };
+
+  /* ⟶ RESOLVED FROM THE CURRENT ROWS, not held: see `actingId`'s own note. */
+  const actingComplaint = (rows ?? []).find((c) => c.id === actingId) ?? null;
 
   return (
     <main style={pageStackStyle}>
@@ -607,7 +718,25 @@ export default function ComplaintsPage() {
                        register a regulator reads it is the fact that matters most. */
                     formatNumber(c.escalations.length, language),
                   ],
-                  action: rowActions(c),
+                  /*
+                   * ⟶ ONE BUTTON, AND IT NAMES THIS ROW'S OWN ACT — owner decision 195 ruling 2.
+                   *
+                   * ⛔ NOT «الإجراء»: that is the COLUMN's heading, so a button wearing it is the
+                   * same word twice in one row, and a generic opener is the «+ جديد» her ruling
+                   * removed. ⛔ And not a word written here — every label below is SHIPPED, which
+                   * is what decision 180 ruling 1 leaves the engineer.
+                   */
+                  action: canLog ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setActingId(c.id)}
+                      data-open-complaint-actions={c.id}
+                    >
+                      {t(principalActKey(c))}
+                    </Button>
+                  ) : null,
                 })),
           loadError,
           /* ⚠️ ONE PAGE, STATED: `GET /complaints` returns the array. */
@@ -738,6 +867,36 @@ export default function ComplaintsPage() {
           },
         }}
       />
+      {/*
+        🔴 WALK FINDING M12 — mounted LAST and `position: fixed`, so it floats over the list rather
+        than inside any section's stacking context. ⛔ Not blocking: nothing traps focus and no
+        control is disabled while it shows, which is owner decision 164 ruling 1's «لا تمنع الشاشة
+        ولا تحتاج كبسة».
+      */}
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="complaint-logged-toast"
+      />
+
+      {/*
+        THE ROW'S ACTIONS, OUT OF THE CELL — walk finding M13, pattern n3.
+
+        The heading is the complaint's own subject, so a reader who pressed a button in a list of
+        six knows which one they are acting on.
+      */}
+      {actingComplaint === null ? null : (
+        <SidePanel
+          open
+          onClose={() => setActingId(null)}
+          heading={actingComplaint.issue}
+          closeLabel={t('commonClose')}
+          testId={`complaint-actions-${actingComplaint.id}`}
+        >
+          {rowActionsPanel(actingComplaint)}
+        </SidePanel>
+      )}
     </main>
   );
 }

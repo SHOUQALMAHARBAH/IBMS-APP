@@ -12,7 +12,12 @@ import {
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  slaProcessName,
+  slaUnitWord,
+} from '../../../lib/sla/sla-process-names';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -77,6 +82,46 @@ const STATE_FILTER_LABEL_KEY: Record<SlaTimerStateFilter, TranslationKey> = {
  */
 function fmtDate(iso: string, language: Language): string {
   return formatDate(iso, language);
+}
+
+/**
+ * The escalation target in the reader's language, or the stored value itself.
+ *
+ * ⚠️ FOUR OF THE EIGHT TARGETS NAME A ROLE AND FOUR NAME A FUNCTION WITH NO ROLE —
+ * `notification.config.ts` is the measurement, and its own comment is why those four cannot be
+ * delivered through the bell at all. ⛔ So this resolves the roles and hands the rest back
+ * unchanged rather than inventing a name for a function the owner has not named.
+ */
+/**
+ * The escalation targets that name a FUNCTION this system has no role for — owner decision 214,
+ * answer 17. ⛔ Not `RoleName`: nothing can be granted to any of these.
+ */
+const ESCALATION_FUNCTION_LABEL: Record<string, TranslationKey> = {
+  GENERAL_MANAGER: 'slaEscalationGeneralManager',
+  IT_MANAGEMENT: 'slaEscalationItManagement',
+  CUSTOMER_RETENTION: 'slaEscalationCustomerRetention',
+  DPO_AND_LEGAL_COUNSEL: 'slaEscalationDpoAndLegalCounsel',
+};
+
+function escalationTargetWord(
+  target: string | null,
+  t: (key: TranslationKey) => string,
+): string {
+  if (target === null) return t('commonEmptyField');
+  const key = (ENUM_LABEL.RoleName as Record<string, TranslationKey | undefined>)[
+    target
+  ];
+  if (key) return t(key);
+  /*
+   * 🔴 OWNER DECISION 214, ANSWER 17 — THE FOUR THAT NAME A FUNCTION RATHER THAN A ROLE.
+   *
+   * These were reported as a question and printed as stored; she has named them, so they resolve
+   * here. ⛔ A SEPARATE MAP rather than four rows added to `ENUM_LABEL.RoleName`: they are not
+   * roles, nothing may grant them, and putting them in the role map is how a reader — or a
+   * future grant screen — comes to believe they are.
+   */
+  const fn = ESCALATION_FUNCTION_LABEL[target];
+  return fn ? t(fn) : target;
 }
 
 export default function SlaDashboardPage() {
@@ -256,7 +301,7 @@ export default function SlaDashboardPage() {
               }}
             >
               {tr('slaDashDueSoonMeaning', {
-                window: formatSlaDuration(summary.dueSoonWindow),
+                window: formatSlaDuration(summary.dueSoonWindow, tr),
               })}{' '}
               {tr('slaDashBreachRateMeaning')}
             </p>
@@ -289,7 +334,19 @@ export default function SlaDashboardPage() {
                   summary.byWorkflow.map((w) => (
                     <Tr key={w.workflowName}>
                       <Td>
-                        {w.label}
+                        {/*
+                          🔴 WALK FINDING M14, PATTERN ن٦ — «أسماء سير العمل إنجليزية
+                          («Customer complaint resolution» · «Renewal workflow start» · «Data
+                          sharing decision»)».
+
+                          This printed `w.label`, which is `SLA_REGISTRY`'s own English label —
+                          and ⚠️ THE ARABIC WAS ALREADY THERE. `SLA_PROCESS_LABEL_KEY` carries
+                          twenty names written under decision 191, keyed on exactly this
+                          `workflowName`, and `/sla-policies` has resolved through it since it
+                          shipped. ⛔ Nothing is written here; the fifth instance in this product
+                          of a screen printing the Latin name beside an Arabic one that existed.
+                        */}
+                        {slaProcessName(w.workflowName, tr)}
                         {w.drafted ? (
                           <span
                             title={tr('slaDashDraftNote')}
@@ -313,7 +370,7 @@ export default function SlaDashboardPage() {
                           : w.entityType}
                       </Td>
                       <Td>
-                        {formatSlaDuration(w.configuredDuration)}
+                        {formatSlaDuration(w.configuredDuration, tr)}
                       </Td>
                       <Td>{w.onTrack}</Td>
                       <Td>{w.dueSoon}</Td>
@@ -325,7 +382,9 @@ export default function SlaDashboardPage() {
                       <Td>
                         {w.oldestOverdueDays == null
                           ? '—'
-                          : `${w.oldestOverdueDays}d`}
+                          : /* 🔴 WALK FINDING M14 — this was `${…}d`, an English suffix on an
+                               Arabic screen. The unit words all ship. */
+                            `${w.oldestOverdueDays} ${slaUnitWord('CALENDAR_DAYS', tr)}`}
                       </Td>
                     </Tr>
                   ))
@@ -431,7 +490,23 @@ export default function SlaDashboardPage() {
                 ) : (
                   timers.map((r) => (
                     <Tr key={r.id}>
-                      <Td>{r.label}</Td>
+                      {/*
+                        🔴 WALK FINDING ن٦ — THIS CELL PRINTED THE REGISTRY'S ENGLISH LABEL.
+                        «Renewal workflow start», «Customer service request fulfilment», «Incident
+                        containment» — read off the live screen, in a table whose own workflow
+                        column one section up was already Arabic.
+
+                        ⚠️ THE API SENDS `label` FROM `SLA_REGISTRY`, which is an ENGLISH field
+                        («Renewal workflow start»), and the row ALSO carries `baseWorkflowName` —
+                        the machine key the Arabic register is keyed by. So the Arabic was one
+                        property away the whole time: `SLA_PROCESS_LABEL_KEY` carries all twenty
+                        and `/sla-policies` has resolved through it since it shipped.
+
+                        ⛔ `label` is not deleted from the payload here: the api's own report
+                          snapshot and its e2e read it, and the screen choosing the key it
+                          resolves is the narrower change.
+                      */}
+                      <Td>{slaProcessName(r.baseWorkflowName, tr)}</Td>
                       {/*
                         * OWNER DECISION 53 — the tracked workflow's type in Arabic plus its
                         * number. Sixteen SLA-tracked entity types, closed by the registry's own
@@ -484,9 +559,29 @@ export default function SlaDashboardPage() {
                         )}
                       </Td>
                       <Td>
-                        {r.overdueDays == null ? '—' : `${r.overdueDays}d`}
+                        {r.overdueDays == null
+                          ? '—'
+                          : `${r.overdueDays} ${slaUnitWord('CALENDAR_DAYS', tr)}`}
                       </Td>
-                      <Td>{r.escalatedTo ?? '—'}</Td>
+                      {/*
+                        🔴 AND THE ESCALATION TARGET WAS A MACHINE NAME: «CUSTOMER_RETENTION»,
+                        «BRANCH_DEPARTMENT_MANAGER», «DATA_PROTECTION_OFFICER», «LEGAL_COUNSEL».
+
+                        ⚠️ `SlaTimer.escalatedTo` IS FREE TEXT, and `notification.config.ts` says
+                        in as many words which half is which: four of these name a real `RoleName`
+                        and four name a FUNCTION this system has no role for — `GENERAL_MANAGER`,
+                        `IT_MANAGEMENT`, `CUSTOMER_RETENTION`, `DPO_AND_LEGAL_COUNSEL`.
+
+                        ⟶ The four that are roles resolve through `ENUM_LABEL.RoleName`, which is
+                          shipped Arabic. ⛔ The four that are not are NOT given a name here: that
+                          is writing a label, which decision 180 ruling 1 does not authorise —
+                          recorded in `docs/questions-for-owner-after-77.md` with this measurement.
+
+                        ⚠️ Guarded rather than indexed, for the `vendorTypeWord` reason: the column
+                        is free text, so an unknown value falls back to ITSELF instead of crashing
+                        the row.
+                      */}
+                      <Td>{escalationTargetWord(r.escalatedTo, tr)}</Td>
                       <Td data-testid={`sla-clock-${r.id}`}>
                         {r.pausedAt == null ? (
                           '—'

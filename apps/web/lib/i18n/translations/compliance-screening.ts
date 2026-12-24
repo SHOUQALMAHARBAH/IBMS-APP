@@ -166,6 +166,19 @@ export const COMPLIANCE_SCREENING = {
     calWeekColReason: 'السبب',
     calWeekInForceBadge: 'سارٍ الآن',
     calWeekBySystem: 'النظام، عند التحديث',
+    /**
+     * 🔴 WALK FINDING Q6 — «في تقويم العمل «يسري من 1/1/1970».»
+     *
+     * The DATE is right and means nothing to a reader. The first link of every chain carries the
+     * epoch deliberately: it is «the week every deadline in this database was already computed
+     * with», and it has to cover every date that came before this screen existed. ⛔ Moving the
+     * stored value would make an older deadline uninterpretable — the one thing the chain exists
+     * to prevent.
+     *
+     * ⟶ So the RENDER says what the value means. 1 January 1970 is how «from the beginning» is
+     *   stored; it is not what a reader should be shown.
+     */
+    calWeekFromTheBeginning: 'منذ البداية، قبل هذه الشاشة',
     calWeekSystemReason:
       'الأسبوع الذي كانت كل مهلة في النظام تُحسَب به قبل هذه الشاشة، مُسجَّلاً كما هو حتى لا يتغيّر أي تاريخ سابق إلى أن يختار مكتبك غيره.',
     calWeekNone: 'لا توجد إعلانات.',
@@ -433,6 +446,31 @@ export const COMPLIANCE_SCREENING = {
     shNoteNotConfigured: 'غير مُهيّأ.',
     shNoteNotConfiguredMissing: 'غير مُهيّأ — ناقص: {list}.',
     shScreeningHealth: 'حالة فحص العقوبات',
+    /*
+     * 🔴 OWNER DECISION 214, ANSWER 18 — THE PROVIDER'S STATE, IN HER OWN SENTENCES.
+     *
+     * The api composed ten ENGLISH sentences in `detail` and this screen printed them verbatim:
+     * «Sanctions cache refreshed 0h ago. Covers SANCTIONS only», read off the live screen by the
+     * act. ⛔ Her ruling is «the server sends facts and the screen writes the sentence», and these
+     * are the sentences; the facts arrive as `healthFacts`.
+     *
+     * ⚠️ THE SIXTH IS A CLAUSE, NOT A STATE — it is appended to any of the five.
+     */
+    shHealthFresh: 'آخر تحديث للقائمة قبل {n} ساعة.',
+    shHealthStale:
+      'القائمة قديمة: آخر تحديث قبل {n} ساعة، والحد {m} ساعة.',
+    shHealthNeverRefreshed: 'لم تُحدَّث القائمة بعد.',
+    shHealthNotConfigured: 'المزوّد غير مُعدّ.',
+    shHealthUnreachable: 'تعذّر الاتصال بالمزوّد.',
+    shHealthSanctionsOnly: 'تشمل قوائم العقوبات فقط.',
+    /*
+     * ⚠️ AND THE ONE HER FIVE DO NOT COVER, written in the same style and listed in the report,
+     * which is what her own instruction asks for: a reachable on-premise engine answers with a
+     * dataset NAME and nothing about when it was built, so «قبل {n} ساعة» cannot be written
+     * from what it sends and a zero there would read as «refreshed this hour».
+     */
+    shHealthReachableNoDate:
+      'المزوّد متصل، ولا يذكر متى حُدّثت القائمة.',
     shWhichProviderActuallyPerformsScreening:
       'يوضّح هذا الجدول أي مزوّد يُجري الفحص فعلياً، وما إذا كانت بياناته حديثة، وما الذي يغطيه. «غير مُهيّأ» أو «غير متاح» تعني أنّ الفحص لم يجرِ — وهي ليست نتيجة سلبية.',
     shLoading: 'جارٍ التحميل…',
@@ -661,6 +699,8 @@ export const COMPLIANCE_SCREENING = {
     calWeekColReason: 'Reason',
     calWeekInForceBadge: 'In force now',
     calWeekBySystem: 'The system, at migration',
+    /** Walk finding Q6 — what the epoch MEANS. See the Arabic for why the stored value stays. */
+    calWeekFromTheBeginning: 'From the beginning, before this screen',
     calWeekSystemReason:
       'The week every deadline in the system was counted on before this screen existed, recorded as it was so that no past date moves until your office chooses otherwise.',
     calWeekNone: 'No declarations.',
@@ -850,6 +890,15 @@ export const COMPLIANCE_SCREENING = {
     shNoteNotConfigured: 'Not configured.',
     shNoteNotConfiguredMissing: 'Not configured — missing {list}.',
     shScreeningHealth: 'Screening health',
+    shHealthFresh: 'The list was last refreshed {n} hour(s) ago.',
+    shHealthStale:
+      'The list is out of date: last refreshed {n} hour(s) ago, and the limit is {m} hour(s).',
+    shHealthNeverRefreshed: 'The list has not been refreshed yet.',
+    shHealthNotConfigured: 'The provider is not configured.',
+    shHealthUnreachable: 'The provider could not be reached.',
+    shHealthSanctionsOnly: 'It covers sanctions lists only.',
+    shHealthReachableNoDate:
+      'The provider is reachable and does not say when the list was refreshed.',
     shWhichProviderActuallyPerformsScreening:
       'Which provider actually performs screening, whether its data is current, and what it covers. NOT_CONFIGURED or UNAVAILABLE means screening did not happen — it is not a negative result.',
     shLoading: 'Loading…',

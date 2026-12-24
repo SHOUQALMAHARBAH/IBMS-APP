@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { seededPermissionsFor } from './fixtures/authenticated-user';
 import { ALL_OWNERS_READ_CODES } from '../src/common/rbac-visibility.util';
 import { CUSTOMER_NATIONAL_ID_REVEAL } from '../src/modules/customer/customer.service';
+import { freshTotp } from './utils/totp';
 
 /**
  * Every code the unit-test fixture claims to model, which is what this guard can
@@ -127,7 +127,7 @@ async function makeUserWithRole(
     .set(bearer(body.accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
 

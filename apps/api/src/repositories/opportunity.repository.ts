@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Opportunity, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { OPPORTUNITY_STATUSES_READY_FOR_RFQ } from '../modules/opportunity/opportunity.config';
 
 /**
  * 🔴 OWNER DECISION 150 RULING 1 — THE BOOK-WIDE LIST'S FILTER.
@@ -21,6 +22,18 @@ export interface ListOpportunitiesFilter {
   /** Matched against the customer's legal name — the one thing a person looking for an
    *  opportunity actually has to hand, an Opportunity having no number of its own. */
   search?: string;
+  /**
+   * 🔴 ONLY THE OPPORTUNITIES AN RFQ CAN BE RAISED FROM — walk finding P2.
+   *
+   * `/rfqs/new` reached with no `opportunityId` used to render «لم تُحدَّد فرصة — افتح فرصة
+   * وأنشئ من هناك», which is the placement officer's ONLY home shortcut answering with an
+   * instruction to go elsewhere. It offers the ready opportunities instead.
+   *
+   * ⛔ A QUERY FILTER AND NOT A `.filter()` ON THE PAGE. Filtering after the read would make the
+   * page size decide how many ready opportunities exist — a reader on page 1 of a book whose
+   * first twenty-five are all `PLACEMENT` would be told there are none.
+   */
+  readyForRfq?: boolean;
 }
 
 /*
@@ -80,7 +93,17 @@ function buildOpportunityListWhere(
   if (filter.search) {
     customer.legalName = { contains: filter.search, mode: 'insensitive' };
   }
-  return Object.keys(customer).length > 0 ? { customer } : {};
+  const where: Prisma.OpportunityWhereInput =
+    Object.keys(customer).length > 0 ? { customer } : {};
+  /*
+   * ⚠️ THE STATUS SET COMES FROM `OPPORTUNITY_STATUSES_READY_FOR_RFQ`, which `rfq.service.ts`
+   * also reads when it REFUSES one. ⛔ A second list here is a screen offering an opportunity the
+   * server is about to turn down, which is worse than offering none.
+   */
+  if (filter.readyForRfq) {
+    where.status = { in: [...OPPORTUNITY_STATUSES_READY_FOR_RFQ] };
+  }
+  return where;
 }
 
 export interface CreateOpportunityInput {

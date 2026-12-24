@@ -3,6 +3,10 @@
 import {
   ErrorState,
   Form,
+  /* 🔴 WALK FINDING O7, ن١ half — the standing form opened below the table, out of view. */
+  SidePanel,
+  /* 🔴 WALK FINDING O7, ن٢ half — owner decision 164 ruling 1's confirmation, adopted here. */
+  Toast,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -295,6 +299,28 @@ export default function ProviderOfficesPage() {
   const [standingBusy, setStandingBusy] = useState(false);
   const [standingError, setStandingError] = useState<string | null>(null);
 
+  /* 🔴 WALK FINDING O7 — see `submitStanding`. Message and token, per `Toast`'s contract. */
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
+
+  /*
+   * 🔴 WALK FINDING O7 — «لا يسمّي المكتب». The panel's heading needs the office's name, and
+   * `standingFor` carries only its id, subdomain and type. ⟶ Resolved from the loaded list
+   * through `legalDisplayName`, the SAME helper the row and the invite form use.
+   *
+   * ⚠️ AND THE FALLBACK IS THE SUBDOMAIN, not an empty string: a heading reading «تعطيل — » for
+   * an office that has just left the list is worse than one naming it by the label the provider
+   * typed to find it.
+   */
+  const standingForName = standingFor
+    ? (() => {
+        const row = offices?.find(
+          (o) => o.organizationId === standingFor.organizationId,
+        );
+        return row ? legalDisplayName(row, language) : standingFor.subdomain;
+      })()
+    : '';
+
   const submitStanding = useCallback(async () => {
     if (!standingFor) return;
     setStandingBusy(true);
@@ -306,8 +332,27 @@ export default function ProviderOfficesPage() {
         standingFor.act,
         standingReason,
       );
+      /*
+       * 🔴 WALK FINDING O7 — «ولا رسالة نجاح بعد التعطيل ولا بعد إعادة التفعيل».
+       *
+       * The office WAS deactivated and the screen said nothing: the form vanished and a status
+       * cell somewhere down the table changed. ⟶ The sentence names WHICH ACT happened, because
+       * one control performs two opposite ones and «تمّ» after either is a sentence that cannot
+       * be checked against what the reader meant to do.
+       *
+       * ⛔ AND IT CARRIES NO OFFICE NAME. The toast floats over a list the office's own row is in,
+       * and `legalDisplayName` is the resolver that row already uses — a second rendering of the
+       * same name beside it is decision 153 ruling 1's two copies.
+       */
+      const acted = standingFor.act;
       setStandingFor(null);
       setStandingReason('');
+      setToast(
+        acted === 'deactivate'
+          ? t('providerOfficesDeactivatedToast')
+          : t('providerOfficesReactivatedToast'),
+      );
+      setToastToken((n) => n + 1);
       await load();
     } catch (err) {
       setStandingError(actionErrorText(err, t, 'providerOfficesLoadError'));
@@ -782,8 +827,16 @@ export default function ProviderOfficesPage() {
                     }))
                     }
                     >
+                    {/*
+                      🔴 WALK FINDING O7 — «والزرّ ينقلب إلى «إلغاء الدعوة» (كلمة خاطئة)».
+                      `providerOfficesInviteCancel` belongs to the INVITE form one section down;
+                      pressing «تعطيل» here opened a standing form and relabelled the button
+                      «cancel the invitation», which names an act that is not happening and an
+                      object that is not on screen. ⟶ `commonCancel`, which is what closing a form
+                      without submitting it is called everywhere else in this product.
+                    */}
                     {standingFor?.organizationId === office.organizationId
-                    ? t('providerOfficesInviteCancel')
+                    ? t('commonCancel')
                     : office.organizationStatus === 'ACTIVE'
                     ? t('providerOfficesDeactivate')
                     : t('providerOfficesReactivate')}
@@ -853,34 +906,62 @@ export default function ProviderOfficesPage() {
         stated once (decision 129 section 5).
       */}
       {standingFor ? (
-        <section data-standing-form={standingFor.subdomain} style={bannerStyle}>
-          <p>
-            <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
-          </p>
-          <textarea
-            id="standing-reason"
-            data-standing-reason=""
-            rows={3}
-            value={standingReason}
-            onChange={(e) => setStandingReason(e.target.value)}
-          />
-          <p>{t('providerOfficesStandingReasonHint')}</p>
-          {standingError ? <ErrorState title={standingError} /> : null}
-          <button
-            type="button"
-            data-standing-submit={standingFor.subdomain}
-            disabled={
-              standingBusy ||
-              standingReason.trim().length <
-                ORGANIZATION_STANDING_REASON_MIN_LENGTH
-            }
-            onClick={() => void submitStanding()}
-          >
-            {standingFor.act === 'deactivate'
+        /*
+         * 🔴 WALK FINDING O7's FIRST TWO CLAUSES — «لا شيء يظهر عند الضغط؛ النموذج ينفتح تحت
+         * الجدول خارج المرأى، لا يسمّي المكتب».
+         *
+         * This was a `<section>` after the table. A provider pressing «تعطيل» on a row saw
+         * nothing: the form opened below everything, off the screen, and when it was found it did
+         * not say WHICH office it was about. That is pattern ن١, «ما ينفتح أو يُقال يقع خارج
+         * المرأى», and it is the same defect A25 had one screen over.
+         *
+         * ⟶ `SidePanel`: it docks below the top bar over a scrim, so it cannot be off-screen, and
+         *   its heading NAMES THE RECORD — which answers the second clause with the same change.
+         *
+         * ⛔ AND THE HEADING IS BUILT FROM `legalDisplayName`, the resolver the row beside it and
+         * the invite form already use. A second way of writing an office's name on one screen is
+         * how two spellings of one office appear in one viewport.
+         */
+        <SidePanel
+          open
+          onClose={() => setStandingFor(null)}
+          heading={`${
+            standingFor.act === 'deactivate'
               ? t('providerOfficesDeactivate')
-              : t('providerOfficesReactivate')}
-          </button>
-        </section>
+              : t('providerOfficesReactivate')
+          } — ${standingForName}`}
+          closeLabel={t('commonClose')}
+          testId={`standing-panel-${standingFor.subdomain}`}
+        >
+          <div data-standing-form={standingFor.subdomain}>
+            <p>
+              <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
+            </p>
+            <textarea
+              id="standing-reason"
+              data-standing-reason=""
+              rows={3}
+              value={standingReason}
+              onChange={(e) => setStandingReason(e.target.value)}
+            />
+            <p>{t('providerOfficesStandingReasonHint')}</p>
+            {standingError ? <ErrorState title={standingError} /> : null}
+            <button
+              type="button"
+              data-standing-submit={standingFor.subdomain}
+              disabled={
+                standingBusy ||
+                standingReason.trim().length <
+                  ORGANIZATION_STANDING_REASON_MIN_LENGTH
+              }
+              onClick={() => void submitStanding()}
+            >
+              {standingFor.act === 'deactivate'
+                ? t('providerOfficesDeactivate')
+                : t('providerOfficesReactivate')}
+            </button>
+          </div>
+        </SidePanel>
       ) : null}
 
       {inviteFor ? (
@@ -999,6 +1080,13 @@ export default function ProviderOfficesPage() {
           ) : null}
         </section>
       ) : null}
+      {/* 🔴 WALK FINDING O7 — mounted last, floating, non-blocking (decision 164 ruling 1). */}
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="office-standing-toast"
+      />
     </main>
   );
 }

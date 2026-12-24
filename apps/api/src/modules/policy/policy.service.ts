@@ -25,7 +25,10 @@ import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { canReadAllPolicyOwners } from '../../common/rbac-visibility.util';
-import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
+import {
+  PICKER_MAX_RESULTS,
+  POLICY_SEARCH_OFFICE_WIDE_CODES,
+} from '../../common/picker-search.config';
 import type { SearchPoliciesDto } from '../../common/picker-search.dto';
 import {
   compareMoney,
@@ -216,6 +219,19 @@ export interface PolicyView {
  */
 export interface AcceptedCoverageView {
   limits: Prisma.JsonValue;
+  /**
+   * 🔴 WALK FINDING C5 — the agreed Sum Insured, from the accepted programme's own lines.
+   *
+   * ⚠️ The paragraph above said there was «nothing anywhere to prefill them from». That was a
+   * search for a column NAMED `sumsInsured`, and it was right about that: the figure is
+   * `InsuranceProgramLine.sumInsuredBasis`. A true measurement with a wrong conclusion — the
+   * third of that shape in this message.
+   *
+   * ⚠️ AN ARRAY, because a programme has a line per cover, and ⛔ a line with no basis is
+   * absent rather than zero: the form prefills from this, and «nothing agreed» must not arrive
+   * looking like «agreed to be nil».
+   */
+  sumsInsuredBasis: string[];
 }
 
 /**
@@ -262,6 +278,27 @@ export interface PolicyPickerResult {
   customerLegalName: string;
   insuranceLine: string;
   status: PolicyStatus;
+  /**
+   * The cover's last day, as an ISO day — OWNER DECISION 209, Q9.
+   *
+   * ## ⚠️ WHY THIS SIXTH FIELD IS DELIBERATE AND WHAT IT COSTS
+   *
+   * `policy-search-narrowness.inventory.spec.ts` refused it first, and its reason is the one that
+   * matters: since decision 197 the EXTERNAL_AUDITOR reaches this route on `workflow-history.read`
+   * holding NEITHER `policy.read` NOR `document.read`, so this result is the WHOLE of what that
+   * role may learn about a policy. Every addition here widens that.
+   *
+   * ⟶ Her ruling is the authorisation: «keep every issued policy including expired ones; show the
+   *   status and the end date beside each». A claims officer opens this picker to find the policy
+   *   a loss falls under, and whether the cover had ended is the question — ⚠️ one the STATUS
+   *   alone cannot answer, because `EXPIRED` says that it ended and not when, and a loss on the
+   *   last day of cover is covered.
+   *
+   * ⛔ AND THE AUDITOR'S WIDENING IS SMALL AND STATED: a status of `EXPIRED` already tells them
+   * the cover ended; this adds the day. ⛔ A premium, a commission figure or an insurer still does
+   * not belong here.
+   */
+  expiryDate: string | null;
 }
 
 /**
@@ -304,6 +341,21 @@ export interface PolicyPickerResult {
  * `RecommendationService` — a policy inherits its Customer's visibility — plus
  * a Policy Checking Officer reaches any policy (cross-book QC).
  */
+
+/**
+ * Does this actor search the OFFICE's policy book in the PICKER?
+ *
+ * ⛔ A free function over the declared set rather than a second `canReadAll…` in
+ * `rbac-visibility.util.ts`: that file answers «may this actor READ this record», and this is a
+ * narrower question about one picker's four columns. Folding them together would make the next
+ * reader believe a claims officer may open any policy, which they may not.
+ */
+function holdsAnyPolicyPickerOfficeWideCode(actor: AuthenticatedUser): boolean {
+  return POLICY_SEARCH_OFFICE_WIDE_CODES.some((code) =>
+    actor.permissions.has(code),
+  );
+}
+
 @Injectable()
 export class PolicyService {
   private readonly logger = new Logger(PolicyService.name);
@@ -328,7 +380,18 @@ export class PolicyService {
     const rows = await this.policies.searchForPicker(
       dto.q,
       PICKER_MAX_RESULTS.policy,
-      this.canReachAnyCustomer(actor) ? undefined : actor.id,
+      /*
+       * 🔴 THE PICKER'S OWN VISIBILITY, NOT THE LIST'S — walk finding K2.
+       *
+       * ⚠️ `canReachAnyCustomer` reads `policy.all-owners.read` ALONE, and a CLAIMS_OFFICER holds
+       * neither that nor a single customer — so this picker answered the empty set for every term
+       * they could type, for ever. Measured 22 December: searching a live policy by number and by
+       * its customer's name both returned «لا توجد وثيقة مطابقة».
+       *
+       * ⛔ AND THE LIST IS UNTOUCHED. `POLICY_SEARCH_OFFICE_WIDE_CODES` names the acts that are
+       * office-wide BY NATURE and bounds the lift to the four columns this picker returns.
+       */
+      holdsAnyPolicyPickerOfficeWideCode(actor) ? undefined : actor.id,
     );
 
     await this.audit.record({
@@ -355,6 +418,19 @@ export class PolicyService {
       customerLegalName: r.customer.legalName,
       insuranceLine: r.insuranceLine,
       status: r.status,
+      /*
+       * 🔴 DECISION 209, Q9 — «keep every issued policy including expired ones; show the status
+       * and the end date beside each».
+       *
+       * ⚠️ THE STATUS WAS ALREADY HERE AND THE PICKER NEVER SHOWED IT; the end date was not sent
+       * at all. ⛔ The LIST is unchanged — her ruling keeps expired policies in it, which is what
+       * a claims officer needs when a loss happened before a policy lapsed. What changes is that
+       * a reader can now tell which is which without opening each one.
+       *
+       * ⚠️ AS AN ISO DAY, not a formatted one: `formatDate` is the web's own (decision 156), and
+       * an api that formatted a date would be a second answer to how a date is written.
+       */
+      expiryDate: r.expiryDate ? r.expiryDate.toISOString().slice(0, 10) : null,
     }));
   }
 

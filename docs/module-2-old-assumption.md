@@ -59,8 +59,8 @@ evaluation path: `sla-status.config.ts`»*. والقراءتان تتّفقان 
 | `apps/api/src/modules/calendar/working-calendar.config.ts:292` | `addBusinessDays` | `businessDays` | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
 | `apps/api/src/modules/compliance-risk/transaction-monitoring.service.ts:198` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/compliance-risk/transaction-monitoring.service.ts:222` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
-| `apps/api/src/modules/customer/kyc.service.ts:556` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
-| `apps/api/src/modules/customer/kyc.service.ts:633` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
+| `apps/api/src/modules/customer/kyc.service.ts:557` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
+| `apps/api/src/modules/customer/kyc.service.ts:634` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/pdpl/dsr.config.ts:108` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-status.config.ts:172` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-timer.service.ts:222` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |

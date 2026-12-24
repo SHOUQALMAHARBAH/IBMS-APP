@@ -1,4 +1,4 @@
-import { formatNumber } from '../i18n/format';
+import { formatNumber, formatWholeDay } from '../i18n/format';
 import type { Language, TranslationKey } from '../i18n/translations';
 import type { LegalValueChangeNotice } from './notification-api';
 
@@ -33,12 +33,22 @@ import type { LegalValueChangeNotice } from './notification-api';
 /**
  * Which of her two sentences this notice takes, and the slots filled.
  *
- * ## ⚠️ THE FIGURES GO THROUGH `formatNumber`, AND THE DATE DOES NOT
+ * ## ⚠️ THE FIGURES GO THROUGH `formatNumber`, AND THE DATE GOES THROUGH `formatWholeDay`
  *
  * A legal figure is a NUMBER a reader reads, so it takes the reader's own digits — the same call
- * every other figure on every other screen makes. ⛔ But `effectiveFrom` arrives as `YYYY-MM-DD`
- * and is passed STRAIGHT THROUGH: it is a calendar day the api already resolved, and re-parsing it
- * here with `new Date(...)` is the recorded defect that moves a date by one day west of Greenwich.
+ * every other figure on every other screen makes.
+ *
+ * 🔴 AND THE DATE WAS PASSED STRAIGHT THROUGH UNTIL 22 DECEMBER 2026 — WALK FINDING S6. The
+ * security administrator read thirteen notices saying «يُعمَل به من 2026-06-24»: a computer's date
+ * shape on an Arabic screen, which decision 156 ruling 1 forbids.
+ *
+ * ⚠️ AND THE OLD COMMENT HERE WAS RIGHT ABOUT THE DANGER AND WRONG ABOUT THE REMEDY. It read: *«it
+ * is a calendar day the api already resolved, and re-parsing it here with `new Date(...)` is the
+ * recorded defect that moves a date by one day west of Greenwich»* — true, and `formatDate` would
+ * indeed do that. But `formatWholeDay` exists for exactly this class of value and has since closure
+ * B item 14: it pins `timeZone: 'UTC'`, so the day cannot shift, AND renders the reader's shape.
+ * ⟶ Both halves. The ISO slice was a correct diagnosis that stopped one step short of the fix, and
+ * `SlaHolidayCalendar` had already made and corrected the same mistake.
  *
  * ## AND A NULL FIGURE IS RENDERED AS THE ABSENCE IT IS
  *
@@ -78,7 +88,7 @@ export function legalValueSentence(
       name,
       newValue: value,
       oldValue: previous,
-      date: notice.effectiveFrom,
+      date: formatWholeDay(notice.effectiveFrom, language),
       article: notice.article ?? '',
       page: formatNumber(notice.printedPage ?? 0, language),
     });
@@ -86,6 +96,6 @@ export function legalValueSentence(
   return t('notifLegalValueCorrectedSentence', {
     name,
     value,
-    date: notice.effectiveFrom,
+    date: formatWholeDay(notice.effectiveFrom, language),
   });
 }

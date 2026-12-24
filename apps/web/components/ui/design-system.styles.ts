@@ -1295,3 +1295,42 @@ export const openableCardControl: CSSProperties = {
   color: 'inherit',
   cursor: 'pointer',
 };
+
+/**
+ * The wizard's Back / Next row — walk findings O9 · O12.
+ *
+ * ⚠️ A NAMED CONSTANT because `check:inline-styles` counts a style object written at a site,
+ * and it is right to: a primitive that improvises its own spacing is how two primitives end up
+ * a few pixels apart.
+ */
+export const wizardControlsStyle: CSSProperties = {
+  display: 'flex',
+  gap: '0.5rem',
+  marginBlockStart: '1rem',
+};
+
+/**
+ * `Form`'s pre-hydration fieldset — walk finding A24's neighbour, the 23 December credential fix.
+ *
+ * ⛔ `display: 'contents'` is the whole point: the element exists for the browser's disabled
+ * semantics and is absent from layout, so no form in the product is re-laid out by it.
+ */
+export const formInteractiveFieldsetStyle: CSSProperties = {
+  display: 'contents',
+  border: 0,
+  margin: 0,
+  padding: 0,
+  minInlineSize: 0,
+};
+
+/**
+ * Two acts side by side — a primary and the act that is its opposite (walk finding L5's
+ * «سجّل» beside «ارفض»).
+ *
+ * ⚠️ NAMED, because `check:inline-styles` counts a style object written at a SCREEN and the
+ * first version of that row wrote this one inline — the gate caught it at 594 against 593.
+ */
+export const twoActsRowStyle: CSSProperties = {
+  display: 'flex',
+  gap: '0.5rem',
+};

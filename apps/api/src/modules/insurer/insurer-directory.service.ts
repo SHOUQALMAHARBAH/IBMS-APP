@@ -1,4 +1,8 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import {
   InsurerDirectoryRepository,
   INSURER_DIRECTORY_COLUMNS,
@@ -6,6 +10,7 @@ import {
   type InsurerDirectoryRow,
 } from '../../repositories/insurer-directory.repository';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
+import { InsurerMasterRepository } from '../../repositories/insurer-master.repository';
 import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListInsurerDirectoryQueryDto } from './dto/insurer-directory.dto';
 import { refusal } from '../../common/domain-refusal-codes';
@@ -70,11 +75,34 @@ import { refusal } from '../../common/domain-refusal-codes';
  * private vocabulary, and the fix is the line-management screen refusing the duplicate,
  * not the directory guessing.
  */
+/**
+ * One directory entry as the registration screen needs it — walk findings A4 and A12.
+ *
+ * ⚠️ `catalogued` says whether `directoryKey` names a row in the shared catalogue, so the
+ * screen knows whether to send `insurerMasterId` (link) or `legalName`/`legalNameAr` (register a
+ * company the catalogue does not have). It is the XOR `RegisterInsurerDto` already describes, and
+ * the office administrator cannot resolve it alone: that role does not hold
+ * `insurer.master.read`.
+ */
+export type InsurerDirectoryEntry = InsurerDirectoryRow & {
+  catalogued: boolean;
+};
+
 @Injectable()
 export class InsurerDirectoryService {
   constructor(
     private readonly directory: InsurerDirectoryRepository,
     private readonly lines: InsuranceLineRepository,
+    /*
+     * 🔴 READ ONLY TO ANSWER «IS THIS KEY A CATALOGUE ROW» — walk findings A4 and A12.
+     *
+     * `directoryKey` is `COALESCE("insurerMasterId", "canonicalName", 'unkeyed:' || "id")`, so
+     * the answer is decided by LOOKING THE KEY UP, never by what it looks like. ⛔ A UUID-shaped
+     * test would be a shape match standing in for an identity check — exactly what message 76's
+     * `operator:release` row forbids — and it would silently mis-file any office whose canonical
+     * name key ever happened to look like one.
+     */
+    private readonly masters: InsurerMasterRepository,
   ) {}
 
   async list(
@@ -94,6 +122,41 @@ export class InsurerDirectoryService {
       page: window.page,
       pageSize: window.pageSize,
     };
+  }
+
+  /**
+   * One company from the directory — walk findings A4 and A12.
+   *
+   * 🔴 WHY THIS ROUTE EXISTS AT ALL. The office administrator is the ONLY seeded role holding
+   * `insurer.create` (measured on a database seeded from nothing), and that role does NOT hold
+   * `insurer.master.read`. So the screen that adds a company cannot look the company up in the
+   * master registry: resolving «which record is this« on the web would answer 403 for exactly the
+   * reader who pressed the button. ⛔ And a grant is not the fix — rule 131.
+   *
+   * ⟶ The same rows, through the same gate the LIST already uses, narrowed to one company. A
+   *   reader who can browse the directory can read one entry of it.
+   *
+   * ⚠️ IT REFUSES rather than answering `null`: an absent entry and an entry with every field
+   * empty are different facts, and the screen prefills from this.
+   */
+  async get(directoryKey: string): Promise<InsurerDirectoryEntry> {
+    const row = await this.directory.findByKey(directoryKey);
+    if (!row) {
+      throw new NotFoundException(
+        refusal(
+          'INSURER_DIRECTORY_ENTRY_NOT_FOUND',
+          'No directory entry matches that key.',
+        ),
+      );
+    }
+    /*
+     * ⚠️ `catalogued` IS NOT A VIEW COLUMN and is added after `toView`, deliberately. The
+     * allow-list exists so an extra column on the view cannot reach a caller; this is a fact the
+     * SERVICE establishes, named here, and it is the one thing the registration screen cannot
+     * work out for itself.
+     */
+    const master = await this.masters.findMaster(directoryKey);
+    return { ...this.toView(row), catalogued: master !== null };
   }
 
   /**

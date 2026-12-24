@@ -177,7 +177,22 @@ test('prompts to pick a customer when none is in the URL', async ({ page }) => {
   await mockUpSell(page);
 
   await page.goto('/up-sell');
-  await expect(page.locator('main [role="alert"]')).toContainText(
+  /*
+   * 🔴 THE ROLE CHANGED WITH THE SCREEN — WALK FINDING M18, 22 DECEMBER.
+   *
+   * This asserted `main [role="alert"]`, and when the screen was ONLY this sentence that was
+   * right: arriving at a screen that cannot be used is something a reader must be told at once.
+   *
+   * ⟶ There is a CUSTOMER PICKER on it now, and the sentence stands beside a control that acts
+   *   on it — guidance rather than a refusal — so it is `role="note"`. ⚠️ An `alert` here would
+   *   interrupt a screen reader on every arrival to say the reader has not yet done the thing the
+   *   box in front of them is for.
+   *
+   * ⛔ AND THE PROPERTY IS UNCHANGED: the sentence is still on the screen and still says what it
+   * said. `[data-choose-customer-note]` is what the picker marks it with, which is a narrower
+   * anchor than a page-wide role was.
+   */
+  await expect(page.locator('[data-choose-customer-note]')).toContainText(
     'No customer selected',
   );
 });

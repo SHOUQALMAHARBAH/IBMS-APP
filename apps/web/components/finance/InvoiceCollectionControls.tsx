@@ -8,6 +8,7 @@ import {
   RECEIPT_METHOD_OPTIONS,
   type Invoice,
 } from '../../lib/finance/invoice-api';
+import { Button } from '../ui/Button';
 import { RECEIPT_METHOD_LABEL_KEY } from '../../lib/finance/invoice-status';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -64,6 +65,7 @@ export function InvoiceCollectionControls({
   canRecordRemittance,
   onDone,
   busy,
+  receiptForm,
   run,
   receiptLabelKey,
   reconcileLabelKey,
@@ -79,7 +81,35 @@ export function InvoiceCollectionControls({
   /** The caller owns the busy flag and the error surface, because the two screens place them
    *  differently — one inside a policy section, one in a table row. */
   busy: boolean;
-  run: (step: () => Promise<unknown>, failMsg: string) => Promise<void>;
+  /**
+   * WHERE THE RECEIPT FORM IS DRAWN — walk finding F4, pattern ن٣.
+   *
+   * ## 🔴 «نموذج القبض كله (طريقة · مبلغ · مرجع · زرّ) داخل خلية الجدول في كل صفّ: الصفّ بطول ٤٠٠ نقطة»
+   *
+   * Four controls in one cell, on every row of `/invoices`. ⟶ In a table the cell shows ONE named
+   * button («تسجيل قبض», `invRecordReceiptButton` — ⛔ a SHIPPED word, not one written here) and
+   * the caller opens the form in a `SidePanel`.
+   *
+   * ⚠️ AND IT IS REQUIRED RATHER THAN OPTIONAL, which is the whole reason it is shaped this way.
+   * The other caller is `FinanceSection`, where the form sits in a policy's own pane and is NOT
+   * in a cell — so «draw it here» is a legitimate answer. An OPTIONAL prop defaulting to inline
+   * would let the next table caller get the 400px row back by forgetting a line; a required
+   * union makes each screen say which it is, and `tsc` names any that does not.
+   *
+   * ⛔ ONLY THE RECEIPT FORM IS AFFECTED. The reconcile and remittance branches are already a
+   * single button each, and putting a button behind a button is a click for nothing.
+   */
+  receiptForm: 'inline' | { openPanel: () => void };
+  /*
+   * 🔴 `okMsg` IS OPTIONAL — WALK FINDING F3. The caller owns the runner and therefore owns where
+   * the confirmation appears; these controls own only the WORDS, because they own the acts. ⛔ A
+   * second toast rendered here would float a sentence out of a table row.
+   */
+  run: (
+    step: () => Promise<unknown>,
+    failMsg: string,
+    okMsg?: string,
+  ) => Promise<void>;
   /**
    * 🔴 THE THREE BUTTON LABELS ARE THE CALLER'S, AND THAT IS NOT A CONVENIENCE.
    *
@@ -124,7 +154,23 @@ export function InvoiceCollectionControls({
      * ever on screen at once so no single one of them can be tuned against the others.
      */
     <div style={controlStackStyle} data-invoice-controls={invoice.id}>
-      {canRecordReceipt && invoice.status === 'INVOICED' ? (
+      {canRecordReceipt &&
+      invoice.status === 'INVOICED' &&
+      receiptForm !== 'inline' ? (
+        /* ⟶ THE CELL'S WHOLE CONTRIBUTION — walk finding F4. */
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={receiptForm.openPanel}
+          data-open-receipt={invoice.id}
+        >
+          {t('invRecordReceiptButton')}
+        </Button>
+      ) : null}
+      {canRecordReceipt &&
+      invoice.status === 'INVOICED' &&
+      receiptForm === 'inline' ? (
         <div
           style={{
             display: 'grid',
@@ -155,12 +201,24 @@ export function InvoiceCollectionControls({
               inputMode="decimal"
               required
               aria-required="true"
-              /* The outstanding balance, which is INFORMATION rather than a default: with the field
-                 required, a blank cannot be submitted, so showing the balance tells the officer
-                 what is owed without offering to assume it. */
-              placeholder={invoice.outstandingAmount}
               style={{ width: '100%' }}
             />
+            {/*
+              🔴 THE BALANCE MOVED OUT OF THE BOX — WALK PATTERN ن٥ AND FINDING F3.
+              
+              It was `placeholder={invoice.outstandingAmount}`, with the reasoning that it is
+              «INFORMATION rather than a default: with the field required, a blank cannot be
+              submitted». The second half was true and the first was not: grey text INSIDE the box
+              reads as the value, and this one is the REAL figure — which makes it the most
+              convincing of the twelve, not the least. The coordinator read exactly that: «رقم
+              رمادي يساوي المستحقّ يبدو معبّأً وهو مثال».
+              
+              ⟶ Beside the field, not inside it. It still tells the officer what is owed, and it
+                can no longer be mistaken for what they typed.
+            */}
+            <span data-outstanding={invoice.id}>
+              {t('financeOutstandingLabel')} {invoice.outstandingAmount}
+            </span>
           </label>
           <label>
             {t('financePaymentReferenceLabel')}
@@ -190,7 +248,12 @@ export function InvoiceCollectionControls({
                 setPaymentReference('');
                 await onDone();
                 return result;
-              }, t('financeCreateError'))
+                /*
+                 * ⚠️ THE SENTENCE DOES NOT SAY «paid in full». A partial receipt is a legitimate
+                 * and common act here — the walk's own F3 names one — and the invoice's status
+                 * after it is the row's business, not this toast's.
+                 */
+              }, t('financeCreateError'), t('finReceiptRecordedToast'))
             }
             disabled={
               busy ||

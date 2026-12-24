@@ -2,9 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAbsentWithin } from './support/anchored';
 import {
   assertLoadedCleanly,
-  shot,
   shotAuth,
-  SHOTS_DIR_75,
 } from './support/shot';
 import * as P from './fixtures/dashboard-payloads';
 import * as R from './fixtures/populated-screens';
@@ -160,7 +158,6 @@ test.describe('row 1 — a standard insurance line names who holds it', () => {
       page.getByRole('button', { name: /بلّغ|المزوّد/ }),
     ).toHaveCount(0);
 
-    await shot(page, 'row-01-standard-line-names-its-owner', SHOTS_DIR_75);
   });
 });
 
@@ -240,7 +237,6 @@ test.describe("row 2 — the insurer's form for a line, entered from its record"
     // ⛔ And «required» is a word rather than a tick or a dash (decision 125).
     await expect(fields).toContainText('نعم');
 
-    await shot(page, 'row-02-insurer-form-fields', SHOTS_DIR_75);
   });
 
   test('the empty state says what to do, and «+ نموذج جديد» opens the builder', async ({
@@ -275,7 +271,6 @@ test.describe("row 2 — the insurer's form for a line, entered from its record"
      */
     await expect(panel).toContainText('كلُّ حفظٍ يُنشئ نسخةً جديدةً');
 
-    await shot(page, 'row-02-insurer-form-builder', SHOTS_DIR_75);
   });
 
   test('a reader without `insurer.office-form.map` gets no add control', async ({
@@ -528,7 +523,6 @@ test.describe('row 4 — the journey chain starts at «عميل محتمل»', (
       journey.locator('[data-testid="journey-opportunity"]'),
     ).toContainText('3');
 
-    await shot(page, 'row-04-journey-starts-at-the-lead', SHOTS_DIR_75);
   });
 
   test('a customer that CAME from a lead opens it, and says nothing about «أُضيف مباشرة»', async ({
@@ -556,7 +550,6 @@ test.describe('row 4 — the journey chain starts at «عميل محتمل»', (
      * her sentence describes; row 4's picture is the other one (a customer added straight into
      * the book), and ⛔ one capture may not do duty for two rows.
      */
-    await shot(page, 'row-05-036-the-chain-from-the-lead', SHOTS_DIR_75);
   });
 });
 
@@ -690,7 +683,6 @@ for (const d of DASHBOARDS) {
     await expect(drawn.first()).toBeVisible();
 
     await assertLoadedCleanly(page, d.shot);
-    await shot(page, d.shot, SHOTS_DIR_75);
   });
 }
 
@@ -850,7 +842,6 @@ for (const j of JUDGEMENT) {
        one thing that would make the question meaningless. */
     await expect(page.locator('main')).toBeAttached();
     await assertLoadedCleanly(page, j.shot);
-    await shot(page, j.shot, SHOTS_DIR_75);
   });
 }
 
@@ -944,10 +935,18 @@ test.describe('walk 22 — a role is created from the users pane and granted the
 
     await panel.locator('[data-create-name-en]').fill('Claims clerk');
     await panel.locator('[data-create-name-ar]').fill('موظف مطالبات');
-    /* ⚠️ UPPER CASE — `toMachineName` is what decides, and this test asserted a guess.
-       The generated identifier is what lands in every audit row, so it is read off the screen
-       rather than predicted. */
-    await expect(panel.locator('[data-generated-machine-name]')).toHaveText('CLAIMS_CLERK');
+    /*
+     * 🔴 THE GENERATED IDENTIFIER IS NO LONGER SHOWN — DECIDED IN MESSAGE 77.
+     *
+     * An `<output>` printed it as the reader typed, under «nothing is written that she never
+     * saw»; her own sentence for this screen is that the programmatic name does not belong on
+     * it. ⛔ Nothing about the identifier changed — still derived, still immutable, still what
+     * lands in every audit row — so what is asserted here is that the form is READY to submit
+     * (no refusal sentence), and the derivation itself is pinned by `role-name`'s unit tests.
+     */
+    await expect(
+      panel.locator('[data-machine-name-problem]'),
+    ).toHaveCount(0);
     await panel.locator('[data-create-role-submit]').click();
 
     /*
@@ -963,7 +962,6 @@ test.describe('walk 22 — a role is created from the users pane and granted the
       'تم إنشاء الدور بنجاح',
     );
 
-    await shot(page, 'row-05-022-role-created-from-the-users-pane', SHOTS_DIR_75);
   });
 
   test('⛔ a reader who may not create a role is not offered the control', async ({ page }) => {
@@ -1014,7 +1012,6 @@ test.describe('walk 41 — a claim is notified from /documents, in a side panel'
     await expect(panel.getByLabel('معرّف الوثيقة')).toBeVisible();
     await expect(panel.locator('form, [data-testid="notify-claim-form"]')).toHaveCount(0);
 
-    await shot(page, 'row-05-041-notify-a-claim-from-documents', SHOTS_DIR_75);
   });
 
   test('⛔ a reader without `claim.notify` is not offered the control', async ({ page }) => {
@@ -1092,7 +1089,6 @@ test.describe('walk 17 — the vendor file names what is missing and the tab tha
     await missing.locator('[data-vendor-missing-goto="tiering"]').click();
     await expect(page.getByTestId('vendor-tiering')).toBeVisible();
 
-    await shot(page, 'row-05-017-what-the-vendor-registration-is-missing', SHOTS_DIR_75);
   });
 
   test('⛔ a READY vendor gets no banner — it is absent, not green', async ({ page }) => {
@@ -1155,7 +1151,12 @@ test.describe('walk 37 — an empty required field refuses in Arabic, not in the
 
     /* Decision 172 #3's ratified sentence, rendered per field. */
     await expect(
-      page.getByText('البريد الإلكتروني مطلوبة.', { exact: false }).first(),
+      /* 🔴 «أدخل البريد الإلكتروني.» SINCE 22 DECEMBER 2026 — walk pattern ن٨ and the owner's own
+         wording. «{الخانة} مطلوبة.» is an ADJECTIVE agreeing with its subject, and the subject is
+         every field name in the product: «رمز المكتب مطلوبة» was read ten times on one form. An
+         imperative agrees with nothing. ⛔ The row this test belongs to is unchanged — her
+         sentence under the box, in Arabic, not the browser's — and only the sentence moved. */
+      page.getByText('أدخل البريد الإلكتروني.', { exact: false }).first(),
     ).toBeVisible();
     /*
      * ⛔ AND THE BROWSER'S OWN ENGLISH IS NOWHERE IN THE FORM — scoped, because a page-wide text
@@ -1167,7 +1168,6 @@ test.describe('walk 37 — an empty required field refuses in Arabic, not in the
       scope.getByText('Please fill out this field'),
     );
 
-    await shot(page, 'row-05-037-the-refusal-is-in-arabic', SHOTS_DIR_75);
   });
 });
 
@@ -1291,6 +1291,5 @@ for (const item of ROW5_SCREENS) {
      * capture evidence rather than a photograph of a broken page: a load-error sentence on
      * screen throws here by name.
      */
-    await shot(page, `row-05-${item.row}`, SHOTS_DIR_75);
   });
 }

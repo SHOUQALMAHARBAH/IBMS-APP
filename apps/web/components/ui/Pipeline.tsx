@@ -413,6 +413,9 @@ export function Pipeline({
             <Stepper
               steps={stripSteps(open, selected ?? '', onSelectStage ?? noSelect)}
               stateLabels={labels.stageStates}
+              /* Walk pattern n9 (L3): these are BUCKETS with counts, not a path a record
+                 walks -- so no stage announces that it is done or has not started. */
+              kind="filter"
               pathLabel={labels.stripLabel}
             />
           </div>
@@ -423,6 +426,7 @@ export function Pipeline({
                 <Stepper
                   steps={stripSteps(terminal, selected ?? '', onSelectStage ?? noSelect)}
                   stateLabels={labels.stageStates}
+                  kind="filter"
                   pathLabel={labels.terminalStripLabel}
                 />
               </div>

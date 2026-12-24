@@ -49,6 +49,9 @@ function build() {
     label: (f) => LABEL[f] ?? f,
     requiredWord: 'إلزامي',
     exampleWord: 'مثال',
+    /* Walk finding A26: the example row's two coded values, in the reader's own words. */
+    exampleCustomerType: 'شركة',
+    exampleNationality: 'JO',
   });
 }
 
@@ -139,11 +142,22 @@ describe('the customer-import template', () => {
     expect(parsed).toHaveLength(2);
     const example = parsed[1]!;
     const at = (field: string) => example[IMPORT_FIELDS.indexOf(field as never)]!;
-    // The api uppercases and then accepts these two members and nothing else; an
-    // Arabic-speaking clerk has no way to know that, which is the single most
-    // valuable thing in the file.
-    expect(at('customerType')).toBe('CORPORATE');
-    // ISO 3166-1 alpha-2, which is what `Customer_nationality_iso3166` enforces.
+    /*
+     * 🔴 THE TYPE IS THE READER'S OWN WORD SINCE WALK FINDING A26, AND THE CLAIM IS UNCHANGED.
+     *
+     * This asserted `CORPORATE`, with the reasoning that the api accepts those two members and
+     * nothing else so an Arabic clerk has no way to know. Both halves were true — and a column
+     * headed «نوع العميل (فرد / شركة)» whose example says `CORPORATE` explains itself in two
+     * languages and helps in neither. ⟶ The example is the word, and
+     * `translateImportValues` turns it back before the upload, so ⛔ the api is not loosened.
+     */
+    expect(at('customerType')).toBe('شركة');
+    /*
+     * ⚠️ AND THE NATIONALITY IS STILL THE CODE — a reported empty cell, not an inconsistency.
+     * `translateImportValues` accepts «الأردن», but the example cannot SAY it: the word lives in
+     * the ISO register's `nameAr` (seed data the web does not import) and in the i18n tree only
+     * inside longer phrases. Slicing it out of an adjective is authoring a word.
+     */
     expect(at('nationality')).toBe('JO');
     // And a free-text column says it is an example rather than being blank.
     expect(at('legalName')).toBe('مثال');
@@ -156,6 +170,9 @@ describe('the customer-import template', () => {
       label: (f) => (f === 'legalName' ? 'a, b "c"' : f),
       requiredWord: 'R',
       exampleWord: 'x',
+      /* Walk finding A26: the example row's two coded values, in the reader's own words. */
+      exampleCustomerType: 'شركة',
+      exampleNationality: 'JO',
     });
     expect(csv).toContain('"a, b ""c"" (R)"');
     // And it still reads back as ONE cell.

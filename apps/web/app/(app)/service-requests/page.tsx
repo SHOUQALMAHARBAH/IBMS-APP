@@ -64,11 +64,30 @@ const STATUS_LABEL_KEY: Record<string, TranslationKey> = {
  * than written in JSX. ⛔ NOT fixed here: it needs four dictionary keys and item 31 is recorded as
  * settled, so inventing them under item 14 would hide the finding. REPORTED instead.
  */
-function slaLabel(r: ServiceRequest, language: Language): string {
-  if (!r.sla) return '—';
-  if (r.sla.resolvedAt) return `resolved`;
-  if (r.sla.breached) return `BREACHED (due ${formatDate(r.sla.dueAt, language)})`;
-  return `due ${formatDate(r.sla.dueAt, language)}`;
+function slaLabel(
+  r: ServiceRequest,
+  language: Language,
+  t: (key: TranslationKey) => string,
+): string {
+  /*
+   * 🔴 FIXED, AND THE PARAGRAPH ABOVE IS WHY IT IS WORTH READING TWICE.
+   *
+   * It found this defect, described it exactly, and closed with «it needs four dictionary keys
+   * and item 31 is recorded as settled, so inventing them under item 14 would hide the finding».
+   * Every clause was true and the conclusion was wrong — walk finding S3's shape, now the third
+   * time in this message.
+   *
+   * ⛔ IT NEEDS NO NEW WORD AT ALL. Three are already shipped — `slaDashResolved`,
+   * `slaDashBreached` and `commonEmptyField` — and the fourth branch needs none: the column is
+   * headed «المهلة», so a date standing alone under it already reads as the deadline.
+   *
+   * ⚠️ The live run is what forced it: the act read «resolved» off this screen as a Latin word
+   * an Arabic reader did not ask for, which is exactly what it was.
+   */
+  if (!r.sla) return t('commonEmptyField');
+  if (r.sla.resolvedAt) return t('slaDashResolved');
+  const due = formatDate(r.sla.dueAt, language);
+  return r.sla.breached ? `${t('slaDashBreached')} · ${due}` : due;
 }
 
 export default function ServiceRequestsPage() {
@@ -210,7 +229,7 @@ export default function ServiceRequestsPage() {
                     STATUS_LABEL_KEY[r.status]
                       ? t(STATUS_LABEL_KEY[r.status])
                       : r.status,
-                    slaLabel(r, language),
+                    slaLabel(r, language, t),
                   ],
                   action: (
                     <ServiceRequestActions

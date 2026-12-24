@@ -103,6 +103,8 @@ export class NotConfiguredProvider implements ScreeningProvider {
       providerName: this.name,
       status: 'NOT_CONFIGURED',
       state: 'NOT_CONFIGURED',
+      /* Owner decision 214, answer 18 — the FACT; the sentence «المزوّد غير مُعدّ.» is the web's. */
+      healthFacts: { kind: 'NOT_CONFIGURED' },
       detail:
         this.missing.length > 0
           ? `Missing configuration: ${this.missing.join(', ')}. Compliance review is required before the applicable workflow can proceed.`

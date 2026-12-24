@@ -402,6 +402,23 @@ export const PERMISSIONS = {
     'perm:up-sell.detect': 'يشغّل فحصاً فورياً: هل تغطية العميل أقل من قيمة ما يملك',
     'perm:up-sell.read': 'يرى التوصيات التي رشّحها النظام لأن تغطية العميل أقل من قيمة ما يملك',
     'perm:user.manage': 'أوسع صلاحية في النظام. يُنشئ حسابات الدخول ويلغيها، ويسند الأدوار ويسحبها. ومن يملكها يقدر أن يبني دوراً ويعطي نفسه أي صلاحية فيه — تُمنح لأقل عدد ممكن. والنظام يرفض أن يبقى المكتب بلا أحد يملكها',
+    /*
+     * 🔴 WALK FINDING S7 — AND THIS LINE IS THE ENGINEER'S, DECLARED AS AWAITING HER.
+     *
+     * Decision 127 is «the permission names are HERS, byte for byte», and decision 180 ruling 1's
+     * amendment is bounded to REFUSALS AND ERRORS — a permission description is neither. ⟶ So the
+     * line is written, `OWNER_REVIEWED_COUNT` does NOT move, and `user.mfa.reset` is declared in
+     * `permission-descriptions.test.ts`'s `AWAITING_OWNER_REVIEW` as a placeholder in her register.
+     *
+     * ⚠️ ITS WORDS ARE MODELLED ON `user.manage` ABOVE IT — «يُزيل» against its «يُنشئ … ويلغيها» —
+     * and ⛔ «يُزيل» rather than «يحذف», because what goes is the PAIRING and not the account.
+     *
+     * ⛔ AND IT SAYS WHAT IT DOES **NOT** TOUCH, which matters more here than for any code on that
+     * list except `consent-text.publish`: an administrator deciding whether to grant this needs to
+     * know that it is not a way to take over an account.
+     */
+    'perm:user.mfa.reset':
+      'يُزيل مُصادِق شخص آخر — إصلاحُ من فقد هاتفه أو بدّله. يطلب سبباً مكتوباً ويُسجِّله، ويُنهي كل جلسات ذلك الحساب فوراً، فهاتفٌ مسروق يتوقّف ساعةَ تُسجَّل الإزالة. ⛔ ولا يمسّ كلمة المرور ولا يقرأها، ولا يُعفي أحداً من الاقتران من جديد: أوّل دخول بعده يقف على خطوة الاقتران المعتادة، والدورُ الذي يلزمه التحقّق دائماً يبقى يلزمه',
     'perm:vendor.create': 'يسجّل مورّداً أو جهة خدمة خارجية',
     'perm:vendor.deactivate': 'ينهي التعامل مع مورّد ويسحب وصوله — والسحب هو المهم لا إنهاء العلاقة',
     'perm:vendor.read': 'يرى سجل المورّدين ومورّداً بعينه وجهوزيّته لمشاركة البيانات — أي هل يجوز قانوناً أن تُشارَك معه بيانات',
@@ -672,6 +689,8 @@ export const PERMISSIONS = {
     'perm:up-sell.detect': 'Run an on-demand under-insurance scan for a customer',
     'perm:up-sell.read': 'List/read up-sell recommendations',
     'perm:user.manage': 'Create login accounts, grant or revoke roles, activate or deactivate access.',
+    'perm:user.mfa.reset':
+      "Clear another person's paired authenticator so they can pair a new one — the repair for a lost or replaced phone. Requires a written reason, which is recorded, and ends every live session that account holds. It does not touch a password and does not exempt anybody from pairing again.",
     'perm:vendor.create': 'Register a vendor',
     'perm:vendor.deactivate': 'Terminate a vendor and revoke its access',
     'perm:vendor.read': "View the vendor register, a vendor's record, and its data-share readiness",

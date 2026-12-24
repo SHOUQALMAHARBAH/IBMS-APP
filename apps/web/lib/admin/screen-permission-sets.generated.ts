@@ -66,6 +66,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'claim.discard',
       'claim.document',
       'claim.followup.manage',
+      'claim.notify',
       'claim.read',
       'claim.register',
       'claim.settle.approve',
@@ -150,6 +151,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/customers': {
     labelKey: 'navCustomers',
     codes: [
+      'claim.read',
+      'client-accounting.read',
+      'complaint.log',
       'consent.manage',
       'cross-sell.read',
       'customer.360-view.read',
@@ -163,6 +167,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'kyc.capture',
       'needs-assessment.create',
       'opportunity.read',
+      'policy.read',
       'privacy-notice.read',
       'program.read',
       'risk-profile.create',
@@ -461,6 +466,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navPolicies',
     codes: [
       'claim.notify',
+      'policy.all-owners.read',
       'policy.check',
       'policy.read',
     ],
@@ -621,6 +627,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'role.read',
       'role.update',
       'user.manage',
+      'user.mfa.reset',
     ],
   },
   '/settings/email': {
@@ -662,6 +669,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'role.read',
       'role.update',
       'user.manage',
+      'user.mfa.reset',
     ],
   },
   '/settings/security': {
@@ -679,6 +687,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'role.read',
       'role.update',
       'user.manage',
+      'user.mfa.reset',
     ],
   },
   '/settings/working-calendar': {

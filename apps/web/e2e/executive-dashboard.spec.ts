@@ -81,16 +81,50 @@ function summary(overrides: Record<string, unknown> = {}) {
     asOf: "2026-12-01T09:00:00.000Z",
     headlines: { ...HEADLINES, ...overrides },
     /*
-     * The five section summaries ride along in the real payload. ⛔ The screen reads NOTHING out
-     * of them — every figure comes from `headlines` — so they are stubbed as the minimum the type
-     * needs rather than filled in, which is itself the assertion that the screen does not reach
-     * past the headlines for a figure.
+     * The five section summaries ride along in the real payload.
+     *
+     * 🔴 AND THE PARAGRAPH THAT STOOD HERE STOPPED BEING TRUE ON 2026-12-22. It read: *«⛔ The
+     * screen reads NOTHING out of them — every figure comes from `headlines` — so they are stubbed
+     * as the minimum the type needs … which is itself the assertion that the screen does not reach
+     * past the headlines for a figure.»*
+     *
+     * ⟶ Message 77 part 3 row 42 put FIVE CHARTS on this board, and four of them read from these
+     *   sections: the loss ratio by line, the premium split, the lead funnel and the claims
+     *   ageing. The stubs are filled in because the screen genuinely reaches them now, and the
+     *   old assertion — «it does not» — is withdrawn rather than quietly left in place.
+     *
+     * ⚠️ AND LEAVING THEM EMPTY TOOK THE WHOLE BOARD DOWN: seven tests failed, including one about
+     * the «كما في …» clauses, because `summary.trend.every(...)` threw on `undefined`. The screen
+     * reads every section defensively now, so a missing one costs its own chart — but a mock that
+     * does not match the contract is still a stale mock.
      */
-    sales: empty,
+    sales: {
+      ...empty,
+      premiumWritten: { newJod: '8000.000', renewalJod: '2000.000', totalJod: '10000.000' },
+      leads: { newLeadsCount: 40, convertedToProspectCount: 12, conversionRatePercent: 30 },
+    },
     policy: empty,
-    claims: empty,
+    claims: {
+      ...empty,
+      lossRatioByLine: [
+        { label: 'motor', labelAr: 'المركبات', ratio: '0.4200' },
+        { label: 'property', labelAr: 'الممتلكات', ratio: '0.1500' },
+      ],
+      ageing: {
+        d0_30: { count: 3, valueJod: '1000.000' },
+        d31_60: { count: 1, valueJod: '500.000' },
+        d61_90: { count: 0, valueJod: '0.000' },
+        d90_plus: { count: 2, valueJod: '7000.000' },
+      },
+    },
     financial: empty,
     compliance: empty,
+    /* 🔴 Twelve months — the api always sends twelve, including the empty ones. */
+    trend: Array.from({ length: 12 }, (_, i) => ({
+      month: `2026-${String(i + 1).padStart(2, '0')}`,
+      premiumWrittenJod: i % 3 === 0 ? '1500.000' : '0.000',
+      claimsNotified: i % 4,
+    })),
   };
 }
 

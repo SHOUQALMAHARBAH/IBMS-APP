@@ -109,12 +109,50 @@ export interface StepperProps extends DataAttributes {
    *   — a real sentence rather than silence for a screen reader.
    */
   stateLabels: StepStateLabels;
+  /**
+   * What this chain MEANS — walk pattern ن٩, 22 December.
+   *
+   * ## 🔴 THE SAME COMPONENT WAS ANSWERING TWO DIFFERENT QUESTIONS
+   *
+   * A **journey** bar reports progress along a path a record really walks: «تمّت» on a stage
+   * behind you and «لم تبدأ» on one ahead are facts about that record.
+   *
+   * A **filter** bar is a row of buckets with counts. Pressing one narrows the list. Nothing is
+   * «behind» or «ahead» of anything, and nothing has «started».
+   *
+   * ⟶ Both were `Stepper`, and the filter use inherited the journey words:
+   *
+   *   > **L3** — «تحت كل مرحلة في السلسلة «لم تبدأ/الحالية» وهي مرشّحات لا مراحل تقدّم».
+   *   > **A20** — «في السلسلة السيناريوهات غير المختارة مكتوب تحتها «تمّت» (كلمة مراحل لا
+   *   >   سيناريوهات)».
+   *
+   * `Pipeline` mapped every unselected stage to `'todo'`, so a leads, claims or policies chain
+   * announced «لم تبدأ» under nine buckets that had plenty in them; `/bcp-dr-plans` mapped a
+   * scenario WITH a plan to `'done'`, announcing «تمّت» for «there is a plan on file».
+   *
+   * ⛔ AND THE REPAIR WRITES NO NEW ARABIC, which it could not: decision 180 ruling 1 gives the
+   * engineer refusals and errors, not labels. ⟶ Her own row says what to do instead — **«a filter
+   * chain shows its count only»** — so in `'filter'` the state word is simply not emitted, and
+   * the count, which is already in the accessible name, is the whole of what each bucket claims.
+   *
+   * ⚠️ AND `aria-current` CHANGES WITH IT. `"step"` means «the current step of a process»; a
+   * chosen filter is `"true"`, which means «the current one of these».
+   */
+  kind?: 'journey' | 'filter';
   /** Names the whole path, e.g. «مسار الفرصة». */
   pathLabel: string;
   style?: CSSProperties;
 }
 
-export function Stepper({ steps, stateLabels, pathLabel, style, ...dataAttributes }: StepperProps) {
+export function Stepper({
+  steps,
+  stateLabels,
+  kind = 'journey',
+  pathLabel,
+  style,
+  ...dataAttributes
+}: StepperProps) {
+  const isFilter = kind === 'filter';
   const list: CSSProperties = {
     ...stepperList,
     display: 'grid',
@@ -143,11 +181,19 @@ export function Stepper({ steps, stateLabels, pathLabel, style, ...dataAttribute
         const inner: ReactNode = (
           <>
             {/* The join to the NEXT step, drawn from this one's node outward. */}
+            {/*
+              ⛔ AND A FILTER CHAIN DRAWS NO FILLED JOIN. The solid segment means «walked this
+              far», which is the same claim as «تمّت» made in a line instead of a word — so a
+              repair that removed only the word would leave the picture saying it.
+
+              ⚠️ THE JOIN ITSELF STAYS, unfilled: it is what makes a row of boxes read as one
+              chain, which is the shape owner decision 166 ruling 7 asked for.
+            */}
             {i === steps.length - 1 ? null : (
               <span
                 aria-hidden="true"
-                style={stepJoin(step.state === 'done')}
-                data-join={step.state === 'done' ? 'done' : 'pending'}
+                style={stepJoin(!isFilter && step.state === 'done')}
+                data-join={!isFilter && step.state === 'done' ? 'done' : 'pending'}
               />
             )}
             <span style={stepNode(step.state)} data-node={step.state}>
@@ -197,13 +243,30 @@ export function Stepper({ steps, stateLabels, pathLabel, style, ...dataAttribute
                 {step.note}
               </span>
             ) : null}
+            {/*
+              ⛔ NO STATE WORD ON A FILTER — walk pattern ن٩. «تمّت» and «لم تبدأ» are facts about
+              a path, and a bucket is not on one. The count beside the label is deliberately NOT
+              `aria-hidden`, so a screen reader still hears «جديد ١٤» — which is the whole of what
+              this control offers and all her row asks for.
+
+              ⚠️ `step.note` SURVIVES IN BOTH KINDS: it is the caller's own word for this
+              particular box and was never a progress claim.
+            */}
             <span style={VISUALLY_HIDDEN}>
-              {stateLabels[step.state] ?? step.note ?? ''}
+              {isFilter
+                ? (step.note ?? '')
+                : (stateLabels[step.state] ?? step.note ?? '')}
             </span>
           </>
         );
 
-        const current = step.state === 'current' ? 'step' : undefined;
+        /*
+         * ⚠️ `"step"` MEANS «the current step of a process» AND `"true"` MEANS «the current one
+         * of these». A chosen filter is the second, which is a different statement to a screen
+         * reader and the one that is true of a bucket.
+         */
+        const current =
+          step.state !== 'current' ? undefined : isFilter ? 'true' : 'step';
 
         return (
           <li key={`${step.label}-${i}`} style={stepItem}>

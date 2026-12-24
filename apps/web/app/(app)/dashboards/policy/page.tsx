@@ -262,7 +262,7 @@ export default function PolicyDashboardPage() {
                   <TextInput
                     {...fieldProps}
                     name="renewalWindowDays"
-                    placeholder="90"
+                    /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
                     value={renewalWindowDays}
                     onChange={(e) => setRenewalWindowDays(e.target.value)}
                   />

@@ -1,5 +1,20 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { anchoredCount } from './support/anchored';
+import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
+
+/**
+ * 🔴 THE SUBMIT IS ON THE WIZARD'S LAST STEP — ROW 31.
+ *
+ * The fields are filled across several steps, so by the time a test presses «Register office» the
+ * reader may be standing anywhere. ⚠️ `reveal` walks to whichever step holds it, which is what a
+ * reader does: they finish the form and then submit it.
+ */
+async function revealSubmit(page: Page, label: string): Promise<void> {
+  const button = page.getByRole('button', { name: label });
+  await reveal(page, button);
+  await button.click();
+}
 
 /**
  * MODULE 0-ب ITEM (d) — the registration screen.
@@ -51,7 +66,8 @@ const REFERENCE = {
       code: 'JO',
       nameEn: 'Jordan',
       nameAr: 'الأردن',
-      descriptionAr: 'الدولة التي يقع فيها المكتب. لا يترتّب على اختيارها أيُّ فحص.',
+      descriptionAr:
+        'الدولة التي يقع فيها المكتب. لا يترتّب على اختيارها أيُّ فحص.',
     },
   ],
   cities: [
@@ -60,7 +76,8 @@ const REFERENCE = {
       code: 'AMMAN',
       nameEn: 'Amman',
       nameAr: 'عمّان',
-      descriptionAr: 'المدينة. لا يترتّب على اختيارها أيُّ فحص، ولا تُطابَق مع الدولة.',
+      descriptionAr:
+        'المدينة. لا يترتّب على اختيارها أيُّ فحص، ولا تُطابَق مع الدولة.',
     },
   ],
   banks: [
@@ -210,15 +227,30 @@ async function fillValidForm(page: Page) {
     subdomain: 'new-office',
   };
   for (const [field, v] of Object.entries(value)) {
-    await page.locator(`[data-field="${field}"]`).fill(v);
+    /* 🔴 Row 31 made this form a WIZARD; a field on a later step is mounted and hidden. */
+    await revealAndFill(page, page.locator(`[data-field="${field}"]`), v);
   }
-  await page.locator('[data-field="legalFormId"]').selectOption('lf-1');
-  await page.locator('[data-field="licensingAuthorityId"]').selectOption('auth-1');
-  await page.locator('[data-field="countryId"]').selectOption('c-1');
-  await page.locator('[data-field="cityId"]').selectOption('city-1');
-  await page.locator('[data-field="bankId"]').selectOption('bank-1');
-  await page.locator('[data-field="currencyId"]').selectOption('cur-1');
-  await page.locator('[data-line="MOTOR_COMPREHENSIVE"]').check();
+  await revealAndSelect(
+    page,
+    page.locator('[data-field="legalFormId"]'),
+    'lf-1',
+  );
+  await revealAndSelect(
+    page,
+    page.locator('[data-field="licensingAuthorityId"]'),
+    'auth-1',
+  );
+  await revealAndSelect(page, page.locator('[data-field="countryId"]'), 'c-1');
+  await revealAndSelect(page, page.locator('[data-field="cityId"]'), 'city-1');
+  await revealAndSelect(page, page.locator('[data-field="bankId"]'), 'bank-1');
+  await revealAndSelect(
+    page,
+    page.locator('[data-field="currencyId"]'),
+    'cur-1',
+  );
+  const line = page.locator('[data-line="MOTOR_COMPREHENSIVE"]');
+  await reveal(page, line);
+  await line.check();
 }
 
 test.describe('registering a brokerage office', () => {
@@ -227,7 +259,7 @@ test.describe('registering a brokerage office', () => {
     await mockReads(page);
   });
 
-  test('is sectioned by the data dictionary\'s own groups', async ({ page }) => {
+  test("is sectioned by the data dictionary's own groups", async ({ page }) => {
     await page.goto('/provider-register-office');
     // The person filling this in has the sheet or the certificate in front of them. A form that
     // regroups the fields by what is convenient to render makes them hunt.
@@ -240,13 +272,13 @@ test.describe('registering a brokerage office', () => {
       'Banking',
       'Platform data',
     ]) {
-      await expect(
-        page.getByRole('group', { name: section, exact: true }),
-      ).toBeVisible();
+      const group = page.getByRole('group', { name: section, exact: true });
+      await reveal(page, group);
+      await expect(group).toBeVisible();
     }
   });
 
-  test("explains the value CHOSEN — and the explanation follows the choice", async ({
+  test('explains the value CHOSEN — and the explanation follows the choice', async ({
     page,
   }) => {
     /*
@@ -287,7 +319,11 @@ test.describe('registering a brokerage office', () => {
      *
      * So: «الطبيعي» occurs in lf-1's line alone and «اعتباري» in lf-2's alone.
      */
-    await page.locator('[data-field="legalFormId"]').selectOption('lf-1');
+    await revealAndSelect(
+      page,
+      page.locator('[data-field="legalFormId"]'),
+      'lf-1',
+    );
     await expect(legalForm).toBeVisible();
     await expect(legalForm).toContainText('الطبيعي');
 
@@ -299,7 +335,11 @@ test.describe('registering a brokerage office', () => {
 
     // 4. A LIST THAT CARRIES NO CONSEQUENCE SAYS SO, and it reaches the screen too — this is the half
     //    the owner reversed her own earlier decision to add, so it is the half most worth pinning.
-    await page.locator('[data-field="cityId"]').selectOption('city-1');
+    await revealAndSelect(
+      page,
+      page.locator('[data-field="cityId"]'),
+      'city-1',
+    );
     await expect(
       page.locator('[data-value-description="cityId"]'),
     ).toContainText('لا يترتّب');
@@ -311,10 +351,13 @@ test.describe('registering a brokerage office', () => {
     await page.goto('/provider-register-office');
     // An absent field reads as an oversight; a stated absence reads as a decision — and all three
     // are decisions (71, 67, and "created_by is the server's").
-    await expect(page.getByTestId('status-derived-note')).toContainText(
-      'neither entered nor stored',
-    );
-    await expect(page.getByText('derived from these branches')).toBeVisible();
+    /* 🔴 Both notes sit on their own steps since row 31 made this form a wizard. */
+    const statusNote = page.getByTestId('status-derived-note');
+    await reveal(page, statusNote);
+    await expect(statusNote).toContainText('neither entered nor stored');
+    const branchNote = page.getByText('derived from these branches');
+    await reveal(page, branchNote);
+    await expect(branchNote).toBeVisible();
   });
 
   test('warns that registering creates a tenant, before the first field', async ({
@@ -349,7 +392,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     await expect(page.getByTestId('administrator-grants')).toContainText('45');
     await expect(page.getByTestId('administrator-grants')).toContainText(
@@ -369,7 +412,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
     await expect(page.getByTestId('capital-unrecorded')).toContainText(
       'missing fact about the office',
     );
@@ -393,7 +436,7 @@ test.describe('registering a brokerage office', () => {
         }),
     );
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
     await expect(page.getByTestId('capital-short')).toContainText('4000.000');
     await expect(page.getByTestId('capital-unrecorded')).toHaveCount(0);
   });
@@ -419,7 +462,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     await expect(page.getByTestId('expiry-not-year-end')).toContainText(
       '31 December',
@@ -429,7 +472,9 @@ test.describe('registering a brokerage office', () => {
     await expect(page.getByTestId('registered-office')).toContainText('OFF-1');
   });
 
-  test("renders her sentence - and the art. 3/a citation is lost with it", async ({ page }) => {
+  test('renders her sentence - and the art. 3/a citation is lost with it', async ({
+    page,
+  }) => {
     /*
      * Four different refusals reach this screen and each names what to do about it. Replacing them
      * with "could not register" would make a duplicate establishment number indistinguishable from
@@ -449,7 +494,7 @@ test.describe('registering a brokerage office', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     /*
      * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and it cited a
@@ -457,8 +502,12 @@ test.describe('registering a brokerage office', () => {
      * a registration refused under a named article is a refusal whose reason a reader must be able
      * to look up, and her #32 carries none of it. The repair is a code on that refusal.
      */
-    await expect(page.getByTestId('submit-error')).toContainText('Something went wrong');
-    await expect(page.getByTestId('submit-error')).not.toContainText('art. 3/a');
+    await expect(page.getByTestId('submit-error')).toContainText(
+      'Something went wrong',
+    );
+    await expect(page.getByTestId('submit-error')).not.toContainText(
+      'art. 3/a',
+    );
     /*
      * 🔴 CORRECTED BY OWNER DECISION 172 — the api's own English, on the same screen and for the
      * same reason as the article citation above.
@@ -557,7 +606,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     // THE SAVE SUCCEEDED.
     await expect(page.getByTestId('registered-office')).toBeVisible();
@@ -600,7 +649,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     const marker = page.getByTestId('registration-pack-missing');
     await expect(marker).toBeVisible();
@@ -621,7 +670,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     // Anchored on something that IS visible from the same render, so an unmounted page cannot satisfy
     // the absence.
@@ -668,7 +717,7 @@ test.describe('decision 88 — the registration pack marker', () => {
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register office' }).click();
+    await revealSubmit(page, 'Register office');
 
     const section = page.getByTestId('registration-pack');
     await expect(section).toBeVisible();

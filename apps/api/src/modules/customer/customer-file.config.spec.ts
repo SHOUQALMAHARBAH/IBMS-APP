@@ -127,6 +127,10 @@ describe('the journey — a stage answers for ITSELF', () => {
     rfq: false,
     quotations: false,
     comparison: false,
+    /* Walk finding M19's three — the chain's new tail. */
+    policy: false,
+    claim: false,
+    renewal: false,
   } as const;
 
   it('a brand-new customer is done at `customer` and current at the next stage', () => {
@@ -137,6 +141,11 @@ describe('the journey — a stage answers for ITSELF', () => {
       'done',
       'current',
       'todo',
+      'todo',
+      'todo',
+      'todo',
+      // Walk finding M19's tail — three more `todo`s, which is the same claim about the same
+      // chain: one `current` and everything after it not yet reached.
       'todo',
       'todo',
       'todo',
@@ -235,6 +244,11 @@ describe('the journey — a stage answers for ITSELF', () => {
     // مقارنة», and owner decision 204 ruling 4 AMENDS it to start at the lead: «السلسلة: عميل
     // محتمل ← عميل ← تقييم ← … كما هي بعد ذلك». ⛔ The five behind it are untouched — an
     // amendment that reordered them would be a new ruling wearing an amendment's clothes.
+    //
+    // 🔴 EXTENDED BY WALK FINDING M19, AND THE CLAIM IS UNCHANGED. The chain gained a tail
+    // — policy · claim · renewal — because it used to stop at the comparison, which is before
+    // anything the office is paid for. ⛔ The SEVEN BEFORE THEM ARE IN THE SAME ORDER, which is
+    // what this test is for and what it still asserts.
     expect([...JOURNEY_STAGES]).toEqual([
       'lead',
       'customer',
@@ -243,6 +257,9 @@ describe('the journey — a stage answers for ITSELF', () => {
       'rfq',
       'quotations',
       'comparison',
+      'policy',
+      'claim',
+      'renewal',
     ]);
   });
 });
@@ -263,6 +280,10 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
     rfq: false,
     quotations: false,
     comparison: false,
+    /* Walk finding M19's three — the chain's new tail. */
+    policy: false,
+    claim: false,
+    renewal: false,
   } as const;
 
   it('is the first stage that has not happened', () => {

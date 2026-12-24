@@ -278,17 +278,49 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
                          answer — two copies of a precedence rule disagree the day a type joins one
                          map. `auditTypeWordKey` is that rule, with the same order. */
                       const key = auditTypeWordKey(r.entityType)!;
-                      const label = t('atEntityRef', {
-                        type: t(key),
-                        ref: r.entityId,
-                      });
+                      /*
+                       * 🔴 WALK FINDING A15 — «رقم <uuid>» AND «رقم list» ARE GONE.
+                       *
+                       * `atEntityRef` is «{type} رقم {ref}», and `ref` was the row's raw
+                       * `entityId`. Two shapes reached a reader through it and neither is a
+                       * reference anybody can use:
+                       *
+                       *   · a bare uuid on a row the reader cannot open — this screen's own
+                       *     comment three lines down already says a link cannot be built for
+                       *     most types, so the number named a record and led nowhere;
+                       *   · the literal string `list`, which three services write as the
+                       *     `entityId` of a WHOLE-LIST read (`incident`, `transaction-
+                       *     monitoring`, `dsr`), rendering as «سجل الحادث رقم list».
+                       *
+                       * ⟶ The reference is printed ONLY where it is a LINK — there the number
+                       *   is what the reader is about to follow. Everywhere else the TYPE WORD
+                       *   stands alone, which is the whole of what that cell can honestly say.
+                       *
+                       * ⛔ AND NO WORD WAS WRITTEN FOR THE LIST CASE. «the whole list» has no
+                       * shipped Arabic and a name is not the engineer's to invent (decision 180
+                       * ruling 1); the type word alone is true of a list read and of a record
+                       * read, and the row's ACTION column already says which happened.
+                       */
+                      const typeWord = t(key);
                       /* ⚠️ Only a WORKFLOW type can be linked: `workflowEntityRecordHref`
                          answers for those eighteen and the new words name screens whose route
                          does not take this id. A link built from them would be message 66 §31's
                          dead link again, which reads as a MISSING RECORD. */
-                      const href = isWorkflowEntityType(r.entityType)
-                        ? workflowEntityRecordHref(r.entityType, r.entityId)
-                        : null;
+                      const href =
+                        isWorkflowEntityType(r.entityType) &&
+                        r.entityId !== 'list'
+                          ? workflowEntityRecordHref(r.entityType, r.entityId)
+                          : null;
+                      /* ⚠️ THE LABEL IS DECIDED BY THE LINK, which is why it is computed after
+                         it: the reference number is worth printing exactly where the reader is
+                         about to follow it. */
+                      const label =
+                        href === null
+                          ? typeWord
+                          : t('atEntityRef', {
+                              type: typeWord,
+                              ref: r.entityId,
+                            });
                       return href === null ? (
                         label
                       ) : (

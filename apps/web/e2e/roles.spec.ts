@@ -868,7 +868,7 @@ test('decision 164 — creating a role shows «تم إنشاء الدور بنج
   await expectNone(toast.getByRole('button'), toast);
 });
 
-test('shows the generated machine name before saving, and refuses an unreadable one', async ({
+test('does NOT show the generated machine name, and refuses an unreadable one', async ({
   page,
 }) => {
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
@@ -877,10 +877,28 @@ test('shows the generated machine name before saving, and refuses an unreadable 
   await openRoleCreate(page);
 
   const english = page.locator('[data-create-name-en]');
-  const shown = page.locator('[data-generated-machine-name]');
+
+  /*
+   * 🔴 THE GENERATED IDENTIFIER IS NO LONGER SHOWN, AND THAT WAS DECIDED — MESSAGE 77.
+   *
+   * An `<output data-generated-machine-name>` printed `senior_underwriter` as the reader typed,
+   * under «nothing is written that she never saw». Every clause held and the conclusion showed a
+   * broker a snake_case identifier on a form about naming a role; her own sentence for this
+   * screen is that the programmatic name does not belong on it.
+   *
+   * ⛔ NOTHING ABOUT THE IDENTIFIER CHANGED — still derived from the English name, still
+   * immutable, still what lands in every audit row — so what this test asserts now is the
+   * REFUSAL, which is the half that protects the reader, and the derivation is pinned by
+   * `role-name`'s own unit tests rather than by a label on a screen.
+   */
+  /* ⚠️ ANCHORED ON THE BOX ITSELF, from the same render — `check:absence`'s own rule: an
+     absence with nothing positive before it cannot tell «correctly withheld» from «never
+     rendered», and the panel having opened is exactly what makes this absence mean something. */
+  await expect(english).toBeVisible();
+  await expect(page.locator('[data-generated-machine-name]')).toHaveCount(0);
 
   await english.fill('Senior Underwriter');
-  await expect(shown).toHaveText('SENIOR_UNDERWRITER');
+  await expect(page.locator('[data-machine-name-problem]')).toHaveCount(0);
 
   // Arabic in the English-name field folds to nothing — the measured real-world failure. The form
   // must refuse rather than store an identifier nobody can read back to a role.
@@ -895,7 +913,7 @@ test('shows the generated machine name before saving, and refuses an unreadable 
   await expect(page.locator('[data-machine-name-problem]')).toBeVisible();
 
   await english.fill('HR');
-  await expect(shown).toHaveText('HR');
+  /* ⚠️ Two letters are enough to derive an identifier from, so the sentence goes. */
   await expect(page.locator('[data-machine-name-problem]')).toHaveCount(0);
 });
 
@@ -948,11 +966,26 @@ test('deleting a role withdraws it immediately, and says what that means first',
   await page.goto('/settings/roles');
   await page.locator(`[data-delete-role="${CUSTOM_ROLE.name}"]`).click();
 
-  // The confirmation states the two consequences the owner accepted, rather than asking to reassign.
-  const confirm = page.locator(`[data-delete-confirm="${CUSTOM_ROLE.name}"]`);
+  /*
+   * The confirmation states the two consequences the owner accepted, rather than asking to
+   * reassign.
+   *
+   * 🔴 AND IT IS A DIALOG SINCE 2026-12-22 — walk finding A25: «التأكيد يظهر أعلى الصفحة والموظف
+   * في أسفلها — يضغط ولا يرى شيئاً». It was a `<section>` after the table, so a reader at the
+   * bottom of a long role list pressed «حذف» and saw nothing. ⟶ `ConfirmButton`.
+   *
+   * ⛔ THE PROPERTY BELOW IS UNCHANGED — the two consequences are still asserted, and the role is
+   * still named. Only where the words live moved.
+   */
+  const confirm = page.locator('[data-testid^="role-delete-"][role="dialog"]');
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(/no reassignment|بلا إعادة إسناد/);
-  await confirm.locator('[data-confirm-delete]').click();
+  /* ⚠️ AND THE DIALOG NAMES THE ROLE — by its DISPLAY name, «Claims Triage Desk», not its machine
+     name `CLAIMS_TRIAGE_DESK`, which my first draft asserted. That is the heading going through
+     `roleLabel`, which is right: «never show an internal id» is this product's own rule, and a
+     confirmation that named the machine value would be breaking it at the moment of deletion. */
+  await expect(confirm).toContainText(CUSTOM_ROLE.nameEn);
+  await confirm.locator('[data-confirm="true"]').click();
   await expect.poll(() => deleted).toBe(CUSTOM_ROLE.id);
 });
 
@@ -995,7 +1028,11 @@ test('opens on the LIST of roles, with the create form behind a named control', 
   await mockRoles(page);
   await page.goto('/settings/roles');
 
-  const createForm = page.locator('form:has([data-generated-machine-name])');
+  /* ⚠️ IDENTIFIED BY THE SLOT THAT SURVIVED, not by the `<output>` that was deliberately
+     removed: `data-machine-name-slot` is always rendered on this form — its own comment says
+     why, a conditional element in a long child list being a reconciliation hazard — so it is
+     the stable way to name «the create form». */
+  const createForm = page.locator('form:has([data-machine-name-slot])');
   const table = page.locator('table');
 
   // The list is what the screen opens on; the form is not on it.
@@ -1842,3 +1879,4 @@ test.describe('@screens the per-screen grant control', () => {
     await expect(row.getByTestId('screen-revoke-/invoices')).toBeDisabled();
   });
 });
+

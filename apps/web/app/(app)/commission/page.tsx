@@ -21,6 +21,7 @@ import { CommissionRateForm } from '../../../components/finance/CommissionRateFo
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { insurerDisplayName } from '../../../lib/i18n/names';
 import { formatDate } from '../../../lib/i18n/format';
 import { lineDisplayName } from '../../../lib/i18n/names';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
@@ -194,7 +195,20 @@ export default function CommissionRatesPage() {
                   id: r.id,
                   /* ⛔ THE INSURER'S NAME AS ENTERED — decision 192 ruling 6. `Pipeline` wraps it
                      in its own `<bdi>`, which is the bidi boundary this cell needed. */
-                  name: r.insurerName,
+                  /*
+                   * 🔴 WALK FINDINGS F6 AND M15, PATTERN ن٦ — «أسماء الشركات إنجليزية
+                   * («Manara Insurance (demo)» · «Jordan Insurance Company»)».
+                   *
+                   * ⚠️ THE ARABIC NAME WAS NEVER MISSING FROM THE DATA: every demo insurer
+                   * carries `legalNameAr`. This payload simply had no field to carry it, so the
+                   * screen printed the Latin name because it was the only one it had. ⟶ The api
+                   * sends `insurerNameAr` from `resolveInsurerNamePair` now, and the resolver
+                   * nine other screens already use picks the reader's own.
+                   */
+                  name: insurerDisplayName(
+                    { name: r.insurerName, nameAr: r.insurerNameAr },
+                    language,
+                  ),
                   cells: [
                     /*
                       🔴 §3 FINDING 10 — «كل الجدول بالانجليزي». This rendered `insuranceLine`,

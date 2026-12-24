@@ -45,7 +45,7 @@ export class PlanningExportService {
 
     const [lineGroups, insurerGroups, crossTableRows, marketRows] =
       await Promise.all([
-        this.portfolioRepo.groupByLine(),
+        this.portfolioRepo.groupByLine(PORTFOLIO_ANALYSIS_READ_LIMIT),
         this.portfolioRepo.groupByInsurerId(),
         this.portfolioRepo.findPoliciesForCrossTableGrouping(
           PORTFOLIO_ANALYSIS_READ_LIMIT,
@@ -59,7 +59,7 @@ export class PlanningExportService {
      * necessarily the breakdown's (a scored insurer this office placed nothing with this month has
      * no breakdown row), so the union is what has to be asked for, and asking twice would be two
      * queries for one fact. */
-    const insurerNameById = await this.insurerRepo.namesForInsurerIds([
+    const insurerNameById = await this.insurerRepo.namePairsForInsurerIds([
       ...insurerGroups.map((g) => g.key),
       ...marketRows.map((r) => r.insurerId),
     ]);

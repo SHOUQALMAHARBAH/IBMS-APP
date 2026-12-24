@@ -99,6 +99,57 @@ export class RecordFileRepository {
     return this.prisma.client.interaction.count({ where: { customerId } });
   }
 
+  /* ---- walk finding M19: the four halves of the file that were missing ---------------- */
+
+  countPoliciesForCustomer(customerId: string): Promise<number> {
+    return this.prisma.client.policy.count({ where: { customerId } });
+  }
+
+  countClaimsForCustomer(customerId: string): Promise<number> {
+    return this.prisma.client.claim.count({ where: { customerId } });
+  }
+
+  countInvoicesForCustomer(customerId: string): Promise<number> {
+    return this.prisma.client.invoice.count({ where: { customerId } });
+  }
+
+  countComplaintsForCustomer(customerId: string): Promise<number> {
+    return this.prisma.client.complaint.count({ where: { customerId } });
+  }
+
+  /*
+   * ⚠️ A RENEWAL CASE HANGS OFF THE POLICY, NOT THE CUSTOMER. `RenewalCase` carries
+   * `policyId @unique` and no `customerId`, so the customer reaches it through the policy —
+   * ⛔ never by adding a second owner column, which would be one fact with two homes and could
+   * disagree the first time a policy is transferred.
+   */
+  /*
+   * ⚠️ AND AN OPPORTUNITY REACHES THE SAME THREE THROUGH ITS POLICY. `Policy.opportunityId`
+   * is `@unique`, so the join is exact rather than a best guess — which is why the opportunity's
+   * own journey gets a real tail instead of three permanently grey boxes.
+   */
+  countPoliciesForOpportunity(opportunityId: string): Promise<number> {
+    return this.prisma.client.policy.count({ where: { opportunityId } });
+  }
+
+  countClaimsForOpportunity(opportunityId: string): Promise<number> {
+    return this.prisma.client.claim.count({
+      where: { policy: { opportunityId } },
+    });
+  }
+
+  countRenewalCasesForOpportunity(opportunityId: string): Promise<number> {
+    return this.prisma.client.renewalCase.count({
+      where: { policy: { opportunityId } },
+    });
+  }
+
+  countRenewalCasesForCustomer(customerId: string): Promise<number> {
+    return this.prisma.client.renewalCase.count({
+      where: { policy: { customerId } },
+    });
+  }
+
   /* ---- an opportunity's file --------------------------------------------------------- */
 
   countRfqsForOpportunity(opportunityId: string): Promise<number> {

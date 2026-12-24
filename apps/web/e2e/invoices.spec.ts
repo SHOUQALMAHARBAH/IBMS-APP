@@ -182,10 +182,17 @@ test('a finance officer records a RECEIPT from this screen, with her word on the
   });
 
   await page.goto('/invoices');
+  /* ⟶ THE RECEIPT FORM IS IN THE ROW'S PANEL since walk finding F4 (pattern ن٣): «نموذج القبض
+     كله … داخل خلية الجدول في كل صفّ: الصفّ بطول ٤٠٠ نقطة». ⛔ Every assertion below is
+     unchanged. */
+  await page.locator('[data-open-receipt="inv-1"]').click();
+  await expect(page.locator('[role="dialog"]')).toBeVisible();
   await page.getByLabel('Instalment amount').fill('1100.000');
   await page.getByLabel('Payment reference').fill('BANK-77120');
   // HER WORD — «تسجيل قبض» / its English mirror, on the invoice screen.
-  await page.getByRole('button', { name: 'Record a receipt' }).click();
+  /* ⚠️ BY ITS HOOK — the ROW's trigger carries the same shipped word («تسجيل قبض»), which is
+     right for a reader (195/2: the button names its act) and ambiguous for a locator. */
+  await page.locator('[data-record-receipt="inv-1"]').click();
 
   await expect.poll(() => body?.amount).toBe('1100.000');
   // THE REFERENCE IS THE IDEMPOTENCY KEY, so it must reach the server.
@@ -268,6 +275,9 @@ test('⛔ each act is gated on its OWN code — the read alone offers neither', 
   const customer = page.locator('[data-pipeline-name="inv-1"]');
   await expect(customer).toHaveText('Nasser Trading Co');
   // AND NEITHER ACT IS OFFERED. Anchored on the row, which is outside the set asserted absent.
+  /* ⚠️ AND THE OPENER IS ABSENT TOO, which is the one that matters since walk finding F4: a
+     reader offered the button would reach the form behind it. */
+  await expectNone(page.locator('[data-open-receipt="inv-1"]'), customer);
   await expectNone(page.locator('[data-record-receipt="inv-1"]'), customer);
   await expectNone(page.locator('[data-record-remittance="inv-1"]'), customer);
   await expectNone(page.locator('[data-reconcile="inv-1"]'), customer);
@@ -318,6 +328,16 @@ test('… and the SAME reader still gets the receipt control, so the test above 
   await mockInvoices(page);
 
   await page.goto('/invoices');
+  /*
+   * 🔴 THE CONTROL IS THE OPENER NOW — WALK FINDING F4, PATTERN ن٣, 22 December. The whole
+   * receipt form used to be in this cell («نموذج القبض كله … داخل خلية الجدول في كل صفّ:
+   * الصفّ بطول ٤٠٠ نقطة»); the cell is one named button and the form is a `SidePanel`.
+   *
+   * ⛔ THE PROPERTY IS UNCHANGED AND IS STILL THE NON-VACUITY HALF: this reader IS offered the
+   * act they hold. Pressing it and finding the form is what proves the button is not a stub.
+   */
+  await expect(page.locator('[data-open-receipt=\"inv-1\"]')).toBeVisible();
+  await page.locator('[data-open-receipt=\"inv-1\"]').click();
   await expect(page.locator('[data-record-receipt=\"inv-1\"]')).toBeVisible();
 });
 

@@ -53,7 +53,10 @@ it('releases every demo login from a prompt nobody can answer', async () => {
     url.includes('ibms_test'),
     `DATABASE_URL points at what looks like the TEST database (${url.replace(/:[^:@]*@/, ':***@')}). This script is for the dev database — run it through the api workspace script, which loads .env.`,
   ).toBe(false);
-  expect(url.length, 'DATABASE_URL is not set; run this through `npm run demo:release -w api`').toBeGreaterThan(0);
+  expect(
+    url.length,
+    'DATABASE_URL is not set; run this through `npm run demo:release -w api`',
+  ).toBeGreaterThan(0);
 
   const prisma = new PrismaClient();
   try {
@@ -73,7 +76,8 @@ it('releases every demo login from a prompt nobody can answer', async () => {
     }
 
     console.log(`Releasing ${locked.length} demo account(s):`);
-    for (const u of locked) console.log(`  ${u.email}  (mfaEnabled=${u.mfaEnabled})`);
+    for (const u of locked)
+      console.log(`  ${u.email}  (mfaEnabled=${u.mfaEnabled})`);
 
     const ids = locked.map((u) => u.id);
     const removed = await prisma.mfaCredential.deleteMany({

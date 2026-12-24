@@ -191,6 +191,33 @@ export function setUserActive(
 }
 
 /**
+ * 🔴 CLEAR THIS PERSON'S PAIRED AUTHENTICATOR — WALK FINDING S7.
+ *
+ * *«ولا «إعادة ضبط المصادقة» … فمن فقد تطبيقه لا طريق له»*. Until this landed, the only repair was
+ * a command-line script that reaches seeded accounts only.
+ *
+ * ⛔ `user.mfa.reset`, A SEPARATE CODE FROM `user.manage` — whoever may provision an account is not
+ * thereby able to take a second factor off one. And it is held by NO role on the day it ships: the
+ * owner's answer is *«كل مكتب يقرّر (القاعدة ١٣١). أخضر، بلا دور.»*
+ *
+ * ⚠️ THE REASON IS REQUIRED BY THE SERVER, at ten characters after trimming — decision 188 ruling
+ * 1's floor, reused rather than re-argued. The screen asks for it rather than letting the submit
+ * fail: a refusal the reader could have been spared is one this product tries not to show.
+ */
+export function resetSecondFactor(
+  userId: string,
+  reason: string,
+): Promise<{
+  userId: string;
+  credentialsRemoved: number;
+  sessionsEnded: number;
+}> {
+  return apiPost(`/admin/users/${encodeURIComponent(userId)}/mfa/reset`, {
+    reason,
+  });
+}
+
+/**
  * Rename and retire, the other half of the four-action scheme.
  *
  * `.update` and `.deactivate` are separate codes from `.create`, so a role can be given one without

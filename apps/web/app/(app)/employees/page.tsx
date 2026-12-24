@@ -298,6 +298,16 @@ export default function EmployeesPage() {
         setMessage(t('empCreatedPerson'));
       }
       resetForm();
+      /*
+       * 🔴 THE PANEL CLOSES — WALK FINDING A16 AND PATTERN ن٢. «ونجح («تم تسجيل الشخص»). لكن
+       * الرسالة لا تُرى واللوحة تبقى مفتوحة بنموذج فارغ.»
+       *
+       * The sentence was right, the ACT was right, and neither reached the reader: `message`
+       * rendered INSIDE the panel, below the submit button, so a reader who had just pressed save
+       * was looking at an empty form with a confirmation off the bottom of it. ⟶ The panel closes
+       * and the sentence goes where the reader now is — above the list, with the new row in it.
+       */
+      setPanelOpen(false);
       await load();
     } catch (err) {
       setCreateError(actionErrorText(err, t, 'empCreateError'));
@@ -365,12 +375,29 @@ export default function EmployeesPage() {
         title={t('empHeading')}
         description={t('empIntro')}
         createAction={
-          <Button onClick={() => setPanelOpen(true)} data-testid="emp-new">
+          <Button
+            onClick={() => {
+              /* ⚠️ THE PREVIOUS CONFIRMATION GOES WHEN A NEW ONE IS STARTED. Without this,
+                 «تم تسجيل الشخص» sits above the list while the reader fills the next form —
+                 a sentence about a record they are no longer looking at. */
+              setMessage(null);
+              setPanelOpen(true);
+            }}
+            data-testid="emp-new"
+          >
             {t('empCreateHeading')}
           </Button>
         }
         above={
-          listsMissing ? (
+          /* 🔴 THE CONFIRMATION, WHERE THE READER LANDS — walk finding A16 and pattern ن٢. ⚠️ It
+             is checked BEFORE `listsMissing`: a reference list that did not load is a standing
+             condition of the screen, and the thing that just happened is what a reader needs
+             first. */
+          message ? (
+            <p role="status" style={successStyle} data-testid="emp-created">
+              {message}
+            </p>
+          ) : listsMissing ? (
             /* ⚠️ `--ink-muted` is what this already used, and it is a STATUS rather than an error:
                some reference list did not load, so the form can still be used for everything that
                does not depend on it. */
@@ -798,11 +825,11 @@ export default function EmployeesPage() {
                 )}
 
                 {createError ? <ErrorState title={createError} /> : null}
-                {message ? (
-                  <p role="status" style={successStyle}>
-                    {message}
-                  </p>
-                ) : null}
+                {/* ⛔ THE SUCCESS SENTENCE IS NOT HERE ANY MORE — walk finding A16. It rendered
+                    below the submit button of a panel that stayed open, which is the one place
+                    the reader who pressed save was not looking. It is in the list's `above` slot
+                    now. ⚠️ `createError` STAYS: a refusal belongs beside the form it refused,
+                    because the reader has to correct something in it. */}
                 <Button
                   type="submit"
                   variant="primary"

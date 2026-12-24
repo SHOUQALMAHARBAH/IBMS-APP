@@ -7,6 +7,10 @@ import { apiGet } from '../auth/api-client';
 
 export interface PortfolioBreakdownRow {
   key: string;
+  /** The same group in Arabic, or `null` — walk finding M8. `byLine` computes it from the
+   *  group's own rows; `byInsurer` resolves it from the catalogue; the two cross-table
+   *  breakdowns carry `null`, because an enum and a branch name are different questions. */
+  keyAr: string | null;
   policyCount: number;
   totalIssuedPremiumJod: string;
 }

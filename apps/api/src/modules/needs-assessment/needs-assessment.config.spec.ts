@@ -4,6 +4,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   COVERAGE_LINES,
   NEEDS_ASSESSMENT_QUESTIONS,
+  questionsFor,
   deriveRecommendedCoverageLines,
   parseQuestionnaireAnswers,
   type QuestionnaireAnswers,
@@ -209,5 +210,39 @@ describe('the risk questionnaire reads in Arabic', () => {
       digest,
       "an Arabic questionnaire prompt was reworded — that text is the owner's, so restore it or have her re-supply it and move this digest deliberately",
     ).toBe('b4bc3e628ee7681b4fa84b0bb3cce4d9d9d733f47b1837e0da123cd36c4adbe1');
+  });
+});
+
+describe('walk finding L15 — an individual gets their own questionnaire', () => {
+  it('🔴 every question in the register is declared as being about a business', () => {
+    /*
+     * ⚠️ THIS IS A MEASUREMENT, NOT A PREFERENCE. All thirteen are phrased about «it» —
+     * premises, stock, staff, machinery, a fleet, goods in transit, professional advice, group
+     * medical and life cover — and before this row an INDIVIDUAL was asked all of them.
+     */
+    expect(
+      NEEDS_ASSESSMENT_QUESTIONS.every((q) =>
+        q.appliesTo.includes('CORPORATE'),
+      ),
+    ).toBe(true);
+  });
+
+  it('⛔ an individual is asked NOTHING, rather than being asked a business survey', () => {
+    /*
+     * 🔴 THE EMPTY SET IS THE POINT AND IT IS NOT A GAP IN THIS TEST. The individual's
+     * questions are a sentence a client is read aloud, which the OWNER words — decision 180
+     * ruling 1 gives the engineer refusals and errors, not prompts. ⛔ So the api REFUSES, and
+     * the questions are a reported empty cell in `docs/questions-for-owner-after-77.md`.
+     *
+     * ⚠️ The day she writes them, this test fails and is UPDATED with its claim intact — the
+     * `record-file-shape` correction earlier in this message is the same shape.
+     */
+    expect(questionsFor('INDIVIDUAL')).toEqual([]);
+  });
+
+  it('⚠️ a corporate customer still gets the whole register, unchanged', () => {
+    expect(questionsFor('CORPORATE')).toHaveLength(
+      NEEDS_ASSESSMENT_QUESTIONS.length,
+    );
   });
 });

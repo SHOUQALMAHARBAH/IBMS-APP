@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+import { hasPermission } from '../../../lib/auth/permissions';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
   listPolicies,
@@ -16,6 +17,7 @@ import {
   Form,
   TextInput,
 } from '../../../components/ui';
+import { formatDate } from '../../../lib/i18n/format';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import type { CSSProperties } from 'react';
@@ -74,10 +76,23 @@ export default function PoliciesPage() {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
 
+  /*
+   * 🔴 WALK FINDING M19 — `?customerId=` NARROWS THIS LIST.
+   *
+   * The customer file's counted tab links here with that parameter, and before this row the
+   * screen ignored it: the reader pressed a tab counting four records and arrived at every
+   * record in the office. A link whose destination answers a different question from the count
+   * beside it is the dead-link class decision 197 and walk finding S3 each cost a row to fix.
+   *
+   * ⚠️ THE API HAS ALWAYS TAKEN IT — this screen simply never asked.
+   */
+  const customerId = useSearchParams().get('customerId') ?? '';
+
   const loadPolicies = useCallback(
     async (term: string, statusFilter: PolicyStatus | '', nextPage = 0) => {
       try {
         const result = await listPolicies({
+          ...(customerId ? { customerId } : {}),
           ...(term ? { search: term } : {}),
           ...(statusFilter ? { status: statusFilter } : {}),
           ...(nextPage ? { page: nextPage } : {}),
@@ -98,7 +113,8 @@ export default function PoliciesPage() {
         );
       }
     },
-    [t],
+    /* `customerId` is in the deps because the list it asks for changes with it. */
+    [t, customerId],
   );
 
   function onSearchSubmit(e: FormEvent) {
@@ -187,6 +203,21 @@ export default function PoliciesPage() {
             t('policiesCustomerLabel'),
             t('policiesLineLabel'),
             t('policyStatusLabel'),
+            /*
+             * 🔴 WALK FINDING P6 — A POLICY'S END DATE IS ON ITS LIST, NOT ONLY IN ITS FILE.
+             *
+             * The list named the customer, the line and the status, and the one fact a broker
+             * scans a policy list FOR — when it runs out — was a click away on every row.
+             * `policySectionExpiry` has shown it on the FILE since message 60; a list of twenty-five
+             * policies answered «which of these is about to expire» with twenty-five clicks.
+             *
+             * ⛔ AND THE WORD IS NOT WRITTEN HERE. `providerOfficesColExpiry` is the owner's own
+             * «تاريخ الانتهاء», already shipped AS A COLUMN HEADING for exactly this fact. ⚠️ Its key
+             * names another screen, and that is deliberately preferred to minting a second key
+             * carrying the same Arabic: a hand copy is a second home for one fact, and the first
+             * reworded one would let the two disagree.
+             */
+            t('providerOfficesColExpiry'),
           ],
           rows:
             policies === null
@@ -201,6 +232,11 @@ export default function PoliciesPage() {
                     </bdi>,
                     <bdi key="line">{lineDisplayName(policy, language)}</bdi>,
                     t(POLICY_STATUS_LABEL_KEY[policy.status]),
+                    /* ⚠️ `commonEmptyField` for a policy with no end date yet — ⛔ never a dash,
+                       which reads as «there is none» rather than «not entered». */
+                    policy.expiryDate
+                      ? formatDate(policy.expiryDate, language)
+                      : t('commonEmptyField'),
                   ],
                 })),
           loadError,
@@ -249,7 +285,24 @@ export default function PoliciesPage() {
                be decision 153 ruling 1's two copies in one viewport. ⛔ And no `daysInStage`: the
                api sends no stage-entry timestamp, so the figure could only be invented. */
             action: undefined,
-            empty: isFiltered ? t('policiesNoneMatch') : t('policiesNoneYet'),
+            /*
+             * 🔴 DECISION 209, Q8 — AN EMPTY LIST SAYS WHICH EMPTY IT IS.
+             *
+             * Three different facts used to share two sentences: «no policy matches this search»,
+             * «the office has issued none yet», and «you own no customers, so none of the
+             * office's policies are yours». The third rendered as the second, which tells a
+             * claims officer the office has issued nothing — false, and the reason her walk read
+             * this screen as broken.
+             *
+             * ⛔ THE LIST IS NOT WIDENED AND NOTHING IS GRANTED. `policy.all-owners.read` already
+             * exists and decision 209 leaves who holds it to each office (rule 131); this is the
+             * screen saying what it is showing.
+             */
+            empty: isFiltered
+              ? t('policiesNoneMatch')
+              : hasPermission(user, 'policy.all-owners.read')
+                ? t('policiesNoneYet')
+                : t('policiesNoneForYourCustomers'),
             stripLabel: t('policiesStatusFilterLabel'),
             terminalStripLabel: t('policiesStatusFilterLabel'),
             stageStates: {

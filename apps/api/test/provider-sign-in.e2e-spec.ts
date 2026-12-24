@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { createTestApp } from './utils/test-app';
 import { rawPrisma } from './tenant-prisma';
+import { freshTotp } from './utils/totp';
 
 /**
  * MODULE 0-ب ITEM (a) — THE PROVIDER CAN SIGN IN, PROVEN OVER REAL HTTP.
@@ -199,7 +199,7 @@ describe('the provider operator account', () => {
       .set('Authorization', bearer)
       .send({
         credentialId: eb.credentialId,
-        code: authenticator.generate(secret),
+        code: await freshTotp(secret),
       })
       .expect(200);
 
@@ -224,7 +224,7 @@ describe('the provider operator account', () => {
       .post('/auth/mfa/totp/challenge/verify')
       .send({
         mfaChallengeToken: challenge.mfaChallengeToken,
-        code: authenticator.generate(secret),
+        code: await freshTotp(secret),
       })
       .expect(200);
     const finalToken = (verified.body as { accessToken: string }).accessToken;

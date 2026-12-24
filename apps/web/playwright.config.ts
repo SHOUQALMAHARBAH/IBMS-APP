@@ -31,7 +31,40 @@ export default defineConfig({
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      /*
+       * 🔴 THE LIVE ACT e2es GET 120s, AND THE REASON IS WALK FINDING A0's OWN GUARD.
+       *
+       * Every spec under `e2e/live/` signs in through the REAL `/login` with a REAL TOTP code, and
+       * `MfaCredential.lastAcceptedTotpStep` now refuses a step already spent. A TOTP step is
+       * thirty seconds wide, so a spec that signs in twice — once in the browser and once on the
+       * wire for a `Bearer` token — waits out a window it cannot shorten.
+       *
+       * ⚠️ MEASURED RATHER THAN GUESSED: `claim-notify`'s home test ran 29.2s, then 29.6s, then
+       * 30.1s on three consecutive runs and failed the third. ⛔ The default 30s was not catching a
+       * defect — it was timing the TOTP clock, and a gate that goes red for elapsed time rather
+       * than for a defect trains people to ignore it (`meta/lex/definition-of-done.md`).
+       *
+       * ⛔ AND THE FIX IS NOT TO RE-USE THE CODE. Re-using it is exactly what the api now refuses,
+       * which is the product being right — the harness waits, as a person would.
+       */
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      timeout: 120_000,
+      testMatch: /live[\\/].*\.live\.spec\.ts$/,
+    },
+    {
+      /*
+       * Every other spec, on the default budget. ⛔ The raise is NOT given to the fixture suite:
+       * those specs answer their own routes from memory and nothing in them waits on a clock, so a
+       * 120s budget there would hide a hang instead of reporting it.
+       */
+      name: "chromium-fixtures",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: /live[\\/].*\.live\.spec\.ts$/,
+    },
+  ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {

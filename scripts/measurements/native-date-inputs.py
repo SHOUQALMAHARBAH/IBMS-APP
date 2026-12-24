@@ -7,24 +7,43 @@ Owner decision 199 ruling 2 item 12: *«Date fields show `mm/dd/yyyy`: use the d
 and reported the row done. On 14 December the coordinator opened the proof shot of `/audit-trail`
 and read two date fields showing `mm/dd/yyyy` and `03/04/2026`.
 
-⟶ Both of those ARE the primitive. `DateField`/`DateInput` wrap `<input type="date">` deliberately,
-  and their own headers argue it at length: a hand-built calendar would have to invent the Arabic
-  month and weekday vocabulary, which decision 125 forbids. The browser renders the placeholder in
-  ITS OWN order, which no page setting reaches — measured in Chromium with `lang` unset, `en-GB`
-  and `ar-JO`, all three identical. So what the primitive adds is the ECHO: the chosen day printed
-  through `formatDate` in the shape decision 156 ruled, so `03/04` cannot be read as 4 March when
-  3 April was meant.
+⟶ Both of those ARE the primitive. `DateField`/`DateInput` wrapped `<input type="date">`
+  deliberately, and their own headers argued it at length: a hand-built calendar would have to
+  invent the Arabic month and weekday vocabulary, which decision 125 forbids. The browser renders
+  the placeholder in ITS OWN order, which no page setting reaches — measured in Chromium with
+  `lang` unset, `en-GB` and `ar-JO`, all three identical. So what the primitive added was the ECHO.
 
-**So the sweep was right and nothing holds it.** A new screen written next month with a bare
+**So the sweep was right and nothing held it.** A new screen written next month with a bare
 `<input type="date">` or a `<TextInput type="date">` loses the echo, and nothing fails. That is
-what this is: the sweep, turned into a floor.
+what this started as: the sweep, turned into a floor.
+
+## 🔴 AND ON 22 DECEMBER THE OWNER'S WALK FOUND IT PASSING WITH TEN ON SCREEN
+
+Her pattern ن٧: *«شهر/يوم/سنة: none left»* — and this gate read clean while six screens drew
+exactly that, **because it HELD the primitive and the primitive WAS the native box**. Translating
+the browser's order was the furthest that design could go; it is not where she asked it to stop.
+
+⟶ `DateBox` draws the visible box itself now — an ordinary text input whose `placeholder` is the
+  owner's own «سنة-شهر-يوم», which is the order the VALUE is in — and the browser's calendar is
+  kept behind a button on one picker-only input that draws nothing.
+
+⚠️ **So the non-vacuity floor INVERTED, and that is the interesting half.** It used to be
+«≥2 native inputs in the primitive»; it is now «EXACTLY 1, and it must be aria-hidden, out of the
+tab order, and wearing the invisible-picker style» — plus the visible box must carry the owner's
+own order. A gate whose floor was left at «≥2» would have failed this change; a gate whose floor
+was simply deleted would pass a primitive that handed the box back to the browser.
 
 ## WHAT IT REFUSES
 
   1. `type="date"` anywhere outside the ONE primitive file.
   2. A TEXT input wearing a date placeholder — `/dashboards/policy` had two, carrying a
      «YYYY-MM-DD» hint, and a reader cannot tell those from a date control except by the calendar
-     not opening.
+     not opening. ⚠️ **This rule survives ن٧ UNCHANGED and reads oddly now**, because the product's
+     own date box IS a text input with that very placeholder. The distinction is the primitive: a
+     screen hand-rolling the same pair gets no echo, no bounds and no calendar — the same loss as
+     before, differently spelled.
+  3. In the primitive itself: more or fewer than one native input, a surviving native input a
+     reader can see or reach, or a visible box that does not ask in the owner's own order.
 
 ## ⛔ COMMENTS ARE STRIPPED FIRST, AND THAT IS NOT OPTIONAL
 
@@ -388,18 +407,51 @@ def main():
     native_in_primitive = sum(
         1 for line in primitive_source.splitlines() if NATIVE.search(line)
     )
-    if native_in_primitive < 2:
+    if native_in_primitive != 1:
         say("REFUSED: the matcher finds %d native date input(s) in the primitive itself."
             % native_in_primitive)
-        say("`DateField` and `DateInput` each render exactly one, so the floor is 2. Fewer")
-        say("means the MATCHER broke, which reads exactly like a clean sweep.")
+        say("Since walk pattern n7 the primitive renders EXACTLY ONE, and it is the picker-only")
+        say("input behind the calendar button. Zero means the MATCHER broke, which reads exactly")
+        say("like a clean sweep; more than one means the visible box went back to being the")
+        say("browser's, which is the defect this gate was re-pointed at.")
+        return 1
+
+    # THE ONE NATIVE INPUT LEFT MUST DRAW NOTHING. It exists so `showPicker()` has something to be
+    # called on, in the reader's own month and weekday vocabulary (decision 125). An input that
+    # lost its `aria-hidden` is one a reader can reach and type a browser-ordered date into --
+    # which is the whole finding, back on one screen instead of all of them.
+    picker_lines = [
+        i for i, line in enumerate(primitive_source.splitlines()) if NATIVE.search(line)
+    ]
+    picker_block = "\n".join(
+        primitive_source.splitlines()[max(0, picker_lines[0] - 12) : picker_lines[0] + 12]
+    )
+    for needle, why in (
+        ('aria-hidden', "the surviving native input is not aria-hidden"),
+        ('tabIndex={-1}', "the surviving native input is still in the tab order"),
+        ('dateBoxPicker', "the surviving native input is not styled as the invisible picker"),
+    ):
+        if needle not in picker_block:
+            say("REFUSED: %s." % why)
+            say("It is kept ONLY as the thing `showPicker()` opens; anything a reader can see or")
+            say("reach is a box drawn in the user agent's own order, which is walk pattern n7.")
+            return 1
+
+    # AND THE VISIBLE BOX MUST BE THE PRODUCT'S OWN, asked for in the product's own order. Without
+    # this the primitive could drop the text input entirely and every assertion above would still
+    # pass on a screen with no date control at all.
+    if "placeholder={t('dashDatePlaceholder')}" not in primitive_source:
+        say("REFUSED: the primitive's visible box does not carry the owner's own date order.")
+        say("`dashDatePlaceholder` is <<sana-shahr-yawm>> / YYYY-MM-DD -- the order the VALUE is")
+        say("in. A box that asks for some other order is the defect under a different name.")
         return 1
 
     sites, scanned = findings()
 
     say("native date inputs outside %s" % PRIMITIVE.as_posix())
     say("  files scanned        : %d   (comments stripped first)" % scanned)
-    say("  in the primitive     : %d   (the non-vacuity floor is 2)" % native_in_primitive)
+    say("  in the primitive     : %d   (exactly 1 -- the picker behind the button)"
+        % native_in_primitive)
     say("  sites found          : %d   (budget %d)" % (len(sites), BUDGET))
 
     if sites:

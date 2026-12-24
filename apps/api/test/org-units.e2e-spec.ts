@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { createTestApp } from './utils/test-app';
 import { rawPrisma } from './tenant-prisma';
+import { freshTotp } from './utils/totp';
 
 /**
  * Departments and branches — THE FOUR-ACTION PILOT.
@@ -93,7 +93,7 @@ async function makeUserWith(codes: string[], label: string): Promise<string> {
     .set(bearer(first))
     .send({
       credentialId: enrolled.credentialId,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
   const again = await request(app!.getHttpServer())
@@ -105,7 +105,7 @@ async function makeUserWith(codes: string[], label: string): Promise<string> {
     .send({
       mfaChallengeToken: (again.body as { mfaChallengeToken: string })
         .mfaChallengeToken,
-      code: authenticator.generate(secret),
+      code: await freshTotp(secret),
     })
     .expect(200);
   return (challenge.body as { accessToken: string }).accessToken;

@@ -24,6 +24,8 @@ import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util'
 import {
   deriveRecommendedCoverageLines,
   parseQuestionnaireAnswers,
+  questionsFor,
+  type NeedsAssessmentQuestion,
 } from './needs-assessment.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateNeedsAssessmentDto } from './dto/create-needs-assessment.dto';
@@ -233,6 +235,30 @@ export class NeedsAssessmentService {
     ) {
       throw new NotFoundException('RiskProfile not found');
     }
+  }
+
+  /**
+   * The questionnaire for one risk profile's customer — walk finding L15.
+   *
+   * 🔴 THE KIND IS RESOLVED HERE AND NOT SENT BY THE SCREEN. A `?customerType=` the web
+   * chooses is a value the web can get wrong, and getting it wrong means an individual is read a
+   * commercial survey — which is the defect this row is about. The risk profile names its
+   * customer and the customer row names its kind, so the api answers from the record.
+   *
+   * ⚠️ AN UNRESOLVABLE PROFILE FALLS BACK TO THE CORPORATE SET rather than refusing: this read
+   * is the intake form's first call, and a form that cannot open at all because a profile lookup
+   * missed is worse than the behaviour every caller had before this row.
+   */
+  async questionsForRiskProfile(
+    riskProfileId: string | undefined,
+  ): Promise<readonly NeedsAssessmentQuestion[]> {
+    if (!riskProfileId) return questionsFor('CORPORATE');
+    const profile = await this.riskProfiles.findById(riskProfileId);
+    if (!profile) return questionsFor('CORPORATE');
+    const customer = await this.customers.findById(profile.customerId);
+    return questionsFor(
+      customer?.customerType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE',
+    );
   }
 
   async create(

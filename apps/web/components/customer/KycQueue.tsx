@@ -22,6 +22,7 @@ import {
   combinedDutyTooShort,
   needsCombinedDutyDeclaration,
 } from '../ui/CombinedDutyReasonField';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useLanguage } from "../../lib/i18n/language-context";
 import type { TranslationKey } from "../../lib/i18n/translations";
 import { errorStyle } from "../auth/auth-form.styles";
@@ -54,8 +55,22 @@ interface KycQueueProps {
    * the page knows.
    */
   above?: ReactNode;
-  /** The «only what needs work» filter, which the page owns because it also filters the items. */
+  /** The «only what needs work» filter. ⚠️ The page owns it and SENDS it to the api now — it
+   *  is six of the eight stages, so it cannot be a `status`, and filtering a PAGE on the client
+   *  shows fewer rows than the page claims. */
   filters?: ReactNode;
+  /**
+   * 🔴 WALK FINDING L11 — THE QUEUE PAGES, AND THESE WERE HARD-CODED TO ONE PAGE.
+   *
+   * They read `page: 0, pageSize: items.length, total: items.length` under the comment «ONE
+   * PAGE, STATED: the queue route returns the array» — true when it was written, and the route
+   * returns a page now. ⚠️ Left as they were, the pager would claim every file in the office
+   * was on screen while the api sent twenty-five.
+   */
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  onPageChange?: (next: number) => void;
 }
 
 const STATUS_TONE: Record<
@@ -81,6 +96,10 @@ const TYPE_LABEL_KEY: Record<"INDIVIDUAL" | "CORPORATE", TranslationKey> = {
 export function KycQueue({
   items,
   onItemChanged,
+  page,
+  pageSize,
+  total,
+  onPageChange,
   above,
   filters,
 }: KycQueueProps) {
@@ -90,6 +109,10 @@ export function KycQueue({
   // queue component is a wider change than reading the session the component is already inside.
   const { user } = useAuth();
   const [busyId, setBusyId] = useState<string | null>(null);
+  /* Walk finding Q2 — the id of the file whose approval is being confirmed, or `null`. */
+  const [confirmingApproval, setConfirmingApproval] = useState<string | null>(
+    null,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   // What the act DID, per row. Her words about this screen: «الموظف رح يشعر
   // بالضياع لأن فش اشي بيظهر اله ولا كأنه عمل اشي». The act already ran and
@@ -191,6 +214,7 @@ export function KycQueue({
    */
 
   return (
+    <>
     <ListPage
       title={t('kycQueuePageHeading')}
       description={t('kycQueuePageIntro')}
@@ -424,18 +448,22 @@ export function KycQueue({
                         (needsDuty &&
                           combinedDutyTooShort(dutyReason[item.id] ?? ''))
                       }
-                      onClick={() =>
-                        void run(item.id, () =>
-                          approveKyc(
-                            item.id,
-                            undefined,
-                            holdReason[item.id]?.trim() || undefined,
-                            needsDuty
-                              ? dutyReason[item.id]?.trim()
-                              : undefined,
-                          ),
-                        )
-                      }
+                      /*
+                       * 🔴 WALK FINDING Q2 — APPROVAL ASKS TO CONFIRM.
+                       *
+                       * Approving a KYC file is the act that lets an office trade with a
+                       * customer, and it fired on one click from a dense queue row sitting
+                       * between a hold-reason box and a reject box. ⚠️ There is no undo: the
+                       * decision is recorded with its actor, and a file approved by mistake has
+                       * to be rejected afterwards, which is a different fact about the customer
+                       * from «never approved».
+                       *
+                       * ⛔ NO NEW WORDS. The dialog carries `commonConfirmHeading`,
+                       * `commonIrreversible`, `commonCancel` and this screen's own
+                       * `kycQueueApproveButton` — the shape `/privacy-notices` and
+                       * `/employees/[id]` already use.
+                       */
+                      onClick={() => setConfirmingApproval(item.id)}
                     >
                       {t("kycQueueApproveButton")}
                     </button>
@@ -475,11 +503,12 @@ export function KycQueue({
             ],
           };
         }),
-        /* ⚠️ ONE PAGE, STATED: the queue route returns the array. */
-        page: 0,
-        pageSize: items?.length ?? 0,
-        total: items?.length ?? 0,
-        onPageChange: () => undefined,
+        /* Walk finding L11 — the api's own window, so the range line and the rows agree.
+           ⚠️ The fallbacks keep a caller that does not page behaving exactly as before. */
+        page: page ?? 0,
+        pageSize: pageSize || (items?.length ?? 0),
+        total: total ?? items?.length ?? 0,
+        onPageChange: onPageChange ?? (() => undefined),
         filters,
         labels: {
           name: t('kycQueueColumnCustomer'),
@@ -495,5 +524,54 @@ export function KycQueue({
         },
       }}
     />
+    {/*
+      🔴 WALK FINDING Q2 — ONE DIALOG FOR THE WHOLE QUEUE, not one per row.
+      ⚠️ A dialog rendered inside the row map would mount one per file, each with its own
+      Escape listener and focus trap — the stacked-panel defect walk 22 already paid for.
+      ⛔ It is CONTROLLED and lives outside the list, so a row disappearing under a filter
+      cannot leave a confirmation hanging over nothing.
+    */}
+    <ConfirmDialog
+      open={confirmingApproval !== null}
+      heading={t('commonConfirmHeading')}
+      body={t('kycQueueApproveButton')}
+      irreversibleNote={t('commonIrreversible')}
+      confirmLabel={t('kycQueueApproveButton')}
+      cancelLabel={t('commonCancel')}
+      tone="primary"
+      busy={busyId !== null}
+      testId="kyc-approve-confirm"
+      onCancel={() => setConfirmingApproval(null)}
+      onConfirm={() => {
+        const id = confirmingApproval;
+        setConfirmingApproval(null);
+        if (!id) return;
+        /*
+         * ⚠️ THE DUTY QUESTION IS ASKED AGAIN HERE, with the SAME helper and the same
+         * arguments the row asked it with. ⛔ Not captured into the dialog's state when it
+         * opened: `dutySegregationMode` is read off the signed-in reader and the answer must be
+         * the one that holds at the moment the write goes out, not the one that held when a
+         * dialog appeared.
+         */
+        const row = (items ?? []).find((r) => r.id === id);
+        const duty =
+          row !== undefined &&
+          needsCombinedDutyDeclaration({
+            mode: user?.dutySegregationMode,
+            makerUserId: row.createdByUserId,
+            currentUserId: user?.id ?? '',
+            alreadyDecided: false,
+          });
+        void run(id, () =>
+          approveKyc(
+            id,
+            undefined,
+            holdReason[id]?.trim() || undefined,
+            duty ? dutyReason[id]?.trim() : undefined,
+          ),
+        );
+      }}
+    />
+    </>
   );
 }

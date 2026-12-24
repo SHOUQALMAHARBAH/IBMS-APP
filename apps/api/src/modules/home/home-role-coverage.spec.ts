@@ -245,10 +245,10 @@ describe('the home screen across all twelve seeded roles', () => {
      * the NINE, not merely none of the four.
      */
     const BEFORE_SECTION_8 = [
-      'my_rfq_awaiting_insurer',
-      'my_quotation_awaiting_comparison',
-      'my_needs_assessment_draft',
-      'my_customer_missing_consent',
+      'rfq_awaiting_insurer',
+      'quotation_awaiting_comparison',
+      'needs_assessment_draft',
+      'customer_missing_consent',
     ];
     const old = HOME_WORK_SOURCES.filter((s) =>
       BEFORE_SECTION_8.includes(s.kind),

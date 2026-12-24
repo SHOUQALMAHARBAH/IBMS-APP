@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma, rawPrisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * MODULE 0-ب — THE DPO ASSIGNMENT DECLARATION (1a) AND THE DISCLOSURE REGISTER (1b).
@@ -134,9 +134,7 @@ async function actorHolding(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(
-        /[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1],
-      ),
+      code: await freshTotp(/[?&]secret=([^&]+)/.exec(eb.otpAuthUri)![1]),
     })
     .expect(200);
 

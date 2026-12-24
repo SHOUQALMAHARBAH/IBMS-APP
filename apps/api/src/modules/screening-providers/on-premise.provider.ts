@@ -281,6 +281,8 @@ export class OnPremiseScreeningProvider extends BaseScreeningProvider {
         ...common,
         status: 'UNAVAILABLE',
         state: 'FAILED',
+        /* Owner decision 214, answer 18 — the FACT; the sentence «تعذّر الاتصال بالمزوّد.» is the web's. */
+        healthFacts: { kind: 'UNREACHABLE' },
         detail:
           'Circuit breaker is open after repeated failures. Screening reports SCREENING_FAILED, not NO_MATCH, while it recovers.',
         capabilities: this.capabilities(false),
@@ -301,6 +303,17 @@ export class OnPremiseScreeningProvider extends BaseScreeningProvider {
         ...common,
         status: 'HEALTHY',
         state: 'HEALTHY',
+        /*
+         * ⚠️ OWNER DECISION 214, ANSWER 18 — AND THIS IS THE CASE HER FIVE DO NOT COVER, which
+         * her own instruction provides for: «a case none of these fits: write its sentence in the
+         * same style and list it in the report».
+         *
+         * A reachable on-premise engine reports NO dataset age — it answers with a dataset NAME
+         * and nothing about when it was built — so «آخر تحديث للقائمة قبل {n} ساعة.» cannot be
+         * written from what it sends. ⛔ `ageHours` is therefore ABSENT rather than zero, and the
+         * screen says «المزوّد متصل، ولا يذكر متى حُدّثت القائمة.» — reported in the message.
+         */
+        healthFacts: { kind: 'FRESH' },
         detail:
           `Screening engine reachable at ${this.config.baseUrl} (dataset "${this.dataset}"). ${text.slice(0, 80)}`.trim(),
         datasetVersion: this.dataset,
@@ -315,6 +328,8 @@ export class OnPremiseScreeningProvider extends BaseScreeningProvider {
         ...common,
         status: 'UNAVAILABLE',
         state: 'UNAVAILABLE',
+        /* Owner decision 214, answer 18 — the FACT; the sentence «تعذّر الاتصال بالمزوّد.» is the web's. */
+        healthFacts: { kind: 'UNREACHABLE' },
         detail: `Screening engine unreachable at ${this.config.baseUrl}: ${(err as Error).message}`,
         capabilities: this.capabilities(false),
         authenticationValid: null,

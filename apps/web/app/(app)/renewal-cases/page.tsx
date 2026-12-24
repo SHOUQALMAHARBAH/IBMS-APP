@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { lineDisplayName } from '../../../lib/i18n/names';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 /*
@@ -157,11 +158,12 @@ export default function RenewalCasesPage() {
                   name: r.customerLegalName,
                   cells: [
                     r.policyNumber ?? t('commonEmptyField'),
-                    /* ⚠️ THE LINE IS THE STORED ENGLISH NAME, and that is DECLARED rather than
-                       overlooked: `bilingual-names.py` carries this exact site with its reason —
-                       «GET /renewal-cases sends no `insuranceLineAr`» — so wording it needs the
-                       SERVICE to send the Arabic, which is the `/commission` shape. */
-                    r.insuranceLine,
+                    /* 🔴 THE SERVICE SENDS THE ARABIC NOW — walk finding ن٦, closed on the live
+                       run's own reading of this screen («Motor Fleet», «Public Liability»,
+                       «Group Life»). The comment that stood here said wording it needed the
+                       SERVICE to send `insuranceLineAr`, which was true and is what was done:
+                       the join is the SHARED include, and all 32 seeded lines carry `nameAr`. */
+                    lineDisplayName(r, language),
                     r.expiryDate
                       ? formatDate(r.expiryDate, language)
                       : t('commonEmptyField'),

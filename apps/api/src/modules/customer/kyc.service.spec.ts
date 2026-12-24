@@ -46,6 +46,8 @@ function makeDeps() {
     .fn()
     .mockResolvedValue([{ id: 'sr-1' }]);
   const findMany = vi.fn().mockResolvedValue([]);
+  /* Walk finding L11 — the queue pages, so the service asks for a total too. */
+  const countMany = vi.fn().mockResolvedValue(0);
   const kycRecords = {
     findById,
     findLatestByCustomerId,
@@ -54,6 +56,7 @@ function makeDeps() {
     findRiskRatingByKycRecordId,
     findScreeningResultsByKycRecordId,
     findMany,
+    countMany,
   } as unknown as KycRecordRepository;
 
   const findCustomerById = vi.fn();
@@ -123,6 +126,7 @@ function makeDeps() {
       findRiskRatingByKycRecordId,
       findScreeningResultsByKycRecordId,
       findMany,
+      countMany,
       findCustomerById,
       record,
       transition,
@@ -715,7 +719,18 @@ describe('KycService', () => {
 
       await service.list({}, makeUser({ id: 'sales-1' }));
 
+      /* ⚠️ A SECOND ARGUMENT NOW — the page window (walk finding L11). The claim is
+          unchanged: the owner scope reaches the QUERY, which is what keeps one officer out of
+          another's book. ⛔ The window is `expect.anything()` rather than a literal, because
+          this test is not about the page size. */
       expect(mocks.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ customerOwnerUserId: 'sales-1' }),
+        expect.anything(),
+      );
+      /* 🔴 AND THE TOTAL IS COUNTED OVER THE SAME SCOPE. A count taken without it would tell
+         a sales officer how many files other people's customers have — the one thing this
+         scope exists to prevent, arriving as a number instead of as a row. */
+      expect(mocks.countMany).toHaveBeenCalledWith(
         expect.objectContaining({ customerOwnerUserId: 'sales-1' }),
       );
     });
@@ -730,6 +745,7 @@ describe('KycService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ customerOwnerUserId: undefined }),
+        expect.anything(),
       );
     });
   });

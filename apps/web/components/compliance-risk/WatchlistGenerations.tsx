@@ -10,7 +10,7 @@ import {
 } from '../../lib/compliance-risk/watchlist-sync-api';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { formatDate } from '../../lib/i18n/format';
+import { formatDate, formatDateTimeToMinute } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { errorStyle } from '../auth/auth-form.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -150,7 +150,24 @@ export function WatchlistGenerations() {
               {rows.map((d) => (
                 <tr key={d.id} data-testid={`generation-${d.id}`}>
                   <td style={cell}>{t(ENUM_LABEL.WatchlistSource[d.source])}</td>
-                  <td style={cell}>{d.version}</td>
+                  {/*
+                    🔴 WALK FINDING ن٦ — THE VERSION WAS A MACHINE KEY WITH A RAW ISO DATE IN IT.
+                    This cell printed `d.version` whole: «OFAC_SDN@2026-12-23T17:57:11.487Z». ⚠️ The
+                    live reading of this screen is what found it — the source enum resolves to
+                    Arabic one cell to the left, and the SAME TOKEN was travelling untranslated
+                    inside the key beside it, with an unformatted timestamp attached.
+
+                    ⟶ What a reader needs from this column is WHICH download, and the answer is
+                      its moment — to the minute, because the «نُزّل في» column carries the day
+                      and two downloads on one day are told apart by the time.
+
+                    ⛔ The exact key is kept on the cell's `title`, because an operator restoring a
+                      version may need to name it in a support exchange: it is not deleted, it
+                      stops being the thing an Arabic reader is handed.
+                  */}
+                  <td style={cell} title={d.version}>
+                    {formatDateTimeToMinute(d.downloadedAt, language)}
+                  </td>
                   <td style={cell}>
                     <span data-testid={`generation-status-${d.id}`}>
                       {t(ENUM_LABEL.DatasetVersionStatus[d.status])}

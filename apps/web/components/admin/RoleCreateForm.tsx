@@ -7,7 +7,6 @@ import { PermissionMatrix } from './PermissionMatrix';
 import { ScreenGrants } from './ScreenGrants';
 import {
   createMatrixStyle,
-  generatedNameStyle,
   roleCreateFormStyle,
   roleCreateLabelStyle,
 } from './admin.styles';
@@ -68,8 +67,51 @@ export function RoleCreateForm({
   const generatedName = toMachineName(nameEn);
   const nameProblem = machineNameProblem(nameEn);
 
+  /*
+   * 🔴 WALK FINDING A24, PATTERN ن٤ — «خطأ «الاسم بالإنجليزية مطلوب» أحمر قبل أن يكتب أحد».
+   *
+   * `machineNameProblem('')` is `'empty'`, and `nameEn` starts empty — so the panel opened with a
+   * red `role="alert"` under the first box, telling a reader off for not having done something
+   * they had not yet had the chance to do. ⚠️ A screen reader announced it on open, too.
+   *
+   * ⟶ The sentence is UNCHANGED and still true; what changes is WHEN it is earned: pressing the
+   *   button, which is the moment the form has a right to an opinion about what is in it.
+   *
+   * 🔴 AND THERE IS DELIBERATELY NO `onBlur`, WHICH COST A BISECTION TO LEARN. The first draft
+   * also revealed the sentence when the reader left the box empty — reasonable, and it broke
+   * four `roles.spec.ts` tests that never touch this field. Clicking a permission module BLURS
+   * this input, so the handler re-rendered the form mid-click, and `<details>`'s `toggle` event
+   * is ASYNCHRONOUS: the module the reader had just expanded snapped shut before React heard
+   * about it. ⟶ `PermissionMatrix` no longer fights the DOM for that attribute either (its own
+   * note records why), and this form no longer re-renders on a click that is not about it.
+   *
+   * ⛔ THE SUBMIT BUTTON'S `disabled` IS NOT GATED ON THIS, deliberately. The state «this form is
+   * not ready» is true from the first paint; only the ACCUSATION is premature. Gating both would
+   * mean a form that looks ready and refuses on press.
+   */
+  const [attempted, setAttempted] = useState(false);
+  /*
+   * ⚠️ AND THE GATE IS ON `'empty'` ALONE, WHICH THE SPEC IS WHAT SHARPENED.
+   *
+   * `machineNameProblem` answers two different things:
+   *
+   *   `'empty'`       nothing has been typed. 🔴 Her A24 exactly — an accusation before the act.
+   *   `'unreadable'`  something HAS been typed and no identifier can be derived from it
+   *                   («دور جديد» folds to nothing). ⟶ That is feedback about what the reader
+   *                   just did, and waiting for a blur to say so would make them type a whole
+   *                   name before learning the box cannot take it.
+   *
+   * ⛔ So only the first waits. `roles.spec.ts` asserts the second appears on typing, and it was
+   * right to: a first draft gated both and broke it, which is the test doing its job.
+   */
+  const showNameProblem =
+    nameProblem === 'empty' ? attempted : nameProblem !== null;
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    /* ⚠️ BEFORE THE REFUSAL BELOW: pressing the button is what earns the sentence, and a form
+       submitted with Enter on an empty box must say why rather than doing nothing. */
+    setAttempted(true);
     // The form refuses rather than storing an identifier nobody can read back to a role. Checked
     // here as well as on the button, because a form can be submitted with Enter.
     if (machineNameProblem(nameEn)) return;
@@ -99,9 +141,27 @@ export function RoleCreateForm({
 
   return (
     <form onSubmit={onSubmit} style={roleCreateFormStyle} noValidate>
-      {/* English name FIRST, because the machine name is derived from it and a person should
-          see the cause before the effect. Required — owner decision, 2026-09-24 — precisely
-          because it is the source of a permanent identifier. */}
+      {/*
+        🔴 WALK FINDING A24 — ARABIC FIRST, AND IT REVERSES THIS FILE'S OWN RECORDED REASONING.
+        ═══════════════════════════════════════════════════════════════════════════════════════
+
+        This read «English name FIRST, because the machine name is derived from it and a person
+        should see the cause before the effect» — sound about the derivation, and it put the
+        SECOND language at the top of a form in an Arabic product, on the screen where an office
+        names a role its own staff will read.
+
+        ⚠️ Her sentence answers it directly: Arabic first. ⛔ The English field STAYS and stays
+        required — it is the source of the permanent identifier and nothing about that changed.
+      */}
+      <label style={roleCreateLabelStyle}>
+        {t('roleFieldNameAr')}
+        <input
+          value={nameAr}
+          onChange={(e) => setNameAr(e.target.value)}
+          required
+          data-create-name-ar
+        />
+      </label>
       <label style={roleCreateLabelStyle}>
         {t('roleFieldNameEn')}
         <input
@@ -113,32 +173,44 @@ export function RoleCreateForm({
           data-create-name-en
         />
       </label>
-      {/* GENERATED, shown, and never typed. An office administrator is a broker, not a
-          programmer, and this string is immutable and lands in every audit row that mentions
-          the role. Shown read-only as she types so nothing is written that she never saw. */}
-      <label style={roleCreateLabelStyle}>
-        {t('roleMachineNameLabel')}
-        <output data-generated-machine-name style={generatedNameStyle}>
-          {generatedName || t('roleMachineNameAwaitingEnglish')}
-        </output>
-        <small>{t('roleMachineNameHint')}</small>
-      </label>
-      {nameProblem ? (
-        <p role="alert" style={errorStyle} data-machine-name-problem>
-          {nameProblem === 'empty'
-            ? t('roleEnglishNameRequired')
-            : t('roleMachineNameUnreadable')}
-        </p>
-      ) : null}
-      <label style={roleCreateLabelStyle}>
-        {t('roleFieldNameAr')}
-        <input
-          value={nameAr}
-          onChange={(e) => setNameAr(e.target.value)}
-          required
-          data-create-name-ar
-        />
-      </label>
+      {/*
+        🔴 AND THE PROGRAMMATIC NAME IS NOT SHOWN — WALK FINDING A24's SECOND HALF.
+        ═══════════════════════════════════════════════════════════════════════════
+
+        An `<output>` printed `office_administrator` as she typed, under the argument that
+        «nothing is written that she never saw». ⚠️ Every clause of that held and the conclusion
+        showed a broker a snake_case identifier on a form about naming a role — her own sentence
+        for this screen is that the programmatic name does not belong on it.
+
+        ⛔ NOTHING ABOUT THE IDENTIFIER CHANGED: it is still derived from the English name, still
+        immutable, still what lands in every audit row. `generatedName` is still what is sent, so
+        the form has no second source of truth — ⛔ and `machineNameProblem` still refuses a
+        submit whose English name cannot produce one, which is the half that protects her.
+      */}
+      {/*
+        🔴 A STABLE SLOT, AND IT IS NOT TIDINESS — IT IS WHAT `roles.spec.ts` MEASURED.
+        
+        Gating the sentence changed this form's FIRST RENDER: the `<p>` used to be present on
+        mount (an empty English name is `'empty'`, which was always truthy) and now it is not.
+        ⟶ Four tests that never touch this field began failing, the sharpest being «the
+        section-level control selects EVERY permission in that section»: a `<details>` in the
+        permission matrix below would not open on a click.
+        
+        ⚠️ ISOLATED BY BISECTION, not by reading — three suspects reverted and rebuilt, the test
+        passed; `RoleCreateForm` restored alone, it failed again. ⛔ A conditional element that
+        appears and disappears in a long child list is a reconciliation hazard for everything
+        after it, so the SLOT is always rendered and only its CONTENTS come and go.
+      */}
+      <div data-machine-name-slot="">
+        {showNameProblem ? (
+          <p role="alert" style={errorStyle} data-machine-name-problem>
+            {nameProblem === 'empty'
+              ? t('roleEnglishNameRequired')
+              : t('roleMachineNameUnreadable')}
+          </p>
+        ) : null}
+      </div>
+      {/* ⚠️ THE ARABIC NAME MOVED TO THE TOP (walk finding A24) and is NOT duplicated here. */}
       <label style={roleCreateLabelStyle}>
         {t('roleFieldDescription')}
         <input

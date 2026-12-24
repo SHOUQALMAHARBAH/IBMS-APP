@@ -247,8 +247,18 @@ describe('TrustedDeviceService.trust', () => {
   });
 });
 
+/**
+ * ⚠️ A STANDING DOUBLE for the credential repository — walk finding A0 gave `MfaService` a
+ * dependency, and every test here exercises the PURE half (secrets, encryption, the tolerance
+ * window), which never reaches it. ⛔ A real repository would need a database for tests that
+ * are arithmetic.
+ */
+const noCredentials = {
+  recordAcceptedTotpStep: () => Promise.resolve(undefined),
+} as unknown as ConstructorParameters<typeof MfaService>[0];
+
 describe('MfaService TOTP tolerance (Part II §4.3.2)', () => {
-  const mfa = new MfaService();
+  const mfa = new MfaService(noCredentials);
 
   function codeAt(secret: string, offsetSeconds: number): string {
     return authenticator

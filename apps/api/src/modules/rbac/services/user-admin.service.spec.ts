@@ -19,6 +19,9 @@ import { BranchRepository } from '../../../repositories/branch.repository';
 import { EmployeeRepository } from '../../../repositories/employee.repository';
 import type { EncryptionService } from '../../security/encryption.service';
 import type { PrismaService } from '../../../prisma/prisma.service';
+import { MfaCredentialRepository } from '../../../repositories/mfa-credential.repository';
+import { RefreshTokenRepository } from '../../../repositories/refresh-token.repository';
+import { SessionService } from '../../auth/services/session.service';
 
 const actor = { id: 'admin-1' } as AuthenticatedUser;
 
@@ -56,6 +59,14 @@ const DPO_ROLE = {
 function makeDeps(over: Record<string, unknown> = {}) {
   const users = {
     findById: vi.fn().mockResolvedValue({ id: 'u-1' }),
+    /*
+     * 🔴 WALK FINDING S7 — IN THE BASE STUB, NOT ONLY IN THE OVERRIDES, AND CI IS WHAT SAID SO.
+     * `makeDeps` spreads `over.users` onto this object, so a method that exists only in an
+     * override is not in the inferred TYPE — `tsc` read «Property 'setMfaEnabled' does not exist»
+     * at both call sites. ⚠️ And it read it in CI rather than here: I ran the typecheck BEFORE
+     * appending these tests and never again. Run it last, not first.
+     */
+    setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-1' }),
     // By ID since the Phase 3 prep step: a role name is unique only within an
     // office and an office can edit it, so it was never an identity.
     findRoleById: vi.fn().mockResolvedValue(SALES_ROLE),
@@ -164,6 +175,26 @@ function makeDeps(over: Record<string, unknown> = {}) {
     ...(over.orgContext as object),
   };
 
+  /*
+   * 🔴 WALK FINDING S7 — the three a second-factor reset uses. ⚠️ EACH RETURNS A DISTINGUISHABLE
+   * VALUE so an assertion about one cannot pass against another, and `deleteAllForUser` answers
+   * with a TYPE list because that is what reaches the audit row.
+   */
+  const mfaCredentials = {
+    deleteAllForUser: vi
+      .fn()
+      .mockResolvedValue({ count: 2, types: ['TOTP', 'TOTP'] }),
+    ...(over.mfaCredentials as object),
+  };
+  const sessions = {
+    revokeAllForUser: vi.fn().mockResolvedValue(3),
+    ...(over.sessions as object),
+  };
+  const refreshTokens = {
+    revokeAllForUser: vi.fn().mockResolvedValue(1),
+    ...(over.refreshTokens as object),
+  };
+
   const service = new UserAdminService(
     organizations as unknown as OrganizationRepository,
     orgContext as unknown as OrgContextService,
@@ -176,6 +207,16 @@ function makeDeps(over: Record<string, unknown> = {}) {
     audit as unknown as AuditService,
     encryption as unknown as EncryptionService,
     prisma as unknown as PrismaService,
+    /*
+     * 🔴 WALK FINDING S7's THREE, AND THEY GO AFTER `prisma` — THE RECORDED RULE ABOUT POSITION.
+     * Message 74 row 9b: a new parameter goes at the END, because inserted anywhere earlier every
+     * positional caller silently hands the wrong object to the wrong slot — and here that would be
+     * a Prisma service arriving as a credential repository, which compiles through
+     * `as unknown as` and fails at the first call.
+     */
+    mfaCredentials as unknown as MfaCredentialRepository,
+    sessions as unknown as SessionService,
+    refreshTokens as unknown as RefreshTokenRepository,
   );
   return {
     service,
@@ -189,6 +230,10 @@ function makeDeps(over: Record<string, unknown> = {}) {
     branches,
     organizations,
     orgContext,
+    /* 🔴 WALK FINDING S7's three, so a test can read what the reset actually called. */
+    mfaCredentials,
+    sessions,
+    refreshTokens,
   };
 }
 
@@ -956,5 +1001,153 @@ describe('OWNER DECISION 144 RULING 11 — the provider account alone may omit t
     await expect(
       deps.service.provision(provisionInput(), actor.id),
     ).rejects.toThrow(/department is required/);
+  });
+});
+
+/**
+ * 🔴 WALK FINDING S7 — CLEARING ANOTHER PERSON'S SECOND FACTOR.
+ *
+ * The coordinator's sentence: *«ولا «إعادة ضبط المصادقة» … فمن فقد تطبيقه لا طريق له»*. These drive
+ * what the repair must do AND what it must not, because the second half is where a reset turns into
+ * a way to take over an account.
+ */
+describe('S7 — an administrator clears a lost authenticator', () => {
+  it('deletes every credential, clears the flag, and ends sessions AND refresh tokens', async () => {
+    const deps = makeDeps({
+      users: {
+        findById: vi.fn().mockResolvedValue({ id: 'u-9', mfaEnabled: true }),
+        setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-9' }),
+      },
+    });
+
+    const out = await deps.service.resetSecondFactor(
+      'u-9',
+      'فقد هاتفه ولم يعد يصل إلى التطبيق',
+      actor.id,
+    );
+
+    expect(out).toEqual({
+      userId: 'u-9',
+      credentialsRemoved: 2,
+      sessionsEnded: 3,
+    });
+    expect(deps.mfaCredentials.deleteAllForUser).toHaveBeenCalledWith('u-9');
+    expect(deps.users.setMfaEnabled).toHaveBeenCalledWith('u-9', false);
+    /*
+     * ⚠️ BOTH, AND THE REFRESH TOKEN IS THE ONE THAT WOULD HAVE BEEN FORGOTTEN. Revoking sessions
+     * alone leaves the lost phone able to mint a new session on its next poll, which is the exact
+     * opposite of what somebody asking for this repair wants.
+     */
+    expect(deps.sessions.revokeAllForUser).toHaveBeenCalledWith(
+      'u-9',
+      'admin_revoked',
+    );
+    expect(deps.refreshTokens.revokeAllForUser).toHaveBeenCalledWith('u-9');
+  });
+
+  it('⛔ touches NO password — not the hash, not the forced-change flag', async () => {
+    /*
+     * 🔴 THE ASSERTION THAT KEEPS THIS FROM BECOMING AN ACCOUNT TAKEOVER. S7 names a password reset
+     * as missing too, and that is a SEPARATE capability: one control that clears the second factor
+     * AND sets a password is a control that takes over an account outright.
+     */
+    const deps = makeDeps({
+      users: {
+        findById: vi.fn().mockResolvedValue({ id: 'u-9', mfaEnabled: true }),
+        setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-9' }),
+      },
+    });
+    await deps.service.resetSecondFactor('u-9', 'استبدل هاتفه', actor.id);
+    expect(deps.passwords.hash).not.toHaveBeenCalled();
+  });
+
+  it('⛔ refuses to clear the actor’s OWN second factor', async () => {
+    const deps = makeDeps({
+      users: {
+        findById: vi.fn().mockResolvedValue({ id: actor.id, mfaEnabled: true }),
+        setMfaEnabled: vi.fn(),
+      },
+    });
+    /*
+     * ⚠️ THE CODE, NOT THE MESSAGE. `refusal()` puts the code in the response BODY and the English
+     * sentence in `message`, so `toThrow(/CODE/)` matches nothing — my first draft asserted the
+     * regex against the message and read as «the refusal is missing» when it was there. The code is
+     * what the web maps to its Arabic sentence, so the code is what this pins.
+     */
+    await expect(
+      deps.service.resetSecondFactor(actor.id, 'فقدت هاتفي', actor.id),
+    ).rejects.toMatchObject({
+      response: { code: 'CANNOT_RESET_YOUR_OWN_SECOND_FACTOR' },
+    });
+    /* ⚠️ AND NOTHING HAPPENED — a refusal that still deleted the credentials would be the worst of
+       both: refused on screen and the account stripped underneath. */
+    expect(deps.mfaCredentials.deleteAllForUser).not.toHaveBeenCalled();
+    expect(deps.sessions.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
+  it('⚠️ repairs the mfaEnabled-with-no-credential state, which is the one the owner met', async () => {
+    /*
+     * `docs/first-run.md` §٧ records it: `mfaEnabled` TRUE with ZERO credentials — an account
+     * demanding a code nobody can produce. ⟶ A reset that only ran when a credential existed would
+     * refuse to repair exactly that case, so the flag is cleared regardless of the count.
+     */
+    const deps = makeDeps({
+      users: {
+        findById: vi.fn().mockResolvedValue({ id: 'u-9', mfaEnabled: true }),
+        setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-9' }),
+      },
+      mfaCredentials: {
+        deleteAllForUser: vi
+          .fn()
+          .mockResolvedValue({ count: 0, types: [] as string[] }),
+      },
+    });
+    const out = await deps.service.resetSecondFactor(
+      'u-9',
+      'الحساب يطلب رمزاً بلا مُصادِق مقترن',
+      actor.id,
+    );
+    expect(out.credentialsRemoved).toBe(0);
+    expect(deps.users.setMfaEnabled).toHaveBeenCalledWith('u-9', false);
+  });
+
+  it('⛔ writes the reason and the credential TYPES to the trail, and no secret', async () => {
+    const deps = makeDeps({
+      users: {
+        findById: vi.fn().mockResolvedValue({ id: 'u-9', mfaEnabled: true }),
+        setMfaEnabled: vi.fn().mockResolvedValue({ id: 'u-9' }),
+      },
+    });
+    await deps.service.resetSecondFactor('u-9', 'سُرق هاتفه أمس', actor.id);
+
+    const row = (deps.audit.record as ReturnType<typeof vi.fn>).mock
+      .calls[0][0] as {
+      afterValue: Record<string, unknown>;
+    };
+    expect(row.afterValue.reason).toBe('سُرق هاتفه أمس');
+    expect(row.afterValue.removedCredentialTypes).toEqual(['TOTP', 'TOTP']);
+    expect(row.afterValue.sessionsEnded).toBe(3);
+    /*
+     * ⛔ AND NOTHING THAT COULD BE A SECRET. `operator:release`'s own rule for the same act: a count
+     * and a type reach a table nothing can edit or delete, and a secret, a device label or an
+     * `otpauth` URI never do. Asserted as the ABSENCE of those keys, because a later widening of
+     * the row is exactly how one would arrive.
+     */
+    const serialised = JSON.stringify(row.afterValue);
+    expect(serialised).not.toMatch(/secret/i);
+    expect(serialised).not.toMatch(/otpauth/i);
+    expect(serialised).not.toMatch(/label/i);
+  });
+
+  it('refuses an id that is not a user at all', async () => {
+    const deps = makeDeps({
+      users: {
+        findById: vi.fn().mockResolvedValue(null),
+        setMfaEnabled: vi.fn(),
+      },
+    });
+    await expect(
+      deps.service.resetSecondFactor('nobody', 'سبب كافٍ للاختبار', actor.id),
+    ).rejects.toThrow(/not found/);
   });
 });

@@ -68,6 +68,32 @@ import {
  * working, not an unfinished screen: a reader who cannot declare still sees the week in force and
  * the chain behind it, which is what they came for.
  */
+/**
+ * Is this the chain's FIRST link — the week that was always in force?
+ *
+ * 🔴 WALK FINDING Q6. `packages/db/prisma/seed.ts` writes the first link with
+ * `effectiveFrom: new Date(Date.UTC(1970, 0, 1))` and says why in its own `reason` column: «the
+ * week every deadline in this database was already computed with, recorded so that nothing moves
+ * until this office chooses otherwise». It has to precede every date that exists, and the epoch is
+ * the only value that does.
+ *
+ * ⛔ COMPARED AS AN INSTANT, AND `check:date-formatting` IS WHY. The first version read
+ * `effectiveFrom.slice(0, 10) === '1970-01-01'`, and that gate refused it by name: a slice is the
+ * UTC day, so in Amman it answers for YESTERDAY between midnight and 03:00. The gate is about
+ * PRINTING a date and this only compares one — and it is right anyway, because the same offset
+ * that misprints a date also misreads this one.
+ *
+ * ⚠️ AND THE BOUND IS THE WHOLE OF 1970, not the millisecond zero. `Date.parse` of a value an
+ * offset has shifted lands a few hours either side of the epoch, and no office declaration can
+ * precede this screen by fifty years — so «earlier than 1971» is the sentinel with room in it.
+ */
+const BEFORE_ANY_OFFICE_CHOSE = Date.UTC(1971, 0, 1);
+
+function isTheBeginning(effectiveFrom: string): boolean {
+  const at = Date.parse(effectiveFrom);
+  return Number.isFinite(at) && at < BEFORE_ANY_OFFICE_CHOSE;
+}
+
 export default function WorkingCalendarPage() {
   const { user } = useAuth();
   const { t, language } = useLanguage();
@@ -298,7 +324,22 @@ export default function WorkingCalendarPage() {
                             </Badge>
                           ) : null}
                         </Td>
-                        <Td>{formatDate(link.effectiveFrom, language)}</Td>
+                        {/*
+                         * 🔴 WALK FINDING Q6 — «يسري من 1/1/1970». The epoch is what the FIRST
+                         * link of every chain carries, deliberately: it is the week every deadline
+                         * in this database was already computed with, so it has to cover every
+                         * date that came before this screen existed. ⛔ The stored value is not
+                         * moved — that would make an older deadline uninterpretable, which is the
+                         * one thing the chain exists to prevent. ⟶ The render says what it MEANS.
+                         *
+                         * ⚠️ Keyed on the EPOCH and not on `declaredByName === null`: the two
+                         * happen to coincide today, and the fact being stated is about the DATE.
+                         */}
+                        <Td>
+                          {isTheBeginning(link.effectiveFrom)
+                            ? t('calWeekFromTheBeginning')
+                            : formatDate(link.effectiveFrom, language)}
+                        </Td>
                         {/*
                          * ⚠️ «The system, at migration» RATHER THAN AN EMPTY CELL. The first link of
                          * every chain was written by the migration and nobody declared it — an empty

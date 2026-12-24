@@ -12,6 +12,7 @@ import {
   rawPrisma,
 } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { freshTotp } from './utils/totp';
 
 /**
  * Part V — the "Authentication, MFA & Session" acceptance checklist, run as
@@ -90,7 +91,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(totpSecret),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
@@ -692,7 +693,7 @@ describe('Part V auth — trusted devices (items 6, 7)', () => {
       .post('/auth/mfa/totp/challenge/verify')
       .send({
         mfaChallengeToken: (first.body as LoginBody).mfaChallengeToken,
-        code: authenticator.generate(user.totpSecret),
+        code: await freshTotp(user.totpSecret),
         trustDevice: true,
         deviceFingerprint: fingerprint,
       })
@@ -859,7 +860,7 @@ describe('Part V auth — trusted devices (items 6, 7)', () => {
       .post('/auth/mfa/totp/challenge/verify')
       .send({
         mfaChallengeToken: (first.body as LoginBody).mfaChallengeToken,
-        code: authenticator.generate(user.totpSecret),
+        code: await freshTotp(user.totpSecret),
         trustDevice: true,
         deviceFingerprint: fingerprint,
       })

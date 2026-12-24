@@ -233,9 +233,15 @@ test("the settlement amount a customer BEARS is labelled «مبلغ التحمّ
    * It is also why the refinement is safe: «التحمّل» is a SUBSTRING of «مبلغ التحمّل», so a text
    * assertion could not have told the two labels apart at all.
    *
-   * The placeholder is asserted in the same breath because an accessible name proves what the
-   * control is CALLED and not which control it is; `2500.000` is this input's own and pins the
-   * label to the deductible field rather than to the approved-amount field above it.
+   * ⚠️ IT USED TO ASSERT THE PLACEHOLDER IN THE SAME BREATH, «because an accessible name proves
+   * what the control is CALLED and not which control it is». The reasoning is right and the
+   * EVIDENCE is gone: walk pattern ن٥ removed every numeric placeholder in the product, because
+   * grey text inside a box reads as the value — «193712.000» was read as a filled figure and an
+   * issued policy compared against it.
+   *
+   * ⟶ The `id` is what pins the label to THIS control and it always was: `#stl-ded-clm-1` cannot
+   *   be the approved-amount field, and the assertion below is already made against that id. ⛔ So
+   *   nothing is lost and no weaker substitute is invented.
    */
   await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
   await mockClaim(page, AWAITING_SETTLEMENT);
@@ -243,7 +249,8 @@ test("the settlement amount a customer BEARS is labelled «مبلغ التحمّ
 
   const deductibleInput = page.locator("#stl-ded-clm-1");
   await expect(deductibleInput).toBeVisible();
-  await expect(deductibleInput).toHaveAttribute("placeholder", "2500.000");
+  /* ⛔ AND NO PLACEHOLDER AT ALL — walk pattern ن٥, asserted rather than merely unasked. */
+  await expect(deductibleInput).not.toHaveAttribute("placeholder", /.+/);
   await expect(deductibleInput).toHaveAccessibleName("مبلغ التحمّل");
 
   // The approved-amount input beside it keeps its own distinct name, so this is one label per

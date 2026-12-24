@@ -2,11 +2,11 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import { prisma, ensureRole, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { RENEWAL_AWAITING_DECLARATION_REFUSAL_AR } from '../src/modules/compliance-risk/license-gate.service';
+import { freshTotp } from './utils/totp';
 
 /**
  * THE OFFICE PAST EXPIRY THAT FILED, PROVED IT, AND HAS NOT DECLARED — over real HTTP.
@@ -156,7 +156,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: authenticator.generate(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
     })
     .expect(200);
 

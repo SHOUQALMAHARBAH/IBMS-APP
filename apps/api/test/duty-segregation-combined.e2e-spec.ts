@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { authenticator } from 'otplib';
 import {
   ensureRole,
   prisma,
@@ -12,6 +11,7 @@ import {
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
+import { freshTotp } from './utils/totp';
 
 /**
  * PART 4 STEP 3 — one person performing both halves, through the real HTTP API, in an office that has
@@ -121,7 +121,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .send({
       credentialId: eb.credentialId,
-      code: authenticator.generate(totpSecret),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
@@ -402,7 +402,7 @@ async function stepUp(
     .set(bearer(actor.accessToken))
     .send({
       password: PASSWORD,
-      code: authenticator.generate(actor.totpSecret),
+      code: await freshTotp(actor.totpSecret),
     })
     .expect(200);
 }

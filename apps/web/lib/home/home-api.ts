@@ -15,10 +15,20 @@ import { apiGet } from '../auth/api-client';
 import type { NotificationItem } from '../notification/notification-api';
 
 export const HOME_WORK_KINDS = [
-  'my_rfq_awaiting_insurer',
-  'my_quotation_awaiting_comparison',
-  'my_needs_assessment_draft',
-  'my_customer_missing_consent',
+  /*
+   * 🔴 WALK FINDINGS P1 AND F1 — four sources the home screen had none of. The placement officer's
+   * home said «لا شيء ينتظرك الآن» beside an office full of work, and the finance officer's carried
+   * nothing financial because its ONLY money source counts overdue invoices and nothing was
+   * overdue. ⛔ No permission code was minted for any of the four.
+   */
+  'opportunity_awaiting_rfq',
+  'invoice_awaiting_collection',
+  'reconciliation_exception_open',
+  'premium_collected_not_remitted',
+  'rfq_awaiting_insurer',
+  'quotation_awaiting_comparison',
+  'needs_assessment_draft',
+  'customer_missing_consent',
   /*
    * OWNER MESSAGE 66 §8 — five more sources. ⚠️ THEIR NAMES DO NOT START `my_`, and that is
    * information rather than a style choice: three of the five are OFFICE-WIDE and two ask their

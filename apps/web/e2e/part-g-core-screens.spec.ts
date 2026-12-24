@@ -70,6 +70,10 @@ const COPY = {
     EN: "No policies to show. A policy appears here once an accepted opportunity has been placed and issued.",
     AR: "لا توجد وثائق لعرضها. تظهر الوثيقة هنا بعد وضع فرصة مقبولة من العميل وإصدارها.",
   },
+  policiesNoneForYourCustomers: {
+    EN: "No policies for your customers. This list shows the policies of the customers assigned to you.",
+    AR: "لا توجد وثائق لعملائك. هذه القائمة تعرض وثائق العملاء المُسنَدين إليك فقط.",
+  },
   claimsHeading: { EN: "Claims", AR: "المطالبات" },
   claimsNoneYet: { EN: "No claims yet.", AR: "لا توجد مطالبات بعد." },
   renewalHeading: { EN: "Renewal cases", AR: "حالات التجديد" },
@@ -369,7 +373,20 @@ for (const lang of LANGS) {
       route.fulfill({ status: 200, json: paged([]) }),
     );
     await page.goto("/policies");
-    await expect(page.getByText(COPY.policiesNoneYet[lang])).toBeVisible();
+    /*
+     * 🔴 OWNER DECISION 209 — THIS SCREEN SAYS *WHICH* EMPTY IT IS, AND THIS ROLE GETS THE
+     * THIRD SENTENCE.
+     *
+     * `policiesNoneYet` («تظهر الوثيقة هنا بعد … وإصدارها») is TRUE ABOUT ANOTHER THING: it
+     * describes an office that has issued nothing. `GET /policies/search` filters to the actor's
+     * OWN customers unless they hold `policy.all-owners.read` — and measured against this spec's
+     * own fixture, `SALES_RELATIONSHIP_OFFICER` does not hold it. ⛔ So telling this reader «no
+     * policy has been issued yet» would be the false sentence the owner's walk read as a broken
+     * screen, and the list is NOT widened to make the old assertion true again.
+     */
+    await expect(
+      page.getByText(COPY.policiesNoneForYourCustomers[lang]),
+    ).toBeVisible();
     await capture(page, "policy", lang, "empty");
     await page.unroute(POLICIES_URL);
 
@@ -672,6 +689,7 @@ const RENEWAL_CASES: RenewalCase[] = [
     customerLegalName: "شركة الأفق للتأمين",
     policyNumber: "POL-2026-0451",
     insuranceLine: "Property All Risks",
+    insuranceLineAr: null,
     insurerId: "ins-1",
     policyStatus: "ACTIVE",
     inceptionDate: "2026-10-01",
@@ -697,6 +715,7 @@ const RENEWAL_CASES: RenewalCase[] = [
     customerLegalName: "Cedar Logistics PLC",
     policyNumber: "POL-2026-0388",
     insuranceLine: "Marine Cargo",
+    insuranceLineAr: null,
     insurerId: "ins-2",
     policyStatus: "ACTIVE",
     inceptionDate: "2026-09-15",

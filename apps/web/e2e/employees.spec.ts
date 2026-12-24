@@ -222,13 +222,19 @@ test('neither compliance date can be set in the future', async ({ page }) => {
   await page.getByTestId('correct-employee-open').click();
   // The server refuses a future value outright — these are records of something that already
   // happened — so the control says so rather than letting the reader find out through a 422.
+  /*
+   * ⚠️ `data-date-max`, NOT `max` — walk pattern ن٧, 22 December. The visible control is the
+   * product's own text box now and a text input has no `max`, so `DateBox` publishes the ceiling
+   * as a data attribute and re-asserts it through `setCustomValidity`. ⛔ The ceiling itself is
+   * unchanged, and so is this test's claim.
+   */
   const today = new Date().toISOString().slice(0, 10);
   await expect(page.getByTestId('correct-confidentiality')).toHaveAttribute(
-    'max',
+    'data-date-max',
     today,
   );
   await expect(page.getByTestId('correct-background-check')).toHaveAttribute(
-    'max',
+    'data-date-max',
     today,
   );
 });
@@ -367,7 +373,26 @@ test('employee detail: ticks a checklist item, and hides the reveal from an admi
     .getByRole('tab', { name: 'Access de-provisioning checklist', exact: true })
     .click();
   await page.getByRole('button', { name: 'Mark done' }).first().click();
-  await expect(page.getByText('System access revoked: Yes')).toBeVisible();
+  /*
+   * 🔴 AND THE WORD «Yes» IS GONE FROM THIS SCREEN, DELIBERATELY. This message's نـ٣ row
+   * redrew the checklist: the STATE comes first, in its own cell, as the shipped journey word
+   * (`commonStageDone` / `commonStageTodo`) rather than a bare «Yes» after the item's name — the
+   * reasoning is in the screen's own docblock. ⚠️ So an assertion naming «Yes» was asserting
+   * the shape that was replaced, and it failed in CI for being right about a screen that no
+   * longer exists.
+   *
+   * ⛔ THE CLAIM IS UNCHANGED and is asserted on the product's own published fact: the row for
+   * this item carries `data-revocation-state="done"`, and its «mark done» button is gone — the
+   * second half matters, because a row that announced «done» and still offered the act would be
+   * the same defect in the other direction.
+   */
+  const revoked = page
+    .locator('[data-revocation-checklist] li')
+    .filter({ hasText: 'System access revoked' });
+  await expect(revoked.locator('[data-revocation-state="done"]')).toBeVisible();
+  await expect(
+    revoked.getByRole('button', { name: 'Mark done' }),
+  ).toHaveCount(0);
 });
 
 test('employee detail: Compliance holds the reveal and gets the real value', async ({

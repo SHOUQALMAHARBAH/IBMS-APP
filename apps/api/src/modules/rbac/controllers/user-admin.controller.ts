@@ -14,6 +14,7 @@ import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import { ProvisionUserDto } from '../dto/provision-user.dto';
 import { RoleAssignmentDto } from '../dto/role-assignment.dto';
+import { ResetSecondFactorDto } from '../dto/reset-second-factor.dto';
 import { USER_SEARCH_CODES } from '../../../common/picker-search.config';
 import { SearchUsersDto } from '../../../common/picker-search.dto';
 
@@ -130,5 +131,27 @@ export class UserAdminController {
   @Post(':id/activate')
   activate(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.userAdmin.setActive(id, true, user.id);
+  }
+
+  /**
+   * 🔴 CLEAR THIS PERSON'S PAIRED AUTHENTICATOR — WALK FINDING S7.
+   *
+   * ⛔ `user.mfa.reset` AND NOT `user.manage`, which is the whole shape of this route. Every other
+   * handler here is gated on the one code; this one takes a second factor OFF an account, and
+   * between the reset and the next pairing a password alone opens it. ⟶ Whoever may provision a
+   * user is not thereby able to do that.
+   *
+   * ⚠️ AND IT IS HELD BY NOBODY TODAY — owner decision 131 and her answer of 22 December: *«كل مكتب
+   * يقرّر … أخضر، بلا دور.»* So it refuses every reader in every office until one grants the code,
+   * and that is the feature rather than a gap.
+   */
+  @RequirePermissions('user.mfa.reset')
+  @Post(':id/mfa/reset')
+  resetSecondFactor(
+    @Param('id') id: string,
+    @Body() dto: ResetSecondFactorDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.userAdmin.resetSecondFactor(id, dto.reason, user.id);
   }
 }

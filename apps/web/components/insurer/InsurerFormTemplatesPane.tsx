@@ -17,6 +17,7 @@ import {
   TextInput,
 } from '../ui';
 import {
+  deriveFieldKeys,
   FORM_FIELD_TYPE_LABEL_KEY,
   listOfficeInsurerForms,
   mapOfficeInsurerForm,
@@ -35,6 +36,16 @@ import {
   formRowStyle,
   formVersionStyle,
 } from './insurer.styles';
+
+/**
+ * One row of the builder.
+ *
+ * ⛔ NEITHER `fieldKey` NOR `displayOrder` IS IN IT. Both are derived at save — the key from the
+ * field's name, the order from the row's POSITION — and neither is ever edited, so a draft row
+ * that CARRIED one would invite the next change to render it. That is walk finding A9 («the panel
+ * asks an office administrator for «مفتاح الحقل»») coming straight back.
+ */
+type DraftField = Omit<MapOfficeFormField, 'fieldKey' | 'displayOrder'>;
 
 /**
  * 🔴 OWNER DECISION 204 RULING 2 — the insurer's form for a line, entered ONCE from the insurer's
@@ -107,8 +118,10 @@ export function InsurerFormTemplatesPane({
     answer: ResolvedOfficeForm;
   } | null>(null);
   const [sourceRef, setSourceRef] = useState('');
-  const [draft, setDraft] = useState<MapOfficeFormField[]>([
-    { fieldKey: '', labelEn: '', dataType: 'TEXT' },
+  /* ⚠️ `fieldKey` IS NOT IN THE DRAFT AT ALL — walk finding A9. It is derived at save, so a
+     blank one cannot be left in a row and no reader is shown one. */
+  const [draft, setDraft] = useState<DraftField[]>([
+    { labelAr: '', labelEn: '', dataType: 'TEXT' },
   ]);
 
   const load = useCallback(() => {
@@ -170,7 +183,7 @@ export function InsurerFormTemplatesPane({
     setLineId('');
     setResolved(null);
     setSourceRef('');
-    setDraft([{ fieldKey: '', labelEn: '', dataType: 'TEXT' }]);
+    setDraft([{ labelAr: '', labelEn: '', dataType: 'TEXT' }]);
     setSaveError(null);
   }
 
@@ -183,14 +196,31 @@ export function InsurerFormTemplatesPane({
        * reader can see the shape of what they are filling; sending it would be a 400 about a
        * field nobody tried to add.
        */
-      const fields = draft
-        .filter((f) => f.fieldKey.trim() !== '' && f.labelEn.trim() !== '')
-        .map((f) => ({
-          fieldKey: f.fieldKey.trim(),
-          labelEn: f.labelEn.trim(),
-          labelAr: f.labelAr?.trim() ? f.labelAr.trim() : undefined,
-          dataType: f.dataType,
-        }));
+      /*
+        * ⚠️ A ROW IS KEPT WHEN IT HAS A NAME IN EITHER LANGUAGE — walk finding A9. It used to
+        * require `fieldKey` AND `labelEn`, which is why the panel asked for both; the builder
+        * opens with one blank row so a reader can see the shape of what they are filling, and
+        * sending it would be a 422 about a field nobody tried to add.
+        */
+      const named = draft.filter(
+        (f) =>
+          (f.labelAr ?? '').trim() !== '' || (f.labelEn ?? '').trim() !== '',
+      );
+      /* ⛔ THE KEYS ARE DERIVED FROM THE KEPT ROWS, not from `draft` — numbering them by their
+         position in the draft would leave a gap wherever a blank row sat, and two saves of the
+         same form would produce different keys depending on where the reader happened to add. */
+      const keys = deriveFieldKeys(named);
+      const fields = named.map((f, index) => ({
+        fieldKey: keys[index] ?? `field_${index + 1}`,
+        labelEn: f.labelEn?.trim() ? f.labelEn.trim() : undefined,
+        labelAr: f.labelAr?.trim() ? f.labelAr.trim() : undefined,
+        dataType: f.dataType,
+        /* 🔴 WALK FINDING A8's SECOND HALF — this was MISSING and the DTO requires it, so every
+           save answered 400 from the day the pane shipped. The order is the order the
+           administrator built the rows in, which is the order they are reading them off the
+           insurer's paper. */
+        displayOrder: index,
+      }));
       const created = await mapOfficeInsurerForm(insurerId, {
         lineId,
         sourceDocumentRef: sourceRef.trim() ? sourceRef.trim() : undefined,
@@ -397,27 +427,37 @@ export function InsurerFormTemplatesPane({
         <p>{t('insFormsFieldsHint')}</p>
         {draft.map((field, index) => (
           <div key={index} style={formBuilderRowStyle}>
-            <Field label={t('insFormsColKey')} name={`fieldKey-${index}`}>
+            {/*
+              🔴 WALK FINDING A9 — «نموذج الحقل يطلب «مفتاح الحقل» (مفهوم برمجي) من مدير المكتب».
+              The key box is GONE. What is typed is the field's NAME, in Arabic, which is what
+              whoever fills the insurer's form actually reads; the key is derived at save.
+            */}
+            <Field label={t('insFormsColLabel')} name={`labelAr-${index}`} required>
               {(fieldProps) => (
                 <TextInput
                   {...fieldProps}
-                  value={field.fieldKey}
+                  value={field.labelAr ?? ''}
                   onChange={(e) =>
                     setDraft((rows) =>
                       rows.map((r, i) =>
-                        i === index ? { ...r, fieldKey: e.target.value } : r,
+                        i === index ? { ...r, labelAr: e.target.value } : r,
                       ),
                     )
                   }
-                  data-testid={`insurer-forms-key-${index}`}
+                  data-testid={`insurer-forms-label-ar-${index}`}
                 />
               )}
             </Field>
-            <Field label={t('insFormsColLabel')} name={`labelEn-${index}`}>
+            {/* ⚠️ OPTIONAL, AND NOT INVENTED WHERE IT IS BLANK. An insurer's own paper form may
+                be English-only or Arabic-only, and `OfficeInsurerFormField` takes either —
+                `labelEn` stopped being NOT NULL in the same commit. ⛔ Filling it with a
+                transliteration of the Arabic would be the invented label the column's own
+                comment has forbidden since it was written. */}
+            <Field label={t('insFormsColLabelEn')} name={`labelEn-${index}`}>
               {(fieldProps) => (
                 <TextInput
                   {...fieldProps}
-                  value={field.labelEn}
+                  value={field.labelEn ?? ''}
                   onChange={(e) =>
                     setDraft((rows) =>
                       rows.map((r, i) =>
@@ -475,7 +515,7 @@ export function InsurerFormTemplatesPane({
           onClick={() =>
             setDraft((rows) => [
               ...rows,
-              { fieldKey: '', labelEn: '', dataType: 'TEXT' },
+              { labelAr: '', labelEn: '', dataType: 'TEXT' },
             ])
           }
           data-testid="insurer-forms-add-field"
@@ -496,8 +536,16 @@ function RowCells({
   const { t, language } = useLanguage();
   return (
     <>
+      {/*
+        ⚠️ EITHER NAME, WITH THE OTHER AS THE FALLBACK — walk finding A9 made `labelEn` nullable,
+        so `language === 'AR' && labelAr ? labelAr : labelEn` would render NOTHING for an
+        Arabic-only field read in English. ⛔ An empty cell where a name belongs is the defect
+        message 74 row 7i records; a name in the other language says what the field is.
+      */}
       <span>
-        {language === 'AR' && field.labelAr ? field.labelAr : field.labelEn}
+        {(language === 'AR' ? field.labelAr : field.labelEn) ??
+          field.labelEn ??
+          field.labelAr}
       </span>
       <span>{t(FORM_FIELD_TYPE_LABEL_KEY[field.dataType])}</span>
       {/* ⛔ A WORD, NOT A TICK OR A DASH — decision 125: every field says its state in words. */}

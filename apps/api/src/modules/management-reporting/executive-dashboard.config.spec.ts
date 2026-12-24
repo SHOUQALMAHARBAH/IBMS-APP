@@ -109,6 +109,12 @@ describe('buildExecutiveDashboardSummary', () => {
   it('echoes the resolved window and reference date, and carries every section', () => {
     const view = buildExecutiveDashboardSummary({
       now: new Date('2026-09-09T12:00:00.000Z'),
+      /* 🔴 The twelve-month trend — row 42. Two months with real figures and the rest implied by
+         the repository, which is where the twelve-entry shape is asserted. */
+      trend: [
+        { month: '2026-08', premiumWrittenJod: '1200.000', claimsNotified: 2 },
+        { month: '2026-09', premiumWrittenJod: '0.000', claimsNotified: 0 },
+      ],
       ...sections,
     });
     expect(view.generatedAt).toBe('2026-09-09T12:00:00.000Z');
