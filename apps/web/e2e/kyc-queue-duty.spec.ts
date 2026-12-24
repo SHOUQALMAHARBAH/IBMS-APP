@@ -139,6 +139,15 @@ test("shows that one person both created and approved a KYC file, and why", asyn
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockQueue(page, [SELF_APPROVED]);
   await page.goto("/customers/kyc-queue");
+  /*
+   * 🔴 THE QUEUE OPENS WITH «بدها شغل» TICKED — ROW 29 (walk finding L11), and the filter is a
+   * SERVER query now. So a file this test is about because it was APPROVED is correctly absent
+   * on load: the six non-terminal stages are what the reader asked for.
+   *
+   * ⛔ The tick is cleared rather than the mock loosened — loosening it would make the mock
+   * answer a question nobody asked, which is the fault this spec just finished paying for.
+   */
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
 
   const declared = page.getByTestId("combined-duty-kyc-kyc-2");
   await expect(declared).toContainText("COMPLIANCE_OFFICER");
@@ -156,6 +165,15 @@ test("says nothing on a KYC file approved by somebody other than its creator", a
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockQueue(page, [TWO_PERSON]);
   await page.goto("/customers/kyc-queue");
+  /*
+   * 🔴 THE QUEUE OPENS WITH «بدها شغل» TICKED — ROW 29 (walk finding L11), and the filter is a
+   * SERVER query now. So a file this test is about because it was APPROVED is correctly absent
+   * on load: the six non-terminal stages are what the reader asked for.
+   *
+   * ⛔ The tick is cleared rather than the mock loosened — loosening it would make the mock
+   * answer a question nobody asked, which is the fault this spec just finished paying for.
+   */
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
 
   // Anchored on the row rendering, from the same read that would carry the act, so the absence cannot
   // pass while that read is in flight.
@@ -272,6 +290,15 @@ test("a refused screening is announced in the row as her sentence, not swallowed
   );
 
   await page.goto("/customers/kyc-queue");
+  /*
+   * 🔴 THE QUEUE OPENS WITH «بدها شغل» TICKED — ROW 29 (walk finding L11), and the filter is a
+   * SERVER query now. So a file this test is about because it was APPROVED is correctly absent
+   * on load: the six non-terminal stages are what the reader asked for.
+   *
+   * ⛔ The tick is cleared rather than the mock loosened — loosening it would make the mock
+   * answer a question nobody asked, which is the fault this spec just finished paying for.
+   */
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
   await page.getByRole("button", { name: "Run screening" }).click();
 
   const failed = page.getByTestId("kyc-queue-kyc-3-error");
