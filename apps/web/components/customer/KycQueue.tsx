@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Button } from '../ui/Button';
+import { ActForm } from '../ui/ActForm';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { WorkflowHistoryLink } from '../ui/WorkflowHistoryLink';
 import { KYC_STATUS_LABEL_KEY } from '../../lib/kyc/kyc-status-labels';
@@ -432,13 +434,25 @@ export function KycQueue({
                         }
                       />
                     ) : null}
-                    <button
+                    {/*
+                      🔴 WALK 2 ROW 14 — «زرّ معطَّل بشكل زرّ شغّال، وبلا سبب».
+                      This was a RAW `<button>`, which paints no inert shape, carrying FOUR
+                      conditions and saying none of them — on the act that lets an office trade
+                      with a customer.
+
+                      ⛔ IT IS NOT AN `ActForm`, and the reason is the act: approving goes through
+                      a CONFIRM DIALOG (walk finding Q2), so the press opens a question rather than
+                      submitting a form. ⟶ It keeps `disabled` and SAYS WHICH of the four, which is
+                      the half of her rule that covers «another reason».
+
+                      ⛔ NO ARABIC IS WRITTEN: `kycHoldBlockedExplainer`, `kycHoldReasonLabel` and
+                      `combinedDutyReasonHint` are this screen's own shipped sentences for exactly
+                      these three states, already rendered above the button.
+                    */}
+                    <Button
                       type="button"
-                      style={smallButtonStyle}
-                      // Disabled while the hold is unknown, whenever it is
-                      // BLOCKED, and until a REVIEW_REQUIRED hold has a stated
-                      // acceptance. The API refuses all three independently —
-                      // this only stops the request being sent to be refused.
+                      size="sm"
+                      variant="secondary"
                       disabled={
                         isBusy ||
                         hold === undefined ||
@@ -447,6 +461,19 @@ export function KycQueue({
                           !holdReason[item.id]?.trim()) ||
                         (needsDuty &&
                           combinedDutyTooShort(dutyReason[item.id] ?? ''))
+                      }
+                      disabledReason={
+                        hold === undefined
+                          ? t("commonLoading")
+                          : hold.level === "BLOCKED"
+                            ? t("kycHoldBlockedExplainer")
+                            : hold.level === "REVIEW_REQUIRED" &&
+                                !holdReason[item.id]?.trim()
+                              ? t("kycHoldReasonLabel")
+                              : needsDuty &&
+                                  combinedDutyTooShort(dutyReason[item.id] ?? '')
+                                ? t("combinedDutyReasonHint")
+                                : undefined
                       }
                       /*
                        * 🔴 WALK FINDING Q2 — APPROVAL ASKS TO CONFIRM.
@@ -466,30 +493,41 @@ export function KycQueue({
                       onClick={() => setConfirmingApproval(item.id)}
                     >
                       {t("kycQueueApproveButton")}
-                    </button>
-                    <input
-                      placeholder={t("kycQueueRejectReasonPlaceholder")}
-                      value={rejectReason[item.id] ?? ""}
-                      onChange={(e) =>
-                        setRejectReason((prev) => ({
-                          ...prev,
-                          [item.id]: e.target.value,
-                        }))
-                      }
-                      style={{ fontSize: "0.8rem", padding: "0.25rem" }}
-                    />
-                    <button
-                      type="button"
-                      style={smallButtonStyle}
-                      disabled={isBusy || !rejectReason[item.id]?.trim()}
-                      onClick={() =>
+                    </Button>
+                    {/*
+                      🔴 WALK 2 ROW 14 — the reject half IS a form: one box, one act, and
+                      nothing to confirm. ⟶ `ActForm`, so the empty box earns «{الخانة} مطلوبة.»
+                      with focus on it instead of a dead button beside it.
+                    */}
+                    <ActForm
+                      labels={{
+                        rejectReason: t("kycQueueRejectReasonPlaceholder"),
+                      }}
+                      onValidSubmit={() =>
                         void run(item.id, () =>
                           rejectKyc(item.id, rejectReason[item.id]),
                         )
                       }
+                      submitLabel={t("kycQueueRejectButton")}
+                      busy={isBusy}
+                      size="sm"
+                      variant="secondary"
+                      submitTestId={`kyc-reject-${item.id}`}
                     >
-                      {t("kycQueueRejectButton")}
-                    </button>
+                      <input
+                        name="rejectReason"
+                        required
+                        placeholder={t("kycQueueRejectReasonPlaceholder")}
+                        value={rejectReason[item.id] ?? ""}
+                        onChange={(e) =>
+                          setRejectReason((prev) => ({
+                            ...prev,
+                            [item.id]: e.target.value,
+                          }))
+                        }
+                        style={{ fontSize: "0.8rem", padding: "0.25rem" }}
+                      />
+                    </ActForm>
                   </div>
                 ) : null}
                 <ActionStatus
