@@ -49,9 +49,7 @@ describe('the default durations: registration and the backfill migration agree',
         );
       }
     }
-    expect(sql.match(/^ {2}\(\d+, -?\d+, '[A-Z_]+', /gm)).toHaveLength(
-      stages,
-    );
+    expect(sql.match(/^ {2}\(\d+, -?\d+, '[A-Z_]+', /gm)).toHaveLength(stages);
     expect(stages).toBeGreaterThan(0);
   });
 
