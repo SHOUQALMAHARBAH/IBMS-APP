@@ -43,6 +43,7 @@ this repository and therefore outside this table.
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import tempfile
@@ -58,6 +59,7 @@ MY_REPORT = pathlib.Path("docs/message-77-report.md")
 OWNER_STEPS = pathlib.Path("docs/owner-steps-after-77.md")
 
 OPEN = "open"
+PACKAGE = pathlib.Path("package.json")
 READY = "ready for the walk"
 STATES = (OPEN, READY)
 
@@ -250,6 +252,49 @@ def state_findings(rows: list[dict]) -> list[str]:
     return out
 
 
+def scaffolding_findings(rows: list[dict]) -> list[str]:
+    """🔴 A ROW `0a`–`0d` IS PROVED BY A GATE, AND AN ACT e2e THERE IS A FALSE PROOF.
+
+    ⚠️ Found by reading this table's own cells rather than by a gate: all four scaffolding rows
+    named `apps/web/e2e/live/claim-notify.live.spec.ts` in their proof column — and a claim
+    notification proves nothing about «the two walk papers are copied verbatim», «this checklist
+    and its gate exist», or «the questions paper is open». The act requirement below is right for a
+    PRODUCT row and produced a filler for these four, which is the shape decision 206 exists to
+    refuse, one column later.
+
+    ⛔ SO THE RULE BELONGS TO ITS LAYER. `counted()` already separates these rows from the owner's
+    45 requests; the proof does too. A scaffolding row names a GATE — a key of `package.json`,
+    resolved rather than spelled — and ⛔ may NOT name a live act, in both directions, so the
+    filler cannot come back and a product row cannot be filed as scaffolding.
+    """
+    gates = set(json.loads(PACKAGE.read_text(encoding="utf-8")).get("scripts", {}))
+    out: list[str] = []
+    for row in rows:
+        if row["number"].strip("*").isdigit():
+            continue
+        if row["state"].strip() != READY:
+            continue
+        cell = row["e2e"].strip().strip("`").strip()
+        if not cell:
+            out.append(
+                "row %s is «%s» and names no proof. A scaffolding row names the gate that holds "
+                "it." % (row["number"], READY)
+            )
+        elif LIVE_DIR.as_posix() in cell.replace("\\", "/"):
+            out.append(
+                "row %s names the act e2e %r. ⛔ A live act cannot prove a paper was copied or a "
+                "gate exists — it proves a person can do something on a screen. Name the gate."
+                % (row["number"], cell)
+            )
+        elif cell not in gates:
+            out.append(
+                "row %s names %r, which is not a key of package.json. A gate named and not "
+                "resolved is this repository's own recorded defect."
+                % (row["number"], cell)
+            )
+    return out
+
+
 def evidence_findings(rows: list[dict]) -> list[str]:
     """A `ready for the walk` row carries a commit, a real act e2e and clicks — and an `open` row
     carries none of them.
@@ -260,6 +305,10 @@ def evidence_findings(rows: list[dict]) -> list[str]:
     """
     out: list[str] = []
     for row in rows:
+        # ⚠️ `0a`–`0d` are scaffolding and are held by `scaffolding_findings` instead: their proof
+        #   is a gate, and demanding an act of them is what produced four filler cells.
+        if not row["number"].strip("*").isdigit():
+            continue
         ready = row["state"].strip() == READY
         if ready:
             if not row["commit"]:
@@ -410,6 +459,7 @@ def findings() -> list[str]:
         + population_findings(rows)
         + state_findings(rows)
         + evidence_findings(rows)
+        + scaffolding_findings(rows)
         + table_findings(rows)
     )
 
@@ -499,6 +549,45 @@ def self_test() -> int:
     for label, fields, should_fail in cases:
         rows = parse(SELF_TEST_TABLE % fields)
         found = state_findings(rows) + evidence_findings(rows)
+        if bool(found) != should_fail:
+            say("  SELF-TEST FAILED: %s" % label)
+            failures += 1
+        else:
+            say("  ok  %s" % label)
+
+    # 🔴 THE SCAFFOLDING HALF, in both directions, on a `0x` row written here. ⚠️ Three cases,
+    #   because the filler this check was written for passed every other rule in the file.
+    scaffold_table = """
+| # | item | state | commit | act e2e | clicks |
+|---|---|---|---|---|---|
+| 0a | the papers copied | %(state)s | %(commit)s | %(e2e)s | %(clicks)s |
+"""
+    for label, fields, should_fail in (
+        (
+            "a scaffolding row naming a real gate passes",
+            {"state": READY, "commit": "abc1234", "e2e": "`check:message-77`", "clicks": "x"},
+            False,
+        ),
+        (
+            "a scaffolding row naming a LIVE ACT fails — the filler this check was written for",
+            {"state": READY, "commit": "abc1234",
+             "e2e": "apps/web/e2e/live/claim-notify.live.spec.ts", "clicks": "x"},
+            True,
+        ),
+        (
+            "a scaffolding row naming a gate that is not in package.json fails",
+            {"state": READY, "commit": "abc1234", "e2e": "`check:nothing-of-the-kind`",
+             "clicks": "x"},
+            True,
+        ),
+        (
+            "a scaffolding row with an empty proof fails",
+            {"state": READY, "commit": "abc1234", "e2e": "", "clicks": "x"},
+            True,
+        ),
+    ):
+        rows = parse(scaffold_table % fields)
+        found = scaffolding_findings(rows) + evidence_findings(rows)
         if bool(found) != should_fail:
             say("  SELF-TEST FAILED: %s" % label)
             failures += 1
