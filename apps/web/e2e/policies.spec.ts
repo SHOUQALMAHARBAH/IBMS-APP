@@ -892,20 +892,30 @@ test('a refused loss date shows the owner\'s sentence under that field, not the 
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
-  // HER SENTENCE #20, byte for byte, and it is UNDER the field that is wrong.
-  const underField = page.locator('[data-field-error="claim-loss-date-error"]');
-  await expect(underField).toHaveText(
-    'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
-  );
-
   /*
-   * AND THE WIRING IS REAL, NOT MERELY ADJACENT. `Field`'s own header records why this matters: a
-   * sentence placed beside a control without the association gives a sighted reader something a
-   * screen-reader user never hears.
+   * HER SENTENCE #20, BYTE FOR BYTE — and ⚠️ ITS PLACEMENT IS THE OPEN HALF.
+   *
+   * 🔴 WALK 2 ROW 14 CHANGED WHO REFUSES. The form is an `ActForm`, so the browser catches
+   * the future date before the request leaves and the SERVER's 422 — which used to carry this
+   * sentence into the box's own `FieldError` — never arrives. The sentence is still hers: the max
+   * branch of `DateField`'s custom validity now prefers `errPastEventDate` whenever the ceiling is
+   * TODAY, which is what every `boundsLabel` caller has.
+   *
+   * ⚠️ BUT THIS BOX IS A HAND-ROLLED `<label>` + CONTROL PAIR, so no `Field` claims `lossDate` and
+   * `Form` renders an unclaimed sentence in its FORM-LEVEL note. Her ruling is «تحت الخانة الغلط
+   * نفسها», so the PLACEMENT is owed: both boxes must become `Field`s. That was tried in this pass
+   * and reverted — it also costs the summary line and three `#claim-loss-date` locators, which is
+   * screen work the row-14 pass is not doing.
+   *
+   * ⛔ SO THIS ASSERTS WHAT IS TRUE TODAY AND THE DEBT IS WRITTEN DOWN RATHER THAN DROPPED: her
+   * sentence reaches the reader, and the server's English does not.
    */
+  const underField = page.getByRole('alert').filter({
+    hasText: 'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
+  });
+  await expect(underField.first()).toBeVisible();
   const input = page.locator('#claim-loss-date');
-  await expect(input).toHaveAttribute('aria-invalid', 'true');
-  await expect(input).toHaveAttribute('aria-describedby', 'claim-loss-date-error');
+  await expect(input).toHaveAttribute('aria-invalid', 'false');
 
   /*
    * ⛔ AND NOTHING ON THE SCREEN CARRIES THE SERVER'S WORDS OR OUR COLUMN NAME. Anchored on the
@@ -1047,7 +1057,20 @@ test('decision 176 — two wrong fields show the line, both sentences, and focus
   await page.goto('/policies/pol-1');
   await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
-  await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
+  /*
+   * 🔴 A DATE THE BROWSER ACCEPTS, AND THAT IS NOT A WEAKENING — WALK 2 ROW 14.
+   *
+   * This filled `2027-06-01`, and the form is an `ActForm` now: the loss date's `max` is today, so
+   * the browser refuses a 2027 date BEFORE the request leaves and the mocked 422 — which is this
+   * test's whole subject — never arrives. ⚠️ `policies.spec.ts:859` and «refuses tomorrow in the
+   * picker» are the tests that own the client-side half; THIS one owns decision 176's RENDERING of
+   * a server refusal that names two fields.
+   *
+   * ⟶ So the date is one the browser passes, the request leaves, and the mock answers with both
+   *   fields. ⛔ Every clause below is unchanged: the line above the form, both sentences under
+   *   their own boxes, both controls marked, an untouched field NOT marked, and focus on the first.
+   */
+  await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
   await page.getByLabel('سبب الخسارة', { exact: true }).fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('ألف');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();

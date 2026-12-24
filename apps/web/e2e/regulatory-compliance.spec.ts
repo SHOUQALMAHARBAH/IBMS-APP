@@ -315,11 +315,27 @@ test('shows the broker license status and the compliance calendar with the creat
     actForm.getByRole('button', { name: 'Record the decision' }),
   ).toBeVisible();
   await expect(actForm.getByLabel('Decision reference')).toBeVisible();
-  // AND IT REFUSES RATHER THAN SENDING A REQUEST IT KNOWS WILL 400 — the reference is NOT NULL in
-  // the database and required by the DTO, so the button is disabled on an empty form.
+  /*
+   * AND IT REFUSES RATHER THAN SENDING A REQUEST IT KNOWS WILL 400 — the reference is NOT NULL in
+   * the database and required by the DTO.
+   *
+   * 🔴 WALK 2 ROW 14 — THE REFUSAL MOVED FROM THE BUTTON TO THE BOX. This read
+   * `toBeDisabled()`, which was true and was the defect the coordinator named: the reader presses,
+   * nothing happens, and nothing says WHICH field is missing. ⟶ `Decision reference` carries
+   * `required`, so the button works and the empty box earns its own sentence.
+   *
+   * ⚠️ ASSERTED AS THE REFUSAL BEING SHOWN rather than as a request not sent: this test mocks no
+   * route for the decision endpoint, and inventing one for a screen that is still being changed
+   * would be a locator that names nothing. The refusal's VISIBILITY is the half row 14 is about.
+   */
+  const recordDecision = actForm.getByRole('button', {
+    name: 'Record the decision',
+  });
+  await expect(recordDecision).toBeEnabled();
+  await recordDecision.click();
   await expect(
-    actForm.getByRole('button', { name: 'Record the decision' }),
-  ).toBeDisabled();
+    actForm.locator('[data-field-error], [role="alert"]').first(),
+  ).toBeVisible();
   /*
    * ⚠️ AND THE LICENCE FORM IS IN THE LICENCE PANEL NOW, which is a FIX this test records: before
    * message 70 §5 `submitLicense` sat BELOW the scope register in the file, so recording the

@@ -191,8 +191,14 @@ test("🔴 the figure tiles are pressable and each one filters the table — wal
   // All four are BUTTONS, not divs with a click. A clickable div would be unreachable by
   // keyboard and invisible to a screen reader — answering her complaint for a mouse alone.
   const tiles = page.locator("[data-inc-tile]");
-  await expect(tiles).toHaveCount(4);
-  for (const kind of ["reported", "overdue", "material", "closed"]) {
+  /*
+   * 🔴 FIVE SINCE WALK 2 ROW 26, NOT FOUR — and the claim is unchanged: every tile is a
+   * CONTROL. «Incidents waiting for containment» read 4 on the compliance home and 0 on this
+   * screen, because the list had no filter for the state the home counted. ⟶ The `awaiting` tile
+   * is that filter, so the two figures are the same `where` read twice.
+   */
+  await expect(tiles).toHaveCount(5);
+  for (const kind of ["reported", "overdue", "awaiting", "material", "closed"]) {
     await expect(
       page.locator(`button[data-inc-tile="${kind}"]`),
       `the ${kind} tile must be a control`,
@@ -505,8 +511,12 @@ test("containment is PLURAL — the control is still there on a contained incide
   await mockIncidents(page, { incidents: [CONTAINED_TWICE] });
   // Registered AFTER the list route, so it wins: Playwright matches handlers in
   // reverse registration order.
-  await page.route("**/incidents/incident-22/contain", (route) =>
-    route.fulfill({
+  /* 🔴 WALK 2 ROW 14 — the press is now ALLOWED, so what the old `toBeDisabled` implied
+     has to be measured: this counts the requests that actually leave. */
+  const contained: string[] = [];
+  await page.route("**/incidents/incident-22/contain", (route) => {
+    contained.push(route.request().url());
+    return route.fulfill({
       status: 201,
       json: {
         ...CONTAINED_TWICE,
@@ -521,8 +531,8 @@ test("containment is PLURAL — the control is still there on a contained incide
           ...CONTAINED_TWICE.containmentActions,
         ],
       },
-    }),
-  );
+    });
+  });
 
   await page.goto("/incidents");
   await openIncident(page, "incident-22");
@@ -538,12 +548,21 @@ test("containment is PLURAL — the control is still there on a contained incide
    * elements. ⛔ The shipped label was not renamed to suit the locator — the recorded rule.
    */
   const button = page.getByRole("button", { name: "Contain", exact: true });
-  // The server refuses a blank description, so the screen does not offer to send one.
-  await expect(button).toBeDisabled();
+  /*
+   * The server refuses a blank description, and the screen still never sends one.
+   *
+   * 🔴 WALK 2 ROW 14 — what changed is that the reader is TOLD which box is missing
+   * instead of pressing an inert shape. ⟶ The claim is unchanged and stronger: the press happens
+   * and the REQUEST does not.
+   */
+  await expect(button).toBeEnabled();
+  await button.click();
+  expect(contained).toHaveLength(0);
   // Nine characters, not zero — a test that only types nothing cannot tell a
   // ten-character floor from a non-empty check.
   await describe.fill("too short");
-  await expect(button).toBeDisabled();
+  await button.click();
+  expect(contained).toHaveLength(0);
   await describe.fill("Rotated every credential on the affected host.");
   await expect(button).toBeEnabled();
 

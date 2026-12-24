@@ -568,11 +568,16 @@ test("records a working note and reads the case notes back", async ({ page }) =>
   await page.getByTestId("review-match-sm-1").click();
 
   const add = page.getByTestId("case-note-add-sm-1");
-  await expect(add).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the note box carries `required`, so the button works and an empty
+     note earns its own sentence. The claim is unchanged and stronger: the press happens and the
+     REQUEST does not. */
+  await expect(add).toBeEnabled();
+  await add.click();
+  expect(calls).toHaveLength(0);
+
   await page
     .getByTestId("case-note-sm-1")
     .fill("  Checked the date of birth against the list entry.  ");
-  await expect(add).toBeEnabled();
   await add.click();
 
   await expect.poll(() => calls.length).toBe(1);

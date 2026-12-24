@@ -320,11 +320,28 @@ function DateBox({
     }
     const today = todayForDateInput();
     if (max !== undefined && value > max) {
+      /*
+       * 🔴 A CEILING OF TODAY IS A PAST-EVENT RULE, AND IT OUTRANKS THE BOUND SENTENCE.
+       *
+       * This read `boundsLabel ? errAboveMaximum : (max === today ? errPastEventDate : '')`, so
+       * her ratified sentence #20 was reachable ONLY where no `boundsLabel` was passed — and every
+       * caller that passes one has `max = today`. ⚠️ Walk 2 row 14 is what exposed it: the claim
+       * form became an `ActForm`, the browser began catching the future date that the SERVER used
+       * to refuse with #20, and the reader would have been handed «… لا تزيد على 2026-12-24.»
+       * instead. Nothing but `policies.spec.ts`'s own assertion would have noticed.
+       *
+       * ⟶ The order is reversed for the today case only. ⛔ `errAboveMaximum` keeps every other
+       *   ceiling: a limit that is not today IS a bound, and that is what it says.
+       *
+       * ⚠️ Measured on all four `boundsLabel` callers — a loss date, two dates of birth and two
+       * employee record dates — every one has a today ceiling and every one is a past event, so
+       * «هذا التاريخ سجلّ لما وقع فعلاً» is true of each.
+       */
       el.setCustomValidity(
-        boundsLabel
-          ? t('errAboveMaximum', { الخانة: boundsLabel, الأعلى: max })
-          : max === today
-            ? t('errPastEventDate')
+        max === today
+          ? t('errPastEventDate')
+          : boundsLabel
+            ? t('errAboveMaximum', { الخانة: boundsLabel, الأعلى: max })
             : '',
       );
       return;

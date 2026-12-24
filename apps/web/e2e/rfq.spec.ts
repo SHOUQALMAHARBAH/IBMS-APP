@@ -2850,7 +2850,32 @@ test("places a policy from an accepted opportunity and records its issuance", as
 
   await page.getByLabel("Policy number").fill("POL-WEB-1");
   await page.getByLabel("Issued premium").fill("118500.000");
-  await page.getByRole("button", { name: "Record issuance" }).click();
+
+  /*
+   * 🔴 WALK 2 ROW 34 — THE SCHEDULE IS TYPED NOW, BECAUSE THE FORM NO LONGER INVENTS IT.
+   *
+   * This pressed «Record issuance» here and it worked, because the form opened PREFILLED with
+   * `buildings 5000000`, `total 5000000` and `fire, flood, theft` under a label reading «JSON» —
+   * and those invented figures produced THREE FALSE MISMATCHES in the policy check, which is a
+   * wrong answer about a real policy rather than an untidy screen.
+   *
+   * ⚠️ So the refusal is asserted first: with no schedule the submit is `aria-disabled` and SAYS
+   * why, which is the owner's carve-out for a rule no single field can express («at least one
+   * complete row in each figure group»). ⛔ Playwright's `click()` waits for a control to be
+   * enabled, so the old press waited thirty seconds for a button that was correctly refusing.
+   */
+  const issue = page.getByRole("button", { name: "Record issuance" });
+  await expect(issue).toHaveAttribute("aria-disabled", "true");
+  expect(issued).toBeNull();
+
+  for (const group of ["limits", "sumsInsured"]) {
+    const rows = page.locator(`[data-issuance-group="${group}"]`);
+    await rows.getByRole("textbox").first().fill("Buildings");
+    await rows.getByRole("textbox").nth(1).fill("5000000.000");
+  }
+
+  await expect(issue).toBeEnabled();
+  await issue.click();
 
   await expect.poll(() => issued?.policyNumber).toBe("POL-WEB-1");
   await expect.poll(() => issued?.issuedPremium).toBe("118500.000");
@@ -3242,7 +3267,10 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   const recordCollection = page.getByRole("button", {
     name: "Record collection",
   });
-  await expect(recordCollection).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the receipt form is an `ActForm` and both boxes carry `required`, so
+     the button works and an empty one earns its own sentence. Same conversion as
+     `invoices.spec.ts`, one screen over; the claim is unchanged. */
+  await expect(recordCollection).toBeEnabled();
   await page
     .getByLabel("Instalment amount")
     .fill("15,350.000".replace(",", ""));
