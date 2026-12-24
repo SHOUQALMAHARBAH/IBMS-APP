@@ -102,6 +102,33 @@ def findings(runner_text: str | None = None) -> list[str]:
                 % (RUNNER.as_posix(), needle)
             )
 
+    # 🔴 AND EVERY BRANCH THAT STARTS PLAYWRIGHT PASSES `--workers=1`.
+    #
+    # ⚠️ Measured 23 December and FIXED ON ONE BRANCH OF AN `if`: two workers each enrol the same
+    # account, and this message's own TOTP replay guard then refuses the second sign-in. The
+    # paragraph explaining it sat above the branch that takes spec arguments, while
+    # `walk-and-live.sh` passes NONE — so the whole-suite run, which is the one that closes a row,
+    # let Playwright choose its own worker count.
+    #
+    # ⛔ AND IT CHOOSES FROM FREE MEMORY, so the fault appeared only on an idle host: one run read
+    # «1 worker · 73 passed / 1 failed» and the next «2 workers · 70 passed / 6 failed», five of
+    # the six failing INSIDE the sign-in. A flag that reaches one branch is not a fix, and nothing
+    # could see that but a reader.
+    starts = [line for line in text.splitlines() if "playwright test" in line]
+    if not starts:
+        out.append(
+            "%s starts Playwright nowhere this gate can see. The live acts have no runner."
+            % RUNNER.as_posix()
+        )
+    for line in starts:
+        if "--workers=1" not in line:
+            out.append(
+                "%s starts Playwright without `--workers=1`: %s. Two workers each enrol the same "
+                "account and the TOTP replay guard refuses the second sign-in — which is the "
+                "product being right, and the harness being wrong."
+                % (RUNNER.as_posix(), line.strip())
+            )
+
     # ⛔ AND IT MUST NAME THE FORBIDDEN ONES SO THE REFUSAL IS SPECIFIC. A runner that only
     # accepts `ibms_walk` is already safe; naming the two it must never reach makes the refusal
     # say WHY, which is what somebody reads at 2am.
@@ -123,6 +150,13 @@ def _self_test() -> int:
         "  exit 1\n"
         "fi\n"
         "npx dotenv -e \"$WALK_ENV\" -- node dist/src/main.js\n"
+        # ⚠️ The fixture carries BOTH branches, because the defect this check exists for was the
+        #   flag reaching one of them.
+        "if [ \"$#\" -gt 0 ]; then\n"
+        "  npx playwright test --project=chromium --workers=1 \"$@\"\n"
+        "else\n"
+        "  npx playwright test --project=chromium --workers=1 e2e/live\n"
+        "fi\n"
     )
     cases = [
         ("a runner that refuses, names both, and uses dotenv", good, False),
@@ -139,6 +173,19 @@ def _self_test() -> int:
         (
             "a runner that does not name the walk database is refused",
             good.replace("ibms_walk", "somedb"),
+            True,
+        ),
+        (
+            "a runner whose SECOND branch forgot --workers=1 is refused — the recorded defect",
+            good.replace(
+                "  npx playwright test --project=chromium --workers=1 e2e/live\n",
+                "  npx playwright test --project=chromium e2e/live\n",
+            ),
+            True,
+        ),
+        (
+            "a runner that starts Playwright nowhere is refused",
+            good.replace("npx playwright test", "echo would run"),
             True,
         ),
         (

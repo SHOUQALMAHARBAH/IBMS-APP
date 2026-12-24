@@ -374,14 +374,25 @@ test('employee detail: ticks a checklist item, and hides the reveal from an admi
     .click();
   await page.getByRole('button', { name: 'Mark done' }).first().click();
   /*
-   * ⚠️ MATCHED ACROSS THE LABEL AND ITS VALUE, not as one text node. `empdSystemAccessRevoked`
-   * ends in a colon and `RecordPage` writes its own «label: » — the «النوع::» defect this
-   * message fixed at the template — so the two halves are separate elements and the exact-string
-   * matcher found neither. ⛔ The CLAIM is unchanged: the pane says the access was revoked.
+   * 🔴 AND THE WORD «Yes» IS GONE FROM THIS SCREEN, DELIBERATELY. This message's نـ٣ row
+   * redrew the checklist: the STATE comes first, in its own cell, as the shipped journey word
+   * (`commonStageDone` / `commonStageTodo`) rather than a bare «Yes» after the item's name — the
+   * reasoning is in the screen's own docblock. ⚠️ So an assertion naming «Yes» was asserting
+   * the shape that was replaced, and it failed in CI for being right about a screen that no
+   * longer exists.
+   *
+   * ⛔ THE CLAIM IS UNCHANGED and is asserted on the product's own published fact: the row for
+   * this item carries `data-revocation-state="done"`, and its «mark done» button is gone — the
+   * second half matters, because a row that announced «done» and still offered the act would be
+   * the same defect in the other direction.
    */
-  await expect(page.locator('main')).toContainText(
-    /System access revoked:?\s*Yes/,
-  );
+  const revoked = page
+    .locator('[data-revocation-checklist] li')
+    .filter({ hasText: 'System access revoked' });
+  await expect(revoked.locator('[data-revocation-state="done"]')).toBeVisible();
+  await expect(
+    revoked.getByRole('button', { name: 'Mark done' }),
+  ).toHaveCount(0);
 });
 
 test('employee detail: Compliance holds the reveal and gets the real value', async ({

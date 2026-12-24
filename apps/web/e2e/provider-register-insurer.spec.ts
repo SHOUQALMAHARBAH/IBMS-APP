@@ -159,12 +159,30 @@ async function fillValidForm(page: Page) {
     ['cityId', 'city-1'],
     ['bankId', 'bank-1'],
   ] as const) {
-    await page
-      .locator(`[data-field="${field}"] [data-pick-option="${id}"]`)
-      .click();
+    /* ⚠️ REVEALED FIRST, like every other control here. A `PickList` option on an inactive step
+       RESOLVES — it is mounted — and is not visible, so `click` waited thirty seconds and the
+       failure read «element is not visible» about a button the form definitely draws. */
+    const option = page.locator(`[data-field="${field}"] [data-pick-option="${id}"]`);
+    await reveal(page, option);
+    await option.click();
   }
-  await page.locator('[data-line="MOTOR_COMPREHENSIVE"]').check();
-  await page.locator('[data-line="GROUP_LIFE"]').check();
+  for (const line of ['MOTOR_COMPREHENSIVE', 'GROUP_LIFE'] as const) {
+    const box = page.locator(`[data-line="${line}"]`);
+    await reveal(page, box);
+    await box.check();
+  }
+}
+
+/**
+ * Press this form's submit, wherever the wizard is standing.
+ *
+ * ⚠️ The fields are filled across several steps and the submit renders on the LAST one only, so
+ * a direct click waits for a button the reader has not reached.
+ */
+async function revealSubmit(page: Page, label: string): Promise<void> {
+  const button = page.getByRole('button', { name: label });
+  await reveal(page, button);
+  await button.click();
 }
 
 test.describe('registering an insurance company', () => {
@@ -213,6 +231,9 @@ test.describe('registering an insurance company', () => {
     await expect(page.getByTestId('office-scoped-note')).toContainText(
       'financial strength rating',
     );
+    /* ⚠️ A SECOND REVEAL, because the two notes are on two different steps — revealing one
+       HIDES the other, which is what a wizard is. */
+    await reveal(page, page.getByTestId('status-derived-note'));
     await expect(page.getByTestId('status-derived-note')).toBeVisible();
     await expect(page.getByTestId('status-derived-note')).toContainText(
       'neither entered nor stored',
@@ -256,7 +277,7 @@ test.describe('registering an insurance company', () => {
     );
     await page.goto('/provider-register-insurer');
     await fillValidForm(page);
-    await page.getByRole('button', { name: 'Register company' }).click();
+    await revealSubmit(page, 'Register company');
 
     await expect(page.getByTestId('registered-company')).toContainText('INS-1');
     await expect(page.getByTestId('licensed-categories')).toContainText(
@@ -289,7 +310,7 @@ test.describe('registering an insurance company', () => {
       page.locator('[data-field="integrationMethod"]'),
       'API',
     );
-    await page.getByRole('button', { name: 'Register company' }).click();
+    await revealSubmit(page, 'Register company');
 
     /*
      * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («needs its endpoint»).

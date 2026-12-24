@@ -86,14 +86,35 @@ export function FormWizard({
    * when `checkValidity()` runs, which is exactly the moment this needs to act. ⛔ Capturing,
    * because `invalid` does not bubble.
    */
+  /*
+   * 🔴 AND «FIRST» IS A GUARD, NOT A DESCRIPTION — FOUND BY THE LIVE ACT, NOT BY A TEST.
+   *
+   * The browser fires `invalid` at EVERY failing control, so a listener that moves the wizard on
+   * each one lands on the LAST — and `Form` focuses the FIRST. Measured on the real screen: an
+   * empty office form submitted from step 7 stayed on step 7, with focus on a box seven steps
+   * back that the reader could not see. ⚠️ The paragraph above said «first» and the code said
+   * «last» for as long as nothing submitted a form with two empty boxes on two different steps.
+   *
+   * ⟶ The first one of a pass wins. ⚠️ The flag clears in a MICROTASK, because every `invalid`
+   *   of one `checkValidity()` fires synchronously before any microtask runs — so the next press
+   *   starts fresh without a timer, a count, or a guess about how many controls there are.
+   */
+  const revealed = useRef(false);
   const reveal = useCallback((target: EventTarget | null) => {
+    if (revealed.current) return;
     const node = root.current;
     if (!node || !(target instanceof Element)) return;
     const panels = Array.from(
       node.querySelectorAll('[data-wizard-step]'),
     ) as HTMLElement[];
     const index = panels.findIndex((panel) => panel.contains(target));
-    if (index >= 0) setAt(index);
+    if (index >= 0) {
+      revealed.current = true;
+      queueMicrotask(() => {
+        revealed.current = false;
+      });
+      setAt(index);
+    }
   }, []);
 
   useEffect(() => {

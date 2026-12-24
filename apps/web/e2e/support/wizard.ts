@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { anchoredCount } from './anchored';
 
 /**
  * 🔴 THE TWO PROVIDER REGISTRATION FORMS ARE WIZARDS — ROW 31 (O9 · O12), MESSAGE 77.
@@ -24,39 +25,71 @@ import { expect, type Locator, type Page } from '@playwright/test';
  *
  * ⟶ `FormWizard` publishes both halves of the answer: `data-wizard-at` on the container and
  *   `data-wizard-step={index}` on each step. So the target's own step index is READ, the current
- *   one is READ, and the helper presses in whichever direction closes the gap.
+ *   one is READ, and the helper goes straight to it.
+ *
+ * ## 🔴 AND A ROLE LOCATOR CANNOT SEE A HIDDEN STEP AT ALL — WHICH COST THIRTEEN TESTS
+ *
+ * `hidden` removes a subtree from the ACCESSIBILITY TREE, not just from the screen. So
+ * `getByRole('group', { name: 'Licence' })` resolves to NOTHING while that step is inactive —
+ * `state: 'attached'` does not help, because for a role query there is no node to attach to. ⚠️
+ * Measured in CI: thirteen tests across the two provider specs timed out at the `attached` wait,
+ * reporting that a fieldset the form definitely draws does not exist.
+ *
+ * ⟶ So there are two paths and the helper knows which it is on. A DOM-addressable target reads
+ *   its own index. A role-addressable one cannot, so each step is MADE CURRENT in turn and the
+ *   target is looked for there — ⛔ bounded by the step count the wizard itself publishes, never
+ *   «press next until something appears».
  */
 export async function reveal(page: Page, target: Locator): Promise<void> {
   const container = page.locator('[data-wizard-at]').first();
-  /* ⚠️ Attached, not visible: every step is mounted, so this is the honest wait — and it also
-     proves the wizard rendered at all rather than the test measuring an empty page. */
-  await target.first().waitFor({ state: 'attached', timeout: 15_000 });
   await container.waitFor({ state: 'attached', timeout: 15_000 });
 
-  const wanted = await target.first().evaluate((el) => {
-    const step = el.closest('[data-wizard-step]');
-    return step === null ? null : Number(step.getAttribute('data-wizard-step'));
-  });
+  /* ⚠️ A SHORT WAIT, because this one is allowed to fail: a role locator on an inactive step
+     never attaches, and that is the second path rather than an error. */
+  const addressable = await target
+    .first()
+    .waitFor({ state: 'attached', timeout: 2_000 })
+    .then(() => true)
+    .catch(() => false);
 
-  if (wanted === null) {
-    /* Not inside a wizard step at all — then it is simply on the page, and the caller's own
-       assertion is the right judge. */
+  if (addressable) {
+    const wanted = await target.first().evaluate((el) => {
+      const step = el.closest('[data-wizard-step]');
+      return step === null ? null : Number(step.getAttribute('data-wizard-step'));
+    });
+    if (wanted === null) {
+      /* Not inside a wizard step at all — then it is simply on the page, and the caller's own
+         assertion is the right judge. */
+      return;
+    }
+    await goToStep(page, container, wanted);
+    await expect(
+      target.first(),
+      `the wizard would not move to step ${String(wanted)}`,
+    ).toBeVisible();
     return;
   }
 
-  for (let guard = 0; guard < 12; guard += 1) {
-    const at = Number(await container.getAttribute('data-wizard-at'));
-    if (at === wanted) return;
-    const control = at < wanted ? '[data-wizard-next]' : '[data-wizard-back]';
-    const button = page.locator(control).first();
-    if (!(await button.isVisible())) break;
-    await button.click();
+  const steps = await anchoredCount(container.locator('[data-wizard-step]'), container);
+  for (let index = 0; index < steps; index += 1) {
+    await goToStep(page, container, index);
+    if (await target.first().isVisible()) return;
   }
 
   await expect(
     target.first(),
-    `the wizard would not move to step ${String(wanted)}`,
+    `no step of this wizard holds the target (${String(steps)} searched)`,
   ).toBeVisible();
+}
+
+/**
+ * Make one step current. ⛔ By pressing the step itself rather than walking «next» — decision 195
+ * ruling 2 made every stage pressable, and one press cannot overshoot the way a walk can.
+ */
+async function goToStep(page: Page, container: Locator, index: number): Promise<void> {
+  if (Number(await container.getAttribute('data-wizard-at')) === index) return;
+  await page.locator(`[data-testid="wizard-step-${String(index)}"]`).first().click();
+  await expect(container).toHaveAttribute('data-wizard-at', String(index), { timeout: 5_000 });
 }
 
 /** `reveal` then fill — the shape most call sites need. */

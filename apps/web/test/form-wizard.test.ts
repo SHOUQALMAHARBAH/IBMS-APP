@@ -61,6 +61,27 @@ describe('a wizard over one form', () => {
     expect(src).toMatch(/removeEventListener\('invalid', onInvalid, true\)/);
   });
 
+  it('🔴 and «first» is a GUARD — every invalid control fires, so the last one would win', () => {
+    /*
+     * 🔴 THE LIVE ACT FOUND THIS AND THIS FILE DID NOT. The test above asserts the listener
+     * CAPTURES, which was the whole of what was pinned — and the handler ran for EVERY failing
+     * control, so an empty office form submitted from step 7 revealed step 7 while `Form` focused
+     * a box on step 0. The paragraph in the component said «first» throughout, and nothing
+     * submitted a form with two empty boxes on two different steps until an act e2e did.
+     *
+     * ⚠️ A source read cannot prove «first wins» on its own, which is why the real proof is the
+     * act e2e on `/provider-register-office`. What it CAN prove is that the guard has not been
+     * deleted — worth pinning, because without it everything still renders and only a reader on a
+     * seven-step form ever notices.
+     */
+    const src = readFileSync(WIZARD, 'utf8');
+    expect(src).toMatch(/if \(revealed\.current\) return;/);
+    expect(src).toMatch(/revealed\.current = true;/);
+    /* ⛔ Cleared in a MICROTASK, not on a timer: every `invalid` of one `checkValidity()` fires
+       synchronously before a microtask runs, so this is exactly «per submit». */
+    expect(src).toMatch(/queueMicrotask\(\(\) => \{\s*revealed\.current = false;/);
+  });
+
   it('⛔ renders the caller’s submit on the last step only', () => {
     /* A submit button beside «next» invites a reader to send a form they are halfway through. */
     const src = readFileSync(WIZARD, 'utf8');

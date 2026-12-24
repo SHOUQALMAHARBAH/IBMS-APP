@@ -363,17 +363,23 @@ test("item 20 — the queue filters to «بدها شغل», and a DRAFT file sur
   await page.goto("/customers/kyc-queue");
 
   /*
-   * ⛔ THE DEFAULT IS UNFILTERED, ASSERTED FIRST. Arriving at a filtered list would hide
-   * approved and rejected files from a reader who never chose that — 67-B item 19's lesson about a
-   * default that makes a claim nobody made.
+   * 🔴 THE DEFAULT IS TICKED NOW, AND THAT IS THE OWNER'S OWN WALK ROW, NOT A REGRESSION.
+   *
+   * This asserted the opposite — «the default is unfiltered», on 67-B item 19's lesson that a
+   * default must not make a claim nobody made. ⚠️ The coordinator's walk then asked for
+   * ««بدها شغل» مُعلّمةٌ عند الفتح» — the queue is a WORKLIST, and the files it exists to
+   * hand somebody are the ones still needing work. ⟶ The later instruction is hers and it wins;
+   * `useState(true)` is the shipped state, and this test asserted a screen that was replaced.
+   *
+   * ⛔ AND THE CLAIM BELOW IS UNCHANGED: a DRAFT file survives the filter, the two terminal files
+   * do not, and the tick is a filter rather than a one-way door — which is now proved by CLEARING
+   * it first and ticking it back, the same two directions in the other order.
    */
-  await expect(page.getByText("Rawabi Trading Co.")).toBeVisible();
-  await expect(page.getByText("Zarqa Mills")).toBeVisible();
-  await expect(page.getByText("Aqaba Freight")).toBeVisible();
+  const needsWork = page.locator("[data-kyc-needs-work-filter]");
+  await expect(needsWork).toBeChecked();
 
-  await page.locator("[data-kyc-needs-work-filter]").check();
-
-  // 🔴 The DRAFT row is still here — the half of her row the bell's set would have broken.
+  // 🔴 The DRAFT row is here with the filter ON — the half of her row the bell's set would
+  //    have broken.
   await expect(page.getByText("Zarqa Mills")).toBeVisible();
   // And the two terminal files are gone.
   /* Scoped to `main` — `check:absence` refuses a page-wide text absence, and its two reasons
@@ -387,6 +393,15 @@ test("item 20 — the queue filters to «بدها شغل», and a DRAFT file sur
   );
 
   // Unticking restores them, so the filter is a filter and not a one-way door.
-  await page.locator("[data-kyc-needs-work-filter]").uncheck();
+  await needsWork.uncheck();
   await expect(page.getByText("Aqaba Freight")).toBeVisible();
+  await expect(page.getByText("Rawabi Trading Co.")).toBeVisible();
+  await expect(page.getByText("Zarqa Mills")).toBeVisible();
+
+  /* ⚠️ AND TICKING IT BACK HIDES THEM AGAIN, so the door swings both ways rather than the
+     screen simply having loaded everything once. */
+  await needsWork.check();
+  await expectAbsentWithin(page.locator("main"), (scope) =>
+    scope.getByText("Aqaba Freight"),
+  );
 });

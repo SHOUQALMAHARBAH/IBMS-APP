@@ -407,7 +407,19 @@ if [ "$#" -gt 0 ]; then
   # the harness honest, and a live act is slow for its own reasons anyway.
   ( cd apps/web && npx playwright test --project=chromium --workers=1 "$@" )
 else
-  ( cd apps/web && npx playwright test --project=chromium e2e/live )
+  # 🔴 AND THE SAME FLAG, BECAUSE IT WAS MISSING FROM EXACTLY THIS BRANCH FOR A DAY.
+  #
+  # The paragraph above was measured on 23 December and written on the branch that takes spec
+  # arguments — and `walk-and-live.sh` passes NONE, so the whole-suite run, which is the one that
+  # closes a row, let Playwright choose. ⚠️ It chooses from the host's free memory, so the fault
+  # appeared only when the machine was idle enough: one run read «1 worker · 73 passed / 1 failed»
+  # and the next «2 workers · 70 passed / 6 failed», with five of the six failing INSIDE the
+  # sign-in and the sixth a real product defect the sign-ins hid.
+  #
+  # ⛔ A FLAG THAT REACHES ONE BRANCH OF AN `if` IS NOT A FIX. The reason is identical in both:
+  # two workers each enrol the same account, and this message's own TOTP replay guard then refuses
+  # the second sign-in, which is the product being right.
+  ( cd apps/web && npx playwright test --project=chromium --workers=1 e2e/live )
 fi
 rc=$?
 
