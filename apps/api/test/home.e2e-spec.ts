@@ -34,6 +34,7 @@ const ORG_B_ID = 'home-e2e-office-b';
  */
 const PLANT_SUFFIX = `${Date.now()}`;
 const plantedComplaintIds: string[] = [];
+const plantedRequestIds: string[] = [];
 const plantedCustomerIds: string[] = [];
 
 /**
@@ -160,6 +161,36 @@ describe('GET /home — owner decisions 182 and 183', () => {
         },
       });
       plantedComplaintIds.push(complaint.id);
+
+      /*
+       * 🔴 AND AN OPEN DATA-SUBJECT REQUEST, PLANTED HERE — THE TEST BELOW HAD NONE OF ITS OWN.
+       *
+       * Measured 24 December (module 5). «a reader without a source’s code does not get that
+       * source» asserts `dsr_open` is PRESENT for the office-A reader, and this file never created
+       * a request: the assertion held only when some EARLIER spec file had left one open in the
+       * default office. On a test database rebuilt from nothing, with this file running fourth,
+       * it read «expected [ 'complaint_open' ] to include 'dsr_open'» — and then passed untouched
+       * on a re-run, after the rest of the suite had run. Order-dependent, not flaky: the product
+       * was right both times.
+       *
+       * ⟶ In the DEFAULT office only. Office B's reader is not asserted to see one, and a second
+       * request there would be a fixture with no test reading it.
+       */
+      if (office.organizationId === TEST_ORGANIZATION_ID) {
+        const request = await rawPrisma.dataSubjectRequest.create({
+          data: {
+            organizationId: office.organizationId,
+            customerId: customer.id,
+            type: 'ACCESS',
+            requestText: `Home s8 fixture request ${PLANT_SUFFIX}`,
+            intakeChannel: 'WEBSITE_FORM',
+            // RECEIVED is open work — `DSR_OPEN_STATUSES` is every status with a way forward.
+            status: 'RECEIVED',
+            slaDueAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+          },
+        });
+        plantedRequestIds.push(request.id);
+      }
     }
   });
 
@@ -170,6 +201,11 @@ describe('GET /home — owner decisions 182 and 183', () => {
      * RESTRICT reference and `removeSecondOffice` cannot delete an office whose customer still
      * has a complaint on it — so the order here is what keeps the sweep able to run.
      */
+    if (plantedRequestIds.length > 0) {
+      await rawPrisma.dataSubjectRequest.deleteMany({
+        where: { id: { in: plantedRequestIds } },
+      });
+    }
     if (plantedComplaintIds.length > 0) {
       await rawPrisma.complaint.deleteMany({
         where: { id: { in: plantedComplaintIds } },
