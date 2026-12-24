@@ -224,29 +224,28 @@ export interface PricingModeView {
   declaredByName: string | null;
 }
 
-const company = (path: string) => `/company-gate/${path}`;
 const id = encodeURIComponent;
 
 export function companyListRequests(): Promise<CompanyGateListRow[]> {
-  return apiGet(company('requests'));
+  return apiGet('/company-gate/requests');
 }
 export function companyGetRequest(
   requestId: string,
 ): Promise<CompanyGateDetail> {
-  return apiGet(company(`requests/${id(requestId)}`));
+  return apiGet(`/company-gate/requests/${id(requestId)}`);
 }
 export function companyMoveRequest(
   requestId: string,
   body: { to: 'UNDER_REVIEW' | 'UNDERWRITING' | 'DECLINED'; reason?: string },
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`requests/${id(requestId)}/move`), body);
+  return apiPost(`/company-gate/requests/${id(requestId)}/move`, body);
 }
 export function companyAskInformation(
   requestId: string,
   body: { items: GateInformationItem[]; note?: string },
 ): Promise<CompanyGateDetail> {
   return apiPost(
-    company(`requests/${id(requestId)}/information-requests`),
+    `/company-gate/requests/${id(requestId)}/information-requests`,
     body,
   );
 }
@@ -254,65 +253,73 @@ export function companyAddNote(
   requestId: string,
   body: string,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`requests/${id(requestId)}/notes`), { body });
+  return apiPost(`/company-gate/requests/${id(requestId)}/notes`, { body });
 }
 export function companyCreateDraft(
   requestId: string,
   body: DraftQuotationInput,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`requests/${id(requestId)}/quotation-drafts`), body);
+  return apiPost(
+    `/company-gate/requests/${id(requestId)}/quotation-drafts`,
+    body,
+  );
 }
 export function companyExtend(
   requestId: string,
   validUntil: string,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`requests/${id(requestId)}/extend`), { validUntil });
+  return apiPost(`/company-gate/requests/${id(requestId)}/extend`, {
+    validUntil,
+  });
 }
 export function companyUpdateDraft(
   draftId: string,
   body: DraftQuotationInput,
 ): Promise<CompanyGateDetail> {
-  return apiPatch(company(`quotation-drafts/${id(draftId)}`), body);
+  return apiPatch(`/company-gate/quotation-drafts/${id(draftId)}`, body);
 }
 export function companySubmitDraft(
   draftId: string,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`quotation-drafts/${id(draftId)}/submit`), {});
+  return apiPost(`/company-gate/quotation-drafts/${id(draftId)}/submit`, {});
 }
 export function companyApproveDraft(
   draftId: string,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`quotation-drafts/${id(draftId)}/approve`), {});
+  return apiPost(`/company-gate/quotation-drafts/${id(draftId)}/approve`, {});
 }
 export function companyReturnDraft(
   draftId: string,
   reason: string,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`quotation-drafts/${id(draftId)}/return`), {
+  return apiPost(`/company-gate/quotation-drafts/${id(draftId)}/return`, {
     reason,
   });
 }
 export function companyOpenApplication(
   applicationId: string,
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`applications/${id(applicationId)}/open`), {});
+  return apiPost(`/company-gate/applications/${id(applicationId)}/open`, {});
 }
 export function companyRespondToApplication(
   applicationId: string,
   body: { kind: 'ACCEPTED' | 'REFUSED'; note?: string },
 ): Promise<CompanyGateDetail> {
-  return apiPost(company(`applications/${id(applicationId)}/respond`), body);
+  return apiPost(
+    `/company-gate/applications/${id(applicationId)}/respond`,
+    body,
+  );
 }
 export function companyGetFigures(): Promise<CompanyFigures> {
-  return apiGet(company('figures'));
+  return apiGet('/company-gate/figures');
 }
 export function companyGetPricingMode(): Promise<PricingModeView> {
-  return apiGet(company('pricing-mode'));
+  return apiGet('/company-gate/pricing-mode');
 }
 export function companyDeclarePricingMode(
   mode: PricingApprovalMode,
 ): Promise<PricingModeView> {
-  return apiPost(company('pricing-mode'), { mode });
+  return apiPost('/company-gate/pricing-mode', { mode });
 }
 
 // ── the office's side ────────────────────────────────────────────────────────────────────
@@ -356,27 +363,25 @@ export interface OfficeGateAttention {
   since: string;
 }
 
-const office = (path: string) => `/rfq-gate/${path}`;
-
 export function officeGateRoutes(rfqId: string): Promise<OfficeGateRoute[]> {
-  return apiGet(office(`rfqs/${id(rfqId)}/routes`));
+  return apiGet(`/rfq-gate/rfqs/${id(rfqId)}/routes`);
 }
 export function officeGateView(
   rfqInsurerId: string,
 ): Promise<OfficeGateView | null> {
-  return apiGet(office(`rfq-insurers/${id(rfqInsurerId)}`));
+  return apiGet(`/rfq-gate/rfq-insurers/${id(rfqInsurerId)}`);
 }
 export function officeSendThroughPortal(
   rfqInsurerId: string,
 ): Promise<OfficeGateView> {
-  return apiPost(office(`rfq-insurers/${id(rfqInsurerId)}/send`), {});
+  return apiPost(`/rfq-gate/rfq-insurers/${id(rfqInsurerId)}/send`, {});
 }
 export function officeAnswerInformation(
   informationRequestId: string,
   body: { answers: { label: string; value: string }[]; note?: string },
 ): Promise<OfficeGateView> {
   return apiPost(
-    office(`information-requests/${id(informationRequestId)}/answer`),
+    `/rfq-gate/information-requests/${id(informationRequestId)}/answer`,
     body,
   );
 }
@@ -384,10 +389,10 @@ export function officeSendApplication(
   rfqInsurerId: string,
   applicationReference?: string,
 ): Promise<OfficeGateView> {
-  return apiPost(office(`rfq-insurers/${id(rfqInsurerId)}/application`), {
+  return apiPost(`/rfq-gate/rfq-insurers/${id(rfqInsurerId)}/application`, {
     applicationReference,
   });
 }
 export function officeGateAttention(): Promise<OfficeGateAttention[]> {
-  return apiGet(office('attention'));
+  return apiGet('/rfq-gate/attention');
 }

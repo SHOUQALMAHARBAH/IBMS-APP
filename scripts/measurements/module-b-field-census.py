@@ -870,6 +870,53 @@ _free(
     "stated none, and then nothing is assumed.",
     "m6OvdLabel",
 )
+_free(
+    "the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped "
+    "company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is "
+    "what explains the difference between two rows.",
+    "m19AppReason",
+)
+_free(
+    "a whole number of hours the OFFICE decides — how long before a cover note's end it is "
+    "alerted (decision 221 ruling 2). Any number from 1 to 720; the default is 48.",
+    "m19SetHours",
+)
+# MODULE 19 PART 1 — the insurer's portal. Every one is prose or a company's own identifier.
+_free(
+    "a written REASON, at least ten characters, free by nature: why a company declines a request, "
+    "returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is "
+    "what the law asks for). No list can hold a reason.",
+    "m19CoDeclineReason",
+    "m19CoPrReturnReason",
+    "m19CoApRefuseReason",
+    "amendmentReason",
+)
+_free(
+    "what a company ASKS the office for and what it says about it: the name of a missing box or "
+    "document that is NOT on the company's form (the form's own boxes are ticked from a list "
+    "beside it), and a note on the question. The office's answer note is the same kind.",
+    "m19CoAskLabel",
+    "m19CoAskNote",
+    "m19OfAnswerNote",
+)
+_free(
+    "a company's INTERNAL note on a request — never sent to the office; prose by nature.",
+    "m19CoHiNoteField",
+)
+_free(
+    "the company's OWN quotation number, and the office's own reference on the application it "
+    "sends: identifiers minted by whoever types them, with no format this system knows "
+    "(the same ruling as decision 219's product reference number).",
+    "quotationNumber",
+    "m19OfApplicationReference",
+)
+_free(
+    "a quotation's exclusions and conditions as the COMPANY words them — the same two free-text "
+    "boxes module 6's own quotation form carries; the perils, extensions and sums insured beside "
+    "them ARE pick-lists (decision 175).",
+    "exclusions",
+    "conditions",
+)
 
 
 def rows() -> list[dict]:

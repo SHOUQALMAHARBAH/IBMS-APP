@@ -88,11 +88,17 @@ export default function CompanyGatePage() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router]);
   useEffect(() => {
-    if (!user || !canList) return;
+    /*
+     * A reader holding NO portal code at all still asks: the api's 403 is what words the
+     * refusal, and without the request this page would be a heading over nothing. Only a reader
+     * who has another tab to stand on (figures, pricing setup) and not the list is spared a
+     * request whose refusal nobody would be shown.
+     */
+    if (!user || (!canList && (canFigures || canSeeMode))) return;
     void (async () => {
       await load();
     })();
-  }, [user, canList, load]);
+  }, [user, canList, canFigures, canSeeMode, load]);
 
   if (isLoading || !user) return null;
 

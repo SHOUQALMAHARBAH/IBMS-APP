@@ -12,15 +12,16 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 489 |
-| distinct fields | 325 |
-| decided `pick-list ✓` (done) | 80 |
+| text controls on screens | 509 |
+| distinct fields | 342 |
+| decided `pick-list ✓` (done) | 85 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 243 |
+| decided `free text` | 255 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
 |---|---|---|---|
+| `amendmentReason` | free text | components/gate/CompanyPriceForm | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
 | `atActionLabel` | pick-list ✓ | /audit-trail | already a pick-list, fed from data |
 | `atChooseCustomerLabel` | pick-list ✓ | components/audit/RecordChooser | already a pick-list, fed from data |
 | `atDocumentIdLabel` | free text | /audit-trail | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -64,6 +65,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `complaintsEscalationReasonLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `complaintsIssueLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `complaintsResolutionLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `conditions` | free text | components/gate/CompanyPriceForm | a quotation's exclusions and conditions as the COMPANY words them — the same two free-text boxes module 6's own quotation form carries; the perils, extensions and sums insured beside them ARE pick-lists (decision 175). |
 | `confirmPassword` | free text | /change-password · /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `consDataSubjectKindLabel` | pick-list ✓ | /consent | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `consDecisionLabel` | pick-list ✓ | /consent | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -146,6 +148,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `empTempPassword` | free text | /employees | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `endorsementCancellationReasonLabel` | free text | components/policy/EndorsementSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `endorsementPremiumUnsigned` | free text | components/policy/EndorsementSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `exclusions` | free text | components/gate/CompanyPriceForm | a quotation's exclusions and conditions as the COMPANY words them — the same two free-text boxes module 6's own quotation form carries; the perils, extensions and sums insured beside them ARE pick-lists (decision 175). |
 | `execInsuranceLine` | pick-list ✓ | /dashboards/executive | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
 | `fbCommentsLabel` | free text | /feedback | what the customer actually said — the whole content of a feedback record, and the one field on that screen no list could contain |
 | `fbContextLabel` | pick-list ✓ | /feedback | already a pick-list, fed from data |
@@ -209,6 +212,19 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `lineAdminNameAr` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `lineAdminNameEn` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
+| `m19CoApRefuseReason` | free text | components/gate/CompanyApplicationPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
+| `m19CoAskKind` | pick-list ✓ | components/gate/CompanyQuestionsPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m19CoAskLabel` | free text | components/gate/CompanyQuestionsPane | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
+| `m19CoAskNote` | free text | components/gate/CompanyQuestionsPane | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
+| `m19CoDeclineReason` | free text | /company-gate/[id] | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
+| `m19CoHiNoteField` | free text | components/gate/CompanyHistoryPane | a company's INTERNAL note on a request — never sent to the office; prose by nature. |
+| `m19CoPmField` | pick-list ✓ | components/gate/CompanyPricingModePane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m19CoPrExtensions` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
+| `m19CoPrPerils` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
+| `m19CoPrReturnReason` | free text | components/gate/CompanyPricingPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
+| `m19CoPrSums` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
+| `m19OfAnswerNote` | free text | components/gate/OfficeGatePanel | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
+| `m19OfApplicationReference` | free text | components/gate/OfficeGatePanel | the company's OWN quotation number, and the office's own reference on the application it sends: identifiers minted by whoever types them, with no format this system knows (the same ruling as decision 219's product reference number). |
 | `m19SetHours` | free text | components/module6/Decision221SettingsSection | a whole number of hours the OFFICE decides — how long before a cover note's end it is alerted (decision 221 ruling 2). Any number from 1 to 720; the default is 48. |
 | `m6AppReference` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
 | `m6AppRespKind` | pick-list ✓ | components/module6/ApplicationStanding | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -274,6 +290,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `prospect-company-name` | free text | components/prospect/ProspectConversionForm | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `prospect-location-text` | free text | components/prospect/ProspectConversionForm | 7c's free-text FALLBACK for the governorate, kept for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
 | `prospect-products-text` | free text | components/prospect/ProspectConversionForm | 7l's free-text FALLBACK for the lines, kept for an empty catalogue — the `bankName` call |
+| `quotationNumber` | free text | components/gate/CompanyPriceForm | the company's OWN quotation number, and the office's own reference on the application it sends: identifiers minted by whoever types them, with no format this system knows (the same ruling as decision 219's product reference number). |
 | `quoteBiPeriodLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteCommissionRateLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteConditionsLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |

@@ -38,6 +38,7 @@ import {
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, Hint } from '../ui/Field';
 import { PickList } from '../ui/PickList';
+import { Note } from '../ui';
 import {
   listCurrencies,
   type BankRow,
@@ -490,6 +491,32 @@ export function QuotationsSection({
                 </div>
               </div>
 
+              {/*
+                MODULE 19 ITEM 13 — a price the COMPANY sent through its portal says so, with the
+                fees, taxes and total the company stated, and is offered no «revise»: the api
+                refuses that edit (`QUOTATION_FROM_PORTAL_NOT_EDITABLE`), so a button would be a
+                control that only ever answers a refusal.
+              */}
+              {c?.source === 'INSURER_PORTAL' ? (
+                <Note tone="info" data-testid={`quote-from-portal-${c.id}`}>
+                  {t('m19OfFromPortal')}{' '}
+                  <bdi>
+                    {t('m19OfFromPortalTotals', {
+                      الرسوم: formatMoney(c?.fees ?? '0', language, c.currency),
+                      الضرائب: formatMoney(
+                        c?.taxes ?? '0',
+                        language,
+                        c.currency,
+                      ),
+                      الإجمالي: formatMoney(
+                        c?.totalPremium ?? c.premium,
+                        language,
+                        c.currency,
+                      ),
+                    })}
+                  </bdi>
+                </Note>
+              ) : null}
               <QuotationCoverageSummary terms={coverageTerms} version={c} />
               {c.exclusions ? (
                 <p style={quoteHistoryPreStyle}>
@@ -536,7 +563,7 @@ export function QuotationsSection({
                   </button>
                 ) : null}
                 {/* REVISE — `POST /quotations/:id/revise`, `quotation.negotiate`. */}
-                {canNegotiateQuotation ? (
+                {canNegotiateQuotation && c?.source !== 'INSURER_PORTAL' ? (
                   <button
                     type="button"
                     style={{ ...buttonStyle, width: 'auto' }}

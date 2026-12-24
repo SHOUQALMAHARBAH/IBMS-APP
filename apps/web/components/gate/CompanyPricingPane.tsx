@@ -90,7 +90,7 @@ function seedFrom(source: CompanyDraft | GateQuotation): PriceFormSeed {
     deductible: source.deductible ?? '',
     exclusions: source.exclusions ?? '',
     conditions: source.conditions ?? '',
-    validUntil: (source.validUntil ?? '').slice(0, 10),
+    validUntil: (source.validUntil ?? '').split('T')[0],
     amendmentReason: source.amendmentReason ?? '',
   };
 }
@@ -140,7 +140,8 @@ export function CompanyPricingPane({
     quotations.length === 0
       ? null
       : [...quotations].sort((a, b) => b.versionNumber - a.versionNumber)[0];
-  const segregated = (detail?.pricingApprovalMode ?? 'SEGREGATED') === 'SEGREGATED';
+  const segregated =
+    (detail?.pricingApprovalMode ?? 'SEGREGATED') === 'SEGREGATED';
   const state = detail.state;
 
   const afterSend = state === 'QUOTATION_SENT' || state === 'EXPIRED';
@@ -156,7 +157,8 @@ export function CompanyPricingPane({
           : afterSend
             ? 'm19CoPrReprice'
             : null;
-  const mayExtend = draft === null && canPrepare && latest !== null && afterSend;
+  const mayExtend =
+    draft === null && canPrepare && latest !== null && afterSend;
   const draftEditable =
     draft !== null &&
     canPrepare &&
@@ -171,7 +173,7 @@ export function CompanyPricingPane({
     act.clearError();
     setReason('');
     setUntil(
-      next === 'extend' && draft !== null ? draft.validUntil.slice(0, 10) : '',
+      next === 'extend' && draft !== null ? draft.validUntil.split('T')[0] : '',
     );
     setFormKey((k) => k + 1);
     setPanel(next);
@@ -208,7 +210,11 @@ export function CompanyPricingPane({
   const money = (value: string | null | undefined): string =>
     formatMoney(value ?? null, language);
   const priceSeed: PriceFormSeed =
-    draft !== null ? seedFrom(draft) : latest !== null ? seedFrom(latest) : EMPTY_PRICE;
+    draft !== null
+      ? seedFrom(draft)
+      : latest !== null
+        ? seedFrom(latest)
+        : EMPTY_PRICE;
   const priceHeading: TranslationKey =
     draft !== null ? 'm19CoPrEdit' : (createKey ?? 'm19CoPrPrepare');
   const needsAmendmentReason =
@@ -288,12 +294,14 @@ export function CompanyPricingPane({
               },
             ]}
           />
-          {draft.status === 'RETURNED' && (draft.returnReason ?? null) !== null ? (
+          {draft.status === 'RETURNED' &&
+          (draft.returnReason ?? null) !== null ? (
             <Note tone="warning" data-draft-returned="">
               {t('m19CoPrReturnedBecause', { السبب: draft.returnReason ?? '' })}
             </Note>
           ) : null}
-          {draft.kind === 'AMENDMENT' && (draft.amendmentReason ?? null) !== null ? (
+          {draft.kind === 'AMENDMENT' &&
+          (draft.amendmentReason ?? null) !== null ? (
             <p style={cgQuietStyle}>
               <bdi>
                 {t('m19CoHiReason', { السبب: draft.amendmentReason ?? '' })}
@@ -386,7 +394,10 @@ export function CompanyPricingPane({
             {[...quotations]
               .sort((a, b) => b.versionNumber - a.versionNumber)
               .map((version) => (
-                <Tr key={version.id} data-gate-version={String(version.versionNumber)}>
+                <Tr
+                  key={version.id}
+                  data-gate-version={String(version.versionNumber)}
+                >
                   <Td>{String(version.versionNumber)}</Td>
                   <Td>{t(KIND_KEY[version.kind] ?? 'm19CoKindOriginal')}</Td>
                   <Td>

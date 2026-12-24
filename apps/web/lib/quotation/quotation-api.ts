@@ -43,6 +43,16 @@ export interface QuotationVersion {
   namedPerils?: string[] | null;
   extensions?: string[] | null;
   validUntil?: string | null;
+  /**
+   * MODULE 19 ITEM 13 — where this version came from. `INSURER_PORTAL` is a price the company
+   * approved and sent through its portal: the office reads it and cannot revise it. Optional on
+   * the wire, like the four above — a fixture written before the module carries none, and none
+   * reads as the office's own.
+   */
+  source?: 'CAPTURED_BY_OFFICE' | 'INSURER_PORTAL';
+  fees?: string | null;
+  taxes?: string | null;
+  totalPremium?: string | null;
   receivedAt: string;
   capturedByUserId: string | null;
   /** Part C #15 — the broker's rationale for the negotiation round this

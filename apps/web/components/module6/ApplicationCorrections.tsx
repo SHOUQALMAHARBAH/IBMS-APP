@@ -53,7 +53,7 @@ export function ApplicationCorrections({
   const first = application?.receivedByInsurerOnAsFirstRecorded ?? null;
   const dateWasCorrected =
     first !== null &&
-    first.slice(0, 10) !== application.receivedByInsurerOn.slice(0, 10);
+    first.split('T')[0] !== application.receivedByInsurerOn.split('T')[0];
 
   function open(next: string) {
     setError(null);

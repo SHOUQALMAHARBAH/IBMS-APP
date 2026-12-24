@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **249 permission codes across 13 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **256 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -235,6 +235,18 @@
 | `rfq.insurer.update` | Update an insurer's RFQ response status | PLACEMENT_TECHNICAL_OFFICER |
 | `rfq.read` | List/read RFQs and insurer submissions | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 
+## insurer-portal — insurer-portal  (7)
+
+| Code | English description (stored) | Held by |
+|---|---|---|
+| `gate.application.handle` | Open the insurance application sent to this insurance company, which records its date of receipt, and record the company's written answer. Does not permit pricing or issuing a policy. | _(no seeded role)_ |
+| `gate.figures.read` | Read this insurance company's own portal figures: response time, response rate, information-request rate, decline rate. Does not permit opening a request. | _(no seeded role)_ |
+| `gate.pricing-mode.declare` | Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving. | _(no seeded role)_ |
+| `gate.quotation.approve` | Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price. | _(no seeded role)_ |
+| `gate.quotation.prepare` | Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it. | _(no seeded role)_ |
+| `gate.request.handle` | Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price. | _(no seeded role)_ |
+| `gate.request.read` | Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request. | _(no seeded role)_ |
+
 ## management-reporting — التقارير الإدارية  (13)
 
 | Code | English description (stored) | Held by |
@@ -326,8 +338,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **249** codes, **13** modules.
-- **6** held by no seeded role; **102** held by exactly one.
+- **256** codes, **14** modules.
+- **13** held by no seeded role; **102** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

@@ -109,6 +109,19 @@ EXEMPT = {
         "two sites in this file WERE converted — the action error, and the PROSE MATCH that decided "
         "whether this was a deployment gap at all, which now reads a code off the wire.",
     ),
+    os.path.join("components", "gate", "CompanyHistoryPane.tsx"): (
+        1,
+        "NOT AN ERROR AND NOT THE SERVER'S WORDS: `GateRequestEvent.message` is the LETTER the "
+        "office sent the company — decision 212's acceptance or apology text, which module 19 "
+        "item 16 requires to reach the company byte for byte. Rendering it verbatim is the rule, "
+        "and routing it through `refusalSentence` would replace the owner's sentence.",
+    ),
+    os.path.join("components", "gate", "OfficeGatePanel.tsx"): (
+        1,
+        "The same field read on the office's side: the text of the letter that went to the "
+        "company, shown to the employee who sent it so he can see exactly what the company "
+        "received. An event's `message`, never an `ApiError`'s.",
+    ),
 }
 
 

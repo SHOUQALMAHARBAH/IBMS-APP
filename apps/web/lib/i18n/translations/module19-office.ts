@@ -59,6 +59,10 @@ export const MODULE19_OFFICE = {
     notifGateReplyReceived: 'ردود من شركات التأمين على طلبات أرسلتها',
     homeActGateReplyReceived: 'افتح الردود',
     navRfqGateReplies: 'ردود شركات التأمين',
+    m19OfFromPortal:
+      'أرسلت شركة التأمين هذا العرض عبر بوابتها، فلا يعدّله المكتب. التغيير يأتي من الشركة إصداراً جديداً.',
+    m19OfFromPortalTotals:
+      'الرسوم {الرسوم} · الضرائب {الضرائب} · الإجمالي {الإجمالي}',
     m19RepliesTitle: 'ردود شركات التأمين',
     m19RepliesDescription:
       'الطلبات التي أرسلتها عبر البوابة وعاد عليها عرض أو سؤال أو اعتذار ولم تفتحها بعد.',
@@ -125,6 +129,9 @@ export const MODULE19_OFFICE = {
     notifGateReplyReceived: 'Replies from insurers to requests you sent',
     homeActGateReplyReceived: 'Open the replies',
     navRfqGateReplies: 'Insurer replies',
+    m19OfFromPortal:
+      'The insurance company sent this quotation through its portal, so the office does not edit it. A change comes from the company as a new version.',
+    m19OfFromPortalTotals: 'Fees {الرسوم} · Taxes {الضرائب} · Total {الإجمالي}',
     m19RepliesTitle: 'Insurer replies',
     m19RepliesDescription:
       'Requests you sent through the portal that came back with a quotation, a question or a decline, and that you have not opened yet.',

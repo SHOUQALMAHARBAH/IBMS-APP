@@ -21,6 +21,7 @@ import * as path from 'node:path';
 import { prisma as rawPrisma } from '@ibms/db';
 import { createTestApp } from '../test/utils/test-app';
 import { HALTED_STAGES } from './demo-chain-plan';
+import { ensureDemoInsurerCompanies } from './seed-demo-insurer-companies';
 import {
   ACTOR_ROLE_DEFS,
   DEMO_ORGS,
@@ -136,6 +137,24 @@ it(
           console.error(`\n!!! ${orgLabel} FAILED entirely: ${message}\n`);
           tally.errors.push(`[org:${orgSlug}] ${message}`);
         }
+      }
+
+      // Module 19 part 1 — the two demo insurance companies of the portal, their accounts, and
+      // an insurer record linked to each in both demo offices. Its own file; see its header.
+      try {
+        const portal = await ensureDemoInsurerCompanies(
+          [ORG_A_ID, ORG_B_ID],
+          DEMO_PASSWORD,
+        );
+        for (const company of portal.companies) {
+          console.log(
+            `- demo insurance company ${company.slug}: ${company.accounts.length} accounts, linked in ${company.linkedInOffices} offices`,
+          );
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`\n!!! demo insurance companies FAILED: ${message}\n`);
+        tally.errors.push(`[demo-insurance-companies] ${message}`);
       }
 
       /*
