@@ -39,7 +39,11 @@ import {
 } from '../../../../components/insurer/insurer.styles';
 import { DeactivatedInsurerBadge } from '../../../../components/insurer/DeactivatedInsurerBadge';
 import { InsurerEditPanel } from '../../../../components/insurer/InsurerEditPanel';
-import { hasPermission } from '../../../../lib/auth/permissions';
+import {
+  hasAnyPermission,
+  hasPermission,
+} from '../../../../lib/auth/permissions';
+import { InsurerAgreementPane } from '../../../../components/insurer/InsurerAgreementPane';
 import { RecordPage } from '../../../../components/templates';
 import { InsurerFormTemplatesPane } from '../../../../components/insurer/InsurerFormTemplatesPane';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -79,6 +83,19 @@ import { actionErrorText } from '../../../../lib/i18n/action-error';
  * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
  * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
  */
+/**
+ * The EXISTING permission to read a commission rate (owner decision 211 answer 7) — the four codes
+ * `GET /commission/agreements` itself admits. ⚠️ Declared IN THIS FILE and not imported:
+ * `screen-permissions.test.ts` resolves a page's codes from the page's own source, and an imported
+ * constant is one it cannot see, so the fourth tab's codes would be missing from this screen's set.
+ */
+const COMMISSION_RATE_READ_CODES = [
+  'commission-rate.manage',
+  'commission-rate.read',
+  'commission.calculate',
+  'commission.reconcile',
+] as const;
+
 export default function InsurerDetailPage() {
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -100,6 +117,22 @@ export default function InsurerDetailPage() {
      use does not exist on their screen, so this gates the ADD control and not the tab:
      reading the forms is `insurer.read`, which every reader of this page already holds. */
   const canMapForm = !!user && hasPermission(user, 'insurer.office-form.map');
+  /*
+   * MODULE 5, OWNER DECISION 211. The fourth tab exists for a reader who holds one of the two
+   * agreement codes and for nobody else — «a control a role cannot use does not exist on their
+   * screen». ⛔ `canReadRates` is the EXISTING permission to read a commission rate (her answer
+   * 7), i.e. the codes `GET /commission/agreements` itself admits; it decides whether the pane
+   * asks that route at all, and the agreement's own response carries no rate for anyone.
+   */
+  const canManageAgreement =
+    !!user && hasPermission(user, 'insurer-agreement.manage');
+  const canReadAgreement =
+    canManageAgreement ||
+    (!!user && hasPermission(user, 'insurer-agreement.read'));
+  const canReadRates =
+    !!user && hasAnyPermission(user, COMMISSION_RATE_READ_CODES);
+  const canRegisterVendor = !!user && hasPermission(user, 'vendor.create');
+  const canOpenVendor = !!user && hasPermission(user, 'vendor.read');
 
   const [insurer, setInsurer] = useState<Insurer | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -443,6 +476,9 @@ export default function InsurerDetailPage() {
             label: t('insFormsHeading'),
             count: null,
           },
+          ...(canReadAgreement
+            ? [{ key: 'agreement', label: t('insAgrTab'), count: null }]
+            : []),
         ]}
         activeTab={tab}
         onSelectTab={(key) => setTab(key)}
@@ -492,6 +528,22 @@ export default function InsurerDetailPage() {
               'insDetailRegisteredLabel',
               insurer.createdAt ? formatDate(insurer.createdAt, language) : null,
             )}
+            {/*
+              MODULE 5 PART 1 — the update trail. `null` means this office has never edited the
+              record, and that is said in words: a dash would read as «unknown».
+            */}
+            <div>
+              <div style={fieldLabelStyle}>{t('insDetailUpdatedLabel')}</div>
+              <div style={fieldValueStyle} data-insurer-updated="">
+                {/* Falsy, not `=== null`: MEASURED 24 December — a payload with no `updatedAt`
+                    at all (every fixture written before this field, and an api one deploy behind
+                    this web) handed `undefined` to `formatDate` and the WHOLE FILE answered
+                    «This page couldn’t load». An absent date is «never», not a crash. */}
+                {insurer.updatedAt
+                  ? formatDate(insurer.updatedAt, language)
+                  : t('insDetailNeverUpdated')}
+              </div>
+            </div>
           </div>
           <div style={{ marginTop: '0.75rem' }}>
             <div style={fieldLabelStyle}>{t('insLinesLabel')}</div>
@@ -590,8 +642,24 @@ export default function InsurerDetailPage() {
             {field('insDetailRfqContactLabel', insurer.rfqContactName)}
             {field('insDetailClaimsContactLabel', insurer.claimsContactName)}
             {field('insDetailUnderwriterLabel', insurer.underwriterContact)}
+            {/* MODULE 5 PART 1 — v5 dictionary fields 25–27, the names as that paper has them. */}
+            {field('insBrokerRelationsNameLabel', insurer.brokerRelationsName)}
+            {field('insBrokerRelationsEmailLabel', insurer.brokerRelationsEmail)}
+            {field('insBrokerRelationsPhoneLabel', insurer.brokerRelationsPhone)}
           </div>
         </section>
+        ) : tab === 'agreement' && canReadAgreement ? (
+          <InsurerAgreementPane
+            insurerId={insurer.id}
+            /* The vendor row is STORED under this name, so it is the Arabic one whoever the
+               reader is — a stored value must not depend on the language of the person who
+               pressed the button. `insurerDisplayName` falls back when there is no Arabic. */
+            insurerName={insurerDisplayName(insurer, 'AR')}
+            canManage={canManageAgreement}
+            canReadRates={canReadRates}
+            canRegisterVendor={canRegisterVendor}
+            canOpenVendor={canOpenVendor}
+          />
         ) : (
           /*
            * ⚠️ `insurer.linesOffered` RATHER THAN THE CATALOGUE, and it costs no fetch: the lines

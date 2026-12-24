@@ -69,7 +69,8 @@ export class VendorService {
   async create(dto: CreateVendorDto, actorUserId: string): Promise<Vendor> {
     /*
      * MODULE 5 PART 2 — a vendor row that names an insurer record. Three refusals, each by name,
-     * and none of them new sentences: a link on a non-insurer vendor is a malformed request; an
+     * the first carrying its own code (`check:error-sentences` refuses an uncoded 400, rightly:
+     * the reason would reach a reader as «حدث خطأ ما»): a link on a non-insurer vendor; an
      * insurer this office does not hold is «not found»; and a second vendor row for the same
      * insurer is a conflict, because «this company's data-processing agreement» must have one
      * answer (`Vendor_one_per_insurer`).
@@ -77,7 +78,10 @@ export class VendorService {
     if (dto.insurerId !== undefined) {
       if (dto.vendorType !== 'insurer') {
         throw new BadRequestException(
-          'insurerId may only be sent with vendorType "insurer".',
+          refusal(
+            'VENDOR_INSURER_LINK_NEEDS_INSURER_TYPE',
+            'insurerId may only be sent with vendorType "insurer".',
+          ),
         );
       }
       if (!(await this.vendors.insurerExists(dto.insurerId))) {

@@ -329,6 +329,77 @@ describe("an office's own LINE — legitimate here, refused there", () => {
     // is already submitting against.
     expect(versions).toEqual([2, 1]);
   }, 300_000);
+
+  /*
+   * MODULE 5, OWNER DECISION 211 ANSWER 2 — «a new form for the same insurer and line becomes
+   * the active one; the old one is kept».
+   *
+   * The test above proves two VERSIONS exist. It does not prove which one a submission is made
+   * against, and that is the whole of her answer: «active» is what `…/resolved` returns. ⛔ And
+   * it replaces the module paper's old quality criterion 3, which asked for a REFUSAL on a second
+   * mapping of the same line — the opposite behaviour, and the one this asserts does not happen.
+   *
+   * ⚠️ The two forms differ in a field, on purpose. With identical fields «the new one is
+   * active» and «the old one is still active» return the same payload, and the assertion would
+   * pass on either.
+   */
+  it('makes the NEW form for the same insurer and line the active one, and keeps the old', async () => {
+    const lineId = travelLineId;
+    const older = await request(app!.getHttpServer())
+      .post(`/insurers/${localOnly.id}/form-templates`)
+      .set(bearer(placement.accessToken))
+      .send({ lineId, fields: fields() })
+      .expect(201);
+    const newerFields = [
+      ...fields(),
+      {
+        fieldKey: 'trip_destination',
+        labelEn: 'Trip destination',
+        labelAr: 'وجهة الرحلة',
+        dataType: 'TEXT',
+        displayOrder: 2,
+      },
+    ];
+    // ⛔ NOT REFUSED: a second form for the same line is accepted.
+    const newer = await request(app!.getHttpServer())
+      .post(`/insurers/${localOnly.id}/form-templates`)
+      .set(bearer(placement.accessToken))
+      .send({ lineId, fields: newerFields })
+      .expect(201);
+    const olderBody = older.body as { id: string; version: number };
+    const newerBody = newer.body as { id: string; version: number };
+    expect(newerBody.version).toBe(olderBody.version + 1);
+
+    // THE ACTIVE ONE is the new one — by id, and by the field only it carries.
+    const resolved = await request(app!.getHttpServer())
+      .get(`/insurers/${localOnly.id}/form-templates/resolved?lineId=${lineId}`)
+      .set(bearer(placement.accessToken))
+      .expect(200);
+    const active = resolved.body as {
+      source: string;
+      template: { id: string; fields: { fieldKey: string }[] };
+    };
+    expect(active.source).toBe('OFFICE');
+    expect(active.template.id).toBe(newerBody.id);
+    expect(active.template.fields.map((f) => f.fieldKey)).toContain(
+      'trip_destination',
+    );
+
+    // AND THE OLD ONE IS KEPT, unchanged: still listed, still without the new field.
+    const listed = await request(app!.getHttpServer())
+      .get(`/insurers/${localOnly.id}/form-templates?lineId=${lineId}`)
+      .set(bearer(placement.accessToken))
+      .expect(200);
+    const all = listed.body as {
+      id: string;
+      fields: { fieldKey: string }[];
+    }[];
+    const kept = all.find((t) => t.id === olderBody.id);
+    expect(kept, 'the older form is no longer listed').toBeDefined();
+    expect(kept!.fields.map((f) => f.fieldKey)).not.toContain(
+      'trip_destination',
+    );
+  }, 300_000);
 });
 
 describe('which mapping to submit against', () => {

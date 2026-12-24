@@ -339,11 +339,19 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/insurers': {
     labelKey: 'navInsurers',
     codes: [
+      'commission-rate.manage',
+      'commission-rate.read',
+      'commission.calculate',
+      'commission.reconcile',
+      'insurer-agreement.manage',
+      'insurer-agreement.read',
       'insurer.create',
       'insurer.deactivate',
       'insurer.office-form.map',
       'insurer.read',
       'insurer.update',
+      'vendor.create',
+      'vendor.read',
     ],
   },
   '/internal-audit-findings': {

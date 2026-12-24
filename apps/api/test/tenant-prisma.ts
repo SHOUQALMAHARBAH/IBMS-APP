@@ -393,6 +393,25 @@ export async function deleteOrganizationCascade(
     });
   }
 
+  /*
+   * MODULE 5 (owner decision 211 answer 5) — THE ROW A REGISTRATION NOW WRITES.
+   *
+   * A newly registered office is given its quote-response period as a row in the durations table
+   * (`rfq-quote-response-baseline.ts`), and `SlaPolicy.organizationId` is `ON DELETE RESTRICT`.
+   * 🔴 MEASURED 24 December, on the first full e2e run after that landed: this helper did not
+   * know the row, so the first spec that tore an office down failed with 23001, the office
+   * LEAKED, and `assertOneOrganization` then refused every spec after it — **129 of 142 files**
+   * failed for one missing delete, and the error each one printed named the organization count,
+   * not this.
+   *
+   * ⛔ NARROW ON PURPOSE: only the one process type a registration writes. A fixture that created
+   * any OTHER duration row and did not remove it should still be refused by the foreign key, the
+   * same way the certificate check above refuses rather than sweeps.
+   */
+  await rawPrisma.slaPolicy.deleteMany({
+    where: { organizationId, processType: 'rfq_quote_response' },
+  });
+
   await rawPrisma.organization.deleteMany({ where: { id: organizationId } });
 }
 

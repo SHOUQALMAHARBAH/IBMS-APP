@@ -413,7 +413,13 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * the commit that minted the code and THIS one was not, so CI went red on the same mint again.
      * ⟶ The two pins are now both at 242 and the third reader of this story is reading it here.
      */
-    expect(total).toBe(242);
+    /*
+     * ⚠️ 242 -> 244 ON 2026-12-24 (module 5, owner decision 211 answer 6): `insurer-agreement.read`
+     * and `insurer-agreement.manage`. AND THE SAME LESSON A FOURTH TIME — `from-empty.sh`'s pin was
+     * moved with the mint and this one was found by the full e2e run, not by memory. Both are
+     * OFFICE codes; the platform operator holds neither, which the next test still asserts.
+     */
+    expect(total).toBe(244);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

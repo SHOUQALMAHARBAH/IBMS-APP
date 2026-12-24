@@ -393,6 +393,23 @@ export function UserAdminScreen({
       setRoleIds([]);
       setDepartmentId('');
       setBranchId('');
+      /*
+       * 🔴 THE PANEL CLOSES AND SAYS SO — module 5, found 24 December by creating a user as an
+       * insurance company's administrator.
+       *
+       * This cleared the six boxes and stopped: the panel stayed open on an EMPTY form, over the
+       * list the new person had just been added to, with nothing anywhere saying it had worked.
+       * A reader's only evidence of success was that their typing had vanished — which is also
+       * what a failure that reset the form would look like. Message 77 found exactly this on
+       * `/employees` («THE PANEL CLOSES. It stayed open with an empty form») and fixed it there;
+       * this is the next caller.
+       *
+       * ⚠️ REACHED ONLY ON SUCCESS: `run` catches a refusal, so nothing after `provisionUser`
+       * executes when the api says no, and the panel stays open on what the reader typed.
+       */
+      onCloseCreate?.();
+      setRoleToast(t('usrCreatedToast'));
+      setRoleToastToken((n) => n + 1);
     });
   }
 
@@ -649,6 +666,17 @@ export function UserAdminScreen({
           {roleIds.length === 0 ? (
             <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
               {t('usrPickAtLeastOneRole')}
+            </p>
+          ) : null}
+          {/*
+            🔴 THE REFUSAL IS DRAWN WHERE THE READER IS. The page-level error below this panel is
+            BEHIND its scrim, so a refused create — a duplicate e-mail, a password the policy
+            rejects — left the panel open and apparently idle. ⛔ Not a second sentence: the same
+            `actionError`, in the one place it can be read while the panel is open.
+          */}
+          {actionError ? (
+            <p role="alert" style={errorStyle} data-user-create-error="">
+              {actionError}
             </p>
           ) : null}
         </Form>

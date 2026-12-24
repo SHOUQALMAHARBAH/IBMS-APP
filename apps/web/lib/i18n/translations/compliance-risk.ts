@@ -597,6 +597,13 @@ export const COMPLIANCE_RISK = {
     opColInsurer: 'شركة التأمين',
     opPiCoverageLimitLabel: 'حد التغطية (دينار أردني)',
     opColCoverageLimit: 'حد التغطية',
+    /* MODULE 5 PART 2 — the deductible of the office's own professional-indemnity policy.
+       «مبلغ التحمّل» is the owner's word (module 5 paper); the hint and the empty-cell word are
+       engineer-written and registered (§٥٤). ⛔ No minimum is stated because none is imposed. */
+    opPiDeductibleLabel: 'مبلغ التحمّل (دينار أردني)',
+    opPiDeductibleHint: 'اختياري. لا حدَّ أدنى له.',
+    opColDeductible: 'مبلغ التحمّل',
+    opPiDeductibleNone: 'لم يُسجَّل',
     opExpires: 'ينتهي في',
     opClaimsHistoryLabel: 'ملخّص سجل المطالبات',
     opColClaimsHistory: 'سجل المطالبات',
@@ -1712,6 +1719,10 @@ export const COMPLIANCE_RISK = {
     opColInsurer: 'Insurer',
     opPiCoverageLimitLabel: 'Coverage limit (JOD)',
     opColCoverageLimit: 'Coverage limit',
+    opPiDeductibleLabel: 'Deductible (JOD)',
+    opPiDeductibleHint: 'Optional. It has no minimum.',
+    opColDeductible: 'Deductible',
+    opPiDeductibleNone: 'Not recorded',
     opExpires: 'Expires',
     opClaimsHistoryLabel: 'claims history summary',
     opColClaimsHistory: 'Claims history',

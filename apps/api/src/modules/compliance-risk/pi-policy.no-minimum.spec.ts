@@ -82,9 +82,9 @@ describe('the PI policy deductible — recorded, and no minimum imposed', () => 
     expect(await failingProperties({ ...BASE, deductible: '-5' })).toEqual([
       'deductible',
     ]);
-    expect(await failingProperties({ ...BASE, deductible: '1.0005' })).toEqual(
-      ['deductible'],
-    );
+    expect(await failingProperties({ ...BASE, deductible: '1.0005' })).toEqual([
+      'deductible',
+    ]);
   });
 
   it('carries no numeric-bound decorator anywhere in the DTO source (comments stripped)', () => {

@@ -815,6 +815,8 @@ export const ERRORS = {
       'خانة الاختيار من قائمة تحتاج خياراً واحداً على الأقل. اكتب خياراتها، أو غيّر نوع الخانة.',
     drFormMappingFieldHasNoName:
       'خانة بلا اسم. اكتب اسم الخانة بالعربية — وهو ما يراه من يعبّئ النموذج.',
+    drVendorInsurerLinkNeedsInsurerType:
+      'لا يُربَط بسجلّ شركة تأمين إلا مورّدٌ نوعُه «شركة تأمين». غيّر نوع المورّد، أو سجّله بلا ربط.',
     drHoldSubjectAtMostOne:
       'الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.',
     drImportFileIsEmpty:
@@ -1814,6 +1816,8 @@ export const ERRORS = {
       "A choose-from-a-list field needs at least one option. Enter its options, or change the field's type.",
     drFormMappingFieldHasNoName:
       'A field with no name. Enter the field’s Arabic name — it is what whoever fills the form reads.',
+    drVendorInsurerLinkNeedsInsurerType:
+      'Only a vendor of type “insurer” can be linked to an insurer record. Change the vendor type, or register it without the link.',
     drHoldSubjectAtMostOne:
       'A hold names at most one data subject: a customer or an insured person. Clear one of the two.',
     drImportFileIsEmpty:

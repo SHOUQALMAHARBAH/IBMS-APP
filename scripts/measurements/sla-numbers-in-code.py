@@ -52,6 +52,28 @@ DECLARED_DISPLAY = {
 }
 
 # ══════════════════════════════════════════════════════════════════════════════════════════
+# A THIRD SHAPE, DECLARED ON 2026-12-24 (MODULE 5, OWNER DECISION 211 ANSWER 5): A ROW WRITER.
+#
+# The seed builder turns the registry into `SlaPolicy` ROWS for the default office. A site that
+# calls that SAME builder to write the SAME row for another office — a newly registered one —
+# is the seed's baseline reaching a second office, not a deadline computed from a constant: what
+# it produces is a row the office then edits on the durations screen, and every live figure is
+# read from that row. ⛔ It is declared BY FILE, with a structural condition rather than a
+# wave-through: the file must go through `buildSlaPolicySeed` and must NOT name the registry
+# computation, so a row writer that started counting a date would fail here by name.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+DECLARED_ROW_WRITERS = {
+    "apps/api/src/modules/sla/rfq-quote-response-baseline.ts": (
+        "the quote-response period's baseline ROW for a newly registered office — the nine "
+        "working days leave the schema default and must exist as a row in every office, or "
+        "creating a request for quotes is refused there (`SLA_POLICY_NOT_IN_FORCE`). The office "
+        "edits the row afterwards; nothing here computes a date"
+    ),
+}
+ROW_WRITER_MUST_USE = re.compile(r"\bbuildSlaPolicySeed\s*\(")
+ROW_WRITER_MUST_NOT = re.compile(r"\bcomputeDueAtFromRegistry\b|\bdeadlineOn\b")
+
+# ══════════════════════════════════════════════════════════════════════════════════════════
 # The one file that keeps the registry computation, and the STRUCTURAL check on it.
 #
 # 🔴 `sla-timer.service.ts` holds `computeDueAtFromRegistry`, which is what `SLA_POLICY_SEEDS` is
@@ -116,6 +138,12 @@ def findings(root: pathlib.Path = API):
             rel = path.name
         if rel in DECLARED_DISPLAY:
             continue
+        if rel in DECLARED_ROW_WRITERS:
+            # ⛔ Declared, and held to its shape: it builds a ROW through the seed builder and
+            #    names no date computation. Anything else in that file is a finding.
+            if not ROW_WRITER_MUST_USE.search(source) or ROW_WRITER_MUST_NOT.search(source):
+                out.append((rel, source))
+            continue
         # ⛔ The SEED BUILDER is the registry's declared purpose, not a finding.
         if rel.endswith("sla-policy-seed.builder.ts"):
             continue
@@ -150,6 +178,7 @@ def main() -> int:
     say("registry durations read outside the seed baseline")
     say("  files scanned           : %d   (comments stripped first)" % scanned)
     say("  declared DISPLAY sites  : %d" % len(DECLARED_DISPLAY))
+    say("  declared ROW writers    : %d" % len(DECLARED_ROW_WRITERS))
     say("  undeclared              : %d   (budget 0)" % len(sites))
 
     problems = []
@@ -191,6 +220,17 @@ def main() -> int:
             problems.append(
                 "%s is DECLARED as reading a registry duration (%s) and no longer does — delete "
                 "the declaration, or it covers the next site in that file." % (declared, why)
+            )
+
+    for declared, why in sorted(DECLARED_ROW_WRITERS.items()):
+        path = REPO / declared
+        if not path.exists():
+            problems.append("%s is declared here as a row writer and does not exist" % declared)
+            continue
+        if not IMPORTS_REGISTRY.search(strip_comments(path.read_text(encoding="utf-8"))):
+            problems.append(
+                "%s is DECLARED as a row writer (%s) and no longer reads the registry — delete "
+                "the declaration." % (declared, why)
             )
 
     if problems:

@@ -120,6 +120,7 @@ let admin: { accessToken: string; userId: string };
 let reader: { accessToken: string; userId: string };
 /** Holds neither. */
 let outsider: { accessToken: string; userId: string };
+let agreementReader: { accessToken: string; userId: string };
 
 function bearer(token: string) {
   return { Authorization: `Bearer ${token}` };
@@ -210,8 +211,19 @@ beforeAll(async () => {
   await removeFixtures();
   admin = await makeUser(`crud-admin-${tag}`, 'OFFICE_ADMINISTRATOR');
   reader = await makeUser(`crud-reader-${tag}`, 'SALES_RELATIONSHIP_OFFICER');
-  outsider = await makeUser(
-    `crud-outsider-${tag}`,
+  /*
+   * MODULE 5 (owner decision 211 answer 6) — THE OUTSIDER IS THE CLAIMS OFFICER NOW.
+   *
+   * This was FINANCE_COLLECTIONS_OFFICER, chosen because finance held no insurer code at all.
+   * It holds `insurer-agreement.read` in the seeded office now, and the two READ routes admit
+   * that code — the agreement is a tab inside the insurer's file, so a reader of one needs the
+   * door to the other. ⟶ Finance stopped being «a role holding neither code», and the test below
+   * kept failing for the right reason. CLAIMS_OFFICER holds none of the three admitting codes.
+   * The finance half is asserted by name in its own test, both sides.
+   */
+  outsider = await makeUser(`crud-outsider-${tag}`, 'CLAIMS_OFFICER');
+  agreementReader = await makeUser(
+    `crud-agreement-reader-${tag}`,
     'FINANCE_COLLECTIONS_OFFICER',
   );
 }, 600_000);
@@ -792,10 +804,42 @@ describe('the permission split, and what absence looks like', () => {
       .expect(403);
   }, 300_000);
 
-  it('refuses every route to a role holding neither code', async () => {
+  it('⛔ FINANCE_COLLECTIONS_OFFICER reads the list and the file through the agreement code, and writes nothing', async () => {
     const created = await register({
-      legalName: `${FIXTURE_PREFIX} Invisible To Finance`,
-      legalNameAr: `${FIXTURE_PREFIX} غير مرئي للمالية`,
+      legalName: `${FIXTURE_PREFIX} Read By Finance`,
+      legalNameAr: `${FIXTURE_PREFIX} تقرؤه المالية`,
+    }).expect(201);
+    const id = (created.body as InsurerView).id;
+
+    // The widening, by the role it admits: the two READ routes and nothing else.
+    await request(app!.getHttpServer())
+      .get('/insurers?pageSize=1')
+      .set(bearer(agreementReader.accessToken))
+      .expect(200);
+    await request(app!.getHttpServer())
+      .get(`/insurers/${id}`)
+      .set(bearer(agreementReader.accessToken))
+      .expect(200);
+
+    // ⛔ And it is a READ widening: registering and editing stay refused.
+    await register(
+      {
+        legalName: `${FIXTURE_PREFIX} Refused To Finance`,
+        legalNameAr: `${FIXTURE_PREFIX} مرفوض للمالية`,
+      },
+      agreementReader.accessToken,
+    ).expect(403);
+    await request(app!.getHttpServer())
+      .patch(`/insurers/${id}`)
+      .set(bearer(agreementReader.accessToken))
+      .send({ creditTermsDays: 90 })
+      .expect(403);
+  }, 300_000);
+
+  it('refuses every route to a role holding none of the admitting codes', async () => {
+    const created = await register({
+      legalName: `${FIXTURE_PREFIX} Invisible To Claims`,
+      legalNameAr: `${FIXTURE_PREFIX} غير مرئي للمطالبات`,
     }).expect(201);
     const id = (created.body as InsurerView).id;
 

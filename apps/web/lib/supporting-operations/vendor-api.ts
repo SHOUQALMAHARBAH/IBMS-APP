@@ -105,6 +105,8 @@ export function getVendor(id: string): Promise<Vendor> {
 export function createVendor(input: {
   name: string;
   vendorType: VendorType;
+  /** Module 5 Part 2 — the office's insurer record this vendor row IS. Only with `insurer`. */
+  insurerId?: string;
 }): Promise<Vendor> {
   return apiPost("/vendors", input);
 }

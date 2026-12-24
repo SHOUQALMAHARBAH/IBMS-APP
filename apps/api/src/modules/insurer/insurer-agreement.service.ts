@@ -119,7 +119,9 @@ export class InsurerAgreementService {
 
     const dpa = await this.dpaOf(insurerId);
 
-    let created;
+    let created: Awaited<
+      ReturnType<InsurerAgreementRepository['recordVersion']>
+    >;
     try {
       created = await this.agreements.recordVersion({
         insurerId,

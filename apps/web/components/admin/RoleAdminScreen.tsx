@@ -306,8 +306,25 @@ export function RoleAdminScreen({
 
   // The readiness list. Its own effect and its own error line: a failure here must not blank the role
   // catalogue beside it, which is what this screen is actually for.
+  /*
+   * 🔴 AN INSURANCE COMPANY IS NOT SHOWN THIS LIST — module 5, measured 24 December by signing in
+   * as one.
+   *
+   * The list is the BROKERAGE's eighteen two-person operations — closing a complaint, approving a
+   * manual commission adjustment, deciding a KYC review — and a company performs none of them. So
+   * its administrator opened this screen and read eighteen rows of «لا يمكن إتمامها — لا أحد يملك
+   * الصلاحية»: every row true, and the whole table a false alarm about work that is not theirs.
+   * The frontend directive's rule covers it — a control a role cannot use does not exist on their
+   * screen — and the insurer portal (module 19) is built on this screen.
+   *
+   * ⛔ NOT AN AUTHORIZATION BRANCH. `organizationType` hides a section here and decides nothing:
+   * the route still answers whoever holds `role.read`. ⚠️ And only the KNOWN company type is
+   * excluded — an absent type means «unknown» (`auth-api.ts`), and a brokerage office whose
+   * session predates the field must keep its list.
+   */
+  const isInsuranceCompany = user?.organizationType === 'INSURANCE_COMPANY';
   useEffect(() => {
-    if (!user || !canRead) return;
+    if (!user || !canRead || isInsuranceCompany) return;
     void (async () => {
       try {
         setReadiness(await listDutySegregationReadiness());
@@ -321,7 +338,7 @@ export function RoleAdminScreen({
         );
       }
     })();
-  }, [user, canRead, t]);
+  }, [user, canRead, isInsuranceCompany, t]);
 
   // The async IIFE is the house pattern here, and it is also what the
   // cascading-render lint rule wants: everything this effect does has to settle

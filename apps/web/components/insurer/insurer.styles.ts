@@ -213,3 +213,48 @@ export const formBuilderRowStyle: CSSProperties = {
   alignItems: 'end',
   marginBlockEnd: 'var(--space-3)',
 };
+
+/* ── Module 5 — the agreement tab ─────────────────────────────────────────────────────────── */
+
+/** The tab's sections, one under the other with room between them. */
+export const agreementStackStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-5)',
+};
+
+/** A section's own heading on the agreement tab. */
+export const agreementHeadingStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-lg)',
+};
+
+/** The heading with its act beside it, at the top edge (decision 195 ruling 2). */
+export const agreementHeadRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};
+
+/** The record-change form: one column, the same rhythm as the edit panel. */
+export const agreementFormStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+};
+
+/** One earlier version in the change history. */
+export const agreementHistoryRowStyle: CSSProperties = {
+  borderTop: '1px solid var(--border-subtle)',
+  padding: 'var(--space-3) 0',
+  display: 'grid',
+  gap: 'var(--space-2)',
+};
+
+/** A tick box with its word beside it — the shape `/settings/working-calendar` settled. */
+export const insurerCheckboxRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-1) 0',
+};

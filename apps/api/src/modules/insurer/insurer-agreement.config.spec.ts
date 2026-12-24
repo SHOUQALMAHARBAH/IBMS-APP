@@ -127,10 +127,7 @@ describe('⛔ the agreement view carries no commission rate — answer 7', () =>
 describe('a change is a change of TERMS — the no-op rule behind «adds a dated row»', () => {
   it('equal terms are equal whatever the row around them says', () => {
     expect(
-      sameTerms(
-        termsOf(row()),
-        termsOf(row({ id: 'other', changeNote: 'x' })),
-      ),
+      sameTerms(termsOf(row()), termsOf(row({ id: 'other', changeNote: 'x' }))),
     ).toBe(true);
   });
 

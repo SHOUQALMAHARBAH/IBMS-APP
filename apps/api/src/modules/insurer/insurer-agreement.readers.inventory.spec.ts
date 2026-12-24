@@ -84,9 +84,9 @@ describe('who reads the insurer agreement’s terms', () => {
   });
 
   it('the performance reader touches the quote-response figure and NO money-side term', () => {
-    expect(readers.get('repositories/insurer-performance.repository.ts')).toEqual(
-      ['quoteResponseDays'],
-    );
+    expect(
+      readers.get('repositories/insurer-performance.repository.ts'),
+    ).toEqual(['quoteResponseDays']);
   });
 
   it('⛔ no file under the finance modules names a term at all', () => {

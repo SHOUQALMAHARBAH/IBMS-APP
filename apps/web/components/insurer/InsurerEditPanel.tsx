@@ -22,7 +22,8 @@ import {
   listRatingScales,
   type RatingScale,
 } from '../../lib/provider/office-registration-api';
-import { insurerFieldLabelStyle } from './insurer.styles';
+import { insurerCheckboxRowStyle, insurerFieldLabelStyle } from './insurer.styles';
+import { WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
 
 /**
  * CORRECTING AN INSURER RECORD — the first and only caller of `updateInsurer`.
@@ -98,6 +99,9 @@ interface Draft {
   claimsContactName: string;
   claimsContactEmail: string;
   underwriterContact: string;
+  brokerRelationsName: string;
+  brokerRelationsEmail: string;
+  brokerRelationsPhone: string;
   creditTermsDays: string;
   /** Row 7i — whose scale the grade is on. */
   ratingAgencyId: string;
@@ -121,6 +125,9 @@ function draftFrom(insurer: Insurer): Draft {
     claimsContactName: insurer.claimsContactName ?? '',
     claimsContactEmail: insurer.claimsContactEmail ?? '',
     underwriterContact: insurer.underwriterContact ?? '',
+    brokerRelationsName: insurer.brokerRelationsName ?? '',
+    brokerRelationsEmail: insurer.brokerRelationsEmail ?? '',
+    brokerRelationsPhone: insurer.brokerRelationsPhone ?? '',
     creditTermsDays:
       insurer.creditTermsDays === null ? '' : String(insurer.creditTermsDays),
     ratingAgencyId: insurer.ratingAgencyId ?? '',
@@ -161,6 +168,13 @@ export function InsurerEditPanel({
   const [lineIds, setLineIds] = useState<string[]>(() =>
     insurer.linesOffered.map((l) => l.id),
   );
+  /*
+   * MODULE 5 PART 1 — THE COMPANY'S REST DAYS. Seven tick boxes, the shape and the seven words
+   * `/settings/working-calendar` already ships for the OFFICE's own week. ⚠️ An insurer with none
+   * recorded falls back to the office's days when its response time is counted, and the detail
+   * page says so; ticking nothing here leaves it that way.
+   */
+  const [restDays, setRestDays] = useState<number[]>(() => [...insurer.restDays]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -212,6 +226,10 @@ export function InsurerEditPanel({
     // An EMPTY selection is sent, unlike an empty text field: `lineIds: []` is a value the DTO
     // accepts and it means "this insurer offers none", which is a real state an office may record.
     if (!sameLines) body.lineIds = lineIds;
+    const sameRestDays =
+      restDays.length === insurer.restDays.length &&
+      restDays.every((d) => insurer.restDays.includes(d));
+    if (!sameRestDays) body.restDays = restDays;
     return body as UpdateInsurerInput;
   }
 
@@ -320,6 +338,29 @@ export function InsurerEditPanel({
       {textField('companyEmail', 'insDetailEmailLabel', 'email')}
       {textField('companyWebsite', 'insDetailWebsiteLabel')}
       {textField('companyCorrespondenceAddress', 'insDetailAddressLabel')}
+      {/* ⛔ TICK BOXES AND NOT A `Field` — a checkbox reads as its label's subject only when the
+          words sit beside it, which is the call `/settings/working-calendar` records. */}
+      <fieldset data-insurer-rest-days="">
+        <legend>{t('insDetailRestDaysLabel')}</legend>
+        <p style={editIntroStyle}>{t('insRestDaysHint')}</p>
+        {WEEKDAY_KEYS.map((key, day) => (
+          <label key={key} style={insurerCheckboxRowStyle}>
+            <input
+              type="checkbox"
+              name={`restDay-${day}`}
+              checked={restDays.includes(day)}
+              onChange={(e) =>
+                setRestDays((prev) =>
+                  e.target.checked
+                    ? [...prev, day].sort((a, b) => a - b)
+                    : prev.filter((d) => d !== day),
+                )
+              }
+            />
+            {t(key)}
+          </label>
+        ))}
+      </fieldset>
 
       <Field label={t('insLinesLabel')}>
         {(props) => (
@@ -367,6 +408,9 @@ export function InsurerEditPanel({
       {textField('claimsContactName', 'insDetailClaimsContactLabel')}
       {textField('claimsContactEmail', 'insNewClaimsEmailLabel', 'email')}
       {textField('underwriterContact', 'insDetailUnderwriterLabel')}
+      {textField('brokerRelationsName', 'insBrokerRelationsNameLabel')}
+      {textField('brokerRelationsEmail', 'insBrokerRelationsEmailLabel', 'email')}
+      {textField('brokerRelationsPhone', 'insBrokerRelationsPhoneLabel', 'tel')}
       {textField('creditTermsDays', 'insDetailCreditTermsLabel', 'number')}
 
       {/*

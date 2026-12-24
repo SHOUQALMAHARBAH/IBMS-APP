@@ -772,6 +772,12 @@ export const OPERATIONS = {
     usrRoles: 'الأدوار',
     usrSaving: 'جارٍ الحفظ…',
     usrProvisionUser: 'إنشاء المستخدم',
+    /*
+     * MODULE 5 — the confirmation the users panel never had (register §٥٤). ⛔ Not a new idea of
+     * a sentence: it is owner decision 164 ruling 1's «تم إنشاء الدور بنجاح» with the object
+     * this panel's own button names, «المستخدم».
+     */
+    usrCreatedToast: 'تم إنشاء المستخدم بنجاح',
     usrPickAtLeastOneRole:
       'اختر دوراً واحداً على الأقل — الحساب بلا دور لا يستطيع فعل شيء.',
     usrNoUsers: 'لا يوجد مستخدمون.',
@@ -1646,6 +1652,7 @@ export const OPERATIONS = {
     usrRoles: 'Roles',
     usrSaving: 'Saving…',
     usrProvisionUser: 'Provision user',
+    usrCreatedToast: 'User created successfully.',
     usrPickAtLeastOneRole:
       'Pick at least one role — a zero-role account can do nothing.',
     usrNoUsers: 'No users.',
