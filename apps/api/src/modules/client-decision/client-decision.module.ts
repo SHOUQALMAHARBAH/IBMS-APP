@@ -1,3 +1,4 @@
+import { InsurerGateModule } from '../insurer-gate/insurer-gate.module';
 import { Module } from '@nestjs/common';
 import { ClientDecisionController } from './client-decision.controller';
 import { ClientDecisionService } from './client-decision.service';
@@ -26,6 +27,7 @@ import { CustomerModule } from '../customer/customer.module';
     OpportunityModule,
     RecommendationModule,
     CustomerModule,
+    InsurerGateModule,
   ],
   controllers: [ClientDecisionController],
   providers: [ClientDecisionService, ClientDecisionRepository],

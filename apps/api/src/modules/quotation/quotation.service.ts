@@ -541,6 +541,21 @@ export class QuotationService {
       'Quotation not found',
     );
 
+    /*
+     * 🔴 MODULE 19 ITEM 13 — «The office cannot edit it». A quotation the company sent through
+     * its portal is the COMPANY's statement of its price; the office revising it would put the
+     * office's figures under the company's name. A change comes from the company, as a new
+     * version. Refused here, on the one route that writes a revision.
+     */
+    if (current.source === 'INSURER_PORTAL') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'QUOTATION_FROM_PORTAL_NOT_EDITABLE',
+          `Quotation ${id} was sent by the insurance company through its portal and cannot be edited by the office — a change is a new version from the company.`,
+        ),
+      );
+    }
+
     if (!current.isCurrentVersion) {
       throw new UnprocessableEntityException(
         refusal(
@@ -630,6 +645,93 @@ export class QuotationService {
     });
 
     return this.chainView(current.rfqId, current.insurerId);
+  }
+
+  /**
+   * 🔴 MODULE 19 ITEM 13 — a price the company approved in its portal lands as an ordinary
+   * quotation of this office, marked as the company's, and enters the comparison with no
+   * retyping. Called by the gate inside the OFFICE's context; no route reaches it.
+   *
+   * The follow-on moves are the ones `capture` makes — the line to «مُسعَّر», the opportunity to
+   * «quotes received», the art. 15/د ceiling check — because a landed quotation must be
+   * indistinguishable, downstream, from one an employee typed. `onBehalfOfUserId` is the employee
+   * who SENT the request: the workflow history needs a person of this office, and the audit row
+   * beside it says in words that the row came from the portal.
+   */
+  async landFromPortal(input: {
+    rfqInsurerId: string;
+    gateQuotationId: string;
+    quotationNumber: string;
+    premium: string;
+    fees: string;
+    taxes: string;
+    total: string;
+    currency: string;
+    deductible: string | null;
+    limits: Record<string, unknown> | null;
+    exclusions: string | null;
+    conditions: string | null;
+    sumsInsured: { code: string; amount: string }[] | null;
+    namedPerils: string[];
+    extensions: string[];
+    validUntil: string;
+    onBehalfOfUserId: string;
+  }): Promise<{ quotationId: string }> {
+    const line = await this.quotations.portalLine(input.rfqInsurerId);
+    if (line === null) {
+      throw new NotFoundException('RFQ submission not found');
+    }
+    const terms = normalizeQuotationTerms({
+      premium: input.premium,
+      currency: input.currency,
+      deductible: input.deductible,
+      limits: input.limits,
+      exclusions: input.exclusions,
+      conditions: input.conditions,
+      sumsInsured: input.sumsInsured,
+      namedPerils: input.namedPerils,
+      extensions: input.extensions,
+      validUntil: input.validUntil,
+    });
+    const { quotation, created } = await this.quotations.landFromPortal({
+      rfqId: line.rfqId,
+      insurerId: line.insurerId,
+      gateQuotationId: input.gateQuotationId,
+      quotationNumber: input.quotationNumber,
+      fees: new Prisma.Decimal(input.fees),
+      taxes: new Prisma.Decimal(input.taxes),
+      totalPremium: new Prisma.Decimal(input.total),
+      terms,
+    });
+    if (!created) return { quotationId: quotation.id };
+
+    await this.safeAudit({
+      userId: input.onBehalfOfUserId,
+      action: 'CREATE',
+      entityType: 'Quotation',
+      entityId: quotation.id,
+      afterValue: {
+        ...quotationAuditSnapshot(quotation),
+        source: 'INSURER_PORTAL',
+        landedFromGateQuotationId: input.gateQuotationId,
+      },
+    });
+    await this.advanceInsurerToQuoted(
+      line.id,
+      line.status,
+      input.onBehalfOfUserId,
+    );
+    await this.advanceOpportunityToQuotesReceived(
+      line.rfq.opportunityId,
+      line.rfq.opportunity.status,
+      input.onBehalfOfUserId,
+    );
+    await this.article15D.checkQuotationAgainstCeiling({
+      rfqId: line.rfqId,
+      quotationId: quotation.id,
+      quotedPremiumJod: quotation.premium,
+    });
+    return { quotationId: quotation.id };
   }
 
   async list(

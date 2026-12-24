@@ -13,6 +13,7 @@ import { RbacModule } from './modules/rbac/rbac.module';
 import { SecurityModule } from './modules/security/security.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { PlacementFollowUpModule } from './modules/placement-follow-up/placement-follow-up.module';
+import { InsurerGateModule } from './modules/insurer-gate/insurer-gate.module';
 import { SlaModule } from './modules/sla/sla.module';
 import { ScreeningProvidersModule } from './modules/screening-providers/screening-providers.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
@@ -193,6 +194,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     OpportunityModule,
     RfqModule,
     PlacementFollowUpModule,
+    InsurerGateModule,
     // Part C backlog #13 (Quotation Management) — captures an insurer's
     // quote against one RFQ line (premium / deductible / limits / BI period
     // / liability limit / exclusions / conditions) and versions it on every

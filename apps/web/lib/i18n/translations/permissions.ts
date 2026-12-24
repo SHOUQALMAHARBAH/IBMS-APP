@@ -251,6 +251,20 @@ export const PERMISSIONS = {
       'يقرأ حاملُها مذكراتِ التغطية: التغطيةَ المؤقتة التي تصدرها الشركة قبل الوثيقة، برقمها وساعةِ بدئها وانتهائها والعرضِ الذي تتبعه وملفِّها المختوم. ولا تسمح بتسجيل مذكرة.',
     'perm:cover-note.manage':
       'يسجّل حاملُها مذكرةَ التغطية التي أصدرتها الشركة للعرض الذي قبله العميل: يرفع ملفَّها المختوم ويُدخل ساعةَ بدئها وانتهائها. والمذكرةُ المسجَّلة لا تُعدَّل ولا تُحذف.',
+    'perm:gate.request.read':
+      'يقرأ حاملُها طلباتِ عروضِ الأسعار التي أرسلتها مكاتبُ الوساطة إلى شركته عبر البوابة، بحالتها وخاناتها وما جرى عليها، ويُنبَّه عند وصول طلب جديد. لا تسمح بتغيير حالة الطلب ولا بتسعيره.',
+    'perm:gate.request.handle':
+      'ينقل حاملُها الطلبَ الوارد بين حالاته (قيد المراجعة، قيد الاكتتاب)، ويطلب من المكتب معلوماتٍ ناقصة بتسمية الخانة أو المستند، ويكتب ملاحظاتٍ داخلية لا يراها المكتب، ويعتذر عن الطلب بسبب مكتوب. لا تسمح بإعداد سعر ولا باعتماده.',
+    'perm:gate.quotation.prepare':
+      'يُعِدّ حاملُها سعرَ العرض لطلب وارد: رقم العرض والقسط والرسوم والضرائب ومبالغ التأمين والأخطار والتوسعات والحدود والتحمّل والاستثناءات والشروط وتاريخ الصلاحية، ويرسله للاعتماد، ويمدّد صلاحية عرض أُرسل. لا يرى المكتب شيئاً منه قبل اعتماده. لا تسمح باعتماد السعر.',
+    'perm:gate.quotation.approve':
+      'يعتمد حاملُها السعرَ الذي أُعِدّ فيُرسَل العرض إلى المكتب، أو يعيده إلى معدّه بسبب مكتوب. إن اختارت الشركة شخصين فلا يعتمد السعرَ من أعدّه. لا تسمح بإعداد السعر.',
+    'perm:gate.application.handle':
+      'يفتح حاملُها طلبَ التأمين الذي أرسله المكتب بعد موافقة العميل، وفتحُه يسجّل تاريخ استلام الشركة له، ويسجّل ردَّ الشركة عليه بالقبول أو بالرفض المكتوب. لا تسمح بتسعير ولا بإصدار وثيقة.',
+    'perm:gate.figures.read':
+      'يقرأ حاملُها مؤشراتِ شركته في البوابة: مدة الرد على الطلبات، ونسبة الرد، ونسبة طلب المعلومات، ونسبة الاعتذار. تُحسَب من طلبات شركته وحدها. لا تسمح بفتح طلب.',
+    'perm:gate.pricing-mode.declare':
+      'يحدّد حاملُها لشركته هل يكون تسعيرُ العرض واعتمادُه بشخصين مختلفين أم بالشخص نفسه (القرار 221). يُسجَّل من حدّد ومتى. لا تسمح بتسعير ولا باعتماد.',
     'perm:insurer.company.link':
       'يُسجّل حاملُها أنّ المكتبَ يعمل مع شركةِ تأمينٍ مسجَّلةٍ في النظام. لا يُنشئ الشركةَ ولا يُعدّل بياناتها ولا رخصَها.',
     'perm:insurer.company.unlink':
@@ -574,6 +588,20 @@ export const PERMISSIONS = {
       "The holder reads cover notes: the temporary cover a company issues before the policy, with its number, the hour it starts and ends, the quotation it belongs to and its stamped file. It does not allow recording a cover note.",
     'perm:cover-note.manage':
       "The holder records a cover note the company issued for the quotation the customer accepted: uploads its stamped file and enters the hour it starts and ends. A recorded cover note is not edited or deleted.",
+    'perm:gate.request.read':
+      'The holder reads the requests for quotes brokerage offices sent to their company through the portal, with their state, boxes and history, and is notified when a new one arrives. It does not permit moving a request or pricing it.',
+    'perm:gate.request.handle':
+      'The holder moves an incoming request between its states (under review, underwriting), asks the office for missing information by naming the box or document, writes internal notes the office never sees, and declines a request with a written reason. It does not permit preparing or approving a price.',
+    'perm:gate.quotation.prepare':
+      'The holder prepares the price for an incoming request: quotation number, premium, fees, taxes, sums insured, perils, extensions, limits, deductible, exclusions, conditions and validity date, submits it for approval, and extends the validity of a sent quotation. The office sees none of it before approval. It does not permit approving the price.',
+    'perm:gate.quotation.approve':
+      'The holder approves a prepared price, which sends the quotation to the office, or returns it to its preparer with a written reason. If the company chose two persons, the one who prepared a price cannot approve it. It does not permit preparing a price.',
+    'perm:gate.application.handle':
+      'The holder opens the insurance application the office sent after the customer agreed, which records the date the company received it, and records the company\'s answer: acceptance or a written refusal. It does not permit pricing or issuing a policy.',
+    'perm:gate.figures.read':
+      'The holder reads their company\'s portal figures: response time, response rate, information-request rate and decline rate, each counted from their own company\'s requests alone. It does not permit opening a request.',
+    'perm:gate.pricing-mode.declare':
+      'The holder sets, for their company, whether a quotation is priced and approved by two different persons or by the same person (decision 221). Who set it and when is recorded. It does not permit pricing or approving.',
     'perm:insurer.read': "Read this office's own insurer relationships — contacts, credit terms, financial strength and the lines they offer",
     'perm:insurer.update': "Maintain this office's own record of an insurer and its relationship terms",
     'perm:interaction.log': 'Log a customer interaction (meeting/call/email/...)',

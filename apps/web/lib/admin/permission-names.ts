@@ -434,6 +434,14 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurance-application.manage': 'يسجّل طلب التأمين وردّ الشركة ويُصدر كتابَي القبول والاعتذار',
   'cover-note.read': 'يقرأ مذكرات التغطية',
   'cover-note.manage': 'يسجّل مذكرة التغطية ويرفع ملفها',
+  // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
+  'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
+  'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',
+  'gate.quotation.prepare': 'يُعِدّ سعر العرض ويرسله للاعتماد',
+  'gate.quotation.approve': 'يعتمد سعر العرض فيُرسَل إلى المكتب',
+  'gate.application.handle': 'يستلم طلب التأمين ويردّ عليه كتابةً',
+  'gate.figures.read': 'يقرأ مؤشرات شركته في البوابة',
+  'gate.pricing-mode.declare': 'يحدّد أن التسعير والاعتماد بشخصين أو بشخص واحد',
   /*
    * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
    *

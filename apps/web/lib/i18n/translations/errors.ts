@@ -865,6 +865,14 @@ export const ERRORS = {
       'هذا التاريخ في المستقبل. اكتب التاريخ الذي حصل فيه الاستلام أو الردّ فعلاً.',
     drApplicationAlreadyRecorded:
       'سُجّل طلب التأمين لهذا العرض من قبل. افتحه من ملف طلب العروض.',
+    drApplicationCorrectionNeedsReason:
+      'اكتب سبب التصحيح في عشرة أحرف على الأقل. القيمة السابقة تبقى في السجل، والسبب هو ما يفسّر الفرق.',
+    drApplicationCorrectionChangesNothing:
+      'التاريخ الذي أدخلته هو التاريخ المسجَّل نفسه، فلا شيء يُصحَّح.',
+    drApplicationReceiptAfterAnswer:
+      'لا يكون ردّ الشركة قبل استلامها الطلب. اسحب الردّ أولاً، أو اختر تاريخ استلام لا يتجاوز تاريخ الردّ.',
+    drApplicationResponseAlreadyWithdrawn:
+      'سُحب هذا الردّ من قبل.',
     drApplicationNeedsCustomerAcceptance:
       'لم يُسجَّل قرار العميل بالموافقة على هذا العرض. سجّل قرار العميل أولاً ثم سجّل طلب التأمين.',
     drQuotationCoverageTermUnknown:
@@ -873,6 +881,60 @@ export const ERRORS = {
       'في الإجابات خانة ليست في نموذج هذه الشركة. حدّث الصفحة ثم أعد التعبئة.',
     drRfqFormLockedAfterSend:
       'أُرسل الطلب إلى هذه الشركة، فلا تُعدَّل إجابات نموذجها بعد الإرسال.',
+    drGateOnlyForAnInsuranceCompany:
+      'بوابة التسعير لشركات التأمين فقط.',
+    drGateRequestNotInThatState:
+      'تغيّرت حالة هذا الطلب قبل تنفيذ الخطوة. حدّث الصفحة ثم أعد المحاولة.',
+    drGateMoveNotAllowed:
+      'لا يُنقَل الطلب من حالته الحالية إلى هذه الحالة يدوياً.',
+    drGateDeclineNeedsAReason:
+      'اكتب سبب الاعتذار في 10 أحرف على الأقل.',
+    drGateInformationNamesNothing:
+      'سمِّ خانة ناقصة أو مستنداً ناقصاً واحداً على الأقل.',
+    drGateQuotationAmountsInvalid:
+      'القسط يجب أن يكون أكبر من صفر، والرسوم والضرائب لا تكون سالبة.',
+    drGateQuotationNumberAlreadyUsed:
+      'رقم العرض هذا مستعمل في طلب آخر لشركتك. اكتب رقماً آخر.',
+    drGateQuotationValidityInThePast:
+      'تاريخ صلاحية العرض مضى. اختر يوماً لم يمضِ.',
+    drGateAmendmentNeedsAReason:
+      'اختار العميل هذا العرض، فتعديله يحتاج سبباً مكتوباً في 10 أحرف على الأقل ثم اعتماداً جديداً.',
+    drGateRequestNotOpenForPricing:
+      'هذا الطلب في حالة لا يُعَدّ فيها سعر.',
+    drGateDraftAlreadyOpen:
+      'يوجد سعر قيد الإعداد لهذا الطلب. أكمله أولاً.',
+    drGateNothingToExtend:
+      'يُمدَّد العرض الذي أُرسل أو الذي انتهت صلاحيته فقط.',
+    drGateDraftNotEditable:
+      'السعر الذي أُرسل للاعتماد أو اعتُمد لا يُعدَّل. التغيير نسخة جديدة.',
+    drGateApproverIsThePreparer:
+      'شركتك اختارت أن يكون التسعير والاعتماد بشخصين، فلا يعتمد السعر من أعدّه. يعتمده مستخدم آخر.',
+    drGateDraftNotAwaitingApproval:
+      'هذا السعر ليس بانتظار الاعتماد. حدّث الصفحة.',
+    drGateReturnNeedsAReason:
+      'اكتب سبب إعادة السعر إلى معدّه في 10 أحرف على الأقل.',
+    drGateApplicationNotOpened:
+      'افتح طلب التأمين أولاً ثم سجّل الرد.',
+    drGateRefusalNeedsAReason:
+      'اكتب سبب رفض طلب التأمين في 10 أحرف على الأقل.',
+    drGateCompanyNotOnThePortal:
+      'هذه الشركة مسجّلة عند مكتبك فقط وليس لها حساب في البوابة. نزّل الحزمة وأرسلها بنفسك.',
+    drGateRequestAlreadySent:
+      'أُرسل هذا الطلب إلى هذه الشركة عبر البوابة من قبل.',
+    drGateInformationAlreadyAnswered:
+      'أُجيب عن طلب المعلومات هذا من قبل.',
+    drGateInformationAnswerDoesNotMatch:
+      'أجب عن بند واحد على الأقل مما طلبته الشركة، ولا تُضف بنوداً لم تطلبها.',
+    drGateApplicationNeedsTheCustomersChoice:
+      'يُرسَل طلب التأمين إلى الشركة التي وافق العميل على عرضها فقط.',
+    drGateApplicationAlreadySent:
+      'لهذا العرض طلب تأمين مسجَّل من قبل.',
+    drQuotationFromPortalNotEditable:
+      'هذا العرض أرسلته شركة التأمين عبر البوابة، فلا يعدّله المكتب. التعديل يأتي من الشركة نسخةً جديدة.',
+    drCodeNotForAnInsuranceCompany:
+      'هذه الصلاحية ليست من صلاحيات شركات التأمين، فلا تُمنَح لدور في شركتك.',
+    drInsuranceCompanyCodeCannotBeGranted:
+      'هذه الصلاحية خاصّة بشركات التأمين، فلا تُمنَح لدور في مكتب وساطة.',
     drRfqSendHeldNoConsent:
       'لم يوافق العميل على مشاركة بياناته مع هذه الشركة، فلم يُرسَل إليها الطلب. سجّل موافقته عليها من بطاقة الموافقات في هذا الطلب ثم أرسل. باقي الشركات لا تتأثّر.',
     drConsentInsurerOnlyOnDisclosure:
@@ -1930,6 +1992,14 @@ export const ERRORS = {
       'This date is in the future. Enter the date the receipt or the reply actually happened.',
     drApplicationAlreadyRecorded:
       'The insurance application for this quotation is already recorded. Open it from the request\'s file.',
+    drApplicationCorrectionNeedsReason:
+      'Write the reason for the correction in at least ten characters. The earlier value stays on the record, and the reason is what explains the difference.',
+    drApplicationCorrectionChangesNothing:
+      'The date you entered is the date already recorded, so there is nothing to correct.',
+    drApplicationReceiptAfterAnswer:
+      'The company cannot have answered before it received the application. Withdraw the answer first, or choose a receipt date on or before the answer.',
+    drApplicationResponseAlreadyWithdrawn:
+      'This answer has already been withdrawn.',
     drApplicationNeedsCustomerAcceptance:
       'The customer\'s decision to accept this quotation has not been recorded. Record the customer\'s decision first, then record the insurance application.',
     drQuotationCoverageTermUnknown:
@@ -1938,6 +2008,60 @@ export const ERRORS = {
       'The answers name a field that is not in this company\'s form. Refresh the page and fill it in again.',
     drRfqFormLockedAfterSend:
       'The request has been sent to this company, so its form answers can no longer be changed.',
+    drGateOnlyForAnInsuranceCompany:
+      'The pricing portal is for insurance companies only.',
+    drGateRequestNotInThatState:
+      'This request changed state before the step was applied. Reload the page and try again.',
+    drGateMoveNotAllowed:
+      'A request cannot be moved by hand from its current state to that one.',
+    drGateDeclineNeedsAReason:
+      'Write the reason for declining, in at least 10 characters.',
+    drGateInformationNamesNothing:
+      'Name at least one missing box or document.',
+    drGateQuotationAmountsInvalid:
+      'The premium must be greater than zero, and fees and taxes cannot be negative.',
+    drGateQuotationNumberAlreadyUsed:
+      'This quotation number is already used on another request of your company. Enter a different one.',
+    drGateQuotationValidityInThePast:
+      'The quotation\'s validity date has passed. Choose a day that has not passed.',
+    drGateAmendmentNeedsAReason:
+      'The customer selected this quotation, so changing it needs a written reason of at least 10 characters and a new approval.',
+    drGateRequestNotOpenForPricing:
+      'This request is in a state in which no price is prepared.',
+    drGateDraftAlreadyOpen:
+      'A price is already being prepared for this request. Finish it first.',
+    drGateNothingToExtend:
+      'Only a quotation that was sent, or whose validity has passed, can be extended.',
+    drGateDraftNotEditable:
+      'A price that was submitted for approval or approved is not edited. A change is a new version.',
+    drGateApproverIsThePreparer:
+      'Your company prices and approves with two persons, so the one who prepared this price cannot approve it. Another user approves it.',
+    drGateDraftNotAwaitingApproval:
+      'This price is not awaiting approval. Reload the page.',
+    drGateReturnNeedsAReason:
+      'Write why the price is sent back to its preparer, in at least 10 characters.',
+    drGateApplicationNotOpened:
+      'Open the insurance application first, then record the answer.',
+    drGateRefusalNeedsAReason:
+      'Write the reason for refusing the application, in at least 10 characters.',
+    drGateCompanyNotOnThePortal:
+      'This company is registered by your office only and has no portal account. Download the package and send it yourself.',
+    drGateRequestAlreadySent:
+      'This request has already been sent to this company through the portal.',
+    drGateInformationAlreadyAnswered:
+      'This information request has already been answered.',
+    drGateInformationAnswerDoesNotMatch:
+      'Answer at least one of the items the company asked for, and only those items.',
+    drGateApplicationNeedsTheCustomersChoice:
+      'The insurance application goes only to the company whose quotation the customer accepted.',
+    drGateApplicationAlreadySent:
+      'An insurance application is already recorded for this quotation.',
+    drQuotationFromPortalNotEditable:
+      'This quotation was sent by the insurance company through the portal, so the office cannot edit it. A change comes from the company as a new version.',
+    drCodeNotForAnInsuranceCompany:
+      'This permission does not belong to insurance companies, so it cannot be granted to a role in your company.',
+    drInsuranceCompanyCodeCannotBeGranted:
+      'This permission belongs to insurance companies, so it cannot be granted to a role in a brokerage office.',
     drRfqSendHeldNoConsent:
       'The customer has not agreed to share his data with this company, so the request was not sent to it. Record his consent for it on this request\'s consent card, then send. The other companies are not affected.',
     drConsentInsurerOnlyOnDisclosure:

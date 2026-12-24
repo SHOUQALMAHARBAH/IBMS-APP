@@ -96,7 +96,11 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     // OWNER DECISION 167/2 — the fifth column of the combined-assignment declaration.
     dpoManagerCombinedReason: null,
     // OWNER DECISION 167/4 — the office's «print the commission rate» setting.
-    showCommissionOnCustomerPaper: true,
+    showCommissionOnCustomerPaper: false,
+    coverNoteAlertHours: 48,
+    pricingApprovalMode: 'SEGREGATED',
+    pricingApprovalModeDeclaredAt: null,
+    pricingApprovalModeDeclaredByUserId: null,
     // OWNER DECISION 167/15 — the office's «راكد» threshold for the leads pipeline, on her default.
     leadStaleAfterDays: 10,
     // Part 4 — every office reads SEGREGATED unless it has declared otherwise, which is what the migration

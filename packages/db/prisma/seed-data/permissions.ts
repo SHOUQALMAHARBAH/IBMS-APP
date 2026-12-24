@@ -69,7 +69,7 @@ export interface PermissionSeed {
   module: string;
   description: string;
   /** Module 0 item (j). Omitted = OFFICE, which is the non-widening default — see the header. */
-  scope?: "OFFICE" | "PLATFORM";
+  scope?: "OFFICE" | "PLATFORM" | "INSURANCE_COMPANY";
   /**
    * 🔴 WHEN THIS CODE ARRIVED — OWNER DECISION 131's «جديدة» mark. An ISO date, `YYYY-MM-DD`.
    *
@@ -743,6 +743,80 @@ const insuranceOperations: PermissionSeed[] = [
       "Record a cover note issued by an insurance company for the quotation the customer accepted: upload the stamped file and enter the hour and minute it starts and ends. A recorded cover note is not edited or deleted",
     introducedAt: "2026-12-24",
     roles: [PLACEMENT],
+  },
+  /*
+   * MODULE 19, PART 1 (2026-12-24) — THE SEVEN CODES OF AN INSURANCE COMPANY (OWNER DECISION 33:
+   * «ولكل نوع منظّمة مجموعة صلاحيات خاصة»).
+   *
+   * `scope: "INSURANCE_COMPANY"` — offered on a COMPANY's role screen and refused to a brokerage
+   * office by `RoleAdminService.setPermissions`. `roles: []` on every one: the grid names the
+   * roles of a brokerage office, and no brokerage role may hold these. ⛔ They are in NO
+   * new-organization template either — a company's administrator is born with the eight
+   * administration codes and decides who prices and who approves. The two demo companies' roles
+   * are built by the demo seeder through the product's own routes.
+   */
+  {
+    code: "gate.request.read",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request.",
+    introducedAt: "2026-12-24",
+    roles: [],
+  },
+  {
+    code: "gate.request.handle",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price.",
+    introducedAt: "2026-12-24",
+    roles: [],
+  },
+  {
+    code: "gate.quotation.prepare",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it.",
+    introducedAt: "2026-12-24",
+    roles: [],
+  },
+  {
+    code: "gate.quotation.approve",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price.",
+    introducedAt: "2026-12-24",
+    roles: [],
+  },
+  {
+    code: "gate.application.handle",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Open the insurance application sent to this insurance company, which records its date of receipt, and record the company's written answer. Does not permit pricing or issuing a policy.",
+    introducedAt: "2026-12-24",
+    roles: [],
+  },
+  {
+    code: "gate.figures.read",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Read this insurance company's own portal figures: response time, response rate, information-request rate, decline rate. Does not permit opening a request.",
+    introducedAt: "2026-12-24",
+    roles: [],
+  },
+  {
+    code: "gate.pricing-mode.declare",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving.",
+    introducedAt: "2026-12-24",
+    roles: [],
   },
   {
     /*
