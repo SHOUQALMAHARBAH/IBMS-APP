@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { DataClassification, Document, DocumentCategory } from '@ibms/db';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateDocumentVersionInput {
@@ -369,4 +371,57 @@ export class DocumentRepository {
       select: { classification: true },
     });
   }
+}
+
+/**
+ * 🔴 OWNER DECISION 215 — «STORE IT THE WAY CERTIFICATES ARE STORED TODAY… DO NOT BUILD A SECOND
+ * STORE». Measured first (24 December): an issued certificate is ONE `Document` row and ONE
+ * `DocumentContent` row holding the bytes, their length, their type and their SHA-256, written
+ * in one transaction, append-only, tenant-isolated, capped at 2 MiB by a CHECK
+ * (`storeIssuedCertificate` above). This writes exactly those two rows for a file a person
+ * UPLOADED — an insurer's Word form, an agreement's signed copy — and nothing else.
+ *
+ * It takes the caller's transaction on purpose: the file and the record that points at it (a form
+ * version, an agreement row) are written together or not at all, so there is never a stored file
+ * that nothing references — and these rows cannot be deleted afterwards to tidy one up.
+ *
+ * ⚠️ «KEEP IT MOVABLE WHEN HOSTING IS DECIDED»: nothing outside this file knows where the bytes
+ * are. `storageRef` says `db:documentContent/<id>`, readers call `findStoredContent`, and a
+ * move to object storage changes those two and the one certificate writer — no caller.
+ */
+export const STORED_FILE_MAX_BYTES = 2 * 1024 * 1024;
+
+export async function storeUploadedFile(
+  tx: TenantTransactionClient,
+  input: {
+    category: 'INSURER_FORM_SOURCE' | 'INSURER_AGREEMENT_SIGNED_COPY';
+    fileName: string;
+    contentType: string;
+    bytes: Buffer;
+    uploadedByUserId: string;
+  },
+): Promise<Document> {
+  const document = await tx.document.create({
+    data: {
+      category: input.category,
+      classification: 'CONFIDENTIAL',
+      fileName: input.fileName,
+      storageRef: 'db:documentContent/pending',
+      uploadedByUserId: input.uploadedByUserId,
+      deletionLocked: true,
+    },
+  });
+  await tx.documentContent.create({
+    data: {
+      documentId: document.id,
+      bytes: new Uint8Array(input.bytes),
+      byteSize: input.bytes.byteLength,
+      contentType: input.contentType,
+      sha256: createHash('sha256').update(input.bytes).digest('hex'),
+    },
+  });
+  return tx.document.update({
+    where: { id: document.id },
+    data: { storageRef: `db:documentContent/${document.id}` },
+  });
 }

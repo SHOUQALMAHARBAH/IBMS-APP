@@ -789,8 +789,13 @@ _free(
     "programmer's key — it is DERIVED from the field's name at save. What replaced it is "
     "`insFormsColLabelEn`, the OPTIONAL English half of the same transcription, free for exactly "
     "the reason `insFormsColLabel` is: it is what this insurer's own paper says, and a closed "
-    "list would be a list of what WE think it says",
+    "list would be a list of what WE think it says. ⚠️ AND `insFormsOptionsLabel` "
+    "(module 5's last part, owner decision 215, 2026-12-24) is the CHOICES of one «قائمة "
+    "اختيار» field — the words printed beside this insurer's own checkboxes, proposed from "
+    "its Word file and corrected by the reviewer. It is the one box in the product where a "
+    "pick-list's values are WRITTEN, so it cannot itself be a pick-list",
     "insFormsColLabel", "insFormsColLabelEn", "insFormsSourceRefLabel",
+    "insFormsOptionsLabel",
 )
 
 # ══════════════════════════════════════════════════════════════════════════════════════════

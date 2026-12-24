@@ -337,12 +337,20 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
      * Each code lists every route whose decorator names it, because this list is DERIVED: the
      * spec reads the decorators and refuses a list that disagrees with them.
      */
+    /*
+     * 2026-12-24, the module's last part (owner decisions 215 and 217): the signed copy's
+     * download and the list's «موقوفة» mark for either code; suspending, lifting and attaching
+     * the signed copy for the manage code alone. No new code — these are more routes under the
+     * same two.
+     */
     'insurer-agreement.read': {
       screen: '/insurers',
       routes: [
         'GET /insurers',
         'GET /insurers/:id',
         'GET /insurers/:insurerId/agreement',
+        'GET /insurers/:insurerId/agreement/rows/:rowId/signed-copy',
+        'GET /insurer-agreements/suspended',
       ],
     },
     'insurer-agreement.manage': {
@@ -352,6 +360,11 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /insurers/:id',
         'GET /insurers/:insurerId/agreement',
         'POST /insurers/:insurerId/agreement',
+        'POST /insurers/:insurerId/agreement/suspend',
+        'POST /insurers/:insurerId/agreement/lift-suspension',
+        'POST /insurers/:insurerId/agreement/signed-copy',
+        'GET /insurers/:insurerId/agreement/rows/:rowId/signed-copy',
+        'GET /insurer-agreements/suspended',
       ],
     },
     'calendar.working-week.declare': {

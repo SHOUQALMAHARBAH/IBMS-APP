@@ -155,6 +155,7 @@ Module 3 is customers and import; the business files do not overlap. The shared 
 | **2 · The three small closures** | Migration 2 and the deductible field with a test that asserts no minimum is imposed (criterion 4); migration 3 and the data-processing agreement on the insurer's file; the form rule from question 2 with its test (criterion 3); the v5 report re-run (criterion 1). | Criteria 1, 3, 4 and 5 each have a named test or a dated report. |
 | **3 · Wiring, with module 6** | The per-insurer response time replaces the default of nine where a request for quotes is created. | Told to module 2's owner before it starts. |
 
-Not in any part, each with its reason: the Word form generator (needs file upload, which waits
-on the hosting decision); the contract request with a status (built with module 19, which is
+Not in any part, each with its reason: the Word form generator (~~needs file upload, which waits
+on the hosting decision~~ — **corrected 24 December 2026: decision 215 says it does not wait on
+hosting, and the upload-read-review half is built; filling and writing back is module 6**); the contract request with a status (built with module 19, which is
 closed); the product reference number (the instrument is a draft and the field is reserved).

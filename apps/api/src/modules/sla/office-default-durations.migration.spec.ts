@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { officeDefaultDurationRows } from './rfq-quote-response-baseline';
+import { SLA_POLICY_SOURCES } from './sla-policy-source.config';
+
+/**
+ * OWNER DECISION 137 §9 — ONE DEFINITION OF «THE DEFAULT DURATIONS», WRITTEN IN TWO PLACES.
+ *
+ * A registration writes `officeDefaultDurationRows()`; migration `20270121100000` writes the same
+ * rows, as SQL, into every brokerage office that existed before it. SQL cannot import a
+ * TypeScript function, so the migration carries a generated copy — and a copy drifts. This reads
+ * the migration back and asserts each row and each escalation stage is still the function's.
+ *
+ * ⚠️ A migration that has shipped is never edited: if this fails, the registry moved, and what
+ * is needed is a NEW migration (or nothing — decision 137 §10 says a default an office already
+ * runs on is not changed under it), not an edit of the old one.
+ */
+const sql = readFileSync(
+  join(
+    __dirname,
+    '../../../../../packages/db/prisma/migrations/20270121100000_module_5_word_forms_suspension_and_default_durations/migration.sql',
+  ),
+  'utf8',
+);
+
+const q = (v: string | null) =>
+  v === null ? 'NULL' : `'${v.replace(/'/g, "''")}'`;
+
+describe('the default durations: registration and the backfill migration agree', () => {
+  const rows = officeDefaultDurationRows();
+
+  it('every row a registration writes is in the migration, value for value', () => {
+    for (const r of rows) {
+      const line = `  (${q(r.policyCode)}, ${q(r.policyName)}, ${q(r.processType)}, ${q(r.description)}, ${r.durationValue}, ${q(r.durationUnit)}, ${q(r.calendarOwner)}, ${q(r.calendarType)}, ${q(r.sourceType)}, ${q(r.sourceReference)}, ${q(r.sourceDocument)}, ${q(r.sourceSection)})`;
+      expect(sql, r.processType).toContain(line);
+    }
+    // …and the migration carries no row beyond them.
+    expect(sql.match(/^ {2}\('SLA-[A-Z-]+', '/gm)).toHaveLength(rows.length);
+  });
+
+  it('and every escalation stage', () => {
+    let stages = 0;
+    for (const r of rows) {
+      for (const e of r.escalations) {
+        stages += 1;
+        expect(sql, `${r.processType} stage ${e.stageOrder}`).toContain(
+          `  (${q(r.policyCode)}, ${e.stageOrder}, ${e.offsetValue}, ${q(e.offsetUnit)}, ${q(e.escalateTo)})`,
+        );
+      }
+    }
+    expect(sql.match(/^ {2}\('SLA-[A-Z-]+', \d+, -?\d+, /gm)).toHaveLength(
+      stages,
+    );
+    expect(stages).toBeGreaterThan(0);
+  });
+
+  it('⛔ no default is marked legal — «ولا تُوسَم قانونية»', () => {
+    const baselineRegulatory = rows.filter(
+      (r) => SLA_POLICY_SOURCES[r.processType]?.sourceType === 'REGULATORY',
+    );
+    // non-vacuity: the baseline really does classify twelve of them that way.
+    expect(baselineRegulatory).toHaveLength(12);
+    for (const r of rows) {
+      expect(r.sourceType, r.processType).not.toBe('REGULATORY');
+      // …and none cites anybody — a statute, or this repository's own planning papers.
+      expect(
+        [r.sourceReference, r.sourceDocument, r.sourceSection],
+        r.processType,
+      ).toEqual([null, null, null]);
+    }
+    for (const r of baselineRegulatory) {
+      expect(r.sourceType).toBe('INTERNAL_POLICY');
+      expect(r.description).not.toMatch(/statut|PDPL|PRIV-STD/i);
+    }
+    // The other nine keep the classification and wording the baseline gives them.
+    for (const r of rows.filter((x) => !baselineRegulatory.includes(x))) {
+      expect(r.sourceType).toBe(SLA_POLICY_SOURCES[r.processType].sourceType);
+    }
+  });
+});

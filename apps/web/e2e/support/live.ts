@@ -1063,3 +1063,225 @@ export async function signInInsuranceCompanyAdminLive(
 
   return { companyId, legalNameAr, administratorEmail };
 }
+
+export interface LiveNewOffice {
+  officeId: string;
+  legalNameAr: string;
+  administratorEmail: string;
+  /** The administrator's own session, for the product's HTTP routes. Never printed. */
+  accessToken: string;
+  administratorUserId: string;
+}
+
+/**
+ * Registers a NEW BROKERAGE OFFICE and its first administrator through the product's own routes,
+ * then signs that administrator in on the real `/login`.
+ *
+ * The sibling of `signInInsuranceCompanyAdminLive`, for the other kind of organization — and for
+ * the same reason: no seeder writes a freshly registered office with a usable account, and
+ * «every registered office starts on our default durations» (decision 137 §9) can only be shown
+ * on an office that a REGISTRATION made. The demo offices are written by the seed and the demo
+ * seeder, which is a different road.
+ *
+ * Every step is one a real provider operator and a real invited administrator take: register,
+ * invite, set a password from the invitation, meet the forced password change, pair an
+ * authenticator, sign in. ⛔ No credential is printed or stored; both passwords are generated
+ * here and die with the process.
+ */
+export async function signInNewOfficeAdminLive(
+  page: Page,
+): Promise<LiveNewOffice> {
+  const operatorToken = await providerAccessTokenLive();
+  const run = `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;
+  const upper = run.toUpperCase();
+  const administratorEmail = `office.admin.${run}@example.test`;
+  const legalNameAr = `مكتب المشية للوساطة ${run}`;
+  const firstPassword = `First!${randomBytes(9).toString('base64url')}aZ9`;
+  const chosen = `Walk!${randomBytes(9).toString('base64url')}aZ9`;
+  const actorKey = `office-admin-${run}`;
+
+  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  let officeId: string;
+  let secret: string;
+  let accessToken: string;
+  let administratorUserId: string;
+  try {
+    const auth = { Authorization: `Bearer ${operatorToken}` };
+    const refs = await ctx.get('/reference-data', { headers: auth });
+    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(true);
+    const ref = (await refs.json()) as Record<string, { id: string }[]>;
+    const linesRes = await ctx.get('/insurance-lines', { headers: auth });
+    expect(linesRes.ok(), `GET /insurance-lines answered ${linesRes.status()}`).toBe(true);
+    const lines = (await linesRes.json()) as { id: string; category: string }[];
+    const first = (key: string): string => {
+      const id = ref[key]?.[0]?.id;
+      if (!id) throw new Error(`/reference-data carries no ${key} — the walk database is not seeded`);
+      return id;
+    };
+
+    const registered = await ctx.post('/provider/brokerage-offices', {
+      headers: auth,
+      data: {
+        code: `WO${upper}`.slice(0, 40),
+        legalName: `Walk Brokerage ${run}`,
+        legalNameAr,
+        legalFormId: first('legalForms'),
+        nationalEstablishmentNo: `NO${upper}`,
+        commercialRegistrationNo: `CO${upper}`,
+        taxNumber: `TO${upper}`,
+        subdomain: `wo${run}`,
+        brokerageKind: 'DIRECT',
+        brokerKind: 'CORPORATE',
+        licenseNumber: `LO${upper}`,
+        licensingAuthorityId: first('licensingAuthorities'),
+        licenseIssuedAt: '2026-03-01',
+        licenseExpiresAt: '2099-12-31',
+        certificateFileName: 'licence.pdf',
+        certificateStorageRef: `walk/${run}/licence.pdf`,
+        licensedLineIds: lines
+          .filter((l) => l.category === 'GENERAL')
+          .slice(0, 2)
+          .map((l) => l.id),
+        countryId: first('countries'),
+        cityId: first('cities'),
+        address: 'عمّان',
+        phone: '+962790000000',
+        email: `office.${run}@example.test`,
+        generalManagerName: 'مدير المكتب التجريبي',
+        complianceOfficerName: 'مسؤول الامتثال التجريبي',
+        complianceOfficerEmail: `compliance.${run}@example.test`,
+        piPolicyNumber: `PI${upper}`,
+        piInsurerName: 'شركة تأمين تجريبية',
+        piCoverageLimit: '250000.000',
+        piExpiresAt: '2099-12-31',
+        bankId: first('banks'),
+        iban: 'JO94CBJO0010000000000131000302',
+        currencyId: first('currencies'),
+      },
+    });
+    expect(
+      registered.ok(),
+      `POST /provider/brokerage-offices answered ${registered.status()}: ${(await registered.text()).slice(0, 300)}`,
+    ).toBe(true);
+    officeId = ((await registered.json()) as { id: string }).id;
+
+    const invited = await ctx.post(
+      `/provider/brokerage-offices/${officeId}/administrator`,
+      {
+        headers: auth,
+        data: {
+          email: administratorEmail,
+          fullName: 'مدير النظام التجريبي',
+          reason: 'Handing the office its first account, for the module 5 walk.',
+        },
+      },
+    );
+    expect(
+      invited.ok(),
+      `the administrator invitation answered ${invited.status()}: ${(await invited.text()).slice(0, 300)}`,
+    ).toBe(true);
+    const token = ((await invited.json()) as {
+      invitation?: { devInvitationToken?: string };
+    }).invitation?.devInvitationToken;
+    if (!token) {
+      throw new Error(
+        'the invitation returned no devInvitationToken — the walk database must run with ' +
+          'ENABLE_DEV_RESET_TOKEN=true, because there is no mailbox to read it from.',
+      );
+    }
+    const reset = await ctx.post('/auth/reset-password', {
+      data: { token, newPassword: firstPassword },
+    });
+    expect(reset.ok(), `POST /auth/reset-password answered ${reset.status()}`).toBe(true);
+
+    const firstLogin = await ctx.post('/auth/login', {
+      data: { email: administratorEmail, password: firstPassword },
+    });
+    const onboarding = (await firstLogin.json()) as {
+      outcome?: string;
+      onboardingToken?: string;
+    };
+    if (onboarding.outcome !== 'MUST_CHANGE_PASSWORD' || !onboarding.onboardingToken) {
+      throw new Error(
+        `an invited office administrator's first sign-in answered ${firstLogin.status()} with ` +
+          `outcome «${String(onboarding.outcome)}», not the forced password change`,
+      );
+    }
+    const changed = await ctx.post('/auth/password/force-change', {
+      data: { onboardingToken: onboarding.onboardingToken, newPassword: chosen },
+    });
+    expect(
+      changed.ok(),
+      `POST /auth/password/force-change answered ${changed.status()}`,
+    ).toBe(true);
+    const body = (await changed.json()) as {
+      accessToken?: string;
+      user?: { id?: string };
+    };
+    if (!body.accessToken) {
+      throw new Error(
+        `the forced password change answered ${changed.status()} and issued no session ` +
+          `(keys: ${Object.keys(body).join(', ')})`,
+      );
+    }
+    accessToken = body.accessToken;
+    const mine = { Authorization: `Bearer ${accessToken}` };
+    const enrol = await ctx.post('/auth/mfa/totp/enroll', { headers: mine });
+    expect(enrol.ok(), `enrol answered ${enrol.status()}`).toBe(true);
+    const { credentialId, otpAuthUri } = (await enrol.json()) as {
+      credentialId: string;
+      otpAuthUri: string;
+    };
+    secret = secretFromUri(otpAuthUri);
+    const verify = await ctx.post('/auth/mfa/totp/enroll/verify', {
+      headers: mine,
+      data: { credentialId, code: await nextUnspentCode(actorKey, secret) },
+    });
+    expect(verify.ok(), `verify answered ${verify.status()}`).toBe(true);
+
+    const me = await ctx.get('/auth/me', { headers: mine });
+    expect(me.ok(), `GET /auth/me answered ${me.status()}`).toBe(true);
+    const meBody = (await me.json()) as { id?: string; user?: { id?: string } };
+    const id = meBody.id ?? meBody.user?.id ?? body.user?.id;
+    if (!id) throw new Error('GET /auth/me carried no user id');
+    administratorUserId = id;
+  } finally {
+    await ctx.dispose();
+  }
+
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.language', 'AR');
+      window.localStorage.setItem('ibms.theme', 'light');
+    } catch {
+      /* storage refused — the page falls back to its defaults */
+    }
+  });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/login');
+  await page
+    .locator('input[name="email"], input[type="email"]')
+    .first()
+    .fill(administratorEmail);
+  await page.locator('input[type="password"]').first().fill(chosen);
+  await page.locator('button[type="submit"]').first().click();
+  const code = page
+    .locator('input[name="code"], input[autocomplete="one-time-code"]')
+    .first();
+  await code.waitFor({ state: 'visible', timeout: 20_000 });
+  await code.fill(await nextUnspentCode(actorKey, secret));
+  await page.locator('button[type="submit"]').first().click();
+  await expect(
+    page.locator('[data-app-shell]').first(),
+    'the new office administrator did not land in the app',
+  ).toBeVisible({ timeout: 20_000 });
+
+  return {
+    officeId,
+    legalNameAr,
+    administratorEmail,
+    accessToken,
+    administratorUserId,
+  };
+}
+

@@ -1,3 +1,4 @@
+import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { prisma as rawPrisma } from '@ibms/db';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { buildTenantScopedClient } from '../src/prisma/tenant-scope.extension';
@@ -408,8 +409,17 @@ export async function deleteOrganizationCascade(
    * any OTHER duration row and did not remove it should still be refused by the foreign key, the
    * same way the certificate check above refuses rather than sweeps.
    */
+  /*
+   * ⚠️ WIDENED WITH OWNER DECISION 137 §9 (module 5, last part): a registration writes EVERY
+   * default duration row now, so every default CODE is removed — and still nothing else. A row
+   * under any other code, or a timer still running on one of these, is refused by the foreign
+   * key exactly as before.
+   */
   await rawPrisma.slaPolicy.deleteMany({
-    where: { organizationId, processType: 'rfq_quote_response' },
+    where: {
+      organizationId,
+      policyCode: { in: officeDefaultDurationRows().map((r) => r.policyCode) },
+    },
   });
 
   await rawPrisma.organization.deleteMany({ where: { id: organizationId } });

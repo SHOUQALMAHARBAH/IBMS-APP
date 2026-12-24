@@ -238,7 +238,7 @@ export const INSURERS = {
     insAgrStatusEnded: 'منتهية',
     insAgrSignedFileLabel: 'نسخة العقد الموقّع',
     insAgrSignedFileHint:
-      'اكتب أين تُحفَظ النسخة الموقّعة: رقم الملف أو مكانه. رفعُ الملف نفسه ليس مبنيّاً هنا.',
+      'اختياري. اكتب أين تُحفَظ النسخة الورقية الموقّعة: رقم الملف أو مكانه. والملف نفسه يُرفَع من تبويب الاتفاقية.',
     insAgrCollectionByLabel: 'جهة تحصيل القسط',
     insAgrCollectionBroker: 'الوسيط',
     insAgrCollectionInsurer: 'شركة التأمين',
@@ -279,6 +279,95 @@ export const INSURERS = {
       'لا اتفاقية معالجة بيانات سارية مع هذه الشركة. سُجِّل ذلك، ولا يمنع أيَّ عمل.',
     insAgrDpaNoVendor:
       'هذه الشركة غير مسجَّلة في سجلّ المورّدين، فلا اتفاقية معالجة بيانات لها. سُجِّل ذلك، ولا يمنع أيَّ عمل.',
+    /* MODULE 5, LAST PART — owner decisions 215 (Word forms, the signed copy) and 217 («موقوفة»). */
+    insWordIntro:
+      'عندك نموذج الشركة ملف Word؟ ارفعه فيقترح النظام حقوله، ثم راجعها وصحّحها قبل الحفظ. لا يُحفَظ شيء قبل مراجعتك.',
+    insWordChoose:
+      'اختيار ملف Word',
+    insWordFileAria:
+      'ملف Word لنموذج الشركة',
+    insWordReading:
+      'جارٍ قراءة الملف…',
+    insWordProposed:
+      'قرأنا «{file}» واقترحنا {count} حقلاً. راجع الأسماء والأنواع والترتيب، وصحّح أو أضف أو احذف، ثم احفظ.',
+    insWordNoFields:
+      'لم نتعرّف على أيّ حقل في «{file}»، فأدخل الحقول يدوياً، وسيُحفَظ الملف مع النموذج.',
+    insWordUnrecHeading:
+      'ما لم نتعرّف عليه في الملف',
+    insWordUnrecLabelNoSpace:
+      'سطر يبدو سؤالاً ولا مكان للإجابة بعده',
+    insWordUnrecRepeatingTable:
+      'جدول بصفوف متكرّرة — اقترحنا أعمدته حقولاً مرّة واحدة',
+    insWordUnrecPicture:
+      'صور — لا نقرأ ما بداخل الصور',
+    insWordUnrecTextBox:
+      'مربّعات نصّ — لا نقرأ ما بداخلها',
+    insWordUnrecCount:
+      'العدد: {count}',
+    insWordAttached:
+      'الملف المرفق: {file}',
+    insWordRemoveFile:
+      'إزالة الملف',
+    insWordDownload:
+      'تنزيل ملف Word الأصلي',
+    insWordDownloadError:
+      'تعذّر تنزيل الملف — حاول مرة أخرى.',
+    insWordReadError:
+      'تعذّرت قراءة الملف — حاول مرة أخرى.',
+    insWordSourceFile:
+      'ملف Word الأصلي:',
+    insFormsOptionsLabel:
+      'الخيارات (تفصل بينها فاصلة)',
+    insFormsMoveUp:
+      'إلى أعلى',
+    insFormsMoveDown:
+      'إلى أسفل',
+    insAgrSuspended:
+      'موقوفة',
+    insListAgreementSuspended:
+      'الاتفاقية موقوفة',
+    insAgrSuspendedWarning:
+      'هذه الاتفاقية موقوفة. الإيقاف تنبيه ولا يمنع أيّ عمل.',
+    insAgrSuspensionReason:
+      'سبب الإيقاف',
+    insAgrSuspendButton:
+      'إيقاف الاتفاقية',
+    insAgrLiftButton:
+      'رفع الإيقاف',
+    insAgrSuspendPanelNote:
+      'الإيقاف يُسجَّل صفّاً جديداً بتاريخه في سجلّ التغييرات، ويظهر «موقوفة» هنا وفي قائمة الشركات. هو تنبيه ولا يمنع أيّ عمل.',
+    insAgrLiftPanelNote:
+      'رفع الإيقاف يُسجَّل صفّاً جديداً بتاريخه في سجلّ التغييرات.',
+    insAgrSuspendReasonLabel:
+      'سبب الإيقاف',
+    insAgrLiftReasonLabel:
+      'سبب رفع الإيقاف',
+    insAgrHistorySuspended:
+      'أُوقفت الاتفاقية. السبب:',
+    insAgrHistoryLifted:
+      'رُفع الإيقاف. السبب:',
+    insAgrSuspendError:
+      'تعذّر إيقاف الاتفاقية — حاول مرة أخرى.',
+    insAgrLiftError:
+      'تعذّر رفع الإيقاف — حاول مرة أخرى.',
+    insAgrSignedCopyLabel:
+      'ملف العقد الموقّع',
+    insAgrSignedCopyNone:
+      'لم يُرفَع ملف',
+    insAgrSignedCopyUpload:
+      'رفع ملف العقد الموقّع',
+    insAgrSignedCopyReplace:
+      'استبدال ملف العقد الموقّع',
+    insAgrSignedCopyHint:
+      'ملف PDF أو صورة، حتى 2 ميغابايت. كلّ رفع يُسجَّل صفّاً جديداً في سجلّ التغييرات.',
+    insAgrSignedCopyFileAria:
+      'ملف العقد الموقّع',
+    insAgrSignedCopyDownload:
+      'تنزيل الملف',
+    insAgrSignedCopyUploadError:
+      'تعذّر رفع الملف — حاول مرة أخرى.',
+    insAgrSignedCopyDownloadError:
+      'تعذّر تنزيل الملف — حاول مرة أخرى.',
     insAgrDpaOpenVendor: 'فتح سجلّ المورّد',
     insAgrDpaRegisterVendor: 'تسجيل الشركة في سجلّ المورّدين',
     insAgrDpaRegisterError: 'تعذّر تسجيل الشركة في سجلّ المورّدين — حاول مرة أخرى.',
@@ -520,7 +609,7 @@ export const INSURERS = {
     insAgrStatusEnded: 'Ended',
     insAgrSignedFileLabel: 'Signed contract copy',
     insAgrSignedFileHint:
-      'Write where the signed copy is kept: its file number or location. Uploading the file itself is not built here.',
+      'Optional. Write where the signed paper copy is kept: its file number or location. The file itself is uploaded from the agreement tab.',
     insAgrCollectionByLabel: 'Premium collected by',
     insAgrCollectionBroker: 'The broker',
     insAgrCollectionInsurer: 'The insurance company',
@@ -561,6 +650,95 @@ export const INSURERS = {
       'No data-processing agreement is in force with this company. That is recorded, and it blocks nothing.',
     insAgrDpaNoVendor:
       'This company is not in the vendor register, so it has no data-processing agreement. That is recorded, and it blocks nothing.',
+    /* MODULE 5, LAST PART — owner decisions 215 (Word forms, the signed copy) and 217 («موقوفة»). */
+    insWordIntro:
+      'Is the company’s form a Word file? Upload it and the system proposes its fields; review and correct them before saving. Nothing is saved before your review.',
+    insWordChoose:
+      'Choose a Word file',
+    insWordFileAria:
+      'Word file of the company’s form',
+    insWordReading:
+      'Reading the file…',
+    insWordProposed:
+      'We read “{file}” and proposed {count} fields. Review the names, types and order, correct, add or delete, then save.',
+    insWordNoFields:
+      'We recognised no field in “{file}”, so enter the fields by hand; the file will be saved with the form.',
+    insWordUnrecHeading:
+      'What we did not recognise in the file',
+    insWordUnrecLabelNoSpace:
+      'A line that reads as a question with no space for an answer after it',
+    insWordUnrecRepeatingTable:
+      'A table with repeating rows — its columns were proposed as fields once',
+    insWordUnrecPicture:
+      'Pictures — what is inside a picture is not read',
+    insWordUnrecTextBox:
+      'Text boxes — what is inside them is not read',
+    insWordUnrecCount:
+      'Count: {count}',
+    insWordAttached:
+      'Attached file: {file}',
+    insWordRemoveFile:
+      'Remove the file',
+    insWordDownload:
+      'Download the original Word file',
+    insWordDownloadError:
+      'The file could not be downloaded — try again.',
+    insWordReadError:
+      'The file could not be read — try again.',
+    insWordSourceFile:
+      'Original Word file:',
+    insFormsOptionsLabel:
+      'Options (separated by commas)',
+    insFormsMoveUp:
+      'Move up',
+    insFormsMoveDown:
+      'Move down',
+    insAgrSuspended:
+      'Suspended',
+    insListAgreementSuspended:
+      'Agreement suspended',
+    insAgrSuspendedWarning:
+      'This agreement is suspended. A suspension is a warning and blocks no work.',
+    insAgrSuspensionReason:
+      'Reason for the suspension',
+    insAgrSuspendButton:
+      'Suspend the agreement',
+    insAgrLiftButton:
+      'Lift the suspension',
+    insAgrSuspendPanelNote:
+      'The suspension is recorded as a new dated row in the change log, and “Suspended” shows here and in the insurers list. It is a warning and blocks no work.',
+    insAgrLiftPanelNote:
+      'Lifting the suspension is recorded as a new dated row in the change log.',
+    insAgrSuspendReasonLabel:
+      'Reason for the suspension',
+    insAgrLiftReasonLabel:
+      'Reason for lifting the suspension',
+    insAgrHistorySuspended:
+      'The agreement was suspended. Reason:',
+    insAgrHistoryLifted:
+      'The suspension was lifted. Reason:',
+    insAgrSuspendError:
+      'The agreement could not be suspended — try again.',
+    insAgrLiftError:
+      'The suspension could not be lifted — try again.',
+    insAgrSignedCopyLabel:
+      'Signed contract file',
+    insAgrSignedCopyNone:
+      'No file uploaded',
+    insAgrSignedCopyUpload:
+      'Upload the signed contract file',
+    insAgrSignedCopyReplace:
+      'Replace the signed contract file',
+    insAgrSignedCopyHint:
+      'A PDF or an image, up to 2 MB. Each upload is recorded as a new row in the change log.',
+    insAgrSignedCopyFileAria:
+      'Signed contract file',
+    insAgrSignedCopyDownload:
+      'Download the file',
+    insAgrSignedCopyUploadError:
+      'The file could not be uploaded — try again.',
+    insAgrSignedCopyDownloadError:
+      'The file could not be downloaded — try again.',
     insAgrDpaOpenVendor: 'Open the vendor record',
     insAgrDpaRegisterVendor: 'Register the company in the vendor register',
     insAgrDpaRegisterError: 'Could not register the company in the vendor register — try again.',

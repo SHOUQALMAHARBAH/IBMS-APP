@@ -117,6 +117,8 @@ export const ENUMS = {
     // OWNER DECISION 148 — the certificate OWNER DECISION 142 stores. It is the only
     // category whose rows carry their own bytes; every other `Document` row is a pointer.
     docCategoryCertificateOfInsurance: 'شهادة تأمين',
+    docCategoryInsurerFormSource: 'نموذج شركة تأمين (ملف Word)',
+    docCategoryInsurerAgreementSignedCopy: 'نسخة موقّعة من اتفاقية شركة تأمين',
     docCategoryBrokerLicenseCertificate: 'شهادة ترخيص الوسيط',
     docCategoryInsurerLicenseCertificate: 'شهادة ترخيص شركة التأمين',
     docCategoryRegulatoryDecision: 'قرار من البنك المركزي',
@@ -462,6 +464,8 @@ export const ENUMS = {
      * the two licence certificates apart — they are DIFFERENT INSTRUMENTS (Law No. 12 of 2021
      * art. 82), which is why the schema gives each its own category rather than sharing one. */
     docCategoryCertificateOfInsurance: 'Certificate of insurance',
+    docCategoryInsurerFormSource: 'Insurer form (Word file)',
+    docCategoryInsurerAgreementSignedCopy: 'Signed copy of an insurer agreement',
     docCategoryBrokerLicenseCertificate: "Broker's licence certificate",
     docCategoryInsurerLicenseCertificate: "Insurance company's licence certificate",
     docCategoryRegulatoryDecision: 'Central Bank decision',

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { InsurerAgreement } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { storeUploadedFile } from './document.repository';
 
 /** The terms of one row — everything an office records, and nothing the chain itself sets. */
 export interface InsurerAgreementTerms {
@@ -27,6 +28,19 @@ export interface InsurerAgreementTerms {
  * (`InsurerAgreement_no_rewrite`). The only write is `recordVersion`, which closes the row in
  * force and inserts its successor in one transaction.
  */
+/** The signed copy's NAME and size travel with a row; its bytes only with the download. */
+const SIGNED_COPY_INCLUDE = {
+  signedCopyDocument: {
+    select: { fileName: true, content: { select: { byteSize: true } } },
+  },
+} as const;
+export type InsurerAgreementWithCopy = InsurerAgreement & {
+  signedCopyDocument: {
+    fileName: string;
+    content: { byteSize: number } | null;
+  } | null;
+};
+
 @Injectable()
 export class InsurerAgreementRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -39,11 +53,28 @@ export class InsurerAgreementRepository {
   }
 
   /** Every row for this insurer, newest first — the row in force is the first when there is one. */
-  listChain(insurerId: string): Promise<InsurerAgreement[]> {
+  listChain(insurerId: string): Promise<InsurerAgreementWithCopy[]> {
     return this.prisma.client.insurerAgreement.findMany({
       where: { insurerId },
       orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+      include: SIGNED_COPY_INCLUDE,
     });
+  }
+
+  /** One row of one insurer's chain — the insurer is part of the key on purpose. */
+  findRow(insurerId: string, rowId: string): Promise<InsurerAgreement | null> {
+    return this.prisma.client.insurerAgreement.findFirst({
+      where: { id: rowId, insurerId },
+    });
+  }
+
+  /** The insurers whose agreement in force is «موقوفة» — ids only, for the list's mark. */
+  async suspendedInsurerIds(): Promise<string[]> {
+    const rows = await this.prisma.client.insurerAgreement.findMany({
+      where: { effectiveTo: null, suspended: true },
+      select: { insurerId: true },
+    });
+    return rows.map((row) => row.insurerId);
   }
 
   /**
@@ -58,6 +89,13 @@ export class InsurerAgreementRepository {
     insurerId: string;
     terms: InsurerAgreementTerms;
     changeNote: string | null;
+    /** Owner decision 217 — whether the agreement is «موقوفة» from this row on, and the reason. */
+    suspended: boolean;
+    suspensionNote: string | null;
+    /** Owner decision 215 item 6 — the signed copy this row points at: one carried forward… */
+    signedCopyDocumentId: string | null;
+    /** …or a NEW file, stored in this same transaction and pointed at instead. */
+    signedCopyFile?: { fileName: string; contentType: string; bytes: Buffer };
     createdByUserId: string;
     at: Date;
   }): Promise<InsurerAgreement> {
@@ -66,11 +104,22 @@ export class InsurerAgreementRepository {
         where: { insurerId: input.insurerId, effectiveTo: null },
         data: { effectiveTo: input.at },
       });
+      const stored =
+        input.signedCopyFile === undefined
+          ? null
+          : await storeUploadedFile(tx, {
+              category: 'INSURER_AGREEMENT_SIGNED_COPY',
+              ...input.signedCopyFile,
+              uploadedByUserId: input.createdByUserId,
+            });
       return tx.insurerAgreement.create({
         data: {
           insurerId: input.insurerId,
           ...input.terms,
           changeNote: input.changeNote,
+          suspended: input.suspended,
+          suspensionNote: input.suspensionNote,
+          signedCopyDocumentId: stored?.id ?? input.signedCopyDocumentId,
           createdByUserId: input.createdByUserId,
           effectiveFrom: input.at,
         },

@@ -188,6 +188,11 @@ export const ENUM_LABEL = {
    */
   DocumentCategory: {
     CERTIFICATE_OF_INSURANCE: 'docCategoryCertificateOfInsurance',
+    /* MODULE 5, LAST PART (decision 215) — the two files an office uploads on the insurer file.
+       Neither carries a policy, so no document list shows them today; the map is TOTAL, so each
+       has its word for the day one does. */
+    INSURER_FORM_SOURCE: 'docCategoryInsurerFormSource',
+    INSURER_AGREEMENT_SIGNED_COPY: 'docCategoryInsurerAgreementSignedCopy',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

@@ -32,7 +32,7 @@ import { deriveRegistrationPackState } from './registration-pack.config';
 import type { RegisterBrokerageOfficeDto } from './dto/register-brokerage-office.dto';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
 import { refusal } from '../../common/domain-refusal-codes';
-import { rfqQuoteResponseBaselineData } from '../sla/rfq-quote-response-baseline';
+import { officeDefaultDurationRows } from '../sla/rfq-quote-response-baseline';
 
 /**
  * MODULE 0-ب ITEM (d) — REGISTERING A BROKERAGE OFFICE.
@@ -367,19 +367,28 @@ export class OfficeRegistrationService {
         });
 
         /*
-         * OWNER DECISION 211 ANSWER 5 (module 5) — the office's general quote-response period.
-         * It was the schema's own default, true of every office with no row; it lives in the
-         * per-office durations table now, so a new office is GIVEN its row here — otherwise this
-         * office's first request for quotes would be refused. See `rfq-quote-response-baseline.ts`
-         * for why this is the only duration row registration writes.
+         * OWNER DECISION 137 §9 — the office starts on the default durations, all of them.
+         *
+         * Module 5 wrote ONE row here (the quote-response period, decision 211 answer 5), and a
+         * new office's first complaint or data-subject request was then refused
+         * `SLA_POLICY_NOT_IN_FORCE`. Every default row is written now, none of them marked legal —
+         * see `officeDefaultDurationRows` for why the classification is not the baseline's.
          */
-        await tx.slaPolicy.create({
-          data: {
-            organizationId,
-            ...rfqQuoteResponseBaselineData(),
-            createdByUserId: actor.id,
-          },
-        });
+        for (const { escalations, ...row } of officeDefaultDurationRows()) {
+          await tx.slaPolicy.create({
+            data: {
+              organizationId,
+              ...row,
+              createdByUserId: actor.id,
+              escalations: {
+                create: escalations.map((stage) => ({
+                  organizationId,
+                  ...stage,
+                })),
+              },
+            },
+          });
+        }
 
         /*
          * DECISION 88 — THE TWO ART. 10/a DOCUMENTS, EACH WRITTEN ONLY IF GIVEN.

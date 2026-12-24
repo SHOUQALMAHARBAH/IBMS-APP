@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
@@ -25,6 +26,97 @@ import {
 } from './office-insurer-form.config';
 import type { MapOfficeInsurerFormDto } from './dto/map-office-insurer-form.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { DocumentRepository } from '../../repositories/document.repository';
+import { storedFileName } from '../../common/content-disposition.util';
+import {
+  readWordForm,
+  inspectWordForm,
+  WordFormRefused,
+  type WordFormProposal,
+  type WordFormRefusal,
+} from './word-form/word-form-reader';
+
+/** What a browser calls a `.docx`; stored with the file so a download is served as one. */
+export const DOCX_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/**
+ * The English half of each refusal. The reader is shown the Arabic sentence the web keys on the
+ * CODE (`docs/arabic-written-by-engineer.md` §٥٥); this is what a log and an API client read.
+ */
+const WORD_FORM_REFUSAL_TEXT: Readonly<Record<WordFormRefusal, string>> = {
+  WORD_FORM_FILE_TOO_LARGE:
+    'The file is larger than 2 MB, which is the most a form may be.',
+  WORD_FORM_NOT_A_WORD_DOCUMENT:
+    'The file is not a Word document (.docx). It is read by its content, not by its name.',
+  WORD_FORM_HAS_MACROS:
+    'The file carries macros. Save it as a plain .docx without macros and upload it again.',
+  WORD_FORM_HAS_EXTERNAL_CONTENT:
+    'The file links to a picture, template or object outside itself. Nothing is fetched; embed it or remove the link and upload again.',
+  WORD_FORM_UNPACKS_TOO_LARGE:
+    'The file unpacks to far more than a form holds, and was not read.',
+  WORD_FORM_TOO_MANY_PARTS:
+    'The file holds far more parts than a form does, and was not read.',
+};
+
+/*
+ * ONE `throw` PER CODE, each with its code as a LITERAL. `check:error-sentences` reads the source
+ * for `refusal('CODE', …)` and cannot follow a code held in a variable: `refusal(err.code, …)`
+ * was counted as a refusal with no code at all, i.e. as one that reaches a reader as «حدث خطأ
+ * ما». The switch is exhaustive, so a seventh reason added to the reader fails to compile here.
+ */
+function refuseWordForm(err: unknown): never {
+  if (!(err instanceof WordFormRefused)) throw err;
+  switch (err.code) {
+    case 'WORD_FORM_FILE_TOO_LARGE':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_FILE_TOO_LARGE',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_FILE_TOO_LARGE,
+        ),
+      );
+    case 'WORD_FORM_NOT_A_WORD_DOCUMENT':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_NOT_A_WORD_DOCUMENT',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_NOT_A_WORD_DOCUMENT,
+        ),
+      );
+    case 'WORD_FORM_HAS_MACROS':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_HAS_MACROS',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_HAS_MACROS,
+        ),
+      );
+    case 'WORD_FORM_HAS_EXTERNAL_CONTENT':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_HAS_EXTERNAL_CONTENT',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_HAS_EXTERNAL_CONTENT,
+        ),
+      );
+    case 'WORD_FORM_UNPACKS_TOO_LARGE':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_UNPACKS_TOO_LARGE',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_UNPACKS_TOO_LARGE,
+        ),
+      );
+    case 'WORD_FORM_TOO_MANY_PARTS':
+      throw new UnprocessableEntityException(
+        refusal(
+          'WORD_FORM_TOO_MANY_PARTS',
+          WORD_FORM_REFUSAL_TEXT.WORD_FORM_TOO_MANY_PARTS,
+        ),
+      );
+  }
+}
+
+export interface UploadedBytes {
+  originalname: string;
+  buffer: Buffer;
+}
 
 /**
  * Q9 — this office's OWN mapped submission forms.
@@ -74,7 +166,85 @@ export class OfficeInsurerFormService {
     private readonly lines: InsuranceLineRepository,
     private readonly masters: InsurerMasterRepository,
     private readonly audit: AuditService,
+    private readonly documents: DocumentRepository,
   ) {}
+
+  /**
+   * OWNER DECISION 215 ruling 2 — READ THE DOCUMENT AND PROPOSE. NOTHING IS SAVED.
+   *
+   * No row is written and no file is kept: the answer is a list the screen puts in front of a
+   * person, who corrects it and saves — and the save sends the file again, so what is stored is
+   * the file that was reviewed and not one remembered from an earlier request.
+   */
+  async proposeFromWord(
+    insurerId: string,
+    file: UploadedBytes | undefined,
+  ): Promise<WordFormProposal & { fileName: string; byteSize: number }> {
+    await this.insurers.get(insurerId);
+    const attached = requireFile(file);
+    try {
+      return {
+        ...readWordForm(attached.buffer),
+        fileName: storedFileName(attached.originalname, 'form.docx'),
+        byteSize: attached.buffer.byteLength,
+      };
+    } catch (err) {
+      return refuseWordForm(err);
+    }
+  }
+
+  /**
+   * The reviewed fields become an ORDINARY version of this insurer's form (ruling 2: «not a
+   * second kind of form») — `map` below, unchanged — with the original file stored beside it and
+   * linked to that version (ruling 4).
+   *
+   * ⛔ The file is INSPECTED AGAIN here. The propose step's verdict is not trusted, because
+   * nothing ties this request to that one: a client may call this route first.
+   */
+  async mapFromWord(
+    insurerId: string,
+    dto: MapOfficeInsurerFormDto,
+    file: UploadedBytes | undefined,
+    actorUserId: string,
+  ): Promise<OfficeInsurerFormTemplateView> {
+    const attached = requireFile(file);
+    try {
+      inspectWordForm(attached.buffer);
+    } catch (err) {
+      refuseWordForm(err);
+    }
+    return this.map(insurerId, dto, actorUserId, {
+      fileName: storedFileName(attached.originalname, 'form.docx'),
+      contentType: DOCX_CONTENT_TYPE,
+      bytes: attached.buffer,
+    });
+  }
+
+  /** The original file of one version, for whoever may read the form (ruling 4). */
+  async sourceFile(
+    insurerId: string,
+    templateId: string,
+  ): Promise<{
+    bytes: Buffer;
+    contentType: string;
+    byteSize: number;
+    sha256: string;
+    fileName: string;
+  }> {
+    await this.insurers.get(insurerId);
+    const template = await this.templates.findTemplate(insurerId, templateId);
+    if (template === null || template.sourceDocumentId === null) {
+      throw new NotFoundException('This form version has no uploaded file.');
+    }
+    const [document, stored] = await Promise.all([
+      this.documents.findById(template.sourceDocumentId),
+      this.documents.findStoredContent(template.sourceDocumentId),
+    ]);
+    if (document === null || stored === null) {
+      throw new NotFoundException('This form version has no uploaded file.');
+    }
+    return { ...stored, fileName: document.fileName };
+  }
 
   /** Every mapping THIS office holds for one insurer, newest version first. */
   async list(
@@ -133,6 +303,7 @@ export class OfficeInsurerFormService {
     insurerId: string,
     dto: MapOfficeInsurerFormDto,
     actorUserId: string,
+    sourceFile?: { fileName: string; contentType: string; bytes: Buffer },
   ): Promise<OfficeInsurerFormTemplateView> {
     await this.insurers.get(insurerId);
     const line = await this.resolveLine(dto.lineId);
@@ -189,6 +360,7 @@ export class OfficeInsurerFormService {
         insurerId,
         line,
         sourceDocumentRef: dto.sourceDocumentRef ?? null,
+        sourceFile,
         createdByUserId: actorUserId,
         fields: dto.fields.map((f) => ({
           fieldKey: f.fieldKey,
@@ -228,6 +400,9 @@ export class OfficeInsurerFormService {
         officeInsuranceLineId: template.officeInsuranceLineId,
         version: template.version,
         fieldCount: template.fields.length,
+        // The stored original, by id and name — never its bytes, on a table nothing can edit.
+        sourceDocumentId: template.sourceDocumentId,
+        sourceFileName: template.sourceDocument?.fileName ?? null,
       },
     });
 
@@ -263,4 +438,16 @@ export class OfficeInsurerFormService {
       ),
     );
   }
+}
+
+function requireFile(file: UploadedBytes | undefined): UploadedBytes {
+  if (!file || file.buffer.byteLength === 0) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'UPLOAD_FILE_NOT_ATTACHED',
+        'Attach the file as a multipart field named "file".',
+      ),
+    );
+  }
+  return file;
 }

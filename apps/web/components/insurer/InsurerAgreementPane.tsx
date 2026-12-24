@@ -24,9 +24,10 @@
  * not an `ErrorState`, not a disabled button — and the save button's `disabled` never reads it.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  Badge,
   Button,
   DateInput,
   ErrorState,
@@ -52,8 +53,13 @@ import {
   REMITTANCE_BASIS_LABEL_KEY,
   SETTLEMENT_CYCLES,
   SETTLEMENT_CYCLE_LABEL_KEY,
+  SIGNED_COPY_MAX_BYTES,
+  attachAgreementSignedCopy,
+  downloadAgreementSignedCopy,
   getInsurerAgreement,
+  liftInsurerAgreementSuspension,
   recordInsurerAgreement,
+  suspendInsurerAgreement,
   type InsurerAgreementRecord,
   type InsurerAgreementVersion,
   type RecordInsurerAgreementInput,
@@ -63,12 +69,15 @@ import {
   type CommissionAgreement,
 } from '../../lib/commission/commission-api';
 import { createVendor } from '../../lib/supporting-operations/vendor-api';
+import { saveBlob } from '../../lib/download-blob';
+import { visuallyHiddenFileInput } from '../customer/customer-import.styles';
 import {
   agreementFormStyle,
   agreementHeadRowStyle,
   agreementHeadingStyle,
   agreementHistoryRowStyle,
   agreementStackStyle,
+  agreementSuspensionRowStyle,
 } from './insurer.styles';
 
 /** Every term as the form holds it: text, so an empty box is «not set» and not a zero. */
@@ -175,6 +184,21 @@ export function InsurerAgreementPane({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [vendorBusy, setVendorBusy] = useState(false);
+  /*
+   * OWNER DECISION 217 — «موقوفة». `suspensionPanel` is which of the two acts the panel is open
+   * for; both take a WRITTEN reason and both add a new dated row, like every other change.
+   * ⛔ Nothing on this tab is disabled by a suspension: «It warns and never blocks».
+   */
+  const [suspensionPanel, setSuspensionPanel] = useState<
+    'suspend' | 'lift' | null
+  >(null);
+  const [suspensionReason, setSuspensionReason] = useState('');
+  const [suspensionBusy, setSuspensionBusy] = useState(false);
+  const [suspensionError, setSuspensionError] = useState<string | null>(null);
+  /* OWNER DECISION 215 item 6 — the signed copy ITSELF, beside the text line that stays. */
+  const copyInputRef = useRef<HTMLInputElement | null>(null);
+  const [copyBusy, setCopyBusy] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [vendorError, setVendorError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -244,6 +268,25 @@ export function InsurerAgreementPane({
     },
     { term: t('insAgrSignedFileLabel'), value: text(v.signedFileRef) },
     {
+      term: t('insAgrSignedCopyLabel'),
+      value:
+        v.signedCopy === null ? (
+          t('insAgrSignedCopyNone')
+        ) : (
+          <>
+            <bdi>{v.signedCopy.fileName}</bdi>{' '}
+            <Button
+              type="button"
+              variant="secondary"
+              data-agreement-copy-download={v.id}
+              onClick={() => downloadSignedCopy(v)}
+            >
+              {t('insAgrSignedCopyDownload')}
+            </Button>
+          </>
+        ),
+    },
+    {
       term: t('insAgrCollectionByLabel'),
       value:
         v.premiumCollectionBy === null
@@ -296,6 +339,68 @@ export function InsurerAgreementPane({
     })();
   }
 
+  function submitSuspension() {
+    const act = suspensionPanel;
+    if (act === null) return;
+    setSuspensionBusy(true);
+    setSuspensionError(null);
+    void (async () => {
+      try {
+        setRecord(
+          act === 'suspend'
+            ? await suspendInsurerAgreement(insurerId, suspensionReason.trim())
+            : await liftInsurerAgreementSuspension(
+                insurerId,
+                suspensionReason.trim(),
+              ),
+        );
+        setSuspensionPanel(null);
+      } catch (err) {
+        /* INSIDE the panel: an error at page level is drawn behind the panel's scrim. */
+        setSuspensionError(
+          actionErrorText(
+            err,
+            t,
+            act === 'suspend' ? 'insAgrSuspendError' : 'insAgrLiftError',
+          ),
+        );
+      } finally {
+        setSuspensionBusy(false);
+      }
+    })();
+  }
+  function uploadSignedCopy(file: File | null) {
+    if (file === null) return;
+    setCopyError(null);
+    if (file.size > SIGNED_COPY_MAX_BYTES) {
+      setCopyError(t('drSignedCopyFileTooLarge'));
+      if (copyInputRef.current) copyInputRef.current.value = '';
+      return;
+    }
+    setCopyBusy(true);
+    void (async () => {
+      try {
+        setRecord(await attachAgreementSignedCopy(insurerId, file));
+      } catch (err) {
+        setCopyError(actionErrorText(err, t, 'insAgrSignedCopyUploadError'));
+      } finally {
+        setCopyBusy(false);
+        if (copyInputRef.current) copyInputRef.current.value = '';
+      }
+    })();
+  }
+  function downloadSignedCopy(v: InsurerAgreementVersion) {
+    if (v.signedCopy === null) return;
+    const name = v.signedCopy.fileName;
+    setCopyError(null);
+    void (async () => {
+      try {
+        saveBlob(await downloadAgreementSignedCopy(insurerId, v.id), name);
+      } catch (err) {
+        setCopyError(actionErrorText(err, t, 'insAgrSignedCopyDownloadError'));
+      }
+    })();
+  }
   function registerVendor() {
     setVendorBusy(true);
     setVendorError(null);
@@ -386,7 +491,79 @@ export function InsurerAgreementPane({
                 from: formatDate(inForce.effectiveFrom, language),
               })}
             </p>
+            {/*
+              OWNER DECISION 217 — the mark, its reason, and the one button that fits the state.
+              The mark is HERE, above the terms, because it is the first thing somebody opening
+              this tab needs to know about the agreement.
+            */}
+            <div style={agreementSuspensionRowStyle} data-agreement-suspension="">
+              {inForce.suspended ? (
+                <Badge tone="warning" data-agreement-suspended="">
+                  {t('insAgrSuspended')}
+                </Badge>
+              ) : null}
+              {canManage ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  data-agreement-suspension-open={
+                    inForce.suspended ? 'lift' : 'suspend'
+                  }
+                  onClick={() => {
+                    setSuspensionReason('');
+                    setSuspensionError(null);
+                    setSuspensionPanel(inForce.suspended ? 'lift' : 'suspend');
+                  }}
+                >
+                  {inForce.suspended
+                    ? t('insAgrLiftButton')
+                    : t('insAgrSuspendButton')}
+                </Button>
+              ) : null}
+            </div>
+            {inForce.suspended ? (
+              <Note tone="warning" role="status" data-agreement-suspended-note="">
+                {t('insAgrSuspendedWarning')}
+                {inForce.suspensionNote !== null ? (
+                  <>
+                    {' '}
+                    {t('insAgrSuspensionReason')}: <bdi>{inForce.suspensionNote}</bdi>
+                  </>
+                ) : null}
+              </Note>
+            ) : null}
             <KeyValue rows={termRows(inForce)} data-agreement-in-force="" />
+            {canManage ? (
+              <div data-agreement-copy="">
+                <input
+                  ref={copyInputRef}
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg"
+                  onChange={(e) => uploadSignedCopy(e.target.files?.[0] ?? null)}
+                  data-agreement-copy-file=""
+                  style={visuallyHiddenFileInput}
+                  aria-label={t('insAgrSignedCopyFileAria')}
+                  tabIndex={-1}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={copyBusy}
+                  data-agreement-copy-upload=""
+                  onClick={() => copyInputRef.current?.click()}
+                >
+                  {copyBusy
+                    ? t('commonWorking')
+                    : inForce.signedCopy === null
+                      ? t('insAgrSignedCopyUpload')
+                      : t('insAgrSignedCopyReplace')}
+                </Button>
+                <p style={quietLineStyle}>{t('insAgrSignedCopyHint')}</p>
+              </div>
+            ) : null}
+            {copyError !== null ? (
+              <ErrorState title={copyError} data-agreement-copy-error="" />
+            ) : null}
           </>
         )}
       </section>
@@ -493,12 +670,95 @@ export function InsurerAgreementPane({
                   {t('insAgrChangeNoteLabel')}: <bdi>{v.changeNote}</bdi>
                 </p>
               ) : null}
+              {/* The row that DID the act says so, with its reason — the dated record of it. */}
+              {v.suspensionAct !== null ? (
+                <p data-agreement-version-act={v.suspensionAct}>
+                  {t(
+                    v.suspensionAct === 'SUSPENDED'
+                      ? 'insAgrHistorySuspended'
+                      : 'insAgrHistoryLifted',
+                  )}{' '}
+                  <bdi>{v.suspensionNote}</bdi>
+                </p>
+              ) : null}
               <KeyValue rows={termRows(v)} />
             </div>
           ))
         )}
       </section>
 
+      {suspensionPanel !== null ? (
+        <SidePanel
+          open
+          heading={
+            suspensionPanel === 'suspend'
+              ? t('insAgrSuspendButton')
+              : t('insAgrLiftButton')
+          }
+          closeLabel={t('commonClose')}
+          testId="insurer-agreement-suspension-panel"
+          onClose={() => setSuspensionPanel(null)}
+        >
+          <Form
+            labels={{
+              reason:
+                suspensionPanel === 'suspend'
+                  ? t('insAgrSuspendReasonLabel')
+                  : t('insAgrLiftReasonLabel'),
+            }}
+            onValidSubmit={(event) => {
+              event.preventDefault();
+              submitSuspension();
+            }}
+            style={agreementFormStyle}
+          >
+            <p style={quietLineStyle}>
+              {suspensionPanel === 'suspend'
+                ? t('insAgrSuspendPanelNote')
+                : t('insAgrLiftPanelNote')}
+            </p>
+            <Field
+              label={
+                suspensionPanel === 'suspend'
+                  ? t('insAgrSuspendReasonLabel')
+                  : t('insAgrLiftReasonLabel')
+              }
+              name="reason"
+              required
+            >
+              {(props) => (
+                <TextInput
+                  {...props}
+                  name="reason"
+                  required
+                  minLength={3}
+                  maxLength={1000}
+                  value={suspensionReason}
+                  onChange={(e) => setSuspensionReason(e.target.value)}
+                />
+              )}
+            </Field>
+            {suspensionError !== null ? (
+              <ErrorState
+                title={suspensionError}
+                data-agreement-suspension-error=""
+              />
+            ) : null}
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={suspensionBusy}
+              data-agreement-suspension-submit=""
+            >
+              {suspensionBusy
+                ? t('commonWorking')
+                : suspensionPanel === 'suspend'
+                  ? t('insAgrSuspendButton')
+                  : t('insAgrLiftButton')}
+            </Button>
+          </Form>
+        </SidePanel>
+      ) : null}
       {open ? (
         <SidePanel
           open

@@ -1,11 +1,69 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { refusal } from '../../common/domain-refusal-codes';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
+  ValidationPipe,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 import { OfficeInsurerFormService } from './office-insurer-form.service';
 import { MapOfficeInsurerFormDto } from './dto/map-office-insurer-form.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { validationExceptionFactory } from '../../common/validation-failures';
+import { attachmentDisposition } from '../../common/content-disposition.util';
+
+/**
+ * What the TRANSPORT accepts, deliberately above what a form may be (2 MiB).
+ *
+ * Multer refuses an over-limit upload with a bare 413 before any code of ours runs, and a bare
+ * 413 has no Arabic reason. So the transport lets a file up to 8 MiB arrive and the reader
+ * refuses anything over 2 MiB with `WORD_FORM_FILE_TOO_LARGE` — a sentence the uploader can
+ * read. Past 8 MiB the request is cut off, which the screen prevents by checking the size first.
+ */
+const UPLOAD_TRANSPORT_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * The multipart `payload` field is JSON text, so the global pipe never sees its inside. The SAME
+ * rules are applied by hand — whitelist, no unknown property, the per-field failure codes — so a
+ * form saved with its file is checked exactly as one saved without.
+ */
+const payloadPipe = new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+  exceptionFactory: validationExceptionFactory,
+});
+
+async function parsePayload(raw: unknown): Promise<MapOfficeInsurerFormDto> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(typeof raw === 'string' ? raw : '');
+  } catch {
+    throw new BadRequestException(
+      refusal(
+        'FORM_MAPPING_PAYLOAD_UNREADABLE',
+        'The multipart field "payload" must be the form mapping as JSON.',
+      ),
+    );
+  }
+  return (await payloadPipe.transform(parsed, {
+    type: 'body',
+    metatype: MapOfficeInsurerFormDto,
+  })) as MapOfficeInsurerFormDto;
+}
 
 class ListOfficeFormsQueryDto {
   /** A line id from EITHER catalogue. Omit it for every line this office has mapped. */
@@ -81,5 +139,67 @@ export class OfficeInsurerFormController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.forms.map(insurerId, dto, user.id);
+  }
+
+  /**
+   * OWNER DECISION 215 — read an insurer's Word form and PROPOSE its fields. Saves nothing.
+   * Same permission as saving a form: only somebody who may map one is shown a proposal.
+   */
+  @RequirePermissions('insurer.office-form.map')
+  @Post('word/propose')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 1 },
+    }),
+  )
+  proposeFromWord(
+    @Param('insurerId') insurerId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.forms.proposeFromWord(insurerId, file);
+  }
+
+  /** The reviewed fields, with the file they were read from: an ordinary form version. */
+  @RequirePermissions('insurer.office-form.map')
+  @Post('word')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 1 },
+    }),
+  )
+  async mapFromWord(
+    @Param('insurerId') insurerId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('payload') payload: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.forms.mapFromWord(
+      insurerId,
+      await parsePayload(payload),
+      file,
+      user.id,
+    );
+  }
+
+  /** The original file of one version — «downloaded by whoever may read the form». */
+  @RequirePermissions('insurer.read')
+  @Get(':templateId/source')
+  async source(
+    @Param('insurerId') insurerId: string,
+    @Param('templateId') templateId: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const stored = await this.forms.sourceFile(insurerId, templateId);
+    response.set({
+      'Content-Type': stored.contentType,
+      'Content-Length': String(stored.byteSize),
+      'Content-Disposition': attachmentDisposition(stored.fileName),
+      'X-Content-Sha256': stored.sha256,
+      // A stored file is served as a download and never rendered in the office's origin.
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(stored.bytes);
   }
 }

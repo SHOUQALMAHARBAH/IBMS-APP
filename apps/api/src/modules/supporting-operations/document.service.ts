@@ -87,6 +87,18 @@ export class DocumentService {
   }> {
     const document = await this.documents.findById(id);
     if (!document) throw new NotFoundException('Document not found');
+    /*
+     * OWNER DECISION 215 — an insurer's Word form and an agreement's signed copy are stored in
+     * this same table and are NOT served here. Each is «downloadable by whoever may read» the
+     * form or the agreement, which is a different set of people from `document.read`; so each
+     * has its own route under its own code, and this one answers as if the file were not there.
+     */
+    if (
+      document.category === 'INSURER_FORM_SOURCE' ||
+      document.category === 'INSURER_AGREEMENT_SIGNED_COPY'
+    ) {
+      throw new NotFoundException('Document not found');
+    }
     const stored = await this.documents.findStoredContent(id);
     if (stored === null) {
       throw new NotFoundException(

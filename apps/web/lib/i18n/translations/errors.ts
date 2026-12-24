@@ -817,6 +817,32 @@ export const ERRORS = {
       'خانة بلا اسم. اكتب اسم الخانة بالعربية — وهو ما يراه من يعبّئ النموذج.',
     drVendorInsurerLinkNeedsInsurerType:
       'لا يُربَط بسجلّ شركة تأمين إلا مورّدٌ نوعُه «شركة تأمين». غيّر نوع المورّد، أو سجّله بلا ربط.',
+    drWordFormFileTooLarge:
+      'حجم الملف أكبر من 2 ميغابايت، وهو الحدّ الأقصى. صغّر الملف (احذف الصور منه مثلاً) ثم ارفعه من جديد.',
+    drWordFormNotAWordDocument:
+      'هذا الملف ليس مستند Word بصيغة ‎.docx. افتحه في Word واحفظه بصيغة «مستند Word (‎.docx)» ثم ارفعه.',
+    drWordFormHasMacros:
+      'في هذا الملف وحدات ماكرو، ولا نقبل ملفاً فيه ماكرو. احفظه من Word بصيغة ‎.docx من دون ماكرو ثم ارفعه.',
+    drWordFormHasExternalContent:
+      'في هذا الملف محتوى يُجلَب من خارجه (صورة أو قالب على الإنترنت)، ولا نقبل ذلك. ضمّن الصور داخل الملف وأزل الروابط الخارجية ثم ارفعه.',
+    drWordFormUnpacksTooLarge:
+      'محتوى هذا الملف بعد فكّ ضغطه أكبر من الحدّ المسموح (20 ميغابايت). صغّر المستند ثم ارفعه.',
+    drWordFormTooManyParts:
+      'في هذا الملف أجزاء داخلية أكثر من الحدّ المسموح (500 جزء). انسخ محتواه إلى مستند Word جديد واحفظه ثم ارفعه.',
+    drUploadFileNotAttached:
+      'لم يُرفَق أيّ ملف. اختر الملف ثم أعد المحاولة.',
+    drFormMappingPayloadUnreadable:
+      'وصلت حقول النموذج بصيغة تعذّرت قراءتها. حدّث الصفحة ثم احفظ من جديد.',
+    drSignedCopyFileTooLarge:
+      'حجم الملف أكبر من 2 ميغابايت، وهو الحدّ الأقصى. صغّر النسخة الممسوحة ثم ارفعها من جديد.',
+    drSignedCopyNotPdfOrImage:
+      'نسخة العقد الموقّع تُقبَل ملف PDF أو صورة (PNG أو JPEG) فقط. حوّل الملف إلى إحدى هذه الصيغ ثم ارفعه.',
+    drInsurerAgreementNotRecorded:
+      'لم تُسجَّل اتفاقية مع هذه الشركة بعد. سجّل الاتفاقية أولاً.',
+    drInsurerAgreementAlreadySuspended:
+      'الاتفاقية موقوفة أصلاً. حدّث الصفحة لترى حالتها.',
+    drInsurerAgreementNotSuspended:
+      'الاتفاقية غير موقوفة، فلا إيقاف لرفعه. حدّث الصفحة لترى حالتها.',
     drHoldSubjectAtMostOne:
       'الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.',
     drImportFileIsEmpty:
@@ -1818,6 +1844,32 @@ export const ERRORS = {
       'A field with no name. Enter the field’s Arabic name — it is what whoever fills the form reads.',
     drVendorInsurerLinkNeedsInsurerType:
       'Only a vendor of type “insurer” can be linked to an insurer record. Change the vendor type, or register it without the link.',
+    drWordFormFileTooLarge:
+      'The file is larger than 2 MB, which is the limit. Make it smaller (remove its pictures, for example) and upload it again.',
+    drWordFormNotAWordDocument:
+      'This file is not a Word document in .docx format. Open it in Word, save it as “Word Document (.docx)”, then upload it.',
+    drWordFormHasMacros:
+      'This file contains macros, and a file with macros is not accepted. Save it from Word as .docx without macros, then upload it.',
+    drWordFormHasExternalContent:
+      'This file fetches content from outside itself (a picture or a template on the internet), which is not accepted. Embed the pictures in the file and remove the external links, then upload it.',
+    drWordFormUnpacksTooLarge:
+      'The contents of this file are larger than the limit once unpacked (20 MB). Make the document smaller, then upload it.',
+    drWordFormTooManyParts:
+      'This file holds more internal parts than the limit (500). Copy its contents into a new Word document, save it, then upload it.',
+    drUploadFileNotAttached:
+      'No file was attached. Choose the file and try again.',
+    drFormMappingPayloadUnreadable:
+      'The form’s fields arrived in a shape that could not be read. Refresh the page and save again.',
+    drSignedCopyFileTooLarge:
+      'The file is larger than 2 MB, which is the limit. Make the scanned copy smaller and upload it again.',
+    drSignedCopyNotPdfOrImage:
+      'The signed contract copy is accepted as a PDF or an image (PNG or JPEG) only. Convert the file to one of these, then upload it.',
+    drInsurerAgreementNotRecorded:
+      'No agreement with this company has been recorded yet. Record the agreement first.',
+    drInsurerAgreementAlreadySuspended:
+      'The agreement is already suspended. Refresh the page to see its state.',
+    drInsurerAgreementNotSuspended:
+      'The agreement is not suspended, so there is no suspension to lift. Refresh the page to see its state.',
     drHoldSubjectAtMostOne:
       'A hold names at most one data subject: a customer or an insured person. Clear one of the two.',
     drImportFileIsEmpty:

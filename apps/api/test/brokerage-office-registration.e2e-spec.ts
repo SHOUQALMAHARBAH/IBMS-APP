@@ -12,11 +12,15 @@ import {
   deleteFixtureUsersInOrganization,
   deleteOrganizationCascade,
   rawPrisma,
+  TEST_ORGANIZATION_ID,
 } from './tenant-prisma';
 import { OFFICE_ADMINISTRATOR_GRANTS } from '../src/modules/provider/office-administrator-grants';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { UserAdminService } from '../src/modules/rbac/services/user-admin.service';
 import { DEFAULT_BRANCH, DEFAULT_DEPARTMENT } from '@ibms/db';
+import { removeSecondOffice } from './utils/second-office';
+import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
+import { SLA_POLICY_SOURCES } from '../src/modules/sla/sla-policy-source.config';
 
 /**
  * MODULE 0-ب ITEM (d) — REGISTERING A BROKERAGE OFFICE, over real HTTP.
@@ -1217,5 +1221,151 @@ describe('ITEM 1 HALF B — a newly registered office can provision its FIRST us
     // assertion, and being recorded is the whole purpose of the two fields.
     expect(row.branchId).toBe(branch.id);
     expect(row.departmentId).toBe(department.id);
+  }, 300_000);
+});
+
+/*
+ * OWNER DECISION 137 §9 (module 5, last part — the owner's answer ج).
+ *
+ * «كل مكتب جديد يبدأ على قيم افتراضية نضعها نحن»: module 2 missed it, module 5 then wrote ONE row
+ * at registration, and a new office's first complaint or data-subject request was refused
+ * `SLA_POLICY_NOT_IN_FORCE`. Her test, in her words: «a newly registered office logs a complaint
+ * and a data-subject request without a refusal».
+ */
+describe('decision 137 §9 — a registered office starts on the default durations', () => {
+  let officeId: string;
+
+  beforeAll(async () => {
+    const res = await register(validOffice());
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    officeId = (res.body as RegistrationBody).id;
+    /*
+     * This office is torn down by `removeSecondOffice`, not by the file's `deleteOffice`: logging
+     * a complaint starts a timer and writes audit rows, which is exactly what `deleteOffice`
+     * asserts never happened inside an office it removes. So it leaves the list `afterAll` walks.
+     */
+    createdOrganizationIds.splice(createdOrganizationIds.indexOf(officeId), 1);
+  }, 300_000);
+
+  afterAll(async () => {
+    await removeSecondOffice(officeId);
+  }, 300_000);
+
+  it('holds EVERY default row, by name — and not one of them is marked legal', async () => {
+    const rows = await rawPrisma.slaPolicy.findMany({
+      where: { organizationId: officeId },
+      include: { escalations: true },
+    });
+    const defaults = officeDefaultDurationRows();
+    expect(rows.map((r) => r.processType).sort()).toEqual(
+      defaults.map((d) => d.processType).sort(),
+    );
+    // non-vacuity: the set is the registry's twenty-one, not one.
+    expect(rows.length).toBeGreaterThan(15);
+
+    let regulatoryInBaseline = 0;
+    for (const row of rows) {
+      expect(row.status, row.processType).toBe('ACTIVE');
+      // ⛔ «ولا تُوسَم قانونية» — neither by classification nor by a citation.
+      expect(row.sourceType, row.processType).not.toBe('REGULATORY');
+      // The twelve the baseline classifies REGULATORY cite the demo office's own standard; a
+      // default written for a registered office carries neither the mark nor the citation.
+      // No default cites anybody: not a statute, and not this repository's planning papers.
+      expect(row.sourceReference, row.processType).toBeNull();
+      expect(row.sourceDocument, row.processType).toBeNull();
+      expect(row.sourceSection, row.processType).toBeNull();
+      if (SLA_POLICY_SOURCES[row.processType]?.sourceType === 'REGULATORY') {
+        regulatoryInBaseline += 1;
+        expect(row.description, row.processType).not.toMatch(
+          /statut|PDPL|PRIV-STD/i,
+        );
+      }
+      const baseline = defaults.find((d) => d.processType === row.processType)!;
+      // The figure is the baseline's, unchanged, and so is the escalation ladder.
+      expect([row.durationValue, row.durationUnit]).toEqual([
+        baseline.durationValue,
+        baseline.durationUnit,
+      ]);
+      expect(row.escalations).toHaveLength(baseline.escalations.length);
+    }
+    // non-vacuity for the branch above: it ran for exactly the twelve.
+    expect(regulatoryInBaseline).toBe(12);
+  });
+
+  it('⛔ and the SEEDED office keeps its own rows exactly as they were', async () => {
+    // «never change a row an office already has»: the default office's twelve still say what
+    // the seed wrote, which is the boundary's other side.
+    const regulatory = await rawPrisma.slaPolicy.count({
+      where: { organizationId: TEST_ORGANIZATION_ID, sourceType: 'REGULATORY' },
+    });
+    expect(regulatory).toBe(12);
+  });
+
+  it('logs a complaint AND a data-subject request without a refusal', async () => {
+    /*
+     * A new office is born with one role, the administrator, who logs neither. So the office
+     * does what a real one does — builds a role holding the two codes — and the person in it
+     * makes both requests over HTTP.
+     */
+    const codes = ['complaint.log', 'dsr.log'];
+    const permissions = await rawPrisma.permission.findMany({
+      where: { code: { in: codes } },
+      select: { id: true, code: true },
+    });
+    expect(permissions.map((p) => p.code).sort()).toEqual(codes);
+    const role = await rawPrisma.role.create({
+      data: {
+        organizationId: officeId,
+        name: 'M5_FRONT_DESK',
+        nameAr: 'مكتب الاستقبال',
+        nameEn: 'Front desk',
+        permissions: {
+          create: permissions.map((p) => ({
+            organizationId: officeId,
+            permissionId: p.id,
+          })),
+        },
+      },
+    });
+    const clerk = await createUserInOrganization(app, {
+      organizationId: officeId,
+      roleId: role.id,
+      label: 'm5-front-desk',
+    });
+    const customer = await rawPrisma.customer.create({
+      data: {
+        organizationId: officeId,
+        ownerUserId: clerk.userId,
+        customerType: 'CORPORATE',
+        legalName: 'M5 Default Durations Customer',
+        registrationNumber: `M5-DD-${Date.now()}`,
+        registeredAddress: 'عمّان، الأردن',
+        natureOfBusiness: 'تجارة عامة',
+        languagePreference: 'AR',
+      },
+    });
+
+    const complaint = await request(app.getHttpServer())
+      .post('/complaints')
+      .set(...bearerHeader(clerk.accessToken))
+      .send({ customerId: customer.id, issue: 'تأخّر الردّ على طلبي أسبوعين' });
+    expect(complaint.status, JSON.stringify(complaint.body)).toBe(201);
+
+    const dsr = await request(app.getHttpServer())
+      .post('/dsr')
+      .set(...bearerHeader(clerk.accessToken))
+      .send({
+        customerId: customer.id,
+        type: 'ACCESS',
+        requestText: 'أطلب نسخة من بياناتي المحفوظة لديكم',
+        intakeChannel: 'WEBSITE_FORM',
+      });
+    expect(dsr.status, JSON.stringify(dsr.body)).toBe(201);
+
+    // …and each started a timer on THIS office's own row, which is what «without a refusal» means.
+    const timers = await rawPrisma.slaTimer.count({
+      where: { organizationId: officeId },
+    });
+    expect(timers).toBeGreaterThanOrEqual(2);
   }, 300_000);
 });

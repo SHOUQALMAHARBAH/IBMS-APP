@@ -68,9 +68,35 @@ const API_SRC = path.join(__dirname, '..');
  * `limits: { fileSize: LEGACY_IMPORT_MAX_BYTES, files: 1 }`. So the multer exposure here is a DoS by an
  * authenticated administrator against a size-bounded single-file endpoint — smaller than the advisories'
  * own claim, and larger than "unreachable". Raised for the owner's decision as § 1.82.
+ *
+ * ## TWO MORE, 2026-12-24 (owner decision 215) — AND WHAT WAS RE-READ BEFORE THEY WERE LISTED
+ *
+ * `scripts/audit-check.mjs` was re-read first, which is what this spec's failure message asks for.
+ * Its `ACKNOWLEDGED` list is EMPTY: the multer entry was retired on 2026-11-25 when
+ * `@nestjs/platform-express ^11.2.9` brought the fixed `multer@2.5.0`. ⟶ So no accepted advisory
+ * rests on a reachability claim today, and adding upload routes moves nobody's grounds. The
+ * exposure is restated all the same, because the next advisory will be weighed against this list.
+ *
+ * `office-insurer-form.controller.ts` — `POST /insurers/:id/form-templates/word/propose` and
+ * `POST /insurers/:id/form-templates/word`. Both gated on `insurer.office-form.map`; authenticated
+ * session; `limits: { fileSize: 8 MiB, files: 1 }`; no `fileFilter` (the content check is the
+ * service's, on the bytes, after multer has finished — `multipart-upload-exposure.inventory.spec.ts`
+ * holds that). The transport limit sits ABOVE the store's 2 MiB on purpose: a file between the two
+ * must reach the service to be refused with its Arabic sentence, where multer's own refusal is a
+ * bare 413. Above 8 MiB the bytes are not buffered at all.
+ *
+ * `insurer-agreement.controller.ts` — `POST /insurers/:id/agreement/signed-copy`. Gated on
+ * `insurer-agreement.manage`, which NO ROLE IN ANY REAL OFFICE HOLDS (decision 211 answer 6), so
+ * outside the two demo offices this route is reachable by nobody until an office grants the code
+ * itself. Same limits, same absence of a `fileFilter`.
+ *
+ * ⟶ Each is a single-file, size-bounded, memory-buffered upload by an authenticated holder of a
+ * named code: the same shape as the import route, at 8 MiB a request.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
   'modules/customer/legacy-import.controller.ts',
+  'modules/insurer/insurer-agreement.controller.ts',
+  'modules/insurer/office-insurer-form.controller.ts',
 ];
 
 /** The three spellings that make a route multipart in a Nest application. */

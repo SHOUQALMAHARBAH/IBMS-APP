@@ -12,7 +12,7 @@ import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { ApiError } from '../../../lib/auth/api-client';
-import { Button, ErrorState, Tabs } from '../../../components/ui';
+import { Button, ErrorState, Note, Tabs } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 /*
@@ -246,6 +246,16 @@ export default function SlaPoliciesPage() {
               يضعها مكتبك», and these are the opposite — numbers the office does not decide. One
               table meaning two things would leave a COLUMN as the only thing saying which.
             */}
+            {/*
+              OWNER DECISION 137 §9 — «تنبيه في أعلى شاشة المُدد أنها قيم افتراضية يمكنه تغييرها».
+              The sentence is the decision's own RATIFIED one, byte for byte. Every office starts
+              on the system's default rows (a registration writes them all), and without this
+              line a manager reading «9 أيام عمل» has no way to know whether the number is the
+              law's, the insurer's or ours. It is ours, and theirs to change.
+            */}
+            <Note tone="info" data-testid="sla-defaults-notice">
+              {t('slapDefaultsNotice')}
+            </Note>
             <StatutoryDeadlinePlaces />
             {actionError ? <ErrorState title={actionError} /> : null}
           </>

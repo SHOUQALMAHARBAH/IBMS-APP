@@ -1,4 +1,9 @@
-import { apiGet, apiPost } from '../auth/api-client';
+import {
+  apiFetchBlob,
+  apiGet,
+  apiPost,
+  apiPostFormData,
+} from '../auth/api-client';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -95,6 +100,9 @@ export interface OfficeInsurerFormTemplate {
   version: number;
   sourceDocumentRef: string | null;
   createdByUserId: string;
+  /** OWNER DECISION 215 — the insurer's own Word file this version was read from, or `null` for
+   *  a version typed by hand. A NAME and a SIZE: the bytes are fetched only when asked for. */
+  sourceFile: { fileName: string; byteSize: number } | null;
   fields: InsurerFormFieldView[];
 }
 
@@ -258,5 +266,77 @@ export function mapOfficeInsurerForm(
   return apiPost<OfficeInsurerFormTemplate>(
     `/insurers/${insurerId}/form-templates`,
     body,
+  );
+}
+
+
+/* ─────────────────────────── OWNER DECISION 215 — a form from a Word file ─────────────────────────── */
+
+/** The store's own ceiling (`DocumentContent_byteSize_within_limit`). Checked HERE as well so a
+ *  reader on a slow line is told before the upload rather than after it; the server refuses the
+ *  same file with the same sentence, which is the one that counts. */
+export const WORD_FORM_MAX_BYTES = 2 * 1024 * 1024;
+
+export type UnrecognisedKind =
+  | 'LABEL_WITHOUT_ANSWER_SPACE'
+  | 'REPEATING_TABLE'
+  | 'PICTURE'
+  | 'TEXT_BOX';
+
+export const UNRECOGNISED_LABEL_KEY = {
+  LABEL_WITHOUT_ANSWER_SPACE: 'insWordUnrecLabelNoSpace',
+  REPEATING_TABLE: 'insWordUnrecRepeatingTable',
+  PICTURE: 'insWordUnrecPicture',
+  TEXT_BOX: 'insWordUnrecTextBox',
+} as const satisfies Record<UnrecognisedKind, TranslationKey>;
+
+export interface WordFormProposal {
+  fileName: string;
+  byteSize: number;
+  fields: {
+    fieldKey: string;
+    labelAr: string | null;
+    labelEn: string | null;
+    dataType: InsurerFormFieldType;
+    options: string[];
+    displayOrder: number;
+  }[];
+  unrecognised: { kind: UnrecognisedKind; text: string | null; count: number }[];
+}
+
+/** READS the file and proposes. ⛔ Saves nothing — «Nothing is saved without that review». */
+export function proposeFormFromWord(
+  insurerId: string,
+  file: File,
+): Promise<WordFormProposal> {
+  const form = new FormData();
+  form.append('file', file);
+  return apiPostFormData<WordFormProposal>(
+    `/insurers/${insurerId}/form-templates/word/propose`,
+    form,
+  );
+}
+
+/** Saves the REVIEWED fields as an ordinary next version, with the file linked to it. */
+export function mapOfficeInsurerFormFromWord(
+  insurerId: string,
+  body: MapOfficeFormInput,
+  file: File,
+): Promise<OfficeInsurerFormTemplate> {
+  const form = new FormData();
+  form.append('payload', JSON.stringify(body));
+  form.append('file', file);
+  return apiPostFormData<OfficeInsurerFormTemplate>(
+    `/insurers/${insurerId}/form-templates/word`,
+    form,
+  );
+}
+
+export function downloadFormSourceFile(
+  insurerId: string,
+  templateId: string,
+): Promise<Blob> {
+  return apiFetchBlob(
+    `/insurers/${insurerId}/form-templates/${templateId}/source`,
   );
 }
