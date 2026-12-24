@@ -24,7 +24,7 @@ import { formatDate, formatMoney } from "../../lib/i18n/format";
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
 import { actionErrorText } from "../../lib/i18n/action-error";
 import { refusalSentence } from "../../lib/i18n/field-error";
-import { DateInput } from '../../components/ui';
+import { ActForm, DateInput } from '../../components/ui';
 
 interface Props {
   opportunityId: string;
@@ -299,13 +299,41 @@ export function FinanceSection({
       )}
 
       {!invoice && canInvoice ? (
-        <div
+        /* 🔴 WALK 2 ROW 14 — a raw silent submit on the act that issues an invoice. */
+        <ActForm
+          labels={{ dueDate: t("financeDueDateLabel") }}
+          onValidSubmit={() =>
+            void runStep(
+              () =>
+                /*
+                 * Both arrived here as `x.trim() || "0"`, which erased the distinction between a
+                 * cleared field and a zero: a cleared tax field was silently refilled before the
+                 * request left the browser, so the server's requirement could never fail and
+                 * existed only on paper. The `"0.000"` the field STARTS with is not the defect and
+                 * stays — a visible default a person can read and change is a decision offered,
+                 * where a silent substitution is a decision taken on their behalf.
+                 *
+                 * `feesAmount` keeps its `|| "0"`, because there the substitution matches what the
+                 * server itself documents.
+                 */
+                createInvoice({
+                  policyId: policy.id,
+                  taxAmount: taxAmount.trim(),
+                  feesAmount: feesAmount.trim() || "0",
+                  dueDate,
+                }),
+              t("financeCreateError"),
+            )
+          }
+          submitLabel={t("financeIssueInvoiceButton")}
+          busy={busy}
           style={{
             display: "grid",
             gap: "0.5rem",
             maxWidth: "22rem",
             marginTop: "0.75rem",
           }}
+          submitTestId="finance-issue-invoice"
         >
           <label>
             {t("financeTaxAmountLabel")}
@@ -328,51 +356,14 @@ export function FinanceSection({
           <label>
             {t("financeDueDateLabel")}
             <DateInput
+              name="dueDate"
+              required
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
               style={{ width: "100%" }}
             />
           </label>
-          <button
-            type="button"
-            onClick={() =>
-              void runStep(
-                () =>
-                  /*
-                   * ROW 73 — fixed 2026-11-06 (module 0-c batch 6). THE TWO FIELDS ARE NOT THE SAME
-                   * AND THIS TREATED THEM AS THE SAME.
-                   *
-                   * `CreateInvoiceDto` declares `taxAmount!: string` with NO `@IsOptional`, and
-                   * `feesAmount?: string` WITH it and a documented default of 0. So the server
-                   * draws a real distinction: fees may be omitted, the premium tax must be
-                   * supplied, because no governed tax-rate table exists and Finance is the one who
-                   * decides the figure.
-                   *
-                   * Both arrived here as `x.trim() || "0"`, which erased that distinction: a
-                   * cleared tax field was silently refilled with zero before the request left the
-                   * browser, so the server's requirement could never fail and existed only on
-                   * paper. The `"0.000"` the field STARTS with is not the defect and stays — a
-                   * visible default a person can read and change is a decision offered, where a
-                   * silent substitution is a decision taken on their behalf.
-                   *
-                   * `feesAmount` keeps its `|| "0"`, because there the substitution matches what
-                   * the server itself documents.
-                   */
-                  createInvoice({
-                    policyId: policy.id,
-                    taxAmount: taxAmount.trim(),
-                    feesAmount: feesAmount.trim() || "0",
-                    dueDate,
-                  }),
-                t("financeCreateError"),
-              )
-            }
-            disabled={busy || dueDate.trim().length === 0}
-            style={buttonStyle}
-          >
-            {t("financeIssueInvoiceButton")}
-          </button>
-        </div>
+        </ActForm>
       ) : null}
 
       {/*

@@ -45,6 +45,7 @@ import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import {
+  ActForm,
   Button,
   DateInput,
   Field,
@@ -495,11 +496,31 @@ export function PolicySection({
 
       {policy === null ? (
         isPlacement ? (
-          <div style={{ marginTop: '1rem', maxWidth: '30rem' }}>
+          /* 🔴 WALK 2 ROW 14 — a raw silent submit on the act that places a policy. */
+          <ActForm
+            labels={{ inceptionDate: t('policyInceptionDateLabel') }}
+            onValidSubmit={() =>
+              void run(async () => {
+                await placePolicy({
+                  opportunityId: opportunity.id,
+                  inceptionDate,
+                  expiryDate: expiryDate.trim() || undefined,
+                });
+                onOpportunityChanged();
+              })
+            }
+            submitLabel={t('policyPlaceButton')}
+            busyLabel={t('policyPlacingButton')}
+            busy={busy}
+            style={{ marginTop: '1rem', maxWidth: '30rem' }}
+            submitTestId="policy-place"
+          >
             <div style={quoteFieldStyle}>
               <label htmlFor="pol-inception">{t('policyInceptionDateLabel')}</label>
               <DateInput
                 id="pol-inception"
+                name="inceptionDate"
+                required
                 value={inceptionDate}
                 onChange={(e) => setInceptionDate(e.target.value)}
               />
@@ -512,24 +533,7 @@ export function PolicySection({
                 onChange={(e) => setExpiryDate(e.target.value)}
               />
             </div>
-            <button
-              type="button"
-              disabled={busy || inceptionDate.trim().length === 0}
-              style={{ ...buttonStyle, width: 'auto' }}
-              onClick={() =>
-                void run(async () => {
-                  await placePolicy({
-                    opportunityId: opportunity.id,
-                    inceptionDate,
-                    expiryDate: expiryDate.trim() || undefined,
-                  });
-                  onOpportunityChanged();
-                })
-              }
-            >
-              {busy ? t('policyPlacingButton') : t('policyPlaceButton')}
-            </button>
-          </div>
+          </ActForm>
         ) : (
           <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>{t('policyNoneYet')}</p>
         )
@@ -949,7 +953,24 @@ export function PolicySection({
           ) : null}
 
           {canDeliver && !policy.delivery && policy.status === 'VERIFIED' ? (
-            <div style={{ marginTop: '0.8rem', maxWidth: '30rem' }}>
+            /* 🔴 WALK 2 ROW 14 — and the two-character floor moves to `minLength`. */
+            <ActForm
+              labels={{ recipient: t('policyDeliveryRecipientLabel') }}
+              onValidSubmit={() =>
+                void run(async () => {
+                  await recordPolicyDelivery(policy.id, {
+                    method: deliveryMethod,
+                    recipient: deliveryRecipient.trim(),
+                  });
+                  onOpportunityChanged();
+                })
+              }
+              submitLabel={t('policyRecordDeliveryButton')}
+              busyLabel={t('policyIssuingButton')}
+              busy={busy}
+              style={{ marginTop: '0.8rem', maxWidth: '30rem' }}
+              submitTestId="policy-record-delivery"
+            >
               <strong>{t('policyRecordDeliveryButtonText')}</strong>
               <div style={quoteFieldStyle}>
                 <label htmlFor="del-method">{t('financeMethodLabel')}</label>
@@ -971,29 +992,16 @@ export function PolicySection({
                 <label htmlFor="del-recipient">{t('policyDeliveryRecipientLabel')}</label>
                 <input
                   id="del-recipient"
+                  name="recipient"
+                  required
+                  minLength={2}
                   value={deliveryRecipient}
                   maxLength={200}
                   placeholder={t('policyDeliveryRecipientPlaceholder')}
                   onChange={(e) => setDeliveryRecipient(e.target.value)}
                 />
               </div>
-              <button
-                type="button"
-                disabled={busy || deliveryRecipient.trim().length < 2}
-                style={{ ...buttonStyle, width: 'auto' }}
-                onClick={() =>
-                  void run(async () => {
-                    await recordPolicyDelivery(policy.id, {
-                      method: deliveryMethod,
-                      recipient: deliveryRecipient.trim(),
-                    });
-                    onOpportunityChanged();
-                  })
-                }
-              >
-                {busy ? t('policyIssuingButton') : t('policyRecordDeliveryButton')}
-              </button>
-            </div>
+            </ActForm>
           ) : null}
         </div>
       )}
