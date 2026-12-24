@@ -56,6 +56,8 @@
  * art. 15/ن's month.
  */
 
+import type { LegalValueKind } from '@ibms/db';
+
 /** Which act starts this clock, and where that wiring lives — or what is missing. */
 export interface DeadlineClock {
   /**
@@ -80,6 +82,11 @@ export interface DeadlineClock {
   wiredAt: string;
 }
 
+/**
+ * ⚠️ THE PRISMA ENUM, imported as a TYPE. `kindFromThePaper` must be a value the entry form can
+ * actually select and the column can actually store — a `string` here would let «WORKING-DAYS» or
+ * a typo through to a screen that would then select nothing and look like it had defaulted.
+ */
 export interface StatutoryDeadlinePlace {
   /** The `LegalValue.code` the owner will enter the figure under. */
   code: string;
@@ -99,6 +106,25 @@ export interface StatutoryDeadlinePlace {
    * «Working days» on 22 December.
    */
   unitFromThePaper: string | null;
+  /**
+   * 🔴 THE SAME UNIT AS A `LegalValueKind` — WALK 2 ROW 55.
+   *
+   *   > «القيمة القانونية بلا وحدة (٧ ماذا؟)، والنوع يبدأ على «مبلغ بالدينار» حتى لو فُتحت من مهلة»
+   *
+   * `unitFromThePaper` is a TRANSCRIPTION — «أيام عمل», «شهر», «ساعة سنوياً» — written to be read
+   * by a person. The entry form needs the same fact as a value it can select, and matching the
+   * Arabic string in the screen would put a second reading of the instrument in the web.
+   *
+   * ⛔ IT IS NOT DERIVED FROM `unitFromThePaper` BY CODE EITHER. «ساعة سنوياً» is hours PER YEAR —
+   * a unit and a period in one phrase — so a string match would have to decide which half it is
+   * looking at, and that decision is the transcription's own. ⟶ Both are stated, and
+   * `statutory-deadline-places.config.spec.ts` asserts they agree.
+   *
+   * ⚠️ `null` WHERE THE PAPER STATES NO UNIT, which is `unitFromThePaper`'s own contract: message
+   * 74 row 8 recorded that absence rather than inheriting a neighbour's unit, and nothing here
+   * changes that. Today all four are stated.
+   */
+  kindFromThePaper: LegalValueKind | null;
   clock: DeadlineClock;
 }
 
@@ -109,6 +135,7 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
     nameEn: 'Remitting the premium to the insurer',
     // art. 15/ي/١ — «وتحويلها الى حساب شركة التأمين خلال مدة لا تتجاوز … أيام عمل من تاريخ قبضها».
     unitFromThePaper: 'أيام عمل',
+    kindFromThePaper: 'WORKING_DAYS',
     clock: {
       startsAt:
         'the office receiving the premium from the customer — the collection the ' +
@@ -134,6 +161,7 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
     nameEn: 'Transferring the claim money to the customer or beneficiary',
     // art. 15/ي/٢ — «خلال مدة لا تتجاوز … أيام عمل من تاريخ استلامها».
     unitFromThePaper: 'أيام عمل',
+    kindFromThePaper: 'WORKING_DAYS',
     clock: {
       startsAt:
         'the office RECEIVING the settlement amount from the insurer — ⛔ not the claim ' +
@@ -157,6 +185,7 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
     nameEn: 'Telling the customer the insurer wishes to renew',
     // art. 15/ن — «قبل شهر على الأقل من تاريخ انتهاء عقد التأمين».
     unitFromThePaper: 'شهر',
+    kindFromThePaper: 'MONTHS',
     clock: {
       startsAt:
         'the policy’s EXPIRY date, on the renewal case — the deadline falls at least this long ' +
@@ -176,6 +205,15 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
     nameEn: 'Annual training hours',
     // art. 15/ل — «لا تقل مدتها عن … ساعة سنوياً».
     unitFromThePaper: 'ساعة سنوياً',
+    /*
+     * ⚠️ `HOURS`, AND THE TRANSCRIPTION SAYS «ساعة سنوياً» — HOURS PER YEAR.
+     *
+     * The unit of the FIGURE is hours; «سنوياً» is the period it is measured over, and this row's
+     * own clock note already records that it is a quantity within a year rather than a span from
+     * an act. ⛔ So `YEARS` would be the period mistaken for the unit, and that is exactly why the
+     * two fields are both stated rather than one derived from the other by a string match.
+     */
+    kindFromThePaper: 'HOURS',
     clock: {
       startsAt: null,
       /*

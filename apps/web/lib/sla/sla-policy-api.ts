@@ -179,6 +179,17 @@ export interface StatutoryDeadlinePlace {
   nameAr: string;
   nameEn: string;
   unitFromThePaper: string | null;
+  /**
+   * 🔴 WALK 2 ROW 55 — the same unit as a `LegalValueKind`, so the entry panel can open on it.
+   *
+   * `unitFromThePaper` is for a person to read («ساعة سنوياً»); this is for a `<select>` to
+   * select. ⛔ The screen does NOT derive one from the other: «ساعة سنوياً» is hours per year, and
+   * deciding which half of that phrase is the unit is the transcription's own job.
+   *
+   * ⚠️ `null` where the instrument states no unit. No place is in that state today, and the type
+   * keeps it reachable because `unitFromThePaper`'s own contract does.
+   */
+  kindFromThePaper: string | null;
   clock: { startsAt: string | null; wiredAt: string };
   value: string | null;
   kind: string | null;

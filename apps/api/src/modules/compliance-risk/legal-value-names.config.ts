@@ -147,6 +147,8 @@ export const ARTICLE_IS_THE_NAME: readonly string[] = [
    */
 ];
 
+import { STATUTORY_DEADLINE_PLACES } from '../sla/statutory-deadline-places.config';
+
 /**
  * 🔴 THE CODES DECISION 123 GIVES TO THE OFFICE — declared here because `packages/db` is
  * unreachable from the api, and CHECKED against it rather than trusted.
@@ -206,6 +208,36 @@ export function legalValueNameAr(
 ): string {
   const own = LEGAL_VALUE_NAME_AR[code];
   if (own !== undefined) return own;
+  /*
+   * 🔴 THE STATUTORY PLACES CARRY A RATIFIED ARABIC NAME, AND THIS FUNCTION DID NOT ASK
+   * THEM — WALK 2 ROW 54.
+   *
+   *   > «بعد إدخال القيمة القانونية يختفي اسمها العربي، ويظهر مكانه رقم المادة («المادة ١٥/ي/١»)»
+   *
+   * And that is exactly what happened, in two steps nothing connected:
+   *
+   *   · BEFORE entry, `/provider-legal-values` lists the four places from
+   *     `STATUTORY_DEADLINE_PLACES`, each under its own `nameAr` — «مهلةُ توريدِ القسطِ إلى
+   *     شركةِ التأمين», read from the printed page;
+   *   · the moment a figure is entered the place becomes a `LegalValue` row, leaves that list,
+   *     and is named by THIS function — which knew nothing about those four codes and fell
+   *     through to the article.
+   *
+   * ⟶ So the name did not go missing: it was never asked for. The fallback below was doing what
+   *   its own paragraph says, correctly, for a code that had a perfectly good name one module
+   *   away.
+   *
+   * ⛔ AND THE NAMES ARE NOT COPIED INTO `LEGAL_VALUE_NAME_AR`. A second home for one Arabic
+   * sentence is this repository's most repeated defect, and the places register is the authority:
+   * it carries the name, the unit and the clock as one transcription of one article, and
+   * `legal-value-names.config.spec.ts` would then have two maps to keep equal instead of one.
+   *
+   * ⚠️ A CROSS-MODULE IMPORT OF A PURE CONFIG, which is this codebase's established shape (a
+   * share repository or a pure function, never a service — `coverage-line-names.repository.ts`
+   * and six siblings do the same).
+   */
+  const place = STATUTORY_DEADLINE_PLACES.find((p) => p.code === code);
+  if (place) return place.nameAr;
   // An article is always present on a provider row (a CHECK enforces it) and may be absent on an
   // office row that cites only its own reference — in which case the code is the last answer
   // available, and a poor answer beats a blank cell on a screen an operator acts from.

@@ -260,6 +260,19 @@ export const PROVIDER = {
     legalValueKindMonths: 'عدد أشهر',
     legalValueKindHours: 'عدد ساعات',
     legalValueKindYears: 'عدد سنوات',
+    /*
+     * 🔴 WALK 2 ROW 55 — «القيمة القانونية بلا وحدة (٧ ماذا؟)».
+     *
+     * The bare unit, for the figure in the register: «٥ سنوات». ⛔ NOT `legalValueKindYears`,
+     * which is the SELECT's own option and asks «how many» — «٥ عدد سنوات» is not a sentence.
+     *
+     * ⚠️ AND IT IS NOT A NEW WORD. It is the run of characters `legalValueKindYears` above it
+     * already ships, with its «عدد » dropped — the same move `statusContainmentOverdueTile` made
+     * with its brackets, and `legal-value-unit.test.ts` asserts the suffix relation rather than
+     * letting two spellings drift. ⛔ The other four units come from `SLA_UNIT_LABEL_KEY`, which
+     * has no YEARS member because an SLA duration is never in years.
+     */
+    legalValuesUnitYears: 'سنوات',
     legalValueKindPercent: 'نسبة مئوية',
     legalValueKindDate: 'تاريخ',
     legalValueKindList: 'قائمة نصوص',
@@ -465,6 +478,7 @@ export const PROVIDER = {
     legalValueKindMonths: 'Number of months',
     legalValueKindHours: 'Number of hours',
     legalValueKindYears: 'Number of years',
+    legalValuesUnitYears: 'years',
     legalValueKindPercent: 'Percentage',
     legalValueKindDate: 'Date',
     legalValueKindList: 'List of texts',

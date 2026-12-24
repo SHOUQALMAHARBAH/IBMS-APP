@@ -30,7 +30,8 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
-import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
+import { figureWithUnit } from '../../../lib/legal-value/legal-value-unit';
 import {
   legalValuesFigureStyle,
   legalValuesFooterStyle,
@@ -213,10 +214,28 @@ export default function OfficeLegalValuesPage() {
     }
   }
 
+  /**
+   * 🔴 WALK 2 ROW 55 — «القيمة القانونية بلا وحدة (٧ ماذا؟)», AND THIS IS THE SIBLING SCREEN.
+   *
+   * She read it on `/provider-legal-values`; this is the office's own register of the three
+   * figures the instrument defers to it, and it printed the numeral alone for the same reason —
+   * `row.kind` was on the wire and the function never read it. ⛔ Fixing one of the two would
+   * leave the next reader with two registers that state a figure differently.
+   *
+   * ⚠️ ONE IMPLEMENTATION: `figureWithUnit` is the shared mapping, and `MONEY_JOD` branches ahead
+   * of it because `formatMoney` writes the currency itself.
+   */
   function figureOf(row: LegalValueRow): string {
     if (row.dateValue !== null) return formatDate(row.dateValue, language);
     if (row.numericValue === null) return '—';
-    return formatNumber(Number(row.numericValue), language);
+    if (row.kind === 'MONEY_JOD') {
+      return formatMoney(row.numericValue, language);
+    }
+    return figureWithUnit(
+      formatNumber(Number(row.numericValue), language),
+      row.kind,
+      t,
+    );
   }
 
   return (
