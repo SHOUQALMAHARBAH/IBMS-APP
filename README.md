@@ -1134,7 +1134,34 @@ npm run db:seed   # per-office roles + the global permission catalogue — RBAC 
 npm run dev
 ```
 
-### Dev DB vs. test DB
+#### 🔴 `node_modules/@ibms/db` IS A JUNCTION INTO `packages/db` — NEVER RECURSIVELY DELETE THROUGH IT
+
+A workspace install links `@ibms/db` at the package it names, so on Windows
+`node_modules/@ibms/db` is a **junction whose target is `packages/db`** (`Get-Item … | LinkType`
+reads `Junction`). ⟶ **`node_modules` is not a leaf: anything that deletes through it deletes
+source.**
+
+Measured on 2026-12-24: a scratch worktree was given a `node_modules` symlink pointing at this
+repository's real one, and `git worktree remove --force` — which deletes recursively, and treats a
+reparse point as a directory — walked through the link, into `@ibms/db`, and **emptied
+`packages/db`: 270 files, including `schema.prisma`, every migration and the seed.** ⚠️
+`node_modules` itself survived with all 643 entries, so nothing failed to resolve and no build
+broke; the only symptom was a folder somebody looked at.
+
+```bash
+# ⛔ never
+ln -s "$PWD/node_modules" /tmp/scratch-worktree/node_modules
+git worktree remove --force /tmp/scratch-worktree
+
+# ✅ either install inside the worktree, or unlink BEFORE removing it
+rm /tmp/scratch-worktree/node_modules      # unlinks; does NOT follow
+git worktree remove --force /tmp/scratch-worktree
+```
+
+`npm run check:no-deleted-schema` is the net under this: a commit deleting the schema, a migration
+or the seed fails by name. ⛔ It is not the fix — the rule above is.
+
+## Dev DB vs. test DB
 
 Two separate local Postgres instances, never the same database:
 
