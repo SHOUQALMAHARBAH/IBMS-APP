@@ -4103,76 +4103,76 @@ enum ClaimPapersEventKind {
 /// validate against coverage in force AT THE LOSS DATE (data-model rule) —
 /// resolve via PolicySchedule.effectiveFrom/effectiveTo, not Policy alone.
 model Claim {
-  id                         String             @id @default(uuid())
+  id                           String             @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId             String             @default(dbgenerated())
-  organization               Organization       @relation(fields: [organizationId], references: [id])
-  policyId                   String
-  policy                     Policy             @relation("ClaimPolicy", fields: [policyId], references: [id])
-  customerId                 String
-  customer                   Customer           @relation("ClaimCustomer", fields: [customerId], references: [id])
+  organizationId               String             @default(dbgenerated())
+  organization                 Organization       @relation(fields: [organizationId], references: [id])
+  policyId                     String
+  policy                       Policy             @relation("ClaimPolicy", fields: [policyId], references: [id])
+  customerId                   String
+  customer                     Customer           @relation("ClaimCustomer", fields: [customerId], references: [id])
   /// Multi-tenancy Phase 1 step 5 — unique WITHIN an Organization, not across
   /// the platform. A bare @unique here is not only a functional bug (two
   /// offices legitimately produce the same value); it leaks across tenants on
   /// its own — a uniqueness-violation error confirms the value already exists
   /// for SOMEONE, with no row ever returned. See @@unique below.
-  claimNumber                String?
-  status                     ClaimStatus        @default(REPORTED)
-  lossDate                   DateTime
-  lossLocation               String?
-  causeOfLoss                String?
+  claimNumber                  String?
+  status                       ClaimStatus        @default(REPORTED)
+  lossDate                     DateTime
+  lossLocation                 String?
+  causeOfLoss                  String?
   /// MESSAGE 74 ROW 7g — the CATEGORY the narrative above is registered under, a `LossCause.code`.
   ///
   /// ⚠️ A CODE RATHER THAN A RELATION, which is how every other reference value on a record here
   /// is stored (`Customer.nationality` is an ISO code, `PaymentChannel.bankName` a name): a
   /// retired cause must go on reading correctly on every claim already registered under it, and a
   /// foreign key to a row that may be retired puts the register in the claim's read path.
-  causeOfLossCode            String?
-  estimatedLoss              Decimal            @db.Decimal(18, 3)
-  isThirdPartyInvolved       Boolean            @default(false)
-  isLargeClaim               Boolean            @default(false) // requires second approver
-  insurerClaimReference      String?
-  followUpAlertThresholdDays Int                @default(9)
-  classification             DataClassification @default(HIGHLY_CONFIDENTIAL) // medical/health claim data
+  causeOfLossCode              String?
+  estimatedLoss                Decimal            @db.Decimal(18, 3)
+  isThirdPartyInvolved         Boolean            @default(false)
+  isLargeClaim                 Boolean            @default(false) // requires second approver
+  insurerClaimReference        String?
+  followUpAlertThresholdDays   Int                @default(9)
+  classification               DataClassification @default(HIGHLY_CONFIDENTIAL) // medical/health claim data
   /// DISCARD (Class B piece 1) — raised in error, never took effect, cannot advance.
   ///
   /// Three columns that are set together or not at all, enforced by a CHECK: a discarded row with no
   /// reason is the shape every other retirement in this system refuses, and the mandatory reason is the
   /// only part a person cannot reconstruct later. Nothing is deleted and nothing is rewritten — the row
   /// stays visible, marked.
-  discardedAt                DateTime?
-  discardedByUserId          String?
-  discardedReason            String?
+  discardedAt                  DateTime?
+  discardedByUserId            String?
+  discardedReason              String?
   /// MODULE 10 — THE OLD WORD, kept. Filled once by the mapping migration with the state the claim
   /// was in before the light states; NULL on every claim reported after it. The figures read it:
   /// an old settlement counts only where the claim had been SETTLED or CLOSED, which is exactly
   /// the set they counted before.
-  statusBeforeModule10       ClaimStatus?
+  statusBeforeModule10         ClaimStatus?
   /// MODULE 10 (decision 223/3) — the employee responsible for this claim: whoever reported it,
   /// until someone holding `claim.reassign` passes it on with a reason. ⛔ NULL on a claim that
   /// predates the column; the screen says so and nothing guesses.
-  responsibleUserId          String?
+  responsibleUserId            String?
   /// The day the office sent the claim to the company — the start of the company's agreed period.
-  sentToCompanyOn            DateTime?          @db.Date
+  sentToCompanyOn              DateTime?          @db.Date
   /// MODULE 10 (decision 223/1) — the day the company held the papers COMPLETE. Its own field:
   /// the fourteen days are counted from here, and while it is NULL they do not start. Kept in
   /// step with the latest `ClaimPapersEvent`; a later request for papers empties it again.
-  papersCompleteOn           DateTime?          @db.Date
+  papersCompleteOn             DateTime?          @db.Date
   /// Where `followUpAlertThresholdDays` came from when the claim began: the company's agreement
   /// or the office's own figure. NULL on a claim that predates the column.
-  responsePeriodSource       String?
+  responsePeriodSource         String?
   /// Written when a claim is closed before the customer was told of a decision.
-  closedReason               String?
+  closedReason                 String?
   /// Decision 229 answer 5 — closed with a written reason because the customer could not be
   /// reached. Reads «أُغلقت بلا تبليغ العميل»; a CHECK keeps the reason beside it.
-  closedWithoutTellingCustomer Boolean          @default(false)
+  closedWithoutTellingCustomer Boolean            @default(false)
   /// Since when the company is late answering — written by the follow-up sweep with the alert it
   /// raises and emptied when the alert resolves. A column so the LIST can put late claims first
   /// across pages; the record itself computes lateness on read.
-  lateSince                  DateTime?
-  createdAt                  DateTime           @default(now())
-  updatedAt                  DateTime           @updatedAt
+  lateSince                    DateTime?
+  createdAt                    DateTime           @default(now())
+  updatedAt                    DateTime           @updatedAt
 
   companyDecisions   ClaimCompanyDecision[]
   customerNotices    ClaimCustomerNotice[]
