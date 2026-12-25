@@ -3911,6 +3911,12 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `insUnlinkConfirmButton` | ملفُّ شركةِ التأمين — فكُّ الربط | تأكيد فكّ الربط |
 | `insUnlinkError` | ملفُّ شركةِ التأمين — فكُّ الربط | تعذّر فكّ الربط — حاول مرة أخرى. |
 
+### جملةُ رفض — الربطُ بشركةٍ غيرِ مفعَّلة
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `REGISTERED_COMPANY_NOT_ACTIVE` (`drRegisteredCompanyNotActive`) | This registered insurance company is not active on the platform, so it cannot receive requests through the portal. Keep the record as the office's own until the company is active again. | **«هذه الشركة المسجَّلة غير مفعَّلة على المنصّة الآن، فلا تستلم الطلبات عبر البوابة. أبقِ السجل على تسجيل مكتبك إلى أن تُفعَّل الشركة.»** |
+
 ### مرجعُ القيمةِ القانونية
 
 | المفتاح | الموضع | النصّ |

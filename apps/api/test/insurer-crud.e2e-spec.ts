@@ -1233,6 +1233,31 @@ describe('register entry 36 — a linked record is read-only ON THE SERVER, not 
       'NOT_A_REGISTERED_INSURANCE_COMPANY',
     );
 
+    // THE PICKER OFFERS ACTIVE COMPANIES ONLY, AND THE SERVER REFUSES THE REST BY NAME. The same
+    // company is refused while suspended and accepted the moment it is active again — a boundary
+    // with a fixture on each side, on one row.
+    await rawPrisma.organization.update({
+      where: { id: company.id },
+      data: { status: 'SUSPENDED' },
+    });
+    const inactive = await request(app!.getHttpServer())
+      .post(`/insurers/${insurerId}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ insuranceCompanyId: company.id })
+      .expect(422);
+    expect((inactive.body as { code?: string }).code).toBe(
+      'REGISTERED_COMPANY_NOT_ACTIVE',
+    );
+    const still = await rawPrisma.insurer.findUniqueOrThrow({
+      where: { id: insurerId },
+      select: { insuranceCompanyId: true },
+    });
+    expect(still.insuranceCompanyId).toBeNull();
+    await rawPrisma.organization.update({
+      where: { id: company.id },
+      data: { status: 'ACTIVE' },
+    });
+
     await request(app!.getHttpServer())
       .post(`/insurers/${insurerId}/company-link`)
       .set(bearer(admin.accessToken))

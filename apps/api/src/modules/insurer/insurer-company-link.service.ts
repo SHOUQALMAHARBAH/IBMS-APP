@@ -76,13 +76,28 @@ export class InsurerCompanyLinkService {
      */
     const company = await this.prisma.client.organization.findUnique({
       where: { id: insuranceCompanyId },
-      select: { id: true, type: true },
+      select: { id: true, type: true, status: true },
     });
     if (!company || company.type !== 'INSURANCE_COMPANY') {
       throw new UnprocessableEntityException(
         refusal(
           'NOT_A_REGISTERED_INSURANCE_COMPANY',
           `${insuranceCompanyId} is not an insurance company registered on this platform. Only a registered insurance company can answer for its own published details.`,
+        ),
+      );
+    }
+
+    /*
+     * THE SERVER REFUSES WHAT THE PICKER DOES NOT OFFER. `registeredCompanies` lists ACTIVE companies
+     * only, and this check asked for the type alone — so an id typed by hand (or kept from a list read
+     * before the company was suspended) linked an office to a company that cannot sign in, and every
+     * request sent through the portal after that would have reached nobody.
+     */
+    if (company.status !== 'ACTIVE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'REGISTERED_COMPANY_NOT_ACTIVE',
+          `This registered insurance company is not active on the platform, so it cannot receive requests through the portal. Keep the record as the office's own until the company is active again.`,
         ),
       );
     }

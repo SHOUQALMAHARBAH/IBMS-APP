@@ -138,6 +138,8 @@ registered locally by an office keeps the download route».
 
 **السؤال:** لا سؤال — مسجَّلٌ لتعرفي ما سترَين في المشية.
 
+**الجواب (٢٥ كانون الأول ٢٠٢٦، رسالة المنسّق):** «Question 12 stands as you built it.»
+
 ## ١٣ — الإشعارُ يصلُ المُرسِلَ وحدَه
 
 القرار ٢١٢/أ: «the employee who sent the request is notified».
@@ -188,3 +190,5 @@ registered locally by an office keeps the download route».
 **ما بنيتُه:** لم أمنح شيئاً ولم أسحب شيئاً. الشاشةُ تظهرُ لمن يحملُ الصلاحيةَ اليوم، ومنهم مديرُ المكتبِ الحقيقيّ. سحبُ صلاحيةٍ من دورٍ في مكتبٍ حقيقيٍّ قرارٌ ليس لي، وهو يمسُّ ما بُني وأُقِرّ.
 
 **السؤال:** هل تبقى الصلاحيتان عند مديرِ المكتب (فيربطُ مكتبُه بشركةٍ مسجَّلةٍ من يومِه الأوّل)، أم تُسحَبان من الأدوارِ القائمةِ ومن قالبِ المكتبِ الجديد، فلا يحملُهما أحدٌ حتى يمنحَهما مديرُ المكتبِ بنفسِه؟
+
+**الجواب (٢٥ كانون الأول ٢٠٢٦، رسالة المنسّق):** «the two link codes stay with the roles that hold them today, the office administrator included. The message described them wrongly; what is built is the reference. Grant and withdraw nothing.» — فالمبنيُّ هو المرجع، ولم يُمنَح ولم يُسحَب شيء.
