@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 518 |
-| distinct fields | 359 |
+| text controls on screens | 516 |
+| distinct fields | 357 |
 | decided `pick-list ✓` (done) | 94 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 263 |
+| decided `free text` | 261 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -154,7 +154,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `fbCommentsLabel` | free text | /feedback | what the customer actually said — the whole content of a feedback record, and the one field on that screen no list could contain |
 | `fbContextLabel` | pick-list ✓ | /feedback | already a pick-list, fed from data |
 | `fbScoreLabel` | free text | /feedback | a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more furniture than the field is worth, and the bound is already enforced by the api |
-| `file` | free text | components/claim/ClaimFollowRecord | a FILE picker on the claim record (the company's paper, or a paper for the claim); the browser's own control, named `file` on the wire, and it holds no typed value at all. |
 | `fullName` | free text | /provider-offices · /signup | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `iafAuditPeriodFieldLabel` | free text | components/compliance/AuditFindingControls | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `iafFindingLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -218,12 +217,12 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m10DecisionKind` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list, fed from data |
 | `m10HoFrom` | pick-list ✓ | /settings/claims | already a pick-list, fed from data |
 | `m10HoTo` | pick-list ✓ | /settings/claims | already a pick-list, fed from data |
-| `m10LateOnlyLabel` | pick-list ✓ | /claims | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m10MineOnlyLabel` | pick-list ✓ | /claims | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m10PaperFor` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list, fed from data |
 | `m10PaperTitle` | free text | /settings/claims | the NAME of a paper the office requires for a line of insurance — the office writes its own list (module 10 item 11), so the title is the office's words. |
 | `m10ReassignReason` | free text | /settings/claims | why a claim passes to another employee — a written reason of ten characters, prose by nature (decision 223/3). |
 | `m10ReassignTo` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list, fed from data |
+| `m10ResponseFilterLabel` | pick-list ✓ | /claims | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m10SetPaperLine` | pick-list ✓ | /settings/claims | already a pick-list, fed from data |
 | `m10StaleLabel` | free text | /settings/claims | the office's own number of days after which a claim reads «راكد» (decision 188) — a number box; no figure is offered because the office owns it. |
 | `m10ToldAt` | free text | components/claim/ClaimFollowRecord | the date AND TIME the customer was told (a `datetime-local` box, which this census reads as text); the stamp of decision 43's «يُختم تبليغ العميل بوقته». |
@@ -249,7 +248,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m6CapGeneral` | free text | components/module6/CapitalSplitSection | a money amount in dinars — the office's own split of its ONE recorded paid-up capital between general and life (v5 field 45). ⛔ Never a list and never pre-filled: the brief's own words are «never guess the split». |
 | `m6CapLife` | free text | components/module6/CapitalSplitSection | a money amount in dinars — the office's own split of its ONE recorded paid-up capital between general and life (v5 field 45). ⛔ Never a list and never pre-filled: the brief's own words are «never guess the split». |
 | `m6CnEnds` | free text | components/module6/PlacementFollowUpSection | an instant, by hour and minute — when a cover note starts and ends (module 6 item 14). Every instant is a possible value; the browser's own date-and-time control is the picker. |
-| `m6CnFile` | free text | components/module6/PlacementFollowUpSection | not a typed value at all — the file chooser for the stamped cover note. It reaches this census because it is an input inside a `Field`. |
 | `m6CnNumber` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
 | `m6CnStarts` | free text | components/module6/PlacementFollowUpSection | an instant, by hour and minute — when a cover note starts and ends (module 6 item 14). Every instant is a possible value; the browser's own date-and-time control is the picker. |
 | `m6ConfirmHow` | pick-list ✓ | components/module6/QuotationValiditySection | already a pick-list, fed from data |

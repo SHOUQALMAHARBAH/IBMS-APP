@@ -1,5 +1,6 @@
 'use client';
 
+import { claimNumberOrReference } from '../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
 import {
   listClaimsForPolicy,
@@ -24,7 +25,11 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { formatDate } from '../../lib/i18n/format';
 import { Badge } from '../ui';
-import { cfListRowStyle, cfListStyle, cfRowStyle } from '../claim/claim-follow.styles';
+import {
+  cfListRowStyle,
+  cfListStyle,
+  cfRowStyle,
+} from '../claim/claim-follow.styles';
 import { NotifyClaimForm } from '../claim/NotifyClaimForm';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
@@ -145,9 +150,7 @@ export function ClaimSection({ opportunityId, canNotify, canFollowUp }: Props) {
             void runClaimFollowUpSweep()
               .then(() => load())
               .catch((err) =>
-                setFormError(
-                  actionErrorText(err, t, 'claimSweepError'),
-                ),
+                setFormError(actionErrorText(err, t, 'claimSweepError')),
               )
               .finally(() => setBusy(false));
           }}
@@ -181,10 +184,12 @@ export function ClaimSection({ opportunityId, canNotify, canFollowUp }: Props) {
           {rows.map((c) => (
             <li key={c.id} style={cfListRowStyle} data-policy-claim={c.id}>
               <span style={cfRowStyle}>
-                <a href={`/claims/${c.id}`} data-testid={`policy-claim-open-${c.id}`}>
+                <a
+                  href={`/claims/${c.id}`}
+                  data-testid={`policy-claim-open-${c.id}`}
+                >
                   <bdi>
-                    {c.claimNumber ??
-                      c.insurerClaimReference ??
+                    {claimNumberOrReference(c) ??
                       t('claimsDetailHeadingByLoss', {
                         at: formatDate(c.lossDate, language),
                       })}
@@ -193,9 +198,13 @@ export function ClaimSection({ opportunityId, canNotify, canFollowUp }: Props) {
                 <Badge tone={c.follow?.late ? 'warning' : 'neutral'}>
                   {t(ENUM_LABEL.ClaimStatus[c.status])}
                 </Badge>
-                {c.follow?.late ? <Badge tone="warning">{t('m10LateBadge')}</Badge> : null}
+                {c.follow?.late ? (
+                  <Badge tone="warning">{t('m10LateBadge')}</Badge>
+                ) : null}
               </span>
-              <span>{c.follow?.responsible?.name ?? t('m10NoResponsible')}</span>
+              <span>
+                {c.follow?.responsible?.name ?? t('m10NoResponsible')}
+              </span>
             </li>
           ))}
         </ul>

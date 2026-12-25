@@ -1,5 +1,6 @@
 'use client';
 
+import { FileChoice } from '../ui/FileChoice';
 import { useState, type ReactNode } from 'react';
 import {
   closeClaim,
@@ -11,7 +12,6 @@ import {
   recordClaimDecision,
   recordClaimPapersAsked,
   recordClaimPapersComplete,
-  resolveClaimFollowUpAlert,
   sendClaimToCompany,
   tellClaimCustomer,
   uploadClaimPaper,
@@ -94,7 +94,6 @@ export interface ClaimFollowAbilities {
   canClose: boolean;
   canDiscard: boolean;
   /** `claim.followup.manage` — closes a follow-up alert the nightly sweep raised. */
-  canFollowUp: boolean;
   /** `claim.required-papers.manage` — the «write the list» link is offered only to its holder. */
   canEditRequiredPapers: boolean;
 }
@@ -109,6 +108,8 @@ type PanelKind =
   | 'correct'
   | 'tell'
   | 'close'
+  /** Decision 229 answer 5 — closing when the customer could not be reached. */
+  | 'closeUnreached'
   | 'reassign'
   | 'adjuster'
   | 'upload';
@@ -145,6 +146,7 @@ const PANEL_HEADING: Record<PanelKind, TranslationKey> = {
   correct: 'm10ActCorrectDecision',
   tell: 'm10ActTell',
   close: 'm10ActClose',
+  closeUnreached: 'm10ActCloseUnreached',
   reassign: 'm10ActReassign',
   adjuster: 'm10ActAdjuster',
   upload: 'm10ActUpload',
@@ -159,6 +161,7 @@ const PANEL_CODE: Record<PanelKind, string> = {
   correct: 'claim.decision.record',
   tell: 'claim.customer.inform',
   close: 'claim.close',
+  closeUnreached: 'claim.close',
   reassign: 'claim.reassign',
   adjuster: 'claim.adjuster.record',
   upload: 'claim.document',
@@ -268,6 +271,11 @@ export function ClaimFollowRecord({
         });
       } else if (panel === 'close') {
         await closeClaim(id, { reason: value('reason').trim() || undefined });
+      } else if (panel === 'closeUnreached') {
+        await closeClaim(id, {
+          reason: value('reason').trim(),
+          customerNotReached: true,
+        });
       } else if (panel === 'reassign') {
         await reassignClaim(id, {
           toUserId: value('toUserId'),
@@ -300,19 +308,6 @@ export function ClaimFollowRecord({
       setPanel(null);
     } catch (err) {
       setPanelError(actionErrorText(err, t, 'm10ActionError'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function resolveAlert(alertId: string) {
-    setBusy(true);
-    setPageError(null);
-    try {
-      await resolveClaimFollowUpAlert(claim.id, alertId);
-      await onChanged();
-    } catch (err) {
-      setPageError(actionErrorText(err, t, 'claimAlertResolveError'));
     } finally {
       setBusy(false);
     }
@@ -368,6 +363,41 @@ export function ClaimFollowRecord({
       </div>
     );
   }
+
+  /**
+   * DECISION 229 ANSWER 11 — how to reach the customer, for the employee who must tell him.
+   * The api sends the two values only to a holder of `claim.customer.inform`; for anybody else
+   * `customerContact` is null and NOTHING is drawn — not a label with a dash under it, which
+   * would say the customer has no phone.
+   */
+  const contactLines = (testId: string): ReactNode =>
+    file.customerContact ? (
+      <div style={cfTightStackStyle} data-testid={testId}>
+        <p style={cfLineStyle}>
+          {t('m10ContactPhone')}
+          {': '}
+          {file.customerContact.phone ? (
+            <bdi dir="ltr" data-claim-contact="phone">
+              {file.customerContact.phone}
+            </bdi>
+          ) : (
+            t('m10ContactNone')
+          )}
+        </p>
+        <p style={cfLineStyle}>
+          {t('m10ContactEmail')}
+          {': '}
+          {file.customerContact.email ? (
+            <bdi dir="ltr" data-claim-contact="email">
+              {file.customerContact.email}
+            </bdi>
+          ) : (
+            t('m10ContactNone')
+          )}
+        </p>
+        <p style={cfQuietStyle}>{t('m10ContactSource')}</p>
+      </div>
+    ) : null;
 
   const decisionLine = (d: ClaimDecision): ReactNode => (
     <>
@@ -521,38 +551,6 @@ export function ClaimFollowRecord({
               })}
             </Note>
           ) : null}
-          {/*
-            The alert the nightly sweep raised. It closes itself when the company decides; this
-            is how the employee closes it after chasing the company — without the button the
-            bell would carry an item nobody could clear. The words are the ones already shipped.
-          */}
-          {(claim.followUp?.followUpAlerts ?? [])
-            .filter((alert) => alert.resolvedAt === null)
-            .map((alert) => (
-              <div
-                key={alert.id}
-                style={cfRowStyle}
-                data-claim-alert={alert.id}
-              >
-                <span style={cfLineStyle}>
-                  {t('claimFollowUpAlertHeading')} —{' '}
-                  {t('claimFollowUpRaised', {
-                    date: formatDate(alert.triggeredAt, language),
-                  })}
-                </span>
-                {abilities.canFollowUp && !closed ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void resolveAlert(alert.id)}
-                    data-testid="claim-alert-resolve"
-                  >
-                    {t('claimResolveAlertButton')}
-                  </Button>
-                ) : null}
-              </div>
-            ))}
           {file.stale?.isStale ? (
             <Note tone="warning" role="status" data-testid="claim-stale">
               {t('m10StaleLine', { الأيام: file.stale.limitDays ?? 0 })}
@@ -679,7 +677,14 @@ export function ClaimFollowRecord({
                   decision: decision.decision,
                   decidedOn: decision.decidedOn.split('T')[0],
                   approvedAmount: decision.approvedAmount ?? '',
-                  companyReason: decision.companyReason ?? '',
+                  /*
+                   * ⛔ THE COMPANY'S REASON IS NOT CARRIED OVER. A correction is a NEW decision,
+                   * and its reason is the reason for THAT one: a refusal corrected to an approval
+                   * read «موافقة · 1,800» with «الخسارة خارج نطاق التغطية» under it — the
+                   * refusal's reason, on an approval. The box opens empty; the first decision
+                   * keeps its own reason in its own row.
+                   */
+                  companyReason: '',
                 },
               })
             : nextStep === 'AWAIT_COMPANY' ||
@@ -696,6 +701,7 @@ export function ClaimFollowRecord({
 
         <section style={cfCardStyle} data-testid="claim-customer">
           <h3 style={cfHeadingStyle}>{t('m10SecCustomer')}</h3>
+          {contactLines('claim-customer-contact')}
           {decision !== null &&
           !(follow?.customerToldOfDecisionInForce ?? false) ? (
             <Note tone="warning" role="status" data-testid="claim-not-told">
@@ -725,6 +731,27 @@ export function ClaimFollowRecord({
                 blockedBy: decision === null ? 'm10WhyTellNeedsDecision' : null,
                 initial: { channel: 'PHONE' },
               })}
+          {/*
+            DECISION 229 ANSWER 5 — telling the customer is the normal way to close, so this act
+            is the SECOND one here and says when it is for. It exists only while the company has
+            decided and the customer has not been told; it asks for a written reason, and the
+            claim then reads «أُغلقت بلا تبليغ العميل» wherever it is named.
+          */}
+          {claim.status === 'COMPANY_DECIDED' && !claim.discard ? (
+            <div style={cfTightStackStyle} data-testid="claim-close-unreached">
+              <p style={cfQuietStyle}>{t('m10CloseUnreachedWhen')}</p>
+              {act('closeUnreached', abilities.canClose)}
+            </div>
+          ) : null}
+          {follow?.closedWithoutTellingCustomer ? (
+            <Note
+              tone="warning"
+              role="status"
+              data-testid="claim-closed-untold"
+            >
+              {t('m10ClosedUntoldLine')}
+            </Note>
+          ) : null}
         </section>
 
         <section style={cfCardStyle} data-testid="claim-responsible">
@@ -1103,14 +1130,14 @@ export function ClaimFollowRecord({
   const fileBox = (labelKey: TranslationKey, required: boolean) => (
     <Field label={t(labelKey)} name="file" required={required}>
       {(props) => (
-        <TextInput
-          {...props}
+        <FileChoice
+          control={props}
           name="file"
-          type="file"
           required={required}
           accept="application/pdf,image/png,image/jpeg"
-          onChange={(e) => setUpload(e.target.files?.[0] ?? null)}
-          data-testid="claim-field-file"
+          file={upload}
+          onChoose={setUpload}
+          testId="claim-field-file"
         />
       )}
     </Field>
@@ -1130,7 +1157,12 @@ export function ClaimFollowRecord({
     toldAt: t('m10ToldAt'),
     channel: t('m10ToldChannel'),
     whatWasTold: t('m10WhatWasTold'),
-    reason: panel === 'reassign' ? t('m10ReassignReason') : t('m10CloseReason'),
+    reason:
+      panel === 'reassign'
+        ? t('m10ReassignReason')
+        : panel === 'closeUnreached'
+          ? t('m10CloseUnreachedReason')
+          : t('m10CloseReason'),
     toUserId: t('m10ReassignTo'),
     name: t('m10AdjName'),
     firm: t('m10AdjFirm'),
@@ -1209,6 +1241,7 @@ export function ClaimFollowRecord({
       </>
     ) : panel === 'tell' ? (
       <>
+        {contactLines('claim-tell-contact')}
         <Field label={t('m10ToldAt')} name="toldAt" required>
           {(props) => (
             <TextInput
@@ -1252,6 +1285,17 @@ export function ClaimFollowRecord({
       ) : (
         <p style={cfLineStyle}>{t('m10NextClose')}</p>
       )
+    ) : panel === 'closeUnreached' ? (
+      <>
+        <Note tone="warning">
+          {t('m10CloseUnreachedNote')}
+        </Note>
+        {area('reason', 'm10CloseUnreachedReason', {
+          required: true,
+          minLength: 10,
+          hint: t('m10CloseUnreachedHint'),
+        })}
+      </>
     ) : panel === 'reassign' ? (
       <>
         <Field label={t('m10ReassignTo')} name="toUserId" required>

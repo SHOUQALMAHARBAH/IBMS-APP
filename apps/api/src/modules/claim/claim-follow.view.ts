@@ -90,6 +90,8 @@ export interface ClaimFollowFacts {
   /** True when the decision in force is the one the customer was last told of. */
   customerToldOfDecisionInForce: boolean;
   closedReason: string | null;
+  /** Decision 229 answer 5 — closed with a written reason; the customer could not be reached. */
+  closedWithoutTellingCustomer: boolean;
   nextStep: ClaimNextStep | null;
 }
 
@@ -187,6 +189,7 @@ export function claimFollowFacts(
       notices.length > 0 &&
       notices[notices.length - 1].decisionId === inForce.id,
     closedReason: claim.closedReason,
+    closedWithoutTellingCustomer: claim.closedWithoutTellingCustomer,
     nextStep: nextStepFor({
       status: claim.status,
       hasDecisionInForce: inForce !== null,

@@ -197,12 +197,12 @@ export const BOOK_WIDE_SOURCES: {
   href: string;
   severity: NotificationItem['severity'];
 }[] = [
-  {
-    kind: 'claim_followup',
-    permission: 'claim.followup.manage',
-    href: '/opportunities',
-    severity: 'warning',
-  },
+  /*
+   * DECISION 229 ANSWER 12 — `claim_followup` IS NO LONGER A SOURCE. The office reads ONE line,
+   * «مطالبات لم يتم الرد عليها في الوقت المحدد», and it is the day home's own work row
+   * (`claim_company_late`), which opens the late claims themselves. The older alert said the
+   * same thing a second time, in other words, and led to `/opportunities`. Its rows stay.
+   */
   {
     kind: 'aml_alert',
     permission: 'aml.monitor',

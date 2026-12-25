@@ -1,5 +1,6 @@
 'use client';
 
+import { FileChoice } from '../ui/FileChoice';
 import { nullableLegalDisplayName } from '../../lib/i18n/names';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../lib/auth/api-client';
@@ -39,13 +40,15 @@ import {
   m6StackStyle,
 } from './module6.styles';
 
-export const COVER_NOTE_STANDING_KEY: Record<CoverNoteStanding, TranslationKey> =
-  {
-    IN_FORCE: 'm6CnStandingInForce',
-    ENDING_SOON: 'm6CnStandingEndingSoon',
-    ENDED: 'm6CnStandingEnded',
-    NOT_STARTED: 'm6CnStandingNotStarted',
-  };
+export const COVER_NOTE_STANDING_KEY: Record<
+  CoverNoteStanding,
+  TranslationKey
+> = {
+  IN_FORCE: 'm6CnStandingInForce',
+  ENDING_SOON: 'm6CnStandingEndingSoon',
+  ENDED: 'm6CnStandingEnded',
+  NOT_STARTED: 'm6CnStandingNotStarted',
+};
 
 /**
  * 🔴 MODULE 6, PART 3 — what follows the customer's choice, on the opportunity's own file.
@@ -252,7 +255,11 @@ export function PlacementFollowUpSection({
                   <span>
                     {nameOf(q)}
                     {' · '}
-                    {t(kind === 'ACCEPTANCE' ? 'm6LetAcceptance' : 'm6LetApology')}
+                    {t(
+                      kind === 'ACCEPTANCE'
+                        ? 'm6LetAcceptance'
+                        : 'm6LetApology',
+                    )}
                   </span>
                   {letter === null && canManageApp ? (
                     <Button
@@ -288,7 +295,10 @@ export function PlacementFollowUpSection({
                 </div>
                 {letter !== null ? (
                   <>
-                    <p style={m6LetterStyle} data-testid={`letter-body-${q.insurerId}`}>
+                    <p
+                      style={m6LetterStyle}
+                      data-testid={`letter-body-${q.insurerId}`}
+                    >
                       {letter.bodyText}
                     </p>
                     <p style={m6QuietStyle}>
@@ -329,7 +339,9 @@ export function PlacementFollowUpSection({
                 {t(COVER_NOTE_STANDING_KEY[note.standing])}
               </Badge>
               <span>
-                {note.coverNoteNumber ? <bdi>{note.coverNoteNumber}</bdi> : null}{' '}
+                {note.coverNoteNumber ? (
+                  <bdi>{note.coverNoteNumber}</bdi>
+                ) : null}{' '}
                 {t('m6CnLine', {
                   من: formatDateTime(note.startsAt, language),
                   إلى: formatDateTime(note.endsAt, language),
@@ -471,14 +483,14 @@ export function PlacementFollowUpSection({
           </Field>
           <Field label={t('m6CnFile')} name="coverNoteFile" required>
             {(props) => (
-              <TextInput
-                {...props}
+              <FileChoice
+                control={props}
                 name="coverNoteFile"
-                type="file"
                 required
                 accept="application/pdf,image/png,image/jpeg"
-                onChange={(e) => setCnFile(e.target.files?.[0] ?? null)}
-                data-testid="cover-note-file"
+                file={cnFile}
+                onChoose={setCnFile}
+                testId="cover-note-file"
               />
             )}
           </Field>

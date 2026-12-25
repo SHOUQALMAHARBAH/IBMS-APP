@@ -314,19 +314,12 @@ export function runClaimFollowUpSweep(): Promise<ClaimFollowUpScanResult> {
   return apiPost('/claims/follow-up-sweep', {});
 }
 
-/** Process 27 — manually resolve an open follow-up alert (the claim's status
- * is not touched). */
-export function resolveClaimFollowUpAlert(
-  claimId: string,
-  alertId: string,
-): Promise<Claim> {
-  return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/follow-up-alerts/${encodeURIComponent(
-      alertId,
-    )}/resolve`,
-    {},
-  );
-}
+/*
+ * ⛔ NO HELPER FOR `POST /claims/:id/follow-up-alerts/:alertId/resolve`, on purpose. Owner
+ * decision 229 answer 12 took the old follow-up alert and its «حلّ» button off the screens (its
+ * rows stay as history), and `unreachable-routes.py` declares the route in `CLOSED_BY_A_RULING`
+ * and fails if web code addresses it again.
+ */
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // MODULE 10 — FOLLOWING A CLAIM («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223).
@@ -429,6 +422,8 @@ export interface ClaimFollowFacts {
   notices: ClaimNotice[];
   customerToldOfDecisionInForce: boolean;
   closedReason: string | null;
+  /** Decision 229 answer 5 — closed with a written reason; the customer could not be reached. */
+  closedWithoutTellingCustomer?: boolean;
   nextStep: ClaimNextStep | null;
 }
 
@@ -485,6 +480,11 @@ export interface ClaimFile {
     licenceExpired: boolean;
   } | null;
   motorReference: ClaimMotorReferenceRow[] | null;
+  /**
+   * Decision 229 answer 11 — the customer's phone and e-mail, sent ONLY to a holder of
+   * `claim.customer.inform`; `null` (or absent) for everybody else.
+   */
+  customerContact?: { phone: string | null; email: string | null } | null;
 }
 
 // Each path below is written WHOLE, as a template the `unreachable-routes` gate can read: a
@@ -614,7 +614,7 @@ export function recordClaimAdjuster(
 /** Closing. A claim not yet decided needs the reason; a decided one needs the customer told. */
 export function closeClaim(
   claimId: string,
-  input: { reason?: string } = {},
+  input: { reason?: string; customerNotReached?: boolean } = {},
 ): Promise<Claim> {
   return apiPost(`/claims/${encodeURIComponent(claimId)}/closure`, input);
 }

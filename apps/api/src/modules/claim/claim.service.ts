@@ -22,7 +22,6 @@ import { Prisma } from '@ibms/db';
 import type { ClaimStatus } from '@ibms/db';
 import {
   ClaimRepository,
-  type ClaimDocumentInput,
   type ClaimWithContext,
   type CreateThirdPartyClaimantInput,
 } from '../../repositories/claim.repository';
@@ -42,9 +41,7 @@ import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
 import { formatMoney, quantizeMoney } from '../../common/money.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
 import {
-  MEDICAL_REPORT_DOC_TYPE,
   buildDocumentChecklist,
-  claimDocumentAuditSnapshot,
   claimFollowUpAlertAuditSnapshot,
   claimNotificationAuditSnapshot,
   coverageGapMessage,
@@ -64,6 +61,7 @@ import {
   CLAIM_OPEN_STATUSES,
   CLAIM_PIPELINE_PAGE_SIZE,
   CLAIM_STAGE_ALL_OPEN,
+  claimNumberOrReference,
 } from './claim.config';
 import {
   assertDiscardWon,
@@ -74,7 +72,6 @@ import {
 import { DiscardDto } from '../../common/dto/discard.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { NotifyClaimDto } from './dto/notify-claim.dto';
-import type { AttachClaimDocumentsDto } from './dto/attach-claim-documents.dto';
 import type { CloseClaimDto } from './dto/close-claim.dto';
 import type { ListClaimsQueryDto } from './dto/list-claims-query.dto';
 import { LossRatioService } from '../loss-ratio/loss-ratio.service';
@@ -516,7 +513,9 @@ export class ClaimService {
 
     return rows.map((r) => ({
       id: r.id,
-      claimNumber: r.claimNumber,
+      // The number the claim GOES BY — its own, else the company's reference: one name for a
+      // claim on every screen (`claimNumberOrReference`). No field is added to the picker.
+      claimNumber: claimNumberOrReference(r),
       lossDate: r.lossDate.toISOString(),
       customerLegalName: r.customer.legalName,
     }));
@@ -943,85 +942,19 @@ export class ClaimService {
    * gate; a resume re-tries on the next attach). No maker/checker — filing
    * documents is single-actor Claims work.
    */
-  async attachDocuments(
-    id: string,
-    dto: AttachClaimDocumentsDto,
-    actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    const claim = await this.loadVisibleClaim(id, actor);
-    // MODULE 10 — a paper may be noted from the day the claim is reported: the customer often
-    // brings papers before the office sends anything. Only a closed claim takes none.
-    if (claim.status === 'CLOSED') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_CLOSED_TAKES_NO_CHANGE',
-          `Claim ${id} is closed; a closed claim takes no new paper.`,
-        ),
-      );
-    }
-
-    for (const doc of dto.documents) {
-      if (
-        doc.docType === MEDICAL_REPORT_DOC_TYPE &&
-        doc.classification !== 'HIGHLY_CONFIDENTIAL'
-      ) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'CLAIM_MEDICAL_REPORT_NEEDS_TOP_CLASSIFICATION',
-            `A ${MEDICAL_REPORT_DOC_TYPE} is Sensitive Personal Data under PDPL and must be classified HIGHLY_CONFIDENTIAL (got ${doc.classification}).`,
-          ),
-        );
-      }
-    }
-
-    const inputs: ClaimDocumentInput[] = dto.documents.map((d) => ({
-      docType: d.docType,
-      classification: d.classification,
-      fileName: d.fileName,
-      storageRef: d.storageRef,
-      uploadedByUserId: actor.id,
-    }));
-    const created = await this.claims.attachDocuments(id, inputs);
-
-    for (const link of created) {
-      await this.safeAudit({
-        userId: actor.id,
-        action: 'CREATE',
-        entityType: 'ClaimDocument',
-        entityId: link.id,
-        afterValue: claimDocumentAuditSnapshot({
-          claimDocumentId: link.id,
-          documentId: link.document.id,
-          claimId: id,
-          docType: link.docType,
-          category: link.document.category,
-          classification: link.document.classification,
-          uploadedByUserId: link.document.uploadedByUserId,
-        }),
-      });
-    }
-
-    // Ensure the claim is advanced to DOCUMENTATION_IN_PROGRESS with its domain
-    // history row — best-effort (logged, never thrown: the documents are the
-    // authoritative artefact and DOCUMENTATION_IN_PROGRESS is a forward-progress
-    // marker, not a #20-style safety gate). Keyed off the history row being
-    // ABSENT (not off `status === REGISTERED`) so a transition that committed
-    // but whose separate history write then threw is still backfilled on a
-    // later attach.
-    // MODULE 10 — attaching a paper moves no state. «Papers complete» is its own recorded date
-    // (item 9), written by a person who knows the company holds them all.
-    const view = await this.toViewNamed(await this.loadVisibleClaim(id, actor));
-    // The response echoes the whole ClaimView — `documents[].fileName` for
-    // EVERY file on the claim (incl. ones another officer attached) plus the
-    // `causeOfLoss` / `lossLocation` / third-party name — so log it as a
-    // sensitive-data access, the same as `get` / `list`
-    // (sensitive-data-handling.md; the #23 MAJOR fix).
-    await this.auditSensitiveRead(actor, 'Claim', id, true, {
-      view: 'claim-attach-documents',
-      claimId: id,
-      documentsFiled: created.length,
-    });
-    return view;
+  attachDocuments(id: string, dto: unknown, actor: AuthenticatedUser): never {
+    void [dto, actor];
+    /*
+     * DECISION 229 ANSWER 9 — THIS ROUTE IS CLOSED. It filed a paper by a typed storage
+     * reference; a claim's papers are uploaded now, into the encrypted store, through
+     * `POST /claims/:id/papers`. Papers filed here before stay readable on the claim.
+     */
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_DOCUMENT_ROUTE_REPLACED',
+        `Claim ${id}: papers are uploaded on the claim's own «papers» tab; this older route no longer files one. Papers filed through it before stay readable.`,
+      ),
+    );
   }
 
   /**
@@ -1222,6 +1155,9 @@ export class ClaimService {
         due += 1;
         // «لم يتم الرد في الوقت المحدد» — stamped once, so the list can put late claims first.
         await this.follow.markLate(claim.id, now);
+        // Decision 229 answer 12: the stamp above is what the screens read — one line on the
+        // day home, late first in the list. The alert row below is this sweep's own record and
+        // is shown on no screen; it still closes itself when the company answers.
         if (claim.followUpAlerts.length > 0) {
           skippedAlreadyAlerted += 1;
           continue;
@@ -1394,7 +1330,14 @@ export class ClaimService {
     if (claim.status === 'CLOSED') {
       return this.toViewAudited(id, actor, 'claim-closure');
     }
-    if (claim.status === 'COMPANY_DECIDED') {
+    const reason = dto.reason?.trim() ?? '';
+    /*
+     * DECISION 229 ANSWER 5. Telling the customer is the normal way to close. When he cannot
+     * be reached the claim closes with a WRITTEN REASON and says so for ever — never a silent
+     * close, and never «customer told» without its stamp: no notice row is written here.
+     */
+    const withoutTelling = claim.status === 'COMPANY_DECIDED';
+    if (withoutTelling && dto.customerNotReached !== true) {
       throw new UnprocessableEntityException(
         refusal(
           'CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD',
@@ -1402,7 +1345,14 @@ export class ClaimService {
         ),
       );
     }
-    const reason = dto.reason?.trim() ?? '';
+    if (withoutTelling && reason.length < CLAIM_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CLAIM_CLOSURE_WITHOUT_TELLING_NEEDS_REASON',
+          `Claim ${id}: closing a claim whose customer could not be reached needs a written reason of at least ${CLAIM_REASON_MIN_LENGTH} characters.`,
+        ),
+      );
+    }
     if (
       claim.status !== 'CUSTOMER_TOLD' &&
       reason.length < CLAIM_REASON_MIN_LENGTH
@@ -1420,6 +1370,7 @@ export class ClaimService {
       claim.status,
       reason.length > 0 ? reason : null,
       actor,
+      withoutTelling,
     );
     return this.toViewAudited(id, actor, 'claim-closure');
   }
@@ -1437,6 +1388,7 @@ export class ClaimService {
     fromStatus: ClaimStatus,
     closedReason: string | null,
     actor: AuthenticatedUser,
+    closedWithoutTellingCustomer = false,
   ): Promise<void> {
     try {
       await this.workflow.transition({
@@ -1444,7 +1396,13 @@ export class ClaimService {
         entityId: id,
         toStatus: 'CLOSED',
         actorUserId: actor.id,
-        data: { closedReason, lateSince: null },
+        data: {
+          closedReason,
+          lateSince: null,
+          ...(closedWithoutTellingCustomer
+            ? { closedWithoutTellingCustomer: true }
+            : {}),
+        },
       });
     } catch (err) {
       const now = await this.loadVisibleClaim(id, actor);

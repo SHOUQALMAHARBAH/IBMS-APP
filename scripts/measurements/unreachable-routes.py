@@ -70,12 +70,17 @@ CLOSED_BY_A_RULING = {
     ('POST', 'claims/*/assessment/decision'): 'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
     ('POST', 'claims/*/settlement'): 'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
     ('POST', 'claims/*/settlement/second-approve'): 'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
-    # NOT closed, and said so: the description-only document row that predates the encrypted
-    # store. A paper is attached through `POST /claims/:id/papers` now, which carries the file;
-    # this one stays live with no button until the owner answers question 9 of
-    # `docs/questions-for-owner-module-10.md` (default built: left as it is, offered nowhere).
+    # CLOSED 2026-12-25 by owner decision 229 answer 9 («Yes: close the old route with a named
+    # refusal»). Until then this entry read «NOT closed, and said so … question 9 of the module
+    # 10 paper»; the question is answered and the route answers its refusal with its body unread.
     ('POST', 'claims/*/documents'):
-        'superseded by POST /claims/:id/papers — question 9 of the module 10 paper',
+        'CLAIM_DOCUMENT_ROUTE_REPLACED — a paper is uploaded through `POST /claims/:id/papers`',
+    # NOT closed — live, and offered nowhere BY THE RULING. Owner decision 229 answer 12: the old
+    # follow-up alert and its button «حلّ» go from the screens and its rows stay as history. The
+    # route still resolves a row (the api's own tests drive it); what the ruling removed is the
+    # button, so a button that comes back fails here by name.
+    ('POST', 'claims/*/follow-up-alerts/*/resolve'):
+        'decision 229 answer 12 — the alert and «حلّ» are off the screens; the rows are history',
 }
 
 TEMPLATE = re.compile(r'\$\{[^{}]*\}')

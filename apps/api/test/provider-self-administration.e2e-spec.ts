@@ -299,7 +299,7 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * (`toBeGreaterThanOrEqual`) would have been the easy edit and the wrong one: it would stop
      * catching the thing the brief said to stop on.
      *
-     * MODULE 0-ب, DECISION 36 — 229 -> 230. ONE code minted,
+     * MODULE 0-ب, DECISION 36 — the catalogue went from 229 to 230. ONE code minted,
      * `conflict-of-interest.register.read`, and it reaches BRANCH_DEPARTMENT_MANAGER alone: the
      * owner's words were "the OFFICE MANAGER as the shipped TEMPLATE DEFAULT", and MEASURED against
      * the seeded grid there is no role of that name, so the manager role in this product is what

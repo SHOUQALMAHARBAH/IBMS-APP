@@ -31,6 +31,7 @@
  * when what is true is that the read failed is decision 170's own defect.
  */
 
+import { claimName, claimStateKey } from '../../lib/claim/claim-name';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -243,9 +244,7 @@ export function CustomerClaimsPane({ customerId }: { customerId: string }) {
           {(rows ?? []).map((r) => (
             <tr key={r.id}>
               <Td>
-                <a href={`/claims/${r.id}`}>
-                  {r.claimNumber ?? t('claimsQueueNoNumberYet')}
-                </a>
+                <a href={`/claims/${r.id}`}>{claimName(r, t)}</a>
               </Td>
               {/* MODULE 10 Part 3 — the customer's claims say WHICH company holds each one, who in
                   the office is responsible for it, and whether the company is late answering. */}
@@ -262,7 +261,7 @@ export function CustomerClaimsPane({ customerId }: { customerId: string }) {
               </Td>
               <Td>{r.policyNumber ?? t('policiesNoNumberYet')}</Td>
               <Td data-customer-claim-state={r.status}>
-                {t(ENUM_LABEL.ClaimStatus[r.status])}
+                {t(claimStateKey(r))}
                 {r.follow?.late ? ` · ${t('m10LateBadge')}` : ''}
               </Td>
               <Td>{r.follow?.responsible?.name ?? t('m10NoResponsible')}</Td>
@@ -348,9 +347,7 @@ export function CustomerComplaintsPane({ customerId }: { customerId: string }) {
                 back to ITSELF rather than crashing the pane — the `vendorTypeWord` precedent,
                 where the raw value was the correct answer to a value the enum does not carry.
               */}
-              <Td>
-                {complaintStatusWord(r.status, t)}
-              </Td>
+              <Td>{complaintStatusWord(r.status, t)}</Td>
               <Td>{r.responsibleEmployeeName ?? t('commonEmptyField')}</Td>
             </tr>
           ))}

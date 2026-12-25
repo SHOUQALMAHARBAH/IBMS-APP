@@ -3959,6 +3959,8 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `CLAIM_CLOSED_TAKES_NO_CHANGE` (`drClaimClosedTakesNoChange`) | The claim is closed, and a closed claim takes no change. | **«المطالبة مغلقة، والمطالبة المغلقة لا تقبل أيّ تعديل.»** |
 | `CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD` (`drClaimClosureNeedsCustomerTold`) | The company has decided and the customer has not been told yet. Record telling the customer, then close the claim. | **«قرّرت الشركة ولم يُبلَّغ العميل بعد. سجِّل تبليغ العميل ثم أغلق المطالبة.»** |
 | `CLAIM_CLOSURE_NEEDS_REASON` (`drClaimClosureNeedsReason`) | Closing a claim before the company has decided needs a written reason of at least ten characters. | **«إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.»** |
+| `CLAIM_CLOSURE_WITHOUT_TELLING_NEEDS_REASON` (`drClaimClosureWithoutTellingNeedsReason`) | Closing a decided claim whose customer could not be reached needs a written reason of at least ten characters (decision 229 answer 5). | **«إغلاق المطالبة بلا تبليغ العميل يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.»** |
+| `CLAIM_DOCUMENT_ROUTE_REPLACED` (`drClaimDocumentRouteReplaced`) | The older route that filed a paper by a typed reference is closed (decision 229 answer 9); papers are uploaded on the record. | **«أوراق المطالبة تُرفَع من تبويب «الأوراق» في سجلّ المطالبة. الأوراق المسجَّلة سابقاً باقية ومقروءة.»** |
 | `CLAIM_ALREADY_SENT_TO_COMPANY` (`drClaimAlreadySentToCompany`) | This claim was already sent to the company. | **«أُرسلت هذه المطالبة إلى الشركة من قبل.»** |
 | `CLAIM_DATE_IN_FUTURE` (`drClaimDateInFuture`) | The date is after today. Record what has already happened. | **«التاريخ بعد اليوم. سجِّل ما حدث فعلاً.»** |
 | `CLAIM_DATE_BEFORE_PREVIOUS_STEP` (`drClaimDateBeforePreviousStep`) | The date is before the step that came before it. Correct the date. | **«التاريخ قبل تاريخ الخطوة التي سبقته. صحِّح التاريخ.»** |
@@ -4238,3 +4240,22 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m10SetPapersRefusalAct` | عرض الأوراق المطلوبة |
 | `m10StaleRefusalAct` | عرض حدّ الركود |
 | `m10HoRefusalAct` | نقل المطالبات إلى موظف آخر |
+| `m10ActCloseUnreached` | أغلق بلا تبليغ العميل |
+| `m10CloseUnreachedWhen` | إذا تعذّر الوصول إلى العميل، تُغلَق المطالبة بسبب مكتوب وتُقرأ «أُغلقت بلا تبليغ العميل». |
+| `m10CloseUnreachedNote` | تبليغ العميل هو الطريق المعتاد للإغلاق. استعمل هذا الإغلاق فقط حين يتعذّر الوصول إليه، وسيبقى ظاهراً في السجلّ وفي القائمة أن العميل لم يُبلَّغ. |
+| `m10CloseUnreachedReason` | لماذا تعذّر تبليغ العميل؟ |
+| `m10CloseUnreachedHint` | مطلوب (10 أحرف على الأقل): ما الذي جُرِّب للوصول إليه. |
+| `m10ClosedUntoldLine` | أُغلقت هذه المطالبة بلا تبليغ العميل. |
+| `m10StateClosedUntold` | أُغلقت بلا تبليغ العميل |
+| `m10ContactPhone` | هاتف العميل |
+| `m10ContactEmail` | بريد العميل الإلكتروني |
+| `m10ContactNone` | غير مسجَّل في ملف العميل |
+| `m10ContactSource` | يُقرأ من ملف العميل عند فتح المطالبة. |
+| `m10ResponseFilterLabel` | ردّ الشركة |
+| `m10ResponseFilterAll` | الكل |
+| `m10StageAllOpen` | كل المفتوحة |
+| `m10StaleUndecided` | لم يحدّد مكتبك حدّ الركود بعد، فلا تُوسَم أيّ مطالبة بأنها راكدة. |
+| `m10SetRemove` (reworded, decision 229 picture 7) | أزِلها من القائمة |
+| `m10SetRemoveAria` (reworded) | أزِل «{الورقة}» من القائمة |
+| `navOpenMenu` (the phone's menu button, decision 229 picture 3) | القائمة |
+| `navCloseMenu` | أغلق القائمة |

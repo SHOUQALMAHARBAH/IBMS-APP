@@ -43,8 +43,10 @@ describe('the claims strip is derived, never written out', () => {
 
   it('🔴 CLOSED is the only terminal status — a decided claim still leads somewhere', () => {
     expect(CLAIM_TERMINAL_STATUSES).toEqual(['CLOSED']);
+    // Decision 229/5 — `CLOSED` from here is the «could not be reached» close, with its reason.
     expect(WORKFLOW_TRANSITIONS.Claim.COMPANY_DECIDED).toEqual([
       'CUSTOMER_TOLD',
+      'CLOSED',
     ]);
     expect(WORKFLOW_TRANSITIONS.Claim.CUSTOMER_TOLD).toEqual([
       'COMPANY_DECIDED',

@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  claimNumberOrReference,
+  claimStateKey,
+} from '../../../../lib/claim/claim-name';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -114,8 +118,7 @@ export default function ClaimDetailPage() {
           { label: t('navClaims'), href: '/claims' },
           {
             label:
-              claim.claimNumber ??
-              claim.insurerClaimReference ??
+              claimNumberOrReference(claim) ??
               formatDate(claim.lossDate, language),
           },
         ]
@@ -126,12 +129,11 @@ export default function ClaimDetailPage() {
 
   return (
     <main style={pageStackStyle}>
-
-      {claim === null && !loadError ? <SkeletonList rows={4} label={t('commonLoading')} /> : null}
-
-      {loadError ? (
-        <ErrorState title={loadError} />
+      {claim === null && !loadError ? (
+        <SkeletonList rows={4} label={t('commonLoading')} />
       ) : null}
+
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {claim ? (
         /*
@@ -162,38 +164,35 @@ export default function ClaimDetailPage() {
             state, and the loss date is it. There is nothing to disambiguate against on a detail
             page, and a person recognises a date.
           */
-          monogram={(claim.claimNumber ?? claim.insurerClaimReference ?? '—')
-            .trim()
-            .slice(0, 2)}
+          monogram={(claimNumberOrReference(claim) ?? '—').trim().slice(0, 2)}
           name={
-            (claim.claimNumber ?? claim.insurerClaimReference)
+            claimNumberOrReference(claim) !== null
               ? t('claimsDetailHeading', {
-                  name: claim.claimNumber ?? claim.insurerClaimReference ?? '',
+                  name: claimNumberOrReference(claim) ?? '',
                 })
               : t('claimsDetailHeadingByLoss', {
                   at: formatDate(claim.lossDate, language),
                 })
           }
           status={{
-            label: t(ENUM_LABEL.ClaimStatus[claim.status]),
-            tone:
-              claim.follow?.late
-                ? 'warning'
-                : claim.status === 'CLOSED'
-                  ? 'neutral'
-                  : 'info',
+            label: t(claimStateKey(claim)),
+            tone: claim.follow?.late
+              ? 'warning'
+              : claim.status === 'CLOSED'
+                ? 'neutral'
+                : 'info',
           }}
           facts={[
             {
               label: t('m10ColCompany'),
               value: claim.follow
-                ? nullableLegalDisplayName(
+                ? (nullableLegalDisplayName(
                     {
                       legalName: claim.follow.insurerLegalName,
                       legalNameAr: claim.follow.insurerLegalNameAr,
                     },
                     language,
-                  ) ?? t('commonNameNotResolved')
+                  ) ?? t('commonNameNotResolved'))
                 : t('commonNameNotResolved'),
             },
             {
@@ -250,7 +249,9 @@ export default function ClaimDetailPage() {
           journey={claimJourney(claim.status).map((step) => ({
             label: t(ENUM_LABEL.ClaimStatus[step.stage]),
             state: step.state,
-            note: step.within ? t(ENUM_LABEL.ClaimStatus[step.within]) : undefined,
+            note: step.within
+              ? t(ENUM_LABEL.ClaimStatus[step.within])
+              : undefined,
             /* ⛔ NO `href` — a claim's stages are not places to go; a link here would point
                at the page the reader is already on — walk finding S3's dead control exactly. */
             href: undefined,
@@ -275,7 +276,7 @@ export default function ClaimDetailPage() {
           ]}
           activeTab={tab}
           onSelectTab={(key) => setTab(key as ClaimFollowTab)}
-          tabStripLabel={claim.claimNumber ?? claim.id}
+          tabStripLabel={claimNumberOrReference(claim) ?? claim.id}
         >
           {file ? (
             <ClaimFollowRecord
@@ -290,7 +291,6 @@ export default function ClaimDetailPage() {
                 canAdjuster: hasPermission(user, 'claim.adjuster.record'),
                 canClose: hasPermission(user, 'claim.close'),
                 canDiscard: hasPermission(user, 'claim.discard'),
-                canFollowUp: hasPermission(user, 'claim.followup.manage'),
                 canEditRequiredPapers: hasPermission(
                   user,
                   'claim.required-papers.manage',

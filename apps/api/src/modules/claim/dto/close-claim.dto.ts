@@ -1,4 +1,10 @@
-import { IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * Process 29 — formal claim closure.
@@ -24,4 +30,9 @@ export class CloseClaimDto {
   @IsString()
   @MaxLength(2000)
   reason?: string;
+
+  /** Decision 229 answer 5 — the customer could not be reached; needs the written reason. */
+  @IsOptional()
+  @IsBoolean()
+  customerNotReached?: boolean;
 }

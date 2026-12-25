@@ -958,6 +958,8 @@ for (const width of WIDTHS) {
         correct: null,
         reassign: null,
         close: ar("m10WhyCloseNeedsTold"),
+        // Decision 229 answer 5 — the second way out, for a customer who cannot be reached.
+        closeUnreached: null,
       });
     });
 

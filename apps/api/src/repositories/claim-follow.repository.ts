@@ -41,6 +41,17 @@ export class ClaimFollowRepository {
     return row?.claimResponseDays ?? null;
   }
 
+  /**
+   * Decision 229 answer 11 — the two contact columns of a claim's customer, still ENCRYPTED.
+   * Read from the customer's own row each time; nothing is copied onto the claim.
+   */
+  customerContactEnc(customerId: string) {
+    return this.prisma.client.customer.findUnique({
+      where: { id: customerId },
+      select: { contactPhoneEnc: true, contactEmailEnc: true },
+    });
+  }
+
   /** The office's own «راكد» limit, or null while the office has set none. */
   async officeStaleDays(organizationId: string): Promise<number | null> {
     const row = await this.prisma.client.organization.findUnique({

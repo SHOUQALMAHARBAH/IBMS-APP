@@ -90,6 +90,10 @@ const ALLOWED_RESULT_FIELDS = [
  */
 const ALLOWED_SELECT_COLUMNS = [
   'claimNumber',
+  // Decision 229, picture 2 — read so the RESULT's `claimNumber` can be the number the claim
+  // goes by (its own, else the company's reference). ⛔ It is not a result field: the reader
+  // still receives the four fields above and no fifth.
+  'insurerClaimReference',
   'customer',
   'id',
   'legalName',

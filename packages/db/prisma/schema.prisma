@@ -4164,6 +4164,9 @@ model Claim {
   responsePeriodSource       String?
   /// Written when a claim is closed before the customer was told of a decision.
   closedReason               String?
+  /// Decision 229 answer 5 — closed with a written reason because the customer could not be
+  /// reached. Reads «أُغلقت بلا تبليغ العميل»; a CHECK keeps the reason beside it.
+  closedWithoutTellingCustomer Boolean          @default(false)
   /// Since when the company is late answering — written by the follow-up sweep with the alert it
   /// raises and emptied when the alert resolves. A column so the LIST can put late claims first
   /// across pages; the record itself computes lateness on read.

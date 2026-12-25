@@ -2,7 +2,6 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ClaimService } from './claim.service';
 import { NotifyClaimDto } from './dto/notify-claim.dto';
-import { AttachClaimDocumentsDto } from './dto/attach-claim-documents.dto';
 import { CloseClaimDto } from './dto/close-claim.dto';
 import { ListClaimsQueryDto } from './dto/list-claims-query.dto';
 import { SearchClaimsDto } from './dto/search-claims.dto';
@@ -101,7 +100,7 @@ export class ClaimController {
   @Post(':id/documents')
   attachDocuments(
     @Param('id') id: string,
-    @Body() dto: AttachClaimDocumentsDto,
+    @Body() dto: unknown,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.claims.attachDocuments(id, dto, user);

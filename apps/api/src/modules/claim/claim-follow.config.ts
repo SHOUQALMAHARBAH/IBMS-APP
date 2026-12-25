@@ -419,3 +419,5 @@ export const MOTOR_CLAIM_REFERENCE_CODES = [
 
 /** The permission that alone opens a medical paper. */
 export const CLAIM_MEDICAL_DOCUMENT_READ = 'claim.medical-document.read';
+/** Holds the act of telling the customer — and, with it, sight of his phone and e-mail on the claim. */
+export const CLAIM_CUSTOMER_INFORM = 'claim.customer.inform';

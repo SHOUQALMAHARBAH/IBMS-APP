@@ -210,6 +210,14 @@ test.describe('live — module 10, one act per item', () => {
     await expect(page.getByTestId('claim-decision')).toContainText(
       'الخسارة خارج نطاق التغطية',
     );
+    // ⛔ DECISION 229, PICTURE 1 — the refusal's reason belongs to the refusal. The approval in
+    // force was recorded with no reason, and reads with none; the corrected row keeps its own.
+    const inForce = page.locator('[data-claim-decision="in-force"]');
+    await expect(inForce).toContainText('1,800.000');
+    await expect(inForce).not.toContainText('الخسارة خارج نطاق التغطية');
+    await expect(
+      page.locator('[data-claim-decision="corrected"]'),
+    ).toContainText('الخسارة خارج نطاق التغطية');
   });
 
   test('item 6 — the day home shows the decided claim whose customer was not told, and leads to it', async ({
@@ -451,6 +459,111 @@ test.describe('live — module 10, one act per item', () => {
     await expect(state).toBeVisible();
     const line = state.locator('xpath=ancestor::tr');
     await expect(line).toContainText(/\S/);
+  });
+
+  test('decision 229 answer 11 — the employee who tells the customer is shown his phone and e-mail on the record and in the telling panel; the manager, who may not tell him, is shown neither', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await signInLive(page, 'claims');
+    await open(page, sentId);
+    const contact = page.getByTestId('claim-customer-contact');
+    await expect(contact).toBeVisible();
+    await expect(contact.locator('[data-claim-contact="phone"]')).toBeVisible();
+    await expect(contact.locator('[data-claim-contact="email"]')).toBeVisible();
+    await page.getByTestId('claim-act-tell').first().click();
+    const panel = page.getByTestId('claim-act-panel');
+    await expect(panel.getByTestId('claim-tell-contact')).toBeVisible();
+
+    // The manager reads the same claim and holds no `claim.customer.inform` (item 7 above).
+    await signInLive(page, 'manager');
+    await open(page, sentId);
+    await expect(page.getByTestId('claim-customer')).toBeVisible();
+    await expect(page.getByTestId('claim-customer-contact')).toHaveCount(0);
+    // …and the api did not send it to him either.
+    const api = await apiAs('manager');
+    try {
+      const res = await api.get(`/claims/${sentId}/file`);
+      expect(res.ok()).toBe(true);
+      expect(
+        ((await res.json()) as { customerContact: unknown }).customerContact,
+      ).toBeNull();
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  test('decision 229 answer 5 — a decided claim whose customer cannot be reached closes with a written reason, and reads «أُغلقت بلا تبليغ العميل» on the record and in the list', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await signInLive(page, 'claims');
+    const id = await aSentMotorClaim(page, `تعذّر الوصول إلى العميل ${stamp}`);
+    await doAct(page, 'decision', async (p) => {
+      await p.getByTestId('claim-field-decision').selectOption('APPROVED');
+      await p
+        .locator(
+          '[data-testid="claim-field-decidedOn"] input[data-date-order], input[data-testid="claim-field-decidedOn"]',
+        )
+        .first()
+        .fill(day(0));
+      await p.getByTestId('claim-field-approvedAmount').fill('950');
+    });
+
+    // No reason: the panel stays and says which box.
+    await page.getByTestId('claim-act-closeUnreached').click();
+    const panel = page.getByTestId('claim-act-panel');
+    await panel.getByTestId('claim-act-save').click();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByTestId('claim-field-reason')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await panel
+      .getByTestId('claim-field-reason')
+      .fill('اتصلنا به ثلاث مرات خلال أسبوعين والرقم خارج الخدمة');
+    await panel.getByTestId('claim-act-save').click();
+    await expect(panel).toBeHidden({ timeout: 20_000 });
+
+    await expect(page.locator('[data-record-status]')).toHaveText(
+      'أُغلقت بلا تبليغ العميل',
+    );
+    await expect(page.getByTestId('claim-closed-untold')).toBeVisible();
+    // ⛔ Never «customer told» without its stamp.
+    await expect(page.locator('[data-claim-notice]')).toHaveCount(0);
+
+    await page.goto('/claims?stage=CLOSED');
+    await settleLive(page);
+    await expect(
+      page.locator(`[data-pipeline-row="${id}"] [data-claim-status]`),
+    ).toHaveText('أُغلقت بلا تبليغ العميل');
+  });
+
+  test('decision 229 — the list’s wording, the longest wait first, and one name for a claim on the list and on the customer’s file', async ({
+    page,
+  }) => {
+    await signInLive(page, 'claims');
+    await page.goto('/claims');
+    await settleLive(page);
+    await expect(page.locator('[data-pipeline-row]').first()).toBeVisible();
+    await expect(page.getByLabel('ردّ الشركة')).toBeVisible();
+    await expect(page.getByText('كل المفتوحة').first()).toBeVisible();
+
+    // Late claims: the api's order is longest wait first, and the screen draws them in it.
+    const late = (await claims('claims', '?late=true')) as (ClaimRow & {
+      follow?: { sentToCompanyOn?: string | null };
+    })[];
+    test.skip(late.length < 2, 'the demo holds fewer than two late claims');
+    const sentDays = late.map((c) => c.follow?.sentToCompanyOn ?? '');
+    expect(sentDays, 'the late claims are not longest-wait-first').toEqual(
+      [...sentDays].sort(),
+    );
+    await page.goto('/claims?late=1');
+    await settleLive(page);
+    await expect(page.locator('[data-pipeline-row]').first()).toHaveAttribute(
+      'data-pipeline-row',
+      late[0].id,
+    );
   });
 
   test('item 4 — the three retired codes are still in the matrix, each saying it does nothing today', async ({

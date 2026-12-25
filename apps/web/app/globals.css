@@ -952,6 +952,61 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 }
 
 /*
+ * 🔴 ON A PHONE A LIST'S ROW IS A CARD — decision 229, picture 3.
+ *
+ * A pipeline table of eight columns at 390px showed two of them and scrolled sideways for the
+ * rest, so the reader saw a name and a company and not the state, the days waiting or the act.
+ * Below the design system's 720px breakpoint each row is drawn as a block: the name first, then
+ * one line per column — its heading (from `data-cell-label`, the column's own word) and its
+ * value — and the act last. The headings row is hidden from sight and stays in the accessibility
+ * tree, where it still names the columns.
+ *
+ * ⛔ `!important`, for the reason this file gives twice above: a cell's padding and a row's
+ * display are inline style objects, and an inline declaration beats any stylesheet rule.
+ */
+@media (max-width: 720px) {
+  [data-pipeline-table] {
+    display: block !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  [data-pipeline-table] > thead {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+
+  [data-pipeline-table] > tbody {
+    display: block !important;
+  }
+
+  [data-pipeline-table] > tbody > tr {
+    display: block !important;
+    padding: var(--space-3) !important;
+    border-block-end: 1px solid var(--border-subtle) !important;
+  }
+
+  [data-pipeline-table] > tbody > tr > td {
+    display: block !important;
+    padding: var(--space-1) 0 !important;
+    border: none !important;
+    text-align: start !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  [data-pipeline-table] > tbody > tr > td[data-cell-label]:not([data-cell-label=''])::before {
+    content: attr(data-cell-label) ': ';
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+}
+
+/*
  * 🔴 A DIRECT CHILD WITH NO CELL SPANS THE WHOLE ROW — message 72 item 17, owner decision 199.
  *
  * `Field` is not a `FormCell` and never was, so a `Field` written straight inside a `FormGrid`

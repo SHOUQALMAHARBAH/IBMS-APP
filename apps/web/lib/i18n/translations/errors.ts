@@ -1122,6 +1122,10 @@ export const ERRORS = {
       'المطالبة مغلقة، والمطالبة المغلقة لا تقبل أيّ تعديل.',
     drClaimClosureNeedsCustomerTold:
       'قرّرت الشركة ولم يُبلَّغ العميل بعد. سجِّل تبليغ العميل ثم أغلق المطالبة.',
+    drClaimClosureWithoutTellingNeedsReason:
+      'إغلاق المطالبة بلا تبليغ العميل يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
+    drClaimDocumentRouteReplaced:
+      'أوراق المطالبة تُرفَع من تبويب «الأوراق» في سجلّ المطالبة. الأوراق المسجَّلة سابقاً باقية ومقروءة.',
     drClaimClosureNeedsReason:
       'إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimAlreadySentToCompany:
@@ -2327,6 +2331,10 @@ export const ERRORS = {
       'The claim is closed, and a closed claim takes no change.',
     drClaimClosureNeedsCustomerTold:
       'The company has decided and the customer has not been told yet. Record telling the customer, then close the claim.',
+    drClaimClosureWithoutTellingNeedsReason:
+      'Closing a claim without telling the customer needs a written reason of at least ten characters.',
+    drClaimDocumentRouteReplaced:
+      'A claim’s papers are uploaded from the «papers» tab of the claim record. Papers filed before stay readable.',
     drClaimClosureNeedsReason:
       'Closing a claim before the company has decided needs a written reason of at least ten characters.',
     drClaimAlreadySentToCompany:

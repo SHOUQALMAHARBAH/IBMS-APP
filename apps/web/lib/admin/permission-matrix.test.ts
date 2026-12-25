@@ -173,7 +173,7 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * office, not a platform capability.
      */
     /*
-     * MODULE 0-ب, DECISION 36 — 229 -> 230. `conflict-of-interest.register.read` is ONE new code,
+     * MODULE 0-ب, DECISION 36 — the catalogue went from 229 to 230. `conflict-of-interest.register.read` is ONE new code,
      * and unlike `extend` and `retrieve` above it DOES carry a CRUD verb (`read`). It still lands in
      * the TOGGLE list, for the reason `payment-channel.manage` once did: `familyOf` gives it the
      * family `conflict-of-interest.register`, which has exactly ONE member, and one CRUD verb is not

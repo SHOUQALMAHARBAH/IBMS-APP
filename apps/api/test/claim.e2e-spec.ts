@@ -873,7 +873,14 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
     expect((withAdjuster.body as ClaimBody).status).toBe('SENT_TO_COMPANY');
   });
 
-  it('#25 — files claim documentation from the day the claim is reported, moves no state, and tracks the mandatory checklist', async () => {
+  /*
+   * DECISION 229 ANSWER 9 — THE ROUTE THIS TEST USED TO DRIVE IS CLOSED. It filed a paper by a
+   * typed storage reference; papers are uploaded into the encrypted store now, and that act's
+   * own tests are `module-10.e2e-spec.ts` item 11 (states, the medical code, the checklist).
+   * What is left to assert here is the closure itself: the permission still gates the route,
+   * a holder is answered by name, and nothing is filed.
+   */
+  it('#25 — the old document route is closed: the permission still gates it, a holder is answered CLAIM_DOCUMENT_ROUTE_REPLACED, and nothing is filed', async () => {
     const app = await boot();
     const plc = await makeUser(app, 'clm25-plc', 'PLACEMENT_TECHNICAL_OFFICER');
     const clm = await makeUser(app, 'clm25-officer', 'CLAIMS_OFFICER');
@@ -899,161 +906,41 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
       'Storm ripped roofing sheets off the warehouse.',
     );
 
+    const body = {
+      documents: [
+        {
+          docType: 'photo',
+          classification: 'CONFIDENTIAL',
+          fileName: `site-${tag}.jpg`,
+          storageRef: `s3://claims/${tag}/site`,
+        },
+      ],
+    };
     // a Placement officer holds no claim.document
     await request(app.getHttpServer())
       .post(`/claims/${claimId}/documents`)
       .set(bearer(plc.accessToken))
-      .send({
-        documents: [
-          {
-            docType: 'photo',
-            classification: 'CONFIDENTIAL',
-            fileName: 'p',
-            storageRef: 's',
-          },
-        ],
-      })
+      .send(body)
       .expect(403);
 
-    // a medical_report must be HIGHLY_CONFIDENTIAL
-    const medical = await request(app.getHttpServer())
-      .post(`/claims/${claimId}/documents`)
-      .set(bearer(clm.accessToken))
-      .send({
-        documents: [
-          {
-            docType: 'medical_report',
-            classification: 'CONFIDENTIAL',
-            fileName: 'm.pdf',
-            storageRef: 's3://x/m',
-          },
-        ],
-      })
-      .expect(422);
-    expect((medical.body as { code?: string }).code).toBe(
-      'CLAIM_MEDICAL_REPORT_NEEDS_TOP_CLASSIFICATION',
-    );
-
-    // MODULE 10 — a paper may be noted from the day the claim is REPORTED (the customer often
-    // brings papers before the office sends anything). This used to be a 422 «register first».
-    // first attach: claim_form + photo (property line still needs repair_estimate).
-    // db-test is cumulative — fileNames/refs must be fresh per run.
-    const photoName = `roof-damage-${tag}.jpg`;
-    const photoRef = `s3://claims/${tag}/photo`;
-    const first = await request(app.getHttpServer())
-      .post(`/claims/${claimId}/documents`)
-      .set(bearer(clm.accessToken))
-      .send({
-        documents: [
-          {
-            docType: 'claim_form',
-            classification: 'CONFIDENTIAL',
-            fileName: `claim-form-${tag}.pdf`,
-            storageRef: `s3://claims/${tag}/cf`,
-          },
-          {
-            docType: 'photo',
-            classification: 'CONFIDENTIAL',
-            fileName: photoName,
-            storageRef: photoRef,
-          },
-        ],
-      })
-      .expect(201);
-    const fBody = first.body as ClaimBody;
-    // ⛔ ATTACHING A PAPER MOVES NO STATE — there is no «documentation in progress» any more.
-    expect(fBody.status).toBe('REPORTED');
-    expect(fBody.documents.map((d) => d.docType).sort()).toEqual([
-      'claim_form',
-      'photo',
-    ]);
-    expect(fBody.documentChecklist).toHaveLength(8);
-    expect(fBody.documentationComplete).toBe(false);
-    expect(fBody.missingMandatoryDocuments).toEqual(['repair_estimate']);
-    expect(fBody.statusHistory.map((h) => h.toStatus)).toEqual(['REPORTED']);
-
-    // no TRANSITION row at all: the attach did not go near the engine
-    const claimTransitions = await prisma.auditLogEntry.count({
-      where: { entityType: 'Claim', entityId: claimId, action: 'TRANSITION' },
+    // …and a holder is told where papers go now. An EMPTY body is answered the same way: the
+    // route takes its body unread, so it never answers with rules for a form nobody accepts.
+    for (const sent of [body, {}]) {
+      const res = await request(app.getHttpServer())
+        .post(`/claims/${claimId}/documents`)
+        .set(bearer(clm.accessToken))
+        .send(sent)
+        .expect(422);
+      expect((res.body as { code?: string }).code).toBe(
+        'CLAIM_DOCUMENT_ROUTE_REPLACED',
+      );
+    }
+    expect(await prisma.claimDocument.count({ where: { claimId } })).toBe(0);
+    const after = await prisma.claim.findUniqueOrThrow({
+      where: { id: claimId },
+      select: { status: true },
     });
-    expect(claimTransitions).toBe(0);
-
-    // the Document is CLAIM category, NOT linked to a Policy (the ClaimDocument
-    // join is the canonical link)
-    const linkRows = await prisma.claimDocument.findMany({
-      where: { claimId },
-      include: { document: true },
-    });
-    expect(linkRows).toHaveLength(2);
-    const photoLink = linkRows.find((l) => l.docType === 'photo');
-    expect(photoLink?.document.category).toBe('CLAIM');
-    expect(photoLink?.document.policyId).toBeNull();
-    expect(photoLink?.document.fileName).toBe(photoName);
-
-    // the audit trail for THIS claim's ClaimDocument rows carries no
-    // fileName / storageRef
-    const docAudits = await prisma.auditLogEntry.findMany({
-      where: {
-        entityType: 'ClaimDocument',
-        entityId: { in: linkRows.map((l) => l.id) },
-      },
-    });
-    expect(docAudits).toHaveLength(2);
-    expect(JSON.stringify(docAudits)).not.toContain(photoName);
-    expect(JSON.stringify(docAudits)).not.toContain(photoRef);
-
-    // a paper is also accepted once the claim is with the company
-    await sendToCompany(app, clm.accessToken, claimId, '2026-04-05');
-
-    // second attach completes the mandatory checklist
-    const second = await request(app.getHttpServer())
-      .post(`/claims/${claimId}/documents`)
-      .set(bearer(clm.accessToken))
-      .send({
-        documents: [
-          {
-            docType: 'repair_estimate',
-            classification: 'CONFIDENTIAL',
-            fileName: `quote-${tag}.pdf`,
-            storageRef: `s3://claims/${tag}/q`,
-          },
-        ],
-      })
-      .expect(201);
-    const sBody = second.body as ClaimBody;
-    expect(sBody.documentationComplete).toBe(true);
-    expect(sBody.missingMandatoryDocuments).toEqual([]);
-    // a complete checklist moved nothing either: the one TRANSITION is the send
-    expect(sBody.status).toBe('SENT_TO_COMPANY');
-    const claimTransitions2 = await prisma.auditLogEntry.count({
-      where: { entityType: 'Claim', entityId: claimId, action: 'TRANSITION' },
-    });
-    expect(claimTransitions2).toBe(1);
-
-    // ...and a CLOSED claim takes no new paper, by name.
-    await request(app.getHttpServer())
-      .post(`/claims/${claimId}/closure`)
-      .set(bearer(clm.accessToken))
-      .send({ reason: 'The customer withdrew the claim in writing.' })
-      .expect(201);
-    const onClosed = await request(app.getHttpServer())
-      .post(`/claims/${claimId}/documents`)
-      .set(bearer(clm.accessToken))
-      .send({
-        documents: [
-          {
-            docType: 'correspondence',
-            classification: 'CONFIDENTIAL',
-            fileName: `late-${tag}.pdf`,
-            storageRef: `s3://claims/${tag}/late`,
-          },
-        ],
-      })
-      .expect(422);
-    expect((onClosed.body as { code?: string }).code).toBe(
-      'CLAIM_CLOSED_TAKES_NO_CHANGE',
-    );
-    expect(await prisma.claimDocument.count({ where: { claimId } })).toBe(3);
+    expect(after.status).toBe('REPORTED');
   });
 
   it('#26 — the three assessment routes answer their named refusal and write nothing; the company’s decision is recorded as it arrived, via the engine', async () => {

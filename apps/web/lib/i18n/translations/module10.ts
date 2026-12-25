@@ -214,8 +214,27 @@ export const MODULE10 = {
     m10SetAddPaper: '+ ورقة مطلوبة',
     m10SetPaperLine: 'نوع التأمين',
     m10SetPaperMedical: 'ورقة طبية، لا يفتحها إلا من يحمل صلاحيتها',
-    m10SetRemove: 'ارفعها من القائمة',
-    m10SetRemoveAria: 'ارفع «{الورقة}» من القائمة',
+    m10ActCloseUnreached: 'أغلق بلا تبليغ العميل',
+    m10CloseUnreachedWhen:
+      'إذا تعذّر الوصول إلى العميل، تُغلَق المطالبة بسبب مكتوب وتُقرأ «أُغلقت بلا تبليغ العميل».',
+    m10CloseUnreachedNote:
+      'تبليغ العميل هو الطريق المعتاد للإغلاق. استعمل هذا الإغلاق فقط حين يتعذّر الوصول إليه، وسيبقى ظاهراً في السجلّ وفي القائمة أن العميل لم يُبلَّغ.',
+    m10CloseUnreachedReason: 'لماذا تعذّر تبليغ العميل؟',
+    m10CloseUnreachedHint:
+      'مطلوب (10 أحرف على الأقل): ما الذي جُرِّب للوصول إليه.',
+    m10ClosedUntoldLine: 'أُغلقت هذه المطالبة بلا تبليغ العميل.',
+    m10StateClosedUntold: 'أُغلقت بلا تبليغ العميل',
+    m10ContactPhone: 'هاتف العميل',
+    m10ContactEmail: 'بريد العميل الإلكتروني',
+    m10ContactNone: 'غير مسجَّل في ملف العميل',
+    m10ContactSource: 'يُقرأ من ملف العميل عند فتح المطالبة.',
+    m10ResponseFilterLabel: 'ردّ الشركة',
+    m10ResponseFilterAll: 'الكل',
+    m10StageAllOpen: 'كل المفتوحة',
+    m10StaleUndecided:
+      'لم يحدّد مكتبك حدّ الركود بعد، فلا تُوسَم أيّ مطالبة بأنها راكدة.',
+    m10SetRemove: 'أزِلها من القائمة',
+    m10SetRemoveAria: 'أزِل «{الورقة}» من القائمة',
     m10SetFamEmpty: 'لا أوراق مطلوبة لهذا النوع بعد.',
     m10SetPapersLoadError:
       'تعذّر تحميل قائمة الأوراق المطلوبة — حاول مرة أخرى.',
@@ -466,6 +485,25 @@ export const MODULE10 = {
     m10SetPaperLine: 'Line of insurance',
     m10SetPaperMedical:
       'A medical paper, opened only by a holder of its permission',
+    m10ActCloseUnreached: 'Close without telling the customer',
+    m10CloseUnreachedWhen:
+      'If the customer cannot be reached, the claim closes with a written reason and reads “closed without telling the customer”.',
+    m10CloseUnreachedNote:
+      'Telling the customer is the normal way to close. Use this only when he cannot be reached; the record and the list will keep showing that he was not told.',
+    m10CloseUnreachedReason: 'Why could the customer not be told?',
+    m10CloseUnreachedHint:
+      'Required (at least 10 characters): what was tried to reach him.',
+    m10ClosedUntoldLine: 'This claim was closed without telling the customer.',
+    m10StateClosedUntold: 'Closed without telling the customer',
+    m10ContactPhone: 'Customer’s phone',
+    m10ContactEmail: 'Customer’s e-mail',
+    m10ContactNone: 'not recorded in the customer’s file',
+    m10ContactSource: 'Read from the customer’s file when the claim is opened.',
+    m10ResponseFilterLabel: 'Company’s answer',
+    m10ResponseFilterAll: 'All',
+    m10StageAllOpen: 'All open',
+    m10StaleUndecided:
+      'Your office has not set the stale limit yet, so no claim is marked stale.',
     m10SetRemove: 'Take it off the list',
     m10SetRemoveAria: 'Take “{الورقة}” off the list',
     m10SetFamEmpty: 'No required papers for this line yet.',

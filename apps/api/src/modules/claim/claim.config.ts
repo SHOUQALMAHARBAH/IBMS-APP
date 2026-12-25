@@ -932,3 +932,19 @@ export const CLAIM_STAGE_VALUES = [
   CLAIM_STAGE_ALL_OPEN,
   ...LIGHT_CLAIM_STATES,
 ] as const;
+
+/**
+ * WHAT A CLAIM IS CALLED — the office's own number, else the company's reference, else nothing.
+ *
+ * One claim was named two ways on two screens (the list read both numbers, the customer's file
+ * one). Every reader that NAMES a claim asks here; the web's twin is `lib/claim/claim-name.ts`.
+ */
+export function claimNumberOrReference(claim: {
+  claimNumber: string | null;
+  insurerClaimReference: string | null;
+}): string | null {
+  const own = claim.claimNumber?.trim();
+  if (own) return own;
+  const companys = claim.insurerClaimReference?.trim();
+  return companys ? companys : null;
+}

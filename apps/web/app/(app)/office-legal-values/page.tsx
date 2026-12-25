@@ -1,5 +1,6 @@
 'use client';
 
+import { ClaimStaleUndecidedNote } from '../../../components/claim/ClaimStaleUndecidedNote';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -30,7 +31,11 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
-import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
+import {
+  formatDate,
+  formatMoney,
+  formatNumber,
+} from '../../../lib/i18n/format';
 import { figureWithUnit } from '../../../lib/legal-value/legal-value-unit';
 import {
   legalValuesFigureStyle,
@@ -412,6 +417,9 @@ export default function OfficeLegalValuesPage() {
         }}
       />
 
+      {/* Decision 229 answer 10 — one more value the office decides, said while it is empty. */}
+      <ClaimStaleUndecidedNote />
+
       <SidePanel
         open={filling !== null}
         heading={filling === null ? '' : t(filling.labelKey)}
@@ -434,8 +442,14 @@ export default function OfficeLegalValuesPage() {
         }
       >
         <Form
-          labels={{ note: t('officeValuesNote'), sourceReference: t('officeValuesReference'), effectiveFrom: t('officeValuesEffectiveFrom'), numericValue: t('officeValuesValue') }}
-          onValidSubmit={(e) => void submit(e)}>
+          labels={{
+            note: t('officeValuesNote'),
+            sourceReference: t('officeValuesReference'),
+            effectiveFrom: t('officeValuesEffectiveFrom'),
+            numericValue: t('officeValuesValue'),
+          }}
+          onValidSubmit={(e) => void submit(e)}
+        >
           {errors.banner ? <p role="alert">{errors.banner}</p> : null}
           <FormGrid>
             <FormCell span={6}>

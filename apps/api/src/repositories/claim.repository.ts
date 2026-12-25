@@ -308,7 +308,13 @@ export function buildClaimSearchWhere(
    */
   const where: Prisma.ClaimWhereInput = {
     discardedAt: null,
-    OR: [{ claimNumber: contains }, { customer: { legalName: contains } }],
+    // A claim goes by its own number OR by the company's reference (`claimNumberOrReference`),
+    // so the chooser finds it by either — the name it is shown under is a name it is found by.
+    OR: [
+      { claimNumber: contains },
+      { insurerClaimReference: contains },
+      { customer: { legalName: contains } },
+    ],
   };
 
   if (filter.ownerUserId !== undefined) {
@@ -566,20 +572,59 @@ export class ClaimRepository {
     filter: ListClaimsFilter,
     window: { take: number; skip: number },
   ): Promise<ClaimWithContext[]> {
-    return this.prisma.client.claim.findMany({
-      where: buildClaimListWhere(filter),
-      include: CLAIM_INCLUDE,
-      // MODULE 10 part 3 — «late first»: a claim the company has not answered in its period is
-      // stamped `lateSince` and sorts above the rest, longest-late first; then newest first. The
-      // id makes the order total, so a page boundary never repeats or drops a row.
-      orderBy: [
-        { lateSince: { sort: 'asc', nulls: 'last' } },
-        { createdAt: 'desc' },
-        { id: 'asc' },
-      ],
-      take: window.take,
-      skip: window.skip,
+    return this.lateFirstLongestWaitFirst(buildClaimListWhere(filter), window);
+  }
+
+  /**
+   * MODULE 10 part 3 — «late first», AND AMONG THE LATE THE LONGEST WAIT FIRST.
+   *
+   * The days a reader sees beside a late claim count from the day it went to the company, so
+   * that is the column the late claims are ordered by. ⚠️ `lateSince` is the instant the
+   * lateness was NOTICED — two claims noticed by one sweep differ by milliseconds, and ordering
+   * by it put 25 days above 153.
+   *
+   * Two queries over one window, because «late» is a condition and not a column: the late
+   * claims come first in their own order, and the page is filled from the rest. The id makes
+   * each order total, so a page boundary never repeats or drops a row.
+   */
+  private async lateFirstLongestWaitFirst(
+    where: Prisma.ClaimWhereInput,
+    window: { take: number; skip: number },
+  ): Promise<ClaimWithContext[]> {
+    const isLate: Prisma.ClaimWhereInput = {
+      status: 'SENT_TO_COMPANY',
+      lateSince: { not: null },
+    };
+    const lateWhere: Prisma.ClaimWhereInput = { AND: [where, isLate] };
+    const restWhere: Prisma.ClaimWhereInput = { AND: [where, { NOT: isLate }] };
+    const lateTotal = await this.prisma.client.claim.count({
+      where: lateWhere,
     });
+
+    const late =
+      window.skip < lateTotal
+        ? await this.prisma.client.claim.findMany({
+            where: lateWhere,
+            include: CLAIM_INCLUDE,
+            orderBy: [
+              { sentToCompanyOn: { sort: 'asc', nulls: 'last' } },
+              { createdAt: 'asc' },
+              { id: 'asc' },
+            ],
+            take: window.take,
+            skip: window.skip,
+          })
+        : [];
+    const room = window.take - late.length;
+    if (room <= 0) return late;
+    const rest = await this.prisma.client.claim.findMany({
+      where: restWhere,
+      include: CLAIM_INCLUDE,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: room,
+      skip: Math.max(0, window.skip - lateTotal),
+    });
+    return [...late, ...rest];
   }
 
   /** Counts on the SAME `where` the page query runs, so the two can never
@@ -650,6 +695,7 @@ export class ClaimRepository {
     {
       id: string;
       claimNumber: string | null;
+      insurerClaimReference: string | null;
       lossDate: Date;
       customer: { legalName: string };
     }[]
@@ -659,6 +705,7 @@ export class ClaimRepository {
       select: {
         id: true,
         claimNumber: true,
+        insurerClaimReference: true,
         // THE LOSS DATE, and it is the one field here that is not simply "what the row is called".
         // Measured on dev: 0 of 22 live claims carry a `claimNumber`, and one customer has TWO —
         // so number-plus-name rendered two IDENTICAL options and choosing between them was a coin

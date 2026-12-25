@@ -234,7 +234,9 @@ export const WORKFLOW_TRANSITIONS: {
     REPORTED: ['SENT_TO_COMPANY', 'CLOSED'],
     SENT_TO_COMPANY: ['COMPANY_ASKED_FOR_PAPERS', 'COMPANY_DECIDED', 'CLOSED'],
     COMPANY_ASKED_FOR_PAPERS: ['SENT_TO_COMPANY', 'COMPANY_DECIDED', 'CLOSED'],
-    COMPANY_DECIDED: ['CUSTOMER_TOLD'],
+    // Decision 229 answer 5 — `CLOSED` from here only with a written reason and the declared
+    // fact that the customer could not be reached (`ClaimService.closeClaim`).
+    COMPANY_DECIDED: ['CUSTOMER_TOLD', 'CLOSED'],
     CUSTOMER_TOLD: ['COMPANY_DECIDED', 'CLOSED'],
     CLOSED: [],
     NOTIFIED: [],

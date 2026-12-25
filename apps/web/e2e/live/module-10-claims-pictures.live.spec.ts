@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { shellPiecesOutsideWindow } from '../support/anchored';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { apiAs, openTab } from '../support/claims-live';
 
@@ -52,7 +53,13 @@ async function shoot(
     overflow,
     `«${name}» at ${width} is wider than its window`,
   ).toBeLessThanOrEqual(1);
-  if (process.env.MODULE_10_PICTURES === '1') {
+  // The shell's own pieces, measured themselves: `scrollWidth` read 0 on a 514px-wide picture.
+  expect(
+    await shellPiecesOutsideWindow(page),
+    `«${name}» at ${width}: a piece of the shell is outside the window`,
+  ).toEqual([]);
+  // A name starting «shell» is a measurement of somebody else's screen, not a picture to keep.
+  if (process.env.MODULE_10_PICTURES === '1' && !name.startsWith('shell')) {
     await page.screenshot({
       path: path.join(OUT, `${name}-${width}.jpg`),
       type: 'jpeg',
@@ -150,6 +157,101 @@ for (const size of WIDTHS) {
         page.locator('[data-customer-claim-state]').first(),
       ).toBeVisible();
       await shoot(page, '10-customer-claims', size.name);
+    });
+
+    test('decision 229: the paper-upload panel, the menu behind its button, the two insurer panes, and five other screens inside their window', async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      const rows = await demoClaims();
+      const open = rows.find(
+        (r) => r.status !== 'CLOSED' && r.status !== 'REPORTED',
+      );
+      await signInLive(page, 'claims');
+      test.skip(open === undefined, 'the demo holds no open claim');
+      await page.goto(`/claims/${open!.id}`);
+      await settleLive(page);
+      await openTab(page, 'papers');
+      await page.getByTestId('claim-act-upload').first().click();
+      const panel = page.getByTestId('claim-act-panel');
+      await expect(panel).toBeVisible();
+      await expect
+        .poll(async () => (await panel.boundingBox())?.x ?? -1)
+        .toBeGreaterThanOrEqual(0);
+      // Picture 4 — the reader's own words, and the browser's control takes no room.
+      await expect(panel.getByTestId('claim-field-file-choose')).toBeVisible();
+      await shoot(page, '12-upload-panel-file-control', size.name, false);
+
+      // Picture 3 — the shared shell, on the manager's wider menu. Above 64rem the rail IS the
+      // menu and has no button; at a phone's width it is one line until the button is pressed.
+      await signInLive(page, 'manager');
+      await page.goto('/claims');
+      await settleLive(page);
+      const menu = page.locator('[data-rail-menu]');
+      if (size.width < 1024) {
+        await expect(menu).toBeVisible();
+        await expect(page.locator('[data-nav-scroll]')).toBeHidden();
+        await menu.click();
+        await expect(page.locator('[data-nav-scroll]')).toBeVisible();
+        await shoot(page, '13-menu-open', size.name, false);
+        await menu.click();
+        await expect(page.locator('[data-nav-scroll]')).toBeHidden();
+      } else {
+        await expect(menu).toBeHidden();
+      }
+      // Five screens this module did not build, in the same shell: none is wider than its window.
+      for (const route of [
+        '/',
+        '/customers',
+        '/policies',
+        '/insurers',
+        '/office-legal-values',
+      ]) {
+        await page.goto(route);
+        await settleLive(page);
+        await expect(page.locator('main').first()).toBeVisible();
+        await shoot(page, `shell${route.replace(/\//g, '-')}`, size.name);
+        if (size.width < 1024) {
+          await expect(page.locator('[data-nav-scroll]')).toBeHidden();
+        }
+      }
+
+      // The agreement and form-template panes already chose their files the Arabic way.
+      const insurers = await apiAs('manager');
+      let insurerId = '';
+      try {
+        const res = await insurers.get('/insurers');
+        expect(res.ok()).toBe(true);
+        const body = (await res.json()) as
+          { items: { id: string }[] } | { id: string }[];
+        insurerId = (Array.isArray(body) ? body : body.items)[0]?.id ?? '';
+      } finally {
+        await insurers.dispose();
+      }
+      test.skip(insurerId === '', 'the office holds no insurer');
+      // The agreement is the manager's: the signed copy is chosen through the product's button.
+      await page.goto(`/insurers/${insurerId}`);
+      await settleLive(page);
+      await page.locator('[data-record-tabs] [data-tab="agreement"]').click();
+      await settleLive(page);
+      await shoot(page, '15-agreement-pane', size.name);
+
+      // A form is added by the office administrator, in a panel.
+      await signInLive(page, 'officeAdmin');
+      await page.goto(`/insurers/${insurerId}`);
+      await settleLive(page);
+      await page.locator('[data-record-tabs] [data-tab="forms"]').click();
+      await expect(page.getByTestId('insurer-form-templates')).toBeVisible({
+        timeout: 20_000,
+      });
+      await page.getByTestId('insurer-forms-add').click();
+      const forms = page.getByTestId('insurer-forms-panel');
+      await expect(forms).toBeVisible();
+      await expect
+        .poll(async () => (await forms.boundingBox())?.x ?? -1)
+        .toBeGreaterThanOrEqual(0);
+      await expect(page.getByTestId('insurer-forms-word-choose')).toBeVisible();
+      await shoot(page, '14-form-template-file-control', size.name, false);
     });
 
     test('an employee holding no claim code: the refusal and its reason', async ({

@@ -9,6 +9,9 @@ import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { OrgContextService } from '../src/common/org-context/org-context.service';
+import { EncryptionService } from '../src/modules/security/encryption.service';
+import { encryptEntityFields } from '../src/modules/security/encrypted-fields';
 
 /**
  * MODULE 10 — THE OFFICE FOLLOWS A CLAIM («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223), OVER HTTP AND AGAINST THE
@@ -121,6 +124,7 @@ interface ClaimBody {
     notices: NoticeView[];
     customerToldOfDecisionInForce: boolean;
     closedReason: string | null;
+    closedWithoutTellingCustomer: boolean;
   };
 }
 interface PaperView {
@@ -144,6 +148,7 @@ interface FileBody {
     applies: boolean;
   };
   stale: { limitDays: number | null; isStale: boolean };
+  customerContact: { phone: string | null; email: string | null } | null;
   papers: {
     lineFamily: string;
     required: {
@@ -702,6 +707,22 @@ describe('item 1 — the six routes of the old flow are closed by name, and writ
       code: 'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
       body: {},
     },
+    // Decision 229 answer 9 — the seventh: the route that filed a paper by a typed reference.
+    {
+      path: 'documents',
+      holder: () => clm,
+      code: 'CLAIM_DOCUMENT_ROUTE_REPLACED',
+      body: {
+        documents: [
+          {
+            docType: 'photo',
+            classification: 'CONFIDENTIAL',
+            fileName: `${FIXTURE}-closed-route.jpg`,
+            storageRef: `s3://${FIXTURE}/closed-route`,
+          },
+        ],
+      },
+    },
   ];
 
   it.each(CLOSED_ROUTES)(
@@ -993,20 +1014,6 @@ describe('item 2 — the light states', () => {
             .set(bearer(clm))
             .field('title', 'A paper')
             .attach('file', pdf('closed'), 'closed.pdf'),
-      ],
-      [
-        'documents',
-        () =>
-          post(`/claims/${id}/documents`, clm, {
-            documents: [
-              {
-                docType: 'photo',
-                classification: 'CONFIDENTIAL',
-                fileName: `${FIXTURE}-closed.jpg`,
-                storageRef: `s3://${FIXTURE}/closed`,
-              },
-            ],
-          }),
       ],
     ];
     for (const [name, call] of writes) {
@@ -2661,19 +2668,20 @@ describe('item 11 — the papers of a claim', () => {
     // A control the generic register DOES serve: an old-style note on the same claim, with a
     // file name the search below will also match — so an empty answer is not vacuous.
     const controlName = `${FIXTURE}-control.pdf`;
-    await post(`/claims/${claimId}/documents`, clm, {
-      documents: [
-        {
-          docType: 'correspondence',
-          classification: 'CONFIDENTIAL',
-          fileName: controlName,
-          storageRef: `s3://${FIXTURE}/control`,
-        },
-      ],
-    }).expect(201);
-    const control = await prisma.document.findFirstOrThrow({
-      where: { fileName: controlName },
+    // Written the way the old route left such a row — that route is closed now (decision 229
+    // answer 9), and the rows it wrote stay readable, which is what this control stands on.
+    const control = await prisma.document.create({
+      data: {
+        category: 'CLAIM',
+        classification: 'CONFIDENTIAL',
+        fileName: controlName,
+        storageRef: `s3://${FIXTURE}/control`,
+        uploadedByUserId: clm.userId,
+      },
       select: { id: true },
+    });
+    await prisma.claimDocument.create({
+      data: { claimId, documentId: control.id, docType: 'correspondence' },
     });
 
     // Both `clm` (who may open a medical paper) and `reader` hold `document.read`.
@@ -2823,5 +2831,300 @@ describe('used wrong — two people at once, and nobody signed in', () => {
       .send({ sentOn: iso(1) });
     expect(res.status).toBe(401);
     expect((await footprint(claim.id)).status).toBe('REPORTED');
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// DECISION 229 — the owner's twelve answers. Each changed answer has both of its sides here.
+
+describe('decision 229 — the answers that changed what was built', () => {
+  let policy: PlantedPolicy;
+
+  beforeAll(async () => {
+    policy = await plantPolicy(insurerPlain, 'Property All Risks', 'D229');
+  });
+
+  async function decided(): Promise<string> {
+    const id = await sentClaim(policy);
+    await decide(id, {
+      decision: 'APPROVED',
+      decidedOn: iso(1),
+      approvedAmount: '1200.000',
+    }).expect(201);
+    return id;
+  }
+
+  describe('answer 5 — closing when the customer cannot be reached', () => {
+    const REASON =
+      'Called three times over two weeks; the number is out of service.';
+
+    it('closes a decided claim with its written reason, says «closed without telling the customer», and stamps NO telling', async () => {
+      const id = await decided();
+      const closed = (
+        await post(`/claims/${id}/closure`, clm, {
+          reason: REASON,
+          customerNotReached: true,
+        }).expect(201)
+      ).body as ClaimBody;
+      expect(closed.status).toBe('CLOSED');
+      expect(closed.follow.closedWithoutTellingCustomer).toBe(true);
+      expect(closed.follow.closedReason).toBe(REASON);
+      // ⛔ Never «customer told» without its stamp: no notice, and no history row says so.
+      expect(closed.follow.notices).toEqual([]);
+      expect(closed.follow.customerToldOfDecisionInForce).toBe(false);
+      expect(closed.statusHistory.map((h) => h.toStatus)).not.toContain(
+        'CUSTOMER_TOLD',
+      );
+      expect(closed.statusHistory.at(-1)).toMatchObject({
+        fromStatus: 'COMPANY_DECIDED',
+        toStatus: 'CLOSED',
+      });
+      // …and it reads the same in the list.
+      const listed = (
+        (
+          await get(
+            `/claims?stage=CLOSED&search=${encodeURIComponent(policy.policyNumber)}`,
+            clm,
+          ).expect(200)
+        ).body as { items: ClaimBody[] }
+      ).items.find((c) => c.id === id);
+      expect(listed?.follow.closedWithoutTellingCustomer).toBe(true);
+    });
+
+    it('⛔ never a silent close: without the declaration, or without a real reason, it is refused by name and nothing moves', async () => {
+      const id = await decided();
+      const before = await footprint(id);
+      const attempts: [object, string][] = [
+        [{}, 'CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD'],
+        [{ reason: REASON }, 'CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD'],
+        [
+          { customerNotReached: false, reason: REASON },
+          'CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD',
+        ],
+        [
+          { customerNotReached: true },
+          'CLAIM_CLOSURE_WITHOUT_TELLING_NEEDS_REASON',
+        ],
+        [
+          { customerNotReached: true, reason: 'too short' },
+          'CLAIM_CLOSURE_WITHOUT_TELLING_NEEDS_REASON',
+        ],
+        [
+          { customerNotReached: true, reason: '            ' },
+          'CLAIM_CLOSURE_WITHOUT_TELLING_NEEDS_REASON',
+        ],
+      ];
+      for (const [body, code] of attempts) {
+        const res = await post(`/claims/${id}/closure`, clm, body);
+        expect(res.status, JSON.stringify(body)).toBe(422);
+        expect(codeOf(res), JSON.stringify(body)).toBe(code);
+      }
+      expect(await footprint(id)).toEqual(before);
+    });
+
+    it('the ordinary close is unchanged: a claim whose customer WAS told closes and does not read «without telling»', async () => {
+      const id = await decided();
+      await tell(id, `${iso(0)}T08:00:00.000Z`).expect(201);
+      const closed = (
+        await post(`/claims/${id}/closure`, clm, {
+          customerNotReached: true,
+          reason: REASON,
+        }).expect(201)
+      ).body as ClaimBody;
+      expect(closed.status).toBe('CLOSED');
+      // He WAS told — the flag is about a decided claim, and this one was past that.
+      expect(closed.follow.closedWithoutTellingCustomer).toBe(false);
+    });
+
+    it('the database keeps the reason beside the fact: the flag without a reason is refused by the constraint', async () => {
+      const id = await decided();
+      await expect(
+        rawPrisma.$executeRawUnsafe(
+          `UPDATE "Claim" SET "closedWithoutTellingCustomer" = true, "closedReason" = NULL WHERE id = $1`,
+          id,
+        ),
+      ).rejects.toThrow(/Claim_closed_without_telling_has_reason/);
+    });
+  });
+
+  describe('answer 11 — the customer’s phone and e-mail, for the employee who must tell him', () => {
+    const PHONE = '+962790000229';
+    const EMAIL = 'decision-229@example.invalid';
+    let id: string;
+    let noInform: Actor;
+
+    beforeAll(async () => {
+      id = await decided();
+      const org = await prisma.organization.findFirstOrThrow({
+        orderBy: { id: 'asc' },
+      });
+      const sealed = await app.get(OrgContextService).runAs(org.id, async () =>
+        encryptEntityFields(
+          app.get(EncryptionService),
+          'Customer',
+          { contactPhoneEnc: PHONE, contactEmailEnc: EMAIL },
+          {
+            userId: clm.userId,
+            entityType: 'Customer',
+            entityId: policy.customerId,
+          },
+        ),
+      );
+      await prisma.customer.update({
+        where: { id: policy.customerId },
+        data: sealed,
+      });
+      // Reads every claim, records decisions, closes — everything but telling the customer.
+      noInform = await actorHolding('d229-no-inform', [
+        'claim.read',
+        'claim.all-owners.read',
+        'claim.decision.record',
+        'claim.close',
+      ]);
+    });
+
+    it('a holder of claim.customer.inform is sent both, read from the customer’s row, and the read is audited under his name', async () => {
+      const auditsBefore = await prisma.auditLogEntry.count({
+        where: {
+          userId: clm.userId,
+          entityType: 'Customer',
+          entityId: policy.customerId,
+          action: 'READ',
+        },
+      });
+      const body = await file(id, clm);
+      expect(body.customerContact).toEqual({ phone: PHONE, email: EMAIL });
+      expect(
+        await prisma.auditLogEntry.count({
+          where: {
+            userId: clm.userId,
+            entityType: 'Customer',
+            entityId: policy.customerId,
+            action: 'READ',
+          },
+        }),
+      ).toBeGreaterThan(auditsBefore);
+
+      // Never copied: the customer's file changes, and the claim shows the new number at once.
+      const org = await prisma.organization.findFirstOrThrow({
+        orderBy: { id: 'asc' },
+      });
+      const resealed = await app
+        .get(OrgContextService)
+        .runAs(org.id, async () =>
+          encryptEntityFields(
+            app.get(EncryptionService),
+            'Customer',
+            { contactPhoneEnc: '+962791111229' },
+            {
+              userId: clm.userId,
+              entityType: 'Customer',
+              entityId: policy.customerId,
+            },
+          ),
+        );
+      await prisma.customer.update({
+        where: { id: policy.customerId },
+        data: resealed,
+      });
+      expect((await file(id, clm)).customerContact?.phone).toBe(
+        '+962791111229',
+      );
+    });
+
+    it('⛔ a reader WITHOUT that code is not sent them — null in the body, and neither value anywhere in it', async () => {
+      const res = await get(`/claims/${id}/file`, noInform).expect(200);
+      expect((res.body as FileBody).customerContact).toBeNull();
+      expect(res.text).not.toContain('962791111229');
+      expect(res.text).not.toContain(EMAIL);
+      // The manager reads every claim and holds no `claim.customer.inform` either.
+      expect((await file(id, mgr)).customerContact).toBeNull();
+    });
+  });
+
+  describe('answer 2 — a claim settled before the change', () => {
+    it('does NOT enter the day home as «customer not told», keeps its old word on the wire, and becomes ordinary work once a decision is recorded', async () => {
+      const KIND = 'claim_decided_customer_not_told';
+      const before = await homeWork(clm, KIND);
+      const old = await prisma.claim.create({
+        data: {
+          policyId: policy.policyId,
+          customerId: policy.customerId,
+          status: 'COMPANY_DECIDED',
+          statusBeforeModule10: 'SETTLED',
+          lossDate: utcDay('2026-05-01'),
+          estimatedLoss: '4000.000',
+        },
+      });
+      expect(await homeWork(clm, KIND)).toBe(before);
+      const seen = await view(old.id);
+      expect(seen.follow.statusBeforeModule10).toBe('SETTLED');
+      expect(seen.follow.decisionInForce).toBeNull();
+
+      // The other side of the boundary, on a row that differs in ONE thing: an old APPROVED
+      // claim is still waiting for its customer to be told.
+      const approved = await prisma.claim.create({
+        data: {
+          policyId: policy.policyId,
+          customerId: policy.customerId,
+          status: 'COMPANY_DECIDED',
+          statusBeforeModule10: 'APPROVED',
+          lossDate: utcDay('2026-05-02'),
+          estimatedLoss: '4000.000',
+        },
+      });
+      expect(await homeWork(clm, KIND)).toBe(before + 1);
+      await prisma.claim.delete({ where: { id: approved.id } });
+    });
+  });
+
+  describe('picture 8 — among the late claims the longest wait comes first', () => {
+    it('orders late claims by the day they went to the company, not by when the lateness was noticed', async () => {
+      const waits = [25, 153, 63, 105, 75];
+      const ids: Record<number, string> = {};
+      const noticed = new Date();
+      for (const [i, days] of waits.entries()) {
+        const claim = await notify(policy);
+        await prisma.claim.update({
+          where: { id: claim.id },
+          data: {
+            status: 'SENT_TO_COMPANY',
+            sentToCompanyOn: utcDay(iso(days)),
+            // Noticed in the REVERSE of the order they must be shown in.
+            lateSince: new Date(noticed.getTime() + (days === 153 ? 5000 : i)),
+          },
+        });
+        ids[days] = claim.id;
+      }
+      const mine = new Set(Object.values(ids));
+      const page = (
+        (
+          await get(
+            `/claims?late=true&search=${encodeURIComponent(policy.policyNumber)}`,
+            clm,
+          ).expect(200)
+        ).body as { items: { id: string }[] }
+      ).items
+        .map((c) => c.id)
+        .filter((cid) => mine.has(cid));
+      expect(page).toEqual([153, 105, 75, 63, 25].map((d) => ids[d]));
+    });
+  });
+
+  describe('picture 2 — one name for a claim', () => {
+    it('the picker names a claim by the company’s reference when it has no number of its own', async () => {
+      const claim = await notify(policy);
+      const ref = `${FIXTURE}-NAME-REF`;
+      await post(`/claims/${claim.id}/sent`, clm, {
+        sentOn: iso(1),
+        insurerClaimReference: ref,
+      }).expect(201);
+      const found = (
+        await get(`/claims/search?q=${encodeURIComponent(ref)}`, clm).expect(
+          200,
+        )
+      ).body as { id: string; claimNumber: string | null }[];
+      expect(found.find((f) => f.id === claim.id)?.claimNumber).toBe(ref);
+    });
   });
 });

@@ -125,11 +125,11 @@ PHANTOMS: dict[int, tuple[frozenset[str], str]] = {
             "apps/api/src/modules/management-reporting/compliance-dashboard.service.spec.ts"}),
         "`decision 3 — 16 same-table registry pairs` -- a count of pairs, not a decision",
     ),
-    229: (
-        frozenset({"apps/api/test/provider-self-administration.e2e-spec.ts",
-                   "apps/web/lib/admin/permission-matrix.test.ts"}),
-        "`DECISION 36 — 229 -> 230` -- the permission catalogue's size, not a decision",
-    ),
+    # 229 WAS HERE UNTIL 2026-12-25 -- `DECISION 36 — 229 -> 230`, the permission catalogue's
+    # size joined to a real citation by a dash. Then the owner gave decision 229 (the twelve
+    # answers for module 10), and a number cannot be both a declared false positive and a real
+    # ruling: the two sentences that produced it were reworded («the catalogue went from 229 to
+    # 230») rather than the declaration kept, so every 229 the matcher now finds is the ruling.
 }
 
 # ---------------------------------------------------------------------------------------

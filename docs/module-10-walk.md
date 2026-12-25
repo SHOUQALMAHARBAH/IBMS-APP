@@ -92,11 +92,14 @@ INPUT and the suite's equality test, not a run of the old code's five endpoints 
 
 ## Pictures, at 1440 and at 390 (decision 226 items 4 and 6) — 2026-12-25
 
-`docs/screens/module-10/` — eleven screens at two widths, twenty-two JPEG files, the largest
-111 KB. Demo data only, taken on the real api by
+`docs/screens/module-10/` — fifteen screens, 29 JPEG files (the menu is photographed at 390
+only: at a desk it has no button), the largest 94 KB. **All of them were taken again on
+2026-12-25 after decision 229**, on the rebased branch, and every one at 390 is exactly 390 wide
+(the set the coordinator read was 537). Demo data only, taken on the real api by
 `apps/web/e2e/live/module-10-claims-pictures.live.spec.ts`. That spec asserts on EVERY run that
-no screen is wider than its window at either width; it writes the files only when
-`MODULE_10_PICTURES=1`, so an ordinary live run does not rewrite what is in the repository.
+no screen is wider than its window and that no piece of the shell is outside it; it writes the
+files only when `MODULE_10_PICTURES=1`, so an ordinary live run does not rewrite what is in the
+repository.
 
 | File | Screen | Signed in as |
 |---|---|---|
@@ -107,6 +110,10 @@ no screen is wider than its window at either width; it writes the files only whe
 | `07-settings-required-papers` · `08-settings-stale-limit` · `09-settings-hand-over` | the claims settings | manager |
 | `10-customer-claims` | a customer's claims on his file | manager |
 | `11-refused` | the list, refused, with its reason | finance employee (holds no claim code) |
+| `12-upload-panel-file-control` | attaching a paper: the Arabic file control | claims employee |
+| `13-menu-open` (390 only) | the shared menu, opened from its button | manager |
+| `14-form-template-file-control` | an insurer's form panel: the Word file control | office administrator |
+| `15-agreement-pane` | an insurer's agreement, with its signed-copy control | manager |
 
 **What the pictures found, and what was changed because of them:**
 
@@ -121,6 +128,47 @@ no screen is wider than its window at either width; it writes the files only whe
 **Seen and NOT changed, because it is the shared shell and not this module:** at 390 the side
 menu is drawn open above the page, so a reader scrolls past it to reach any screen; and the
 date box clips the first characters of a typed date at that width.
+
+**✅ Changed since, by decision 229's reading of these pictures (2026-12-25).** The menu is closed
+behind one button below 64rem, in its own commit, checked on five other screens; the date box
+is the first engineer's repair, photographed again after the rebase. The sentence above is kept
+as it was written.
+
+## Decision 229 — the twelve answers, and what the pictures showed — 2026-12-25
+
+`docs/decision-229-the-twelve-answers-for-module-10.md` holds the ruling verbatim. Nine answers
+are «as built». What follows is every answer and every picture finding that changed the product,
+each `ready for the walk` and none closed. **A** is `apps/api/test/module-10.e2e-spec.ts`
+(«decision 229 — the answers that changed what was built»), **X** is
+`apps/web/e2e/module-10-decision-229.spec.ts` (routed fixtures), **I** and **P** are the live
+items and pictures specs — neither uses `page.route`.
+
+| # | what was asked | state | API route | screen | the clicks from home | code | test |
+|---|---|---|---|---|---|---|---|
+| A2 | A claim settled before the change does not enter the day home as «لم يُبلَّغ العميل» and keeps its old word in the list | ready for the walk | `GET /home` · `GET /claims` | the home page, `/claims` | المطالبات → «قرّرت الشركة» | `claim.read` | **A** «answer 2 — a claim settled before the change» · **X** «answer 2 — a claim settled before module 10 keeps its old word…» |
+| A5 | A decided claim whose customer cannot be reached closes with a written reason and reads «أُغلقت بلا تبليغ العميل» on the record and in the list; never a silent close, never «بُلِّغ العميل» without its stamp | ready for the walk | `POST /claims/:id/closure` with `customerNotReached: true` and `reason` | `/claims/[id]`, `/claims` | المطالبات → a decided claim → «أغلِق بلا تبليغ العميل» → the reason → the same button | `claim.close` | **A** «answer 5 — closing when the customer cannot be reached» (four tests) · **X** two tests · **I** «decision 229 answer 5 — …» |
+| A9 | The old document route is closed with a named refusal | ready for the walk | `POST /claims/:id/documents` → `CLAIM_DOCUMENT_ROUTE_REPLACED`, its body unread | none, on purpose (`CLOSED_BY_A_RULING`) | — | `claim.document` still gates it | **A** «every closed route…» (seven routes now) · `claim.e2e-spec.ts` «#25 — the old document route is closed…» |
+| A10 | While the «راكد» limit is empty, the claims settings and the office's own values (decision 138) say so | ready for the walk | `GET /claim-settings/stale-limit` | `/settings/claims`, `/office-legal-values` | الإعدادات → قيم المكتب (the note, with its link) | `claim.read` or `claim.followup.manage` to be asked | **P** (the five-screens pass opens `/office-legal-values`) |
+| A11 | The employee who tells the customer sees his phone and e-mail on the claim, read from the customer's file and never copied; no customer file, no grant | ready for the walk | `GET /claims/:id/file` → `customerContact`, `null` without the code | `/claims/[id]`: the customer block and the telling panel | المطالبات → a decided claim → «بلِّغ العميل» | `claim.customer.inform` | **A** «answer 11 — …» (both sides, the audit row, the value re-read after the file changes) · **X** two tests · **I** «decision 229 answer 11 — …» |
+| A12 | One line on the day home; the old follow-up alert and «حلّ» are off the screens, its rows stay | ready for the walk | `GET /notifications` no longer carries `claim_followup`; `POST /claims/:id/follow-up-alerts/:alertId/resolve` has no button (`CLOSED_BY_A_RULING`) | `/claims/[id]`, the bell | — | — | **X** «answer 12 — an open follow-up alert on the wire draws nothing…» · `notification.service.spec.ts` |
+| B1 | A corrected decision opens with the reason EMPTY | ready for the walk | `POST /claims/:id/company-decisions` | `/claims/[id]` | a decided claim → «صحِّح القرار» | `claim.decision.record` | **X** «picture 1 — …» · **I** «item 5 — …» (the decision in force no longer carries the refusal's reason) |
+| B2 | One function names a claim, everywhere | ready for the walk | `GET /claims/search` · `GET /home` | the list, the record, the customer's file, the policy's claim section, the picker, the day home | — | — | `claim-name.test.ts` · **A** «picture 2 — one name for a claim» |
+| B3 | At 390 the menu is closed behind one button, nothing overflows, a claim is a card | ready for the walk | — | the shared shell; `/claims` | on a phone: «القائمة» | — | **X** «picture 3 — on a phone» (two tests) and its desk-width control · **P** (menu, and five other screens inside their window) |
+| B4 | The Arabic file control, here and in the agreement and form-template panes | ready for the walk | — | the paper-upload panel, the cover-note panel | a claim → «الأوراق» → «ارفع ورقة» | — | **X** «picture 4 — …» · **P** pictures 12, 14, 15 |
+| B5–B7 | «كل المفتوحة» · the filter «ردّ الشركة» with «الكل» and «لم يتم الرد في الوقت المحدد» · «أزِلها من القائمة» | ready for the walk | — | `/claims`, `/settings/claims` | — | — | **X** «pictures 5 and 6 — …» · **I** «decision 229 — the list’s wording…» |
+| B8 | Among the late claims the longest wait goes first | ready for the walk | `GET /claims` (and the day home's late list) | `/claims?late=1` | الرئيسية → «مطالبات لم يتم الرد عليها في الوقت المحدد» | `claim.read` | **A** «picture 8 — …» · **I** «decision 229 — the list’s wording, the longest wait first…» |
+| B9 | The date box, photographed again on the rebased branch | ready for the walk | — | the decision panel | — | — | **P** picture 06 at both widths |
+| B10 | «كل العملاء» at the start of its line | ready for the walk | — | `/customers/[id]` | — | — | **P** picture 10 |
+
+**The agreement and form-template panes already used the Arabic control** (a hidden native input
+behind the product's own button, since modules 5 and 6); they are photographed and were not
+changed. The claims panel and the cover-note panel were the two that drew the browser's own, and
+both use one shared `FileChoice` now.
+
+**Three things this ruling did NOT make the sweep do.** The nightly sweep still writes its own
+follow-up alert rows — they are its record of what it noticed and are shown on no screen. The
+«run the sweep» button on a policy's claim section stayed. And a claim settled before the change
+keeps the state `COMPANY_DECIDED` in the database: only its WORD is the old one.
 
 ## Where the first engineer's repairs went — 2026-12-25
 

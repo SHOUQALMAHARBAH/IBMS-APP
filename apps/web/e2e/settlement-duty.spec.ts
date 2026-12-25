@@ -281,7 +281,12 @@ test("the company's decision is recorded AS IT ARRIVED — an amount and a reaso
     "claim-field-decidedOn",
     "claim-field-approvedAmount",
     "claim-field-companyReason",
+    // ONE field, three parts (decision 229, picture 4): the native control, which takes no room,
+    // the product's own button and the chosen file's name. Still the company's paper and nothing
+    // else — the list is exact so a sixth FIELD cannot arrive unnoticed.
     "claim-field-file",
+    "claim-field-file-choose",
+    "claim-field-file-name",
   ]);
 
   // A REFUSAL has no amount: the box goes, rather than taking a zero nobody approved.

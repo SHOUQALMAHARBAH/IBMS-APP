@@ -153,6 +153,7 @@ describe('isWorkflowTransitionAllowed', () => {
       ['COMPANY_ASKED_FOR_PAPERS', 'COMPANY_DECIDED'],
       ['COMPANY_ASKED_FOR_PAPERS', 'CLOSED'],
       ['COMPANY_DECIDED', 'CUSTOMER_TOLD'],
+      ['COMPANY_DECIDED', 'CLOSED'],
       ['CUSTOMER_TOLD', 'COMPANY_DECIDED'],
       ['CUSTOMER_TOLD', 'CLOSED'],
     ];
@@ -185,10 +186,10 @@ describe('isWorkflowTransitionAllowed', () => {
       expect(granted.sort()).toEqual([...allowed].sort());
     });
 
-    it('⛔ refuses Claim COMPANY_DECIDED -> CLOSED (the customer is told first)', () => {
+    it('allows Claim COMPANY_DECIDED -> CLOSED — decision 229/5: the service opens it only with a written reason and «could not be reached»', () => {
       expect(
         isWorkflowTransitionAllowed('Claim', 'COMPANY_DECIDED', 'CLOSED'),
-      ).toBe(false);
+      ).toBe(true);
     });
 
     it('refuses Claim REPORTED -> COMPANY_DECIDED (a company cannot decide a claim it was never sent)', () => {

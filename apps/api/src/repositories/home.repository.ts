@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { claimNumberOrReference } from '../modules/claim/claim.config';
 import type {
   ComplaintStatus,
   DsrStatus,
@@ -104,6 +105,16 @@ function claimsDecidedNotToldWhere(
   return {
     status: 'COMPANY_DECIDED',
     discardedAt: null,
+    /*
+     * DECISION 229 ANSWER 2 — a claim SETTLED before module 10 is not day-home work. The
+     * migration put it at «company decided» because no stamp says the customer was told; that
+     * is a fact about an old record, not a customer waiting to hear. It stays in the list under
+     * its old word. The moment the office records a decision on it, it is an ordinary claim.
+     */
+    NOT: {
+      statusBeforeModule10: 'SETTLED',
+      companyDecisions: { none: {} },
+    },
     ...(ownerUserId ? { customer: { ownerUserId } } : {}),
   };
 }
@@ -515,17 +526,26 @@ export class HomeRepository {
       select: {
         id: true,
         claimNumber: true,
+        insurerClaimReference: true,
         customer: { select: { legalName: true } },
       },
-      orderBy: { createdAt: 'asc' },
+      // The longest wait first: the day the claim went to the company, then the day it began.
+      orderBy: [
+        { sentToCompanyOn: { sort: 'asc', nulls: 'last' } },
+        { createdAt: 'asc' },
+        { id: 'asc' },
+      ],
       take,
     });
-    return rows.map((row) => ({
-      id: row.id,
-      title: row.claimNumber ?? row.customer.legalName,
-      subtitle: row.claimNumber ? row.customer.legalName : undefined,
-      href: `/claims/${row.id}`,
-    }));
+    return rows.map((row) => {
+      const number = claimNumberOrReference(row);
+      return {
+        id: row.id,
+        title: number ?? row.customer.legalName,
+        subtitle: number ? row.customer.legalName : undefined,
+        href: `/claims/${row.id}`,
+      };
+    });
   }
 
   async workRecordsFor(
@@ -690,6 +710,7 @@ export class HomeRepository {
             select: {
               id: true,
               claimNumber: true,
+              insurerClaimReference: true,
               customer: { select: { legalName: true } },
             },
             orderBy: { createdAt: 'asc' },
@@ -702,8 +723,10 @@ export class HomeRepository {
            * `/claims/[id]`'s own heading records as reachable — so the customer's name is what
            * identifies it to a person, which is the same answer that heading reaches.
            */
-          title: row.claimNumber ?? row.customer.legalName,
-          subtitle: row.claimNumber ? row.customer.legalName : undefined,
+          title: claimNumberOrReference(row) ?? row.customer.legalName,
+          subtitle: claimNumberOrReference(row)
+            ? row.customer.legalName
+            : undefined,
           href: `/claims/${row.id}`,
         }));
 

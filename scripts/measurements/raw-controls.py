@@ -368,10 +368,17 @@ CHROME_SITES: dict[str, str] = {
     "apps/web/components/app/AppNav.tsx": (
         "the rail's own two controls (message 65 §3): a group heading, which is micro-type on a "
         "transparent ground with a chevron on the end, and the collapse toggle, a 2.25rem square "
-        "on `nav-item-hover`. Neither shape exists in `Button`'s four content-surface variants."
+        "on `nav-item-hover`. Neither shape exists in `Button`'s four content-surface variants. "
+        "AND A THIRD, 2026-12-25 (owner decision 229, picture 3): the phone's menu button, drawn "
+        "only below 64rem, which opens and closes the rail. It sits on the same navy ground as "
+        "the other two and takes the same argument -- `Button`'s `secondary` is a white face "
+        "with an ink label, which on `--nav-bg` is a white block in the brand's own line, and "
+        "its `ghost` takes `--ink` and is unreadable there. It is the collapse toggle's sibling: "
+        "the toggle is hidden below 64rem and this one is hidden above it, so a reader meets "
+        "exactly one of them."
     ),
 }
-CHROME_BUDGET = 2
+CHROME_BUDGET = 3
 
 # A floor, so an emptied matcher cannot report a clean sweep.
 FILE_FLOOR = 60

@@ -1,5 +1,6 @@
 'use client';
 
+import { claimName, claimStateKey } from '../../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -206,7 +207,7 @@ export default function ClaimsQueuePage() {
     key: s.key,
     label:
       s.key === 'ALL_OPEN'
-        ? t('claimsStageAllOpen')
+        ? t('m10StageAllOpen')
         : t(ENUM_LABEL.ClaimStatus[s.key as ClaimStatus]),
     count:
       s.key === 'ALL_OPEN'
@@ -219,10 +220,7 @@ export default function ClaimsQueuePage() {
     claims === null
       ? null
       : claims.map((claim) => {
-          const label =
-            claim.claimNumber ??
-            claim.insurerClaimReference ??
-            t('claimsQueueNoNumberYet');
+          const label = claimName(claim, t);
           return {
             id: claim.id,
             name: label,
@@ -247,7 +245,7 @@ export default function ClaimsQueuePage() {
             stage: (
               <>
                 <Badge tone="neutral" data-claim-status={claim.status}>
-                  {t(ENUM_LABEL.ClaimStatus[claim.status])}
+                  {t(claimStateKey(claim))}
                 </Badge>
                 {/*
                   THE TWO TRIAGE SIGNALS, kept exactly as they were and still `warning` where the
@@ -383,7 +381,7 @@ export default function ClaimsQueuePage() {
                   />
                 )}
               </Field>
-              <Field label={t('m10LateOnlyLabel')}>
+              <Field label={t('m10ResponseFilterLabel')}>
                 {(props) => (
                   <Select
                     {...props}
@@ -394,7 +392,7 @@ export default function ClaimsQueuePage() {
                     }}
                     data-claim-alert-filter=""
                   >
-                    <option value="">{t('claimsQueueStatusAll')}</option>
+                    <option value="">{t('m10ResponseFilterAll')}</option>
                     <option value="true">{t('m10LateBadge')}</option>
                   </Select>
                 )}
@@ -448,9 +446,7 @@ export default function ClaimsQueuePage() {
             open: notifyOpen || openClaim !== null,
             heading: notifyOpen
               ? t('claimNotifySubmitButton')
-              : (openClaim?.claimNumber ??
-                openClaim?.insurerClaimReference ??
-                t('claimsQueueNoNumberYet')),
+              : claimName(openClaim ?? {}, t),
             closeLabel: t('commonClose'),
             onClose: () => {
               setNotifyOpen(false);

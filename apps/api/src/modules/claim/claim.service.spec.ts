@@ -136,6 +136,7 @@ function claimRow(over: Record<string, unknown> = {}): Record<string, unknown> {
     papersCompleteOn: null,
     lateSince: null,
     closedReason: null,
+    closedWithoutTellingCustomer: false,
     discardedAt: null,
     discardedByUserId: null,
     discardedReason: null,
@@ -210,6 +211,7 @@ function makeDeps(opts: Opts = {}) {
     settlement: null as Record<string, unknown> | null,
     companyDecisions: [] as Record<string, unknown>[],
     closedReason: null as string | null,
+    closedWithoutTellingCustomer: false,
     discardedAt: null as Date | null,
     discardedByUserId: null as string | null,
     discardedReason: null as string | null,
@@ -898,6 +900,7 @@ describe('ClaimService.notify', () => {
       notices: [],
       customerToldOfDecisionInForce: false,
       closedReason: null,
+      closedWithoutTellingCustomer: false,
       nextStep: 'SEND_TO_COMPANY',
     });
   });
@@ -1451,46 +1454,12 @@ describe('MODULE 10 — the six closed acts refuse by name and write nothing', (
   });
 });
 
-describe('ClaimService.attachDocuments', () => {
-  const PHOTO = {
-    docType: 'photo' as const,
-    classification: 'CONFIDENTIAL' as const,
-    fileName: 'site-1.jpg',
-    storageRef: 's3://claims/site-1.jpg',
-  };
-
+describe('ClaimService.attachDocuments — closed by decision 229 answer 9', () => {
   /*
-   * MODULE 10 — a paper may be noted from the day the claim is reported: the customer often
-   * brings papers before the office sends anything. So the starting point is a REPORTED claim,
-   * where it used to be a REGISTERED one.
-   */
-  it('files the documents on a claim that is only REPORTED, and audits each ClaimDocument (no fileName/storageRef)', async () => {
-    const { service, claimRepo, audit } = await claimIn('REPORTED');
-
-    const view = await service.attachDocuments(
-      'claim-1',
-      { documents: [{ ...PHOTO }, { ...PHOTO, docType: 'claim_form' }] },
-      claims(),
-    );
-
-    expect(claimRepo.attachDocuments).toHaveBeenCalledOnce();
-    expect(view.documents.map((d) => d.docType)).toEqual([
-      'photo',
-      'claim_form',
-    ]);
-
-    const docAudits = audit.record.mock.calls.filter(
-      (c) => (c[0] as { entityType: string }).entityType === 'ClaimDocument',
-    );
-    expect(docAudits).toHaveLength(2);
-    expect(JSON.stringify(docAudits)).not.toContain('site-1.jpg');
-    expect(JSON.stringify(docAudits)).not.toContain('s3://');
-  });
-
-  /*
-   * ⛔ ATTACHING A PAPER MOVES NO STATE. «Papers complete» is its own recorded date, written by a
-   * person who knows the company holds them all (item 9). The old first-attach advance
-   * (REGISTERED → DOCUMENTATION_IN_PROGRESS) is gone, and so is its history backfill.
+   * The route filed a paper by a typed storage reference. A claim's papers are uploaded into the
+   * encrypted store now (`ClaimFollowService.uploadPaper`), so this act answers a named refusal
+   * in every state and writes nothing. The fifteen tests of the act it used to perform went with
+   * it; the upload's own are in `claim-follow.service.spec.ts` and `module-10.e2e-spec.ts`.
    */
   it.each([
     'REPORTED',
@@ -1498,175 +1467,22 @@ describe('ClaimService.attachDocuments', () => {
     'COMPANY_ASKED_FOR_PAPERS',
     'COMPANY_DECIDED',
     'CUSTOMER_TOLD',
-  ])(
-    'attaching to a %s claim files the paper and moves NO state',
+    'CLOSED',
+  ] as const)(
+    'answers CLAIM_DOCUMENT_ROUTE_REPLACED on a %s claim and files nothing',
     async (status) => {
-      const { service, claimRepo, workflow, claimState } =
-        await claimIn(status);
-
-      const view = await service.attachDocuments(
-        'claim-1',
-        { documents: [{ ...PHOTO }] },
-        claims(),
-      );
-
-      expect(view.documents).toHaveLength(1);
-      expect(view.status).toBe(status);
-      expect(claimState.status).toBe(status);
-      expect(workflow.transition).not.toHaveBeenCalled();
-      expect(claimRepo.recordStatusHistory).not.toHaveBeenCalled();
-      expect(view.statusHistory.map((h) => h.toStatus)).toEqual(['REPORTED']);
+      const { service, claimRepo, audit } = await claimIn(status);
+      let code: string | undefined;
+      try {
+        service.attachDocuments('claim-1', { documents: [] }, claims());
+      } catch (err) {
+        code = refusalCodeOf(err);
+      }
+      expect(code).toBe('CLAIM_DOCUMENT_ROUTE_REPLACED');
+      expect(claimRepo.attachDocuments).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
     },
   );
-
-  it('and a SECOND attach moves none either', async () => {
-    const { service, workflow, claimRepo } = await claimIn('SENT_TO_COMPANY');
-    await service.attachDocuments(
-      'claim-1',
-      { documents: [{ ...PHOTO }] },
-      claims(),
-    );
-    const view = await service.attachDocuments(
-      'claim-1',
-      { documents: [{ ...PHOTO, docType: 'invoice', fileName: 'inv.pdf' }] },
-      claims(),
-    );
-    expect(view.documents).toHaveLength(2);
-    expect(view.status).toBe('SENT_TO_COMPANY');
-    expect(workflow.transition).not.toHaveBeenCalled();
-    expect(claimRepo.recordStatusHistory).not.toHaveBeenCalled();
-  });
-
-  it('refuses a CLOSED claim with CLAIM_CLOSED_TAKES_NO_CHANGE and files nothing', async () => {
-    const { service, claimRepo, audit } = await claimIn('CLOSED');
-
-    expect(
-      await refusalCodeOfRejection(
-        service.attachDocuments(
-          'claim-1',
-          { documents: [{ ...PHOTO }] },
-          claims(),
-        ),
-      ),
-    ).toBe('CLAIM_CLOSED_TAKES_NO_CHANGE');
-
-    expect(claimRepo.attachDocuments).not.toHaveBeenCalled();
-    expect(audit.record).not.toHaveBeenCalled();
-  });
-
-  it('computes the mandatory checklist per claim type (property line here) and documentationComplete', async () => {
-    const { service } = await claimIn('REPORTED');
-    // property line (BASE_DTO policy) -> mandatory: claim_form, photo, repair_estimate
-    let view = await service.attachDocuments(
-      'claim-1',
-      {
-        documents: [
-          { ...PHOTO, docType: 'claim_form', fileName: 'form.pdf' },
-          { ...PHOTO },
-        ],
-      },
-      claims(),
-    );
-    expect(view.missingMandatoryDocuments).toEqual(['repair_estimate']);
-    expect(view.documentationComplete).toBe(false);
-
-    view = await service.attachDocuments(
-      'claim-1',
-      {
-        documents: [
-          { ...PHOTO, docType: 'repair_estimate', fileName: 'quote.pdf' },
-        ],
-      },
-      claims(),
-    );
-    expect(view.missingMandatoryDocuments).toEqual([]);
-    expect(view.documentationComplete).toBe(true);
-  });
-
-  it('422s a medical_report that is not HIGHLY_CONFIDENTIAL', async () => {
-    const { service, claimRepo } = await claimIn('REPORTED');
-    expect(
-      await refusalCodeOfRejection(
-        service.attachDocuments(
-          'claim-1',
-          {
-            documents: [
-              {
-                ...PHOTO,
-                docType: 'medical_report',
-                classification: 'CONFIDENTIAL',
-              },
-            ],
-          },
-          claims(),
-        ),
-      ),
-    ).toBe('CLAIM_MEDICAL_REPORT_NEEDS_TOP_CLASSIFICATION');
-    expect(claimRepo.attachDocuments).not.toHaveBeenCalled();
-  });
-
-  it('accepts a HIGHLY_CONFIDENTIAL medical_report', async () => {
-    const { service } = await claimIn('REPORTED');
-    const view = await service.attachDocuments(
-      'claim-1',
-      {
-        documents: [
-          {
-            ...PHOTO,
-            docType: 'medical_report',
-            classification: 'HIGHLY_CONFIDENTIAL',
-          },
-        ],
-      },
-      claims(),
-    );
-    expect(view.documents[0].docType).toBe('medical_report');
-    expect(view.documents[0].classification).toBe('HIGHLY_CONFIDENTIAL');
-  });
-
-  it('404s an attach by a caller who cannot see the claim', async () => {
-    // Claims Officer (cross-owner) sets the claim up; a Sales officer who does
-    // NOT own the customer cannot see it.
-    const { service, claimRepo } = await claimIn('REPORTED', {
-      customerOwner: 'someone-else',
-    });
-    await expect(
-      service.attachDocuments(
-        'claim-1',
-        { documents: [{ ...PHOTO }] },
-        sales(),
-      ),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(claimRepo.attachDocuments).not.toHaveBeenCalled();
-  });
-
-  it('records a sensitive-data-access READ audit on the attach (ids only, no fileName / claim content)', async () => {
-    const { service, audit } = await claimIn('REPORTED');
-
-    await service.attachDocuments(
-      'claim-1',
-      { documents: [{ ...PHOTO }] },
-      claims(),
-    );
-
-    const read = audit.record.mock.calls.find(
-      (c) => (c[0] as { action: string }).action === 'READ',
-    );
-    expect(read).toBeDefined();
-    const entry = read?.[0] as {
-      entityType: string;
-      isSensitiveDataAccess: boolean;
-      afterValue: Record<string, unknown>;
-    };
-    expect(entry.entityType).toBe('Claim');
-    expect(entry.isSensitiveDataAccess).toBe(true);
-    expect(entry.afterValue).toEqual({
-      view: 'claim-attach-documents',
-      claimId: 'claim-1',
-      documentsFiled: 1,
-    });
-    expect(JSON.stringify(entry.afterValue)).not.toContain('site-1.jpg');
-  });
 });
 
 describe('ClaimService follow-up (Process 27)', () => {
@@ -2189,6 +2005,53 @@ describe('ClaimService closure (Process 29)', () => {
       expect(workflow.transition).not.toHaveBeenCalled();
       expect(claimRepo.recordStatusHistory).not.toHaveBeenCalled();
       expect(lossRatio.recomputeForPolicy).not.toHaveBeenCalled();
+      expect(claimState.status).toBe('COMPANY_DECIDED');
+    });
+
+    it('decision 229/5 — closes WITHOUT telling the customer when he could not be reached, with its written reason, and says so', async () => {
+      const { service, workflow, claimRepo } = await claimIn('COMPANY_DECIDED');
+
+      const view = await service.closeClaim(
+        'claim-1',
+        { reason: REASON, customerNotReached: true },
+        claims(),
+      );
+      expect(view.status).toBe('CLOSED');
+      expect(workflow.transition).toHaveBeenCalledWith(
+        expect.objectContaining({
+          toStatus: 'CLOSED',
+          data: {
+            closedReason: REASON,
+            lateSince: null,
+            closedWithoutTellingCustomer: true,
+          },
+        }),
+      );
+      // ⛔ Never «customer told» without its stamp: no status row says CUSTOMER_TOLD.
+      expect(claimRepo.recordStatusHistory).toHaveBeenCalledWith(
+        expect.objectContaining({ toStatus: 'CLOSED' }),
+      );
+      expect(claimRepo.recordStatusHistory).not.toHaveBeenCalledWith(
+        expect.objectContaining({ toStatus: 'CUSTOMER_TOLD' }),
+      );
+    });
+
+    it('⛔ decision 229/5 — «could not be reached» with NO written reason is refused by name; never a silent close', async () => {
+      const { service, workflow, claimState } =
+        await claimIn('COMPANY_DECIDED');
+
+      for (const reason of [undefined, '', '   ', 'short']) {
+        expect(
+          await refusalCodeOfRejection(
+            service.closeClaim(
+              'claim-1',
+              { reason, customerNotReached: true },
+              claims(),
+            ),
+          ),
+        ).toBe('CLAIM_CLOSURE_WITHOUT_TELLING_NEEDS_REASON');
+      }
+      expect(workflow.transition).not.toHaveBeenCalled();
       expect(claimState.status).toBe('COMPANY_DECIDED');
     });
 

@@ -1,3 +1,5 @@
+import { EncryptionService } from '../security/encryption.service';
+import { decryptEntityFields } from '../security/encrypted-fields';
 import {
   ConflictException,
   ForbiddenException,
@@ -35,6 +37,7 @@ import {
   adjusterLicenceExpired,
   calendarDaysBetween,
   CLAIM_COMPANY_DECISION_DAYS_CODE,
+  CLAIM_CUSTOMER_INFORM,
   CLAIM_LINE_FAMILIES,
   CLAIM_MEDICAL_DOCUMENT_READ,
   CLAIM_REASON_MIN_LENGTH,
@@ -107,6 +110,11 @@ export interface ClaimFileView {
     licenceExpired: boolean;
   } | null;
   /** Item 10 — shown as reference beside a MOTOR claim; null for every other line. */
+  /**
+   * Decision 229 answer 11 — the customer's phone and e-mail, for the employee who must tell
+   * him. `null` for a reader who does not hold `claim.customer.inform`: he is not sent them.
+   */
+  customerContact: { phone: string | null; email: string | null } | null;
   motorReference:
     | {
         code: string;
@@ -147,6 +155,7 @@ export class ClaimFollowService {
     private readonly calendars: WorkingCalendarService,
     private readonly legalValues: LegalValueService,
     private readonly lossRatio: LossRatioService,
+    private readonly encryption: EncryptionService,
   ) {}
 
   // ─── Shared refusals ─────────────────────────────────────────────────────────────────────
@@ -1156,6 +1165,48 @@ export class ClaimFollowService {
     }
   }
 
+  /**
+   * DECISION 229 ANSWER 11. The claims employee opens no customer file and is granted nothing;
+   * he must still reach the customer to tell him. So a holder of `claim.customer.inform` is
+   * sent the phone and the e-mail WITH the claim — decrypted from the customer's own row for
+   * this answer, never stored on the claim — and every such read is an audited access to the
+   * customer's sensitive fields, under the reader's own name.
+   *
+   * ⛔ A reader without the code is sent `null`: hiding them on screen is not enough.
+   */
+  private async customerContactFor(
+    claim: ClaimWithContext,
+    actor: AuthenticatedUser,
+  ): Promise<{ phone: string | null; email: string | null } | null> {
+    if (!actor.permissions.has(CLAIM_CUSTOMER_INFORM)) return null;
+    const row = await this.follow.customerContactEnc(claim.customerId);
+    if (!row) return { phone: null, email: null };
+    const plain = await decryptEntityFields(
+      this.encryption,
+      'Customer',
+      {
+        contactPhoneEnc: row.contactPhoneEnc,
+        contactEmailEnc: row.contactEmailEnc,
+      },
+      { userId: actor.id, entityType: 'Customer', entityId: claim.customerId },
+    );
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'Customer',
+      entityId: claim.customerId,
+      afterValue: {
+        view: 'claim-customer-contact',
+        claimId: claim.id,
+        fields: ['contactPhone', 'contactEmail'],
+      },
+    });
+    return {
+      phone: plain.contactPhoneEnc ?? null,
+      email: plain.contactEmailEnc ?? null,
+    };
+  }
+
   async file(id: string, actor: AuthenticatedUser): Promise<ClaimFileView> {
     const first = await this.claims.visibleClaim(id, actor);
     await this.refreshLateness(first);
@@ -1189,6 +1240,7 @@ export class ClaimFollowService {
     }));
 
     const limitDays = await this.follow.officeStaleDays(actor.organizationId);
+    const customerContact = await this.customerContactFor(claim, actor);
 
     return {
       claim: view,
@@ -1235,6 +1287,7 @@ export class ClaimFollowService {
             ),
           }
         : null,
+      customerContact,
       motorReference:
         lineFamily === 'motor'
           ? MOTOR_CLAIM_REFERENCE_CODES.map((code) => {
