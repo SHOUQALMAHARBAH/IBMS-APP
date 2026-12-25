@@ -8,12 +8,19 @@ export const stepIndicatorStyle: CSSProperties = {
   flexWrap: 'wrap',
 };
 
-export const stepPillStyle = (active: boolean, done: boolean): CSSProperties => ({
+export const stepPillStyle = (
+  active: boolean,
+  done: boolean,
+): CSSProperties => ({
   padding: '0.3rem 0.7rem',
   borderRadius: '999px',
   border: '1px solid var(--border-strong)',
   opacity: active ? 1 : done ? 0.8 : 0.5,
-  background: active ? 'var(--surface-sunken)' : done ? 'var(--success-bg)' : 'transparent',
+  background: active
+    ? 'var(--surface-sunken)'
+    : done
+      ? 'var(--success-bg)'
+      : 'transparent',
   fontWeight: active ? 'bold' : 'normal',
 });
 
@@ -53,7 +60,9 @@ export const repeatableRowStyle: CSSProperties = {
   marginTop: '0.75rem',
 };
 
-export const badgeStyle = (tone: 'neutral' | 'warn' | 'good' | 'bad'): CSSProperties => {
+export const badgeStyle = (
+  tone: 'neutral' | 'warn' | 'good' | 'bad',
+): CSSProperties => {
   // The four semantic surfaces, not four hand-mixed washes. Only `neutral`
   // was in the grey sweep's scope, but a tone map with one token and three
   // literals is worse than either extreme, and these map one-to-one.
@@ -132,4 +141,14 @@ export const kycNeedsWorkFilterStyle: CSSProperties = {
   alignItems: 'center',
   gap: 'var(--space-2)',
   margin: '0 0 var(--space-3)',
+};
+
+/**
+ * The «→ كل العملاء» control sits at the START of its line.
+ *
+ * The page is a flex column, so a bare button stretches to the page's width and its words are
+ * centred in it — «كل العملاء» floated in the middle of the customer's page, above the card.
+ */
+export const customerBackButtonStyle: CSSProperties = {
+  alignSelf: 'flex-start',
 };

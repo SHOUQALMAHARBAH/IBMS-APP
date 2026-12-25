@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { LossRatio, Prisma } from '@ibms/db';
+import {
+  CLAIMS_COUNTED_BY_FIGURES_WHERE,
+  CLAIM_FIGURE_SELECT,
+  figureAmountOf,
+} from '../modules/claim/claim-follow.config';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   INSURER_IDENTITY_SELECT,
@@ -88,8 +93,8 @@ export class LossRatioRepository {
         requestedPremium: true,
         renewalCase: { select: { id: true } },
         claims: {
-          where: { status: { in: ['SETTLED', 'CLOSED'] } },
-          select: { settlement: { select: { netSettlement: true } } },
+          where: CLAIMS_COUNTED_BY_FIGURES_WHERE,
+          select: CLAIM_FIGURE_SELECT,
         },
       },
     });
@@ -98,9 +103,7 @@ export class LossRatioRepository {
       id: policy.id,
       premium: policy.issuedPremium ?? policy.requestedPremium,
       renewalCaseId: policy.renewalCase?.id ?? null,
-      claimNetSettlements: policy.claims.map(
-        (c) => c.settlement?.netSettlement ?? null,
-      ),
+      claimNetSettlements: policy.claims.map((c) => figureAmountOf(c)),
     };
   }
 
@@ -147,8 +150,8 @@ export class LossRatioRepository {
         // own keys -- the shape message 52 §10 recorded for `RECOMMENDATION_INCLUDE`.
         ...INSURANCE_LINE_NAME_INCLUDE,
         claims: {
-          where: { status: { in: ['SETTLED', 'CLOSED'] } },
-          select: { settlement: { select: { netSettlement: true } } },
+          where: CLAIMS_COUNTED_BY_FIGURES_WHERE,
+          select: CLAIM_FIGURE_SELECT,
         },
       },
       orderBy: { createdAt: 'asc' },
@@ -165,9 +168,7 @@ export class LossRatioRepository {
       insurerNameAr: resolveInsurerNamePair(p.insurer).nameAr,
       policyRef: p.policyNumber ?? p.id,
       premium: p.issuedPremium ?? p.requestedPremium,
-      claimNetSettlements: p.claims.map(
-        (c) => c.settlement?.netSettlement ?? null,
-      ),
+      claimNetSettlements: p.claims.map((c) => figureAmountOf(c)),
     }));
   }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ClaimStatus } from '@ibms/db';
 import {
   allowedNextStatuses,
   isWorkflowTransitionAllowed,
@@ -132,16 +133,89 @@ describe('isWorkflowTransitionAllowed', () => {
     ).toBe(false);
   });
 
-  it('rejects Claim DECLINED -> SETTLED (a decline has no settlement)', () => {
-    expect(isWorkflowTransitionAllowed('Claim', 'DECLINED', 'SETTLED')).toBe(
-      false,
-    );
-  });
+  /*
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — THE LIGHT CLAIM STATES. The office follows a claim; it does
+   * not assess, approve or settle one.
+   *
+   *   reported → sent to the company ⇄ company asked for papers → company decided ⇄ customer told → closed
+   *
+   * Asserted as the WHOLE map, so an edge added or dropped fails here by name rather than being
+   * found by whichever service test happens to walk it.
+   */
+  describe('Claim — the light states (module 10, «قرارات ٩ تشرين الأول» رقم ٤٣)', () => {
+    const ALLOWED: readonly (readonly [ClaimStatus, ClaimStatus])[] = [
+      ['REPORTED', 'SENT_TO_COMPANY'],
+      ['REPORTED', 'CLOSED'],
+      ['SENT_TO_COMPANY', 'COMPANY_ASKED_FOR_PAPERS'],
+      ['SENT_TO_COMPANY', 'COMPANY_DECIDED'],
+      ['SENT_TO_COMPANY', 'CLOSED'],
+      ['COMPANY_ASKED_FOR_PAPERS', 'SENT_TO_COMPANY'],
+      ['COMPANY_ASKED_FOR_PAPERS', 'COMPANY_DECIDED'],
+      ['COMPANY_ASKED_FOR_PAPERS', 'CLOSED'],
+      ['COMPANY_DECIDED', 'CUSTOMER_TOLD'],
+      ['COMPANY_DECIDED', 'CLOSED'],
+      ['CUSTOMER_TOLD', 'COMPANY_DECIDED'],
+      ['CUSTOMER_TOLD', 'CLOSED'],
+    ];
+    const RETIRED: readonly ClaimStatus[] = [
+      'NOTIFIED',
+      'REGISTERED',
+      'DOCUMENTATION_IN_PROGRESS',
+      'UNDER_ASSESSMENT',
+      'APPROVED',
+      'PARTIALLY_APPROVED',
+      'DECLINED',
+      'SETTLED',
+    ];
 
-  it('allows Claim DECLINED -> CLOSED', () => {
-    expect(isWorkflowTransitionAllowed('Claim', 'DECLINED', 'CLOSED')).toBe(
-      true,
+    it.each(ALLOWED)('allows Claim %s -> %s', (from, to) => {
+      expect(isWorkflowTransitionAllowed('Claim', from, to)).toBe(true);
+    });
+
+    it('and allows NOTHING else — every other pair of claim statuses is refused', () => {
+      const allowed = new Set(ALLOWED.map(([from, to]) => `${from}>${to}`));
+      const all = Object.values(ClaimStatus);
+      const granted: string[] = [];
+      for (const from of all) {
+        for (const to of all) {
+          if (isWorkflowTransitionAllowed('Claim', from, to)) {
+            granted.push(`${from}>${to}`);
+          }
+        }
+      }
+      expect(granted.sort()).toEqual([...allowed].sort());
+    });
+
+    it('allows Claim COMPANY_DECIDED -> CLOSED — decision 229/5: the service opens it only with a written reason and «could not be reached»', () => {
+      expect(
+        isWorkflowTransitionAllowed('Claim', 'COMPANY_DECIDED', 'CLOSED'),
+      ).toBe(true);
+    });
+
+    it('refuses Claim REPORTED -> COMPANY_DECIDED (a company cannot decide a claim it was never sent)', () => {
+      expect(
+        isWorkflowTransitionAllowed('Claim', 'REPORTED', 'COMPANY_DECIDED'),
+      ).toBe(false);
+    });
+
+    it('CLOSED is terminal', () => {
+      expect(WORKFLOW_TRANSITIONS.Claim.CLOSED).toEqual([]);
+    });
+
+    it.each(RETIRED)(
+      'the older word %s leads nowhere — a row somehow left on it cannot move by any route',
+      (old) => {
+        expect(WORKFLOW_TRANSITIONS.Claim[old]).toEqual([]);
+        for (const to of Object.values(ClaimStatus)) {
+          expect(isWorkflowTransitionAllowed('Claim', old, to)).toBe(false);
+        }
+      },
     );
+
+    it('and no light state leads INTO an older word', () => {
+      const targets = Object.values(WORKFLOW_TRANSITIONS.Claim).flat();
+      expect(targets.filter((t) => RETIRED.includes(t))).toEqual([]);
+    });
   });
 
   it('allows DataSubjectRequest IN_PROGRESS -> PARTIALLY_FULFILLED (M04 open-retention-flag rule)', () => {

@@ -199,15 +199,21 @@ describe('NotificationService.list', () => {
     expect(result.total).toBe(0);
   });
 
-  it('totals the work, not the sources — the badge reads 7, not 3', async () => {
+  it('totals the work, not the sources — the badge reads 4, not 2', async () => {
+    /*
+     * Decision 229 answer 12: the claim follow-up alert is no longer a source (the office reads
+     * ONE line about late claims, on the day home), so its three items and its row left this
+     * total — and holding its code brings no item, which is what the last line asserts.
+     */
     const { service } = makeService({
       granted: ['aml.monitor', 'claim.followup.manage'],
       counts: { aml: 2, claimFollowUp: 3, assigned: 2, pendingKyc: 0 },
     });
     const result = await service.list(user(['COMPLIANCE_OFFICER']));
 
-    expect(result.items).toHaveLength(3);
-    expect(result.total).toBe(7);
+    expect(result.items).toHaveLength(2);
+    expect(result.total).toBe(4);
+    expect(result.items.map((i) => i.kind)).not.toContain('claim_followup');
   });
 
   it('never returns anything but a kind, a count, a severity and a link', async () => {

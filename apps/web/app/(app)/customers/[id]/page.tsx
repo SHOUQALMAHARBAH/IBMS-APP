@@ -34,6 +34,7 @@ import {
   cardIntroStyle,
   customerConsentWarningStyle,
   repeatableRowStyle,
+  customerBackButtonStyle,
 } from '../../../../components/customer/customer.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
 /*
@@ -502,7 +503,9 @@ export default function CustomerProfilePage() {
     ...(canReadConsents
       ? [{ key: 'consents', label: t('consHeading'), count: null }]
       : []),
-    ...(canReadDsrs ? [{ key: 'dsr', label: t('dsrHeading'), count: null }] : []),
+    ...(canReadDsrs
+      ? [{ key: 'dsr', label: t('dsrHeading'), count: null }]
+      : []),
     {
       key: 'assessment',
       label: t('customerNeedsAssessmentHeading'),
@@ -564,7 +567,12 @@ export default function CustomerProfilePage() {
 
   return (
     <main style={pageStackStyle}>
-      <Button variant="ghost" onClick={() => router.push('/customers')}>
+      <Button
+        variant="ghost"
+        onClick={() => router.push('/customers')}
+        style={customerBackButtonStyle}
+        data-testid="customer-back"
+      >
         {t('customerProfileBackButton')}
       </Button>
 

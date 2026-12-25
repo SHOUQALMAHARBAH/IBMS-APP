@@ -397,7 +397,13 @@ async function activePolicy(
   return { policyId };
 }
 
-/** A NOTIFIED claim on an ACTIVE policy — pre-commitment, because it is not registered with the insurer. */
+/**
+ * A REPORTED claim on an ACTIVE policy — pre-commitment, because it has not been sent to the insurer.
+ *
+ * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣): the word for this moment was NOTIFIED and is REPORTED now; the moment is
+ * the same one — the customer told the office, and the office has told nobody. The helper keeps its name
+ * because the ROUTE is still the notification route.
+ */
 async function notifiedClaim(
   app: INestApplication<App>,
   token: string,
@@ -414,7 +420,7 @@ async function notifiedClaim(
     })
     .expect(201);
   const body = notified.body as DiscardableBody;
-  expect(body.status).toBe('NOTIFIED');
+  expect(body.status).toBe('REPORTED');
   return body.id;
 }
 
@@ -729,7 +735,7 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
     expect((stillPlaced.body as PolicyBody).status).toBe('PLACEMENT_CONFIRMED');
     expect((stillPlaced.body as PolicyBody).issuedPremium).toBeNull();
 
-    // CLAIM: registration.
+    // CLAIM: sending it to the company.
     const active = await activePolicy(
       app,
       plc.accessToken,
@@ -743,16 +749,27 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
       .set(bearer(plc.accessToken))
       .send({ reason: REASON })
       .expect(201);
-    const registration = await request(app.getHttpServer())
-      .post(`/claims/${claimId}/registration`)
+    // MODULE 10 — the claim's forward move is «sent to the company» now (`POST /claims/:id/sent`); the old
+    // registration route is closed for EVERY claim and would prove nothing about the discard.
+    const sentToCompany = await request(app.getHttpServer())
+      .post(`/claims/${claimId}/sent`)
       .set(bearer(plc.accessToken))
-      .send({
-        insurerClaimReference: `INS-${Date.now()}`,
-        adjuster: { name: 'A. Adjuster' },
-      })
+      .send({ insurerClaimReference: `INS-${Date.now()}` })
       .expect(422);
-    expect(JSON.stringify(registration.body)).toContain('discarded');
-    expect(JSON.stringify(registration.body)).toContain(claimId);
+    expect(JSON.stringify(sentToCompany.body)).toContain('discarded');
+    expect(JSON.stringify(sentToCompany.body)).toContain(claimId);
+    // And it really did not advance: still REPORTED, no history row for the move, no date stamped.
+    const stillReported = await prisma.claim.findUniqueOrThrow({
+      where: { id: claimId },
+      select: { status: true, sentToCompanyOn: true },
+    });
+    expect(stillReported.status).toBe('REPORTED');
+    expect(stillReported.sentToCompanyOn).toBeNull();
+    expect(
+      await prisma.claimStatusHistory.count({
+        where: { claimId, toStatus: 'SENT_TO_COMPANY' },
+      }),
+    ).toBe(0);
 
     // ENDORSEMENT: advance.
     const raised = await request(app.getHttpServer())
@@ -859,7 +876,7 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
       .expect(422);
     expect(JSON.stringify(issued.body)).toContain('before it is issued');
 
-    // REGISTERED CLAIM.
+    // A CLAIM ALREADY SENT TO THE COMPANY.
     await request(app.getHttpServer())
       .post(`/policies/${policyId}/checking`)
       .set(bearer(chk.accessToken))
@@ -876,13 +893,12 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
       .send({})
       .expect(201);
     const claimId = await notifiedClaim(app, plc.accessToken, policyId);
+    // MODULE 10 — «sent to the company» is the point of no return the old registration was: after it the
+    // claim exists in somebody else's system.
     await request(app.getHttpServer())
-      .post(`/claims/${claimId}/registration`)
+      .post(`/claims/${claimId}/sent`)
       .set(bearer(plc.accessToken))
-      .send({
-        insurerClaimReference: `INS-COM-${Date.now()}`,
-        adjuster: { name: 'A. Adjuster' },
-      })
+      .send({ insurerClaimReference: `INS-COM-${Date.now()}` })
       .expect(201);
     const registered = await request(app.getHttpServer())
       .post(`/claims/${claimId}/discard`)
@@ -890,7 +906,7 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
       .send({ reason: REASON })
       .expect(422);
     expect(JSON.stringify(registered.body)).toContain(
-      'before it is registered with the insurer',
+      'before it is sent to the company',
     );
 
     // APPLIED ENDORSEMENT — the whole lifecycle, because "applied" is the commitment this feature is about.

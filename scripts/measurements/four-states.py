@@ -233,7 +233,9 @@ def probe(page_src, child_src):
 #   ZERO IS THE RIGHT FLOOR AND IT HOLDS: every screen that loads something now says so when the
 #   load fails, with a way forward.
 NO_LOAD_ERROR_BUDGET = 0
-NO_PERMISSION_REFUSAL_BUDGET = 9
+# 9 → 8: module 10. The claim record names the permission it was refused for; it was on this
+# list until the page was rewritten around the claim's file.
+NO_PERMISSION_REFUSAL_BUDGET = 8
 
 # 🔴 2 → 4 ON 2026-11-29, AND IT IS A CORRECTED MEASUREMENT RATHER THAN A LOOSENING. READ THIS BEFORE
 # TOUCHING IT, because «the count never rises» is the rule this line appears to break.

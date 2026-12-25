@@ -248,8 +248,15 @@ DECLARED_FIGURES = {
         # + 14 (module 19 part 0): Insurance Contracts Law No. 11 of 2026, art. 4/b — the working
         #   days after which an unanswered application is deemed accepted. Official Gazette issue
         #   6048, 6/5/2026; the law begins on page 1878; the page of art. 4 was not recorded.
-        ("10000", "12", "14", "15", "16", "17", "2", "2000", "26", "29", "3", "30",
-         "45", "5", "50", "5000", "50000", "6", "7500"),
+        # + 10 · 3000 (module 10 item 10): the vehicle-claim periods shown as reference beside a
+        #   motor claim — payment within 5 working days up to 3,000 dinars and 10 above (3, 5 and
+        #   14 were already in the set). + 4 · 11: the PAGES OF THE PRESENTATION each was read on
+        #   («جلسة البنك المركزي، اليوم الأول، الملف ٣»), passed to `motorClaimSource(page)`.
+        #   ⚠️ They are pages of a presentation ABOUT the instrument, not of the instrument: we do
+        #   not hold the vehicle-claims instructions, so each row's article and printed page are
+        #   empty and its source reference says so.
+        ("10", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "26", "29", "3", "30",
+         "3000", "4", "45", "5", "50", "5000", "50000", "6", "7500"),
 }
 
 # NOT IN THE LIST, and worth saying why, because it is the case this gate CANNOT see:

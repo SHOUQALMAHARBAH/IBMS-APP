@@ -74,6 +74,13 @@ const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'MIN_INSURERS_PER_REQUEST',
   // Module 19 part 0 item 4 — the fourteen working days of the Insurance Contracts Law.
   'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS',
+  // MODULE 10 item 10 — the six vehicle-claim reference figures; registered in §٦٠.
+  'MOTOR_CLAIM_INSPECTION_WORKING_DAYS',
+  'MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS',
+  'MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS',
+  'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD',
+  'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD',
+  'MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD',
 ];
 
 describe('legal-value names — hers, or the article', () => {

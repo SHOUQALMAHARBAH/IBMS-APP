@@ -82,6 +82,7 @@ export interface InsurerAgreementView {
   remittanceBasis: InsurerAgreement['remittanceBasis'];
   maxClientCreditDays: number | null;
   quoteResponseDays: number | null;
+  claimResponseDays: number | null;
   commissionPaymentDays: number | null;
   commissionSettlementCycle: InsurerAgreement['commissionSettlementCycle'];
   changeNote: string | null;
@@ -123,6 +124,7 @@ export function deriveAgreementView(
     remittanceBasis: row.remittanceBasis,
     maxClientCreditDays: row.maxClientCreditDays,
     quoteResponseDays: row.quoteResponseDays,
+    claimResponseDays: row.claimResponseDays,
     commissionPaymentDays: row.commissionPaymentDays,
     commissionSettlementCycle: row.commissionSettlementCycle,
     changeNote: row.changeNote,
@@ -186,6 +188,7 @@ export function termsOf(row: InsurerAgreement): InsurerAgreementTerms {
     remittanceBasis: row.remittanceBasis,
     maxClientCreditDays: row.maxClientCreditDays,
     quoteResponseDays: row.quoteResponseDays,
+    claimResponseDays: row.claimResponseDays,
     commissionPaymentDays: row.commissionPaymentDays,
     commissionSettlementCycle: row.commissionSettlementCycle,
   };
@@ -201,6 +204,7 @@ export const EMPTY_TERMS: InsurerAgreementTerms = {
   remittanceBasis: null,
   maxClientCreditDays: null,
   quoteResponseDays: null,
+  claimResponseDays: null,
   commissionPaymentDays: null,
   commissionSettlementCycle: null,
 };
@@ -223,6 +227,7 @@ export function sameTerms(
     a.remittanceBasis === b.remittanceBasis &&
     a.maxClientCreditDays === b.maxClientCreditDays &&
     a.quoteResponseDays === b.quoteResponseDays &&
+    a.claimResponseDays === b.claimResponseDays &&
     a.commissionPaymentDays === b.commissionPaymentDays &&
     a.commissionSettlementCycle === b.commissionSettlementCycle
   );

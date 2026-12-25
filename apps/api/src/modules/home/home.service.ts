@@ -333,6 +333,16 @@ export class HomeService {
       // ── owner message 66 §8 ──
       case 'claim_open':
         return this.repo.countOpenClaims(owner);
+      // ── module 10 ──
+      case 'claim_decided_customer_not_told':
+        return this.repo.countClaimsDecidedCustomerNotTold(owner);
+      case 'claim_mine_open':
+        // `scope: 'mine'` — `owner` is the reader's own user id here, never null.
+        return owner === null
+          ? Promise.resolve(0)
+          : this.repo.countOpenClaimsResponsibleFor(owner);
+      case 'claim_company_late':
+        return this.repo.countClaimsCompanyLate(owner);
       case 'complaint_open':
         return this.repo.countOpenComplaints();
       case 'dsr_open':

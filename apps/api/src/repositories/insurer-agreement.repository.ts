@@ -14,6 +14,7 @@ export interface InsurerAgreementTerms {
   remittanceBasis: InsurerAgreement['remittanceBasis'];
   maxClientCreditDays: number | null;
   quoteResponseDays: number | null;
+  claimResponseDays: number | null;
   commissionPaymentDays: number | null;
   commissionSettlementCycle: InsurerAgreement['commissionSettlementCycle'];
 }

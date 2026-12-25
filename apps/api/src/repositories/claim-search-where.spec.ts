@@ -39,9 +39,16 @@ describe('buildClaimSearchWhere — decision 170 ruling 3', () => {
     ).toBeNull();
   });
 
-  it('matches the claim number and the customer name, which are the two fields it displays', () => {
+  /*
+   * DECISION 229, PICTURE 2 — the picker DISPLAYS the company's reference now: a claim with no
+   * number of its own is named by it (`claimNumberOrReference`, one name on every screen). The
+   * rule this file holds is unchanged — match only what is displayed — and what is displayed
+   * grew by that one field, so the match did too.
+   */
+  it('matches the number the claim goes by — its own or the company’s reference — and the customer name, which is what it displays', () => {
     expect(buildClaimSearchWhere(base).OR).toEqual([
       { claimNumber: { contains: 'acme', mode: 'insensitive' } },
+      { insurerClaimReference: { contains: 'acme', mode: 'insensitive' } },
       { customer: { legalName: { contains: 'acme', mode: 'insensitive' } } },
     ]);
   });
@@ -58,7 +65,6 @@ describe('buildClaimSearchWhere — decision 170 ruling 3', () => {
      */
     const serialised = JSON.stringify(buildClaimSearchWhere(base));
     for (const field of [
-      'insurerClaimReference',
       'policyNumber',
       'insuranceLine',
       'causeOfLoss',
@@ -110,6 +116,7 @@ describe('buildClaimSearchWhere — decision 170 ruling 3', () => {
 
     expect(where.OR).toEqual([
       { claimNumber: { contains: 'acme', mode: 'insensitive' } },
+      { insurerClaimReference: { contains: 'acme', mode: 'insensitive' } },
       { customer: { legalName: { contains: 'acme', mode: 'insensitive' } } },
     ]);
   });

@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 540 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 547 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -25,6 +25,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'branch.read',
     'claim.all-owners.read',
     'claim.read',
+    'claim.reassign',
+    'claim.required-papers.manage',
     'claim.settle.approve',
     'claim.settle.second-approve',
     'claims-analytics.view',
@@ -117,12 +119,16 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'vendor.update',
   ],
   "CLAIMS_OFFICER": [
+    'claim.adjuster.record',
     'claim.all-owners.read',
     'claim.assess',
     'claim.close',
+    'claim.customer.inform',
+    'claim.decision.record',
     'claim.discard',
     'claim.document',
     'claim.followup.manage',
+    'claim.medical-document.read',
     'claim.notify',
     'claim.read',
     'claim.register',
@@ -479,6 +485,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'policy.read',
   ],
   "SALES_RELATIONSHIP_OFFICER": [
+    'claim.customer.inform',
     'claim.discard',
     'claim.notify',
     'claim.read',
@@ -599,7 +606,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 256 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 262 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -635,18 +642,24 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'security-config.read', module: 'admin', description: "Read the security configuration (idle timeout, lockout policy, ...)", scope: 'OFFICE' },
   { code: 'user.manage', module: 'admin', description: "Provision/deprovision user accounts and role assignments", scope: 'OFFICE' },
   { code: 'user.mfa.reset', module: 'admin', description: "Clear another person's paired authenticator so they can pair a new one — the repair for a lost or replaced phone. Requires a written reason, which is recorded. It deletes every second-factor credential on that account and ends every live session and refresh token it holds, so a stolen phone stops working the moment the reset is recorded. It does NOT change, read or reset a password, and it does NOT exempt anybody from pairing again: the next sign-in lands on the ordinary forced-enrolment step, and a role that must always step up still must", scope: 'OFFICE' },
+  { code: 'claim.adjuster.record', module: 'claims', description: "Record the loss adjuster on a claim: name, firm, licence number and licence expiry. An expired licence is declared on the screen and never blocks. It does not permit any other change to a claim", scope: 'OFFICE' },
   { code: 'claim.all-owners.read', module: 'claims', description: "See any Claim regardless of who owns its Customer — the Claims Officer works the whole claims book", scope: 'OFFICE' },
-  { code: 'claim.assess', module: 'claims', description: "Track claim survey/investigation and log status changes", scope: 'OFFICE' },
+  { code: 'claim.assess', module: 'claims', description: "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer tracks a claim's survey or investigation: assessing a claim is the insurance company's work. The routes it gates answer a named refusal. Granting or withdrawing it changes nothing", scope: 'OFFICE' },
   { code: 'claim.close', module: 'claims', description: "Close a claim after the client's receipt of payment is confirmed", scope: 'OFFICE' },
+  { code: 'claim.customer.inform', module: 'claims', description: "Record that the customer was told of the company's decision on a claim: who told the customer, when, by which channel and what was said. It does not permit recording the company's decision itself", scope: 'OFFICE' },
+  { code: 'claim.decision.record', module: 'claims', description: "Record the insurance company's decision on a claim as it arrived: approved, partly approved or refused, with its date, the amount approved, the company's reason and its paper. A corrected decision is recorded as a new one and the first stays. It does not permit telling the customer", scope: 'OFFICE' },
   { code: 'claim.delete', module: 'claims', description: "NOT YET ENFORCED — no route deletes a claim, and there is no privileged-override path. To withdraw a claim raised in error use claim.discard, which keeps the record", scope: 'OFFICE' },
   { code: 'claim.discard', module: 'claims', description: "Mark a claim notified in error as discarded, before it is registered with the insurer — terminal, with a mandatory reason", scope: 'OFFICE' },
   { code: 'claim.document', module: 'claims', description: "Attach mandatory claim documentation", scope: 'OFFICE' },
   { code: 'claim.followup.manage', module: 'claims', description: "Manage claim follow-up alerts", scope: 'OFFICE' },
+  { code: 'claim.medical-document.read', module: 'claims', description: "Open a medical paper attached to a claim. Without it the paper's row is shown and its file is not offered. It does not permit attaching a paper", scope: 'OFFICE' },
   { code: 'claim.notify', module: 'claims', description: "Record a claim notification (loss date/location/cause/estimate)", scope: 'OFFICE' },
   { code: 'claim.read', module: 'claims', description: "List/read claims, their status-history trail and the coverage schedule in force at the loss date", scope: 'OFFICE' },
+  { code: 'claim.reassign', module: 'claims', description: "Pass a claim to another responsible employee with a written reason, and pass on all the open claims of an employee who is leaving. It does not permit any other change to a claim", scope: 'OFFICE' },
   { code: 'claim.register', module: 'claims', description: "Register a claim with the insurer and assign the adjuster", scope: 'OFFICE' },
-  { code: 'claim.settle.approve', module: 'claims', description: "Approve a claim settlement (first approver)", scope: 'OFFICE' },
-  { code: 'claim.settle.second-approve', module: 'claims', description: "Second-approve a large claim settlement or any broker-processed claim payment (never the same person as the first approver)", scope: 'OFFICE' },
+  { code: 'claim.required-papers.manage', module: 'claims', description: "Edit the office's list of papers required for a claim, per line of insurance: add a paper, mark it medical, or take it off the list. It does not permit attaching papers to a claim", scope: 'OFFICE' },
+  { code: 'claim.settle.approve', module: 'claims', description: "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing", scope: 'OFFICE' },
+  { code: 'claim.settle.second-approve', module: 'claims', description: "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing", scope: 'OFFICE' },
   { code: 'claims-analytics.view', module: 'claims', description: "View Loss Ratio and claims analytics", scope: 'OFFICE' },
   { code: 'cross-sell.convert', module: 'commercial-front-office', description: "Convert or dismiss a system-flagged cross-sell opportunity", scope: 'OFFICE' },
   { code: 'cross-sell.detect', module: 'commercial-front-office', description: "Run an on-demand cross-sell gap scan for a customer", scope: 'OFFICE' },

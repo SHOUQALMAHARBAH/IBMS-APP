@@ -80,6 +80,8 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'Settlement.approvedAmount',
   'Settlement.deductible',
   'Settlement.netSettlement',
+  // MODULE 10 — the amount the insurance company approved, recorded as it arrived.
+  'ClaimCompanyDecision.approvedAmount',
   'ThirdPartyClaimant.recoveryAmount',
   'PremiumTransaction.amount',
   'Invoice.premiumAmount',

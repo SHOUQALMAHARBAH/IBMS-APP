@@ -93,6 +93,10 @@ DB_FLOORS = {
     # The same shape as the three above and the same number, deliberately: a second figure for one
     # idea of «written» is how the two drift.
     ("OwnerTransfer", "reason"),
+    # MODULE 10 item 7, 2026-12-25 — why a claim passed to another employee. The same shape as
+    # the owner transfer above: free text a person writes to explain an act, stored verbatim on a
+    # row nothing rewrites. `CLAIM_REASON_MIN_LENGTH` IS `DECLARATION_REASON_MIN_LENGTH`, not a copy.
+    ("ClaimResponsibleChange", "reason"),
 }
 
 #: Length floors in SQL that are deliberately NOT the declaration floor, because they govern a
@@ -239,7 +243,12 @@ _CONST = re.compile(r"DECLARATION_REASON_MIN_LENGTH\s*=\s*(\d+)")
 _CHECK = re.compile(
     r'CHECK\s*\(\s*length\s*\(\s*btrim\s*\(\s*"(?P<col>\w+)"\s*\)\s*\)\s*(?P<op>>=|>)\s*(?P<n>\d+)'
 )
-_ALTER = re.compile(r'ALTER\s+TABLE\s+"(?P<table>\w+)"', re.IGNORECASE)
+# MODULE 10, 2026-12-25 — `CREATE TABLE` AS WELL AS `ALTER TABLE`. A CHECK written INSIDE the
+# `CREATE TABLE` that owns it was attributed to whichever table an earlier `ALTER` had named:
+# `ClaimResponsibleChange.reason` was reported as «Claim.reason», a column that does not exist.
+_ALTER = re.compile(
+    r'(?:ALTER|CREATE)\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"(?P<table>\w+)"', re.IGNORECASE
+)
 _MINLEN = re.compile(r"@MinLength\(\s*(\d+)\s*\)")
 
 

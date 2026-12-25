@@ -12,6 +12,7 @@ import type {
   ThirdPartyClaimant,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
 /** Process 27 — the pre-verdict statuses in which a claim is awaiting an
  * insurer response (the follow-up sweep's candidate set). Kept here rather
@@ -21,9 +22,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * stay in sync (a `@code-reviewer` MINOR — a hand-duplicated set with no
  * equality check). */
 export const AWAITING_INSURER_STATUSES: readonly ClaimStatus[] = [
-  'REGISTERED',
-  'DOCUMENTATION_IN_PROGRESS',
-  'UNDER_ASSESSMENT',
+  // MODULE 10 — «sent to the company» alone. A company that asked for papers HAS answered: the
+  // office and the customer hold the next move, and nobody is late towards them.
+  'SENT_TO_COMPANY',
 ];
 
 // Process 25 — the claim-documentation files, newest first, for the
@@ -55,10 +56,27 @@ const CLAIM_INCLUDE = {
   // wired here — `ClaimCard.tsx` renders a `CombinedDutyReasonField` for that approval — so this is
   // the read half alone.
   settlement: { include: { combinedDutyAct: true } },
+  // MODULE 10 — what a FOLLOWED claim carries: the company's decisions (every one, the corrected
+  // ones included), each telling of the customer, the papers' events and the responsible
+  // employee's changes, all oldest first.
+  companyDecisions: {
+    orderBy: { recordedAt: 'asc' },
+    include: {
+      correctedBy: { select: { id: true } },
+      document: { select: { id: true, fileName: true } },
+    },
+  },
+  customerNotices: { orderBy: { toldAt: 'asc' } },
+  papersEvents: { orderBy: { recordedAt: 'asc' } },
+  responsibleChanges: { orderBy: { changedAt: 'asc' } },
   policy: {
     select: {
       id: true,
       customerId: true,
+      // MODULE 10 — whose company this claim is with, by the ONE name resolver, and the id the
+      // company's own working week is read by.
+      insurerId: true,
+      insurer: { select: INSURER_IDENTITY_SELECT },
       /*
        * §W4 — WHICH CUSTOMER THIS CLAIM IS FOR. Same precedent as the policy list: identity
        * only, two columns, never the `Customer` row. The walk found `/claims` rendering cards
@@ -116,6 +134,10 @@ export interface ListClaimsFilter {
    * policy sibling already records).
    */
   alertOpen?: boolean;
+  /** MODULE 10 — only the claims this employee is responsible for. */
+  responsibleUserId?: string;
+  /** MODULE 10 — only claims stamped «لم يتم الرد في الوقت المحدد». */
+  lateOnly?: boolean;
 }
 
 function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
@@ -136,6 +158,13 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   }
   if (filter.alertOpen) {
     where.followUpAlerts = { some: { resolvedAt: null } };
+  }
+  // MODULE 10 — the day home's two rows open the list already filtered to what they counted.
+  if (filter.responsibleUserId) {
+    where.responsibleUserId = filter.responsibleUserId;
+  }
+  if (filter.lateOnly) {
+    where.lateSince = { not: null };
   }
   if (filter.search) {
     const contains = { contains: filter.search, mode: 'insensitive' } as const;
@@ -172,6 +201,10 @@ export interface CreateClaimInput {
    * business days), snapshotted from the policy's line family at notification
    * so a later taxonomy change does not retroactively shift live claims. */
   followUpAlertThresholdDays: number;
+  /** MODULE 10 item 8 — whose figure that is: the company's agreement or the office's row. */
+  responsePeriodSource: 'AGREEMENT' | 'OFFICE';
+  /** MODULE 10 item 7 — the responsible employee: the one who reported it. */
+  responsibleUserId: string;
   /** The officer recording the notification — stamped on the opening
    * `ClaimStatusHistory` row (`fromStatus: null → NOTIFIED`), which is the
    * authoritative provenance trail for a claim (there is no
@@ -275,7 +308,13 @@ export function buildClaimSearchWhere(
    */
   const where: Prisma.ClaimWhereInput = {
     discardedAt: null,
-    OR: [{ claimNumber: contains }, { customer: { legalName: contains } }],
+    // A claim goes by its own number OR by the company's reference (`claimNumberOrReference`),
+    // so the chooser finds it by either — the name it is shown under is a name it is found by.
+    OR: [
+      { claimNumber: contains },
+      { insurerClaimReference: contains },
+      { customer: { legalName: contains } },
+    ],
   };
 
   if (filter.ownerUserId !== undefined) {
@@ -315,6 +354,8 @@ export class ClaimRepository {
           isThirdPartyInvolved: claim.isThirdPartyInvolved,
           isLargeClaim: claim.isLargeClaim,
           followUpAlertThresholdDays: claim.followUpAlertThresholdDays,
+          responsePeriodSource: claim.responsePeriodSource,
+          responsibleUserId: claim.responsibleUserId,
         },
       });
       await tx.claimStatusHistory.create({
@@ -531,13 +572,59 @@ export class ClaimRepository {
     filter: ListClaimsFilter,
     window: { take: number; skip: number },
   ): Promise<ClaimWithContext[]> {
-    return this.prisma.client.claim.findMany({
-      where: buildClaimListWhere(filter),
-      include: CLAIM_INCLUDE,
-      orderBy: { createdAt: 'desc' },
-      take: window.take,
-      skip: window.skip,
+    return this.lateFirstLongestWaitFirst(buildClaimListWhere(filter), window);
+  }
+
+  /**
+   * MODULE 10 part 3 — «late first», AND AMONG THE LATE THE LONGEST WAIT FIRST.
+   *
+   * The days a reader sees beside a late claim count from the day it went to the company, so
+   * that is the column the late claims are ordered by. ⚠️ `lateSince` is the instant the
+   * lateness was NOTICED — two claims noticed by one sweep differ by milliseconds, and ordering
+   * by it put 25 days above 153.
+   *
+   * Two queries over one window, because «late» is a condition and not a column: the late
+   * claims come first in their own order, and the page is filled from the rest. The id makes
+   * each order total, so a page boundary never repeats or drops a row.
+   */
+  private async lateFirstLongestWaitFirst(
+    where: Prisma.ClaimWhereInput,
+    window: { take: number; skip: number },
+  ): Promise<ClaimWithContext[]> {
+    const isLate: Prisma.ClaimWhereInput = {
+      status: 'SENT_TO_COMPANY',
+      lateSince: { not: null },
+    };
+    const lateWhere: Prisma.ClaimWhereInput = { AND: [where, isLate] };
+    const restWhere: Prisma.ClaimWhereInput = { AND: [where, { NOT: isLate }] };
+    const lateTotal = await this.prisma.client.claim.count({
+      where: lateWhere,
     });
+
+    const late =
+      window.skip < lateTotal
+        ? await this.prisma.client.claim.findMany({
+            where: lateWhere,
+            include: CLAIM_INCLUDE,
+            orderBy: [
+              { sentToCompanyOn: { sort: 'asc', nulls: 'last' } },
+              { createdAt: 'asc' },
+              { id: 'asc' },
+            ],
+            take: window.take,
+            skip: window.skip,
+          })
+        : [];
+    const room = window.take - late.length;
+    if (room <= 0) return late;
+    const rest = await this.prisma.client.claim.findMany({
+      where: restWhere,
+      include: CLAIM_INCLUDE,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: room,
+      skip: Math.max(0, window.skip - lateTotal),
+    });
+    return [...late, ...rest];
   }
 
   /** Counts on the SAME `where` the page query runs, so the two can never
@@ -608,6 +695,7 @@ export class ClaimRepository {
     {
       id: string;
       claimNumber: string | null;
+      insurerClaimReference: string | null;
       lossDate: Date;
       customer: { legalName: string };
     }[]
@@ -617,6 +705,7 @@ export class ClaimRepository {
       select: {
         id: true,
         claimNumber: true,
+        insurerClaimReference: true,
         // THE LOSS DATE, and it is the one field here that is not simply "what the row is called".
         // Measured on dev: 0 of 22 live claims carry a `claimNumber`, and one customer has TWO —
         // so number-plus-name rendered two IDENTICAL options and choosing between them was a coin

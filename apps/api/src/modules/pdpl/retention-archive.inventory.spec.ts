@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 /**
  * THE ARCHIVED STATE'S CONDITION 1, PROVEN RATHER THAN CLAIMED — batch 5 group 7c.
@@ -75,6 +75,13 @@ describe('the three UNBOUNDED reads leave the blocked records out', () => {
   }
 });
 
+/*
+ * ⚠️ MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — the heading still says EIGHT, which is the count
+ * `retention-archive.config.ts` states. Two of the sites it counts (`confirmSettlementPayment`
+ * and the settlement second approval) are no longer CALLED by any service; see the module 10 test
+ * below. The clause assertions are kept: the repository methods still exist, and a clause that is
+ * loosened while nobody calls it is loosened for whoever calls it next.
+ */
 describe('EIGHT write sites already refuse a blocked record structurally', () => {
   /*
    * Each entry is a `where` clause that re-asserts a state a blocked record cannot hold. They are
@@ -110,17 +117,81 @@ describe('EIGHT write sites already refuse a blocked record structurally', () =>
     expect(text).toContain('clientPaymentConfirmedAt: null');
   });
 
-  it('the one reachable user-facing write IS refused, and names the way forward', () => {
-    const text = read('modules/claim/claim.service.ts');
-    // Anchored on the CALL and its argument, not on the line breaks between them: the first
-    // version pinned prettier's own wrapping and failed the moment prettier rewrapped it, which
-    // makes a guard that fails for a reason unrelated to what it guards.
-    expect(text).toContain('blockedExclusionFor');
-    expect(text).toContain("'Settlement'");
-    expect(text).toContain('blocked retention phase');
-    // The refusal must say where to go, not only that it refused — this project's standing rule for
-    // a refusal a reader cannot otherwise act on.
-    expect(text).toContain('judicial request or an official CBJ audit');
+  /*
+   * 🔴 MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — THE ONE REACHABLE SETTLEMENT WRITE NO LONGER EXISTS, AND
+   * THIS TEST PINS THAT INSTEAD OF THE CHECK THAT USED TO STAND IN FRONT OF IT.
+   *
+   * Until module 10 this read `claim.service.ts` for a `blockedExclusionFor(..., 'Settlement')`
+   * call ahead of `recordSettlementSecondApproval`: second-approving a settlement whose client
+   * payment was confirmed was the ONE user-facing write that could reach a blocked `Settlement`,
+   * so it was refused by name and told the reader where to go.
+   *
+   * The office no longer records, approves or settles a claim. `secondApproveSettlement` and
+   * `recordSettlement` only THROW, and `closeClaim` confirms no payment — so the check was
+   * removed WITH the write it guarded. ⛔ A removed check and a removed write look identical to
+   * the old assertion (both: the string is gone), and only one of them is safe. So what is
+   * asserted now is the half that matters, as an ABSENCE over the whole source tree:
+   *
+   *   NO non-spec file under `apps/api/src` calls any of the three `Settlement` writers the
+   *   repository still carries.
+   *
+   * ⟶ If a later module gives the office a settlement write again, this fails by name, and the
+   *   blocked-phase refusal has to come back with it (condition 1: a blocked record enters no
+   *   ongoing processing of any kind).
+   */
+  it('MODULE 10: the settlement writes are reachable from NO service, so no blocked settlement can be written', () => {
+    const SETTLEMENT_WRITERS = [
+      'createSettlement',
+      'recordSettlementSecondApproval',
+      'confirmSettlementPayment',
+    ];
+
+    // The floor: the three writers still EXIST in the repository under these names. Without it a
+    // rename would make the absence below pass while the write lived on under another spelling.
+    const repository = read('repositories/claim.repository.ts');
+    for (const writer of SETTLEMENT_WRITERS) {
+      expect(repository, `${writer} not found in the repository`).toMatch(
+        new RegExp(`\\b${writer}\\(`),
+      );
+    }
+
+    const callers: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (!entry.name.endsWith('.ts') || entry.name.includes('.spec.')) {
+          continue;
+        }
+        const text = readFileSync(full, 'utf8');
+        for (const writer of SETTLEMENT_WRITERS) {
+          // A CALL through a receiver (`this.claims.createSettlement(`), never the declaration.
+          if (new RegExp(`\\.${writer}\\(`).test(text)) {
+            callers.push(`${relative(API_SRC, full)}: ${writer}`);
+          }
+        }
+      }
+    };
+    walk(API_SRC);
+    expect(
+      callers,
+      'a Settlement writer is reachable again — restore the blocked-retention-phase refusal in front of it',
+    ).toEqual([]);
+
+    // And the two routes that used to reach them are CLOSED BY NAME rather than deleted, so the
+    // absence above is a decision a reader can find and not an accident of a refactor.
+    const service = read('modules/claim/claim.service.ts');
+    expect(service).toContain('secondApproveSettlement(');
+    expect(service).toContain('recordSettlement(');
+    const closures =
+      service.split("'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK'").length - 1;
+    expect(
+      closures,
+      'recordSettlement and secondApproveSettlement each refuse by name',
+    ).toBe(2);
   });
 
   it('and the one NOT refused records why, so the omission is a decision', () => {

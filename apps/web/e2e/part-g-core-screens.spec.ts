@@ -7,6 +7,8 @@ import type { RenewalCase } from "../lib/renewal/renewal-api";
 import type { OpportunityWithDetailContext } from "../lib/opportunity/opportunity-api";
 import type { LeadPipelineRow } from "../lib/lead/lead-api";
 import { openOpportunityPane } from "./support/opportunity-pane";
+import { sentClaim } from "./fixtures/claim-file";
+import { MODULE10 } from "../lib/i18n/translations/module10";
 
 /*
  * Part G, checklist item 7 — "The core screens (Lead→Policy→Claim→Renewal)
@@ -449,67 +451,21 @@ const OPPORTUNITY: OpportunityWithDetailContext = {
   },
 };
 
-const CLAIM: Claim = {
-  id: "clm-1",
-  discard: null,
-  policyId: "pol-1",
-  customerLegalName: "Acme Trading Co",
-  customerId: "cust-1",
-  policyNumber: "POL-2026-0451",
-  insuranceLine: "Property All Risks",
-  claimNumber: "CLM-2026-0007",
-  insurerClaimReference: "UN-77120",
-  status: "UNDER_ASSESSMENT",
-  lossDate: "2026-09-05",
-  lossLocation: "عمّان — المنطقة الصناعية",
-  causeOfLoss: "Water damage following a burst riser",
-    causeOfLossCode: null,
-  estimatedLoss: "48000.000",
-  isThirdPartyInvolved: false,
-  isLargeClaim: false,
-  classification: "HIGHLY_CONFIDENTIAL",
-  followUpAlertThresholdDays: 7,
-  thirdParty: null,
-  adjuster: {
-    name: "Rami Haddad",
-    firm: "Levant Loss Adjusters",
-    assignedAt: "2026-09-06T08:00:00.000Z",
-    surveyCompletedAt: "2026-09-08T08:00:00.000Z",
-    investigationCompletedAt: null,
+/*
+ * MODULE 10 — THE LIGHT FORM («قرارات ٩ تشرين الأول» رقم ٤٣). This fixture was a hand-typed claim at
+ * `UNDER_ASSESSMENT` with an adjuster's survey and an assessment block, which is a state the
+ * office no longer has. It is the shared typed builder now: a claim SENT to the company, late,
+ * with a named responsible — the three things the pane's row shows.
+ */
+const CLAIM: Claim = sentClaim(
+  {
+    policyNumber: "POL-2026-0451",
+    lossLocation: "عمّان — المنطقة الصناعية",
+    causeOfLoss: "Water damage following a burst riser",
+    estimatedLoss: "48000.000",
   },
-  coverage: {
-    scheduleId: "sch-1",
-    effectiveFrom: "2026-10-01T00:00:00.000Z",
-    effectiveTo: null,
-  },
-  coverageResolvedAtLossDate: true,
-  documents: [],
-  documentChecklist: [],
-  documentationComplete: false,
-  missingMandatoryDocuments: [],
-  assessment: {
-    surveyCompletedAt: "2026-09-08T08:00:00.000Z",
-    investigationCompletedAt: null,
-    adjusterWorkComplete: false,
-    readyForAssessment: false,
-    outcome: null,
-  },
-  followUp: {
-    followUpAlerts: [],
-    followUpAlertOpen: false,
-    followUpAlertThresholdDays: 7,
-    awaitingInsurerResponse: true,
-    awaitingInsurerSince: "2026-09-08T08:00:00.000Z",
-  },
-  settlement: null,
-  closedAt: null,
-  statusHistory: [],
-  // MESSAGE 66 §4 — «في هذه المرحلة منذ», computed by the server. An empty trail means the
-  // claim has not moved, so the figure is its age; this fixture does not assert on it.
-  daysInStage: 0,
-  createdAt: "2026-09-05T10:00:00.000Z",
-  updatedAt: "2026-09-08T10:00:00.000Z",
-};
+  { late: true, lateSince: "2026-09-17", daysWaiting: 12 },
+);
 
 const OPP_URL = "http://localhost:4000/opportunities/opp-1";
 const OPP_POLICIES_URL = "http://localhost:4000/policies?opportunityId=opp-1";
@@ -624,26 +580,32 @@ for (const lang of LANGS) {
       }),
     ).toBeVisible();
     await expect(page.getByText("CLM-2026-0007")).toBeVisible();
-    // The Arabic card must render Arabic LABELS. Each of these three was
-    // hardcoded English until item 7's own AR screenshot showed them sitting
-    // in the middle of the Arabic claim card — the screenshot caught what the
-    // passing test did not, which is the argument for capturing evidence and
-    // then looking at it, rather than only asserting.
-    //
-    // Asserted POSITIVELY, on the Arabic label, rather than as "the English
-    // word is absent": `getByText` matches case-insensitive substrings, so a
-    // negative check for "adjuster" also matches the adjuster FIRM's name
-    // ("Levant Loss Adjusters") — real English data, which stays English by
-    // design. A label is translated; a name is not.
-    if (lang === "AR") {
-      for (const label of [
-        "الخسارة بتاريخ", // claimLossOnLabel
-        "الخسارة التقديرية", // claimEstimatedLossLabel
-        "مُقيِّم الخسائر", // claimAdjusterInlineLabel
-      ]) {
-        await expect(page.getByText(label, { exact: false }).first()).toBeVisible();
-      }
+    /*
+     * MODULE 10 — WHAT THE ARABIC PANE MUST READ, RE-POINTED BECAUSE THE CARD IS GONE.
+     *
+     * This block asserted three Arabic LABELS of the claim card («الخسارة بتاريخ» · «الخسارة
+     * التقديرية» · «مُقيِّم الخسائر»), each of which had once been hardcoded English. «قرارات ٩
+     * تشرين الأول» رقم ٤٣ replaced the card on this pane with a LIST — the claim's number as a
+     * link to its record, its state, whether the company is late, and who is responsible — so
+     * those three labels are no longer drawn here. The PURPOSE is kept: every word the pane
+     * itself writes is in the reader's language. Asserted positively, on the shipped words, and
+     * in BOTH languages now (the old block checked Arabic only).
+     *
+     * ⚠️ The names stay as they are: a claim number and a person's name are data, not labels.
+     */
+    const claimRow = page
+      .getByTestId("opportunity-pane-claims")
+      .locator(`[data-policy-claim="${CLAIM.id}"]`);
+    for (const key of ["m10StateSent", "m10LateBadge"] as const) {
+      await expect(claimRow).toContainText(MODULE10[lang][key]);
     }
+    await expect(claimRow).toContainText("Lina Haddad");
+    await expect(
+      page.getByTestId("opportunity-pane-claims"),
+    ).toContainText(MODULE10[lang].m10PolicyClaimsIntro);
+    await expect(
+      claimRow.getByTestId(`policy-claim-open-${CLAIM.id}`),
+    ).toHaveAttribute("href", `/claims/${CLAIM.id}`);
     await capture(page, "claim", lang, "populated");
     await page.unroute(OPP_POLICIES_URL);
     await page.unroute(OPP_RFQS_URL);

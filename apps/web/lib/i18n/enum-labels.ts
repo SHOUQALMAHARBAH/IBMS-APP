@@ -120,6 +120,13 @@ export const ENUM_LABEL = {
     DECLINED: 'claimStatusDeclined',
     SETTLED: 'claimStatusSettled',
     CLOSED: 'claimStatusClosed',
+    /* MODULE 10 — the light states. «مُبلَّغ عنها» is the shipped word for a reported claim, so
+       REPORTED reads it rather than a second one; the eight above stay for the status history. */
+    REPORTED: 'claimStatusNotified',
+    SENT_TO_COMPANY: 'm10StateSent',
+    COMPANY_ASKED_FOR_PAPERS: 'm10StateAskedPapers',
+    COMPANY_DECIDED: 'm10StateDecided',
+    CUSTOMER_TOLD: 'm10StateTold',
   } satisfies Labels<string>,
   ComplaintStatus: {
     LOGGED: 'complaintsStatusLogged',
@@ -194,6 +201,9 @@ export const ENUM_LABEL = {
     INSURER_FORM_SOURCE: 'docCategoryInsurerFormSource',
     INSURER_AGREEMENT_SIGNED_COPY: 'docCategoryInsurerAgreementSignedCopy',
     COVER_NOTE: 'docCategoryCoverNote',
+    /* MODULE 10 item 11 — a claim's uploaded papers, read through the claim's own routes. */
+    CLAIM_PAPER: 'docCategoryClaimPaper',
+    CLAIM_MEDICAL_PAPER: 'docCategoryClaimMedicalPaper',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

@@ -19,6 +19,7 @@ import {
 import {
   legalValueNameAr,
   OFFICE_OWNED_LEGAL_VALUE_CODES,
+  REFERENCE_ONLY_LEGAL_VALUE_CODES,
 } from './legal-value-names.config';
 
 /**
@@ -118,6 +119,15 @@ export class LegalValueService {
     dto: DeclareLegalValueDto,
     actor: { id: string },
   ): Promise<LegalValue> {
+    // MODULE 10 item 10 — «shown and not editable». The one check this method makes on the code.
+    if (REFERENCE_ONLY_LEGAL_VALUE_CODES.includes(dto.code)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEGAL_VALUE_CODE_IS_REFERENCE_ONLY',
+          `Legal value "${dto.code}" is a reference figure the provider writes from its source; an office does not declare it.`,
+        ),
+      );
+    }
     return this.rows.declare({
       code: dto.code,
       name: dto.name,

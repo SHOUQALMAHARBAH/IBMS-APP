@@ -299,7 +299,7 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * (`toBeGreaterThanOrEqual`) would have been the easy edit and the wrong one: it would stop
      * catching the thing the brief said to stop on.
      *
-     * MODULE 0-ب, DECISION 36 — 229 -> 230. ONE code minted,
+     * MODULE 0-ب, DECISION 36 — the catalogue went from 229 to 230. ONE code minted,
      * `conflict-of-interest.register.read`, and it reaches BRANCH_DEPARTMENT_MANAGER alone: the
      * owner's words were "the OFFICE MANAGER as the shipped TEMPLATE DEFAULT", and MEASURED against
      * the seeded grid there is no role of that name, so the manager role in this product is what
@@ -423,7 +423,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // application pair and the cover note pair, demo offices only.
     // ⚠️ 249 -> 256 ON 2026-12-24 (module 19 part 1): the seven codes of an insurance company.
     // They are scoped INSURANCE_COMPANY — the platform operator holds none of them either.
-    expect(total).toBe(256);
+    // ⚠️ 256 -> 262 ON 2026-12-25 (module 10): six codes for following a claim.
+    expect(total).toBe(262);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

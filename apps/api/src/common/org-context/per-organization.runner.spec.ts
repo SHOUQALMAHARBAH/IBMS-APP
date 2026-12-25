@@ -29,6 +29,9 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     // low" are deliberately different states, and this runner is about neither.
     paidUpCapital: null,
     quotationValidityDays: null,
+    // MODULE 10 (decision 188/3) — the office's own «راكد» limit for claims. NULL: this office
+    // has set none, so no claim is ever marked — «لا يُخترَع رقم».
+    claimStaleDays: null,
     status: 'ACTIVE',
     /*
      * MODULE 0-ب ITEM (d) — the 35 registration columns, all null.

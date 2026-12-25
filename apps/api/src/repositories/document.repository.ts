@@ -392,6 +392,11 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     // Module 6 item 14 — a cover note's stamped file is read by whoever may read cover notes,
     // which is not the set that holds `document.read`.
     'COVER_NOTE',
+    // MODULE 10 item 11 — a claim's uploaded papers are read through the claim's own routes:
+    // the claim's readers for an ordinary paper, and only a holder of
+    // `claim.medical-document.read` for a medical one. `document.read` is neither set.
+    'CLAIM_PAPER',
+    'CLAIM_MEDICAL_PAPER',
   ]);
 
 /**
@@ -416,7 +421,13 @@ export async function storeUploadedFile(
   tx: TenantTransactionClient,
   input: {
     category:
-      'INSURER_FORM_SOURCE' | 'INSURER_AGREEMENT_SIGNED_COPY' | 'COVER_NOTE';
+      | 'INSURER_FORM_SOURCE'
+      | 'INSURER_AGREEMENT_SIGNED_COPY'
+      | 'COVER_NOTE'
+      | 'CLAIM_PAPER'
+      | 'CLAIM_MEDICAL_PAPER';
+    /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
+    classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;
     contentType: string;
     bytes: Buffer;
@@ -426,7 +437,7 @@ export async function storeUploadedFile(
   const document = await tx.document.create({
     data: {
       category: input.category,
-      classification: 'CONFIDENTIAL',
+      classification: input.classification ?? 'CONFIDENTIAL',
       fileName: input.fileName,
       storageRef: 'db:documentContent/pending',
       uploadedByUserId: input.uploadedByUserId,

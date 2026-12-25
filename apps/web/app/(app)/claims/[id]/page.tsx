@@ -1,18 +1,27 @@
 'use client';
 
+import {
+  claimNumberOrReference,
+  claimStateKey,
+} from '../../../../lib/claim/claim-name';
+import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { ApiError } from '../../../../lib/auth/api-client';
-import { getClaim, type Claim } from '../../../../lib/claim/claim-api';
+import { getClaimFile, type ClaimFile } from '../../../../lib/claim/claim-api';
 import { ErrorState, SkeletonList } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { claimJourney } from '../../../../lib/claim/claim-journey';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
-import { ClaimCard } from '../../../../components/claim/ClaimCard';
+import {
+  ClaimFollowRecord,
+  type ClaimFollowTab,
+} from '../../../../components/claim/ClaimFollowRecord';
+import { nullableLegalDisplayName } from '../../../../lib/i18n/names';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate } from '../../../../lib/i18n/format';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
@@ -54,19 +63,25 @@ export default function ClaimDetailPage() {
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
 
-  const [claim, setClaim] = useState<Claim | null>(null);
+  /* MODULE 10 — the page reads the claim's FILE: the claim, its papers, its periods, its
+     adjuster. One request, and every act on the record is followed by reading it again. */
+  const [file, setFile] = useState<ClaimFile | null>(null);
+  const [tab, setTab] = useState<ClaimFollowTab>('follow');
+  const claim = file?.claim ?? null;
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setClaim(await getClaim(params.id));
+      setFile(await getClaimFile(params.id));
       setLoadError(null);
     } catch (err) {
-      setClaim(null);
+      setFile(null);
       setLoadError(
         err instanceof ApiError && err.status === 404
           ? t('claimsDetailNotFound')
-          : actionErrorText(err, t, 'claimsDetailLoadError'),
+          : err instanceof ApiError && err.status === 403
+            ? permissionRefusal(t, 'm10RecordRefusalAct', 'claim.read')
+            : actionErrorText(err, t, 'claimsDetailLoadError'),
       );
     }
   }, [params.id, t]);
@@ -103,8 +118,7 @@ export default function ClaimDetailPage() {
           { label: t('navClaims'), href: '/claims' },
           {
             label:
-              claim.claimNumber ??
-              claim.insurerClaimReference ??
+              claimNumberOrReference(claim) ??
               formatDate(claim.lossDate, language),
           },
         ]
@@ -115,12 +129,11 @@ export default function ClaimDetailPage() {
 
   return (
     <main style={pageStackStyle}>
-
-      {claim === null && !loadError ? <SkeletonList rows={4} label={t('commonLoading')} /> : null}
-
-      {loadError ? (
-        <ErrorState title={loadError} />
+      {claim === null && !loadError ? (
+        <SkeletonList rows={4} label={t('commonLoading')} />
       ) : null}
+
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {claim ? (
         /*
@@ -151,61 +164,67 @@ export default function ClaimDetailPage() {
             state, and the loss date is it. There is nothing to disambiguate against on a detail
             page, and a person recognises a date.
           */
-          monogram={(claim.claimNumber ?? claim.insurerClaimReference ?? '—')
-            .trim()
-            .slice(0, 2)}
+          monogram={(claimNumberOrReference(claim) ?? '—').trim().slice(0, 2)}
           name={
-            (claim.claimNumber ?? claim.insurerClaimReference)
+            claimNumberOrReference(claim) !== null
               ? t('claimsDetailHeading', {
-                  name: claim.claimNumber ?? claim.insurerClaimReference ?? '',
+                  name: claimNumberOrReference(claim) ?? '',
                 })
               : t('claimsDetailHeadingByLoss', {
                   at: formatDate(claim.lossDate, language),
                 })
           }
-          status={null}
-          /*
-           * 🔴 WALK 2 ROW 15 — «سجل المطالبة لا يسمّي العميل ولا رقم الوثيقة (البند ٢٧ يطلبه)».
-           *
-           * Both have been on the wire since §W4 gave `Claim` its `customerLegalName` and
-           * `policyNumber`, and this board passed `facts={[]}` — so a claims officer reading a
-           * claim could see its number, its loss date and its stage, and not WHOSE claim it was or
-           * which policy it was made under. ⛔ Those are the two facts the record exists to be
-           * about.
-           *
-           * ⛔ BOTH LABELS ARE SHIPPED (`poldCustomer`, `poldPolicyNumber`) and both come from
-           * `/policies/[id]`, which is the screen a reader moves between — so the same two facts
-           * are named the same way on both.
-           *
-           * ⚠️ A FACT IS OMITTED RATHER THAN SHOWN EMPTY. A claim notified but not yet registered
-           * can legitimately have no policy number; a row reading «رقم الوثيقة —» claims the field
-           * exists and is blank, and `RecordPage`'s own facts row is a list of what IS known.
-           */
+          status={{
+            label: t(claimStateKey(claim)),
+            tone: claim.follow?.late
+              ? 'warning'
+              : claim.status === 'CLOSED'
+                ? 'neutral'
+                : 'info',
+          }}
           facts={[
-            ...(claim.customerLegalName
-              ? [
-                  {
-                    label: t('poldCustomer'),
-                    value: (
-                      <bdi data-claim-customer={claim.customerLegalName}>
-                        {claim.customerLegalName}
-                      </bdi>
-                    ),
-                  },
-                ]
-              : []),
-            ...(claim.policyNumber
-              ? [
-                  {
-                    label: t('poldPolicyNumber'),
-                    value: (
-                      <bdi data-claim-policy-number={claim.policyNumber}>
-                        {claim.policyNumber}
-                      </bdi>
-                    ),
-                  },
-                ]
-              : []),
+            {
+              label: t('m10ColCompany'),
+              value: claim.follow
+                ? (nullableLegalDisplayName(
+                    {
+                      legalName: claim.follow.insurerLegalName,
+                      legalNameAr: claim.follow.insurerLegalNameAr,
+                    },
+                    language,
+                  ) ?? t('commonNameNotResolved'))
+                : t('commonNameNotResolved'),
+            },
+            {
+              label: t('policiesCustomerLabel'),
+              value: (
+                <a href={`/customers/${claim.customerId}`}>
+                  {/* WALK 2 ROW 15 (first engineer) — the record names WHOSE claim it is; his
+                      attribute is kept so his live act reads this board. */}
+                  <bdi data-claim-customer={claim.customerLegalName ?? ''}>
+                    {claim.customerLegalName ?? t('commonNameNotResolved')}
+                  </bdi>
+                </a>
+              ),
+            },
+            {
+              label: t('claimsQueuePolicyLabel'),
+              value: (
+                <a href={`/policies/${claim.policyId}`}>
+                  <bdi data-claim-policy-number={claim.policyNumber ?? ''}>
+                    {claim.policyNumber ?? t('commonNameNotResolved')}
+                  </bdi>
+                </a>
+              ),
+            },
+            {
+              label: t('claimsQueueLossDateLabel'),
+              value: formatDate(claim.lossDate, language),
+            },
+            {
+              label: t('m10ColResponsible'),
+              value: claim.follow?.responsible?.name ?? t('m10NoResponsible'),
+            },
           ]}
           primaryAction={null}
           /* Owner decision 41 — this claim's state history, without a pasted uuid. Renders
@@ -230,10 +249,10 @@ export default function ClaimDetailPage() {
           journey={claimJourney(claim.status).map((step) => ({
             label: t(ENUM_LABEL.ClaimStatus[step.stage]),
             state: step.state,
-            note: step.outcome
-              ? t(ENUM_LABEL.ClaimStatus[step.outcome])
+            note: step.within
+              ? t(ENUM_LABEL.ClaimStatus[step.within])
               : undefined,
-            /* ⛔ NO `href`: every stage of a claim happens ON this screen, so a link would point
+            /* ⛔ NO `href` — a claim's stages are not places to go; a link here would point
                at the page the reader is already on — walk finding S3's dead control exactly. */
             href: undefined,
             testId: `claim-journey-${step.stage}`,
@@ -246,28 +265,40 @@ export default function ClaimDetailPage() {
               todo: t('commonStageTodo'),
             },
           }}
-          tabs={[]}
-          activeTab={null}
-          onSelectTab={() => undefined}
-          tabStripLabel={claim.claimNumber ?? claim.id}
+          tabs={[
+            { key: 'follow', label: t('m10TabFollow'), count: null },
+            {
+              key: 'papers',
+              label: t('m10TabPapers'),
+              count: file?.papers?.uploaded?.length ?? 0,
+            },
+            { key: 'history', label: t('m10TabHistory'), count: null },
+          ]}
+          activeTab={tab}
+          onSelectTab={(key) => setTab(key as ClaimFollowTab)}
+          tabStripLabel={claimNumberOrReference(claim) ?? claim.id}
         >
-          <ClaimCard
-            claim={claim}
-            abilities={{
-              canDiscard: hasPermission(user, 'claim.discard'),
-              canRegister: hasPermission(user, 'claim.register'),
-              canDocument: hasPermission(user, 'claim.document'),
-              canAssess: hasPermission(user, 'claim.assess'),
-              canFollowUp: hasPermission(user, 'claim.followup.manage'),
-              canSettle: hasPermission(user, 'claim.settle.approve'),
-              canSecondApproveSettlement: hasPermission(
-                user,
-                'claim.settle.second-approve',
-              ),
-              canClose: hasPermission(user, 'claim.close'),
-            }}
-            onChanged={load}
-          />
+          {file ? (
+            <ClaimFollowRecord
+              file={file}
+              tab={tab}
+              abilities={{
+                canSend: hasPermission(user, 'claim.register'),
+                canPapers: hasPermission(user, 'claim.document'),
+                canDecide: hasPermission(user, 'claim.decision.record'),
+                canTell: hasPermission(user, 'claim.customer.inform'),
+                canReassign: hasPermission(user, 'claim.reassign'),
+                canAdjuster: hasPermission(user, 'claim.adjuster.record'),
+                canClose: hasPermission(user, 'claim.close'),
+                canDiscard: hasPermission(user, 'claim.discard'),
+                canEditRequiredPapers: hasPermission(
+                  user,
+                  'claim.required-papers.manage',
+                ),
+              }}
+              onChanged={load}
+            />
+          ) : null}
         </RecordPage>
       ) : null}
     </main>

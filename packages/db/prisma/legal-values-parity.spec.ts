@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   DEEMED_ACCEPTANCE_START_CORRECTION,
+  PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE,
   PROVIDER_CODES_WITH_NO_RECORDED_PAGE,
   LEGAL_VALUES,
   OFFICE_SUPPLIED_LEGAL_VALUES,
@@ -105,7 +106,11 @@ describe("legal values — the catalogue's own invariants", () => {
     for (const v of PROVIDER_LEGAL_VALUES) {
       expect(v.value, `${v.code} has no value`).not.toBeNull();
       expect(v.instrument, `${v.code} has no instrument`).toBeTruthy();
-      expect(v.article, `${v.code} has no article`).toBeTruthy();
+      // MODULE 10 item 10 — six named codes carry no article: the instrument's own text is not
+      // held, and each says where the figure was read. Asserted by name in the next test.
+      if (!PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE.includes(v.code)) {
+        expect(v.article, `${v.code} has no article`).toBeTruthy();
+      }
       if (PROVIDER_CODES_WITH_NO_RECORDED_PAGE.includes(v.code)) continue;
       expect(
         typeof v.printedPage,
@@ -114,7 +119,7 @@ describe("legal values — the catalogue's own invariants", () => {
     }
   });
 
-  it("exactly ONE provider entry has no printed page, by name, and it says where it was read", () => {
+  it("the provider entries with no printed page are named, and each says where it was read", () => {
     /*
      * Module 19 part 0 item 4. The fourteen working days of the Insurance Contracts Law are cited
      * by Gazette issue and the page the law BEGINS on; the page of article 4 itself was not
@@ -126,9 +131,46 @@ describe("legal values — the catalogue's own invariants", () => {
     const pageless = PROVIDER_LEGAL_VALUES.filter((v) => v.printedPage === null).map(
       (v) => v.code,
     );
-    expect(pageless).toEqual([...PROVIDER_CODES_WITH_NO_RECORDED_PAGE]);
-    expect(pageless).toEqual(["INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS"]);
-    for (const code of pageless) {
+    expect([...pageless].sort()).toEqual([...PROVIDER_CODES_WITH_NO_RECORDED_PAGE].sort());
+    /*
+     * 1 → 7 ON 2026-12-25 (MODULE 10 ITEM 10): the six vehicle-claim figures, read from a Central
+     * Bank presentation about an instrument this repository does not hold. They are ALSO the only
+     * rows with no article, in both directions, and each says in Arabic that the text is not held.
+     */
+    const MOTOR = [
+      "MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS",
+      "MOTOR_CLAIM_INSPECTION_WORKING_DAYS",
+      "MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS",
+      "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
+      "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
+      "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
+    ];
+    expect([...pageless].sort()).toEqual(
+      ["INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS", ...MOTOR].sort(),
+    );
+    const articleless = PROVIDER_LEGAL_VALUES.filter((v) => !v.article).map((v) => v.code);
+    expect([...articleless].sort()).toEqual(MOTOR);
+    expect([...PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE].sort()).toEqual(MOTOR);
+    for (const code of MOTOR) {
+      const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
+      expect(entry.sourceReference, `${code} does not say where it was read`).toContain(
+        "جلسة البنك المركزي الأردني، اليوم الأول، الملف 3",
+      );
+      expect(entry.sourceReference).toContain("نصّ التعليمات نفسه ليس عندنا");
+      expect(entry.sourceReference).toMatch(/الصفحة (4|5|11) /);
+      expect(entry.effectiveFrom).toBe("2025-01-01");
+      expect(entry.instrument).toContain("لسنة 2024");
+    }
+    // The figures themselves, by name — a reference row is still a figure somebody reads.
+    const figure = (code: string) => PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
+    expect(figure("MOTOR_CLAIM_INSPECTION_WORKING_DAYS").value).toBe("3");
+    expect(figure("MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS").value).toBe("3");
+    expect(figure("MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS").value).toBe("14");
+    expect(figure("MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS").kind).toBe("CALENDAR_DAYS");
+    expect(figure("MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD").value).toBe("5");
+    expect(figure("MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD").value).toBe("10");
+    expect(figure("MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD").value).toBe("3000");
+    for (const code of pageless.filter((c) => !MOTOR.includes(c))) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
       expect(entry.sourceReference ?? "", `${code} has neither a page nor a source reference`).toMatch(
         /6048/,

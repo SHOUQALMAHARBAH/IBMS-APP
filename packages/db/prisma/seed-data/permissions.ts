@@ -1135,7 +1135,10 @@ const claims: PermissionSeed[] = [
   {
     code: "claim.assess",
     module: "claims",
-    description: "Track claim survey/investigation and log status changes",
+    // MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — RETIRED, not removed: the code stays on the roles that
+    // hold it and gates a route that answers a named refusal. Nothing is granted or withdrawn.
+    description:
+      "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer tracks a claim's survey or investigation: assessing a claim is the insurance company's work. The routes it gates answer a named refusal. Granting or withdrawing it changes nothing",
     roles: [CLAIMS],
   },
   {
@@ -1147,15 +1150,74 @@ const claims: PermissionSeed[] = [
   {
     code: "claim.settle.approve",
     module: "claims",
-    description: "Approve a claim settlement (first approver)",
+    // MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — RETIRED, not removed: the code stays on the roles that
+    // hold it and gates a route that answers a named refusal. Nothing is granted or withdrawn.
+    description:
+      "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing",
     roles: [CLAIMS, MANAGER],
   },
   {
     code: "claim.settle.second-approve",
     module: "claims",
+    // MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — RETIRED, not removed: the code stays on the roles that
+    // hold it and gates a route that answers a named refusal. Nothing is granted or withdrawn.
     description:
-      "Second-approve a large claim settlement or any broker-processed claim payment (never the same person as the first approver)",
+      "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing",
     roles: [MANAGER, FINANCE],
+  },
+  /*
+   * MODULE 10 (2026-12-25) — SIX CODES FOR FOLLOWING A CLAIM («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223).
+   * ⛔ In the two DEMO offices' seeded roles only: no role in any real office, and none in the
+   * new-office administrator's list. An office reads each one's name and description, marked
+   * «جديدة», and decides who holds it (decision 131).
+   */
+  {
+    code: "claim.decision.record",
+    module: "claims",
+    description:
+      "Record the insurance company's decision on a claim as it arrived: approved, partly approved or refused, with its date, the amount approved, the company's reason and its paper. A corrected decision is recorded as a new one and the first stays. It does not permit telling the customer",
+    introducedAt: "2026-12-25",
+    roles: [CLAIMS],
+  },
+  {
+    code: "claim.customer.inform",
+    module: "claims",
+    description:
+      "Record that the customer was told of the company's decision on a claim: who told the customer, when, by which channel and what was said. It does not permit recording the company's decision itself",
+    introducedAt: "2026-12-25",
+    roles: [CLAIMS, SALES],
+  },
+  {
+    code: "claim.reassign",
+    module: "claims",
+    description:
+      "Pass a claim to another responsible employee with a written reason, and pass on all the open claims of an employee who is leaving. It does not permit any other change to a claim",
+    introducedAt: "2026-12-25",
+    roles: [MANAGER],
+  },
+  {
+    code: "claim.medical-document.read",
+    module: "claims",
+    description:
+      "Open a medical paper attached to a claim. Without it the paper's row is shown and its file is not offered. It does not permit attaching a paper",
+    introducedAt: "2026-12-25",
+    roles: [CLAIMS],
+  },
+  {
+    code: "claim.required-papers.manage",
+    module: "claims",
+    description:
+      "Edit the office's list of papers required for a claim, per line of insurance: add a paper, mark it medical, or take it off the list. It does not permit attaching papers to a claim",
+    introducedAt: "2026-12-25",
+    roles: [MANAGER],
+  },
+  {
+    code: "claim.adjuster.record",
+    module: "claims",
+    description:
+      "Record the loss adjuster on a claim: name, firm, licence number and licence expiry. An expired licence is declared on the screen and never blocks. It does not permit any other change to a claim",
+    introducedAt: "2026-12-25",
+    roles: [CLAIMS],
   },
   {
     code: "claim.close",

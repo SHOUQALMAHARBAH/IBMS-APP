@@ -167,6 +167,16 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "calendar.working-week.declare",
       /*
+       * MODULE 10 (2026-12-25) — SIX for following a claim («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223). All dated,
+       * no role in any real office, none in the new-office template; the demo offices only.
+       */
+      "claim.adjuster.record",
+      "claim.customer.inform",
+      "claim.decision.record",
+      "claim.medical-document.read",
+      "claim.reassign",
+      "claim.required-papers.manage",
+      /*
        * 🔴 THREE MORE ON 2026-11-30, and the reason each is dated is the reason the mark exists.
        *
        * `commission-rate.read` (owner decision 167/7) and `provider.organization.deactivate`

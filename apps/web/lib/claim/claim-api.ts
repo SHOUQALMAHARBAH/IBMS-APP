@@ -12,7 +12,14 @@
 // payments (-> SETTLED), and formally close the claim once the client's payment
 // receipt is confirmed (-> CLOSED, triggering a Loss Ratio recompute).
 
-import { apiGet, apiPost } from '../auth/api-client';
+import {
+  apiDelete,
+  apiFetchBlob,
+  apiGet,
+  apiPost,
+  apiPostFormData,
+  apiPut,
+} from '../auth/api-client';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 import type { Paginated } from '../api/paginated';
 import type { DiscardBlock } from '../discard/discard-api';
@@ -38,7 +45,23 @@ export const CLAIM_DOC_CLASSIFICATION_OPTIONS = [
 export type ClaimDocClassification =
   (typeof CLAIM_DOC_CLASSIFICATION_OPTIONS)[number];
 
+/**
+ * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — the six LIGHT states a claim moves through now. The eight
+ * older words below stay in the type because the status HISTORY keeps them: a claim recorded
+ * before the change still reads «مسوّاة» in its trail.
+ */
+export const LIGHT_CLAIM_STATES = [
+  'REPORTED',
+  'SENT_TO_COMPANY',
+  'COMPANY_ASKED_FOR_PAPERS',
+  'COMPANY_DECIDED',
+  'CUSTOMER_TOLD',
+  'CLOSED',
+] as const;
+export type LightClaimState = (typeof LIGHT_CLAIM_STATES)[number];
+
 export type ClaimStatus =
+  | LightClaimState
   | 'NOTIFIED'
   | 'REGISTERED'
   | 'DOCUMENTATION_IN_PROGRESS'
@@ -46,8 +69,7 @@ export type ClaimStatus =
   | 'APPROVED'
   | 'PARTIALLY_APPROVED'
   | 'DECLINED'
-  | 'SETTLED'
-  | 'CLOSED';
+  | 'SETTLED';
 
 export const CLAIM_ASSESSMENT_OUTCOMES = [
   'APPROVED',
@@ -183,12 +205,11 @@ export interface Claim {
    * list; a surface that showed one without this block would read as a live record.
    */
   discard: DiscardBlock | null;
-}
-
-export interface RecordSettlementInput {
-  approvedAmount: string;
-  deductible: string;
-  brokerProcessedPayment?: boolean;
+  /**
+   * MODULE 10 — what the office follows. ⚠️ OPTIONAL ON THE WIRE: a fixture or an older payload
+   * without it must not take a page down, so every reader goes through `claim.follow?.x ?? …`.
+   */
+  follow?: ClaimFollowFacts;
 }
 
 export interface ClaimFollowUpScanResult {
@@ -216,16 +237,6 @@ export interface NotifyClaimInput {
   };
 }
 
-export interface RegisterClaimInput {
-  insurerClaimReference: string;
-  claimNumber?: string;
-  adjuster: { name: string; firm?: string };
-}
-
-/** Scoped to one policy — bounded by construction, so the caller only ever
- *  wanted the rows. The endpoint returns the same paged envelope on every
- *  branch; unwrapping it here keeps that detail out of `ClaimSection`, exactly
- *  as `listPoliciesForOpportunity` does for policies. */
 export async function listClaimsForPolicy(policyId: string): Promise<Claim[]> {
   const page: Paginated<Claim> = await apiGet(
     `/claims?policyId=${encodeURIComponent(policyId)}`,
@@ -267,10 +278,15 @@ export function listClaims(
     /* Walk finding M19 — the api has always taken it (`ListClaimsQueryDto.customerId`); this
        client simply could not ask. */
     customerId?: string;
+    /** MODULE 10 — only the reader's own claims / only claims the company is late on. */
+    responsible?: 'me';
+    late?: boolean;
   } = {},
 ): Promise<ClaimQueuePage> {
   const qs = new URLSearchParams();
   if (params.customerId) qs.set('customerId', params.customerId);
+  if (params.responsible) qs.set('responsible', params.responsible);
+  if (params.late) qs.set('late', 'true');
   if (params.stage) qs.set('stage', params.stage);
   if (params.status) qs.set('status', params.status);
   if (params.search) qs.set('search', params.search);
@@ -292,128 +308,380 @@ export function notifyClaim(input: NotifyClaimInput): Promise<Claim> {
   return apiPost('/claims', input);
 }
 
-export function registerClaim(
-  claimId: string,
-  input: RegisterClaimInput,
-): Promise<Claim> {
-  return apiPost(`/claims/${encodeURIComponent(claimId)}/registration`, input);
-}
-
-export interface ClaimDocumentInput {
-  docType: ClaimDocType;
-  classification: ClaimDocClassification;
-  fileName: string;
-  storageRef: string;
-}
-
-export function attachClaimDocuments(
-  claimId: string,
-  documents: ClaimDocumentInput[],
-): Promise<Claim> {
-  return apiPost(`/claims/${encodeURIComponent(claimId)}/documents`, {
-    documents,
-  });
-}
-
-export interface AdjusterProgressInput {
-  surveyCompletedAt?: string;
-  investigationCompletedAt?: string;
-}
-
-/** Process 26 — stamp the loss adjuster's survey / investigation completion
- * (write-once per field). */
-export function recordAdjusterProgress(
-  claimId: string,
-  input: AdjusterProgressInput,
-): Promise<Claim> {
-  return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/assessment/adjuster-progress`,
-    input,
-  );
-}
-
-/** Process 26 — submit the claim to the insurer for assessment
- * (DOCUMENTATION_IN_PROGRESS -> UNDER_ASSESSMENT). Gated server-side on the
- * mandatory-document checklist being complete. */
-export function submitClaimForAssessment(claimId: string): Promise<Claim> {
-  return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/assessment/submit`,
-    {},
-  );
-}
-
-/** Process 26 — record the insurer's verdict (UNDER_ASSESSMENT -> APPROVED |
- * PARTIALLY_APPROVED | DECLINED). */
-export function decideClaimAssessment(
-  claimId: string,
-  outcome: ClaimAssessmentOutcome,
-): Promise<Claim> {
-  return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/assessment/decision`,
-    { outcome },
-  );
-}
-
 /** Process 27 — run the insurer non-response follow-up sweep now (otherwise
  * nightly). Returns counts only. */
 export function runClaimFollowUpSweep(): Promise<ClaimFollowUpScanResult> {
   return apiPost('/claims/follow-up-sweep', {});
 }
 
-/** Process 27 — manually resolve an open follow-up alert (the claim's status
- * is not touched). */
-export function resolveClaimFollowUpAlert(
-  claimId: string,
-  alertId: string,
-): Promise<Claim> {
-  return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/follow-up-alerts/${encodeURIComponent(
-      alertId,
-    )}/resolve`,
-    {},
-  );
+/*
+ * ⛔ NO HELPER FOR `POST /claims/:id/follow-up-alerts/:alertId/resolve`, on purpose. Owner
+ * decision 229 answer 12 took the old follow-up alert and its «حلّ» button off the screens (its
+ * rows stay as history), and `unreachable-routes.py` declares the route in `CLOSED_BY_A_RULING`
+ * and fails if web code addresses it again.
+ */
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// MODULE 10 — FOLLOWING A CLAIM («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223).
+//
+// The office reports the claim, sends it to the company, records what the company asked for and
+// what it decided, tells the customer, and closes. ⛔ No assessment, no approval, no settlement:
+// those routes answer a named refusal now and this client does not call them.
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+export const CLAIM_DECISION_KINDS = [
+  'APPROVED',
+  'PARTIALLY_APPROVED',
+  'REFUSED',
+] as const;
+export type ClaimDecisionKind = (typeof CLAIM_DECISION_KINDS)[number];
+
+export const CLAIM_NOTICE_CHANNELS = [
+  'PHONE',
+  'IN_PERSON',
+  'EMAIL',
+  'TEXT_MESSAGE',
+  'WHATSAPP',
+  'LETTER',
+] as const;
+export type ClaimNoticeChannel = (typeof CLAIM_NOTICE_CHANNELS)[number];
+
+export const CLAIM_LINE_FAMILIES = [
+  'motor',
+  'property',
+  'medical',
+  'liability',
+  'marine',
+  'other',
+] as const;
+export type ClaimLineFamily = (typeof CLAIM_LINE_FAMILIES)[number];
+
+export type ClaimNextStep =
+  | 'SEND_TO_COMPANY'
+  | 'AWAIT_COMPANY'
+  | 'COMPLETE_PAPERS'
+  | 'RECORD_DECISION_AS_ARRIVED'
+  | 'TELL_CUSTOMER'
+  | 'CLOSE';
+
+export interface ClaimDecision {
+  id: string;
+  decision: ClaimDecisionKind;
+  decidedOn: string;
+  approvedAmount: string | null;
+  companyReason: string | null;
+  hasPaper: boolean;
+  paperFileName: string | null;
+  inForce: boolean;
+  correctsDecisionId: string | null;
+  correctionReason: string | null;
+  recordedByName: string | null;
+  recordedAt: string;
 }
 
-/** Process 28 — record the settlement's four distinct figures (first
- * approver). Settles the claim straight through unless a second approver is
- * required. */
-export function recordClaimSettlement(
+export interface ClaimNotice {
+  id: string;
+  decisionId: string;
+  toldByName: string | null;
+  toldAt: string;
+  channel: ClaimNoticeChannel;
+  whatWasTold: string;
+  recordedAt: string;
+}
+
+export interface ClaimFollowFacts {
+  insurerId: string;
+  insurerLegalName: string;
+  insurerLegalNameAr: string | null;
+  /** Null on a claim recorded before module 10: nobody is guessed. */
+  responsible: { userId: string; name: string | null } | null;
+  responsibleChanges: {
+    fromName: string | null;
+    toName: string | null;
+    reason: string;
+    changedByName: string | null;
+    changedAt: string;
+  }[];
+  statusBeforeModule10: ClaimStatus | null;
+  sentToCompanyOn: string | null;
+  papersCompleteOn: string | null;
+  papersEvents: {
+    kind: 'ASKED' | 'COMPLETE';
+    onDate: string;
+    note: string | null;
+    recordedByName: string | null;
+    recordedAt: string;
+  }[];
+  responsePeriodDays: number;
+  responsePeriodSource: string | null;
+  late: boolean;
+  lateSince: string | null;
+  daysWaiting: number | null;
+  decisions: ClaimDecision[];
+  decisionInForce: ClaimDecision | null;
+  notices: ClaimNotice[];
+  customerToldOfDecisionInForce: boolean;
+  closedReason: string | null;
+  /** Decision 229 answer 5 — closed with a written reason; the customer could not be reached. */
+  closedWithoutTellingCustomer?: boolean;
+  nextStep: ClaimNextStep | null;
+}
+
+export interface ClaimPaper {
+  id: string;
+  title: string;
+  fileName: string;
+  isMedical: boolean;
+  hasFile: boolean;
+  /** False for a medical paper when this reader does not hold its code. */
+  canOpen: boolean;
+  requiredPaperId: string | null;
+  uploadedAt: string;
+}
+
+export interface ClaimMotorReferenceRow {
+  code: string;
+  name: string | null;
+  kind: string;
+  value: string | null;
+  sourceReference: string | null;
+}
+
+export interface ClaimFile {
+  claim: Claim;
+  decisionPeriod: {
+    /** False on a line the vehicle-claims instructions do not cover: nothing is counted there.
+     *  Optional on the wire — a fixture with an older body must not take the page down. */
+    applies?: boolean;
+    days: number | null;
+    papersCompleteOn: string | null;
+    lastDay: string | null;
+    daysElapsed: number | null;
+    passed: boolean;
+    sourceReference: string | null;
+  };
+  stale: { limitDays: number | null; isStale: boolean };
+  papers: {
+    lineFamily: string;
+    required: {
+      id: string;
+      title: string;
+      isMedical: boolean;
+      received: boolean;
+    }[];
+    missing: number;
+    uploaded: ClaimPaper[];
+  };
+  adjuster: {
+    name: string;
+    firm: string | null;
+    licenceNumber: string | null;
+    licenceExpiresOn: string | null;
+    licenceExpired: boolean;
+  } | null;
+  motorReference: ClaimMotorReferenceRow[] | null;
+  /**
+   * Decision 229 answer 11 — the customer's phone and e-mail, sent ONLY to a holder of
+   * `claim.customer.inform`; `null` (or absent) for everybody else.
+   */
+  customerContact?: { phone: string | null; email: string | null } | null;
+}
+
+// Each path below is written WHOLE, as a template the `unreachable-routes` gate can read: a
+// helper that joins a claim id to a tail hid eleven reachable routes from it.
+
+/** The claim with everything the record page shows. */
+export function getClaimFile(claimId: string): Promise<ClaimFile> {
+  return apiGet(`/claims/${encodeURIComponent(claimId)}/file`);
+}
+
+export function sendClaimToCompany(
   claimId: string,
-  input: RecordSettlementInput,
+  input: { sentOn: string; insurerClaimReference?: string },
+): Promise<Claim> {
+  return apiPost(`/claims/${encodeURIComponent(claimId)}/sent`, input);
+}
+
+export function recordClaimPapersAsked(
+  claimId: string,
+  input: { askedOn: string; note: string },
+): Promise<Claim> {
+  return apiPost(`/claims/${encodeURIComponent(claimId)}/papers-asked`, input);
+}
+
+export function recordClaimPapersComplete(
+  claimId: string,
+  input: { completeOn: string; note?: string },
 ): Promise<Claim> {
   return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/settlement`,
+    `/claims/${encodeURIComponent(claimId)}/papers-complete`,
     input,
   );
 }
 
-/** Process 28 — the mandatory second approval (never the first approver). */
-export function secondApproveClaimSettlement(
+export function uploadClaimPaper(
   claimId: string,
-  /**
-   * Part 4 — sent only when the approver IS the maker and the office has declared COMBINED mode. Omitted on
-   * every ordinary two-person approval, which sends the same body it always did.
-   */
-  combinedDutyReason?: string,
-): Promise<Claim> {
-  return apiPost(
-    `/claims/${encodeURIComponent(claimId)}/settlement/second-approve`,
-    combinedDutyReason ? { combinedDutyReason } : {},
+  input: { title: string; requiredPaperId?: string; isMedical?: boolean },
+  file: File,
+): Promise<unknown> {
+  const form = new FormData();
+  form.append('title', input.title);
+  if (input.requiredPaperId)
+    form.append('requiredPaperId', input.requiredPaperId);
+  if (input.isMedical) form.append('isMedical', 'true');
+  form.append('file', file);
+  return apiPostFormData(`/claims/${encodeURIComponent(claimId)}/papers`, form);
+}
+
+export function downloadClaimPaper(
+  claimId: string,
+  paperId: string,
+): Promise<Blob> {
+  return apiFetchBlob(
+    `/claims/${encodeURIComponent(claimId)}/papers/${encodeURIComponent(paperId)}/file`,
   );
 }
 
-export interface CloseClaimInput {
-  /** required to close a SETTLED claim (the client's receipt of the settlement
-   * payment); omit for a DECLINED claim. */
-  clientPaymentConfirmedAt?: string;
+export interface RecordClaimDecisionInput {
+  decision: ClaimDecisionKind;
+  decidedOn: string;
+  approvedAmount?: string;
+  companyReason?: string;
+  correctsDecisionId?: string;
+  correctionReason?: string;
 }
 
-/** Process 29 — formal closure. `SETTLED → CLOSED` once the client's payment
- * receipt is confirmed; `DECLINED → CLOSED` directly. Triggers a Loss Ratio
- * recompute for the policy. */
+/** The company's decision as it arrived; `file` is its paper, when there is one. */
+export function recordClaimDecision(
+  claimId: string,
+  input: RecordClaimDecisionInput,
+  file: File | null,
+): Promise<Claim> {
+  const form = new FormData();
+  form.append('decision', input.decision);
+  form.append('decidedOn', input.decidedOn);
+  if (input.approvedAmount) form.append('approvedAmount', input.approvedAmount);
+  if (input.companyReason) form.append('companyReason', input.companyReason);
+  if (input.correctsDecisionId)
+    form.append('correctsDecisionId', input.correctsDecisionId);
+  if (input.correctionReason)
+    form.append('correctionReason', input.correctionReason);
+  if (file) form.append('file', file);
+  return apiPostFormData(
+    `/claims/${encodeURIComponent(claimId)}/company-decisions`,
+    form,
+  );
+}
+
+export function downloadClaimDecisionPaper(
+  claimId: string,
+  decisionId: string,
+): Promise<Blob> {
+  return apiFetchBlob(
+    `/claims/${encodeURIComponent(claimId)}/company-decisions/${encodeURIComponent(decisionId)}/paper`,
+  );
+}
+
+export function tellClaimCustomer(
+  claimId: string,
+  input: { toldAt: string; channel: ClaimNoticeChannel; whatWasTold: string },
+): Promise<Claim> {
+  return apiPost(
+    `/claims/${encodeURIComponent(claimId)}/customer-notices`,
+    input,
+  );
+}
+
+export function reassignClaim(
+  claimId: string,
+  input: { toUserId: string; reason: string },
+): Promise<Claim> {
+  return apiPost(`/claims/${encodeURIComponent(claimId)}/responsible`, input);
+}
+
+export function recordClaimAdjuster(
+  claimId: string,
+  input: {
+    name: string;
+    firm?: string;
+    licenceNumber?: string;
+    licenceExpiresOn?: string;
+  },
+): Promise<unknown> {
+  return apiPut(`/claims/${encodeURIComponent(claimId)}/adjuster`, input);
+}
+
+/** Closing. A claim not yet decided needs the reason; a decided one needs the customer told. */
 export function closeClaim(
   claimId: string,
-  input: CloseClaimInput = {},
+  input: { reason?: string; customerNotReached?: boolean } = {},
 ): Promise<Claim> {
   return apiPost(`/claims/${encodeURIComponent(claimId)}/closure`, input);
+}
+
+// ─── The office's own claim settings ─────────────────────────────────────────────────────────
+
+export interface ClaimRequiredPaper {
+  id: string;
+  title: string;
+  isMedical: boolean;
+}
+
+export interface ClaimRequiredPaperGroup {
+  lineFamily: ClaimLineFamily;
+  papers: ClaimRequiredPaper[];
+}
+
+export function listClaimRequiredPapers(): Promise<ClaimRequiredPaperGroup[]> {
+  return apiGet('/claim-settings/required-papers');
+}
+
+export function addClaimRequiredPaper(input: {
+  lineFamily: ClaimLineFamily;
+  title: string;
+  isMedical: boolean;
+}): Promise<ClaimRequiredPaper> {
+  return apiPost('/claim-settings/required-papers', input);
+}
+
+export function retireClaimRequiredPaper(id: string): Promise<unknown> {
+  return apiDelete(`/claim-settings/required-papers/${encodeURIComponent(id)}`);
+}
+
+export function getClaimStaleLimit(): Promise<{ days: number | null }> {
+  return apiGet('/claim-settings/stale-limit');
+}
+
+export function setClaimStaleLimit(
+  days: number | null,
+): Promise<{ days: number | null }> {
+  return apiPut('/claim-settings/stale-limit', { days });
+}
+
+export interface ClaimAssignableUser {
+  id: string;
+  fullName: string;
+  openClaims: number;
+}
+
+/** Active employees a claim may pass to, with the open claims each already carries. */
+export function listClaimAssignableUsers(): Promise<ClaimAssignableUser[]> {
+  return apiGet('/claim-settings/assignable-users');
+}
+
+export interface ClaimHolder extends ClaimAssignableUser {
+  isActive: boolean;
+}
+
+/** Everyone holding an open claim, an employee who left included. */
+export function listOpenClaimHolders(): Promise<ClaimHolder[]> {
+  return apiGet('/claim-settings/open-claim-holders');
+}
+
+export function handOverClaims(input: {
+  fromUserId: string;
+  toUserId: string;
+  reason: string;
+}): Promise<{ moved: number; remaining: number }> {
+  return apiPost('/claim-settings/hand-over', input);
 }

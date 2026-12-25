@@ -344,7 +344,10 @@ SITE = re.compile(r"style=\{\{")
 # 'relative' }}` when it stopped being a CONTROLLED `<details>` — the element is uncontrolled
 # now so Escape closes it in the keystroke's own task, and the one style it carried moved to
 # `profileDetailsStyle`. ⛔ A ratchet may only FALL, and it falls in the commit that earns it.
-SCREEN_BUDGET = 564
+# 564 → 525 on 2026-12-25 (module 10): `ClaimCard` (assessment, settlement, second approval) is
+# deleted — the office follows a claim and no longer settles one — and the record that replaced
+# it takes its styles from named constants in `claim-follow.styles.ts`.
+SCREEN_BUDGET = 525
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

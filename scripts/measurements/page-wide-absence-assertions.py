@@ -71,7 +71,9 @@ SHAPES = [
 # throw — the same shape as `MISSING_DESCRIPTION_BUDGET`, which reached 0 and stayed there.
 #
 # Lower it as sites are converted. Do NOT raise it: a new one is the defect this measures.
-TEXT_LOCATOR_BUDGET = 41
+# 41 → 38 on 2026-12-25 (module 10): three page-wide text absences went with the fixture tests of
+# the assessment and settlement card, which no longer exists. ⛔ A ratchet may only fall.
+TEXT_LOCATOR_BUDGET = 38
 # 42 ALL ALONG. The figure was never wrong; one of my corrections of it was.
 #
 # ## THE FALSE CORRECTION, RECORDED BECAUSE IT WAS PUBLISHED — 2026-11-07

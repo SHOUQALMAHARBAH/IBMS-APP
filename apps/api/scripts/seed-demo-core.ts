@@ -25,6 +25,11 @@
  * Module-level side effects are the same two this file always had: `DEMO_PASSWORD` throws if the
  * operator set none, and `prisma` opens a client. Both scripts need both, so neither moved.
  */
+import {
+  followDemoClaim,
+  seedDemoClaimSettings,
+  sendDemoClaimToCompany,
+} from './seed-demo-claims';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
@@ -1587,7 +1592,7 @@ export async function ensureActor(
         email,
         passwordHash,
         mustChangePassword: false,
-        languagePreference: 'AR' as LanguagePreference,
+        languagePreference: 'AR',
       },
     });
   }
@@ -2813,7 +2818,7 @@ export async function createCorporateCustomer(
 ): Promise<SeededCustomer> {
   const legalName = companyName();
   const body: Record<string, unknown> = {
-    customerType: 'CORPORATE' as CustomerType,
+    customerType: 'CORPORATE',
     legalName,
     registrationNumber: `REG-${Date.now()}-${nextSeq()}`,
     registeredAddress: pick(CITIES),
@@ -2840,7 +2845,7 @@ export async function createIndividualCustomer(
   const name = personName();
   const fullName = `${name.given} ${name.father} ${name.grandfather} ${name.family}`;
   const body: Record<string, unknown> = {
-    customerType: 'INDIVIDUAL' as CustomerType,
+    customerType: 'INDIVIDUAL',
     givenName: name.given,
     fatherName: name.father,
     grandfatherName: name.grandfather,
@@ -2964,6 +2969,10 @@ export function isHalted(
 ): r is HaltedChain {
   return r !== undefined && 'halted' in r;
 }
+
+/** The catalogue's motor line, and the offices whose run has already started a full chain on it. */
+const MOTOR_FLOOR_LINE = 'Motor Fleet';
+const OFFICES_WITH_A_MOTOR_CHAIN = new Set<string>();
 
 /** The Risk Profile / Policy schedule figures — built once per pipeline run
  * and reused for BOTH the issued schedule and the checking step's requested
@@ -3341,7 +3350,21 @@ export async function runFullPipeline(
         'be refused by art. 15/d unless an exemption is declared, which it must not be',
     );
   }
-  const insuranceLine = pick(preferred);
+  /*
+   * MODULE 10 — A FLOOR OF ONE MOTOR POLICY PER OFFICE. The line is a draw, and on 2026-12-25 a
+   * database built from nothing gave office A not one motor policy — so the six vehicle-claim
+   * periods and the company's fourteen days (which are counted on a MOTOR claim only) had nothing
+   * to be shown beside. The FIRST full chain of an office whose programme and insurers allow it
+   * takes the motor line; every chain after it is the same draw as before, untouched.
+   */
+  const motorFloorOwed =
+    stopAfter === undefined &&
+    !OFFICES_WITH_A_MOTOR_CHAIN.has(orgSlug) &&
+    preferred.includes(MOTOR_FLOOR_LINE);
+  const insuranceLine = motorFloorOwed ? MOTOR_FLOOR_LINE : pick(preferred);
+  if (insuranceLine === MOTOR_FLOOR_LINE && stopAfter === undefined) {
+    OFFICES_WITH_A_MOTOR_CHAIN.add(orgSlug);
+  }
   const lineWriters = writersByLine.get(insuranceLine) ?? [];
   /*
    * 🔴 STAGE 4 — AN RFQ THAT WENT TO FEWER THAN THREE, MARKED «بلا إثبات» — message 46 §2.1.
@@ -3954,7 +3977,7 @@ export async function maybeInvoicePolicy(
         taxAmount: money(Math.max(1, Math.round(premium * 0.16))),
         feesAmount: money(Math.max(1, Math.round(premium * 0.02))),
         dueDate: isoDateDaysFromNow(
-          DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length]!,
+          DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length],
         ),
       },
     ),
@@ -4399,7 +4422,13 @@ export async function maybeClaimPolicy(
   insuranceLine: string,
   tally: Tally,
 ): Promise<
-  { id: string; estimatedLoss: number; lossDaysAgo: number } | undefined
+  | {
+      id: string;
+      estimatedLoss: number;
+      lossDaysAgo: number;
+      sentDaysAgo: number;
+    }
+  | undefined
 > {
   const estimatedLoss = randomInt(500, 30_000);
   /*
@@ -4426,157 +4455,31 @@ export async function maybeClaimPolicy(
     }),
   );
   if (!claim) return undefined;
-  const registered = await attempt(tally, 'claimRegistration', () =>
-    postAs(app, actors.claims.token, `/claims/${claim.id}/registration`, {
-      insurerClaimReference: `INS-REF-${Date.now()}-${nextSeq()}`,
-      adjuster: {
-        name: `${pick(GIVEN_NAMES_M)} ${pick(FAMILY_NAMES)}`,
-        firm: 'المكتب الإقليمي لتسوية الخسائر',
-      },
-    }),
+  /*
+   * MODULE 10 — the claim is SENT to its company («قرارات ٩ تشرين الأول» رقم ٤٣). `POST …/registration`,
+   * which this used to call with an adjuster, answers a named refusal now: the office does not
+   * register a claim, it sends it and follows it. See `seed-demo-claims.ts`.
+   */
+  const sentDaysAgo = await sendDemoClaimToCompany(
+    app,
+    actors,
+    claim.id,
+    lossDaysAgo,
+    tally,
   );
-  return registered ? { id: claim.id, estimatedLoss, lossDaysAgo } : undefined;
+  return sentDaysAgo !== undefined
+    ? { id: claim.id, estimatedLoss, lossDaysAgo, sentDaysAgo }
+    : undefined;
 }
 
-/**
- * 🔴 A SHARE OF CLAIMS IS ACTUALLY SETTLED — message 46 §2.5.
- *
- * The seed recorded claims and never settled one, so every loss ratio on every dashboard read
- * zero: a loss ratio is settlements over premium, and the numerator had never been written. ⛔ How
- * it is computed is untouched here — what changes is that there is something to compute it from.
- *
- * Through `POST /claims/:id/settlement` as the CLAIMS actor, who holds `claim.settle.approve`.
- *
- * ⚠️ AND THE SECOND APPROVAL IS HONOURED RATHER THAN AVOIDED. A settlement at or above
- * `CLAIM_LARGE_THRESHOLD_JOD` (25,000) needs a second approver who is NOT the first — the seeded
- * losses run to 30,000, so some land there. Those are second-approved by the MANAGER, a different
- * person holding `claim.settle.second-approve`. ⛔ Capping every approved amount below the
- * threshold to keep this simple would seed a demo in which the maker/checker rule never fires,
- * and a rule nobody can see working is a rule nobody believes.
+/*
+ * MODULE 10 — `settleClaim` WAS HERE. It attached documents, submitted the claim for
+ * assessment, decided the assessment, recorded a settlement and second-approved it — six routes
+ * that all answer a named refusal since «قرارات ٩ تشرين الأول» رقم ٤٣, because the office no longer assesses
+ * or settles. What a demo claim does after it is sent is in `seed-demo-claims.ts`
+ * (`followDemoClaim`): papers asked and completed, the company's decision, the customer told,
+ * the claim closed.
  */
-export async function settleClaim(
-  app: INestApplication<App>,
-  actors: Actors,
-  claim: { id: string; estimatedLoss: number; lossDaysAgo: number },
-  tally: Tally,
-): Promise<boolean> {
-  /*
-   * 🔴 SETTLING IS FOUR ACTS, NOT ONE — measured by running the seeder, not by reading the route.
-   *
-   * The first version posted straight to `/settlement` and every attempt answered
-   * «Claim … is REGISTERED; record the insurer's assessment verdict … before settling.» The real
-   * chain is documentation ⟶ submit for assessment ⟶ the insurer's verdict ⟶ settlement, and
-   * each step is a separate route with its own guard. That is the product being right: a payout
-   * recorded against a claim nobody assessed is the thing those guards exist to refuse.
-   *
-   * ⟶ So the seeder walks it, which also means the demo file holds claims at SEVERAL stages
-   * rather than two — the ones that stop here are as useful to a presenter as the ones that
-   * finish.
-   *
-   * ⛔ THE MANDATORY DOCUMENT LIST IS READ BACK, NEVER COPIED. `mandatoryDocTypesFor` is a
-   * per-line matrix (`claim_form` always, plus a police report for a third party, plus the line
-   * family's own); restating it here would be a second home for it, free to disagree the day the
-   * matrix moves. `GET /claims/:id` already answers `missingMandatoryDocuments`.
-   */
-  const view = await attempt(tally, 'claimChecklistRead', () =>
-    getAs<{ missingMandatoryDocuments: string[] }>(
-      app,
-      actors.claims.token,
-      `/claims/${claim.id}`,
-    ),
-  );
-  if (!view) return false;
-
-  if (view.missingMandatoryDocuments.length > 0) {
-    const attached = await attempt(tally, 'claimDocuments', () =>
-      postAs(app, actors.claims.token, `/claims/${claim.id}/documents`, {
-        documents: view.missingMandatoryDocuments.map((docType) => ({
-          docType,
-          /*
-           * A MEDICAL REPORT IS SENSITIVE PERSONAL DATA under PDPL and the service refuses any
-           * other classification for it by name. The rest are CONFIDENTIAL — a claim file is
-           * not public, and INTERNAL would understate it.
-           */
-          classification:
-            docType === 'medical_report'
-              ? 'HIGHLY_CONFIDENTIAL'
-              : 'CONFIDENTIAL',
-          fileName: `not-a-real-document--demo-seed-${docType}-${nextSeq()}.pdf`,
-          storageRef: `demo-seed/claims/${claim.id}/${docType}`,
-        })),
-      }),
-    );
-    if (!attached) return false;
-  }
-
-  const submitted = await attempt(tally, 'claimAssessmentSubmit', () =>
-    postAs(
-      app,
-      actors.claims.token,
-      `/claims/${claim.id}/assessment/submit`,
-      {},
-    ),
-  );
-  if (!submitted) return false;
-
-  /*
-   * ⚠️ AND A FIFTH ACT, found the same way: «the loss adjuster has not completed the survey and
-   * investigation — record those … before the assessment verdict». The verdict is not the
-   * insurer's opinion out of nowhere; it rests on somebody having been to look, and the route
-   * refuses to let a demo pretend otherwise. Write-once per field.
-   */
-  const surveyed = await attempt(tally, 'claimAdjusterProgress', () =>
-    postAs(
-      app,
-      actors.claims.token,
-      `/claims/${claim.id}/assessment/adjuster-progress`,
-      adjusterProgressDates(claim.lossDaysAgo),
-    ),
-  );
-  if (!surveyed) return false;
-
-  // APPROVED rather than PARTIALLY_APPROVED: the partial case carries its own conversation with
-  // the customer, and a demo that only ever shows the disputed path misrepresents the ordinary one.
-  const decided = await attempt(tally, 'claimAssessmentDecision', () =>
-    postAs(
-      app,
-      actors.claims.token,
-      `/claims/${claim.id}/assessment/decision`,
-      {
-        outcome: 'APPROVED',
-      },
-    ),
-  );
-  if (!decided) return false;
-
-  // `approvedAmount` must be > 0 and <= estimatedLoss; `deductible` >= 0 and <= approvedAmount.
-  const approved = Math.max(1, Math.round(claim.estimatedLoss * 0.85));
-  const deductible = Math.max(0, Math.round(approved * 0.1));
-  const settled = await attempt(tally, 'claimSettlement', () =>
-    postAs<{ settlement?: { secondApproverRequired?: boolean } }>(
-      app,
-      actors.claims.token,
-      `/claims/${claim.id}/settlement`,
-      {
-        approvedAmount: money(approved),
-        deductible: money(deductible),
-        brokerProcessedPayment: false,
-      },
-    ),
-  );
-  if (!settled) return false;
-  if (settled.settlement?.secondApproverRequired === true) {
-    await attempt(tally, 'claimSettlementSecondApproval', () =>
-      postAs(
-        app,
-        actors.manager.token,
-        `/claims/${claim.id}/settlement/second-approve`,
-        {},
-      ),
-    );
-  }
-  return true;
-}
 
 // ---------------------------------------------------------------------------
 // Complaints / Incidents / Vendors
@@ -4901,7 +4804,8 @@ export async function driveIssuedPolicies(
        * file where every claim is closed shows neither.
        */
       if (claim && Math.random() < 0.5) {
-        if (await settleClaim(app, actors, claim, tally)) {
+        // «claimsSettled» in the report now counts claims THE COMPANY DECIDED (module 10).
+        if (await followDemoClaim(app, actors, claim, tally)) {
           claimsSettled += 1;
         }
       }
@@ -4960,6 +4864,14 @@ export async function seedOrganization(
   console.log('- insurers...');
   const insurers = await ensureInsurersForOrg(orgId, tally);
   await ensureCommissionAgreements(orgId, insurers, tally);
+  // MODULE 10 — BEFORE any claim: a claim reads its company's response period when it is
+  // reported, so an agreement written afterwards would change nothing on it.
+  await seedDemoClaimSettings(
+    app,
+    actors,
+    insurers.map((i) => i.id),
+    tally,
+  );
   if (orgId === ORG_A_ID && actors.admin) {
     /*
      * THE OFFICE ADMINISTRATOR, not the security administrator. `POST /insurers` requires

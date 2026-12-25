@@ -97,7 +97,9 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
        * copy in the same store, each under its own category. */
       /* 19 -> 20: MODULE 6 stores an insurer's stamped cover note in the same store, under its
        * own category (`COVER_NOTE`), served by its own route. */
-      ['DocumentCategory', 20],
+      /* 20 -> 22: MODULE 10 item 11 — a claim's uploaded paper and its medical paper, each read
+       * through the claim's own routes. */
+      ['DocumentCategory', 22],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

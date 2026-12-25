@@ -334,6 +334,17 @@ const AWAITING_OWNER_REVIEW: string[] = [
    *   a sentence she wrote, and the running tally above — three of ten rewritten — is exactly
    *   why that distinction is kept: the list measures what she has NOT seen.
    */
+  /*
+   * MODULE 10 (2026-12-25) — six codes for following a claim, all the engineer's, so the balance
+   * becomes 235 reviewed + 27 awaiting = 262 codes. Register rows in
+   * `docs/arabic-written-by-engineer.md` §٦٠.
+   */
+  'claim.adjuster.record',
+  'claim.customer.inform',
+  'claim.decision.record',
+  'claim.medical-document.read',
+  'claim.reassign',
+  'claim.required-papers.manage',
 ];
 
 describe('whose Arabic is it — provenance, because the text cannot say', () => {

@@ -553,12 +553,25 @@ export function Pipeline({
                           </span>
                         )}
                       </Td>
+                      {/*
+                        `data-cell-label` — the column's own heading, on the cell. On a phone the
+                        row is drawn as a CARD (`globals.css`) and the headings row is gone, so
+                        each line of the card says what it is with the word the column already
+                        carries. No second set of words.
+                      */}
                       {row.cells.map((cell, i) => (
-                        <Td key={`${row.id}-${String(i)}`}>{cell}</Td>
+                        <Td
+                          key={`${row.id}-${String(i)}`}
+                          data-cell-label={columns[i] ?? ''}
+                        >
+                          {cell}
+                        </Td>
                       ))}
-                      {labels.stage === undefined ? null : <Td>{row.stage}</Td>}
+                      {labels.stage === undefined ? null : (
+                        <Td data-cell-label={labels.stage}>{row.stage}</Td>
+                      )}
                       {labels.daysInStage === undefined ? null : (
-                      <Td style={pipelineDaysCell}>
+                      <Td style={pipelineDaysCell} data-cell-label={labels.daysInStage}>
                         {row.daysInStage}
                         {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
                         {labels.stale && row.stale ? (

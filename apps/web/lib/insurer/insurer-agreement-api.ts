@@ -59,6 +59,8 @@ export interface InsurerAgreementTerms {
   remittanceBasis: RemittanceBasis | null;
   maxClientCreditDays: number | null;
   quoteResponseDays: number | null;
+  /** MODULE 10 item 8 — optional on the wire: a payload from before it reads as «not set». */
+  claimResponseDays?: number | null;
   commissionPaymentDays: number | null;
   commissionSettlementCycle: CommissionSettlementCycle | null;
 }
@@ -111,6 +113,7 @@ export type RecordInsurerAgreementInput = Partial<{
   remittanceBasis: RemittanceBasis;
   maxClientCreditDays: number;
   quoteResponseDays: number;
+  claimResponseDays: number;
   commissionPaymentDays: number;
   commissionSettlementCycle: CommissionSettlementCycle;
   changeNote: string;

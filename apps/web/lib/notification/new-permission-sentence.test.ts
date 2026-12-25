@@ -120,7 +120,11 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
       if (description.includes(name)) contained += 1;
       else named += 1;
     }
-    expect(contained).toBe(158);
+    /* ⚠️ 158 → 155 ON 2026-12-25 — module 10 marks `claim.assess`, `claim.settle.approve` and
+       `claim.settle.second-approve` as no longer used («قرارات ٩ تشرين الأول» رقم ٤٣). Each description now
+       opens «لا يفعل شيئاً اليوم», so it no longer CONTAINS its name and the three move to the
+       NAMED half. The names are untouched: an old role still shows what it holds. */
+    expect(contained).toBe(155);
     /*
      * ⚠️ 80 → 81 ON 2026-12-02 with owner decision 135's `provider.legal-value.declare`, and the
      * side it landed on is the information this pair carries: its NAME («يُدخل الأرقام القانونية
@@ -162,8 +166,10 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
        211 answer 6). Both land in the NAMED half: neither name is contained in its description. */
     /* ⚠️ 86 → 91 AND 244 → 249 ON 2026-12-24 — module 6's five codes, all in the NAMED half. */
     /* ⚠️ 91 → 98 AND 249 → 256 ON 2026-12-24 — module 19's seven company codes, NAMED half. */
-    expect(named).toBe(98);
-    expect(contained + named).toBe(256);
+    /* ⚠️ 98 → 107 AND 256 → 262 ON 2026-12-25 — module 10: six new claim codes in the NAMED
+       half, and the three retired ones that moved into it (see `contained` above). */
+    expect(named).toBe(107);
+    expect(contained + named).toBe(262);
   });
 
   /*
@@ -227,7 +233,8 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 242 → 244 ON 2026-12-24 — module 5's two agreement codes. See the pair above. */
     /* ⚠️ 244 → 249 ON 2026-12-24 — module 6's five codes. */
     /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven company codes. */
-    expect(PERMISSION_CATALOGUE.length).toBe(256);
+    /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six claim codes. */
+    expect(PERMISSION_CATALOGUE.length).toBe(262);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

@@ -32,6 +32,12 @@ import { LossRatioModule } from '../loss-ratio/loss-ratio.module';
  *
  * `ClaimFollowUpScheduler` (@Cron) drives the nightly Process 27 insurer
  * non-response sweep; ScheduleModule.forRoot() is registered in app.module.ts. */
+import { ClaimFollowController } from './claim-follow.controller';
+import { ClaimSettingsController } from './claim-settings.controller';
+import { ClaimFollowService } from './claim-follow.service';
+import { ClaimFollowRepository } from '../../repositories/claim-follow.repository';
+import { DocumentRepository } from '../../repositories/document.repository';
+
 @Module({
   imports: [
     AuditModule,
@@ -41,10 +47,21 @@ import { LossRatioModule } from '../loss-ratio/loss-ratio.module';
     CustomerModule,
     LossRatioModule,
   ],
-  controllers: [ClaimController],
+  // MODULE 10 — the two follow controllers FIRST: a path under `claims/:id/…` never collides,
+  // and listing them ahead keeps that true whatever is added to the older controller.
+  controllers: [
+    ClaimFollowController,
+    ClaimSettingsController,
+    ClaimController,
+  ],
   providers: [
     ClaimService,
     ClaimRepository,
+    // MODULE 10 — following a claim: the company's decision, the stamp of telling the customer,
+    // the papers, the responsible employee.
+    ClaimFollowService,
+    ClaimFollowRepository,
+    DocumentRepository,
     ClaimFollowUpScheduler,
     // Batch 5 group 7c — `ClaimService` refuses to second-approve a settlement in the blocked
     // retention phase, so it needs the one place that answers whether a record is blocked.

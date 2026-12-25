@@ -38,8 +38,8 @@ const API_SRC = join(REPO, 'apps', 'api', 'src');
  * This set is for a code gated by an ordinary decorator in a file not listed in `CONTROLLERS`,
  * and the right answer is almost always to add the file rather than the code.
  *
- * EMPTY, which is the whole point of declaring it: it is the mechanism, and the mechanism is
- * what makes the next exception a named one.
+ * ONE ENTRY, named with its reason where the set is declared: it is the mechanism, and the
+ * mechanism is what makes the next exception a named one.
  */
 /**
  * Every `.ts` source under a directory, recursively, excluding specs.
@@ -90,7 +90,14 @@ function strippedApiSources(): string[] {
   return STRIPPED_API_SOURCES;
 }
 
-const UNREAD_BY_THIS_SPEC = new Set<string>([]);
+/*
+ * ONE NAMED EXCEPTION SINCE MODULE 10 (2026-12-25). `claim.medical-document.read` cannot be a
+ * decorator: `GET /claims/:id/papers/:paperId/file` serves an ORDINARY paper to any holder of
+ * `claim.read` and asks for this code only when the paper is medical — which is a fact of the
+ * row, known after it is read. The check is in `ClaimFollowService.paperFile`
+ * (`CLAIM_MEDICAL_PAPER_NEEDS_ITS_CODE`) and is proven by `module-10.e2e-spec.ts`, both sides.
+ */
+const UNREAD_BY_THIS_SPEC = new Set<string>(['claim.medical-document.read']);
 const CATALOGUE = join(
   REPO,
   'packages',
@@ -391,6 +398,9 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['placement-follow-up', 'quotation-letter.controller.ts'],
       ],
       ['cover-notes', ['placement-follow-up', 'cover-note.controller.ts']],
+      // MODULE 10 — the six codes for following a claim, in the claim's two new controllers.
+      ['claims', ['claim', 'claim-follow.controller.ts']],
+      ['claim-settings', ['claim', 'claim-settings.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];

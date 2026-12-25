@@ -1,42 +1,42 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  CLAIM_ASSESSMENT_OUTCOMES,
   CLAIM_JOURNEY_STAGES,
   claimJourney,
 } from '../lib/claim/claim-journey';
+import { LIGHT_CLAIM_STATES } from '../lib/claim/claim-api';
 import { ENUM_LABEL } from '../lib/i18n/enum-labels';
 
 /**
- * 🔴 WALK FINDING K4 — THE CLAIM RECORD'S CHAIN.
+ * MODULE 10 — THE CLAIM'S PATH IN THE LIGHT FORM («قرارات ٩ تشرين الأول» رقم ٤٣).
  *
- * `/claims/[id]` wore the record board with `journey={[]}`, so a reader could not see where a
- * claim had got to without reading the status word and knowing what follows it.
+ * This file used to pin six stages and three assessment outcomes: notified · registered ·
+ * documentation · assessment · settled · closed. The office no longer assesses or settles, so
+ * those six tests asserted a path that no longer exists; they are REPLACED here, one for one in
+ * purpose (every state placed, first stage, an in-between state, the last stage), and the
+ * report names the replacement.
  */
-describe('a claim shows where it has got to', () => {
-  it('🔴 the chain and the outcomes together account for every status', () => {
-    /*
-     * ⚠️ THE MEASUREMENT THAT MATTERS. `ClaimStatus` has nine members; this file splits them
-     * into six stages and three outcomes, and a tenth status added without touching this file
-     * would be a status the bar silently cannot place — which is what a naive `indexOf` turns
-     * into «every stage not yet reached».
-     *
-     * ⛔ Asserted against `ENUM_LABEL.ClaimStatus`, which is a TOTAL map over the union, so this
-     * reads the whole enum rather than a list somebody typed here.
-     */
-    const all = Object.keys(ENUM_LABEL.ClaimStatus).sort();
-    const accounted = [
-      ...CLAIM_JOURNEY_STAGES,
-      ...CLAIM_ASSESSMENT_OUTCOMES,
-    ].sort();
-    expect(accounted).toEqual(all);
+describe('a claim shows where it has got to, in the light form', () => {
+  it('🔴 the path and the one in-stage state together account for every LIGHT state', () => {
+    // «طلبت الشركة أوراقاً» is the only light state that is not a stage of its own.
+    const accounted = [...CLAIM_JOURNEY_STAGES, 'COMPANY_ASKED_FOR_PAPERS'].sort();
+    expect(accounted).toEqual([...LIGHT_CLAIM_STATES].sort());
   });
 
-  it('a newly notified claim is current at the first stage and nothing is done', () => {
-    const steps = claimJourney('NOTIFIED');
-    expect(steps.map((s) => s.state)).toEqual([
+  it('every light state has a label, and so does every word the status history still holds', () => {
+    for (const state of LIGHT_CLAIM_STATES) {
+      expect(ENUM_LABEL.ClaimStatus[state], state).toBeTruthy();
+    }
+    // The eight words before the change: read in the history, never offered as a stage.
+    for (const old of ['NOTIFIED', 'REGISTERED', 'UNDER_ASSESSMENT', 'SETTLED'] as const) {
+      expect(ENUM_LABEL.ClaimStatus[old], old).toBeTruthy();
+      expect((CLAIM_JOURNEY_STAGES as readonly string[]).includes(old)).toBe(false);
+    }
+  });
+
+  it('a reported claim is current at the first stage and nothing is behind it', () => {
+    expect(claimJourney('REPORTED').map((s) => s.state)).toEqual([
       'current',
-      'todo',
       'todo',
       'todo',
       'todo',
@@ -44,57 +44,42 @@ describe('a claim shows where it has got to', () => {
     ]);
   });
 
-  it('a settled claim has everything behind it done', () => {
-    const steps = claimJourney('SETTLED');
-    expect(steps.map((s) => s.state)).toEqual([
+  it('🔴 «the company asked for papers» stays ON the sent stage and says so — it is not a step forward', () => {
+    const steps = claimJourney('COMPANY_ASKED_FOR_PAPERS');
+    expect(steps.map((s) => s.state)).toEqual(['done', 'current', 'todo', 'todo', 'todo']);
+    expect(steps[1]).toEqual({
+      stage: 'SENT_TO_COMPANY',
+      state: 'current',
+      within: 'COMPANY_ASKED_FOR_PAPERS',
+    });
+    // The other side of the boundary: a claim simply at the company carries no such note.
+    expect(claimJourney('SENT_TO_COMPANY')[1]).toEqual({
+      stage: 'SENT_TO_COMPANY',
+      state: 'current',
+    });
+  });
+
+  it('a decided claim whose customer has not been told is current at «decided», not past it', () => {
+    expect(claimJourney('COMPANY_DECIDED').map((s) => s.state)).toEqual([
+      'done',
+      'done',
+      'current',
+      'todo',
+      'todo',
+    ]);
+  });
+
+  it('a closed claim has every earlier stage behind it', () => {
+    expect(claimJourney('CLOSED').map((s) => s.state)).toEqual([
       'done',
       'done',
       'done',
       'done',
       'current',
-      'todo',
     ]);
   });
 
-  it('🔴 an APPROVED claim is read as «assessed, waiting to be settled»', () => {
-    /*
-     * ⚠️ THE DIRECTION A NAIVE IMPLEMENTATION GETS WRONG. `APPROVED` is not in the stage list,
-     * so `indexOf` returns -1 and every stage comes back `todo` — telling a reader that a claim
-     * which has been through assessment has not been notified yet.
-     */
-    const steps = claimJourney('APPROVED');
-    expect(steps.map((s) => s.state)).toEqual([
-      'done',
-      'done',
-      'done',
-      'done',
-      'current',
-      'todo',
-    ]);
-    const assessment = steps.find((s) => s.stage === 'UNDER_ASSESSMENT');
-    expect(assessment?.outcome).toBe('APPROVED');
-  });
-
-  it('⛔ a DECLINED claim will never be settled, so that stage is SKIPPED not todo', () => {
-    /*
-     * `todo` promises a future. A declined claim shows a permanent next step nobody can clear —
-     * decision 204 ruling 4's own reasoning about a customer who was never a lead.
-     */
-    const steps = claimJourney('DECLINED');
-    const settled = steps.find((s) => s.stage === 'SETTLED');
-    expect(settled?.state).toBe('skipped');
-    expect(steps.find((s) => s.stage === 'UNDER_ASSESSMENT')?.outcome).toBe(
-      'DECLINED',
-    );
-  });
-
-  it('⛔ and an outcome rides on the ASSESSMENT stage only', () => {
-    /* A note repeated on every box would be decoration; it answers «what did the assessment
-       decide», which is one stage's question. */
-    const withOutcome = claimJourney('PARTIALLY_APPROVED').filter(
-      (s) => s.outcome !== undefined,
-    );
-    expect(withOutcome).toHaveLength(1);
-    expect(withOutcome[0]?.stage).toBe('UNDER_ASSESSMENT');
+  it('⛔ a status that is still one of the old words places NO stage as current — nothing is guessed', () => {
+    expect(claimJourney('UNDER_ASSESSMENT').every((s) => s.state === 'todo')).toBe(true);
   });
 });

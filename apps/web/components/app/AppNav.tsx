@@ -302,12 +302,35 @@ export function AppNav() {
    */
   const railToggleLabel = t(collapsed ? 'navExpandRail' : 'navCollapseRail');
 
+  /*
+   * 🔴 ON A PHONE THE MENU IS CLOSED BEHIND ONE BUTTON — decision 229, picture 3.
+   *
+   * Below the shell's 64rem breakpoint the rail stops being a column beside the page and becomes
+   * a block ABOVE it, and it was drawn OPEN: every group and every link, so a reader at 390px
+   * scrolled past the whole menu to reach the first line of the screen they had asked for.
+   *
+   * ⟶ One button in the rail's head, drawn only below the breakpoint (`globals.css`), and the
+   *   links, the search box and the foot are not drawn until it is pressed.
+   *
+   * ⚠️ THE STATE IS «OPEN ON WHICH PAGE», NOT A BOOLEAN. Choosing a destination must close the
+   * menu, and an effect that resets a flag on every pathname change is the `set-state-in-effect`
+   * shape this repository keeps removing. Remembering the pathname it was opened ON makes the
+   * menu closed on every other page with no effect at all.
+   *
+   * It is a real disclosure — it reveals its own content — so it carries `aria-expanded`, which
+   * the collapse control below deliberately does not.
+   */
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const menuOpen = menuOpenOn === pathname;
+  const menuLabel = t(menuOpen ? 'navCloseMenu' : 'navOpenMenu');
+
   return (
     <nav
       aria-label={t('navPrimaryAria')}
       style={railStyle(collapsed)}
       data-app-rail
       data-rail-collapsed={collapsed ? 'true' : 'false'}
+      data-rail-menu-open={menuOpen ? 'true' : 'false'}
     >
       {/*
         THE BRAND, where the owner named it: *"where the shell names the application (the sidebar
@@ -351,6 +374,16 @@ export function AppNav() {
       >
         {collapsed ? <BrandMark size={28} /> : <BrandLockup />}
       </Link>
+      <button
+        type="button"
+        className="ws-rail-menu"
+        onClick={() => setMenuOpenOn(menuOpen ? null : pathname)}
+        aria-expanded={menuOpen}
+        data-rail-menu
+      >
+        <Icon name="menu" size={18} />
+        <span>{menuLabel}</span>
+      </button>
 
       {/*
         ⛔ AND THE SEARCH BOX IS NOT RENDERED WHILE COLLAPSED, which is the same finding one
@@ -360,7 +393,7 @@ export function AppNav() {
         search is usable at all.
       */}
       {collapsed ? null : (
-      <div style={navSearchWrapStyle}>
+      <div style={navSearchWrapStyle} data-rail-search>
         <TextInput
           type="search"
           value={query}

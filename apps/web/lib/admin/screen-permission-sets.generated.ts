@@ -61,16 +61,17 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/claims': {
     labelKey: 'navClaims',
     codes: [
-      'claim.assess',
+      'claim.adjuster.record',
       'claim.close',
+      'claim.customer.inform',
+      'claim.decision.record',
       'claim.discard',
       'claim.document',
-      'claim.followup.manage',
       'claim.notify',
       'claim.read',
+      'claim.reassign',
       'claim.register',
-      'claim.settle.approve',
-      'claim.settle.second-approve',
+      'claim.required-papers.manage',
     ],
   },
   '/claims-analytics': {
@@ -452,15 +453,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/opportunities': {
     labelKey: 'navOpportunitiesMarket',
     codes: [
-      'claim.assess',
-      'claim.close',
-      'claim.discard',
-      'claim.document',
       'claim.followup.manage',
       'claim.notify',
-      'claim.register',
-      'claim.settle.approve',
-      'claim.settle.second-approve',
       'client-decision.capture',
       'commission-override.approve',
       'commission.calculate',
@@ -652,6 +646,15 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navCustomerRequests',
     codes: [
       'service-request.manage',
+    ],
+  },
+  '/settings/claims': {
+    labelKey: 'navClaimSettings',
+    codes: [
+      'claim.followup.manage',
+      'claim.read',
+      'claim.reassign',
+      'claim.required-papers.manage',
     ],
   },
   '/settings/customer-import': {

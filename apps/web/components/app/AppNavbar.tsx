@@ -124,7 +124,7 @@ export function AppNavbar() {
   }
 
   return (
-    <nav aria-label={t('navbarAria')} style={navbarStyle}>
+    <nav aria-label={t('navbarAria')} style={navbarStyle} data-app-navbar>
       <Breadcrumb />
 
       {/*
@@ -149,7 +149,7 @@ export function AppNavbar() {
         </bdi>
       ) : null}
 
-      <div style={trailingGroupStyle}>
+      <div style={trailingGroupStyle} data-navbar-trailing>
         {/* Item 1b landed: the reserved slot is a real button with a badge,
             exactly as the placeholder comment said it would become. */}
         <NotificationBell />

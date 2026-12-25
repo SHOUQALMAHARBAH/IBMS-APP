@@ -36,6 +36,10 @@ export const HOME_WORK_KINDS = [
    * them cannot support. `home.config.ts` carries the measurement.
    */
   'claim_open',
+  // MODULE 10 — following a claim: decided and not told · mine · the company is late.
+  'claim_decided_customer_not_told',
+  'claim_mine_open',
+  'claim_company_late',
   'complaint_open',
   'dsr_open',
   'policy_awaiting_check',

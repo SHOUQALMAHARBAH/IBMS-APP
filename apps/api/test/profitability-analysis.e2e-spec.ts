@@ -197,7 +197,11 @@ describe('Profitability Analysis (e2e) — backlog Part C #63', () => {
         customerId: customer.id,
         lossDate: new Date('2026-01-15T00:00:00.000Z'),
         estimatedLoss: '400.000',
-        status: 'SETTLED',
+        // MODULE 10: no claim is «SETTLED» any more. This is a claim settled BEFORE the office
+        // stopped settling, written the way the migration leaves it — the light state, the old
+        // word kept beside it, and its settlement still the amount the figures read.
+        status: 'COMPANY_DECIDED',
+        statusBeforeModule10: 'SETTLED',
       },
     });
     await prisma.settlement.create({

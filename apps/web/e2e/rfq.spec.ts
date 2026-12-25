@@ -9,6 +9,13 @@ import {
   type BaseTheme,
 } from "./fixtures/base-style";
 import { openOpportunityPane } from "./support/opportunity-pane";
+import {
+  claimFile,
+  followFacts,
+  lightClaim,
+  sentClaim,
+} from "./fixtures/claim-file";
+import type { Claim } from "../lib/claim/claim-api";
 
 const ME_BASE = {
   id: "user-1",
@@ -310,18 +317,16 @@ async function mockRfqApi(
       estimatedLoss: string;
       isThirdPartyInvolved?: boolean;
     }) => void;
-    onRegisterClaim?: (body: {
-      insurerClaimReference: string;
-      claimNumber?: string;
-      adjuster: { name: string; firm?: string };
+    /** MODULE 10 — `POST /claims/:id/sent`, the act that follows reporting. */
+    onSendClaim?: (body: {
+      sentOn?: string;
+      insurerClaimReference?: string;
     }) => void;
-    onAttachClaimDocs?: (body: {
-      documents: { docType: string; classification: string }[];
-    }) => void;
-    onClaimAssessment?: (body: Record<string, unknown>) => void;
     onClaimFollowUp?: (body: Record<string, unknown>) => void;
-    onClaimSettlement?: (body: Record<string, unknown>) => void;
-    onClaimClosure?: (body: Record<string, unknown>) => void;
+    /** MODULE 10 — start with one claim already at the company. */
+    seedSentClaim?: boolean;
+    /** MODULE 10 — and one closed claim that was SETTLED before the change. */
+    seedOldSettledClaim?: boolean;
     onCreateInvoice?: (body: Record<string, unknown>) => void;
     onCollectionStep?: (body: Record<string, unknown>) => void;
     /** pre-seed an already-ISSUED policy (a checker opening one they did not place) */
@@ -1224,213 +1229,74 @@ async function mockRfqApi(
     });
   });
 
-  // Process 23-24 — claims against the policy. Starts empty; a POST /claims
-  // appends a NOTIFIED row; a POST /claims/:id/registration moves it to
-  // REGISTERED and attaches the insurer ref + adjuster.
-  const claimRows: Record<string, unknown>[] = [];
+  /*
+   * MODULE 10 — claims against the policy, in the light form. Starts empty (or with the seeded
+   * rows a test asks for); `POST /claims` appends a REPORTED row; `POST /claims/:id/sent` moves it
+   * to SENT_TO_COMPANY; `GET /claims/:id/file` answers the record's own read.
+   *
+   * ⛔ The old mock carried registration, documents, assessment, settlement, second approval and
+   * closure — about four hundred lines of a lifecycle the office no longer runs («قرارات ٩ تشرين
+   * الأول» رقم ٤٣). It is gone with the seven tests that drove it; see the note above them.
+   */
+  const claimRows: Claim[] = [];
+  if (opts.seedSentClaim) {
+    claimRows.push(
+      sentClaim({
+        id: "claim-1",
+        policyId: "pol-1",
+        policyNumber: "POL-SEED-1",
+        claimNumber: "CLM-2026-0007",
+      }),
+    );
+  }
+  if (opts.seedOldSettledClaim) {
+    claimRows.push(
+      lightClaim({
+        id: "claim-old",
+        policyId: "pol-1",
+        policyNumber: "POL-SEED-1",
+        claimNumber: "CLM-2026-0002",
+        status: "CLOSED",
+        closedAt: "2026-10-20T00:00:00.000Z",
+        settlement: {
+          estimatedLoss: "20000.000",
+          approvedAmount: "17500.000",
+          deductible: "2500.000",
+          netSettlement: "15000.000",
+          brokerProcessedPayment: false,
+          approvedByUserId: "user-1",
+          secondApproverUserId: null,
+          combinedDutyAct: null,
+          secondApproverRequired: false,
+          settled: true,
+          clientPaymentConfirmedAt: "2026-10-20T00:00:00.000Z",
+        },
+        follow: followFacts({
+          statusBeforeModule10: "SETTLED",
+          nextStep: null,
+        }),
+      }),
+    );
+  }
   await page.route("http://localhost:4000/claims**", (route) => {
     const url = route.request().url();
     const method = route.request().method();
-
-    // the seeded policy line is "Property All Risks" -> mandatory docs.
-    const MANDATORY = ["claim_form", "photo", "repair_estimate"];
-    const CLAIM_DOC_TYPES = [
-      "claim_form",
-      "police_report",
-      "medical_report",
-      "photo",
-      "invoice",
-      "repair_estimate",
-      "expert_report",
-      "correspondence",
-    ];
-    const applyChecklist = (row: Record<string, unknown>) => {
-      const present = new Set(
-        (row.documents as { docType: string }[]).map((d) => d.docType),
-      );
-      row.documentChecklist = CLAIM_DOC_TYPES.map((docType) => ({
-        docType,
-        required: MANDATORY.includes(docType),
-        present: present.has(docType),
-      }));
-      const missing = MANDATORY.filter((t) => !present.has(t));
-      row.missingMandatoryDocuments = missing;
-      row.documentationComplete = missing.length === 0;
-    };
-
-    // Process 26 — derive the assessment sub-view from status + docs + adjuster.
-    const OUTCOMES = ["APPROVED", "PARTIALLY_APPROVED", "DECLINED"];
-    const applyAssessment = (row: Record<string, unknown>) => {
-      const adj = row.adjuster as Record<string, unknown> | null;
-      const survey = (adj?.surveyCompletedAt as string | null) ?? null;
-      const investigation =
-        (adj?.investigationCompletedAt as string | null) ?? null;
-      row.assessment = {
-        surveyCompletedAt: survey,
-        investigationCompletedAt: investigation,
-        adjusterWorkComplete: survey !== null && investigation !== null,
-        readyForAssessment:
-          row.status === "DOCUMENTATION_IN_PROGRESS" &&
-          row.documentationComplete === true,
-        outcome: OUTCOMES.includes(row.status as string)
-          ? (row.status as string)
-          : null,
-      };
-    };
-
-    // Process 28 — derive the settlement sub-view.
-    const applySettlement = (row: Record<string, unknown>) => {
-      const s = row.settlement as Record<string, unknown> | null;
-      if (!s) {
-        row.settlement = null;
-        return;
-      }
-      const approved = Number(s.approvedAmount);
-      const secondApproverRequired =
-        s.brokerProcessedPayment === true || approved >= 25000;
-      row.settlement = {
-        ...s,
-        secondApproverRequired,
-        settled: row.status === "SETTLED" || row.status === "CLOSED",
-      };
-    };
-    const money3 = (n: number) => n.toFixed(3);
-
-    // Process 27 — the follow-up sub-view + a synthetic "overdue" flag the
-    // sweep branch uses (the real due-check is business-day date math).
-    const AWAITING = [
-      "REGISTERED",
-      "DOCUMENTATION_IN_PROGRESS",
-      "UNDER_ASSESSMENT",
-    ];
-    const applyFollowUp = (row: Record<string, unknown>) => {
-      const alerts = (row.followUpAlerts as Record<string, unknown>[]) ?? [];
-      row.followUpAlerts = alerts;
-      row.followUp = {
-        followUpAlerts: alerts,
-        followUpAlertOpen: alerts.some((a) => a.resolvedAt === null),
-        followUpAlertThresholdDays: 10,
-        awaitingInsurerResponse: AWAITING.includes(row.status as string),
-        awaitingInsurerSince: "2026-11-05T00:00:00.000Z",
-      };
-    };
-
-    // Process 28 — record the four settlement figures / second-approve.
-    const settleMatch = /\/claims\/([^/?]+)\/settlement(\?|$)/.exec(url);
-    if (method === "POST" && settleMatch) {
-      const row = claimRows.find((r) => r.id === settleMatch[1]);
-      const b = route.request().postDataJSON() as {
-        approvedAmount: string;
-        deductible: string;
-        brokerProcessedPayment?: boolean;
-      };
-      opts.onClaimSettlement?.({ step: "record", ...b });
-      if (row && !row.settlement) {
-        const approved = Number(b.approvedAmount);
-        const ded = Number(b.deductible);
-        const broker = b.brokerProcessedPayment === true;
-        row.settlement = {
-          estimatedLoss: money3(Number(row.estimatedLoss)),
-          approvedAmount: money3(approved),
-          deductible: money3(ded),
-          netSettlement: money3(approved - ded),
-          brokerProcessedPayment: broker,
-          approvedByUserId: "user-1",
-          secondApproverUserId: null,
-          // The endpoint returns this now. Null through this whole flow: `user-1` records the
-          // settlement and `user-2` gives the second approval, which is the ordinary two-person case.
-          combinedDutyAct: null,
-        };
-        if (!broker && approved < 25000) {
-          const from = row.status as string;
-          row.status = "SETTLED";
-          (row.statusHistory as Record<string, unknown>[]).push({
-            fromStatus: from,
-            toStatus: "SETTLED",
-            changedByUserId: "user-1",
-            changedAt: "2026-11-30T00:00:00.000Z",
-          });
-        }
-        applySettlement(row);
-        applyAssessment(row);
-        applyFollowUp(row);
-      }
-      return route.fulfill({ status: 201, json: row ?? {} });
-    }
-
-    const secondApproveMatch =
-      /\/claims\/([^/?]+)\/settlement\/second-approve(\?|$)/.exec(url);
-    if (method === "POST" && secondApproveMatch) {
-      opts.onClaimSettlement?.({ step: "second-approve" });
-      const row = claimRows.find((r) => r.id === secondApproveMatch[1]);
-      const s = row?.settlement as Record<string, unknown> | undefined;
-      if (row && s && s.secondApproverUserId == null) {
-        s.secondApproverUserId = "user-2";
-        const from = row.status as string;
-        row.status = "SETTLED";
-        (row.statusHistory as Record<string, unknown>[]).push({
-          fromStatus: from,
-          toStatus: "SETTLED",
-          changedByUserId: "user-2",
-          changedAt: "2026-11-30T00:00:00.000Z",
-        });
-        applySettlement(row);
-        applyAssessment(row);
-        applyFollowUp(row);
-      }
-      return route.fulfill({ status: 201, json: row ?? {} });
-    }
-
-    // Process 29 — formal closure (SETTLED / DECLINED -> CLOSED).
-    const closeMatch = /\/claims\/([^/?]+)\/closure(\?|$)/.exec(url);
-    if (method === "POST" && closeMatch) {
-      const row = claimRows.find((r) => r.id === closeMatch[1]);
-      const b = (route.request().postDataJSON() ?? {}) as {
-        clientPaymentConfirmedAt?: string;
-      };
-      opts.onClaimClosure?.({ ...b });
-      if (row && row.status !== "CLOSED") {
-        const from = row.status as string;
-        const s = row.settlement as Record<string, unknown> | null;
-        if (s && b.clientPaymentConfirmedAt) {
-          s.clientPaymentConfirmedAt = `${b.clientPaymentConfirmedAt}T00:00:00.000Z`;
-        }
-        row.status = "CLOSED";
-        row.closedAt = "2026-12-15T00:00:00.000Z";
-        (row.statusHistory as Record<string, unknown>[]).push({
-          fromStatus: from,
-          toStatus: "CLOSED",
-          changedByUserId: "user-1",
-          changedAt: "2026-12-15T00:00:00.000Z",
-        });
-        applySettlement(row);
-        applyAssessment(row);
-        applyFollowUp(row);
-      }
-      return route.fulfill({ status: 201, json: row ?? {} });
-    }
 
     const sweepMatch = /\/claims\/follow-up-sweep(\?|$)/.exec(url);
     if (method === "POST" && sweepMatch) {
       opts.onClaimFollowUp?.({ step: "sweep" });
       let raised = 0;
+      // The real sweep does working-day arithmetic; the mock marks every claim waiting on the
+      // company, so the screen's own reaction is what the test exercises.
       for (const row of claimRows) {
-        // The real sweep does business-day date math; the mock raises for any
-        // pre-verdict claim with no open alert so the UI flow is exercised.
-        if (
-          AWAITING.includes(row.status as string) &&
-          ((row.followUpAlerts as unknown[]) ?? []).length === 0
-        ) {
-          (row.followUpAlerts as Record<string, unknown>[]) = [
-            {
-              id: `fa-${row.id}`,
-              triggeredAt: "2026-11-20T00:00:00.000Z",
-              resolvedAt: null,
-            },
-          ];
+        if (row.status === "SENT_TO_COMPANY" && row.follow && !row.follow.late) {
+          row.follow = {
+            ...row.follow,
+            late: true,
+            lateSince: "2026-11-20",
+          };
           raised += 1;
         }
-        applyFollowUp(row);
       }
       return route.fulfill({
         status: 201,
@@ -1445,147 +1311,31 @@ async function mockRfqApi(
       });
     }
 
-    const resolveMatch =
-      /\/claims\/([^/?]+)\/follow-up-alerts\/([^/?]+)\/resolve(\?|$)/.exec(url);
-    if (method === "POST" && resolveMatch) {
-      opts.onClaimFollowUp?.({ step: "resolve", alertId: resolveMatch[2] });
-      const row = claimRows.find((r) => r.id === resolveMatch[1]);
-      if (row) {
-        for (const a of (row.followUpAlerts as Record<string, unknown>[]) ??
-          []) {
-          if (a.id === resolveMatch[2] && a.resolvedAt === null) {
-            a.resolvedAt = "2026-11-25T00:00:00.000Z";
-          }
-        }
-        applyFollowUp(row);
-      }
-      return route.fulfill({ status: 201, json: row ?? {} });
+    const fileMatch = /\/claims\/([^/?]+)\/file(\?|$)/.exec(url);
+    if (method === "GET" && fileMatch) {
+      const row = claimRows.find((r) => r.id === fileMatch[1]);
+      return row
+        ? route.fulfill({ status: 200, json: claimFile(row) })
+        : route.fulfill({ status: 404, json: { message: "Claim not found" } });
     }
 
-    const docMatch = /\/claims\/([^/?]+)\/documents(\?|$)/.exec(url);
-    if (method === "POST" && docMatch) {
+    const sentMatch = /\/claims\/([^/?]+)\/sent(\?|$)/.exec(url);
+    if (method === "POST" && sentMatch) {
       const b = route.request().postDataJSON() as {
-        documents: {
-          docType: string;
-          classification: string;
-          fileName: string;
-          storageRef: string;
-        }[];
+        sentOn?: string;
+        insurerClaimReference?: string;
       };
-      opts.onAttachClaimDocs?.(b);
-      const row = claimRows.find((r) => r.id === docMatch[1]);
+      opts.onSendClaim?.(b);
+      const row = claimRows.find((r) => r.id === sentMatch[1]);
       if (row) {
-        const docs = row.documents as Record<string, unknown>[];
-        b.documents.forEach((d, i) => {
-          docs.push({
-            id: `cd-${docs.length + i + 1}`,
-            docType: d.docType,
-            category: "CLAIM",
-            classification: d.classification,
-            fileName: d.fileName,
-            versionNumber: 1,
-            uploadedByUserId: "user-1",
-            createdAt: "2026-11-06T00:00:00.000Z",
-          });
+        row.status = "SENT_TO_COMPANY";
+        row.insurerClaimReference = b.insurerClaimReference ?? null;
+        row.follow = followFacts({
+          ...row.follow,
+          sentToCompanyOn: b.sentOn ?? null,
+          daysWaiting: 0,
+          nextStep: "AWAIT_COMPANY",
         });
-        if (row.status === "REGISTERED") {
-          row.status = "DOCUMENTATION_IN_PROGRESS";
-          (row.statusHistory as Record<string, unknown>[]).push({
-            fromStatus: "REGISTERED",
-            toStatus: "DOCUMENTATION_IN_PROGRESS",
-            changedByUserId: "user-1",
-            changedAt: "2026-11-06T00:00:00.000Z",
-          });
-        }
-        applyChecklist(row);
-        applyAssessment(row);
-        applySettlement(row);
-        applyFollowUp(row);
-      }
-      return route.fulfill({ status: 201, json: row ?? {} });
-    }
-
-    // Process 26 — adjuster progress / submit for assessment / verdict.
-    const asmtMatch = /\/claims\/([^/?]+)\/assessment\/([a-z-]+)(\?|$)/.exec(
-      url,
-    );
-    if (method === "POST" && asmtMatch) {
-      const row = claimRows.find((r) => r.id === asmtMatch[1]);
-      const step = asmtMatch[2];
-      const b = (route.request().postDataJSON() ?? {}) as Record<
-        string,
-        unknown
-      >;
-      opts.onClaimAssessment?.({ step, ...b });
-      if (row) {
-        const push = (fromStatus: string, toStatus: string) =>
-          (row.statusHistory as Record<string, unknown>[]).push({
-            fromStatus,
-            toStatus,
-            changedByUserId: "user-1",
-            changedAt: "2026-11-07T00:00:00.000Z",
-          });
-        if (step === "adjuster-progress") {
-          const adj = row.adjuster as Record<string, unknown>;
-          if (
-            typeof b.surveyCompletedAt === "string" &&
-            !adj.surveyCompletedAt
-          ) {
-            adj.surveyCompletedAt = b.surveyCompletedAt;
-          }
-          if (
-            typeof b.investigationCompletedAt === "string" &&
-            !adj.investigationCompletedAt
-          ) {
-            adj.investigationCompletedAt = b.investigationCompletedAt;
-          }
-        } else if (step === "submit") {
-          if (row.status === "DOCUMENTATION_IN_PROGRESS") {
-            row.status = "UNDER_ASSESSMENT";
-            push("DOCUMENTATION_IN_PROGRESS", "UNDER_ASSESSMENT");
-          }
-        } else if (step === "decision") {
-          if (row.status === "UNDER_ASSESSMENT") {
-            row.status = b.outcome as string;
-            push("UNDER_ASSESSMENT", b.outcome as string);
-          }
-        }
-        applyAssessment(row);
-        applySettlement(row);
-        applyFollowUp(row);
-      }
-      return route.fulfill({ status: 201, json: row ?? {} });
-    }
-
-    const regMatch = /\/claims\/([^/?]+)\/registration(\?|$)/.exec(url);
-    if (method === "POST" && regMatch) {
-      const b = route.request().postDataJSON() as {
-        insurerClaimReference: string;
-        claimNumber?: string;
-        adjuster: { name: string; firm?: string };
-      };
-      opts.onRegisterClaim?.(b);
-      const row = claimRows.find((r) => r.id === regMatch[1]);
-      if (row) {
-        row.status = "REGISTERED";
-        row.insurerClaimReference = b.insurerClaimReference;
-        if (b.claimNumber) row.claimNumber = b.claimNumber;
-        row.adjuster = {
-          name: b.adjuster.name,
-          firm: b.adjuster.firm ?? null,
-          assignedAt: "2026-11-05T00:00:00.000Z",
-          surveyCompletedAt: null,
-          investigationCompletedAt: null,
-        };
-        (row.statusHistory as Record<string, unknown>[]).push({
-          fromStatus: "NOTIFIED",
-          toStatus: "REGISTERED",
-          changedByUserId: "user-1",
-          changedAt: "2026-11-05T00:00:00.000Z",
-        });
-        applyAssessment(row);
-        applySettlement(row);
-        applyFollowUp(row);
       }
       return route.fulfill({ status: 201, json: row ?? {} });
     }
@@ -1598,66 +1348,21 @@ async function mockRfqApi(
         lossLocation?: string;
         estimatedLoss: string;
         isThirdPartyInvolved?: boolean;
-        thirdParty?: {
-          fullName?: string;
-          subrogationRecoveryFlag?: boolean;
-        };
       };
       opts.onNotifyClaim?.(b);
-      const row: Record<string, unknown> = {
+      const row = lightClaim({
         id: `claim-${claimRows.length + 1}`,
         policyId: b.policyId,
-        customerId: "cust-1",
         policyNumber: "POL-SEED-1",
-        insuranceLine: "Property All Risks",
         claimNumber: null,
         insurerClaimReference: null,
-        status: "NOTIFIED",
         lossDate: `${b.lossDate}T00:00:00.000Z`,
         lossLocation: b.lossLocation ?? null,
         causeOfLoss: b.causeOfLoss,
         estimatedLoss: b.estimatedLoss,
         isThirdPartyInvolved: Boolean(b.isThirdPartyInvolved),
         isLargeClaim: Number(b.estimatedLoss) >= 25000,
-        classification: "HIGHLY_CONFIDENTIAL",
-        followUpAlertThresholdDays: 9,
-        thirdParty: b.isThirdPartyInvolved
-          ? {
-              fullName: b.thirdParty?.fullName ?? null,
-              subrogationRecoveryFlag: Boolean(
-                b.thirdParty?.subrogationRecoveryFlag,
-              ),
-            }
-          : null,
-        adjuster: null,
-        documents: [],
-        documentChecklist: [],
-        documentationComplete: false,
-        missingMandatoryDocuments: [],
-        followUpAlerts: [],
-        coverage: {
-          scheduleId: "sch-1",
-          effectiveFrom: "2026-10-01T00:00:00.000Z",
-          effectiveTo: null,
-        },
-        coverageResolvedAtLossDate: true,
-        settlement: null,
-        closedAt: null,
-        statusHistory: [
-          {
-            fromStatus: null,
-            toStatus: "NOTIFIED",
-            changedByUserId: "user-1",
-            changedAt: `${b.lossDate}T00:00:00.000Z`,
-          },
-        ],
-        createdAt: "2026-11-01T00:00:00.000Z",
-        updatedAt: "2026-11-01T00:00:00.000Z",
-      };
-      applyChecklist(row);
-      applyAssessment(row);
-      applySettlement(row);
-      applyFollowUp(row);
+      });
       claimRows.push(row);
       return route.fulfill({ status: 201, json: row });
     }
@@ -1794,104 +1499,6 @@ async function mockRfqApi(
   await page.route("http://localhost:4000/privacy-notices/current**", (route) =>
     route.fulfill({ status: 200, json: { notice: null } }),
   );
-}
-
-/** Part C #26/#28 — drive a freshly-notified claim all the way to an insurer
- * verdict through the UI (notify -> register -> file every mandatory doc ->
- * stamp the adjuster survey + investigation -> submit -> record the verdict).
- * The Process 28 settlement controls only appear once the claim is APPROVED /
- * PARTIALLY_APPROVED. */
-/**
- * File the three mandatory claim documents, waiting for each one to LAND before starting the next.
- *
- * IMPROVEMENTS § 1.47. Four tests in this file were chronically flaky in CI — reported as `4 flaky` in a
- * run that still concluded SUCCESS, with the count growing 2 → 2 → 4 across three runs while no code
- * changed. They shared a shape rather than any state: roughly sixteen sequential interactions with ONE
- * assertion at the end, against a 30s per-test budget that is marginal on a single-core runner.
- *
- * The defect was not the budget. It was that a loop of unsynchronised clicks and a single final assertion
- * reports "slow" and "broken" identically: `waiting for element to be visible, enabled and stable` on
- * `Documentation · complete` says nothing about WHICH of the twelve interactions did not land.
- *
- * So each iteration now waits on the state the NEXT one depends on — the filed-document count, which only
- * advances once the request completed AND the parent refetched, which is also exactly when the form is
- * ready to be typed into again. Three intermediate assertions instead of one final one, so a step that
- * genuinely fails names itself, and no `fill` races a re-render.
- *
- * The timeout is deliberately NOT raised. That would be § 1.1's mistake: a mitigation that buys time and
- * hides the next crossing.
- */
-async function fileMandatoryClaimDocuments(page: Page) {
-  const documents = [
-    ["claim_form", "cf.pdf"],
-    ["photo", "ph.jpg"],
-    ["repair_estimate", "re.pdf"],
-  ] as const;
-
-  for (const [index, [docType, fileName]] of documents.entries()) {
-    await page.getByLabel("Document type").selectOption(docType);
-    await page.getByLabel("File name").fill(fileName);
-    await page.getByLabel("Storage reference").fill(`s3://claims/${docType}`);
-    await page.getByRole("button", { name: "File document" }).click();
-    // The count is the settled-state signal: it only moves once the attach returned and the card
-    // refetched. Singular on the first one, because the screen says "1 file on record."
-    const filed = index + 1;
-    await expect(
-      page.getByText(`${filed} file${filed === 1 ? "" : "s"} on record.`),
-    ).toBeVisible();
-  }
-  await expect(page.getByText("Documentation · complete")).toBeVisible();
-}
-
-async function driveClaimToVerdict(
-  page: Page,
-  opts: {
-    estimatedLoss: string;
-    verdict: "APPROVED" | "PARTIALLY_APPROVED";
-    insurerRef: string;
-  },
-) {
-  await page.getByLabel("Date of loss").fill("2026-11-15");
-  await page
-    .getByLabel("Cause of loss")
-    .fill("Storm ripped the roof sheeting.");
-  await page.getByLabel("Estimated loss").fill(opts.estimatedLoss);
-  await page.getByRole("button", { name: "Notify claim" }).click();
-  await expect(page.getByText("Notified", { exact: true })).toBeVisible();
-
-  await page.getByLabel("Insurer claim reference").fill(opts.insurerRef);
-  await page.getByLabel("Loss adjuster").fill("Cunningham Lindsey");
-  await page
-    .getByRole("button", { name: "Register & assign adjuster" })
-    .click();
-  await expect(page.getByText("Registered", { exact: true })).toBeVisible();
-
-  await fileMandatoryClaimDocuments(page);
-
-  await page
-    .getByLabel("Completion date (adjuster survey / investigation)")
-    .fill("2026-11-16");
-  await page.getByRole("button", { name: "Mark survey complete" }).click();
-  await page
-    .getByRole("button", { name: "Mark investigation complete" })
-    .click();
-
-  await page.getByRole("button", { name: "Submit for assessment" }).click();
-  await expect(
-    page.getByText("Under assessment", { exact: true }),
-  ).toBeVisible();
-  await page.getByLabel("Assessment verdict").selectOption(opts.verdict);
-  await page.getByRole("button", { name: "Record verdict" }).click();
-  // The <select> is driven by the stored code; the line below it now reads
-  // the label, so the assertion maps one to the other.
-  const VERDICT_LABEL: Record<string, string> = {
-    APPROVED: "Approved",
-    PARTIALLY_APPROVED: "Partially approved",
-    DECLINED: "Declined",
-  };
-  await expect(
-    page.getByText(`Verdict ${VERDICT_LABEL[opts.verdict]}`),
-  ).toBeVisible();
 }
 
 // `/policies` is one of the five paged lists: it returns
@@ -3368,11 +2975,25 @@ test("notifies a claim against an issued policy", async ({ page }) => {
 
   await expect.poll(() => notified?.estimatedLoss).toBe("30000.000");
   await expect.poll(() => notified?.causeOfLoss).toContain("warehouse roof");
-  await expect(page.getByText("Notified", { exact: true })).toBeVisible();
-  await expect(page.getByText("large claim", { exact: false })).toBeVisible();
-  await expect(
-    page.getByText("coverage version in force", { exact: false }),
-  ).toBeVisible();
+  /*
+   * MODULE 10 — the pane LISTS the claim now; the card that printed «large claim» and «coverage
+   * version in force» is gone with the rest of the office's assessment work («قرارات ٩ تشرين
+   * الأول» رقم ٤٣), so those two lines are not on this pane and are no longer asserted here. What
+   * a reader sees after reporting is the claim in the list, in its first state, as a link to its
+   * own record.
+   */
+  const row = page
+    .getByTestId("opportunity-pane-claims")
+    .locator('[data-policy-claim="claim-1"]');
+  await expect(row).toContainText("Notified");
+  await expect(row.getByTestId("policy-claim-open-claim-1")).toHaveAttribute(
+    "href",
+    "/claims/claim-1",
+  );
+  // identified by its loss date until the company gives it a number
+  await expect(row.getByTestId("policy-claim-open-claim-1")).toContainText(
+    "2026",
+  );
 });
 
 test("captures Claims consent from the opportunity detail screen (Part D §5.1, Claims touchpoint)", async ({
@@ -3457,126 +3078,89 @@ test("captures Claims consent from the opportunity detail screen (Part D §5.1, 
   await expect.poll(() => captured).toBe(true);
 });
 
-test("registers a NOTIFIED claim with the insurer and assigns the adjuster", async ({
+/*
+ * ## MODULE 10 — WHAT BECAME OF THE SEVEN CLAIM-LIFECYCLE TESTS THAT STOOD HERE
+ *
+ * «قرارات ٩ تشرين الأول» رقم ٤٣ took the claim card off this pane. The opportunity's claims tab LISTS the
+ * policy's claims, each a link to its own record at `/claims/[id]`, and keeps two acts: reporting
+ * a claim and running the follow-up sweep. Registration, documents, the adjuster's survey, the
+ * verdict, the settlement, its second approval and the closure-on-payment are not the office's
+ * work any more — the office follows the claim at the company.
+ *
+ * ⛔ REPLACED, NOT DELETED, each by the nearest thing that is still true of THIS pane:
+ *
+ *   «registers a NOTIFIED claim with the insurer and assigns the adjuster»
+ *       ⟶ «a claim reported from the opportunity opens at its own record, where sending it to the
+ *          company is recorded» — the act that follows reporting, reached the way a reader
+ *          reaches it now.
+ *   «raises an insurer non-response follow-up alert via the sweep and resolves it»
+ *       ⟶ «runs the follow-up sweep from the pane, and the claim it finds late says so» — the
+ *          sweep is still pressed here; the alert card and its «Resolve» button are gone, and a
+ *          late claim is a badge on its row.
+ *   «files claim documentation and tracks the mandatory checklist»
+ *   «tracks the adjuster survey, submits for assessment once the checklist is complete, and records the verdict»
+ *   «settles a small claim straight through as four distinct figures»
+ *   «a large claim settlement blocks on a mandatory distinct second approver»
+ *   «closes a settled claim once the client payment receipt is confirmed»
+ *       ⟶ all five by «the opportunity's claims pane carries no claim work of its own», which
+ *          asserts — inside the pane, with claims in it — that none of those controls exists.
+ *          Where each subject lives now: the papers the office requires and the company's decision
+ *          in `claims-queue.spec.ts` and `module-10-claims.spec.ts`; an OLD settlement, read-only,
+ *          and the absence of any settlement or assessment control on the record in
+ *          `settlement-duty.spec.ts`.
+ */
+test("a claim reported from the opportunity opens at its own record, where sending it to the company is recorded", async ({
   page,
 }) => {
   await mockAuth(page, ["CLAIMS_OFFICER"]);
-  let registered: {
-    insurerClaimReference: string;
-    adjuster: { name: string };
-  } | null = null;
+  let sent: { sentOn?: string; insurerClaimReference?: string } | null = null;
   await mockRfqApi(page, {
     opportunityStatus: "PLACEMENT",
     seedIssuedPolicy: true,
-    onRegisterClaim: (b) => {
-      registered = b;
+    onSendClaim: (b) => {
+      sent = b;
     },
   });
 
   await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
   await openOpportunityPane(page, "claims");
-  await expect(
-    page.locator('[data-tab="claims"]'),
-  ).toBeVisible();
+  const pane = page.getByTestId("opportunity-pane-claims");
 
-  // notify first
   await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Burst riser main flooded unit 4.");
   await page.getByLabel("Estimated loss").fill("14000.000");
   await page.getByRole("button", { name: "Notify claim" }).click();
-  await expect(page.getByText("Notified", { exact: true })).toBeVisible();
 
-  // the registration form appears on the NOTIFIED claim
-  await page.getByLabel("Insurer claim reference").fill("INS-CLM-2026-9001");
-  await page.getByLabel("Loss adjuster").fill("Cunningham Lindsey");
-  await page.getByLabel("Adjuster firm (optional)").fill("CL Loss Adjusters");
-  await page
-    .getByRole("button", { name: "Register & assign adjuster" })
-    .click();
+  const row = pane.locator('[data-policy-claim="claim-1"]');
+  await expect(row).toContainText("Notified");
+  // ⛔ No registration form on the pane: the next act is on the claim's own record.
+  await expectAbsentWithin(pane, (p) => p.getByLabel("Insurer claim reference"));
+
+  await row.getByTestId("policy-claim-open-claim-1").click();
+  await expect(page).toHaveURL(/\/claims\/claim-1$/);
+  const next = page.getByTestId("claim-next-step");
+  await expect(next).toHaveAttribute("data-claim-next", "SEND_TO_COMPANY");
+  await next.getByTestId("claim-act-send").click();
+  const panel = page.getByTestId("claim-act-panel");
+  await panel.getByTestId("claim-field-reference").fill("INS-CLM-2026-9001");
+  await panel.getByTestId("claim-act-save").click();
 
   await expect
-    .poll(() => registered?.insurerClaimReference)
+    .poll(() => sent?.insurerClaimReference)
     .toBe("INS-CLM-2026-9001");
-  await expect.poll(() => registered?.adjuster.name).toBe("Cunningham Lindsey");
-  await expect(page.getByText("Registered", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("adjuster Cunningham Lindsey", { exact: false }),
-  ).toBeVisible();
+  // The day defaults to today and is SENT — the act is dated even when nobody touches the box.
+  expect(sent!.sentOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(page.locator("[data-record-status]")).toHaveText(
+    "Sent to the company",
+  );
+  await expect(page.getByTestId("claim-company")).toContainText(
+    "INS-CLM-2026-9001",
+  );
 });
 
-test("files claim documentation and tracks the mandatory checklist", async ({
-  page,
-}) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"]);
-  let attached: {
-    documents: { docType: string; classification: string }[];
-  } | null = null;
-  await mockRfqApi(page, {
-    opportunityStatus: "PLACEMENT",
-    seedIssuedPolicy: true,
-    onAttachClaimDocs: (b) => {
-      attached = b;
-    },
-  });
-
-  await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
-  await openOpportunityPane(page, "claims");
-  await expect(
-    page.locator('[data-tab="claims"]'),
-  ).toBeVisible();
-
-  // notify + register
-  await page.getByLabel("Date of loss").fill("2026-11-15");
-  await page
-    .getByLabel("Cause of loss")
-    .fill("Storm ripped the roof sheeting.");
-  await page.getByLabel("Estimated loss").fill("14000.000");
-  await page.getByRole("button", { name: "Notify claim" }).click();
-  await expect(page.getByText("Notified", { exact: true })).toBeVisible();
-
-  await page.getByLabel("Insurer claim reference").fill("INS-DOC-1");
-  await page.getByLabel("Loss adjuster").fill("Cunningham Lindsey");
-  await page
-    .getByRole("button", { name: "Register & assign adjuster" })
-    .click();
-  await expect(page.getByText("Registered", { exact: true })).toBeVisible();
-
-  /*
-   * The documentation checklist shows the missing mandatory docs — BY NAME.
-   *
-   * 🔴 THIS ASSERTION PINNED THE DEFECT AND IS CORRECTED RATHER THAN DELETED. The final walk
-   * §ب-٦ read «التوثيق · ناقص claim_form, medical_report, invoice» off the claim card: the
-   * header printed the STORED CODES directly above a list whose every row already carried the
-   * shipping name. The codes are the names now, through the same `ENUM_LABEL.ClaimDocType` the
-   * list uses.
-   */
-  await expect(
-    page.getByText("missing Claim form, Photo, Repair estimate"),
-  ).toBeVisible();
-
-  await page.getByLabel("Document type").selectOption("claim_form");
-  await page.getByLabel("File name").fill("claim-form.pdf");
-  await page.getByLabel("Storage reference").fill("s3://claims/cf");
-  await page.getByRole("button", { name: "File document" }).click();
-
-  await expect.poll(() => attached?.documents[0].docType).toBe("claim_form");
-  await expect(
-    page.getByText("Documentation in progress", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("missing Photo, Repair estimate"),
-  ).toBeVisible();
-});
-
-test("tracks the adjuster survey, submits for assessment once the checklist is complete, and records the verdict", async ({
+test("runs the follow-up sweep from the pane, and the claim it finds late says so", async ({
   page,
 }) => {
   await mockAuth(page, ["CLAIMS_OFFICER"]);
@@ -3584,269 +3168,98 @@ test("tracks the adjuster survey, submits for assessment once the checklist is c
   await mockRfqApi(page, {
     opportunityStatus: "PLACEMENT",
     seedIssuedPolicy: true,
-    onClaimAssessment: (b) => {
-      steps.push(b.step as string);
-    },
-  });
-
-  await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
-  await openOpportunityPane(page, "claims");
-  await expect(
-    page.locator('[data-tab="claims"]'),
-  ).toBeVisible();
-
-  // notify + register
-  await page.getByLabel("Date of loss").fill("2026-11-15");
-  await page
-    .getByLabel("Cause of loss")
-    .fill("Storm ripped the roof sheeting.");
-  await page.getByLabel("Estimated loss").fill("14000.000");
-  await page.getByRole("button", { name: "Notify claim" }).click();
-  await page.getByLabel("Insurer claim reference").fill("INS-ASMT-1");
-  await page.getByLabel("Loss adjuster").fill("Cunningham Lindsey");
-  await page
-    .getByRole("button", { name: "Register & assign adjuster" })
-    .click();
-  await expect(page.getByText("Registered", { exact: true })).toBeVisible();
-
-  // file every mandatory document
-  await fileMandatoryClaimDocuments(page);
-
-  // record the adjuster's survey + investigation
-  await page
-    .getByLabel("Completion date (adjuster survey / investigation)")
-    .fill("2026-11-16");
-  await page.getByRole("button", { name: "Mark survey complete" }).click();
-  await page
-    .getByRole("button", { name: "Mark investigation complete" })
-    .click();
-  await expect
-    .poll(() => steps.filter((s) => s === "adjuster-progress").length)
-    .toBe(2);
-
-  // submit for assessment, then record the verdict
-  await page.getByRole("button", { name: "Submit for assessment" }).click();
-  await expect(
-    page.getByText("Under assessment", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByLabel("Assessment verdict")
-    .selectOption("PARTIALLY_APPROVED");
-  await page.getByRole("button", { name: "Record verdict" }).click();
-
-  // the verdict shows and the decision control is gone
-  await expect(page.getByText("Verdict Partially approved")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Record verdict" }),
-  ).toHaveCount(0);
-  expect(steps).toEqual([
-    "adjuster-progress",
-    "adjuster-progress",
-    "submit",
-    "decision",
-  ]);
-});
-
-test("raises an insurer non-response follow-up alert via the sweep and resolves it", async ({
-  page,
-}) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"]);
-  const steps: string[] = [];
-  await mockRfqApi(page, {
-    opportunityStatus: "PLACEMENT",
-    seedIssuedPolicy: true,
+    seedSentClaim: true,
     onClaimFollowUp: (b) => {
       steps.push(b.step as string);
     },
   });
 
   await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
   await openOpportunityPane(page, "claims");
-  await expect(
-    page.locator('[data-tab="claims"]'),
-  ).toBeVisible();
+  const pane = page.getByTestId("opportunity-pane-claims");
+  const row = pane.locator('[data-policy-claim="claim-1"]');
+  await expect(row).toContainText("Sent to the company");
 
-  // notify + register — the claim is now REGISTERED, awaiting the insurer.
-  await page.getByLabel("Date of loss").fill("2026-11-15");
-  await page.getByLabel("Cause of loss").fill("Roof torn off in a gale.");
-  await page.getByLabel("Estimated loss").fill("14000.000");
-  await page.getByRole("button", { name: "Notify claim" }).click();
-  await page.getByLabel("Insurer claim reference").fill("INS-FU-1");
-  await page.getByLabel("Loss adjuster").fill("Cunningham Lindsey");
-  await page
-    .getByRole("button", { name: "Register & assign adjuster" })
-    .click();
-  await expect(page.getByText("Registered", { exact: true })).toBeVisible();
+  // not late yet
+  await expectAbsentWithin(row, (r) => r.getByText("Not answered in time"));
 
-  // no alert yet
-  await expect(page.getByText("Insurer follow-up alert")).toHaveCount(0);
-
-  // run the sweep — the pre-verdict claim gets an alert
+  // run the sweep — the claim waiting on the company past its period is marked
   await page.getByRole("button", { name: "Run follow-up sweep" }).click();
-  await expect(page.getByText("Insurer follow-up alert")).toBeVisible();
+  await expect(row.getByText("Not answered in time")).toBeVisible();
 
-  // resolve it
-  await page.getByRole("button", { name: "Resolve", exact: true }).click();
-  await expect(page.getByText("Insurer follow-up alert")).toHaveCount(0);
-
-  expect(steps).toEqual(["sweep", "resolve"]);
+  expect(steps).toEqual(["sweep"]);
 });
 
-test("settles a small claim straight through as four distinct figures", async ({
+test("the opportunity's claims pane carries no claim work of its own — every claim in it is a link to its record", async ({
   page,
 }) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"]);
-  let settlement: Record<string, unknown> | null = null;
-  await mockRfqApi(page, {
-    opportunityStatus: "PLACEMENT",
-    seedIssuedPolicy: true,
-    onClaimSettlement: (b) => {
-      settlement = b;
-    },
-  });
-
-  await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
-  await openOpportunityPane(page, "claims");
-  await expect(
-    page.locator('[data-tab="claims"]'),
-  ).toBeVisible();
-
-  await driveClaimToVerdict(page, {
-    estimatedLoss: "20000.000",
-    verdict: "APPROVED",
-    insurerRef: "INS-STL-1",
-  });
-
-  // the settlement form appears once the claim is APPROVED
-  await page.getByLabel("Approved amount").fill("17500.000");
-  await page.getByLabel("Deductible").fill("2500.000");
-  await page.getByRole("button", { name: "Record settlement" }).click();
-
-  // under the large-claim threshold and not broker-processed -> settles now,
-  // and all four distinct figures render (never one collapsed number).
-  await expect(
-    page.getByText(
-      /Estimated .+ · approved .+ · deductible .+ · net .+ · settled/,
-    ),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Record settlement" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Second-approve settlement" }),
-  ).toHaveCount(0);
-
-  await expect.poll(() => settlement?.approvedAmount).toBe("17500.000");
-  await expect.poll(() => settlement?.deductible).toBe("2500.000");
-});
-
-test("a large claim settlement blocks on a mandatory distinct second approver", async ({
-  page,
-}) => {
+  /*
+   * Both roles that used to find a control here: the claims officer (documents, survey, verdict,
+   * settlement, closure) and the branch manager (the second approval).
+   */
   await mockAuth(page, ["CLAIMS_OFFICER", "BRANCH_DEPARTMENT_MANAGER"]);
-  const steps: string[] = [];
   await mockRfqApi(page, {
     opportunityStatus: "PLACEMENT",
     seedIssuedPolicy: true,
-    onClaimSettlement: (b) => {
-      steps.push(b.step as string);
-    },
+    seedSentClaim: true,
+    seedOldSettledClaim: true,
   });
 
   await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
   await openOpportunityPane(page, "claims");
+  const pane = page.getByTestId("opportunity-pane-claims");
+  const list = pane.getByTestId("policy-claims");
+  // NON-VACUITY: two claims are in the pane, one of them settled before the change.
+  await expect(list.locator("[data-policy-claim]")).toHaveCount(2);
+  await expect(list.locator('[data-policy-claim="claim-1"]')).toContainText(
+    "Sent to the company",
+  );
+  await expect(list.locator('[data-policy-claim="claim-old"]')).toContainText(
+    "Closed",
+  );
+  for (const id of ["claim-1", "claim-old"]) {
+    await expect(list.getByTestId(`policy-claim-open-${id}`)).toHaveAttribute(
+      "href",
+      `/claims/${id}`,
+    );
+  }
+
+  for (const label of [
+    "Insurer claim reference",
+    "Loss adjuster",
+    "Document type",
+    "Storage reference",
+    "Completion date (adjuster survey / investigation)",
+    "Assessment verdict",
+    "Approved amount",
+    "Deductible",
+    "Client received the settlement payment on",
+  ]) {
+    await expectAbsentWithin(pane, (p) => p.getByLabel(label));
+  }
+  for (const name of [
+    "Register & assign adjuster",
+    "File document",
+    "Mark survey complete",
+    "Mark investigation complete",
+    "Submit for assessment",
+    "Record verdict",
+    "Record settlement",
+    "Second-approve settlement",
+    "Confirm payment & close claim",
+    "Resolve",
+  ]) {
+    await expectAbsentWithin(pane, (p) =>
+      p.getByRole("button", { name, exact: true }),
+    );
+  }
+  // What the pane DOES offer: reporting a claim, and the sweep.
+  await expect(pane.getByRole("button", { name: "Notify claim" })).toBeVisible();
   await expect(
-    page.locator('[data-tab="claims"]'),
+    pane.getByRole("button", { name: "Run follow-up sweep" }),
   ).toBeVisible();
-
-  await driveClaimToVerdict(page, {
-    estimatedLoss: "40000.000",
-    verdict: "PARTIALLY_APPROVED",
-    insurerRef: "INS-STL-2",
-  });
-
-  await page.getByLabel("Approved amount").fill("30000.000");
-  await page.getByLabel("Deductible").fill("5000.000");
-  await page.getByRole("button", { name: "Record settlement" }).click();
-
-  // over the large-claim threshold -> all four figures recorded, but NOT
-  // settled: it waits on a second approver who cannot be the first.
-  await expect(
-    page.getByText(
-      /Estimated .+ · approved .+ · deductible .+ · net .+ · awaiting a second approver/,
-    ),
-  ).toBeVisible();
-  await expect(page.getByText(/· settled/)).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Second-approve settlement" }).click();
-
-  // the second approval settles it
-  await expect(page.getByText(/· second-approved · settled/)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Second-approve settlement" }),
-  ).toHaveCount(0);
-
-  expect(steps).toEqual(["record", "second-approve"]);
 });
 
-test("closes a settled claim once the client payment receipt is confirmed", async ({
-  page,
-}) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"]);
-  let closure: Record<string, unknown> | null = null;
-  await mockRfqApi(page, {
-    opportunityStatus: "PLACEMENT",
-    seedIssuedPolicy: true,
-    onClaimClosure: (b) => {
-      closure = b;
-    },
-  });
-
-  await page.goto("/opportunities/opp-1");
-  /* The eight sections are PANES since message 71 item 4, so the one this test
-     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
-     is language-free: three callers of this helper run in Arabic. */
-  await openOpportunityPane(page, "claims");
-  await expect(
-    page.locator('[data-tab="claims"]'),
-  ).toBeVisible();
-
-  await driveClaimToVerdict(page, {
-    estimatedLoss: "20000.000",
-    verdict: "APPROVED",
-    insurerRef: "INS-CLS-1",
-  });
-  await page.getByLabel("Approved amount").fill("17500.000");
-  await page.getByLabel("Deductible").fill("2500.000");
-  await page.getByRole("button", { name: "Record settlement" }).click();
-  await expect(page.getByText(/· net .+ · settled/)).toBeVisible();
-
-  // the closure block asks for the client payment date, then closes
-  await page
-    .getByLabel("Client received the settlement payment on")
-    .fill("2026-12-01");
-  await page
-    .getByRole("button", { name: "Confirm payment & close claim" })
-    .click();
-
-  await expect(page.getByText(/^Closed /)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Confirm payment & close claim" }),
-  ).toHaveCount(0);
-  await expect.poll(() => closure?.clientPaymentConfirmedAt).toBe("2026-12-01");
-});
 
 test("RFQ screens have no serious/critical accessibility violations @a11y", async ({
   page,

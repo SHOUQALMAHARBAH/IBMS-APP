@@ -1112,6 +1112,82 @@ export const ERRORS = {
       'هذه الجهة ليست شركة تأمين مسجَّلة على المنصّة، والشركة المسجَّلة وحدها تجيب عن تفاصيلها المنشورة.',
     drRegisteredCompanyNotActive:
       'هذه الشركة المسجَّلة غير مفعَّلة على المنصّة الآن، فلا تستلم الطلبات عبر البوابة. أبقِ السجل على تسجيل مكتبك إلى أن تُفعَّل الشركة.',
+    drClaimRegistrationReplacedBySend:
+      'لم يعد تسجيل المطالبة لدى الشركة خطوةً مستقلّة. سجِّل أنّ المطالبة أُرسلت إلى الشركة من صفحة المطالبة.',
+    drClaimAssessmentNotOfficesWork:
+      'تقييم المطالبة عمل شركة التأمين وليس عمل المكتب. المكتب يسجّل قرار الشركة كما وصل.',
+    drClaimSettlementNotOfficesWork:
+      'المكتب لا يسجّل تسويةً ولا يعتمدها. التسويات المسجَّلة قبل هذا التغيير تبقى مقروءةً على المطالبة، والمبلغ الذي وافقت عليه الشركة يُسجَّل مع قرارها.',
+    drClaimClosedTakesNoChange:
+      'المطالبة مغلقة، والمطالبة المغلقة لا تقبل أيّ تعديل.',
+    drClaimClosureNeedsCustomerTold:
+      'قرّرت الشركة ولم يُبلَّغ العميل بعد. سجِّل تبليغ العميل ثم أغلق المطالبة.',
+    drClaimClosureWithoutTellingNeedsReason:
+      'إغلاق المطالبة بلا تبليغ العميل يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
+    drClaimDocumentRouteReplaced:
+      'أوراق المطالبة تُرفَع من تبويب «الأوراق» في سجلّ المطالبة. الأوراق المسجَّلة سابقاً باقية ومقروءة.',
+    drClaimClosureNeedsReason:
+      'إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
+    drClaimAlreadySentToCompany:
+      'أُرسلت هذه المطالبة إلى الشركة من قبل.',
+    drClaimDateInFuture:
+      'التاريخ بعد اليوم. سجِّل ما حدث فعلاً.',
+    drClaimDateBeforePreviousStep:
+      'التاريخ قبل تاريخ الخطوة التي سبقته. صحِّح التاريخ.',
+    drClaimPapersAskedNeedsWhat:
+      'اكتب الأوراق التي طلبتها الشركة.',
+    drClaimNotWithCompany:
+      'المطالبة ليست لدى الشركة الآن، فلا يُسجَّل عليها طلب أوراق ولا اكتمالها.',
+    drClaimPaperNeedsTitle:
+      'اكتب اسم الورقة.',
+    drClaimPaperFileTooLarge:
+      'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة مطالبة محفوظة.',
+    drClaimPaperNotPdfOrImage:
+      'ورقة المطالبة ملف PDF أو صورة (PNG أو JPEG). يُقرأ الملف من محتواه لا من اسمه.',
+    drClaimMedicalPaperNeedsItsCode:
+      'التقرير الطبي لا يفتحه إلا من يحمل صلاحيته.',
+    drClaimNotSentYet:
+      'لم تُرسَل المطالبة إلى الشركة بعد، فلا قرار للشركة عليها. سجِّل إرسالها أولاً.',
+    drClaimDecisionNeedsKind:
+      'اختر قرار الشركة: موافقة، أو موافقة جزئية، أو رفض.',
+    drClaimDecisionNeedsDate:
+      'أدخل تاريخ قرار الشركة.',
+    drClaimDecisionNeedsAmount:
+      'أدخل المبلغ الذي وافقت عليه الشركة، أكبر من صفر.',
+    drClaimRefusalHasNoAmount:
+      'المطالبة المرفوضة لا مبلغ موافَق عليه فيها. اترك خانة المبلغ فارغة.',
+    drClaimDecisionNeedsCompanyReason:
+      'الرفض والموافقة الجزئية يُسجَّلان مع سبب الشركة نفسه، في عشرة أحرف على الأقل.',
+    drClaimDecisionCorrectionNeedsReason:
+      'على هذه المطالبة قرار مسجَّل. تسجيل قرار آخر تصحيحٌ له ويحتاج سبباً مكتوباً من عشرة أحرف على الأقل، ويبقى القرار الأول محفوظاً.',
+    drClaimDecisionAlreadyCorrected:
+      'صُحِّح هذا القرار قبل قليل. افتح المطالبة من جديد وصحِّح القرار الظاهر فيها.',
+    drClaimCustomerToldNeedsDecision:
+      'لا يُسجَّل تبليغ العميل إلا بعد تسجيل قرار الشركة كما وصل، ولا يُبلَّغ بالقرار نفسه مرتين.',
+    drClaimNoticeNeedsTime:
+      'أدخل متى بُلِّغ العميل، بالتاريخ والوقت.',
+    drClaimNoticeNeedsChannel:
+      'اختر الوسيلة التي بُلِّغ بها العميل.',
+    drClaimNoticeNeedsWhatWasTold:
+      'اكتب ما بُلِّغ به العميل، في عشرة أحرف على الأقل.',
+    drClaimReassignNeedsEmployee:
+      'اختر الموظف الذي تنتقل إليه المطالبة.',
+    drClaimReassignNeedsReason:
+      'اكتب سبب نقل المطالبة إلى موظف آخر، في عشرة أحرف على الأقل.',
+    drClaimReassignEmployeeNotActive:
+      'الموظف المختار ليس مستخدماً فعّالاً في مكتبك.',
+    drClaimAlreadyWithThatEmployee:
+      'هذا الموظف هو المسؤول عن المطالبة الآن. اختر موظفاً آخر.',
+    drClaimHandoverNeedsFrom:
+      'اختر الموظف الذي تنتقل مطالباته المفتوحة.',
+    drClaimAdjusterNeedsName:
+      'أدخل اسم مسوّي الخسائر.',
+    drClaimRequiredPaperNeedsLine:
+      'اختر نوع التأمين الذي تُطلَب له الورقة.',
+    drClaimRequiredPaperDuplicate:
+      'هذه الورقة موجودة في قائمة هذا النوع من التأمين.',
+    drLegalValueCodeIsReferenceOnly:
+      'هذا الرقم مرجعيّ يكتبه مزوّد النظام من مصدره، ولا يعلنه المكتب.',
     drNotTheAssignedReviewer:
       'هذا البند مُسنَد إلى مراجع آخر، فلا تراجعه أنت. اقرأ اسم المراجع على البند.',
     drOffboardingChecklistIncomplete:
@@ -2245,6 +2321,82 @@ export const ERRORS = {
       'That organization is not an insurance company registered on this platform, and only a registered company answers for its own published details.',
     drRegisteredCompanyNotActive:
       'That registered company is not active on the platform right now, so it cannot receive requests through the portal. Keep the record as your own until the company is active again.',
+    drClaimRegistrationReplacedBySend:
+      "Registering a claim with the company is no longer a step of its own. Record that the claim was sent to the company from the claim's page.",
+    drClaimAssessmentNotOfficesWork:
+      "Assessing a claim is the insurance company's work, not the office's. The office records the company's decision as it arrived.",
+    drClaimSettlementNotOfficesWork:
+      'The office neither records nor approves a settlement. Settlements recorded before this change stay readable on the claim, and the amount the company approved is recorded with its decision.',
+    drClaimClosedTakesNoChange:
+      'The claim is closed, and a closed claim takes no change.',
+    drClaimClosureNeedsCustomerTold:
+      'The company has decided and the customer has not been told yet. Record telling the customer, then close the claim.',
+    drClaimClosureWithoutTellingNeedsReason:
+      'Closing a claim without telling the customer needs a written reason of at least ten characters.',
+    drClaimDocumentRouteReplaced:
+      'A claim’s papers are uploaded from the «papers» tab of the claim record. Papers filed before stay readable.',
+    drClaimClosureNeedsReason:
+      'Closing a claim before the company has decided needs a written reason of at least ten characters.',
+    drClaimAlreadySentToCompany:
+      'This claim was already sent to the company.',
+    drClaimDateInFuture:
+      'The date is after today. Record what has already happened.',
+    drClaimDateBeforePreviousStep:
+      'The date is before the step that came before it. Correct the date.',
+    drClaimPapersAskedNeedsWhat:
+      'Write which papers the company asked for.',
+    drClaimNotWithCompany:
+      'The claim is not with the company now, so neither a request for papers nor their completion can be recorded on it.',
+    drClaimPaperNeedsTitle:
+      'Name the paper.',
+    drClaimPaperFileTooLarge:
+      'The file is larger than 2 MB, the most a stored claim paper may be.',
+    drClaimPaperNotPdfOrImage:
+      'A claim paper is a PDF or an image (PNG or JPEG). The file is read by its content, not its name.',
+    drClaimMedicalPaperNeedsItsCode:
+      'A medical paper is opened only by whoever holds the permission for it.',
+    drClaimNotSentYet:
+      'The claim has not been sent to the company yet, so the company has decided nothing on it. Record that it was sent first.',
+    drClaimDecisionNeedsKind:
+      'Choose what the company decided: approved, partly approved or refused.',
+    drClaimDecisionNeedsDate:
+      "Enter the date of the company's decision.",
+    drClaimDecisionNeedsAmount:
+      'Enter the amount the company approved, greater than zero.',
+    drClaimRefusalHasNoAmount:
+      'A refused claim has no approved amount. Leave the amount empty.',
+    drClaimDecisionNeedsCompanyReason:
+      "A refusal or a partial approval is recorded with the company's own reason, at least ten characters.",
+    drClaimDecisionCorrectionNeedsReason:
+      'A decision is already recorded on this claim. Recording another corrects it and needs a written reason of at least ten characters; the first decision stays.',
+    drClaimDecisionAlreadyCorrected:
+      'This decision was corrected a moment ago. Open the claim again and correct the decision it shows.',
+    drClaimCustomerToldNeedsDecision:
+      "Telling the customer is recorded only after the company's decision is on record as it arrived, and not twice for the same decision.",
+    drClaimNoticeNeedsTime:
+      'Enter when the customer was told, by date and time.',
+    drClaimNoticeNeedsChannel:
+      'Choose how the customer was told.',
+    drClaimNoticeNeedsWhatWasTold:
+      'Write what the customer was told, at least ten characters.',
+    drClaimReassignNeedsEmployee:
+      'Choose the employee the claim passes to.',
+    drClaimReassignNeedsReason:
+      'Write why the claim passes to another employee, at least ten characters.',
+    drClaimReassignEmployeeNotActive:
+      'The employee chosen is not an active user of your office.',
+    drClaimAlreadyWithThatEmployee:
+      'This employee is already responsible for the claim. Choose another.',
+    drClaimHandoverNeedsFrom:
+      'Choose the employee whose open claims pass on.',
+    drClaimAdjusterNeedsName:
+      "Enter the loss adjuster's name.",
+    drClaimRequiredPaperNeedsLine:
+      'Choose the line of insurance the paper is required for.',
+    drClaimRequiredPaperDuplicate:
+      'This paper is already on the list for this line.',
+    drLegalValueCodeIsReferenceOnly:
+      'This figure is a reference the system provider writes from its source; an office does not declare it.',
     drNotTheAssignedReviewer:
       "This item is assigned to another reviewer, so you do not review it. Read the reviewer's name on the item.",
     drOffboardingChecklistIncomplete:

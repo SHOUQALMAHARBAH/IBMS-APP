@@ -114,7 +114,8 @@ describe('assertDiscardable', () => {
    */
   const COMMITTED_ROW: Record<string, DiscardableRow> = {
     Policy: { status: 'ISSUED', discardedAt: null },
-    Claim: { status: 'REGISTERED', discardedAt: null },
+    // MODULE 10 — «sent to the company» is the light word for the old REGISTERED.
+    Claim: { status: 'SENT_TO_COMPANY', discardedAt: null },
     Endorsement: { status: 'APPLIED', discardedAt: null },
     Recommendation: {
       sentToClientAt: new Date('2026-01-01'),
@@ -152,7 +153,9 @@ describe('assertDiscardable', () => {
    */
   const DISCARDABLE_ROW: Record<string, DiscardableRow> = {
     Policy: { status: 'PLACEMENT_CONFIRMED', discardedAt: null },
-    Claim: { status: 'NOTIFIED', discardedAt: null },
+    // MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — the light word for the same moment: reported to the
+    // office, not yet sent to the company.
+    Claim: { status: 'REPORTED', discardedAt: null },
     Endorsement: { status: 'SUBMITTED_TO_INSURER', discardedAt: null },
     Recommendation: { sentToClientAt: null, discardedAt: null },
   };

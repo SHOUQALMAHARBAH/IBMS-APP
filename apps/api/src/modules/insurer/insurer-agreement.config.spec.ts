@@ -40,6 +40,9 @@ function row(
     remittanceBasis: 'FROM_MONTH_END',
     maxClientCreditDays: 45,
     quoteResponseDays: 5,
+    // MODULE 10 item 8 — the company's own period for answering a CLAIM. NULL: this agreement
+    // names none, which is the state every agreement written before module 10 is in.
+    claimResponseDays: null,
     commissionPaymentDays: 60,
     commissionSettlementCycle: 'QUARTERLY',
     changeNote: null,
@@ -92,6 +95,9 @@ describe('⛔ the agreement view carries no commission rate — answer 7', () =>
       [
         'agreementReference',
         'changeNote',
+        // MODULE 10 item 8 — the company's own period for answering a CLAIM. A count of days,
+        // not a rate: the next test still holds for it.
+        'claimResponseDays',
         'commissionPaymentDays',
         'commissionSettlementCycle',
         'effectiveFrom',
@@ -155,6 +161,8 @@ describe('a change is a change of TERMS — the no-op rule behind «adds a dated
       { remittanceBasis: 'FROM_COLLECTION_DATE' },
       { maxClientCreditDays: 46 },
       { quoteResponseDays: 6 },
+      // MODULE 10 item 8 — from «none named» (the fixture) to a figure.
+      { claimResponseDays: 7 },
       { commissionPaymentDays: 61 },
       { commissionSettlementCycle: 'ANNUAL' },
     ];

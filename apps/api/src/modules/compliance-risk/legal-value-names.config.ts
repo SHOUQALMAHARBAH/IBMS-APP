@@ -119,6 +119,18 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   // `docs/arabic-written-by-engineer.md`. Art. 4/ب of the Insurance Contracts Law.
   INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS:
     'مهلةُ ردِّ الشركةِ على طلبِ التأمينِ قبل اعتبارِه مقبولاً',
+  // Module 10 item 10 — the engineer's names (decision 191), registered in
+  // `docs/arabic-written-by-engineer.md` §٦٠. The vehicle-claim periods, shown as reference.
+  MOTOR_CLAIM_INSPECTION_WORKING_DAYS: 'مهلةُ الكشفِ الحسّي على المركبة',
+  MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS:
+    'مهلةُ إعلامِ المتضرّرِ بالأوراقِ الناقصة',
+  MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS:
+    'مهلةُ ردِّ الشركةِ على المطالبةِ من استلامِها مكتملةَ الأوراق',
+  MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD:
+    'مهلةُ تسديدِ المبلغِ الذي لا يزيد عن الحدّ',
+  MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD:
+    'مهلةُ تسديدِ المبلغِ الذي يزيد عن الحدّ',
+  MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD: 'الحدُّ الفاصلُ بين مهلتَي التسديد',
 };
 
 /**
@@ -238,8 +250,27 @@ export function legalValueNameAr(
    */
   const place = STATUTORY_DEADLINE_PLACES.find((p) => p.code === code);
   if (place) return place.nameAr;
-  // An article is always present on a provider row (a CHECK enforces it) and may be absent on an
+  // An article is present on every provider row EXCEPT the six vehicle-claim figures of module 10
+  // (read from a presentation; the instrument is not held) — and each of those has its own name
+  // in the map above, so it never reaches this line. It may also be absent on an
   // office row that cites only its own reference — in which case the code is the last answer
   // available, and a poor answer beats a blank cell on a screen an operator acts from.
   return sourceArticle ?? code;
 }
+
+/**
+ * MODULE 10 item 10 — figures an office is SHOWN and may not write.
+ *
+ * The office's declare route accepts any code (see `LegalValueService.declare`), and for the
+ * instrument's own figures a competing office row makes the read refuse loudly. These six are
+ * read differently — as a reference list beside a motor claim — so a competing row would not be
+ * loud, it would simply be what the next reader saw. The route refuses them by name.
+ */
+export const REFERENCE_ONLY_LEGAL_VALUE_CODES: readonly string[] = [
+  'MOTOR_CLAIM_INSPECTION_WORKING_DAYS',
+  'MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS',
+  'MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS',
+  'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD',
+  'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD',
+  'MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD',
+];

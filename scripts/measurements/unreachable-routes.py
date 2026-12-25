@@ -52,6 +52,37 @@ NOT_WEB_CALLABLE = {
 }
 
 
+# CLOSED BY A RULING — a route that is kept ONLY so that a caller of the old act is answered with
+# a named refusal rather than a 404, and one route kept for the history it still writes. ⛔ This
+# is not a budget by another name: each entry carries its reason, each is asserted below to EXIST
+# in the api and to be addressed by NO web code, so an entry whose route was deleted, or whose
+# button came back, fails by name.
+#
+# MODULE 10, 2026-12-25 («قرارات ٩ تشرين الأول» رقم ٤٣ · owner decision 223/2). The office follows
+# a claim and no longer assesses, approves or settles one. The brief: «Close their write routes
+# with a named refusal». A closed route has no button BY THE RULING — the capability is gone, and
+# what remains is the sentence that says so.
+CLOSED_BY_A_RULING = {
+    ('POST', 'claims/*/registration'):
+        'CLAIM_REGISTRATION_REPLACED_BY_SEND — sending to the company is `POST /claims/:id/sent`',
+    ('POST', 'claims/*/assessment/submit'): 'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
+    ('POST', 'claims/*/assessment/adjuster-progress'): 'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
+    ('POST', 'claims/*/assessment/decision'): 'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
+    ('POST', 'claims/*/settlement'): 'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
+    ('POST', 'claims/*/settlement/second-approve'): 'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
+    # CLOSED 2026-12-25 by owner decision 229 answer 9 («Yes: close the old route with a named
+    # refusal»). Until then this entry read «NOT closed, and said so … question 9 of the module
+    # 10 paper»; the question is answered and the route answers its refusal with its body unread.
+    ('POST', 'claims/*/documents'):
+        'CLAIM_DOCUMENT_ROUTE_REPLACED — a paper is uploaded through `POST /claims/:id/papers`',
+    # NOT closed — live, and offered nowhere BY THE RULING. Owner decision 229 answer 12: the old
+    # follow-up alert and its button «حلّ» go from the screens and its rows stay as history. The
+    # route still resolves a row (the api's own tests drive it); what the ruling removed is the
+    # button, so a button that comes back fails here by name.
+    ('POST', 'claims/*/follow-up-alerts/*/resolve'):
+        'decision 229 answer 12 — the alert and «حلّ» are off the screens; the rows are history',
+}
+
 TEMPLATE = re.compile(r'\$\{[^{}]*\}')
 
 
@@ -355,6 +386,8 @@ for verb, path, f in routes:
     if (verb, path) in NOT_WEB_CALLABLE:
         continue
     if _addresses(addressed, path):
+        continue
+    if (verb, path) in CLOSED_BY_A_RULING:
         continue
     unreached.append((verb, path, f))
 
@@ -708,6 +741,20 @@ if '--check' in sys.argv:
               '%d. With the web side empty EVERY route reads as unreachable, which is a broken '
               'parser wearing the costume of a catastrophe.' % (len(paths), _MINIMUM_WEB_PATHS))
         _fail = True
+
+    # BOTH DIRECTIONS of `CLOSED_BY_A_RULING`: the route still exists, and nothing offers it.
+    _known = {(verb, path) for verb, path, _f in routes}
+    for (verb, path), why in sorted(CLOSED_BY_A_RULING.items()):
+        if (verb, path) not in _known:
+            print('unreachable-routes: FAILED — CLOSED_BY_A_RULING names %s /%s, which is not a '
+                  'route any more. Remove the entry.' % (verb, path))
+            _fail = True
+        elif _addresses(addressed, path):
+            print('unreachable-routes: FAILED — CLOSED_BY_A_RULING names %s /%s (%s) and web code '
+                  'addresses that path. A closed route has no button; remove one or the other.'
+                  % (verb, path, why))
+            _fail = True
+    print('closed by a ruling, each asserted : %d' % len(CLOSED_BY_A_RULING))
 
     if not _fail:
         if len(unreached) > UNREACHED_BY_PATH_BUDGET:

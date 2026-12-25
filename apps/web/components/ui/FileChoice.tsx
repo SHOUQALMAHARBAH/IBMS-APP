@@ -1,0 +1,73 @@
+'use client';
+
+import { useRef, type InputHTMLAttributes } from 'react';
+import { useLanguage } from '../../lib/i18n/language-context';
+import {
+  importFileNameStyle,
+  importFileRowStyle,
+  visuallyHiddenFileInput,
+} from '../customer/customer-import.styles';
+import { Button } from './Button';
+
+/**
+ * CHOOSING A FILE, IN THE READER'S LANGUAGE.
+ *
+ * `<input type="file">` draws the BROWSER'S OWN button with the BROWSER'S OWN English words —
+ * «Choose File · No file chosen» — and no stylesheet can reach them. The customer import answered
+ * that first: the native input stays in the DOM and stays the control (so `required` still
+ * refuses an empty form and a test still sets files on it), it is hidden from sight, and a
+ * `Button` opens it beside the chosen file's name.
+ *
+ * This is that answer as one component, because the claim's two panels and the cover note each
+ * drew the native control again and a picture of an Arabic panel showed the English.
+ *
+ * ⛔ Inside a `Field`, hand the field's own props to `control` — the id and the description link
+ * belong on the INPUT, which is what the label names and what the refusal sentence is about.
+ */
+export function FileChoice({
+  control,
+  name,
+  accept,
+  required = false,
+  file,
+  onChoose,
+  testId,
+}: {
+  control?: InputHTMLAttributes<HTMLInputElement>;
+  name: string;
+  accept: string;
+  required?: boolean;
+  file: File | null;
+  onChoose: (file: File | null) => void;
+  testId: string;
+}) {
+  const { t } = useLanguage();
+  const ref = useRef<HTMLInputElement | null>(null);
+  return (
+    <div style={importFileRowStyle}>
+      <input
+        {...control}
+        ref={ref}
+        name={name}
+        type="file"
+        accept={accept}
+        required={required}
+        onChange={(e) => onChoose(e.target.files?.[0] ?? null)}
+        data-testid={testId}
+        style={visuallyHiddenFileInput}
+        tabIndex={-1}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => ref.current?.click()}
+        data-testid={`${testId}-choose`}
+      >
+        {t('impFileChoose')}
+      </Button>
+      <span style={importFileNameStyle} data-testid={`${testId}-name`}>
+        {file === null ? t('impFileNone') : <bdi>{file.name}</bdi>}
+      </span>
+    </div>
+  );
+}

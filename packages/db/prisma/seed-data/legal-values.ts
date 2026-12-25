@@ -155,7 +155,45 @@ const CONTRACTS_LAW = "قانون عقود التأمين رقم (11) لسنة 2
  */
 export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
+  // MODULE 10 item 10 — the six vehicle-claim figures. We hold a Central Bank PRESENTATION about
+  // the instrument and not the instrument, so there is no article and no page of it to cite.
+  "MOTOR_CLAIM_INSPECTION_WORKING_DAYS",
+  "MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS",
+  "MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS",
+  "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
+  "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
+  "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
 ];
+
+/**
+ * The provider codes that carry NO ARTICLE, by name (module 10 item 10). The instrument is named
+ * and the row says where the figure was read; the article is left empty because the instrument's
+ * own text is not held. Checked in both directions by `legal-values-parity.spec.ts`.
+ */
+export const PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE: readonly string[] = [
+  "MOTOR_CLAIM_INSPECTION_WORKING_DAYS",
+  "MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS",
+  "MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS",
+  "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
+  "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
+  "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
+];
+
+/**
+ * MODULE 10 item 10 (owner decision 223/1) — where the six vehicle-claim figures were read.
+ *
+ * ⛔ THE INSTRUMENT ITSELF IS NOT HELD. What is held is the Central Bank's awareness session,
+ * day one, file 3 — a presentation of «تعليمات أسس وإجراءات تسوية وتسديد المطالبات الناجمة عن
+ * حوادث المركبات لسنة 2024». So each row names that presentation and its page, says the
+ * instrument's own text is not held, and leaves the article and the printed page EMPTY.
+ */
+const MOTOR_CLAIMS_INSTRUCTIONS =
+  "تعليمات أسس وإجراءات تسوية وتسديد المطالبات الناجمة عن حوادث المركبات لسنة 2024";
+const motorClaimSource = (page: number): string =>
+  `جلسة البنك المركزي الأردني، اليوم الأول، الملف 3، الصفحة ${page} (عرض توعوي عن التعليمات). ` +
+  "نصّ التعليمات نفسه ليس عندنا، فالمادة والصفحة المطبوعة غير مسجَّلتين.";
+/** The presentation's own margin note on its page 2: «نافذة من 2025/1/1». */
+const MOTOR_CLAIMS_EFFECTIVE_FROM = "2025-01-01";
 
 /**
  * SEEDED IN THIS BATCH: the instrument's own figures only, each read from the page image.
@@ -365,6 +403,94 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
       "نصّ المادة 4/ب كما في قراءتنا: «ويُعتبر طلبُ التأمين مقبولاً في حال مضي هذه المدّة دون " +
       "الردّ بالرفض خطياً». The clock starts the day the COMPANY received the application, and " +
       "the standing it produces issues nothing.",
+  },
+  /*
+   * MODULE 10 item 10 — THE VEHICLE-CLAIM PERIODS, shown as reference beside a motor claim and
+   * editable by nobody. See `MOTOR_CLAIMS_INSTRUCTIONS` above for what is and is not held.
+   */
+  {
+    code: "MOTOR_CLAIM_INSPECTION_WORKING_DAYS",
+    owner: "PROVIDER",
+    kind: "WORKING_DAYS",
+    name: "Working days within which the insurance company inspects the damaged vehicle",
+    article: null,
+    instrument: MOTOR_CLAIMS_INSTRUCTIONS,
+    printedPage: null,
+    sourceReference: motorClaimSource(4),
+    effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
+    value: "3",
+    note:
+      "Shown as reference beside a motor claim (module 10 item 10). Read by no deadline: the office follows the claim and does not police the company.",
+  },
+  {
+    code: "MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS",
+    owner: "PROVIDER",
+    kind: "WORKING_DAYS",
+    name: "Working days within which the insurance company tells the claimant which papers are missing",
+    article: null,
+    instrument: MOTOR_CLAIMS_INSTRUCTIONS,
+    printedPage: null,
+    sourceReference: motorClaimSource(4),
+    effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
+    value: "3",
+    note:
+      "Shown as reference beside a motor claim (module 10 item 10). Counted by the source from the day the company received the claim.",
+  },
+  {
+    code: "MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days within which the insurance company answers a claim, from the day it held the papers complete",
+    article: null,
+    instrument: MOTOR_CLAIMS_INSTRUCTIONS,
+    printedPage: null,
+    sourceReference: motorClaimSource(5),
+    effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
+    value: "14",
+    note:
+      "Owner decision 223/1. CALENDAR days: the source writes «يوماً» here and «يوم عمل» where it means working days. The count starts only on the recorded day the company held the papers complete; without that day nothing is counted.",
+  },
+  {
+    code: "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
+    owner: "PROVIDER",
+    kind: "WORKING_DAYS",
+    name: "Working days to pay an approved claim amount up to the threshold",
+    article: null,
+    instrument: MOTOR_CLAIMS_INSTRUCTIONS,
+    printedPage: null,
+    sourceReference: motorClaimSource(11),
+    effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
+    value: "5",
+    note:
+      "Shown as reference beside a motor claim (module 10 item 10). Money passing through the office is module 8 and is not built here.",
+  },
+  {
+    code: "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
+    owner: "PROVIDER",
+    kind: "WORKING_DAYS",
+    name: "Working days to pay an approved claim amount above the threshold",
+    article: null,
+    instrument: MOTOR_CLAIMS_INSTRUCTIONS,
+    printedPage: null,
+    sourceReference: motorClaimSource(11),
+    effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
+    value: "10",
+    note:
+      "Shown as reference beside a motor claim (module 10 item 10).",
+  },
+  {
+    code: "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
+    owner: "PROVIDER",
+    kind: "MONEY_JOD",
+    name: "The approved amount that separates the two payment periods of a vehicle claim",
+    article: null,
+    instrument: MOTOR_CLAIMS_INSTRUCTIONS,
+    printedPage: null,
+    sourceReference: motorClaimSource(11),
+    effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
+    value: "3000",
+    note:
+      "Shown as reference beside a motor claim (module 10 item 10): up to this amount the shorter period applies, above it the longer.",
   },
   {
     code: "NET_EQUITY_FALL_SANCTION_PERCENT",

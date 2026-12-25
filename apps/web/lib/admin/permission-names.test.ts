@@ -270,7 +270,8 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      */
     /* ⚠ 9 → 14 ON 2026-12-24 with module 6's five codes; the denominator moved 244 → 249. */
     /* ⚠ 14 → 21 ON 2026-12-24 with module 19's seven company codes; 249 → 256. */
-    ).toHaveLength(21);
+    /* ⚠ 21 → 27 ON 2026-12-25 with module 10's six claim-follow codes; 256 → 262. */
+    ).toHaveLength(27);
     expect(
       CODES.filter(
         (c) =>
@@ -374,6 +375,13 @@ describe('the two names awaiting her ruling', () => {
      */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
       'calendar.working-week.declare',
+      // MODULE 10 (2026-12-25) — six for following a claim, the engineer's words.
+      'claim.adjuster.record',
+      'claim.customer.inform',
+      'claim.decision.record',
+      'claim.medical-document.read',
+      'claim.reassign',
+      'claim.required-papers.manage',
       'commission-rate.read',
       'consent-text.publish',
       // MODULE 6 (2026-12-24) — five more, all the engineer's: see the map's own comment.

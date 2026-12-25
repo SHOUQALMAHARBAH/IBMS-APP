@@ -104,8 +104,27 @@ const API_SRC = path.join(__dirname, '..');
  * office grants the code itself. Authenticated session; the same
  * `limits: { fileSize: 8 MiB, files: 1 }`; no `fileFilter`; the store's own 2 MiB refuses a larger
  * file with its Arabic sentence. The same shape as the three above.
+ *
+ * ## 4 -> 5 ON 2026-12-25 (MODULE 10, «قرارات ٩ تشرين الأول» رقم ٤٣), AND THE ACKNOWLEDGEMENT WAS RE-READ AGAIN
+ *
+ * `scripts/audit-check.mjs` was read before this line was added: `ACKNOWLEDGED` is still EMPTY, so
+ * no accepted advisory rests on reachability and a fifth file moves nobody's grounds.
+ *
+ * `claim/claim-follow.controller.ts` — TWO routes, which is new for one file here:
+ * `POST /claims/:id/papers` (gated on `claim.document`) and `POST /claims/:id/company-decisions`
+ * (gated on `claim.decision.record`) — a paper the customer brought, and the paper the company's
+ * decision arrived on. Module 10 is why: the office no longer assesses or settles a claim, it
+ * FOLLOWS one, and what it follows arrives as paper. Authenticated session; each
+ * `limits: { fileSize: 8 MiB, files: 1 }`; no `fileFilter` (the content check is the service's,
+ * on the bytes: `CLAIM_PAPER_NOT_PDF_OR_IMAGE`, and the store's own size limit refuses with
+ * `CLAIM_PAPER_FILE_TOO_LARGE`). The same shape as the four above.
+ *
+ * ⚠️ NOT RE-STATED HERE BECAUSE IT WAS NOT MEASURED: which roles hold those two codes. The four
+ * entries above each name their holders off the seeded grid; whoever next weighs an advisory
+ * against this list should read the grid for `claim.document` and `claim.decision.record` first.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
+  'modules/claim/claim-follow.controller.ts',
   'modules/customer/legacy-import.controller.ts',
   'modules/insurer/insurer-agreement.controller.ts',
   'modules/insurer/office-insurer-form.controller.ts',
