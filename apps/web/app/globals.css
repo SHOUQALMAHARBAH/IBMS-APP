@@ -813,6 +813,29 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
  * this note, is the smaller one. `globals.css` already uses it in the reduced-motion block below
  * for the same reason — overriding declarations it does not own.
  */
+/*
+ * THE PHONE'S MENU BUTTON. Not drawn at all above the breakpoint, where the rail is a column
+ * beside the page and is its own menu; the media query below turns it on.
+ */
+.ws-rail-menu {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--nav-divider);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--nav-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ws-rail-menu:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
 @media (max-width: 64rem) {
   /*
    * AND THE PHONE KEEPS THE PAGE SCROLLER — the inverse of the desktop lock, deliberately.
@@ -851,6 +874,63 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     border-inline-end: none !important;
     border-block-end: 1px solid var(--nav-divider) !important;
     padding: var(--space-3) !important;
+    /* The head is ONE line: the brand at the start, the menu button at the end. */
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: var(--space-2) !important;
+  }
+
+  /*
+   * 🔴 THE MENU IS CLOSED BEHIND ONE BUTTON — decision 229, picture 3.
+   *
+   * The rail above the content was drawn OPEN, so a phone reader met the whole menu before the
+   * first line of their screen. Closed, the rail is its head and nothing else; the button in it
+   * opens the links, the search and the foot, each on a line of its own.
+   */
+  .ws-rail-menu {
+    display: inline-flex;
+  }
+
+  [data-app-rail] > [data-rail-search],
+  [data-app-rail] > [data-nav-scroll],
+  [data-app-rail] > [data-rail-foot] {
+    flex: 0 0 100% !important;
+  }
+
+  [data-app-rail][data-rail-menu-open='false'] > [data-rail-search],
+  [data-app-rail][data-rail-menu-open='false'] > [data-nav-scroll],
+  [data-app-rail][data-rail-menu-open='false'] > [data-rail-foot] {
+    display: none !important;
+  }
+
+  /*
+   * 🔴 AND THE TOP BAR WRAPS — measured on the picture this block was written for: with the menu
+   * closed the page was STILL 514px wide at 390, because the bar above the rail is one fixed-
+   * height line holding the trail, the office's name, the bell, two language buttons, the theme
+   * and the profile, and a flex line that cannot wrap pushes its last items off the screen. It
+   * takes the height its lines need, and its trailing group wraps inside it.
+   */
+  [data-app-navbar] {
+    height: auto !important;
+    flex: none !important;
+    flex-wrap: wrap !important;
+    row-gap: var(--space-2) !important;
+    padding-block: var(--space-2) !important;
+    min-width: 0 !important;
+  }
+
+  [data-app-navbar] > [data-navbar-trailing] {
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* A collapsed-to-icons rail has no meaning on one line across a phone: the menu draws WORDS. */
+  [data-app-rail] [data-rail-toggle] {
+    display: none !important;
   }
 }
 

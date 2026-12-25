@@ -248,6 +248,8 @@ const PATHS = {
       <path d="M19 9a3 3 0 0 1 0 6" />
     </>
   ),
+  /** Three lines — the phone's «menu» button in the rail's head. */
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   network: (
     <>
       <circle cx="12" cy="7" r="2.5" />
@@ -900,7 +902,8 @@ export function IconBadge({
         width: size,
         height: size,
         borderRadius: 'var(--radius-full)',
-        background: tone === 'warning' ? 'var(--warning-bg)' : 'var(--brand-50)',
+        background:
+          tone === 'warning' ? 'var(--warning-bg)' : 'var(--brand-50)',
         color: tone === 'warning' ? 'var(--warning-ink)' : 'var(--ink-brand)',
         display: 'grid',
         placeItems: 'center',

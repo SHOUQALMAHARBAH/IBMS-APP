@@ -21,6 +21,8 @@ export const NAV = {
      */
     navCollapseRail: 'طيّ القائمة الجانبية',
     navExpandRail: 'توسيع القائمة الجانبية',
+    navOpenMenu: 'القائمة',
+    navCloseMenu: 'أغلق القائمة',
     navbarAria: 'الحساب والإعدادات',
     themeLabel: 'المظهر',
     themeLight: 'فاتح',
@@ -189,10 +191,8 @@ export const NAV = {
      * ⛔ And the decided terms are used as they are (ruling 3): «مطالبة», «وثيقة» and
      * «إفصاح تضارب المصالح» are what the rest of the product calls them.
      */
-    notifClaimNew:
-      'مطالبات جديدة بانتظار التسجيل',
-    notifPolicyAwaitingCheck:
-      'وثائق صادرة بانتظار التدقيق',
+    notifClaimNew: 'مطالبات جديدة بانتظار التسجيل',
+    notifPolicyAwaitingCheck: 'وثائق صادرة بانتظار التدقيق',
     notifRecommendationAwaitingDisclosure:
       'توصيات واقفة بانتظار إفصاح تضارب المصالح',
     /*
@@ -270,6 +270,8 @@ export const NAV = {
        pressing it will do and that is the opposite sentence in each state. */
     navCollapseRail: 'Collapse the sidebar',
     navExpandRail: 'Expand the sidebar',
+    navOpenMenu: 'Menu',
+    navCloseMenu: 'Close the menu',
     navbarAria: 'Account and settings',
     themeLabel: 'Theme',
     themeLight: 'Light',
@@ -393,10 +395,8 @@ export const NAV = {
     notifServiceRequestAssigned: 'Service requests assigned to you',
     notifCustomerPendingKyc: 'Your customers awaiting KYC approval',
     notifKycAwaitingDecision: 'KYC files awaiting a decision',
-    notifClaimNew:
-      'New claims awaiting registration',
-    notifPolicyAwaitingCheck:
-      'Issued policies awaiting their check',
+    notifClaimNew: 'New claims awaiting registration',
+    notifPolicyAwaitingCheck: 'Issued policies awaiting their check',
     notifRecommendationAwaitingDisclosure:
       'Recommendations held for a conflict-of-interest disclosure',
     notifOwnerTransferReceived: 'Records transferred to you',

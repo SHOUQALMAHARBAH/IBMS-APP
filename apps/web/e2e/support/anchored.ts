@@ -1,4 +1,4 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator } from '@playwright/test';
 
 /**
  * ANCHORED READS — the only way this suite is allowed to read how many elements match.
@@ -40,10 +40,13 @@ import { expect, type Locator } from "@playwright/test";
  * count of zero use {@link expectNone} — it takes an anchor that is NOT the set under test, because
  * an empty set cannot vouch for itself.
  */
-export async function anchoredCount(target: Locator, anchor: Locator = target.first()): Promise<number> {
+export async function anchoredCount(
+  target: Locator,
+  anchor: Locator = target.first(),
+): Promise<number> {
   await expect(
     anchor,
-    "anchoredCount: nothing to anchor on, so a count here would measure an unrendered page. If the expected count is zero, use expectNone(target, anchor) with an anchor outside the set.",
+    'anchoredCount: nothing to anchor on, so a count here would measure an unrendered page. If the expected count is zero, use expectNone(target, anchor) with an anchor outside the set.',
   ).toBeVisible();
   return target.count();
 }
@@ -95,10 +98,13 @@ export async function anchoredEvaluateAll<R>(
  * `innerText` and not `textContent`: it reports what is on the screen, so a heading uppercased in CSS
  * comes back uppercased. Callers that compare against source strings lower-case it themselves.
  */
-export async function anchoredTexts(target: Locator, anchor: Locator = target.first()): Promise<string[]> {
+export async function anchoredTexts(
+  target: Locator,
+  anchor: Locator = target.first(),
+): Promise<string[]> {
   await expect(
     anchor,
-    "anchoredTexts: nothing to anchor on, so this would read an unrendered page.",
+    'anchoredTexts: nothing to anchor on, so this would read an unrendered page.',
   ).toBeVisible();
   return target.allInnerTexts();
 }
@@ -130,7 +136,7 @@ export async function anchoredTextContents(
 ): Promise<string[]> {
   await expect(
     anchor,
-    "anchoredTextContents: nothing to anchor on, so this would read an unrendered page.",
+    'anchoredTextContents: nothing to anchor on, so this would read an unrendered page.',
   ).toBeVisible();
   return (await target.allTextContents()).map((s) => s.trim());
 }
@@ -142,10 +148,13 @@ export async function anchoredTextContents(
  * point: `toHaveCount(0)` is satisfied by a blank page, so an unanchored absence assertion is
  * indistinguishable from a screen that failed to load.
  */
-export async function expectNone(target: Locator, anchor: Locator): Promise<void> {
+export async function expectNone(
+  target: Locator,
+  anchor: Locator,
+): Promise<void> {
   await expect(
     anchor,
-    "expectNone: the anchor must be visible, otherwise the absence below is satisfied by a blank page and proves nothing.",
+    'expectNone: the anchor must be visible, otherwise the absence below is satisfied by a blank page and proves nothing.',
   ).toBeVisible();
 
   /*
@@ -218,4 +227,37 @@ export async function expectAbsentWithin(
   // trivially true.
   await expect(scope).toBeVisible();
   await expect(build(scope)).toHaveCount(0);
+}
+
+/**
+ * EVERY VISIBLE PIECE OF THE SHELL IS INSIDE THE WINDOW — decision 229, picture 3.
+ *
+ * `documentElement.scrollWidth - innerWidth` read 0 on a page whose picture was 514px wide at
+ * 390: the top bar's last items were off the inline-end edge, and in a right-to-left document
+ * that measurement did not report them. So the pieces are measured themselves — each child of
+ * the top bar, of its trailing group and of the rail — and one that starts before the window or
+ * ends after it is named.
+ */
+export async function shellPiecesOutsideWindow(
+  page: import('@playwright/test').Page,
+): Promise<string[]> {
+  await page.locator('[data-app-navbar]').waitFor({ state: 'visible' });
+  return page.evaluate(() => {
+    const width = window.innerWidth;
+    const out: string[] = [];
+    const pieces = document.querySelectorAll(
+      '[data-app-navbar] > *, [data-app-navbar] [data-navbar-trailing] > *, [data-app-rail] > *',
+    );
+    pieces.forEach((el) => {
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return;
+      if (box.left < -1 || box.right > width + 1) {
+        out.push(
+          `${el.tagName.toLowerCase()} «${(el.textContent ?? '').trim().slice(0, 30)}» ` +
+            `${Math.round(box.left)}..${Math.round(box.right)} of ${width}`,
+        );
+      }
+    });
+    return out;
+  });
 }
