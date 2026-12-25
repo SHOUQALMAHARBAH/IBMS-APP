@@ -87,8 +87,9 @@ checked there in both directions:
 | **total** | **9 before · 9 after** | none lost; 6 settlement rows before · 6 after; the status history untouched |
 
 **Decision 229's own migration** (`20270124130000_module_10_closed_without_telling`) adds one
-column with a default and one CHECK and changes no row: on the demo data 9 claims before and 9
-after, every one `closedWithoutTellingCustomer = false`, no state moved.
+column with a default (`false`) and one CHECK. It holds no `UPDATE`, `DELETE` or `DROP`, so the
+per-state counts above are not touched by it. ⚠️ It was NOT re-run on the `m10_copy` copy: what
+ran it is `from-empty.sh` (225 migrations from nothing) and the test and walk databases.
 
 **The figures:** the input every figure reads — per claim, the amount that counts — was taken on
 that copy before and after the migration and is identical row for row. The api suite asserts the
