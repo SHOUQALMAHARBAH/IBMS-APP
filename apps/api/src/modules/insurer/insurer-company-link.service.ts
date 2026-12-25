@@ -76,13 +76,28 @@ export class InsurerCompanyLinkService {
      */
     const company = await this.prisma.client.organization.findUnique({
       where: { id: insuranceCompanyId },
-      select: { id: true, type: true },
+      select: { id: true, type: true, status: true },
     });
     if (!company || company.type !== 'INSURANCE_COMPANY') {
       throw new UnprocessableEntityException(
         refusal(
           'NOT_A_REGISTERED_INSURANCE_COMPANY',
           `${insuranceCompanyId} is not an insurance company registered on this platform. Only a registered insurance company can answer for its own published details.`,
+        ),
+      );
+    }
+
+    /*
+     * THE SERVER REFUSES WHAT THE PICKER DOES NOT OFFER. `registeredCompanies` lists ACTIVE companies
+     * only, and this check asked for the type alone — so an id typed by hand (or kept from a list read
+     * before the company was suspended) linked an office to a company that cannot sign in, and every
+     * request sent through the portal after that would have reached nobody.
+     */
+    if (company.status !== 'ACTIVE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'REGISTERED_COMPANY_NOT_ACTIVE',
+          `This registered insurance company is not active on the platform, so it cannot receive requests through the portal. Keep the record as the office's own until the company is active again.`,
         ),
       );
     }
@@ -113,7 +128,50 @@ export class InsurerCompanyLinkService {
     return { insurerId, insuranceCompanyId };
   }
 
-  async unlink(actorUserId: string, insurerId: string) {
+  /**
+   * MODULE 19 PART 1, ITEM 1 — the companies an office may link a record TO: every ACTIVE
+   * organization of type INSURANCE_COMPANY, found by part of its name.
+   *
+   * ⛔ THE SELECT IS THE DISCLOSURE BOUNDARY. This is a read of ANOTHER organization's row, so it
+   * returns the two names and the two registration numbers an office needs to confirm it has the
+   * right company, and nothing else — what a company publishes about itself, not who works there.
+   */
+  async registeredCompanies(q: string | undefined) {
+    const needle = (q ?? '').trim();
+    const rows = await this.prisma.client.organization.findMany({
+      where: {
+        type: 'INSURANCE_COMPANY',
+        status: 'ACTIVE',
+        ...(needle.length > 0
+          ? {
+              OR: [
+                { legalNameAr: { contains: needle, mode: 'insensitive' } },
+                { legalName: { contains: needle, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        legalName: true,
+        legalNameAr: true,
+        commercialRegistrationNo: true,
+        nationalEstablishmentNo: true,
+      },
+      orderBy: { legalNameAr: 'asc' },
+      // Every registered company fits one pick-list: there are a few dozen in the market.
+      take: 200,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.legalNameAr,
+      name: row.legalName,
+      commercialRegistrationNo: row.commercialRegistrationNo,
+      nationalEstablishmentNo: row.nationalEstablishmentNo,
+    }));
+  }
+
+  async unlink(actorUserId: string, insurerId: string, reason: string) {
     const insurer = await this.prisma.client.insurer.findUnique({
       where: { id: insurerId },
       select: { id: true, insuranceCompanyId: true },
@@ -149,6 +207,8 @@ export class InsurerCompanyLinkService {
       beforeValue: { linkedToInsuranceCompanyId: insurer.insuranceCompanyId },
       afterValue: {
         linkedToInsuranceCompanyId: null,
+        // The office's own words — why it stopped treating this record as that company.
+        unlinkReason: reason,
         companyFactsNowAnsweredBy: 'OFFICE_LOCAL',
         officeLocalCompanyFieldsBecameEditable: true,
       },

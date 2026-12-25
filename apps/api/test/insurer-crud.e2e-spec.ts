@@ -1214,11 +1214,99 @@ describe('register entry 36 — a linked record is read-only ON THE SERVER, not 
     }).expect(201);
     insurerId = (registered.body as InsurerView).id;
 
+    // MODULE 19, WHAT WAS LEFT — the id is checked by the SHAPE the database accepts. A string
+    // that is no id never reaches the query (400); a well-shaped id with no version digit — the
+    // demo companies' fixed ids are such — reaches it and is answered by the rule that owns the
+    // question (422, «not a registered insurance company»), not by a validator. The first two
+    // live runs of the link screen were refused 400 for a company the picker had just offered.
+    await request(app!.getHttpServer())
+      .post(`/insurers/${insurerId}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ insuranceCompanyId: 'not-an-id' })
+      .expect(400);
+    const unversioned = await request(app!.getHttpServer())
+      .post(`/insurers/${insurerId}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ insuranceCompanyId: '00000000-0000-0000-0000-00000000dead' })
+      .expect(422);
+    expect((unversioned.body as { code?: string }).code).toBe(
+      'NOT_A_REGISTERED_INSURANCE_COMPANY',
+    );
+
+    // THE PICKER OFFERS ACTIVE COMPANIES ONLY, AND THE SERVER REFUSES THE REST BY NAME. The same
+    // company is refused while suspended and accepted the moment it is active again — a boundary
+    // with a fixture on each side, on one row.
+    await rawPrisma.organization.update({
+      where: { id: company.id },
+      data: { status: 'SUSPENDED' },
+    });
+    const inactive = await request(app!.getHttpServer())
+      .post(`/insurers/${insurerId}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ insuranceCompanyId: company.id })
+      .expect(422);
+    expect((inactive.body as { code?: string }).code).toBe(
+      'REGISTERED_COMPANY_NOT_ACTIVE',
+    );
+    const still = await rawPrisma.insurer.findUniqueOrThrow({
+      where: { id: insurerId },
+      select: { insuranceCompanyId: true },
+    });
+    expect(still.insuranceCompanyId).toBeNull();
+    await rawPrisma.organization.update({
+      where: { id: company.id },
+      data: { status: 'ACTIVE' },
+    });
+
     await request(app!.getHttpServer())
       .post(`/insurers/${insurerId}/company-link`)
       .set(bearer(admin.accessToken))
       .send({ insuranceCompanyId: company.id })
       .expect(201);
+  }, 300_000);
+
+  it('MODULE 19 ITEM 1 — the picker finds a registered company by its ARABIC name and shows its registration number, and sends nothing else', async () => {
+    await rawPrisma.organization.update({
+      where: { id: company.id },
+      data: { commercialRegistrationNo: `CR-${tag}` },
+    });
+    const found = await request(app!.getHttpServer())
+      .get('/insurers/registered-companies')
+      .query({ q: 'تأمين للاختبار' })
+      .set(bearer(admin.accessToken))
+      .expect(200);
+    const rows = found.body as Array<Record<string, unknown>>;
+    const mine = rows.find((row) => row.id === company.id);
+    expect(mine).toBeDefined();
+    expect(mine!.nameAr).toBe('شركة تأمين للاختبار');
+    expect(mine!.commercialRegistrationNo).toBe(`CR-${tag}`);
+    // The select is the disclosure boundary: five keys, by name.
+    expect(Object.keys(mine!).sort()).toEqual(
+      [
+        'commercialRegistrationNo',
+        'id',
+        'name',
+        'nameAr',
+        'nationalEstablishmentNo',
+      ].sort(),
+    );
+    // And a brokerage office is never offered as a company to link to.
+    const everything = await request(app!.getHttpServer())
+      .get('/insurers/registered-companies')
+      .set(bearer(admin.accessToken))
+      .expect(200);
+    const ids = (everything.body as Array<{ id: string }>).map((row) => row.id);
+    const types = await rawPrisma.organization.findMany({
+      where: { id: { in: ids } },
+      select: { type: true },
+    });
+    expect(types.length).toBeGreaterThan(0);
+    expect(types.every((row) => row.type === 'INSURANCE_COMPANY')).toBe(true);
+    // A reader who may not link is refused the list.
+    await request(app!.getHttpServer())
+      .get('/insurers/registered-companies')
+      .set(bearer(reader.accessToken))
+      .expect(403);
   }, 300_000);
 
   it('REFUSES a company fact on a linked record, naming the field and the way out', async () => {
@@ -1267,10 +1355,39 @@ describe('register entry 36 — a linked record is read-only ON THE SERVER, not 
   }, 300_000);
 
   it('UNLINKING gives the columns back — the refusal is the link, not a permanent lock', async () => {
+    // MODULE 19 PART 1, ITEM 1 — UNLINKING STATES ITS REASON IN WRITING. Without one nothing
+    // is unlinked, and the link is still there afterwards.
     await request(app!.getHttpServer())
       .delete(`/insurers/${insurerId}/company-link`)
       .set(bearer(admin.accessToken))
+      .expect(400);
+    await request(app!.getHttpServer())
+      .delete(`/insurers/${insurerId}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ reason: 'قصير' })
+      .expect(400);
+    expect(
+      (
+        await prisma.insurer.findUniqueOrThrow({
+          where: { id: insurerId },
+          select: { insuranceCompanyId: true },
+        })
+      ).insuranceCompanyId,
+    ).toBe(company.id);
+
+    const reason = 'الشركة المسجَّلة ليست هي التي نتعامل معها.';
+    await request(app!.getHttpServer())
+      .delete(`/insurers/${insurerId}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ reason })
       .expect(200);
+    const trail = await rawPrisma.auditLogEntry.findMany({
+      where: { entityType: 'Insurer', entityId: insurerId },
+      select: { afterValue: true },
+    });
+    expect(
+      trail.some((row) => JSON.stringify(row.afterValue).includes(reason)),
+    ).toBe(true);
 
     const saved = await request(app!.getHttpServer())
       .patch(`/insurers/${insurerId}`)

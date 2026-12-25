@@ -34,7 +34,9 @@ import { buildPlainDocx } from '../insurer/word-form/word-form-writer';
 import {
   CORRECTION_REASON_MIN_LENGTH,
   DEEMED_ACCEPTANCE_ARTICLE,
-  deemedAcceptanceWorkingDaysFrom,
+  DEEMED_ACCEPTANCE_LEGAL_VALUE_CODE,
+  deemedAcceptanceRuleFrom,
+  type DeemedAcceptanceRule,
   deriveApplicationStanding,
   effectiveReceiptDate,
   withdrawnResponseIds,
@@ -83,7 +85,13 @@ export interface ApplicationView extends ApplicationStanding {
   customer: { id: string; legalName: string };
   /** The article «مقبول حكماً» is shown with. */
   article: string;
-  workingDays: number;
+  /** NULL when the application was received before the law applied. */
+  workingDays: number | null;
+  /**
+   * `YYYY-MM-DD` — set ONLY when the company received the application before the law applied:
+   * the day the law applies from, so the screen can say why there is no period.
+   */
+  lawAppliesFrom: string | null;
   responses: {
     id: string;
     kind: 'ACCEPTED' | 'REFUSED';
@@ -146,11 +154,15 @@ export class PlacementFollowUpService {
    * company received the application: an old application is counted with the figure in force on
    * its own day. A missing row refuses, naming the code.
    */
-  private async deemedAcceptanceWorkingDays(
+  private async deemedAcceptanceRule(
     receivedOn: string,
-  ): Promise<number> {
-    return deemedAcceptanceWorkingDaysFrom(
+  ): Promise<DeemedAcceptanceRule> {
+    // 🔴 ITEM 3 — a date BEFORE the law applied is not a missing row: it is an application with
+    // no deemed acceptance under this law, and it is recorded and shown. See the config.
+    return deemedAcceptanceRuleFrom(
       await this.legalValues.listInForce(atMidnight(receivedOn)),
+      await this.legalValues.history(DEEMED_ACCEPTANCE_LEGAL_VALUE_CODE),
+      receivedOn,
     );
   }
 
@@ -188,12 +200,18 @@ export class PlacementFollowUpService {
     const receivedOn = effectiveReceiptDate(firstRecorded, facts);
     const received = atMidnight(receivedOn);
     const withdrawn = withdrawnResponseIds(facts);
-    const workingDays = await this.deemedAcceptanceWorkingDays(receivedOn);
-    const calendar = await this.calendars.forCounterparty(
-      row.insurerId,
-      received,
-    );
-    const lastDay = day(addBusinessDaysOn(received, workingDays, calendar));
+    const rule = await this.deemedAcceptanceRule(receivedOn);
+    const workingDays = rule.applies ? rule.workingDays : null;
+    const lastDay =
+      workingDays === null
+        ? null
+        : day(
+            addBusinessDaysOn(
+              received,
+              workingDays,
+              await this.calendars.forCounterparty(row.insurerId, received),
+            ),
+          );
     const responses = row.responses.map((r) => ({
       id: r.id,
       kind: r.kind,
@@ -231,6 +249,7 @@ export class PlacementFollowUpService {
       customer: row.quotation.rfq.opportunity.customer,
       article: DEEMED_ACCEPTANCE_ARTICLE,
       workingDays,
+      lawAppliesFrom: rule.applies ? null : rule.lawAppliesFrom,
       ...deriveApplicationStanding(
         lastDay,
         responses.filter((r) => !r.withdrawn),
@@ -266,7 +285,7 @@ export class PlacementFollowUpService {
     }
     // The figure in force on THAT day is read BEFORE anything is written: a date no row covers
     // refuses here, by the register's own code, rather than leaving a record nobody can open.
-    await this.deemedAcceptanceWorkingDays(day(received));
+    await this.deemedAcceptanceRule(day(received));
     let created: { id: string };
     try {
       created = await this.repo.createApplication({
@@ -477,7 +496,7 @@ export class PlacementFollowUpService {
     }
     // As at recording: a date no row of the register covers refuses BEFORE the correction is
     // written — a correction is permanent, and one that made the record unreadable would be too.
-    await this.deemedAcceptanceWorkingDays(day(corrected));
+    await this.deemedAcceptanceRule(day(corrected));
     const row = await this.repo.createCorrection({
       applicationId,
       responseId: null,

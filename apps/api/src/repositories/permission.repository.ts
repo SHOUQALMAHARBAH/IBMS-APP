@@ -209,7 +209,7 @@ export class PermissionRepository {
   }
 
   /**
-   * MODULE 19 (the owner's ruling «٣٣») — each requested code with its scope AS STORED, so the caller
+   * MODULE 19 («قرارات ٩ تشرين الأول» رقم ٣٣) — each requested code with its scope AS STORED, so the caller
    * can refuse a broker's code for a company and a company's code for a broker, by name.
    */
   async findScopesOf(

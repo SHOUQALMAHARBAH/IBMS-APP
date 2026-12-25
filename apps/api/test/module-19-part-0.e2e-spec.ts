@@ -623,29 +623,15 @@ describe('Module 19 part 0 — module 6 corrections and decision 221 (e2e)', () 
     expect(row[0].note).toContain(
       'ويُعتبر طلبُ التأمين مقبولاً في حال مضي هذه المدّة دون الردّ بالرفض خطياً',
     );
-    expect(row[0].effectiveFrom.toISOString().slice(0, 10)).toBe('2026-05-06');
+    // CORRECTED («what is left» item 3): the row starts the day the law APPLIES — article 1,
+    // ninety days after the Gazette of 6/5/2026 — and this read 2026-05-06, the publication day.
+    expect(row[0].effectiveFrom.toISOString().split('T')[0]).toBe('2026-08-04');
 
-    // The follow-up reads THAT row, at the day of receipt…
+    // The follow-up reads THAT row, at the day of receipt. (A receipt BEFORE the law applied
+    // used to be refused here by `LEGAL_FIGURE_HAS_NO_ROW_IN_FORCE`; it is a state now, shown
+    // and never refused — the test after item 5.)
     const application = await readApplication();
     expect(application.workingDays).toBe(14);
-    // …which is proved by a day NO row covers: before the law was published there is no figure,
-    // and the correction is refused by the register's own code BEFORE anything is written.
-    const beforeTheLaw = await request(app!.getHttpServer())
-      .post(`/insurance-applications/${applicationId}/receipt-date-corrections`)
-      .set(bearer(placement.accessToken))
-      .send({
-        receivedByInsurerOn: '2026-05-01',
-        reason: 'تاريخ قبل نشر القانون للاختبار',
-      })
-      .expect(422);
-    expect((beforeTheLaw.body as { code: string }).code).toBe(
-      'LEGAL_FIGURE_HAS_NO_ROW_IN_FORCE',
-    );
-    expect(
-      await prisma.insuranceApplicationCorrection.count({
-        where: { applicationId },
-      }),
-    ).toBe(0);
 
     // And the office-scoped client cannot rewrite the provider's row: the row belongs to no
     // office, so the tenant scope finds nothing to update. ⚠️ This proves the api's own scoping,
@@ -873,6 +859,61 @@ describe('Module 19 part 0 — module 6 corrections and decision 221 (e2e)', () 
         },
       }),
     ).toBe(1);
+  });
+
+  it('what is left, item 3 — an application the company received BEFORE the law applied is recorded and shown with no deemed acceptance; the day the law applies it has its fourteen days', async () => {
+    const correct = (receivedByInsurerOn: string, reason: string) =>
+      request(app!.getHttpServer())
+        .post(
+          `/insurance-applications/${applicationId}/receipt-date-corrections`,
+        )
+        .set(bearer(placement.accessToken))
+        .send({ receivedByInsurerOn, reason });
+    type Standing = {
+      state: string;
+      workingDays: number | null;
+      lastDayToRefuse: string | null;
+      lawAppliesFrom: string | null;
+    };
+
+    // The day BEFORE: accepted, not refused — and it says which day the law applies from.
+    const before = (
+      await correct(
+        '2026-08-03',
+        'استلمته الشركة قبل نفاذ القانون بيوم واحد',
+      ).expect(201)
+    ).body as Standing;
+    expect(before.state).toBe('BEFORE_THE_LAW');
+    expect(before.workingDays).toBeNull();
+    expect(before.lastDayToRefuse).toBeNull();
+    expect(before.lawAppliesFrom).toBe('2026-08-04');
+    // ⛔ Months later it is still not «مقبول حكماً», in the record or in the list.
+    const listed = (
+      await request(app!.getHttpServer())
+        .get('/insurance-applications')
+        .set(bearer(placement.accessToken))
+        .expect(200)
+    ).body as ({ id: string } & Standing)[];
+    expect(listed.find((a) => a.id === applicationId)!.state).toBe(
+      'BEFORE_THE_LAW',
+    );
+    // And the day between publication and application — the day the old row wrongly covered.
+    const between = (
+      await correct(
+        '2026-06-15',
+        'بين نشر القانون ونفاذه: لا مهلة بحكم هذا القانون',
+      ).expect(201)
+    ).body as Standing;
+    expect(between.state).toBe('BEFORE_THE_LAW');
+
+    // The FIRST day the law applies: fourteen working days, long past, deemed accepted.
+    const onTheDay = (
+      await correct('2026-08-04', 'استلمته الشركة يوم نفاذ القانون').expect(201)
+    ).body as Standing;
+    expect(onTheDay.workingDays).toBe(14);
+    expect(onTheDay.lawAppliesFrom).toBeNull();
+    expect(onTheDay.lastDayToRefuse).not.toBeNull();
+    expect(onTheDay.state).toBe('DEEMED_ACCEPTED');
   });
 
   it('item 6 (221/1) — the commission on the customer’s paper starts OFF, and the office turns it on by its own settings route', async () => {

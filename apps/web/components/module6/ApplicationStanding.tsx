@@ -26,6 +26,7 @@ export const APPLICATION_STATE_KEY: Record<ApplicationState, TranslationKey> = {
   ACCEPTED: 'm6AppStateAccepted',
   REFUSED: 'm6AppStateRefused',
   DEEMED_ACCEPTED: 'm6AppStateDeemed',
+  BEFORE_THE_LAW: 'm6AppStateBeforeLaw',
 };
 
 /**
@@ -91,7 +92,8 @@ export function ApplicationStanding({
           tone={
             application.state === 'REFUSED'
               ? 'danger'
-              : application.state === 'AWAITING_INSURER'
+              : application.state === 'AWAITING_INSURER' ||
+                  application.state === 'BEFORE_THE_LAW'
                 ? 'neutral'
                 : 'success'
           }
@@ -104,10 +106,23 @@ export function ApplicationStanding({
           التاريخ: formatDate(application.receivedByInsurerOn, language),
         })}
         {' · '}
-        {t('m6AppLastDay', {
-          التاريخ: formatDate(application.lastDayToRefuse, language),
-        })}
+        {/* No last day when the receipt is before the law applies — in any state. Said, and never
+            handed to `formatDate`, which prints 1970 for a null. */}
+        {application.lastDayToRefuse === null
+          ? t('m6AppNoPeriod')
+          : t('m6AppLastDay', {
+              التاريخ: formatDate(application.lastDayToRefuse, language),
+            })}
       </p>
+      {application.state === 'BEFORE_THE_LAW' ? (
+        <Note tone="info" data-testid={`application-before-law-${application.id}`}>
+          {application.lawAppliesFrom
+            ? t('m6AppBeforeLawExplain', {
+                التاريخ: formatDate(application.lawAppliesFrom, language),
+              })
+            : t('m6AppBeforeLawExplainNoDate')}
+        </Note>
+      ) : null}
       {application.state === 'DEEMED_ACCEPTED' ? (
         <Note tone="info" data-testid={`application-deemed-${application.id}`}>
           {t('m6AppDeemedExplain', {

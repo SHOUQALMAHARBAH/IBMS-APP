@@ -51,6 +51,14 @@ export interface Insurer {
   linesOffered: InsuranceLine[];
   structure: InsurerStructure | null;
 
+  /**
+   * MODULE 19 PART 1, ITEM 1 — the registered company this office linked the record to, with
+   * the numbers that say WHICH company it is. Optional on the wire: a fixture written before
+   * the field, and an api one deploy behind this web, send neither — read as `?? null`.
+   */
+  insuranceCompanyId?: string | null;
+  linkedCompany?: RegisteredCompany | null;
+
   companyPhone: string | null;
   companyEmail: string | null;
   companyWebsite: string | null;
@@ -291,4 +299,46 @@ export function reactivateInsurer(
     `/insurers/${encodeURIComponent(id)}/reactivate`,
     reason ? { reason } : {},
   );
+}
+
+/** A company registered on the platform, as much of it as an office needs to pick the right one. */
+export interface RegisteredCompany {
+  id?: string;
+  nameAr: string;
+  name: string;
+  commercialRegistrationNo: string | null;
+  nationalEstablishmentNo: string | null;
+}
+
+/**
+ * MODULE 19 PART 1, ITEM 1 — the companies a record may be linked to. Held by
+ * `insurer.company.link` alone, so it is asked only on behalf of a reader who holds it.
+ */
+export function listRegisteredCompanies(): Promise<
+  (RegisteredCompany & { id: string })[]
+> {
+  return apiGet('/insurers/registered-companies');
+}
+
+/** Link this office's record to a registered company. The company then answers for its own
+ *  details, and new requests to it go through the portal. */
+export function linkInsurerCompany(
+  id: string,
+  insuranceCompanyId: string,
+): Promise<Insurer> {
+  // The route answers with the two ids only; the FILE is what the screen shows, so it is read
+  // again — the linked company's name and number come from there.
+  return apiPost(`/insurers/${encodeURIComponent(id)}/company-link`, {
+    insuranceCompanyId,
+  }).then(() => getInsurer(id));
+}
+
+/** Unlink, with the reason in writing — it is recorded in the audit trail with the act. */
+export function unlinkInsurerCompany(
+  id: string,
+  reason: string,
+): Promise<Insurer> {
+  return apiDelete(`/insurers/${encodeURIComponent(id)}/company-link`, {
+    reason,
+  }).then(() => getInsurer(id));
 }

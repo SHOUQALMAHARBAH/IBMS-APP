@@ -372,6 +372,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'commission.reconcile',
       'insurer-agreement.manage',
       'insurer-agreement.read',
+      'insurer.company.link',
+      'insurer.company.unlink',
       'insurer.create',
       'insurer.deactivate',
       'insurer.office-form.map',

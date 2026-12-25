@@ -188,7 +188,9 @@ export type ApplicationState =
   | 'AWAITING_INSURER'
   | 'ACCEPTED'
   | 'REFUSED'
-  | 'DEEMED_ACCEPTED';
+  | 'DEEMED_ACCEPTED'
+  /* Received before the law applies: recorded, no period counted, never deemed accepted. */
+  | 'BEFORE_THE_LAW';
 
 export interface ApplicationResponse {
   id?: string;
@@ -229,7 +231,10 @@ export interface InsuranceApplication {
   article: string;
   workingDays: number;
   state: ApplicationState;
-  lastDayToRefuse: string;
+  /** `null` when the receipt is before the law applies: there is no last day, in ANY state. */
+  lastDayToRefuse: string | null;
+  /** The first day the law applies — sent only when the receipt is before it. */
+  lawAppliesFrom?: string | null;
   lateOrUnwrittenRefusal: ApplicationResponse | null;
   responses: ApplicationResponse[];
   createdAt: string;

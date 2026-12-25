@@ -41,6 +41,54 @@ export function deemedAcceptanceWorkingDaysFrom(
 }
 
 /**
+ * 🔴 MODULE 19 PART 1, WHAT WAS LEFT, ITEM 3 — AN APPLICATION THE COMPANY RECEIVED BEFORE THE LAW
+ * APPLIED HAS NO DEEMED ACCEPTANCE UNDER IT. Article 1: the law applies ninety days after its
+ * publication, and the register's row starts on that day. «Show that state, do not refuse the
+ * record.»
+ *
+ * So a receipt date no row covers is two different things, and only one of them is a fault:
+ *
+ *   - EARLIER than the first day any row of this code is in force → the law did not yet apply.
+ *     That is a FACT about the application, and it is recorded and shown.
+ *   - anything else (no row at all, or a gap) → the register is broken, and it refuses by the
+ *     register's own code exactly as before.
+ *
+ * Pure: `history` is every uncorrected row of the code, `rowsInForce` those in force on the day.
+ */
+export type DeemedAcceptanceRule =
+  | { applies: true; workingDays: number }
+  /** `lawAppliesFrom` is `YYYY-MM-DD`, the first day the figure is in force. */
+  | { applies: false; lawAppliesFrom: string };
+
+export function deemedAcceptanceRuleFrom(
+  rowsInForce: readonly LegalValue[],
+  history: readonly LegalValue[],
+  receivedOn: string,
+): DeemedAcceptanceRule {
+  const covered = rowsInForce.some(
+    (row) => row.code === DEEMED_ACCEPTANCE_LEGAL_VALUE_CODE,
+  );
+  if (!covered) {
+    const starts = history
+      .filter(
+        (row) =>
+          row.code === DEEMED_ACCEPTANCE_LEGAL_VALUE_CODE &&
+          row.organizationId === null &&
+          row.correctedAt === null,
+      )
+      .map((row) => row.effectiveFrom.toISOString().split('T')[0])
+      .sort();
+    if (starts.length > 0 && receivedOn < starts[0]) {
+      return { applies: false, lawAppliesFrom: starts[0] };
+    }
+  }
+  return {
+    applies: true,
+    workingDays: deemedAcceptanceWorkingDaysFrom(rowsInForce),
+  };
+}
+
+/**
  * 🔴 PART 0 ITEM 5 — A MISTYPED DATE OR ANSWER IS CORRECTED, NEVER OVERWRITTEN.
  *
  * The application row keeps the date first typed (the database refuses to change it). The date
@@ -87,7 +135,12 @@ export type ApplicationState =
   /** The company refused IN WRITING, on or before the last day. */
   | 'REFUSED'
   /** The last day passed with no written refusal: «مقبول حكماً». */
-  | 'DEEMED_ACCEPTED';
+  | 'DEEMED_ACCEPTED'
+  /**
+   * The company received it BEFORE the law applied and has not answered. There is no period and
+   * no deemed acceptance under this law — the record stands and waits for the company's answer.
+   */
+  | 'BEFORE_THE_LAW';
 
 export interface ApplicationResponseFact {
   kind: 'ACCEPTED' | 'REFUSED';
@@ -98,8 +151,11 @@ export interface ApplicationResponseFact {
 
 export interface ApplicationStanding {
   state: ApplicationState;
-  /** `YYYY-MM-DD` — the fourteenth working day after the company's receipt. */
-  lastDayToRefuse: string;
+  /**
+   * `YYYY-MM-DD` — the fourteenth working day after the company's receipt. NULL when the
+   * application was received before the law applied: there is no period to have a last day.
+   */
+  lastDayToRefuse: string | null;
   /**
    * 🔴 «A late refusal is recorded beside it, never over it». A refusal dated after the last
    * day — or one that was not in writing — does not undo the deemed acceptance; it is shown
@@ -109,13 +165,39 @@ export interface ApplicationStanding {
 }
 
 export function deriveApplicationStanding(
-  lastDayToRefuse: string,
+  lastDayToRefuse: string | null,
   responses: readonly ApplicationResponseFact[],
   today: string,
 ): ApplicationStanding {
   const ordered = [...responses].sort((a, b) =>
     a.respondedOn.localeCompare(b.respondedOn),
   );
+  if (lastDayToRefuse === null) {
+    /*
+     * BEFORE THE LAW. No period, so no «late» and no «deemed»: a written refusal is a refusal
+     * whenever it came, a written or recorded acceptance is an acceptance, and with neither the
+     * application simply waits. ⛔ It never becomes DEEMED_ACCEPTED, whatever today is.
+     */
+    const writtenRefusal = ordered.find(
+      (r) => r.kind === 'REFUSED' && r.inWriting,
+    );
+    const unwritten =
+      ordered.find((r) => r.kind === 'REFUSED' && r !== writtenRefusal) ?? null;
+    if (writtenRefusal !== undefined) {
+      return {
+        state: 'REFUSED',
+        lastDayToRefuse: null,
+        lateOrUnwrittenRefusal: null,
+      };
+    }
+    return {
+      state: ordered.some((r) => r.kind === 'ACCEPTED')
+        ? 'ACCEPTED'
+        : 'BEFORE_THE_LAW',
+      lastDayToRefuse: null,
+      lateOrUnwrittenRefusal: unwritten,
+    };
+  }
   const timelyRefusal = ordered.find(
     (r) =>
       r.kind === 'REFUSED' && r.inWriting && r.respondedOn <= lastDayToRefuse,

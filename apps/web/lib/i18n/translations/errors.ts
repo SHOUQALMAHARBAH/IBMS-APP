@@ -1110,6 +1110,8 @@ export const ERRORS = {
       'الوسيط الشخص الطبيعي يُرخَّص لنوع تأمين واحد (تعليمات البنك المركزي رقم 9 لسنة 2026، م 3/أ)، والفروع التي اخترتها من النوعين. سجّل المكتب شركةً، أو اختر فروعاً من نوع واحد.',
     drNotRegisteredInsuranceCompany:
       'هذه الجهة ليست شركة تأمين مسجَّلة على المنصّة، والشركة المسجَّلة وحدها تجيب عن تفاصيلها المنشورة.',
+    drRegisteredCompanyNotActive:
+      'هذه الشركة المسجَّلة غير مفعَّلة على المنصّة الآن، فلا تستلم الطلبات عبر البوابة. أبقِ السجل على تسجيل مكتبك إلى أن تُفعَّل الشركة.',
     drNotTheAssignedReviewer:
       'هذا البند مُسنَد إلى مراجع آخر، فلا تراجعه أنت. اقرأ اسم المراجع على البند.',
     drOffboardingChecklistIncomplete:
@@ -2241,6 +2243,8 @@ export const ERRORS = {
       'A natural-person broker is licensed for one insurance type (CBJ Instructions No. 9 of 2026, art. 3/a), and the branches chosen span both. Register the office as corporate, or choose branches within a single type.',
     drNotRegisteredInsuranceCompany:
       'That organization is not an insurance company registered on this platform, and only a registered company answers for its own published details.',
+    drRegisteredCompanyNotActive:
+      'That registered company is not active on the platform right now, so it cannot receive requests through the portal. Keep the record as your own until the company is active again.',
     drNotTheAssignedReviewer:
       "This item is assigned to another reviewer, so you do not review it. Read the reviewer's name on the item.",
     drOffboardingChecklistIncomplete:

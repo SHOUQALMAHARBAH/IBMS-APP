@@ -591,7 +591,7 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
       );
     });
 
-    it("ruling «٣٣» — a company cannot be granted a broker's code, and a brokerage cannot be granted a company's", async () => {
+    it("«قرارات ٩ تشرين الأول» رقم ٣٣ — a company cannot be granted a broker's code, and a brokerage cannot be granted a company's", async () => {
       const admin = await roleWith(COMPANY_A, 'ADMIN', [
         'role.read',
         'role.update',

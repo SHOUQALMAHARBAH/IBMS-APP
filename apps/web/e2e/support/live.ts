@@ -117,6 +117,12 @@ export const LIVE_ORG_SLUG_B = 'office-b';
  */
 export const LIVE_COMPANY_ONE = 'demo-insurer-one';
 export const LIVE_COMPANY_TWO = 'demo-insurer-two';
+/**
+ * THE THIRD — registered, with its accounts, and linked to NO office's record by the seed. An
+ * office links its own record to it on the insurer's file, which is the act of «what was left»
+ * item 1.
+ */
+export const LIVE_COMPANY_THREE = 'demo-insurer-three';
 
 export function liveEmail(
   actor: LiveActor,

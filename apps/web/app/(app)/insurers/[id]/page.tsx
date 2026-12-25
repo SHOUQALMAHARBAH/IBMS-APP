@@ -20,12 +20,11 @@ import {
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
 import { ApiError, isMfaEnrolmentError } from '../../../../lib/auth/api-client';
+import { Button, ErrorState, SkeletonList } from '../../../../components/ui';
 import {
-  Button,
-  ErrorState,
-  SkeletonList,
-} from '../../../../components/ui';
-import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
+  pageStackStyle,
+  sectionStyle,
+} from '../../../../components/lead/lead.styles';
 import {
   detailGridStyle,
   fieldLabelStyle,
@@ -44,6 +43,7 @@ import {
   hasPermission,
 } from '../../../../lib/auth/permissions';
 import { InsurerAgreementPane } from '../../../../components/insurer/InsurerAgreementPane';
+import { InsurerCompanyLink } from '../../../../components/insurer/InsurerCompanyLink';
 import { RecordPage } from '../../../../components/templates';
 import { InsurerFormTemplatesPane } from '../../../../components/insurer/InsurerFormTemplatesPane';
 import { ProductReferencesPane } from '../../../../components/module6/ProductReferencesPane';
@@ -138,7 +138,9 @@ export default function InsurerDetailPage() {
   const [insurer, setInsurer] = useState<Insurer | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [confirming, setConfirming] = useState<'DEACTIVATE' | 'REACTIVATE' | null>(null);
+  const [confirming, setConfirming] = useState<
+    'DEACTIVATE' | 'REACTIVATE' | null
+  >(null);
   const [impact, setImpact] = useState<InsurerStatusImpact | null>(null);
   const [impactError, setImpactError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -170,7 +172,7 @@ export default function InsurerDetailPage() {
             ? t('insMfaRequired')
             : err instanceof ApiError && err.status === 403
               ? permissionRefusal(t, 'insListRefusalAct', 'insurer.read')
-            : t('insListLoadError'),
+              : t('insListLoadError'),
       );
     }
   }, [id, t]);
@@ -232,7 +234,8 @@ export default function InsurerDetailPage() {
         <ErrorState title={loadError} />
       </main>
     );
-  if (!insurer) return <main style={pageStackStyle}>{t('insListLoading')}</main>;
+  if (!insurer)
+    return <main style={pageStackStyle}>{t('insListLoading')}</main>;
 
   const dash = t('insDetailEmptyField');
   const field = (labelKey: TranslationKey, value: string | null) => (
@@ -311,9 +314,9 @@ export default function InsurerDetailPage() {
                     {t('insReactivateButton')}
                   </button>
                 )
-                ) : (
-                  <>
-                    {/*
+              ) : (
+                <>
+                  {/*
                       🔴 WALK FINDING A10 — «ما سيتأثر» IS A SIDE PANEL NOW.
 
                       It was wedged into the record head's ACTION AREA: the impact figures,
@@ -326,120 +329,140 @@ export default function InsurerDetailPage() {
                       195 ruling 2 puts a form opened from an edge control, and the figures a
                       reader is weighing need the room it gives.
                     */}
-                    <SidePanel
-                      open
-                      heading={t('insImpactHeading')}
-                      closeLabel={t('commonClose')}
-                      testId="insurer-status-panel"
-                      onClose={() => {
-                        setConfirming(null);
-                        setImpact(null);
-                        setStatusError(null);
-                      }}
-                      footer={(
-                        <>
-                        <button type="button" disabled={busy} onClick={() => void confirm()}>
-                        {busy
-                        ? t('insStatusBusyButton')
-                        : confirming === 'DEACTIVATE'
-                        ? t('insDeactivateConfirmButton')
-                        : t('insReactivateConfirmButton')}
+                  <SidePanel
+                    open
+                    heading={t('insImpactHeading')}
+                    closeLabel={t('commonClose')}
+                    testId="insurer-status-panel"
+                    onClose={() => {
+                      setConfirming(null);
+                      setImpact(null);
+                      setStatusError(null);
+                    }}
+                    footer={
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void confirm()}
+                        >
+                          {busy
+                            ? t('insStatusBusyButton')
+                            : confirming === 'DEACTIVATE'
+                              ? t('insDeactivateConfirmButton')
+                              : t('insReactivateConfirmButton')}
                         </button>
                         <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                        setConfirming(null);
-                        setImpact(null);
-                        setStatusError(null);
-                        }}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setConfirming(null);
+                            setImpact(null);
+                            setStatusError(null);
+                          }}
                         >
-                        {t('insStatusCancelButton')}
+                          {t('insStatusCancelButton')}
                         </button>
-                        </>
-                      )}
-                    >
-                      {confirming === 'DEACTIVATE' ? (
+                      </>
+                    }
+                  >
+                    {confirming === 'DEACTIVATE' ? (
                       <div style={impactPanelStyle} data-impact-panel="">
-                      <h3 style={{ margin: 0, fontSize: '1rem' }}>{t('insImpactHeading')}</h3>
-                      <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-                      {t('insImpactIntro')}
-                      </p>
-                      {impactError ? (
-                      <ErrorState title={impactError} />
-                      ) : impact === null ? (
-                      <SkeletonList rows={4} label={t('insImpactLoading')} />
-                      ) : (
-                      <dl style={{ margin: 0 }}>
-                      <div style={impactRowStyle}>
-                      <dt>{t('insImpactInForce')}</dt>
-                      <dd style={impactCountStyle} data-impact="in-force">
-                      {impact.policiesInForce}
-                      </dd>
-                      </div>
-                      <div style={impactRowStyle}>
-                      {/* Emphasised, and NOT added to the figure above: this is work the insurer
+                        <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                          {t('insImpactHeading')}
+                        </h3>
+                        <p
+                          style={{
+                            color: 'var(--ink-secondary)',
+                            fontSize: '0.85rem',
+                          }}
+                        >
+                          {t('insImpactIntro')}
+                        </p>
+                        {impactError ? (
+                          <ErrorState title={impactError} />
+                        ) : impact === null ? (
+                          <SkeletonList
+                            rows={4}
+                            label={t('insImpactLoading')}
+                          />
+                        ) : (
+                          <dl style={{ margin: 0 }}>
+                            <div style={impactRowStyle}>
+                              <dt>{t('insImpactInForce')}</dt>
+                              <dd
+                                style={impactCountStyle}
+                                data-impact="in-force"
+                              >
+                                {impact.policiesInForce}
+                              </dd>
+                            </div>
+                            <div style={impactRowStyle}>
+                              {/* Emphasised, and NOT added to the figure above: this is work the insurer
                       still owes. The API reports the two separately for that reason. */}
-                      <dt>{t('insImpactInIssuance')}</dt>
-                      <dd
-                      style={impactCountAttentionStyle}
-                      data-impact="in-issuance"
-                      >
-                      {impact.policiesInIssuance}
-                      </dd>
+                              <dt>{t('insImpactInIssuance')}</dt>
+                              <dd
+                                style={impactCountAttentionStyle}
+                                data-impact="in-issuance"
+                              >
+                                {impact.policiesInIssuance}
+                              </dd>
+                            </div>
+                            <div style={impactRowStyle}>
+                              <dt>{t('insImpactRenewals')}</dt>
+                              <dd
+                                style={impactCountStyle}
+                                data-impact="renewals"
+                              >
+                                {impact.openRenewalCases}
+                              </dd>
+                            </div>
+                            <div style={impactRowStyle}>
+                              <dt>{t('insImpactRfqs')}</dt>
+                              <dd style={impactCountStyle} data-impact="rfqs">
+                                {impact.pendingRfqSubmissions}
+                              </dd>
+                            </div>
+                            <div style={impactRowStyle}>
+                              <dt>{t('insImpactInvoices')}</dt>
+                              <dd
+                                style={impactCountStyle}
+                                data-impact="invoices"
+                              >
+                                {impact.unsettledInvoices}
+                              </dd>
+                            </div>
+                          </dl>
+                        )}
                       </div>
-                      <div style={impactRowStyle}>
-                      <dt>{t('insImpactRenewals')}</dt>
-                      <dd style={impactCountStyle} data-impact="renewals">
-                      {impact.openRenewalCases}
-                      </dd>
-                      </div>
-                      <div style={impactRowStyle}>
-                      <dt>{t('insImpactRfqs')}</dt>
-                      <dd style={impactCountStyle} data-impact="rfqs">
-                      {impact.pendingRfqSubmissions}
-                      </dd>
-                      </div>
-                      <div style={impactRowStyle}>
-                      <dt>{t('insImpactInvoices')}</dt>
-                      <dd style={impactCountStyle} data-impact="invoices">
-                      {impact.unsettledInvoices}
-                      </dd>
-                      </div>
-                      </dl>
-                      )}
-                      </div>
-                      ) : null}
-                      
-                      <label
+                    ) : null}
+
+                    <label
                       style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.25rem',
-                      marginTop: '0.75rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.25rem',
+                        marginTop: '0.75rem',
                       }}
-                      >
+                    >
                       {confirming === 'DEACTIVATE'
-                      ? t('insDeactivateReasonLabel')
-                      : t('insReactivateReasonLabel')}
+                        ? t('insDeactivateReasonLabel')
+                        : t('insReactivateReasonLabel')}
                       <input
-                      aria-label={
-                      confirming === 'DEACTIVATE'
-                      ? t('insDeactivateReasonLabel')
-                      : t('insReactivateReasonLabel')
-                      }
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      required={confirming === 'DEACTIVATE'}
+                        aria-label={
+                          confirming === 'DEACTIVATE'
+                            ? t('insDeactivateReasonLabel')
+                            : t('insReactivateReasonLabel')
+                        }
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        required={confirming === 'DEACTIVATE'}
                       />
-                      </label>
-                      
-                      {statusError ? (
-                      <ErrorState title={statusError} />
-                      ) : null}
-                      
-                    </SidePanel>
-                  </>
+                    </label>
+
+                    {statusError ? <ErrorState title={statusError} /> : null}
+                  </SidePanel>
+                </>
               )}
             </section>
           ) : null
@@ -500,87 +523,114 @@ export default function InsurerDetailPage() {
             />
           )
         ) : tab === 'company' ? (
-        <section style={sectionStyle}>
-          <div style={detailGridStyle}>
-            {field(
-              'insDetailStructureLabel',
-              insurer.structure ? t(STRUCTURE_LABEL_KEY[insurer.structure]) : null,
-            )}
-            {field('insDetailPhoneLabel', insurer.companyPhone)}
-            {field('insDetailEmailLabel', insurer.companyEmail)}
-            {field('insDetailWebsiteLabel', insurer.companyWebsite)}
-            {field('insDetailAddressLabel', insurer.companyCorrespondenceAddress)}
-            {/*
-             * 🔴 OWNER DECISION 200 RULING 2 — the days this company is closed, which is what its
-             * reply deadline skips.
-             *
-             * ⚠️ AND THE EMPTY CASE SAYS WHAT IS USED INSTEAD. An unrecorded week is not «open every
-             * day»: the deadline falls back to this OFFICE's own week, and a blank field would leave
-             * a reader to guess which. `field()` renders an em dash for null, which says «nothing
-             * here» and answers nothing.
-             */}
-            {field(
-              'insDetailRestDaysLabel',
-              insurer.restDays.length > 0
-                ? restDayWords(insurer.restDays, t)
-                : t('insDetailRestDaysUnknown'),
-            )}
-            {field(
-              'insDetailRegisteredLabel',
-              insurer.createdAt ? formatDate(insurer.createdAt, language) : null,
-            )}
-            {/*
+          <section style={sectionStyle}>
+            <div style={detailGridStyle}>
+              {field(
+                'insDetailStructureLabel',
+                insurer.structure
+                  ? t(STRUCTURE_LABEL_KEY[insurer.structure])
+                  : null,
+              )}
+              {field('insDetailPhoneLabel', insurer.companyPhone)}
+              {field('insDetailEmailLabel', insurer.companyEmail)}
+              {field('insDetailWebsiteLabel', insurer.companyWebsite)}
+              {field(
+                'insDetailAddressLabel',
+                insurer.companyCorrespondenceAddress,
+              )}
+              {/*
+               * 🔴 OWNER DECISION 200 RULING 2 — the days this company is closed, which is what its
+               * reply deadline skips.
+               *
+               * ⚠️ AND THE EMPTY CASE SAYS WHAT IS USED INSTEAD. An unrecorded week is not «open every
+               * day»: the deadline falls back to this OFFICE's own week, and a blank field would leave
+               * a reader to guess which. `field()` renders an em dash for null, which says «nothing
+               * here» and answers nothing.
+               */}
+              {field(
+                'insDetailRestDaysLabel',
+                insurer.restDays.length > 0
+                  ? restDayWords(insurer.restDays, t)
+                  : t('insDetailRestDaysUnknown'),
+              )}
+              {field(
+                'insDetailRegisteredLabel',
+                insurer.createdAt
+                  ? formatDate(insurer.createdAt, language)
+                  : null,
+              )}
+              {/*
               MODULE 5 PART 1 — the update trail. `null` means this office has never edited the
               record, and that is said in words: a dash would read as «unknown».
             */}
-            <div>
-              <div style={fieldLabelStyle}>{t('insDetailUpdatedLabel')}</div>
-              <div style={fieldValueStyle} data-insurer-updated="">
-                {/* Falsy, not `=== null`: MEASURED 24 December — a payload with no `updatedAt`
+              <div>
+                <div style={fieldLabelStyle}>{t('insDetailUpdatedLabel')}</div>
+                <div style={fieldValueStyle} data-insurer-updated="">
+                  {/* Falsy, not `=== null`: MEASURED 24 December — a payload with no `updatedAt`
                     at all (every fixture written before this field, and an api one deploy behind
                     this web) handed `undefined` to `formatDate` and the WHOLE FILE answered
                     «This page couldn’t load». An absent date is «never», not a crash. */}
-                {insurer.updatedAt
-                  ? formatDate(insurer.updatedAt, language)
-                  : t('insDetailNeverUpdated')}
+                  {insurer.updatedAt
+                    ? formatDate(insurer.updatedAt, language)
+                    : t('insDetailNeverUpdated')}
+                </div>
               </div>
             </div>
-          </div>
-          <div style={{ marginTop: '0.75rem' }}>
-            <div style={fieldLabelStyle}>{t('insLinesLabel')}</div>
-            {insurer.linesOffered.length === 0 ? (
-              <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-                {t('insLinesNone')}
-              </p>
-            ) : (
-              <div style={{ marginTop: '0.3rem' }}>
-                {insurer.linesOffered.map((line) => (
-                  <span
-                    key={line.id}
-                    style={line.isStandard ? lineChipStyle : lineChipOfficeStyle}
-                    title={line.isStandard ? undefined : t('insOfficeLineBadge')}
-                  >
-                    <bdi>{language === 'AR' ? line.nameAr : line.nameEn}</bdi>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-  
-        ) : tab === 'relationship' ? (
-        <section style={sectionStyle}>
-          <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-            {t('insDetailRelationshipNote')}
-          </p>
-          <div style={detailGridStyle}>
-            {field(
-              'insDetailCreditTermsLabel',
-              insurer.creditTermsDays === null
-                ? null
-                : t('insDetailCreditTermsDays', { days: insurer.creditTermsDays }),
-            )}
             {/*
+            MODULE 19 PART 1, WHAT WAS LEFT, ITEM 1 — whether this record is linked to a
+            registered company, to which, and the two acts. The state is a fact of the file and
+            every reader sees it; each button exists only for a reader who holds its code.
+          */}
+            <InsurerCompanyLink
+              insurer={insurer}
+              canLink={!!user && hasPermission(user, 'insurer.company.link')}
+              canUnlink={
+                !!user && hasPermission(user, 'insurer.company.unlink')
+              }
+              onChanged={(next) => setInsurer(next)}
+            />
+            <div style={{ marginTop: '0.75rem' }}>
+              <div style={fieldLabelStyle}>{t('insLinesLabel')}</div>
+              {insurer.linesOffered.length === 0 ? (
+                <p
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}
+                >
+                  {t('insLinesNone')}
+                </p>
+              ) : (
+                <div style={{ marginTop: '0.3rem' }}>
+                  {insurer.linesOffered.map((line) => (
+                    <span
+                      key={line.id}
+                      style={
+                        line.isStandard ? lineChipStyle : lineChipOfficeStyle
+                      }
+                      title={
+                        line.isStandard ? undefined : t('insOfficeLineBadge')
+                      }
+                    >
+                      <bdi>{language === 'AR' ? line.nameAr : line.nameEn}</bdi>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        ) : tab === 'relationship' ? (
+          <section style={sectionStyle}>
+            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
+              {t('insDetailRelationshipNote')}
+            </p>
+            <div style={detailGridStyle}>
+              {field(
+                'insDetailCreditTermsLabel',
+                insurer.creditTermsDays === null
+                  ? null
+                  : t('insDetailCreditTermsDays', {
+                      days: insurer.creditTermsDays,
+                    }),
+              )}
+              {/*
               THE RATING WITH ITS AS-OF DATE, AND A WAY TO CLEAR BOTH.
   
               The api has always sent `financialStrengthRatingAsOf` and this screen DROPPED it, so the
@@ -596,59 +646,77 @@ export default function InsurerDetailPage() {
               measured, `updateInsurer` has no caller anywhere in `apps/web`, so no screen sets a
               rating either. That is an adjacent gap, reported rather than closed here.
             */}
-            <div>
-              <div style={fieldLabelStyle}>{t('insDetailRatingLabel')}</div>
-              <div style={fieldValueStyle} data-insurer-rating="">
-                <bdi>
-                  {insurer.financialStrengthRating === null
-                    ? dash
-                    : insurer.financialStrengthRatingAsOf === null
-                      ? insurer.financialStrengthRating
-                      : `${insurer.financialStrengthRating} ${t('insDetailRatingAsOf', {
-                          at: formatDate(insurer.financialStrengthRatingAsOf, language),
-                        })}`}
-                </bdi>
-              </div>
-              {/* The control exists only where there is something to clear AND the reader may clear
+              <div>
+                <div style={fieldLabelStyle}>{t('insDetailRatingLabel')}</div>
+                <div style={fieldValueStyle} data-insurer-rating="">
+                  <bdi>
+                    {insurer.financialStrengthRating === null
+                      ? dash
+                      : insurer.financialStrengthRatingAsOf === null
+                        ? insurer.financialStrengthRating
+                        : `${insurer.financialStrengthRating} ${t(
+                            'insDetailRatingAsOf',
+                            {
+                              at: formatDate(
+                                insurer.financialStrengthRatingAsOf,
+                                language,
+                              ),
+                            },
+                          )}`}
+                  </bdi>
+                </div>
+                {/* The control exists only where there is something to clear AND the reader may clear
                   it — the frontend directive's rule, and it also keeps the api's own no-op branch
                   unreachable from the screen rather than merely harmless. */}
-              {canCorrect && insurer.financialStrengthRating !== null ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  data-testid="insurer-clear-rating"
-                  onClick={() => {
-                    setBusy(true);
-                    setRatingError(null);
-                    void (async () => {
-                      try {
-                        setInsurer(await clearFinancialStrengthRating(id));
-                      } catch (err) {
-                        setRatingError(
-                          actionErrorText(err, t, 'insListLoadError'),
-                        );
-                      } finally {
-                        setBusy(false);
-                      }
-                    })();
-                  }}
-                >
-                  {busy ? t('commonWorking') : t('commonClear')}
-                </button>
-              ) : null}
-              {ratingError !== null ? (
-                <ErrorState title={ratingError} data-testid="insurer-rating-error" />
-              ) : null}
+                {canCorrect && insurer.financialStrengthRating !== null ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    data-testid="insurer-clear-rating"
+                    onClick={() => {
+                      setBusy(true);
+                      setRatingError(null);
+                      void (async () => {
+                        try {
+                          setInsurer(await clearFinancialStrengthRating(id));
+                        } catch (err) {
+                          setRatingError(
+                            actionErrorText(err, t, 'insListLoadError'),
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      })();
+                    }}
+                  >
+                    {busy ? t('commonWorking') : t('commonClear')}
+                  </button>
+                ) : null}
+                {ratingError !== null ? (
+                  <ErrorState
+                    title={ratingError}
+                    data-testid="insurer-rating-error"
+                  />
+                ) : null}
+              </div>
+              {field('insDetailRfqContactLabel', insurer.rfqContactName)}
+              {field('insDetailClaimsContactLabel', insurer.claimsContactName)}
+              {field('insDetailUnderwriterLabel', insurer.underwriterContact)}
+              {/* MODULE 5 PART 1 — v5 dictionary fields 25–27, the names as that paper has them. */}
+              {field(
+                'insBrokerRelationsNameLabel',
+                insurer.brokerRelationsName,
+              )}
+              {field(
+                'insBrokerRelationsEmailLabel',
+                insurer.brokerRelationsEmail,
+              )}
+              {field(
+                'insBrokerRelationsPhoneLabel',
+                insurer.brokerRelationsPhone,
+              )}
             </div>
-            {field('insDetailRfqContactLabel', insurer.rfqContactName)}
-            {field('insDetailClaimsContactLabel', insurer.claimsContactName)}
-            {field('insDetailUnderwriterLabel', insurer.underwriterContact)}
-            {/* MODULE 5 PART 1 — v5 dictionary fields 25–27, the names as that paper has them. */}
-            {field('insBrokerRelationsNameLabel', insurer.brokerRelationsName)}
-            {field('insBrokerRelationsEmailLabel', insurer.brokerRelationsEmail)}
-            {field('insBrokerRelationsPhoneLabel', insurer.brokerRelationsPhone)}
-          </div>
-        </section>
+          </section>
         ) : tab === 'agreement' && canReadAgreement ? (
           <InsurerAgreementPane
             insurerId={insurer.id}

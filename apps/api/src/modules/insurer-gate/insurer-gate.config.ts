@@ -4,10 +4,10 @@ import type { GateRequestState } from '@prisma/client';
  * MODULE 19, PART 1 — THE INSURER'S PORTAL: PRICING. The declared facts of the portal.
  *
  * Source: `docs/forms/brokerage-gate-ins-brk-pr-001.md`, tasks 1–8 and sections 16–19, and owner
- * decisions 33, 212 and 221. The issuance half (tasks 9–12) is part 2 and nothing of it is here.
+ * decisions 212 and 221, with «قرارات ٩ تشرين الأول» رقم ٣٣. The issuance half (tasks 9–12) is part 2 and nothing of it is here.
  */
 
-/** The seven codes that belong to an insurance company (the owner's ruling «٣٣»). */
+/** The seven codes that belong to an insurance company («قرارات ٩ تشرين الأول» رقم ٣٣). */
 export const GATE_CODES = {
   read: 'gate.request.read',
   handle: 'gate.request.handle',

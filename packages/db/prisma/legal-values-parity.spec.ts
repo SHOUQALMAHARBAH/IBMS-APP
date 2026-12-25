@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  DEEMED_ACCEPTANCE_START_CORRECTION,
   PROVIDER_CODES_WITH_NO_RECORDED_PAGE,
   LEGAL_VALUES,
   OFFICE_SUPPLIED_LEGAL_VALUES,
@@ -135,6 +136,25 @@ describe("legal values — the catalogue's own invariants", () => {
       expect(entry.sourceReference).toContain("1878");
       expect(entry.sourceReference).toContain("لم تُسجَّل");
     }
+    /*
+     * MODULE 19 PART 1 «WHAT IS LEFT» ITEM 3 — the row starts the day the law APPLIES (article 1:
+     * ninety days after publication), not the day the Gazette printed it. The publication date
+     * stays in the reference, because it is the Gazette's and it is true; the start is another
+     * day, and the reference says which and why.
+     */
+    const deemed = PROVIDER_LEGAL_VALUES.find(
+      (v) => v.code === DEEMED_ACCEPTANCE_START_CORRECTION.code,
+    )!;
+    expect(deemed.effectiveFrom).toBe("2026-08-04");
+    expect(deemed.effectiveFrom).toBe(DEEMED_ACCEPTANCE_START_CORRECTION.rightEffectiveFrom);
+    expect(DEEMED_ACCEPTANCE_START_CORRECTION.wrongEffectiveFrom).toBe("2026-05-06");
+    expect(deemed.sourceReference).toContain("6/5/2026");
+    expect(deemed.sourceReference).toContain("4/8/2026");
+    // Ninety days, counted: 6 May + 90 days is 4 August.
+    const published = Date.UTC(2026, 4, 6);
+    expect(new Date(published + 90 * 86_400_000).toISOString().split("T")[0]).toBe(
+      deemed.effectiveFrom,
+    );
     // And no entry WITH a page borrows the escape hatch.
     for (const v of PROVIDER_LEGAL_VALUES.filter((e) => e.printedPage !== null)) {
       expect(v.sourceReference, `${v.code} has a page and a source reference`).toBeUndefined();

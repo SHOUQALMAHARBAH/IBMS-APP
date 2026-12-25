@@ -84,7 +84,10 @@ import { validatePasswordPolicy } from "../src/password-policy";
 import { SAMPLE_INSURERS } from "./seed-data/insurers";
 import { DOCUMENT_TEMPLATES } from "./seed-data/document-templates";
 import { SLA_POLICY_SEEDS } from "./seed-data/sla-policies";
-import { PROVIDER_LEGAL_VALUES } from "./seed-data/legal-values";
+import {
+  DEEMED_ACCEPTANCE_START_CORRECTION,
+  PROVIDER_LEGAL_VALUES,
+} from "./seed-data/legal-values";
 
 const prisma = new PrismaClient();
 
@@ -1314,6 +1317,7 @@ async function ensureLegalValues(): Promise<void> {
 
   let created = 0;
   let rewritten = 0;
+  let corrected = 0;
   for (const entry of PROVIDER_LEGAL_VALUES) {
     if (existing.has(entry.code)) {
       /*
@@ -1336,6 +1340,9 @@ async function ensureLegalValues(): Promise<void> {
        * instrument, the printed page and both dates are not read, let alone written: this
        * statement names one column.
        */
+      if (entry.code === DEEMED_ACCEPTANCE_START_CORRECTION.code) {
+        corrected += await correctDeemedAcceptanceStart(entry);
+      }
       const stale = await prisma.legalValue.findFirst({
         where: {
           organizationId: null,
@@ -1392,8 +1399,90 @@ async function ensureLegalValues(): Promise<void> {
     `Seeded ${created} new legal value(s) (${PROVIDER_LEGAL_VALUES.length} provider-owned figures defined, ` +
       `${existing.size} already present and left untouched -- a value that MOVES is a new row, ` +
       `never an edit; ${rewritten} had an English article REFERENCE rewritten in Arabic, which is ` +
-      `our own transcription of the same article and not a figure -- walk finding O4).`,
+      `our own transcription of the same article and not a figure -- walk finding O4; ` +
+      `${corrected} start date(s) corrected as a RECORDED correction, the wrong row kept and marked).`,
   );
+}
+
+/**
+ * 🔴 MODULE 19 PART 1 «WHAT IS LEFT» ITEM 3 — THE 14 WORKING DAYS STARTED ON THE DAY THE LAW WAS
+ * PUBLISHED (6/5/2026) AND THE LAW APPLIES NINETY DAYS LATER (ARTICLE 1: 4/8/2026).
+ *
+ * «Correct it as a correction, not a silent edit.» So this is decision 135's correction, done the
+ * way `LegalValueRepository.correctInstrumentValue` does it: the wrong row STAYS and is marked
+ * (when · by whom · the name as shown), and a new row takes its place pointing back at it. The
+ * one difference is the reason for the correction itself — there the FIGURE was mistyped and the
+ * start is kept; here the START is what was wrong, so the new row carries the right one.
+ *
+ * ## ⚠️ IT TOUCHES A ROW ONLY WHILE THE ROW IS STILL OURS
+ *
+ * The row must be the provider's, uncorrected, and still start on the exact day this repository
+ * wrote. A row the operator has since corrected or superseded is left exactly as it is. Run
+ * twice, the second run finds nothing: the wrong row is marked and the right one starts on
+ * another day.
+ *
+ * The author is the SYSTEM ACCOUNT, by the name the owner gave it (decision 214 answer 15) —
+ * nobody typed this correction on a screen, and the mark must be whole (CHECK
+ * `LegalValue_correction_mark_is_whole`).
+ */
+async function correctDeemedAcceptanceStart(
+  entry: (typeof PROVIDER_LEGAL_VALUES)[number],
+): Promise<number> {
+  const wrong = await prisma.legalValue.findFirst({
+    where: {
+      organizationId: null,
+      code: DEEMED_ACCEPTANCE_START_CORRECTION.code,
+      correctedAt: null,
+      effectiveTo: null,
+      effectiveFrom: new Date(DEEMED_ACCEPTANCE_START_CORRECTION.wrongEffectiveFrom),
+    },
+  });
+  if (wrong === null) return 0;
+  const system = await prisma.user.findUnique({
+    where: {
+      organizationId_email: {
+        organizationId: DEFAULT_ORGANIZATION_ID,
+        email: SYSTEM_ACCOUNT_EMAIL,
+      },
+    },
+    select: { id: true, fullName: true },
+  });
+  if (system === null) {
+    throw new Error(
+      "The system account is missing, so the corrected legal value cannot say who corrected it.",
+    );
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.legalValue.update({
+      where: { id: wrong.id },
+      data: {
+        correctedAt: new Date(),
+        correctedByUserId: system.id,
+        correctedByNameShown: system.fullName,
+        updatedByUserId: system.id,
+      },
+    });
+    await tx.legalValue.create({
+      data: {
+        organizationId: null,
+        code: wrong.code,
+        name: wrong.name,
+        kind: wrong.kind,
+        numericValue: wrong.numericValue,
+        dateValue: wrong.dateValue,
+        sourceType: wrong.sourceType,
+        sourceInstrument: wrong.sourceInstrument,
+        sourceArticle: wrong.sourceArticle,
+        sourcePrintedPage: wrong.sourcePrintedPage,
+        sourceReference: entry.sourceReference ?? wrong.sourceReference,
+        effectiveFrom: new Date(DEEMED_ACCEPTANCE_START_CORRECTION.rightEffectiveFrom),
+        note: entry.note,
+        correctsLegalValueId: wrong.id,
+        createdByUserId: system.id,
+      },
+    });
+  });
+  return 1;
 }
 
 async function main() {
