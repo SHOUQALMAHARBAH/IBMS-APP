@@ -62,7 +62,7 @@ creates lands in «بُلِّغ عنها» with its reporter as the responsible 
 
 ## Routes and buttons (decision 226 item 2) — 2026-12-25
 
-Every route of this module has a button, and every button a route, **except these seven**, each
+Every route of this module has a button, and every button a route, **except these eight**, each
 declared by name in `scripts/measurements/unreachable-routes.py` (`CLOSED_BY_A_RULING`) and
 checked there in both directions:
 
@@ -71,7 +71,8 @@ checked there in both directions:
 | `POST /claims/:id/registration` | closed: answers `CLAIM_REGISTRATION_REPLACED_BY_SEND`. Sending is `POST /claims/:id/sent` |
 | `POST /claims/:id/assessment/submit` · `…/adjuster-progress` · `…/decision` | closed: answer `CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK` |
 | `POST /claims/:id/settlement` · `…/settlement/second-approve` | closed: answer `CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK` |
-| `POST /claims/:id/documents` | **live, with no button.** The description-only document row that predates the encrypted store; a paper is attached through `POST /claims/:id/papers` now. Question 9 of the questions paper; default built: left as it is |
+| `POST /claims/:id/documents` | closed since decision 229 answer 9: answers `CLAIM_DOCUMENT_ROUTE_REPLACED`, its body unread. A paper is uploaded through `POST /claims/:id/papers`. (Until that answer this row read «live, with no button … question 9; default built: left as it is».) |
+| `POST /claims/:id/follow-up-alerts/:alertId/resolve` | **live, with no button**, by decision 229 answer 12: the old alert and «حلّ» left the screens and the rows stay as history. A button that comes back fails the measurement by name |
 
 ## The migration, on a copy of the demo data — 2026-12-25
 
@@ -84,6 +85,10 @@ checked there in both directions:
 | `SETTLED` | 6 | `COMPANY_DECIDED` |
 | every other old state | 0 on the demo data | mapped by the same migration; the mapping is printed by the migration itself |
 | **total** | **9 before · 9 after** | none lost; 6 settlement rows before · 6 after; the status history untouched |
+
+**Decision 229's own migration** (`20270124130000_module_10_closed_without_telling`) adds one
+column with a default and one CHECK and changes no row: on the demo data 9 claims before and 9
+after, every one `closedWithoutTellingCustomer = false`, no state moved.
 
 **The figures:** the input every figure reads — per claim, the amount that counts — was taken on
 that copy before and after the migration and is identical row for row. The api suite asserts the
