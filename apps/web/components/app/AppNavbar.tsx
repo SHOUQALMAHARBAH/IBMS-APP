@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { NotificationBell } from './NotificationBell';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
 import { logout } from '../../lib/auth/auth-api';
@@ -18,6 +18,7 @@ import {
   profileMenuStyle,
   profileNameStyle,
   navbarOfficeStyle,
+  profileDetailsStyle,
   profileSummaryStyle,
   navbarToggleActiveStyle,
   navbarToggleStyle,
@@ -50,18 +51,51 @@ export function AppNavbar() {
   const { user, clearUser } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const menuRef = useRef<HTMLDetailsElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
 
+  /*
+   * 🔴 THE MENU DID NOT ALWAYS CLOSE ON ESCAPE, AND CI's FLAKE IS WHAT SAID SO — 25 December.
+   *
+   * `navbar.spec.ts:137` went FLAKY: «Expected: hidden, Received: visible» on the assertion after
+   * `page.keyboard.press('Escape')`, 14 polls over five seconds. It is not a test fault.
+   *
+   * ## THE RACE, AND IT IS MESSAGE 77 ITEM 17's RECORDED `<details>` FAULT ONE LAYER OVER
+   *
+   *   1. Clicking `<summary>` opens the element NATIVELY and the browser then fires `toggle`
+   *      ASYNCHRONOUSLY, which is where `setMenuOpen(true)` used to happen.
+   *   2. The Escape listener was registered by an effect GATED on `menuOpen` (`if (!menuOpen)
+   *      return`), so it did not exist until React had committed that state.
+   *   3. ⟶ An Escape landing between the native open and React's commit met NO LISTENER, and the
+   *      menu stayed open. ⛔ A plain `<details>` does not close on Escape by itself — only a
+   *      top-layer popover does — so the listener was the whole mechanism.
+   *
+   * ⚠️ AND A SLOWER MACHINE IS WHAT MADE IT VISIBLE: the window is one React commit wide, which is
+   * why it passed every local run and failed on a loaded CI runner.
+   *
+   * ## ⟶ THE DOM OWNS THE DISCLOSURE, WHICH IS THIS REPOSITORY'S OWN CONCLUSION
+   *
+   * `PermissionMatrix` reached it in message 77 item 17 and `SidePanel` states it too: the
+   * listener is on `document`, it does not inspect React state, it reads the ELEMENT. ⟶ So the
+   * listeners are registered ONCE, they ask `menuRef.current.open`, and they close by writing to
+   * the element — which takes effect in the same task as the keystroke, with no commit in between.
+   *
+   * ⛔ AND `open={…}` IS GONE WITH `menuOpen`. A controlled `<details>` re-applies its prop on any
+   * re-render landing between the browser's toggle and React's commit, which is the defect message
+   * 77 bisected for three suspects — and nothing here needs the state: `<summary>` publishes
+   * `aria-expanded` itself.
+   */
   useEffect(() => {
-    if (!menuOpen) return;
-    // Subscribing to something outside React and closing on its events — the
-    // shape `react-hooks/set-state-in-effect` explicitly allows, because the
-    // setState happens in the callback rather than in the effect body.
+    const close = (): void => {
+      const el = menuRef.current;
+      if (el) el.open = false;
+    };
     const onPointerDown = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      if (!menuRef.current?.open) return;
+      if (!menuRef.current.contains(event.target as Node)) close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key !== 'Escape') return;
+      if (!menuRef.current?.open) return;
+      close();
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -69,7 +103,7 @@ export function AppNavbar() {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [menuOpen]);
+  }, []);
 
   if (!user) return null;
 
@@ -149,12 +183,7 @@ export function AppNavbar() {
 
         <ThemeToggle />
 
-        <details
-          ref={menuRef}
-          open={menuOpen}
-          onToggle={(e) => setMenuOpen(e.currentTarget.open)}
-          style={{ position: 'relative' }}
-        >
+        <details ref={menuRef} style={profileDetailsStyle}>
           <summary style={profileSummaryStyle}>
             {/* Initials, not a photo: User carries no avatar column. The helper
                 is script-aware — a [A-Z] match would render an empty circle for
@@ -174,7 +203,11 @@ export function AppNavbar() {
             <Link
               href="/settings/security"
               style={profileMenuItemStyle}
-              onClick={() => setMenuOpen(false)}
+              /* Through the ELEMENT, like the two listeners above: a `setState` here would
+                 re-open nothing but would put the close back on React's commit. */
+              onClick={() => {
+                if (menuRef.current) menuRef.current.open = false;
+              }}
             >
               {t('secChangePasswordButton')}
             </Link>

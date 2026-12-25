@@ -340,7 +340,11 @@ SITE = re.compile(r"style=\{\{")
 # `ActForm` renders the submit with the primitive's own spacing. ⚠️ The `style` a caller still
 # passes is the FORM's layout, which `Form` has always taken, so the count fell by the buttons
 # alone.
-SCREEN_BUDGET = 565
+# 565 → 564 on 2026-12-25: the profile disclosure in `AppNavbar` lost `style={{ position:
+# 'relative' }}` when it stopped being a CONTROLLED `<details>` — the element is uncontrolled
+# now so Escape closes it in the keystroke's own task, and the one style it carried moved to
+# `profileDetailsStyle`. ⛔ A ratchet may only FALL, and it falls in the commit that earns it.
+SCREEN_BUDGET = 564
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
