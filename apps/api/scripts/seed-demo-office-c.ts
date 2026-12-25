@@ -1,0 +1,333 @@
+import type { INestApplication } from '@nestjs/common';
+import type { App } from 'supertest/types';
+import * as bcrypt from 'bcryptjs';
+import { prisma as rawPrisma } from '@ibms/db';
+import {
+  ACTOR_ROLE_DEFS,
+  DEMO_PASSWORD,
+  actorEmail,
+  attempt,
+  bump,
+  enrolMfa,
+  ensureRoleMirroringDefaultOffice,
+  loginActor,
+  patchAs,
+  type Actor,
+  type ActorKey,
+  type Tally,
+} from './seed-demo-core';
+import {
+  ALL_PERMISSIONS_ROLE,
+  ALL_PERMISSIONS_ROLE_AR,
+  ALL_PERMISSIONS_ROLE_DESCRIPTION,
+  ALL_PERMISSIONS_ROLE_EN,
+  COMBINED_MODE_REASON,
+  OFFICE_C_ACTOR_KEYS,
+  OFFICE_C_PERSON_NAMES,
+  ORG_C_ID,
+  ORG_C_LEGAL_NAME,
+  ORG_C_LEGAL_NAME_AR,
+  ORG_C_SLUG,
+  ORG_C_SUBDOMAIN,
+  splitHerName,
+} from './demo-office-c-identity';
+
+/**
+ * 🔴 OWNER DECISION 220 — A THIRD DEMO OFFICE, ON THE COMBINED MODE, WITH TWO ACCOUNTS.
+ *
+ * Her own words: «نعمل مكتب c يكون معلن انه ع الوضع المدمج و بنعمل فيه حساب واحد فيه كل الشاشات و
+ * الصلاحيات و كلشي ف بدل ما ادخل ع ال 9 حسابات بدخل ع حساب واحد و حساب الوفيس ادمن». A walk today
+ * needs nine sign-ins; she wants one.
+ *
+ * ## ⛔ WHAT THIS OFFICE IS NOT
+ *
+ * It does NOT replace offices A and B, and decision 220 ruling 4 says why in as many words: «what
+ * each role sees, and the separation between two people, are tried only from them». ⟶ So the
+ * eleven-account offices keep every account they have, and this one exists for the walk that does
+ * not care which role sees what.
+ *
+ * ## 🔴 AND THE COMBINED MODE IS WHAT MAKES TWO ACCOUNTS POSSIBLE AT ALL
+ *
+ * Eighteen maker/checker pairs forbid one person doing both halves. An office with one working
+ * account could not complete a single needs assessment, KYC file or disposal — which is exactly
+ * what message 69 measured on the owner's database when `manager` was handed both halves. ⟶ The
+ * office DECLARES the combined mode, through `PATCH /duty-segregation/mode` with a written reason,
+ * and every such act is then permitted AND recorded with its reason. ⛔ Never a column write: the
+ * declaration is the thing a regulator reads, and `DutySegregationModeService` is what writes the
+ * audit row before it changes the mode.
+ *
+ * ## ⛔ RULE 131 IS AMENDED, NOT LOOSENED
+ *
+ * Decision 220 ruling 2: «يعدّل «مكتبَي التجربة» في القاعدة ١٣١ إلى ثلاثة». A third DEMO office —
+ * no real office and no new-office template gains a role or a code, and the guards that said «the
+ * two demo offices' seeded roles alone hold them» now say three, by name.
+ */
+
+/*
+ * ⚠️ THE IDENTITY IS IN ITS OWN MODULE, AND A FAILING SPEC IS WHY — see
+ * `demo-office-c-identity.ts`'s header: `seed-demo-core.ts` throws at module load without
+ * `DEMO_PASSWORD`, so anything importing this file transitively dies before a single assertion
+ * runs. ⟶ Re-exported here so every existing caller keeps one import.
+ */
+export {
+  ALL_PERMISSIONS_ROLE,
+  ALL_PERMISSIONS_ROLE_AR,
+  ALL_PERMISSIONS_ROLE_DESCRIPTION,
+  ALL_PERMISSIONS_ROLE_EN,
+  COMBINED_MODE_REASON,
+  OFFICE_C_ACTOR_KEYS,
+  OFFICE_C_PERSON_NAMES,
+  ORG_C_ID,
+  ORG_C_LEGAL_NAME,
+  ORG_C_LEGAL_NAME_AR,
+  ORG_C_SLUG,
+  ORG_C_SUBDOMAIN,
+  splitHerName,
+} from './demo-office-c-identity';
+
+/**
+ * 🔴 EVERY PERMISSION A BROKERAGE OFFICE MAY HOLD, DERIVED — ⛔ NEVER WRITTEN AS A LIST.
+ *
+ * Decision 220 ruling 3: «الحساب الشامل يأخذ كل صلاحية جديدة تلقائياً عند تحديث بيانات التجربة» —
+ * the account takes every NEW permission automatically on the next top-up. A list in this file
+ * would be a second home for the catalogue and would go stale the first time a module lands.
+ *
+ * ⟶ THE RULE IS THE API'S OWN, not a second copy of it. `RoleAdminService.setPermissions` refuses
+ *   exactly two classes to a brokerage office, each with its own refusal code:
+ *
+ *     · `scope: 'PLATFORM'`          → `PLATFORM_SCOPED_CODE_CANNOT_BE_GRANTED`
+ *     · `scope: 'INSURANCE_COMPANY'` → `CODE_NOT_FOR_AN_INSURANCE_COMPANY`'s mirror
+ *
+ *   So «every code a brokerage office may hold» is the catalogue minus those two scopes, and
+ *   `seed-demo-office-c.spec.ts` asserts this function returns exactly that — in both directions,
+ *   so a new scope value cannot pass silently.
+ *
+ * ⚠️ THE EIGHT ADMINISTRATION CODES ARE IN, and that is correct rather than an oversight:
+ * `company-permission-set.ts` records that they are OFFICE-scoped «because a brokerage uses the
+ * same eight», so they are a brokerage's codes that a company also holds, not the reverse.
+ */
+export async function brokerageOfficeCodes(): Promise<
+  { id: string; code: string }[]
+> {
+  return rawPrisma.permission.findMany({
+    where: { scope: { notIn: ['PLATFORM', 'INSURANCE_COMPANY'] } },
+    select: { id: true, code: true },
+    orderBy: { code: 'asc' },
+  });
+}
+
+/**
+ * The all-permissions role, re-granted on every run so ruling 3 holds without anybody editing a
+ * list. Grants are ADDED and the role is never narrowed — the same contract
+ * `ensureRoleMirroringDefaultOffice` states for the mirrored roles.
+ *
+ * ⛔ `isSystem` stays FALSE. That flag stops the Role screen renaming or retiring a row and grants
+ * nothing (see `docs/office-scoped-rbac.md` constraint 4); a demo role the office may inspect and
+ * change is more honest than one the screen protects.
+ *
+ * ⚠️ AND `requiresMfaAlways` IS FALSE, which is the one place this role is deliberately unlike the
+ * three roles that always step up. It is a WALK account: the owner signs in once and works, and
+ * `demo:release` exists because a six-digit prompt nobody can answer is how sixteen accounts were
+ * stranded. ⛔ The three real roles' own `requiresMfaAlways` is untouched.
+ */
+export async function ensureAllPermissionsRole(
+  tally: Tally,
+): Promise<{ id: string; granted: number }> {
+  const role = await rawPrisma.role.upsert({
+    where: {
+      organizationId_name: {
+        organizationId: ORG_C_ID,
+        name: ALL_PERMISSIONS_ROLE,
+      },
+    },
+    update: {
+      nameAr: ALL_PERMISSIONS_ROLE_AR,
+      nameEn: ALL_PERMISSIONS_ROLE_EN,
+    },
+    create: {
+      organizationId: ORG_C_ID,
+      name: ALL_PERMISSIONS_ROLE,
+      nameAr: ALL_PERMISSIONS_ROLE_AR,
+      nameEn: ALL_PERMISSIONS_ROLE_EN,
+      description: ALL_PERMISSIONS_ROLE_DESCRIPTION,
+      requiresMfaAlways: false,
+      requiresHardwareToken: false,
+      isSystem: false,
+    },
+  });
+
+  const codes = await brokerageOfficeCodes();
+  let granted = 0;
+  for (const { id: permissionId } of codes) {
+    const before = await rawPrisma.rolePermission.findUnique({
+      where: { roleId_permissionId: { roleId: role.id, permissionId } },
+      select: { roleId: true },
+    });
+    if (before) continue;
+    // `organizationId` named explicitly — the composite FK to `Role(id, organizationId)` refuses
+    // an unattributed grant, exactly as `ensureRoleMirroringDefaultOffice` records.
+    await rawPrisma.rolePermission.create({
+      data: { organizationId: ORG_C_ID, roleId: role.id, permissionId },
+    });
+    granted += 1;
+  }
+  // ⚠️ `bump` counts ONE per call by design, so the loop's own total is reported by the caller
+  // rather than by a third argument this helper does not take.
+  for (let i = 0; i < granted; i += 1) {
+    bump(tally, 'created', 'officeCPermissionsGranted');
+  }
+  return { id: role.id, granted };
+}
+
+/**
+ * The office itself. ⚠️ `brokerKind` is named because the
+ * `Organization_broker_kind_matches_type` CHECK refuses a brokerage office without one and the
+ * compiler cannot ask for it — office B's own note records the same.
+ */
+export async function ensureOfficeC(tally: Tally): Promise<void> {
+  const existing = await rawPrisma.organization.findUnique({
+    where: { id: ORG_C_ID },
+    select: { id: true },
+  });
+  if (!existing) {
+    await rawPrisma.organization.create({
+      data: {
+        id: ORG_C_ID,
+        legalName: ORG_C_LEGAL_NAME,
+        legalNameAr: ORG_C_LEGAL_NAME_AR,
+        subdomain: ORG_C_SUBDOMAIN,
+        type: 'BROKERAGE_OFFICE',
+        brokerKind: 'CORPORATE',
+      },
+    });
+    bump(tally, 'created', 'officeC');
+    return;
+  }
+  // Idempotent and unconditional, like offices A and B's rename: an office created by an earlier
+  // version of this file still ends up carrying her names.
+  await rawPrisma.organization.update({
+    where: { id: ORG_C_ID },
+    data: {
+      legalName: ORG_C_LEGAL_NAME,
+      legalNameAr: ORG_C_LEGAL_NAME_AR,
+    },
+  });
+}
+
+/**
+ * The two accounts. ⛔ NOT `ensureActor`, and the difference is the manager's ROLE: that helper
+ * reads `ACTOR_ROLE_DEFS`, which maps `manager` to `BRANCH_DEPARTMENT_MANAGER` for every office —
+ * correct for A and B and wrong here, where decision 220 asks for one account holding everything.
+ *
+ * ⚠️ The password is RE-HASHED on every run, for the reason `ensureActor` states: accounts are
+ * looked up by a fixed address and reused, so a run with a different `DEMO_PASSWORD` would
+ * otherwise print credentials that do not work.
+ */
+export async function ensureOfficeCActors(
+  app: INestApplication<App>,
+  tally: Tally,
+): Promise<Partial<Record<ActorKey, Actor>>> {
+  const roleIdFor = new Map<string, string>();
+  roleIdFor.set(
+    'manager',
+    (await ensureAllPermissionsRole(tally)).id,
+  );
+  roleIdFor.set(
+    'officeAdmin',
+    (await ensureRoleMirroringDefaultOffice(ORG_C_ID, 'OFFICE_ADMINISTRATOR'))
+      .id,
+  );
+
+  const out: Partial<Record<ActorKey, Actor>> = {};
+  for (const key of OFFICE_C_ACTOR_KEYS) {
+    const actor = await attempt(tally, 'officeCActor', async () => {
+      const email = actorEmail(ORG_C_SLUG, key);
+      const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+      const user = await rawPrisma.user.upsert({
+        where: { organizationId_email: { organizationId: ORG_C_ID, email } },
+        update: {
+          passwordHash,
+          mfaEnabled: false,
+          mustChangePassword: false,
+          lockedUntil: null,
+          failedLoginAttempts: 0,
+          fullName: OFFICE_C_PERSON_NAMES[key],
+        },
+        create: {
+          organizationId: ORG_C_ID,
+          email,
+          passwordHash,
+          fullName: OFFICE_C_PERSON_NAMES[key],
+          isActive: true,
+          mfaEnabled: false,
+          mustChangePassword: false,
+        },
+      });
+      const roleId = roleIdFor.get(key);
+      if (roleId === undefined) throw new Error(`no role for ${key}`);
+      const grant = await rawPrisma.userRoleAssignment.findFirst({
+        where: { userId: user.id, roleId, revokedAt: null },
+        select: { id: true },
+      });
+      if (!grant) {
+        await rawPrisma.userRoleAssignment.create({
+          data: { organizationId: ORG_C_ID, userId: user.id, roleId },
+        });
+      }
+      const token = await loginActor(app, email);
+      // Without this every later call from this actor 403s MFA_REQUIRED — `ensureActors`'s note.
+      const totpSecret = await enrolMfa(app, token);
+      return {
+        id: user.id,
+        email,
+        token,
+        label: OFFICE_C_PERSON_NAMES[key],
+        totpSecret,
+        nameParts: splitHerName(OFFICE_C_PERSON_NAMES[key]),
+      };
+    });
+    if (actor) out[key] = actor;
+  }
+  return out;
+}
+
+/**
+ * 🔴 «معلَن على الوضع المدمج» — THROUGH THE SERVICE, WITH A REASON, NEVER A COLUMN WRITE.
+ *
+ * The reason is kept permanently in the audit trail and is what answers «who decided this, and
+ * when» (`DutySegregationModeService.declare`'s own words). ⛔ So this posts the office
+ * administrator's declaration rather than setting `dutySegregationMode` directly — a column write
+ * would leave the mode changed with no audit row, which that service calls the unrecoverable
+ * direction.
+ *
+ * ⚠️ IDEMPOTENT BY READ: an office already on COMBINED is left alone, so a second top-up writes no
+ * second declaration and the trail holds one.
+ */
+export async function declareCombinedMode(
+  app: INestApplication<App>,
+  officeAdminToken: string,
+  tally: Tally,
+): Promise<'declared' | 'already'> {
+  const office = await rawPrisma.organization.findUnique({
+    where: { id: ORG_C_ID },
+    select: { dutySegregationMode: true },
+  });
+  if (office?.dutySegregationMode === 'COMBINED') return 'already';
+
+  const done = await attempt(tally, 'officeCCombinedMode', () =>
+    patchAs(app, officeAdminToken, '/duty-segregation/mode', {
+      mode: 'COMBINED',
+      reason: COMBINED_MODE_REASON,
+    }),
+  );
+  return done ? 'declared' : 'already';
+}
+
+/** Every demo office's actor addresses, for the MFA release and its post-condition.
+ *  ⚠️ Office C's two accounts are reached by the same `actorEmail` pattern, which is why her
+ *  names fit `demo:release` with no second matcher. */
+export function officeCActorEmails(): string[] {
+  return ACTOR_ROLE_DEFS.filter((def) =>
+    (OFFICE_C_ACTOR_KEYS as readonly string[]).includes(def.key),
+  ).map((def) => actorEmail(ORG_C_SLUG, def.key));
+}

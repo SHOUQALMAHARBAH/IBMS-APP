@@ -311,6 +311,31 @@ ANNEXES: dict[str, int] = {
 # does), so an anchor normalised on one side only reports zero occurrences of a span that is
 # plainly there. That was measured while writing this.
 RULINGS_TABLE_ONLY: dict[int, list[str]] = {
+    # 🔴 DECISION 220, 2026-12-24 — THE THIRD PAPER OF THIS SHAPE, AND THE FIRST WRITTEN AS A
+    # NUMBERED LIST RATHER THAN A TABLE.
+    #
+    # It answers one question — «نعمل مكتب c يكون معلن انه ع الوضع المدمج …» — as four numbered
+    # rulings under «كلام الإدارة», and never states a sentence that governs. ⛔ The paper is NOT
+    # re-headed to carry one: a decision paper is copied verbatim and this gate PINS that copy, so
+    # editing it to match a regex would falsify the thing the regex exists to protect — the call
+    # this file has already made four times above.
+    #
+    # ALL FOUR ARE PINNED, by 151's own reasoning: on a paper whose rulings are its whole content
+    # there is no principled way to call one less load-bearing than another, and the unpinned one
+    # is the one a row could drift on.
+    220: [
+        # ruling 1 — a third demo office, combined mode, data on every screen, two accounts
+        "مكتب تجربة ثالث، معلَن على الوضع المدمج، ببيانات في كل شاشة، وبحسابين: حساب فيه كل "
+        "صلاحيات المكتب، وحساب أدمن المكتب كما يولد أي مكتب جديد",
+        # ruling 2 — rule 131's «two demo offices» becomes three, and nothing is loosened
+        "يعدّل «مكتبَي التجربة» في القاعدة ١٣١ إلى ثلاثة. لا دور كهذا في أي مكتب حقيقي ولا في "
+        "قالب المكتب الجديد",
+        # ruling 3 — the all-permissions account takes every new code automatically
+        "الحساب الشامل يأخذ كل صلاحية جديدة تلقائياً عند تحديث بيانات التجربة",
+        # ruling 4 — offices A and B keep their accounts; the role views and the two-person
+        # separation are tried only from them
+        "حسابات المكتبين الأولين تبقى: ما يراه كل دور، والفصل بين شخصين، لا يُجرَّبان إلا منها",
+    ],
     150: [
         # ruling 1 -- the three empty screens become lists, and the links come first
         "تصير مثل «الوثائق» و«المطالبات»، قائمة بكل ما يحقّ للموظف أن يراه ومعها بحث. "

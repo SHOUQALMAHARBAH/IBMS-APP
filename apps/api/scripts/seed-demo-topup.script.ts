@@ -35,16 +35,29 @@ import {
   seedLegalHolds,
   seedSalesTargets,
 } from './seed-demo-part-f';
+import {
+  ORG_C_ID,
+  ORG_C_LEGAL_NAME_AR,
+  ORG_C_SLUG,
+  declareCombinedMode,
+  ensureOfficeC,
+  ensureOfficeCActors,
+} from './seed-demo-office-c';
 import { haltedChainSchedule } from './demo-chain-plan';
 import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
+  ACTOR_ROLE_DEFS,
   DEMO_ORGS,
   NUM,
   attempt,
   bump,
   driveIssuedPolicies,
   ensureActors,
+  ensureDefaultDurations,
   ensureInsurersForOrg,
+  ensureOfficeAdministrator,
+  ensureQuoteResponsePeriod,
+  seedOrganization,
   findLockedDemoActors,
   isHalted,
   isoDateDaysAgo,
@@ -751,6 +764,108 @@ it(
               'below reads what exists and adds only what is missing.',
       );
 
+      /*
+       * 🔴 PART 0 — OWNER DECISION 220: A THIRD DEMO OFFICE, ON THE COMBINED MODE.
+       *
+       * Her reason is the whole of it: «بدل ما ادخل ع ال 9 حسابات بدخل ع حساب واحد» — a walk
+       * today needs nine sign-ins and she wants one. ⛔ Offices A and B are untouched by every
+       * line of this part, which is ruling 4: what each role sees, and the separation between two
+       * people, are tried only from them.
+       *
+       * ⚠️ IT IS IN THE TOP-UP RATHER THAN IN `seed:demo`, by ruling 4 of the engineer's message:
+       * «it arrives through the existing top-up command, on her present database, with no reset».
+       * A database built from nothing still gets it, because the walk runs the seeder and then
+       * this.
+       *
+       * ⛔ AND THE PIPELINE RUNS ONCE. Every other step in this script reads before it writes;
+       * `seedOrganization` CREATES customers, so the guard is the office's own customer count —
+       * «a second run adds nothing».
+       */
+      console.log('');
+      console.log(
+        '=== PART 0 — owner decision 220: the third demo office, on the combined mode ===',
+      );
+      await ensureOfficeC(tally);
+      await ensureOfficeAdministrator(ORG_C_ID);
+      await ensureQuoteResponsePeriod(ORG_C_ID);
+      await ensureDefaultDurations(ORG_C_ID);
+      const officeCActors = await ensureOfficeCActors(app, tally);
+      if (!officeCActors.manager || !officeCActors.officeAdmin) {
+        throw new Error(
+          'Office C needs both of decision 220\'s accounts and at least one could not be ' +
+            'provisioned — see the errors above. ⛔ Nothing below is attempted, because a ' +
+            'half-built demo office is worse than none: the walk would open screens that are ' +
+            'empty for a reason nobody can see.',
+        );
+      }
+      const mode = await declareCombinedMode(
+        app,
+        officeCActors.officeAdmin.token,
+        tally,
+      );
+      console.log(
+        `- ${ORG_C_SLUG}: two accounts ready; combined mode ${mode === 'declared' ? 'declared this run, with its reason' : 'already declared — left alone'}`,
+      );
+
+      /*
+       * 🔴 ONE PERSON IN EVERY SEAT, AND THAT IS WHAT THE DECLARATION MEANS.
+       *
+       * Eighteen maker/checker pairs forbid one person doing both halves of an act — unless the
+       * office has DECLARED merged duties, which this one just did, with a reason kept in the
+       * audit trail. ⟶ So the actors map hands the manager every key, and each such act is
+       * permitted AND recorded with its reason, exactly as a reader of `/internal-controls`
+       * should see it.
+       *
+       * ⛔ IT IS NOT A GRANT AND NOT A SECOND ROLE. The manager holds every code a brokerage
+       * office may hold because decision 220 ruling 1 asks for one account «فيه كل الشاشات و
+       * الصلاحيات», and that set is DERIVED from the catalogue rather than written down.
+       */
+      const officeCAll = Object.fromEntries(
+        ACTOR_ROLE_DEFS.map((def) => [
+          def.key,
+          def.key === 'officeAdmin'
+            ? officeCActors.officeAdmin
+            : officeCActors.manager,
+        ]),
+      ) as Actors;
+
+      const officeCCustomers = await rawPrisma.customer.count({
+        where: { organizationId: ORG_C_ID },
+      });
+      if (officeCCustomers === 0) {
+        console.log(
+          `- ${ORG_C_SLUG}: no customers yet — running the same stages offices A and B run, small`,
+        );
+        await seedOrganization(
+          app,
+          ORG_C_ID,
+          ORG_C_SLUG,
+          ORG_C_LEGAL_NAME_AR,
+          tally,
+          {
+            actors: officeCAll,
+            /*
+             * ⚠️ «حوالي عشرة عملاء … وبيانات صغيرة ومقروءة» — her own size. ⛔ Not the 250 offices
+             * A and B carry: a walk reads these rows, and a list of 250 invented names is a list
+             * nobody reads. Every other count follows from it.
+             */
+            counts: {
+              customersPerOrg: 8,
+              leadsPerOrg: 4,
+              employeesPerOrg: 4,
+              fullPipelinePerOrg: 4,
+              complaintsPerOrg: 2,
+              incidentsPerOrg: 2,
+              vendorsPerOrg: 2,
+            },
+          },
+        );
+      } else {
+        console.log(
+          `- ${ORG_C_SLUG}: already holds ${officeCCustomers} customer(s) — the pipeline is not re-run`,
+        );
+      }
+
       console.log('');
       console.log('=== PART A — carrying forward the chains 193/1 stopped ===');
       const carried: (CarriedForward & { actors: Actors })[] = [];
@@ -790,13 +905,33 @@ it(
         }
       }
 
+      /*
+       * 🔴 EVERY DEMO OFFICE FROM HERE DOWN — AND OFFICE C IS ONE OF THEM.
+       *
+       * Parts B to F each walked `DEMO_ORGS` by index and took `carried[i].actors`, which is the
+       * two offices part A carried forward. Office C has no chain to carry — its pipeline ran in
+       * part 0, in this same process — so it joins the list here with its own actors instead.
+       *
+       * ⛔ THE ALTERNATIVE WAS A SECOND COPY OF PARTS B TO F, which is about four hundred lines
+       * of office-level seeding, and the first module that touched one of them would have left
+       * office C behind. ⚠️ And that is not hypothetical: `README-SEED-DEMO.md` records
+       * `apps/api/scripts/` being a THIRD population a sweep missed, which is how the demo wrote
+       * nothing past the comparison for eight days.
+       */
+      const offices: { orgId: string; orgSlug: string; actors: Actors }[] = [
+        ...DEMO_ORGS.map((org, i) => ({
+          orgId: org.orgId,
+          orgSlug: org.orgSlug,
+          actors: carried[i].actors,
+        })),
+        { orgId: ORG_C_ID, orgSlug: ORG_C_SLUG, actors: officeCAll },
+      ];
+
       console.log('');
       console.log(
         '=== PART B — the rows message 68 §4 measured as missing ===',
       );
-      for (let i = 0; i < DEMO_ORGS.length; i += 1) {
-        const { orgId, orgSlug } = DEMO_ORGS[i];
-        const actors = carried[i].actors;
+      for (const { orgId, orgSlug, actors } of offices) {
         const channels = await seedPaymentChannels(app, actors, orgId, tally);
         const findings = await seedAuditFindings(app, actors, orgId, tally);
         const scores = await seedInsurerScores(app, actors, orgId, tally);
@@ -814,10 +949,7 @@ it(
       console.log(
         '=== PART C — the money the accounting screens read, and the rows her walk asked for ===',
       );
-      for (let i = 0; i < DEMO_ORGS.length; i += 1) {
-        const { orgId, orgSlug } = DEMO_ORGS[i];
-        const actors = carried[i].actors;
-
+      for (const { orgId, orgSlug, actors } of offices) {
         /*
          * 🔴 THE REMITTANCES FIRST, because they are the one accounting figure that was ZERO
          * by construction rather than by arithmetic — message 70 §3 finding 6 measured the

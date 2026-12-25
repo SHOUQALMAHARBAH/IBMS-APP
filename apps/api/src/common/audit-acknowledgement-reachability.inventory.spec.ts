@@ -87,7 +87,7 @@ const API_SRC = path.join(__dirname, '..');
  *
  * `insurer-agreement.controller.ts` — `POST /insurers/:id/agreement/signed-copy`. Gated on
  * `insurer-agreement.manage`, which NO ROLE IN ANY REAL OFFICE HOLDS (decision 211 answer 6), so
- * outside the two demo offices this route is reachable by nobody until an office grants the code
+ * outside the demo offices this route is reachable by nobody until an office grants the code
  * itself. Same limits, same absence of a `fileFilter`.
  *
  * ⟶ Each is a single-file, size-bounded, memory-buffered upload by an authenticated holder of a

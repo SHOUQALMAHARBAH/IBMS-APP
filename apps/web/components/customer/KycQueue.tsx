@@ -491,6 +491,17 @@ export function KycQueue({
                        * `/employees/[id]` already use.
                        */
                       onClick={() => setConfirmingApproval(item.id)}
+                      /*
+                       * 🔴 A HOOK ON THE ROW'S OWN BUTTON — OWNER DECISION 220's ACT NEEDED IT.
+                       *
+                       * The confirmation dialog carried `kyc-approve-confirm` and this trigger
+                       * carried nothing, so a live act could only reach it by its WORD — and the
+                       * dialog's confirm button carries the same word (`kycQueueApproveButton` is
+                       * both), which is two controls answering to one name. ⚠️
+                       * `check:live-locator-exists` could not see the gap either: it matched the
+                       * prefix against the dialog's id and reported the locator as existing.
+                       */
+                      data-testid={`kyc-approve-${item.id}`}
                     >
                       {t("kycQueueApproveButton")}
                     </Button>

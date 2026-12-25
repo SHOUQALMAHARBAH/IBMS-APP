@@ -638,7 +638,7 @@ const insuranceOperations: PermissionSeed[] = [
      * ## THE GRANT — HER ANSWER 6, WHICH DIFFERS FROM THE RECOMMENDATION PUT TO HER
      *
      * «the two new codes land green with no role in any real office and none in the new-office
-     * template. Only the two demo offices hold them: manage for the office manager; read for the
+     * template. Only the demo offices hold them: manage for the office manager; read for the
      * manager, placement, finance and compliance.»
      *
      * This `roles` array seeds the legacy roles of the DEFAULT office, which is a demo office,
@@ -662,7 +662,8 @@ const insuranceOperations: PermissionSeed[] = [
     /*
      * 🔴 MODULE 5, OWNER DECISION 211 — THE OFFICE'S AGREEMENT WITH AN INSURER: RECORD A CHANGE.
      *
-     * «manage for the office manager», in the two demo offices and nowhere else. See the read
+     * «manage for the office manager», in the demo offices and nowhere else (THREE of them since
+     * owner decision 220; see the note on `cover-note.manage` above). See the read
      * code above for where the grant lives and why the administrator is not in it.
      *
      * NOT `insurer.update`: correcting a company's phone number and changing the terms the
@@ -687,7 +688,8 @@ const insuranceOperations: PermissionSeed[] = [
      * 🔴 MODULE 6 — FIVE CODES, ALL DATED, ALL HELD BY THE DEMO OFFICES' SEEDED ROLES ONLY.
      *
      * The brief: «New permission codes land green with no role in any real office and none in
-     * the new-office template; the two demo offices only.» This `roles` array seeds the DEFAULT
+     * the new-office template; the two demo offices only.» (THREE since decision 220 — the third
+     * is not seeded by this grid at all; see below.) This `roles` array seeds the DEFAULT
      * office (a demo office) and the demo seeder mirrors it to the second — the
      * `insurer-agreement.*` precedent directly above. ⛔ `OFFICE_ADMIN` is in none of the five
      * and none is in `office-administrator-grants.ts`: a real office's administrator sees each
@@ -1706,6 +1708,13 @@ const complianceRisk: PermissionSeed[] = [
      *
      * ⟶ And office B needs no second grant: `ensureRoleMirroringDefaultOffice` copies the default
      *   office's grants when it mirrors the role, so «the two demo offices» follows from this one.
+     *
+     * ⚠️ AND A THIRD DEMO OFFICE EXISTS SINCE OWNER DECISION 220, WHICH THIS GRID DOES NOT TOUCH.
+     * Office C's one role is built by `seed-demo-office-c.ts` from the CATALOGUE — every code a
+     * brokerage office may hold, derived rather than listed, so ruling 3's «يأخذ كل صلاحية جديدة
+     * تلقائياً» holds without anybody editing a grid. ⛔ So «the two demo offices» is still the
+     * right sentence ABOUT THIS FILE: the third is not seeded here, and nothing in the mirror
+     * reaches it.
      *
      * ⛔ THE ADMINISTRATOR AND NOT THE COMPLIANCE OFFICER OR THE DPO, which is her ruling and also
      * the only reading that leaves the paragraph above standing: those two are the obvious AUTHORS
