@@ -4223,6 +4223,8 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m10HoNoHolders` | لا موظف عنده مطالبات مفتوحة. |
 | `m10HoInactive` | {الاسم} (غير نشط) · {العدد} مفتوحة |
 | `m10HoLoadError` | تعذّر تحميل قائمة الموظفين — حاول مرة أخرى. |
+| `m10HoListHolders` | الموظفون الذين عندهم مطالبات مفتوحة |
+| `m10HoListTargets` | الموظفون الذين تُنقَل إليهم المطالبات |
 | `m10HomeDecidedNotTold` | مطالبات قرّرت فيها الشركة ولم يُبلَّغ العميل |
 | `m10HomeMyClaims` | مطالبات مفتوحة أنا المسؤول عنها |
 | `m10HomeLateClaims` | مطالبات لم يتم الرد عليها في الوقت المحدد |

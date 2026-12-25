@@ -9,6 +9,10 @@ import { permissionNameAr } from '../../../../lib/admin/permission-names';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { ApiError } from '../../../../lib/auth/api-client';
 import {
+  loadIndependently,
+  namedFailures,
+} from '../../../../lib/load-independently';
+import {
   permissionRefusal,
   permissionRefusalAnyOf,
 } from '../../../../lib/i18n/permission-refusal';
@@ -172,21 +176,34 @@ export default function ClaimSettingsPage() {
 
   const loadHandOver = useCallback(async () => {
     if (!canReassign) return;
-    try {
-      const [h, u] = await Promise.all([
-        listOpenClaimHolders(),
-        listClaimAssignableUsers(),
-      ]);
-      setHolders(h ?? []);
-      setTargets(u ?? []);
-      setHandError(null);
-    } catch (err) {
-      setHandError(
-        refused(err)
+    // Each list on its own: what arrived is kept, and what did not is NAMED — one list failing
+    // must not empty the other (`check:loaders`).
+    const { values, failures } = await loadIndependently([
+      {
+        key: 'holders',
+        label: t('m10HoListHolders'),
+        load: listOpenClaimHolders,
+      },
+      {
+        key: 'targets',
+        label: t('m10HoListTargets'),
+        load: listClaimAssignableUsers,
+      },
+    ]);
+    // A list that did not arrive stays «not loaded»: an empty array would read «no employee
+    // holds an open claim», which is a statement about the office and not about the failure.
+    setHolders(
+      (values.holders as ClaimHolder[] | undefined) ??
+        (failures.some((f) => f.label === t('m10HoListHolders')) ? null : []),
+    );
+    setTargets((values.targets as ClaimAssignableUser[] | undefined) ?? []);
+    setHandError(
+      failures.length === 0
+        ? null
+        : failures.some((f) => refused(f.error))
           ? permissionRefusal(t, 'm10HoRefusalAct', 'claim.reassign')
-          : actionErrorText(err, t, 'm10HoLoadError'),
-      );
-    }
+          : `${t('commonListsMissing')} ${namedFailures(failures)}`,
+    );
   }, [canReassign, t]);
 
   useEffect(() => {

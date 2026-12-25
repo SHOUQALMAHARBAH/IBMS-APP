@@ -19,7 +19,8 @@ export const MODULE10 = {
     m10StateAskedPapers: 'طلبت الشركة أوراقاً',
     m10StateDecided: 'قرّرت الشركة',
     m10StateTold: 'بُلِّغ العميل',
-    m10ListIntro: 'يتابع المكتب المطالبة عند شركة التأمين: يرسلها، ويسجّل قرار الشركة كما وصل، ويبلّغ العميل. التي لم تردّ عليها الشركة في وقتها تظهر أولاً.',
+    m10ListIntro:
+      'يتابع المكتب المطالبة عند شركة التأمين: يرسلها، ويسجّل قرار الشركة كما وصل، ويبلّغ العميل. التي لم تردّ عليها الشركة في وقتها تظهر أولاً.',
     m10ColCompany: 'الشركة',
     m10ColResponsible: 'الموظف المسؤول',
     m10ColWaiting: 'أيام الانتظار',
@@ -32,9 +33,12 @@ export const MODULE10 = {
     m10ListAll: 'الكل',
     m10NextHeading: 'الخطوة التالية',
     m10NextSend: 'أرسل المطالبة إلى شركة التأمين وسجّل تاريخ الإرسال.',
-    m10NextAwait: 'المطالبة عند الشركة. سجّل قرارها حين يصل، أو سجّل أنها طلبت أوراقاً.',
-    m10NextCompletePapers: 'الشركة طلبت أوراقاً. أرفق الأوراق، ثم سجّل اليوم الذي استلمتها فيه الشركة مكتملة.',
-    m10NextRecordDecision: 'سُجّلت هذه المطالبة قبل التغيير ولا قرار مكتوباً من الشركة عليها. سجّل قرار الشركة كما وصل.',
+    m10NextAwait:
+      'المطالبة عند الشركة. سجّل قرارها حين يصل، أو سجّل أنها طلبت أوراقاً.',
+    m10NextCompletePapers:
+      'الشركة طلبت أوراقاً. أرفق الأوراق، ثم سجّل اليوم الذي استلمتها فيه الشركة مكتملة.',
+    m10NextRecordDecision:
+      'سُجّلت هذه المطالبة قبل التغيير ولا قرار مكتوباً من الشركة عليها. سجّل قرار الشركة كما وصل.',
     m10NextTell: 'بلّغ العميل بقرار الشركة وسجّل التبليغ.',
     m10NextClose: 'بُلِّغ العميل بالقرار. أغلق المطالبة.',
     m10NextNone: 'المطالبة مغلقة، ولا خطوة تالية.',
@@ -53,10 +57,12 @@ export const MODULE10 = {
     m10ActAdjusterEdit: 'عدّل بيانات مسوّي الخسائر',
     m10ActUpload: 'أرفق ورقة',
     m10ActOpenRecord: 'افتح المطالبة',
-    m10WhyNoCode: 'هذا الإجراء يحتاج صلاحية «{الصلاحية}»، وهي ليست عندك. اطلبها من مدير المكتب.',
+    m10WhyNoCode:
+      'هذا الإجراء يحتاج صلاحية «{الصلاحية}»، وهي ليست عندك. اطلبها من مدير المكتب.',
     m10WhyCloseNeedsTold: 'لا تُغلَق المطالبة قبل تبليغ العميل بقرار الشركة.',
     m10WhyTellNeedsDecision: 'لا يُبلَّغ العميل قبل تسجيل قرار الشركة.',
-    m10WhyDecisionNeedsSend: 'لا يُسجَّل قرار الشركة قبل تسجيل إرسال المطالبة إليها.',
+    m10WhyDecisionNeedsSend:
+      'لا يُسجَّل قرار الشركة قبل تسجيل إرسال المطالبة إليها.',
     m10WhyClosed: 'المطالبة مغلقة ولا تقبل أي تعديل.',
     m10SentOn: 'تاريخ الإرسال إلى الشركة',
     m10CompanyRef: 'رقم المطالبة عند الشركة',
@@ -71,10 +77,12 @@ export const MODULE10 = {
     m10DecidedOn: 'تاريخ القرار',
     m10ApprovedAmount: 'المبلغ الموافَق عليه (بالدينار)',
     m10CompanyReason: 'سبب الشركة',
-    m10CompanyReasonHint: 'مطلوب عند الرفض أو الموافقة الجزئية، كما كتبته الشركة.',
+    m10CompanyReasonHint:
+      'مطلوب عند الرفض أو الموافقة الجزئية، كما كتبته الشركة.',
     m10DecisionPaper: 'ورقة القرار إن وُجدت (ملف PDF أو صورة، حتى 2 ميغابايت)',
     m10CorrectionReason: 'سبب التصحيح',
-    m10CorrectionNote: 'القرار المصحَّح يُسجَّل قراراً جديداً، ويبقى الأول محفوظاً كما هو.',
+    m10CorrectionNote:
+      'القرار المصحَّح يُسجَّل قراراً جديداً، ويبقى الأول محفوظاً كما هو.',
     m10ToldAt: 'متى بُلِّغ العميل؟',
     m10ToldChannel: 'بأيّ وسيلة؟',
     m10ChPhone: 'اتصال هاتفي',
@@ -94,7 +102,8 @@ export const MODULE10 = {
     m10AdjFirm: 'الجهة التي يعمل لها',
     m10AdjLicence: 'رقم الترخيص',
     m10AdjExpiry: 'تاريخ انتهاء الترخيص',
-    m10AdjExpired: 'ترخيص مسوّي الخسائر منتهٍ منذ {التاريخ}. هذا إعلان ولا يمنع العمل.',
+    m10AdjExpired:
+      'ترخيص مسوّي الخسائر منتهٍ منذ {التاريخ}. هذا إعلان ولا يمنع العمل.',
     m10AdjNone: 'لم يُسجَّل مسوّي خسائر على هذه المطالبة.',
     m10AdjNote: 'يسجّله المكتب للعلم، ولا يدير عمله.',
     m10AdjLicenceLine: 'الترخيص {الرقم} · ينتهي في {التاريخ}',
@@ -119,23 +128,31 @@ export const MODULE10 = {
     m10TabHistory: 'السجلّ',
     m10SentLine: 'أُرسلت إلى الشركة في {التاريخ}.',
     m10NotSentLine: 'لم تُرسَل إلى الشركة بعد.',
-    m10PeriodLine: 'مدّة ردّ هذه الشركة على المطالبة: {الأيام} من أيام عملها ({المصدر}).',
+    m10PeriodLine:
+      'مدّة ردّ هذه الشركة على المطالبة: {الأيام} من أيام عملها ({المصدر}).',
     m10SourceAgreement: 'من اتفاقية المكتب معها',
     m10SourceOffice: 'رقم المكتب، فلا مدّة في اتفاقيتها',
     m10SourceOld: 'كما بدأت به قبل التغيير',
     m10WaitingLine: 'عند الشركة منذ {الأيام}.',
-    m10LateLine: 'لم يتم الرد في الوقت المحدد منذ {التاريخ}. هذا تنبيه ولا يمنع أي إجراء.',
-    m10StaleLine: 'راكد: لم تتغيّر حالة المطالبة منذ أكثر من {الأيام} يوماً، وهو حدّ المكتب.',
+    m10LateLine:
+      'لم يتم الرد في الوقت المحدد منذ {التاريخ}. هذا تنبيه ولا يمنع أي إجراء.',
+    m10StaleLine:
+      'راكد: لم تتغيّر حالة المطالبة منذ أكثر من {الأيام} يوماً، وهو حدّ المكتب.',
     m10PapersAskedLine: 'طلبت الشركة أوراقاً في {التاريخ}: {الملاحظة}',
     m10PapersCompleteLine: 'استلمت الشركة الأوراق مكتملة في {التاريخ}.',
     m10RecordedBy: 'سجّله {الاسم} في {الوقت}',
-    m10FourteenHeading: 'مهلة ردّ الشركة: {الأيام} يوماً من استلامها الأوراق مكتملة',
-    m10FourteenNotStarted: 'لم يبدأ العدّ. الناقص: اليوم الذي استلمت فيه الشركة الأوراق مكتملة.',
-    m10FourteenRunning: 'آخر يوم لردّ الشركة {التاريخ}. مضى {المنقضي} من {الأيام} يوماً.',
+    m10FourteenHeading:
+      'مهلة ردّ الشركة: {الأيام} يوماً من استلامها الأوراق مكتملة',
+    m10FourteenNotStarted:
+      'لم يبدأ العدّ. الناقص: اليوم الذي استلمت فيه الشركة الأوراق مكتملة.',
+    m10FourteenRunning:
+      'آخر يوم لردّ الشركة {التاريخ}. مضى {المنقضي} من {الأيام} يوماً.',
     m10FourteenPassed: 'انتهت المهلة في {التاريخ} ولم يُسجَّل قرار من الشركة.',
     m10FourteenDecided: 'سُجّل قرار الشركة، فلا عدّ بعده.',
-    m10FourteenNoFigure: 'رقم المهلة غير مسجَّل في سجلّ الأرقام القانونية، فلا يُعَدّ شيء.',
-    m10FourteenNotThisLine: 'مهلة الأيام الأربعة عشر مصدرها تعليمات مطالبات المركبات، فلا تُعَدّ على هذا النوع من التأمين. تاريخ اكتمال الأوراق يُسجَّل مع ذلك.',
+    m10FourteenNoFigure:
+      'رقم المهلة غير مسجَّل في سجلّ الأرقام القانونية، فلا يُعَدّ شيء.',
+    m10FourteenNotThisLine:
+      'مهلة الأيام الأربعة عشر مصدرها تعليمات مطالبات المركبات، فلا تُعَدّ على هذا النوع من التأمين. تاريخ اكتمال الأوراق يُسجَّل مع ذلك.',
     m10SourceLine: 'المصدر: {المصدر}',
     m10DecisionInForce: 'القرار المعتمد',
     m10DecisionEarlier: 'قرار سابق صُحِّح',
@@ -161,21 +178,26 @@ export const MODULE10 = {
     m10PaperOpen: 'افتح الملف',
     m10PaperMedicalLocked: 'ورقة طبية: فتحها يحتاج صلاحية «{الصلاحية}».',
     m10PaperNoFile: 'سُجّلت قبل التغيير بلا ملف محفوظ.',
-    m10MotorNote: 'هذه مهل شركة التأمين في مطالبات المركبات. تُعرَض للعلم ولا يعدّلها المكتب.',
+    m10MotorNote:
+      'هذه مهل شركة التأمين في مطالبات المركبات. تُعرَض للعلم ولا يعدّلها المكتب.',
     m10UnitWorkingDays: '{العدد} أيام عمل',
     m10UnitCalendarDays: '{العدد} يوماً',
     m10ValueNotRecorded: 'غير مسجَّل',
-    m10OldSettlementNote: 'سُجِّلت هذه التسوية قبل أن يتوقف المكتب عن تسجيل التسويات واعتمادها. تُعرَض للقراءة فقط.',
-    m10ResponsibleNone: 'سُجِّلت هذه المطالبة قبل التغيير ولا موظف مسؤول مسجَّل عنها. لم يُخمَّن أحد.',
+    m10OldSettlementNote:
+      'سُجِّلت هذه التسوية قبل أن يتوقف المكتب عن تسجيل التسويات واعتمادها. تُعرَض للقراءة فقط.',
+    m10ResponsibleNone:
+      'سُجِّلت هذه المطالبة قبل التغيير ولا موظف مسؤول مسجَّل عنها. لم يُخمَّن أحد.',
     m10ResponsibleChange: 'من {من} إلى {إلى} · {السبب} · {بواسطة} · {الوقت}',
     m10ResponsibleNobody: 'لا أحد',
     m10ClosedReason: 'سبب الإغلاق: {السبب}',
     m10StateBefore: 'حالتها قبل التغيير: {الحالة}',
     m10ActionError: 'تعذّر حفظ الإجراء. حاول مرة أخرى.',
     m10Saved: 'حُفِظ.',
-    m10PolicyClaimsIntro: 'مطالبات هذه الوثيقة. افتح المطالبة لمتابعتها عند الشركة.',
+    m10PolicyClaimsIntro:
+      'مطالبات هذه الوثيقة. افتح المطالبة لمتابعتها عند الشركة.',
     m10SetHeading: 'إعدادات المطالبات',
-    m10SetIntro: 'ما يقرّره المكتب نفسه: الأوراق المطلوبة لكل نوع تأمين، وحدّ الركود، ونقل مطالبات موظف غادر.',
+    m10SetIntro:
+      'ما يقرّره المكتب نفسه: الأوراق المطلوبة لكل نوع تأمين، وحدّ الركود، ونقل مطالبات موظف غادر.',
     // The three acts a refused tab names (the server refused a read the screen offered).
     m10SetPapersRefusalAct: 'عرض الأوراق المطلوبة',
     m10StaleRefusalAct: 'عرض حدّ الركود',
@@ -195,16 +217,20 @@ export const MODULE10 = {
     m10SetRemove: 'ارفعها من القائمة',
     m10SetRemoveAria: 'ارفع «{الورقة}» من القائمة',
     m10SetFamEmpty: 'لا أوراق مطلوبة لهذا النوع بعد.',
-    m10SetPapersLoadError: 'تعذّر تحميل قائمة الأوراق المطلوبة — حاول مرة أخرى.',
-    m10SetNoTab: 'لا تملك صلاحية أيٍّ من إعدادات المطالبات. اطلبها من مدير المكتب.',
+    m10SetPapersLoadError:
+      'تعذّر تحميل قائمة الأوراق المطلوبة — حاول مرة أخرى.',
+    m10SetNoTab:
+      'لا تملك صلاحية أيٍّ من إعدادات المطالبات. اطلبها من مدير المكتب.',
     m10StaleLabel: 'بعد كم يوماً بلا تغيّر في حالتها تُعَدّ المطالبة راكدة؟',
-    m10StaleHint: 'اتركها فارغة فلا تُوسَم أيّ مطالبة بأنها راكدة. هذا حدّ المكتب وليس رقماً قانونياً.',
+    m10StaleHint:
+      'اتركها فارغة فلا تُوسَم أيّ مطالبة بأنها راكدة. هذا حدّ المكتب وليس رقماً قانونياً.',
     m10StaleSave: 'احفظ الحدّ',
     m10StaleNow: 'الحدّ الحالي: {الأيام} يوماً.',
     m10StaleNoLimit: 'لا حدّ اليوم، فلا تُوسَم أيّ مطالبة بأنها راكدة.',
     m10StaleReadOnly: 'تغيير الحدّ يحتاج صلاحية «{الصلاحية}».',
     m10StaleLoadError: 'تعذّر تحميل حدّ الركود — حاول مرة أخرى.',
-    m10HoIntro: 'الموظف الذي يغادر تنتقل مطالباته المفتوحة كلها إلى موظف آخر، بسبب واحد يُسجَّل على كل مطالبة.',
+    m10HoIntro:
+      'الموظف الذي يغادر تنتقل مطالباته المفتوحة كلها إلى موظف آخر، بسبب واحد يُسجَّل على كل مطالبة.',
     m10HoFrom: 'مطالبات مَن؟',
     m10HoTo: 'إلى مَن؟',
     m10HoRun: 'انقل المطالبات المفتوحة',
@@ -212,6 +238,8 @@ export const MODULE10 = {
     m10HoNoHolders: 'لا موظف عنده مطالبات مفتوحة.',
     m10HoInactive: '{الاسم} (غير نشط) · {العدد} مفتوحة',
     m10HoLoadError: 'تعذّر تحميل قائمة الموظفين — حاول مرة أخرى.',
+    m10HoListHolders: 'الموظفون الذين عندهم مطالبات مفتوحة',
+    m10HoListTargets: 'الموظفون الذين تُنقَل إليهم المطالبات',
     m10HomeDecidedNotTold: 'مطالبات قرّرت فيها الشركة ولم يُبلَّغ العميل',
     m10HomeMyClaims: 'مطالبات مفتوحة أنا المسؤول عنها',
     m10HomeLateClaims: 'مطالبات لم يتم الرد عليها في الوقت المحدد',
@@ -235,7 +263,8 @@ export const MODULE10 = {
     m10StateAskedPapers: 'Company asked for papers',
     m10StateDecided: 'Company decided',
     m10StateTold: 'Customer told',
-    m10ListIntro: "The office follows the claim at the insurance company: sends it, records the company's decision as it arrived, and tells the customer. Claims the company has not answered in time come first.",
+    m10ListIntro:
+      "The office follows the claim at the insurance company: sends it, records the company's decision as it arrived, and tells the customer. Claims the company has not answered in time come first.",
     m10ColCompany: 'Company',
     m10ColResponsible: 'Responsible employee',
     m10ColWaiting: 'Days waiting',
@@ -244,13 +273,17 @@ export const MODULE10 = {
     m10NotWaiting: 'Not with the company',
     m10ListOrder: 'Claims not answered in time first, then the newest.',
     m10LateOnlyLabel: 'Only claims not answered in time',
-    m10LateOnlyHint: 'A reminder to follow up with the company; it blocks nothing.',
+    m10LateOnlyHint:
+      'A reminder to follow up with the company; it blocks nothing.',
     m10ListAll: 'All',
     m10NextHeading: 'Next step',
     m10NextSend: 'Send the claim to the insurance company and record the date.',
-    m10NextAwait: 'The claim is with the company. Record its decision when it arrives, or record that it asked for papers.',
-    m10NextCompletePapers: 'The company asked for papers. Attach them, then record the day the company held them complete.',
-    m10NextRecordDecision: "This claim was recorded before the change and carries no written company decision. Record the company's decision as it arrived.",
+    m10NextAwait:
+      'The claim is with the company. Record its decision when it arrives, or record that it asked for papers.',
+    m10NextCompletePapers:
+      'The company asked for papers. Attach them, then record the day the company held them complete.',
+    m10NextRecordDecision:
+      "This claim was recorded before the change and carries no written company decision. Record the company's decision as it arrived.",
     m10NextTell: "Tell the customer the company's decision and record it.",
     m10NextClose: 'The customer has been told. Close the claim.',
     m10NextNone: 'The claim is closed; there is no next step.',
@@ -267,10 +300,14 @@ export const MODULE10 = {
     m10ActAdjusterEdit: 'Edit the loss adjuster',
     m10ActUpload: 'Attach a paper',
     m10ActOpenRecord: 'Open the claim',
-    m10WhyNoCode: 'This act needs the permission “{الصلاحية}”, which you do not hold. Ask the office manager for it.',
-    m10WhyCloseNeedsTold: "The claim cannot be closed before the customer is told the company's decision.",
-    m10WhyTellNeedsDecision: "The customer cannot be told before the company's decision is recorded.",
-    m10WhyDecisionNeedsSend: "The company's decision cannot be recorded before the claim is recorded as sent.",
+    m10WhyNoCode:
+      'This act needs the permission “{الصلاحية}”, which you do not hold. Ask the office manager for it.',
+    m10WhyCloseNeedsTold:
+      "The claim cannot be closed before the customer is told the company's decision.",
+    m10WhyTellNeedsDecision:
+      "The customer cannot be told before the company's decision is recorded.",
+    m10WhyDecisionNeedsSend:
+      "The company's decision cannot be recorded before the claim is recorded as sent.",
     m10WhyClosed: 'The claim is closed and takes no change.',
     m10SentOn: 'Date sent to the company',
     m10CompanyRef: "The company's claim number",
@@ -285,10 +322,12 @@ export const MODULE10 = {
     m10DecidedOn: 'Date of the decision',
     m10ApprovedAmount: 'Amount approved (JOD)',
     m10CompanyReason: "The company's reason",
-    m10CompanyReasonHint: 'Required for a refusal or a partial approval, as the company wrote it.',
+    m10CompanyReasonHint:
+      'Required for a refusal or a partial approval, as the company wrote it.',
     m10DecisionPaper: "The decision's paper, if any (PDF or image, up to 2 MB)",
     m10CorrectionReason: 'Reason for the correction',
-    m10CorrectionNote: 'A corrected decision is recorded as a new one; the first stays as it is.',
+    m10CorrectionNote:
+      'A corrected decision is recorded as a new one; the first stays as it is.',
     m10ToldAt: 'When was the customer told?',
     m10ToldChannel: 'By which channel?',
     m10ChPhone: 'Phone call',
@@ -299,7 +338,8 @@ export const MODULE10 = {
     m10ChLetter: 'Letter',
     m10WhatWasTold: 'What was the customer told?',
     m10CloseReason: 'Reason for closing',
-    m10CloseReasonHint: 'Required (at least 10 characters) because the company has not decided yet.',
+    m10CloseReasonHint:
+      'Required (at least 10 characters) because the company has not decided yet.',
     m10ReassignTo: 'The new employee',
     m10ReassignReason: 'Reason for passing it on',
     m10ReassignOpenCount: '{الاسم} · {العدد} open',
@@ -308,15 +348,18 @@ export const MODULE10 = {
     m10AdjFirm: 'The firm',
     m10AdjLicence: 'Licence number',
     m10AdjExpiry: 'Licence expiry',
-    m10AdjExpired: "The loss adjuster's licence expired on {التاريخ}. This is declared and blocks nothing.",
+    m10AdjExpired:
+      "The loss adjuster's licence expired on {التاريخ}. This is declared and blocks nothing.",
     m10AdjNone: 'No loss adjuster is recorded on this claim.',
-    m10AdjNote: 'The office records the adjuster for reference and does not manage the work.',
+    m10AdjNote:
+      'The office records the adjuster for reference and does not manage the work.',
     m10AdjLicenceLine: 'Licence {الرقم} · expires {التاريخ}',
     m10PaperTitle: "Paper's name",
     m10PaperFor: 'Which required paper is this?',
     m10PaperOther: 'Another paper, not on the list',
     m10PaperMedical: 'Medical paper',
-    m10PaperMedicalHint: 'A medical paper is opened only by a holder of its permission.',
+    m10PaperMedicalHint:
+      'A medical paper is opened only by a holder of its permission.',
     m10PaperFile: 'The file (PDF or image, up to 2 MB)',
     m10SecClaim: 'The claim',
     m10SecCompany: 'At the company',
@@ -333,23 +376,33 @@ export const MODULE10 = {
     m10TabHistory: 'History',
     m10SentLine: 'Sent to the company on {التاريخ}.',
     m10NotSentLine: 'Not sent to the company yet.',
-    m10PeriodLine: "This company's period for answering a claim: {الأيام} of its working days ({المصدر}).",
+    m10PeriodLine:
+      "This company's period for answering a claim: {الأيام} of its working days ({المصدر}).",
     m10SourceAgreement: "from the office's agreement with it",
     m10SourceOffice: "the office's figure; its agreement holds none",
     m10SourceOld: 'as it began before the change',
     m10WaitingLine: 'With the company for {الأيام}.',
-    m10LateLine: 'Not answered in time since {التاريخ}. This is an alert and blocks nothing.',
-    m10StaleLine: "Stale: the claim's state has not changed for more than {الأيام} days, the office's own limit.",
+    m10LateLine:
+      'Not answered in time since {التاريخ}. This is an alert and blocks nothing.',
+    m10StaleLine:
+      "Stale: the claim's state has not changed for more than {الأيام} days, the office's own limit.",
     m10PapersAskedLine: 'The company asked for papers on {التاريخ}: {الملاحظة}',
     m10PapersCompleteLine: 'The company held the papers complete on {التاريخ}.',
     m10RecordedBy: 'Recorded by {الاسم} at {الوقت}',
-    m10FourteenHeading: "The company's period to answer: {الأيام} days from holding the papers complete",
-    m10FourteenNotStarted: 'The count has not started. Missing: the day the company held the papers complete.',
-    m10FourteenRunning: "The company's last day to answer is {التاريخ}. {المنقضي} of {الأيام} days have passed.",
-    m10FourteenPassed: 'The period ended on {التاريخ} and no company decision is recorded.',
-    m10FourteenDecided: "The company's decision is recorded; nothing is counted after it.",
-    m10FourteenNoFigure: "The period's figure is not in the legal-values register, so nothing is counted.",
-    m10FourteenNotThisLine: 'The fourteen-day period comes from the vehicle-claims instructions, so it is not counted on this line of insurance. The papers-complete date is still recorded.',
+    m10FourteenHeading:
+      "The company's period to answer: {الأيام} days from holding the papers complete",
+    m10FourteenNotStarted:
+      'The count has not started. Missing: the day the company held the papers complete.',
+    m10FourteenRunning:
+      "The company's last day to answer is {التاريخ}. {المنقضي} of {الأيام} days have passed.",
+    m10FourteenPassed:
+      'The period ended on {التاريخ} and no company decision is recorded.',
+    m10FourteenDecided:
+      "The company's decision is recorded; nothing is counted after it.",
+    m10FourteenNoFigure:
+      "The period's figure is not in the legal-values register, so nothing is counted.",
+    m10FourteenNotThisLine:
+      'The fourteen-day period comes from the vehicle-claims instructions, so it is not counted on this line of insurance. The papers-complete date is still recorded.',
     m10SourceLine: 'Source: {المصدر}',
     m10DecisionInForce: 'The decision in force',
     m10DecisionEarlier: 'An earlier decision, corrected',
@@ -364,7 +417,8 @@ export const MODULE10 = {
     m10ToldNone: 'The customer has not been told the decision in force yet.',
     m10ToldOfEarlier: 'This notice was about a decision corrected afterwards.',
     m10PapersRequiredHeading: 'Papers required for this line of insurance',
-    m10PapersNoList: 'The office has not written a list of required papers for this line yet.',
+    m10PapersNoList:
+      'The office has not written a list of required papers for this line yet.',
     m10PapersWriteList: 'Write the list in claim settings',
     m10PaperReceived: 'Received',
     m10PaperMissing: 'Missing',
@@ -373,23 +427,29 @@ export const MODULE10 = {
     m10PapersUploadedHeading: 'Attached papers',
     m10PapersNone: 'No papers attached yet.',
     m10PaperOpen: 'Open the file',
-    m10PaperMedicalLocked: 'A medical paper: opening it needs the permission “{الصلاحية}”.',
+    m10PaperMedicalLocked:
+      'A medical paper: opening it needs the permission “{الصلاحية}”.',
     m10PaperNoFile: 'Noted before the change, with no stored file.',
-    m10MotorNote: "These are the insurance company's periods in vehicle claims. Shown for reference; the office does not edit them.",
+    m10MotorNote:
+      "These are the insurance company's periods in vehicle claims. Shown for reference; the office does not edit them.",
     m10UnitWorkingDays: '{العدد} working days',
     m10UnitCalendarDays: '{العدد} days',
     m10ValueNotRecorded: 'Not recorded',
-    m10OldSettlementNote: 'This settlement was recorded before the office stopped recording and approving settlements. It is shown read-only.',
-    m10ResponsibleNone: 'This claim was recorded before the change and no responsible employee is on record. Nobody was guessed.',
+    m10OldSettlementNote:
+      'This settlement was recorded before the office stopped recording and approving settlements. It is shown read-only.',
+    m10ResponsibleNone:
+      'This claim was recorded before the change and no responsible employee is on record. Nobody was guessed.',
     m10ResponsibleChange: 'From {من} to {إلى} · {السبب} · {بواسطة} · {الوقت}',
     m10ResponsibleNobody: 'nobody',
     m10ClosedReason: 'Reason for closing: {السبب}',
     m10StateBefore: 'Its state before the change: {الحالة}',
     m10ActionError: 'The act could not be saved. Try again.',
     m10Saved: 'Saved.',
-    m10PolicyClaimsIntro: "This policy's claims. Open a claim to follow it at the company.",
+    m10PolicyClaimsIntro:
+      "This policy's claims. Open a claim to follow it at the company.",
     m10SetHeading: 'Claim settings',
-    m10SetIntro: 'What the office itself decides: the papers required per line of insurance, the stale limit, and passing on the claims of an employee who left.',
+    m10SetIntro:
+      'What the office itself decides: the papers required per line of insurance, the stale limit, and passing on the claims of an employee who left.',
     m10SetPapersRefusalAct: 'view the required papers',
     m10StaleRefusalAct: 'view the stale limit',
     m10HoRefusalAct: 'pass claims to another employee',
@@ -404,20 +464,25 @@ export const MODULE10 = {
     m10FamOther: 'Other lines',
     m10SetAddPaper: '+ Required paper',
     m10SetPaperLine: 'Line of insurance',
-    m10SetPaperMedical: 'A medical paper, opened only by a holder of its permission',
+    m10SetPaperMedical:
+      'A medical paper, opened only by a holder of its permission',
     m10SetRemove: 'Take it off the list',
     m10SetRemoveAria: 'Take “{الورقة}” off the list',
     m10SetFamEmpty: 'No required papers for this line yet.',
-    m10SetPapersLoadError: 'The list of required papers could not be loaded — try again.',
-    m10SetNoTab: 'You hold none of the claim-settings permissions. Ask the office manager.',
+    m10SetPapersLoadError:
+      'The list of required papers could not be loaded — try again.',
+    m10SetNoTab:
+      'You hold none of the claim-settings permissions. Ask the office manager.',
     m10StaleLabel: 'After how many days in the same state is a claim stale?',
-    m10StaleHint: "Leave it empty and no claim is marked stale. This is the office's own limit, not a legal figure.",
+    m10StaleHint:
+      "Leave it empty and no claim is marked stale. This is the office's own limit, not a legal figure.",
     m10StaleSave: 'Save the limit',
     m10StaleNow: 'The limit today: {الأيام} days.',
     m10StaleNoLimit: 'No limit today, so no claim is marked stale.',
     m10StaleReadOnly: 'Changing the limit needs the permission “{الصلاحية}”.',
     m10StaleLoadError: 'The stale limit could not be loaded — try again.',
-    m10HoIntro: 'An employee who leaves passes all his open claims to another employee, with one reason recorded on each claim.',
+    m10HoIntro:
+      'An employee who leaves passes all his open claims to another employee, with one reason recorded on each claim.',
     m10HoFrom: 'Whose claims?',
     m10HoTo: 'To whom?',
     m10HoRun: 'Pass the open claims on',
@@ -425,7 +490,10 @@ export const MODULE10 = {
     m10HoNoHolders: 'No employee holds an open claim.',
     m10HoInactive: '{الاسم} (inactive) · {العدد} open',
     m10HoLoadError: 'The list of employees could not be loaded — try again.',
-    m10HomeDecidedNotTold: 'Claims the company decided and the customer has not been told',
+    m10HoListHolders: 'employees who hold open claims',
+    m10HoListTargets: 'employees the claims can be passed to',
+    m10HomeDecidedNotTold:
+      'Claims the company decided and the customer has not been told',
     m10HomeMyClaims: 'Open claims I am responsible for',
     m10HomeLateClaims: 'Claims not answered in time',
     m10HomeActTell: 'Tell the customers',
