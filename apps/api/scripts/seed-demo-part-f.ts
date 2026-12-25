@@ -4,6 +4,7 @@ import { prisma as rawPrisma } from '@ibms/db';
 
 import {
   attempt,
+  combinedDuty,
   postAs,
   maybeClaimPolicy,
   runFullPipeline,
@@ -585,7 +586,9 @@ export async function seedDisposalBatches(
         app,
         manager.token,
         `/disposal-batches/${batch.id}/manager-approve`,
-        {},
+        /* ⚠️ The reason, where this office has declared one person may do both halves — see
+           `setCombinedDutyReason`. `{}` everywhere else, which is offices A and B. */
+        { ...combinedDuty() },
       ),
     );
     if (!managerApproved) continue;
@@ -593,7 +596,9 @@ export async function seedDisposalBatches(
     if (depth === 'MANAGER_APPROVED' || steppedUp === undefined) continue;
 
     const dpoApproved = await attempt(tally, 'disposalDpoApprove', () =>
-      postAs(app, dpo.token, `/disposal-batches/${batch.id}/dpo-approve`, {}),
+      postAs(app, dpo.token, `/disposal-batches/${batch.id}/dpo-approve`, {
+        ...combinedDuty(),
+      }),
     );
     if (!dpoApproved) continue;
     out.dpoApproved += 1;

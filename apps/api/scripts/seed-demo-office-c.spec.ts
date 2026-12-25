@@ -99,7 +99,10 @@ describe('owner decision 220 — the third demo office', () => {
     const administrationButOfficeScoped = PERMISSIONS.filter(
       (p) =>
         p.scope !== 'INSURANCE_COMPANY' &&
-        isCodeOfAnInsuranceCompany({ code: p.code, scope: p.scope ?? 'OFFICE' }),
+        isCodeOfAnInsuranceCompany({
+          code: p.code,
+          scope: p.scope ?? 'OFFICE',
+        }),
     ).map((p) => p.code);
     expect(
       administrationButOfficeScoped.length,

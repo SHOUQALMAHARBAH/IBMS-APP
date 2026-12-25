@@ -5,7 +5,7 @@ import {
   settleLive,
   signInLive,
 } from '../support/live';
-import { anchoredCount } from '../support/anchored';
+import { anchoredAttributes, anchoredCount } from '../support/anchored';
 import { DESTINATION_GROUPS, HOME } from '../../components/app/destinations';
 
 /**
@@ -22,27 +22,47 @@ import { DESTINATION_GROUPS, HOME } from '../../components/app/destinations';
  * ✅ And a two-person act is performed ALONE — a KYC approval — which asks for the reason the
  *    combined mode requires and then shows that reason ON the record.
  *
- * ⚠️ HER MESSAGE NAMES THREE SUCH ACTS AND THIS FILE DRIVES ONE, WHICH IS SAID RATHER THAN
- * IMPLIED. KYC approval is the one with a QUEUE a walk can reach in two clicks; the recommendation
- * approval needs a pipeline paused at `REVIEWED` and the complaint closure one at the right state,
- * and a live act that has to build its own prerequisite is an act that reports a seeding failure
- * as a product defect. ⟶ Both are in `docs/message-79-walk.md` as rows the coordinator walks, and
- * the MECHANISM they share — one person, a reason, a record — is what the act below proves.
+ * ✅ And her other two: the recommendation approved alone, and the complaint closed alone.
+ *
+ * 🔴 THE RECOMMENDATION APPROVAL NEEDED A STATE NO OFFICE HAD. `approvalRequired` is snapshotted
+ * at draft from the opportunity's `targetPremiumThreshold`, and no seeded opportunity in office A
+ * or B has ever carried one — so that route has never been reachable from seeded data at all.
+ * ⟶ Office C sets a threshold on its FIRST chain, which is why exactly one of its recommendations
+ * waits here. ⛔ Offices A and B are unchanged (decision 220 ruling 4).
  *
  * ⛔ IT PROVES NOTHING ABOUT WHAT A ROLE SEES. Decision 220 ruling 4 reserves that to offices A
  * and B — «ما يراه كل دور، والفصل بين شخصين، لا يُجرَّبان إلا منها» — and this account holds
  * everything by construction, so an assertion about a hidden control would be meaningless here.
  *
- * ⚠️ AND THE LIST IS THE PRODUCT'S OWN. `DESTINATION_GROUPS` is what the rail renders, so a
- * screen added without a nav entry is outside this walk — which is a true statement about the
- * NAV rather than a hole in it, and `check:route-coverage` is what owns the other question.
+ * 🔴 AND THE LIST IS THE RAIL'S OWN RENDER, NOT THE CATALOGUE — AND THE FIRST LIVE RUN IS WHY.
+ *
+ * The first draft walked every entry in `DESTINATION_GROUPS`, and the run reported FIVE refusals:
+ * `/provider-offices`, `/provider-legal-values`, `/provider-register-office`,
+ * `/provider-register-insurer` and `/company-gate`. ⚠️ Every one of those refusals is the PRODUCT
+ * BEING RIGHT: four are the platform operator's screens (PLATFORM-scoped codes, which
+ * `PLATFORM_SCOPED_CODE_CANNOT_BE_GRANTED` refuses to any office) and one is an insurance
+ * company's portal — so a brokerage office may not hold their codes however many it holds, and
+ * `canReach` already keeps all five OUT of this reader's rail.
+ *
+ * ⟶ So the walk reads the hrefs the RAIL ACTUALLY RENDERS, which is «every menu item» in her own
+ *   words, and the five above become an ASSERTED ABSENCE instead of a false finding — decision 182
+ *   ruling 1: «ما لا يملكه لا يظهر أبداً، لا رمادي ولا مقفول».
+ *
+ * ⚠️ A COLLAPSED GROUP STILL HAS ITS LINKS IN THE DOM — the rail closes a group with `inert` and a
+ * height, not by unmounting it — so reading `a[href]` reaches every item without pressing eleven
+ * group headers.
  */
 
-/** Every destination the rail can render, plus the home board. */
-const EVERY_DESTINATION = [
-  HOME,
-  ...DESTINATION_GROUPS.flatMap((group) => group.items),
-];
+/** The five screens this account may NOT use, each with the reason it may not. */
+const NOT_THIS_OFFICE_S = [
+  /* The platform operator's own four — PLATFORM-scoped codes. */
+  '/provider-offices',
+  '/provider-legal-values',
+  '/provider-register-office',
+  '/provider-register-insurer',
+  /* An insurance company's portal — INSURANCE_COMPANY-scoped codes. */
+  '/company-gate',
+] as const;
 
 test.describe('live — owner decision 220: one account walks every screen', () => {
   test.beforeAll(async () => {
@@ -50,17 +70,28 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     test.skip(reason !== null, `live stack not available: ${reason}`);
   });
 
-  test('⛔ the nav list this walk covers is not empty, and names the screens', () => {
+  test('⛔ the five screens this office may not use are in no nav entry at all', () => {
     /*
-     * 🔴 NON-VACUITY FIRST, AND MESSAGE 78 ITEM 8 IS WHY: fourteen invented locators TYPECHECKED
-     * and every test would have skipped on its own `count() === 0` guard and reported GREEN. A
-     * walk over an empty list is the same failure with no locator at all.
+     * 🔴 THE CATALOGUE HALF OF THE CLAIM, checkable with no browser: each of the five is in the
+     * product's nav list for SOME organization, and each names either a PLATFORM-scoped code or
+     * an insurance company's. ⚠️ Non-vacuous: if one of them ever leaves the nav entirely this
+     * fails, rather than silently asserting nothing.
      */
-    expect(
-      EVERY_DESTINATION.length,
-      'the nav list is empty, so the walk below visits nothing and passes.',
-    ).toBeGreaterThan(50);
-    expect(EVERY_DESTINATION.map((d) => d.href)).toContain('/customers');
+    const byHref = new Map(
+      [HOME, ...DESTINATION_GROUPS.flatMap((g) => g.items)].map((d) => [
+        d.href,
+        d,
+      ]),
+    );
+    for (const href of NOT_THIS_OFFICE_S) {
+      const destination = byHref.get(href);
+      expect(
+        destination,
+        `${href} is in no nav group any more, so the absence asserted in the walk below is an ` +
+          'absence of nothing.',
+      ).toBeDefined();
+    }
+    expect(byHref.has('/customers')).toBe(true);
   });
 
   test('🔴 every nav destination opens for the one account, with no refusal and no crash', async ({
@@ -74,12 +105,50 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      */
     await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
 
+    /*
+     * 🔴 WHAT THE RAIL ACTUALLY OFFERS THIS READER. ⛔ Not `DESTINATION_GROUPS` — see the header:
+     * the catalogue carries the platform operator's and an insurance company's screens too, and
+     * a brokerage office may not hold their codes however many it holds.
+     */
+    const rail = page.locator('[data-nav-scroll]');
+    await expect(rail).toBeVisible({ timeout: 30_000 });
+    /*
+     * ⚠️ `anchoredAttributes`, NOT `evaluateAll` — the lint rule refused the first form by name,
+     * for `count()`'s own reason: it does not auto-wait, so before the render it enumerates an
+     * empty page and the walk below visits nothing while reporting green. The anchor is the rail's
+     * first link, awaited visible inside the helper.
+     */
+    const links = rail.locator('a[href]');
+    const offered = [
+      ...new Set(
+        (await anchoredAttributes(links, 'href', links.first()))
+          .map((href) => href ?? '')
+          .filter((href) => href.startsWith('/')),
+      ),
+    ];
+
+    /* ⚠️ NON-VACUITY, message 78 item 8's own lesson: a walk over an empty list passes. */
+    expect(
+      offered.length,
+      'the rail offered this account no destinations at all, so the walk below visits nothing.',
+    ).toBeGreaterThan(40);
+
+    /* ⛔ AND THE FIVE IT MAY NOT USE ARE NOT THERE — «ما لا يملكه لا يظهر أبداً» (decision 182/1). */
+    for (const href of NOT_THIS_OFFICE_S) {
+      expect(
+        offered,
+        `${href} is offered to a brokerage office's account. Its codes are PLATFORM- or ` +
+          'INSURANCE_COMPANY-scoped, which the api refuses to any office, so a rail entry for it ' +
+          'is a door that cannot open.',
+      ).not.toContain(href);
+    }
+
     const refused: string[] = [];
     const crashed: string[] = [];
     const silentlyEmpty: string[] = [];
 
-    for (const destination of EVERY_DESTINATION) {
-      await page.goto(destination.href);
+    for (const href of [...offered, HOME.href]) {
+      await page.goto(href);
       await settleLive(page);
 
       /*
@@ -111,13 +180,13 @@ test.describe('live — owner decision 220: one account walks every screen', () 
           shell,
         )) > 0
       ) {
-        refused.push(destination.href);
+        refused.push(href);
       }
       /* Next.js renders its own error boundary; a screen that threw has no `main` content. */
       if (
         (await anchoredCount(page.getByText('Application error'), shell)) > 0
       ) {
-        crashed.push(destination.href);
+        crashed.push(href);
       }
 
       /*
@@ -127,7 +196,7 @@ test.describe('live — owner decision 220: one account walks every screen', () 
        * any of the four states' own text, not the absence of rows.
        */
       const text = ((await shell.textContent()) ?? '').trim();
-      if (text.length < 40) silentlyEmpty.push(destination.href);
+      if (text.length < 40) silentlyEmpty.push(href);
     }
 
     expect(
@@ -193,7 +262,10 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      * skipping and reporting green. That distinction is message 78 item 8's: «a `test.skip` on a
      * missing locator and one on an empty database are the same line of code».
      */
-    const approve = page.locator('[data-testid^="kyc-approve-"]').first();
+    const approve = page
+      .locator('[data-testid^="kyc-approve-"]')
+      .filter({ hasNot: page.locator('[data-testid="kyc-approve-confirm"]') })
+      .first();
     await expect(
       approve,
       'office C has no KYC file waiting for approval, so the one act this office exists to prove ' +
@@ -202,16 +274,37 @@ test.describe('live — owner decision 220: one account walks every screen', () 
         'defect.',
     ).toBeVisible({ timeout: 30_000 });
 
-    await approve.click();
+    /*
+     * 🔴 THE REASON COMES FIRST, AND THE FIRST LIVE RUN IS WHY. The act clicked «اعتماد» and typed
+     * the reason afterwards, and the button was `aria-disabled="true"` for the whole five minutes:
+     * `KycQueue` disables it while `combinedDutyTooShort(dutyReason)` holds, and says so through
+     * `disabledReason`. ⚠️ THAT IS WALK 2 ROW 14 WORKING — the control was inert and SAID why —
+     * and the test was the thing in the wrong order.
+     *
+     * ⛔ THE REASON BOX IS THERE BECAUSE THE OFFICE IS COMBINED. In a segregated office it does not
+     * render at all and the act is simply refused, so its presence is the declaration taking
+     * effect on a screen.
+     */
+    const reason = page
+      .locator('[data-testid^="combined-duty-reason-"]')
+      .first();
+    await expect(
+      reason,
+      'the combined-duty reason box is not on this row, so either the office is not COMBINED or ' +
+        'this file was created by somebody else — and in the second case the act would be an ' +
+        'ordinary two-person approval, which proves nothing about decision 220.',
+    ).toBeVisible({ timeout: 20_000 });
+    await reason.fill(
+      'مكتب تجربة بموظف واحد: سجّلتُ الملف واعتمدتُه، والسبب مسجَّل هنا.',
+    );
 
     /*
-     * ⛔ THE REASON BOX IS THERE BECAUSE THE OFFICE IS COMBINED. In a segregated office this
-     * control does not render at all — the act is simply refused — so its presence is itself the
-     * declaration taking effect on a screen.
+     * ⚠️ AND NOW IT IS PRESSABLE — asserted rather than assumed, so a button still inert for a
+     * DIFFERENT reason (a hold awaiting its own sentence, a screening not resolved) fails here
+     * naming that, instead of timing out on a click five minutes later.
      */
-    const reason = page.locator('[data-testid^="combined-duty-reason-"]').first();
-    await expect(reason).toBeVisible({ timeout: 20_000 });
-    await reason.fill('مكتب تجربة بموظف واحد: سجّلتُ الملف واعتمدتُه، والسبب مسجَّل هنا.');
+    await expect(approve).toBeEnabled({ timeout: 20_000 });
+    await approve.click();
 
     await page.getByTestId('kyc-approve-confirm').click();
 
@@ -226,5 +319,182 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     await expect(onRecord).toBeVisible({ timeout: 30_000 });
     await expect(onRecord).toContainText('مكتب تجربة بموظف واحد');
     await expect(onRecord).toHaveAttribute('data-combined-duty-pair', /.+/);
+  });
+
+  test('🔴 row 4 — one person approves a recommendation alone, with its reason on the record', async ({
+    page,
+  }) => {
+    test.setTimeout(5 * 60_000);
+    /*
+     * 🔴 THE ACT NO OFFICE COULD PERFORM FROM SEEDED DATA UNTIL NOW — see the header. The approval
+     * exists because this recommendation is ABOVE the client's target premium, which the screen's
+     * own comment calls «the case a second reader most wants explained»; office C has one person,
+     * so the explanation is the combined-duty reason.
+     */
+    await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
+
+    /*
+     * ⚠️ THE OPPORTUNITY IS FOUND THROUGH THE PRODUCT, not from a seeded id: the act is «open the
+     * list and work», which is what a walk does. The recommendation lives on the opportunity's own
+     * file, so the list is where it starts.
+     */
+    await page.goto('/opportunities');
+    await settleLive(page);
+    /* ⚠️ `Pipeline`'s OWN row hook — the first draft invented `[data-opportunity-row]` and
+       `check:live-locator-exists` refused it, which is the third time in this file. */
+    const anyRow = page.locator('[data-pipeline-row]');
+    await expect(
+      anyRow.first(),
+      'office C has no opportunity at all, so no recommendation can be waiting. Read the top-up’s ' +
+        'part 0 output before reading this as a product defect.',
+    ).toBeVisible({ timeout: 30_000 });
+
+    /*
+     * ⛔ EVERY OPPORTUNITY IS OPENED UNTIL THE WAITING ONE IS FOUND, rather than guessing which.
+     * The threshold is on ONE chain by design, so three of four carry no approval control — and a
+     * test that opened the first and failed would be reporting the seed's shape as a defect.
+     */
+    const hrefs = (
+      await anchoredAttributes(
+        page.locator('[data-pipeline] a[href^="/opportunities/"]'),
+        'href',
+        anyRow.first(),
+      )
+    ).filter((href): href is string => typeof href === 'string');
+    expect(
+      hrefs.length,
+      'the opportunities list offered no links to open, so this act has nothing to walk.',
+    ).toBeGreaterThan(0);
+
+    let approved = false;
+    for (const href of hrefs) {
+      await page.goto(href);
+      await settleLive(page);
+
+      /*
+       * 🔴 THE RECOMMENDATION IS BEHIND ITS OWN PANE, AND THE FIRST RUN MISSED IT. The act read
+       * the opportunity's landing pane — which is `rfqs` — and found no approve control on any of
+       * the four, reporting «no opportunity carried a recommendation awaiting approval» while the
+       * database held exactly one. ⚠️ A tab nobody clicked is a screen nobody saw: the same shape
+       * as a locator that names nothing, one layer up.
+       *
+       * ⛔ AND A MISSING TAB IS NOT A FAILURE HERE: an early-stage opportunity draws fewer panes
+       * on purpose (the screen's own note: «a reader would have met four tabs opening onto
+       * nothing»), so an opportunity with no recommendation pane is simply not the one.
+       */
+      const tab = page.locator('[data-tab="recommendation"]');
+      if ((await anchoredCount(tab, page.locator('main').first())) === 0) {
+        continue;
+      }
+      await tab.click();
+      await settleLive(page);
+
+      const approve = page
+        .locator('[data-testid^="recommendation-approve-"]')
+        .first();
+      if ((await anchoredCount(approve, page.locator('main').first())) === 0) {
+        continue;
+      }
+
+      /* ⚠️ THE REASON FIRST — the KYC act's own lesson: the button is inert until it is typed. */
+      const reason = page
+        .locator('[data-testid^="combined-duty-reason-"]')
+        .first();
+      await expect(reason).toBeVisible({ timeout: 20_000 });
+      await reason.fill(
+        'مكتب تجربة بموظف واحد: أنا من كتب التنسيب وأنا من اعتمده، والقسط فوق سقف العميل.',
+      );
+      await expect(approve).toBeEnabled({ timeout: 20_000 });
+      await approve.click();
+
+      /* 🔴 AND IT LANDS ON THE RECORD — the half a reader checks. */
+      const onRecord = page
+        .locator('[data-testid^="combined-duty-recommendation-"]')
+        .first();
+      await expect(onRecord).toBeVisible({ timeout: 30_000 });
+      await expect(onRecord).toContainText('مكتب تجربة بموظف واحد');
+      approved = true;
+      break;
+    }
+
+    expect(
+      approved,
+      'no opportunity in office C carried a recommendation awaiting approval. The top-up sets a ' +
+        'target premium threshold on the office’s FIRST chain for exactly this — if that step ' +
+        'failed, its own error is in the run’s output.',
+    ).toBe(true);
+  });
+
+  test('🔴 row 5 — one person closes a complaint alone, with its reason on the record', async ({
+    page,
+  }) => {
+    test.setTimeout(5 * 60_000);
+    await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
+    await page.goto('/complaints');
+    await settleLive(page);
+
+    /*
+     * ⚠️ THE CLOSE CONTROL CARRIES ITS OWN HOOK because walk finding M13 put the act inside a
+     * `SidePanel` whose dismiss button is also «إغلاق» — the screen's own comment records it. So
+     * this reaches `data-close-complaint`, never the word.
+     */
+    const row = page.locator('[data-pipeline-row]').first();
+    await expect(
+      row,
+      'office C has no complaint at all, so this act has nothing to close.',
+    ).toBeVisible({ timeout: 30_000 });
+
+    /*
+     * The act is behind the row's own panel (walk finding M13), so the row is opened first —
+     * through the screen's own `data-open-complaint-actions`, never an invented hook.
+     *
+     * ⚠️ AND EVERY ROW IS TRIED, not the first: a complaint may only be CLOSED from `RESOLVED`,
+     * and the office's other complaints sit at `LOGGED` by design. Opening the first and failing
+     * would report the seed's order as a defect.
+     */
+    const triggers = page.locator('[data-open-complaint-actions]');
+    const howMany = await anchoredCount(triggers, row);
+    expect(
+      howMany,
+      'no complaint row offers its actions at all, so this reader cannot act on one.',
+    ).toBeGreaterThan(0);
+
+    let close = page.locator('[data-close-complaint]').first();
+    let found = false;
+    for (let i = 0; i < howMany; i += 1) {
+      await triggers.nth(i).click();
+      await settleLive(page);
+      close = page.locator('[data-close-complaint]').first();
+      if ((await anchoredCount(close, page.locator('main').first())) > 0) {
+        found = true;
+        break;
+      }
+      /* Not this one — shut its panel and try the next. */
+      await page.keyboard.press('Escape');
+      await settleLive(page);
+    }
+    expect(
+      found,
+      'no complaint in office C offers the close act — either none is at `RESOLVED` or this reader ' +
+        'cannot close one, and the second would be a defect in a role that holds every code. The ' +
+        'top-up moves one complaint to `RESOLVED` in part 0 for exactly this.',
+    ).toBe(true);
+
+    /* ⚠️ THE REASON FIRST, as everywhere else in this file. */
+    const reason = page
+      .locator('[data-testid^="combined-duty-reason-"]')
+      .first();
+    await expect(reason).toBeVisible({ timeout: 20_000 });
+    await reason.fill(
+      'مكتب تجربة بموظف واحد: عالجتُ الشكوى وأغلقتُها، والسبب مسجَّل على السجل.',
+    );
+    await expect(close).toBeEnabled({ timeout: 20_000 });
+    await close.click();
+
+    const onRecord = page
+      .locator('[data-testid^="combined-duty-complaint-"]')
+      .first();
+    await expect(onRecord).toBeVisible({ timeout: 30_000 });
+    await expect(onRecord).toContainText('مكتب تجربة بموظف واحد');
   });
 });

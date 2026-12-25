@@ -36,12 +36,14 @@ import {
   seedSalesTargets,
 } from './seed-demo-part-f';
 import {
+  COMBINED_MODE_REASON,
   ORG_C_ID,
   ORG_C_LEGAL_NAME_AR,
   ORG_C_SLUG,
   declareCombinedMode,
   ensureOfficeC,
   ensureOfficeCActors,
+  leaveWalkableStatesForOfficeC,
 } from './seed-demo-office-c';
 import { haltedChainSchedule } from './demo-chain-plan';
 import { spreadTrendDates } from './seed-demo-trend-dates';
@@ -58,6 +60,7 @@ import {
   ensureOfficeAdministrator,
   ensureQuoteResponsePeriod,
   seedOrganization,
+  setCombinedDutyReason,
   findLockedDemoActors,
   isHalted,
   isoDateDaysAgo,
@@ -792,7 +795,7 @@ it(
       const officeCActors = await ensureOfficeCActors(app, tally);
       if (!officeCActors.manager || !officeCActors.officeAdmin) {
         throw new Error(
-          'Office C needs both of decision 220\'s accounts and at least one could not be ' +
+          "Office C needs both of decision 220's accounts and at least one could not be " +
             'provisioned — see the errors above. ⛔ Nothing below is attempted, because a ' +
             'half-built demo office is worse than none: the walk would open screens that are ' +
             'empty for a reason nobody can see.',
@@ -845,6 +848,18 @@ it(
           {
             actors: officeCAll,
             /*
+             * 🔴 WITHOUT THIS THE CHAIN STOPS AT THE NEEDS ASSESSMENT. Declaring the combined
+             * mode makes the act PERMISSIBLE; the act must still CARRY its reason, and the first
+             * run produced 8 needs assessments and ZERO opportunities for want of it.
+             */
+            combinedDutyReason: COMBINED_MODE_REASON,
+            /*
+             * ⚠️ ONE DINAR, so the first chain's recommendation certainly crosses it. The
+             * figure is the SMALLEST that makes the flag true rather than a guess at what an
+             * office would set — and a demo office's threshold is not a business figure.
+             */
+            approvalThresholdOnce: '1.000',
+            /*
              * ⚠️ «حوالي عشرة عملاء … وبيانات صغيرة ومقروءة» — her own size. ⛔ Not the 250 offices
              * A and B carry: a walk reads these rows, and a list of 250 invented names is a list
              * nobody reads. Every other count follows from it.
@@ -865,6 +880,20 @@ it(
           `- ${ORG_C_SLUG}: already holds ${officeCCustomers} customer(s) — the pipeline is not re-run`,
         );
       }
+
+      /*
+       * ⚠️ AFTER THE PIPELINE, because both states are things the pipeline does NOT leave — see
+       * `leaveWalkableStatesForOfficeC`'s own header for the two counts that measured it.
+       */
+      const walkable = await leaveWalkableStatesForOfficeC(
+        app,
+        officeCActors,
+        tally,
+      );
+      console.log(
+        `- ${ORG_C_SLUG}: KYC file left waiting ${walkable.kycAwaiting} · complaint moved to ` +
+          `RESOLVED ${walkable.complaintResolved} (0 means this office already had one)`,
+      );
 
       console.log('');
       console.log('=== PART A — carrying forward the chains 193/1 stopped ===');
@@ -918,20 +947,37 @@ it(
        * `apps/api/scripts/` being a THIRD population a sweep missed, which is how the demo wrote
        * nothing past the comparison for eight days.
        */
-      const offices: { orgId: string; orgSlug: string; actors: Actors }[] = [
+      const offices: {
+        orgId: string;
+        orgSlug: string;
+        actors: Actors;
+        /* ⚠️ Absent for an office that separates duties, which is A and B. */
+        combinedDutyReason?: string;
+      }[] = [
         ...DEMO_ORGS.map((org, i) => ({
           orgId: org.orgId,
           orgSlug: org.orgSlug,
           actors: carried[i].actors,
         })),
-        { orgId: ORG_C_ID, orgSlug: ORG_C_SLUG, actors: officeCAll },
+        {
+          orgId: ORG_C_ID,
+          orgSlug: ORG_C_SLUG,
+          actors: officeCAll,
+          combinedDutyReason: COMBINED_MODE_REASON,
+        },
       ];
 
       console.log('');
       console.log(
         '=== PART B — the rows message 68 §4 measured as missing ===',
       );
-      for (const { orgId, orgSlug, actors } of offices) {
+      for (const { orgId, orgSlug, actors, combinedDutyReason } of offices) {
+        /*
+         * ⚠️ THE REASON THIS OFFICE'S ONE PERSON GIVES, set per office — the checker acts below
+         * (disposal, data-sharing approvals, recertification) need it exactly as the pipeline did.
+         * ⛔ `undefined` for an office that separates duties, which overwrites the previous one.
+         */
+        setCombinedDutyReason(combinedDutyReason);
         const channels = await seedPaymentChannels(app, actors, orgId, tally);
         const findings = await seedAuditFindings(app, actors, orgId, tally);
         const scores = await seedInsurerScores(app, actors, orgId, tally);
@@ -949,7 +995,13 @@ it(
       console.log(
         '=== PART C — the money the accounting screens read, and the rows her walk asked for ===',
       );
-      for (const { orgId, orgSlug, actors } of offices) {
+      for (const { orgId, orgSlug, actors, combinedDutyReason } of offices) {
+        /*
+         * ⚠️ THE REASON THIS OFFICE'S ONE PERSON GIVES, set per office — the checker acts below
+         * (disposal, data-sharing approvals, recertification) need it exactly as the pipeline did.
+         * ⛔ `undefined` for an office that separates duties, which overwrites the previous one.
+         */
+        setCombinedDutyReason(combinedDutyReason);
         /*
          * 🔴 THE REMITTANCES FIRST, because they are the one accounting figure that was ZERO
          * by construction rather than by arithmetic — message 70 §3 finding 6 measured the

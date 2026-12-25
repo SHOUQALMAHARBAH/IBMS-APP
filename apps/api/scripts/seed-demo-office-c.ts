@@ -12,6 +12,7 @@ import {
   ensureRoleMirroringDefaultOffice,
   loginActor,
   patchAs,
+  postAs,
   type Actor,
   type ActorKey,
   type Tally,
@@ -228,10 +229,7 @@ export async function ensureOfficeCActors(
   tally: Tally,
 ): Promise<Partial<Record<ActorKey, Actor>>> {
   const roleIdFor = new Map<string, string>();
-  roleIdFor.set(
-    'manager',
-    (await ensureAllPermissionsRole(tally)).id,
-  );
+  roleIdFor.set('manager', (await ensureAllPermissionsRole(tally)).id);
   roleIdFor.set(
     'officeAdmin',
     (await ensureRoleMirroringDefaultOffice(ORG_C_ID, 'OFFICE_ADMINISTRATOR'))
@@ -321,6 +319,106 @@ export async function declareCombinedMode(
     }),
   );
   return done ? 'declared' : 'already';
+}
+
+/**
+ * 🔴 THE TWO STATES OFFICE C'S WALK NEEDS AND THE PIPELINE DOES NOT LEAVE — MEASURED ON THE WALK
+ * DATABASE, 25 December, AFTER THE CHAIN FINALLY RAN.
+ *
+ *     KYCRecord        APPROVED 8   ← every file it started, it approved
+ *     Complaint        LOGGED 2     ← and a complaint may only be closed from RESOLVED
+ *
+ * ⚠️ BOTH READ AS «the seed works» AND NEITHER IS WALKABLE. Her engineer message names «a KYC file
+ * waiting for approval» and a complaint to close, and the owner's answers put both acts back on
+ * the engineer — «if the seed leaves no recommendation or complaint at the right state, add one of
+ * each to office C, because the owner's walk needs them too».
+ *
+ * ⛔ AND NOTHING IS WRITTEN THROUGH `rawPrisma`. Each state is reached by the route a person would
+ * use, so the rows carry the history and the timers a real one would: a `Complaint` moved to
+ * `RESOLVED` by a column write has no transition log and no SLA timer behind it, and the screen
+ * would show a state nobody reached.
+ *
+ * ⚠️ IDEMPOTENT BY READ, like every other step in the top-up: an office that already holds one of
+ * these is left alone, so a second run adds nothing.
+ */
+export async function leaveWalkableStatesForOfficeC(
+  app: INestApplication<App>,
+  actors: Partial<Record<ActorKey, Actor>>,
+  tally: Tally,
+): Promise<{ kycAwaiting: number; complaintResolved: number }> {
+  const out = { kycAwaiting: 0, complaintResolved: 0 };
+  const manager = actors.manager;
+  if (!manager) return out;
+
+  /* ── a KYC file waiting for approval ─────────────────────────────────────── */
+  const awaiting = await rawPrisma.kYCRecord.count({
+    where: { organizationId: ORG_C_ID, status: 'SUBMITTED' },
+  });
+  if (awaiting === 0) {
+    /*
+     * A customer with NO file at all — `approveKycForShare` skips a share of them, which is what
+     * leaves one free. ⛔ Not a customer whose file is already approved: a second file on one
+     * customer is a duplicate record rather than a waiting one.
+     */
+    const withoutFile = await rawPrisma.customer.findFirst({
+      where: { organizationId: ORG_C_ID, kycRecords: { none: {} } },
+      select: { id: true },
+    });
+    if (withoutFile) {
+      const record = await attempt(tally, 'officeCKycAwaiting', () =>
+        postAs<{ id: string }>(
+          app,
+          manager.token,
+          `/customers/${withoutFile.id}/kyc`,
+          { riskRating: 'MEDIUM' },
+        ),
+      );
+      if (record) {
+        /* ⛔ SUBMITTED AND LEFT THERE. The approval is the walk's act, not the seed's. */
+        const submitted = await attempt(tally, 'officeCKycSubmit', () =>
+          postAs(app, manager.token, `/kyc-records/${record.id}/submit`, {}),
+        );
+        if (submitted) out.kycAwaiting = 1;
+      }
+    }
+  }
+
+  /* ── a complaint at a state the close act accepts ────────────────────────── */
+  const resolved = await rawPrisma.complaint.count({
+    where: { organizationId: ORG_C_ID, status: 'RESOLVED' },
+  });
+  if (resolved === 0) {
+    const logged = await rawPrisma.complaint.findFirst({
+      where: { organizationId: ORG_C_ID, status: 'LOGGED' },
+      select: { id: true },
+    });
+    if (logged) {
+      /*
+       * `LOGGED → ASSIGNED → IN_PROGRESS → RESOLVED`, the state machine's own path. ⛔ Each step is
+       * a route: skipping to `RESOLVED` would leave a complaint nobody worked on, which is a
+       * different record from one that was resolved.
+       */
+      const assigned = await attempt(tally, 'officeCComplaintAssign', () =>
+        postAs(app, manager.token, `/complaints/${logged.id}/assign`, {
+          responsibleEmployeeUserId: manager.id,
+        }),
+      );
+      if (assigned) {
+        await attempt(tally, 'officeCComplaintStart', () =>
+          postAs(app, manager.token, `/complaints/${logged.id}/start`, {}),
+        );
+        const done = await attempt(tally, 'officeCComplaintResolve', () =>
+          postAs(app, manager.token, `/complaints/${logged.id}/resolve`, {
+            resolution:
+              'عولجت الشكوى مع شركة التأمين وأُبلِغ العميل بالنتيجة، وبقي الإغلاق للمراجعة.',
+          }),
+        );
+        if (done) out.complaintResolved = 1;
+      }
+    }
+  }
+
+  return out;
 }
 
 /** Every demo office's actor addresses, for the MFA release and its post-condition.
