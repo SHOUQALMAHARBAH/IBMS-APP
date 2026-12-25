@@ -65,6 +65,31 @@ function sourcesUnder(dir: string): string[] {
   return out;
 }
 
+/**
+ * 🔴 EVERY API SOURCE, COMMENTS STRIPPED, READ ONCE — AND THE TIMEOUT IS WHY.
+ *
+ * `codesIn` below resolves a decorator's CONSTANT by searching the whole api for its declaration,
+ * and it did that search per identifier: 1,375 files read and stripped again for each one. That was
+ * affordable while two handlers used a constant; module 19 brought more, and the test crossed
+ * vitest's 5-second default and FAILED on a machine where nothing was wrong with the product.
+ *
+ * ⚠️ A TIMEOUT WAS NOT RAISED, and the difference matters: raising it would leave the cost in place
+ * to be crossed again by the next module, and this assertion is the one whose whole purpose is that
+ * the map is not authored. ⛔ The ANSWER is unchanged — same files, same stripping, same regular
+ * expression — so a moved decorator still fails by name.
+ */
+let STRIPPED_API_SOURCES: string[] | null = null;
+/** One resolution per CONSTANT name — see `codesIn`. ⛔ Not a weakening: the answer is the same. */
+const RESOLVED_CONSTANTS = new Map<string, string[]>();
+function strippedApiSources(): string[] {
+  STRIPPED_API_SOURCES ??= sourcesUnder(API_SRC).map((file) =>
+    readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/\/\/[^\n]*/g, ' '),
+  );
+  return STRIPPED_API_SOURCES;
+}
+
 const UNREAD_BY_THIS_SPEC = new Set<string>([]);
 const CATALOGUE = join(
   REPO,
@@ -245,17 +270,31 @@ describe('decision 131 — what the notification says a code controls', () => {
          * ⚠️ Comments are STRIPPED first — the recorded comment-quotes-the-pattern class, which
          * this repository's own comments trigger constantly.
          */
-        const hits: string[] = [];
-        for (const file of sourcesUnder(API_SRC)) {
-          const text = readFileSync(file, 'utf8')
-            .replace(/\/\*[\s\S]*?\*\//g, ' ')
-            .replace(/\/\/[^\n]*/g, ' ');
-          const decl = new RegExp(
-            `export const ${name}[^=]*=\\s*([^;]+);`,
-          ).exec(text);
-          if (decl) {
-            hits.push(...[...decl[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+        /*
+         * ⚠️ THREE THINGS MADE THIS AFFORDABLE AGAIN, AND NONE OF THEM CHANGES THE ANSWER:
+         * the sources are read and stripped ONCE (`strippedApiSources`), the pattern is built
+         * once per NAME rather than once per (name, file), and a name already resolved is not
+         * resolved a second time — nine of the eleven guarded handlers share one constant.
+         * ⛔ Same files, same stripping, same expression, same hits.
+         */
+        const hits = RESOLVED_CONSTANTS.get(name) ?? [];
+        if (!RESOLVED_CONSTANTS.has(name)) {
+          /*
+           * 🔴 `\b` AFTER THE NAME, AND A PLANT IS WHAT ASKED FOR IT. Without it
+           * `export const TRANSFER_PERMISSION[^=]*=` matches a declaration renamed to
+           * `TRANSFER_PERMISSION_PLANT` — `[^=]*` eats the suffix — so a constant moved by
+           * APPENDING to its name resolved as though nothing had happened, and this guard's own
+           * non-vacuity plant reported success. ⚠️ Measured on 25 December: with that plant in
+           * place and no `\b`, 12 of 12 passed; with `\b`, the assertion fires BY NAME.
+           */
+          const pattern = new RegExp(`export const ${name}\\b[^=]*=\\s*([^;]+);`);
+          for (const text of strippedApiSources()) {
+            const decl = pattern.exec(text);
+            if (decl) {
+              hits.push(...[...decl[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+            }
           }
+          RESOLVED_CONSTANTS.set(name, hits);
         }
         expect(
           hits.length,

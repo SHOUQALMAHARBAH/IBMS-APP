@@ -101,6 +101,42 @@ for _forbidden in DEMO_PASSWORD LIVE_PASSWORD PORT WEB_ORIGIN NEXT_PUBLIC_API_UR
   fi
 done
 
+# 🔴 AND A VARIABLE THE WALK ENV DOES *NOT* DECLARE IS THE OTHER HALF OF THE SAME FAULT —
+# MEASURED, 25 December, AND IT REACHED THE OWNER'S DEV DATABASE.
+#
+# The block above refuses five variables because `dotenv -e` OVERRIDES the environment. This one
+# refuses an ABSENCE, for the opposite mechanism and the same consequence: `AppModule` imports
+# `ConfigModule.forRoot({ envFilePath: ['../../.env', '.env'] })`, and `@nestjs/config` fills in
+# every key that is not already set. ⟶ So a walk env that omits `APP_DATABASE_URL` does not leave
+# the api without one — it hands it `.env`'s, **which names `ibms` on 5433**.
+#
+# ⚠️ WHAT THAT LOOKED LIKE, because it did not look like a wrong database. `seed:demo` created 41
+# users in `ibms_walk` and every actor login then answered **500**: the user LOOKUP runs inside
+# `runUnscoped('auth-bootstrap')`, which routes to the OWNER client and found the row, and the
+# refresh-token write that follows runs on the APP client — in the dev database, where that user
+# does not exist. ⟶ `Foreign key constraint violated: RefreshToken_userId_fkey`, 22 times, read
+# for twenty minutes as a seeding defect. ⛔ NOTHING PERSISTED (every one of the 22 aborted on the
+# constraint, and `pg_stat_user_tables` on the dev database shows no other table written at all)
+# — but the api was READING her data, and the next write that did not happen to violate an FK
+# would have landed in it.
+#
+# ⛔ THE FIX IS NOT «SET IT IN THE RUNNER». The runner cannot know the non-owner role's password,
+# and exporting a guess would be the same defect wearing the other hat. The walk env DECLARES it,
+# naming `ibms_walk`, and this refuses anything else.
+if ! grep -qE '^[[:space:]]*APP_DATABASE_URL=' "$WALK_ENV"; then
+  echo "REFUSED: $WALK_ENV declares no APP_DATABASE_URL." >&2
+  echo "   Nest loads ../../.env for every key the walk env leaves unset, and THAT file's" >&2
+  echo "   APP_DATABASE_URL names the owner's dev database. An absent line is not 'no app" >&2
+  echo "   connection' — it is 'the owner's dev database'. Declare it, naming ibms_walk." >&2
+  exit 1
+fi
+if ! grep -qE '^[[:space:]]*APP_DATABASE_URL=.*ibms_walk' "$WALK_ENV"; then
+  echo "REFUSED: $WALK_ENV's APP_DATABASE_URL does not name ibms_walk." >&2
+  echo "   The api would read and write through it on another database while DATABASE_URL" >&2
+  echo "   pointed here, which is the 25 December fault exactly." >&2
+  exit 1
+fi
+
 # 🔴 ONE RUN AT A TIME — MEASURED, 23 December, AND THE MISTAKE WAS MINE.
 #
 # Run 18 was started while run 17's specs were still going. It DROPPED AND RECREATED `ibms_walk`

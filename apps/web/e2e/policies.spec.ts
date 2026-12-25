@@ -893,29 +893,28 @@ test('a refused loss date shows the owner\'s sentence under that field, not the 
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
   /*
-   * HER SENTENCE #20, BYTE FOR BYTE — and ⚠️ ITS PLACEMENT IS THE OPEN HALF.
+   * HER SENTENCE #20, BYTE FOR BYTE, AND IT IS UNDER THE FIELD THAT IS WRONG.
    *
-   * 🔴 WALK 2 ROW 14 CHANGED WHO REFUSES. The form is an `ActForm`, so the browser catches
-   * the future date before the request leaves and the SERVER's 422 — which used to carry this
-   * sentence into the box's own `FieldError` — never arrives. The sentence is still hers: the max
-   * branch of `DateField`'s custom validity now prefers `errPastEventDate` whenever the ceiling is
-   * TODAY, which is what every `boundsLabel` caller has.
+   * 🔴 WALK 2 ROW 14 CHANGED WHO REFUSES, AND MESSAGE 79 PUT THE SENTENCE BACK WHERE SHE RULED.
+   * The form is an `ActForm`, so the browser catches the future date before the request leaves and
+   * the SERVER's 422 — which used to carry this sentence here — never arrives. For one message the
+   * sentence landed in `Form`'s form-level note instead, because this box is a hand-rolled
+   * `<label>` + control pair that claimed no name, and the debt was written into this test. ⟶
+   * `ClaimedBox` claims it through `useFieldError`, which is what `Field` does, while keeping
+   * `#claim-loss-date` — so her «تحت الخانة الغلط نفسها» holds for the BROWSER's refusal exactly
+   * as it already did for the server's.
    *
-   * ⚠️ BUT THIS BOX IS A HAND-ROLLED `<label>` + CONTROL PAIR, so no `Field` claims `lossDate` and
-   * `Form` renders an unclaimed sentence in its FORM-LEVEL note. Her ruling is «تحت الخانة الغلط
-   * نفسها», so the PLACEMENT is owed: both boxes must become `Field`s. That was tried in this pass
-   * and reverted — it also costs the summary line and three `#claim-loss-date` locators, which is
-   * screen work the row-14 pass is not doing.
-   *
-   * ⛔ SO THIS ASSERTS WHAT IS TRUE TODAY AND THE DEBT IS WRITTEN DOWN RATHER THAN DROPPED: her
-   * sentence reaches the reader, and the server's English does not.
+   * ⚠️ AND THE WIRING IS REAL, NOT MERELY ADJACENT. `Field`'s own header records why that matters:
+   * a sentence placed beside a control without the association gives a sighted reader something a
+   * screen-reader user never hears.
    */
-  const underField = page.getByRole('alert').filter({
-    hasText: 'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
-  });
-  await expect(underField.first()).toBeVisible();
+  const underField = page.locator('[data-field-error="claim-loss-date-error"]');
+  await expect(underField).toHaveText(
+    'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
+  );
   const input = page.locator('#claim-loss-date');
-  await expect(input).toHaveAttribute('aria-invalid', 'false');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toHaveAttribute('aria-describedby', 'claim-loss-date-error');
 
   /*
    * ⛔ AND NOTHING ON THE SCREEN CARRIES THE SERVER'S WORDS OR OUR COLUMN NAME. Anchored on the

@@ -1015,6 +1015,26 @@ export const OPERATIONS = {
     orgUnitCreated: 'تمت الإضافة.',
     orgUnitRenamed: 'تم تغيير الاسم.',
     orgUnitRetired: 'تم التعطيل — تبقى الإسنادات القائمة كما هي.',
+    /*
+     * 🔴 OWNER MESSAGE 79 — A RETIRED UNIT HAD NO WAY BACK, AND THESE THREE ARE HOW IT DOES.
+     *
+     * ⛔ TWO OF THE THREE ARE SLICED RATHER THAN WRITTEN, byte for byte, because a LABEL is not
+     * what decision 180 ruling 1 hands the engineer:
+     *
+     *   · `orgUnitRetiredBadge` is `roleStatusInactive`'s «معطّل» — the same state word, in
+     *     this same file, for the same act («تعطيل» above);
+     *   · `orgUnitReactivate` is `roleReactivateButton`'s «إعادة التنشيط», which is the
+     *     PRECEDENT the api's own controller cites for this route («`Role` has had
+     *     `POST /roles/:id/reactivate` since Phase 3»).
+     *
+     * ⚠️ AND THE THIRD IS A CONFIRMATION, WHICH IS NEITHER A REFUSAL NOR AN ERROR — so it is
+     * written with its boundary stated and RECORDED as a question, the way `/documents`'
+     * `docNone` was: it says the counterpart of what `orgUnitRetired` says, so the pair reads as
+     * one fact from two directions, and it is to be struck with a word from her.
+     */
+    orgUnitRetiredBadge: 'معطّل',
+    orgUnitReactivate: 'إعادة التنشيط',
+    orgUnitReactivated: 'عاد إلى الخدمة — يظهر في القوائم من جديد.',
     orgUnitNone: 'لا يوجد شيء بعد — أضِف الأول.',
     orgUnitLoadError: 'تعذّر تحميل أقسام المكتب وفروعه — حاول مرة أخرى.',
     orgUnitRefusalAct: 'عرض أقسام المكتب وفروعه',
@@ -1858,6 +1878,9 @@ export const OPERATIONS = {
     orgUnitCreated: 'Added.',
     orgUnitRenamed: 'Renamed.',
     orgUnitRetired: 'Deactivated — existing assignments are unchanged.',
+    orgUnitRetiredBadge: 'Retired',
+    orgUnitReactivate: 'Reactivate',
+    orgUnitReactivated: 'Back in service — it is offered in the pickers again.',
     orgUnitNone: 'Nothing here yet — add the first one.',
     orgUnitLoadError: 'Could not load departments and branches — try again.',
     orgUnitRefusalAct: "view the office's departments and branches",

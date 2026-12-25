@@ -13,10 +13,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | figure | count |
 |---|---|
 | text controls on screens | 508 |
-| distinct fields | 351 |
+| distinct fields | 349 |
 | decided `pick-list ✓` (done) | 85 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 264 |
+| decided `free text` | 262 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -39,7 +39,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calWeekReasonLabel` | free text | /settings/working-calendar | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `causeOfLoss` | free text | components/claim/NotifyClaimForm | a FREE DESCRIPTION of history the broker summarises for a professional-indemnity renewal, and the CAUSE OF LOSS as the client described it. ⚠️ `causeOfLoss` is the one on this list with a real case for a pick-list one day — a loss cause is a classifiable thing — ⛔ and it is NOT invented here: the classification an insurer uses is the insurer's, and decision 191 leaves that word to the owner. Recorded as a question rather than answered. |
 | `cbtDescriptionLabel` | free text | /cross-border-transfers | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
 | `cbtDestinationLabel` | pick-list | /cross-border-transfers | the destination COUNTRY — the ISO 3166-1 register already ships (row 7, 249 rows) and is served at `GET /reference-data/countries`, but that route is gated on `customer.create` / `customer.update` and this screen's reader holds `cross-border-transfer.approve`, so the conversion is a route widening (170/1 + 170/3) rather than a swap of one control for another |
 | `cbtEvidenceRefLabel` | free text | /cross-border-transfers | a reference to a document held outside this system — a contract clause, a decision number, a file reference — so the set is every reference the office has ever issued |
@@ -152,7 +151,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `empRevealSearchLabel` | free text | components/employee/EmployeeRevealSearch | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `empTempPassword` | free text | /employees | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `escalateReason` | free text | components/screening/ScreeningCasePanel | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
-| `estimatedLoss` | free text | components/claim/NotifyClaimForm | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `evidenceOfSubmissionRef` | free text | /regulatory-compliance | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `evidenceRef` | free text | components/client-decision/ClientDecisionSection | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `exclusions` | free text | components/gate/CompanyPriceForm | a quotation's exclusions and conditions as the COMPANY words them — the same two free-text boxes module 6's own quotation form carries; the perils, extensions and sums insured beside them ARE pick-lists (decision 175). |

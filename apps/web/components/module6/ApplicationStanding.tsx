@@ -11,6 +11,7 @@ import {
   type InsuranceApplication,
 } from '../../lib/rfq/module-6-api';
 import { Badge, Button, Field, Note, Select, SidePanel, TextArea, TextInput } from '../ui';
+import { ActForm } from '../ui/ActForm';
 import { DateField } from '../ui/DateField';
 import { ApplicationCorrections } from './ApplicationCorrections';
 import {
@@ -147,24 +148,33 @@ export function ApplicationStanding({
         closeLabel={t('commonClose')}
         onClose={() => setOpen(false)}
         testId="application-response-panel"
-        footer={
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={kind === '' || on === ''}
-            onClick={() => void save()}
-            data-testid="application-response-save"
-          >
-            {t('m6AppRespond')}
-          </Button>
-        }
       >
-        <div style={m6StackStyle}>
+        {/*
+          🔴 WALK 2 ROW 14 — THE ACT IS A FORM AND THE BUTTON WORKS.
+          It was a `SidePanel` FOOTER button reading `disabled={kind === '' || on === ''}`, which
+          is the emptiness check `required` states. ⛔ And the footer is not kept with a reason
+          bolted on: a footer renders OUTSIDE the panel's content region, so a form there cannot
+          wrap its own fields — and this panel's footer held nothing but that one button, so the
+          submit moves into the content and the panel's own head keeps «إغلاق».
+        */}
+        <ActForm
+          labels={{
+            kind: t('m6AppRespKind'),
+            respondedOn: t('m6AppRespOn'),
+          }}
+          onValidSubmit={() => void save()}
+          submitLabel={t('m6AppRespond')}
+          busy={busy}
+          style={m6StackStyle}
+          submitTestId="application-response-save"
+        >
           {error ? <p role="alert">{error}</p> : null}
-          <Field label={t('m6AppRespKind')}>
+          <Field label={t('m6AppRespKind')} name="kind" required>
             {(props) => (
               <Select
                 {...props}
+                name="kind"
+                required
                 value={kind}
                 onChange={(e) =>
                   setKind(e.target.value as 'ACCEPTED' | 'REFUSED' | '')
@@ -179,9 +189,11 @@ export function ApplicationStanding({
           </Field>
           <DateField
             label={t('m6AppRespOn')}
+            name="respondedOn"
             value={on}
             onChange={setOn}
             notFuture
+            required
             testId="application-response-on"
           />
           <label style={m6CheckLabelStyle}>
@@ -205,7 +217,7 @@ export function ApplicationStanding({
               />
             )}
           </Field>
-        </div>
+        </ActForm>
       </SidePanel>
     </div>
   );

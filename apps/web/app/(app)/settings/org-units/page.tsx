@@ -14,13 +14,16 @@ import {
   createDepartment,
   deactivateBranch,
   deactivateDepartment,
-  listBranches,
-  listDepartments,
+  listBranchesIncludingRetired,
+  listDepartmentsIncludingRetired,
+  reactivateBranch,
+  reactivateDepartment,
   renameBranch,
   renameDepartment,
   type OrgUnit,
 } from '../../../../lib/admin/user-admin-api';
 import {
+  Badge,
   Button,
   ConfirmButton,
   ErrorState,
@@ -128,12 +131,28 @@ export default function OrgUnitsPage() {
    */
   const load = useCallback(async () => {
     const { values, failures } = await loadIndependently([
+      /*
+       * 🔴 THE RETIRED UNITS ARE ASKED FOR — OWNER MESSAGE 79, AND WITHOUT THIS THERE IS NOTHING
+       * TO PUT A BUTTON ON.
+       *
+       * Both plain reads default to live-only, so a retired department vanished from the ONE
+       * screen that could bring it back and the only way back was a hand-written UPDATE. The api
+       * said so in its own words when the reactivate route shipped — «a retired unit vanished from
+       * the only screen that could show it» — and `user-admin-api.ts` then declared the two
+       * client helpers dead «until the design batch adds the control». This is that control.
+       *
+       * ⛔ `listDepartments`/`listBranches` ARE NOT WIDENED. Their own comment says why: the
+       * provisioning form and `/settings/users` call them, and a retired unit must never be
+       * OFFERED. This screen administers the register rather than picking from it, which is the
+       * one place the two sets legitimately differ — and `includeRetired` is gated on the same
+       * `.read` code, so no reader sees anything their code does not already admit.
+       */
       ...(canReadDept
         ? [
             {
               key: 'departments',
               label: t('commonListDepartments'),
-              load: listDepartments,
+              load: listDepartmentsIncludingRetired,
             },
           ]
         : []),
@@ -142,7 +161,7 @@ export default function OrgUnitsPage() {
             {
               key: 'branches',
               label: t('commonListBranches'),
-              load: listBranches,
+              load: listBranchesIncludingRetired,
             },
           ]
         : []),
@@ -368,6 +387,21 @@ export default function OrgUnitsPage() {
               {draft === undefined ? (
                 <span>
                   <bdi>{orgUnitDisplayName(u, language) ?? t('commonNameNotResolved')}</bdi>
+                  {/*
+                    ⚠️ THE MARK IS BESIDE THE NAME, NOT IN A THIRD COLUMN. The register has two
+                    columns and decision 199 item 17's ceiling is a screen and a half; a status
+                    column would be one word on every live row to carry a word on the few retired
+                    ones. ⛔ And it is not a colour alone: «معطّل» is the word, so the fact
+                    survives a reader who cannot tell the tones apart.
+                  */}
+                  {u.retiredAt !== null ? (
+                    <>
+                      {' '}
+                      <Badge tone="neutral" data-org-unit-retired={u.id}>
+                        {t('orgUnitRetiredBadge')}
+                      </Badge>
+                    </>
+                  ) : null}
                 </span>
               ) : (
                 <span style={orgUnitRenameFieldsStyle}>
@@ -475,7 +509,7 @@ export default function OrgUnitsPage() {
                 </Button>
               ) : null}
 
-              {can.retire ? (
+              {can.retire && u.retiredAt === null ? (
                 /* OWNER MESSAGE 65 §2 — retiring a branch or a department takes it out of
                    every picker in the office. ⚠️ `data-retire` is KEPT on the trigger: an e2e
                    finds the control by it, and a dialog in front must not move the hook. */
@@ -495,9 +529,44 @@ export default function OrgUnitsPage() {
                   cancelLabel={t('commonCancel')}
                   heading={t('commonConfirmHeading')}
                   body={u.name}
-                  irreversibleNote={t('commonIrreversible')}
+                  /*
+                   * 🔴 «لا يمكن التراجع عن هذا الإجراء.» IS GONE, AND REMOVING IT IS HALF OF THIS
+                   * REPAIR. The dialog told the reader the act could not be undone; the api has
+                   * carried `POST /:id/reactivate` since that route shipped, and the control
+                   * beside this one now exercises it. ⛔ A warning that is false is worse than no
+                   * warning: it is the reason an office would hand-write an UPDATE instead of
+                   * pressing the button two pixels away.
+                   */
                   testId="org-unit-retire"
                 />
+              ) : null}
+
+              {can.retire && u.retiredAt !== null ? (
+                /*
+                 * 🔴 OWNER MESSAGE 79 — THE WAY BACK. On `<kind>.deactivate`, which is the api's
+                 * own grain and its own stated reason: «retiring and un-retiring are one
+                 * capability, and a separate code would let an office grant the power to retire a
+                 * unit without the power to undo it». ⛔ So no permission is granted anywhere and
+                 * no new code exists — a reader who could retire this row can bring it back.
+                 *
+                 * ⚠️ AND IT IS NOT BEHIND A CONFIRMATION. `ConfirmButton` stands in front of a
+                 * loss; this act RESTORES a unit to the pickers and is itself undone by the
+                 * control it replaces.
+                 */
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  data-reactivate={u.id}
+                  onClick={() =>
+                    void run(async () => {
+                      if (kind === 'department') await reactivateDepartment(u.id);
+                      else await reactivateBranch(u.id);
+                    }, t('orgUnitReactivated'))
+                  }
+                >
+                  {t('orgUnitReactivate')}
+                </Button>
               ) : null}
               </Td>
             </Tr>

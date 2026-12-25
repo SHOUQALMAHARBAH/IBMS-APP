@@ -23,6 +23,8 @@ export const MODULE6 = {
     m6ConsentChannelFor: 'كيف أُخِذت الموافقة على {الشركة}؟',
     m6ConsentTextVersion: 'نصّ الموافقة: الإصدار {الإصدار}',
     m6ConsentRecord: 'سجّل الموافقة',
+    m6ConsentNeedBox: 'أكّد موافقة العميل على إرسال بياناته قبل تسجيلها.',
+    m6ConsentNeedChannel: 'اختر كيف أُخِذت الموافقة قبل تسجيلها.',
     m6ConsentGranted: 'وافق العميل في {التاريخ} · {القناة} · الإصدار {الإصدار}',
     m6ConsentMissing: 'لم يوافق العميل بعد على هذه الشركة.',
     m6ConsentRecordError: 'تعذّر تسجيل الموافقة.',
@@ -238,6 +240,10 @@ export const MODULE6 = {
     m6ConsentChannelFor: 'How was the consent for {الشركة} obtained?',
     m6ConsentTextVersion: 'Consent text: version {الإصدار}',
     m6ConsentRecord: 'Record the consent',
+    m6ConsentNeedBox:
+      "Confirm the customer's consent to sending his data before recording it.",
+    m6ConsentNeedChannel:
+      'Choose how the consent was obtained before recording it.',
     m6ConsentGranted: 'Agreed on {التاريخ} · {القناة} · version {الإصدار}',
     m6ConsentMissing: 'The customer has not agreed to this company yet.',
     m6ConsentRecordError: 'Could not record the consent.',

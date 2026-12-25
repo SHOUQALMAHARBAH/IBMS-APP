@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { notifyClaim } from '../../lib/claim/claim-api';
 /*
  * ⛔ `ApiError` IS NO LONGER IMPORTED HERE, AND THAT IS THE POINT — OWNER DECISION 172.
@@ -22,6 +23,7 @@ import {
 import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, todayForDateInput } from '../ui/Field';
+import { useFieldError } from '../ui/form-errors';
 import { DateInput } from '../../components/ui';
 
 /**
@@ -71,6 +73,64 @@ interface Props {
    * form clears — the same reason `ClaimCard` takes a promise-returning `onDone` rather than a void one.
    */
   onDone: () => Promise<void>;
+}
+
+/**
+ * 🔴 A HAND-ROLLED BOX THAT CLAIMS ITS OWN NAME — OWNER MESSAGE 79, AND HER RULING IS «تحت الخانة
+ * الغلط نفسها» (decisions 172 #3 and 176).
+ *
+ * Walk 2 row 14 made this form an `ActForm`, so the BROWSER refuses a future loss date before the
+ * request leaves and the server's 422 — which used to carry decision 172's sentence #20 into this
+ * box's own `FieldError` — never arrives. The sentence was still hers and still reached the
+ * reader; it reached them in `Form`'s FORM-LEVEL note, because `Form` renders the sentences no
+ * `Field` claimed, and these three boxes are hand-rolled `<label>` + control pairs that claim
+ * nothing. ⟶ Her ruling is about the PLACEMENT, so the placement is what this fixes.
+ *
+ * ⛔ AND IT IS NOT `Field`. That was tried in the row-14 pass and reverted, for a reason that has
+ * not changed: `Field` mints its own `useId`, so `#claim-loss-date`, `#claim-cause` and
+ * `#claim-estimate` — which three fixture tests and the api's own 422 wiring name — would all
+ * become generated ids, and `getByLabel('تاريخ وقوع الخسارة')` would point at a different element
+ * than `aria-describedby` does. ⟶ This claims the name the way `Field` does, through
+ * `useFieldError`, and keeps every id the screen already published.
+ *
+ * ⚠️ THE SERVER STILL WINS, with no branch here: `ActForm` hands `serverError` to `Form`, and
+ * `useFieldError`'s own precedence returns the server's sentence over the browser's. So the 422
+ * path (`policies.spec.ts`'s decision-176 test) renders exactly what it rendered before.
+ *
+ * ⚠️ AND THE SUMMARY LINE IS UNTOUCHED. Registration empties `Form`'s ORPHAN note, which is a
+ * different element from the summary — the summary appears from the SECOND failing field
+ * (decision 176) and does not care who claimed what.
+ */
+function ClaimedBox({
+  id,
+  name,
+  label,
+  children,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  children: (wiring: {
+    id: string;
+    name: string;
+    'aria-invalid': boolean;
+    'aria-describedby': string | undefined;
+  }) => ReactNode;
+}) {
+  const sentence = useFieldError(name);
+  const errorId = `${id}-error`;
+  return (
+    <div style={quoteFieldStyle}>
+      <label htmlFor={id}>{label}</label>
+      {children({
+        id,
+        name,
+        'aria-invalid': Boolean(sentence),
+        'aria-describedby': sentence ? errorId : undefined,
+      })}
+      {sentence ? <FieldError id={errorId}>{sentence}</FieldError> : null}
+    </div>
+  );
 }
 
 export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
@@ -229,26 +289,23 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
           submitTestId="claim-notify-submit"
         >
           <strong>{t('claimNotifyButton')}</strong>
-          <div style={quoteFieldStyle}>
-            <label htmlFor="claim-loss-date">
-              {t('claimLossDueDateLabel')}
-            </label>
-            <DateInput
-              id="claim-loss-date"
-              /* 🔴 WALK 2 ROW 14 — the requirement is HERE now, where the browser reads it. */
-              name="lossDate"
-              required
-              value={lossDate}
-              onChange={(ev) => setLossDate(ev.target.value)}
-              max={todayForDateInput()}
-              boundsLabel={t('claimLossDueDateLabel')}
-              aria-invalid={Boolean(fieldErrorsByName['lossDate'])}
-              aria-describedby={fieldErrorsByName['lossDate'] ? 'claim-loss-date-error' : undefined}
-            />
-            {fieldErrorsByName['lossDate'] ? (
-              <FieldError id="claim-loss-date-error">{fieldErrorsByName['lossDate']}</FieldError>
-            ) : null}
-          </div>
+          <ClaimedBox
+            id="claim-loss-date"
+            name="lossDate"
+            label={t('claimLossDueDateLabel')}
+          >
+            {(wiring) => (
+              <DateInput
+                {...wiring}
+                /* 🔴 WALK 2 ROW 14 — the requirement is HERE, where the browser reads it. */
+                required
+                value={lossDate}
+                onChange={(ev) => setLossDate(ev.target.value)}
+                max={todayForDateInput()}
+                boundsLabel={t('claimLossDueDateLabel')}
+              />
+            )}
+          </ClaimedBox>
           {/*
             🔴 MESSAGE 74 ROW 7g — THE CATEGORY IS BESIDE THE NARRATIVE, NOT INSTEAD OF IT.
 
@@ -284,26 +341,25 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               />
             </div>
           ) : null}
-          <div style={quoteFieldStyle}>
-            <label htmlFor="claim-cause">{t('claimCauseOfLossLabel')}</label>
-            <input
-              id="claim-cause"
-              name="causeOfLoss"
-              required
-              /* ⚠️ THE SAME FLOOR THE BUTTON USED — three characters — stated as a constraint the
-                 browser enforces rather than as an expression only the button could see. */
-              minLength={3}
-              maxLength={2000}
-              dir="auto"
-              value={causeOfLoss}
-              onChange={(ev) => setCauseOfLoss(ev.target.value)}
-              aria-invalid={Boolean(fieldErrorsByName['causeOfLoss'])}
-              aria-describedby={fieldErrorsByName['causeOfLoss'] ? 'claim-cause-error' : undefined}
-            />
-            {fieldErrorsByName['causeOfLoss'] ? (
-              <FieldError id="claim-cause-error">{fieldErrorsByName['causeOfLoss']}</FieldError>
-            ) : null}
-          </div>
+          <ClaimedBox
+            id="claim-cause"
+            name="causeOfLoss"
+            label={t('claimCauseOfLossLabel')}
+          >
+            {(wiring) => (
+              <input
+                {...wiring}
+                required
+                /* ⚠️ THE SAME FLOOR THE BUTTON USED — three characters — stated as a constraint
+                   the browser enforces rather than as an expression only the button could see. */
+                minLength={3}
+                maxLength={2000}
+                dir="auto"
+                value={causeOfLoss}
+                onChange={(ev) => setCauseOfLoss(ev.target.value)}
+              />
+            )}
+          </ClaimedBox>
           <div style={quoteFieldStyle}>
             <label htmlFor="claim-location">{t('claimLocationLabel')}</label>
             <input
@@ -319,25 +375,22 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               <FieldError id="claim-location-error">{fieldErrorsByName['lossLocation']}</FieldError>
             ) : null}
           </div>
-          <div style={quoteFieldStyle}>
-            <label htmlFor="claim-estimate">
-              {t('claimEstimatedLossLabel')}
-            </label>
-            <input
-              id="claim-estimate"
-              name="estimatedLoss"
-              required
-              inputMode="decimal"
-              /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
-              value={estimatedLoss}
-              onChange={(ev) => setEstimatedLoss(ev.target.value)}
-              aria-invalid={Boolean(fieldErrorsByName['estimatedLoss'])}
-              aria-describedby={fieldErrorsByName['estimatedLoss'] ? 'claim-estimate-error' : undefined}
-            />
-            {fieldErrorsByName['estimatedLoss'] ? (
-              <FieldError id="claim-estimate-error">{fieldErrorsByName['estimatedLoss']}</FieldError>
-            ) : null}
-          </div>
+          <ClaimedBox
+            id="claim-estimate"
+            name="estimatedLoss"
+            label={t('claimEstimatedLossLabel')}
+          >
+            {(wiring) => (
+              <input
+                {...wiring}
+                required
+                inputMode="decimal"
+                /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
+                value={estimatedLoss}
+                onChange={(ev) => setEstimatedLoss(ev.target.value)}
+              />
+            )}
+          </ClaimedBox>
           <label style={{ display: 'flex', gap: '0.5rem', margin: '0.5rem 0' }}>
             <input
               type="checkbox"

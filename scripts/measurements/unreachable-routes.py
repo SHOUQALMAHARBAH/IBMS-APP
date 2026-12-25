@@ -640,7 +640,12 @@ UNREACHED_BY_PATH_BUDGET = 12
 # verb-agnostic, so a route reads as addressed whenever ANY verb on its path is called live —
 # `PATCH /insurers/:id` is hidden here by `GET /insurers/:id` and is visible only in the sibling.
 # So this number is the WEAKER of the two and must not be read as the size of the class.
-DEAD_ONLY_BY_PATH_BUDGET = 9
+# 9 -> 7 IN MESSAGE 79, lowered in the commit that earned it. `/settings/org-units` grew the
+# control that brings a retired department or branch back, so `POST /admin/departments/:id/reactivate`
+# and its branch sibling stop being addressed-only-from-a-dead-helper. ⚠️ AND THOSE TWO HELPERS SAID
+# SO THEMSELVES — `user-admin-api.ts` declared them dead «until the design batch adds the control»
+# and named this very budget as the reason they exist at all. ⛔ A ratchet may only FALL.
+DEAD_ONLY_BY_PATH_BUDGET = 7
 # 11 -> 10 in the same move. `provider.controller.ts` leaves the list entirely, which is also the
 # controller whose TWO `@Controller` prefixes failure mode 6 collapsed into one — so the file that
 # produced both of this measurement's known defects is the file both fixes remove from the findings.

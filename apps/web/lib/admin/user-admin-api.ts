@@ -249,7 +249,19 @@ export function deactivateBranch(id: string): Promise<OrgUnit> {
 /**
  * Brings a retired unit back, on the same permission as retiring it.
  *
- * ## THESE TWO HELPERS HAVE NO CALLER YET, AND THAT IS A DECLARED STATE RATHER THAN AN OVERSIGHT
+ * ## 🔴 CORRECTED IN MESSAGE 79 — THE CONTROL EXISTS NOW, AND THE PARAGRAPH BELOW IS KEPT
+ *
+ * The heading that stood here read **«THESE TWO HELPERS HAVE NO CALLER YET, AND THAT IS A DECLARED
+ * STATE RATHER THAN AN OVERSIGHT»**, and every clause of it was true when written. It is kept below
+ * because it is the record of WHY these two were written before the button, and because its last
+ * line is an instruction that still binds whoever next reads a dead-helper report.
+ *
+ * What has changed: `/settings/org-units` grew the control, and the four helpers — these two and
+ * the two `…IncludingRetired` reads beside them — are all called from it. ⟶ The two route budgets
+ * fell with it, in the commit that earned the fall: **9 → 7** by path and **17 → 15** by verb, both
+ * gated in both directions, so neither figure could move in silence.
+ *
+ * ## THE ORIGINAL PARAGRAPH, UNCHANGED
  *
  * The reactivate control is the design batch's — a screen gets opened once — so what exists here
  * today is the api, this client, and no button. Written down because it is the one arrangement that
@@ -272,6 +284,8 @@ export function deactivateBranch(id: string): Promise<OrgUnit> {
  *
  * So: when the design batch adds the control, all four stop being dead and that report drops back to
  * 17. **Do not delete them to quieten `dead-client-helpers.py`** — that re-breaks the route gate.
+ *
+ * ⚠️ AND THAT LAST PREDICTION WAS RIGHT: the report reads 17 again with the control in place.
  */
 export function reactivateDepartment(id: string): Promise<OrgUnit> {
   return apiPost(`/admin/departments/${encodeURIComponent(id)}/reactivate`, {});

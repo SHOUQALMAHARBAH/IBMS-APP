@@ -27,6 +27,7 @@ import {
   type QuotationLetter,
 } from '../../lib/rfq/module-6-api';
 import { Badge, Button, Field, SidePanel, TextInput } from '../ui';
+import { ActForm } from '../ui/ActForm';
 import { DateField } from '../ui/DateField';
 import { ApplicationStanding } from './ApplicationStanding';
 import {
@@ -364,22 +365,26 @@ export function PlacementFollowUpSection({
         closeLabel={t('commonClose')}
         onClose={() => setAppOpen(false)}
         testId="application-record-panel"
-        footer={
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={receivedOn === ''}
-            onClick={() => void saveApplication()}
-            data-testid="application-record-save"
-          >
-            {t('m6AppRecord')}
-          </Button>
-        }
       >
-        <div style={m6StackStyle}>
+        {/*
+          🔴 WALK 2 ROW 14 — and this one was the clearest case of the pattern in module 6:
+          the date box ALREADY carried `required`, so the footer button's `disabled={receivedOn
+          === ''}` was refusing exactly what the browser was standing by to word. ⟶ The act is a
+          form, the submit is inside the content (a `SidePanel` footer renders outside it, so a
+          form there cannot wrap its own fields), and the panel's head keeps «إغلاق».
+        */}
+        <ActForm
+          labels={{ receivedByInsurerOn: t('m6AppReceivedOn') }}
+          onValidSubmit={() => void saveApplication()}
+          submitLabel={t('m6AppRecord')}
+          busy={busy}
+          style={m6StackStyle}
+          submitTestId="application-record-save"
+        >
           {error ? <p role="alert">{error}</p> : null}
           <DateField
             label={t('m6AppReceivedOn')}
+            name="receivedByInsurerOn"
             value={receivedOn}
             onChange={setReceivedOn}
             notFuture
@@ -397,7 +402,7 @@ export function PlacementFollowUpSection({
               />
             )}
           </Field>
-        </div>
+        </ActForm>
       </SidePanel>
 
       <SidePanel
@@ -406,19 +411,26 @@ export function PlacementFollowUpSection({
         closeLabel={t('commonClose')}
         onClose={() => setCnOpen(false)}
         testId="cover-note-panel"
-        footer={
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={cnStarts === '' || cnEnds === '' || cnFile === null}
-            onClick={() => void saveCoverNote()}
-            data-testid="cover-note-save"
-          >
-            {t('m6CnRecord')}
-          </Button>
-        }
       >
-        <div style={m6StackStyle}>
+        {/*
+          🔴 WALK 2 ROW 14 — three of the four boxes were the button's own validation.
+          ⚠️ AND THE FILE IS ONE OF THEM: `required` on `<input type="file">` is a real browser
+          constraint and names the box the same way, so `cnFile === null` leaves `disabled` with
+          the other two. ⛔ The stamped file is not optional — the api refuses a cover note
+          without it — so this is a constraint and not a courtesy.
+        */}
+        <ActForm
+          labels={{
+            startsAt: t('m6CnStarts'),
+            endsAt: t('m6CnEnds'),
+            coverNoteFile: t('m6CnFile'),
+          }}
+          onValidSubmit={() => void saveCoverNote()}
+          submitLabel={t('m6CnRecord')}
+          busy={busy}
+          style={m6StackStyle}
+          submitTestId="cover-note-save"
+        >
           {error ? <p role="alert">{error}</p> : null}
           <Field label={t('m6CnNumber')}>
             {(props) => (
@@ -431,40 +443,46 @@ export function PlacementFollowUpSection({
               />
             )}
           </Field>
-          <Field label={t('m6CnStarts')}>
+          <Field label={t('m6CnStarts')} name="startsAt" required>
             {(props) => (
               <TextInput
                 {...props}
+                name="startsAt"
                 type="datetime-local"
+                required
                 value={cnStarts}
                 onChange={(e) => setCnStarts(e.target.value)}
                 data-testid="cover-note-starts"
               />
             )}
           </Field>
-          <Field label={t('m6CnEnds')}>
+          <Field label={t('m6CnEnds')} name="endsAt" required>
             {(props) => (
               <TextInput
                 {...props}
+                name="endsAt"
                 type="datetime-local"
+                required
                 value={cnEnds}
                 onChange={(e) => setCnEnds(e.target.value)}
                 data-testid="cover-note-ends"
               />
             )}
           </Field>
-          <Field label={t('m6CnFile')}>
+          <Field label={t('m6CnFile')} name="coverNoteFile" required>
             {(props) => (
               <TextInput
                 {...props}
+                name="coverNoteFile"
                 type="file"
+                required
                 accept="application/pdf,image/png,image/jpeg"
                 onChange={(e) => setCnFile(e.target.files?.[0] ?? null)}
                 data-testid="cover-note-file"
               />
             )}
           </Field>
-        </div>
+        </ActForm>
       </SidePanel>
     </section>
   );
