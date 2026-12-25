@@ -37,6 +37,7 @@ import {
 } from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, Hint } from '../ui/Field';
+import { ActForm } from '../ui/ActForm';
 import { PickList } from '../ui/PickList';
 import { Note } from '../ui';
 import {
@@ -660,7 +661,25 @@ export function QuotationsSection({
            (`quotation.negotiate`). Gating it on either code alone would hide one of the two jobs
            from somebody entitled to do it. */}
       {(mode === 'capture' ? canCaptureQuotation : canNegotiateQuotation) ? (
-        <div style={{ marginTop: '1.5rem', maxWidth: '40rem' }}>
+        <ActForm
+          /*
+           * ⚠️ NO `serverError` HERE, AND THAT IS NOT AN OMISSION. This screen renders the
+           * 422's sentences itself, under each box, from `fieldErrorsByName` — and `serverError`
+           * is read only by `useFieldError`, which only a `Field` child calls. Passing it would be
+           * a dead prop, and wiring it would put the same sentence on the screen twice (153/1).
+           */
+          labels={fieldLabels}
+          onValidSubmit={() => void submit()}
+          submitLabel={
+            mode === 'capture'
+              ? t('quoteCaptureQuoteButton')
+              : t('quoteSaveNewVersionButton')
+          }
+          busyLabel={t('quoteSavingButton')}
+          busy={busy}
+          style={{ marginTop: '1.5rem', maxWidth: '40rem' }}
+          submitTestId="quotation-save"
+        >
           <strong>
             {mode === 'capture'
               ? t('quoteCaptureHeading')
@@ -721,6 +740,8 @@ export function QuotationsSection({
               <label htmlFor="quote-premium">{t('quotePremiumLabel')}</label>
               <input
                 id="quote-premium"
+                name="premium"
+                required
                 value={form.premium}
                 inputMode="decimal"
                 /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as the VALUE, not as a hint: the coordinator read Â«193712.000Â» as a filled figure and compared an issued policy against it. `check:numeric-placeholders` holds this at zero. */
@@ -991,19 +1012,7 @@ export function QuotationsSection({
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={busy || form.premium.trim().length === 0}
-            style={{ ...buttonStyle, width: 'auto' }}
-            onClick={() => void submit()}
-          >
-            {busy
-              ? t('quoteSavingButton')
-              : mode === 'capture'
-                ? t('quoteCaptureQuoteButton')
-                : t('quoteSaveNewVersionButton')}
-          </button>
-        </div>
+        </ActForm>
       ) : null}
     </section>
   );

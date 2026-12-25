@@ -14,6 +14,8 @@ import { assembleInsuranceProgram } from '../../../../lib/insurance-program/insu
 import { ApiError } from '../../../../lib/auth/api-client';
 import { buttonStyle, errorStyle } from '../../../../components/auth/auth-form.styles';
 import {
+  Button,
+  ActForm,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -129,14 +131,34 @@ function AssembleFlow() {
         {t('iprognIntro')}
       </p>
 
-      <button
+      {/*
+        🔴 WALK 2 ROW 14 — «زرّ معطَّل بشكل زرّ شغّال، وبلا سبب … والنمط عام».
+
+        ⛔ THIS ONE IS NOT AN `ActForm` AND HAS NO FIELD TO MAKE `required`: it is disabled
+        because of a STATE — the assessment is not approved, or it recommends no coverage line —
+        which is the case her row carves out («a missing permission or a finished state»). ⟶ It
+        keeps `disabled` and SAYS which of the two, as a `Button` rather than a raw `<button>`,
+        so the sentence is reachable and the inert shape is actually painted.
+
+        ⛔ NO ARABIC IS WRITTEN. `iprognNoLines` («لا يوصي تقييم الاحتياجات هذا بأي فروع تغطية — لا
+        شيء لتجميعه.») and `iprognOnlyApproved` + `iprognApprovedWord` are this screen's own
+        shipped sentences, already printed above the button for the same two facts.
+      */}
+      <Button
         type="button"
         disabled={busy || !isApproved || assessment.recommendedCoverageLines.length === 0}
-        style={buttonStyle}
+        disabledReason={
+          !isApproved
+            ? `${t('iprognOnlyApproved')} ${t('iprognApprovedWord')}.`
+            : assessment.recommendedCoverageLines.length === 0
+              ? t('iprognNoLines')
+              : undefined
+        }
         onClick={() => void handleAssemble()}
+        data-testid="assemble-program"
       >
         {busy ? t('iprognAssembling') : t('iprognAssembleButton')}
-      </button>
+      </Button>
 
       {assembleError ? (
         <ErrorState title={assembleError} />

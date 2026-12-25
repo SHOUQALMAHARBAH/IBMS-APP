@@ -164,7 +164,49 @@ export default function ClaimDetailPage() {
                 })
           }
           status={null}
-          facts={[]}
+          /*
+           * 🔴 WALK 2 ROW 15 — «سجل المطالبة لا يسمّي العميل ولا رقم الوثيقة (البند ٢٧ يطلبه)».
+           *
+           * Both have been on the wire since §W4 gave `Claim` its `customerLegalName` and
+           * `policyNumber`, and this board passed `facts={[]}` — so a claims officer reading a
+           * claim could see its number, its loss date and its stage, and not WHOSE claim it was or
+           * which policy it was made under. ⛔ Those are the two facts the record exists to be
+           * about.
+           *
+           * ⛔ BOTH LABELS ARE SHIPPED (`poldCustomer`, `poldPolicyNumber`) and both come from
+           * `/policies/[id]`, which is the screen a reader moves between — so the same two facts
+           * are named the same way on both.
+           *
+           * ⚠️ A FACT IS OMITTED RATHER THAN SHOWN EMPTY. A claim notified but not yet registered
+           * can legitimately have no policy number; a row reading «رقم الوثيقة —» claims the field
+           * exists and is blank, and `RecordPage`'s own facts row is a list of what IS known.
+           */
+          facts={[
+            ...(claim.customerLegalName
+              ? [
+                  {
+                    label: t('poldCustomer'),
+                    value: (
+                      <bdi data-claim-customer={claim.customerLegalName}>
+                        {claim.customerLegalName}
+                      </bdi>
+                    ),
+                  },
+                ]
+              : []),
+            ...(claim.policyNumber
+              ? [
+                  {
+                    label: t('poldPolicyNumber'),
+                    value: (
+                      <bdi data-claim-policy-number={claim.policyNumber}>
+                        {claim.policyNumber}
+                      </bdi>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
           primaryAction={null}
           /* Owner decision 41 — this claim's state history, without a pasted uuid. Renders
              nothing without `workflow-history.read`. ⚠️ It loses its own margin `<p>`: the

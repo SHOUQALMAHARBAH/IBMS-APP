@@ -4,6 +4,7 @@ import {
   ErrorState,
   Field,
   FilterBar,
+  KeyValue,
   SidePanel,
   TextInput,
   /* 🔴 WALK FINDING F3 — owner decision 164 ruling 1's confirmation, adopted here. */
@@ -292,7 +293,21 @@ export default function InvoicesPage() {
         */}
       <ListPage
         title={t('invHeading')}
-        above={actionError ? <ErrorState title={actionError} /> : null}
+        /*
+         * 🔴 WALK 2 ROW 19 — THE REFUSAL GOES WHERE THE READER IS.
+         *
+         * This is the LIST's error slot, and it is the right place for a refusal of an act done
+         * FROM the list. ⛔ It is the wrong place for one done inside the receipt panel: that
+         * panel dims the page behind it, so «الرصيد المتبقي…» was rendered, correctly worded,
+         * where it could not be read. ⟶ While the panel is open the sentence goes to the panel
+         * (see its `error` prop below) and this slot stands down, so one refusal is never in two
+         * places at once.
+         */
+        above={
+          actionError && collectingInvoice === null ? (
+            <ErrorState title={actionError} />
+          ) : null
+        }
         createAction={null}
         list={{
           testId: 'invoices',
@@ -450,8 +465,53 @@ export default function InvoicesPage() {
           onClose={() => setCollectingId(null)}
           heading={t('invRecordReceiptButton')}
           closeLabel={t('commonClose')}
+          /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that caused it. */
+          error={actionError}
           testId={`receipt-panel-${collectingInvoice.id}`}
         >
+          {/*
+            🔴 WALK 2 ROW 21 — «لوحة «تسجيل قبض» لا تقول لأي عميل ولا أي وثيقة».
+
+            The panel opens from a row and covers the row: the invoice it is about is behind the
+            scrim. ⛔ A receipt is money against ONE customer's ONE policy, and a reader who has
+            scrolled a book-wide list has no way back to check which without closing the panel.
+
+            ⛔ BOTH LABELS ARE SHIPPED and both are `/policies/[id]`'s, which is the pairing the
+            claim record now uses too — one vocabulary for «whose» and «which policy» across the
+            three screens that ask it.
+
+            ⚠️ THE POLICY LINE IS OMITTED RATHER THAN DASHED when there is none: `Invoice.policyId`
+            is nullable and a policy's number is null until the insurer issues one, so «رقم
+            الوثيقة —» would assert a field that is genuinely absent.
+          */}
+          <KeyValue
+            rows={[
+              {
+                term: t('poldCustomer'),
+                value: (
+                  <bdi data-receipt-customer={collectingInvoice.customerLegalName}>
+                    {collectingInvoice.customerLegalName}
+                  </bdi>
+                ),
+              },
+              ...(collectingInvoice.policyNumber
+                ? [
+                    {
+                      term: t('poldPolicyNumber'),
+                      value: (
+                        <bdi
+                          data-receipt-policy-number={
+                            collectingInvoice.policyNumber
+                          }
+                        >
+                          {collectingInvoice.policyNumber}
+                        </bdi>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
           <InvoiceCollectionControls
             invoice={collectingInvoice}
             canRecordReceipt={canRecordReceipt}

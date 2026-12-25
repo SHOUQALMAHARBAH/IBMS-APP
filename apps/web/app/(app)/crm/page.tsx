@@ -21,6 +21,7 @@ import {
   errorStyle,
 } from '../../../components/auth/auth-form.styles';
 import {
+  ActForm,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -292,8 +293,26 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
       onSelectTab={(key) => setTab(key)}
       tabStripLabel={view?.customer.legalName ?? t('crmHeading')}
     >
+      {/*
+        🔴 WALK 2 ROW 14 — `Field required` DRAWS THE MARK; ONLY A FORM ENFORCES IT.
+        The three fields below already carried `required`, and the button carried the emptiness —
+        so the mark was drawn and nothing read it. ⟶ `ActForm`: the button works, «الخانة»
+        earns «{الخانة} مطلوبة.» under its own box, and focus goes to it.
+      */}
       {tab === 'log' && canLog ? (
-        <div style={crmPanelStyle}>
+        <ActForm
+          labels={{
+            channel: t('crmChannelLabel'),
+            summary: t('crmWhatHappened'),
+            occurredAt: t('crmWhenOptional'),
+          }}
+          onValidSubmit={() => void submit()}
+          submitLabel={t('crmLogButton')}
+          busyLabel={t('crmLogging')}
+          busy={submitting}
+          style={crmPanelStyle}
+          submitTestId="crm-log-interaction"
+        >
           <Field label={t('crmChannelLabel')} name="channel">
             {(p) => (
               <Select
@@ -315,6 +334,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
               <TextInput
                 {...p}
                 name="summary"
+                required
                 dir="auto"
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
@@ -333,13 +353,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
               />
             )}
           </Field>
-          <Button
-            disabled={submitting || summary.trim().length === 0}
-            onClick={() => void submit()}
-          >
-            {submitting ? t('crmLogging') : t('crmLogButton')}
-          </Button>
-        </div>
+        </ActForm>
       ) : view ? (
         <TimelineList view={view} />
       ) : (

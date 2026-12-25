@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ActForm } from '../ui/ActForm';
 import {
   captureClientDecision,
   listClientDecisionsForOpportunity,
@@ -239,7 +240,16 @@ export function ClientDecisionSection({
           </p>
         </div>
       ) : canCapture ? (
-        <div style={{ marginTop: '1rem', maxWidth: '36rem' }}>
+        /* 🔴 WALK 2 ROW 14 — a raw silent submit on the record of the client's own decision. */
+        <ActForm
+          labels={{ evidenceRef: t('cdEvidenceRefLabel') }}
+          onValidSubmit={() => void submit()}
+          submitLabel={t('cdRecordButton')}
+          busyLabel={t('cdRecordingButton')}
+          busy={busy}
+          style={{ marginTop: '1rem', maxWidth: '36rem' }}
+          submitTestId="client-decision-record"
+        >
           {formError ? (
             <p role="alert" style={errorStyle}>
               {formError}
@@ -279,6 +289,11 @@ export function ClientDecisionSection({
             <label htmlFor="cd-evidence-ref">{t('cdEvidenceRefLabel')}</label>
             <input
               id="cd-evidence-ref"
+              name="evidenceRef"
+              required
+              /* ⚠️ THE SAME TWO-CHARACTER FLOOR THE BUTTON USED, stated where the browser reads
+                 it — walk 2 row 14. */
+              minLength={2}
               value={evidenceRef}
               maxLength={500}
               placeholder={t('cdEvidenceRefPlaceholder')}
@@ -295,15 +310,7 @@ export function ClientDecisionSection({
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
-          <button
-            type="button"
-            disabled={busy || evidenceRef.trim().length < 2}
-            style={{ ...buttonStyle, width: 'auto' }}
-            onClick={() => void submit()}
-          >
-            {busy ? t('cdRecordingButton') : t('cdRecordButton')}
-          </button>
-        </div>
+        </ActForm>
       ) : (
         <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
           {t('cdNoneYet')}

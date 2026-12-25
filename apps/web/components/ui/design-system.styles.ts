@@ -425,6 +425,68 @@ export const queueList: CSSProperties = {
 
 export const queueItem: CSSProperties = { display: 'grid', minWidth: 0 };
 
+/* ---------------------------------------------------------------------------------------
+ * 🔴 THE RECORDS A WORK ROW COUNTED — WALK 2 ROWS 25 AND 35
+ * -------------------------------------------------------------------------------------
+ *
+ * «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة». The disclosure sits
+ * UNDER the row's anchor (a `<details>` inside one would be invalid HTML), so these five
+ * declarations are about a block that reads as part of the card above it rather than as a second
+ * card.
+ *
+ * ⚠️ NAMED CONSTANTS and not styles at the call site: `check:inline-styles` holds a primitive
+ * budget that may only FALL.
+ */
+/**
+ * 🔴 SEVERAL ACTS OVER ONE SET OF FIELDS — `ActForm`'s multi-submit row.
+ *
+ * `ClaimCard`'s adjuster stamps are the shape: «سجِّل المعاينة» and «سجِّل التحرّي» share one
+ * completion-date box. ⚠️ `flexWrap` because two or three act words in Arabic can exceed a panel's
+ * width, and walk pattern ن٤'s lesson is that a wrap which fires UNCONDITIONALLY is the defect —
+ * here the row has no `width: 100%` child, so it wraps only when it genuinely must.
+ */
+export const actFormSubmits: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-2)',
+  flexWrap: 'wrap',
+};
+
+export const queueRecords: CSSProperties = {
+  /* Inset to the row's own inline padding, so the list hangs under the subject rather than under
+     the card's edge. */
+  padding: '0 var(--space-5) var(--space-3)',
+  marginBlockStart: 'calc(var(--space-2) * -1)',
+};
+
+export const queueRecordsSummary: CSSProperties = {
+  cursor: 'pointer',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+  paddingBlock: 'var(--space-1)',
+};
+
+export const queueRecordList: CSSProperties = {
+  listStyle: 'none',
+  margin: 'var(--space-1) 0 0',
+  padding: 0,
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+export const queueRecordLink: CSSProperties = {
+  display: 'block',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-brand)',
+  textDecoration: 'underline',
+  /* A finger target: the rows above are 2.75rem and these must not be the one list that needs a
+     mouse. */
+  paddingBlock: 'var(--space-1)',
+};
+
+export const queueRecordSubtitle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+};
+
 const QUEUE_ROW: CSSProperties = {
   display: 'grid',
   /*
@@ -723,6 +785,26 @@ export const sidePanelFooter: CSSProperties = {
   borderBlockStart: '1px solid var(--border-subtle)',
   background: 'var(--surface-sunken)',
   flexWrap: 'wrap',
+};
+
+/**
+ * 🔴 A REFUSAL INSIDE THE PANEL — WALK 2 ROW 19.
+ *
+ * The receipt refusal was rendered on the PAGE, behind `panelScrim`, where the reader could not
+ * read it. It belongs at the top of the panel's own content.
+ *
+ * ⚠️ IT PAINTS BOTH A GROUND AND AN INK, rather than colouring text on the panel's surface:
+ * `token-contrast.py` governs the pair, and a danger-coloured sentence on a card surface is the
+ * pairing this repository has already had to re-derive once.
+ */
+export const sidePanelError: CSSProperties = {
+  margin: '0 0 var(--space-3)',
+  padding: 'var(--space-2) var(--space-3)',
+  borderRadius: 'var(--radius-md)',
+  border: '1px solid var(--danger-border)',
+  background: 'var(--danger-bg)',
+  color: 'var(--danger-ink)',
+  fontSize: 'var(--text-sm)',
 };
 
 /* ---------------------------------------------------------------------------------------

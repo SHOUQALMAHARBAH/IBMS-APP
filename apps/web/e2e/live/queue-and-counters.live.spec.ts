@@ -178,9 +178,15 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
 
     /* ⛔ AND EXACTLY ONE OF THEM IS WHERE THE CLAIM IS. A bar with two «current» boxes, or none,
        is a bar that cannot be read. */
+    /*
+     * 🔴 THE `data-step-state` HALF WAS DEAD — `check:live-locator-exists` found it.
+     * `Stepper` carries `data-node`, `data-join`, `data-step-count` and `data-step-note`, and it
+     * marks the current step with `aria-current` alone. ⚠️ Nothing failed, because the comma made
+     * it an ALTERNATIVE and the second half matched — so a selector that could never match hid
+     * inside one that could, and would have gone on hiding there.
+     */
     const current = page.locator(
-      '[data-testid^="claim-journey-"][data-step-state="current"], ' +
-        '[data-testid^="claim-journey-"][aria-current]',
+      '[data-testid^="claim-journey-"][aria-current]',
     );
     test.info().annotations.push({
       type: 'note',

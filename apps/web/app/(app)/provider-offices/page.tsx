@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ActForm,
   ErrorState,
   Form,
   /* 🔴 WALK FINDING O7, ن١ half — the standing form opened below the table, out of view. */
@@ -933,34 +934,43 @@ export default function ProviderOfficesPage() {
           closeLabel={t('commonClose')}
           testId={`standing-panel-${standingFor.subdomain}`}
         >
-          <div data-standing-form={standingFor.subdomain}>
+          {/*
+            🔴 WALK 2 ROW 14 — a raw `<button disabled={…short reason…}>` on the one act that
+            closes an office. ⟶ `ActForm`: the button works, the box earns «{الخانة} مطلوبة.»
+            and the `ORGANIZATION_STANDING_REASON_MIN_LENGTH` floor moves to `minLength`, where
+            the browser reads it.
+          */}
+          <ActForm
+            labels={{ reason: t('commonReasonLabel') }}
+            onValidSubmit={() => void submitStanding()}
+            submitLabel={
+              standingFor.act === 'deactivate'
+                ? t('providerOfficesDeactivate')
+                : t('providerOfficesReactivate')
+            }
+            busy={standingBusy}
+            data-standing-form={standingFor.subdomain}
+            submitTestId={`standing-submit-${standingFor.subdomain}`}
+            /* ⛔ THE SHIPPED HOOK, KEPT — see `ActForm.submitAttributes`. Two live acts name
+               `data-standing-submit`, and it belonged to the raw button this conversion removed. */
+            submitAttributes={{ 'data-standing-submit': standingFor.subdomain }}
+          >
             <p>
               <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
             </p>
             <textarea
               id="standing-reason"
               data-standing-reason=""
+              name="reason"
+              required
+              minLength={ORGANIZATION_STANDING_REASON_MIN_LENGTH}
               rows={3}
               value={standingReason}
               onChange={(e) => setStandingReason(e.target.value)}
             />
             <p>{t('providerOfficesStandingReasonHint')}</p>
             {standingError ? <ErrorState title={standingError} /> : null}
-            <button
-              type="button"
-              data-standing-submit={standingFor.subdomain}
-              disabled={
-                standingBusy ||
-                standingReason.trim().length <
-                  ORGANIZATION_STANDING_REASON_MIN_LENGTH
-              }
-              onClick={() => void submitStanding()}
-            >
-              {standingFor.act === 'deactivate'
-                ? t('providerOfficesDeactivate')
-                : t('providerOfficesReactivate')}
-            </button>
-          </div>
+          </ActForm>
         </SidePanel>
       ) : null}
 

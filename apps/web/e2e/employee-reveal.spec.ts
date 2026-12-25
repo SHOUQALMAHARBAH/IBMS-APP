@@ -186,7 +186,19 @@ test('reveals only after a reason of at least ten characters', async ({
   await page
     .getByLabel('Reason for revealing (at least ten characters)')
     .fill('AML file ');
-  await expect(confirm).toBeDisabled();
+  /*
+   * 🔴 WALK 2 ROW 14 — THE BUTTON WORKS AND THE BOX REFUSES. This read
+   * `await expect(confirm).toBeDisabled()`, which was true and was the defect: a control that
+   * looks pressable, is pressed, and does nothing while saying nothing.
+   *
+   * ⟶ The ten-character floor is `minLength` on the box, so the press is ALLOWED and the browser
+   *   refuses the submit. ⛔ The claim is unchanged and is now stronger: this asserts the request
+   *   did not go out, where `toBeDisabled` only implied it.
+   */
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  expect(revealBody).toBeNull();
+
   await page
     .getByLabel('Reason for revealing (at least ten characters)')
     .fill('  AML file review for this employee  ');

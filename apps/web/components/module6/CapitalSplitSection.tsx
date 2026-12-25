@@ -9,7 +9,8 @@ import {
   setCapitalSplit,
   type CapitalSplit,
 } from '../../lib/rfq/module-6-api';
-import { Button, Field, TextInput } from '../ui';
+import { Field, TextInput } from '../ui';
+import { ActForm } from '../ui/ActForm';
 import {
   m6HeadingStyle,
   m6ListStyle,
@@ -90,39 +91,50 @@ export function CapitalSplitSection({ canManage }: { canManage: boolean }) {
           {canManage && view.paidUpCapital !== null ? (
             <>
               <p style={m6QuietStyle}>{t('m6CapHint')}</p>
-              <div style={m6RowStyle}>
-                <Field label={t('m6CapGeneral')}>
+              {/*
+                🔴 WALK 2 ROW 14 — THE BUTTON WORKS AND THE BOXES CARRY THE FLOOR.
+                It read `disabled={general.trim() === '' || life.trim() === ''}`, which is the
+                emptiness check `required` states and `Form` words under the right box.
+              */}
+              <ActForm
+                labels={{
+                  generalAmount: t('m6CapGeneral'),
+                  lifeAmount: t('m6CapLife'),
+                }}
+                onValidSubmit={() => void save()}
+                submitLabel={t('commonSave')}
+                busy={busy}
+                variant="secondary"
+                style={m6RowStyle}
+                submitTestId="capital-split-save"
+              >
+                <Field label={t('m6CapGeneral')} name="generalAmount" required>
                   {(props) => (
                     <TextInput
                       {...props}
+                      name="generalAmount"
                       inputMode="decimal"
+                      required
                       value={general}
                       onChange={(e) => setGeneral(e.target.value)}
                       data-testid="capital-split-general"
                     />
                   )}
                 </Field>
-                <Field label={t('m6CapLife')}>
+                <Field label={t('m6CapLife')} name="lifeAmount" required>
                   {(props) => (
                     <TextInput
                       {...props}
+                      name="lifeAmount"
                       inputMode="decimal"
+                      required
                       value={life}
                       onChange={(e) => setLife(e.target.value)}
                       data-testid="capital-split-life"
                     />
                   )}
                 </Field>
-                <Button
-                  variant="secondary"
-                  loading={busy}
-                  disabled={general.trim() === '' || life.trim() === ''}
-                  onClick={() => void save()}
-                  data-testid="capital-split-save"
-                >
-                  {t('commonSave')}
-                </Button>
-              </div>
+              </ActForm>
             </>
           ) : null}
           {saved ? (

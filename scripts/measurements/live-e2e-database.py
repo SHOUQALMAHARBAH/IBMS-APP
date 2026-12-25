@@ -142,6 +142,28 @@ def findings(runner_text: str | None = None) -> list[str]:
                 % (RUNNER.as_posix(), line.strip())
             )
 
+    # 🔴 AND IT MUST REFUSE A WALK ENV THAT DECLARES NO `APP_DATABASE_URL` — MEASURED,
+    # 25 DECEMBER, AND IT REACHED THE OWNER'S DEV DATABASE.
+    #
+    # Every other clause here is about a value the walk env carries. This one is about a value it
+    # does NOT, and the mechanism is the mirror image: `AppModule` imports
+    # `ConfigModule.forRoot({ envFilePath: ['../../.env', '.env'] })`, and `@nestjs/config` fills in
+    # every key that is not already set. So an absent `APP_DATABASE_URL` is not «no app
+    # connection» — it is `.env`'s, **which names `ibms` on 5433**.
+    #
+    # ⚠️ AND IT DOES NOT LOOK LIKE A WRONG DATABASE FROM THE OUTSIDE. `seed:demo` wrote 41 users
+    # into `ibms_walk` and every actor login then answered 500: the lookup runs inside
+    # `runUnscoped('auth-bootstrap')` on the OWNER client and FOUND the user, and the refresh-token
+    # write that follows runs on the APP client — in the dev database, where that user does not
+    # exist. ⟶ `RefreshToken_userId_fkey`, 22 times, read for twenty minutes as a seeding defect.
+    if "APP_DATABASE_URL" not in text:
+        out.append(
+            "%s does not check that the walk env declares `APP_DATABASE_URL`. Nest fills every "
+            "key the walk env leaves unset from `../../.env`, whose APP_DATABASE_URL names the "
+            "owner's dev database — so an ABSENT line points the api's ordinary connection at "
+            "`ibms` while `DATABASE_URL` points at the walk one." % RUNNER.as_posix()
+        )
+
     # ⛔ AND IT MUST NAME THE FORBIDDEN ONES SO THE REFUSAL IS SPECIFIC. A runner that only
     # accepts `ibms_walk` is already safe; naming the two it must never reach makes the refusal
     # say WHY, which is what somebody reads at 2am.
@@ -171,6 +193,8 @@ def _self_test() -> int:
         "  npx playwright test --project=chromium --workers=1 e2e/live\n"
         "fi\n"
         "stop_ports() { :; }\n"
+        # ⚠️ The 25 December clause: the fixture declares the check on the ABSENT variable.
+        "grep -qE '^[[:space:]]*APP_DATABASE_URL=' \"$WALK_ENV\" || exit 1\n"
     )
     cases = [
         ("a runner that refuses, names both, and uses dotenv", good, False),
@@ -210,6 +234,14 @@ def _self_test() -> int:
         (
             "a runner that does not name the owner's dev database is refused",
             good.replace("ibms and ibms_test are not the walk database", "wrong database"),
+            True,
+        ),
+        (
+            "a runner that never checks for APP_DATABASE_URL is refused -- the "
+            "25 December fault, where the ABSENT variable is the one that reached ibms",
+            good.replace(
+                "grep -qE '^[[:space:]]*APP_DATABASE_URL=' \"$WALK_ENV\" || exit 1\n", ""
+            ),
             True,
         ),
     ]

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ActForm,
   Button,
   ErrorState,
   Field,
@@ -988,16 +989,30 @@ export default function RfqDetailPage() {
                             gap: '0.75rem',
                           }}
                         >
-                          <button
+                          {/*
+                            🔴 WALK 2 ROW 14's OTHER HALF — «يقول ذلك السبب».
+
+                            ⛔ NOT AN `ActForm`: «at least one of these companies» is a SET, and
+                            `required` on a checkbox means that box must be ticked — the group
+                            semantics exist for radio buttons only. ⟶ It stays disabled and says
+                            why, with `errChooseAtLeastOne`, which already ships as the sentence
+                            `@ArrayMinSize` produces on the server side of this very act.
+                          */}
+                          <Button
                             type="button"
                             disabled={addBusy || toAdd.size === 0}
-                            style={{ ...buttonStyle, width: 'auto' }}
+                            disabledReason={
+                              toAdd.size === 0
+                                ? t('errChooseAtLeastOne')
+                                : undefined
+                            }
                             onClick={() => void submitAdd()}
+                            data-testid="rfq-add-selected"
                           >
                             {addBusy
                               ? t('rfqAddingButton')
                               : t('rfqAddSelectedButton')}
-                          </button>
+                          </Button>
                           <button
                             type="button"
                             style={{ ...buttonStyle, width: 'auto' }}
@@ -1114,7 +1129,16 @@ export default function RfqDetailPage() {
                 )}
 
                 {isPlacement ? (
-                  <div style={{ marginTop: '1.5rem', maxWidth: '32rem' }}>
+                  /* 🔴 WALK 2 ROW 14 — the body's emptiness moves to `required` on the box. */
+                  <ActForm
+                    labels={{ body: t('rfqCommBodyLabel') }}
+                    onValidSubmit={() => void submitComm()}
+                    submitLabel={t('rfqLogExchangeButton')}
+                    busyLabel={t('rfqLoggingButton')}
+                    busy={commBusy}
+                    style={{ marginTop: '1.5rem', maxWidth: '32rem' }}
+                    submitTestId="rfq-log-exchange"
+                  >
                     <strong>{t('rfqLogExchangeHeading')}</strong>
                     {commError ? <ErrorState title={commError} /> : null}
                     <div style={rfqFieldStyle}>
@@ -1187,23 +1211,15 @@ export default function RfqDetailPage() {
                       <label htmlFor="comm-body">{t('rfqCommBodyLabel')}</label>
                       <textarea
                         id="comm-body"
+                        name="body"
+                        required
                         value={body}
                         rows={4}
                         maxLength={4000}
                         onChange={(e) => setBody(e.target.value)}
                       />
                     </div>
-                    <button
-                      type="button"
-                      disabled={commBusy || body.trim().length === 0}
-                      style={{ ...buttonStyle, width: 'auto' }}
-                      onClick={() => void submitComm()}
-                    >
-                      {commBusy
-                        ? t('rfqLoggingButton')
-                        : t('rfqLogExchangeButton')}
-                    </button>
-                  </div>
+                  </ActForm>
                 ) : null}
               </div>
             ) : null}
@@ -1225,6 +1241,10 @@ export default function RfqDetailPage() {
             heading={t('rfqDeclineHeading')}
             closeLabel={t('commonClose')}
             onClose={() => setDecliningId(null)}
+            /* 🔴 WALK 2 ROW 19 — the decline's own refusal, inside the panel that raised it.
+               `rowError` is where `changeStatus` puts it, and that element is on the page
+               behind the scrim while this panel is open. */
+            error={rowError}
             testId="rfq-decline-panel"
             footer={
               <Button

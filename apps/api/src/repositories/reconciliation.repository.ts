@@ -68,6 +68,52 @@ export class ReconciliationRepository {
     });
   }
 
+  /**
+   * 🔴 WHOSE DIFFERENCE, AND ON WHICH POLICY — WALK 2 ROW 20.
+   *
+   *   > «`/bank-reconciliation`: عمود «رقم الوثيقة» مبني وفارغ «—» في كل الصفوف، ولا اسم عميل:
+   *   >  لا يُعرَف الفرق على أي وثيقة»
+   *
+   * The screen resolved the policy number by looking the exception's `invoiceId` up among the
+   * OPEN invoices it had loaded for another purpose — and an exception is raised on an invoice
+   * the statement covers, which is normally one that has been collected and is therefore not in
+   * that list. ⟶ Every row read «—», and the one screen whose subject is «this amount differs»
+   * could not say what it differed ON.
+   *
+   * ⛔ THE FIX IS NOT A SECOND LIST ON THE SCREEN. The exception knows its invoice; the invoice
+   * knows its policy and its customer. Resolving it here is one query over the ids in hand, and
+   * it is the same shape `InvoiceListRow` already uses for the same two facts.
+   *
+   * ⚠️ `policyId` AND `policyNumber` ARE BOTH NULLABLE and for two different reasons the view
+   * layer must keep apart: an invoice may have no policy at all (`Invoice.policyId` is nullable,
+   * which is the case the remittance route 422s on), and a policy has no number until the insurer
+   * issues one. The screen says which.
+   */
+  async describeInvoices(
+    invoiceIds: readonly string[],
+  ): Promise<
+    Map<string, { customerLegalName: string; policyNumber: string | null }>
+  > {
+    if (invoiceIds.length === 0) return new Map();
+    const rows = await this.prisma.client.invoice.findMany({
+      where: { id: { in: [...new Set(invoiceIds)] } },
+      select: {
+        id: true,
+        customer: { select: { legalName: true } },
+        policy: { select: { policyNumber: true } },
+      },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          customerLegalName: row.customer.legalName,
+          policyNumber: row.policy?.policyNumber ?? null,
+        },
+      ]),
+    );
+  }
+
   /** `open -> investigating`, stamping the investigator. Status-conditional —
    * 0 rows means it was already past `open`. */
   recordInvestigation(

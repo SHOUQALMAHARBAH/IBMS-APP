@@ -42,14 +42,37 @@ export interface HomeWorkRow {
   /** Where the reader goes to act on it. A real screen that exists today. */
   href: string;
   /**
-   * The oldest one's age in working days, and the threshold it is measured against — so the web
-   * can draw `WorkQueue`'s limit bar.
+   * The oldest one's age, and the threshold it is measured against — so the web can draw
+   * `WorkQueue`'s limit bar.
    *
    * ⛔ BOTH OR NEITHER. A bar with an invented denominator reads as «80% of the way to
    * something» when there is no something, which is why `WorkQueue` draws none without a limit.
+   *
+   * ## 🔴 WALK 2 ROW 26 — THIS SAID «IN WORKING DAYS» AND TWO OF THREE SOURCES SENT HOURS
+   *
+   *   > «أقدمها منذ ٤٢٤ يوم عمل والحد ٤»
+   *
+   * 424 HOURS, drawn under a word that says working days, against a limit of 4 HOURS. Both
+   * figures were internally consistent — the bar's fraction was right — and the SENTENCE beside
+   * them was wrong by a factor of twenty-four, which is the only part a reader reads.
+   *
+   * ⚠️ AND THE API WAS NOT WRONG TO SEND HOURS. `oldestUncontainedIncidentAgeHours` carries its
+   * own note: `incident_containment` is `{ value: 4, unit: 'hours' }`, so «reported in days, every
+   * incident inside its own target would read 0 against a limit of 0». ⛔ So the repair is not to
+   * convert — it is to SAY WHICH UNIT, because a figure whose unit is a comment is a figure the
+   * next reader will label from the comment.
    */
   elapsed?: number;
   limit?: number;
+  /**
+   * Which unit `elapsed` and `limit` are counted in. ABSENT means working days, which is what
+   * every caller predating walk 2 row 26 sent and what the web's own `homeQueueOldest` says.
+   *
+   * ⛔ A UNION OF THE TWO THAT OCCUR, not `SlaDurationUnit`: the web has to have a plural set per
+   * member, and declaring three that no source sends would be three sentences nobody can read in
+   * place.
+   */
+  elapsedUnit?: 'businessDays' | 'hours';
   severity: 'action' | 'warning';
 }
 
@@ -174,6 +197,29 @@ export const HOME_WORK_SOURCES: {
   scope: HomeWorkScope;
   /** Required for `'all-owners'` and meaningless otherwise — asserted in the config spec. */
   allOwnersCode?: string;
+  /**
+   * 🔴 THE CODE THAT LETS A READER DO THE WORK — WALK 2 ROW 25.
+   *
+   *   > «وهذا الدور لا يستطيع تسجيل موافقة أصلاً (لا تبويب موافقات عنده). يخالف البند ٦»
+   *
+   * Every row on this screen carries an ACT LABEL — «سجِّل الموافقة», «ابدأ طلب عرض» — and the
+   * row was gated on the code that lets a reader SEE the records. For `customer_missing_consent`
+   * those are different codes: the warning is behind `customer.360-view.read` (deliberately, so
+   * it travels with the customer file for every reader of it) and recording a consent needs
+   * `consent.manage`. ⚠️ MEASURED in message 77 item 25: `consent.manage` is held by
+   * `SALES_RELATIONSHIP_OFFICER`, `DATA_PROTECTION_OFFICER`, `CLAIMS_OFFICER` and
+   * `PLACEMENT_TECHNICAL_OFFICER`, and NOT by `COMPLIANCE_OFFICER` — who was being told to
+   * record one.
+   *
+   * ⟶ A row is shown only to a reader holding BOTH: the read code and this. ⛔ THIS IS A
+   *   NARROWING AND NEVER A GRANT — decision 131 is untouched, and the frontend directive's own
+   *   rule is that «a control a role cannot use does not exist on their screen».
+   *
+   * ⚠️ ABSENT WHERE THE READ CODE **IS** THE ACT CODE, which is most of them: a reader who may
+   * open `/complaints` with `complaint.log` may log one. ⛔ Declared absent rather than repeated,
+   * and `home.config.spec.ts` asserts every member is one or the other.
+   */
+  actPermission?: string;
 }[] = [
   /*
    * ── 🔴 WALK FINDING P1, 22 DECEMBER 2026 — «قائمة شغله فارغة». ──
@@ -271,6 +317,13 @@ export const HOME_WORK_SOURCES: {
      * of a customer file and silently not to others.
      */
     permission: ['customer.360-view.read'],
+    /*
+     * 🔴 WALK 2 ROW 25 — the act is «سجِّل الموافقة» and this is the code it needs. The
+     * paragraph above argues, correctly, why the row is not GATED on `consent.manage`: the
+     * warning travels with the customer file. ⟶ Both are true at once — the warning is behind the
+     * file's code and the WORK ROW is behind the act's, because a work row is an instruction.
+     */
+    actPermission: 'consent.manage',
     href: '/customers',
     severity: 'warning',
     /*

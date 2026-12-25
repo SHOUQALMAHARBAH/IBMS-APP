@@ -659,15 +659,31 @@ export class IncidentService {
    * ⛔ NO AUDIT ROW. `list` writes one because it reads incident CONTENT; this reads a count
    * and no record is opened by it.
    */
-  countContainmentOverdue(query: ListIncidentsQueryDto): Promise<number> {
-    return this.repo.countContainmentOverdue(
-      {
-        status: query.status,
-        severity: query.severity,
-        classification: query.classification,
-      },
-      new Date(),
-    );
+  /**
+   * 🔴 WALK 2 ROW 26 — BOTH CONTAINMENT FIGURES, FROM ONE READ.
+   *
+   * «How many still need containing» and «how many have missed the deadline» are two questions and
+   * the home screen asked the first while `/incidents` drew only the second. ⟶ One call answers
+   * both, so the screen the home item opens shows the number the home printed.
+   *
+   * ⚠️ ONE CLOCK FOR THE PAIR. `now` is read once, here, rather than inside either query — two
+   * `new Date()`s would make two figures on one screen answerable as at two different instants,
+   * which is `HomeService`'s own stated rule for `collection_overdue`.
+   */
+  async containmentCounts(
+    query: ListIncidentsQueryDto,
+  ): Promise<{ overdue: number; awaiting: number }> {
+    const scope = {
+      status: query.status,
+      severity: query.severity,
+      classification: query.classification,
+    };
+    const now = new Date();
+    const [overdue, awaiting] = await Promise.all([
+      this.repo.countContainmentOverdue(scope, now),
+      this.repo.countAwaitingContainment(scope),
+    ]);
+    return { overdue, awaiting };
   }
 
   async list(

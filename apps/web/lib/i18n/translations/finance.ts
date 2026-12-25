@@ -218,6 +218,20 @@ export const FINANCE = {
     brColBroker: 'الوسيط',
     brColVariance: 'الفرق',
     brColStatus: 'الحالة',
+    /*
+     * 🔴 WALK 2 ROW 20 — «لا يُعرَف الفرق على أي وثيقة».
+     *
+     * Where a difference genuinely has no policy behind it — the exception carries no
+     * invoice, or the invoice carries no policy, or the insurer has not issued a number yet
+     * — the row SAYS so. ⛔ `commonEmptyField` («—») was what it said before, and a dash
+     * reads as «there is none» about the VALUE while saying nothing about why; it was also
+     * indistinguishable from the lookup defect this row is about, which is how every row in
+     * the book came to show one unnoticed.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`.
+     */
+    brNoPolicyOnThisDifference: 'لا وثيقة خلف هذا الفرق',
     brColAction: 'الإجراء',
     brInvestigateButton: 'بدء التحقّق',
     brResolveButton: 'إغلاق الحالة',
@@ -411,6 +425,7 @@ export const FINANCE = {
     brColBroker: 'Broker',
     brColVariance: 'Variance',
     brColStatus: 'Status',
+    brNoPolicyOnThisDifference: 'No policy behind this difference',
     brColAction: 'Action',
     brInvestigateButton: 'Investigate',
     brResolveButton: 'Resolve',

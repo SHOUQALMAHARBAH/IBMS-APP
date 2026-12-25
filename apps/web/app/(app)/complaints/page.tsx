@@ -652,7 +652,14 @@ export default function ComplaintsPage() {
             </Button>
           ) : null
         }
-        above={actionError ? <ErrorState title={actionError} /> : null}
+        /* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the sentence is
+           INSIDE it (see its `error` prop) and this copy stands down: the page is behind the
+           scrim, and two copies also make every locator naming it ambiguous. */
+        above={
+          actionError && actingComplaint === null ? (
+            <ErrorState title={actionError} />
+          ) : null
+        }
         list={{
           testId: 'complaints',
           stages: [],
@@ -891,6 +898,9 @@ export default function ComplaintsPage() {
           open
           onClose={() => setActingId(null)}
           heading={actingComplaint.issue}
+          /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that raised it: a panel
+             dims the page behind it, so a sentence rendered out there is unreadable. */
+          error={actionError}
           closeLabel={t('commonClose')}
           testId={`complaint-actions-${actingComplaint.id}`}
         >

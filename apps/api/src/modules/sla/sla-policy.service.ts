@@ -688,6 +688,15 @@ export class SlaPolicyService {
         nameAr: place.nameAr,
         nameEn: place.nameEn,
         unitFromThePaper: place.unitFromThePaper,
+        /*
+         * 🔴 WALK 2 ROW 55 — the unit as something the entry form can SELECT.
+         *
+         * «القيمة القانونية بلا وحدة (٧ ماذا؟)، والنوع يبدأ على «مبلغ بالدينار» حتى لو فُتحت من
+         * مهلة». ⟶ `/provider-legal-values` opens its panel on this now instead of `MONEY_JOD`.
+         * ⛔ It is the TRANSCRIPTION's own statement of the unit, not a guess made from the Arabic
+         * string beside it — see `StatutoryDeadlinePlace.kindFromThePaper`.
+         */
+        kindFromThePaper: place.kindFromThePaper,
         clock: place.clock,
         /** `null` until the owner enters it on the provider's screen. */
         /*

@@ -88,9 +88,32 @@ export const dateBoxRow: CSSProperties = {
    *
    * ⚠️ `position: relative` is therefore load-bearing twice over: it is what both the button and
    * the invisible picker are positioned against.
+   *
+   * ## 🔴 AND `direction: 'ltr'` IS THE REPAIR FOR WALK 2 ROW 30 — «1990-05-10» READ «0-05-10»
+   *
+   * The paragraph above this one claimed the mirrored-indicator class of defect was «unreachable
+   * now», and every clause of it was true about the native input. ⛔ The conclusion did not hold,
+   * because the two halves of the reservation resolve against TWO DIFFERENT DIRECTIONS:
+   *
+   *   · the BUTTON is `insetInlineEnd`, resolved against THIS element — which inherits the page's
+   *     `dir="rtl"`, so inline-end is the physical LEFT;
+   *   · the BOX reserves its room with `paddingInlineEnd`, resolved against the INPUT — which is
+   *     pinned `direction: ltr` so a half-typed `2026-` does not rewrite itself, so inline-end is
+   *     the physical RIGHT.
+   *
+   * ⟶ Room reserved on the right, glyph drawn on the left, and the value `textAlign: left` under
+   *   it. The first three characters of every date in the product sat behind the calendar.
+   *
+   * ⛔ NOT FIXED BY A PHYSICAL `right`, which would state the same fact twice and leave the next
+   * reader to find out which of the two wins. The row carries the SAME direction as the value it
+   * frames — the box, the button and the invisible picker are all about a `YYYY-MM-DD` string —
+   * so logical and physical agree inside it and the mirroring argument above is restored rather
+   * than contradicted. ⚠️ The LABEL and the ECHO are outside this span and keep the page's own
+   * direction, which is what that paragraph already requires.
    */
   position: 'relative',
   display: 'block',
+  direction: 'ltr',
 };
 
 /**

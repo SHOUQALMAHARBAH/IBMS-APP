@@ -131,6 +131,24 @@ export function RoleCreateForm({
       setNameAr('');
       setDescription('');
       setCodes(new Set());
+      /*
+       * 🔴 WALK 2 ROW 45 — «إنشاء دور ينجح واللوحة تبقى مفتوحة وتُفرَّغ وتظهر جملة حمراء
+       * «الاسم بالإنجليزية مطلوب»، فيبدو أنه فشل».
+       *
+       * The four lines above empty the form, and `attempted` was set TRUE at the top of this
+       * handler and never put back — so `showNameProblem` became `attempted` over an empty box and
+       * the panel redrew the red sentence it had just earned, on a form whose act had SUCCEEDED.
+       * The reader's only evidence was a refusal.
+       *
+       * ⟶ The accusation is reset with the fields it was about. ⛔ Not by leaving the fields
+       *   filled, which the paragraph on `attempted` already settles: clearing is right, and what
+       *   was wrong is that one piece of state did not clear with the rest.
+       *
+       * ⚠️ AND THE PANEL IS CLOSED BY THE CALLER, not here — `onCreated` is what both callers hang
+       * their own confirmation on, and a form that closed the surface hosting it would be deciding
+       * something about a parent it cannot see.
+       */
+      setAttempted(false);
       await onCreated(role);
     } catch (err) {
       onError(actionErrorText(err, t, 'roleCouldNotLoad'));

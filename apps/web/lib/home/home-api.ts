@@ -67,9 +67,17 @@ export interface HomeWorkRow {
   kind: HomeWorkKind;
   count: number;
   href: string;
-  /** Working-day age and its threshold, for the limit bar. ⛔ Both or neither. */
+  /** The oldest one's age and its threshold, for the limit bar. ⛔ Both or neither. */
   elapsed?: number;
   limit?: number;
+  /**
+   * 🔴 WALK 2 ROW 26 — WHICH UNIT THE PAIR IS COUNTED IN. Absent means working days.
+   *
+   * This field did not exist and two of the three sources send HOURS, so the containment row read
+   * «أقدمها منذ ٤٢٤ يوم عمل والحد ٤» — 424 hours labelled as working days. See
+   * `HomeWorkItem.elapsedUnit` on the api for why the figures are NOT converted to days instead.
+   */
+  elapsedUnit?: 'businessDays' | 'hours';
   severity: 'action' | 'warning';
 }
 
@@ -80,6 +88,36 @@ export const HOME_FIGURE_KINDS = [
 ] as const;
 
 export type HomeFigureKind = (typeof HOME_FIGURE_KINDS)[number];
+
+/**
+ * 🔴 ONE RECORD BEHIND A WORK ROW'S COUNT — WALK 2 ROWS 25 AND 35.
+ *
+ *   > «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة»
+ *
+ * ⛔ THE TITLE IS RESOLVED ON THE api AND NOT KEYED HERE: these are DATA — a customer's legal
+ * name, a policy number, an invoice number — and the api is where the record is read. ⛔ Never an
+ * id, which decision 182 forbids by name.
+ */
+export interface HomeWorkRecord {
+  id: string;
+  title: string;
+  subtitle?: string;
+  href: string;
+}
+
+/**
+ * The records one work row counted, capped by the api.
+ *
+ * ⚠️ ASKED ONLY WHEN A ROW IS OPENED, so a home screen does not load sixteen lists nobody looked
+ * at. ⛔ And a reader who does not hold the row's code gets `[]` rather than a 403: the api
+ * re-resolves the row's own permission, act code and ownership scope, because a gate on the
+ * screen alone is a gate on nothing.
+ */
+export function getHomeWorkRecords(
+  kind: HomeWorkKind,
+): Promise<HomeWorkRecord[]> {
+  return apiGet(`/home/work/${encodeURIComponent(kind)}/records`);
+}
 
 export interface HomeFigure {
   kind: HomeFigureKind;

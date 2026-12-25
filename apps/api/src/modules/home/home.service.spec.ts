@@ -241,6 +241,15 @@ describe('home — «mine» and the ordering', () => {
       'rfq.read',
       'quotation.read',
       'customer.360-view.read',
+      /*
+       * 🔴 WALK 2 ROW 25 — `consent.manage` IS NOW REQUIRED FOR THE CONSENT ROW TO APPEAR.
+       *
+       * The row's act is «سجِّل الموافقة» and it was shown to a compliance officer who cannot
+       * record one. ⛔ A narrowing, never a grant — see `actPermission` on the source. ⟶ This
+       * test is about ORDERING, so it grants the act code to keep all three rows in play; the
+       * narrowing itself is asserted below in its own test.
+       */
+      'consent.manage',
     ]);
     const out = await service.forUser(actor());
     // The RFQ row is 4 of 9 days; the other two carry no limit, so they sort after it.
@@ -253,6 +262,35 @@ describe('home — «mine» and the ordering', () => {
       'customer_missing_consent',
       'quotation_awaiting_comparison',
     ]);
+  });
+
+  it('🔴 WALK 2 ROW 25 — the consent row is absent without the code that records a consent', async () => {
+    /*
+     *   > «١٨٢ عميلاً نشطاً بلا موافقة ← سجِّل الموافقة» … وهذا الدور لا يستطيع تسجيل موافقة أصلاً
+     *   >  (لا تبويب موافقات عنده). يخالف البند ٦»
+     *
+     * ⚠️ MEASURED IN MESSAGE 77 ITEM 25: `consent.manage` is held by `SALES_RELATIONSHIP_OFFICER`,
+     * `DATA_PROTECTION_OFFICER`, `CLAIMS_OFFICER` and `PLACEMENT_TECHNICAL_OFFICER`, and NOT by
+     * `COMPLIANCE_OFFICER` — the role that was being told to record one.
+     *
+     * ⛔ THE READ CODE ALONE IS NOT ENOUGH, and that is the assertion: the reader holds
+     * `customer.360-view.read`, which still puts the warning on every customer file they open.
+     */
+    const { service } = build(['customer.360-view.read']);
+    const out = await service.forUser(actor());
+    expect(out.work.map((w) => w.kind)).not.toContain(
+      'customer_missing_consent',
+    );
+
+    /* ⚠️ NON-VACUITY: with the act code it IS there, so the absence above is the narrowing and
+       not a broken fixture. */
+    const { service: canAct } = build([
+      'customer.360-view.read',
+      'consent.manage',
+    ]);
+    expect((await canAct.forUser(actor())).work.map((w) => w.kind)).toContain(
+      'customer_missing_consent',
+    );
   });
 
   it('⛔ draws no bar when there is no real threshold — both figures or neither', async () => {

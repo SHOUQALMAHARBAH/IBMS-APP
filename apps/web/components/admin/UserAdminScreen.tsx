@@ -60,7 +60,7 @@ import {
 } from '../../lib/load-independently';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { orgUnitDisplayName } from '../../lib/i18n/names';
-import { Form } from '../../components/ui';
+import { ActForm, Form } from '../../components/ui';
 
 /** The keys `ENUM_LABEL.RoleName` actually has — the eleven seeded names. A role
  *  an office defines is deliberately NOT one of these. */
@@ -359,12 +359,30 @@ export function UserAdminScreen({
     })();
   }, [creatingRole, canCreateRole, permissionCatalogue.length]);
 
-  async function run(fn: () => Promise<unknown>) {
+  /**
+   * 🔴 `okMsg` — WALK 2 ROW 44: «صفِّر المصادقة» ينجح بلا أي رسالة؛ ضغطتُه ثلاث مرّات
+   * أظنّه لا يعمل.»
+   *
+   * She pressed it three times. The server answered 201 every time and the only thing that
+   * changed on screen was `disabled`, for as long as the request was in flight — which is
+   * `ActionStatus`'s own subject («a screen which says nothing is indistinguishable from a screen
+   * that is broken, and the reasonable conclusion is the wrong one»).
+   *
+   * ⚠️ ON `run` AND NOT AT THE CALL SITE, which is `/invoices`' own shape and for the same reason:
+   * every act on this screen goes through here, and a message written at each call site is a
+   * chance for the next act to ship without one. ⛔ OPTIONAL, because an act whose outcome is
+   * visible on the row it changed needs no sentence and must not say «تمّ».
+   */
+  async function run(fn: () => Promise<unknown>, okMsg?: string) {
     setBusy(true);
     setActionError(null);
     try {
       await fn();
       await load();
+      if (okMsg) {
+        setRoleToast(okMsg);
+        setRoleToastToken((n) => n + 1);
+      }
     } catch (err) {
       setActionError(
         actionErrorText(err, t, 'usrThatActionFailedTryAgain'),
@@ -655,11 +673,28 @@ export function UserAdminScreen({
               <Link href="/settings/org-units">{t('empOrgUnitsLink')}</Link>
             </p>
           )}
+          {/*
+            🔴 WALK 2 ROW 14 — AND BOTH HALVES OF HER RULE ARE HERE, ALREADY HALF BUILT.
+
+            `departmentId` and `branchId` are `Field … required` with `required` on the `Select`
+            inside this very `Form` — so the sentence and the focus move were built and the
+            `disabled` reached the reader first. ⟶ Those two leave `disabled` entirely.
+
+            ⛔ THE ROLES DO NOT, and they cannot: «at least one role» is a checkbox GROUP, which
+            `required` cannot express (it would demand one specific box; the group semantics exist
+            for radio buttons only). ⟶ It keeps `disabled` and SAYS why — with
+            `usrPickAtLeastOneRole`, the sentence this screen ALREADY printed below the button for
+            exactly that state. ⚠️ So the reader now reads it ON the control they pressed rather
+            than under it.
+          */}
           <Button
             type="submit"
             variant="primary"
             loading={busy}
-            disabled={busy || roleIds.length === 0 || !departmentId || !branchId}
+            disabled={busy || roleIds.length === 0}
+            disabledReason={
+              roleIds.length === 0 ? t('usrPickAtLeastOneRole') : undefined
+            }
           >
             {busy ? t('usrSaving') : t('usrProvisionUser')}
           </Button>
@@ -691,7 +726,10 @@ export function UserAdminScreen({
         testId="role-created-from-users-toast"
       />
 
-      {actionError ? (
+      {/* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the
+          sentence is INSIDE it (see its `error` prop) and this copy stands down: the page
+          is behind the scrim, and two copies also make every locator naming it ambiguous. */}
+      {actionError && !managed ? (
         <ErrorState title={actionError} />
       ) : null}
       {listsMissing ? (
@@ -777,7 +815,16 @@ export function UserAdminScreen({
                                   confirmLabel={t('usrRevoke')}
                                   cancelLabel={t('commonCancel')}
                                   heading={t('commonConfirmHeading')}
-                                  body={roleLabelForHeld(held)}
+                                  /*
+                                   * 🔴 WALK 2 ROW 43 — the act, the role and the employee.
+                                   * This was `roleLabelForHeld(held)` alone: a role's name under
+                                   * the word «تأكيد», naming no act and no person, on a screen
+                                   * that lists every account in the office.
+                                   */
+                                  body={t('usrRevokeRoleFromPerson', {
+                                    الدور: roleLabelForHeld(held),
+                                    الموظف: u.fullName,
+                                  })}
                                   irreversibleNote={t('commonIrreversible')}
                                   testId="user-role-revoke"
                                 />
@@ -847,6 +894,10 @@ export function UserAdminScreen({
           onClose={() => setManaging(null)}
           heading={managed.fullName}
           closeLabel={t('commonClose')}
+          /* 🔴 WALK 2 ROW 19 — every act in this panel (grant, revoke, reset the second factor)
+             put its refusal in `actionError`, which renders at the top of the page behind the
+             scrim. The panel is where the reader is. */
+          error={actionError}
           testId="user-manage-panel"
         >
           <div style={managePanelBodyStyle}>
@@ -948,7 +999,43 @@ export function UserAdminScreen({
               and a deleted credential is gone until the person pairs a new one.
             */}
             {canResetMfa ? (
-              <div style={managePanelResetStyle} data-mfa-reset={managed.id}>
+              /*
+               * 🔴 WALK 2 ROW 14 — `Field … required` WAS ALREADY HERE AND REACHED NOBODY.
+               * There was no form around it, so the mark was drawn and nothing enforced it, and
+               * the button carried the ten-character floor instead. ⟶ `ActForm`, with the floor as
+               * `minLength` on the box.
+               */
+              <ActForm
+                labels={{ mfaResetReason: t('usrMfaResetReason') }}
+                onValidSubmit={() =>
+                  void run(
+                    async () => {
+                      await resetSecondFactor(
+                        managed.id,
+                        (resetReason[managed.id] ?? '').trim(),
+                      );
+                      /* ⚠️ The reason box empties with the act it justified. */
+                      setResetReason((current) => ({
+                        ...current,
+                        [managed.id]: '',
+                      }));
+                    },
+                    /*
+                     * 🔴 WALK 2 ROW 44 — AND THE SENTENCE IS THE STATE THE ACCOUNT IS NOW IN.
+                     * ⛔ Never «تمّ»: `ActionStatus`'s own rule forbids it by name, and after a
+                     * reset there is no authenticator paired — which `usrMfaResetNotPaired` says,
+                     * on this very panel, two elements up.
+                     */
+                    t('usrMfaResetNotPaired'),
+                  )
+                }
+                submitLabel={t('usrResetMfa')}
+                busy={busy}
+                variant="secondary"
+                style={managePanelResetStyle}
+                data-mfa-reset={managed.id}
+                submitTestId={`mfa-reset-${managed.id}`}
+              >
                 <p style={managePanelSubtitleStyle}>{t('usrMfaResetHeading')}</p>
                 {/*
                   ⚠️ WHAT THE ACCOUNT'S SECOND FACTOR CURRENTLY IS, so the reader is not resetting
@@ -970,6 +1057,12 @@ export function UserAdminScreen({
                   {(fieldProps) => (
                     <TextArea
                       {...fieldProps}
+                      name="mfaResetReason"
+                      required
+                      /* ⚠️ THE SAME FLOOR THE BUTTON USED, measured the way the server measures it
+                         — trimmed, at ten characters. ⛔ Not a different number here: two floors
+                         for one rule is how a screen comes to refuse what the server accepts. */
+                      minLength={MFA_RESET_REASON_MIN}
                       value={resetReason[managed.id] ?? ''}
                       onChange={(e) =>
                         setResetReason((current) => ({
@@ -980,30 +1073,7 @@ export function UserAdminScreen({
                     />
                   )}
                 </Field>
-                <Button
-                  variant="secondary"
-                  /*
-                   * ⚠️ DISABLED UNTIL THE REASON IS LONG ENOUGH, measured the way the server
-                   * measures it — trimmed, at ten characters. ⛔ Not a different number here: two
-                   * floors for one rule is how a screen comes to refuse what the server accepts.
-                   */
-                  disabled={
-                    busy ||
-                    (resetReason[managed.id] ?? '').trim().length <
-                      MFA_RESET_REASON_MIN
-                  }
-                  onClick={() =>
-                    void run(() =>
-                      resetSecondFactor(
-                        managed.id,
-                        (resetReason[managed.id] ?? '').trim(),
-                      ),
-                    )
-                  }
-                >
-                  {t('usrResetMfa')}
-                </Button>
-              </div>
+              </ActForm>
             ) : null}
           </div>
         </SidePanel>

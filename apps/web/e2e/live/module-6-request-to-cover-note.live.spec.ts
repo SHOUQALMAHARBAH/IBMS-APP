@@ -631,8 +631,19 @@ test.describe('live — module 6: one request for quotes, from three companies t
     await validity.getByTestId(`validity-confirm-open-${quote.a}`).click();
     const confirm = page.getByTestId('validity-confirm-panel');
     await expect(confirm).toBeVisible();
-    // Who, when and how — the button stays off until all three are there.
-    await expect(confirm.getByTestId('validity-confirm-save')).toBeDisabled();
+    /*
+     * 🔴 WALK 2 ROW 14 — who, when and how, and the BOXES carry the constraint now.
+     * The claim is unchanged and stronger: this PRESSES the control and asserts the act did not
+     * happen — the panel is still open — and that the first missing box says so itself.
+     */
+    const confirmSave = confirm.getByTestId('validity-confirm-save');
+    await expect(confirmSave).toBeEnabled();
+    await confirmSave.click();
+    await expect(confirm).toBeVisible();
+    await expect(confirm.getByTestId('validity-confirm-who')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     await confirm.getByTestId('validity-confirm-who').fill('سامر الخطيب');
     const when = dateBox(confirm, 'validity-confirm-when');
     await when.fill(day(0));
@@ -683,7 +694,15 @@ test.describe('live — module 6: one request for quotes, from three companies t
     await followUp.getByTestId('application-record-open').click();
     const record = page.getByTestId('application-record-panel');
     await expect(record).toBeVisible();
-    await expect(record.getByTestId('application-record-save')).toBeDisabled();
+    /* 🔴 WALK 2 ROW 14 — pressed, and the date box is what refuses it. */
+    const recordSave = record.getByTestId('application-record-save');
+    await expect(recordSave).toBeEnabled();
+    await recordSave.click();
+    await expect(record).toBeVisible();
+    await expect(dateBox(record, 'application-received-on')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     const received = dateBox(record, 'application-received-on');
     await received.fill(day(-40));
     await received.blur();
@@ -744,7 +763,15 @@ test.describe('live — module 6: one request for quotes, from three companies t
     await notes.getByTestId('cover-note-record-open').click();
     const panel = page.getByTestId('cover-note-panel');
     await expect(panel).toBeVisible();
-    await expect(panel.getByTestId('cover-note-save')).toBeDisabled();
+    /* 🔴 WALK 2 ROW 14 — pressed, and the first of the three required boxes says so. */
+    const coverSave = panel.getByTestId('cover-note-save');
+    await expect(coverSave).toBeEnabled();
+    await coverSave.click();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByTestId('cover-note-starts')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     await panel.getByTestId('cover-note-number').fill(`CN-${stamp}`);
     await panel.getByTestId('cover-note-starts').fill(minute(-1));
     await panel.getByTestId('cover-note-ends').fill(minute(24 * 20));

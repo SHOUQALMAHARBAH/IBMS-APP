@@ -59,11 +59,31 @@ export function PermissionMatrix({
   onChange,
   disabled = false,
   onDismissNew,
+  findCode,
 }: {
   catalogue: readonly PermissionCatalogueEntry[];
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
   disabled?: boolean;
+  /**
+   * 🔴 A PERMISSION THE READER ARRIVED LOOKING FOR — WALK 2 ROW 47.
+   *
+   *   > «وزِّع الصلاحية» يفتح شاشة الأدوار ولا يقول أي صلاحية جديدة ولا أين»
+   *
+   * The notice names the permission and then dropped the reader into two hundred and forty-two
+   * codes. ⟶ The code arrives as `?permission=` on the url and lands here as the matrix's opening
+   * SEARCH TERM, which is this component's own mechanism for showing one row: a query forces its
+   * module open «because a result must reveal what it matched», and the revealed row carries the
+   * permission's Arabic NAME rather than its code.
+   *
+   * ⛔ A SEARCH AND NOT A SELECTION — nothing is ticked and nothing is granted. Decision 131's
+   * whole point is that an arrived permission is the office's to decide on.
+   *
+   * ⚠️ AND IT SEEDS THE BOX THE READER CAN THEN CLEAR. A filter the reader cannot see or undo is
+   * the «screens that wait for me to do something» class; this one is visibly in the search field
+   * from the first paint.
+   */
+  findCode?: string;
   /**
    * OWNER DECISION 134 — clears the «جديدة» mark without granting the code.
    *
@@ -76,7 +96,12 @@ export function PermissionMatrix({
   onDismissNew?: (code: string) => void | Promise<void>;
 }) {
   const { t, language } = useLanguage();
-  const [query, setQuery] = useState('');
+  /*
+   * 🔴 WALK 2 ROW 47 — the arriving code IS the opening query. ⚠️ The initialiser runs once,
+   * which is what lets the reader clear or change it afterwards; a `useEffect` syncing it back
+   * would make the box un-clearable.
+   */
+  const [query, setQuery] = useState(findCode ?? '');
   /*
    * 🔴 THERE IS NO `open` STATE ANY MORE, AND REMOVING IT IS THE FIX — 22 December.
    *

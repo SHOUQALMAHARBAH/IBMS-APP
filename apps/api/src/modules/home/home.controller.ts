@@ -1,7 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import { HomeService } from './home.service';
+import type { HomeWorkKind } from './home.config';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -30,5 +31,25 @@ export class HomeController {
   @Get()
   forUser(@CurrentUser() user: AuthenticatedUser) {
     return this.home.forUser(user);
+  }
+
+  /**
+   * 🔴 THE RECORDS ONE WORK ROW COUNTED — WALK 2 ROWS 25 AND 35.
+   *
+   * ⛔ UNGATED AT THE ROUTE, for the same reason `GET /home` is and stated in this file's own
+   * header: the CONTENT is gated source by source. `workRecords` re-resolves the row's own
+   * permission, its act code and its ownership scope, and answers `[]` for a reader who has no
+   * such row — which is what «you have no such row» means, and is not a refusal.
+   *
+   * ⚠️ `kind` IS VALIDATED BY LOOKUP, not by a pipe: `HOME_WORK_SOURCES.find` answers `undefined`
+   * for anything that is not one of the sixteen, and the method returns `[]`. ⛔ A 400 would tell
+   * an unauthenticated prober which kinds exist.
+   */
+  @Get('work/:kind/records')
+  workRecords(
+    @Param('kind') kind: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.home.workRecords(user, kind as HomeWorkKind);
   }
 }

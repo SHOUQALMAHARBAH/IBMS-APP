@@ -33,7 +33,8 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
-import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
+import { figureWithUnit } from '../../../lib/legal-value/legal-value-unit';
 import {
   listStatutoryDeadlinePlaces,
   type StatutoryDeadlinePlace,
@@ -232,16 +233,35 @@ export default function ProviderLegalValuesPage() {
    * not type a code or an English name»*. ⟶ The code and the English name come from the place;
    * what is left blank is exactly the three things she supplies.
    *
-   * ⛔ AND THE KIND IS NOT PRE-CHOSEN. `unitFromThePaper` records what the instrument SAYS, which
-   * is evidence; choosing the stored kind from it would be this screen deciding a legal fact on
-   * her behalf, and the whole of §٤.٥ is that it does not.
+   * ## 🔴 THE KIND IS PRE-CHOSEN NOW — WALK 2 ROW 55, AND THE OWNER OVERRULED THIS PARAGRAPH
+   *
+   * It read: *«⛔ AND THE KIND IS NOT PRE-CHOSEN. `unitFromThePaper` records what the instrument
+   * SAYS, which is evidence; choosing the stored kind from it would be this screen deciding a
+   * legal fact on her behalf, and the whole of §٤.٥ is that it does not.»* — kept here because
+   * every clause of it is true and the conclusion is not hers.
+   *
+   *   > «القيمة القانونية بلا وحدة (٧ ماذا؟)، **والنوع يبدأ على «مبلغ بالدينار» حتى لو فُتحت من
+   *   >  مهلة**» — and message 78 row 10: *«the form opens on the kind that matches the deadline
+   *   >  it was opened from»*.
+   *
+   * ⚠️ AND WHAT THE OLD PARAGRAPH GOT WRONG IS WHICH FACT IS BEING DECIDED. The FIGURE is the
+   * owner's — §٤.٥'s «قيمٌ من جدولِ م١، لا أرقامٌ هنا» is about the number — and the UNIT is the
+   * instrument's, already transcribed from the printed page and already printed on the row she
+   * pressed. Opening on `MONEY_JOD` did not leave the question open: it answered it WRONGLY, on a
+   * form whose other defaults she would reasonably trust.
+   *
+   * ⛔ IT IS STILL A SELECT AND SHE MAY CHANGE IT. The panel opens on the transcription's answer;
+   * nothing stops her overriding it, which is what makes this a default rather than a decision.
+   *
+   * ⚠️ AND `null` FALLS BACK TO `MONEY_JOD`, the select's own first option — a place whose paper
+   * states no unit opens exactly as it did before. No place is in that state today.
    */
   function openAddForPlace(place: StatutoryDeadlinePlace) {
     setPanel({ kind: 'add' });
     errors.clear();
     setCode(place.code);
     setName(place.nameEn);
-    setKind('MONEY_JOD');
+    setKind((place.kindFromThePaper as LegalValueKind | null) ?? 'MONEY_JOD');
     setValue('');
     setInstrument('');
     setArticle('');
@@ -321,11 +341,28 @@ export default function ProviderLegalValuesPage() {
     }
   }
 
-  /** The figure as a reader reads it — the reader's own digits, never a raw wire string. */
+  /**
+   * The figure as a reader reads it — the reader's own digits, never a raw wire string.
+   *
+   * 🔴 WALK 2 ROW 55 — «القيمة القانونية بلا وحدة (٧ ماذا؟)». This returned the numeral alone, so
+   * art. 15/ي/١'s seven WORKING days, art. 15/ن's one month and art. 15/ل's fifteen hours were
+   * three bare numbers on the register of the instrument's own figures. ⚠️ `row.kind` was on the
+   * wire the whole time and this function never read it.
+   *
+   * ⛔ AND MONEY BRANCHES BEFORE THE UNIT MAP, because `formatMoney` writes the currency itself —
+   * see `LEGAL_VALUE_UNIT_KEY`'s note on `MONEY_JOD`.
+   */
   function figureOf(row: LegalValueRow): string {
     if (row.dateValue !== null) return formatDate(row.dateValue, language);
     if (row.numericValue === null) return '—';
-    return formatNumber(Number(row.numericValue), language);
+    if (row.kind === 'MONEY_JOD') {
+      return formatMoney(row.numericValue, language);
+    }
+    return figureWithUnit(
+      formatNumber(Number(row.numericValue), language),
+      row.kind,
+      t,
+    );
   }
 
   const correcting = panel?.kind === 'correct' ? panel.row : null;

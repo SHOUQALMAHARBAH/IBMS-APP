@@ -835,7 +835,36 @@ export const OPERATIONS = {
     usrHrRecordColumn: 'سجل الموظف',
     usrHrRecordOpen: 'فتح السجل',
     usrHrRecordNone: 'لا يوجد سجل موظف مرتبط',
-    usrRevoke: 'إلغاء',
+    /*
+     * 🔴 WALK 2 ROW 43 — «نافذة سحب الدور: **الزرّان كلاهما «إلغاء»** (واحد يغلق وواحد يسحب)».
+     *
+     * ⚠️ AND THE CAUSE IS IN THIS LINE, not in the dialog. `usrRevoke` was «إلغاء» — the SAME
+     * STRING as `commonCancel`, which `ConfirmButton` draws on its cancel control. So the confirm
+     * button and the cancel button carried one word, and the reader had two identical buttons and
+     * no way to tell which took the role away. ⛔ In English they always differed («Revoke» /
+     * «Cancel»), which is why no screen test and no reading of the dialog could see it.
+     *
+     * ⟶ «سحب» is this product's shipped verb for withdrawing something that was recorded —
+     *   `auditActionDiscard`, `discardButton`, `cbjApprovalWithdraw` («سحب الموافقة»),
+     *   `smClearanceWithdrawMine` — and the object is named for the same reason decision 195
+     *   ruling 2 makes a create button name its object.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`. The coordinator's own row calls this window «نافذة
+     * سحب الدور», so the verb is read from her sentence rather than chosen.
+     */
+    usrRevoke: 'سحب الدور',
+    /*
+     * 🔴 AND «ولا تقول ما الفعل ولا عن أي موظف» — THE SECOND HALF OF ROW 43.
+     *
+     * The dialog's body was the role's name alone, under the heading «تأكيد». A reader who
+     * manages a list of accounts was asked to confirm an unnamed act on an unnamed person.
+     *
+     * ⚠️ TWO SLOTS AND BOTH FILLED FROM THE ROW, so the sentence cannot be shown about a record
+     * it is not addressing. ⛔ `domain-refusal-slots.test.ts`'s rule applies to it: a param with
+     * no slot is discarded in silence.
+     */
+    usrRevokeRoleFromPerson: 'سحب الدور «{الدور}» من {الموظف}.',
     usrYes: 'نعم',
     usrNo: 'لا',
     usrGrant: 'منح',
@@ -935,8 +964,39 @@ export const OPERATIONS = {
       'أسماء أقسام مكتبك وفروعه. تُسند كل موظفة إلى قسم وفرع للمكتب، ولهذا يجب إنشاؤها قبل تسجيل أول شخص. لا تمنح هذه الأسماء أي صلاحية ولا تحدّد من يرى ماذا.',
     orgUnitDepartments: 'الأقسام',
     orgUnitBranches: 'فروع المكتب',
-    orgUnitNameEn: 'الاسم بالإنجليزية',
-    orgUnitNameAr: 'الاسم بالعربية (اختياري)',
+    /*
+     * 🔴 WALK 2 ROW 51 — «إضافة قسم (البند ٣٣): العربي «اختياري» والإنجليزي هو الإلزامي، عكس
+     * القرار ١٥١/٣. والبند معلَّم «جاهزاً».»
+     *
+     * ⚠️ AND THE MARKUP WAS ALREADY RIGHT. Closure B item 12 put `required` on the Arabic box and
+     * took it off the English one, and the form posts `nameAr` as mandatory and omits an empty
+     * `name` — all of it correct, all of it recorded in that file's own docblock. ⛔ THE WORDS
+     * WERE NOT MOVED WITH IT: «(اختياري)» stayed on the Arabic label, so every reader was told the
+     * opposite of what the form does, and the item was reported «ready» on the strength of the
+     * markup.
+     *
+     * ⟶ The parenthetical moves to the field it is TRUE of. ⛔ No Arabic is written: «(اختياري)»
+     *   is the shipped marker, in the shipped parentheses, one label over.
+     */
+    orgUnitNameEn: 'الاسم بالإنجليزية (اختياري)',
+    orgUnitNameAr: 'الاسم بالعربية',
+    /*
+     * 🔴 WALK 2 ROW 14's OTHER HALF, ON THE RENAME ROW — «حيث يكون الزرّ معطَّلاً لسبب آخر … يقول
+     * ذلك السبب».
+     *
+     * ⛔ THIS ONE CANNOT BECOME A `required`, and that is the reason it keeps its `disabled`:
+     * «one of these two boxes» is a CROSS-FIELD rule, and `required` on either would demand that
+     * one specifically. `RenameOrgUnitDto` accepts a DIFF — each half only when it carries a
+     * value — so neither box is individually mandatory and both being blank is the one thing the
+     * service refuses.
+     *
+     * ⚠️ AND IT IS NOT `errChooseAtLeastOne` («اختر واحداً على الأقل.»), which is about CHOOSING
+     * from a list; this is about filling one of two boxes.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`.
+     */
+    orgUnitRenameNeedsAName: 'أدخل اسماً بالعربية أو بالإنجليزية.',
     orgUnitCreateButton: 'إضافة',
     /* 🔴 TWO CREATE LABELS THAT NAME THEIR OBJECT — OWNER DECISION 195 RULING 2, which says
        «+ مطالبة جديدة» and never «+ جديد». Measured: `orgUnitCreateButton` is «إضافة», a
@@ -955,6 +1015,26 @@ export const OPERATIONS = {
     orgUnitCreated: 'تمت الإضافة.',
     orgUnitRenamed: 'تم تغيير الاسم.',
     orgUnitRetired: 'تم التعطيل — تبقى الإسنادات القائمة كما هي.',
+    /*
+     * 🔴 OWNER MESSAGE 79 — A RETIRED UNIT HAD NO WAY BACK, AND THESE THREE ARE HOW IT DOES.
+     *
+     * ⛔ TWO OF THE THREE ARE SLICED RATHER THAN WRITTEN, byte for byte, because a LABEL is not
+     * what decision 180 ruling 1 hands the engineer:
+     *
+     *   · `orgUnitRetiredBadge` is `roleStatusInactive`'s «معطّل» — the same state word, in
+     *     this same file, for the same act («تعطيل» above);
+     *   · `orgUnitReactivate` is `roleReactivateButton`'s «إعادة التنشيط», which is the
+     *     PRECEDENT the api's own controller cites for this route («`Role` has had
+     *     `POST /roles/:id/reactivate` since Phase 3»).
+     *
+     * ⚠️ AND THE THIRD IS A CONFIRMATION, WHICH IS NEITHER A REFUSAL NOR AN ERROR — so it is
+     * written with its boundary stated and RECORDED as a question, the way `/documents`'
+     * `docNone` was: it says the counterpart of what `orgUnitRetired` says, so the pair reads as
+     * one fact from two directions, and it is to be struck with a word from her.
+     */
+    orgUnitRetiredBadge: 'معطّل',
+    orgUnitReactivate: 'إعادة التنشيط',
+    orgUnitReactivated: 'عاد إلى الخدمة — يظهر في القوائم من جديد.',
     orgUnitNone: 'لا يوجد شيء بعد — أضِف الأول.',
     orgUnitLoadError: 'تعذّر تحميل أقسام المكتب وفروعه — حاول مرة أخرى.',
     orgUnitRefusalAct: 'عرض أقسام المكتب وفروعه',
@@ -1678,7 +1758,8 @@ export const OPERATIONS = {
     usrHrRecordColumn: 'HR record',
     usrHrRecordOpen: 'Open record',
     usrHrRecordNone: 'No linked employee record',
-    usrRevoke: 'Revoke',
+    usrRevoke: 'Revoke role',
+    usrRevokeRoleFromPerson: 'Revoke the role «{الدور}» from {الموظف}.',
     usrYes: 'Yes',
     usrNo: 'No',
     usrGrant: 'Grant',
@@ -1786,8 +1867,9 @@ export const OPERATIONS = {
       "Your office's department and branch names. Every employee is assigned to one of each, which is why these must exist before the first person is registered. These names grant no permission and decide nothing about who sees what.",
     orgUnitDepartments: 'Departments',
     orgUnitBranches: 'Branches',
-    orgUnitNameEn: 'Name (English)',
-    orgUnitNameAr: 'Name (Arabic) — optional',
+    orgUnitNameEn: 'Name (English) — optional',
+    orgUnitNameAr: 'Name (Arabic)',
+    orgUnitRenameNeedsAName: 'Enter a name in Arabic or in English.',
     orgUnitCreateButton: 'Add',
     orgUnitAddDepartment: 'Add a department',
     orgUnitAddBranch: 'Add a branch',
@@ -1796,6 +1878,9 @@ export const OPERATIONS = {
     orgUnitCreated: 'Added.',
     orgUnitRenamed: 'Renamed.',
     orgUnitRetired: 'Deactivated — existing assignments are unchanged.',
+    orgUnitRetiredBadge: 'Retired',
+    orgUnitReactivate: 'Reactivate',
+    orgUnitReactivated: 'Back in service — it is offered in the pickers again.',
     orgUnitNone: 'Nothing here yet — add the first one.',
     orgUnitLoadError: 'Could not load departments and branches — try again.',
     orgUnitRefusalAct: "view the office's departments and branches",

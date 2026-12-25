@@ -209,7 +209,10 @@ test("the DPO can stop and restart a request's clock from the request", async ({
   // NINE characters, not zero: a test that types nothing cannot tell a ten-character
   // floor from a non-empty check.
   await page.getByTestId("dsr-clock-reason-dsr-1").fill("Nine char");
-  await expect(pause).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the button works and the BOX carries the floor. The claim is
+     unchanged and stronger: the press happens and the REQUEST does not. */
+  await expect(pause).toBeEnabled();
+  await pause.click();
   expect(calls).toHaveLength(0);
 
   await page

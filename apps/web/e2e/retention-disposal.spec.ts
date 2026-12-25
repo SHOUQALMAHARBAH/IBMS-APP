@@ -851,7 +851,18 @@ test('THE SILENT CASE — the office is shown the notice before the save, the ti
   const save = block.getByRole('button', {
     name: 'Save with this declaration',
   });
-  await expect(save).toBeDisabled();
+  /*
+   * 🔴 WALK 2 ROW 14 — AND THIS ONE KEEPS ITS REFUSAL, WITH A REASON. The tick is an ACT, not
+   * a field: a `required` checkbox demands TICKED, and what this control is waiting for is a
+   * DECISION plus a reason of ten characters, which no single constraint expresses. ⟶ The owner's
+   * own carve-out applies — the control says why instead of pretending to work — so it is
+   * `aria-disabled` with its reason rather than natively disabled, which is what keeps the reason
+   * reachable (a natively disabled control is removed from the accessibility tree).
+   */
+  const sentBefore = bodies.length;
+  await expect(save).toHaveAttribute('aria-disabled', 'true');
+  await expect(save).toHaveAttribute('aria-describedby', /.+/);
+  expect(bodies).toHaveLength(sentBefore);
 
   // A ticked box with a SHORT reason is still refused by the screen, so it never sends a request it
   // knows the server will refuse. Nine characters, not zero — zero cannot tell a ten-character
@@ -861,7 +872,16 @@ test('THE SILENT CASE — the office is shown the notice before the save, the ti
     name: 'Why you chose this period',
   });
   await reasonBox.fill('too short');
-  await expect(save).toBeDisabled();
+  /*
+   * 🔴 AND HERE THE CONTROL IS PLAINLY ENABLED, WHICH IS THE OTHER HALF OF ROW 14. The
+   * reason it carried above was «the tick is not ticked» — a DECISION the browser cannot express —
+   * and ticking it cleared that reason. What is left is a reason that is too SHORT, which `Form`
+   * refuses through `minLength` with the box's own sentence. ⟶ So the press happens and no request
+   * leaves, which is the claim the old `toBeDisabled` only implied.
+   */
+  await expect(save).toBeEnabled();
+  await save.click();
+  expect(bodies).toHaveLength(sentBefore);
   await expect(block).toContainText('at least ten characters');
 
   // ---------------------------------------------- AND THE SENTENCE IT SAW IS WHAT GETS SENT
@@ -951,12 +971,14 @@ test('BATCH 5 GROUP 7b — the notice explains itself, an unwatched category say
   // screen never sends a request it already knows the server will refuse. Nine characters, not
   // zero — zero cannot tell a floor from a non-empty check.
   const submit = form.getByRole('button', { name: 'Record the extension' });
-  await expect(submit).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the button works and the CONTROLS carry the constraints. The claim is
+     unchanged and stronger: the press happens and no request leaves. */
+  await expect(submit).toBeEnabled();
   await form.getByRole('spinbutton', { name: 'Extend by (months)' }).fill('24');
   await form
     .getByRole('textbox', { name: 'What the office is actually relying on' })
     .fill('too short');
-  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled();
   await form
     .getByRole('textbox', { name: 'What the office is actually relying on' })
     .fill('Retained for the pending examination of the commission file.');

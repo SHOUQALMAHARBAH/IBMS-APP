@@ -298,13 +298,15 @@ test("pauses a clock, refusing a reason below the ten-character floor", async ({
   // NINE characters, not zero: a test that only types nothing cannot tell a
   // ten-character floor from a non-empty check.
   await page.getByTestId("sla-pause-reason-t-br").fill("Nine char");
-  await expect(confirm).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the button works and the BOX carries the floor. The claim is
+     unchanged and stronger: the press happens and the REQUEST does not. */
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
   expect(calls).toHaveLength(0);
 
   await page
     .getByTestId("sla-pause-reason-t-br")
     .fill("   Insurer has asked for the loss adjuster report   ");
-  await expect(confirm).toBeEnabled();
   await confirm.click();
 
   await expect.poll(() => calls.length).toBe(1);

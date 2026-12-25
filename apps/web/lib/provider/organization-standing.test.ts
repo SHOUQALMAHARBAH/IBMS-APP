@@ -112,9 +112,24 @@ describe('⛔ the screen offers the act a status admits, and only to a holder', 
     expect(PAGE).toContain("providerOfficesReactivate");
   });
 
-  it('and the submit is disabled until the reason meets the shared floor', () => {
+  it('🔴 and the floor is on the BOX, not on the button — walk 2 row 14', () => {
+    /*
+     * ⚠️ THIS TEST ASSERTED THE DEFECT, and its claim is kept rather than deleted.
+     *
+     * It read «the submit is disabled until the reason meets the shared floor» and pinned
+     * `standingReason.trim().length` in the source — which was true, and was the thing the
+     * coordinator's row 14 is about: a button that goes quiet, on the one act that closes an
+     * office. A reader with a four-character reason pressed it and nothing happened and nothing
+     * was said.
+     *
+     * ⟶ The floor moved to `minLength` on the textarea, where the browser reads it and `Form`
+     *   renders her sentence under the box. The SHARED CONSTANT is what mattered in the original
+     *   claim and it is still asserted — ⛔ a literal `10` here would be the number in two places.
+     */
     expect(PAGE).toContain('ORGANIZATION_STANDING_REASON_MIN_LENGTH');
-    expect(PAGE).toContain('standingReason.trim().length');
+    expect(PAGE).toContain('minLength={ORGANIZATION_STANDING_REASON_MIN_LENGTH}');
+    // ⛔ And it is NOT back on the button: that is the regression this test now guards.
+    expect(PAGE).not.toContain('standingReason.trim().length');
   });
 
   it('⛔ and there is no modal and no window.confirm, which this product has none of', () => {

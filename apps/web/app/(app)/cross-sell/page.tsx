@@ -19,6 +19,7 @@ import {
   errorStyle,
 } from '../../../components/auth/auth-form.styles';
 import {
+  ActForm,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -293,13 +294,31 @@ function CrossSellForCustomer({ customerId }: { customerId: string }) {
           heading: dismissing ? dismissing.gapLine : t('xsdDismissReason'),
           closeLabel: t('commonClose'),
           onClose: () => setDismissId(null),
+          /*
+           🔴 WALK 2 ROW 14 — THE `required` ON THE FIELD ABOVE REACHED NOBODY.
+           `Field required` draws the asterisk and sets the label's mark; the CONSTRAINT that
+           refuses an empty box is the control's own `required`, and only a form reads it. ⟶
+           `ActForm`, so the button works and the field earns «{الخانة} مطلوبة.» with focus
+           on it. ⚠️ The three-character floor moves to `minLength`, where the browser reads
+           it, from an expression only the button could see.
+           */
           children: dismissing ? (
-            <div style={crossSellDismissFormStyle}>
+            <ActForm
+              labels={{ reason: t('xsWhyNotPursued') }}
+              onValidSubmit={() => void confirmDismiss(dismissing.id)}
+              submitLabel={t('xsConfirmDismiss')}
+              busyLabel={t('xsWorking')}
+              busy={dismissBusy}
+              style={crossSellDismissFormStyle}
+              submitTestId="cross-sell-confirm-dismiss"
+            >
               <Field label={t('xsWhyNotPursued')} name="reason" required>
                 {(p) => (
                   <TextInput
                     {...p}
                     name="reason"
+                    required
+                    minLength={3}
                     dir="auto"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -308,13 +327,7 @@ function CrossSellForCustomer({ customerId }: { customerId: string }) {
                 )}
               </Field>
               {dismissError ? <ErrorState title={dismissError} /> : null}
-              <Button
-                disabled={dismissBusy || reason.trim().length < 3}
-                onClick={() => void confirmDismiss(dismissing.id)}
-              >
-                {dismissBusy ? t('xsWorking') : t('xsConfirmDismiss')}
-              </Button>
-            </div>
+            </ActForm>
           ) : null,
         },
         testId: 'cross-sell',

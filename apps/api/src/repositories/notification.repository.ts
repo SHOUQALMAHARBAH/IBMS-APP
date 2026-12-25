@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { classifyTimer } from '../modules/sla-dashboard/sla-dashboard.config';
 
 /**
  * The counts behind the notification bell.
@@ -22,20 +23,81 @@ import { PrismaService } from '../prisma/prisma.service';
 export class NotificationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** SLA timers past their deadline and not yet resolved — breached or
-   *  escalated. `escalatedTo` is free text (a role name or a function that
-   *  has no RBAC role at all), so the caller decides who may see these. */
-  countOverdueSlaTimers(now: Date, escalatedTo?: string[]): Promise<number> {
-    return this.prisma.client.slaTimer.count({
+  /**
+   * SLA timers past their deadline and not yet resolved — breached or escalated. `escalatedTo` is
+   * free text (a role name or a function that has no RBAC role at all), so the caller decides who
+   * may see these.
+   *
+   * ## 🔴 WALK 2 ROW 3 — THREE SURFACES, THREE NUMBERS, AND NONE OF THEM AGREED
+   *
+   *   > «الجرس: «المتجاوزة ٨»، ولوحة المهل: «تجاوزت المهلة ٠» و«مصعّدة ١٩»»
+   *   > … «المتجاوزة: ١ لهذا الدور، ٨ للمدير، ٠ على اللوحة»
+   *
+   * Both halves were right about what they measured and the two measurements were DIFFERENT
+   * QUESTIONS, which is why no reader could reconcile them:
+   *
+   *   · this method asked `dueAt < now AND pausedAt IS NULL` — a raw-`dueAt` comparison, so it is
+   *     PAUSE-BLIND: a timer that was paused for a week and resumed has `dueAt` unmoved and
+   *     `pausedTotalMs` of a week, and this counted it overdue while its adjusted deadline had
+   *     not arrived. That is the exact over-reporting-against-the-brokerage class
+   *     `classifyTimer`'s own header records fixing for the dashboard;
+   *   · the dashboard's «تجاوزت المهلة» tile shows the LEAF state `breached`, and `classifyTimer`
+   *     puts `escalated` ahead of it — so every one of the 19 past-due timers had been escalated
+   *     by the sweep and the leaf count was correctly ZERO.
+   *
+   * ⟶ ONE DEFINITION AND ONE IMPLEMENTATION: this counts through `classifyTimer`, the fold the
+   *   dashboard already publishes, and «overdue» is its `breached` and `escalated` states together
+   *   — which is `openBreached`, a figure the dashboard has computed since it was written and did
+   *   not draw. The tile is drawn now (`/sla-dashboard`), so the bell's number is a SUBSET of a
+   *   figure on screen rather than a fourth answer.
+   *
+   * ⚠️ IT READS ROWS AND COUNTS THEM, WHICH THIS FILE'S OWN HEADER WOULD SEEM TO FORBID. It does
+   * not: the header's rule is about the PAYLOAD — «every method here returns a number» — and this
+   * returns a number. What it may not do is put a claim narrative or a customer name on a page
+   * rendered on every navigation, and an `SlaTimer` carries neither. ⛔ A `count()` could not
+   * express the rule at all: the adjusted deadline is `dueAt + pausedTotalMs`, a column added to a
+   * timestamp, which Prisma cannot write in a `where` — so the alternatives were raw SQL carrying a
+   * SECOND copy of the rule, or this.
+   *
+   * ⚠️ AND THE SELECT IS NARROW ON PURPOSE: exactly the eight columns `classifyTimer` reads.
+   */
+  async countOverdueSlaTimers(
+    now: Date,
+    escalatedTo?: string[],
+  ): Promise<number> {
+    const rows = await this.prisma.client.slaTimer.findMany({
       where: {
         resolvedAt: null,
-        pausedAt: null,
-        dueAt: { lt: now },
         ...(escalatedTo && escalatedTo.length > 0
           ? { escalatedTo: { in: escalatedTo } }
           : {}),
       },
+      select: {
+        id: true,
+        entityType: true,
+        entityId: true,
+        workflowName: true,
+        dueAt: true,
+        createdAt: true,
+        resolvedAt: true,
+        pausedAt: true,
+        pausedTotalMs: true,
+        breachedAt: true,
+        escalatedAt: true,
+        escalatedTo: true,
+      },
     });
+    /*
+     * ⚠️ `dueSoonCutoff` IS `now`, AND THAT IS NOT A SHORTCUT. `classifyTimer` only consults it to
+     * tell `due_soon` from `on_track`, and both are states this count discards — so passing `now`
+     * makes the window empty and the two collapse into one, which is exactly what «is this overdue»
+     * needs. ⛔ Inventing a window here would be this gate's own subject: a second figure deciding
+     * a question the dashboard already decides.
+     */
+    return rows.filter((row) => {
+      const state = classifyTimer(row, now, now);
+      return state === 'breached' || state === 'escalated';
+    }).length;
   }
 
   /** Claims where the insurer has not responded past the per-line threshold

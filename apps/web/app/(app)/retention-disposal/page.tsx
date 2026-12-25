@@ -54,6 +54,7 @@ import {
   type RetentionNotice,
 } from '../../../lib/pdpl/retention-disposal-api';
 import {
+  ActForm,
   Card,
   EmptyState,
   ErrorState,
@@ -901,9 +902,24 @@ export default function RetentionDisposalPage() {
                 </Table>
               )}
               {extendFor ? (
-                <div
-                  role="status"
+                /*
+                 * 🔴 WALK 2 ROW 14 — a raw `<button disabled={…}>` whose own comment said it
+                 * «never sends a request it already knows the server will refuse». True of the
+                 * REQUEST and silent about the READER. ⟶ `ActForm`: the months box and the note
+                 * state their own constraints, so an empty or short one earns its sentence with
+                 * focus on it, and the request is still never sent.
+                 */
+                <ActForm
+                  labels={{
+                    months: t('rdNoticeMonthsLabel'),
+                    note: t('rdNoticeNoteLabel'),
+                  }}
+                  onValidSubmit={() => void submitExtend()}
+                  submitLabel={t('rdNoticeExtendSubmit')}
+                  busyLabel={t('rdSavingButton')}
+                  busy={busy}
                   data-testid="retention-extend-form"
+                  submitTestId="retention-extend-submit"
                   style={{
                     margin: '0.75rem 0',
                     padding: '0.75rem',
@@ -918,6 +934,8 @@ export default function RetentionDisposalPage() {
                     {t('rdNoticeMonthsLabel')}
                     <input
                       aria-label={t('rdNoticeMonthsLabel')}
+                      name="months"
+                      required
                       type="number"
                       min={1}
                       value={extendMonths}
@@ -984,25 +1002,15 @@ export default function RetentionDisposalPage() {
                     {t('rdNoticeNoteLabel')}
                     <textarea
                       aria-label={t('rdNoticeNoteLabel')}
+                      name="note"
+                      required
+                      minLength={NO_FLOOR_REASON_MIN_LENGTH}
                       rows={3}
                       value={extendNote}
                       onChange={(e) => setExtendNote(e.target.value)}
                     />
                   </label>
-                  <button
-                    type="button"
-                    /*
-                      Disabled until the note reaches the shared declaration minimum, so this screen
-                      never sends a request it already knows the server will refuse.
-                    */
-                    disabled={
-                      busy || extendNote.trim().length < NO_FLOOR_REASON_MIN_LENGTH || !extendMonths
-                    }
-                    onClick={() => void submitExtend()}
-                  >
-                    {busy ? t('rdSavingButton') : t('rdNoticeExtendSubmit')}
-                  </button>
-                </div>
+                </ActForm>
               ) : null}
             </Card>
           ) : null}
@@ -1091,6 +1099,12 @@ export default function RetentionDisposalPage() {
                   <select
                     data-testid="retrieve-basis"
                     aria-label={t('rdRetrieveBasisLabel')}
+                    /* 🔴 WALK 2 ROW 14 — the submit below carried `retrieveBasis === ''`, so a
+                       reader who chose no basis met a dead button. ⟶ The constraint is on the
+                       control, inside the `Form` that already wraps this block, so an unchosen
+                       basis earns «{الخانة} مطلوبة.» with focus on the picker. */
+                    name="basis"
+                    required
                     value={retrieveBasis}
                     onChange={(e) => setRetrieveBasis(e.target.value)}
                     disabled={bases === null || bases.length === 0}
@@ -1181,7 +1195,7 @@ export default function RetentionDisposalPage() {
                 </label>
                 <button
                   type="submit"
-                  disabled={busy || retrieveBasis === ''}
+                  disabled={busy}
                   data-testid="retrieve-submit"
                 >
                   {busy ? t('rdSavingButton') : t('rdRetrieveSubmit')}
@@ -1451,9 +1465,39 @@ export default function RetentionDisposalPage() {
               record why it chose it. An alert would report an acceptance as a failure.
             */}
             {noFloorAsk ? (
-              <div
-                role="status"
+              /*
+               * 🔴 WALK 2 ROW 14 — AND THIS ONE HAS BOTH HALVES OF HER RULE IN ONE CONTROL.
+               *
+               * The reason's ten-character floor becomes `minLength` on the box, where the browser
+               * reads it and `Form` words it. ⛔ The TICK stays in `disabled` and says why: an
+               * unticked acknowledgement is not an empty field — `required` on a checkbox does
+               * express it, and this one is a DECLARATION the owner's own notice asks the reader
+               * to affirm, so the sentence beside it has to name the act rather than the box.
+               */
+              <ActForm
+                labels={{ noFloorReason: t('rdNoFloorReasonLabel') }}
+                onValidSubmit={() => {
+                  if (noFloorAsk.key === 'new') {
+                    void submitSchedule({
+                      preventDefault: () => undefined,
+                    } as React.FormEvent);
+                  } else {
+                    void runOrAsk(noFloorAsk, () =>
+                      updateRetentionScheduleItem(noFloorAsk.key, {
+                        retentionPeriodMonths: noFloorAsk.months,
+                        noFloorDeclaration: noFloorDeclarationPayload(),
+                      }),
+                    );
+                  }
+                }}
+                submitLabel={t('rdNoFloorSaveButton')}
+                busyLabel={t('rdSavingButton')}
+                busy={busy}
+                blockedReason={
+                  noFloorAcknowledged ? null : t('rdNoFloorAcknowledgeLabel')
+                }
                 data-testid="retention-no-floor-declaration"
+                submitTestId="retention-no-floor-save"
                 style={{
                   margin: '0.75rem 0',
                   padding: '0.75rem',
@@ -1472,6 +1516,9 @@ export default function RetentionDisposalPage() {
                   {t('rdNoFloorReasonLabel')}
                   <textarea
                     aria-label={t('rdNoFloorReasonLabel')}
+                    name="noFloorReason"
+                    required
+                    minLength={NO_FLOOR_REASON_MIN_LENGTH}
                     rows={3}
                     style={{ width: '100%' }}
                     value={noFloorReason}
@@ -1499,35 +1546,7 @@ export default function RetentionDisposalPage() {
                     {t('rdNoFloorReasonTooShort')}
                   </p>
                 ) : null}
-                <button
-                  type="button"
-                  /*
-                    Disabled until the tick AND the ten characters, so this screen never sends a request
-                    it already knows the server will refuse — the rule `CombinedDutyReasonField` follows.
-                  */
-                  disabled={
-                    busy ||
-                    !noFloorAcknowledged ||
-                    noFloorReason.trim().length < NO_FLOOR_REASON_MIN_LENGTH
-                  }
-                  onClick={() => {
-                    if (noFloorAsk.key === 'new') {
-                      void submitSchedule({
-                        preventDefault: () => undefined,
-                      } as React.FormEvent);
-                    } else {
-                      void runOrAsk(noFloorAsk, () =>
-                        updateRetentionScheduleItem(noFloorAsk.key, {
-                          retentionPeriodMonths: noFloorAsk.months,
-                          noFloorDeclaration: noFloorDeclarationPayload(),
-                        }),
-                      );
-                    }
-                  }}
-                >
-                  {busy ? t('rdSavingButton') : t('rdNoFloorSaveButton')}
-                </button>
-              </div>
+              </ActForm>
             ) : null}
             {schedule ? (
               schedule.length === 0 ? (

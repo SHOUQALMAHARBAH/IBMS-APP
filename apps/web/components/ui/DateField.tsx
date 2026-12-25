@@ -12,6 +12,7 @@ import {
 } from './design-system.styles';
 import { Button } from './Button';
 import { DateEcho, FieldError, MonthEcho, todayForDateInput } from './Field';
+import { useFieldError } from './form-errors';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   dateBoxCalendarButton,
@@ -122,6 +123,21 @@ export function DateField({
   ...dataAttributes
 }: DateFieldProps) {
   const id = useId();
+  /*
+   * 🔴 THE SENTENCE `Form` COLLECTED FOR THIS BOX, UNDER THIS BOX — ADDED WITH WALK 2 ROW 14.
+   *
+   * The `name` prop above already says why it exists: without it a required date inside a `Form`
+   * is refused with no sentence at all. But reading the name was only half of it — `Field` calls
+   * `useFieldError(name)` to REGISTER and to RENDER, and this component did neither, so every
+   * required date's «{الخانة} مطلوبة.» went to `Form`'s orphan note ABOVE the form instead of
+   * under the control it is about. ⚠️ Nothing was lost and nothing was silent; it was simply in
+   * the wrong place, and row 14's whole claim is that the sentence sits under the right box.
+   *
+   * ⛔ AN EXPLICIT `error` STILL WINS, exactly as it does in `Field`: a server refusal knows
+   * things the browser cannot, and «{الخانة} مطلوبة.» must never replace one.
+   */
+  const collected = useFieldError(name);
+  const shown = error ?? collected ?? null;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   /*
@@ -132,7 +148,7 @@ export function DateField({
    */
   const ceiling = max ?? (notFuture ? todayForDateInput() : undefined);
 
-  const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ');
+  const describedBy = [shown ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ');
 
   return (
     <div style={style ? { ...dateFieldWrap, ...style } : dateFieldWrap} {...dataAttributes}>
@@ -159,7 +175,7 @@ export function DateField({
           onChange: (e) => onChange(e.target.value),
           required,
           disabled,
-          'aria-invalid': error ? true : undefined,
+          'aria-invalid': shown ? true : undefined,
           'aria-describedby': describedBy || undefined,
           'data-testid': testId,
         }}
@@ -170,7 +186,7 @@ export function DateField({
         </p>
       ) : null}
       {/* Her sentence, under the field. ⛔ Not beside it, and ⛔ not a second error path. */}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {shown ? <FieldError id={errorId}>{shown}</FieldError> : null}
     </div>
   );
 }
@@ -320,11 +336,28 @@ function DateBox({
     }
     const today = todayForDateInput();
     if (max !== undefined && value > max) {
+      /*
+       * 🔴 A CEILING OF TODAY IS A PAST-EVENT RULE, AND IT OUTRANKS THE BOUND SENTENCE.
+       *
+       * This read `boundsLabel ? errAboveMaximum : (max === today ? errPastEventDate : '')`, so
+       * her ratified sentence #20 was reachable ONLY where no `boundsLabel` was passed — and every
+       * caller that passes one has `max = today`. ⚠️ Walk 2 row 14 is what exposed it: the claim
+       * form became an `ActForm`, the browser began catching the future date that the SERVER used
+       * to refuse with #20, and the reader would have been handed «… لا تزيد على 2026-12-24.»
+       * instead. Nothing but `policies.spec.ts`'s own assertion would have noticed.
+       *
+       * ⟶ The order is reversed for the today case only. ⛔ `errAboveMaximum` keeps every other
+       *   ceiling: a limit that is not today IS a bound, and that is what it says.
+       *
+       * ⚠️ Measured on all four `boundsLabel` callers — a loss date, two dates of birth and two
+       * employee record dates — every one has a today ceiling and every one is a past event, so
+       * «هذا التاريخ سجلّ لما وقع فعلاً» is true of each.
+       */
       el.setCustomValidity(
-        boundsLabel
-          ? t('errAboveMaximum', { الخانة: boundsLabel, الأعلى: max })
-          : max === today
-            ? t('errPastEventDate')
+        max === today
+          ? t('errPastEventDate')
+          : boundsLabel
+            ? t('errAboveMaximum', { الخانة: boundsLabel, الأعلى: max })
             : '',
       );
       return;

@@ -267,10 +267,32 @@ export function SendReadinessPanel({
                     <span style={m6QuietStyle} data-testid={`rfq-consent-version-${id}`}>
                       {t('m6ConsentTextVersion', { الإصدار: version })}
                     </span>
+                    {/*
+                      🔴 WALK 2 ROW 14, MET ON THE WAY (decision 195 ruling 6).
+                      `check:silent-disabled-buttons` does NOT see this one — its expression is
+                      `ticked[id] !== true || !channel[id]`, a tick box and a bare negation, which
+                      the gate's own header records as a shape it deliberately cannot read. It is
+                      the same defect all the same: the control was pressed and said nothing.
+
+                      ⛔ AND IT IS A REASON RATHER THAN AN `ActForm`, because `required` would
+                      word it WRONGLY. The tick box's label is a whole sentence — «وافق العميل
+                      على إرسال بياناته إلى {الشركة}» — and «{الخانة} مطلوبة.» built from it reads
+                      as nonsense; the channel's label is a QUESTION, with the same result. ⟶ Two
+                      sentences written for these two sites under decision 180 ruling 1, recorded
+                      in `docs/arabic-written-by-engineer.md`, each naming the act the reader
+                      still owes rather than the state of a box.
+                    */}
                     <Button
                       variant="secondary"
                       disabled={
                         busy === id || ticked[id] !== true || !channel[id]
+                      }
+                      disabledReason={
+                        ticked[id] !== true
+                          ? t('m6ConsentNeedBox')
+                          : !channel[id]
+                            ? t('m6ConsentNeedChannel')
+                            : undefined
                       }
                       onClick={() => void recordConsent(line)}
                       data-testid={`rfq-consent-record-${id}`}

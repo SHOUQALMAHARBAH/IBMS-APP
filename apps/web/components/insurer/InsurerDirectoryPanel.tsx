@@ -73,6 +73,7 @@ export function InsurerDirectoryPanel({
   structureLabelKey,
   onClose,
   onAdd,
+  error = null,
 }: {
   /** `null` closes the panel. The caller holds which card is open. */
   entry: DirectoryEntry | null;
@@ -85,6 +86,13 @@ export function InsurerDirectoryPanel({
    * «+ إضافة شركة تأمين» exists, and two reads of one code are two places for them to disagree.
    */
   onAdd: ((entry: DirectoryEntry) => void) | null;
+  /**
+   * 🔴 WHY ADDING THIS COMPANY DID NOT WORK — WALK 2 ROW 19's RULE ON THIS PANEL.
+   *
+   * The «أضف» button at the foot posts, and a refusal rendered by the screen behind this panel is
+   * behind `panelScrim`. ⟶ The caller hands the refusal here, where the button is.
+   */
+  error?: string | null;
 }) {
   const { t, language } = useLanguage();
   const name = entry
@@ -102,6 +110,7 @@ export function InsurerDirectoryPanel({
       heading={name}
       closeLabel={t('commonClose')}
       onClose={onClose}
+      error={error}
       testId="insurer-directory-panel"
       footer={
         entry && onAdd ? (

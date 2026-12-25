@@ -30,6 +30,7 @@ import {
   RECON_DETECT_MAX_LINES,
   RECON_INVOICE_RESUME_STATUSES,
   type ReconExceptionStatus,
+  type ReconExceptionListRow,
   type ReconExceptionView,
   type ReconInvoiceResumeStatus,
 } from './finance.config';
@@ -493,7 +494,7 @@ export class ReconciliationService {
 
   async list(
     query: ListReconciliationExceptionsQueryDto,
-  ): Promise<ReconExceptionView[]> {
+  ): Promise<ReconExceptionListRow[]> {
     const rows = await this.exceptions.findExceptions(
       { invoiceId: query.invoiceId, status: query.status },
       RECON_EXCEPTION_READ_LIMIT,
@@ -503,7 +504,27 @@ export class ReconciliationService {
         `Reconciliation-exception read truncated at ${RECON_EXCEPTION_READ_LIMIT} rows — narrow with invoiceId / status.`,
       );
     }
-    return rows.map(deriveReconExceptionView);
+    /*
+     * 🔴 WALK 2 ROW 20 — the policy and the customer each row is ABOUT.
+     *
+     * ⚠️ ONE QUERY FOR THE WHOLE PAGE, not one per row: `describeInvoices` takes the ids in hand.
+     * ⛔ And it is not `Promise.all` over `rows.map`, which is the N+1 this repository has had to
+     * remove twice.
+     */
+    const described = await this.exceptions.describeInvoices(
+      rows.map((r) => r.invoiceId).filter((id): id is string => id !== null),
+    );
+    return rows.map((row) => ({
+      ...deriveReconExceptionView(row),
+      customerLegalName:
+        row.invoiceId === null
+          ? null
+          : (described.get(row.invoiceId)?.customerLegalName ?? null),
+      policyNumber:
+        row.invoiceId === null
+          ? null
+          : (described.get(row.invoiceId)?.policyNumber ?? null),
+    }));
   }
 
   // --- helpers -----------------------------------------------------

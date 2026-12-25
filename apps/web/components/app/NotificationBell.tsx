@@ -387,7 +387,8 @@ export function NotificationBell() {
                   <BellNotice
                     key={notice.code}
                     sentence={newPermissionSentence(notice, t, language)}
-                    href={newPermissionNoticeHref(user)}
+                    /* 🔴 WALK 2 ROW 47 — the matrix opens searched to THIS code. */
+                    href={newPermissionNoticeHref(user, notice.code)}
                     testId={`notif-new-permission-${notice.code}`}
                     onNavigate={closePanel}
                   />

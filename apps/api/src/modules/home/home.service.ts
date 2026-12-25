@@ -12,8 +12,13 @@ import {
   holdsAny,
   ownerIdOf,
   type HomeFigure,
+  type HomeWorkKind,
   type HomeWorkRow,
 } from './home.config';
+import {
+  HOME_WORK_RECORD_LIMIT,
+  type HomeWorkRecord,
+} from './home-work-records.config';
 
 /**
  * What the home screen shows THIS person — owner decisions 182 and 183.
@@ -164,6 +169,20 @@ export class HomeService {
        * `canReadAllPolicyOwners`, through this one `granted.has`, so the count and the list it
        * links to cannot disagree about whose records they are about.
        */
+      /*
+       * 🔴 WALK 2 ROW 25 — A ROW APPEARS ONLY FOR A READER WHO CAN ACT ON IT.
+       *
+       * «١٨٢ عميلاً نشطاً بلا موافقة ← سجِّل الموافقة» was shown to a compliance officer who holds
+       * neither `consent.manage` nor a consent tab. ⛔ A narrowing, never a grant: see
+       * `actPermission` on the source for the measurement.
+       */
+      if (
+        source.actPermission !== undefined &&
+        !granted.has(source.actPermission)
+      ) {
+        continue;
+      }
+
       const owner =
         source.scope === 'office'
           ? null
@@ -240,6 +259,9 @@ export class HomeService {
         if (elapsed !== null && limit !== null) {
           row.elapsed = Math.max(0, elapsed);
           row.limit = limit;
+          // 🔴 WALK 2 ROW 26 — `slaLimitHours` is in the name. Both figures are HOURS and the web
+          // labelled them «يوم عمل» until this field existed.
+          row.elapsedUnit = 'hours';
         }
       }
 
@@ -251,6 +273,8 @@ export class HomeService {
         if (elapsed !== null && limit !== null) {
           row.elapsed = Math.max(0, elapsed);
           row.limit = limit;
+          // 🔴 WALK 2 ROW 26 — this is the row she read: 424 hours under «يوم عمل», limit 4 hours.
+          row.elapsedUnit = 'hours';
         }
       }
 
@@ -383,6 +407,50 @@ export class HomeService {
      * than «0» for the same reason it does here.
      */
     return figures.filter((f) => !(f.scope === 'mine' && f.value === 0));
+  }
+
+  /**
+   * 🔴 THE RECORDS BEHIND ONE WORK ROW'S COUNT — WALK 2 ROWS 25 AND 35.
+   *
+   *   > «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة»
+   *
+   * ⛔ IT RESOLVES THE ROW'S OWN PERMISSION, SCOPE AND ACT CODE AGAIN rather than trusting the
+   * kind in the URL. A reader who does not hold the row's code never SEES the row — and asking
+   * for its records directly must answer the same way, or the gate would be on the screen and
+   * not on the data. ⚠️ `UnauthorizedException` would be wrong here: a reader may legitimately
+   * hold some rows and not others, and an empty answer is what «you have no such row» means.
+   *
+   * ⚠️ AND THE OWNERSHIP SCOPE IS THE SAME EXPRESSION THE FEED USES, so the list cannot be wider
+   * than the number it is opened from — which is the whole of this row.
+   */
+  async workRecords(
+    user: AuthenticatedUser,
+    kind: HomeWorkKind,
+  ): Promise<HomeWorkRecord[]> {
+    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const source = HOME_WORK_SOURCES.find((s) => s.kind === kind);
+    if (!source) return [];
+    if (!holdsAny(granted, source.permission)) return [];
+    if (
+      source.actPermission !== undefined &&
+      !granted.has(source.actPermission)
+    ) {
+      return [];
+    }
+    const owner =
+      source.scope === 'office'
+        ? null
+        : source.scope === 'all-owners' &&
+            source.allOwnersCode !== undefined &&
+            granted.has(source.allOwnersCode)
+          ? null
+          : user.id;
+    return this.repo.workRecordsFor(
+      kind,
+      owner,
+      new Date(),
+      HOME_WORK_RECORD_LIMIT,
+    );
   }
 
   private figureFor(

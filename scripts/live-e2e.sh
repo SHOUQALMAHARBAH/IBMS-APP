@@ -101,6 +101,42 @@ for _forbidden in DEMO_PASSWORD LIVE_PASSWORD PORT WEB_ORIGIN NEXT_PUBLIC_API_UR
   fi
 done
 
+# 🔴 AND A VARIABLE THE WALK ENV DOES *NOT* DECLARE IS THE OTHER HALF OF THE SAME FAULT —
+# MEASURED, 25 December, AND IT REACHED THE OWNER'S DEV DATABASE.
+#
+# The block above refuses five variables because `dotenv -e` OVERRIDES the environment. This one
+# refuses an ABSENCE, for the opposite mechanism and the same consequence: `AppModule` imports
+# `ConfigModule.forRoot({ envFilePath: ['../../.env', '.env'] })`, and `@nestjs/config` fills in
+# every key that is not already set. ⟶ So a walk env that omits `APP_DATABASE_URL` does not leave
+# the api without one — it hands it `.env`'s, **which names `ibms` on 5433**.
+#
+# ⚠️ WHAT THAT LOOKED LIKE, because it did not look like a wrong database. `seed:demo` created 41
+# users in `ibms_walk` and every actor login then answered **500**: the user LOOKUP runs inside
+# `runUnscoped('auth-bootstrap')`, which routes to the OWNER client and found the row, and the
+# refresh-token write that follows runs on the APP client — in the dev database, where that user
+# does not exist. ⟶ `Foreign key constraint violated: RefreshToken_userId_fkey`, 22 times, read
+# for twenty minutes as a seeding defect. ⛔ NOTHING PERSISTED (every one of the 22 aborted on the
+# constraint, and `pg_stat_user_tables` on the dev database shows no other table written at all)
+# — but the api was READING her data, and the next write that did not happen to violate an FK
+# would have landed in it.
+#
+# ⛔ THE FIX IS NOT «SET IT IN THE RUNNER». The runner cannot know the non-owner role's password,
+# and exporting a guess would be the same defect wearing the other hat. The walk env DECLARES it,
+# naming `ibms_walk`, and this refuses anything else.
+if ! grep -qE '^[[:space:]]*APP_DATABASE_URL=' "$WALK_ENV"; then
+  echo "REFUSED: $WALK_ENV declares no APP_DATABASE_URL." >&2
+  echo "   Nest loads ../../.env for every key the walk env leaves unset, and THAT file's" >&2
+  echo "   APP_DATABASE_URL names the owner's dev database. An absent line is not 'no app" >&2
+  echo "   connection' — it is 'the owner's dev database'. Declare it, naming ibms_walk." >&2
+  exit 1
+fi
+if ! grep -qE '^[[:space:]]*APP_DATABASE_URL=.*ibms_walk' "$WALK_ENV"; then
+  echo "REFUSED: $WALK_ENV's APP_DATABASE_URL does not name ibms_walk." >&2
+  echo "   The api would read and write through it on another database while DATABASE_URL" >&2
+  echo "   pointed here, which is the 25 December fault exactly." >&2
+  exit 1
+fi
+
 # 🔴 ONE RUN AT A TIME — MEASURED, 23 December, AND THE MISTAKE WAS MINE.
 #
 # Run 18 was started while run 17's specs were still going. It DROPPED AND RECREATED `ibms_walk`
@@ -415,6 +451,74 @@ fetch(api + "/auth/login", {
   .catch((e) => process.stdout.write("0 unreachable " + (e.code || "")));
 ' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}")"
 echo "   -> $pf_status"
+
+# 🔴 AND A 401 IS RECOVERABLE NOW, WHICH IT WAS NOT WHEN THIS CHECK WAS WRITTEN.
+#
+# ⚠️ MEASURED, 24 December: the walk database can OUTLIVE the password it was seeded with.
+# `walk-and-live.sh` generates the throwaway inside one process and lets it die there — exactly
+# what the brief asks of it — so a database seeded by an earlier run holds a password nothing can
+# recover. `ibms_walk` was found holding 35 users, 512 customers and 32 policies with every
+# sign-in refused.
+#
+# ⟶ `live.ts` recovers such an account through the product's OWN reset flow (forgot-password, the
+#   dev reset token, reset-password) — the same path `signInProviderLive` has always used for the
+#   operator, and its own paragraph calls that «more faithful than a seeded password, not less».
+#   So «the harness cannot sign in» stopped being true before this check did.
+#
+# ⛔ THE REFUSAL BELOW STAYS. Its value is that 36 specs do not fail at one step and blame the
+# next; what moves is WHEN it gives up — after the recovery the harness itself would attempt.
+# ⚠️ And a recovery SPENDS NOTHING: unlike the enrolment probe further down, which is why that one
+# deliberately uses office B's sales account.
+case "$pf_status" in
+  2*) : ;;
+  *)
+    echo "== pre-flight: the seeded password is refused — recovering through the product's own reset flow"
+    node -e '
+const [email, password, api] = process.argv.slice(1);
+const post = async (path, body) => {
+  const r = await fetch(api + path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  return { status: r.status, body: j };
+};
+(async () => {
+  const forgot = await post("/auth/forgot-password", { email });
+  /* ⛔ THE TOKEN IS NEVER PRINTED — only whether one came back. */
+  console.log("   forgot-password:", forgot.status, forgot.body.devResetToken ? "token issued" : "no token");
+  if (!forgot.body.devResetToken) {
+    console.log("   (the walk database must run with ENABLE_DEV_RESET_TOKEN=true)");
+    process.exitCode = 1;
+    return;
+  }
+  const reset = await post("/auth/reset-password", {
+    token: forgot.body.devResetToken,
+    newPassword: password,
+  });
+  console.log("   reset-password :", reset.status, reset.body.code || "");
+  if (reset.status >= 300) process.exitCode = 1;
+})().catch((e) => { console.log("   unreachable:", e.code || String(e).slice(0, 60)); process.exitCode = 1; });
+' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}"
+    pf_status="$(node -e '
+const email = process.argv[1], password = process.argv[2], api = process.argv[3];
+fetch(api + "/auth/login", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email, password }),
+})
+  .then(async (r) => {
+    const body = await r.json().catch(() => ({}));
+    const code = typeof body.code === "string" ? body.code : "";
+    const mfa = body.mfaRequired === true ? "mfaRequired" : body.accessToken ? "token" : "neither";
+    process.stdout.write(r.status + " " + mfa + " " + code);
+  })
+  .catch((e) => process.stdout.write("0 unreachable " + (e.code || "")));
+' "demo.admin@office-a.ibms.internal" "$LIVE_PASSWORD" "${LIVE_API_URL:-http://localhost:4000}")"
+    echo "   -> $pf_status (after the reset)"
+    ;;
+esac
 
 # 🔴 AND THE WHOLE ENROLMENT DANCE, ONCE, BECAUSE THREE RUNS BLAMED THE WRONG STEP.
 #

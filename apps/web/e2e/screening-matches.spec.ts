@@ -465,8 +465,14 @@ test("assigns a case to a named reviewer and then starts the review", async ({
   await page.getByTestId("review-match-sm-1").click();
 
   const assign = page.getByTestId("case-assign-sm-1");
-  // Nobody chosen yet: the button must not send a request the API would 400.
-  await expect(assign).toBeDisabled();
+  /*
+   * 🔴 WALK 2 ROW 14 — the picker carries `required` now, so the button WORKS and an
+   * unchosen reviewer earns «{الخانة} مطلوبة.» on the control. ⟶ The claim is unchanged — no
+   * request the api would 400 — and it is asserted on the REQUEST.
+   */
+  await expect(assign).toBeEnabled();
+  await assign.click();
+  expect(calls).toHaveLength(0);
 
   await page
     .getByTestId("case-assignee-select-sm-1")
@@ -514,13 +520,15 @@ test("escalates only with a stated reason of at least ten characters", async ({
   // NINE characters, not zero: a test that types nothing cannot tell a
   // ten-character floor from a non-empty check.
   await page.getByTestId("case-escalate-reason-sm-1").fill("Nine char");
-  await expect(escalate).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the button works; the box carries the floor. The claim is unchanged and
+     stronger: the press happens and the REQUEST does not. */
+  await expect(escalate).toBeEnabled();
+  await escalate.click();
   expect(calls).toHaveLength(0);
 
   await page
     .getByTestId("case-escalate-reason-sm-1")
     .fill("  Same date of birth as the SDN entry, needs a second opinion  ");
-  await expect(escalate).toBeEnabled();
   await escalate.click();
 
   await expect.poll(() => calls.length).toBe(1);
@@ -560,11 +568,16 @@ test("records a working note and reads the case notes back", async ({ page }) =>
   await page.getByTestId("review-match-sm-1").click();
 
   const add = page.getByTestId("case-note-add-sm-1");
-  await expect(add).toBeDisabled();
+  /* 🔴 WALK 2 ROW 14 — the note box carries `required`, so the button works and an empty
+     note earns its own sentence. The claim is unchanged and stronger: the press happens and the
+     REQUEST does not. */
+  await expect(add).toBeEnabled();
+  await add.click();
+  expect(calls).toHaveLength(0);
+
   await page
     .getByTestId("case-note-sm-1")
     .fill("  Checked the date of birth against the list entry.  ");
-  await expect(add).toBeEnabled();
   await add.click();
 
   await expect.poll(() => calls.length).toBe(1);

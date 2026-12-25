@@ -858,13 +858,26 @@ test('decision 164 — creating a role shows «تم إنشاء الدور بنج
    * at all; it would have failed on a perfectly non-blocking toast and passed on a modal one.
    *
    * ⟶ What «not blocking» actually means here is that the page BEHIND the toast is still usable
-   *   and that the confirmation needs no press. Both are asserted: the name field is editable
-   *   (so nothing traps focus or overlays the form), and the toast carries no control.
+   *   and that the confirmation needs no press. Both are asserted: a control on the page is
+   *   usable (so nothing traps focus or overlays it), and the toast carries no control.
    *
    * The anchor for that absence is the toast ITSELF, which is the right one — the set under test
    * is the buttons INSIDE it, so the toast is outside that set and its visibility is proven above.
+   *
+   * 🔴 AND THE FIRST PROOF HAS NOW BEEN WRONG TWICE, IN THE SAME DIRECTION. It read
+   * `await expect(nameEn).toBeEditable()` — and walk 2 row 45 CLOSES the panel on success, which
+   * is the coordinator's own finding («اللوحة تبقى مفتوحة وتُفرَّغ وتظهر جملة حمراء»), so
+   * `[data-create-name-en]` is correctly absent and the assertion failed «element(s) not found».
+   *
+   * ⚠️ AN ELEMENT INSIDE THE SURFACE THE ACT DISMISSES CANNOT WITNESS THAT THE PAGE BEHIND THE
+   * TOAST IS USABLE. The paragraph above records the identical mistake on `create` one version
+   * earlier — both times the assertion was about the FORM's post-create state rather than about
+   * the toast.
+   *
+   * ⟶ The witness is the page's own create control, which outlives the panel and is what a reader
+   *   presses next. ⛔ The claim is unchanged.
    */
-  await expect(nameEn).toBeEditable();
+  await expect(page.locator('[data-access-create]')).toBeEnabled();
   await expectNone(toast.getByRole('button'), toast);
 });
 

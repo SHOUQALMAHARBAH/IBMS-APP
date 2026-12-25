@@ -22,6 +22,25 @@ export interface ReconciliationException {
   resolutionNote: string | null;
   resolvedAt: string | null;
   createdAt: string;
+  /**
+   * 🔴 WHOSE DIFFERENCE, AND ON WHICH POLICY — WALK 2 ROW 20.
+   *
+   *   > «عمود «رقم الوثيقة» مبني وفارغ «—» في كل الصفوف، ولا اسم عميل: لا يُعرَف الفرق على أي
+   *   >  وثيقة»
+   *
+   * The screen resolved the policy number by looking `invoiceId` up among the OPEN invoices it had
+   * loaded for another purpose — and an exception is raised against an invoice the insurer's
+   * statement covers, which is normally one already collected and therefore NOT in that list. ⟶
+   * Every row read «—», on the one screen whose whole subject is «this amount differs».
+   *
+   * ⚠️ BOTH NULL ON THE LIST ROUTE ONLY WHERE THERE IS GENUINELY NOTHING: no invoice on the
+   * exception, no policy on the invoice, or no number on the policy. The screen says which.
+   * ⛔ And both are ABSENT (rather than null) on `GET /reconciliation-exceptions/:id` and on the
+   * act routes, which return the bare view — a field declared everywhere and filled in one place
+   * is the defect decision 174 ruling 3 removed from `/policies/[id]`.
+   */
+  customerLegalName?: string | null;
+  policyNumber?: string | null;
 }
 
 export interface DetectLineResult {

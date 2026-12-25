@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
 import { FormWizard } from '../../../components/ui/FormWizard';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -9,6 +9,7 @@ import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { ErrorState, Form, Note, PageHeader } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { asIdentifierCode } from '../../../lib/provider/identifier-code';
 import { SelectedValueDescription } from '../../../components/ui/SelectedValueDescription';
 import { DateInput } from '../../../components/ui';
 import {
@@ -167,10 +168,62 @@ export default function RegisterBrokerageOfficePage() {
    * sentence: `matches` → #17 `errFormat` for the JOD amount, `isLength` → #5/#6/#7
    * `errLengthBetween` for the 15-34 character IBAN. ⛔ No new word on either side.
    */
-  const errors = useFieldErrors({
-    piCoverageLimit: t('regOfficePiLimit'),
-    iban: t('regOfficeIban'),
-  });
+  /**
+   * 🔴 ONE LABEL MAP — WALK 2 ROW 53.
+   *
+   *   > «والجملة نفسها غلط: «أكمل هذه الخانة» والخانة مليانة؛ المطلوب حروف كبيرة»
+   *
+   * ⚠️ THE SENTENCE WAS RIGHT ABOUT THE RULE IT COULD SEE. `@Matches(/^[A-Z0-9][A-Z0-9_-]*$/)`
+   * on `code` fails as `matches`, which `BY_RULE` maps to `errFormat` — «صيغة {الخانة} غير
+   * صحيحة.» — and that sentence NEEDS A LABEL. `fieldSentence` has one branch for a sentence
+   * whose label is missing, and it returns `errRequiredUnnamed`: «أكمل هذه الخانة.»
+   *
+   * 🔴 AND THE LABEL WAS MISSING BECAUSE THIS SCREEN HELD TWO MAPS. `Form` was given
+   * twenty-six labels for the BROWSER's refusals, and `useFieldErrors` — which renders the
+   * SERVER's — was given two: `piCoverageLimit` and `iban`. So twenty-four fields refused by
+   * the api were told «complete this field» on a field they had completed.
+   *
+   * ⟶ ONE MAP, read by both. ⛔ `useMemo` rather than a module constant: every value is a
+   *   `t()` call and the map has to follow the reader's language.
+   */
+  const fieldLabels = useMemo(
+    () => ({
+              code: t('regOfficeCode'),
+              legalNameAr: t('regOfficeLegalNameAr'),
+              legalName: t('regOfficeLegalNameEn'),
+              tradeName: t('regOfficeTradeName'),
+              commercialRegistrationNo: t('regOfficeCrNo'),
+              commercialRegistrationDate: t('regOfficeCrDate'),
+              taxNumber: t('regOfficeTaxNo'),
+              licenseNumber: t('regOfficeLicenseNo'),
+              licenseIssuedAt: t('regOfficeLicenseIssuedAt'),
+              licenseExpiresAt: t('regOfficeLicenseExpiresAt'),
+              certificateFileName: t('regOfficeCertificateFileName'),
+              address: t('regOfficeAddress'),
+              phone: t('regOfficePhone'),
+              email: t('regOfficeEmail'),
+              website: t('regOfficeWebsite'),
+              generalManagerName: t('regOfficeGmName'),
+              bankGuaranteeNo: t('regOfficeBankGuaranteeNo'),
+              bankGuaranteeAmount: t('regOfficeBankGuaranteeAmount'),
+              bankGuaranteeExpiry: t('regOfficeBankGuaranteeExpiry'),
+              piPolicyNumber: t('regOfficePiPolicyNo'),
+              piInsurerName: t('regOfficePiInsurerName'),
+              piCoverageLimit: t('regOfficePiLimit'),
+              piExpiresAt: t('regOfficePiExpiry'),
+              paidUpCapital: t('regOfficePaidUpCapital'),
+              iban: t('regOfficeIban'),
+              subdomain: t('regOfficeSubdomain'),
+    }),
+    [t],
+  );
+
+  /*
+   * 🔴 THE SAME MAP THE BROWSER'S HALF USES — WALK 2 ROW 53. It was two entries of
+   * twenty-six, so a server refusal on any other field fell to `errRequiredUnnamed` («أكمل هذه
+   * الخانة.») on a field the reader had filled. See `fieldLabels` below for the whole argument.
+   */
+  const errors = useFieldErrors(fieldLabels);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<RegisteredOffice | null>(null);
 
@@ -255,8 +308,22 @@ export default function RegisterBrokerageOfficePage() {
     );
   }
 
+  /**
+   * 🔴 THE CODE IS UPPER-CASED AS IT IS TYPED — WALK 2 ROW 53.
+   *
+   * `code` carries `@Matches(/^[A-Z0-9][A-Z0-9_-]*$/)` on the api, whose own message says why it
+   * is capitals; the screen left the rule to the server, so a reader who typed a lower-case code
+   * filled every box and was refused on press. ⟶ `asIdentifierCode`, which carries the whole
+   * argument for why this is a transform and not a refusal, a submit-time fixup or a key filter.
+   *
+   * ⛔ ONE FIELD AND NOT EVERY FIELD. A name, an address and an email are the reader's own text,
+   * and upper-casing any of them would be the screen rewriting what they wrote.
+   */
   const set = (key: string) => (value: string) =>
-    setForm((f) => ({ ...f, [key]: value }));
+    setForm((f) => ({
+      ...f,
+      [key]: key === 'code' ? asIdentifierCode(value) : value,
+    }));
 
   /*
    * 🔴 CLOSURE B ITEM 22 — THE FIELD SAYS WHAT IS WRONG WITH IT, IN ARABIC.
@@ -571,34 +638,17 @@ export default function RegisterBrokerageOfficePage() {
           taken from the `text(name, label)` call sites it is built from, so a field added
           through that helper is named here or the sentence falls back to the generic one. */}
       <Form
-        labels={{
-          code: t('regOfficeCode'),
-          legalNameAr: t('regOfficeLegalNameAr'),
-          legalName: t('regOfficeLegalNameEn'),
-          tradeName: t('regOfficeTradeName'),
-          commercialRegistrationNo: t('regOfficeCrNo'),
-          commercialRegistrationDate: t('regOfficeCrDate'),
-          taxNumber: t('regOfficeTaxNo'),
-          licenseNumber: t('regOfficeLicenseNo'),
-          licenseIssuedAt: t('regOfficeLicenseIssuedAt'),
-          licenseExpiresAt: t('regOfficeLicenseExpiresAt'),
-          certificateFileName: t('regOfficeCertificateFileName'),
-          address: t('regOfficeAddress'),
-          phone: t('regOfficePhone'),
-          email: t('regOfficeEmail'),
-          website: t('regOfficeWebsite'),
-          generalManagerName: t('regOfficeGmName'),
-          bankGuaranteeNo: t('regOfficeBankGuaranteeNo'),
-          bankGuaranteeAmount: t('regOfficeBankGuaranteeAmount'),
-          bankGuaranteeExpiry: t('regOfficeBankGuaranteeExpiry'),
-          piPolicyNumber: t('regOfficePiPolicyNo'),
-          piInsurerName: t('regOfficePiInsurerName'),
-          piCoverageLimit: t('regOfficePiLimit'),
-          piExpiresAt: t('regOfficePiExpiry'),
-          paidUpCapital: t('regOfficePaidUpCapital'),
-          iban: t('regOfficeIban'),
-          subdomain: t('regOfficeSubdomain'),
-        }}
+        labels={fieldLabels}
+        /*
+         * 🔴 WALK 2 ROW 53 — THE SERVER'S SENTENCE REACHES THE FIELD THROUGH `Form` NOW.
+         *
+         * `Field`'s own rule is that a server refusal WINS over anything the browser could
+         * know, and `useFieldError` implements it — `ctx.serverError?.(name) ?? ctx.errors[name]`.
+         * ⛔ That resolver was never supplied here, so the precedence existed and had nothing
+         * to order: the two stores reached the screen by two different routes and the wizard
+         * could see only one of them.
+         */
+        serverError={errors.fieldError}
         onValidSubmit={onSubmit}
       >
         {/*
@@ -641,6 +691,8 @@ export default function RegisterBrokerageOfficePage() {
               current: t('commonStageCurrent'),
               todo: t('commonStageTodo'),
             },
+            /* 🔴 WALK 2 ROW 53 — the mark on a step the server refused a field in. */
+            needsCorrecting: t('errStepNeedsCorrecting'),
           }}
           submit={(
             <>

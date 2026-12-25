@@ -91,6 +91,21 @@ export const CONTAINMENT_WINDOW_MS = 4 * 60 * 60 * 1000;
  *  about, exported so a query can express it. */
 export const CONTAINMENT_SLA_SEVERITIES: readonly string[] = ['critical'];
 
+/**
+ * 🔴 «AWAITING CONTAINMENT», AS ONE PREDICATE — WALK 2 ROW 26.
+ *
+ * The home screen and `/incidents` both report how many incidents still need containing, and they
+ * reported it from two independently written `where` clauses. ⛔ Two expressions of one rule is
+ * what `CONTAINMENT_WINDOW_MS` was extracted to prevent one row above this; the same argument
+ * applies to the rule that decides the POPULATION, and it had not been made.
+ *
+ * ⚠️ IT IS DELIBERATELY NOT FILTERED BY SEVERITY. An incident of any severity still has to be
+ * contained; what only `critical` carries is a DEADLINE (see `CONTAINMENT_SLA_SEVERITIES`). ⟶ So
+ * «awaiting» and «overdue» are two populations and the narrower one is a subset — which is why
+ * `/incidents` draws both figures rather than one.
+ */
+export const AWAITING_CONTAINMENT = { containedAt: null } as const;
+
 export function isContainmentOverdue(
   incident: { severity: string; containedAt: Date | null; reportedAt: Date },
   now: Date,

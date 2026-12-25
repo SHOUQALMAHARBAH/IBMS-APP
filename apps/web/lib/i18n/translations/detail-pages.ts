@@ -543,6 +543,34 @@ export const DETAIL_PAGES = {
     poldStatus: 'الحالة',
     poldInceptionDate: 'تاريخ البداية',
     poldInceptionNotSet: 'لم يُحدَّد بعد — لم تُصدَر الوثيقة',
+    /*
+     * 🔴 WALK 2 ROW 4 — «صفحة الوثيقة بلا تاريخ انتهاء، وهو موجود في القاعدة وفي ملف العميل».
+     *
+     * `Policy.expiryDate` has always been on the wire and this page drew `inceptionDate`,
+     * `createdAt` and `updatedAt` and not it — so the one date a reader of a policy actually
+     * needs was the one date the policy's own page did not carry.
+     *
+     * ⛔ THE LABEL IS NOT A NEW WORD. These are the characters `policySectionExpiry` already
+     * prints on `/opportunities/[id]` with its `: {date}` tail removed — the same move the
+     * incidents board's `statusContainmentOverdueTile` made with its brackets, and
+     * `message-78-strings.test.ts` asserts it is a prefix of that shipped value rather than a
+     * second spelling that may drift.
+     */
+    poldExpiryDate: 'تاريخ الانتهاء',
+    /*
+     * ⚠️ AND IT IS NOT `poldInceptionNotSet`, WHICH WOULD BE FALSE HERE. That sentence names
+     * its own cause — «لم تُصدَر الوثيقة» — and an ISSUED policy with no expiry is the case the
+     * coordinator met: the field is optional at issuance, so a live policy can carry none.
+     * ⛔ And «—» is refused for the reason decision 173 row 9 gives: a dash reads as «there is
+     * none», which is true of the VALUE and says nothing about why.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`. It says what is missing and does NOT say to go and
+     * add one: whether an expiry can be recorded after issuance is module 7's question (walk
+     * row 38), and instructing a reader to do something this screen cannot do is worse than
+     * saying nothing.
+     */
+    poldExpiryNotRecorded: 'لم يُسجَّل تاريخ انتهاء لهذه الوثيقة.',
     poldCustomer: 'العميل',
     poldCreated: 'تاريخ الإنشاء',
     poldUpdated: 'آخر تحديث',
@@ -1107,6 +1135,8 @@ export const DETAIL_PAGES = {
     poldStatus: 'Status',
     poldInceptionDate: 'Inception Date',
     poldInceptionNotSet: 'Not set yet — the policy has not been issued',
+    poldExpiryDate: 'Expiry',
+    poldExpiryNotRecorded: 'No expiry date is recorded for this policy.',
     poldCustomer: 'Customer',
     poldCreated: 'Created',
     poldUpdated: 'Updated',

@@ -283,10 +283,25 @@ export function CompanyQuestionsPane({
               </Note>
             ) : null}
             <div>
+              {/*
+                🔴 WALK 2 ROW 14 — AND THIS ONE IS THE OTHER KIND OF REASON, NOT A DEFECT.
+                `items.length === 0` is not a field being empty: the list is ASSEMBLED by the
+                reader from the form above, and no control holds it — so `required` cannot
+                express it and `ActForm` has nothing to attach the constraint to. ⟶ The control
+                says why instead, which is what `disabledReason` is for, and it renders as
+                `aria-disabled` so a keyboard reader can reach the sentence.
+
+                ⛔ AND NO SENTENCE WAS WRITTEN FOR IT. «لم تُضِف شيئاً بعد.» is already on this
+                screen, two lines up, as the list's own empty state — the same fact in the same
+                words, which is cheaper than a second sentence that could drift from the first.
+              */}
               <Button
                 type="submit"
                 variant="primary"
                 disabled={act.busy || items.length === 0}
+                disabledReason={
+                  items.length === 0 ? t('m19CoAskListEmpty') : undefined
+                }
                 data-testid="company-gate-ask-send"
               >
                 {t('m19CoAskSend')}

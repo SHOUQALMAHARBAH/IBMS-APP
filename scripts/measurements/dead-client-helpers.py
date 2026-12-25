@@ -92,7 +92,7 @@ def main() -> int:
     print()
     print(
         "The two reachability passes now COUNT the routes only these address and gate both\n"
-        "directions — 9 by path, 18 by verb. Read the verb-aware figure first: it is the larger\n"
+        "directions — 7 by path, 15 by verb. Read the verb-aware figure first: it is the larger\n"
         "one, because the by-path pass cannot separate PATCH from a GET on the same path."
     )
     return 0

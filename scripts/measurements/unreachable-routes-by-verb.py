@@ -116,7 +116,12 @@ MISSING_METHOD_BUDGET = 9
 #    helper the durations screen calls, which resolved one of the inherited rows with it.
 #    Lowered in the commit that earned it — this half is what stops the ratchet becoming
 #    a ceiling.
-DEAD_ONLY_METHOD_BUDGET = 17
+# ⚠️ 17 → 15 IN MESSAGE 79, and it is the WIRED kind of drop, not a matcher correction:
+#    `/settings/org-units` grew the control that brings a retired department or branch back, so
+#    `POST /admin/departments/:id/reactivate` and `POST /admin/branches/:id/reactivate` leave the
+#    bucket together. ⚠️ The sibling's figure falls by the same two (9 → 7), which is what this
+#    file's own note above asks to be checked: if only one moves, read the matcher before the code.
+DEAD_ONLY_METHOD_BUDGET = 15
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.

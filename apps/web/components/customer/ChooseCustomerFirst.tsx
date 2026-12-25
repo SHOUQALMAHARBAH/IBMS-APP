@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { EntitySearch } from '../ui/EntitySearch';
 import { PageHeader } from '../ui';
+import { SentenceWithLink } from '../ui/SentenceWithLink';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { pageStackStyle } from '../lead/lead.styles';
@@ -88,8 +89,28 @@ export function ChooseCustomerFirst({
         required={false}
       />
 
+      {/*
+        🔴 WALK 2 ROW 2 — «`{link}` مطبوعة كما هي في `/crm` · `/cross-sell` · `/up-sell` ·
+        `/risk-profiles`», ON ALL FOUR SCREENS THIS COMPONENT SERVES.
+
+        The four sentences each carry a `{link}` marker, and `SentenceWithLink` — the primitive
+        written for exactly this, whose own header explains why the marker cannot be a prefix and a
+        suffix key — was never called from here. ⟶ `t(sentenceKey)` rendered the marker as text.
+
+        ⚠️ AND THE OTHER TWO CALLERS OF THE SAME SENTENCES WERE ALWAYS RIGHT: `/needs-assessments/new`
+        and `/prospects/new` both go through the primitive. So the dictionary was never wrong and
+        neither was the marker — ⛔ the repair is NOT to delete `{link}` from four strings, which
+        would break the two screens that render it properly and lose the link on these four.
+
+        ⚠️ THE DESTINATION IS `/customers` AND THE WORD IS `navCustomers`, both already shipped and
+        both exactly what `/needs-assessments/new` passes for the same sentence family.
+      */}
       <p role="note" data-choose-customer-note={testId}>
-        {t(sentenceKey)}
+        <SentenceWithLink
+          sentence={t(sentenceKey)}
+          linkLabel={t('navCustomers')}
+          onLinkClick={() => router.push('/customers')}
+        />
       </p>
     </div>
   );

@@ -14,16 +14,20 @@ import {
   createDepartment,
   deactivateBranch,
   deactivateDepartment,
-  listBranches,
-  listDepartments,
+  listBranchesIncludingRetired,
+  listDepartmentsIncludingRetired,
+  reactivateBranch,
+  reactivateDepartment,
   renameBranch,
   renameDepartment,
   type OrgUnit,
 } from '../../../../lib/admin/user-admin-api';
 import {
+  Badge,
   Button,
   ConfirmButton,
   ErrorState,
+  Field,
   PageHeader,
   SidePanel,
   Table,
@@ -38,7 +42,6 @@ import {
   buttonStyle,
   errorStyle,
   inputStyle,
-  labelStyle,
   successStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
@@ -128,12 +131,28 @@ export default function OrgUnitsPage() {
    */
   const load = useCallback(async () => {
     const { values, failures } = await loadIndependently([
+      /*
+       * 🔴 THE RETIRED UNITS ARE ASKED FOR — OWNER MESSAGE 79, AND WITHOUT THIS THERE IS NOTHING
+       * TO PUT A BUTTON ON.
+       *
+       * Both plain reads default to live-only, so a retired department vanished from the ONE
+       * screen that could bring it back and the only way back was a hand-written UPDATE. The api
+       * said so in its own words when the reactivate route shipped — «a retired unit vanished from
+       * the only screen that could show it» — and `user-admin-api.ts` then declared the two
+       * client helpers dead «until the design batch adds the control». This is that control.
+       *
+       * ⛔ `listDepartments`/`listBranches` ARE NOT WIDENED. Their own comment says why: the
+       * provisioning form and `/settings/users` call them, and a retired unit must never be
+       * OFFERED. This screen administers the register rather than picking from it, which is the
+       * one place the two sets legitimately differ — and `includeRetired` is gated on the same
+       * `.read` code, so no reader sees anything their code does not already admit.
+       */
       ...(canReadDept
         ? [
             {
               key: 'departments',
               label: t('commonListDepartments'),
-              load: listDepartments,
+              load: listDepartmentsIncludingRetired,
             },
           ]
         : []),
@@ -142,7 +161,7 @@ export default function OrgUnitsPage() {
             {
               key: 'branches',
               label: t('commonListBranches'),
-              load: listBranches,
+              load: listBranchesIncludingRetired,
             },
           ]
         : []),
@@ -254,36 +273,59 @@ export default function OrgUnitsPage() {
     const draft = kind === 'department' ? newDept : newBranch;
     const setDraft = kind === 'department' ? setNewDept : setNewBranch;
     return (
+      /*
+       * 🔴 WALK 2 ROW 51's SECOND HALF — «والضغط على «إضافة» والخانات فارغة لا يقول شيئاً».
+       *
+       * ⚠️ THE CAUSE IS TWO MISSING ATTRIBUTES AND AN EMPTY MAP, and it is the exact failure
+       * `form-errors.ts` warns about: `nativeFieldErrors` iterates the form's elements and skips
+       * any control with no `name` (`if (!el.name || el.disabled) continue`). Neither input had
+       * one. ⟶ `Form` collected ZERO sentences from a form it had correctly found invalid, the
+       * summary line's two-field threshold was never met, and `noValidate` had already taken the
+       * browser's own bubble away. **A submit button that does nothing and says nothing** —
+       * «worse than the defect», in that file's own words.
+       *
+       * ⟶ A `name` on each control, the labels map filled from the same keys the `<label>`s draw,
+       *   and `Field` so the sentence lands UNDER the box it is about rather than in `Form`'s
+       *   leftover note.
+       *
+       * ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses these
+       * inputs by.
+       */
       <Form
-        labels={{  }}
+        labels={{
+          nameAr: t('orgUnitNameAr'),
+          name: t('orgUnitNameEn'),
+        }}
         onValidSubmit={onCreate(kind)}>
         {/*
           🔴 ARABIC FIRST AND `required`; ENGLISH SECOND AND NOT — owner decision 151/3,
           closure B item 12. The two were the other way round, with `required` on BOTH.
-
-          ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses
-          these inputs by, and renaming a test hook to record a reordering would make the
-          reordering look like a rewrite.
         */}
-        <label style={labelStyle}>
-          {t('orgUnitNameAr')}
-          <input
-            value={draft.nameAr}
-            onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
-            required
-            style={inputStyle}
-            data-new-name-ar={kind}
-          />
-        </label>
-        <label style={labelStyle}>
-          {t('orgUnitNameEn')}
-          <input
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            style={inputStyle}
-            data-new-name={kind}
-          />
-        </label>
+        <Field name="nameAr" label={t('orgUnitNameAr')} required>
+          {(fieldProps) => (
+            <input
+              {...fieldProps}
+              name="nameAr"
+              value={draft.nameAr}
+              onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
+              required
+              style={inputStyle}
+              data-new-name-ar={kind}
+            />
+          )}
+        </Field>
+        <Field name="name" label={t('orgUnitNameEn')}>
+          {(fieldProps) => (
+            <input
+              {...fieldProps}
+              name="name"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              style={inputStyle}
+              data-new-name={kind}
+            />
+          )}
+        </Field>
         <button
           type="submit"
           disabled={busy}
@@ -345,6 +387,21 @@ export default function OrgUnitsPage() {
               {draft === undefined ? (
                 <span>
                   <bdi>{orgUnitDisplayName(u, language) ?? t('commonNameNotResolved')}</bdi>
+                  {/*
+                    ⚠️ THE MARK IS BESIDE THE NAME, NOT IN A THIRD COLUMN. The register has two
+                    columns and decision 199 item 17's ceiling is a screen and a half; a status
+                    column would be one word on every live row to carry a word on the few retired
+                    ones. ⛔ And it is not a colour alone: «معطّل» is the word, so the fact
+                    survives a reader who cannot tell the tones apart.
+                  */}
+                  {u.retiredAt !== null ? (
+                    <>
+                      {' '}
+                      <Badge tone="neutral" data-org-unit-retired={u.id}>
+                        {t('orgUnitRetiredBadge')}
+                      </Badge>
+                    </>
+                  ) : null}
                 </span>
               ) : (
                 <span style={orgUnitRenameFieldsStyle}>
@@ -399,12 +456,20 @@ export default function OrgUnitsPage() {
               ) : null}
 
               {can.update && draft !== undefined ? (
-                <button
+                <Button
                   type="button"
                   disabled={
                     busy ||
                     (draft.name.trim().length === 0 &&
                       draft.nameAr.trim().length === 0)
+                  }
+                  /* 🔴 WALK 2 ROW 14 — see `orgUnitRenameNeedsAName` for why this one keeps its
+                     `disabled` and says why rather than becoming a `required`. */
+                  disabledReason={
+                    draft.name.trim().length === 0 &&
+                    draft.nameAr.trim().length === 0
+                      ? t('orgUnitRenameNeedsAName')
+                      : undefined
                   }
                   data-save-rename={u.id}
                   onClick={() =>
@@ -441,10 +506,10 @@ export default function OrgUnitsPage() {
                   }
                 >
                   {t('commonSave')}
-                </button>
+                </Button>
               ) : null}
 
-              {can.retire ? (
+              {can.retire && u.retiredAt === null ? (
                 /* OWNER MESSAGE 65 §2 — retiring a branch or a department takes it out of
                    every picker in the office. ⚠️ `data-retire` is KEPT on the trigger: an e2e
                    finds the control by it, and a dialog in front must not move the hook. */
@@ -464,9 +529,44 @@ export default function OrgUnitsPage() {
                   cancelLabel={t('commonCancel')}
                   heading={t('commonConfirmHeading')}
                   body={u.name}
-                  irreversibleNote={t('commonIrreversible')}
+                  /*
+                   * 🔴 «لا يمكن التراجع عن هذا الإجراء.» IS GONE, AND REMOVING IT IS HALF OF THIS
+                   * REPAIR. The dialog told the reader the act could not be undone; the api has
+                   * carried `POST /:id/reactivate` since that route shipped, and the control
+                   * beside this one now exercises it. ⛔ A warning that is false is worse than no
+                   * warning: it is the reason an office would hand-write an UPDATE instead of
+                   * pressing the button two pixels away.
+                   */
                   testId="org-unit-retire"
                 />
+              ) : null}
+
+              {can.retire && u.retiredAt !== null ? (
+                /*
+                 * 🔴 OWNER MESSAGE 79 — THE WAY BACK. On `<kind>.deactivate`, which is the api's
+                 * own grain and its own stated reason: «retiring and un-retiring are one
+                 * capability, and a separate code would let an office grant the power to retire a
+                 * unit without the power to undo it». ⛔ So no permission is granted anywhere and
+                 * no new code exists — a reader who could retire this row can bring it back.
+                 *
+                 * ⚠️ AND IT IS NOT BEHIND A CONFIRMATION. `ConfirmButton` stands in front of a
+                 * loss; this act RESTORES a unit to the pickers and is itself undone by the
+                 * control it replaces.
+                 */
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  data-reactivate={u.id}
+                  onClick={() =>
+                    void run(async () => {
+                      if (kind === 'department') await reactivateDepartment(u.id);
+                      else await reactivateBranch(u.id);
+                    }, t('orgUnitReactivated'))
+                  }
+                >
+                  {t('orgUnitReactivate')}
+                </Button>
               ) : null}
               </Td>
             </Tr>
@@ -555,7 +655,12 @@ export default function OrgUnitsPage() {
       {loadError ? (
         <ErrorState title={loadError} />
       ) : null}
-      {actionError ? <p style={errorStyle}>{actionError}</p> : null}
+      {/* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the
+          sentence is INSIDE it (see its `error` prop) and this copy stands down: the page
+          is behind the scrim, and two copies also make every locator naming it ambiguous. */}
+      {actionError && !panelOpen ? (
+        <p style={errorStyle}>{actionError}</p>
+      ) : null}
       {message ? (
         <p role="status" style={successStyle}>
           {message}
@@ -622,6 +727,9 @@ export default function OrgUnitsPage() {
       <SidePanel
         open={panelOpen && activeTab !== undefined && canCreateOpen}
         heading={createLabel}
+        /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that raised it: a panel
+           dims the page behind it, so a sentence rendered out there is unreadable. */
+        error={actionError}
         closeLabel={t('commonClose')}
         onClose={() => setPanelOpen(false)}
         testId="org-unit-panel"

@@ -19,6 +19,7 @@ import {
   errorStyle,
 } from '../../../components/auth/auth-form.styles';
 import {
+  ActForm,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -302,13 +303,29 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
           heading: t('upsdDismissReason'),
           closeLabel: t('commonClose'),
           onClose: () => setDismissId(null),
+          /*
+           🔴 WALK 2 ROW 14 — THE `required` ON THE FIELD BELOW REACHED NOBODY.
+           `Field required` draws the asterisk; the CONSTRAINT that refuses an empty box is
+           the control's own `required`, and only a FORM reads it. ⟶ `ActForm`, so the button
+           works and the field earns «{الخانة} مطلوبة.» with focus on it.
+           */
           children: dismissing ? (
-            <div style={upSellDismissFormStyle}>
+            <ActForm
+              labels={{ reason: t('upsWhyNotPursued') }}
+              onValidSubmit={() => void confirmDismiss(dismissing.id)}
+              submitLabel={t('upsConfirmDismiss')}
+              busyLabel={t('upsWorking')}
+              busy={dismissBusy}
+              style={upSellDismissFormStyle}
+              submitTestId="up-sell-confirm-dismiss"
+            >
               <Field label={t('upsWhyNotPursued')} name="reason" required>
                 {(p) => (
                   <TextInput
                     {...p}
                     name="reason"
+                    required
+                    minLength={3}
                     dir="auto"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -317,13 +334,7 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
                 )}
               </Field>
               {dismissError ? <ErrorState title={dismissError} /> : null}
-              <Button
-                disabled={dismissBusy || reason.trim().length < 3}
-                onClick={() => void confirmDismiss(dismissing.id)}
-              >
-                {dismissBusy ? t('upsWorking') : t('upsConfirmDismiss')}
-              </Button>
-            </div>
+            </ActForm>
           ) : null,
         },
         testId: 'up-sell',

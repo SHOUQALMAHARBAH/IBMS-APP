@@ -43,20 +43,30 @@ async function mockAuth(page: Page, permissions: string[]) {
   );
 }
 
-// `retiredAt` is part of the endpoint's shape since the reactivate route landed. Carried here
-// even though no control reads it yet: an absent `retiredAt` renders a retired unit as LIVE,
-// which is silent, and a mock that approximates a view's shape is how that reaches a screen.
+// `retiredAt` is part of the endpoint's shape since the reactivate route landed, and a control
+// READS it since message 79: an absent `retiredAt` renders a retired unit as LIVE, which is
+// silent, and a mock that approximates a view's shape is how that reaches a screen.
 const CLAIMS = { id: "dept-1", name: "Claims", nameAr: "المطالبات", retiredAt: null };
 const IRBID = { id: "branch-1", name: "Irbid", nameAr: "إربد", retiredAt: null };
+const RETIRED = {
+  id: "dept-8",
+  name: "Motor",
+  nameAr: "المركبات",
+  retiredAt: "2026-11-02T09:00:00.000Z",
+};
 
+// ⚠️ THE SCREEN ASKS FOR THE RETIRED UNITS, so the mock answers the query string the admin read
+// actually sends. A route registered on the bare path would not match `?includeRetired=true`, and
+// the tables would sit on «جارٍ التحميل…» for ever — which is how a fixture comes to report a
+// product defect that does not exist.
 async function mockUnits(page: Page) {
-  await page.route("http://localhost:4000/admin/departments", (route) => {
+  await page.route("http://localhost:4000/admin/departments**", (route) => {
     if (route.request().method() === "POST") {
       return route.fulfill({ status: 201, json: { id: "dept-2", name: "Finance", nameAr: null, retiredAt: null } });
     }
     return route.fulfill({ status: 200, json: [CLAIMS] });
   });
-  await page.route("http://localhost:4000/admin/branches", (route) => {
+  await page.route("http://localhost:4000/admin/branches**", (route) => {
     if (route.request().method() === "POST") {
       return route.fulfill({ status: 201, json: { id: "branch-2", name: "Zarqa", nameAr: null, retiredAt: null } });
     }
@@ -93,7 +103,7 @@ test("creates a department, sending the name the person typed", async ({ page })
   await mockAuth(page, FOUR_ACTIONS);
   await mockUnits(page);
   let posted: Record<string, unknown> | null = null;
-  await page.route("http://localhost:4000/admin/departments", (route) => {
+  await page.route("http://localhost:4000/admin/departments**", (route) => {
     if (route.request().method() === "POST") {
       posted = route.request().postDataJSON() as Record<string, unknown>;
       return route.fulfill({ status: 201, json: { id: "dept-2", name: "Finance", nameAr: "المالية", retiredAt: null } });
@@ -135,10 +145,10 @@ test("VIEW WITHOUT EDIT: the read codes alone show the lists and no controls", a
 test("renames one row without touching another's draft", async ({ page }) => {
   await mockAuth(page, FOUR_ACTIONS);
   const second = { id: "dept-9", name: "Underwriting", nameAr: null };
-  await page.route("http://localhost:4000/admin/departments", (route) =>
+  await page.route("http://localhost:4000/admin/departments**", (route) =>
     route.fulfill({ status: 200, json: [CLAIMS, second] }),
   );
-  await page.route("http://localhost:4000/admin/branches", (route) =>
+  await page.route("http://localhost:4000/admin/branches**", (route) =>
     route.fulfill({ status: 200, json: [IRBID] }),
   );
   await page.goto("/settings/org-units");
@@ -202,10 +212,10 @@ test("a unit with no Arabic name opens an empty field and sends a diff", async (
   // the 2026-10-28 requirement, with no Arabic name at all. These are the rows the server's own
   // `nameAr`-alone rename was built for.
   const legacy = { id: "dept-7", name: "Motor", nameAr: null, retiredAt: null };
-  await page.route("http://localhost:4000/admin/departments", (route) =>
+  await page.route("http://localhost:4000/admin/departments**", (route) =>
     route.fulfill({ status: 200, json: [legacy] }),
   );
-  await page.route("http://localhost:4000/admin/branches", (route) =>
+  await page.route("http://localhost:4000/admin/branches**", (route) =>
     route.fulfill({ status: 200, json: [IRBID] }),
   );
   const patched: Record<string, unknown>[] = [];
@@ -228,6 +238,84 @@ test("a unit with no Arabic name opens an empty field and sends a diff", async (
   // is a 400 naming a field this person never touched — the insurer panel's recorded defect, and
   // these are precisely the rows it would have fired on.
   expect(patched[0]).toEqual({ name: "Motor Lines" });
+});
+
+test("a retired department is marked, and the control brings it back", async ({
+  page,
+}) => {
+  // 🔴 OWNER MESSAGE 79 — a retired branch or department had no way back from anywhere in the
+  // product. The api has carried `POST /admin/:kind/:id/reactivate` since that route shipped and
+  // `user-admin-api.ts` has carried the client helper beside it; the SCREEN had no button, and the
+  // admin read filtered retired rows out, so there was nothing to put one on.
+  await mockAuth(page, FOUR_ACTIONS);
+  await page.route("http://localhost:4000/admin/departments**", (route) =>
+    route.fulfill({ status: 200, json: [CLAIMS, RETIRED] }),
+  );
+  await page.route("http://localhost:4000/admin/branches**", (route) =>
+    route.fulfill({ status: 200, json: [IRBID] }),
+  );
+  const reactivated: string[] = [];
+  await page.route(
+    `http://localhost:4000/admin/departments/${RETIRED.id}/reactivate`,
+    (route) => {
+      reactivated.push(route.request().method());
+      return route.fulfill({
+        status: 200,
+        json: { ...RETIRED, retiredAt: null },
+      });
+    },
+  );
+
+  await page.goto("/settings/org-units");
+
+  // 1 — THE RETIRED ROW IS VISIBLE AT ALL, which is the half the read was hiding.
+  await expect(page.locator(`[data-org-unit="${RETIRED.id}"]`)).toContainText(
+    "Motor",
+  );
+  // 2 — AND IT IS TOLD APART BY A WORD, not by a colour alone.
+  await expect(
+    page.locator(`[data-org-unit-retired="${RETIRED.id}"]`),
+  ).toHaveText("Retired");
+  // 3 — THE LIVE ROW CARRIES NO MARK, so the mark means something.
+  await expect(
+    page.locator(`[data-org-unit-retired="${CLAIMS.id}"]`),
+  ).toHaveCount(0);
+
+  // 4 — AND THE TWO CONTROLS ARE EXCLUSIVE: retire on the live row, bring-back on the retired one.
+  await expect(page.locator(`[data-retire="${CLAIMS.id}"]`)).toBeVisible();
+  await expect(page.locator(`[data-reactivate="${CLAIMS.id}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-retire="${RETIRED.id}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-reactivate="${RETIRED.id}"]`)).toBeVisible();
+
+  await page.locator(`[data-reactivate="${RETIRED.id}"]`).click();
+
+  // 5 — THE REQUEST ACTUALLY WENT, and as a POST. ⚠️ Polled on the COUNT rather than on «a body
+  // arrived»: a control wired twice would pass a «something was sent» assertion.
+  await expect.poll(() => reactivated.length).toBe(1);
+  expect(reactivated[0]).toBe("POST");
+});
+
+test("the bring-back control is absent for a reader who cannot retire", async ({
+  page,
+}) => {
+  // ⛔ ON `<kind>.deactivate`, WHICH IS THE API'S OWN GRAIN AND ITS OWN STATED REASON: retiring and
+  // un-retiring are one capability, «and a separate code would let an office grant the power to
+  // retire a unit without the power to undo it». So a reader who may read but not retire sees
+  // the retired row — it is part of the register — and no control on it.
+  await mockAuth(page, ["department.read", "branch.read"]);
+  await page.route("http://localhost:4000/admin/departments**", (route) =>
+    route.fulfill({ status: 200, json: [CLAIMS, RETIRED] }),
+  );
+  await page.route("http://localhost:4000/admin/branches**", (route) =>
+    route.fulfill({ status: 200, json: [IRBID] }),
+  );
+  await page.goto("/settings/org-units");
+
+  // The positive anchor first, so the absence below means something.
+  await expect(
+    page.locator(`[data-org-unit-retired="${RETIRED.id}"]`),
+  ).toHaveText("Retired");
+  await expect(page.locator(`[data-reactivate="${RETIRED.id}"]`)).toHaveCount(0);
 });
 
 test("says so plainly when the account holds neither read code", async ({ page }) => {

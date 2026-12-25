@@ -155,7 +155,22 @@ export const NAV = {
     notifBellAriaWithCount: 'الإشعارات، {count} بحاجة إلى انتباه',
     notifPanelAria: 'ما يحتاج إلى انتباهك',
     notifNothingToDo: 'لا شيء يحتاج إلى انتباهك الآن.',
-    notifSlaOverdue: 'مواعيد اتفاقيات مستوى الخدمة المتجاوزة',
+    /*
+     * 🔴 WALK 2 ROW 3 — THE LABEL SAYS WHOSE NUMBER THIS IS.
+     *
+     *   > «المتجاوزة: ١ لهذا الدور، ٨ للمدير، ٠ على اللوحة»
+     *
+     * One definition now serves the bell and `/sla-dashboard` (see
+     * `NotificationRepository.countOverdueSlaTimers`), so the figures agree about WHAT they
+     * count. ⚠️ They still differ about HOW MANY, and correctly: `slaTargetsFor` narrows the
+     * bell to the escalation targets this reader's own roles name, so a manager and a
+     * compliance officer see two subsets of the one book-wide figure the dashboard draws.
+     *
+     * ⟶ The old label said «المتجاوزة» flat, which is a claim about the BOOK — and the first
+     *   thing a reader does with two different book-wide figures is conclude that one of them
+     *   is broken. The clause is what makes the smaller number readable.
+     */
+    notifSlaOverdue: 'مهل متجاوزة مُصعَّدة إلى دورك',
     notifClaimFollowup: 'مطالبات بانتظار رد شركة التأمين',
     notifAmlAlert: 'تنبيهات مراقبة المعاملات المفتوحة',
     notifScreeningMatch: 'نتائج فحص بحاجة إلى مراجعة',
@@ -371,7 +386,7 @@ export const NAV = {
     notifBellAriaWithCount: 'Notifications, {count} needing attention',
     notifPanelAria: 'What needs your attention',
     notifNothingToDo: 'Nothing needs your attention right now.',
-    notifSlaOverdue: 'SLA deadlines past due',
+    notifSlaOverdue: 'Overdue SLA deadlines escalated to your role',
     notifClaimFollowup: 'Claims awaiting an insurer response',
     notifAmlAlert: 'Open transaction-monitoring alerts',
     notifScreeningMatch: 'Screening matches to review',

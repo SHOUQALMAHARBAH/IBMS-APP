@@ -15,6 +15,7 @@ import {
   type ValidityConfirmationMethod,
 } from '../../lib/rfq/module-6-api';
 import { Button, Field, Note, Select, SidePanel, TextArea, TextInput } from '../ui';
+import { ActForm } from '../ui/ActForm';
 import { DateField } from '../ui/DateField';
 import {
   m6CardStyle,
@@ -188,24 +189,34 @@ export function QuotationValiditySection({
         closeLabel={t('commonClose')}
         onClose={() => setOpenFor(null)}
         testId="validity-confirm-panel"
-        footer={
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={who.trim().length < 2 || when === '' || how === ''}
-            onClick={() => void confirm()}
-            data-testid="validity-confirm-save"
-          >
-            {t('m6ConfirmOpen')}
-          </Button>
-        }
       >
-        <div style={m6StackStyle}>
+        {/*
+          🔴 WALK 2 ROW 14 — THE CONFIRMATION IS A FORM AND THE BUTTON WORKS.
+          `disabled={who.trim().length < 2 || when === '' || how === ''}` was three field checks
+          in one inert control. ⚠️ AND THE TWO IS KEPT AS A TWO: `minLength={2}` is what the
+          browser now enforces on the name, so a test that fills one character still measures the
+          floor rather than a non-empty check.
+        */}
+        <ActForm
+          labels={{
+            confirmedByName: t('m6ConfirmWho'),
+            confirmedAt: t('m6ConfirmWhen'),
+            method: t('m6ConfirmHow'),
+          }}
+          onValidSubmit={() => void confirm()}
+          submitLabel={t('m6ConfirmOpen')}
+          busy={busy}
+          style={m6StackStyle}
+          submitTestId="validity-confirm-save"
+        >
           {error ? <p role="alert">{error}</p> : null}
-          <Field label={t('m6ConfirmWho')}>
+          <Field label={t('m6ConfirmWho')} name="confirmedByName" required>
             {(props) => (
               <TextInput
                 {...props}
+                name="confirmedByName"
+                required
+                minLength={2}
                 value={who}
                 maxLength={200}
                 onChange={(e) => setWho(e.target.value)}
@@ -215,15 +226,19 @@ export function QuotationValiditySection({
           </Field>
           <DateField
             label={t('m6ConfirmWhen')}
+            name="confirmedAt"
             value={when}
             onChange={setWhen}
             notFuture
+            required
             testId="validity-confirm-when"
           />
-          <Field label={t('m6ConfirmHow')}>
+          <Field label={t('m6ConfirmHow')} name="method" required>
             {(props) => (
               <Select
                 {...props}
+                name="method"
+                required
                 value={how}
                 onChange={(e) =>
                   setHow(e.target.value as ValidityConfirmationMethod | '')
@@ -250,7 +265,7 @@ export function QuotationValiditySection({
               />
             )}
           </Field>
-        </div>
+        </ActForm>
       </SidePanel>
     </section>
   );

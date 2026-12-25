@@ -204,8 +204,16 @@ test('step 1 — the office administrator creates a role and ticks the declarati
   await declareBox.check();
 
   await page.getByRole('button', { name: 'Create role' }).click();
-  // The POST route above is what asserts the permission travelled; reaching here means it did.
-  await expect(page.locator('[data-create-name-en]')).toHaveValue('');
+  /*
+   * The POST route above is what asserts the permission travelled; reaching here means it did.
+   *
+   * 🔴 AND THE WITNESS MOVED, BECAUSE ROW 45 CLOSES THE PANEL. This asserted
+   * `[data-create-name-en]` had cleared — a box inside the surface the act DISMISSES, so it is
+   * now correctly absent and the assertion failed «element(s) not found». ⟶ The panel's own
+   * disappearance is the stronger evidence the act finished, and it is what the coordinator asked
+   * for: «اللوحة تبقى مفتوحة وتُفرَّغ» was the defect.
+   */
+  await expect(page.locator('[data-create-name-en]')).toHaveCount(0);
 });
 
 test('step 2 — the new role is grantable to a person from the users screen', async ({

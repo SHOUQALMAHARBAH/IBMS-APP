@@ -147,6 +147,12 @@ export const navbarToggleActiveStyle: CSSProperties = {
   fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
 };
 
+/** The profile disclosure's own box. A named constant because `check:inline-styles` counts
+ *  every `style={{` — and this one moved out of the element when it stopped being controlled. */
+export const profileDetailsStyle: CSSProperties = {
+  position: 'relative',
+};
+
 export const profileSummaryStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',

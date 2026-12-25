@@ -301,6 +301,60 @@ export default function ExecutiveDashboardPage() {
       */}
       {summary && h ? (
         <>
+          {/*
+            🔴 OWNER DECISION 216 / WALK 2 ROW 6 — «قسم الأرقام في آخر اللوحة التنفيذية
+            (المطالبات والالتزام) يُنقَل إلى أعلى الصفحة», asked for during the walk at 10:14.
+
+            ⛔ MOVED, NOT COPIED, and nothing inside is rewritten: the same two cards, the same
+            figures, the same provenance clauses and the same `data-exec-figure` hooks — so
+            every assertion that named them still names them, and the move is provable by the
+            ORDER of the elements rather than by their content.
+
+            ⚠️ AND IT IS ABOVE THE HERO RATHER THAN SECOND. Her words are «إلى أعلى الصفحة»,
+            and the hero is the active-policy count — a standing total nobody acts on. An open
+            claim and an open compliance exception are both work.
+          */}
+          <Row>
+            <FormCell span={6}>
+              <Card title={t('execClaims')}>
+                <KpiTile
+                  label={t('execOpenClaims')}
+                  value={formatNumber(h.openClaimsCount, language)}
+                  provenance={clause('openClaimsCount')}
+                  data-exec-figure="openClaimsCount"
+                />
+              </Card>
+            </FormCell>
+            <FormCell span={6}>
+              <Card title={t('execCompliance')} description={t('execExceptionsOpenAmlCftAlerts')}>
+                {/*
+                  ⚠️ THE SEGMENTED BAR CARRIES THE COMPLIANCE PAIR, NOT CLAIMS AGEING. The design
+                  source draws ageing buckets; this dashboard's claims figures are a count and a
+                  value with no buckets, and the ageing lives on `/dashboards/claims`. ⟶ These two
+                  ARE two parts of one whole — open compliance items — and `SegmentedBar`'s own
+                  rule is that the legend names each one in words, so the colour never stands
+                  alone.
+                */}
+                <SegmentedBar
+                  data-exec-compliance=""
+                  segments={[
+                    { name: t('execOpenDataSubjectRequests'), value: h.openDsrCount, slot: 1 },
+                    {
+                      name: t('execOpenComplianceExceptions'),
+                      value: h.openComplianceExceptionsCount,
+                      slot: 2,
+                    },
+                  ]}
+                  ariaLabel={`${t('execOpenDataSubjectRequests')} ${formatNumber(h.openDsrCount, language)}، ${t('execOpenComplianceExceptions')} ${formatNumber(h.openComplianceExceptionsCount, language)}`}
+                />
+                <div data-exec-figure="openDsrCount">{clause('openDsrCount')}</div>
+                <div data-exec-figure="openComplianceExceptionsCount">
+                  {clause('openComplianceExceptionsCount')}
+                </div>
+              </Card>
+            </FormCell>
+          </Row>
+
           {/* ── the hero, and two supporting tiles ───────────────────────────────────────── */}
           <Row>
             <FormCell span={6}>
@@ -428,25 +482,59 @@ export default function ExecutiveDashboardPage() {
               claims figures are a count and a value with no buckets» about a payload that
               carries `ageing`. ⚠️ A type narrowed to current use reads as a statement about the
               data. ── */}
+          {/*
+            🔴 WALK 2 ROW 5 — TWO PLOTS, BECAUSE THEY ARE TWO UNITS.
+
+              > «اللوحة التنفيذية: خط المطالبات ملتصق بالصفر لأنه على محور الدنانير نفسه»
+
+            `TrendPlot` takes ONE `max` across every series it is given, which is correct for
+            series in one unit and wrong for these two: a month of premium is six figures of JOD
+            and a month of claims is a count in single digits, so the claims line was drawn at
+            `scaleY(8, 214_000)` — a flat line on the baseline, in a chart that looked confident.
+
+            ⟶ TWO FRAMES, each with its own plot and therefore its own scale. ⛔ NOT a second
+              axis: two axes on one plot ask a reader to know which line belongs to which, and
+              this board is read by people who are not looking for that.
+
+            ⚠️ AND THE SHAPE IS 8 + 4, which is the row's own «give it its own SMALL chart»: the
+            money is the subject of an executive board and the count is the thing beside it.
+
+            ⛔ NO NEW ARABIC. The caption's two clauses split the same way, each naming which half
+            its frame draws.
+
+            🔴 AND THE FIRST DRAFT'S TITLE CHOICE WAS WRONG, CAUGHT BY A LIVE ACT. It gave the
+            claims frame `execChartClaimsNotified` — the series name this chart already prints in
+            its legend and its table column — and the paragraph above argued for it on the ground
+            that it invents nothing. Every clause of that was true and the conclusion was not:
+            `executive-board.live.spec.ts` asserts that EVERY framed chart on this board is titled
+            with a QUESTION, which is the one thing the coordinator's walk PRAISED («العناوين أسئلة
+            جيّدة»), and «المطالبات المُبلَّغة» is a noun phrase. The act failed by name:
+            «these chart titles are not questions: ["المطالبات المُبلَّغة"]».
+
+            ⟶ BOTH FRAMES TAKE THE ONE SHIPPED QUESTION, and the captions under them say which
+              half each draws. ⛔ Still no new Arabic, and ⛔ the two series are still on two charts
+              with two scales, which is what row 5 asked for — «its own small chart, not a second
+              axis». ⚠️ Two frames answering one question reads as a pair, which they are: the same
+              twelve months, the money and the count.
+          */}
           <Row>
-            <FormCell span={12}>
+            <FormCell span={8}>
               <ChartFrame
                 testId="exec-chart-trend"
                 title={t('execChartTrendQuestion')}
-                caption={t('execChartTrendCaption')}
-                series={[
-                  { name: t('execChartPremiumWritten'), slot: 1 },
-                  { name: t('execChartClaimsNotified'), slot: 3 },
-                ]}
+                caption={t('execChartTrendPremiumCaption')}
+                series={[{ name: t('execChartPremiumWritten'), slot: 1 }]}
                 /*
                  * ⚠️ `empty` IS DECIDED ON THE FIGURES, NOT ON THE LENGTH. The api always sends
                  * TWELVE months, so `length === 0` is never true — and a twelve-point line of
                  * zeroes is the «بيانات مسطّحة» the owner named, drawn confidently.
+                 *
+                 * ⚠️ AND EACH FRAME DECIDES ON ITS OWN SERIES NOW. Jointly, a book with premium
+                 * and no claims rendered BOTH as data and drew an empty claims line — which is
+                 * the flat line this row is about, arriving by a second route.
                  */
                 state={
-                  trendRows.every(
-                    (m) => Number(m.premiumWrittenJod) === 0 && m.claimsNotified === 0,
-                  )
+                  trendRows.every((m) => Number(m.premiumWrittenJod) === 0)
                     ? 'empty'
                     : 'data'
                 }
@@ -455,11 +543,40 @@ export default function ExecutiveDashboardPage() {
                   columns: [
                     t('execChartColMonth'),
                     t('execChartPremiumWritten'),
-                    t('execChartClaimsNotified'),
                   ],
                   rows: trendRows.map((m) => [
                     formatPeriodLabel(m.month, language),
                     formatMoney(m.premiumWrittenJod, language),
+                  ]),
+                }}
+              >
+                <TrendPlot
+                  points={trendRows.map((m) => ({
+                    label: formatPeriodLabel(m.month, language),
+                    values: [Number(m.premiumWrittenJod) || 0],
+                  }))}
+                  slots={[1]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
+            </FormCell>
+            <FormCell span={4}>
+              <ChartFrame
+                testId="exec-chart-claims-trend"
+                title={t('execChartTrendQuestion')}
+                caption={t('execChartTrendClaimsCaption')}
+                series={[{ name: t('execChartClaimsNotified'), slot: 3 }]}
+                state={
+                  trendRows.every((m) => m.claimsNotified === 0) ? 'empty' : 'data'
+                }
+                emptyText={t('execChartTrendEmpty')}
+                table={{
+                  columns: [
+                    t('execChartColMonth'),
+                    t('execChartClaimsNotified'),
+                  ],
+                  rows: trendRows.map((m) => [
+                    formatPeriodLabel(m.month, language),
                     formatNumber(m.claimsNotified, language),
                   ]),
                 }}
@@ -467,9 +584,9 @@ export default function ExecutiveDashboardPage() {
                 <TrendPlot
                   points={trendRows.map((m) => ({
                     label: formatPeriodLabel(m.month, language),
-                    values: [Number(m.premiumWrittenJod) || 0, m.claimsNotified],
+                    values: [m.claimsNotified],
                   }))}
-                  slots={[1, 3]}
+                  slots={[3]}
                   rtl={language === 'AR'}
                 />
               </ChartFrame>
@@ -658,48 +775,6 @@ export default function ExecutiveDashboardPage() {
                   rtl={language === 'AR'}
                 />
               </ChartFrame>
-            </FormCell>
-          </Row>
-
-          {/* ── claims beside compliance ─────────────────────────────────────────────────── */}
-          <Row>
-            <FormCell span={6}>
-              <Card title={t('execClaims')}>
-                <KpiTile
-                  label={t('execOpenClaims')}
-                  value={formatNumber(h.openClaimsCount, language)}
-                  provenance={clause('openClaimsCount')}
-                  data-exec-figure="openClaimsCount"
-                />
-              </Card>
-            </FormCell>
-            <FormCell span={6}>
-              <Card title={t('execCompliance')} description={t('execExceptionsOpenAmlCftAlerts')}>
-                {/*
-                  ⚠️ THE SEGMENTED BAR CARRIES THE COMPLIANCE PAIR, NOT CLAIMS AGEING. The design
-                  source draws ageing buckets; this dashboard's claims figures are a count and a
-                  value with no buckets, and the ageing lives on `/dashboards/claims`. ⟶ These two
-                  ARE two parts of one whole — open compliance items — and `SegmentedBar`'s own
-                  rule is that the legend names each one in words, so the colour never stands
-                  alone.
-                */}
-                <SegmentedBar
-                  data-exec-compliance=""
-                  segments={[
-                    { name: t('execOpenDataSubjectRequests'), value: h.openDsrCount, slot: 1 },
-                    {
-                      name: t('execOpenComplianceExceptions'),
-                      value: h.openComplianceExceptionsCount,
-                      slot: 2,
-                    },
-                  ]}
-                  ariaLabel={`${t('execOpenDataSubjectRequests')} ${formatNumber(h.openDsrCount, language)}، ${t('execOpenComplianceExceptions')} ${formatNumber(h.openComplianceExceptionsCount, language)}`}
-                />
-                <div data-exec-figure="openDsrCount">{clause('openDsrCount')}</div>
-                <div data-exec-figure="openComplianceExceptionsCount">
-                  {clause('openComplianceExceptionsCount')}
-                </div>
-              </Card>
             </FormCell>
           </Row>
         </>

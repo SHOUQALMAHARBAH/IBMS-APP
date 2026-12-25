@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useCallback, useState } from 'react';
 import {
-  dsrPauseReasonIsValid,
+  DSR_PAUSE_REASON_MIN_LENGTH,
   getDsr,
   pauseDsrSla,
   resumeDsrSla,
@@ -12,6 +12,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
+import { ActForm } from '../ui/ActForm';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
@@ -150,7 +151,14 @@ export function DsrClockControl({
           {t('dsrClockResume')}
         </button>
       ) : (
-        <>
+        /* 🔴 WALK 2 ROW 14 — see `silent-disabled-buttons`'s own header. */
+        <ActForm
+          labels={{ reason: t('dsrClockReason') }}
+          onValidSubmit={() => void act(() => pauseDsrSla(requestId, reason))}
+          submitLabel={t('dsrClockPause')}
+          busy={busy}
+          submitTestId={`dsr-clock-pause-${requestId}`}
+        >
           <label
             htmlFor={`dsr-clock-reason-${requestId}`}
             style={{ fontSize: '0.8rem' }}
@@ -161,19 +169,14 @@ export function DsrClockControl({
             id={`dsr-clock-reason-${requestId}`}
             data-testid={`dsr-clock-reason-${requestId}`}
             rows={2}
+            name="reason"
+            required
+            minLength={DSR_PAUSE_REASON_MIN_LENGTH}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
           <p style={muted}>{t('dsrClockReasonHint')}</p>
-          <button
-            type="button"
-            data-testid={`dsr-clock-pause-${requestId}`}
-            disabled={busy || !dsrPauseReasonIsValid(reason)}
-            onClick={() => void act(() => pauseDsrSla(requestId, reason))}
-          >
-            {t('dsrClockPause')}
-          </button>
-        </>
+        </ActForm>
       )}
 
       <button

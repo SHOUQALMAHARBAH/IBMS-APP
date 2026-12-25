@@ -49,6 +49,19 @@ export const POLICY = {
     policyQcAddItem: 'إضافة',
     policyQcRemoveItem: 'إزالة',
     policyQcBlockedBlankRow: 'أدخل التغطية المطلوبة',
+    /*
+     * 🔴 WALK 2 ROW 34 — TWO ROWS WITH ONE NAME, AND THE PAYLOAD IS AN OBJECT.
+     *
+     * The schedule is keyed by the item's name, so a second row carrying a name the first row
+     * already used OVERWRITES it: one of the two figures is gone, the form looks complete, and
+     * nothing on screen says which one went. ⛔ The form cannot resolve it — only the officer
+     * knows which of the two they meant — so it refuses and names the act.
+     *
+     * ⚠️ AN ENGINEER SENTENCE UNDER DECISION 180 RULING 1, registered in
+     * `docs/arabic-written-by-engineer.md`. ⛔ No shipped sentence covers it:
+     * `policyQcBlockedBlankRow` is about an EMPTY row, which is the opposite fault.
+     */
+    policyIssuanceDuplicateItem: 'تكرَّر اسم بند في التغطية — غيِّر الاسم أو احذف السطر المكرَّر.',
     policyRequestedCoverageNote: 'أدخل التغطية المطلوبة — يقارنها النظام بنداً بنداً مع الجدول الصادر.',
     policyPiRiskEventLogged: 'تم تسجيل واقعة مخاطر مسؤولية مهنية.',
     policyAttachDocumentHeading: 'إرفاق مستند',
@@ -192,6 +205,21 @@ export const POLICY = {
     claimDocError: 'تعذر إرسال هذا المستند — حاول مرة أخرى.',
     claimAssessmentHeading: 'التقييم',
     claimCompletionDateLabel: 'تاريخ الاكتمال (مسح المُقيِّم / التحقيق)',
+    /*
+     * 🔴 WALK 2 ROW 14's SECOND HALF — «حيث يكون الزرّ معطَّلاً لسبب آخر … يقول ذلك السبب».
+     *
+     * The adjuster's two stamps are write-once: once «المعاينة» is recorded the button is
+     * genuinely unavailable, and that is a FINISHED STATE rather than an empty box — so it keeps
+     * its `disabled` and says why, which is exactly the case the owner's row carves out.
+     *
+     * ⚠️ «سُجِّل» IS THE PRODUCT'S OWN VERB for this — `cmpLoggedToast`, `calWeekDeclared`,
+     * `renewalAlreadyRecorded` all use it — and the DATE is already printed above the buttons by
+     * `stamp()`, so the sentence says the fact and not the figure.
+     *
+     * ⚠️ AN ENGINEER SENTENCE under decision 180 ruling 1, registered in
+     * `docs/arabic-written-by-engineer.md`.
+     */
+    claimAlreadyRecorded: 'سُجِّل هذا من قبل.',
     claimSurveyButton: 'تأكيد اكتمال المسح',
     claimInvestigationButton: 'تأكيد اكتمال التحقيق',
     claimSubmitButton: 'إرسال للتقييم',
@@ -508,6 +536,8 @@ export const POLICY = {
     policyQcAddItem: 'Add',
     policyQcRemoveItem: 'Remove',
     policyQcBlockedBlankRow: 'Enter the Requested Coverage',
+    policyIssuanceDuplicateItem:
+      'A coverage item name is repeated — rename it or remove the duplicate row.',
     policyRequestedCoverageNote: 'Enter the Requested Coverage — the system compares it line-by-line against the issued schedule.',
     policyPiRiskEventLogged: 'A Professional Indemnity risk event has been logged.',
     policyAttachDocumentHeading: 'Attach a document',
@@ -614,6 +644,7 @@ export const POLICY = {
     claimDocError: 'That document could not be filed — try again.',
     claimAssessmentHeading: 'Assessment',
     claimCompletionDateLabel: 'Completion date (adjuster survey / investigation)',
+    claimAlreadyRecorded: 'This has already been recorded.',
     claimSurveyButton: 'Mark survey complete',
     claimInvestigationButton: 'Mark investigation complete',
     claimSubmitButton: 'Submit for assessment',

@@ -435,12 +435,26 @@ test("a claim under assessment with one stamp can still record the other", async
    * button that submits an empty one would be the worse control. So the date is filled first, and
    * the before/after pair is the real assertion.
    */
-  await expect(investigation).toBeDisabled();
+  /*
+   * 🔴 WALK 2 ROW 14 — the DATE carries `required`, so the button works and an empty date
+   * earns «{الخانة} مطلوبة.» on the box instead of an inert control. ⚠️ The paragraph above
+   * records that this assertion was already wrong once, for the opposite reason; what it was
+   * right about — that the stamp must not record an empty completion date — is unchanged, and the
+   * constraint now lives where the browser reads it.
+   */
+  await expect(investigation).toBeEnabled();
   await page.getByLabel("Completion date (adjuster survey / investigation)").fill("2026-11-26");
   await expect(investigation).toBeEnabled();
 
-  // The stamp ALREADY recorded stays disabled — it is write-once on the server (409 on a
-  // different value), so offering it again would be a control that can only fail.
+  /*
+   * The stamp ALREADY recorded stays disabled — it is write-once on the server (409 on a
+   * different value), so offering it again would be a control that can only fail.
+   *
+   * ⛔ AND IT STAYS DISABLED AFTER ROW 14, DELIBERATELY: that is a FINISHED STATE, not an empty
+   * field, and the owner's own carve-out is that such a control SAYS its reason rather than
+   * pretending to work. `check:silent-disabled-buttons` exempts a `disabledReason` for exactly
+   * this.
+   */
   await expect(
     page.getByRole("button", { name: "Mark survey complete" }),
   ).toBeDisabled();
@@ -449,11 +463,27 @@ test("a claim under assessment with one stamp can still record the other", async
   // told what is missing rather than facing a dead button.
   const verdict = page.getByRole("button", { name: "Record verdict" });
   await expect(verdict).toBeVisible();
-  await expect(verdict).toBeDisabled();
-  await expect(verdict).toHaveAttribute(
-    "title",
-    "Record the adjuster survey + investigation first.",
-  );
+  /*
+   * 🔴 THE REASON MOVED OUT OF `title` AND INTO SOMEWHERE A READER CAN REACH IT.
+   *
+   * A `title` on a DISABLED button reaches nobody: hover-only, out of the tab order, and a
+   * natively disabled control is removed from the accessibility tree entirely — so the one
+   * sentence saying what is missing was invisible to a keyboard or screen-reader user. That is the
+   * half of row 14 which is not about the press at all.
+   *
+   * ⟶ `Button.disabledReason` renders it in a `role="note"` and switches the control to
+   *   `aria-disabled="true"` — still focusable, still announced, with the click blocked in the
+   *   handler. ⚠️ SO `toBeDisabled()` IS NO LONGER THE RIGHT QUESTION HERE: the control is
+   *   deliberately not natively disabled, and `Button`'s own header says why.
+   *
+   * ⛔ BOTH HALVES ARE STILL ASSERTED, and the sentence is unchanged byte for byte.
+   */
+  await expect(verdict).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    page.locator(
+      '[data-disabled-reason="Record the adjuster survey + investigation first."]',
+    ),
+  ).toHaveCount(1);
 
   // ⛔ AND SUBMIT IS GONE, which is the half that really does belong to one status: the
   // route refuses a second submission, so the control must not exist here. Anchored on the

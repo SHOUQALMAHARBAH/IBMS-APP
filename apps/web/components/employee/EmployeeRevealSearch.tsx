@@ -62,6 +62,7 @@ import {
 } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { ActForm } from '../ui/ActForm';
 
 const REASON_FLOOR = 10;
 
@@ -273,12 +274,31 @@ export function EmployeeRevealSearch() {
                   {t('empRevealNationalIdLabel')} {revealed[r.id]}
                 </span>
               ) : reasonFor === r.id ? (
-                <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
-                  <Field label={t('empRevealReasonLabel')} name={`reason-${r.id}`}>
+                /*
+                 * 🔴 WALK 2 ROW 14 — `Field` WAS HERE AND NO FORM WAS. The reason box carried no
+                 * `required` and the button carried the floor, so the reader met a dead control.
+                 * ⟶ `ActForm`, with `REASON_FLOOR` as `minLength` where the browser reads it.
+                 */
+                <ActForm
+                  labels={{ [`reason-${r.id}`]: t('empRevealReasonLabel') }}
+                  onValidSubmit={() => void onReveal(r.id)}
+                  submitLabel={t('empRevealConfirmButton')}
+                  busy={busy}
+                  variant="primary"
+                  style={{ display: 'grid', gap: 'var(--space-2)' }}
+                  submitTestId={`emp-reveal-confirm-${r.id}`}
+                >
+                  <Field
+                    label={t('empRevealReasonLabel')}
+                    name={`reason-${r.id}`}
+                    required
+                  >
                     {(fp) => (
                       <TextArea
                         {...fp}
                         name={`reason-${r.id}`}
+                        required
+                        minLength={REASON_FLOOR}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         rows={2}
@@ -290,15 +310,7 @@ export function EmployeeRevealSearch() {
                     combined-duty field get, and for the same reason: an "are you sure" dialog is a thing
                     people click through without reading.
                   */}
-                  <Button
-                    variant="primary"
-                    disabled={busy || reason.trim().length < REASON_FLOOR}
-                    onClick={() => void onReveal(r.id)}
-                    data-testid={`emp-reveal-confirm-${r.id}`}
-                  >
-                    {t('empRevealConfirmButton')}
-                  </Button>
-                </div>
+                </ActForm>
               ) : (
                 <Button
                   variant="secondary"

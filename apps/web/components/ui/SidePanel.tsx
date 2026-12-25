@@ -14,6 +14,7 @@ import {
   sidePanelFooter,
   sidePanelHead,
   sidePanelHeading,
+  sidePanelError,
   sidePanelInner,
   sidePanelScroll,
 } from './design-system.styles';
@@ -67,6 +68,27 @@ export interface SidePanelProps extends DataAttributes {
   children: ReactNode;
   /** Sticky actions at the foot, e.g. save and cancel. */
   footer?: ReactNode;
+  /**
+   * 🔴 WHY THE ACT IN THIS PANEL DID NOT HAPPEN — WALK 2 ROW 19.
+   *
+   *   > «رفض القبض (٩٠٠٠ على فاتورة ٣٤٢٤) تظهر جملته **خلف** اللوحة المعتمة فلا تُقرأ. والنمط
+   *   >  يُفحَص في كل لوحة جانبية»
+   *
+   * The refusal WAS rendered, correctly worded, with `role="alert"` — on the PAGE, behind
+   * `panelScrim`. A panel that takes focus and dims the page behind it is a panel whose reader
+   * cannot read the page behind it, so a refusal landing there is a refusal nobody gets.
+   *
+   * ⛔ IT IS A PROP RATHER THAN A CONTEXT, deliberately. Every screen that opens a panel already
+   * holds the act's error in its own state — 86 files do, per `silent-acts.py` — and a context
+   * that silently captured whatever `role="alert"` was rendered would move errors that belong to
+   * the page behind it. ⟶ The caller says WHICH error is the panel's, which is the same thing
+   * `ActionStatus` asks of its callers and for the same reason.
+   *
+   * ⚠️ AND IT IS RENDERED ABOVE THE CONTENT, not in the footer: the reader's eye is at the field
+   * they just filled, and the act they pressed is below. A refusal under the button is a refusal
+   * in the one place a reader who has just pressed it is not looking.
+   */
+  error?: string | null;
   testId?: string;
 }
 
@@ -77,6 +99,7 @@ export function SidePanel({
   onClose,
   children,
   footer,
+  error = null,
   testId = 'side-panel',
   ...dataAttributes
 }: SidePanelProps) {
@@ -198,6 +221,17 @@ export function SidePanel({
           {/* Named so the focus effect above can ask the CONTENT for its first field rather than
               taking the head's close button, which precedes it in document order. */}
           <div style={sidePanelScroll} data-side-panel-content="">
+            {/*
+              🔴 WALK 2 ROW 19 — THE REFUSAL IS INSIDE THE PANEL IT BELONGS TO.
+              `role="alert"`, so it is announced the moment it appears; `ErrorState` is not used
+              because that primitive replaces a region's content, and this one sits above a form
+              the reader must still be able to correct.
+            */}
+            {error ? (
+              <p role="alert" style={sidePanelError} data-side-panel-error="">
+                {error}
+              </p>
+            ) : null}
             {children}
           </div>
           {footer ? (

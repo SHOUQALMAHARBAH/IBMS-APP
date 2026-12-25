@@ -4,7 +4,7 @@ import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import {
   datasetCanBeRestored,
   listWatchlistDatasets,
-  rollbackReasonIsValid,
+  ROLLBACK_REASON_MIN_LENGTH,
   rollbackWatchlistDataset,
   type WatchlistDatasetVersion,
 } from '../../lib/compliance-risk/watchlist-sync-api';
@@ -13,6 +13,8 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatDateTimeToMinute } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { errorStyle } from '../auth/auth-form.styles';
+import { ActForm } from '../ui/ActForm';
+import { Button } from '../ui/Button';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
@@ -192,7 +194,28 @@ export function WatchlistGenerations() {
                         {d.status === 'PUBLISHED' ? '—' : t('wsRestoreUnavailable')}
                       </span>
                     ) : restoringId === d.id ? (
-                      <div style={{ display: 'grid', gap: '0.35rem', minWidth: '20rem' }}>
+                      /* 🔴 WALK 2 ROW 14 — see `silent-disabled-buttons`'s own header. */
+                      <ActForm
+                        labels={{ reason: t('wsRestoreReason') }}
+                        onValidSubmit={() => void restore(d.id)}
+                        submitLabel={t('wsRestoreConfirm')}
+                        busy={busy}
+                        style={{ display: 'grid', gap: '0.35rem', minWidth: '20rem' }}
+                        submitTestId={`restore-confirm-${d.id}`}
+                        footer={
+                          <Button
+                            type="button"
+                            data-testid={`restore-cancel-${d.id}`}
+                            onClick={() => {
+                              setRestoringId(null);
+                              setReason('');
+                              setActionError(null);
+                            }}
+                          >
+                            {t('wsCancel')}
+                          </Button>
+                        }
+                      >
                         <label
                           htmlFor={`restore-reason-${d.id}`}
                           style={{ fontSize: '0.8rem' }}
@@ -203,34 +226,16 @@ export function WatchlistGenerations() {
                           id={`restore-reason-${d.id}`}
                           data-testid={`restore-reason-${d.id}`}
                           rows={3}
+                          name="reason"
+                          required
+                          minLength={ROLLBACK_REASON_MIN_LENGTH}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                         />
                         <p style={{ ...muted, margin: 0 }}>
                           {t('wsRestoreReasonHint')}
                         </p>
-                        <div style={{ display: 'flex', gap: '0.4rem' }}>
-                          <button
-                            type="button"
-                            data-testid={`restore-confirm-${d.id}`}
-                            disabled={busy || !rollbackReasonIsValid(reason)}
-                            onClick={() => void restore(d.id)}
-                          >
-                            {t('wsRestoreConfirm')}
-                          </button>
-                          <button
-                            type="button"
-                            data-testid={`restore-cancel-${d.id}`}
-                            onClick={() => {
-                              setRestoringId(null);
-                              setReason('');
-                              setActionError(null);
-                            }}
-                          >
-                            {t('wsCancel')}
-                          </button>
-                        </div>
-                      </div>
+                      </ActForm>
                     ) : (
                       <button
                         type="button"

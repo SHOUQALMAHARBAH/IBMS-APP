@@ -13,6 +13,11 @@ import {
   queueFill,
   queueItem,
   queueList,
+  queueRecordLink,
+  queueRecordList,
+  queueRecords,
+  queueRecordsSummary,
+  queueRecordSubtitle,
   queueRow,
   queueTrack,
   queueWhat,
@@ -96,6 +101,35 @@ export interface QueueRow {
    */
   actLabel?: string;
   tone?: QueueTone;
+  /**
+   * 🔴 THE RECORDS THIS ROW COUNTED — WALK 2 ROWS 25 AND 35.
+   *
+   *   > «بنود الرئيسية تفتح القائمة كلها لا المعدود: «١ فرصة تنتظر» تفتح ٢٠ فرصة»
+   *   > «١٨٢ عميلاً نشطاً بلا موافقة ← سجِّل الموافقة» تفتح قائمة **كل** العملاء (٢٥٧) بلا ترشيح»
+   *
+   * `href` is a LIST SCREEN and every list screen shows its whole book, so the row said «1» and
+   * the screen said «20». ⟶ The counted records open HERE, which is `/incidents`' own answer to
+   * the identical question: *«The press FILTERS THE TABLE ALREADY ON SCREEN. ⛔ Not a navigation
+   * to a fifth screen.»*
+   *
+   * ⚠️ `undefined` UNTIL THEY ARE ASKED FOR. The caller fetches on first open (see
+   * `onRequestRecords`), so a home screen does not load sixteen lists nobody opened.
+   */
+  records?: readonly QueueRecord[];
+}
+
+/**
+ * One record behind a row's count — a title a person recognises and the record's own page.
+ *
+ * ⛔ NEVER AN ID AS THE TITLE: decision 182's «Never show an internal id or a permission code».
+ * The api resolves the title, because these are DATA (a customer's legal name, a policy number)
+ * and not words this app can key.
+ */
+export interface QueueRecord {
+  id: string;
+  title: string;
+  subtitle?: string;
+  href: string;
 }
 
 /**
@@ -121,10 +155,33 @@ export interface WorkQueueProps extends DataAttributes {
   label: string;
   /** Read out beside the bar, naming what the proportion is of, e.g. «من حد المتابعة». */
   limitLabel?: string;
+  /**
+   * 🔴 THE WORD ON THE DISCLOSURE THAT OPENS A ROW'S RECORDS — walk 2 rows 25 and 35.
+   *
+   * ⛔ A CALLER'S WORD, like every other string this primitive draws. Absent means the disclosure
+   * is not rendered at all, which is what a caller with no records to offer must get.
+   */
+  showRecordsLabel?: string;
+  /**
+   * Asked once, when a row's disclosure is first opened.
+   *
+   * ⚠️ THE FETCH IS THE CALLER'S. This component has no api and no permission knowledge — its own
+   * header forbids growing any — so it reports the press and renders whatever comes back in
+   * `records`.
+   */
+  onRequestRecords?: (rowId: string) => void;
   style?: CSSProperties;
 }
 
-export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }: WorkQueueProps) {
+export function WorkQueue({
+  rows,
+  label,
+  limitLabel,
+  showRecordsLabel,
+  onRequestRecords,
+  style,
+  ...dataAttributes
+}: WorkQueueProps) {
   return (
     <ul aria-label={label} style={style ? { ...queueList, ...style } : queueList} {...dataAttributes}>
       {rows.map((row, i) => {
@@ -211,6 +268,61 @@ export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }:
                 </span>
               ) : null}
             </Tag>
+            {/*
+              🔴 THE RECORDS THIS ROW COUNTED — WALK 2 ROWS 25 AND 35.
+              «بنود الرئيسية تفتح القائمة كلها لا المعدود».
+
+              ⛔ OUTSIDE THE ANCHOR, AND IT HAS TO BE. A `<details>` or a `<button>` nested inside
+              an `<a>` is invalid HTML and gives a keyboard reader two stops for one destination —
+              the same argument this file already makes for drawing the ACT as the link's trailing
+              element rather than as a second control. ⟶ The row still opens the list; the
+              disclosure under it opens the records.
+
+              ⚠️ THE DOM OWNS `open`. `<details>`'s `toggle` event is ASYNCHRONOUS, and a React
+              re-render landing between the browser's toggle and the commit re-applies
+              `open={false}` and shuts it again — measured in `PermissionMatrix`, found by
+              bisection, and recorded as message 77 item 17. ⛔ So there is no `open` prop here and
+              `onToggle` does ONE thing: ask the caller for the records, once.
+            */}
+            {showRecordsLabel && onRequestRecords ? (
+              <details
+                data-queue-records={row.id}
+                style={queueRecords}
+                onToggle={(event) => {
+                  if (
+                    event.currentTarget.open &&
+                    row.records === undefined
+                  ) {
+                    onRequestRecords(row.id);
+                  }
+                }}
+              >
+                <summary style={queueRecordsSummary}>
+                  {showRecordsLabel}
+                </summary>
+                {/*
+                  ⚠️ `undefined` IS «NOT ASKED YET» AND `[]` IS «ASKED, AND THERE ARE NONE» — two
+                  different facts, and the second one cannot happen while the row exists (an empty
+                  source is omitted from the feed). ⛔ So no empty sentence is written for a state
+                  the server cannot produce; the list is simply empty until the answer arrives.
+                */}
+                <ul style={queueRecordList}>
+                  {(row.records ?? []).map((record) => (
+                    <li key={record.id}>
+                      <a href={record.href} style={queueRecordLink}>
+                        <bdi>{record.title}</bdi>
+                        {record.subtitle ? (
+                          <span style={queueRecordSubtitle}>
+                            {' · '}
+                            <bdi>{record.subtitle}</bdi>
+                          </span>
+                        ) : null}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </li>
         );
       })}

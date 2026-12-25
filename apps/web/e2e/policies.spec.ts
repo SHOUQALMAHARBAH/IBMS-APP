@@ -892,17 +892,26 @@ test('a refused loss date shows the owner\'s sentence under that field, not the 
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
-  // HER SENTENCE #20, byte for byte, and it is UNDER the field that is wrong.
+  /*
+   * HER SENTENCE #20, BYTE FOR BYTE, AND IT IS UNDER THE FIELD THAT IS WRONG.
+   *
+   * 🔴 WALK 2 ROW 14 CHANGED WHO REFUSES, AND MESSAGE 79 PUT THE SENTENCE BACK WHERE SHE RULED.
+   * The form is an `ActForm`, so the browser catches the future date before the request leaves and
+   * the SERVER's 422 — which used to carry this sentence here — never arrives. For one message the
+   * sentence landed in `Form`'s form-level note instead, because this box is a hand-rolled
+   * `<label>` + control pair that claimed no name, and the debt was written into this test. ⟶
+   * `ClaimedBox` claims it through `useFieldError`, which is what `Field` does, while keeping
+   * `#claim-loss-date` — so her «تحت الخانة الغلط نفسها» holds for the BROWSER's refusal exactly
+   * as it already did for the server's.
+   *
+   * ⚠️ AND THE WIRING IS REAL, NOT MERELY ADJACENT. `Field`'s own header records why that matters:
+   * a sentence placed beside a control without the association gives a sighted reader something a
+   * screen-reader user never hears.
+   */
   const underField = page.locator('[data-field-error="claim-loss-date-error"]');
   await expect(underField).toHaveText(
     'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
   );
-
-  /*
-   * AND THE WIRING IS REAL, NOT MERELY ADJACENT. `Field`'s own header records why this matters: a
-   * sentence placed beside a control without the association gives a sighted reader something a
-   * screen-reader user never hears.
-   */
   const input = page.locator('#claim-loss-date');
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await expect(input).toHaveAttribute('aria-describedby', 'claim-loss-date-error');
@@ -1047,7 +1056,20 @@ test('decision 176 — two wrong fields show the line, both sentences, and focus
   await page.goto('/policies/pol-1');
   await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
-  await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
+  /*
+   * 🔴 A DATE THE BROWSER ACCEPTS, AND THAT IS NOT A WEAKENING — WALK 2 ROW 14.
+   *
+   * This filled `2027-06-01`, and the form is an `ActForm` now: the loss date's `max` is today, so
+   * the browser refuses a 2027 date BEFORE the request leaves and the mocked 422 — which is this
+   * test's whole subject — never arrives. ⚠️ `policies.spec.ts:859` and «refuses tomorrow in the
+   * picker» are the tests that own the client-side half; THIS one owns decision 176's RENDERING of
+   * a server refusal that names two fields.
+   *
+   * ⟶ So the date is one the browser passes, the request leaves, and the mock answers with both
+   *   fields. ⛔ Every clause below is unchanged: the line above the form, both sentences under
+   *   their own boxes, both controls marked, an untouched field NOT marked, and focus on the first.
+   */
+  await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
   await page.getByLabel('سبب الخسارة', { exact: true }).fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('ألف');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();

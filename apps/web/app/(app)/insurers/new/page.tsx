@@ -106,6 +106,19 @@ export default function RegisterInsurerPage() {
     arrivedNamed ? 'LOCAL' : 'MASTER',
   );
   const [masters, setMasters] = useState<InsurerMaster[] | null>(null);
+  /**
+   * 🔴 THE ONE COMPANY THIS PRESS IS ABOUT — WALK 2 ROW 50.
+   *
+   * Set when the reader arrived from the directory and the entry is in the shared catalogue, so
+   * the catalogue picker always has the company they chose in it — even for a reader who cannot
+   * list the whole catalogue. ⛔ Not a cache of the catalogue: exactly one entry, the one in the
+   * URL.
+   */
+  const [arrivingMaster, setArrivingMaster] = useState<{
+    id: string;
+    name: string | null;
+    nameAr: string | null;
+  } | null>(null);
   const [lines, setLines] = useState<InsuranceLine[]>([]);
 
   const [insurerMasterId, setInsurerMasterId] = useState('');
@@ -179,6 +192,27 @@ export default function RegisterInsurerPage() {
       /* The catalogue owns this company's identity, so the link IS the registration path. */
       setPath('MASTER');
       setInsurerMasterId(arrivingDirectoryKey);
+      /*
+       * 🔴 WALK 2 ROW 50's SECOND HALF — AND THIS IS WHAT MADE IT A DEAD END.
+       *
+       * These two lines switch the form to the catalogue path, and the picker on that path is fed
+       * from `masters` — which is `null` for a reader who cannot LIST the catalogue. So the branch
+       * above had already set `path` to `'LOCAL'` and printed «الدليل العام غير متاح لك», and then
+       * this flipped it back to a `required` `<select>` with no options in it. The id WAS set; it
+       * simply matched nothing, so the box rendered empty and the save was refused for it.
+       *
+       * ⟶ `GET /insurer-masters` is widened (the screen's own `insurer.create` joins its any-of),
+       *   so the list arrives for exactly this reader. ⚠️ AND THE ARRIVING COMPANY IS OFFERED
+       *   ANYWAY: the entry is resolved and named by the time this runs, so a reader who can read
+       *   the DIRECTORY and still not the catalogue gets the one company they chose rather than
+       *   an empty mandatory box. ⛔ That is not a second copy of the catalogue — it is the one
+       *   entry this press is about.
+       */
+      setArrivingMaster({
+        id: arrivingDirectoryKey,
+        name: entry.name,
+        nameAr: entry.nameAr,
+      });
     }
     setStructure((v) => v || (entry.structure ?? ''));
     setCompanyPhone((v) => v || (entry.companyPhone ?? ''));
@@ -312,7 +346,13 @@ export default function RegisterInsurerPage() {
             />{' '}
             {t('insNewPathLocal')}
           </label>
-          {masters === null ? (
+          {/*
+            🔴 WALK 2 ROW 50 — THE NOTE STOOD BESIDE A FORM DOING THE OPPOSITE OF WHAT IT SAID.
+            «الدليل العام غير متاح لك، لذا يبقى التسجيل المحلي هو المسار المتوفر» was printed while
+            the form had just switched ITSELF to the catalogue path for an arriving company. ⟶ It
+            is true only when there is no arriving company to offer.
+          */}
+          {masters === null && arrivingMaster === null ? (
             <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
               {t('insNewMasterUnavailable')}
             </p>
@@ -329,6 +369,19 @@ export default function RegisterInsurerPage() {
                 required
               >
                 <option value="">{t('insNewMasterChoose')}</option>
+                {/*
+                  🔴 WALK 2 ROW 50 — the arriving company is an option even when the catalogue
+                  list is not available to this reader. ⛔ And it is not DUPLICATED when the list
+                  does arrive and already contains it.
+                */}
+                {arrivingMaster &&
+                !(masters ?? []).some((m) => m.id === arrivingMaster.id) ? (
+                  <option value={arrivingMaster.id}>
+                    {language === 'AR'
+                      ? (arrivingMaster.nameAr ?? arrivingMaster.name ?? '')
+                      : (arrivingMaster.name ?? arrivingMaster.nameAr ?? '')}
+                  </option>
+                ) : null}
                 {(masters ?? []).map((m) => (
                   <option key={m.id} value={m.id}>
                     {legalDisplayName(m, language)}
