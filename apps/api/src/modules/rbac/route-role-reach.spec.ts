@@ -673,6 +673,20 @@ const DECIDED: {
   },
 ];
 
+
+/*
+ * ⚠️ «THE TWO DEMO OFFICES» IS THREE SINCE OWNER DECISION 220 (24 December) — AND EVERY
+ * SENTENCE BELOW IS STILL TRUE AS WRITTEN, which is why none of them is edited.
+ *
+ * This spec reads the SEED GRID (`packages/db/prisma/seed-data/permissions.ts`), and the grid
+ * seeds the default office's roles, which the demo seeder then mirrors into office B. ⟶ «the
+ * two demo offices» is the correct sentence ABOUT THAT MIRROR.
+ *
+ * Office C's single role is built by `seed-demo-office-c.ts` from the CATALOGUE instead —
+ * every code a brokerage office may hold, derived rather than listed, so ruling 3's «يأخذ كل
+ * صلاحية جديدة تلقائياً» holds with no grid entry at all. ⛔ Nothing in this file reaches it,
+ * and ⛔ no real office and no new-office template gained a code, which is ruling 2.
+ */
 describe('a widened route is specified by the exact role set that reaches it', () => {
   const routes = routeCodes();
   const roles = roleCodes();

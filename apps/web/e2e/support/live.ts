@@ -105,6 +105,21 @@ export const PROVIDER_OPERATOR_EMAIL = 'operator@ibms.local';
 export const LIVE_ORG_SLUG_B = 'office-b';
 
 /**
+ * 🔴 OWNER DECISION 220 — THE THIRD DEMO OFFICE, AND IT IS THE ONE A WALK SIGNS IN TO ONCE.
+ *
+ * «بدل ما ادخل ع ال 9 حسابات بدخل ع حساب واحد و حساب الوفيس ادمن». Office C has exactly two
+ * accounts — `manager`, holding every code a brokerage office may hold, and `officeAdmin` — and it
+ * has DECLARED the combined duty-segregation mode, so that one person lawfully records AND
+ * approves, with each such act recorded with its reason.
+ *
+ * ⚠️ A SPEC THAT USES IT MUST SAY SO, exactly as `LIVE_ORG_SLUG_B`'s note requires: offices A and
+ * B are where «what each role sees» and «the separation between two people» are tried (ruling 4),
+ * and reading office C while describing one of them would be the substitution that note exists to
+ * stop. ⛔ Office C proves the OPPOSITE property — that one account reaches everything.
+ */
+export const LIVE_ORG_SLUG_C = 'office-c';
+
+/**
  * MODULE 19 — THE TWO FICTIONAL DEMO INSURANCE COMPANIES, linked to an insurer record in each
  * demo office so a request for quotes can reach them through the portal.
  *

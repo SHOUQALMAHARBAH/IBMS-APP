@@ -208,6 +208,8 @@ describe("permission grid — every code is independent and traceable", () => {
        * MODULE 6 (2026-12-24) — FIVE, all dated, all with no role in any real office and none in
        * the new-office template: the cover note pair, the data-transfer register, and the
        * insurance application pair. The demo offices' seeded roles alone hold them.
+       *
+       * ⚠️ THREE SINCE OWNER DECISION 220 (24 December): a third demo office, «مكتب أمير للوساطة», holds every code a brokerage office may hold in one role — ⛔ still no real office and still nothing in the new-office template, which is ruling 2 in her own words: «يعدّل «مكتبَي التجربة» في القاعدة ١٣١ إلى ثلاثة. لا دور كهذا في أي مكتب حقيقي ولا في قالب المكتب الجديد».
        */
       "cover-note.manage",
       "cover-note.read",
