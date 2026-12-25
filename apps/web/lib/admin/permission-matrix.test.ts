@@ -244,7 +244,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        decision 211 answer 6): no role in any real office holds either. */
     /* ⚠️ 244 → 249 ON 2026-12-24 — module 6's five codes, demo offices only. */
     /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven codes, scoped INSURANCE_COMPANY. */
-    expect(PERMISSION_CATALOGUE.length).toBe(256);
+    /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six codes for following a claim, demo offices only. */
+    expect(PERMISSION_CATALOGUE.length).toBe(262);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -367,8 +368,12 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * `gate.quotation.prepare` + `.approve`: «handle», «prepare» and «approve» are acts, not
        * states of one record). ⚠️ This fixture is the WHOLE catalogue; the api hands a brokerage
        * its own codes and a company its own, so no reader sees all 180 in one matrix.
+       *
+       * 180 → 186 ON 2026-12-25: module 10's six codes for following a claim. Each is one act on
+       * a claim (record the decision, tell the customer, reassign, open a medical paper, edit the
+       * papers list, record the adjuster) — none a state of a CRUD family.
        */
-      180,
+      186,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

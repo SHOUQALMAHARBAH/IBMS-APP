@@ -3944,3 +3944,295 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `DEMO_SAMPLE_FORM_BOXES.email` | النموذجُ التجريبيُّ للشركةِ الأولى — عنوانُ خانة | البريد الإلكتروني |
 | `DEMO_SAMPLE_FORM_BOXES.address` | النموذجُ التجريبيُّ للشركةِ الأولى — عنوانُ خانة | العنوان |
 | `DEMO_SAMPLE_FORM_BOXES.driver_national_no` | النموذجُ التجريبيُّ للشركةِ الأولى — عنوانُ خانة | الرقم الوطني للسائق |
+
+## ٦٠. المديول ١٠ — المطالبات بالشكل الخفيف (٢٥ كانون الأول ٢٠٢٦)
+
+كتبها المهندس بموجب القرار ١٨٠/١ (جمل الرفض والخطأ) والقرار ١٩١ (كلمة الفعل من فعله). كل جملة رفض تظهر تحت الخانة التي تخصّها.
+
+### جمل الرفض
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم | الجملة |
+|---|---|---|
+| `CLAIM_REGISTRATION_REPLACED_BY_SEND` (`drClaimRegistrationReplacedBySend`) | Registering a claim with the company is no longer a step of its own. Record that the claim was sent to the company from the claim's page. | **«لم يعد تسجيل المطالبة لدى الشركة خطوةً مستقلّة. سجِّل أنّ المطالبة أُرسلت إلى الشركة من صفحة المطالبة.»** |
+| `CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK` (`drClaimAssessmentNotOfficesWork`) | Assessing a claim is the insurance company's work, not the office's. The office records the company's decision as it arrived. | **«تقييم المطالبة عمل شركة التأمين وليس عمل المكتب. المكتب يسجّل قرار الشركة كما وصل.»** |
+| `CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK` (`drClaimSettlementNotOfficesWork`) | The office neither records nor approves a settlement. Settlements recorded before this change stay readable on the claim, and the amount the company approved is recorded with its decision. | **«المكتب لا يسجّل تسويةً ولا يعتمدها. التسويات المسجَّلة قبل هذا التغيير تبقى مقروءةً على المطالبة، والمبلغ الذي وافقت عليه الشركة يُسجَّل مع قرارها.»** |
+| `CLAIM_CLOSED_TAKES_NO_CHANGE` (`drClaimClosedTakesNoChange`) | The claim is closed, and a closed claim takes no change. | **«المطالبة مغلقة، والمطالبة المغلقة لا تقبل أيّ تعديل.»** |
+| `CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD` (`drClaimClosureNeedsCustomerTold`) | The company has decided and the customer has not been told yet. Record telling the customer, then close the claim. | **«قرّرت الشركة ولم يُبلَّغ العميل بعد. سجِّل تبليغ العميل ثم أغلق المطالبة.»** |
+| `CLAIM_CLOSURE_NEEDS_REASON` (`drClaimClosureNeedsReason`) | Closing a claim before the company has decided needs a written reason of at least ten characters. | **«إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.»** |
+| `CLAIM_ALREADY_SENT_TO_COMPANY` (`drClaimAlreadySentToCompany`) | This claim was already sent to the company. | **«أُرسلت هذه المطالبة إلى الشركة من قبل.»** |
+| `CLAIM_DATE_IN_FUTURE` (`drClaimDateInFuture`) | The date is after today. Record what has already happened. | **«التاريخ بعد اليوم. سجِّل ما حدث فعلاً.»** |
+| `CLAIM_DATE_BEFORE_PREVIOUS_STEP` (`drClaimDateBeforePreviousStep`) | The date is before the step that came before it. Correct the date. | **«التاريخ قبل تاريخ الخطوة التي سبقته. صحِّح التاريخ.»** |
+| `CLAIM_PAPERS_ASKED_NEEDS_WHAT` (`drClaimPapersAskedNeedsWhat`) | Write which papers the company asked for. | **«اكتب الأوراق التي طلبتها الشركة.»** |
+| `CLAIM_NOT_WITH_COMPANY` (`drClaimNotWithCompany`) | The claim is not with the company now, so neither a request for papers nor their completion can be recorded on it. | **«المطالبة ليست لدى الشركة الآن، فلا يُسجَّل عليها طلب أوراق ولا اكتمالها.»** |
+| `CLAIM_PAPER_NEEDS_TITLE` (`drClaimPaperNeedsTitle`) | Name the paper. | **«اكتب اسم الورقة.»** |
+| `CLAIM_PAPER_FILE_TOO_LARGE` (`drClaimPaperFileTooLarge`) | The file is larger than 2 MB, the most a stored claim paper may be. | **«الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة مطالبة محفوظة.»** |
+| `CLAIM_PAPER_NOT_PDF_OR_IMAGE` (`drClaimPaperNotPdfOrImage`) | A claim paper is a PDF or an image (PNG or JPEG). The file is read by its content, not its name. | **«ورقة المطالبة ملف PDF أو صورة (PNG أو JPEG). يُقرأ الملف من محتواه لا من اسمه.»** |
+| `CLAIM_MEDICAL_PAPER_NEEDS_ITS_CODE` (`drClaimMedicalPaperNeedsItsCode`) | A medical paper is opened only by whoever holds the permission for it. | **«التقرير الطبي لا يفتحه إلا من يحمل صلاحيته.»** |
+| `CLAIM_NOT_SENT_YET` (`drClaimNotSentYet`) | The claim has not been sent to the company yet, so the company has decided nothing on it. Record that it was sent first. | **«لم تُرسَل المطالبة إلى الشركة بعد، فلا قرار للشركة عليها. سجِّل إرسالها أولاً.»** |
+| `CLAIM_DECISION_NEEDS_KIND` (`drClaimDecisionNeedsKind`) | Choose what the company decided: approved, partly approved or refused. | **«اختر قرار الشركة: موافقة، أو موافقة جزئية، أو رفض.»** |
+| `CLAIM_DECISION_NEEDS_DATE` (`drClaimDecisionNeedsDate`) | Enter the date of the company's decision. | **«أدخل تاريخ قرار الشركة.»** |
+| `CLAIM_DECISION_NEEDS_AMOUNT` (`drClaimDecisionNeedsAmount`) | Enter the amount the company approved, greater than zero. | **«أدخل المبلغ الذي وافقت عليه الشركة، أكبر من صفر.»** |
+| `CLAIM_REFUSAL_HAS_NO_AMOUNT` (`drClaimRefusalHasNoAmount`) | A refused claim has no approved amount. Leave the amount empty. | **«المطالبة المرفوضة لا مبلغ موافَق عليه فيها. اترك خانة المبلغ فارغة.»** |
+| `CLAIM_DECISION_NEEDS_COMPANY_REASON` (`drClaimDecisionNeedsCompanyReason`) | A refusal or a partial approval is recorded with the company's own reason, at least ten characters. | **«الرفض والموافقة الجزئية يُسجَّلان مع سبب الشركة نفسه، في عشرة أحرف على الأقل.»** |
+| `CLAIM_DECISION_CORRECTION_NEEDS_REASON` (`drClaimDecisionCorrectionNeedsReason`) | A decision is already recorded on this claim. Recording another corrects it and needs a written reason of at least ten characters; the first decision stays. | **«على هذه المطالبة قرار مسجَّل. تسجيل قرار آخر تصحيحٌ له ويحتاج سبباً مكتوباً من عشرة أحرف على الأقل، ويبقى القرار الأول محفوظاً.»** |
+| `CLAIM_DECISION_ALREADY_CORRECTED` (`drClaimDecisionAlreadyCorrected`) | This decision was corrected a moment ago. Open the claim again and correct the decision it shows. | **«صُحِّح هذا القرار قبل قليل. افتح المطالبة من جديد وصحِّح القرار الظاهر فيها.»** |
+| `CLAIM_CUSTOMER_TOLD_NEEDS_DECISION` (`drClaimCustomerToldNeedsDecision`) | Telling the customer is recorded only after the company's decision is on record as it arrived, and not twice for the same decision. | **«لا يُسجَّل تبليغ العميل إلا بعد تسجيل قرار الشركة كما وصل، ولا يُبلَّغ بالقرار نفسه مرتين.»** |
+| `CLAIM_NOTICE_NEEDS_TIME` (`drClaimNoticeNeedsTime`) | Enter when the customer was told, by date and time. | **«أدخل متى بُلِّغ العميل، بالتاريخ والوقت.»** |
+| `CLAIM_NOTICE_NEEDS_CHANNEL` (`drClaimNoticeNeedsChannel`) | Choose how the customer was told. | **«اختر الوسيلة التي بُلِّغ بها العميل.»** |
+| `CLAIM_NOTICE_NEEDS_WHAT_WAS_TOLD` (`drClaimNoticeNeedsWhatWasTold`) | Write what the customer was told, at least ten characters. | **«اكتب ما بُلِّغ به العميل، في عشرة أحرف على الأقل.»** |
+| `CLAIM_REASSIGN_NEEDS_EMPLOYEE` (`drClaimReassignNeedsEmployee`) | Choose the employee the claim passes to. | **«اختر الموظف الذي تنتقل إليه المطالبة.»** |
+| `CLAIM_REASSIGN_NEEDS_REASON` (`drClaimReassignNeedsReason`) | Write why the claim passes to another employee, at least ten characters. | **«اكتب سبب نقل المطالبة إلى موظف آخر، في عشرة أحرف على الأقل.»** |
+| `CLAIM_REASSIGN_EMPLOYEE_NOT_ACTIVE` (`drClaimReassignEmployeeNotActive`) | The employee chosen is not an active user of your office. | **«الموظف المختار ليس مستخدماً فعّالاً في مكتبك.»** |
+| `CLAIM_ALREADY_WITH_THAT_EMPLOYEE` (`drClaimAlreadyWithThatEmployee`) | This employee is already responsible for the claim. Choose another. | **«هذا الموظف هو المسؤول عن المطالبة الآن. اختر موظفاً آخر.»** |
+| `CLAIM_HANDOVER_NEEDS_FROM` (`drClaimHandoverNeedsFrom`) | Choose the employee whose open claims pass on. | **«اختر الموظف الذي تنتقل مطالباته المفتوحة.»** |
+| `CLAIM_ADJUSTER_NEEDS_NAME` (`drClaimAdjusterNeedsName`) | Enter the loss adjuster's name. | **«أدخل اسم مسوّي الخسائر.»** |
+| `CLAIM_REQUIRED_PAPER_NEEDS_LINE` (`drClaimRequiredPaperNeedsLine`) | Choose the line of insurance the paper is required for. | **«اختر نوع التأمين الذي تُطلَب له الورقة.»** |
+| `CLAIM_REQUIRED_PAPER_DUPLICATE` (`drClaimRequiredPaperDuplicate`) | This paper is already on the list for this line. | **«هذه الورقة موجودة في قائمة هذا النوع من التأمين.»** |
+| `LEGAL_VALUE_CODE_IS_REFERENCE_ONLY` (`drLegalValueCodeIsReferenceOnly`) | This figure is a reference the system provider writes from its source; an office does not declare it. | **«هذا الرقم مرجعيّ يكتبه مزوّد النظام من مصدره، ولا يعلنه المكتب.»** |
+
+### أسماء الصلاحيات الستّ الجديدة ووصفها
+
+| الرمز | الاسم | الوصف |
+|---|---|---|
+| `claim.decision.record` | يسجّل قرار الشركة على المطالبة كما وصل | يسجّل حاملُها قرارَ شركة التأمين على المطالبة كما وصل: موافقة أو موافقة جزئية أو رفض، بتاريخه والمبلغِ الموافَق عليه وسببِ الشركة وورقتِها. والقرارُ المصحَّح يُسجَّل قراراً جديداً ويبقى الأول محفوظاً. ولا تسمح بتسجيل تبليغ العميل. |
+| `claim.customer.inform` | يسجّل تبليغ العميل بقرار الشركة على مطالبته | يسجّل حاملُها أنّ العميل بُلِّغ بقرار الشركة على مطالبته: من بلَّغه، ومتى، وبأيّ وسيلة، وما الذي قيل له. ولا تسمح بتسجيل قرار الشركة نفسه. |
+| `claim.reassign` | ينقل المطالبة إلى موظف مسؤول آخر | ينقل حاملُها المطالبةَ إلى موظف مسؤول آخر بسبب مكتوب، وينقل دفعةً واحدة كلَّ المطالبات المفتوحة لموظف يغادر. ولا تسمح بأيّ تعديل آخر على المطالبة. |
+| `claim.medical-document.read` | يفتح التقرير الطبي المرفق بالمطالبة | يفتح حاملُها الورقةَ الطبية المرفقة بالمطالبة. ومن لا يحملها يرى سطرَ الورقة ولا يُعرَض عليه ملفُّها. ولا تسمح بإرفاق ورقة. |
+| `claim.required-papers.manage` | يعدّل قائمة الأوراق المطلوبة للمطالبة | يعدّل حاملُها قائمةَ المكتب للأوراق المطلوبة للمطالبة لكل نوع تأمين: يضيف ورقة، ويصفها بأنها طبية، ويرفعها من القائمة. ولا تسمح بإرفاق أوراق بمطالبة. |
+| `claim.adjuster.record` | يسجّل مسوّي الخسائر على المطالبة | يسجّل حاملُها مسوّيَ الخسائر على المطالبة: اسمَه وجهتَه ورقمَ ترخيصه وتاريخَ انتهائه. والترخيصُ المنتهي يُعلَن على الشاشة ولا يمنع التسجيل. ولا تسمح بأيّ تعديل آخر على المطالبة. |
+
+### وصف الصلاحيات الثلاث التي لم تعد تُستعمل (القرار ٤٣)
+
+الاسم المعتمَد من المالكة لم يتغيّر؛ الذي تغيّر هو السطر تحت الخانة، على نسق «لا يفعل شيئاً اليوم» المعمول به.
+
+| الرمز | الوصف |
+|---|---|
+| `claim.assess` | لا يفعل شيئاً اليوم — لم يعد المكتب يتابع معاينة المطالبة ولا التحقيق فيها: تقييم المطالبة عمل شركة التأمين. منحُها أو سحبها لا يغيّر شيئاً |
+| `claim.settle.approve` | لا يفعل شيئاً اليوم — لم يعد المكتب يسجّل تسوية المطالبة ولا يعتمدها. والتسويات المسجَّلة قبل هذا التغيير تبقى مقروءةً على المطالبة. منحُها أو سحبها لا يغيّر شيئاً |
+| `claim.settle.second-approve` | لا يفعل شيئاً اليوم — لم يعد المكتب يعتمد تسوية المطالبة اعتماداً ثانياً. والتسويات المسجَّلة قبل هذا التغيير تبقى مقروءةً على المطالبة. منحُها أو سحبها لا يغيّر شيئاً |
+
+### أسماء أرقام مطالبات المركبات الستة (مرجع يُعرَض ولا يُعدَّل)
+
+| الرمز | الاسم |
+|---|---|
+| `MOTOR_CLAIM_INSPECTION_WORKING_DAYS` | مهلةُ الكشفِ الحسّي على المركبة |
+| `MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS` | مهلةُ إعلامِ المتضرّرِ بالأوراقِ الناقصة |
+| `MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS` | مهلةُ ردِّ الشركةِ على المطالبةِ من استلامِها مكتملةَ الأوراق |
+| `MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD` | مهلةُ تسديدِ المبلغِ الذي لا يزيد عن الحدّ |
+| `MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD` | مهلةُ تسديدِ المبلغِ الذي يزيد عن الحدّ |
+| `MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD` | الحدُّ الفاصلُ بين مهلتَي التسديد |
+
+مصدر كل سطر كما يُكتَب في السجلّ: «جلسة البنك المركزي الأردني، اليوم الأول، الملف 3، الصفحة {الصفحة} (عرض توعوي عن التعليمات). نصّ التعليمات نفسه ليس عندنا، فالمادة والصفحة المطبوعة غير مسجَّلتين.»
+
+### نصوص شاشات المديول ١٠ (القائمة، سجلّ المطالبة، إعدادات المطالبات، الصفحة الرئيسية، تبويب الاتفاقية)
+
+| المفتاح | النص |
+|---|---|
+| `docCategoryClaimPaper` | ورقة مطالبة |
+| `docCategoryClaimMedicalPaper` | ورقة طبية لمطالبة |
+| `m10AgrClaimResponseLabel` | مدّة ردّها على المطالبة (أيام عمل) |
+| `m10AgrClaimResponseHint` | كم يوم عمل اتفقتم أن تردّ فيه هذه الشركة على المطالبة. إن تُركت فارغة استُعمل رقم المكتب. والمطالبة المفتوحة تبقى على الرقم الذي بدأت به. |
+| `navClaimSettings` | إعدادات المطالبات |
+| `m10StateSent` | أُرسلت إلى الشركة |
+| `m10StateAskedPapers` | طلبت الشركة أوراقاً |
+| `m10StateDecided` | قرّرت الشركة |
+| `m10StateTold` | بُلِّغ العميل |
+| `m10ListIntro` | يتابع المكتب المطالبة عند شركة التأمين: يرسلها، ويسجّل قرار الشركة كما وصل، ويبلّغ العميل. التي لم تردّ عليها الشركة في وقتها تظهر أولاً. |
+| `m10ColCompany` | الشركة |
+| `m10ColResponsible` | الموظف المسؤول |
+| `m10ColWaiting` | أيام الانتظار |
+| `m10NoResponsible` | غير مسجَّل |
+| `m10LateBadge` | لم يتم الرد في الوقت المحدد |
+| `m10NotWaiting` | ليست عند الشركة |
+| `m10ListOrder` | التي لم يتم الرد عليها في وقتها أولاً، ثم الأحدث. |
+| `m10LateOnlyLabel` | التي لم يتم الرد عليها في وقتها فقط |
+| `m10LateOnlyHint` | تنبيه للمتابعة مع الشركة، ولا يمنع أي إجراء. |
+| `m10ListAll` | الكل |
+| `m10NextHeading` | الخطوة التالية |
+| `m10NextSend` | أرسل المطالبة إلى شركة التأمين وسجّل تاريخ الإرسال. |
+| `m10NextAwait` | المطالبة عند الشركة. سجّل قرارها حين يصل، أو سجّل أنها طلبت أوراقاً. |
+| `m10NextCompletePapers` | الشركة طلبت أوراقاً. أرفق الأوراق، ثم سجّل اليوم الذي استلمتها فيه الشركة مكتملة. |
+| `m10NextRecordDecision` | سُجّلت هذه المطالبة قبل التغيير ولا قرار مكتوباً من الشركة عليها. سجّل قرار الشركة كما وصل. |
+| `m10NextTell` | بلّغ العميل بقرار الشركة وسجّل التبليغ. |
+| `m10NextClose` | بُلِّغ العميل بالقرار. أغلق المطالبة. |
+| `m10NextNone` | المطالبة مغلقة، ولا خطوة تالية. |
+| `m10ActSend` | سجّل الإرسال إلى الشركة |
+| `m10ActPapersAsked` | سجّل أن الشركة طلبت أوراقاً |
+| `m10ActPapersComplete` | سجّل اكتمال الأوراق عند الشركة |
+| `m10ActDecision` | سجّل قرار الشركة |
+| `m10ActCorrectDecision` | صحّح قرار الشركة |
+| `m10ActTell` | سجّل تبليغ العميل |
+| `m10ActClose` | أغلق المطالبة |
+| `m10ActReassign` | انقل إلى موظف آخر |
+| `m10ActAdjuster` | سجّل مسوّي الخسائر |
+| `m10ActAdjusterEdit` | عدّل بيانات مسوّي الخسائر |
+| `m10ActUpload` | أرفق ورقة |
+| `m10ActOpenRecord` | افتح المطالبة |
+| `m10WhyNoCode` | هذا الإجراء يحتاج صلاحية «{الصلاحية}»، وهي ليست عندك. اطلبها من مدير المكتب. |
+| `m10WhyCloseNeedsTold` | لا تُغلَق المطالبة قبل تبليغ العميل بقرار الشركة. |
+| `m10WhyTellNeedsDecision` | لا يُبلَّغ العميل قبل تسجيل قرار الشركة. |
+| `m10WhyDecisionNeedsSend` | لا يُسجَّل قرار الشركة قبل تسجيل إرسال المطالبة إليها. |
+| `m10WhyClosed` | المطالبة مغلقة ولا تقبل أي تعديل. |
+| `m10SentOn` | تاريخ الإرسال إلى الشركة |
+| `m10CompanyRef` | رقم المطالبة عند الشركة |
+| `m10AskedOn` | تاريخ طلب الأوراق |
+| `m10AskedWhat` | ما الأوراق التي طلبتها الشركة؟ |
+| `m10CompleteOn` | اليوم الذي استلمت فيه الشركة الأوراق مكتملة |
+| `m10Note` | ملاحظة |
+| `m10DecisionKind` | قرار الشركة |
+| `m10DecisionApproved` | موافقة |
+| `m10DecisionPartlyApproved` | موافقة جزئية |
+| `m10DecisionRefused` | رفض |
+| `m10DecidedOn` | تاريخ القرار |
+| `m10ApprovedAmount` | المبلغ الموافَق عليه (بالدينار) |
+| `m10CompanyReason` | سبب الشركة |
+| `m10CompanyReasonHint` | مطلوب عند الرفض أو الموافقة الجزئية، كما كتبته الشركة. |
+| `m10DecisionPaper` | ورقة القرار إن وُجدت (ملف PDF أو صورة، حتى 2 ميغابايت) |
+| `m10CorrectionReason` | سبب التصحيح |
+| `m10CorrectionNote` | القرار المصحَّح يُسجَّل قراراً جديداً، ويبقى الأول محفوظاً كما هو. |
+| `m10ToldAt` | متى بُلِّغ العميل؟ |
+| `m10ToldChannel` | بأيّ وسيلة؟ |
+| `m10ChPhone` | اتصال هاتفي |
+| `m10ChInPerson` | حضورياً |
+| `m10ChEmail` | بريد إلكتروني |
+| `m10ChText` | رسالة نصية |
+| `m10ChWhatsapp` | واتساب |
+| `m10ChLetter` | كتاب |
+| `m10WhatWasTold` | ما الذي قيل للعميل؟ |
+| `m10CloseReason` | سبب الإغلاق |
+| `m10CloseReasonHint` | مطلوب (10 أحرف على الأقل) لأن الشركة لم تقرّر بعد. |
+| `m10ReassignTo` | الموظف الجديد |
+| `m10ReassignReason` | سبب النقل |
+| `m10ReassignOpenCount` | {الاسم} · {العدد} مفتوحة |
+| `m10ChooseOne` | اختر |
+| `m10AdjName` | اسم مسوّي الخسائر |
+| `m10AdjFirm` | الجهة التي يعمل لها |
+| `m10AdjLicence` | رقم الترخيص |
+| `m10AdjExpiry` | تاريخ انتهاء الترخيص |
+| `m10AdjExpired` | ترخيص مسوّي الخسائر منتهٍ منذ {التاريخ}. هذا إعلان ولا يمنع العمل. |
+| `m10AdjNone` | لم يُسجَّل مسوّي خسائر على هذه المطالبة. |
+| `m10AdjNote` | يسجّله المكتب للعلم، ولا يدير عمله. |
+| `m10AdjLicenceLine` | الترخيص {الرقم} · ينتهي في {التاريخ} |
+| `m10PaperTitle` | اسم الورقة |
+| `m10PaperFor` | أيّ ورقة مطلوبة هذه؟ |
+| `m10PaperOther` | ورقة أخرى غير المطلوبة |
+| `m10PaperMedical` | ورقة طبية |
+| `m10PaperMedicalHint` | الورقة الطبية لا يفتحها إلا من يحمل صلاحيتها. |
+| `m10PaperFile` | الملف (PDF أو صورة، حتى 2 ميغابايت) |
+| `m10SecClaim` | المطالبة |
+| `m10SecCompany` | عند الشركة |
+| `m10SecDecision` | قرار الشركة |
+| `m10SecCustomer` | تبليغ العميل |
+| `m10SecPapers` | الأوراق |
+| `m10SecAdjuster` | مسوّي الخسائر |
+| `m10SecMotor` | مهل مطالبات المركبات (للعلم) |
+| `m10SecOldSettlement` | تسوية سُجِّلت قبل هذا التغيير |
+| `m10SecHistory` | سجلّ الحالات |
+| `m10SecResponsible` | الموظف المسؤول |
+| `m10TabFollow` | المتابعة |
+| `m10TabPapers` | الأوراق |
+| `m10TabHistory` | السجلّ |
+| `m10SentLine` | أُرسلت إلى الشركة في {التاريخ}. |
+| `m10NotSentLine` | لم تُرسَل إلى الشركة بعد. |
+| `m10PeriodLine` | مدّة ردّ هذه الشركة على المطالبة: {الأيام} من أيام عملها ({المصدر}). |
+| `m10SourceAgreement` | من اتفاقية المكتب معها |
+| `m10SourceOffice` | رقم المكتب، فلا مدّة في اتفاقيتها |
+| `m10SourceOld` | كما بدأت به قبل التغيير |
+| `m10WaitingLine` | عند الشركة منذ {الأيام}. |
+| `m10LateLine` | لم يتم الرد في الوقت المحدد منذ {التاريخ}. هذا تنبيه ولا يمنع أي إجراء. |
+| `m10StaleLine` | راكد: لم تتغيّر حالة المطالبة منذ أكثر من {الأيام} يوماً، وهو حدّ المكتب. |
+| `m10PapersAskedLine` | طلبت الشركة أوراقاً في {التاريخ}: {الملاحظة} |
+| `m10PapersCompleteLine` | استلمت الشركة الأوراق مكتملة في {التاريخ}. |
+| `m10RecordedBy` | سجّله {الاسم} في {الوقت} |
+| `m10FourteenHeading` | مهلة ردّ الشركة: {الأيام} يوماً من استلامها الأوراق مكتملة |
+| `m10FourteenNotStarted` | لم يبدأ العدّ. الناقص: اليوم الذي استلمت فيه الشركة الأوراق مكتملة. |
+| `m10FourteenRunning` | آخر يوم لردّ الشركة {التاريخ}. مضى {المنقضي} من {الأيام} يوماً. |
+| `m10FourteenPassed` | انتهت المهلة في {التاريخ} ولم يُسجَّل قرار من الشركة. |
+| `m10FourteenDecided` | سُجّل قرار الشركة، فلا عدّ بعده. |
+| `m10FourteenNoFigure` | رقم المهلة غير مسجَّل في سجلّ الأرقام القانونية، فلا يُعَدّ شيء. |
+| `m10FourteenNotThisLine` | مهلة الأيام الأربعة عشر مصدرها تعليمات مطالبات المركبات، فلا تُعَدّ على هذا النوع من التأمين. تاريخ اكتمال الأوراق يُسجَّل مع ذلك. |
+| `m10SourceLine` | المصدر: {المصدر} |
+| `m10DecisionInForce` | القرار المعتمد |
+| `m10DecisionEarlier` | قرار سابق صُحِّح |
+| `m10DecisionAmount` | المبلغ الموافَق عليه: {المبلغ} |
+| `m10DecisionReasonLine` | سبب الشركة: {السبب} |
+| `m10DecisionCorrectionLine` | سبب التصحيح: {السبب} |
+| `m10DecisionNone` | لم يُسجَّل قرار من الشركة بعد. |
+| `m10DecisionOpenPaper` | افتح ورقة القرار |
+| `m10DecisionNoPaper` | بلا ورقة |
+| `m10ToldLine` | بلّغه {الاسم} في {الوقت} · {الوسيلة} |
+| `m10ToldWhat` | قيل له: {النص} |
+| `m10ToldNone` | لم يُبلَّغ العميل بالقرار المعتمد بعد. |
+| `m10ToldOfEarlier` | هذا التبليغ كان عن قرار صُحِّح بعده. |
+| `m10PapersRequiredHeading` | الأوراق المطلوبة لهذا النوع من التأمين |
+| `m10PapersNoList` | لم يكتب المكتب قائمة أوراق مطلوبة لهذا النوع بعد. |
+| `m10PapersWriteList` | اكتب القائمة في إعدادات المطالبات |
+| `m10PaperReceived` | مستلمة |
+| `m10PaperMissing` | ناقصة |
+| `m10PapersMissingCount` | الناقص: {العدد} |
+| `m10PapersAllIn` | كل الأوراق المطلوبة مرفقة. |
+| `m10PapersUploadedHeading` | الأوراق المرفقة |
+| `m10PapersNone` | لا أوراق مرفقة بعد. |
+| `m10PaperOpen` | افتح الملف |
+| `m10PaperMedicalLocked` | ورقة طبية: فتحها يحتاج صلاحية «{الصلاحية}». |
+| `m10PaperNoFile` | سُجّلت قبل التغيير بلا ملف محفوظ. |
+| `m10MotorNote` | هذه مهل شركة التأمين في مطالبات المركبات. تُعرَض للعلم ولا يعدّلها المكتب. |
+| `m10UnitWorkingDays` | {العدد} أيام عمل |
+| `m10UnitCalendarDays` | {العدد} يوماً |
+| `m10ValueNotRecorded` | غير مسجَّل |
+| `m10OldSettlementNote` | سُجِّلت هذه التسوية قبل أن يتوقف المكتب عن تسجيل التسويات واعتمادها. تُعرَض للقراءة فقط. |
+| `m10ResponsibleNone` | سُجِّلت هذه المطالبة قبل التغيير ولا موظف مسؤول مسجَّل عنها. لم يُخمَّن أحد. |
+| `m10ResponsibleChange` | من {من} إلى {إلى} · {السبب} · {بواسطة} · {الوقت} |
+| `m10ResponsibleNobody` | لا أحد |
+| `m10ClosedReason` | سبب الإغلاق: {السبب} |
+| `m10StateBefore` | حالتها قبل التغيير: {الحالة} |
+| `m10ActionError` | تعذّر حفظ الإجراء. حاول مرة أخرى. |
+| `m10Saved` | حُفِظ. |
+| `m10PolicyClaimsIntro` | مطالبات هذه الوثيقة. افتح المطالبة لمتابعتها عند الشركة. |
+| `m10SetHeading` | إعدادات المطالبات |
+| `m10SetIntro` | ما يقرّره المكتب نفسه: الأوراق المطلوبة لكل نوع تأمين، وحدّ الركود، ونقل مطالبات موظف غادر. |
+| `m10SetTabPapers` | الأوراق المطلوبة |
+| `m10SetTabStale` | حدّ الركود |
+| `m10SetTabHandOver` | نقل المطالبات |
+| `m10FamMotor` | المركبات |
+| `m10FamProperty` | الممتلكات |
+| `m10FamMedical` | الطبي |
+| `m10FamLiability` | المسؤولية |
+| `m10FamMarine` | البحري |
+| `m10FamOther` | أنواع أخرى |
+| `m10SetAddPaper` | + ورقة مطلوبة |
+| `m10SetPaperLine` | نوع التأمين |
+| `m10SetPaperMedical` | ورقة طبية، لا يفتحها إلا من يحمل صلاحيتها |
+| `m10SetRemove` | ارفعها من القائمة |
+| `m10SetRemoveAria` | ارفع «{الورقة}» من القائمة |
+| `m10SetFamEmpty` | لا أوراق مطلوبة لهذا النوع بعد. |
+| `m10SetPapersLoadError` | تعذّر تحميل قائمة الأوراق المطلوبة — حاول مرة أخرى. |
+| `m10SetNoTab` | لا تملك صلاحية أيٍّ من إعدادات المطالبات. اطلبها من مدير المكتب. |
+| `m10StaleLabel` | بعد كم يوماً بلا تغيّر في حالتها تُعَدّ المطالبة راكدة؟ |
+| `m10StaleHint` | اتركها فارغة فلا تُوسَم أيّ مطالبة بأنها راكدة. هذا حدّ المكتب وليس رقماً قانونياً. |
+| `m10StaleSave` | احفظ الحدّ |
+| `m10StaleNow` | الحدّ الحالي: {الأيام} يوماً. |
+| `m10StaleNoLimit` | لا حدّ اليوم، فلا تُوسَم أيّ مطالبة بأنها راكدة. |
+| `m10StaleReadOnly` | تغيير الحدّ يحتاج صلاحية «{الصلاحية}». |
+| `m10StaleLoadError` | تعذّر تحميل حدّ الركود — حاول مرة أخرى. |
+| `m10HoIntro` | الموظف الذي يغادر تنتقل مطالباته المفتوحة كلها إلى موظف آخر، بسبب واحد يُسجَّل على كل مطالبة. |
+| `m10HoFrom` | مطالبات مَن؟ |
+| `m10HoTo` | إلى مَن؟ |
+| `m10HoRun` | انقل المطالبات المفتوحة |
+| `m10HoDone` | نُقلت {العدد} مطالبة، وبقي {الباقي}. |
+| `m10HoNoHolders` | لا موظف عنده مطالبات مفتوحة. |
+| `m10HoInactive` | {الاسم} (غير نشط) · {العدد} مفتوحة |
+| `m10HoLoadError` | تعذّر تحميل قائمة الموظفين — حاول مرة أخرى. |
+| `m10HomeDecidedNotTold` | مطالبات قرّرت فيها الشركة ولم يُبلَّغ العميل |
+| `m10HomeMyClaims` | مطالبات مفتوحة أنا المسؤول عنها |
+| `m10HomeLateClaims` | مطالبات لم يتم الرد عليها في الوقت المحدد |
+| `m10HomeActTell` | بلِّغ العملاء |
+| `m10HomeActMine` | تابِع مطالباتي |
+| `m10HomeActLate` | تابِع مع الشركات |
+| `m10MineOnlyLabel` | المسؤول |
+| `m10MineOnlyMine` | مطالباتي فقط |
+| `m10MineOnlyAll` | كل الموظفين |
+| `m10RecordRefusalAct` | عرض المطالبات |
+| `m10SetPapersRefusalAct` | عرض الأوراق المطلوبة |
+| `m10StaleRefusalAct` | عرض حدّ الركود |
+| `m10HoRefusalAct` | نقل المطالبات إلى موظف آخر |

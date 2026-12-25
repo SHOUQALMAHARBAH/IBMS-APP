@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   listClaimsForPolicy,
-  notifyClaim,
   runClaimFollowUpSweep,
   type Claim,
 } from '../../lib/claim/claim-api';
@@ -14,7 +13,6 @@ import {
 import { ApiError } from '../../lib/auth/api-client';
 import { permissionRefusalAllOf } from '../../lib/i18n/permission-refusal';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
-import { quoteFieldStyle } from '../quotation/quotation.styles';
 import { sectionIntroStyle } from './policy-section.styles';
 import { EmptyState, SkeletonList } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -23,48 +21,19 @@ import { useLanguage } from '../../lib/i18n/language-context';
 // from `/claims/[id]`, a route that does not need `opportunity.read`. This
 // screen renders the identical component it always did — see that file's
 // header for why the extraction was safe.
-import { ClaimCard } from '../claim/ClaimCard';
+import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { formatDate } from '../../lib/i18n/format';
+import { Badge } from '../ui';
+import { cfListRowStyle, cfListStyle, cfRowStyle } from '../claim/claim-follow.styles';
 import { NotifyClaimForm } from '../claim/NotifyClaimForm';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface Props {
   opportunityId: string;
-  /** Sales / Claims — record a claim notification. */
   canNotify: boolean;
-  /** Claims — withdraw a claim notified in error, before it reaches the insurer. */
-  canDiscard: boolean;
-  /** Claims — register a NOTIFIED claim with the insurer + assign the adjuster. */
-  canRegister: boolean;
-  /** Claims — file claim documentation against the mandatory checklist. */
-  canDocument: boolean;
-  /** Claims — track adjuster progress, submit for assessment, record the verdict. */
-  canAssess: boolean;
-  /** Claims — run the insurer non-response follow-up sweep, resolve alerts. */
   canFollowUp: boolean;
-  /** Claims / Manager — record a settlement's four figures (first approver). */
-  canSettle: boolean;
-  /** Manager / Finance — the mandatory second approval on a large / broker
-   * settlement (never the first approver). */
-  canSecondApproveSettlement: boolean;
-  /** Claims — formally close a SETTLED (payment confirmed) or DECLINED claim. */
-  canClose: boolean;
 }
-
-// `t` is passed in rather than read from a hook: this is a plain helper, not a
-// component, so it has no hook context of its own.
-
-export function ClaimSection({
-  opportunityId,
-  canNotify,
-  canDiscard,
-  canRegister,
-  canDocument,
-  canAssess,
-  canFollowUp,
-  canSettle,
-  canSecondApproveSettlement,
-  canClose,
-}: Props) {
+export function ClaimSection({ opportunityId, canNotify, canFollowUp }: Props) {
   const { language, t } = useLanguage();
   const [policy, setPolicy] = useState<Policy | null | undefined>(undefined);
   const [rows, setRows] = useState<Claim[]>([]);
@@ -163,7 +132,7 @@ export function ClaimSection({
         🔴 AND THE INTRO WAS FADED WITH `opacity: 0.7` — the line naming the seven claim stages,
         made the least legible thing in the block, which is `check:opacity-muting`'s own subject.
       */}
-      <p style={sectionIntroStyle}>{t('claimIntro')}</p>
+      <p style={sectionIntroStyle}>{t('m10PolicyClaimsIntro')}</p>
 
       {canFollowUp ? (
         <button
@@ -186,6 +155,11 @@ export function ClaimSection({
           {busy ? t('claimRunning') : t('claimRunSweepButton')}
         </button>
       ) : null}
+      {formError ? (
+        <p role="alert" style={errorStyle}>
+          {formError}
+        </p>
+      ) : null}
 
       {loadError ? (
         <p role="alert" style={errorStyle}>
@@ -198,30 +172,40 @@ export function ClaimSection({
           {t('policyNoClaimsYet')}
         </p>
       ) : (
-        rows.map((c) => (
-          <ClaimCard
-            key={c.id}
-            claim={c}
-            abilities={{
-              canDiscard,
-              canRegister,
-              canDocument,
-              canAssess,
-              canFollowUp,
-              canSettle,
-              canSecondApproveSettlement,
-              canClose,
-            }}
-            onChanged={load}
-          />
-        ))
+        /*
+         * MODULE 10 — the claim is FOLLOWED on its own record, so this tab lists the policy's
+         * claims and leads there. It used to draw the whole card with its assessment and
+         * settlement acts; the office performs neither now («قرارات ٩ تشرين الأول» رقم ٤٣).
+         */
+        <ul style={cfListStyle} data-testid="policy-claims">
+          {rows.map((c) => (
+            <li key={c.id} style={cfListRowStyle} data-policy-claim={c.id}>
+              <span style={cfRowStyle}>
+                <a href={`/claims/${c.id}`} data-testid={`policy-claim-open-${c.id}`}>
+                  <bdi>
+                    {c.claimNumber ??
+                      c.insurerClaimReference ??
+                      t('claimsDetailHeadingByLoss', {
+                        at: formatDate(c.lossDate, language),
+                      })}
+                  </bdi>
+                </a>
+                <Badge tone={c.follow?.late ? 'warning' : 'neutral'}>
+                  {t(ENUM_LABEL.ClaimStatus[c.status])}
+                </Badge>
+                {c.follow?.late ? <Badge tone="warning">{t('m10LateBadge')}</Badge> : null}
+              </span>
+              <span>{c.follow?.responsible?.name ?? t('m10NoResponsible')}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/*
         The notify form lives in `components/claim/NotifyClaimForm.tsx` — ONE implementation, mounted
         here and on `/policies/[id]`. Extracted rather than duplicated, and this is the second time this
-        file has made that move: `ClaimCard` went first, for the same reason and against the same
-        permission gate. See that component for why two mount points is the design.
+        file has made that move: the claim card went first, for the same reason and against the same
+        permission gate (that card is gone since module 10 — the record at `/claims/[id]` replaced it). See that component for why two mount points is the design.
       */}
       <NotifyClaimForm policy={policy} canNotify={canNotify} onDone={load} />
     </section>

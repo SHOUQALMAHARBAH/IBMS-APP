@@ -633,12 +633,11 @@ describe('CLAIM_AWAITING_INSURER_STATUSES', () => {
     );
   });
 
-  it('is exactly the three pre-verdict statuses', () => {
-    expect([...CLAIM_AWAITING_INSURER_STATUSES].sort()).toEqual([
-      'DOCUMENTATION_IN_PROGRESS',
-      'REGISTERED',
-      'UNDER_ASSESSMENT',
-    ]);
+  it('is «sent to the company» alone — module 10, «قرارات ٩ تشرين الأول» رقم ٤٣', () => {
+    // A company that ASKED FOR PAPERS has answered: the office and the customer hold the next
+    // move, and nobody is late towards them. And none of the three older pre-verdict words is
+    // here any longer, because no claim is in one.
+    expect([...CLAIM_AWAITING_INSURER_STATUSES]).toEqual(['SENT_TO_COMPANY']);
   });
 });
 
@@ -730,12 +729,8 @@ describe('deriveFollowUpView', () => {
     ).toBe(true);
   });
 
-  it('awaitingInsurerResponse is true only for the pre-verdict statuses', () => {
-    for (const status of [
-      'REGISTERED',
-      'DOCUMENTATION_IN_PROGRESS',
-      'UNDER_ASSESSMENT',
-    ]) {
+  it('awaitingInsurerResponse is true only while the claim is with the company', () => {
+    for (const status of ['SENT_TO_COMPANY']) {
       expect(
         deriveFollowUpView({
           status,
@@ -746,11 +741,20 @@ describe('deriveFollowUpView', () => {
       ).toBe(true);
     }
     for (const status of [
+      'REPORTED',
+      'COMPANY_ASKED_FOR_PAPERS',
+      'COMPANY_DECIDED',
+      'CUSTOMER_TOLD',
+      'CLOSED',
+      // MODULE 10 — the three older pre-verdict words, and the rest of the eight: no claim is in
+      // one, and none of them is «awaiting the company» any longer.
       'NOTIFIED',
+      'REGISTERED',
+      'DOCUMENTATION_IN_PROGRESS',
+      'UNDER_ASSESSMENT',
       'APPROVED',
       'DECLINED',
       'SETTLED',
-      'CLOSED',
     ]) {
       expect(
         deriveFollowUpView({

@@ -228,6 +228,17 @@ enum MfaCredentialType {
 /// reasoning as `Customer.legalNameAr` / `Insurer.nameAr` elsewhere in this
 /// schema.
 model Organization {
+  // MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣, decisions 188 and 223) — back-relations and the office's own «راكد» limit.
+  claimCompanyDecisions          ClaimCompanyDecision[]
+  claimCustomerNotices           ClaimCustomerNotice[]
+  claimResponsibleChanges        ClaimResponsibleChange[]
+  claimPapersEvents              ClaimPapersEvent[]
+  claimRequiredPapers            ClaimRequiredPaper[]
+  /// 🔴 OWNER DECISION 188 RULING 3 — «راكد» on a claim needs a limit the OFFICE owns, «ولا يُخترَع
+  /// رقم قبل ذلك». Days a claim may sit in one state before the list marks it. ⛔ NULLABLE and with
+  /// NO default: absent ⟶ no claim is ever marked, and the settings card says the limit is unset.
+  /// ⚠️ NOT `Claim.followUpAlertThresholdDays`, which is about the COMPANY not answering.
+  claimStaleDays                 Int?
   // MODULE 6 (decisions 218 and 219) — back-relations and the office's own quotation validity.
   insurerProductReferences       InsurerProductReference[]
   capitalSplits                  OrganizationCapitalSplit[]
@@ -4053,6 +4064,39 @@ enum ClaimStatus {
   DECLINED
   SETTLED
   CLOSED
+  /// MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — THE LIGHT STATES. The office knows that its customer has a
+  /// claim and follows what became of it; it does not assess, approve or settle. The seven words
+  /// above `CLOSED` are no longer a state any claim is IN — the migration mapped every row — and
+  /// they stay in this enum because `ClaimStatusHistory` and `Claim.statusBeforeModule10` keep
+  /// the old words as they were written.
+  REPORTED
+  SENT_TO_COMPANY
+  COMPANY_ASKED_FOR_PAPERS
+  COMPANY_DECIDED
+  CUSTOMER_TOLD
+}
+
+/// MODULE 10 — what the company answered, as it arrived.
+enum ClaimCompanyDecisionKind {
+  APPROVED
+  PARTIALLY_APPROVED
+  REFUSED
+}
+
+/// MODULE 10 — how the customer was told of the company's decision.
+enum ClaimNoticeChannel {
+  PHONE
+  IN_PERSON
+  EMAIL
+  TEXT_MESSAGE
+  WHATSAPP
+  LETTER
+}
+
+/// MODULE 10 — the two things that happen to a claim's papers at the company.
+enum ClaimPapersEventKind {
+  COMPANY_ASKED
+  COMPLETE
 }
 
 /// Part 4.1 core entity — a reported loss event under a Policy. Must
@@ -4074,7 +4118,7 @@ model Claim {
   /// its own — a uniqueness-violation error confirms the value already exists
   /// for SOMEONE, with no row ever returned. See @@unique below.
   claimNumber                String?
-  status                     ClaimStatus        @default(NOTIFIED)
+  status                     ClaimStatus        @default(REPORTED)
   lossDate                   DateTime
   lossLocation               String?
   causeOfLoss                String?
@@ -4100,39 +4144,187 @@ model Claim {
   discardedAt                DateTime?
   discardedByUserId          String?
   discardedReason            String?
+  /// MODULE 10 — THE OLD WORD, kept. Filled once by the mapping migration with the state the claim
+  /// was in before the light states; NULL on every claim reported after it. The figures read it:
+  /// an old settlement counts only where the claim had been SETTLED or CLOSED, which is exactly
+  /// the set they counted before.
+  statusBeforeModule10       ClaimStatus?
+  /// MODULE 10 (decision 223/3) — the employee responsible for this claim: whoever reported it,
+  /// until someone holding `claim.reassign` passes it on with a reason. ⛔ NULL on a claim that
+  /// predates the column; the screen says so and nothing guesses.
+  responsibleUserId          String?
+  /// The day the office sent the claim to the company — the start of the company's agreed period.
+  sentToCompanyOn            DateTime?          @db.Date
+  /// MODULE 10 (decision 223/1) — the day the company held the papers COMPLETE. Its own field:
+  /// the fourteen days are counted from here, and while it is NULL they do not start. Kept in
+  /// step with the latest `ClaimPapersEvent`; a later request for papers empties it again.
+  papersCompleteOn           DateTime?          @db.Date
+  /// Where `followUpAlertThresholdDays` came from when the claim began: the company's agreement
+  /// or the office's own figure. NULL on a claim that predates the column.
+  responsePeriodSource       String?
+  /// Written when a claim is closed before the customer was told of a decision.
+  closedReason               String?
+  /// Since when the company is late answering — written by the follow-up sweep with the alert it
+  /// raises and emptied when the alert resolves. A column so the LIST can put late claims first
+  /// across pages; the record itself computes lateness on read.
+  lateSince                  DateTime?
   createdAt                  DateTime           @default(now())
   updatedAt                  DateTime           @updatedAt
 
-  documents      ClaimDocument[]
-  statusHistory  ClaimStatusHistory[]
-  settlement     Settlement?
-  thirdParty     ThirdPartyClaimant?
-  adjuster       Adjuster?
-  followUpAlerts ClaimFollowUpAlert[]
-  complaints     Complaint[]
+  companyDecisions   ClaimCompanyDecision[]
+  customerNotices    ClaimCustomerNotice[]
+  responsibleChanges ClaimResponsibleChange[]
+  papersEvents       ClaimPapersEvent[]
+  documents          ClaimDocument[]
+  statusHistory      ClaimStatusHistory[]
+  settlement         Settlement?
+  thirdParty         ThirdPartyClaimant?
+  adjuster           Adjuster?
+  followUpAlerts     ClaimFollowUpAlert[]
+  complaints         Complaint[]
 
   @@unique([organizationId, claimNumber])
   @@index([policyId])
   @@index([status])
   @@index([lossDate])
   @@index([organizationId])
+  @@index([responsibleUserId])
+}
+
+/// MODULE 10 item 5 — THE COMPANY'S DECISION, AS IT ARRIVED. Written once and never edited or
+/// deleted (trigger `ClaimCompanyDecision_immutable`): a corrected decision is a NEW row that
+/// points at the one it corrects, and the first stays. The decision in force is the row no other
+/// row corrects.
+model ClaimCompanyDecision {
+  id                 String                   @id @default(uuid())
+  organizationId     String                   @default(dbgenerated())
+  organization       Organization             @relation(fields: [organizationId], references: [id])
+  claimId            String
+  claim              Claim                    @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  decision           ClaimCompanyDecisionKind
+  /// The date on the company's answer, not the day it was typed here.
+  decidedOn          DateTime                 @db.Date
+  /// What the company approved. NULL on a refusal. Money: Decimal, never a float.
+  approvedAmount     Decimal?                 @db.Decimal(18, 3)
+  /// The company's own reason. A CHECK requires it on a refusal and on a partial approval.
+  companyReason      String?
+  /// The company's paper, when there is one — a file in the certificate store.
+  documentId         String?
+  document           Document?                @relation("ClaimCompanyDecisionPaper", fields: [documentId], references: [id], onDelete: Restrict)
+  correctsDecisionId String?                  @unique
+  correctsDecision   ClaimCompanyDecision?    @relation("ClaimCompanyDecisionCorrection", fields: [correctsDecisionId], references: [id], onDelete: Restrict)
+  correctedBy        ClaimCompanyDecision?    @relation("ClaimCompanyDecisionCorrection")
+  correctionReason   String?
+  recordedByUserId   String
+  recordedAt         DateTime                 @default(now())
+  customerNotices    ClaimCustomerNotice[]
+
+  @@index([organizationId])
+  @@index([claimId, recordedAt])
+}
+
+/// MODULE 10 item 6 — TELLING THE CUSTOMER, STAMPED. Who told him, when, by which channel and
+/// what he was told; the question asked a year later is «when did you tell the customer?», and a
+/// claim cannot read «customer told» without this row. Written once, never edited or deleted.
+model ClaimCustomerNotice {
+  id               String               @id @default(uuid())
+  organizationId   String               @default(dbgenerated())
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  claimId          String
+  claim            Claim                @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  /// The decision he was told of. A corrected decision needs its own telling.
+  decisionId       String
+  decision         ClaimCompanyDecision @relation(fields: [decisionId], references: [id], onDelete: Restrict)
+  toldByUserId     String
+  toldAt           DateTime
+  channel          ClaimNoticeChannel
+  whatWasTold      String
+  recordedByUserId String
+  recordedAt       DateTime             @default(now())
+
+  @@index([organizationId])
+  @@index([claimId, toldAt])
+  @@index([decisionId])
+}
+
+/// MODULE 10 item 7 — each time a claim's responsible employee changed, with the reason.
+/// Written once, never edited or deleted.
+model ClaimResponsibleChange {
+  id              String       @id @default(uuid())
+  organizationId  String       @default(dbgenerated())
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  claimId         String
+  claim           Claim        @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  fromUserId      String?
+  toUserId        String
+  reason          String
+  changedByUserId String
+  changedAt       DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([claimId, changedAt])
+}
+
+/// MODULE 10 item 9 — the company asked for papers, or held them complete, on a day. Written
+/// once, never edited or deleted; `Claim.papersCompleteOn` follows the latest row.
+model ClaimPapersEvent {
+  id               String               @id @default(uuid())
+  organizationId   String               @default(dbgenerated())
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  claimId          String
+  claim            Claim                @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  kind             ClaimPapersEventKind
+  onDate           DateTime             @db.Date
+  /// What the company asked for, in the office's words. Required on COMPANY_ASKED (a CHECK).
+  note             String?
+  recordedByUserId String
+  recordedAt       DateTime             @default(now())
+
+  @@index([organizationId])
+  @@index([claimId, recordedAt])
+}
+
+/// MODULE 10 item 11 — THE OFFICE'S OWN LIST of the papers a claim needs, per line of insurance.
+/// While an office has written no row for a line, the claim shows the built-in list; once it has,
+/// its list is the one shown. A row is retired, never deleted, so a paper already attached under
+/// it goes on reading its name.
+model ClaimRequiredPaper {
+  id              String          @id @default(uuid())
+  organizationId  String          @default(dbgenerated())
+  organization    Organization    @relation(fields: [organizationId], references: [id])
+  /// One of the six line families a claim is read under (`classifyInsuranceLine`).
+  lineFamily      String
+  title           String
+  /// A medical paper: its file is opened only by a holder of `claim.medical-document.read`.
+  isMedical       Boolean         @default(false)
+  displayOrder    Int             @default(0)
+  retiredAt       DateTime?
+  createdByUserId String
+  createdAt       DateTime        @default(now())
+  claimDocuments  ClaimDocument[]
+
+  @@index([organizationId, lineFamily])
 }
 
 /// Process 25 — claim form, police report, medical report, photos,
 /// invoices, repair estimate, expert report.
 model ClaimDocument {
-  id             String       @id @default(uuid())
+  id              String              @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  claimId        String
-  claim          Claim        @relation(fields: [claimId], references: [id])
-  documentId     String
-  document       Document     @relation(fields: [documentId], references: [id])
-  docType        String // claim_form | police_report | medical_report | photo | invoice | repair_estimate | expert_report | correspondence
+  organizationId  String              @default(dbgenerated())
+  organization    Organization        @relation(fields: [organizationId], references: [id])
+  claimId         String
+  claim           Claim               @relation(fields: [claimId], references: [id])
+  documentId      String
+  document        Document            @relation(fields: [documentId], references: [id])
+  docType         String // claim_form | police_report | medical_report | photo | invoice | repair_estimate | expert_report | correspondence
+  /// MODULE 10 item 11 — the row of the office's own list this paper answers, when it answers one.
+  requiredPaperId String?
+  requiredPaper   ClaimRequiredPaper? @relation(fields: [requiredPaperId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
+  @@index([claimId])
 }
 
 /// Part 3.7 core data entity — explicit status-history trail, named
@@ -4159,7 +4351,12 @@ model ClaimStatusHistory {
   changedByUserId String
   changedAt       DateTime     @default(now())
 
-  @@unique([claimId, toStatus])
+  /// MODULE 10 — the unique index is PARTIAL now (`WHERE "toStatus" NOT IN (the four light states
+  /// a claim can enter twice)`), which Prisma cannot express, so it lives in the migration alone.
+  /// A claim returns to «sent to the company» when the papers it was asked for are complete, and
+  /// to «company decided» when a decision is corrected after the customer was told. Every other
+  /// state, old or new, is still entered once.
+  @@index([claimId, toStatus])
   @@index([organizationId])
 }
 
@@ -4236,6 +4433,10 @@ model Adjuster {
   assignedAt               DateTime     @default(now())
   surveyCompletedAt        DateTime?
   investigationCompletedAt DateTime?
+  /// MODULE 10 item 12 — a light record: the office records the loss adjuster and does not
+  /// manage him. An expired licence is declared on the screen and blocks nothing.
+  licenceNumber            String?
+  licenceExpiresOn         DateTime?    @db.Date
 
   @@index([organizationId])
 }
@@ -8324,6 +8525,10 @@ model InsurerAgreement {
   /// company's own week (decision 200 ruling 2). The office's general figure is the durations
   /// table's `rfq_quote_response` row (decision 211 answer 5); this is the company's own.
   quoteResponseDays         Int?
+  /// MODULE 10 item 8 — how long THIS company takes to answer a CLAIM, in working days counted on
+  /// the company's own week. ⛔ Its own figure: `quoteResponseDays` above is about quotations and
+  /// is never read for a claim. Absent ⟶ the office's own claims figure applies.
+  claimResponseDays         Int?
   commissionPaymentDays     Int?
   commissionSettlementCycle CommissionSettlementCycle?
 
@@ -8396,6 +8601,13 @@ enum DocumentCategory {
   /// it (`InsurerAgreement.signedCopyDocumentId`), by whoever may read the agreement.
   INSURER_AGREEMENT_SIGNED_COPY
   OTHER
+  /// MODULE 10 item 11 — a paper of a claim, uploaded into the certificate store. Its own value
+  /// and not `CLAIM`: `CLAIM` rows were registered through the generic document register, and
+  /// these are read only through the claim's own routes — the generic routes answer 404 for both.
+  CLAIM_PAPER
+  /// MODULE 10 item 11 — a MEDICAL paper of a claim. Its file is served only to a holder of
+  /// `claim.medical-document.read`, which is why it cannot share a category with the rest.
+  CLAIM_MEDICAL_PAPER
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -8452,6 +8664,7 @@ model Document {
   content DocumentContent?
 
   claimDocuments                ClaimDocument[]
+  claimCompanyDecisionPapers    ClaimCompanyDecision[]      @relation("ClaimCompanyDecisionPaper")
   /// Module 0 item (c) — the terms whose certificate this document is.
   brokerLicenses                BrokerLicense[]             @relation("BrokerLicenseCertificate")
   /// 🔴 OWNER DECISION 128 — the terms whose renewal-application PROOF this document is.

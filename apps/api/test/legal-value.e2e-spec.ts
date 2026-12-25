@@ -208,7 +208,7 @@ afterAll(async () => {
 });
 
 describe('the instrument own figures are readable by an office', () => {
-  it('returns art. 4/a five figures, each with its article and the page it was read on', async () => {
+  it('returns art. 4/a five figures, each with its article and the page it was read on — and the six vehicle-claim figures with neither, saying why', async () => {
     const server = (app as INestApplication<App>).getHttpServer();
     const res = await request(server)
       .get('/legal-values')
@@ -247,10 +247,38 @@ describe('the instrument own figures are readable by an office', () => {
     // SIX. The extraction publishes 5.
     expect(firstBoundary!.numericValue).toBe('6');
 
-    // Every provider row carries its citation — the CHECK guarantees it, and this is the
-    // observation that the guarantee is live rather than merely written.
+    /*
+     * MODULE 10 ITEM 10 — SIX NAMED ROWS CARRY NO ARTICLE AND NO PAGE, AND SAY WHY.
+     *
+     * The six vehicle-claim figures were read from a Central Bank PRESENTATION about the 2024
+     * instructions; the instrument's own text is not held. So their article and printed page are
+     * EMPTY — never guessed — and each row says where it was read and that the text is not held.
+     * The list is written out here rather than imported: a code added to the product's own
+     * exception list must fail this test until somebody decides it belongs.
+     */
+    const MOTOR_CODES_WITHOUT_ARTICLE = [
+      'MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS',
+      'MOTOR_CLAIM_INSPECTION_WORKING_DAYS',
+      'MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS',
+      'MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD',
+      'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD',
+      'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD',
+    ];
+    const DEEMED_ACCEPTANCE =
+      'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS';
+
+    // Every provider row names its instrument, and carries its article — the CHECK guarantees
+    // it, and this is the observation that the guarantee is live rather than merely written.
     for (const row of provider) {
+      const reference = row.sourceReference;
       expect(row.sourceInstrument, row.code).toBeTruthy();
+      if (MOTOR_CODES_WITHOUT_ARTICLE.includes(row.code)) {
+        // Empty means EMPTY: not a dash, not «غير معروف», not a guessed number.
+        expect(row.sourceArticle ?? '', row.code).toBe('');
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(reference, row.code).toContain('نصّ التعليمات نفسه ليس عندنا');
+        continue;
+      }
       expect(row.sourceArticle, row.code).toBeTruthy();
       /*
        * MODULE 19 PART 0 ITEM 4 — ONE NAMED EXCEPTION, ASSERTED IN BOTH DIRECTIONS. The fourteen
@@ -258,19 +286,52 @@ describe('the instrument own figures are readable by an office', () => {
        * the page of that article was not recorded — so the page is EMPTY, never guessed, and the
        * row says where the law was read instead. Every other provider row still carries a page.
        */
-      if (row.code === 'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS') {
+      if (row.code === DEEMED_ACCEPTANCE) {
         expect(row.sourcePrintedPage, row.code).toBeNull();
-        expect(
-          (row as { sourceReference?: string | null }).sourceReference,
-          row.code,
-        ).toContain('6048');
+        expect(reference, row.code).toContain('6048');
       } else {
         expect(typeof row.sourcePrintedPage, row.code).toBe('number');
       }
     }
+
+    // The five art. 4/a figures STILL carry both, by name — the scoping above loosened nothing
+    // for them.
+    const article4a = provider.filter((r) =>
+      (r.sourceArticle ?? '').startsWith('المادة ٤/أ'),
+    );
+    expect(article4a).toHaveLength(5);
+    for (const row of article4a) {
+      expect(typeof row.sourcePrintedPage, row.code).toBe('number');
+    }
+
+    // Both directions: exactly these rows have no page, and exactly the six have no article.
     expect(
-      provider.filter((r) => r.sourcePrintedPage === null).map((r) => r.code),
-    ).toEqual(['INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS']);
+      provider
+        .filter((r) => r.sourcePrintedPage === null)
+        .map((r) => r.code)
+        .sort(),
+    ).toEqual([DEEMED_ACCEPTANCE, ...MOTOR_CODES_WITHOUT_ARTICLE].sort());
+    expect(
+      provider
+        .filter((r) => !r.sourceArticle)
+        .map((r) => r.code)
+        .sort(),
+    ).toEqual(MOTOR_CODES_WITHOUT_ARTICLE);
+
+    // And the six are SERVED with their figures.
+    const motor = new Map(
+      provider
+        .filter((r) => MOTOR_CODES_WITHOUT_ARTICLE.includes(r.code))
+        .map((r) => [r.code, r.numericValue]),
+    );
+    expect(Object.fromEntries(motor)).toEqual({
+      MOTOR_CLAIM_INSPECTION_WORKING_DAYS: '3',
+      MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS: '3',
+      MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS: '14',
+      MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD: '5',
+      MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD: '10',
+      MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD: '3000',
+    });
   });
 });
 

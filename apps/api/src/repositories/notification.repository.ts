@@ -211,7 +211,7 @@ export class NotificationRepository {
    * up, and counting those would make this item never reach zero.
    */
   countNewClaims(): Promise<number> {
-    return this.prisma.client.claim.count({ where: { status: 'NOTIFIED' } });
+    return this.prisma.client.claim.count({ where: { status: 'REPORTED' } });
   }
 
   /**

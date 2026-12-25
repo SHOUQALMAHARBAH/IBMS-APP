@@ -83,6 +83,10 @@ export const KINDS_WITH_RECORDS: readonly HomeWorkKind[] = [
   'needs_assessment_draft',
   'customer_missing_consent',
   'claim_open',
+  // Module 10 — the three claim rows list the claims they count, by the same `where`.
+  'claim_decided_customer_not_told',
+  'claim_mine_open',
+  'claim_company_late',
   'complaint_open',
   'dsr_open',
   'policy_awaiting_check',

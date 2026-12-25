@@ -293,7 +293,8 @@ say "asserting the structure"
 #   any real company holds them and no new-organization template names them — only the two
 #   fictional demo companies' seeded roles do, and those are written by the DEMO seeder, so on
 #   this database (the base seed alone) nobody holds one.
-check "permission codes seeded" 256 \
+#   ⚠️ 256 → 262 ON 2026-12-25 (MODULE 10): six codes for following a claim, demo offices only.
+check "permission codes seeded" 262 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -379,7 +380,12 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # ⚠️ THE SIX GATE TABLES ARE NOT IN THIS COUNT, ON PURPOSE: they carry TWO organization columns
 # and no `organizationId`, so this matcher cannot see them. They have their own check directly
 # below — a table this floor cannot see must not be a table nothing checks.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 164   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 164 -> 169 ON 2026-12-25 (MODULE 10): `ClaimCompanyDecision`, `ClaimCustomerNotice`,
+# `ClaimResponsibleChange`, `ClaimPapersEvent` and `ClaimRequiredPaper` — the company's decision
+# as it arrived, the stamp of telling the customer, each change of the responsible employee, each
+# papers event, and the office's own list of required papers. Each is created with RLS ENABLEd and
+# FORCEd and its policy in the migration that creates it; the floor beside this (0) held.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 169   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

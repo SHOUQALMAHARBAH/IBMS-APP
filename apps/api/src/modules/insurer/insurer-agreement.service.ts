@@ -101,6 +101,7 @@ export class InsurerAgreementService {
       remittanceBasis: dto.remittanceBasis ?? null,
       maxClientCreditDays: dto.maxClientCreditDays ?? null,
       quoteResponseDays: dto.quoteResponseDays ?? null,
+      claimResponseDays: dto.claimResponseDays ?? null,
       commissionPaymentDays: dto.commissionPaymentDays ?? null,
       commissionSettlementCycle: dto.commissionSettlementCycle ?? null,
     };

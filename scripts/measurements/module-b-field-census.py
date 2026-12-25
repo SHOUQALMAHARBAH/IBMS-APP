@@ -924,6 +924,40 @@ _free(
     "conditions",
 )
 
+# MODULE 10 — CLAIMS IN THE LIGHT FORM, 2026-12-25. The claim's KNOWN sets (the company's
+# decision, the channel the customer was told by, the line of insurance, the employee) were built
+# as pick-lists from the start; what arrives here is what a person types.
+_free(
+    "the amount the COMPANY approved, in dinars to three places — a figure copied off the "
+    "company's own paper; no list can hold it.",
+    "m10ApprovedAmount",
+)
+_free(
+    "the date AND TIME the customer was told (a `datetime-local` box, which this census reads as "
+    "text); the stamp of decision 43's «يُختم تبليغ العميل بوقته».",
+    "m10ToldAt",
+)
+_free(
+    "the NAME of a paper the office requires for a line of insurance — the office writes its own "
+    "list (module 10 item 11), so the title is the office's words.",
+    "m10PaperTitle",
+)
+_free(
+    "why a claim passes to another employee — a written reason of ten characters, prose by nature "
+    "(decision 223/3).",
+    "m10ReassignReason",
+)
+_free(
+    "the office's own number of days after which a claim reads «راكد» (decision 188) — a number "
+    "box; no figure is offered because the office owns it.",
+    "m10StaleLabel",
+)
+_free(
+    "a FILE picker on the claim record (the company's paper, or a paper for the claim); the "
+    "browser's own control, named `file` on the wire, and it holds no typed value at all.",
+    "file",
+)
+
 
 # ══════════════════════════════════════════════════════════════════════════════════════════
 # 🔴 WALK 2 ROW 14 — TWENTY-EIGHT FIELDS THIS CENSUS COULD NOT SEE UNTIL THE BUTTONS WERE FIXED.

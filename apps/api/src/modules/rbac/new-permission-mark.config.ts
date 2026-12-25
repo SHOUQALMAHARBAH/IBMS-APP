@@ -411,6 +411,42 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /cover-notes/:id/file',
       ],
     },
+    /* MODULE 10 (2026-12-25) — six codes for following a claim; the demo offices only.
+       Four act on the claim's own record, which `claim.read` opens — so they name a route and no
+       screen; the two the nav map names open the office's claim settings. */
+    'claim.decision.record': {
+      screen: null,
+      routes: ['POST /claims/:id/company-decisions'],
+    },
+    'claim.customer.inform': {
+      screen: null,
+      routes: ['POST /claims/:id/customer-notices'],
+    },
+    'claim.reassign': {
+      screen: '/settings/claims',
+      routes: [
+        'POST /claims/:id/responsible',
+        'GET /claim-settings/assignable-users',
+        'GET /claim-settings/open-claim-holders',
+        'POST /claim-settings/hand-over',
+      ],
+    },
+    'claim.medical-document.read': {
+      screen: null,
+      routes: ['GET /claims/:id/papers/:paperId/file'],
+    },
+    'claim.required-papers.manage': {
+      screen: '/settings/claims',
+      routes: [
+        'GET /claim-settings/required-papers',
+        'POST /claim-settings/required-papers',
+        'DELETE /claim-settings/required-papers/:id',
+      ],
+    },
+    'claim.adjuster.record': {
+      screen: null,
+      routes: ['PUT /claims/:id/adjuster'],
+    },
     'gate.request.read': {
       screen: '/company-gate',
       routes: ['GET /company-gate/requests', 'GET /company-gate/requests/:id'],

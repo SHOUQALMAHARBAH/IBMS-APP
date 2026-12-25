@@ -220,6 +220,45 @@ a request for quotes.
   Idempotent — a line that already has a form is left alone.
 - `demo:release` reaches the third company's accounts too (the `demo.` prefix).
 
+### The demo's claims, in the light form — module 10, 2026-12-25
+
+`apps/api/scripts/seed-demo-claims.ts` — its own file, with one import and three calls in
+`seed-demo-core.ts`.
+
+The demo used to register a claim, attach documents, submit it for assessment, decide the
+assessment, record a settlement and second-approve it. **Every one of those routes answers a named
+refusal now** («قرارات ٩ تشرين الأول» رقم ٤٣: the office follows a claim, it does not
+assess or settle it), so `settleClaim` is gone and a seed that still called it would report dozens
+of failures.
+
+What it writes instead, through the real routes as the claims actor:
+
+- **every claim is sent to its company** (`POST /claims/:id/sent`), a few days after the loss;
+- a fifth stay there with nothing recorded — the old ones are the claims that read
+  «لم يتم الرد في الوقت المحدد»;
+- some stop at «طلبت الشركة أوراقاً», the rest have their papers recorded complete;
+- the company's decision is recorded as it arrived — approved, partly approved or refused, the
+  last two with the company's reason;
+- three in ten of the decided stay **not told**, which is the row the day home shows;
+- the rest are told, with time, channel and wording, and some of those are closed.
+
+And once per office, **before any claim** (a claim reads its company's period when it is
+reported): eight required papers across three lines, one of them medical; the office's «راكد»
+limit, 30 days; and **three companies with three different claim response periods (5, 7 and 12
+working days)** on their agreements, the rest with none so they use the office's figure.
+
+⚠️ `claimsSettled` in `seed-demo-report.json` keeps its name and now counts claims **the company
+decided**.
+
+⛔ No settlement row is written by the seed any more. An old settlement can be seen only on a
+database seeded before this change and migrated.
+
+**A floor of one motor policy per office.** A chain's line is a draw, and a database built from
+nothing on 2026-12-25 gave office A no motor policy at all — so the vehicle-claim periods and the
+company's fourteen days, which are counted on a motor claim only, had nothing to be shown beside.
+The first full chain of each office whose programme and insurers allow it takes `Motor Fleet`;
+every chain after it is the same draw as before.
+
 ## Verifying tenant isolation
 
 Log in as an Office A actor and an Office B actor (two different browser
@@ -231,8 +270,8 @@ just eyeballed through the UI this time.
 ## Scope note
 
 This intentionally does not touch every one of the ~185 database models —
-KYC document capture/UBOs, the claims assessment/settlement stages beyond
-registration, and several back-office modules (BCP/DR plans, information
+KYC document capture/UBOs, uploaded claim papers and the loss adjuster's
+record, and several back-office modules (BCP/DR plans, information
 assets, internal audit findings, DSR/consent records, and others) are not
 seeded. What's here covers the primary sales → policy → claims/finance
 journey plus HR, leads and back-office basics, which is what most of the

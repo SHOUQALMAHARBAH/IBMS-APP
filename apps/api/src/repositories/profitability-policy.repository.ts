@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import {
+  CLAIMS_COUNTED_BY_FIGURES_WHERE,
+  CLAIM_FIGURE_SELECT,
+  figureAmountOf,
+} from '../modules/claim/claim-follow.config';
 import { PrismaService } from '../prisma/prisma.service';
 import { ANALYTICS_WRITTEN_POLICY_STATUSES } from './loss-ratio.repository';
 import {
@@ -80,8 +85,8 @@ export class ProfitabilityPolicyRepository {
         // (message 52 §10). Two relations, the same two the shared constant names.
         ...INSURANCE_LINE_NAME_INCLUDE,
         claims: {
-          where: { status: { in: ['SETTLED', 'CLOSED'] } },
-          select: { settlement: { select: { netSettlement: true } } },
+          where: CLAIMS_COUNTED_BY_FIGURES_WHERE,
+          select: CLAIM_FIGURE_SELECT,
         },
         commissionLedgerEntries: {
           select: { amount: true, reversedAmount: true },
@@ -99,9 +104,7 @@ export class ProfitabilityPolicyRepository {
         insuranceLineAr: insuranceLineNameAr(p),
         customerType: p.customer.customerType,
         premium: p.issuedPremium ?? p.requestedPremium,
-        claimNetSettlements: p.claims.map(
-          (c) => c.settlement?.netSettlement ?? null,
-        ),
+        claimNetSettlements: p.claims.map((c) => figureAmountOf(c)),
         commissionAmount: entry?.amount ?? null,
         commissionReversedAmount: entry?.reversedAmount ?? null,
       };

@@ -73,9 +73,10 @@ export const DISCARDABLE_ENTITIES: readonly DiscardableEntity[] = [
     permission: 'claim.discard',
     // NOTIFIED means the client told us. REGISTERED means we told the insurer — after that there is a claim
     // number in somebody else's system.
-    discardableWhen: (row) => row.status === 'NOTIFIED',
+    // MODULE 10 — the light word for the same moment: reported to the office, not yet sent.
+    discardableWhen: (row) => row.status === 'REPORTED',
     committedRefusal:
-      'A claim can only be discarded before it is registered with the insurer. This one is registered, so it is closed or declined through its own status trail, not discarded.',
+      'A claim can only be discarded before it is sent to the company. This one has been sent, so it is closed through its own status trail, not discarded.',
     advancesViaWorkflowEngine: true,
   },
   {

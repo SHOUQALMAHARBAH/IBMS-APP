@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { ComplaintStatus, DsrStatus, OpportunityStatus } from '@ibms/db';
+import type {
+  ComplaintStatus,
+  DsrStatus,
+  OpportunityStatus,
+  Prisma,
+} from '@ibms/db';
 import { AWAITING_CONTAINMENT } from '../modules/compliance-risk/incident.config';
 import type { HomeWorkKind } from '../modules/home/home.config';
 import type { HomeWorkRecord } from '../modules/home/home-work-records.config';
@@ -89,6 +94,38 @@ export const OPPORTUNITY_TERMINAL_STATUSES = (
 )
   .filter(([, next]) => next.length === 0)
   .map(([status]) => status);
+
+/*
+ * MODULE 10 — the `where` of each claim row, read by its COUNT and by its RECORDS alike.
+ */
+function claimsDecidedNotToldWhere(
+  ownerUserId: string | null,
+): Prisma.ClaimWhereInput {
+  return {
+    status: 'COMPANY_DECIDED',
+    discardedAt: null,
+    ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+  };
+}
+
+function claimsResponsibleForWhere(userId: string): Prisma.ClaimWhereInput {
+  return {
+    status: { in: [...CLAIM_OPEN_STATUSES] },
+    discardedAt: null,
+    responsibleUserId: userId,
+  };
+}
+
+function claimsCompanyLateWhere(
+  ownerUserId: string | null,
+): Prisma.ClaimWhereInput {
+  return {
+    status: 'SENT_TO_COMPANY',
+    lateSince: { not: null },
+    discardedAt: null,
+    ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+  };
+}
 
 @Injectable()
 export class HomeRepository {
@@ -247,6 +284,33 @@ export class HomeRepository {
         status: { in: [...CLAIM_OPEN_STATUSES] },
         ...(ownerUserId ? { customer: { ownerUserId } } : {}),
       },
+    });
+  }
+
+  /**
+   * MODULE 10 item 6 — the company has decided and nobody has told the customer. The state IS
+   * the fact: a claim leaves `COMPANY_DECIDED` only by a stamped notice, and a corrected decision
+   * brings it back here.
+   */
+  countClaimsDecidedCustomerNotTold(
+    ownerUserId: string | null,
+  ): Promise<number> {
+    return this.prisma.client.claim.count({
+      where: claimsDecidedNotToldWhere(ownerUserId),
+    });
+  }
+
+  /** MODULE 10 item 7 — open claims this employee is responsible for (decision 223/3). */
+  countOpenClaimsResponsibleFor(userId: string): Promise<number> {
+    return this.prisma.client.claim.count({
+      where: claimsResponsibleForWhere(userId),
+    });
+  }
+
+  /** MODULE 10 item 8 — at the company and past that company's own period. An alert, not a block. */
+  countClaimsCompanyLate(ownerUserId: string | null): Promise<number> {
+    return this.prisma.client.claim.count({
+      where: claimsCompanyLateWhere(ownerUserId),
     });
   }
 
@@ -441,6 +505,29 @@ export class HomeRepository {
    * `SELECT i.id … GROUP BY … HAVING` is already the id query — which is the reason this shape
    * works for all sixteen and a per-route filter could not have covered these two at all.
    */
+  /** One claim row of a work list: its number, or the customer's name where it has none. */
+  private async claimWorkRecords(
+    where: Prisma.ClaimWhereInput,
+    take: number,
+  ): Promise<HomeWorkRecord[]> {
+    const rows = await this.prisma.client.claim.findMany({
+      where,
+      select: {
+        id: true,
+        claimNumber: true,
+        customer: { select: { legalName: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+      take,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.claimNumber ?? row.customer.legalName,
+      subtitle: row.claimNumber ? row.customer.legalName : undefined,
+      href: `/claims/${row.id}`,
+    }));
+  }
+
   async workRecordsFor(
     kind: HomeWorkKind,
     ownerUserId: string | null,
@@ -620,6 +707,22 @@ export class HomeRepository {
           href: `/claims/${row.id}`,
         }));
 
+      /*
+       * MODULE 10 — the three claim rows open the claims they COUNT. Each reads the `where` its
+       * count reads, from one function, so the two cannot come to disagree.
+       */
+      case 'claim_decided_customer_not_told':
+        return this.claimWorkRecords(
+          claimsDecidedNotToldWhere(ownerUserId),
+          take,
+        );
+      case 'claim_mine_open':
+        // `scope: 'mine'` — the id is the reader's own; with none there is nothing of theirs.
+        return ownerUserId === null
+          ? []
+          : this.claimWorkRecords(claimsResponsibleForWhere(ownerUserId), take);
+      case 'claim_company_late':
+        return this.claimWorkRecords(claimsCompanyLateWhere(ownerUserId), take);
       case 'complaint_open':
         return (
           await this.prisma.client.complaint.findMany({

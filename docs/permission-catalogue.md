@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **256 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **262 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -40,22 +40,28 @@
 | `user.manage` | Provision/deprovision user accounts and role assignments | OFFICE_ADMINISTRATOR, PLATFORM_OPERATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `user.mfa.reset` | Clear another person's paired authenticator so they can pair a new one — the repair for a lost or replaced phone. Requires a written reason, which is recorded. It deletes every second-factor credential on that account and ends every live session and refresh token it holds, so a stolen phone stops working the moment the reset is recorded. It does NOT change, read or reset a password, and it does NOT exempt anybody from pairing again: the next sign-in lands on the ordinary forced-enrolment step, and a role that must always step up still must | _(no seeded role)_ |
 
-## claims — المطالبات  (13)
+## claims — المطالبات  (19)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `claim.adjuster.record` | Record the loss adjuster on a claim: name, firm, licence number and licence expiry. An expired licence is declared on the screen and never blocks. It does not permit any other change to a claim | CLAIMS_OFFICER |
 | `claim.all-owners.read` | See any Claim regardless of who owns its Customer — the Claims Officer works the whole claims book | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT |
-| `claim.assess` | Track claim survey/investigation and log status changes | CLAIMS_OFFICER |
+| `claim.assess` | NO LONGER USED (owner decision 43) — the office no longer tracks a claim's survey or investigation: assessing a claim is the insurance company's work. The routes it gates answer a named refusal. Granting or withdrawing it changes nothing | CLAIMS_OFFICER |
 | `claim.close` | Close a claim after the client's receipt of payment is confirmed | CLAIMS_OFFICER |
+| `claim.customer.inform` | Record that the customer was told of the company's decision on a claim: who told the customer, when, by which channel and what was said. It does not permit recording the company's decision itself | CLAIMS_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `claim.decision.record` | Record the insurance company's decision on a claim as it arrived: approved, partly approved or refused, with its date, the amount approved, the company's reason and its paper. A corrected decision is recorded as a new one and the first stays. It does not permit telling the customer | CLAIMS_OFFICER |
 | `claim.delete` | NOT YET ENFORCED — no route deletes a claim, and there is no privileged-override path. To withdraw a claim raised in error use claim.discard, which keeps the record | SYSTEM_SECURITY_ADMINISTRATOR |
 | `claim.discard` | Mark a claim notified in error as discarded, before it is registered with the insurer — terminal, with a mandatory reason | CLAIMS_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `claim.document` | Attach mandatory claim documentation | CLAIMS_OFFICER |
 | `claim.followup.manage` | Manage claim follow-up alerts | CLAIMS_OFFICER |
+| `claim.medical-document.read` | Open a medical paper attached to a claim. Without it the paper's row is shown and its file is not offered. It does not permit attaching a paper | CLAIMS_OFFICER |
 | `claim.notify` | Record a claim notification (loss date/location/cause/estimate) | CLAIMS_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `claim.read` | List/read claims, their status-history trail and the coverage schedule in force at the loss date | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
+| `claim.reassign` | Pass a claim to another responsible employee with a written reason, and pass on all the open claims of an employee who is leaving. It does not permit any other change to a claim | BRANCH_DEPARTMENT_MANAGER |
 | `claim.register` | Register a claim with the insurer and assign the adjuster | CLAIMS_OFFICER |
-| `claim.settle.approve` | Approve a claim settlement (first approver) | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER |
-| `claim.settle.second-approve` | Second-approve a large claim settlement or any broker-processed claim payment (never the same person as the first approver) | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
+| `claim.required-papers.manage` | Edit the office's list of papers required for a claim, per line of insurance: add a paper, mark it medical, or take it off the list. It does not permit attaching papers to a claim | BRANCH_DEPARTMENT_MANAGER |
+| `claim.settle.approve` | NO LONGER USED (owner decision 43) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER |
+| `claim.settle.second-approve` | NO LONGER USED (owner decision 43) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
 ## commercial-front-office — المكتب الأمامي التجاري  (35)
@@ -338,8 +344,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **256** codes, **14** modules.
-- **13** held by no seeded role; **102** held by exactly one.
+- **262** codes, **14** modules.
+- **13** held by no seeded role; **107** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

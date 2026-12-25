@@ -9,6 +9,7 @@ import { LEADS } from './translations/leads';
 import { CUSTOMERS } from './translations/customers';
 import { RFQ } from './translations/rfq';
 import { MODULE6 } from './translations/module6';
+import { MODULE10 } from './translations/module10';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
 import { MODULE19_COMPANY } from './translations/module19-company';
@@ -77,6 +78,7 @@ describe('the merged dictionary', () => {
     'customers.ts': CUSTOMERS,
     'rfq.ts': RFQ,
     'module6.ts': MODULE6,
+    'module10.ts': MODULE10,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
     'module19-company.ts': MODULE19_COMPANY,

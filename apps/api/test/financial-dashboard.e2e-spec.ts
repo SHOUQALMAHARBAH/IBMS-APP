@@ -285,6 +285,10 @@ describe('Financial Dashboard (e2e) — backlog Part E / Process #64', () => {
         policyId: policy.id,
         customerId: customer.id,
         status: 'CLOSED',
+        // MODULE 10: a settlement counts in the figures only on a claim that was settled or
+        // closed BEFORE the office stopped settling — which is what this row stands for, written
+        // the way the migration leaves such a row.
+        statusBeforeModule10: 'CLOSED',
         lossDate: daysAgo(60),
         estimatedLoss: '500.000',
       },

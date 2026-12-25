@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
-import { expectNone } from "./support/anchored";
+import { expectAbsentWithin, expectNone } from "./support/anchored";
+import { claimFile, lightClaim, sentClaim } from "./fixtures/claim-file";
+import type { Claim } from "../lib/claim/claim-api";
 
 /**
  * THE DISCARD CONTROL — withdrawing a record raised in error, on a screen.
@@ -14,9 +16,17 @@ import { expectNone } from "./support/anchored";
  * record still SHOWS — with its reason — rather than vanishing, that the forward action disappears, and that
  * a caller without the code sees no control at all.
  *
- * `/claims/[id]` renders the same `ClaimCard` the opportunity screen does and fetches exactly one endpoint,
- * so it proves the component at a fraction of the mocking. Testing it through `/opportunities/[id]` would
- * have meant standing up eleven fixtures to reach the same four assertions.
+ * `/claims/[id]` fetches exactly one endpoint, so it proves the component at a fraction of the mocking.
+ * Testing it through `/opportunities/[id]` would have meant standing up eleven fixtures to reach the same
+ * four assertions.
+ *
+ * ## MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣)
+ *
+ * The record is `ClaimFollowRecord` now and reads `GET /claims/:id/file`, so the mock answers that route
+ * with the FILE and the discard POST with the CLAIM — which is the split the product has. The four
+ * purposes are unchanged; what moved is the vocabulary: the withdrawable state is `REPORTED` (was
+ * `NOTIFIED`), the forward move from it is «record sending to the company» (was «register»), and the
+ * point of no return is `SENT_TO_COMPANY` (was `REGISTERED`).
  */
 
 const ME_BASE = {
@@ -34,65 +44,13 @@ const ME_BASE = {
 
 const REASON = "Notified against the wrong policy — the client has two.";
 
-interface DiscardBlock {
-  at: string;
-  byUserId: string;
-  reason: string;
-}
-
-/** Only the fields `ClaimCard` and the discard control actually read. */
-function claimFixture(over: Record<string, unknown> = {}) {
-  return {
-    id: "clm-1",
-    discard: null as DiscardBlock | null,
-    policyId: "pol-1",
-    customerId: "cust-1",
-    policyNumber: "POL-2026-0451",
-    insuranceLine: "Property All Risks",
-    claimNumber: null,
-    insurerClaimReference: null,
-    status: "NOTIFIED",
-    lossDate: "2026-09-05",
-    lossLocation: "Amman",
-    causeOfLoss: "Water damage following a burst riser",
-    estimatedLoss: "48000.000",
-    isThirdPartyInvolved: false,
-    isLargeClaim: false,
-    classification: "HIGHLY_CONFIDENTIAL",
-    followUpAlertThresholdDays: 7,
-    thirdParty: null,
-    adjuster: null,
-    coverage: {
-      scheduleId: "sch-1",
-      effectiveFrom: "2026-01-01T00:00:00.000Z",
-      effectiveTo: null,
-    },
-    coverageResolvedAtLossDate: true,
-    documents: [],
-    documentChecklist: [],
-    documentationComplete: false,
-    missingMandatoryDocuments: [],
-    assessment: {
-      surveyCompletedAt: null,
-      investigationCompletedAt: null,
-      adjusterWorkComplete: false,
-      readyForAssessment: false,
-      outcome: null,
-    },
-    followUp: {
-      followUpAlerts: [],
-      followUpAlertOpen: false,
-      followUpAlertThresholdDays: 7,
-      awaitingInsurerResponse: false,
-      awaitingInsurerSince: null,
-    },
-    settlement: null,
-    closedAt: null,
-    statusHistory: [],
-    createdAt: "2026-09-05T10:00:00.000Z",
-    updatedAt: "2026-09-05T10:00:00.000Z",
-    ...over,
-  };
+/**
+ * MODULE 10 — the served claim is the shared LIGHT-FORM fixture, typed against the wire. It is
+ * `REPORTED` by default, which is the one state a claim may still be withdrawn from: once it has
+ * been sent to the company it has taken effect.
+ */
+function claimFixture(over: Partial<Claim> = {}): Claim {
+  return lightClaim({ claimNumber: null, insurerClaimReference: null, ...over });
 }
 
 async function mockClaimPage(
@@ -100,7 +58,7 @@ async function mockClaimPage(
   opts: {
     roles?: string[];
     /** Overrides on the served claim — `status`, or an already-set `discard`. */
-    claim?: Record<string, unknown>;
+    claim?: Partial<Claim>;
     onDiscard?: (body: { reason: string }) => void;
   } = {},
 ) {
@@ -135,7 +93,8 @@ async function mockClaimPage(
       });
       return route.fulfill({ status: 201, json: claim });
     }
-    return route.fulfill({ status: 200, json: claim });
+    // Every read on this page is the claim's FILE.
+    return route.fulfill({ status: 200, json: claimFile(claim) });
   });
 }
 
@@ -190,11 +149,18 @@ test.describe("discarding a record raised in error", () => {
     await expect(notice).toBeVisible();
     await expect(page.getByText(REASON)).toBeVisible();
 
-    // Registration is the only forward move from NOTIFIED, and the API refuses it on a withdrawn claim. An
-    // enabled button that 422s teaches the user the screen is broken rather than that the record is closed.
-    await expectNone(
-      page.getByRole("button", { name: /register/i }),
-      notice,
+    /*
+     * «Record sending to the company» is the only forward move from REPORTED, and the API refuses it on a
+     * withdrawn claim (`WorkflowTransitionService` refuses any transition of a discarded record). An enabled
+     * button that 422s teaches the user the screen is broken rather than that the record is closed.
+     *
+     * ⚠️ WRITTEN AS «no ENABLED send control», so it holds whether the screen removes the button or keeps it
+     * disabled with its reason — both are a screen that offers no way forward. Scoped to the next-step
+     * block, which is asserted on screen first.
+     */
+    const next = page.getByTestId("claim-next-step");
+    await expectAbsentWithin(next, (n) =>
+      n.locator('[data-testid="claim-act-send"]:enabled'),
     );
     // And the control does not offer a second withdrawal — a discard is terminal.
     await expectNone(page.getByTestId("discard-open-clm-1"), notice);
@@ -203,16 +169,20 @@ test.describe("discarding a record raised in error", () => {
   test("a claim past its point of no return offers no withdrawal", async ({
     page,
   }) => {
+    // SENT TO THE COMPANY: the claim has taken effect outside the office, so it is closed with a reason,
+    // never withdrawn as though it had not happened.
     await mockClaimPage(page, {
-      claim: { status: "REGISTERED", claimNumber: "CLM-2026-0007" },
+      claim: sentClaim({ claimNumber: "CLM-2026-0007" }),
     });
     await page.goto("/claims/clm-1");
 
-    // Anchored on something that proves the card rendered — otherwise this absence is satisfied by a screen
-    // that never loaded. NOT the claim number: it renders in the page heading AND in the card, which is a
-    // strict-mode violation rather than a useful anchor.
-    const anchor = page.getByText("Water damage following a burst riser");
+    // Anchored on something that proves the record rendered — otherwise this absence is satisfied by a
+    // screen that never loaded. The company block states the claim was sent, which is also WHY there is
+    // no withdrawal.
+    const anchor = page.getByTestId("claim-company");
     await expectNone(page.getByTestId("discard-open-clm-1"), anchor);
+    // ⚠️ NON-VACUITY: the same reader DOES get the control on a claim not yet sent — the first test in
+    // this file — so this absence is about the state and not about the role.
   });
 
   test("without claim.discard there is no control, on a screen that otherwise works", async ({
@@ -224,7 +194,9 @@ test.describe("discarding a record raised in error", () => {
     await mockClaimPage(page, { roles: ["BRANCH_DEPARTMENT_MANAGER"] });
     await page.goto("/claims/clm-1");
 
-    const anchor = page.getByText("Water damage following a burst riser");
+    // The record rendered, on its first state — the one a holder of the code may withdraw from.
+    const anchor = page.getByTestId("claim-next-step");
+    await expect(anchor).toHaveAttribute("data-claim-next", "SEND_TO_COMPANY");
     await expectNone(page.getByTestId("discard-open-clm-1"), anchor);
   });
 });

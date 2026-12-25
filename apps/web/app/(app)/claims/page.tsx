@@ -26,7 +26,8 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { formatDate, formatDateTime, formatMoney } from '../../../lib/i18n/format';
+import { formatDateTime } from '../../../lib/i18n/format';
+import { nullableLegalDisplayName } from '../../../lib/i18n/names';
 import { translatePlural } from '../../../lib/i18n/plurals';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -83,16 +84,18 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
  */
 
 /** The strip's order — «كل المفتوحين» first, the path next, `CLOSED` after the rule. */
+/*
+ * MODULE 10 — the light states («قرارات ٩ تشرين الأول» رقم ٤٣). The nine stages this strip used to carry
+ * were the office's own assessment and settlement path, which it no longer performs; every row
+ * was mapped to one of these six by the migration.
+ */
 const STAGE_ORDER: { key: ClaimStage; terminal?: boolean }[] = [
   { key: 'ALL_OPEN' },
-  { key: 'NOTIFIED' },
-  { key: 'REGISTERED' },
-  { key: 'DOCUMENTATION_IN_PROGRESS' },
-  { key: 'UNDER_ASSESSMENT' },
-  { key: 'APPROVED' },
-  { key: 'PARTIALLY_APPROVED' },
-  { key: 'DECLINED' },
-  { key: 'SETTLED' },
+  { key: 'REPORTED' },
+  { key: 'SENT_TO_COMPANY' },
+  { key: 'COMPANY_ASKED_FOR_PAPERS' },
+  { key: 'COMPANY_DECIDED' },
+  { key: 'CUSTOMER_TOLD' },
   { key: 'CLOSED', terminal: true },
 ];
 
@@ -106,13 +109,26 @@ export default function ClaimsQueuePage() {
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
 
-  const [stage, setStage] = useState<ClaimStage>('ALL_OPEN');
+  const urlParams = useSearchParams();
+  /* The day home's three claim rows open this list ALREADY FILTERED to what each one counted
+     (`?stage=`, `?late=1`, `?responsible=me`), so the figure and the screen cannot disagree. */
+  const urlStage = urlParams.get('stage');
+  const [stage, setStage] = useState<ClaimStage>(
+    STAGE_ORDER.some((s) => s.key === urlStage)
+      ? (urlStage as ClaimStage)
+      : 'ALL_OPEN',
+  );
+  const [mineOnly, setMineOnly] = useState(
+    urlParams.get('responsible') === 'me',
+  );
   const [search, setSearch] = useState('');
-  const [alertOnly, setAlertOnly] = useState(false);
+  const [alertOnly, setAlertOnly] = useState(urlParams.get('late') === '1');
   const [page, setPage] = useState(0);
 
   const [claims, setClaims] = useState<Claim[] | null>(null);
-  const [stageCounts, setStageCounts] = useState<Partial<Record<ClaimStatus, number>>>({});
+  const [stageCounts, setStageCounts] = useState<
+    Partial<Record<ClaimStatus, number>>
+  >({});
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -143,7 +159,8 @@ export default function ClaimsQueuePage() {
         ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
         stage,
         ...(search.trim() ? { search: search.trim() } : {}),
-        ...(alertOnly ? { alertOpen: true } : {}),
+        ...(alertOnly ? { late: true } : {}),
+        ...(mineOnly ? { responsible: 'me' as const } : {}),
         ...(page ? { page } : {}),
       });
       setClaims(result.items);
@@ -164,7 +181,7 @@ export default function ClaimsQueuePage() {
     } finally {
       setBusy(false);
     }
-  }, [stage, search, alertOnly, page, t]);
+  }, [stage, search, alertOnly, mineOnly, page, t, urlCustomerId]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -183,7 +200,7 @@ export default function ClaimsQueuePage() {
      screen's create control performs; registering is the step after it, on the claim's own
      record. The old gate showed the button to the wrong set in both directions. */
   const canNotify = hasPermission(user, 'claim.notify');
-  const isFiltered = Boolean(search.trim() || alertOnly);
+  const isFiltered = Boolean(search.trim() || alertOnly || mineOnly);
 
   const stages: PipelineStage[] = STAGE_ORDER.map((s) => ({
     key: s.key,
@@ -210,11 +227,22 @@ export default function ClaimsQueuePage() {
             id: claim.id,
             name: label,
             onOpen: () => setOpenClaim(claim),
+            /* Part 3 — company · customer · policy · responsible employee. The company's name
+               goes through the one resolver: the office-local column is empty for a registry
+               company (module 6's finding). */
             cells: [
+              (claim.follow
+                ? nullableLegalDisplayName(
+                    {
+                      legalName: claim.follow.insurerLegalName,
+                      legalNameAr: claim.follow.insurerLegalNameAr,
+                    },
+                    language,
+                  )
+                : null) ?? t('commonNameNotResolved'),
               claim.customerLegalName ?? t('commonNameNotResolved'),
-              claim.policyNumber ?? '—',
-              formatDate(claim.lossDate, language),
-              formatMoney(claim.estimatedLoss, language),
+              claim.policyNumber ?? t('commonNameNotResolved'),
+              claim.follow?.responsible?.name ?? t('m10NoResponsible'),
             ],
             stage: (
               <>
@@ -226,16 +254,10 @@ export default function ClaimsQueuePage() {
                   status is neutral. A desk is INFORMED of a claim's status and must ACT on these
                   two. Both keep their WORDS — the colour is a second carrier, never the only one.
                 */}
-                {claim.followUp.followUpAlertOpen ? (
-                  <Badge tone="warning" data-claim-alert="open">
+                {claim.follow?.late ? (
+                  <Badge tone="warning" data-claim-late="">
                     <Icon name="clock" size={11} />
-                    {t('claimsQueueAlertBadge')}
-                  </Badge>
-                ) : null}
-                {!claim.documentationComplete ? (
-                  <Badge tone="warning" data-claim-docs="incomplete">
-                    <Icon name="file" size={11} />
-                    {t('claimsQueueDocsIncompleteBadge')}
+                    {t('m10LateBadge')}
                   </Badge>
                 ) : null}
               </>
@@ -249,7 +271,16 @@ export default function ClaimsQueuePage() {
              * ⚠️ NO NEW ROUTE AND NO MIGRATION FOR ANY OF THIS: `ClaimStatusHistory` has existed
              * since Process 24 and `CLAIM_INCLUDE` has always carried it.
              */
-            daysInStage: translatePlural(language, 'secCfgUnitDays', claim.daysInStage),
+            /* «أيام الانتظار» — how long the claim has been WITH THE COMPANY, which is what the
+               office waits on; a claim that is not there says so rather than showing a zero. */
+            daysInStage:
+              claim.follow?.daysWaiting != null
+                ? translatePlural(
+                    language,
+                    'secCfgUnitDays',
+                    claim.follow.daysWaiting,
+                  )
+                : t('m10NotWaiting'),
             /* ⛔ NEVER SET — see the header: this office has no claims stale threshold, and
                `labels.stale` is omitted below so the mechanism is off wholesale. */
             action: (
@@ -268,16 +299,18 @@ export default function ClaimsQueuePage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1. This screen was already `PageHeader` +
-        * `Pipeline`, which is the template's own shape; what the component adds is the one thing
-        * the shape alone cannot guarantee. The create control moves into the PAGE HEADER's
-        * actions, on the far edge («يكون زي زر بأول الصفحة ع الطرف»), and `Pipeline` is then given
-        * no `newAction` at all — `Omit<PipelineProps, 'newAction'>` makes a second create button
-        * on one screen UNEXPRESSIBLE rather than merely discouraged.
-        */}
+       * `ListPage` — owner decision 195 ruling 1. This screen was already `PageHeader` +
+       * `Pipeline`, which is the template's own shape; what the component adds is the one thing
+       * the shape alone cannot guarantee. The create control moves into the PAGE HEADER's
+       * actions, on the far edge («يكون زي زر بأول الصفحة ع الطرف»), and `Pipeline` is then given
+       * no `newAction` at all — `Omit<PipelineProps, 'newAction'>` makes a second create button
+       * on one screen UNEXPRESSIBLE rather than merely discouraged.
+       */}
       <ListPage
         title={t('claimsQueueHeading')}
-        description={t('claimsQueueIntro')}
+        /* The «late» filter's own sentence is said HERE and not under its box: under the box it made
+           one of three filters taller than its neighbours, so the row's labels sat on two lines. */
+        description={`${t('m10ListIntro')} ${t('m10LateOnlyHint')}`}
         createAction={
           /*
            * ⛔ ABSENT, never disabled, for a reader who cannot raise a claim.
@@ -310,130 +343,154 @@ export default function ClaimsQueuePage() {
           ) : undefined
         }
         list={{
-        testId: 'claims',
-        stages,
-        selected: stage,
-        onSelectStage: (key: string) => {
-          setStage(key as ClaimStage);
-          setPage(0);
-        },
-        columns: [
-          t('policiesCustomerLabel'),
-          t('claimsQueuePolicyLabel'),
-          t('claimsQueueLossDateLabel'),
-          t('claimsQueueEstimatedLabel'),
-        ],
-        rows,
-        loadError,
-        page,
-        pageSize,
-        total,
-        onPageChange: setPage,
-        busy: busy && claims !== null,
-        filters: (
-          <>
-            <Field label={t('claimsQueueSearchLabel')} style={{ minWidth: '15rem' }}>
-              {(props) => (
-                <TextInput
-                  {...props}
-                  dir="auto"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(0);
-                  }}
-                  placeholder={t('claimsQueueSearchPlaceholder')}
-                  data-claim-search=""
-                />
-              )}
-            </Field>
-            <Field label={t('claimsQueueAlertOnlyLabel')} hint={t('claimsQueueAlertOnlyHint')}>
-              {(props) => (
-                <Select
-                  {...props}
-                  value={alertOnly ? 'true' : ''}
-                  onChange={(e) => {
-                    setAlertOnly(e.target.value === 'true');
-                    setPage(0);
-                  }}
-                  data-claim-alert-filter=""
-                >
-                  <option value="">{t('claimsQueueStatusAll')}</option>
-                  <option value="true">{t('claimsQueueAlertBadge')}</option>
-                </Select>
-              )}
-            </Field>
-          </>
-        ),
-        labels: {
-          name: t('claimsQueueColNumber'),
-          stage: t('claimsQueueColStage'),
-          daysInStage: t('leadsColDaysInStage'),
-          action: t('leadsColAction'),
-          /* ⛔ NO `stale` AND NO `staleLegend` — see the header. Omitting them is what turns the
+          testId: 'claims',
+          stages,
+          selected: stage,
+          onSelectStage: (key: string) => {
+            setStage(key as ClaimStage);
+            setPage(0);
+          },
+          columns: [
+            t('m10ColCompany'),
+            t('policiesCustomerLabel'),
+            t('claimsQueuePolicyLabel'),
+            t('m10ColResponsible'),
+          ],
+          rows,
+          loadError,
+          page,
+          pageSize,
+          total,
+          onPageChange: setPage,
+          busy: busy && claims !== null,
+          filters: (
+            <>
+              <Field
+                label={t('claimsQueueSearchLabel')}
+                style={{ minWidth: '15rem' }}
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    dir="auto"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(0);
+                    }}
+                    placeholder={t('claimsQueueSearchPlaceholder')}
+                    data-claim-search=""
+                  />
+                )}
+              </Field>
+              <Field label={t('m10LateOnlyLabel')}>
+                {(props) => (
+                  <Select
+                    {...props}
+                    value={alertOnly ? 'true' : ''}
+                    onChange={(e) => {
+                      setAlertOnly(e.target.value === 'true');
+                      setPage(0);
+                    }}
+                    data-claim-alert-filter=""
+                  >
+                    <option value="">{t('claimsQueueStatusAll')}</option>
+                    <option value="true">{t('m10LateBadge')}</option>
+                  </Select>
+                )}
+              </Field>
+              <Field label={t('m10MineOnlyLabel')}>
+                {(props) => (
+                  <Select
+                    {...props}
+                    value={mineOnly ? 'me' : ''}
+                    onChange={(e) => {
+                      setMineOnly(e.target.value === 'me');
+                      setPage(0);
+                    }}
+                    data-claim-mine-filter=""
+                  >
+                    <option value="">{t('m10MineOnlyAll')}</option>
+                    <option value="me">{t('m10MineOnlyMine')}</option>
+                  </Select>
+                )}
+              </Field>
+            </>
+          ),
+          labels: {
+            name: t('claimsQueueColNumber'),
+            stage: t('claimsQueueColStage'),
+            daysInStage: t('m10ColWaiting'),
+            action: t('leadsColAction'),
+            /* ⛔ NO `stale` AND NO `staleLegend` — see the header. Omitting them is what turns the
              mark off, rather than a per-row `false` that would leave a legend explaining a mark
              nothing carries. */
-          orderLegend: t('claimsQueueOrderLegend'),
-          empty: isFiltered ? t('claimsQueueNoneMatch') : t('claimsQueueNoneYet'),
-          stripLabel: t('claimsQueueHeading'),
-          terminalStripLabel: t('claimsQueueHeading'),
-          stageStates: {
-            done: t('commonStageDone'),
-            current: t('commonStageCurrent'),
-            todo: t('commonStageTodo'),
+            orderLegend: t('m10ListOrder'),
+            empty: isFiltered
+              ? t('claimsQueueNoneMatch')
+              : t('claimsQueueNoneYet'),
+            stripLabel: t('claimsQueueHeading'),
+            terminalStripLabel: t('claimsQueueHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
           },
-          busy: t('commonLoading'),
-        },
-        /*
-         * ⚠️ ONE PANEL SLOT, TWO THINGS IT CAN HOLD — and the notification wins when both are
-         * asked for, because it is the one the reader just pressed a button for. ⛔ Not two
-         * `SidePanel`s stacked (two Escape listeners, one keystroke, the half-typed claim gone) —
-         * the defect walk 22 recorded against the users pane, answered the same way.
-         */
-        panel: {
-          open: notifyOpen || openClaim !== null,
-          heading: notifyOpen
-            ? t('claimNotifySubmitButton')
-            : (openClaim?.claimNumber ??
-              openClaim?.insurerClaimReference ??
-              t('claimsQueueNoNumberYet')),
-          closeLabel: t('commonClose'),
-          onClose: () => {
-            setNotifyOpen(false);
-            setOpenClaim(null);
-          },
-          children: notifyOpen ? (
-            <NotifyClaimPanel
-              canNotify={canNotify}
-              onDone={async () => {
-                setNotifyOpen(false);
-                await load();
-              }}
-            />
-          ) : openClaim ? (
-            <section data-claim-history="">
-              <p>
-                <a href={`/claims/${openClaim.id}`} data-claim-detail-link={openClaim.id}>
-                  {t('claimsOpenRecord')}
-                </a>
-              </p>
-              <h3>{t('leadsTransitionsLog')}</h3>
-              <p>{t('leadsHistoryNote')}</p>
-              {/*
+          /*
+           * ⚠️ ONE PANEL SLOT, TWO THINGS IT CAN HOLD — and the notification wins when both are
+           * asked for, because it is the one the reader just pressed a button for. ⛔ Not two
+           * `SidePanel`s stacked (two Escape listeners, one keystroke, the half-typed claim gone) —
+           * the defect walk 22 recorded against the users pane, answered the same way.
+           */
+          panel: {
+            open: notifyOpen || openClaim !== null,
+            heading: notifyOpen
+              ? t('claimNotifySubmitButton')
+              : (openClaim?.claimNumber ??
+                openClaim?.insurerClaimReference ??
+                t('claimsQueueNoNumberYet')),
+            closeLabel: t('commonClose'),
+            onClose: () => {
+              setNotifyOpen(false);
+              setOpenClaim(null);
+            },
+            children: notifyOpen ? (
+              <NotifyClaimPanel
+                canNotify={canNotify}
+                onDone={async () => {
+                  setNotifyOpen(false);
+                  await load();
+                }}
+              />
+            ) : openClaim ? (
+              <section data-claim-history="">
+                <p>
+                  <a
+                    href={`/claims/${openClaim.id}`}
+                    data-claim-detail-link={openClaim.id}
+                  >
+                    {t('claimsOpenRecord')}
+                  </a>
+                </p>
+                <h3>{t('leadsTransitionsLog')}</h3>
+                <p>{t('leadsHistoryNote')}</p>
+                {/*
                 ⛔ THE TRAIL WAS ALREADY ON THE WIRE. `ClaimView.statusHistory` has carried
                 from/to/when since Process 24; what message 66 added is the actor's NAME, because
                 `changedByUserId` is a uuid and the design system forbids rendering one.
               */}
-              <TimelineLog
-                entries={openClaim.statusHistory.map((h) => ({
-                  when: formatDateTime(h.changedAt, language),
-                  what: t(ENUM_LABEL.ClaimStatus[h.toStatus]),
-                  who: `${h.fromStatus === null ? t('leadsHistoryAdded') : t('leadsHistoryMoved')} ${h.changedByName ?? '—'}`,
-                }))}
-              />
-            </section>
-          ) : null,
-        },
+                <TimelineLog
+                  entries={openClaim.statusHistory.map((h) => ({
+                    when: formatDateTime(h.changedAt, language),
+                    what: t(ENUM_LABEL.ClaimStatus[h.toStatus]),
+                    who: `${h.fromStatus === null ? t('leadsHistoryAdded') : t('leadsHistoryMoved')} ${h.changedByName ?? '—'}`,
+                  }))}
+                />
+              </section>
+            ) : null,
+          },
         }}
       />
     </main>

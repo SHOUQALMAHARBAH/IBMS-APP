@@ -101,7 +101,7 @@ export const PERMISSIONS = {
     'perm:branch.update': 'يصحّح اسم فرع للمكتب. لا يحرّك سجلاته ولا يحذفه',
     'perm:cancellation.create': 'يطلب إلغاء وثيقة وحساب ما يُرَدّ منها بحسب المدة المستهلكة',
     'perm:claim.all-owners.read': 'يرى كل مطالبات المكتب لا مطالبات عملائه وحدهم. يلزم من يعمل على دفتر المطالبات كاملاً؛ وبدونه يرى الموظف مطالبات عملائه هو فقط',
-    'perm:claim.assess': 'يتابع المعاينة والتحقيق على المطالبة ويسجّل تغيّر حالتها',
+    'perm:claim.assess': 'لا يفعل شيئاً اليوم — لم يعد المكتب يتابع معاينة المطالبة ولا التحقيق فيها: تقييم المطالبة عمل شركة التأمين. منحُها أو سحبها لا يغيّر شيئاً',
     'perm:claim.close': 'يُغلق المطالبة بعد تأكيد استلام العميل للمبلغ. آخر خطوة، ولا تُفتح المطالبة بعدها',
     'perm:claim.delete': 'لا يفعل شيئاً اليوم — لا يوجد في النظام مسار يحذف مطالبة، ولا طريق تجاوز. لإلغاء مطالبة سُجّلت بالخطأ تُستعمل «يلغي مطالبة سُجّلت بالخطأ» وهي تُبقي السجل',
     'perm:claim.discard': 'يلغي مطالبة سُجّلت بالخطأ، قبل تسجيلها عند شركة التأمين. نهائي، ويطلب سبباً مكتوباً، والسجل يبقى',
@@ -110,8 +110,8 @@ export const PERMISSIONS = {
     'perm:claim.notify': 'يسجّل إشعار مطالبة جديدة: تاريخ الحادث ومكانه وسببه والتقدير الأولي. بداية المطالبة',
     'perm:claim.read': 'يقرأ المطالبات وتاريخ حالاتها، وجدول التغطية الذي كان سارياً يوم الحادث — وهذا ما يُحتكَم إليه لا الوثيقة اليوم',
     'perm:claim.register': 'يسجّل المطالبة عند شركة التأمين ويُسند المُقدِّر',
-    'perm:claim.settle.approve': 'المعتمِد الأول لتسوية مطالبة. والتسوية الكبيرة تحتاج معتمِداً ثانياً غيره — صلاحية منفصلة',
-    'perm:claim.settle.second-approve': 'المعتمِد الثاني لتسوية كبيرة أو لأي دفعة مطالبة تمرّ بالمكتب. لا يجوز أن يكون هو المعتمِد الأول — والنظام يمنع ذلك، لا الشاشة',
+    'perm:claim.settle.approve': 'لا يفعل شيئاً اليوم — لم يعد المكتب يسجّل تسوية المطالبة ولا يعتمدها. والتسويات المسجَّلة قبل هذا التغيير تبقى مقروءةً على المطالبة. منحُها أو سحبها لا يغيّر شيئاً',
+    'perm:claim.settle.second-approve': 'لا يفعل شيئاً اليوم — لم يعد المكتب يعتمد تسوية المطالبة اعتماداً ثانياً. والتسويات المسجَّلة قبل هذا التغيير تبقى مقروءةً على المطالبة. منحُها أو سحبها لا يغيّر شيئاً',
     // 🔴 OWNER DECISION 141 ruling 1 — «نسبة الخسارة» BECOMES «معدّل الخسارة» HERE AND IN
     // TWO SIBLINGS (`perm:dashboard.claims.view`, `perm:renewal.read`). NOT DONE IN THIS BATCH.
     //
@@ -251,6 +251,18 @@ export const PERMISSIONS = {
       'يقرأ حاملُها مذكراتِ التغطية: التغطيةَ المؤقتة التي تصدرها الشركة قبل الوثيقة، برقمها وساعةِ بدئها وانتهائها والعرضِ الذي تتبعه وملفِّها المختوم. ولا تسمح بتسجيل مذكرة.',
     'perm:cover-note.manage':
       'يسجّل حاملُها مذكرةَ التغطية التي أصدرتها الشركة للعرض الذي قبله العميل: يرفع ملفَّها المختوم ويُدخل ساعةَ بدئها وانتهائها. والمذكرةُ المسجَّلة لا تُعدَّل ولا تُحذف.',
+    'perm:claim.decision.record':
+      'يسجّل حاملُها قرارَ شركة التأمين على المطالبة كما وصل: موافقة أو موافقة جزئية أو رفض، بتاريخه والمبلغِ الموافَق عليه وسببِ الشركة وورقتِها. والقرارُ المصحَّح يُسجَّل قراراً جديداً ويبقى الأول محفوظاً. ولا تسمح بتسجيل تبليغ العميل.',
+    'perm:claim.customer.inform':
+      'يسجّل حاملُها أنّ العميل بُلِّغ بقرار الشركة على مطالبته: من بلَّغه، ومتى، وبأيّ وسيلة، وما الذي قيل له. ولا تسمح بتسجيل قرار الشركة نفسه.',
+    'perm:claim.reassign':
+      'ينقل حاملُها المطالبةَ إلى موظف مسؤول آخر بسبب مكتوب، وينقل دفعةً واحدة كلَّ المطالبات المفتوحة لموظف يغادر. ولا تسمح بأيّ تعديل آخر على المطالبة.',
+    'perm:claim.medical-document.read':
+      'يفتح حاملُها الورقةَ الطبية المرفقة بالمطالبة. ومن لا يحملها يرى سطرَ الورقة ولا يُعرَض عليه ملفُّها. ولا تسمح بإرفاق ورقة.',
+    'perm:claim.required-papers.manage':
+      'يعدّل حاملُها قائمةَ المكتب للأوراق المطلوبة للمطالبة لكل نوع تأمين: يضيف ورقة، ويصفها بأنها طبية، ويرفعها من القائمة. ولا تسمح بإرفاق أوراق بمطالبة.',
+    'perm:claim.adjuster.record':
+      'يسجّل حاملُها مسوّيَ الخسائر على المطالبة: اسمَه وجهتَه ورقمَ ترخيصه وتاريخَ انتهائه. والترخيصُ المنتهي يُعلَن على الشاشة ولا يمنع التسجيل. ولا تسمح بأيّ تعديل آخر على المطالبة.',
     'perm:gate.request.read':
       'يقرأ حاملُها طلباتِ عروضِ الأسعار التي أرسلتها مكاتبُ الوساطة إلى شركته عبر البوابة، بحالتها وخاناتها وما جرى عليها، ويُنبَّه عند وصول طلب جديد. لا تسمح بتغيير حالة الطلب ولا بتسعيره.',
     'perm:gate.request.handle':
@@ -467,7 +479,7 @@ export const PERMISSIONS = {
     'perm:branch.update': 'Rename a branch',
     'perm:cancellation.create': 'Raise a cancellation request (short-period/pro-rata)',
     'perm:claim.all-owners.read': 'See any Claim regardless of who owns its Customer — the Claims Officer works the whole claims book',
-    'perm:claim.assess': 'Track claim survey/investigation and log status changes',
+    'perm:claim.assess': "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer tracks a claim's survey or investigation: assessing a claim is the insurance company's work. The routes it gates answer a named refusal. Granting or withdrawing it changes nothing",
     'perm:claim.close': "Close a claim after the client's receipt of payment is confirmed",
     'perm:claim.delete': 'NOT YET ENFORCED — no route deletes a claim, and there is no privileged-override path. To withdraw a claim raised in error use claim.discard, which keeps the record',
     'perm:claim.discard': 'Mark a claim notified in error as discarded, before it is registered with the insurer — terminal, with a mandatory reason',
@@ -476,8 +488,8 @@ export const PERMISSIONS = {
     'perm:claim.notify': 'Record a claim notification (loss date/location/cause/estimate)',
     'perm:claim.read': 'List/read claims, their status-history trail and the coverage schedule in force at the loss date',
     'perm:claim.register': 'Register a claim with the insurer and assign the adjuster',
-    'perm:claim.settle.approve': 'Approve a claim settlement (first approver)',
-    'perm:claim.settle.second-approve': 'Second-approve a large claim settlement or any broker-processed claim payment (never the same person as the first approver)',
+    'perm:claim.settle.approve': 'NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing',
+    'perm:claim.settle.second-approve': 'NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing',
     'perm:claims-analytics.view': 'View Loss Ratio and claims analytics',
     'perm:client-accounting.read': 'View the client accounts-receivable/ageing report',
     'perm:client-decision.capture': "Capture the client's single decision on a sent recommendation (Process 17) — routes the Opportunity to placement / close / renewed negotiation",
@@ -588,6 +600,18 @@ export const PERMISSIONS = {
       "The holder reads cover notes: the temporary cover a company issues before the policy, with its number, the hour it starts and ends, the quotation it belongs to and its stamped file. It does not allow recording a cover note.",
     'perm:cover-note.manage':
       "The holder records a cover note the company issued for the quotation the customer accepted: uploads its stamped file and enters the hour it starts and ends. A recorded cover note is not edited or deleted.",
+    'perm:claim.decision.record':
+      "The holder records the insurance company's decision on a claim as it arrived: approved, partly approved or refused, with its date, the amount approved, the company's reason and its paper. A corrected decision is a new one and the first stays. It does not permit recording that the customer was told.",
+    'perm:claim.customer.inform':
+      "The holder records that the customer was told of the company's decision on a claim: who told the customer, when, by which channel and what was said. It does not permit recording the company's decision itself.",
+    'perm:claim.reassign':
+      "The holder passes a claim to another responsible employee with a written reason, and passes on, in one act, all the open claims of an employee who is leaving. It does not permit any other change to a claim.",
+    'perm:claim.medical-document.read':
+      "The holder opens a medical paper attached to a claim. Whoever does not hold it sees the paper's row and is not offered its file. It does not permit attaching a paper.",
+    'perm:claim.required-papers.manage':
+      "The holder edits the office's list of papers required for a claim, per line of insurance: adds a paper, marks it medical, or takes it off the list. It does not permit attaching papers to a claim.",
+    'perm:claim.adjuster.record':
+      "The holder records the loss adjuster on a claim: name, firm, licence number and licence expiry. An expired licence is declared on the screen and never blocks the record. It does not permit any other change to a claim.",
     'perm:gate.request.read':
       'The holder reads the requests for quotes brokerage offices sent to their company through the portal, with their state, boxes and history, and is notified when a new one arrives. It does not permit moving a request or pricing it.',
     'perm:gate.request.handle':

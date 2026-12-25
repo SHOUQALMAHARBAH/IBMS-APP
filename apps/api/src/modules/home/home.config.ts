@@ -139,6 +139,12 @@ export const HOME_WORK_KINDS = [
    */
   /** A claim on a customer of mine that is not closed. Scope: `claim.all-owners.read`. */
   'claim_open',
+  /** MODULE 10 item 6 — the company decided and the customer has not been told. Scope: `claim.all-owners.read`. */
+  'claim_decided_customer_not_told',
+  /** MODULE 10 item 7 — an open claim the READER is the responsible employee for. Scope: mine. */
+  'claim_mine_open',
+  /** MODULE 10 item 8 — at the company and «لم يتم الرد في الوقت المحدد». Scope: `claim.all-owners.read`. */
+  'claim_company_late',
   /** A complaint that is not closed. Scope: OFFICE-WIDE — `/complaints` has no owner filter. */
   'complaint_open',
   /** A data-subject request still running. Scope: OFFICE-WIDE — `/dsr` has no owner filter. */
@@ -353,6 +359,37 @@ export const HOME_WORK_SOURCES: {
      * filter to `findManyForActor`. One question, asked once, so the count and the list cannot
      * disagree about whose claims they are about.
      */
+    scope: 'all-owners',
+    allOwnersCode: 'claim.all-owners.read',
+  },
+  /*
+   * MODULE 10 — three rows about FOLLOWING a claim, each opening the claims list already
+   * filtered to what the row counts, so the figure and the screen cannot disagree.
+   *
+   * ⛔ `claim_decided_customer_not_told` is keyed on the code that performs the act it asks for
+   * (`claim.customer.inform`): a reader who cannot tell the customer is not handed a to-do he
+   * cannot do. The other two are facts a reader of claims needs to know.
+   */
+  {
+    kind: 'claim_decided_customer_not_told',
+    permission: ['claim.customer.inform'],
+    href: '/claims?stage=COMPANY_DECIDED',
+    severity: 'action',
+    scope: 'all-owners',
+    allOwnersCode: 'claim.all-owners.read',
+  },
+  {
+    kind: 'claim_mine_open',
+    permission: ['claim.read'],
+    href: '/claims?responsible=me',
+    severity: 'action',
+    scope: 'mine',
+  },
+  {
+    kind: 'claim_company_late',
+    permission: ['claim.read'],
+    href: '/claims?late=1',
+    severity: 'action',
     scope: 'all-owners',
     allOwnersCode: 'claim.all-owners.read',
   },

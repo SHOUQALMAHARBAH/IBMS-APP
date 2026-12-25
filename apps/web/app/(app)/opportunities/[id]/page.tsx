@@ -337,16 +337,7 @@ export default function OpportunityDetailPage() {
   const canCalculateCommission = hasPermission(user, 'commission.calculate');
   const canApproveOverride = hasPermission(user, 'commission-override.approve');
   const canNotifyClaim = hasPermission(user, 'claim.notify');
-  const canRegisterClaim = hasPermission(user, 'claim.register');
-  const canDocumentClaim = hasPermission(user, 'claim.document');
-  const canAssessClaim = hasPermission(user, 'claim.assess');
   const canFollowUpClaim = hasPermission(user, 'claim.followup.manage');
-  const canSettleClaim = hasPermission(user, 'claim.settle.approve');
-  const canSecondApproveSettlement = hasPermission(
-    user,
-    'claim.settle.second-approve',
-  );
-  const canCloseClaim = hasPermission(user, 'claim.close');
   // Four separate codes, one per entity — a discard is its own action in the four-action scheme, and the
   // roles that can raise each record are the ones that can withdraw it. Never derived from the create
   // ability: an office that wants somebody to record placements without being able to unpick them is a state
@@ -357,7 +348,6 @@ export default function OpportunityDetailPage() {
   );
   const canDiscardPolicy = hasPermission(user, 'policy.discard');
   const canDiscardEndorsement = hasPermission(user, 'endorsement.discard');
-  const canDiscardClaim = hasPermission(user, 'claim.discard');
 
   /*
    * THE EIGHT TAB LABELS — every one a heading its own section already shipped, byte for byte.
@@ -769,14 +759,7 @@ export default function OpportunityDetailPage() {
             <ClaimSection
               opportunityId={opportunity.id}
               canNotify={canNotifyClaim}
-              canDiscard={canDiscardClaim}
-              canRegister={canRegisterClaim}
-              canDocument={canDocumentClaim}
-              canAssess={canAssessClaim}
               canFollowUp={canFollowUpClaim}
-              canSettle={canSettleClaim}
-              canSecondApproveSettlement={canSecondApproveSettlement}
-              canClose={canCloseClaim}
             />
               </div>
             ) : null}

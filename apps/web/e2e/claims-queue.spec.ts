@@ -1,23 +1,40 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNone } from "./support/anchored";
+import { expectAbsentWithin, expectNone } from "./support/anchored";
 import {
-  expectLayoutOnlyControl,
   useTheme,
   type BaseTheme,
 } from "./fixtures/base-style";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import {
+  CLAIMS_API,
+  CLAIM_FILE_URL,
+  claimFile,
+  claimsPage,
+  decidedClaim,
+  followFacts,
+  lightClaim,
+  sentClaim,
+} from "./fixtures/claim-file";
+import { MODULE10 } from "../lib/i18n/translations/module10";
 
 /*
  * The claims queue — `/claims` and `/claims/[id]`.
  *
  * These screens exist because a CLAIMS_OFFICER could not reach the one set of
- * forms the role exists to operate. It holds `claim.read`, `claim.register`,
- * `claim.document`, `claim.assess`, `claim.settle.approve` and `claim.close`,
- * but every route to a claim went through `/opportunities/[id]`, a screen
- * behind an `opportunity.read` the role does NOT hold. The API accepted them;
- * no screen offered it. Structurally the same defect as the Policy Checking
- * Officer routing gap, and covered the same way here.
+ * forms the role exists to operate: every route to a claim went through
+ * `/opportunities/[id]`, a screen behind an `opportunity.read` the role does NOT
+ * hold. Structurally the same defect as the Policy Checking Officer routing gap,
+ * and covered the same way here.
+ *
+ * ## MODULE 10 — THE LIGHT FORM («قرارات ٩ تشرين الأول» رقم ٤٣)
+ *
+ * The office no longer registers, assesses, approves or settles a claim: it FOLLOWS it. So the
+ * fixtures here are in the six light states, the record is read from `GET /claims/:id/file`, and
+ * the two tests that proved the ASSESSMENT path had no dead end (one stamp recorded, the other
+ * still reachable; a claim in documentation keeping submit) are REPLACED by the same property on
+ * the path that exists now — see the two tests under «no dead end» below, which name what they
+ * replaced.
  *
  * The role assertions below are the point of this file: they pin that the
  * screens work for the role that was locked out, using that role's REAL
@@ -66,129 +83,80 @@ async function mockAuth(
   );
 }
 
-/**
- * The queue envelope.
- *
- * ⚠️ `stageCounts` IS PART OF IT NOW — owner decision 166's strip (message 66 §4). A fixture
+/*
+ * ⚠️ `stageCounts` IS PART OF THE ENVELOPE — owner decision 166's strip (message 66 §4). A fixture
  * without it leaves every stage reading zero, which is indistinguishable from an office with no
- * claims; the default below puts the one fixture claim in its own stage so the strip is non-vacuous
- * in every test that does not override it.
+ * claims; `ONE_AT_THE_COMPANY` puts the one fixture claim in its own stage so the strip is
+ * non-vacuous in every test that uses it.
  */
-function paged<T>(
-  items: T[],
-  total = items.length,
-  stageCounts: Record<string, number> = { UNDER_ASSESSMENT: 1 },
-) {
-  return { items, total, page: 0, pageSize: 50, stageCounts };
-}
+const ONE_AT_THE_COMPANY = { stageCounts: { SENT_TO_COMPANY: 1 } };
 
-const CLAIM = {
-  id: "clm-1",
-  policyId: "pol-1",
-  customerId: "cust-1",
-  policyNumber: "POL-2026-0451",
-  insuranceLine: "Property All Risks",
-  claimNumber: "CLM-2026-0007",
-  insurerClaimReference: "UN-77120",
-  status: "UNDER_ASSESSMENT",
-  lossDate: "2026-09-05",
-  lossLocation: "Amman industrial zone",
-  causeOfLoss: "Water damage following a burst riser",
-  estimatedLoss: "48000.000",
-  isThirdPartyInvolved: false,
-  isLargeClaim: false,
-  classification: "HIGHLY_CONFIDENTIAL",
-  followUpAlertThresholdDays: 7,
-  thirdParty: null,
-  adjuster: {
-    name: "Rami Haddad",
-    firm: "Levant Loss Adjusters",
-    assignedAt: "2026-09-06T08:00:00.000Z",
-    surveyCompletedAt: null,
-    investigationCompletedAt: null,
-  },
-  coverage: {
-    scheduleId: "sch-1",
-    effectiveFrom: "2026-10-01T00:00:00.000Z",
-    effectiveTo: null,
-  },
-  coverageResolvedAtLossDate: true,
-  documents: [],
-  documentChecklist: [],
-  documentationComplete: false,
-  missingMandatoryDocuments: ["claim_form"],
-  assessment: {
-    surveyCompletedAt: null,
-    investigationCompletedAt: null,
-    adjusterWorkComplete: false,
-    readyForAssessment: false,
-    outcome: null,
-  },
-  followUp: {
-    followUpAlerts: [
-      {
-        id: "alert-1",
-        triggeredAt: "2026-09-14T08:00:00.000Z",
-        resolvedAt: null,
-      },
-    ],
-    followUpAlertOpen: true,
-    followUpAlertThresholdDays: 7,
-    awaitingInsurerResponse: true,
-    awaitingInsurerSince: "2026-09-08T08:00:00.000Z",
-  },
-  settlement: null,
-  closedAt: null,
-  statusHistory: [],
-  // MESSAGE 66 §4 — «في هذه المرحلة منذ», computed by the SERVER (a `Date.now()` during render is
-  // impure and a hydration mismatch, which `react-hooks/purity` refused).
-  daysInStage: 3,
-  createdAt: "2026-09-05T10:00:00.000Z",
-  updatedAt: "2026-09-08T10:00:00.000Z",
-};
+/**
+ * A claim WITH THE COMPANY that the company has not answered in its agreed period — the one state
+ * that carries both things the list exists to show: where the claim stands, and that somebody has
+ * to chase it.
+ */
+const CLAIM = sentClaim(
+  {},
+  { late: true, lateSince: "2026-09-19T00:00:00.000Z", daysWaiting: 14 },
+);
 
-const QUEUE_URL = "http://localhost:4000/claims";
-const DETAIL_URL = "http://localhost:4000/claims/clm-1";
+const QUEUE_URL = CLAIMS_API;
+
+const EN = MODULE10.EN;
+const AR = MODULE10.AR;
 
 test("a Claims Officer lands on the queue and sees the triage signals", async ({
   page,
 }) => {
   await mockAuth(page);
   await page.route(`${QUEUE_URL}**`, (route) =>
-    route.fulfill({ status: 200, json: paged([CLAIM]) }),
+    route.fulfill({ status: 200, json: claimsPage([CLAIM], ONE_AT_THE_COMPANY) }),
   );
 
   await page.goto("/claims");
   await expect(page.getByRole("heading", { name: "Claims" })).toBeVisible();
-  await expect(page.getByText("CLM-2026-0007")).toBeVisible();
-  await expect(page.getByText("POL-2026-0451")).toBeVisible();
-
-  // The row carries STATE, not just a link — this is a queue, not an index.
-  await expect(page.locator('[data-claim-status="UNDER_ASSESSMENT"]')).toBeVisible();
-  await expect(page.locator('[data-claim-alert="open"]')).toBeVisible();
-  await expect(page.locator('[data-claim-docs="incomplete"]')).toBeVisible();
-
-  // The badge shows the LABEL while `data-*` keeps the raw code.
-  // Scoped to the badge: the same label is also a stage on the strip, so an unscoped lookup is a
-  // strict-mode violation.
-  await expect(
-    page.locator('[data-claim-status="UNDER_ASSESSMENT"]'),
-  ).toHaveText("Under assessment");
+  const row = page.locator("[data-pipeline-row='clm-1']");
+  await expect(row).toContainText("CLM-2026-0007");
 
   /*
-   * ── owner decision 166's strip, on claims (message 66 §4 · decision 187 ruling 4) ──
+   * MODULE 10 PART 3 — company · customer · policy · responsible employee. The company's name is
+   * the one the resolver gives for the reader's language; this reader is English.
+   */
+  await expect(row).toContainText("Jordan Insurance Company");
+  await expect(row).toContainText("Acme Trading Co");
+  await expect(row).toContainText("POL-2026-0451");
+  await expect(row).toContainText("Lina Haddad");
+
+  // The row carries STATE, not just a link — this is a queue, not an index.
+  // The badge shows the LABEL while `data-*` keeps the raw code. Scoped to the badge: the same
+  // label is also a stage on the strip, so an unscoped lookup is a strict-mode violation.
+  await expect(row.locator('[data-claim-status="SENT_TO_COMPANY"]')).toHaveText(
+    EN.m10StateSent,
+  );
+  /*
+   * THE ONE TRIAGE SIGNAL OF THE LIGHT FORM. The two old ones — «awaiting insurer» and
+   * «documentation incomplete» — were the office's own assessment path; what the office acts on
+   * now is that the company did not answer in time, in the owner's words.
+   */
+  await expect(row.locator("[data-claim-late]")).toHaveText(EN.m10LateBadge);
+
+  /*
+   * ── owner decision 166's strip, on claims — in the SIX light states ──
    *
-   * 🔴 AND THE ASSERTION THAT MATTERS IS WHERE `DECLINED` AND `SETTLED` SIT. `CLOSED` is the only
-   * terminal claim status in `WORKFLOW_TRANSITIONS.Claim`, so a declined claim is NOT finished —
-   * somebody still has to close it. Both therefore appear in the OPEN half of the strip, which is
-   * the full walk's «المطالبة بتعلق للأبد» made visible on the screen an officer works all day.
-   * ⛔ No claim rule changed; this is the whole of what the new screen does about it.
+   * `CLOSED` is still the only terminal one, so a claim the company decided and a claim whose
+   * customer was told both sit in the OPEN half: somebody still has to close them.
    */
   await expect(page.locator("[data-pipeline-table='claims']")).toBeVisible();
   await expect(
-    page.getByTestId("pipeline-stage-UNDER_ASSESSMENT").locator("[data-step-count]"),
+    page.getByTestId("pipeline-stage-SENT_TO_COMPANY").locator("[data-step-count]"),
   ).toHaveText("1");
-  for (const open of ["NOTIFIED", "REGISTERED", "DECLINED", "SETTLED"]) {
+  for (const open of [
+    "REPORTED",
+    "COMPANY_ASKED_FOR_PAPERS",
+    "COMPANY_DECIDED",
+    "CUSTOMER_TOLD",
+  ]) {
     await expect(page.getByTestId(`pipeline-stage-${open}`)).toBeVisible();
   }
   await expect(page.getByTestId("pipeline-stage-CLOSED")).toBeVisible();
@@ -196,19 +164,53 @@ test("a Claims Officer lands on the queue and sees the triage signals", async ({
   await expect(
     page.getByTestId("pipeline-stage-ALL_OPEN").locator("[data-step-count]"),
   ).toHaveText("1");
+  /*
+   * ⛔ AND NONE OF THE EIGHT OLD WORDS IS A STAGE ANY MORE. They survive as labels for the status
+   * history only; a strip that still offered «Under assessment» would offer a stage no claim can
+   * be in. Scoped to the strip, which is asserted visible first.
+   */
+  const strip = page.locator("[data-pipeline-strip]");
+  for (const gone of [
+    "NOTIFIED",
+    "REGISTERED",
+    "DOCUMENTATION_IN_PROGRESS",
+    "UNDER_ASSESSMENT",
+    "APPROVED",
+    "PARTIALLY_APPROVED",
+    "DECLINED",
+    "SETTLED",
+  ]) {
+    await expectAbsentWithin(strip, (s) => s.getByTestId(`pipeline-stage-${gone}`));
+  }
 
   /*
-   * ⛔ AND NO «راكد» MARK ON THIS SCREEN — owner message 66 §4: *«if none exists, do not show a
-   * stale mark on claims and do not invent a threshold»*. Measured: the office has no claims stale
-   * threshold (`Claim.followUpAlertThresholdDays` is per-CLAIM and measures insurer non-response
-   * from REGISTERED, which is a different question). The day count IS shown — that is a fact, not
-   * a verdict — and the mark is not.
+   * «أيام الانتظار» — how long the claim has been WITH THE COMPANY, from the server. And ⛔ no
+   * «راكد» mark on the LIST: the office's own stale limit is shown on the claim's record, and the
+   * list's `Pipeline` stale machinery stays switched off.
    */
-  await expect(page.locator("[data-pipeline-row='clm-1']")).toContainText("3 days");
-  await expectNone(
-    page.locator("[data-pipeline-stale-mark]"),
-    page.locator("[data-pipeline-row='clm-1']"),
+  await expect(row).toContainText("14 days");
+  await expectNone(page.locator("[data-pipeline-stale-mark]"), row);
+});
+
+test("a claim that is not with the company says so instead of showing a day count", async ({
+  page,
+}) => {
+  /*
+   * NON-VACUITY for the «14 days» above, and the other half of the column: a REPORTED claim has
+   * not been sent, so a zero would be a false statement about the company.
+   */
+  await mockAuth(page);
+  await page.route(`${QUEUE_URL}**`, (route) =>
+    route.fulfill({
+      status: 200,
+      json: claimsPage([lightClaim()], { stageCounts: { REPORTED: 1 } }),
+    }),
   );
+  await page.goto("/claims");
+  const row = page.locator("[data-pipeline-row='clm-1']");
+  await expect(row).toContainText(EN.m10NotWaiting);
+  // And a claim the company is NOT late on carries no late badge.
+  await expectNone(row.locator("[data-claim-late]"), row);
 });
 
 test("the sidebar offers Claims to a Claims Officer and hides it without claim.read", async ({
@@ -216,7 +218,7 @@ test("the sidebar offers Claims to a Claims Officer and hides it without claim.r
 }) => {
   await mockAuth(page);
   await page.route(`${QUEUE_URL}**`, (route) =>
-    route.fulfill({ status: 200, json: paged([]) }),
+    route.fulfill({ status: 200, json: claimsPage([]) }),
   );
   await page.goto("/claims");
   await expect(
@@ -241,49 +243,96 @@ test("the sidebar offers Claims to a Claims Officer and hides it without claim.r
   await expectNone(nav.locator('a[href="/claims"]'), nav);
 });
 
-test("the queue filters by status and by needs-follow-up, and both travel with the page", async ({
+test("the queue filters by stage, by late-only and by responsible, and all three travel with the page", async ({
   page,
 }) => {
   await mockAuth(page);
   const seen: string[] = [];
   await page.route(`${QUEUE_URL}**`, (route) => {
     seen.push(route.request().url());
-    return route.fulfill({ status: 200, json: paged([CLAIM], 1) });
+    return route.fulfill({
+      status: 200,
+      json: claimsPage([CLAIM], ONE_AT_THE_COMPANY),
+    });
   });
 
   await page.goto("/claims");
-  await expect(page.getByText("CLM-2026-0007")).toBeVisible();
+  await expect(page.locator("[data-pipeline-row='clm-1']")).toBeVisible();
 
   /*
-   * ⚠️ RE-POINTED, NOT LOOSENED. The property is unchanged — *both filters travel with the
-   * request* — and what moved is the CONTROL: the status `<select>` is owner decision 166's stage
-   * STRIP, so picking a stage is a press on the strip rather than an option in a dropdown, and it
-   * travels as `stage=` because «كل المفتوحين» is a SET and cannot ride in `status=`.
+   * ⚠️ RE-POINTED, NOT LOOSENED. The property is unchanged — *the filters travel with the
+   * request, together* — and what moved with module 10 is WHICH filters: the stage is one of the
+   * six light states, «needs follow-up» (`alertOpen=true`) became «the company did not answer in
+   * time» (`late=true`), and «my claims» (`responsible=me`) is new.
    *
-   * ⛔ And the follow-up filter is still asserted TOGETHER with the stage, which is the half that
+   * ⛔ Each later filter is asserted TOGETHER with the earlier ones, which is the half that
    * matters: a second filter that silently dropped the first is the defect this test was written
    * for.
    */
-  await page.getByTestId("pipeline-stage-SETTLED").click();
-  await expect.poll(() => seen.some((u) => u.includes("stage=SETTLED"))).toBe(true);
+  await page.getByTestId("pipeline-stage-COMPANY_DECIDED").click();
+  await expect
+    .poll(() => seen.some((u) => u.includes("stage=COMPANY_DECIDED")))
+    .toBe(true);
 
   await page.locator("[data-claim-alert-filter]").selectOption("true");
   await expect
     .poll(() =>
-      seen.some((u) => u.includes("alertOpen=true") && u.includes("stage=SETTLED")),
+      seen.some((u) => u.includes("late=true") && u.includes("stage=COMPANY_DECIDED")),
     )
     .toBe(true);
+
+  await page.locator("[data-claim-mine-filter]").selectOption("me");
+  await expect
+    .poll(() =>
+      seen.some(
+        (u) =>
+          u.includes("responsible=me") &&
+          u.includes("late=true") &&
+          u.includes("stage=COMPANY_DECIDED"),
+      ),
+    )
+    .toBe(true);
+  // ⛔ AND THE OLD PARAMETER IS NOT SENT — the api no longer answers to it.
+  expect(seen.some((u) => u.includes("alertOpen"))).toBe(false);
 });
 
-test("opening a claim from the queue reaches the work surface with its forms", async ({
+test("the day home's three claim rows open the queue already filtered to what each counted", async ({
+  page,
+}) => {
+  /*
+   * `?stage=`, `?late=1` and `?responsible=me` are read from the URL into the SAME three controls,
+   * so the figure on the home and the list it opens cannot disagree. Asserted on the FIRST request
+   * the page makes — a filter applied one render late would show the unfiltered book first.
+   */
+  await mockAuth(page);
+  const seen: string[] = [];
+  await page.route(`${QUEUE_URL}**`, (route) => {
+    seen.push(route.request().url());
+    return route.fulfill({ status: 200, json: claimsPage([CLAIM], ONE_AT_THE_COMPANY) });
+  });
+
+  await page.goto("/claims?stage=COMPANY_DECIDED&late=1&responsible=me");
+  await expect(page.locator("[data-pipeline-row='clm-1']")).toBeVisible();
+  expect(seen.length).toBeGreaterThan(0);
+  for (const url of seen) {
+    expect(url).toContain("stage=COMPANY_DECIDED");
+    expect(url).toContain("late=true");
+    expect(url).toContain("responsible=me");
+  }
+  // And the controls SHOW what was applied, so the reader can take a filter off.
+  await expect(page.locator("[data-claim-alert-filter]")).toHaveValue("true");
+  await expect(page.locator("[data-claim-mine-filter]")).toHaveValue("me");
+});
+
+test("opening a claim from the queue reaches the work surface with its acts", async ({
   page,
 }) => {
   await mockAuth(page);
   await page.route(`${QUEUE_URL}**`, (route) =>
-    route.fulfill({ status: 200, json: paged([CLAIM]) }),
+    route.fulfill({ status: 200, json: claimsPage([CLAIM], ONE_AT_THE_COMPANY) }),
   );
-  await page.route(DETAIL_URL, (route) =>
-    route.fulfill({ status: 200, json: CLAIM }),
+  await page.route(CLAIM_FILE_URL, (route) =>
+    route.fulfill({ status: 200, json: claimFile(CLAIM) }),
   );
 
   await page.goto("/claims");
@@ -295,31 +344,27 @@ test("opening a claim from the queue reaches the work surface with its forms", a
   await page.getByRole("button", { name: "Open claim CLM-2026-0007" }).click();
 
   await expect(page).toHaveURL(/\/claims\/clm-1$/);
-  // The forms the role exists to operate, on a route that needs no
-  // `opportunity.read` — the whole point of this screen.
   await expect(
     page.getByRole("heading", { name: "Claim CLM-2026-0007" }),
   ).toBeVisible();
   /*
-   * 🔴 TWO THINGS SAY «DOCUMENTATION» ON THIS SCREEN NOW, AND BOTH ARE RIGHT.
-   *
-   * `getByText("Documentation", { exact: false })` resolved to two elements: the claim's STATUS
-   * («Documentation in progress») and the journey's current stage with what it is waiting for
-   * («Documentation · missing Claim form»), which this message added. ⚠️ A loose substring was
-   * fine while only one of them existed.
-   *
-   * ⟶ Both are asserted, separately, which is a stronger test than the one that broke: the
-   *   status word AND the stage the record is standing on.
+   * WHERE THE CLAIM STANDS, TWICE AND BOTH RIGHT: the record head's status word and the journey
+   * stage the record is standing on. Asserted separately — a loose text match resolves to both.
    */
-  await expect(
-    page.getByText("Documentation in progress"),
-  ).toBeVisible();
-  await expect(
-    page.locator('[data-testid="claim-journey-DOCUMENTATION_IN_PROGRESS"]'),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "File document" }),
-  ).toBeVisible();
+  await expect(page.locator("[data-record-status]")).toHaveText(EN.m10StateSent);
+  await expect(page.getByTestId("claim-journey-SENT_TO_COMPANY")).toBeVisible();
+
+  /*
+   * THE ACTS THE ROLE EXISTS TO PERFORM, on a route that needs no `opportunity.read` — the whole
+   * point of this screen. In the light form those are: record what the company decided (the next
+   * step of a claim that is with the company), and record that it asked for papers.
+   */
+  const next = page.getByTestId("claim-next-step");
+  await expect(next).toHaveAttribute("data-claim-next", "AWAIT_COMPANY");
+  await expect(next.getByTestId("claim-act-decision")).toBeEnabled();
+  await expect(page.getByTestId("claim-act-asked")).toBeEnabled();
+  // And the late warning the queue showed is on the record too, as a sentence.
+  await expect(page.getByTestId("claim-late")).toBeVisible();
 });
 
 test("the queue shows a friendly message when the caller lacks claim.read", async ({
@@ -339,7 +384,7 @@ test("the queue shows a friendly message when the caller lacks claim.read", asyn
 test("an empty queue explains what belongs there", async ({ page }) => {
   await mockAuth(page);
   await page.route(`${QUEUE_URL}**`, (route) =>
-    route.fulfill({ status: 200, json: paged([]) }),
+    route.fulfill({ status: 200, json: claimsPage([]) }),
   );
   await page.goto("/claims");
   await expect(
@@ -351,7 +396,7 @@ test("a claim outside the caller's book reads as not found, not as an empty scre
   page,
 }) => {
   await mockAuth(page);
-  await page.route(DETAIL_URL, (route) =>
+  await page.route(CLAIM_FILE_URL, (route) =>
     route.fulfill({ status: 404, json: { message: "Claim not found" } }),
   );
   await page.goto("/claims/clm-1");
@@ -363,170 +408,179 @@ test("the queue renders in Arabic with translated status labels", async ({
 }) => {
   await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
   await page.route(`${QUEUE_URL}**`, (route) =>
-    route.fulfill({ status: 200, json: paged([CLAIM]) }),
+    route.fulfill({ status: 200, json: claimsPage([CLAIM], ONE_AT_THE_COMPANY) }),
   );
   await page.goto("/claims");
   await expect(page.getByRole("heading", { name: "المطالبات" })).toBeVisible();
+  const row = page.locator("[data-pipeline-row='clm-1']");
   // The status badge reads an Arabic label while `data-*` keeps the code.
-  await expect(page.locator('[data-claim-status="UNDER_ASSESSMENT"]')).toBeVisible();
+  await expect(row.locator('[data-claim-status="SENT_TO_COMPANY"]')).toHaveText(
+    AR.m10StateSent,
+  );
+  /*
+   * THE LATE BADGE IN THE OWNER'S OWN WORDS — «لم يتم الرد في الوقت المحدد», sliced from the
+   * dictionary rather than retyped, and the company under its ARABIC name for an Arabic reader.
+   */
+  await expect(row.locator("[data-claim-late]")).toHaveText(AR.m10LateBadge);
+  expect(AR.m10LateBadge).toBe("لم يتم الرد في الوقت المحدد");
+  await expect(row).toContainText("شركة التأمين الأردنية");
+  // The column is «أيام الانتظار», and its figure is Arabic with Western digits.
   await expect(
-    page.locator('[data-claim-status="UNDER_ASSESSMENT"]'),
-  ).toHaveText("قيد التقييم");
+    page.locator("[data-pipeline-table='claims']").getByRole("columnheader", {
+      name: AR.m10ColWaiting,
+    }),
+  ).toBeVisible();
+  await expect(row).toContainText("14 يوماً");
 });
 
 /*
- * 🔴 THE FULL WALK §A ITEM 1 — THE STUCK CLAIM, REPRODUCED.
+ * 🔴 NO DEAD END — THE FULL WALK §A ITEM 1, ON THE PATH THAT EXISTS NOW.
  *
- * The owner's walk left claim `AR-2026-7781` at `UNDER_ASSESSMENT` with the survey stamped
- * and the investigation not. `ClaimCard.tsx` hid both stamp buttons at that status while the
- * verdict button is disabled until BOTH are recorded — so the screen offered nothing, and
- * the claim could not move in any direction.
+ * The owner's walk left a claim at `UNDER_ASSESSMENT` with the survey stamped and the
+ * investigation not; the card hid both stamp buttons at that status while the verdict needed both,
+ * so the screen offered nothing and the claim could not move in any direction. Two tests held the
+ * repair:
  *
- * ⚠️ AND THIS FILE ALREADY RENDERED THE DEAD END ON EVERY RUN. `CLAIM` above is
- * `UNDER_ASSESSMENT` with both stamps null, driven by a CLAIMS_OFFICER who holds
- * `claim.assess` — a state even more stuck than the owner's. Nobody asserted the controls,
- * so nine tests walked past it.
+ *   «a claim under assessment with one stamp can still record the other»
+ *   «a claim still in documentation keeps submit and offers both stamps»
  *
- * ⟶ The fixture here carries ONE stamp, which is the owner's state exactly rather than a
- * tidier version of it: a zero-stamp claim would also pass against a fix that only ever
- * showed the FIRST stamp button.
+ * ⛔ BOTH ARE REPLACED, NOT DELETED, BY «قرارات ٩ تشرين الأول» رقم ٤٣. The office no longer assesses a claim:
+ * there is no stamp, no submission and no verdict to offer. The PROPERTY those tests held is
+ * unchanged and is what the two tests below assert on the light path — at every state, every act
+ * is either pressable or says in a sentence what has to come first, and the act that moves the
+ * claim forward is one of the pressable ones.
  */
-const ONE_STAMP_CLAIM = {
-  ...CLAIM,
-  adjuster: {
-    ...CLAIM.adjuster,
-    surveyCompletedAt: "2026-11-25T00:00:00.000Z",
-  },
-  assessment: {
-    ...CLAIM.assessment,
-    surveyCompletedAt: "2026-11-25T00:00:00.000Z",
-    // Still false, and that is the whole defect: the verdict needs both.
-    adjusterWorkComplete: false,
-  },
-};
-
-test("a claim under assessment with one stamp can still record the other", async ({
+test("no dead end — a claim at the company offers «asked for papers» and «papers complete», and records the first", async ({
   page,
 }) => {
   await mockAuth(page);
-  await page.route(DETAIL_URL, (route) =>
-    route.fulfill({ status: 200, json: ONE_STAMP_CLAIM }),
+  let file = claimFile(sentClaim());
+  const posted: unknown[] = [];
+  await page.route(CLAIM_FILE_URL, (route) =>
+    route.fulfill({ status: 200, json: file }),
   );
-  await page.goto("/claims/clm-1");
-  await expect(
-    page.getByRole("heading", { name: "Claim CLM-2026-0007" }),
-  ).toBeVisible();
-
-  // THE FIX. The missing stamp is reachable — the route accepts it at this status, and the
-  // screen now agrees with the route.
-  const investigation = page.getByRole("button", {
-    name: "Mark investigation complete",
+  await page.route(`${CLAIMS_API}/clm-1/papers-asked`, (route) => {
+    posted.push(route.request().postDataJSON());
+    // The route answers with the CLAIM; the page reads the FILE again, which is what moves.
+    const asked = lightClaim({
+      status: "COMPANY_ASKED_FOR_PAPERS",
+      follow: followFacts({
+        sentToCompanyOn: "2026-09-08T00:00:00.000Z",
+        daysWaiting: 4,
+        nextStep: "COMPLETE_PAPERS",
+        papersEvents: [
+          {
+            kind: "ASKED",
+            onDate: "2026-09-12T00:00:00.000Z",
+            note: "The police report and two repair estimates.",
+            recordedByName: "Lina Haddad",
+            recordedAt: "2026-09-12T09:00:00.000Z",
+          },
+        ],
+      }),
+    });
+    file = claimFile(asked);
+    return route.fulfill({ status: 201, json: asked });
   });
-  await expect(investigation).toBeVisible();
 
-  /*
-   * AND IT BECOMES PRESSABLE ONCE THE DATE IS GIVEN, which is what makes this a route back rather
-   * than a rendered-but-dead control.
-   *
-   * ⚠️ MEASURED, AND MY FIRST VERSION OF THIS ASSERTION WAS WRONG. It read
-   * `expect(investigation).toBeEnabled()` on the claim as loaded, with a comment claiming the date
-   * field defaults to today. It does not — `useState('')` — and the two stamp buttons are disabled
-   * on `instant().length === 0`, which is correct: the stamp RECORDS a completion date, and a
-   * button that submits an empty one would be the worse control. So the date is filled first, and
-   * the before/after pair is the real assertion.
-   */
-  /*
-   * 🔴 WALK 2 ROW 14 — the DATE carries `required`, so the button works and an empty date
-   * earns «{الخانة} مطلوبة.» on the box instead of an inert control. ⚠️ The paragraph above
-   * records that this assertion was already wrong once, for the opposite reason; what it was
-   * right about — that the stamp must not record an empty completion date — is unchanged, and the
-   * constraint now lives where the browser reads it.
-   */
-  await expect(investigation).toBeEnabled();
-  await page.getByLabel("Completion date (adjuster survey / investigation)").fill("2026-11-26");
-  await expect(investigation).toBeEnabled();
+  await page.goto("/claims/clm-1");
+  const company = page.getByTestId("claim-company");
+  await expect(company).toBeVisible();
 
-  /*
-   * The stamp ALREADY recorded stays disabled — it is write-once on the server (409 on a
-   * different value), so offering it again would be a control that can only fail.
-   *
-   * ⛔ AND IT STAYS DISABLED AFTER ROW 14, DELIBERATELY: that is a FINISHED STATE, not an empty
-   * field, and the owner's own carve-out is that such a control SAYS its reason rather than
-   * pretending to work. `check:silent-disabled-buttons` exempts a `disabledReason` for exactly
-   * this.
-   */
+  // BOTH paper acts are offered and pressable while the claim is with the company…
+  const asked = company.getByTestId("claim-act-asked");
+  await expect(asked).toBeEnabled();
+  await expect(company.getByTestId("claim-act-complete")).toBeEnabled();
+  // …and so is the act that moves the claim forward: the company's decision, as the next step.
   await expect(
-    page.getByRole("button", { name: "Mark survey complete" }),
-  ).toBeDisabled();
+    page.getByTestId("claim-next-step").getByTestId("claim-act-decision"),
+  ).toBeEnabled();
 
-  // The verdict is on the screen and correctly withheld, WITH its reason — so the reader is
-  // told what is missing rather than facing a dead button.
-  const verdict = page.getByRole("button", { name: "Record verdict" });
-  await expect(verdict).toBeVisible();
   /*
-   * 🔴 THE REASON MOVED OUT OF `title` AND INTO SOMEWHERE A READER CAN REACH IT.
-   *
-   * A `title` on a DISABLED button reaches nobody: hover-only, out of the tab order, and a
-   * natively disabled control is removed from the accessibility tree entirely — so the one
-   * sentence saying what is missing was invisible to a keyboard or screen-reader user. That is the
-   * half of row 14 which is not about the press at all.
-   *
-   * ⟶ `Button.disabledReason` renders it in a `role="note"` and switches the control to
-   *   `aria-disabled="true"` — still focusable, still announced, with the click blocked in the
-   *   handler. ⚠️ SO `toBeDisabled()` IS NO LONGER THE RIGHT QUESTION HERE: the control is
-   *   deliberately not natively disabled, and `Button`'s own header says why.
-   *
-   * ⛔ BOTH HALVES ARE STILL ASSERTED, and the sentence is unchanged byte for byte.
+   * THE TWO ACTS THAT CANNOT HAPPEN YET ARE NAMED WITH THEIR REASON, never absent and never a
+   * dead button: the customer is not told before a decision, and that sentence is on the screen.
    */
-  await expect(verdict).toHaveAttribute("aria-disabled", "true");
-  await expect(
-    page.locator(
-      '[data-disabled-reason="Record the adjuster survey + investigation first."]',
-    ),
-  ).toHaveCount(1);
-
-  // ⛔ AND SUBMIT IS GONE, which is the half that really does belong to one status: the
-  // route refuses a second submission, so the control must not exist here. Anchored on the
-  // verdict button rather than on the page, so an empty render cannot satisfy it.
-  await expectNone(
-    page.getByRole("button", { name: "Submit for assessment" }),
-    verdict,
+  await expect(page.getByTestId("claim-act-tell")).toBeDisabled();
+  await expect(page.locator('[data-claim-act-reason="tell"]')).toHaveText(
+    EN.m10WhyTellNeedsDecision,
   );
+
+  // RECORD IT. The note is required: «asked for papers» with no papers named is not a record.
+  await asked.click();
+  const panel = page.getByTestId("claim-act-panel");
+  await expect(panel).toBeVisible();
+  await panel.getByTestId("claim-field-note").fill(
+    "The police report and two repair estimates.",
+  );
+  await panel.getByTestId("claim-act-save").click();
+
+  await expect
+    .poll(() => posted.length)
+    .toBe(1);
+  expect(posted[0]).toMatchObject({
+    note: "The police report and two repair estimates.",
+  });
+
+  // The record is read again and stands on the next state, with ITS next step and ITS act.
+  const next = page.getByTestId("claim-next-step");
+  await expect(next).toHaveAttribute("data-claim-next", "COMPLETE_PAPERS");
+  await expect(next.getByTestId("claim-act-complete")).toBeEnabled();
+  await expect(company.locator('[data-claim-papers-event="ASKED"]')).toContainText(
+    "The police report and two repair estimates.",
+  );
+  /*
+   * ⛔ AND «papers complete» IS OFFERED ONCE, as the next step — not a second time inside the
+   * company card. Scoped to the card, which is on screen.
+   */
+  await expectAbsentWithin(company, (c) => c.getByTestId("claim-act-complete"));
+  // The company may ask AGAIN, so that act stays.
+  await expect(company.getByTestId("claim-act-asked")).toBeEnabled();
 });
 
-test("a claim still in documentation keeps submit and offers both stamps", async ({
+test("no dead end — a decided claim cannot be closed before the customer is told, says why, and offers the telling", async ({
   page,
 }) => {
   await mockAuth(page);
-  await page.route(DETAIL_URL, (route) =>
-    route.fulfill({
-      status: 200,
-      json: {
-        ...CLAIM,
-        status: "DOCUMENTATION_IN_PROGRESS",
-      },
-    }),
+  await page.route(CLAIM_FILE_URL, (route) =>
+    route.fulfill({ status: 200, json: claimFile(decidedClaim()) }),
   );
   await page.goto("/claims/clm-1");
 
-  // NON-VACUITY for the test above: the earlier status is unchanged by this fix, keeping its
-  // submit control and both stamps. Without this, moving `submit` behind a status check could
-  // have removed it everywhere and the first test would still pass.
-  const submit = page.getByRole("button", { name: "Submit for assessment" });
-  await expect(submit).toBeVisible();
-  // Both stamps are offered here and neither is recorded, so both become pressable once the date
-  // is given — the same date gate as the test above, for the same reason.
-  await page.getByLabel("Completion date (adjuster survey / investigation)").fill("2026-11-26");
-  await expect(
-    page.getByRole("button", { name: "Mark survey complete" }),
-  ).toBeEnabled();
-  await expect(
-    page.getByRole("button", { name: "Mark investigation complete" }),
-  ).toBeEnabled();
-  await expectNone(
-    page.getByRole("button", { name: "Record verdict" }),
-    submit,
+  // THE ACT THAT MOVES IT: telling the customer, as the next step, pressable.
+  const next = page.getByTestId("claim-next-step");
+  await expect(next).toHaveAttribute("data-claim-next", "TELL_CUSTOMER");
+  await expect(next.getByTestId("claim-act-tell")).toBeEnabled();
+  // And the record SAYS the customer has not been told of the decision in force.
+  await expect(page.getByTestId("claim-not-told")).toBeVisible();
+
+  /*
+   * CLOSING IS ON THE SCREEN AND WITHHELD, WITH ITS REASON — so the reader is told what is
+   * missing rather than facing a dead button (the old verdict button's `title`, as a sentence a
+   * touch screen can read too).
+   */
+  const close = page.getByTestId("claim-act-close");
+  await expect(close).toBeVisible();
+  await expect(close).toBeDisabled();
+  await expect(page.locator('[data-claim-act-reason="close"]')).toHaveText(
+    EN.m10WhyCloseNeedsTold,
   );
+
+  // The decision is shown as it arrived, and can be CORRECTED — never overwritten.
+  const decided = page.getByTestId("claim-decision");
+  await expect(decided.locator('[data-claim-decision="in-force"]')).toContainText(
+    EN.m10DecisionPartlyApproved,
+  );
+  await expect(decided.getByTestId("claim-act-correct")).toBeEnabled();
+
+  /*
+   * ⛔ AND THE PAPER ACTS ARE GONE, which is the half that really does belong to the states
+   * before a decision: the api refuses them on a decided claim, so the controls must not exist
+   * here. Anchored on the company card rather than on the page, so an empty render cannot
+   * satisfy it.
+   */
+  const company = page.getByTestId("claim-company");
+  await expectAbsentWithin(company, (c) => c.getByTestId("claim-act-asked"));
+  await expectAbsentWithin(company, (c) => c.getByTestId("claim-act-complete"));
 });
 
 test("claims queue screens have no serious/critical accessibility violations @a11y", async ({
@@ -534,14 +588,14 @@ test("claims queue screens have no serious/critical accessibility violations @a1
 }) => {
   await mockAuth(page);
   await page.route(`${QUEUE_URL}**`, (route) =>
-    route.fulfill({ status: 200, json: paged([CLAIM]) }),
+    route.fulfill({ status: 200, json: claimsPage([CLAIM], ONE_AT_THE_COMPANY) }),
   );
-  await page.route(DETAIL_URL, (route) =>
-    route.fulfill({ status: 200, json: CLAIM }),
+  await page.route(CLAIM_FILE_URL, (route) =>
+    route.fulfill({ status: 200, json: claimFile(CLAIM) }),
   );
 
   await page.goto("/claims");
-  await expect(page.getByText("CLM-2026-0007")).toBeVisible();
+  await expect(page.locator("[data-pipeline-row='clm-1']")).toBeVisible();
   const queue = await new AxeBuilder({ page }).analyze();
   expect(
     queue.violations.filter((v) =>
@@ -553,12 +607,18 @@ test("claims queue screens have no serious/critical accessibility violations @a1
   await expect(
     page.getByRole("heading", { name: "Claim CLM-2026-0007" }),
   ).toBeVisible();
-  const detail = await new AxeBuilder({ page }).analyze();
-  expect(
-    detail.violations.filter((v) =>
-      ["serious", "critical"].includes(v.impact ?? ""),
-    ),
-  ).toEqual([]);
+  // ALL THREE TABS — the record is three panes now, and axe reads only the one on screen.
+  for (const tab of ["follow", "papers", "history"]) {
+    await page.locator(`[data-record-tabs] [data-tab="${tab}"]`).click();
+    await expect(page.getByTestId(`claim-tab-${tab}`)).toBeVisible();
+    const detail = await new AxeBuilder({ page }).analyze();
+    expect(
+      detail.violations.filter((v) =>
+        ["serious", "critical"].includes(v.impact ?? ""),
+      ),
+      `the ${tab} tab`,
+    ).toEqual([]);
+  }
 });
 
 /*
@@ -594,8 +654,8 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
   }) => {
     await useTheme(page, theme);
     await mockAuth(page, ["CLAIMS_OFFICER"]);
-    await page.route(DETAIL_URL, (route) =>
-      route.fulfill({ status: 200, json: CLAIM }),
+    await page.route(CLAIM_FILE_URL, (route) =>
+      route.fulfill({ status: 200, json: claimFile(CLAIM) }),
     );
     await page.goto("/claims/clm-1");
     // The anchor is the crumb itself — so the absence below cannot pass against a screen that

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@ibms/db';
+import { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import type { OpenClaimRow } from '../modules/management-reporting/claims-dashboard.config';
 
@@ -94,15 +94,30 @@ export class ClaimsDashboardRepository {
         createdAt: true,
         estimatedLoss: true,
         settlement: { select: { netSettlement: true } },
+        // MODULE 10 item 3 — the amount the COMPANY approved, where a decision is recorded. The old
+        // settlement answers only where that is all there is, exactly as it did before.
+        companyDecisions: {
+          where: { correctedBy: null },
+          orderBy: { recordedAt: 'desc' },
+          take: 1,
+          select: { approvedAmount: true },
+        },
       },
       orderBy: { createdAt: 'asc' },
       take: CLAIMS_DASHBOARD_READ_LIMIT,
     });
-    return rows.map((r) => ({
-      id: r.id,
-      createdAt: r.createdAt,
-      estimatedLoss: r.estimatedLoss,
-      netSettlement: r.settlement?.netSettlement ?? null,
-    }));
+    return rows.map((r) => {
+      const inForce = r.companyDecisions.at(0);
+      return {
+        id: r.id,
+        createdAt: r.createdAt,
+        estimatedLoss: r.estimatedLoss,
+        // What the company decided ANSWERS, even when it approved nothing: a refusal counts zero,
+        // and must not fall through to a settlement recorded before it (the loss-ratio rule).
+        netSettlement: inForce
+          ? (inForce.approvedAmount ?? new Prisma.Decimal(0))
+          : (r.settlement?.netSettlement ?? null),
+      };
+    });
   }
 }

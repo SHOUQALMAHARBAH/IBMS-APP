@@ -1,3 +1,4 @@
+import { LIGHT_CLAIM_STATES } from './claim-follow.config';
 import type { BusinessDayOptions } from '../../common/business-days.util';
 import { Prisma } from '@ibms/db';
 import type { CombinedDutyAct } from '@ibms/db';
@@ -569,9 +570,7 @@ export function adjusterAssessmentAuditSnapshot(row: {
  * `PARTIALLY_APPROVED` / `DECLINED`) or the claim is beyond that, the insurer
  * has responded and any open follow-up alert is resolvable. */
 export const CLAIM_AWAITING_INSURER_STATUSES: readonly ClaimStatus[] = [
-  'REGISTERED',
-  'DOCUMENTATION_IN_PROGRESS',
-  'UNDER_ASSESSMENT',
+  'SENT_TO_COMPANY',
 ];
 
 /** The neutral default follow-up threshold — the Part 3.7 worked example
@@ -800,6 +799,9 @@ export interface SettlementView {
  * null) and the claim status. Pure. */
 export function deriveSettlementView(input: {
   status: string;
+  /** MODULE 10 — the word the claim carried before the light states. An old settled claim reads
+   *  «قرّرت الشركة» now, and its settlement was still PAID: `settled` answers from this. */
+  statusBeforeModule10?: string | null;
   settlement: {
     estimatedLoss: Prisma.Decimal;
     approvedAmount: Prisma.Decimal | null;
@@ -832,7 +834,11 @@ export function deriveSettlementView(input: {
           brokerProcessedPayment: s.brokerProcessedPayment,
         })
       : false,
-    settled: input.status === 'SETTLED' || input.status === 'CLOSED',
+    settled:
+      input.statusBeforeModule10 != null
+        ? input.statusBeforeModule10 === 'SETTLED' ||
+          input.statusBeforeModule10 === 'CLOSED'
+        : input.status === 'SETTLED' || input.status === 'CLOSED',
     clientPaymentConfirmedAt: s.clientPaymentConfirmedAt
       ? s.clientPaymentConfirmedAt.toISOString()
       : null,
@@ -893,12 +899,21 @@ export function settlementAuditSnapshot(row: {
 export const CLAIM_TERMINAL_STATUSES = Object.entries(
   WORKFLOW_TRANSITIONS.Claim,
 )
-  .filter(([, next]) => next.length === 0)
+  .filter(
+    ([status, next]) =>
+      next.length === 0 &&
+      (LIGHT_CLAIM_STATES as readonly string[]).includes(status),
+  )
   .map(([status]) => status as ClaimStatus);
 
-export const CLAIM_OPEN_STATUSES = Object.keys(WORKFLOW_TRANSITIONS.Claim)
-  .map((s) => s as ClaimStatus)
-  .filter((s) => !CLAIM_TERMINAL_STATUSES.includes(s));
+/*
+ * MODULE 10 — «open» is derived over the LIGHT states only. The eight older words are keys of the
+ * transition map with nowhere to go (no claim is in one), and deriving over every key would put
+ * eight empty stages on the strip a claims employee reads all day.
+ */
+export const CLAIM_OPEN_STATUSES = (
+  LIGHT_CLAIM_STATES as readonly ClaimStatus[]
+).filter((s) => !CLAIM_TERMINAL_STATUSES.includes(s));
 
 /** «كل المفتوحين» — the same literal the web's `PIPELINE_ALL_OPEN` carries, because it is a value
  *  on the wire and two spellings would make the default stage fall through to «no filter». */
@@ -915,5 +930,5 @@ export const CLAIM_PIPELINE_PAGE_SIZE = PIPELINE_PAGE_SIZE;
 
 export const CLAIM_STAGE_VALUES = [
   CLAIM_STAGE_ALL_OPEN,
-  ...Object.values(ClaimStatus),
+  ...LIGHT_CLAIM_STATES,
 ] as const;

@@ -80,6 +80,17 @@ export class RecordInsurerAgreementDto {
   @Max(3650)
   quoteResponseDays?: number;
 
+  /**
+   * MODULE 10 item 8 — how many of THIS COMPANY's working days it has to answer a claim, as
+   * agreed with the office. ⛔ Not `quoteResponseDays`, which is for quotations. A change is a
+   * new dated row like every other term; a claim already open keeps the number it began with.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  claimResponseDays?: number;
+
   @IsOptional()
   @IsInt()
   @Min(0)

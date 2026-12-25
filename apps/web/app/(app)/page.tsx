@@ -95,6 +95,10 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
    * blank line in a work queue. Fifth time it has caught a missing word before a reader could.
    */
   claim_open: 'homeWorkClaimOpen',
+  /* MODULE 10 — worded in `module10.ts`, not in `operations.ts`. */
+  claim_decided_customer_not_told: 'm10HomeDecidedNotTold',
+  claim_mine_open: 'm10HomeMyClaims',
+  claim_company_late: 'm10HomeLateClaims',
   complaint_open: 'homeWorkComplaintOpen',
   dsr_open: 'homeWorkDsrOpen',
   policy_awaiting_check: 'homeWorkPolicyAwaitingCheck',
@@ -126,6 +130,9 @@ const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
   needs_assessment_draft: 'homeActNeedsAssessmentDraft',
   customer_missing_consent: 'homeActCustomerMissingConsent',
   claim_open: 'homeActClaimOpen',
+  claim_decided_customer_not_told: 'm10HomeActTell',
+  claim_mine_open: 'm10HomeActMine',
+  claim_company_late: 'm10HomeActLate',
   complaint_open: 'homeActComplaintOpen',
   dsr_open: 'homeActDsrOpen',
   policy_awaiting_check: 'homeActPolicyAwaitingCheck',

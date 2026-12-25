@@ -178,26 +178,41 @@ describe('Claims Dashboard (e2e) — backlog Part E / Process #64', () => {
       },
     });
 
-    // Open claim, no settlement yet -> outstanding value uses estimatedLoss,
+    /*
+     * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223) — THE SAME FIGURES, FROM WHAT THE OFFICE NOW RECORDS.
+     *
+     * The office no longer settles a claim, so this fixture no longer plants settlements to make
+     * its figures. The amount the dashboard reads is the amount THE COMPANY APPROVED, recorded
+     * with its decision — and, for a claim settled before the change, the old settlement row,
+     * which is still counted. Both are here on purpose: one closed claim whose amount comes from
+     * a company decision recorded over HTTP, and one claim whose ONLY amount is a pre-module-10
+     * settlement row, so the fallback is proved rather than assumed.
+     */
+
+    // Open claim, with the company and undecided -> outstanding value uses estimatedLoss,
     // 10 days open -> bucket d0_30.
     await prisma.claim.create({
       data: {
         policyId: policy.id,
         customerId: customer.id,
-        status: 'UNDER_ASSESSMENT',
+        status: 'SENT_TO_COMPANY',
+        sentToCompanyOn: daysAgo(9),
         lossDate: daysAgo(12),
         estimatedLoss: '1000.000',
         createdAt: daysAgo(10),
       },
     });
 
-    // Open claim, SETTLED but not yet CLOSED -> outstanding value uses
-    // netSettlement (4200), 45 days open -> bucket d31_60.
-    const settledOpenClaim = await prisma.claim.create({
+    // 🔴 THE PRE-MODULE-10 CLAIM, planted as the migration left such a row: it was SETTLED, so
+    // it reads «company decided» now, keeps its old word beside it, and carries its settlement
+    // and NO company decision. Still open (not CLOSED) -> outstanding value uses the old
+    // netSettlement (4200), 45 days open -> bucket d31_60. And the loss ratio still counts it.
+    const settledBeforeTheChange = await prisma.claim.create({
       data: {
         policyId: policy.id,
         customerId: customer.id,
-        status: 'SETTLED',
+        status: 'COMPANY_DECIDED',
+        statusBeforeModule10: 'SETTLED',
         lossDate: daysAgo(50),
         estimatedLoss: '5000.000',
         createdAt: daysAgo(45),
@@ -205,7 +220,7 @@ describe('Claims Dashboard (e2e) — backlog Part E / Process #64', () => {
     });
     await prisma.settlement.create({
       data: {
-        claimId: settledOpenClaim.id,
+        claimId: settledBeforeTheChange.id,
         estimatedLoss: '5000.000',
         approvedAmount: '4200.000',
         deductible: '0.000',
@@ -213,41 +228,62 @@ describe('Claims Dashboard (e2e) — backlog Part E / Process #64', () => {
       },
     });
 
-    // Open claim, 100 days open -> bucket d90_plus.
+    // Open claim, the company asked for papers, 100 days open -> bucket d90_plus.
     await prisma.claim.create({
       data: {
         policyId: policy.id,
         customerId: customer.id,
-        status: 'DOCUMENTATION_IN_PROGRESS',
+        status: 'COMPANY_ASKED_FOR_PAPERS',
+        sentToCompanyOn: daysAgo(99),
         lossDate: daysAgo(105),
         estimatedLoss: '300.000',
         createdAt: daysAgo(100),
       },
     });
 
-    // Closed claim, contributes to the loss-ratio breakdown. computeLossRatio
-    // sums every SETTLED/CLOSED claim's net settlement (not just CLOSED), so
-    // this stacks with the SETTLED-open claim above: (20000 + 4200) / 40000
-    // premium -> ratio 0.6050.
+    // Closed claim, contributes to the loss-ratio breakdown — through the LIGHT flow, over
+    // HTTP: the company approved 20,000, the customer was told, the claim was closed. No
+    // settlement row exists for it. It stacks with the old settled claim above:
+    // (20000 + 4200) / 40000 premium -> ratio 0.6050.
     const closedClaim = await prisma.claim.create({
       data: {
         policyId: policy.id,
         customerId: customer.id,
-        status: 'CLOSED',
+        status: 'SENT_TO_COMPANY',
+        sentToCompanyOn: daysAgo(189),
         lossDate: daysAgo(200),
         estimatedLoss: '20000.000',
         createdAt: daysAgo(190),
       },
     });
-    await prisma.settlement.create({
-      data: {
-        claimId: closedClaim.id,
-        estimatedLoss: '20000.000',
+    await request(app.getHttpServer())
+      .post(`/claims/${closedClaim.id}/company-decisions`)
+      .set(bearer(claims.accessToken))
+      .send({
+        decision: 'APPROVED',
+        decidedOn: daysAgo(150).toISOString().slice(0, 10),
         approvedAmount: '20000.000',
-        deductible: '0.000',
-        netSettlement: '20000.000',
-      },
-    });
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/claims/${closedClaim.id}/customer-notices`)
+      .set(bearer(claims.accessToken))
+      .send({
+        toldAt: daysAgo(140).toISOString(),
+        channel: 'PHONE',
+        whatWasTold: 'The company approved the claim in full.',
+      })
+      .expect(201);
+    const closed = await request(app.getHttpServer())
+      .post(`/claims/${closedClaim.id}/closure`)
+      .set(bearer(claims.accessToken))
+      .send({})
+      .expect(201);
+    expect((closed.body as { status: string }).status).toBe('CLOSED');
+    // The amount really did come from the decision: this claim has no settlement at all.
+    expect(
+      await prisma.settlement.count({ where: { claimId: closedClaim.id } }),
+    ).toBe(0);
 
     const res = (
       await request(app.getHttpServer())

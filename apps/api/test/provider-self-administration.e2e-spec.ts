@@ -423,7 +423,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // application pair and the cover note pair, demo offices only.
     // ⚠️ 249 -> 256 ON 2026-12-24 (module 19 part 1): the seven codes of an insurance company.
     // They are scoped INSURANCE_COMPANY — the platform operator holds none of them either.
-    expect(total).toBe(256);
+    // ⚠️ 256 -> 262 ON 2026-12-25 (module 10): six codes for following a claim.
+    expect(total).toBe(262);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

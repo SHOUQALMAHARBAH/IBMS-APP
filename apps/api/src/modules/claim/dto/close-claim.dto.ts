@@ -1,4 +1,4 @@
-import { IsISO8601, IsOptional } from 'class-validator';
+import { IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /**
  * Process 29 — formal claim closure.
@@ -17,4 +17,11 @@ export class CloseClaimDto {
   @IsOptional()
   @IsISO8601()
   clientPaymentConfirmedAt?: string;
+
+  /** MODULE 10 — why a claim is closed before the customer was told of a decision. Ten
+   *  characters, checked by the service so the refusal has a name. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  reason?: string;
 }

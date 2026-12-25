@@ -467,6 +467,13 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurance-application.manage': 'يسجّل طلب التأمين وردّ الشركة ويُصدر كتابَي القبول والاعتذار',
   'cover-note.read': 'يقرأ مذكرات التغطية',
   'cover-note.manage': 'يسجّل مذكرة التغطية ويرفع ملفها',
+  // MODULE 10 (2026-12-25) — six codes for following a claim; the engineer's words, §٦٠.
+  'claim.decision.record': 'يسجّل قرار الشركة على المطالبة كما وصل',
+  'claim.customer.inform': 'يسجّل تبليغ العميل بقرار الشركة على مطالبته',
+  'claim.reassign': 'ينقل المطالبة إلى موظف مسؤول آخر',
+  'claim.medical-document.read': 'يفتح التقرير الطبي المرفق بالمطالبة',
+  'claim.required-papers.manage': 'يعدّل قائمة الأوراق المطلوبة للمطالبة',
+  'claim.adjuster.record': 'يسجّل مسوّي الخسائر على المطالبة',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

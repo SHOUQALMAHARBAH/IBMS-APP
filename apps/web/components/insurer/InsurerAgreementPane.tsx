@@ -91,6 +91,7 @@ interface Draft {
   remittanceBasis: string;
   maxClientCreditDays: string;
   quoteResponseDays: string;
+  claimResponseDays: string;
   commissionPaymentDays: string;
   commissionSettlementCycle: string;
   changeNote: string;
@@ -106,6 +107,7 @@ const EMPTY_DRAFT: Draft = {
   remittanceBasis: '',
   maxClientCreditDays: '',
   quoteResponseDays: '',
+  claimResponseDays: '',
   commissionPaymentDays: '',
   commissionSettlementCycle: '',
   changeNote: '',
@@ -129,6 +131,7 @@ function draftFrom(version: InsurerAgreementVersion | null): Draft {
     remittanceBasis: version.remittanceBasis ?? '',
     maxClientCreditDays: n(version.maxClientCreditDays),
     quoteResponseDays: n(version.quoteResponseDays),
+    claimResponseDays: n(version.claimResponseDays ?? null),
     commissionPaymentDays: n(version.commissionPaymentDays),
     commissionSettlementCycle: version.commissionSettlementCycle ?? '',
     changeNote: '',
@@ -140,6 +143,7 @@ const DAY_FIELDS = [
   'maxClientCreditDays',
   'quoteResponseDays',
   'commissionPaymentDays',
+  'claimResponseDays',
 ] as const;
 
 function payloadFrom(draft: Draft): RecordInsurerAgreementInput {
@@ -305,6 +309,10 @@ export function InsurerAgreementPane({
     {
       term: t('insAgrQuoteResponseLabel'),
       value: days(v.quoteResponseDays, 'insAgrWorkingDays'),
+    },
+    {
+      term: t('m10AgrClaimResponseLabel'),
+      value: days(v.claimResponseDays ?? null, 'insAgrWorkingDays'),
     },
     {
       term: t('insAgrCommissionPaymentLabel'),
@@ -779,6 +787,7 @@ export function InsurerAgreementPane({
               remittanceBasis: t('insAgrRemittanceBasisLabel'),
               maxClientCreditDays: t('insAgrMaxCreditLabel'),
               quoteResponseDays: t('insAgrQuoteResponseLabel'),
+              claimResponseDays: t('m10AgrClaimResponseLabel'),
               commissionPaymentDays: t('insAgrCommissionPaymentLabel'),
               commissionSettlementCycle: t('insAgrSettlementCycleLabel'),
               changeNote: t('insAgrChangeNoteLabel'),
@@ -828,6 +837,11 @@ export function InsurerAgreementPane({
               'quoteResponseDays',
               'insAgrQuoteResponseLabel',
               t('insAgrQuoteResponseHint'),
+            )}
+            {dayBox(
+              'claimResponseDays',
+              'm10AgrClaimResponseLabel',
+              t('m10AgrClaimResponseHint'),
             )}
             {dayBox('commissionPaymentDays', 'insAgrCommissionPaymentLabel')}
             <Field

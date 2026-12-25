@@ -262,7 +262,9 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # existing. ⚠️ The fall is therefore a SIDE EFFECT of the repair, which is the only kind of
 # ratchet movement worth having -- `check:silent-disabled-buttons` is what holds the defect at
 # zero, and this figure is what says the controls went away rather than being re-styled.
-SCREEN_BUDGET = 160
+# 160 → 156 on 2026-12-25 (module 10): `ClaimCard`'s last four raw controls went with the card;
+# the claim record that replaced it uses `Button` throughout.
+SCREEN_BUDGET = 156
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

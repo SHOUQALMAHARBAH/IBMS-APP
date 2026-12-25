@@ -1,26 +1,53 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import type { Claim } from "../lib/claim/claim-api";
-import { expectNone } from "./support/anchored";
+import {
+  anchoredAttributes,
+  anchoredTexts,
+  expectAbsentWithin,
+} from "./support/anchored";
+import {
+  CLAIM_FILE_URL,
+  claimFile,
+  decidedClaim,
+  followFacts,
+  lightClaim,
+  sentClaim,
+} from "./fixtures/claim-file";
+import { MODULE10 } from "../lib/i18n/translations/module10";
 
 /**
- * THE COMBINED-DUTY ACT ON A CLAIM SETTLEMENT — Part 4 step 5.
+ * A SETTLEMENT RECORDED BEFORE MODULE 10 IS SHOWN, READ-ONLY — AND NOTHING ELSE ABOUT SETTLING
+ * OR ASSESSING A CLAIM IS ON THE RECORD («قرارات ٩ تشرين الأول» رقم ٤٣).
  *
- * `Settlement_maker_checker_distinct` requires that whoever records a settlement is not whoever gives
- * the mandatory second approval, and that second approval exists at all **because this is where a
- * claim payment leaves the office**.
+ * ## WHAT THIS FILE WAS, AND WHY ITS FIVE TESTS ARE REPLACED RATHER THAN REPAIRED
  *
- * `ClaimCard.tsx` prints ` · second-approved` once an approver exists, and **that claim is only true
- * of a two-person approval** — the same half-truth the commission override had. Equal
- * `approvedByUserId` and `secondApproverUserId` are visible only to somebody who compares two uuids.
+ * It proved the settlement FORM and its summary line on `ClaimCard`:
  *
- * ## Its own spec, rather than `rfq.spec.ts`
+ *   1. «shows that one person both recorded a settlement and second-approved it»
+ *   2. «prints second-approved and declares nothing when the two approvals are two people»
+ *   3. «the settlement amount a customer BEARS is labelled «مبلغ التحمّل», on the input itself»
+ *   4. «decision 172 — a refused settlement amount shows her sentence under that field»
+ *   5. «decision 176 — both settlement amounts refused: the line, both sentences, focus on the first»
  *
- * That file's claims fixture is a stateful mock with no seeding path: a claim exists only after a POST
- * walks the flow, and its ids are generated. Adding a seed to a 3000-line mock to reach one render is
- * more risk than a focused spec with a typed fixture — and the fixture below is TYPED for the reason
- * the fourth "This page couldn't load" taught: a mock whose shape differs from the endpoint's crashes
- * the component instead of failing an assertion.
+ * ⛔ THE BEHAVIOUR ALL FIVE DESCRIBE WAS REMOVED BY «قرارات ٩ تشرين الأول» رقم ٤٣: «المطالبات مش شغل الوسيط». The
+ * office does not record, approve or second-approve a settlement any more; `ClaimCard.tsx` is
+ * deleted and there is no settlement input for a label, a refusal sentence or a focus rule to be
+ * about. A test of a form that does not exist cannot be kept green honestly, and it is not
+ * skipped.
+ *
+ * ## WHAT REPLACES THEM
+ *
+ * The two things that ARE true of settlements now, and that a regression would break silently:
+ *
+ *   (a) a claim that carries a settlement from before the change still SHOWS it — on the history
+ *       tab, under its own heading, read-only, with no control of any kind inside it. Hiding it
+ *       would read as the record having been rewritten.
+ *   (b) no settlement or assessment CONTROL exists anywhere on the record, in any of its three
+ *       tabs, for the roles that used to hold those codes — a leftover «Record settlement» button
+ *       would post to a route that now answers a named refusal.
+ *
+ * The file keeps its name so the history of what stood here stays findable.
  */
 
 const ME_BASE = {
@@ -48,79 +75,17 @@ async function mockAuth(page: Page, roles: string[], languagePreference: "AR" | 
   );
 }
 
-/**
- * Copied VERBATIM from `part-g-core-screens.spec.ts`, then adjusted to a SETTLED claim.
- *
- * My first attempt authored one from memory and the type rejected four invented fields — which is the
- * annotation working, and the reason not to author fixtures at all when a verified one exists.
- */
-const CLAIM: Claim = {
-  id: "clm-1",
-  discard: null,
-  policyId: "pol-1",
-  customerId: "cust-1",
-  customerLegalName: "Acme Trading Co",
-  policyNumber: "POL-2026-0451",
-  insuranceLine: "Property All Risks",
-  claimNumber: "CLM-2026-0007",
-  insurerClaimReference: "UN-77120",
-  status: "UNDER_ASSESSMENT",
-  lossDate: "2026-09-05",
-  lossLocation: "عمّان — المنطقة الصناعية",
-  causeOfLoss: "Water damage following a burst riser",
-    causeOfLossCode: null,
-  estimatedLoss: "48000.000",
-  isThirdPartyInvolved: false,
-  isLargeClaim: false,
-  classification: "HIGHLY_CONFIDENTIAL",
-  followUpAlertThresholdDays: 7,
-  thirdParty: null,
-  adjuster: {
-    name: "Rami Haddad",
-    firm: "Levant Loss Adjusters",
-    assignedAt: "2026-09-06T08:00:00.000Z",
-    surveyCompletedAt: "2026-09-08T08:00:00.000Z",
-    investigationCompletedAt: null,
-  },
-  coverage: {
-    scheduleId: "sch-1",
-    effectiveFrom: "2026-10-01T00:00:00.000Z",
-    effectiveTo: null,
-  },
-  coverageResolvedAtLossDate: true,
-  documents: [],
-  documentChecklist: [],
-  documentationComplete: false,
-  missingMandatoryDocuments: [],
-  assessment: {
-    surveyCompletedAt: "2026-09-08T08:00:00.000Z",
-    investigationCompletedAt: null,
-    adjusterWorkComplete: false,
-    readyForAssessment: false,
-    outcome: null,
-  },
-  followUp: {
-    followUpAlerts: [],
-    followUpAlertOpen: false,
-    followUpAlertThresholdDays: 7,
-    awaitingInsurerResponse: true,
-    awaitingInsurerSince: "2026-09-08T08:00:00.000Z",
-  },
-  settlement: null,
-  closedAt: null,
-  statusHistory: [],
-  // MESSAGE 66 §4 — «في هذه المرحلة منذ», computed by the server. An empty trail means the
-  // claim has not moved, so the figure is its age; this fixture does not assert on it.
-  daysInStage: 0,
-  createdAt: "2026-09-05T10:00:00.000Z",
-  updatedAt: "2026-09-08T10:00:00.000Z",
-};
+const AR = MODULE10.AR;
+const EN = MODULE10.EN;
 
-/** A SETTLED claim whose two approvals are TWO PEOPLE — the ordinary case, derived from the fixture
- *  above so only the settlement differs. */
-const TWO_PERSON: Claim = {
-  ...CLAIM,
-  status: "SETTLED",
+/**
+ * A claim CLOSED before the change, carrying the settlement that was recorded on it — the four
+ * distinct figures, two approvers. `statusBeforeModule10` is what the migration kept of the old
+ * word.
+ */
+const OLD_SETTLED: Claim = lightClaim({
+  status: "CLOSED",
+  closedAt: "2026-10-02T09:00:00.000Z",
   settlement: {
     estimatedLoss: "42000.000",
     approvedAmount: "38000.000",
@@ -132,243 +97,194 @@ const TWO_PERSON: Claim = {
     combinedDutyAct: null,
     secondApproverRequired: true,
     settled: true,
-    clientPaymentConfirmedAt: null,
+    clientPaymentConfirmedAt: "2026-10-01T09:00:00.000Z",
   },
-};
-
-/** The SAME person recorded it and gave the second approval, with the reason they gave. */
-const SELF_APPROVED: Claim = {
-  ...TWO_PERSON,
-  settlement: {
-    ...TWO_PERSON.settlement!,
-    secondApproverUserId: "user-1",
-    combinedDutyAct: {
-      id: "cda-set-1",
-      at: "2026-09-20T00:00:00.000Z",
-      actorUserId: "user-1",
-      reason:
-        "Claims officer covering alone; insurer had already remitted the agreed amount.",
-      pair: "Settlement_maker_checker_distinct",
-      roles: ["CLAIMS_OFFICER"],
-      hatAmbiguous: false,
+  statusHistory: [
+    {
+      fromStatus: "APPROVED",
+      toStatus: "SETTLED",
+      changedByUserId: "user-1",
+      changedByName: "Lina Haddad",
+      changedAt: "2026-09-28T09:00:00.000Z",
     },
-  },
-};
+    {
+      fromStatus: "SETTLED",
+      toStatus: "CLOSED",
+      changedByUserId: "user-1",
+      changedByName: "Lina Haddad",
+      changedAt: "2026-10-02T09:00:00.000Z",
+    },
+  ],
+  follow: followFacts({
+    statusBeforeModule10: "SETTLED",
+    sentToCompanyOn: null,
+    nextStep: null,
+  }),
+});
 
-/**
- * `/claims/:id` returns ONE claim, not a list.
- *
- * My first version answered `**\/claims**` with an array, which matched this path and handed the page
- * an array where it expected an object — Chrome's own "This page couldn't load" again, on the same day
- * as two others. The lesson is narrower than "type your fixtures": **match the exact path, because a
- * wildcard that also catches a detail route answers it with the list shape.**
- */
-async function mockClaim(page: Page, claim: Claim) {
-  await page.route("http://localhost:4000/claims/clm-1", (route) =>
-    route.fulfill({ status: 200, json: claim }),
+async function mockFile(page: Page, claim: Claim) {
+  // The exact path: a wildcard that also caught another route would answer it with this shape.
+  await page.route(CLAIM_FILE_URL, (route) =>
+    route.fulfill({ status: 200, json: claimFile(claim) }),
   );
 }
 
-test("shows that one person both recorded a settlement and second-approved it", async ({
+async function openTab(page: Page, key: "follow" | "papers" | "history"): Promise<Locator> {
+  await page.locator(`[data-record-tabs] [data-tab="${key}"]`).click();
+  const pane = page.getByTestId(`claim-tab-${key}`);
+  await expect(pane).toBeVisible();
+  return pane;
+}
+
+/** Anything a reader could type into or press. */
+const ANY_CONTROL = "input, textarea, select, button, [role='button'], [contenteditable='true']";
+
+test("a settlement recorded before the change is shown on the history tab, read-only, with no input", async ({
   page,
 }) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"]);
-  await mockClaim(page, SELF_APPROVED);
+  await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
+  await mockFile(page, OLD_SETTLED);
   await page.goto("/claims/clm-1");
 
-  const declared = page.getByTestId("combined-duty-settlement-clm-1");
-  await expect(declared).toContainText("CLAIMS_OFFICER");
-  await expect(declared).toContainText("Claims officer covering alone");
-  // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
-  await expect(declared).toHaveAttribute(
-    "data-combined-duty-pair",
-    "Settlement_maker_checker_distinct",
-  );
-});
+  const history = await openTab(page, "history");
+  const old = history.getByTestId("claim-old-settlement");
+  await expect(old).toBeVisible();
 
-test("prints second-approved and declares nothing when the two approvals are two people", async ({
-  page,
-}) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"]);
-  await mockClaim(page, TWO_PERSON);
-  await page.goto("/claims/clm-1");
+  // UNDER ITS OWN HEADING, which says WHEN it was recorded — and the note says why it is only read.
+  await expect(old.getByRole("heading")).toHaveText(AR.m10SecOldSettlement);
+  await expect(old).toContainText(AR.m10OldSettlementNote);
 
-  // The POSITIVE claim is the anchor and it is the point: the card asserts ` · second-approved`, which
-  // is only true of a two-person approval. Asserting silence alone would pass on a card that had
-  // quietly stopped printing anything.
-  await expect(page.getByText("second-approved")).toBeVisible();
-  await expect(
-    page.getByTestId("combined-duty-settlement-clm-1"),
-  ).toHaveCount(0);
-});
-
-/**
- * A claim APPROVED and not yet settled, so the settlement FORM renders rather than the summary
- * sentence. Derived from `CLAIM` so only the status differs.
- */
-const AWAITING_SETTLEMENT: Claim = { ...CLAIM, status: "APPROVED", settlement: null };
-
-test("the settlement amount a customer BEARS is labelled «مبلغ التحمّل», on the input itself", async ({
-  page,
-}) => {
   /*
-   * MESSAGE 28 ITEM 1. `poldDeductible` shipped as «الخصم» -- *a discount* -- and `ClaimCard`
-   * renders it as the `<label>` of this input. So a claims officer read "discount" over a box and
-   * typed into it an amount that is CHARGED to the customer: the opposite direction of money.
-   *
-   * ## MESSAGE 34 §3.4 REFINED IT: the INPUT takes «مبلغ التحمّل», the summary line keeps «التحمّل»
-   *
-   * The owner's ruling, confirmed 2026-11-10. The input is a box an amount is typed into, so it is
-   * named for the amount; the summary sentence is naming the concept. **And it settles the
-   * structural question message 28 raised and deliberately left open** -- `poldDeductible` and
-   * `claimDeductibleShort` carried one identical Arabic string between two keys, agreeing only by
-   * convention. They now differ in BOTH languages, so there is nothing left to keep in step.
-   *
-   * ## Why the assertion is on the CONTROL and not on the page's text
-   *
-   * The same card renders `claimDeductibleShort` 38 lines above, in the summary sentence of an
-   * ALREADY-settled claim. A text assertion would pass on either one, so it would not distinguish
-   * the label from the sentence, and the label is the half that was wrong. `toHaveAccessibleName`
-   * resolves what a screen reader announces FOR THIS INPUT, which is exactly the claim being made.
-   * It is also why the refinement is safe: «التحمّل» is a SUBSTRING of «مبلغ التحمّل», so a text
-   * assertion could not have told the two labels apart at all.
-   *
-   * ⚠️ IT USED TO ASSERT THE PLACEHOLDER IN THE SAME BREATH, «because an accessible name proves
-   * what the control is CALLED and not which control it is». The reasoning is right and the
-   * EVIDENCE is gone: walk pattern ن٥ removed every numeric placeholder in the product, because
-   * grey text inside a box reads as the value — «193712.000» was read as a filled figure and an
-   * issued policy compared against it.
-   *
-   * ⟶ The `id` is what pins the label to THIS control and it always was: `#stl-ded-clm-1` cannot
-   *   be the approved-amount field, and the assertion below is already made against that id. ⛔ So
-   *   nothing is lost and no weaker substitute is invented.
+   * THE THREE FIGURES, each beside its own shipped label, in Western digits. Read as term/value
+   * PAIRS rather than as page text, so «the approved amount» cannot be satisfied by the net.
+   */
+  const rows = old.locator("dl > div");
+  // The count is the auto-waiting step: three rows, each one term and one value.
+  await expect(rows).toHaveCount(3);
+  await expect(rows.locator("dt")).toHaveCount(3);
+  await expect(rows.locator("dd")).toHaveCount(3);
+  const terms = await anchoredTexts(rows.locator("dt"));
+  const values = await anchoredTexts(rows.locator("dd"));
+  const pairs = terms.map((term, i) => [term.trim(), values[i].trim()]);
+  expect(pairs).toEqual([
+    ["المبلغ المعتمد", "JOD 38,000.000"],
+    ["التحمّل", "JOD 1,000.000"],
+    ["الصافي", "JOD 37,000.000"],
+  ]);
+
+  // ⛔ READ-ONLY MEANS NO CONTROL OF ANY KIND INSIDE IT — not a disabled one, none.
+  await expectAbsentWithin(old, (o) => o.locator(ANY_CONTROL));
+
+  // And the trail keeps the OLD word: the claim reads «مسوّاة» in its history and as its state
+  // before the change, which is the only place that word may still appear.
+  const trail = history.getByTestId("claim-status-history");
+  await expect(trail).toContainText("مسوّاة");
+});
+
+test("a claim with no earlier settlement shows no settlement block at all", async ({ page }) => {
+  /*
+   * NON-VACUITY for the test above, and its own claim: the block is evidence of something that
+   * happened, so a claim on which it did not happen must not carry an empty one.
    */
   await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
-  await mockClaim(page, AWAITING_SETTLEMENT);
+  await mockFile(page, decidedClaim());
   await page.goto("/claims/clm-1");
 
-  const deductibleInput = page.locator("#stl-ded-clm-1");
-  await expect(deductibleInput).toBeVisible();
-  /* ⛔ AND NO PLACEHOLDER AT ALL — walk pattern ن٥, asserted rather than merely unasked. */
-  await expect(deductibleInput).not.toHaveAttribute("placeholder", /.+/);
-  await expect(deductibleInput).toHaveAccessibleName("مبلغ التحمّل");
-
-  // The approved-amount input beside it keeps its own distinct name, so this is one label per
-  // control rather than one word landing on both.
-  await expect(page.locator("#stl-appr-clm-1")).toHaveAccessibleName("المبلغ المعتمد");
+  const history = await openTab(page, "history");
+  await expect(history.getByTestId("claim-status-history")).toBeVisible();
+  await expectAbsentWithin(history, (h) => h.getByTestId("claim-old-settlement"));
 });
-
 
 /*
- * ═══════════════════════════════════════════════════════════════════════════════════════════════
- * OWNER DECISIONS 172 AND 176 ON THE SETTLEMENT FORM — message 62 §2's fourth priority group.
+ * (b) — NO SETTLEMENT OR ASSESSMENT CONTROL, ANYWHERE ON THE RECORD.
  *
- * THIS IS THE LARGEST SUM IN THE PRODUCT A BROKER TYPES, and before this a figure with four decimal
- * places printed `approvedAmount must be a decimal string with at most 3 decimal places (fils
- * precision)` beside it: our own column name, in English, with a parenthetical written for a
- * developer. Her #10 is the owner's own worked example of exactly this.
+ * ⚠️ DRIVEN AS THE TWO ROLES THAT HELD THOSE CODES. `claim.assess` and `claim.settle.approve` are
+ * still in the seeded grid (measured in `fixtures/role-permissions.ts`: CLAIMS_OFFICER holds both,
+ * BRANCH_DEPARTMENT_MANAGER the second), so «the reader lacks the permission» cannot be why the
+ * controls are absent — the screen does not offer them to anybody.
  *
- * ⚠️ The refusal route is registered AFTER `mockClaim`, so it takes precedence for the POST while
- * the helper still serves the claim read the card is built from.
+ * ⚠️ AND ON THREE STATES, because the old card chose its controls BY STATUS: a claim with the
+ * company (where assessment used to sit), a decided claim (where settlement used to sit), and a
+ * claim closed with an old settlement on it (where the summary line used to sit).
  */
-test("decision 172 — a refused settlement amount shows her sentence under that field", async ({
+const NO_SUCH_CONTROL: { name: string; claim: Claim }[] = [
+  { name: "a claim with the company", claim: sentClaim() },
+  { name: "a claim the company decided", claim: decidedClaim() },
+  { name: "a claim closed with an old settlement", claim: OLD_SETTLED },
+];
+
+/** The old card's control names, in both languages — every one a BUTTON's accessible name. */
+const OLD_CONTROL_NAMES =
+  /settle|settlement|assess|verdict|survey|investigation|second.approv|register|submit for|تسوية|التقييم|تقييم|المعاينة|التحقيق|اعتماد ثان|تسجيل المطالبة لدى/i;
+
+for (const { name, claim } of NO_SUCH_CONTROL) {
+  for (const language of ["AR", "EN"] as const) {
+    test(`no settlement or assessment control exists on ${name}, in any tab (${language})`, async ({
+      page,
+    }) => {
+      await mockAuth(page, ["CLAIMS_OFFICER", "BRANCH_DEPARTMENT_MANAGER"], language);
+      await mockFile(page, claim);
+      await page.goto("/claims/clm-1");
+
+      for (const key of ["follow", "papers", "history"] as const) {
+        const pane = await openTab(page, key);
+        // The old form's own inputs, by the ids it gave them.
+        await expectAbsentWithin(pane, (p) => p.locator('[id^="stl-"]'));
+        // The old combined-duty declaration under the settlement summary.
+        await expectAbsentWithin(pane, (p) =>
+          p.locator('[data-testid^="combined-duty-settlement-"]'),
+        );
+        // And no button, in either language, that names one of the acts the office stopped doing.
+        await expectAbsentWithin(pane, (p) =>
+          p.getByRole("button", { name: OLD_CONTROL_NAMES }),
+        );
+      }
+
+      /*
+       * ⚠️ NON-VACUITY, IN THE SAME RENDER: the pane DOES carry buttons, so the absences above
+       * were not satisfied by a screen with no controls at all. «Pass to another employee» is on
+       * the follow tab in every state, for every reader.
+       */
+      const follow = await openTab(page, "follow");
+      await expect(follow.getByTestId("claim-act-reassign")).toHaveText(
+        MODULE10[language].m10ActReassign,
+      );
+    });
+  }
+}
+
+test("the company's decision is recorded AS IT ARRIVED — an amount and a reason, and nothing the office approves", async ({
   page,
 }) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
-  await mockClaim(page, AWAITING_SETTLEMENT);
-  await page.route("**/claims/clm-1/settlement", (route) =>
-    route.fulfill({
-      status: 400,
-      json: {
-        statusCode: 400,
-        // Still the English array — three things depend on that shape and none is a reader.
-        message: [
-          "approvedAmount must be a decimal string with at most 3 decimal places (fils precision)",
-        ],
-        error: "Bad Request",
-        code: "VALIDATION_FAILED",
-        fields: [{ field: "approvedAmount", rule: "isMoneyString" }],
-      },
-    }),
-  );
-
-  await page.goto("/claims/clm-1");
-  await page.locator("#stl-appr-clm-1").fill("17500.5000");
-  await page.locator("#stl-ded-clm-1").fill("2500.000");
-  await page.getByRole("button", { name: "تسجيل التسوية" }).click();
-
-  // HER #10, byte for byte, UNDER the box the figure was typed into.
-  const underField = page.locator('[data-field-error="stl-appr-clm-1-error"]');
-  await expect(underField).toHaveText(
-    "المبلغ المعتمد مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
-  );
-
-  // AND THE WIRING IS REAL, NOT MERELY ADJACENT.
-  await expect(page.locator("#stl-appr-clm-1")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#stl-appr-clm-1")).toHaveAttribute(
-    "aria-describedby",
-    "stl-appr-clm-1-error",
-  );
-  // ⛔ AND THE DEDUCTIBLE BESIDE IT IS NOT MARKED — the server did not name it.
-  await expect(page.locator("#stl-ded-clm-1")).toHaveAttribute("aria-invalid", "false");
-
-  // ⛔ AND NEITHER OUR COLUMN NAME NOR THE DEVELOPER'S PARENTHETICAL IS ON THE SCREEN.
-  await expectNone(page.getByText("approvedAmount", { exact: false }), underField);
-  await expectNone(page.getByText("fils precision", { exact: false }), underField);
-});
-
-test("decision 176 — both settlement amounts refused: the line, both sentences, focus on the first", async ({
-  page,
-}) => {
-  await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
-  await mockClaim(page, AWAITING_SETTLEMENT);
-  await page.route("**/claims/clm-1/settlement", (route) =>
-    route.fulfill({
-      status: 400,
-      json: {
-        statusCode: 400,
-        message: [
-          "approvedAmount must be a decimal string with at most 3 decimal places",
-          "deductible must be a decimal string with at most 3 decimal places",
-        ],
-        error: "Bad Request",
-        code: "VALIDATION_FAILED",
-        fields: [
-          { field: "approvedAmount", rule: "isMoneyString" },
-          { field: "deductible", rule: "isMoneyString" },
-        ],
-      },
-    }),
-  );
-
-  await page.goto("/claims/clm-1");
-  await page.locator("#stl-appr-clm-1").fill("17500.5000");
-  await page.locator("#stl-ded-clm-1").fill("2500.5000");
-  await page.getByRole("button", { name: "تسجيل التسوية" }).click();
-
-  // 1 — HER LINE, above the form.
-  await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
-
   /*
-   * 2 — AND EACH BOX NAMES ITSELF. One rule, two sentences, because «{الخانة}» is filled from each
-   * input's OWN label — «المبلغ المعتمد» and «مبلغ التحمّل», the two the message-34 ruling separated.
-   * A single-field test cannot show that.
+   * WHAT STANDS WHERE THE SETTLEMENT FORM STOOD. The one sum a broker still types on a claim is
+   * the amount THE COMPANY approved, and the panel that takes it has exactly the company's own
+   * facts in it: its decision, its date, its amount, its reason, its paper. ⛔ No deductible, no
+   * net figure, no second approver and no «broker processed the payment» box — those were the
+   * office's settlement, which it no longer performs.
    */
-  const appr = page.locator('[data-field-error="stl-appr-clm-1-error"]');
-  const ded = page.locator('[data-field-error="stl-ded-clm-1-error"]');
-  await expect(appr).toHaveText(
-    "المبلغ المعتمد مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
+  await mockAuth(page, ["CLAIMS_OFFICER"], "EN");
+  await mockFile(page, sentClaim());
+  await page.goto("/claims/clm-1");
+
+  await page.getByTestId("claim-next-step").getByTestId("claim-act-decision").click();
+  const panel = page.getByTestId("claim-act-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("heading", { name: EN.m10ActDecision })).toBeVisible();
+
+  const fields = await anchoredAttributes(
+    panel.locator("[data-testid^='claim-field-']"),
+    "data-testid",
   );
-  await expect(ded).toHaveText(
-    "مبلغ التحمّل مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
-  );
+  expect(fields).toEqual([
+    "claim-field-decision",
+    "claim-field-decidedOn",
+    "claim-field-approvedAmount",
+    "claim-field-companyReason",
+    "claim-field-file",
+  ]);
 
-  // 3 — AND BOTH ARE MARKED.
-  await expect(page.locator("#stl-appr-clm-1")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#stl-ded-clm-1")).toHaveAttribute("aria-invalid", "true");
-
-  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, the approved amount.
-  await expect(page.locator("#stl-appr-clm-1")).toBeFocused();
-
-  await expectNone(page.getByText("decimal string", { exact: false }), appr);
+  // A REFUSAL has no amount: the box goes, rather than taking a zero nobody approved.
+  await panel.getByTestId("claim-field-decision").selectOption("REFUSED");
+  await expectAbsentWithin(panel, (p) => p.getByTestId("claim-field-approvedAmount"));
 });

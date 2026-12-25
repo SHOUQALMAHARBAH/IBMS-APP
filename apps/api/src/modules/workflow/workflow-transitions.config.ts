@@ -215,16 +215,36 @@ export const WORKFLOW_TRANSITIONS: {
   // nothing to settle would be a fake row. APPROVED/PARTIALLY_APPROVED do
   // pass through SETTLED, matching the "four distinct figures" rule in the
   // same file.
+  /*
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — THE LIGHT STATES. The office follows a claim; it does not
+   * assess, approve or settle one.
+   *
+   *   reported → sent to the company ⇄ company asked for papers → company decided ⇄ customer told → closed
+   *
+   * TWO LOOPS, both real: a claim returns to «sent to the company» when the papers it was asked
+   * for are complete, and to «company decided» when a decision is corrected after the customer
+   * was told (he has to be told again). A claim not yet decided may be closed with a written
+   * reason — a customer withdraws one. A DECIDED claim closes only after the customer is told.
+   *
+   * ⛔ THE EIGHT OLDER WORDS LEAD NOWHERE AND NO CLAIM IS IN ONE. The migration mapped every
+   * row; they stay keys of this map because the enum keeps them for the status history, and an
+   * empty list is what makes a row somehow left on one unable to move by any route.
+   */
   Claim: {
-    NOTIFIED: ['REGISTERED'],
-    REGISTERED: ['DOCUMENTATION_IN_PROGRESS'],
-    DOCUMENTATION_IN_PROGRESS: ['UNDER_ASSESSMENT'],
-    UNDER_ASSESSMENT: ['APPROVED', 'PARTIALLY_APPROVED', 'DECLINED'],
-    APPROVED: ['SETTLED'],
-    PARTIALLY_APPROVED: ['SETTLED'],
-    DECLINED: ['CLOSED'],
-    SETTLED: ['CLOSED'],
+    REPORTED: ['SENT_TO_COMPANY', 'CLOSED'],
+    SENT_TO_COMPANY: ['COMPANY_ASKED_FOR_PAPERS', 'COMPANY_DECIDED', 'CLOSED'],
+    COMPANY_ASKED_FOR_PAPERS: ['SENT_TO_COMPANY', 'COMPANY_DECIDED', 'CLOSED'],
+    COMPANY_DECIDED: ['CUSTOMER_TOLD'],
+    CUSTOMER_TOLD: ['COMPANY_DECIDED', 'CLOSED'],
     CLOSED: [],
+    NOTIFIED: [],
+    REGISTERED: [],
+    DOCUMENTATION_IN_PROGRESS: [],
+    UNDER_ASSESSMENT: [],
+    APPROVED: [],
+    PARTIALLY_APPROVED: [],
+    DECLINED: [],
+    SETTLED: [],
   },
 
   // ibms-brain/meta/context/claims-lifecycle.md "The shapes" reads, literally:

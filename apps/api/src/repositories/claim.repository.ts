@@ -12,6 +12,7 @@ import type {
   ThirdPartyClaimant,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
 /** Process 27 — the pre-verdict statuses in which a claim is awaiting an
  * insurer response (the follow-up sweep's candidate set). Kept here rather
@@ -21,9 +22,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * stay in sync (a `@code-reviewer` MINOR — a hand-duplicated set with no
  * equality check). */
 export const AWAITING_INSURER_STATUSES: readonly ClaimStatus[] = [
-  'REGISTERED',
-  'DOCUMENTATION_IN_PROGRESS',
-  'UNDER_ASSESSMENT',
+  // MODULE 10 — «sent to the company» alone. A company that asked for papers HAS answered: the
+  // office and the customer hold the next move, and nobody is late towards them.
+  'SENT_TO_COMPANY',
 ];
 
 // Process 25 — the claim-documentation files, newest first, for the
@@ -55,10 +56,27 @@ const CLAIM_INCLUDE = {
   // wired here — `ClaimCard.tsx` renders a `CombinedDutyReasonField` for that approval — so this is
   // the read half alone.
   settlement: { include: { combinedDutyAct: true } },
+  // MODULE 10 — what a FOLLOWED claim carries: the company's decisions (every one, the corrected
+  // ones included), each telling of the customer, the papers' events and the responsible
+  // employee's changes, all oldest first.
+  companyDecisions: {
+    orderBy: { recordedAt: 'asc' },
+    include: {
+      correctedBy: { select: { id: true } },
+      document: { select: { id: true, fileName: true } },
+    },
+  },
+  customerNotices: { orderBy: { toldAt: 'asc' } },
+  papersEvents: { orderBy: { recordedAt: 'asc' } },
+  responsibleChanges: { orderBy: { changedAt: 'asc' } },
   policy: {
     select: {
       id: true,
       customerId: true,
+      // MODULE 10 — whose company this claim is with, by the ONE name resolver, and the id the
+      // company's own working week is read by.
+      insurerId: true,
+      insurer: { select: INSURER_IDENTITY_SELECT },
       /*
        * §W4 — WHICH CUSTOMER THIS CLAIM IS FOR. Same precedent as the policy list: identity
        * only, two columns, never the `Customer` row. The walk found `/claims` rendering cards
@@ -116,6 +134,10 @@ export interface ListClaimsFilter {
    * policy sibling already records).
    */
   alertOpen?: boolean;
+  /** MODULE 10 — only the claims this employee is responsible for. */
+  responsibleUserId?: string;
+  /** MODULE 10 — only claims stamped «لم يتم الرد في الوقت المحدد». */
+  lateOnly?: boolean;
 }
 
 function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
@@ -136,6 +158,13 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   }
   if (filter.alertOpen) {
     where.followUpAlerts = { some: { resolvedAt: null } };
+  }
+  // MODULE 10 — the day home's two rows open the list already filtered to what they counted.
+  if (filter.responsibleUserId) {
+    where.responsibleUserId = filter.responsibleUserId;
+  }
+  if (filter.lateOnly) {
+    where.lateSince = { not: null };
   }
   if (filter.search) {
     const contains = { contains: filter.search, mode: 'insensitive' } as const;
@@ -172,6 +201,10 @@ export interface CreateClaimInput {
    * business days), snapshotted from the policy's line family at notification
    * so a later taxonomy change does not retroactively shift live claims. */
   followUpAlertThresholdDays: number;
+  /** MODULE 10 item 8 — whose figure that is: the company's agreement or the office's row. */
+  responsePeriodSource: 'AGREEMENT' | 'OFFICE';
+  /** MODULE 10 item 7 — the responsible employee: the one who reported it. */
+  responsibleUserId: string;
   /** The officer recording the notification — stamped on the opening
    * `ClaimStatusHistory` row (`fromStatus: null → NOTIFIED`), which is the
    * authoritative provenance trail for a claim (there is no
@@ -315,6 +348,8 @@ export class ClaimRepository {
           isThirdPartyInvolved: claim.isThirdPartyInvolved,
           isLargeClaim: claim.isLargeClaim,
           followUpAlertThresholdDays: claim.followUpAlertThresholdDays,
+          responsePeriodSource: claim.responsePeriodSource,
+          responsibleUserId: claim.responsibleUserId,
         },
       });
       await tx.claimStatusHistory.create({
@@ -534,7 +569,14 @@ export class ClaimRepository {
     return this.prisma.client.claim.findMany({
       where: buildClaimListWhere(filter),
       include: CLAIM_INCLUDE,
-      orderBy: { createdAt: 'desc' },
+      // MODULE 10 part 3 — «late first»: a claim the company has not answered in its period is
+      // stamped `lateSince` and sorts above the rest, longest-late first; then newest first. The
+      // id makes the order total, so a page boundary never repeats or drops a row.
+      orderBy: [
+        { lateSince: { sort: 'asc', nulls: 'last' } },
+        { createdAt: 'desc' },
+        { id: 'asc' },
+      ],
       take: window.take,
       skip: window.skip,
     });

@@ -88,6 +88,18 @@ export class ListClaimsQueryDto {
   @IsBooleanString()
   alertOpen?: string;
 
+  /** MODULE 10 item 7 — `me`: only the claims the READER is the responsible employee for. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(['me'])
+  responsible?: 'me';
+
+  /** MODULE 10 item 8 — `true`: only claims the company has not answered in time. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsBooleanString()
+  late?: string;
+
   /** Applies to the queue only. The two scoped branches are bounded by
    *  construction and return everything they have. 0-based. */
   @IsOptional()

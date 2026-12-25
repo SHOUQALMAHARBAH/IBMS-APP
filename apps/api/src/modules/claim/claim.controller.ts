@@ -1,13 +1,8 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { ClaimService } from './claim.service';
 import { NotifyClaimDto } from './dto/notify-claim.dto';
-import { RegisterClaimDto } from './dto/register-claim.dto';
 import { AttachClaimDocumentsDto } from './dto/attach-claim-documents.dto';
-import { RecordAdjusterProgressDto } from './dto/record-adjuster-progress.dto';
-import { DecideClaimAssessmentDto } from './dto/decide-claim-assessment.dto';
-import { RecordSettlementDto } from './dto/record-settlement.dto';
 import { CloseClaimDto } from './dto/close-claim.dto';
 import { ListClaimsQueryDto } from './dto/list-claims-query.dto';
 import { SearchClaimsDto } from './dto/search-claims.dto';
@@ -81,11 +76,17 @@ export class ClaimController {
   /** Process 24 — register a NOTIFIED claim with the insurer (recording its
    * reference) and assign the loss adjuster. Drives `Claim NOTIFIED →
    * REGISTERED` through the workflow engine. */
+  /*
+   * MODULE 10 — THE SIX CLOSED ROUTES TAKE THEIR BODY UNREAD (`unknown`, so no DTO is validated).
+   * Found by the live act: an empty body was answered 400 with a list of field rules, which told
+   * a caller of the old act how to fill a form nobody accepts. A closed route answers its
+   * closure, by name, whatever it is sent.
+   */
   @RequirePermissions('claim.register')
   @Post(':id/registration')
   register(
     @Param('id') id: string,
-    @Body() dto: RegisterClaimDto,
+    @Body() dto: unknown,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.claims.register(id, dto, user);
@@ -113,7 +114,7 @@ export class ClaimController {
   @Post(':id/assessment/adjuster-progress')
   recordAdjusterProgress(
     @Param('id') id: string,
-    @Body() dto: RecordAdjusterProgressDto,
+    @Body() dto: unknown,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.claims.recordAdjusterProgress(id, dto, user);
@@ -137,7 +138,7 @@ export class ClaimController {
   @Post(':id/assessment/decision')
   decideAssessment(
     @Param('id') id: string,
-    @Body() dto: DecideClaimAssessmentDto,
+    @Body() dto: unknown,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.claims.decideAssessment(id, dto, user);
@@ -162,7 +163,7 @@ export class ClaimController {
   @Post(':id/settlement')
   recordSettlement(
     @Param('id') id: string,
-    @Body() dto: RecordSettlementDto,
+    @Body() dto: unknown,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.claims.recordSettlement(id, dto, user);
@@ -175,14 +176,11 @@ export class ClaimController {
   @Post(':id/settlement/second-approve')
   secondApproveSettlement(
     @Param('id') id: string,
-    @Body() dto: CombinedDutyDeclarationDto,
+    @Body() dto: unknown,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.claims.secondApproveSettlement(
-      id,
-      user,
-      dto.combinedDutyReason,
-    );
+    void dto;
+    return this.claims.secondApproveSettlement(id, user);
   }
 
   /** Process 29 — formal closure. `SETTLED → CLOSED` once the client's receipt

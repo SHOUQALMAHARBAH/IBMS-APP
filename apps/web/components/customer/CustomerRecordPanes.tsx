@@ -45,6 +45,7 @@ import {
   type Policy,
 } from '../../lib/policy/policy-api';
 import { listClaims, type Claim } from '../../lib/claim/claim-api';
+import { nullableLegalDisplayName } from '../../lib/i18n/names';
 import {
   listInvoicesForCustomer,
   type Invoice,
@@ -231,8 +232,10 @@ export function CustomerClaimsPane({ customerId }: { customerId: string }) {
         <thead>
           <tr>
             <Th>{t('claimsQueueColNumber')}</Th>
+            <Th>{t('m10ColCompany')}</Th>
             <Th>{t('claimsQueuePolicyLabel')}</Th>
             <Th>{t('claimsQueueColStage')}</Th>
+            <Th>{t('m10ColResponsible')}</Th>
             <Th>{t('claimsQueueLossDateLabel')}</Th>
           </tr>
         </thead>
@@ -244,8 +247,25 @@ export function CustomerClaimsPane({ customerId }: { customerId: string }) {
                   {r.claimNumber ?? t('claimsQueueNoNumberYet')}
                 </a>
               </Td>
+              {/* MODULE 10 Part 3 — the customer's claims say WHICH company holds each one, who in
+                  the office is responsible for it, and whether the company is late answering. */}
+              <Td>
+                {(r.follow
+                  ? nullableLegalDisplayName(
+                      {
+                        legalName: r.follow.insurerLegalName,
+                        legalNameAr: r.follow.insurerLegalNameAr,
+                      },
+                      language,
+                    )
+                  : null) ?? t('commonNameNotResolved')}
+              </Td>
               <Td>{r.policyNumber ?? t('policiesNoNumberYet')}</Td>
-              <Td>{t(ENUM_LABEL.ClaimStatus[r.status])}</Td>
+              <Td data-customer-claim-state={r.status}>
+                {t(ENUM_LABEL.ClaimStatus[r.status])}
+                {r.follow?.late ? ` · ${t('m10LateBadge')}` : ''}
+              </Td>
+              <Td>{r.follow?.responsible?.name ?? t('m10NoResponsible')}</Td>
               <Td>{formatDate(r.lossDate, language)}</Td>
             </tr>
           ))}

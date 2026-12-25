@@ -1,15 +1,25 @@
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { ClaimFollowRepository } from '../../repositories/claim-follow.repository';
+import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
+import {
+  claimFollowFacts,
+  userIdsNamedByFollow,
+  type ClaimFollowFacts,
+} from './claim-follow.view';
+import {
+  CLAIM_OFFICE_RESPONSE_PERIOD_WORKFLOW,
+  CLAIM_REASON_MIN_LENGTH,
+} from './claim-follow.config';
 import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import { randomUUID } from 'node:crypto';
 import {
-  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
-import type { Adjuster, ClaimStatus, Settlement } from '@ibms/db';
+import type { ClaimStatus } from '@ibms/db';
 import {
   ClaimRepository,
   type ClaimDocumentInput,
@@ -33,30 +43,20 @@ import { formatMoney, quantizeMoney } from '../../common/money.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
 import {
   MEDICAL_REPORT_DOC_TYPE,
-  adjusterAssessmentAuditSnapshot,
-  adjusterAuditSnapshot,
   buildDocumentChecklist,
   claimDocumentAuditSnapshot,
   claimFollowUpAlertAuditSnapshot,
   claimNotificationAuditSnapshot,
-  claimRegistrationAuditSnapshot,
-  computeNetSettlement,
   coverageGapMessage,
   deriveAssessmentView,
   deriveFollowUpView,
   deriveSettlementView,
-  followUpThresholdDaysFor,
-  isAssessmentConcluded,
   isClaimFollowUpDue,
   isLargeClaim,
-  isSecondApproverRequired,
-  isSettleableStatus,
   mandatoryDocTypesFor,
   resolveCoverageAtLossDate,
-  settlementAuditSnapshot,
   thirdPartyClaimantAuditSnapshot,
   type AssessmentView,
-  type ClaimAssessmentOutcome,
   type ClaimDocChecklistItem,
   type ClaimDocType,
   type ClaimFollowUpView,
@@ -65,7 +65,6 @@ import {
   CLAIM_PIPELINE_PAGE_SIZE,
   CLAIM_STAGE_ALL_OPEN,
 } from './claim.config';
-import { compareMoney } from '../../common/money.util';
 import {
   assertDiscardWon,
   assertDiscardable,
@@ -75,11 +74,7 @@ import {
 import { DiscardDto } from '../../common/dto/discard.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { NotifyClaimDto } from './dto/notify-claim.dto';
-import type { RegisterClaimDto } from './dto/register-claim.dto';
 import type { AttachClaimDocumentsDto } from './dto/attach-claim-documents.dto';
-import type { RecordAdjusterProgressDto } from './dto/record-adjuster-progress.dto';
-import type { DecideClaimAssessmentDto } from './dto/decide-claim-assessment.dto';
-import type { RecordSettlementDto } from './dto/record-settlement.dto';
 import type { CloseClaimDto } from './dto/close-claim.dto';
 import type { ListClaimsQueryDto } from './dto/list-claims-query.dto';
 import { LossRatioService } from '../loss-ratio/loss-ratio.service';
@@ -87,12 +82,6 @@ import { DutySegregationService } from '../duty-segregation/duty-segregation.ser
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { refusal } from '../../common/domain-refusal-codes';
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
-  );
-}
 
 interface ClaimStatusHistoryView {
   fromStatus: ClaimStatus | null;
@@ -229,6 +218,9 @@ export interface ClaimView {
   daysInStage: number;
   createdAt: Date;
   updatedAt: Date;
+  /** MODULE 10 — what the office FOLLOWS: the company, the responsible employee, the company's
+   *  decision as it arrived, the telling of the customer, lateness and the next step. */
+  follow: ClaimFollowFacts;
   /**
    * Set once this record was withdrawn as raised in error — null on every live one. Carries the actor, the
    * timestamp and the mandatory reason, because a record that vanished and a record marked withdrawn tell a
@@ -400,7 +392,42 @@ export class ClaimService {
      * and `tsc` only notices when two of them happen to have different types.
      */
     private readonly calendars: WorkingCalendarService,
+    /* MODULE 10 item 8 — each company's own period for answering a claim, and the office's. LAST,
+     * for the reason the parameter above states. */
+    private readonly follow: ClaimFollowRepository,
+    private readonly slaPolicies: SlaPolicyRepository,
   ) {}
+
+  /**
+   * 🔴 MODULE 10 ITEM 8 — the period a NEW claim begins with, and whose it is.
+   *
+   * The company's own, where its agreement in force carries one (`claimResponseDays`, ⛔ never
+   * `quoteResponseDays`, which is for quotations). Otherwise the office's figure — the durations
+   * row «متابعة المطالبة: عدم ردّ الشركة». The claim keeps the number it began with: a later
+   * change to the agreement or to the office's row moves no open claim.
+   *
+   * ⛔ No figure lives in this code. An office with no row in force is refused by name, the way a
+   * request for quotes is (module 5 decision 211 answer 5).
+   */
+  private async responsePeriodFor(
+    insurerId: string,
+  ): Promise<{ days: number; source: 'AGREEMENT' | 'OFFICE' }> {
+    const own = await this.follow.agreementClaimResponseDays(insurerId);
+    if (own !== null && own >= 1) return { days: own, source: 'AGREEMENT' };
+    const office = await this.slaPolicies.findActiveFor(
+      CLAIM_OFFICE_RESPONSE_PERIOD_WORKFLOW,
+      null,
+    );
+    if (office === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SLA_POLICY_NOT_IN_FORCE',
+          `No duration is in force for "${CLAIM_OFFICE_RESPONSE_PERIOD_WORKFLOW}", and this company's agreement names no claim response period, so this claim has no period to begin with. This system does not fall back to a figure in its own code. Set the claim follow-up period on the durations screen, or record the company's own on its agreement.`,
+        ),
+      );
+    }
+    return { days: office.durationValue, source: 'OFFICE' };
+  }
 
   /**
    * Every actor named in a page of claims' stage trails, resolved in ONE query.
@@ -411,9 +438,12 @@ export class ClaimService {
   private async namesInTrails(
     rows: ClaimWithContext[],
   ): Promise<ReadonlyMap<string, string>> {
-    const ids = rows.flatMap((r) =>
-      r.statusHistory.map((h) => h.changedByUserId),
-    );
+    const ids = rows.flatMap((r) => [
+      ...r.statusHistory.map((h) => h.changedByUserId),
+      // MODULE 10 — the responsible employee and whoever recorded a decision, a telling, a papers
+      // event or a reassignment. The same ONE query.
+      ...userIdsNamedByFollow(r),
+    ]);
     if (ids.length === 0) return new Map();
     return this.users.displayNamesForUserIds(ids);
   }
@@ -534,6 +564,7 @@ export class ClaimService {
     id: string;
     customerId: string;
     insuranceLine: string;
+    insurerId: string;
     expiryDate: Date | null;
     schedules: { id: string; effectiveFrom: Date; effectiveTo: Date | null }[];
   }> {
@@ -548,6 +579,7 @@ export class ClaimService {
       id: policy.id,
       customerId: policy.customerId,
       insuranceLine: policy.insuranceLine,
+      insurerId: policy.insurerId,
       expiryDate: policy.expiryDate,
       schedules: policy.schedules.map((s) => ({
         id: s.id,
@@ -570,6 +602,17 @@ export class ClaimService {
       throw new NotFoundException(label);
     }
     return claim;
+  }
+
+  /**
+   * ONE claim, with the names of the people it mentions. Found by a picture of the live record:
+   * every claim in the demo has a responsible employee, and the record said «غير مسجَّل» in its
+   * header and «غير متوفّر» in its card — a single claim was presented with no name lookup, so
+   * every person on it (the responsible, whoever recorded a decision or told the customer) read
+   * as nobody. The list resolved them; the record did not.
+   */
+  private async toViewNamed(claim: ClaimWithContext): Promise<ClaimView> {
+    return this.toView(claim, await this.namesInTrails([claim]));
   }
 
   private toView(
@@ -637,6 +680,7 @@ export class ClaimService {
       followUp: this.followUpView(claim),
       settlement: deriveSettlementView({
         status: claim.status,
+        statusBeforeModule10: claim.statusBeforeModule10,
         settlement: claim.settlement,
       }),
       closedAt:
@@ -662,6 +706,7 @@ export class ClaimService {
       })),
       createdAt: claim.createdAt,
       updatedAt: claim.updatedAt,
+      follow: claimFollowFacts(claim, names),
     };
   }
 
@@ -715,13 +760,13 @@ export class ClaimService {
     };
   }
 
-  /** Process 27 — the follow-up sub-view. The clock start is the `REGISTERED`
-   * `ClaimStatusHistory.changedAt` (registration = submission to the insurer);
-   * `null` before registration. */
+  /**
+   * The follow-up sub-view. MODULE 10 — the clock starts the day the claim went to the company
+   * (`sentToCompanyOn`; a claim mapped by the migration carries its old registration day there),
+   * the same start the sweep counts from. `null` before it is sent.
+   */
   private followUpView(claim: ClaimWithContext): ClaimFollowUpView {
-    const registeredAt =
-      claim.statusHistory.find((h) => h.toStatus === 'REGISTERED')?.changedAt ??
-      null;
+    const registeredAt = followUpClockStart(claim);
     return deriveFollowUpView({
       status: claim.status,
       followUpAlertThresholdDays: claim.followUpAlertThresholdDays,
@@ -801,6 +846,7 @@ export class ClaimService {
     }
 
     const largeClaim = isLargeClaim(estimatedLoss);
+    const period = await this.responsePeriodFor(policy.insurerId);
 
     const { claim, thirdParty } = await this.claims.createNotification(
       {
@@ -819,9 +865,11 @@ export class ClaimService {
         // Process 27 — snapshot the per-line-family insurer non-response
         // threshold at notification (a later taxonomy change must not shift
         // live claims; the sweep reads this column).
-        followUpAlertThresholdDays: followUpThresholdDaysFor(
-          policy.insuranceLine,
-        ),
+        followUpAlertThresholdDays: period.days,
+        responsePeriodSource: period.source,
+        // MODULE 10 item 7 (decision 223/3) — the one who reported it, until someone holding the
+        // code passes it on with a reason.
+        responsibleUserId: actor.id,
         notifiedByUserId: actor.id,
       },
       thirdPartyInput,
@@ -863,179 +911,21 @@ export class ClaimService {
       });
     }
 
-    return this.toView(await this.loadVisibleClaim(claim.id, actor));
+    return await this.toViewNamed(await this.loadVisibleClaim(claim.id, actor));
   }
 
   /**
-   * Process 24 — register the claim with the insurer and assign the loss
-   * adjuster. Drives `Claim NOTIFIED → REGISTERED` through
-   * `WorkflowTransitionService.transition`, persisting the insurer reference
-   * (and an optional broker claim number) as the transition `data` so the
-   * status flip and the scalar write are one atomic, engine-audited write (its
-   * status-conditional `updateMany` is the race gate). The `REGISTERED`
-   * `ClaimStatusHistory` row and the `Adjuster` are then written in one
-   * `$transaction`.
-   *
-   *  - A concurrent register that lost the `NOTIFIED → REGISTERED` race (the
-   *    engine either matched 0 rows or its pre-read already saw `REGISTERED`)
-   *    is normalised — reload and treat it as an already-registered claim.
-   *  - A crash-recovery re-entry (status already `REGISTERED`, no adjuster)
-   *    does only the artefact write, without re-transitioning.
-   *  - An identical re-call of a completed registration is an idempotent no-op;
-   *    a different insurer ref / adjuster on a registered claim is a 409.
-   *  - Any other non-`NOTIFIED` state is a 422.
-   *
-   * No maker/checker — registering a claim and assigning the adjuster is
-   * single-actor Claims work (`maker-checker-segregation.md` § "what does NOT
-   * trigger this rule"); the mandatory second approver is at settlement
-   * (Process 28).
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSED. The route stays declared so the refusal has a name
+   * and the retired permission code still gates something real; nothing is written.
    */
-  async register(
-    id: string,
-    dto: RegisterClaimDto,
-    actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    const claim = await this.loadVisibleClaim(id, actor);
-
-    if (claim.status === 'NOTIFIED') {
-      const data: Record<string, unknown> = {
-        insurerClaimReference: dto.insurerClaimReference,
-      };
-      if (dto.claimNumber) data.claimNumber = dto.claimNumber;
-      try {
-        await this.workflow.transition({
-          entityType: 'Claim',
-          entityId: id,
-          toStatus: 'REGISTERED',
-          actorUserId: actor.id,
-          data,
-        });
-      } catch (err) {
-        if (isUniqueViolation(err)) {
-          throw new ConflictException(
-            `Claim number "${dto.claimNumber ?? ''}" is already in use by another claim.`,
-          );
-        }
-        // `NOTIFIED → REGISTERED` is a legal edge and the claim was NOTIFIED a
-        // moment ago, so the only failures here are a concurrent register
-        // winning the race (0-rows ConflictException, or the engine's
-        // "already in status REGISTERED" from its pre-read). Reload and handle
-        // it as an already-registered claim.
-        //
-        // If BOTH callers race with DIFFERENT payloads, the exact winner/loser
-        // outcome is timing-dependent (whichever transitions first wins the
-        // status; whichever reaches `recordRegistration` first wins the
-        // `Adjuster.claimId @unique`). Either way the end state is a single
-        // consistent registration and exactly one caller gets a clean 409 —
-        // never a partial or duplicate. A truly serialised "register exactly
-        // once, first request wins" would need per-claim locking; not built.
-        const now = await this.loadVisibleClaim(id, actor);
-        if (now.status === 'REGISTERED') {
-          return this.completeRegistration(now, dto, actor, false);
-        }
-        throw err;
-      }
-      return this.completeRegistration(
-        await this.loadVisibleClaim(id, actor),
-        dto,
-        actor,
-        true,
-      );
-    }
-
-    return this.completeRegistration(claim, dto, actor, false);
-  }
-
-  /**
-   * Post-transition: write the `Adjuster` + the `REGISTERED` history row and
-   * the audit rows. `transitionedNow` is true only on the call that actually
-   * drove `NOTIFIED → REGISTERED` (so the `UPDATE Claim` scalar-audit row is
-   * written once). A `claim` that is not `REGISTERED` here is a 422.
-   */
-  private async completeRegistration(
-    claim: ClaimWithContext,
-    dto: RegisterClaimDto,
-    actor: AuthenticatedUser,
-    transitionedNow: boolean,
-  ): Promise<ClaimView> {
-    if (claim.status !== 'REGISTERED') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_REGISTRATION_NEEDS_NOTIFIED',
-          `Claim ${claim.id} is ${claim.status}; registration moves a claim from NOTIFIED.`,
-        ),
-      );
-    }
-
-    if (claim.adjuster) {
-      // Already fully registered. A byte-identical re-call (network retry) is
-      // an idempotent no-op; ANY difference in the registration detail —
-      // insurer ref, adjuster name/firm, or broker claim number — is a 409:
-      // these fields are write-once at this stage, so a correction must not be
-      // silently swallowed as a no-op (a dedicated amend path is not built).
-      const sameRef =
-        (claim.insurerClaimReference ?? '') === dto.insurerClaimReference;
-      const sameName = claim.adjuster.name === dto.adjuster.name;
-      const sameFirm =
-        (claim.adjuster.firm ?? '') === (dto.adjuster.firm ?? '');
-      const sameNumber = (claim.claimNumber ?? '') === (dto.claimNumber ?? '');
-      if (sameRef && sameName && sameFirm && sameNumber) {
-        return this.toViewAudited(claim.id, actor, 'claim-registration');
-      }
-      throw new ConflictException(
-        `Claim ${claim.id} is already registered (insurer ref "${claim.insurerClaimReference ?? '—'}", adjuster "${claim.adjuster.name}"). Registration details are recorded once — a correction is not yet supported.`,
-      );
-    }
-
-    if (!transitionedNow) {
-      this.logger.warn(
-        `Claim ${claim.id}: resuming a partially-completed registration (status REGISTERED, no adjuster).`,
-      );
-    }
-
-    let adjuster: Adjuster;
-    try {
-      adjuster = await this.claims.recordRegistration({
-        claimId: claim.id,
-        changedByUserId: actor.id,
-        adjuster: { name: dto.adjuster.name, firm: dto.adjuster.firm ?? null },
-      });
-    } catch (err) {
-      if (isUniqueViolation(err)) {
-        // Either the Adjuster.claimId @unique or the
-        // ClaimStatusHistory(claimId, toStatus) UNIQUE fired — a concurrent
-        // register got there first. Both mean the same thing to the caller.
-        throw new ConflictException(
-          `Claim ${claim.id} has already been registered concurrently.`,
-        );
-      }
-      throw err;
-    }
-
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'CREATE',
-      entityType: 'Adjuster',
-      entityId: adjuster.id,
-      afterValue: adjusterAuditSnapshot(adjuster),
-    });
-    if (transitionedNow) {
-      // The engine's TRANSITION row captures before/after `status` only — the
-      // registration scalars it wrote atomically are recorded here.
-      await this.safeAudit({
-        userId: actor.id,
-        action: 'UPDATE',
-        entityType: 'Claim',
-        entityId: claim.id,
-        afterValue: claimRegistrationAuditSnapshot({
-          claimId: claim.id,
-          insurerClaimReference: dto.insurerClaimReference,
-          claimNumber: dto.claimNumber ?? null,
-        }),
-      });
-    }
-
-    return this.toViewAudited(claim.id, actor, 'claim-registration');
+  register(id: string, dto: unknown, actor: AuthenticatedUser): never {
+    void [id, dto, actor];
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_REGISTRATION_REPLACED_BY_SEND',
+        'Registering a claim with the insurer is no longer a step of its own («قرارات ٩ تشرين الأول» رقم ٤٣). Record that the claim was sent to the company instead: POST /claims/:id/sent.',
+      ),
+    );
   }
 
   /**
@@ -1059,11 +949,13 @@ export class ClaimService {
     actor: AuthenticatedUser,
   ): Promise<ClaimView> {
     const claim = await this.loadVisibleClaim(id, actor);
-    if (claim.status === 'NOTIFIED') {
+    // MODULE 10 — a paper may be noted from the day the claim is reported: the customer often
+    // brings papers before the office sends anything. Only a closed claim takes none.
+    if (claim.status === 'CLOSED') {
       throw new UnprocessableEntityException(
         refusal(
-          'CLAIM_DOCUMENTS_NEED_REGISTRATION',
-          `Claim ${id} is NOTIFIED; register it with the insurer (POST /claims/${id}/registration) before attaching documentation.`,
+          'CLAIM_CLOSED_TAKES_NO_CHANGE',
+          `Claim ${id} is closed; a closed claim takes no new paper.`,
         ),
       );
     }
@@ -1116,37 +1008,9 @@ export class ClaimService {
     // ABSENT (not off `status === REGISTERED`) so a transition that committed
     // but whose separate history write then threw is still backfilled on a
     // later attach.
-    const advanced = await this.loadVisibleClaim(id, actor);
-    const needsAdvance =
-      (advanced.status === 'REGISTERED' ||
-        advanced.status === 'DOCUMENTATION_IN_PROGRESS') &&
-      !advanced.statusHistory.some(
-        (h) => h.toStatus === 'DOCUMENTATION_IN_PROGRESS',
-      );
-    if (needsAdvance) {
-      try {
-        if (advanced.status === 'REGISTERED') {
-          await this.workflow.transition({
-            entityType: 'Claim',
-            entityId: id,
-            toStatus: 'DOCUMENTATION_IN_PROGRESS',
-            actorUserId: actor.id,
-          });
-        }
-        await this.claims.recordStatusHistory({
-          claimId: id,
-          fromStatus: 'REGISTERED',
-          toStatus: 'DOCUMENTATION_IN_PROGRESS',
-          changedByUserId: actor.id,
-        });
-      } catch (err) {
-        this.logger.warn(
-          `Claim ${id}: the best-effort REGISTERED -> DOCUMENTATION_IN_PROGRESS advance did not complete on this attempt (will retry on the next attach): ${(err as Error).message}`,
-        );
-      }
-    }
-
-    const view = this.toView(await this.loadVisibleClaim(id, actor));
+    // MODULE 10 — attaching a paper moves no state. «Papers complete» is its own recorded date
+    // (item 9), written by a person who knows the company holds them all.
+    const view = await this.toViewNamed(await this.loadVisibleClaim(id, actor));
     // The response echoes the whole ClaimView — `documents[].fileName` for
     // EVERY file on the claim (incl. ones another officer attached) plus the
     // `causeOfLoss` / `lossLocation` / third-party name — so log it as a
@@ -1161,343 +1025,49 @@ export class ClaimService {
   }
 
   /**
-   * Process 26 — stamp the loss adjuster's survey and / or investigation
-   * completion. Valid while the claim is `REGISTERED` .. `UNDER_ASSESSMENT`
-   * (the adjuster exists from registration; once a verdict is recorded the
-   * assessment phase is closed). Each timestamp is a past-only instant
-   * (`parseHistoricalInstant`) no earlier than the loss date, and is
-   * **write-once** — re-sending the identical value is a no-op, a different
-   * value is a 409 (there is no amend path). No maker/checker — recording
-   * adjuster progress is single-actor Claims work.
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSED. The route stays declared so the refusal has a name
+   * and the retired permission code still gates something real; nothing is written.
    */
-  async recordAdjusterProgress(
+  recordAdjusterProgress(
     id: string,
-    dto: RecordAdjusterProgressDto,
+    dto: unknown,
     actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    const claim = await this.loadVisibleClaim(id, actor);
-    if (!claim.adjuster) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_HAS_NO_LOSS_ADJUSTER',
-          `Claim ${id} has no loss adjuster yet — register it with the insurer (POST /claims/${id}/registration) first.`,
-        ),
-      );
-    }
-    if (isAssessmentConcluded(claim.status)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_ASSESSMENT_PHASE_CLOSED',
-          `Claim ${id} is ${claim.status}; the assessment phase is closed — adjuster progress can no longer be recorded.`,
-        ),
-      );
-    }
-
-    if (
-      dto.surveyCompletedAt === undefined &&
-      dto.investigationCompletedAt === undefined
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_ADJUSTER_PROGRESS_EMPTY',
-          'Provide surveyCompletedAt and/or investigationCompletedAt.',
-        ),
-      );
-    }
-
-    const lossAt = claim.lossDate.getTime();
-    const patch: { surveyCompletedAt?: Date; investigationCompletedAt?: Date } =
-      {};
-
-    for (const field of [
-      'surveyCompletedAt',
-      'investigationCompletedAt',
-    ] as const) {
-      const raw = dto[field];
-      if (raw === undefined) continue;
-      const parsed = parseHistoricalInstant(raw, field);
-      if (parsed.getTime() < lossAt) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'CLAIM_ADJUSTER_DATE_BEFORE_LOSS',
-            `${field} (${parsed.toISOString()}) is before the loss date (${claim.lossDate.toISOString()}) — the adjuster cannot have surveyed a loss that had not happened.`,
-          ),
-        );
-      }
-      const existing = claim.adjuster[field];
-      if (existing) {
-        // Write-once: an identical re-send is fine, a different value is a 409.
-        if (existing.getTime() !== parsed.getTime()) {
-          throw new ConflictException(
-            `${field} is already recorded as ${existing.toISOString()} — it is set once and there is no correction path.`,
-          );
-        }
-        continue;
-      }
-      patch[field] = parsed;
-    }
-
-    if (Object.keys(patch).length > 0) {
-      const { adjuster, wrote } = await this.claims.recordAdjusterProgress(
-        id,
-        patch,
-      );
-      // A field this call meant to set but did NOT write (`wrote.* === false`)
-      // means a concurrent caller stamped it first, between our pre-check
-      // above and the guarded `updateMany`. If their value differs from ours,
-      // the loser gets a 409 (not a feigned success); if it matches, it is an
-      // idempotent no-op.
-      for (const field of Object.keys(patch) as (keyof typeof patch)[]) {
-        if (wrote[field]) continue;
-        const landed = adjuster[field];
-        if (landed && landed.getTime() !== patch[field]!.getTime()) {
-          throw new ConflictException(
-            `${field} was recorded concurrently as ${landed.toISOString()} — it is set once and there is no correction path.`,
-          );
-        }
-      }
-      await this.safeAudit({
-        userId: actor.id,
-        action: 'UPDATE',
-        entityType: 'Adjuster',
-        entityId: adjuster.id,
-        afterValue: adjusterAssessmentAuditSnapshot({
-          adjusterId: adjuster.id,
-          claimId: id,
-          surveyCompletedAt: adjuster.surveyCompletedAt,
-          investigationCompletedAt: adjuster.investigationCompletedAt,
-        }),
-      });
-    }
-
-    const view = this.toView(await this.loadVisibleClaim(id, actor));
-    await this.auditSensitiveRead(actor, 'Claim', id, true, {
-      view: 'claim-adjuster-progress',
-      claimId: id,
-    });
-    return view;
+  ): never {
+    void [id, dto, actor];
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
+        "The office no longer records the adjuster's survey or investigation («قرارات ٩ تشرين الأول» رقم ٤٣): assessing a claim is the insurance company's work. The office records the company's decision when it arrives.",
+      ),
+    );
   }
 
   /**
-   * Process 26 — submit the claim to the insurer for assessment: drives
-   * `Claim DOCUMENTATION_IN_PROGRESS → UNDER_ASSESSMENT` through the workflow
-   * engine. **Gated on the mandatory-document checklist being complete**
-   * (`claims-lifecycle.md` — "the checklist is what gates the move to insurer
-   * assessment"): this is a real safety gate, so a failed / illegal transition
-   * is surfaced (409 / 422), never swallowed. The gate is **recomputed from
-   * the loaded document rows**, never trusted from a snapshot (the #16
-   * generalisation). The `UNDER_ASSESSMENT` `ClaimStatusHistory` row is
-   * written after the transition (idempotent); a re-call once the claim is
-   * already `UNDER_ASSESSMENT` backfills a missing history row without
-   * re-transitioning. No maker/checker — single-actor Claims work.
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSED. The route stays declared so the refusal has a name
+   * and the retired permission code still gates something real; nothing is written.
    */
-  async submitForAssessment(
-    id: string,
-    actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    const claim = await this.loadVisibleClaim(id, actor);
-
-    if (claim.status === 'UNDER_ASSESSMENT') {
-      await this.backfillStatusHistory(
-        id,
-        'DOCUMENTATION_IN_PROGRESS',
-        'UNDER_ASSESSMENT',
-        claim.statusHistory,
-        actor,
-      );
-      return this.toViewAudited(id, actor, 'claim-submit-for-assessment');
-    }
-
-    if (claim.status !== 'DOCUMENTATION_IN_PROGRESS') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_ASSESSMENT_ALREADY_CONCLUDED',
-          isAssessmentConcluded(claim.status)
-            ? `Claim ${id} is ${claim.status}; the assessment is already concluded.`
-            : `Claim ${id} is ${claim.status}; it must be DOCUMENTATION_IN_PROGRESS (register it and file the mandatory documents) before it can be submitted for assessment.`,
-        ),
-      );
-    }
-
-    // Recompute the checklist from the loaded rows — the safety gate.
-    const mandatory = mandatoryDocTypesFor({
-      insuranceLine: claim.policy.insuranceLine,
-      isThirdPartyInvolved: claim.isThirdPartyInvolved,
-    });
-    const { documentationComplete, missing } = buildDocumentChecklist(
-      mandatory,
-      claim.documents.map((d) => d.docType),
+  submitForAssessment(id: string, actor: AuthenticatedUser): never {
+    void [id, actor];
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
+        "The office no longer submits a claim for assessment («قرارات ٩ تشرين الأول» رقم ٤٣): assessing a claim is the insurance company's work. The office records the company's decision when it arrives.",
+      ),
     );
-    if (!documentationComplete) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_DOCUMENTATION_INCOMPLETE',
-          `Claim ${id} cannot be submitted for assessment — the mandatory documentation is incomplete. Missing: ${missing.join(', ')}.`,
-        ),
-      );
-    }
-
-    try {
-      await this.workflow.transition({
-        entityType: 'Claim',
-        entityId: id,
-        toStatus: 'UNDER_ASSESSMENT',
-        actorUserId: actor.id,
-      });
-    } catch (err) {
-      // A concurrent submit won the DOCUMENTATION_IN_PROGRESS -> UNDER_ASSESSMENT
-      // race (engine 0-rows ConflictException, or its pre-read already saw
-      // UNDER_ASSESSMENT). Reload and treat as already-submitted; anything else
-      // rethrows (the gate above already passed, so this is the only expected
-      // failure).
-      const now = await this.loadVisibleClaim(id, actor);
-      if (now.status === 'UNDER_ASSESSMENT') {
-        await this.backfillStatusHistory(
-          id,
-          'DOCUMENTATION_IN_PROGRESS',
-          'UNDER_ASSESSMENT',
-          now.statusHistory,
-          actor,
-        );
-        return this.toViewAudited(id, actor, 'claim-submit-for-assessment');
-      }
-      throw err;
-    }
-
-    await this.recordHistoryBestEffort(
-      id,
-      'DOCUMENTATION_IN_PROGRESS',
-      'UNDER_ASSESSMENT',
-      actor,
-    );
-    return this.toViewAudited(id, actor, 'claim-submit-for-assessment');
   }
 
   /**
-   * Process 26 — record the insurer's assessment verdict: drives
-   * `Claim UNDER_ASSESSMENT → APPROVED | PARTIALLY_APPROVED | DECLINED`
-   * through the workflow engine and writes the `ClaimStatusHistory` row. The
-   * four settlement figures (estimated / approved / deductible / net) are
-   * Process 28 — this endpoint records only the decision.
-   *
-   * Gated on the loss adjuster having completed **both** the survey and the
-   * investigation (`Adjuster.surveyCompletedAt` and `investigationCompletedAt`
-   * set) — an `ibms-app` product rule, drafted / unsourced (filed via
-   * `/brain-gap`; same status as `CLAIM_LARGE_THRESHOLD_JOD` (#23), the #25
-   * checklist matrix, #16's 10 % / 2 pp).
-   *
-   * Idempotent: re-sending the recorded verdict is a no-op; a *different*
-   * verdict once one is recorded is a 409 (write-once — a dispute routes to
-   * Complaint Management, Process 42). A concurrent `decideAssessment` that
-   * lost the engine race is normalised the same way (idempotent for the same
-   * outcome, 409 for a different one) rather than surfacing the engine's raw
-   * conflict. No maker/checker — recording the insurer's decision is
-   * single-actor Claims work, not the broker approving a payment
-   * (`maker-checker-segregation.md` § "what does NOT trigger this rule").
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSED. The route stays declared so the refusal has a name
+   * and the retired permission code still gates something real; nothing is written.
    */
-  async decideAssessment(
-    id: string,
-    dto: DecideClaimAssessmentDto,
-    actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    const outcome: ClaimAssessmentOutcome = dto.outcome;
-    const claim = await this.loadVisibleClaim(id, actor);
-
-    if (claim.status === outcome) {
-      return this.concludeIdempotently(id, outcome, claim.statusHistory, actor);
-    }
-
-    if (isAssessmentConcluded(claim.status)) {
-      throw new ConflictException(
-        `Claim ${id} assessment is already recorded as ${claim.status} — the verdict is set once (a client dispute routes to Complaint Management).`,
-      );
-    }
-
-    if (claim.status !== 'UNDER_ASSESSMENT') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_VERDICT_NEEDS_SUBMISSION',
-          `Claim ${id} is ${claim.status}; submit it for assessment (POST /claims/${id}/assessment/submit) before recording a verdict.`,
-        ),
-      );
-    }
-
-    if (
-      !claim.adjuster?.surveyCompletedAt ||
-      !claim.adjuster?.investigationCompletedAt
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_VERDICT_NEEDS_ADJUSTER_PROGRESS',
-          `Claim ${id}: the loss adjuster has not completed the survey and investigation — record those (POST /claims/${id}/assessment/adjuster-progress) before the assessment verdict.`,
-        ),
-      );
-    }
-
-    // Reconcile a possibly-missing UNDER_ASSESSMENT trail row — `submit` may
-    // have transitioned but had its best-effort history write fail, and the
-    // caller came straight here without re-calling `submit`.
-    await this.backfillStatusHistory(
-      id,
-      'DOCUMENTATION_IN_PROGRESS',
-      'UNDER_ASSESSMENT',
-      claim.statusHistory,
-      actor,
+  decideAssessment(id: string, dto: unknown, actor: AuthenticatedUser): never {
+    void [id, dto, actor];
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_ASSESSMENT_NOT_THE_OFFICES_WORK',
+        "The office no longer decides a claim's assessment («قرارات ٩ تشرين الأول» رقم ٤٣). Record the decision the company made, as it arrived: POST /claims/:id/company-decisions.",
+      ),
     );
-
-    try {
-      await this.workflow.transition({
-        entityType: 'Claim',
-        entityId: id,
-        toStatus: outcome,
-        actorUserId: actor.id,
-      });
-    } catch (err) {
-      // A concurrent `decideAssessment` won the UNDER_ASSESSMENT -> verdict
-      // race (engine 0-rows ConflictException, or its pre-read already saw a
-      // verdict). Reload: if the winner recorded THIS outcome it is an
-      // idempotent no-op; a DIFFERENT verdict (or a move past it) is the same
-      // 409 the sequential path gives; anything else rethrows.
-      const now = await this.loadVisibleClaim(id, actor);
-      if (now.status === outcome) {
-        return this.concludeIdempotently(id, outcome, now.statusHistory, actor);
-      }
-      if (isAssessmentConcluded(now.status)) {
-        throw new ConflictException(
-          `Claim ${id} assessment was recorded concurrently as ${now.status} — the verdict is set once (a client dispute routes to Complaint Management).`,
-        );
-      }
-      throw err;
-    }
-    await this.recordHistoryBestEffort(id, 'UNDER_ASSESSMENT', outcome, actor);
-    return this.toViewAudited(id, actor, 'claim-assessment-decision');
-  }
-
-  /** The verdict is already recorded (idempotent re-call, or a concurrent
-   * winner). Reconcile BOTH trail rows that may be missing — the intermediate
-   * `UNDER_ASSESSMENT` (if `submit`'s best-effort write failed) and the verdict
-   * itself — then return the view. */
-  private async concludeIdempotently(
-    id: string,
-    outcome: ClaimAssessmentOutcome,
-    history: readonly { toStatus: ClaimStatus }[],
-    actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    await this.backfillStatusHistory(
-      id,
-      'DOCUMENTATION_IN_PROGRESS',
-      'UNDER_ASSESSMENT',
-      history,
-      actor,
-    );
-    await this.backfillStatusHistory(
-      id,
-      'UNDER_ASSESSMENT',
-      outcome,
-      history,
-      actor,
-    );
-    return this.toViewAudited(id, actor, 'claim-assessment-decision');
   }
 
   /** Write the domain `ClaimStatusHistory` row for a status the engine has
@@ -1544,6 +1114,23 @@ export class ClaimService {
     await this.recordHistoryBestEffort(claimId, fromStatus, toStatus, actor);
   }
 
+  /** MODULE 10 — `ClaimFollowService` reads a claim through the SAME visibility rule. */
+  visibleClaim(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ClaimWithContext> {
+    return this.loadVisibleClaim(id, actor);
+  }
+
+  /** MODULE 10 — the claim's view after a follow act, with its audited read. */
+  viewAfter(
+    id: string,
+    actor: AuthenticatedUser,
+    view: string,
+  ): Promise<ClaimView> {
+    return this.toViewAudited(id, actor, view);
+  }
+
   /** Reload the claim, build the view, and log the sensitive-data READ (the
    * view echoes `causeOfLoss` / `lossLocation` / `documents[].fileName` / the
    * third-party name — same rule as `get` / `list`). */
@@ -1552,7 +1139,9 @@ export class ClaimService {
     actor: AuthenticatedUser,
     view: string,
   ): Promise<ClaimView> {
-    const result = this.toView(await this.loadVisibleClaim(id, actor));
+    const result = await this.toViewNamed(
+      await this.loadVisibleClaim(id, actor),
+    );
     await this.auditSensitiveRead(actor, 'Claim', id, true, {
       view,
       claimId: id,
@@ -1602,39 +1191,18 @@ export class ClaimService {
 
     for (const claim of awaiting) {
       try {
-        // The clock start is the REGISTERED history row (registration =
-        // submission to the insurer). A pre-verdict claim should always have
-        // one; if the #24 transition-then-history-row seam left it missing and
-        // nothing has re-entered `register`, fall back to the claim's earliest
-        // known instant (fires EARLIER — the safe direction for a chase nudge)
-        // and warn so ops can see the gap.
-        const registeredAt =
-          claim.statusHistory.find((h) => h.toStatus === 'REGISTERED')
-            ?.changedAt ?? null;
-        let clockStart: Date;
-        if (registeredAt) {
-          clockStart = registeredAt;
-        } else {
-          const earliest = claim.statusHistory
-            .map((h) => h.changedAt)
-            .sort((a, b) => a.getTime() - b.getTime())[0];
-          clockStart = earliest ?? claim.createdAt;
-          this.logger.warn(
-            `Claim follow-up sweep: claim ${claim.id} is ${claim.status} with no REGISTERED ClaimStatusHistory row — chasing from ${clockStart.toISOString()} instead (the #24 seam; a later register call would backfill it).`,
-          );
-        }
         /*
-         * 🔴 THE INSURER'S WEEK, NOT THE OFFICE'S — owner decision 200 ruling 2.
-         *
-         * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.»*
-         * What this sweep measures is a COMPANY that has not acknowledged a claim, so the grace
-         * window it had runs on its own working days. Before this it ran on a hard-coded
-         * Friday+Saturday with no holidays at all, for every company in the book.
-         *
-         * ⚠️ RESOLVED PER CLAIM rather than once for the sweep, because two claims in one run can
-         * sit with two companies on two different weeks — which is the whole of ruling 2's «حتى
-         * ولو هما مختلقين».
+         * MODULE 10 item 8 — the clock starts the day the claim went to the company, and starts
+         * again the day the company held the papers it had asked for. A claim mapped by the
+         * migration carries the day of its old registration in the same column. A claim with
+         * neither date falls back to its SENT history row, then to its creation — EARLIER, the
+         * safe direction for a reminder.
          */
+        const clockStart =
+          followUpClockStart(claim) ??
+          claim.statusHistory.find((h) => h.toStatus === 'SENT_TO_COMPANY')
+            ?.changedAt ??
+          claim.createdAt;
         const calendar = businessDayOptionsFor(
           await this.calendars.forCounterparty(
             claim.policy?.insurerId ?? null,
@@ -1652,6 +1220,8 @@ export class ClaimService {
           continue;
         }
         due += 1;
+        // «لم يتم الرد في الوقت المحدد» — stamped once, so the list can put late claims first.
+        await this.follow.markLate(claim.id, now);
         if (claim.followUpAlerts.length > 0) {
           skippedAlreadyAlerted += 1;
           continue;
@@ -1773,375 +1343,47 @@ export class ClaimService {
   }
 
   /**
-   * Process 28 — record a claim settlement's four distinct figures
-   * (`claims-lifecycle.md` — "never collapsed into one number"). The claim
-   * must be `APPROVED` / `PARTIALLY_APPROVED` (a `DECLINED` claim has no
-   * payout). `estimatedLoss` is carried from the `Claim`; `netSettlement` is
-   * `approvedAmount - deductible`, computed here — never accepted. The
-   * recording officer is the **first approver** (`Settlement.approvedByUserId`);
-   * a **mandatory second approver** is still needed when the settlement is
-   * large (re-derived from the approved amount vs the live threshold, NOT
-   * `Claim.isLargeClaim`) or `brokerProcessedPayment`. When no second approver
-   * is required the claim is driven straight to `SETTLED`; otherwise it waits
-   * for `secondApproveSettlement`.
-   *
-   * Write-once (`Settlement.claimId @unique`): a byte-identical re-post
-   * finishes a partially-completed settle (crash recovery); any different
-   * figure is a 409.
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSED. The route stays declared so the refusal has a name
+   * and the retired permission code still gates something real; nothing is written.
    */
-  async recordSettlement(
-    id: string,
-    dto: RecordSettlementDto,
-    actor: AuthenticatedUser,
-  ): Promise<ClaimView> {
-    const claim = await this.loadVisibleClaim(id, actor);
-
-    const approvedAmount = quantizeMoney(dto.approvedAmount);
-    const deductible = quantizeMoney(dto.deductible);
-    const brokerProcessedPayment = dto.brokerProcessedPayment === true;
-
-    if (claim.settlement) {
-      // Write-once. A byte-identical re-post resumes a settle whose transition
-      // did not land; anything different is a 409 (recorded once).
-      const s = claim.settlement;
-      const same =
-        s.approvedAmount != null &&
-        compareMoney(s.approvedAmount, approvedAmount) === 0 &&
-        s.deductible != null &&
-        compareMoney(s.deductible, deductible) === 0 &&
-        s.brokerProcessedPayment === brokerProcessedPayment;
-      if (!same) {
-        throw new ConflictException(
-          `Claim ${id} already has a settlement recorded (approved ${formatMoney(
-            s.approvedAmount ?? new Prisma.Decimal(0),
-          )}, net ${formatMoney(
-            s.netSettlement ?? new Prisma.Decimal(0),
-          )}). Settlement figures are recorded once — a correction is not yet supported.`,
-        );
-      }
-      // Same figures: resume a settle that did not land on the original call
-      // (its transition threw and the claim is still at its verdict status).
-      // Only attempt it when the settlement is fully approved for what it
-      // needs — no second approver required, or one already recorded; a
-      // still-pending second approval is completed via
-      // POST /claims/:id/settlement/second-approve, not here. `settleCore` is
-      // idempotent and its own structural gate is the backstop, so any
-      // `claim.settle.approve` holder can drive this resume — not only the
-      // one user who happened to be the second approver.
-      const secondApprovalSatisfied =
-        !isSecondApproverRequired({ approvedAmount, brokerProcessedPayment }) ||
-        s.secondApproverUserId != null;
-      if (secondApprovalSatisfied) {
-        await this.settleCore(id, actor);
-      }
-      return this.toViewAudited(id, actor, 'claim-record-settlement');
-    }
-
-    if (!isSettleableStatus(claim.status)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_SETTLEMENT_NEEDS_APPROVAL',
-          isAssessmentConcluded(claim.status)
-            ? `Claim ${id} is ${claim.status}; a settlement is recorded from APPROVED / PARTIALLY_APPROVED (a DECLINED claim has no payout; a SETTLED / CLOSED one is done).`
-            : `Claim ${id} is ${claim.status}; record the insurer's assessment verdict (POST /claims/${id}/assessment/decision) before settling.`,
-        ),
-      );
-    }
-
-    if (approvedAmount.lessThanOrEqualTo(0)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_APPROVED_AMOUNT_NOT_POSITIVE',
-          'approvedAmount must be greater than zero.',
-        ),
-      );
-    }
-    if (compareMoney(approvedAmount, claim.estimatedLoss) > 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_APPROVED_ABOVE_ESTIMATE',
-          `approvedAmount (${formatMoney(approvedAmount)}) exceeds the estimated loss (${formatMoney(claim.estimatedLoss)}) — the insurer cannot approve more than the claimed amount.`,
-        ),
-      );
-    }
-    if (deductible.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal('CLAIM_DEDUCTIBLE_NEGATIVE', 'deductible cannot be negative.'),
-      );
-    }
-    if (compareMoney(deductible, approvedAmount) > 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_DEDUCTIBLE_ABOVE_APPROVED',
-          `deductible (${formatMoney(deductible)}) exceeds the approved amount (${formatMoney(approvedAmount)}) — the net settlement would be negative.`,
-        ),
-      );
-    }
-
-    const netSettlement = computeNetSettlement(approvedAmount, deductible);
-    const secondApproverRequired = isSecondApproverRequired({
-      approvedAmount,
-      brokerProcessedPayment,
-    });
-
-    let settlement: Settlement;
-    try {
-      settlement = await this.claims.createSettlement({
-        claimId: id,
-        estimatedLoss: claim.estimatedLoss,
-        approvedAmount,
-        deductible,
-        netSettlement,
-        brokerProcessedPayment,
-        approvedByUserId: actor.id,
-      });
-    } catch (err) {
-      if (isUniqueViolation(err)) {
-        throw new ConflictException(
-          `Claim ${id} already has a settlement recorded (created concurrently).`,
-        );
-      }
-      throw err;
-    }
-
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'CREATE',
-      entityType: 'Settlement',
-      entityId: settlement.id,
-      afterValue: settlementAuditSnapshot({
-        settlementId: settlement.id,
-        claimId: id,
-        estimatedLoss: settlement.estimatedLoss,
-        approvedAmount: settlement.approvedAmount,
-        deductible: settlement.deductible,
-        netSettlement: settlement.netSettlement,
-        brokerProcessedPayment: settlement.brokerProcessedPayment,
-        approvedByUserId: settlement.approvedByUserId,
-        secondApproverUserId: settlement.secondApproverUserId,
-        secondApproverRequired,
-      }),
-    });
-
-    // Only settle now if no second approver is required; otherwise the claim
-    // waits at its verdict status for POST .../settlement/second-approve.
-    if (!secondApproverRequired) {
-      await this.settleCore(id, actor);
-    }
-
-    return this.toViewAudited(id, actor, 'claim-record-settlement');
+  recordSettlement(id: string, dto: unknown, actor: AuthenticatedUser): never {
+    void [id, dto, actor];
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
+        'The office no longer records or approves a settlement («قرارات ٩ تشرين الأول» رقم ٤٣). Settlements recorded before this change stay readable on the claim; the amount the company approved is recorded with its decision.',
+      ),
+    );
   }
 
   /**
-   * Process 28 — the mandatory second approval on a settlement that needs one
-   * (large, or broker-processed). Maker/checker: `assertDifferentActors`
-   * (403) + the `Settlement_maker_checker_distinct` CHECK. Re-derives the
-   * "needs a second approver" test from the live `Settlement` figures — never
-   * from `Claim.isLargeClaim`. Idempotent for the same actor / a resumed
-   * settle; a different second approver on an already-approved settlement is a
-   * 409. On success, drives the claim to `SETTLED`.
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSED. The route stays declared so the refusal has a name
+   * and the retired permission code still gates something real; nothing is written.
    */
-  async secondApproveSettlement(
+  secondApproveSettlement(
     id: string,
     actor: AuthenticatedUser,
     /** Part 4 — present only when the checker is also the maker in an office that declared COMBINED. */
     combinedDutyReason?: string,
-  ): Promise<ClaimView> {
-    const claim = await this.loadVisibleClaim(id, actor);
-    const s = claim.settlement;
-    if (!s || s.approvedAmount == null) {
-      throw new NotFoundException('No settlement recorded for this claim');
-    }
-
-    if (
-      !isSecondApproverRequired({
-        approvedAmount: s.approvedAmount,
-        brokerProcessedPayment: s.brokerProcessedPayment,
-      })
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_SECOND_APPROVER_NOT_REQUIRED',
-          `Claim ${id}: this settlement does not require a second approver (approved ${formatMoney(s.approvedAmount)}, not broker-processed). Record it via POST /claims/${id}/settlement.`,
-        ),
-      );
-    }
-
-    if (s.secondApproverUserId != null) {
-      if (s.secondApproverUserId !== actor.id) {
-        throw new ConflictException(
-          `Claim ${id}: this settlement was already second-approved by another user.`,
-        );
-      }
-      // Same approver re-calling — resume the settle if it did not land.
-      await this.settleCore(id, actor);
-      return this.toViewAudited(id, actor, 'claim-settlement-second-approve');
-    }
-
-    if (s.approvedByUserId == null) {
-      // The maker/checker guard must never silently no-op. `approvedByUserId`
-      // is nullable in the schema and the DB CHECK also passes when it is
-      // NULL, so a missing first approver has to fail loudly here rather than
-      // coalesce to `'' === actor.id` (always false).
-      throw new ConflictException(
-        `Claim ${id}: the settlement has no recorded first approver and cannot be second-approved.`,
-      );
-    }
-
-    // CONDITION 1 OF THE ARCHIVED STATE (batch 5 group 7c) — a BLOCKED record enters no ongoing
-    // processing, and this is the ONE user-facing write that can reach one.
-    //
-    // MEASURED: ten write sites touch the four blockable models and eight refuse a blocked record
-    // STRUCTURALLY, by re-asserting a state it cannot be in — the four `create` sites by nature;
-    // three commission `updateMany`s on `status: 'outstanding'`, which a blocked entry cannot hold
-    // because `paidAt` is written in exactly one place and always with `status: 'paid'`; and
-    // `confirmSettlementPayment` on `clientPaymentConfirmedAt: null`, the very column a blocked
-    // settlement has filled. `retention-archive.inventory.spec.ts` asserts those eight, so they are
-    // proven rather than claimed.
-    //
-    // This one is different: a second approval re-asserts only `secondApproverUserId: null`, which a
-    // blocked settlement CAN hold. The state is anomalous — payment is normally confirmed after the
-    // second approval, not before — but it is representable, and approving a settlement whose client
-    // payment was confirmed over a decade ago is exactly the processing the block forbids.
-    //
-    // REFUSED HERE AND NOT IN `reconcileReversalForPolicy`, deliberately. That path is driven by a
-    // Process 22 endorsement rather than by a person, returns `void`, and a throw would fail the
-    // endorsement AND leave a legally-owed commission clawback unrecorded. Refusing a money
-    // correction to protect a record that holds no personal data is the worse failure, and the
-    // reasoning is recorded beside that call rather than left as an omission.
-    const settlementBlocked =
-      await this.archive.blockedExclusionFor('Settlement');
-    if (
-      settlementBlocked !== null &&
-      s.clientPaymentConfirmedAt !== null &&
-      s.clientPaymentConfirmedAt <= settlementBlocked.cutoff &&
-      !settlementBlocked.extendedRecordIds.includes(s.id)
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_SETTLEMENT_IN_BLOCKED_RETENTION',
-          `Claim ${id}: this settlement is in the blocked retention phase — its retention period has ` +
-            `elapsed, so it is kept and not processed. It cannot be second-approved. A blocked record ` +
-            `is retrievable only on a judicial request or an official CBJ audit, which is recorded at ` +
-            `Settings -> Retention and disposal.`,
-        ),
-      );
-    }
-    const combinedDutyActId = await this.dutySegregation.resolve({
-      constraint: 'Settlement_maker_checker_distinct',
-      makerId: s.approvedByUserId,
-      checkerId: actor.id,
-      entityId: s.id,
-      context: 'Settlement.secondApprove',
-      actorUserId: actor.id,
-      reason: combinedDutyReason,
-    });
-
-    const updated = await this.claims.recordSettlementSecondApproval(
-      s.id,
-      actor.id,
-      combinedDutyActId,
+  ): never {
+    void [id, actor, combinedDutyReason];
+    throw new UnprocessableEntityException(
+      refusal(
+        'CLAIM_SETTLEMENT_NOT_THE_OFFICES_WORK',
+        'The office no longer gives a settlement its second approval («قرارات ٩ تشرين الأول» رقم ٤٣). Settlements recorded before this change stay readable on the claim.',
+      ),
     );
-    if (updated === null) {
-      throw new ConflictException(
-        `Claim ${id}: the settlement was second-approved concurrently.`,
-      );
-    }
-
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'APPROVE',
-      entityType: 'Settlement',
-      entityId: s.id,
-      afterValue: settlementAuditSnapshot({
-        settlementId: updated.id,
-        claimId: id,
-        estimatedLoss: updated.estimatedLoss,
-        approvedAmount: updated.approvedAmount,
-        deductible: updated.deductible,
-        netSettlement: updated.netSettlement,
-        brokerProcessedPayment: updated.brokerProcessedPayment,
-        approvedByUserId: updated.approvedByUserId,
-        secondApproverUserId: updated.secondApproverUserId,
-        secondApproverRequired: true,
-      }),
-    });
-
-    await this.settleCore(id, actor);
-    return this.toViewAudited(id, actor, 'claim-settlement-second-approve');
   }
 
   /**
-   * Process 28 — drive `Claim APPROVED | PARTIALLY_APPROVED → SETTLED` through
-   * the workflow engine + write the domain `ClaimStatusHistory` row.
-   * **Structurally refuses** to transition while a required second approval is
-   * still missing (the #22 "APPLY must re-check approval, not trust a status"
-   * lesson) — this is the last gate no code path can skip. Idempotent: a claim
-   * already `SETTLED` / `CLOSED` is a no-op; a concurrent settle is normalised.
-   */
-  private async settleCore(
-    id: string,
-    actor: AuthenticatedUser,
-  ): Promise<void> {
-    const claim = await this.loadVisibleClaim(id, actor);
-    if (claim.status === 'SETTLED' || claim.status === 'CLOSED') return;
-    if (!isSettleableStatus(claim.status)) return;
-    const s = claim.settlement;
-    if (!s || s.approvedAmount == null) return;
-
-    if (
-      isSecondApproverRequired({
-        approvedAmount: s.approvedAmount,
-        brokerProcessedPayment: s.brokerProcessedPayment,
-      }) &&
-      s.secondApproverUserId == null
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CLAIM_NEEDS_SECOND_APPROVER',
-          `Claim ${id}: this settlement requires a second approver (POST /claims/${id}/settlement/second-approve) before it can be marked SETTLED.`,
-        ),
-      );
-    }
-
-    const fromStatus = claim.status;
-    try {
-      await this.workflow.transition({
-        entityType: 'Claim',
-        entityId: id,
-        toStatus: 'SETTLED',
-        actorUserId: actor.id,
-      });
-    } catch (err) {
-      // A concurrent settle won the race (engine 0-rows ConflictException, or
-      // its pre-read already saw SETTLED). Reload; if now SETTLED it is an
-      // idempotent no-op, else rethrow.
-      const now = await this.loadVisibleClaim(id, actor);
-      if (now.status === 'SETTLED' || now.status === 'CLOSED') {
-        await this.backfillStatusHistory(
-          id,
-          fromStatus,
-          'SETTLED',
-          now.statusHistory,
-          actor,
-        );
-        return;
-      }
-      throw err;
-    }
-    await this.recordHistoryBestEffort(id, fromStatus, 'SETTLED', actor);
-  }
-
-  /**
-   * Process 29 — formal claim closure. A `SETTLED` claim closes only once the
-   * client's receipt of the settlement payment is confirmed
-   * (`Settlement.clientPaymentConfirmedAt` — write-once, past-only, no earlier
-   * than the loss date); a `DECLINED` claim (no payout) closes directly. Drives `Claim (SETTLED | DECLINED) → CLOSED` through the engine
-   * and best-effort triggers a Loss Ratio recompute for the parent policy
-   * (`claims-lifecycle.md` — Loss Ratio is an input the renewal workflow
-   * depends on). Idempotent: an already-`CLOSED` claim is a 200 no-op.
-   * No maker/checker — closure is single-actor Claims work (the mandatory
-   * second approver is at settlement, Process 28).
+   * MODULE 10 («قرارات ٩ تشرين الأول» رقم ٤٣) — CLOSING A FOLLOWED CLAIM.
+   *
+   *   · «customer told» → closed, with nothing more to say.
+   *   · reported / sent / papers asked → closed with a WRITTEN REASON: a customer withdraws a
+   *     claim, or it was reported by mistake after it went out.
+   *   · «company decided» → refused: the customer is told first, and that telling is stamped.
+   *
+   * ⛔ No payment is confirmed here any longer: money passing through the office is module 8.
    */
   async closeClaim(
     id: string,
@@ -2149,114 +1391,36 @@ export class ClaimService {
     actor: AuthenticatedUser,
   ): Promise<ClaimView> {
     const claim = await this.loadVisibleClaim(id, actor);
-    const confirmedRaw = dto.clientPaymentConfirmedAt?.trim();
-
     if (claim.status === 'CLOSED') {
-      // Already closed — 200 no-op. Do NOT re-fire the Loss Ratio recompute
-      // (a re-close is not a new closure event).
       return this.toViewAudited(id, actor, 'claim-closure');
     }
-
-    if (claim.status === 'DECLINED') {
-      if (confirmedRaw) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'CLAIM_DECLINED_HAS_NO_PAYMENT',
-            `Claim ${id} is DECLINED — there is no settlement payment to confirm. Close it with no body.`,
-          ),
-        );
-      }
-      await this.closeCore(id, claim.policyId, 'DECLINED', actor);
-      return this.toViewAudited(id, actor, 'claim-closure');
-    }
-
-    if (claim.status !== 'SETTLED') {
+    if (claim.status === 'COMPANY_DECIDED') {
       throw new UnprocessableEntityException(
         refusal(
-          'CLAIM_CLOSURE_NEEDS_SETTLED_OR_DECLINED',
-          `Claim ${id} is ${claim.status}; a claim is closed from SETTLED (after the client's payment is confirmed) or DECLINED.`,
+          'CLAIM_CLOSURE_NEEDS_CUSTOMER_TOLD',
+          `Claim ${id}: the company has decided and the customer has not been told. Record telling the customer, then close the claim.`,
         ),
       );
     }
-
-    // SETTLED — a confirmed client payment receipt is the precondition.
-    const s = claim.settlement;
-    if (!s) {
+    const reason = dto.reason?.trim() ?? '';
+    if (
+      claim.status !== 'CUSTOMER_TOLD' &&
+      reason.length < CLAIM_REASON_MIN_LENGTH
+    ) {
       throw new UnprocessableEntityException(
         refusal(
-          'CLAIM_SETTLED_WITHOUT_SETTLEMENT_ROW',
-          `Claim ${id} is SETTLED but has no Settlement row — cannot confirm the client payment.`,
+          'CLAIM_CLOSURE_NEEDS_REASON',
+          `Claim ${id} has no company decision the customer was told of; closing it now needs a written reason of at least ${CLAIM_REASON_MIN_LENGTH} characters.`,
         ),
       );
     }
-
-    if (s.clientPaymentConfirmedAt == null) {
-      if (!confirmedRaw) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'CLAIM_CLOSURE_NEEDS_PAYMENT_CONFIRMED',
-            `Claim ${id}: confirm the client's receipt of the settlement payment (send clientPaymentConfirmedAt) before closing.`,
-          ),
-        );
-      }
-      const instant = parseHistoricalInstant(
-        confirmedRaw,
-        'clientPaymentConfirmedAt',
-      );
-      // Lower bound: the loss date (the client cannot have received a
-      // settlement payment before the loss occurred). A tighter "after the
-      // Settlement row was recorded" bound is deliberately not enforced —
-      // data-entry lag between a real payment and its capture is normal (same
-      // latitude as #21's `deliveredAt`).
-      if (instant.getTime() < claim.lossDate.getTime()) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'CLAIM_PAYMENT_DATE_BEFORE_LOSS',
-            `clientPaymentConfirmedAt cannot be earlier than the loss date (${claim.lossDate.toISOString()}).`,
-          ),
-        );
-      }
-      const { wrote, settlement } = await this.claims.confirmSettlementPayment(
-        s.id,
-        instant,
-      );
-      if (
-        !wrote &&
-        settlement.clientPaymentConfirmedAt != null &&
-        settlement.clientPaymentConfirmedAt.getTime() !== instant.getTime()
-      ) {
-        throw new ConflictException(
-          `Claim ${id}: the client payment receipt was already confirmed at ${settlement.clientPaymentConfirmedAt.toISOString()} (recorded once — a correction is not supported).`,
-        );
-      }
-      if (wrote) {
-        await this.safeAudit({
-          userId: actor.id,
-          action: 'UPDATE',
-          entityType: 'Settlement',
-          entityId: s.id,
-          afterValue: {
-            settlementId: s.id,
-            claimId: id,
-            clientPaymentConfirmedAt: instant.toISOString(),
-          },
-        });
-      }
-    } else if (confirmedRaw) {
-      // Already confirmed — a different value is a 409, an identical one is a
-      // silent no-op (a byte-identical re-close resumes a stuck close).
-      const parsed = parseHistoricalInstant(
-        confirmedRaw,
-        'clientPaymentConfirmedAt',
-      );
-      if (parsed.getTime() !== s.clientPaymentConfirmedAt.getTime()) {
-        throw new ConflictException(
-          `Claim ${id}: the client payment receipt was already confirmed at ${s.clientPaymentConfirmedAt.toISOString()}.`,
-        );
-      }
-    }
-
-    await this.closeCore(id, claim.policyId, 'SETTLED', actor);
+    await this.closeCore(
+      id,
+      claim.policyId,
+      claim.status,
+      reason.length > 0 ? reason : null,
+      actor,
+    );
     return this.toViewAudited(id, actor, 'claim-closure');
   }
 
@@ -2270,7 +1434,8 @@ export class ClaimService {
   private async closeCore(
     id: string,
     policyId: string,
-    fromStatus: 'SETTLED' | 'DECLINED',
+    fromStatus: ClaimStatus,
+    closedReason: string | null,
     actor: AuthenticatedUser,
   ): Promise<void> {
     try {
@@ -2279,6 +1444,7 @@ export class ClaimService {
         entityId: id,
         toStatus: 'CLOSED',
         actorUserId: actor.id,
+        data: { closedReason, lateSince: null },
       });
     } catch (err) {
       const now = await this.loadVisibleClaim(id, actor);
@@ -2347,6 +1513,8 @@ export class ClaimService {
         ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
         search: query.search,
         alertOpen: query.alertOpen === 'true',
+        responsibleUserId: query.responsible === 'me' ? actor.id : undefined,
+        lateOnly: query.late === 'true',
         ...(stage === CLAIM_STAGE_ALL_OPEN
           ? { statusIn: CLAIM_OPEN_STATUSES, status: query.status }
           : { status: stage }),
@@ -2428,7 +1596,7 @@ export class ClaimService {
       policyId: claim.policyId,
       customerId: claim.customerId,
     });
-    return this.toView(claim);
+    return this.toViewNamed(claim);
   }
 
   /**
@@ -2505,6 +1673,20 @@ export class ClaimService {
       afterValue: { discardedReason: dto.reason.trim() },
     });
 
-    return this.toView(await this.loadVisibleClaim(id, actor));
+    return await this.toViewNamed(await this.loadVisibleClaim(id, actor));
   }
+}
+
+/**
+ * The day the company's response period starts counting: the later of the day the claim was sent
+ * and the day the company held the papers it asked for. Null while neither is recorded.
+ */
+function followUpClockStart(claim: {
+  sentToCompanyOn: Date | null;
+  papersCompleteOn: Date | null;
+}): Date | null {
+  const { sentToCompanyOn: sent, papersCompleteOn: papers } = claim;
+  if (sent === null) return papers;
+  if (papers === null) return sent;
+  return papers.getTime() > sent.getTime() ? papers : sent;
 }
