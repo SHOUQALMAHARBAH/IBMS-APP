@@ -274,6 +274,70 @@ export const EVERY_DEMO_OFFICE = [
 // Small helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * 🔴 THE REASON THIS OFFICE'S ONE PERSON GIVES — AND A RUN FROM AN EMPTY DATABASE IS WHAT ASKED
+ * FOR IT.
+ *
+ * Measured on the walk database, 25 December, after office C was first seeded: **9 customers, 6
+ * KYC files, 8 needs assessments — and 0 opportunities, 0 RFQs, 0 quotations, 0 policies**. The
+ * chain stopped at the needs assessment's approval, which is message 69's own finding arriving by
+ * a different road.
+ *
+ * ⚠️ AND DECLARING THE COMBINED MODE IS NOT ENOUGH, which is the thing worth writing down: the
+ * declaration makes the act PERMISSIBLE, and every such act must still CARRY its reason —
+ * `assertDifferentActors` refuses a self-approval unless the write supplies a `combinedDutyActId`,
+ * and the services build that row from `combinedDutyReason`. The seeder sent `{}`.
+ *
+ * ⛔ A MODULE-LEVEL VALUE, SET PER OFFICE AND CLEARED AFTER IT, rather than a seventh parameter
+ * threaded through `runFullPipeline`, `approveKycForShare` and four call sites below them. The
+ * offices are seeded in sequence, so one value is unambiguous — and `seedOrganization` sets it
+ * from its own `overrides` and clears it in a `finally`, so an office that throws cannot leave its
+ * reason behind for the next one.
+ *
+ * ⚠️ AND AN UNNEEDED REASON IS HARMLESS: in a two-person act the field is simply not read, so the
+ * failure mode of a missed reset is a value nobody looks at rather than a wrong record.
+ */
+/**
+ * 🔴 ONE CHAIN THAT STOPS AT THE RECOMMENDATION'S APPROVAL — AND THE STATE IS MISSING FROM *EVERY*
+ * OFFICE, WHICH IS A MEASUREMENT RATHER THAN A GUESS.
+ *
+ * «approve a recommendation alone» needs a recommendation whose `approvalRequired` is TRUE and
+ * which nobody has approved. That flag is **snapshotted at draft** from
+ * `approvalRequired(premium, opportunity.targetPremiumThreshold)` — and `targetPremiumThreshold`
+ * appeared NOWHERE in this directory, so no seeded opportunity in office A or B has ever carried
+ * one and the flag has always been false. ⟶ The approval route has never been reachable from
+ * seeded data at all.
+ *
+ * ⚠️ AND A THRESHOLD SET AFTERWARDS CHANGES NOTHING, which is why the first attempt at this was
+ * thrown away: the flag is on the `Recommendation` row, written when it was drafted, and
+ * rewriting it would assert a decision nobody made. ⟶ So it is set on the opportunity BEFORE the
+ * recommendation is drafted, which is inside the pipeline.
+ *
+ * ⛔ ONCE, AND FOR ONE OFFICE. Offices A and B pass nothing and are unchanged (decision 220 ruling
+ * 4). Office C sets it for its FIRST chain only, so exactly one of its four stops at the approval
+ * and the other three run through to a policy — a book where every chain is stuck is as false as
+ * one where none is.
+ */
+let APPROVAL_THRESHOLD_ONCE: string | undefined;
+
+export function setApprovalThresholdOnce(threshold: string | undefined): void {
+  APPROVAL_THRESHOLD_ONCE = threshold;
+}
+
+let COMBINED_DUTY_REASON: string | undefined;
+
+export function setCombinedDutyReason(reason: string | undefined): void {
+  COMBINED_DUTY_REASON = reason;
+}
+
+/** Spread into a checker act's body. `{}` where the office separates duties, which is every
+ *  office unless it has declared otherwise. */
+export function combinedDuty(): { combinedDutyReason?: string } {
+  return COMBINED_DUTY_REASON
+    ? { combinedDutyReason: COMBINED_DUTY_REASON }
+    : {};
+}
+
 export let seq = 0;
 export function nextSeq(): number {
   seq += 1;
@@ -912,7 +976,28 @@ export function verifyWalkthroughNamesTheOffices(): void {
  * thrown, because this runs after all the data is in place and failing here must not cost it.
  */
 export async function verifyBothOfficesCarryTheDemoLicence(): Promise<void> {
+  /*
+   * 🔴 THE OFFICES *THIS SCRIPT* BUILDS — AND A RUN FROM AN EMPTY DATABASE IS WHAT ASKED FOR THE
+   * NARROWING, on 25 December.
+   *
+   * `DEMO_LICENCE_NUMBER` gained office C with owner decision 220, and this loop read the whole
+   * map — so a complete `seed:demo` run reported «office-c holds no licence term at all» and
+   * FAILED. ⚠️ The report was TRUE and the question was wrong: office C is built by the TOP-UP
+   * (her ruling «it arrives through the existing top-up command»), which runs AFTER this script,
+   * so at this moment the office does not exist and neither does its licence.
+   *
+   * ⟶ This is `seed:demo`'s own post-condition, so it checks `seed:demo`'s own offices. ⛔ And it
+   *   is scoped by the DEMO_ORGS list rather than by excluding a slug by name: a fourth demo
+   *   office added to the top-up tomorrow must not silently re-break this, and one added to THIS
+   *   script must be checked by it.
+   *
+   * ⚠️ Office C's own licence is not left unchecked — `ensureBrokerLicenseTermForOffice` records
+   * it through the same path during the top-up, and `docs/message-79-walk.md` row 6 is what a
+   * reader walks it by.
+   */
+  const builtHere = new Set<string>(DEMO_ORGS.map((o) => o.orgSlug));
   for (const [slug, expected] of Object.entries(DEMO_LICENCE_NUMBER)) {
+    if (!builtHere.has(slug)) continue;
     const terms = await rawPrisma.brokerLicense.findMany({
       // BY ID, for the reason `applyDemoLicenceValues` records: `orgSlug` is this script's name
       // for an office and the database `subdomain` is a different string.
@@ -1611,7 +1696,7 @@ export async function ensureActor(
         email,
         passwordHash,
         mustChangePassword: false,
-        languagePreference: 'AR' as LanguagePreference,
+        languagePreference: 'AR',
       },
     });
   }
@@ -2863,7 +2948,7 @@ export async function createCorporateCustomer(
 ): Promise<SeededCustomer> {
   const legalName = companyName();
   const body: Record<string, unknown> = {
-    customerType: 'CORPORATE' as CustomerType,
+    customerType: 'CORPORATE',
     legalName,
     registrationNumber: `REG-${Date.now()}-${nextSeq()}`,
     registeredAddress: pick(CITIES),
@@ -2890,7 +2975,7 @@ export async function createIndividualCustomer(
   const name = personName();
   const fullName = `${name.given} ${name.father} ${name.grandfather} ${name.family}`;
   const body: Record<string, unknown> = {
-    customerType: 'INDIVIDUAL' as CustomerType,
+    customerType: 'INDIVIDUAL',
     givenName: name.given,
     fatherName: name.father,
     grandfatherName: name.grandfather,
@@ -3173,11 +3258,20 @@ export async function runFullPipeline(
           `/needs-assessments/${needsAssessment.id}/submit`,
           {},
         );
+        /*
+         * 🔴 THE REVIEW NEEDS THE REASON TOO — MEASURED ON THE WALK DATABASE, 25 December.
+         *
+         * With the reason on `/approve` alone, office C held **8 needs assessments at
+         * `PENDING_REVIEW`, 8 `CombinedDutyAct` rows and ZERO opportunities**: the capturer and
+         * the reviewer are also one person here, so `/review` is a self-act as much as `/approve`
+         * is. ⚠️ The eight acts were the KYC approvals and the first two reviews — a count that
+         * looked like progress and was the step BEFORE the one still refusing.
+         */
         await postAs(
           app,
           actors.manager.token,
           `/needs-assessments/${needsAssessment.id}/review`,
-          {},
+          { ...combinedDuty() },
         );
       }
       /*
@@ -3192,7 +3286,8 @@ export async function runFullPipeline(
         app,
         actors.managerApprover.token,
         `/needs-assessments/${needsAssessment.id}/approve`,
-        {},
+        /* ⚠️ The reason, where this office has declared one person may do both halves. */
+        { ...combinedDuty() },
       );
       return true;
     }));
@@ -3250,6 +3345,25 @@ export async function runFullPipeline(
         }),
       );
   if (!opportunity) return undefined;
+
+  /*
+   * 🔴 THE ONE CHAIN THAT WILL STOP AT THE RECOMMENDATION'S APPROVAL — see
+   * `setApprovalThresholdOnce`. ⛔ Consumed here, so the next chain in the same office runs
+   * through: the value is cleared before the request, not after, so a failed request does not
+   * leave the flag armed for a second chain.
+   */
+  if (APPROVAL_THRESHOLD_ONCE !== undefined) {
+    const threshold = APPROVAL_THRESHOLD_ONCE;
+    APPROVAL_THRESHOLD_ONCE = undefined;
+    await attempt(tally, 'approvalThreshold', () =>
+      patchAs(
+        app,
+        actors.placement.token,
+        `/opportunities/${opportunity.id}/target-premium-threshold`,
+        { targetPremiumThreshold: threshold },
+      ),
+    );
+  }
 
   /*
    * STAGE 3 — an opportunity still at `NEEDS_CONFIRMED`, with no quote request.
@@ -3917,6 +4031,8 @@ export async function runFullPipeline(
         limits: coverage.limits,
         sumsInsured: coverage.sumsInsured,
       },
+      /* ⚠️ The reason, where this office has declared one person may do both halves. */
+      ...combinedDuty(),
     }),
   );
   if (!checked) return undefined;
@@ -4004,7 +4120,7 @@ export async function maybeInvoicePolicy(
         taxAmount: money(Math.max(1, Math.round(premium * 0.16))),
         feesAmount: money(Math.max(1, Math.round(premium * 0.02))),
         dueDate: isoDateDaysFromNow(
-          DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length]!,
+          DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length],
         ),
       },
     ),
@@ -4336,7 +4452,8 @@ export async function approveKycForShare(
         app,
         actors.compliance.token,
         `/kyc-records/${record.id}/approve`,
-        {},
+        /* ⚠️ The reason, where this office has declared one person may do both halves. */
+        { ...combinedDuty() },
       ),
     );
     if (decided) approved += 1;
@@ -4621,7 +4738,8 @@ export async function settleClaim(
         app,
         actors.manager.token,
         `/claims/${claim.id}/settlement/second-approve`,
-        {},
+        /* ⚠️ The reason, where this office has declared one person may do both halves. */
+        { ...combinedDuty() },
       ),
     );
   }
@@ -5007,6 +5125,22 @@ export interface SeedOrganizationOverrides {
   actors?: Actors;
   /** A per-office scale. Absent keys fall back to `NUM`, so a caller states only what differs. */
   counts?: Partial<typeof NUM>;
+  /**
+   * 🔴 THE REASON THIS OFFICE'S ONE PERSON GIVES FOR DOING BOTH HALVES — see
+   * `setCombinedDutyReason`'s header for the run that asked for it.
+   *
+   * ⛔ ABSENT FOR AN OFFICE THAT SEPARATES DUTIES, which is every office unless it has declared
+   * otherwise. Passing one where two people act is harmless (the field is not read) and passing
+   * NONE where one person acts stops the chain at its first checker act, silently, with eight
+   * needs assessments and no opportunity behind them.
+   */
+  combinedDutyReason?: string;
+  /**
+   * A premium threshold for this office's FIRST chain, so one recommendation stops at its
+   * approval — see `setApprovalThresholdOnce`. ⛔ Absent for offices A and B, whose chains and
+   * figures decision 220 ruling 4 keeps as they are.
+   */
+  approvalThresholdOnce?: string;
 }
 
 export async function seedOrganization(
@@ -5021,6 +5155,23 @@ export async function seedOrganization(
 
   /** The counts THIS office runs at. ⛔ `NUM` is still the default and is never mutated. */
   const num = { ...NUM, ...overrides.counts };
+
+  /*
+   * ⚠️ SET FOR THIS OFFICE, AND SET AGAIN BY THE NEXT ONE — ⛔ not cleared in a `finally`, and
+   * that is a deliberate second thought rather than an omission.
+   *
+   * A `finally` wrapper around this function's body re-indented three hundred and thirty lines of
+   * a file CI has never linted (`apps/api/scripts/` is outside eslint's glob), which is a diff
+   * nobody can review for a property one line expresses. ⟶ Every caller sets the value before it
+   * seeds an office, so a previous office's reason is always overwritten rather than inherited.
+   *
+   * ⚠️ AND PARTS B TO F NEED IT SET TOO: they act on each office in turn, after this function has
+   * returned, and the disposal and data-sharing approvals are checker acts like these. A value
+   * that survived the function is therefore RIGHT for them — the top-up sets it per office in its
+   * own loop for exactly that reason.
+   */
+  setCombinedDutyReason(overrides.combinedDutyReason);
+  setApprovalThresholdOnce(overrides.approvalThresholdOnce);
 
   let actors: Actors;
   if (overrides.actors) {

@@ -869,6 +869,12 @@ export function RecommendationSection({
                       ),
                     )
                   }
+                  /*
+                   * 🔴 A HOOK FOR OWNER DECISION 220's ACT — row 4 of `docs/message-79-walk.md`.
+                   * The control had none, and «اعتماد التنسيب» is a word a panel's own buttons can
+                   * share; an act reaching for it by name cannot tell them apart.
+                   */
+                  data-testid={`recommendation-approve-${rec.id}`}
                 >
                   {t("recApproveButton")}
                 </button>

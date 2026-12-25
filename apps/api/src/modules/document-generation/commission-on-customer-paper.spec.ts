@@ -1,6 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
+/*
+ * 🔴 AN EXPLICIT PER-FILE TIMEOUT — AND A FULL RUN ON 25 DECEMBER IS WHAT ASKED FOR IT.
+ *
+ * «and only the two DOCUMENT services read it» WALKS THE WHOLE API TREE and reads every `.ts` file
+ * in it. Measured: **6.34s on its own** and a TIMEOUT at vitest's 5000ms default inside the
+ * 359-file parallel run — it passed alone and failed in the suite, which is the worst direction.
+ *
+ * ⚠️ THE COST IS IRREDUCIBLE HERE, unlike `new-permission-mark.config.spec.ts`'s, whose scan was
+ * O(identifiers x files) and became O(files) by reading once. This one is ONE pass over the tree,
+ * which is the claim: «a fourth reader ANYWHERE fails here rather than being found later». ⛔ So
+ * the scan is not narrowed to buy speed — narrowing it is exactly the hole it exists to close.
+ *
+ * FILE-SCOPED, never global — the same call `seed-demo-part-c.spec.ts` and
+ * `common/role-scope.inventory.spec.ts` make, each for a source-reading pass of its own.
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 import { commissionIsPrintedForCustomer } from './commission-on-customer-paper.config';
 import { buildQuotationComparisonHtml } from '../comparison/quotation-comparison.template';
