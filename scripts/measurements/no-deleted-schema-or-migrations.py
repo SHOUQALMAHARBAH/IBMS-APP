@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🔴 A COMMIT MAY NOT DELETE A MIGRATION, THE SCHEMA, OR THE SEED.
+r"""🔴 A COMMIT MAY NOT DELETE A MIGRATION, THE SCHEMA, OR THE SEED.
 
     python scripts/measurements/no-deleted-schema-or-migrations.py            # report
     python scripts/measurements/no-deleted-schema-or-migrations.py --check    # gate (staged)
@@ -76,18 +76,77 @@ def say(line: str = "") -> None:
         print(line.encode(encoding, "replace").decode(encoding, "replace"))
 
 
+def _resolves(ref: str) -> bool:
+    return (
+        subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", ref + "^{commit}"],
+            capture_output=True,
+            text=True,
+        ).returncode
+        == 0
+    )
+
+
+def resolve_base(ref: str) -> str:
+    """🔴 THE BASE REF, FETCHED IF THE CHECKOUT DOES NOT HAVE IT — AND CI IS WHY.
+
+    This gate ran green on a laptop and DIED IN CI with
+    `CalledProcessError: 'git diff --diff-filter=D --name-only origin/main HEAD' returned 128`:
+    `actions/checkout` fetches one commit and creates no `origin/main` remote-tracking ref, so the
+    ref the local command names does not exist there at all.
+
+    ⚠️ AND IT DIED RATHER THAN REPORTING, which is the worse half. A guard whose own invocation
+    throws is a guard that has checked nothing, and the traceback says `subprocess` where the fact
+    is «this checkout has no base to compare against».
+
+    ⟶ The ref is resolved; if it is missing the base branch is FETCHED (depth 1 is enough — the
+      comparison is tree-to-tree and needs no merge base); if it is still missing the obvious
+      fallbacks are tried in order. ⛔ And if NONE resolves the gate REFUSES by name rather than
+      passing: a comparison with nothing to compare against is not a clean result.
+    """
+    if _resolves(ref):
+        return ref
+    # `origin/main` -> fetch `main` from `origin`. A bare `main` is tried against origin too.
+    remote, _, branch = ref.partition("/")
+    if not branch:
+        remote, branch = "origin", ref
+    subprocess.run(
+        ["git", "fetch", "--no-tags", "--depth=1", remote, branch],
+        capture_output=True,
+        text=True,
+    )
+    for candidate in (ref, "%s/%s" % (remote, branch), "FETCH_HEAD", branch):
+        if _resolves(candidate):
+            return candidate
+    # ⚠️ PLAIN ASCII, deliberately: this line is printed by `SystemExit` rather than by `say()`,
+    # so it meets the console's own encoding — and a gate that dies encoding its refusal is the
+    # recorded fault this repository has already paid for twice.
+    raise SystemExit(
+        "no-deleted-schema: REFUSED -- cannot resolve the base ref %r, and a fetch of %s %s "
+        "did not produce one either. This gate does not pass on a checkout it cannot compare "
+        "against: a missing base is 'nothing was checked', not 'nothing was deleted'."
+        % (ref, remote, branch)
+    )
+
+
 def deleted_paths(args: list[str]) -> tuple[list[str], str]:
     """The paths a commit (or the index) deletes."""
     if "--range" in args:
         at = args.index("--range")
         a, b = args[at + 1], args[at + 2]
+        a = resolve_base(a)
         cmd = ["git", "diff", "--diff-filter=D", "--name-only", a, b]
         what = "%s..%s" % (a, b)
     else:
         cmd = ["git", "diff", "--cached", "--diff-filter=D", "--name-only"]
         what = "the index"
-    out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-    return [p.strip() for p in out.splitlines() if p.strip()], what
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise SystemExit(
+            "no-deleted-schema: `%s` failed (%d): %s"
+            % (" ".join(cmd), done.returncode, done.stderr.strip())
+        )
+    return [p.strip() for p in done.stdout.splitlines() if p.strip()], what
 
 
 def findings(paths: list[str]) -> list[str]:
