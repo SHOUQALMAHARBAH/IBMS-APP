@@ -673,7 +673,6 @@ const DECIDED: {
   },
 ];
 
-
 /*
  * ⚠️ «THE TWO DEMO OFFICES» IS THREE SINCE OWNER DECISION 220 (24 December) — AND EVERY
  * SENTENCE BELOW IS STILL TRUE AS WRITTEN, which is why none of them is edited.

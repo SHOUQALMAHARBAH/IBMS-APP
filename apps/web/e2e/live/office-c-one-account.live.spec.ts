@@ -5,7 +5,11 @@ import {
   settleLive,
   signInLive,
 } from '../support/live';
-import { anchoredAttributes, anchoredCount } from '../support/anchored';
+import {
+  anchoredAttributes,
+  anchoredCount,
+  expectAbsentWithin,
+} from '../support/anchored';
 import { DESTINATION_GROUPS, HOME } from '../../components/app/destinations';
 
 /**
@@ -234,9 +238,19 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     /* The office's own word for the mode, from the dictionary rather than from this file. */
     await expect(current).toContainText('مدمج');
 
-    /* ⛔ AND IT WAS DECLARED BY SOMEBODY, which is what separates a declaration from a default:
-       the screen prints «أعلنها {who} في {when}» and never «لم تُعلَن بعد». */
-    await expect(page.getByText('لم يُعلَن هذا الوضع صراحةً')).toHaveCount(0);
+    /*
+     * ⛔ AND IT WAS DECLARED BY SOMEBODY, which is what separates a declaration from a default:
+     * the screen prints «أعلنها {who} في {when}» and never «لم يُعلَن هذا الوضع صراحةً».
+     *
+     * ⚠️ SCOPED, AND CI's `check:absence` IS WHY — it refused a 42nd page-wide `getByText`
+     * absence against a budget of 41, by name. A page-wide absence can match an element the test
+     * is not about, and `expectAbsentWithin` takes a Locator so the compiler refuses a page-wide
+     * root; it also asserts the scope VISIBLE first, because scoping fixes the wrong-element
+     * failure and NOT the not-yet-rendered one.
+     */
+    await expectAbsentWithin(page.locator('main').first(), (scope) =>
+      scope.getByText('لم يُعلَن هذا الوضع صراحةً'),
+    );
   });
 
   test('🔴 one person approves a KYC file alone — the reason is asked for, and it lands ON the record', async ({

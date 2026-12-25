@@ -8,6 +8,7 @@ import {
   actorEmail,
   attempt,
   bump,
+  createIndividualCustomer,
   enrolMfa,
   ensureRoleMirroringDefaultOffice,
   loginActor,
@@ -15,6 +16,7 @@ import {
   postAs,
   type Actor,
   type ActorKey,
+  type Actors,
   type Tally,
 } from './seed-demo-core';
 import {
@@ -356,14 +358,31 @@ export async function leaveWalkableStatesForOfficeC(
   });
   if (awaiting === 0) {
     /*
-     * A customer with NO file at all — `approveKycForShare` skips a share of them, which is what
-     * leaves one free. ⛔ Not a customer whose file is already approved: a second file on one
-     * customer is a duplicate record rather than a waiting one.
+     * 🔴 A CUSTOMER WITH NO FILE — CREATED IF THE SHARE LEFT NONE, AND A SECOND RUN IS WHY.
+     *
+     * The first version took whichever customer `approveKycForShare` had skipped. ⚠️ That share is
+     * a DRAW: one run left office C with 8 approved of 9 and the next with **9 of 9**, so the step
+     * silently did nothing and the walk's act failed on a state the seed was supposed to leave. ⛔
+     * A step whose precondition is a coin toss is a step that works most of the time, which is the
+     * worst kind.
+     *
+     * ⟶ So a customer is created when none is free. ⛔ Not a second file on a customer who already
+     *   has one: `KYCRecord` is one per customer and a second would be a duplicate record rather
+     *   than a waiting one.
      */
-    const withoutFile = await rawPrisma.customer.findFirst({
+    let withoutFile = await rawPrisma.customer.findFirst({
       where: { organizationId: ORG_C_ID, kycRecords: { none: {} } },
       select: { id: true },
     });
+    if (!withoutFile) {
+      const made = await attempt(tally, 'officeCKycCustomer', () =>
+        createIndividualCustomer(app, {
+          sales: manager,
+          compliance: manager,
+        } as Actors),
+      );
+      if (made) withoutFile = { id: made.id };
+    }
     if (withoutFile) {
       const record = await attempt(tally, 'officeCKycAwaiting', () =>
         postAs<{ id: string }>(
