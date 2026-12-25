@@ -287,11 +287,15 @@ describe('decision 131 — what the notification says a code controls', () => {
            * non-vacuity plant reported success. ⚠️ Measured on 25 December: with that plant in
            * place and no `\b`, 12 of 12 passed; with `\b`, the assertion fires BY NAME.
            */
-          const pattern = new RegExp(`export const ${name}\\b[^=]*=\\s*([^;]+);`);
+          const pattern = new RegExp(
+            `export const ${name}\\b[^=]*=\\s*([^;]+);`,
+          );
           for (const text of strippedApiSources()) {
             const decl = pattern.exec(text);
             if (decl) {
-              hits.push(...[...decl[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+              hits.push(
+                ...[...decl[1].matchAll(/'([^']+)'/g)].map((m) => m[1]),
+              );
             }
           }
           RESOLVED_CONSTANTS.set(name, hits);
