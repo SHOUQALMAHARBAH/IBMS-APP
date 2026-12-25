@@ -157,7 +157,9 @@ export default function InsuranceApplicationsPage() {
                           row.requestNumber,
                           company(row.insurer),
                           formatDate(row.receivedByInsurerOn, language),
-                          formatDate(row.lastDayToRefuse, language),
+                          row.lastDayToRefuse === null
+                            ? t('m6AppNoPeriod')
+                            : formatDate(row.lastDayToRefuse, language),
                           t(APPLICATION_STATE_KEY[row.state]),
                         ],
                         action: open(row.opportunityId),

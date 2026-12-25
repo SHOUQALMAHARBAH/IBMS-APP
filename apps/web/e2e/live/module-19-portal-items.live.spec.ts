@@ -18,7 +18,7 @@ import {
   signInProviderLive,
   type LiveActor,
 } from '../support/live';
-import { anchoredAttributes } from '../support/anchored';
+import { anchoredAttributes, anchoredCount } from '../support/anchored';
 
 /**
  * MODULE 19, PART 1 — ONE ACT PER ITEM, for the items the full act
@@ -772,5 +772,82 @@ test.describe('live — module 19 part 1: one act per item', () => {
     await expect(
       followUp.locator('[data-testid^="application-first-recorded-"]'),
     ).toBeVisible();
+  });
+
+  test('item 3 — a receipt before the law applies (4/8/2026) is recorded, counts no period and is never deemed accepted: on the application and in the list', async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await signInLive(page, 'placement');
+    await page.goto(`/opportunities/${opportunityId}`);
+    await settleLive(page);
+    await page.locator('[data-tab="decision"]').click();
+    const followUp = page.getByTestId('placement-follow-up');
+    await expect(followUp).toBeVisible({ timeout: 30_000 });
+    const panel = page.getByTestId('application-correction-panel');
+
+    // The company's answer recorded earlier in this file is withdrawn first, with its reason:
+    // «before the law» is the state of an application NOBODY has answered.
+    const withdraw = followUp.locator('[data-testid^="application-withdraw-"]');
+    // The refusal the company wrote in the portal (the act before last) is on this application:
+    // wait for its button, or the count below is taken of a block that has not drawn yet.
+    await expect(withdraw.first()).toBeVisible({ timeout: 30_000 });
+    for (
+      let left = await anchoredCount(withdraw, followUp);
+      left > 0;
+      left -= 1
+    ) {
+      await withdraw.first().click();
+      await expect(panel).toBeVisible({ timeout: 20_000 });
+      await panel
+        .getByTestId('application-correction-reason')
+        .fill(`سُجّل ردّ الشركة على طلب آخر خطأً ${stamp}`);
+      await panel.getByTestId('application-correction-save').click();
+      await expect(panel).toBeHidden({ timeout: 20_000 });
+      await expect(withdraw).toHaveCount(left - 1, { timeout: 20_000 });
+    }
+
+    // The receipt date the company really had it on: three weeks BEFORE the law applies.
+    await followUp
+      .locator('[data-testid^="application-correct-date-"]')
+      .click();
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+    const date = dateBox(panel, 'application-correction-date');
+    await date.fill('2026-07-14');
+    await date.blur();
+    await panel
+      .getByTestId('application-correction-reason')
+      .fill(`استلمت الشركة الطلب في تموز قبل سريان القانون ${stamp}`);
+    await panel.getByTestId('application-correction-save').click();
+    await expect(panel).toBeHidden({ timeout: 20_000 });
+
+    const standing = followUp.locator('[data-application-state]').first();
+    await expect(standing).toHaveAttribute(
+      'data-application-state',
+      'BEFORE_THE_LAW',
+      { timeout: 30_000 },
+    );
+    await expect(standing).toContainText('قبل سريان القانون');
+    await expect(standing).toContainText('لا مدّة تُحسب لهذا الطلب');
+    const explain = standing.locator(
+      '[data-testid^="application-before-law-"]',
+    );
+    await expect(explain).toContainText('2026');
+    await expect(explain).toContainText('ولا يُعَدّ مقبولاً حكماً');
+    // ⛔ Never deemed, and never the year a null date prints as.
+    await expect(
+      standing.locator('[data-testid^="application-deemed-"]'),
+    ).toHaveCount(0);
+    await expect(standing).not.toContainText('1970');
+
+    // The same application in the office's list.
+    await page.goto('/insurance-applications');
+    await settleLive(page);
+    const list = page.locator('[data-pipeline="insurance-applications"]');
+    await expect(list).toBeVisible({ timeout: 30_000 });
+    const row = list.locator('tr', { hasText: 'قبل سريان القانون' }).first();
+    await expect(row).toBeVisible({ timeout: 20_000 });
+    await expect(row).toContainText('لا مدّة تُحسب لهذا الطلب');
+    await expect(list).not.toContainText('1970');
   });
 });

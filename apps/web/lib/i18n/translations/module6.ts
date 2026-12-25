@@ -124,6 +124,12 @@ export const MODULE6 = {
     m6AppStateAccepted: 'قبلت الشركة',
     m6AppStateRefused: 'رفضت الشركة',
     m6AppStateDeemed: 'مقبول حكماً',
+    m6AppStateBeforeLaw: 'قبل سريان القانون',
+    m6AppNoPeriod: 'لا مدّة تُحسب لهذا الطلب',
+    m6AppBeforeLawExplain:
+      'استلمت الشركة هذا الطلب قبل سريان القانون في {التاريخ}، فلا تُحسب له مدّة، ولا يُعَدّ مقبولاً حكماً.',
+    m6AppBeforeLawExplainNoDate:
+      'استلمت الشركة هذا الطلب قبل سريان القانون، فلا تُحسب له مدّة، ولا يُعَدّ مقبولاً حكماً.',
     m6AppDeemedExplain:
       'مضى {العدد} يوم عمل على استلام الشركة للطلب دون رفض مكتوب ({المادة}). لا يُصدِر النظام شيئاً من نفسه.',
     m6AppReceivedLine: 'استلمته الشركة في {التاريخ}',
@@ -345,6 +351,12 @@ export const MODULE6 = {
     m6AppStateAccepted: 'The company accepted',
     m6AppStateRefused: 'The company refused',
     m6AppStateDeemed: 'Deemed accepted',
+    m6AppStateBeforeLaw: 'Before the law applies',
+    m6AppNoPeriod: 'No period is counted for this application',
+    m6AppBeforeLawExplain:
+      'The company received this application before the law applies on {التاريخ}, so no period is counted for it and it is never deemed accepted.',
+    m6AppBeforeLawExplainNoDate:
+      'The company received this application before the law applies, so no period is counted for it and it is never deemed accepted.',
     m6AppDeemedExplain:
       '{العدد} working days passed since the company received the application with no written refusal ({المادة}). The system issues nothing by itself.',
     m6AppReceivedLine: 'Received by the company on {التاريخ}',
