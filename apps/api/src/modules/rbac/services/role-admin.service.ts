@@ -375,7 +375,7 @@ export class RoleAdminService {
       }
     }
     /*
-     * 🔴 MODULE 19 — THE OWNER'S RULING «٣٣»: «ولكل نوع منظّمة مجموعة صلاحيات خاصة».
+     * 🔴 MODULE 19 — «قرارات ٩ تشرين الأول» رقم ٣٣: «ولكل نوع منظّمة مجموعة صلاحيات خاصة».
      *
      * Until this branch a company's role screen offered the WHOLE broker catalogue and this method
      * accepted any of it, so a company's administrator could grant a role `customer.read` — a code

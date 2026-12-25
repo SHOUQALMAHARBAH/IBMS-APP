@@ -309,6 +309,8 @@ describe('the view keeps company-level and relationship data distinguishable', (
       insuranceCompany: {
         legalName: 'Registered Insurance Company',
         legalNameAr: 'شركة التأمين المسجّلة',
+        commercialRegistrationNo: 'CR-12345',
+        nationalEstablishmentNo: null,
         phone: '+962-6-999-9999',
         email: 'info@registered.test',
         website: 'https://registered.test',
@@ -320,6 +322,16 @@ describe('the view keeps company-level and relationship data distinguishable', (
       companyCorrespondenceAddress: 'An address the office typed',
     };
     const view = deriveInsurerView(linkedToCompany);
+
+    // MODULE 19 PART 1, ITEM 1 — the file names WHICH registered company, with its number; an
+    // unlinked record names none.
+    expect(view.linkedCompany).toEqual({
+      nameAr: 'شركة التأمين المسجّلة',
+      name: 'Registered Insurance Company',
+      commercialRegistrationNo: 'CR-12345',
+      nationalEstablishmentNo: null,
+    });
+    expect(deriveInsurerView(LINKED).linkedCompany).toBeNull();
 
     expect(view.companyPhone).toBe('+962-6-999-9999');
     expect(view.companyEmail).toBe('info@registered.test');
@@ -410,6 +422,9 @@ describe('the view keeps company-level and relationship data distinguishable', (
        */
       'companyFactSource',
       'insuranceCompanyId',
+      // MODULE 19 PART 1, ITEM 1 — WHICH registered company this office linked its record to.
+      // A fact about the link this office made, exactly as the id above is.
+      'linkedCompany',
       'officeMayEditCompanyFacts',
       'officeRecorded',
       'financialStrengthRating',

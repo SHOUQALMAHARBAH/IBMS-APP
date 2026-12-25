@@ -331,8 +331,22 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
      * Article 4/ب as our reading quotes it: «ويُعتبر طلبُ التأمين مقبولاً في حال مضي هذه المدّة دون
      * الردّ بالرفض خطياً».
      *
-     * ⚠️ `effectiveFrom` is the GAZETTE'S DATE, 6 May 2026 — the day the law was published. The
-     * law's own commencement date was not supplied; recorded as a question with this default.
+     * 🔴 CORRECTED, MODULE 19 PART 1 «WHAT IS LEFT» ITEM 3 — `effectiveFrom` WAS 6 May 2026, THE
+     * GAZETTE'S DATE, AND THAT IS THE DAY THE LAW WAS PUBLISHED, NOT THE DAY IT APPLIES. The
+     * original line, kept: «`effectiveFrom` is the GAZETTE'S DATE, 6 May 2026 — the day the law
+     * was published. The law's own commencement date was not supplied; recorded as a question
+     * with this default.» The coordinator's answer: article 1 — the law applies ninety days
+     * after its publication, so 4 August 2026.
+     *
+     * ⛔ NOT A SILENT EDIT. A database that already holds the 6 May row keeps it, MARKED
+     * CORRECTED, and gains this one pointing back at it (`ensureLegalValues`, by
+     * `DEEMED_ACCEPTANCE_START_CORRECTION` below) — decision 135's correction, which is exactly
+     * «a row that was never the law». A database built from nothing never held the wrong row and
+     * gets this one alone.
+     *
+     * An application the company received BEFORE this date has no deemed acceptance under this
+     * law: no row covers its day, and `deemedAcceptanceRuleFrom` reads that as a state to show,
+     * never as a refusal.
      */
     code: "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
     owner: "PROVIDER",
@@ -343,8 +357,9 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     printedPage: null,
     sourceReference:
       "الجريدة الرسمية، العدد 6048، بتاريخ 6/5/2026؛ يبدأ القانون في الصفحة 1878. " +
-      "صفحة المادة 4 نفسها لم تُسجَّل.",
-    effectiveFrom: "2026-05-06",
+      "صفحة المادة 4 نفسها لم تُسجَّل. " +
+      "يُعمل بالقانون بعد تسعين يوماً من تاريخ نشره (المادة 1)، أي من 4/8/2026.",
+    effectiveFrom: "2026-08-04",
     value: "14",
     note:
       "نصّ المادة 4/ب كما في قراءتنا: «ويُعتبر طلبُ التأمين مقبولاً في حال مضي هذه المدّة دون " +
@@ -482,3 +497,17 @@ export const PROVIDER_LEGAL_VALUES: LegalValueCatalogueEntry[] = LEGAL_VALUES.fi
 export const OFFICE_SUPPLIED_LEGAL_VALUES: LegalValueCatalogueEntry[] = LEGAL_VALUES.filter(
   (v) => v.owner === "OFFICE",
 );
+
+/**
+ * 🔴 THE ONE RECORDED CORRECTION OF A START DATE — see the row's own comment above. The seed
+ * marks a row of `code` that still starts on `wrongEffectiveFrom` as CORRECTED and writes the
+ * catalogue's row in its place, pointing back. Exported so the seed, the parity spec and the api
+ * test all name the same two days.
+ */
+export const DEEMED_ACCEPTANCE_START_CORRECTION = {
+  code: "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
+  /** The Gazette's date — the day of publication. Never the day the law applied. */
+  wrongEffectiveFrom: "2026-05-06",
+  /** Article 1: ninety days after publication. */
+  rightEffectiveFrom: "2026-08-04",
+} as const;

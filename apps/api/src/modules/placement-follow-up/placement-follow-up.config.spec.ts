@@ -1,8 +1,11 @@
+import { Prisma, type LegalValue } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import {
   COVER_NOTE_ALERT_HOURS_DEFAULT,
   DEEMED_ACCEPTANCE_ARTICLE,
   DEEMED_ACCEPTANCE_ARTICLE_EN,
+  DEEMED_ACCEPTANCE_LEGAL_VALUE_CODE,
+  deemedAcceptanceRuleFrom,
   deriveApplicationStanding,
   deriveCoverNoteStanding,
   effectiveReceiptDate,
@@ -204,5 +207,75 @@ describe('module 19 part 0 — the law’s name, and corrections', () => {
     expect(deriveApplicationStanding(LAST, [], '2027-02-05').state).toBe(
       'DEEMED_ACCEPTED',
     );
+  });
+});
+
+describe('module 19 part 1, what was left, item 3 — an application received before the law applied', () => {
+  const row = (effectiveFrom: string, extra: Record<string, unknown> = {}) =>
+    ({
+      code: DEEMED_ACCEPTANCE_LEGAL_VALUE_CODE,
+      organizationId: null,
+      correctedAt: null,
+      kind: 'WORKING_DAYS',
+      numericValue: new Prisma.Decimal(14),
+      effectiveFrom: new Date(`${effectiveFrom}T00:00:00.000Z`),
+      effectiveTo: null,
+      ...extra,
+    }) as unknown as LegalValue;
+  const inForce = row('2026-08-04');
+
+  it('the day BEFORE the law applies has no deemed acceptance; the day it applies has the figure — a fixture on each side', () => {
+    expect(deemedAcceptanceRuleFrom([], [inForce], '2026-08-03')).toEqual({
+      applies: false,
+      lawAppliesFrom: '2026-08-04',
+    });
+    expect(
+      deemedAcceptanceRuleFrom([inForce], [inForce], '2026-08-04'),
+    ).toEqual({ applies: true, workingDays: 14 });
+  });
+
+  it('the CORRECTED row (6/5/2026) does not count as a start: a date between the two is before the law', () => {
+    const wrong = row('2026-05-06', { correctedAt: new Date() });
+    expect(
+      deemedAcceptanceRuleFrom([], [inForce, wrong], '2026-06-15'),
+    ).toEqual({ applies: false, lawAppliesFrom: '2026-08-04' });
+  });
+
+  it('a register with NO row for the code still refuses by the register’s own code — that is a fault, not a state', () => {
+    expect(() => deemedAcceptanceRuleFrom([], [], '2026-06-15')).toThrow(
+      /LEGAL_VALUE|not in force|INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS/,
+    );
+  });
+
+  it('⛔ it never becomes «مقبول حكماً», however long ago: it waits, and says so', () => {
+    expect(deriveApplicationStanding(null, [], '2030-01-01')).toEqual({
+      state: 'BEFORE_THE_LAW',
+      lastDayToRefuse: null,
+      lateOrUnwrittenRefusal: null,
+    });
+  });
+
+  it('the company’s own answer still stands: a written refusal refuses, an acceptance accepts, an unwritten refusal is shown beside', () => {
+    expect(
+      deriveApplicationStanding(
+        null,
+        [{ kind: 'REFUSED', respondedOn: '2026-07-20', inWriting: true }],
+        '2026-12-25',
+      ).state,
+    ).toBe('REFUSED');
+    expect(
+      deriveApplicationStanding(
+        null,
+        [{ kind: 'ACCEPTED', respondedOn: '2026-07-20', inWriting: true }],
+        '2026-12-25',
+      ).state,
+    ).toBe('ACCEPTED');
+    const spoken = deriveApplicationStanding(
+      null,
+      [{ kind: 'REFUSED', respondedOn: '2026-07-20', inWriting: false }],
+      '2026-12-25',
+    );
+    expect(spoken.state).toBe('BEFORE_THE_LAW');
+    expect(spoken.lateOrUnwrittenRefusal?.respondedOn).toBe('2026-07-20');
   });
 });

@@ -89,6 +89,11 @@ export const INSURER_RECORD_SELECT = {
     select: {
       legalName: true,
       legalNameAr: true,
+      // MODULE 19 PART 1, ITEM 1 — the two registration numbers, so the insurer's file can say
+      // WHICH registered company this record is linked to. What a company publishes about
+      // itself; nothing about who works there.
+      commercialRegistrationNo: true,
+      nationalEstablishmentNo: true,
       phone: true,
       email: true,
       website: true,

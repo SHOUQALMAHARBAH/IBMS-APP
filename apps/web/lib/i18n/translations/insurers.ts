@@ -352,6 +352,33 @@ export const INSURERS = {
       'تعذّر إيقاف الاتفاقية — حاول مرة أخرى.',
     insAgrLiftError:
       'تعذّر رفع الإيقاف — حاول مرة أخرى.',
+    /*
+     * MODULE 19 PART 1, WHAT WAS LEFT, ITEM 1 — linking an office's record to a registered
+     * company. Engineer-written (decision 191: labels from the act; 180/1: the two error
+     * sentences), registered in docs/arabic-written-by-engineer.md §٥٩.
+     */
+    insLinkHeading: 'الربط بشركة تأمين مسجَّلة',
+    insLinkNotLinked:
+      'هذا السجل غير مربوط بشركة مسجَّلة: تفاصيل الشركة هنا من تسجيل مكتبك، وطلبات عروض الأسعار إليها تُسلَّم بملف يُنزَّل.',
+    insLinkLinkedTo: 'مربوط بالشركة المسجَّلة',
+    insLinkButton: 'ربط بشركة مسجَّلة',
+    insLinkPickLabel: 'الشركة المسجَّلة',
+    insLinkNoCompanies: 'لا توجد شركة تأمين مسجَّلة يمكن الربط بها.',
+    insLinkChosen: 'الشركة المختارة — تأكَّد من رقم تسجيلها قبل الربط',
+    insLinkNumberNotRecorded: 'لم يُسجَّل',
+    insLinkWhatChanges:
+      'بعد الربط: تفاصيل الشركة الخاصّة — اسمها وهاتفها وبريدها وموقعها وعنوانها — تجيب عنها الشركة نفسها ولا تُعدَّل من هنا، وطلبات عروض الأسعار الجديدة إليها تُرسَل عبر البوابة. الطلب المفتوح يبقى على الطريق الذي أُرسل به.',
+    insLinkConfirmButton: 'تأكيد الربط',
+    insLinkError: 'تعذّر ربط السجل بالشركة — حاول مرة أخرى.',
+    insLinkChooseFirst: 'اختر الشركة المسجَّلة أولاً.',
+    insUnlinkButton: 'فكّ الربط',
+    insUnlinkHeading: 'فكّ الربط بالشركة المسجَّلة',
+    insUnlinkWhatChanges:
+      'بعد فكّ الربط: تعود تفاصيل الشركة إلى ما سجّله مكتبك، وطلبات عروض الأسعار الجديدة إليها تُسلَّم بملف يُنزَّل. الطلب الذي أُرسل عبر البوابة يبقى عليها.',
+    insUnlinkReasonLabel: 'سبب فكّ الربط',
+    insUnlinkReasonTooShort: 'اكتب سبب فكّ الربط في عشرة أحرف على الأقل.',
+    insUnlinkConfirmButton: 'تأكيد فكّ الربط',
+    insUnlinkError: 'تعذّر فكّ الربط — حاول مرة أخرى.',
     insAgrSignedCopyLabel:
       'ملف العقد الموقّع',
     insAgrSignedCopyNone:
@@ -725,6 +752,28 @@ export const INSURERS = {
       'The agreement could not be suspended — try again.',
     insAgrLiftError:
       'The suspension could not be lifted — try again.',
+    insLinkHeading: 'Link to a registered insurance company',
+    insLinkNotLinked:
+      'This record is not linked to a registered company: the company details here are what your office recorded, and quote requests to it are handed over as a downloaded file.',
+    insLinkLinkedTo: 'Linked to the registered company',
+    insLinkButton: 'Link to a registered company',
+    insLinkPickLabel: 'Registered company',
+    insLinkNoCompanies: 'There is no registered insurance company to link to.',
+    insLinkChosen: 'The chosen company — check its registration number before linking',
+    insLinkNumberNotRecorded: 'Not recorded',
+    insLinkWhatChanges:
+      'After linking: the company’s own details — its name, phone, e-mail, website and address — are answered by the company itself and are not edited here, and new quote requests to it are sent through the portal. An open request keeps the route it was sent by.',
+    insLinkConfirmButton: 'Confirm the link',
+    insLinkError: 'The record could not be linked to the company — try again.',
+    insLinkChooseFirst: 'Choose the registered company first.',
+    insUnlinkButton: 'Unlink',
+    insUnlinkHeading: 'Unlink from the registered company',
+    insUnlinkWhatChanges:
+      'After unlinking: the company details go back to what your office recorded, and new quote requests to it are handed over as a downloaded file. A request already sent through the portal stays on it.',
+    insUnlinkReasonLabel: 'Reason for unlinking',
+    insUnlinkReasonTooShort: 'Write the reason for unlinking in at least ten characters.',
+    insUnlinkConfirmButton: 'Confirm unlinking',
+    insUnlinkError: 'The record could not be unlinked — try again.',
     insAgrSignedCopyLabel:
       'Signed contract file',
     insAgrSignedCopyNone:

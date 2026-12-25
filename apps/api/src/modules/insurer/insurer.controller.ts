@@ -13,7 +13,11 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import { InsurerService } from './insurer.service';
 import { InsurerCompanyLinkService } from './insurer-company-link.service';
-import { LinkInsurerCompanyDto } from './dto/link-insurer-company.dto';
+import {
+  LinkInsurerCompanyDto,
+  SearchRegisteredCompaniesDto,
+  UnlinkInsurerCompanyDto,
+} from './dto/link-insurer-company.dto';
 import {
   DeactivateInsurerDto,
   ListInsurersQueryDto,
@@ -95,8 +99,20 @@ export class InsurerController {
   unlinkFromCompany(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UnlinkInsurerCompanyDto,
   ) {
-    return this.companyLink.unlink(user.id, id);
+    return this.companyLink.unlink(user.id, id, dto.reason);
+  }
+
+  /**
+   * MODULE 19 PART 1, ITEM 1 — the registered companies an office may link a record to, for the
+   * picker on the insurer's file. `insurer.company.link` and no other code: nobody who cannot
+   * link has a use for the list. Declared BEFORE any `:id` route so the word is never an id.
+   */
+  @RequirePermissions('insurer.company.link')
+  @Get('registered-companies')
+  registeredCompanies(@Query() query: SearchRegisteredCompaniesDto) {
+    return this.companyLink.registeredCompanies(query.q);
   }
 
   /** The office's insurers, ACTIVE and inactive. `?isActive=` narrows it; absent

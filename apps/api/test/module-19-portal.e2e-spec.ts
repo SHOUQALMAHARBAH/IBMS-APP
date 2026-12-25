@@ -30,6 +30,8 @@ const FIXTURE = `ZZ-M19-${RUN}`;
 const COMPANY_A = `zz-m19p-a-${RUN}`;
 const COMPANY_B = `zz-m19p-b-${RUN}`;
 const COMPANY_D = `zz-m19p-d-${RUN}`;
+// E is on the portal and never sends a price — decision 222 ruling 2.
+const COMPANY_E = `zz-m19p-e-${RUN}`;
 const ACCEPTANCE_TEXT = 'نعلمكم بموافقتنا على عرض السعر، نرجو تصدير البوليصة';
 const APOLOGY_TEXT =
   'نشكركم على تقديم عرض السعر، ولكن يؤسفنا إبلاغكم بعدم الموافقة';
@@ -54,6 +56,7 @@ let a1: Actor;
 let a2: Actor;
 let b1: Actor;
 let d1: Actor;
+let e1: Actor;
 
 let customerId = '';
 let opportunityId = '';
@@ -62,13 +65,20 @@ let insurerA = '';
 let insurerB = '';
 let insurerC = '';
 let insurerD = '';
-const line: Record<'A' | 'B' | 'C' | 'D', string> = {
+let insurerE = '';
+const line: Record<'A' | 'B' | 'C' | 'D' | 'E', string> = {
+  E: '',
   A: '',
   B: '',
   C: '',
   D: '',
 };
-const gate: Record<'A' | 'B' | 'D', string> = { A: '', B: '', D: '' };
+const gate: Record<'A' | 'B' | 'D' | 'E', string> = {
+  A: '',
+  B: '',
+  D: '',
+  E: '',
+};
 let consentA = '';
 
 const officeView = async (rfqInsurerId: string, actor: Actor = office) =>
@@ -198,6 +208,12 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     a2 = await userIn(app, COMPANY_A, a.roleId, 'm19p-a2');
     b1 = await userIn(app, COMPANY_B, b.roleId, 'm19p-b1');
     d1 = await userIn(app, COMPANY_D, d.roleId, 'm19p-d1');
+    const e = await standUpCompany(
+      COMPANY_E,
+      `شركة الهاء التجريبية ${RUN}`,
+      `${FIXTURE} Epsilon`,
+    );
+    e1 = await userIn(app, COMPANY_E, e.roleId, 'm19p-e1');
 
     const chain = await chainIn(
       TEST_ORGANIZATION_ID,
@@ -210,6 +226,7 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     insurerB = await insurerIn(TEST_ORGANIZATION_ID, `${FIXTURE} B`, COMPANY_B);
     insurerC = await insurerIn(TEST_ORGANIZATION_ID, `${FIXTURE} C`, null);
     insurerD = await insurerIn(TEST_ORGANIZATION_ID, `${FIXTURE} D`, COMPANY_D);
+    insurerE = await insurerIn(TEST_ORGANIZATION_ID, `${FIXTURE} E`, COMPANY_E);
 
     const created = await http()
       .post('/rfqs')
@@ -217,7 +234,7 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
       .send({
         opportunityId,
         insuranceLine: 'Motor Comprehensive',
-        insurerIds: [insurerA, insurerB, insurerC, insurerD],
+        insurerIds: [insurerA, insurerB, insurerC, insurerD, insurerE],
       })
       .expect(was201);
     rfqId = (created.body as { id: string }).id;
@@ -229,12 +246,13 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     line.B = lines.find((l) => l.insurerId === insurerB)!.id;
     line.C = lines.find((l) => l.insurerId === insurerC)!.id;
     line.D = lines.find((l) => l.insurerId === insurerD)!.id;
+    line.E = lines.find((l) => l.insurerId === insurerE)!.id;
   }, 300_000);
 
   afterAll(async () => {
     await app?.close();
     app = null;
-    await removeGateFixture([COMPANY_A, COMPANY_B, COMPANY_D]);
+    await removeGateFixture([COMPANY_A, COMPANY_B, COMPANY_D, COMPANY_E]);
   }, 300_000);
 
   it('item 8 — the office sees which route each company has BEFORE sending, and a local company cannot be sent to through the portal', async () => {
@@ -276,7 +294,8 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     consentA = await consentFor(TEST_ORGANIZATION_ID, customerId, insurerA);
     await consentFor(TEST_ORGANIZATION_ID, customerId, insurerB);
     await consentFor(TEST_ORGANIZATION_ID, customerId, insurerD);
-    for (const key of ['A', 'B', 'D'] as const) {
+    await consentFor(TEST_ORGANIZATION_ID, customerId, insurerE);
+    for (const key of ['A', 'B', 'D', 'E'] as const) {
       await http()
         .post(`/rfq-gate/rfq-insurers/${line[key]}/send`)
         .set(bearer(office.accessToken))
@@ -527,6 +546,52 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
       .set(bearer(a1.accessToken))
       .expect(was201);
     expect((await companyView(gate.A, a1)).stateLabelAr).toBe('العرض جاهز');
+
+    // 🔴 DECISION 222 RULING 1 — THE OFFICE NEVER SEES «العرض جاهز». While the price waits for
+    // the company's approval the office reads «قيد الاكتتاب», in every body it is sent, and the
+    // change time has not moved: it is still the minute the company began underwriting.
+    const waiting = await http()
+      .get(`/rfq-gate/rfq-insurers/${line.A}`)
+      .set(bearer(office.accessToken))
+      .expect(200);
+    const waitingBody = waiting.body as {
+      state: string;
+      stateLabelAr: string;
+      stateChangedAt: string;
+      events: { toState: string; occurredAt: string }[];
+    };
+    expect(waitingBody.state).toBe('UNDERWRITING');
+    expect(waitingBody.stateLabelAr).toBe('قيد الاكتتاب');
+    expect(JSON.stringify(waiting.body)).not.toContain('QUOTATION_PREPARED');
+    expect(JSON.stringify(waiting.body)).not.toContain('العرض جاهز');
+    const stored = await rawPrisma.gateRequest.findUniqueOrThrow({
+      where: { id: gate.A },
+      select: { state: true, stateChangedAt: true },
+    });
+    // Non-vacuous: the stored state IS «prepared» and its stored time DID move.
+    expect(stored.state).toBe('QUOTATION_PREPARED');
+    const lastShown = waitingBody.events[waitingBody.events.length - 1];
+    expect(lastShown.toState).toBe('UNDERWRITING');
+    expect(waitingBody.stateChangedAt).toBe(lastShown.occurredAt);
+    expect(new Date(waitingBody.stateChangedAt).getTime()).toBeLessThan(
+      stored.stateChangedAt.getTime(),
+    );
+    const routesWhileWaiting = await http()
+      .get(`/rfq-gate/rfqs/${rfqId}/routes`)
+      .set(bearer(office.accessToken))
+      .expect(200);
+    expect(JSON.stringify(routesWhileWaiting.body)).not.toContain(
+      'QUOTATION_PREPARED',
+    );
+    expect(JSON.stringify(routesWhileWaiting.body)).not.toContain('العرض جاهز');
+    const attentionWhileWaiting = await http()
+      .get('/rfq-gate/attention')
+      .set(bearer(office.accessToken))
+      .expect(200);
+    expect(JSON.stringify(attentionWhileWaiting.body)).not.toContain(
+      'QUOTATION_PREPARED',
+    );
+
     const self = await http()
       .post(`/company-gate/quotation-drafts/${draftId}/approve`)
       .set(bearer(a1.accessToken));
@@ -709,6 +774,71 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     expect(current.validUntil?.toISOString().slice(0, 10)).toBe(day(30));
   });
 
+  it('part 1 leftovers item 1 — an open request keeps the route it was sent by: linking does not repaint a downloaded line, unlinking does not hide a portal one', async () => {
+    const admin = await userIn(
+      app!,
+      TEST_ORGANIZATION_ID,
+      (await ensureRole('OFFICE_ADMINISTRATOR')).id,
+      'm19p-adm',
+    );
+    const routeOf = async (rfqInsurerId: string) =>
+      (
+        (
+          await http()
+            .get(`/rfq-gate/rfqs/${rfqId}/routes`)
+            .set(bearer(office.accessToken))
+            .expect(200)
+        ).body as {
+          rfqInsurerId: string;
+          route: string;
+          sentThrough: string | null;
+          gate: { state: string } | null;
+        }[]
+      ).find((row) => row.rfqInsurerId === rfqInsurerId)!;
+
+    // C is the office's own record: it went out as a downloaded file (the item 8 test).
+    expect(await routeOf(line.C)).toMatchObject({
+      route: 'DOWNLOAD',
+      sentThrough: 'DOWNLOADED_BY_EMPLOYEE',
+    });
+    // The office then links C to a registered company. The line that already left is not
+    // repainted, and no gate request appears for it.
+    // (Written directly: this fixture's company ids are not UUIDs, which the link route
+    // requires. The route itself is driven in `insurer-crud.e2e-spec.ts`.)
+    await rawPrisma.insurer.update({
+      where: { id: insurerC },
+      data: { insuranceCompanyId: COMPANY_E },
+    });
+    expect(await routeOf(line.C)).toMatchObject({
+      route: 'DOWNLOAD',
+      sentThrough: 'DOWNLOADED_BY_EMPLOYEE',
+      gate: null,
+    });
+    await http()
+      .delete(`/insurers/${insurerC}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ reason: 'ربطٌ للاختبار فقط، يُزال بعد التحقّق.' })
+      .expect(200);
+
+    // B was sent through the portal. Unlinking B's record does not take the request away from
+    // either side: the office still reads it as a portal line and the company still opens it.
+    await http()
+      .delete(`/insurers/${insurerB}/company-link`)
+      .set(bearer(admin.accessToken))
+      .send({ reason: 'فكُّ ربطٍ للاختبار، والطلب مفتوح عند الشركة.' })
+      .expect(200);
+    const kept = await routeOf(line.B);
+    expect(kept.route).toBe('PORTAL');
+    expect(kept.sentThrough).toBe('PORTAL');
+    expect(kept.gate).not.toBeNull();
+    expect((await companyView(gate.B, b1)).id).toBe(gate.B);
+    // Put back, so the rest of this file reads B as it was.
+    await rawPrisma.insurer.update({
+      where: { id: insurerB },
+      data: { insuranceCompanyId: COMPANY_B },
+    });
+  });
+
   it('item 13 — the portal quotations enter the comparison beside a hand-captured one, with no retyping', async () => {
     await http()
       .post('/quotations')
@@ -789,6 +919,27 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     ]) {
       expect(body, needle).not.toContain(needle);
     }
+    // 🔴 DECISION 222 RULING 2 — «شركة لم ترسل عرضاً حين اختار العميل غيرها: لا رسالة. يظهر
+    // عندها «أُلغي الطلب» فقط.» E was sent the request and never priced it.
+    const silent = await companyView(gate.E, e1);
+    expect(silent.state).toBe('CANCELLED');
+    expect(silent.stateLabelAr).toBe('أُلغي الطلب');
+    expect(silent.quotations).toEqual([]);
+    expect(silent.events.at(-1)!.toState).toBe('CANCELLED');
+    // No message of any kind: not the apology, not the acceptance, nothing written.
+    expect(silent.events.every((event) => event.message === null)).toBe(true);
+    const silentBody = JSON.stringify(silent);
+    expect(silentBody).not.toContain(APOLOGY_TEXT);
+    expect(silentBody).not.toContain(ACCEPTANCE_TEXT);
+    for (const needle of [
+      `${FIXTURE} A`,
+      `${FIXTURE} Alpha`,
+      'الألف',
+      COMPANY_A,
+    ]) {
+      expect(silentBody, needle).not.toContain(needle);
+    }
+
     // D declined before the choice and stays declined; it receives no letter.
     const declined = await companyView(gate.D, d1);
     expect(declined.state).toBe('DECLINED');

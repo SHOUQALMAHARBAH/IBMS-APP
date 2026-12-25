@@ -8,9 +8,9 @@ would trigger.
 
 ## Two scripts, and where the code lives — message 69
 
-| | |
-|---|---|
-| `npm run seed:demo` | Seeds a database **from nothing**. Refuses a second run on one it has already seeded. |
+|                           |                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run seed:demo`       | Seeds a database **from nothing**. Refuses a second run on one it has already seeded.         |
 | `npm run seed:demo:topup` | **Additive.** Runs once on a database `seed:demo` has already seeded, to add what is missing. |
 
 🔴 **And the seeder's body is `seed-demo-core.ts`, not `seed-demo.script.ts`.** The latter is the
@@ -46,7 +46,7 @@ a grant (`needs-assessment.approve` is `roles: [MANAGER]`) and not a declared me
 The top-up carries the 48 stalled chains forward **from exactly where they stopped**, rather than
 starting a second chain on the same customer and leaving an orphan `REVIEWED` row behind each one.
 
-⚠️ **The lesson worth keeping:** message 68 swept this rule *by route* across `apps/api/test` and
+⚠️ **The lesson worth keeping:** message 68 swept this rule _by route_ across `apps/api/test` and
 `apps/web`. `apps/api/scripts/` was a third population that sweep never opened — and a sweep is
 only as wide as the directories it reads.
 
@@ -92,7 +92,7 @@ npm run seed:demo
 **It has now been run end-to-end** against the dev database: a full-scale run
 completed in ~3.5 minutes with **1,292 rows and zero failed attempts**, and all
 30 pipeline policies reached `ACTIVE`. Five defects found on the way are fixed
-(see *Fixed after first execution* at the end).
+(see _Fixed after first execution_ at the end).
 
 **Still smoke-test small first** whenever you change the script or the DTOs it
 calls — it is much faster to read 200 rows of output than 1,300:
@@ -185,10 +185,10 @@ somebody on the other side of it. Their names say what they are: «شركة ال
 offices are done — it writes with Prisma rather than through the api, because registering an
 insurance company is the platform operator's act and the demo seed holds no operator session.
 
-| Company | Slug | Prices with | Sign in as |
-|---|---|---|---|
-| الأولى | `demo-insurer-one` | **two persons** — one prepares, another approves | `demo.underwriter@…` prepares · `demo.approver@…` approves |
-| الثانية | `demo-insurer-two` | **one person** — the same person may approve | `demo.approver@…` — that role holds both the prepare and the approve code |
+| Company | Slug               | Prices with                                      | Sign in as                                                                |
+| ------- | ------------------ | ------------------------------------------------ | ------------------------------------------------------------------------- |
+| الأولى  | `demo-insurer-one` | **two persons** — one prepares, another approves | `demo.underwriter@…` prepares · `demo.approver@…` approves                |
+| الثانية | `demo-insurer-two` | **one person** — the same person may approve     | `demo.approver@…` — that role holds both the prepare and the approve code |
 
 Each has three accounts, `demo.admin@`, `demo.underwriter@` and `demo.approver@<slug>.ibms.internal`,
 under the **same `DEMO_PASSWORD`** as the offices'. Each is linked to one insurer record in each
@@ -202,6 +202,23 @@ a request for quotes.
 - `demo:release` matches the `demo.` prefix, so it releases these six accounts' second factor
   with the offices'.
 - It also sets «اطبع نسبة العمولة على ورق العميل» **off** in both demo offices (decision 221/1).
+
+#### A third company, and a sample form — module 19 «what is left», 2026-12-25
+
+- **«شركة التأمين التجريبية الثالثة (وهمية)»**, slug `demo-insurer-three`, with the same three
+  accounts — and **linked to NO office**. A real office meets a registered company exactly so:
+  it links one of its own insurer records to it on the insurer's file («ربط بشركة مسجَّلة»), and
+  from then on a request to that record goes through the portal. The live act
+  `module-19-what-was-left.live.spec.ts` does that with a record it registers itself.
+- Each company now carries a **registration number that says what it is** — «تجريبي-0001»,
+  «تجريبي-0002», «تجريبي-0003» — because the link screen shows that number to confirm the choice.
+- Company ONE's insurer record in each demo office gets a **clearly fictional sample form**, one
+  version per line it offers. Its first box reads «ملاحظة: نموذج تجريبي (وهمي) — ليس نموذج أي
+  شركة مرخَّصة», and it carries boxes for the national number, the establishment number, the
+  phone, the e-mail and the address (decision 221/3 fills those from the customer's file) plus
+  «الرقم الوطني للسائق», which must stay empty: somebody else's number is not the customer's.
+  Idempotent — a line that already has a form is left alone.
+- `demo:release` reaches the third company's accounts too (the `demo.` prefix).
 
 ## Verifying tenant isolation
 
@@ -228,8 +245,8 @@ if the script is extended:
 
 1. **Every call 403'd `MFA_REQUIRED`.** `MfaRequiredGuard` is a global
    `APP_GUARD` that rejects any request whose user has `mfaEnabled = false` —
-   for *every* role, not just the three always-MFA ones. But login returns an
-   MFA *challenge* instead of a session when `mfaEnabled = true`. There is
+   for _every_ role, not just the three always-MFA ones. But login returns an
+   MFA _challenge_ instead of a session when `mfaEnabled = true`. There is
    therefore no single value that works: the account must log in without MFA
    and enrol over that session, which is what every e2e spec's `makeUser` does.
 2. **Demo accounts were left locked out.** Consequence of the fix above: the
@@ -239,14 +256,14 @@ if the script is extended:
    to it — see "MFA on first sign-in" above for what that cost and what now
    prevents it.
 3. **~1 pipeline in 3 died at the RFQ.** The line was picked from the
-   *insurer's* list, but an RFQ's `insuranceLine` is validated against the
+   _insurer's_ list, but an RFQ's `insuranceLine` is validated against the
    lines the Opportunity's Insurance Programme designed — which come from the
    randomised needs assessment. Now picked from the intersection.
 4. **`'Property All Risks (Fire)'` is not a coverage line.** The canonical set
    is `COVERAGE_LINES` in `insurance-program.config.ts`; a near-miss name is a
    line that does not exist, and every RFQ naming it 422s.
-5. **Every claim 422'd.** Policies incepted in the *future* while losses were
-   dated in the *past*, so no loss could fall inside cover. Inception is now
+5. **Every claim 422'd.** Policies incepted in the _future_ while losses were
+   dated in the _past_, so no loss could fall inside cover. Inception is now
    back-dated and the loss date derived from it.
 6. **Re-runs 409'd on employees.** The actor→Employee link is one-to-one, so
    the second run tried to re-link accounts that were already linked. Now it

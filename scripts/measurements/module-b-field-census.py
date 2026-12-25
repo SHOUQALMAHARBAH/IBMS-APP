@@ -881,6 +881,12 @@ _free(
     "alerted (decision 221 ruling 2). Any number from 1 to 720; the default is 48.",
     "m19SetHours",
 )
+_free(
+    "the office's own written reason for unlinking an insurer record from a registered company "
+    "(module 19 part 1, what was left). At least ten characters; free by nature — it is kept in "
+    "the audit row beside the act and no list of reasons exists.",
+    "insUnlinkReasonLabel",
+)
 # MODULE 19 PART 1 — the insurer's portal. Every one is prose or a company's own identifier.
 _free(
     "a written REASON, at least ten characters, free by nature: why a company declines a request, "

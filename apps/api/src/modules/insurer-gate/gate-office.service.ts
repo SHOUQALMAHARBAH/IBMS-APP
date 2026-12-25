@@ -1,4 +1,9 @@
 import {
+  officeEvents,
+  officeState,
+  officeStateChangedAt,
+} from './gate-office-view';
+import {
   ConflictException,
   Injectable,
   NotFoundException,
@@ -57,8 +62,21 @@ export class GateOfficeService {
     await this.landing.land(actor.organizationId);
     const lines = await this.gate.routesForRfq(rfqId);
     return lines.map((line) => {
+      /*
+       * 🔴 AN OPEN REQUEST KEEPS THE ROUTE IT WAS SENT BY. The link on the insurer's file can be
+       * made or removed after a line went out; a line already sent answers from how it WAS sent,
+       * never from the link as it stands today — otherwise linking a company would repaint a file
+       * the employee handed over himself as «through the portal», and unlinking would hide a
+       * request the company is still reading. Only an UNSENT line reads the link.
+       */
       const route: GateRoute =
-        line.insurer.insuranceCompanyId === null ? 'DOWNLOAD' : 'PORTAL';
+        line.sendChannel !== null
+          ? line.sendChannel === 'PORTAL'
+            ? 'PORTAL'
+            : 'DOWNLOAD'
+          : line.insurer.insuranceCompanyId === null
+            ? 'DOWNLOAD'
+            : 'PORTAL';
       return {
         rfqInsurerId: line.id,
         insurerId: line.insurerId,
@@ -68,8 +86,10 @@ export class GateOfficeService {
           line.gateRequest === null
             ? null
             : {
-                state: line.gateRequest.state,
-                stateLabelAr: GATE_STATE_LABEL_AR[line.gateRequest.state],
+                // Decision 222/1 — never «العرض جاهز» for the office.
+                state: officeState(line.gateRequest.state),
+                stateLabelAr:
+                  GATE_STATE_LABEL_AR[officeState(line.gateRequest.state)],
                 needsAttention: line.gateRequest.officeAttentionAt !== null,
               },
       };
@@ -173,10 +193,16 @@ export class GateOfficeService {
       actor.organizationId,
     );
     if (detail === null) return null;
+    // 🔴 DECISION 222 RULING 1 — the state, the events and the change time are the office's
+    // view of them: a price waiting for the company's approval is «قيد الاكتتاب», leaves no
+    // event, and does not move the time. See `gate-office-view.ts`.
+    const state = officeState(detail.state);
     return {
       ...detail,
-      stateLabelAr: GATE_STATE_LABEL_AR[detail.state],
-      events: detail.events.map((e) => ({
+      state,
+      stateChangedAt: officeStateChangedAt(detail.events, detail.sentAt),
+      stateLabelAr: GATE_STATE_LABEL_AR[state],
+      events: officeEvents(detail.events).map((e) => ({
         ...e,
         toStateLabelAr: GATE_STATE_LABEL_AR[e.toState],
       })),
@@ -377,8 +403,8 @@ export class GateOfficeService {
       rfqId: r.rfqInsurer.rfqId,
       rfqInsurerId: r.rfqInsurerId,
       requestNumber: r.requestNumber,
-      state: r.state,
-      stateLabelAr: GATE_STATE_LABEL_AR[r.state],
+      state: officeState(r.state),
+      stateLabelAr: GATE_STATE_LABEL_AR[officeState(r.state)],
       since: r.officeAttentionAt,
     }));
   }

@@ -78,6 +78,16 @@ export interface InsurerView {
   restDays: number[];
   /** The registered company this record is linked to, or null. */
   insuranceCompanyId: string | null;
+  /**
+   * MODULE 19 PART 1, ITEM 1 — the registered company's own name and registration numbers, so the
+   * file names WHICH company the record is linked to. Null when the record is not linked.
+   */
+  linkedCompany: {
+    nameAr: string;
+    name: string;
+    commercialRegistrationNo: string | null;
+    nationalEstablishmentNo: string | null;
+  } | null;
   /** Whether this office may still EDIT the local company columns. FALSE once linked — the company's
    *  own record answers, and letting an office type over it would recreate the second source of truth
    *  the link removes. The values are not cleared: the screen shows them as what the office recorded. */
@@ -178,6 +188,17 @@ export function deriveInsurerView(row: InsurerRecord): InsurerView {
     companyFactSource: company.source,
     restDays: row.restDays,
     insuranceCompanyId: row.insuranceCompanyId,
+    linkedCompany:
+      row.insuranceCompany === null
+        ? null
+        : {
+            nameAr: row.insuranceCompany.legalNameAr,
+            name: row.insuranceCompany.legalName,
+            commercialRegistrationNo:
+              row.insuranceCompany.commercialRegistrationNo ?? null,
+            nationalEstablishmentNo:
+              row.insuranceCompany.nationalEstablishmentNo ?? null,
+          },
     officeMayEditCompanyFacts: mayEdit,
     officeRecorded: mayEdit
       ? null

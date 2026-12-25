@@ -219,7 +219,7 @@ describe("permission grid — every code is independent and traceable", () => {
        *
        * The first codes scoped `INSURANCE_COMPANY`: a brokerage office's matrix does not offer
        * them and `RoleAdminService.setPermissions` refuses one there, exactly as a company's
-       * matrix offers none of the broker's (the owner's ruling «٣٣», «ولكل نوع منظّمة مجموعة صلاحيات
+       * matrix offers none of the broker's («قرارات ٩ تشرين الأول» رقم ٣٣, «ولكل نوع منظّمة مجموعة صلاحيات
        * خاصة»). ⛔ Granted to NO role and in NO new-organization template: a company's
        * administrator sees them marked «جديدة», reads each one's name and description, and decides
        * who holds it (decision 131). Only the two fictional demo companies' seeded roles hold them.
