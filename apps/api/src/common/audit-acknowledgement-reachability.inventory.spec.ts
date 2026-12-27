@@ -122,6 +122,11 @@ const API_SRC = path.join(__dirname, '..');
  * ⚠️ NOT RE-STATED HERE BECAUSE IT WAS NOT MEASURED: which roles hold those two codes. The four
  * entries above each name their holders off the seeded grid; whoever next weighs an advisory
  * against this list should read the grid for `claim.document` and `claim.decision.record` first.
+ *
+ * `customer/customer-disability.controller.ts` — `POST /customers/:id/disability/report`, gated on
+ * `customer.disability.manage`, which no role in a real office holds. Module 3 item 5: a medical
+ * report, one file, checked by content and stored encrypted. `scripts/audit-check.mjs` was re-read
+ * before this line was added: its acknowledged list is empty.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
   // Module 13 (2026-12-27) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list holds
@@ -131,6 +136,7 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   'modules/broker-relations/co-brokerage.controller.ts',
   'modules/broker-relations/license-wind-down.controller.ts',
   'modules/claim/claim-follow.controller.ts',
+  'modules/customer/customer-disability.controller.ts',
   'modules/customer/legacy-import.controller.ts',
   'modules/insurer/insurer-agreement.controller.ts',
   'modules/insurer/office-insurer-form.controller.ts',

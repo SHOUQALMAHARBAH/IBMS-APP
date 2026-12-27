@@ -183,6 +183,7 @@ export const countryChosenStyle: CSSProperties = {
 /** The one act under a file note. */
 export const fileActionRowStyle: CSSProperties = {
   display: 'flex',
+  flexWrap: 'wrap',
   gap: 'var(--space-2)',
   marginTop: 'var(--space-2)',
 };
@@ -206,4 +207,12 @@ export const countryBesideLabelsStyle: CSSProperties = {
 };
 export const beforeKycStyle: CSSProperties = {
   marginTop: 'var(--space-5)',
+};
+
+/** Module 3 item 5 — the facts, the sentence and the acts of the disability pane, one under another. */
+export const disabilityStackStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  justifyItems: 'start',
+  minWidth: 0,
 };

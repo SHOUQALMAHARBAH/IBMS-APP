@@ -83,11 +83,17 @@ class OnboardingDraftProfileDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) legalFormCode?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) capitalAmount?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) registrationDate?: string;
-  @IsOptional() @IsString() @MaxLength(MAX_TEXT) establishmentNationalNumber?: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_TEXT)
+  establishmentNationalNumber?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) currentAddress?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) permanentAddress?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) relationshipPurpose?: string;
-  @IsOptional() @IsString() @MaxLength(MAX_PROSE) seniorManagementNames?: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_PROSE)
+  seniorManagementNames?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) contactPhone?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) contactEmail?: string;
   /** Not `@IsEnum(LanguagePreference)`: a draft may carry a value the enum later drops, and the

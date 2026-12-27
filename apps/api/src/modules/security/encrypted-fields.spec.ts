@@ -68,6 +68,7 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
       // silently fails to start — encrypting.
       Organization: ['ibanEnc'],
       InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
+      CustomerDisability: ['payloadEnc'],
       Employee: ['nationalIdEnc'],
       ThirdPartyClaimant: ['contactDetailsEnc'],
       OrganizationEmailIntegration: ['oauthRefreshTokenEnc'],

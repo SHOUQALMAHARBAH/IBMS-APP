@@ -272,7 +272,8 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     /* ⚠ 14 → 21 ON 2026-12-24 with module 19's seven company codes; 249 → 256. */
     /* ⚠ 21 → 27 ON 2026-12-25 with module 10's six claim-follow codes; 256 → 262. */
     /* ⚠ 27 → 33 ON 2026-12-27 with module 13's six codes; 262 → 268. */
-    ).toHaveLength(33);
+    /* ⚠ 33 → 34 ON 2026-12-27 with module 3's disability code; 268 → 269. */
+    ).toHaveLength(34);
     expect(
       CODES.filter(
         (c) =>
@@ -393,6 +394,7 @@ describe('the two names awaiting her ruling', () => {
       // MODULE 6 (2026-12-24) — five more, all the engineer's: see the map's own comment.
       'cover-note.manage',
       'cover-note.read',
+      'customer.disability.manage',
       'data-transfer.read',
       // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
       'gate.application.handle',

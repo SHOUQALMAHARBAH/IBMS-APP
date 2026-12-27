@@ -189,6 +189,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.360-view.read',
       'customer.all-owners.read',
       'customer.create',
+      'customer.disability.manage',
       'customer.national-id.reveal',
       'customer.owner.transfer',
       'customer.read',

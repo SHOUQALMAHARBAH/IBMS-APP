@@ -169,8 +169,9 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
     /* ⚠️ 98 → 107 AND 256 → 262 ON 2026-12-25 — module 10: six new claim codes in the NAMED
        half, and the three retired ones that moved into it (see `contained` above). */
     /* ⚠️ 107 → 113 AND 262 → 268 ON 2026-12-27 — module 13's six codes, all in the NAMED half. */
-    expect(named).toBe(113);
-    expect(contained + named).toBe(268);
+    /* ⚠️ 113 → 114 AND 268 → 269 ON 2026-12-27 — module 3's disability code. */
+    expect(named).toBe(114);
+    expect(contained + named).toBe(269);
   });
 
   /*
@@ -236,7 +237,8 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven company codes. */
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six claim codes. */
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes. */
-    expect(PERMISSION_CATALOGUE.length).toBe(268);
+    /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code. */
+    expect(PERMISSION_CATALOGUE.length).toBe(269);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

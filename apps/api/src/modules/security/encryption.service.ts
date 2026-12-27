@@ -97,6 +97,43 @@ export class EncryptionService {
     return plaintext.toString('utf8');
   }
 
+  /** A stored FILE: iv(12) + tag(16) + ciphertext, with the key id kept beside it by the caller. */
+  async encryptBytes(
+    purpose: EncryptionPurpose,
+    plain: Buffer,
+    ctx: KeyUseContext,
+  ): Promise<{ keyId: string; bytes: Buffer }> {
+    const { keyId, key } = this.keys.getActiveKey();
+    const iv = randomBytes(12);
+    const cipher = createCipheriv(ALGORITHM, key, iv);
+    const ciphertext = Buffer.concat([cipher.update(plain), cipher.final()]);
+    await this.logKeyUse('encrypt', keyId, purpose, ctx);
+    return {
+      keyId,
+      bytes: Buffer.concat([iv, cipher.getAuthTag(), ciphertext]),
+    };
+  }
+
+  /** Reverses {@link encryptBytes}. Throws if one byte of it was changed. */
+  async decryptBytes(
+    purpose: EncryptionPurpose,
+    stored: { keyId: string; bytes: Buffer },
+    ctx: KeyUseContext,
+  ): Promise<Buffer> {
+    const decipher = createDecipheriv(
+      ALGORITHM,
+      this.keys.getKey(stored.keyId),
+      stored.bytes.subarray(0, 12),
+    );
+    decipher.setAuthTag(stored.bytes.subarray(12, 28));
+    const plain = Buffer.concat([
+      decipher.update(stored.bytes.subarray(28)),
+      decipher.final(),
+    ]);
+    await this.logKeyUse('decrypt', stored.keyId, purpose, ctx);
+    return plain;
+  }
+
   private async logKeyUse(
     operation: 'encrypt' | 'decrypt',
     keyId: string,

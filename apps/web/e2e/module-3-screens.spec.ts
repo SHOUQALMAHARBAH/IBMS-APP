@@ -274,13 +274,15 @@ test('an insured person is added with a nationality, and the empty list says so 
   await pickCountry(page, 'insured-nationality', 'سوريا');
   await panel.locator('input[name="passportNumber"]').fill('N0099887');
   await page.getByTestId('insured-save').click();
-  await expect.poll(() => body).toMatchObject({
-    fullName: 'هدى الشامي',
-    role: 'driver_motor_fleet',
-    dateOfBirth: '1990-05-04',
-    nationality: 'SY',
-    passportNumber: 'N0099887',
-  });
+  await expect
+    .poll(() => body)
+    .toMatchObject({
+      fullName: 'هدى الشامي',
+      role: 'driver_motor_fleet',
+      dateOfBirth: '1990-05-04',
+      nationality: 'SY',
+      passportNumber: 'N0099887',
+    });
   expect(body).not.toHaveProperty('nationalId');
   await expect(page.getByTestId('insured-outcome')).toContainText('هدى الشامي');
 });
@@ -296,9 +298,10 @@ test('🔴 the five filters go to the server and stay there while paging', async
     return route.fulfill({
       status: 200,
       json: {
-        items: params.get('country') === 'EG'
-          ? []
-          : [{ ...PERSON, isFileIncomplete: true }],
+        items:
+          params.get('country') === 'EG'
+            ? []
+            : [{ ...PERSON, isFileIncomplete: true }],
         total: params.get('country') === 'EG' ? 0 : 60,
         page: Number(params.get('page') ?? 0),
         pageSize: 25,
@@ -356,5 +359,129 @@ for (const width of [1440, 390]) {
     await page.getByTestId('customer-file-edit').click();
     await expect(page.getByTestId('file-legalFormCode')).toBeVisible();
     await check();
+  });
+}
+
+const DISABILITY = {
+  answer: 'VISUAL',
+  duration: 'PERMANENT',
+  updatedAt: '2026-12-20T09:00:00.000Z',
+  reportSeenByName: 'سناء الحموري المسؤولة عن ملفات العملاء في الفرع الرئيسي',
+  reportSeenAt: '2026-12-20T09:00:00.000Z',
+  reportStoredAt: null as string | null,
+  reportRequest: 'NOT_AGAIN',
+};
+
+async function mockDisability(page: Page, held: object, saveStatus = 200) {
+  const sent: Record<string, unknown>[] = [];
+  await page.route(`${API}/customers/cust-1/disability`, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ status: 200, json: held });
+    sent.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill(
+      saveStatus === 200
+        ? { status: 200, json: { ...DISABILITY, duration: 'TEMPORARY' } }
+        : {
+            status: saveStatus,
+            json: {
+              statusCode: saveStatus,
+              code: 'CUSTOMER_FILE_CHANGED_MEANWHILE',
+            },
+          },
+    );
+  });
+  return sent;
+}
+
+test('item 5 — the answer is changed on the version that was opened, and a refusal keeps the panel', async ({
+  page,
+}) => {
+  await signIn(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await mockFile(page, PERSON);
+  const sent = await mockDisability(page, DISABILITY, 409);
+  await page.goto('/customers/cust-1?pane=disability');
+  const pane = page.getByTestId('customer-pane-disability');
+  await expect(pane).toContainText('بصرية');
+  await expect(pane).toContainText('فلا يُطلب من العميل تقرير ثانٍ');
+  // Seen already and permanent: there is nothing to press again, and no file to open.
+  await expectAbsentWithin(pane, (s) => s.getByTestId('disability-seen'));
+  await expectAbsentWithin(pane, (s) => s.getByTestId('disability-open'));
+
+  await pane.getByTestId('disability-edit').click();
+  const panel = page.getByTestId('disability-panel');
+  await panel.getByTestId('disability-duration').selectOption('TEMPORARY');
+  await panel.getByTestId('disability-save').click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toEqual({
+    answer: 'VISUAL',
+    duration: 'TEMPORARY',
+    openedAt: DISABILITY.updatedAt,
+  });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId('disability-duration')).toHaveValue(
+    'TEMPORARY',
+  );
+  // Choosing «no disability» says what it does to the report before it is saved.
+  await panel.getByTestId('disability-answer').selectOption('NONE');
+  await expect(panel.getByTestId('disability-drops-report')).toBeVisible();
+});
+
+test('item 5 — the tab is for a holder of the code and for a person; a link to it shows the file', async ({
+  page,
+}) => {
+  await signIn(page, ['COMPLIANCE_OFFICER']);
+  await mockFile(page, PERSON);
+  await page.goto('/customers/cust-1?pane=disability');
+  await expect(page.getByTestId('customer-pane-identity')).toBeVisible();
+  await expectAbsentWithin(page.locator('main'), (s) =>
+    s.getByRole('tab', { name: 'الإعاقة' }),
+  );
+});
+
+test('item 5 — a company has no such tab, whoever reads it', async ({
+  page,
+}) => {
+  await signIn(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await mockFile(page, COMPANY, [OWNER]);
+  await page.goto('/customers/cust-1?pane=disability');
+  await expect(page.getByTestId('customer-pane-identity')).toBeVisible();
+  await expectAbsentWithin(page.locator('main'), (s) =>
+    s.getByRole('tab', { name: 'الإعاقة' }),
+  );
+});
+
+test('item 5 — a failed load is said in words', async ({ page }) => {
+  await signIn(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await mockFile(page, PERSON);
+  await page.route(`${API}/customers/cust-1/disability`, (route) =>
+    route.fulfill({ status: 500, json: { statusCode: 500 } }),
+  );
+  await page.goto('/customers/cust-1?pane=disability');
+  await expect(
+    page.getByTestId('customer-pane-disability').getByRole('alert'),
+  ).toContainText('حاول مرة أخرى');
+});
+
+for (const width of [1440, 390]) {
+  test(`item 5 — the pane and its upload have no serious accessibility fault at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page, ['SALES_RELATIONSHIP_OFFICER']);
+    await mockFile(page, PERSON);
+    await mockDisability(page, {
+      ...DISABILITY,
+      reportStoredAt: '2026-12-20T09:00:00.000Z',
+    });
+    await page.goto('/customers/cust-1?pane=disability');
+    const serious = async () =>
+      (await new AxeBuilder({ page }).analyze()).violations
+        .filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))
+        .map((v) => `${v.id}: ${v.nodes[0]?.html}`);
+    await expect(page.getByTestId('disability-open')).toBeVisible();
+    expect(await serious()).toEqual([]);
+    await page.getByTestId('disability-upload').click();
+    await expect(page.getByTestId('disability-reason')).toBeVisible();
+    expect(await serious()).toEqual([]);
   });
 }

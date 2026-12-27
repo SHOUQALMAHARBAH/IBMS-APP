@@ -4572,6 +4572,14 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 
 كتبها المهندس بتفويض القرارين ١٨٠ و١٩١. لا جملة منها تقول إن القانون يُلزم المكتب بخانة (القرار ٢١٣).
 
+### اسم الصلاحية الجديدة ووصفها (البند ٥)
+
+| الرمز | الاسم | الوصف |
+|---|---|---|
+| `customer.disability.manage` | يسجّل إعاقة العميل ويفتح تقريره الطبي | يقرأ حاملُها خانة إعاقة العميل ويسجّلها، ويرفع تقريره الطبي ويفتحه، ويُكتب في سجلّ التدقيق كل فتح باسمه. ومن لا يحملها لا يرى الخانة أصلاً. ولا تتيح تغيير أي خانة أخرى في ملف العميل. |
+
+### الجمل والرسائل
+
 | الموضع | الجملة |
 |---|---|
 | `COUNTRY_NOT_KNOWN` (`drCountryNotKnown`) | هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة. |
@@ -4674,3 +4682,54 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m3ChooseAny` | اختر كل ما ينطبق |
 | `m3Optional` | اختياري |
 | `m3NotAnswered` | لم يُجب |
+| `DISABILITY_DURATION_MISSING` (`drDisabilityDurationMissing`) | حدِّد هل الإعاقة دائمة أم مؤقتة ثم احفظ. |
+| `DISABILITY_NOT_RECORDED` (`drDisabilityNotRecorded`) | لا إعاقة مسجَّلة لهذا العميل. سجّلها أولاً، ثم سجّل تقريرها الطبي. |
+| `DISABILITY_REPORT_ALREADY_SEEN` (`drDisabilityReportAlreadySeen`) | سُجِّل الاطلاع على هذا التقرير من قبل، والإعاقة دائمة فلا يُطلب تقريرها ثانية. |
+| `DISABILITY_REPORT_NOT_ASKED_AGAIN` (`drDisabilityReportNotAskedAgain`) | الإعاقة دائمة وتقريرها محفوظ، فلا يُطلب ثانية. إن كان الملف المحفوظ خاطئاً فاكتب السبب ({الأدنى} أحرف على الأقل) وارفع الصحيح. |
+| `MEDICAL_REPORT_TOO_LARGE` (`drMedicalReportTooLarge`) | الملف أكبر من 2 ميغابايت، وهو أكبر حجم يُحفظ. احفظ نسخة أصغر من التقرير أو صوّره، فالصور يصغّرها النظام. |
+| `MEDICAL_REPORT_NOT_PDF_OR_IMAGE` (`drMedicalReportNotPdfOrImage`) | التقرير الطبي يُرفع ملف PDF أو صورة (PNG أو JPEG). هذا الملف ليس أيّاً منها، ولو كان اسمه يوحي بذلك. |
+| `m3DisabilityTab` | الإعاقة |
+| `m3DisabilityNoPrice` | هذه الخانة اختيارية ولا توقف شيئاً. لا يقرؤها النظام عند حساب أي قسط أو سعر أو تقييم. |
+| `m3DisabilityField` | إعاقة العميل |
+| `m3DisabilityNotAsked` | لم يُسأل |
+| `m3DisabilityNone` | سُئل، ولا إعاقة |
+| `m3DisabilityMobility` | حركية |
+| `m3DisabilityVisual` | بصرية |
+| `m3DisabilityHearing` | سمعية |
+| `m3DisabilityIntellectual` | ذهنية |
+| `m3DisabilityPsychological` | نفسية |
+| `m3DisabilityOther` | أخرى |
+| `m3DisabilityDuration` | دائمة أو مؤقتة |
+| `m3DisabilityPermanent` | دائمة |
+| `m3DisabilityTemporary` | مؤقتة |
+| `m3DisabilityOptional` | اتركها «لم يُسأل» ما لم يُسأل العميل. |
+| `m3DisabilityPanel` | تسجيل إعاقة العميل |
+| `m3DisabilityRecord` | سجّل جواب العميل |
+| `m3DisabilityChange` | عدّل الجواب |
+| `m3DisabilitySave` | احفظ الجواب |
+| `m3DisabilitySaved` | حُفظ جواب العميل. |
+| `m3DisabilityLoadError` | تعذّر تحميل خانة الإعاقة. أعد تحميل الصفحة. |
+| `m3DisabilitySaveError` | لم يُحفظ شيء. حاول مرة أخرى. |
+| `m3DisabilityDropsReport` | بهذا الجواب لا يبقى التقرير الطبي مرتبطاً بملف العميل. |
+| `m3ReportSeen` | اطّلعت على التقرير |
+| `m3ReportSeenBy` | {name} — {date} |
+| `m3ReportNotSeen` | لم يُسجَّل بعد |
+| `m3ReportSeenSaved` | سُجِّل اطلاعك على التقرير باسمك وتاريخ اليوم. |
+| `m3SomebodyWhoLeft` | موظف لم يعد في المكتب |
+| `m3ReportFile` | ملف التقرير الطبي |
+| `m3ReportStoredOn` | محفوظ مشفّراً منذ {date} |
+| `m3ReportNoFile` | لم يُرفع ملف |
+| `m3ReportAsk` | يُطلب التقرير الطبي من العميل مرة واحدة: اطّلع عليه وسجّل ذلك، أو ارفع نسخته. |
+| `m3ReportNotAgain` | الإعاقة دائمة والتقرير اطُّلع عليه أو حُفظ، فلا يُطلب من العميل تقرير ثانٍ، ولا عند التجديد. |
+| `m3ReportMayAskAgain` | الإعاقة مؤقتة، فيجوز طلب تقرير أحدث عند الحاجة. |
+| `m3ReportUpload` | ارفع التقرير الطبي |
+| `m3ReportReplace` | استبدل ملف التقرير |
+| `m3ReportReplaceReason` | لماذا يُستبدل الملف المحفوظ؟ |
+| `m3ReportFileHint` | ملف PDF حتى 2 ميغابايت، أو صورة؛ والصورة الأكبر يصغّرها النظام قبل حفظها. |
+| `m3ReportSaved` | حُفظ التقرير الطبي مشفّراً. |
+| `m3ReportOpen` | افتح التقرير |
+| `m3ReportOpenAudited` | كل فتح للتقرير يُكتب في سجلّ التدقيق باسم من فتحه. |
+| `m3ReportOpenError` | تعذّر فتح التقرير. حاول مرة أخرى. |
+| `m3ReportUploadError` | لم يُحفظ التقرير. حاول مرة أخرى. |
+| `m3ReportFileName` | التقرير الطبي |
+| `docCategoryCustomerMedicalReport` | تقرير طبي لعميل |

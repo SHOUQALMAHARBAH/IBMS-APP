@@ -210,6 +210,7 @@ export const ENUM_LABEL = {
     BROKER_RELATIONSHIP_PAPER: 'docCategoryBrokerRelationshipPaper',
     CO_BROKERAGE_PAPER: 'docCategoryCoBrokeragePaper',
     LICENSE_WIND_DOWN_CONSENT: 'docCategoryLicenseWindDownConsent',
+    CUSTOMER_MEDICAL_REPORT: 'docCategoryCustomerMedicalReport',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

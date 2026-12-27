@@ -102,7 +102,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 22 -> 25: MODULE 13 — the papers of a customer's relationship with a broker, of a
        * co-brokerage agreement, and the consent to hand a contract over, each read through its
        * own routes. */
-      ['DocumentCategory', 25],
+      /* 25 -> 26: MODULE 3 item 5 — a customer's medical report, read through its own route. */
+      ['DocumentCategory', 26],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

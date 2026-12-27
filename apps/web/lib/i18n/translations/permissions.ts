@@ -173,6 +173,8 @@ export const PERMISSIONS = {
      * than `AWAITING_OWNER_REVIEW` growing. `permission-descriptions.test.ts` asserts the balance,
      * so crediting her with a line she never wrote would fail BY NAME.
      */
+    'perm:customer.disability.manage':
+      'يقرأ حاملُها خانة إعاقة العميل ويسجّلها، ويرفع تقريره الطبي ويفتحه، ويُكتب في سجلّ التدقيق كل فتح باسمه. ومن لا يحملها لا يرى الخانة أصلاً. ولا تتيح تغيير أي خانة أخرى في ملف العميل.',
     'perm:customer.owner.transfer':
       'يغيّر الموظف المسؤول عن العميل أو العميل المحتمل أو المرتقب، بسبب مكتوب يُسجَّل، وكل ما للعميل ينتقل معه',
     'perm:customer.bulk-import': 'يُدخل ملف عملاء المكتب القديم دفعةً واحدة. مسار كتابة جماعي يختلف عن تسجيل عميل واحد — خطأ فيه يمسّ مئات السجلات لا سجلاً. (ولا توجد له شاشة في هذه النسخة — الواجهة البرمجية موجودة والشاشة لا)',
@@ -535,6 +537,8 @@ export const PERMISSIONS = {
     'perm:customer-file.all-owners.read': "See any customer's COMMERCIAL file — risk profile, needs assessment, insurance program, opportunity, RFQ, quotation, comparison, client decision — regardless of owner",
     'perm:customer.360-view.read': 'Read the aggregated 360° customer view',
     'perm:customer.all-owners.read': 'See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design)',
+    'perm:customer.disability.manage':
+      "Its holder reads and records the customer's disability, and uploads and opens the medical report; every opening is written to the audit trail under their name. Whoever does not hold it never sees the field. It does not permit changing anything else on the customer's file.",
     'perm:customer.owner.transfer':
       'Change the responsible employee for a customer, lead or prospect, with a written reason that is recorded; everything under the customer moves with them',
     'perm:customer.bulk-import': 'Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer',

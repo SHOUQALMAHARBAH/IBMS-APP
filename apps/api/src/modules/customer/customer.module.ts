@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CustomerController } from './customer.controller';
+import { CustomerDisabilityController } from './customer-disability.controller';
+import { CustomerDisabilityService } from './customer-disability.service';
+import { CustomerDisabilityRepository } from '../../repositories/customer-disability.repository';
+import { DocumentRepository } from '../../repositories/document.repository';
 import { CustomerFileDetailsController } from './customer-file-details.controller';
 import { CustomerFileDetailsService } from './customer-file-details.service';
 import { WatchlistPassportService } from './watchlist-passport.service';
@@ -77,6 +81,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
   controllers: [
     // Before CustomerController: `customers/form-lists` must not be read as `customers/:id`.
     CustomerFileDetailsController,
+    CustomerDisabilityController,
     CustomerController,
     KycController,
     ScreeningController,
@@ -85,6 +90,9 @@ import { PermissionsModule } from '../rbac/permissions.module';
   providers: [
     CustomerService,
     CustomerFileDetailsService,
+    CustomerDisabilityService,
+    CustomerDisabilityRepository,
+    DocumentRepository,
     WatchlistPassportService,
     /* MESSAGE 74 ROW 1 — the onboarding wizard's draft. Its encryption comes from
        `SecurityModule`, already imported above for `Customer.nationalIdEnc`. */

@@ -580,6 +580,7 @@ model Organization {
   insurancePrograms                   InsuranceProgram[]
   insuranceProgramLines               InsuranceProgramLine[]
   insuredPersons                      InsuredPerson[]
+  customerDisabilities                CustomerDisability[]
   insurers                            Insurer[]
   insurerPerformanceScores            InsurerPerformanceScore[]
   insurerProducts                     InsurerProduct[]
@@ -2228,6 +2229,7 @@ model Customer {
   communicationLogs           CommunicationLog[]
   interactions                Interaction[]
   insuredPersons              InsuredPerson[]
+  disability                  CustomerDisability?
   consentRecords              ConsentRecord[]
   dataSubjectRequests         DataSubjectRequest[]           @relation("DsrCustomer")
   documents                   Document[]                     @relation("CustomerDocuments")
@@ -2383,6 +2385,31 @@ model InsuredPerson {
   consentRecords      ConsentRecord[]
   dataSubjectRequests DataSubjectRequest[] @relation("DsrInsuredPerson")
   legalHolds          LegalHold[]
+
+  @@index([organizationId])
+}
+
+/// MODULE 3 item 5 (owner decisions 213 rulings 3-4, 215, 232 ruling 6). NO ROW means «لم يُسأل».
+///
+/// ⛔ Its own table and never a column on `Customer`: the customer row is read by some forty places,
+/// and none of them may be handed this by accident. No price, premium, score or recommendation reads
+/// it — `customer-disability.inventory.spec.ts` names the only files that may.
+model CustomerDisability {
+  id                 String       @id @default(uuid())
+  organizationId     String       @default(dbgenerated())
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  customerId         String       @unique
+  customer           Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// The answer and whether it is permanent, as one value.
+  payloadEnc         String // -- ENCRYPT
+  reportDocumentId   String?      @unique
+  reportDocument     Document?    @relation(fields: [reportDocumentId], references: [id], onDelete: Restrict)
+  /// «اطّلعت على التقرير» — who, and when.
+  reportSeenByUserId String?
+  reportSeenAt       DateTime?
+  recordedByUserId   String
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
   @@index([organizationId])
 }
@@ -8716,6 +8743,9 @@ enum DocumentCategory {
   /// MODULE 13 item 6 — the customer's written consent to who follows a contract after the
   /// office's licence was suspended or cancelled (art. 22/ي).
   LICENSE_WIND_DOWN_CONSENT
+  /// MODULE 3 item 5 — a customer's medical report. The bytes are ENCRYPTED and served only from the
+  /// customer's own disability route, to a holder of `customer.disability.manage`.
+  CUSTOMER_MEDICAL_REPORT
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -8790,6 +8820,7 @@ model Document {
   insurerFormSourceFor          OfficeInsurerFormTemplate[] @relation("OfficeInsurerFormSource")
   insurerAgreementSignedCopyFor InsurerAgreement[]          @relation("InsurerAgreementSignedCopy")
   coverNoteFileFor              CoverNote[]                 @relation("CoverNoteFile")
+  medicalReportFor              CustomerDisability?
 
   // MODULE 13
   brokerArrivalAuthorizations  BrokerArrival[]              @relation("BrokerArrivalAuthorization")
@@ -8842,24 +8873,27 @@ model Document {
 /// promised: a certificate that could be UPDATED is not the certificate that was issued, and the
 /// `sha256` beside it would then be a hash of something nobody ever received.
 model DocumentContent {
-  id             String       @id @default(uuid())
+  id              String       @id @default(uuid())
   /// Part I §3.2 — supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId  String       @default(dbgenerated())
+  organization    Organization @relation(fields: [organizationId], references: [id])
   /// ONE row per document, and `onDelete: Restrict` because the bytes ARE the document:
   /// criterion 5 is «no route deletes the certificate», and a cascade here would make the
   /// file removable by removing its record.
-  documentId     String       @unique
-  document       Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  documentId      String       @unique
+  document        Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
   /// The file itself. `Bytes` is Postgres `bytea`.
-  bytes          Bytes
+  bytes           Bytes
   /// The length, DECLARED beside the bytes and tied to them by CHECK — so the cap is enforced on
   /// the real thing rather than on a number a caller supplied.
-  byteSize       Int
-  contentType    String
+  byteSize        Int
+  /// NULL = stored as it arrived. Otherwise `bytes` is iv(12) + tag(16) + AES-256-GCM ciphertext
+  /// under this key, and `sha256` and `byteSize` describe the stored ciphertext.
+  encryptionKeyId String?
+  contentType     String
   /// 64 lowercase hex characters. Criterion 1's «يُقرأ كما صدر» is checkable rather than
   /// asserted: hash what comes back and compare.
-  sha256         String
+  sha256          String
 
   /// 🔴 OWNER DECISION 149 — WHAT THIS CERTIFICATE SHOWED, so a later one can be told apart.
   ///

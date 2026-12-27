@@ -176,6 +176,17 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
      * place that trail is visible), and an administrator deciding who may move a book is also
      * deciding who may read what colleagues wrote about one.
      */
+    // A tab inside the customer's file, which is not a navigation entry of its own.
+    'customer.disability.manage': {
+      screen: null,
+      routes: [
+        'GET /customers/:id/disability',
+        'PUT /customers/:id/disability',
+        'POST /customers/:id/disability/report-seen',
+        'POST /customers/:id/disability/report',
+        'GET /customers/:id/disability/report',
+      ],
+    },
     'customer.owner.transfer': {
       screen: null,
       routes: [

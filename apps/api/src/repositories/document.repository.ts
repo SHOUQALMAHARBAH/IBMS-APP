@@ -226,10 +226,17 @@ export class DocumentRepository {
     contentType: string;
     sha256: string;
     byteSize: number;
+    encryptionKeyId: string | null;
   } | null> {
     const row = await this.prisma.client.documentContent.findUnique({
       where: { documentId },
-      select: { bytes: true, contentType: true, sha256: true, byteSize: true },
+      select: {
+        bytes: true,
+        contentType: true,
+        sha256: true,
+        byteSize: true,
+        encryptionKeyId: true,
+      },
     });
     if (row === null) return null;
     return { ...row, bytes: Buffer.from(row.bytes) };
@@ -402,6 +409,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'BROKER_RELATIONSHIP_PAPER',
     'CO_BROKERAGE_PAPER',
     'LICENSE_WIND_DOWN_CONSENT',
+    // MODULE 3 item 5 — read only through the customer's disability route.
+    'CUSTOMER_MEDICAL_REPORT',
   ]);
 
 /**
@@ -433,15 +442,24 @@ export async function storeUploadedFile(
       | 'CLAIM_MEDICAL_PAPER'
       | 'BROKER_RELATIONSHIP_PAPER'
       | 'CO_BROKERAGE_PAPER'
-      | 'LICENSE_WIND_DOWN_CONSENT';
+      | 'LICENSE_WIND_DOWN_CONSENT'
+      | 'CUSTOMER_MEDICAL_REPORT';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;
     contentType: string;
     bytes: Buffer;
+    /** The key `bytes` is already encrypted under; absent for a file stored as it arrived. */
+    encryptionKeyId?: string;
     uploadedByUserId: string;
   },
 ): Promise<Document> {
+  if (
+    input.category === 'CUSTOMER_MEDICAL_REPORT' &&
+    input.encryptionKeyId === undefined
+  ) {
+    throw new Error('A medical report is stored encrypted or not at all.');
+  }
   const document = await tx.document.create({
     data: {
       category: input.category,
@@ -457,6 +475,7 @@ export async function storeUploadedFile(
       documentId: document.id,
       bytes: new Uint8Array(input.bytes),
       byteSize: input.bytes.byteLength,
+      encryptionKeyId: input.encryptionKeyId ?? null,
       contentType: input.contentType,
       sha256: createHash('sha256').update(input.bytes).digest('hex'),
     },

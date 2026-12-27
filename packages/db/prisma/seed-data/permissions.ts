@@ -144,6 +144,16 @@ const commercialFrontOffice: PermissionSeed[] = [
     roles: [SALES, MANAGER, EXEC],
   },
   {
+    // MODULE 3 item 5 (owner decision 213 rulings 3-4). ⛔ One code for the whole of it, held in the
+    // demo offices only and named in no new-office template.
+    code: "customer.disability.manage",
+    module: "customer",
+    introducedAt: "2026-12-27",
+    description:
+      "Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file",
+    roles: [SALES],
+  },
+  {
     code: "customer.bulk-import",
     module: "customer",
     description:

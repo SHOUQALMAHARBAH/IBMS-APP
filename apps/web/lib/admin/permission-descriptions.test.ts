@@ -357,6 +357,8 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'co-brokerage.read',
   'license.wind-down.manage',
   'license.wind-down.read',
+  // MODULE 3 (2026-12-27) — 235 reviewed + 34 awaiting = 269.
+  'customer.disability.manage',
 ];
 
 describe('whose Arabic is it — provenance, because the text cannot say', () => {

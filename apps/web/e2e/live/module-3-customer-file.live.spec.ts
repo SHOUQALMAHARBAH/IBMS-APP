@@ -233,7 +233,7 @@ test.describe('live — module 3, the customer file', () => {
     await expect(rows.first()).toBeVisible();
 
     await page.getByTestId('customers-filter-type').selectOption('CORPORATE');
-    await page.getByTestId('customers-filter-kyc').selectOption('APPROVED');
+    await page.getByTestId('customers-filter-kyc').selectOption('SCREENING');
     await pickCountry(page, 'customers-filter-nationality', 'الأردن');
     await pickCountry(page, 'customers-filter-country', 'الأردن');
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });

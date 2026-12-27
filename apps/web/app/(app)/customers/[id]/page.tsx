@@ -92,6 +92,7 @@ import {
   OwnerDetailsButton,
 } from '../../../../components/customer/CustomerFilePanels';
 import { asksForPassport } from '../../../../components/customer/CustomerFileInputs';
+import { DisabilityPane } from '../../../../components/customer/DisabilityPane';
 import { InsuredPersonsPane } from '../../../../components/customer/InsuredPersonsPane';
 import { FILE_FIELD_LABEL } from '../../../../lib/customer/file-fields';
 import { CustomerDsrPane } from '../../../../components/customer/CustomerDsrPane';
@@ -199,6 +200,8 @@ const PANE_KEYS = [
   'identity',
   // Module 3 item 4 — the people the customer insures, directly after who the customer is.
   'insured',
+  // Module 3 item 5 — for a holder of its own code, on a person's file only.
+  'disability',
   'documents',
   /*
    * 🔴 MESSAGE 74 ROW 2 — «consents and DSRs live as tabs in the customer file».
@@ -294,7 +297,7 @@ export default function CustomerProfilePage() {
    * link renders the identity pane, not an empty frame.
    */
   const searchParams = useSearchParams();
-  const [pane, setPane] = useState<PaneKey>(() => {
+  const [chosenPane, setPane] = useState<PaneKey>(() => {
     const asked = searchParams.get('pane');
     return asked !== null && (PANE_KEYS as readonly string[]).includes(asked)
       ? (asked as PaneKey)
@@ -500,6 +503,9 @@ export default function CustomerProfilePage() {
    * the tab — decision 182 ruling 6 — and a reader with it was always entitled to these rows.
    */
   const canReadInsured = hasPermission(user, 'customer.360-view.read');
+  const canReadDisability =
+    customer?.customerType === 'INDIVIDUAL' &&
+    hasPermission(user, 'customer.disability.manage');
   const canReadPolicies = hasPermission(user, 'policy.read');
   const canReadClaims = hasPermission(user, 'claim.read');
   const canReadInvoices = hasPermission(user, 'client-accounting.read');
@@ -513,6 +519,9 @@ export default function CustomerProfilePage() {
     { key: 'identity', label: t('custIdentityTab'), count: null },
     ...(canReadInsured
       ? [{ key: 'insured', label: t('m3InsuredTab'), count: null }]
+      : []),
+    ...(canReadDisability
+      ? [{ key: 'disability', label: t('m3DisabilityTab'), count: null }]
       : []),
     { key: 'documents', label: t('customerDocumentsHeading'), count: null },
     /*
@@ -564,6 +573,11 @@ export default function CustomerProfilePage() {
     { key: 'upsell', label: t('customerUpSellHeading'), count: null },
     { key: 'activity', label: t('customerCrmHeading'), count: null },
   ];
+  /* A pane this reader is not offered — an old link, a company, a code they do not hold — opens the
+     file on its identity pane. It used to open the file on nothing at all. */
+  const pane: PaneKey = paneTabs.some((tab) => tab.key === chosenPane)
+    ? chosenPane
+    : 'identity';
 
   if (isLoading || !user) return null;
 
@@ -1190,6 +1204,10 @@ export default function CustomerProfilePage() {
                 customerId={customer.id}
                 canAdd={hasPermission(user, 'customer.update')}
               />
+            ) : null}
+
+            {pane === 'disability' && canReadDisability ? (
+              <DisabilityPane customerId={customer.id} />
             ) : null}
 
             {pane === 'documents' ? (

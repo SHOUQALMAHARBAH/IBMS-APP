@@ -39,6 +39,8 @@ export const ENCRYPTED_FIELDS = {
   // encrypted; this is that.
   Organization: ['ibanEnc'],
   InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
+  // Module 3 item 5. One column for the whole answer, as the onboarding draft is.
+  CustomerDisability: ['payloadEnc'],
   Employee: ['nationalIdEnc'],
   ThirdPartyClaimant: ['contactDetailsEnc'],
   // Part I §6. Not personal data, but the same `-- ENCRYPT` treatment: this is
