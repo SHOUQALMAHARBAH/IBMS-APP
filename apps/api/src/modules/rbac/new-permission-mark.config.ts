@@ -475,7 +475,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
        screen; the two the nav map names open the office's claim settings. */
     'claim.decision.record': {
       screen: null,
-      routes: ['POST /claims/:id/company-decisions'],
+      routes: ['GET /mandates/standing', 'POST /claims/:id/company-decisions'],
     },
     'claim.customer.inform': {
       screen: null,
