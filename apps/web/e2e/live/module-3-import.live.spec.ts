@@ -234,12 +234,23 @@ test.describe('live — module 3, the import', () => {
     await expect(page.locator('main')).toContainText('مصر');
     await expect(page.locator('main')).toContainText('مكان الولادة');
     // Her «اعرف عميلك» file waits for her responsible employee, who sends it.
+    // Without a birth date it is refused by name; it is written, and the file goes.
+    const stage = page.locator('[data-kyc-stage]');
     await page.getByTestId('kyc-send').click();
-    await expect(page.locator('[data-kyc-stage]')).toHaveAttribute(
-      'data-kyc-stage',
-      'SUBMITTED',
-      { timeout: 20_000 },
-    );
+    await expect(stage.getByRole('alert')).toContainText('تاريخ ميلاده');
+    await page.getByTestId('customer-correct-identifiers-open').click();
+    await page.getByTestId('correct-date-of-birth').fill('1991-05-06');
+    await page
+      .getByTestId('correct-identifiers-reason')
+      .fill('أُخذ تاريخ الميلاد من جواز السفر');
+    await page.getByTestId('customer-correct-identifiers-submit').click();
+    await expect(
+      page.getByTestId('customer-correct-identifiers-open'),
+    ).toBeVisible();
+    await page.getByTestId('kyc-send').click();
+    await expect(stage).toHaveAttribute('data-kyc-stage', 'SUBMITTED', {
+      timeout: 20_000,
+    });
     await page.getByRole('tab', { name: 'الإعاقة' }).click();
     await expect(page.getByTestId('disability-facts')).toContainText(
       'لم يُسأل',

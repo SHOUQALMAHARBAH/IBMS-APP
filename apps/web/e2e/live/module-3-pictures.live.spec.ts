@@ -28,7 +28,11 @@ const WIDTHS = [
   { name: '390', width: 390, height: 844 },
 ] as const;
 /** A plain family name in the pictures; a run that only measures keeps its rows its own. */
-const FAMILY = TAKING ? 'الريماوي' : `الريماوي ${String(Date.now()).slice(-7)}`;
+const HOUSES =
+  'الريماوي التميمي الخطيب الدباس العمري الشريدة القاسم المصري النمري الصباغ';
+const one = () => HOUSES.split(' ')[Math.floor(Math.random() * 10)];
+const RUN = String(Date.now()).slice(-7);
+const FAMILY = TAKING ? `${one()} ${one()} ${one()}` : `الريماوي ${RUN}`;
 
 async function shoot(
   page: Page,
@@ -129,6 +133,7 @@ async function customers(): Promise<Shown> {
     givenName: 'نبيل',
     familyName: FAMILY,
     nationality: 'IQ',
+    isPep: false,
     passportNumber: `Q${String(Date.now()).slice(-8)}`,
   });
   await api.dispose();
@@ -248,7 +253,7 @@ for (const size of WIDTHS) {
         );
         execFileSync(
           'npx',
-          ['tsx', 'test/utils/write-broken-import-file.ts', FAMILY, file],
+          ['tsx', 'test/utils/write-broken-import-file.ts', FAMILY, file, RUN],
           { cwd: path.resolve(__dirname, '../../../api') },
         );
         await page.getByTestId('import-new').click();

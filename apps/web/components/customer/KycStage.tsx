@@ -72,7 +72,7 @@ export function KycStage({
         ) : null}
         {waits && !canSend ? t('m3KycNotSent') : null}
       </p>
-      {error ? <Note tone="warning">{error}</Note> : null}
+      {error ? <Note tone="warning" role="alert">{error}</Note> : null}
       {waits && canSend ? (
         <div style={fileActionRowStyle}>
           <Button

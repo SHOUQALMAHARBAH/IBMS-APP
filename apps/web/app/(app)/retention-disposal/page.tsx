@@ -75,6 +75,7 @@ import {
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { fileActionRowStyle } from '../../../components/customer/customer.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
@@ -1836,9 +1837,11 @@ export default function RetentionDisposalPage() {
                     />
                   </FormCell>
                 </FormGrid>
-                <Button type="submit" variant="primary" loading={busy}>
-                  {t('rdPlaceHoldButton')}
-                </Button>
+                <div style={fileActionRowStyle}>
+                  <Button type="submit" variant="primary" loading={busy}>
+                    {t('rdPlaceHoldButton')}
+                  </Button>
+                </div>
               </Form>
             ) : null}
             {holds ? (

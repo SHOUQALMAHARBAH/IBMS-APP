@@ -797,7 +797,7 @@ function AuditTrailScreen() {
               * that a grid with `align-items: end` is the only shape that fixes it.
               */}
             <FilterBar
-              columns="minmax(13rem, 1.4fr) 1fr 1fr 1fr 1fr 1fr"
+              columns="repeat(3, minmax(0, 1fr))"
               actions={
                 <Button type="submit" variant="primary" loading={browseBusy}>
                   {t('atBrowseButton')}

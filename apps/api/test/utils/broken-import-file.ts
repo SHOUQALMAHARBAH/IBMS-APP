@@ -20,11 +20,13 @@ type Cells = Record<string, string>;
 export function brokenImportRows(input: {
   /** Makes the names and numbers of one run its own; the committed file uses `''`. */
   tag: string;
+  /** The numbers of the run where the names carry none; the tag's own digits otherwise. */
+  numbers?: string;
   insurer: string;
   line: string;
 }): BrokenRow[] {
   const { tag } = input;
-  const digits = tag.replace(/\D/g, '');
+  const digits = (input.numbers ?? tag).replace(/\D/g, '');
   // Ten digits, whatever the tag: the last eight of the run and two of the row.
   const national = (n: number) =>
     `${`00000000${digits}7`.slice(-8)}${String(n).padStart(2, '0')}`;

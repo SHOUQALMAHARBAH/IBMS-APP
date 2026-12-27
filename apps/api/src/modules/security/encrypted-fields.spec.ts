@@ -69,6 +69,7 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
       Organization: ['ibanEnc'],
       InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
       CustomerDisability: ['payloadEnc'],
+      LegacyImportIssue: ['rowDataEnc'],
       Employee: ['nationalIdEnc'],
       ThirdPartyClaimant: ['contactDetailsEnc'],
       OrganizationEmailIntegration: ['oauthRefreshTokenEnc'],

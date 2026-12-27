@@ -10273,8 +10273,8 @@ model LegacyImportIssue {
   rowName          String?
   /// `[{ code, column?, params? }]` — codes, never sentences and never the refused value itself.
   reasons          Json?
-  /// The refused row's own cells -- ENCRYPT. Kept only until the row is decided (a CHECK says so).
-  rowDataEnc       String?
+  /// The refused row's own cells. Kept only until the row is decided (a CHECK says so).
+  rowDataEnc       String? // -- ENCRYPT
   /// The customer a landed row became.
   customerId       String?
   customer         Customer?            @relation("LegacyImportLanded", fields: [customerId], references: [id], onDelete: SetNull)

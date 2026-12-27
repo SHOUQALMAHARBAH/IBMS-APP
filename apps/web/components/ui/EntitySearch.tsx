@@ -2,6 +2,7 @@
 
 import { claimEscape } from './escape-claim';
 import { Button } from './Button';
+import { dateFieldLabel } from './design-system.styles';
 import {
   useCallback,
   useEffect,
@@ -1044,7 +1045,7 @@ export function EntitySearch({
           reader as a side effect of choosing. CI found it through a spec I had not run; it is a real
           defect and not a test detail, and a button inside a label is an anti-pattern besides (the
           label's own click handler fights the button's). */}
-      <label style={{ display: 'block' }} htmlFor={`${listId}-input`}>
+      <label style={dateFieldLabel} htmlFor={`${listId}-input`}>
         {label || t(source.searchLabel)}
       </label>
       <span style={chosenStyle}>
