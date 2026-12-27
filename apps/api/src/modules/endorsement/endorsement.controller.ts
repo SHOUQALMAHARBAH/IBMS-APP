@@ -13,6 +13,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { DiscardDto } from '../../common/dto/discard.dto';
 import { ApproveRefundDto } from './dto/approve-refund.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { MandateWarningService } from '../mandate/mandate-warning.service';
 
 /** Process 22 — Endorsement Management (backlog Part C #22, Domain B). Raise
  * and work a positive/negative mid-term endorsement or a cancellation on an
@@ -24,26 +25,51 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('endorsements')
 @Controller()
 export class EndorsementController {
-  constructor(private readonly endorsements: EndorsementService) {}
+  constructor(
+    private readonly endorsements: EndorsementService,
+    private readonly mandates: MandateWarningService,
+  ) {}
 
   @RequirePermissions('endorsement.create')
   @Post('policies/:policyId/endorsements')
-  request(
+  async request(
     @Param('policyId') policyId: string,
     @Body() dto: CreateEndorsementDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.endorsements.requestEndorsement(policyId, dto, user);
+    const saved = await this.endorsements.requestEndorsement(
+      policyId,
+      dto,
+      user,
+    );
+    await this.mandates.recordAct(
+      'REQUEST_ENDORSEMENT',
+      saved.id,
+      dto.mandateReason,
+      user,
+    );
+    return saved;
   }
 
   @RequirePermissions('cancellation.create')
   @Post('policies/:policyId/cancellation')
-  cancel(
+  async cancel(
     @Param('policyId') policyId: string,
     @Body() dto: CreateCancellationDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.endorsements.requestCancellation(policyId, dto, user);
+    const saved = await this.endorsements.requestCancellation(
+      policyId,
+      dto,
+      user,
+    );
+    await this.mandates.recordAct(
+      'REQUEST_ENDORSEMENT',
+      saved.id,
+      dto.mandateReason,
+      user,
+    );
+    return saved;
   }
 
   @RequirePermissions('endorsement.read')

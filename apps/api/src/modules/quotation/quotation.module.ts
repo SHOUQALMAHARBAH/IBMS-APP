@@ -1,3 +1,4 @@
+import { MandateWarningModule } from '../mandate/mandate-warning.module';
 import { Module } from '@nestjs/common';
 import { QuotationController } from './quotation.controller';
 import { QuotationService } from './quotation.service';
@@ -28,6 +29,7 @@ import { CustomerModule } from '../customer/customer.module';
  *     owner, for visibility) */
 @Module({
   imports: [
+    MandateWarningModule,
     AuditModule,
     AuthModule,
     RfqModule,

@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 571 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 584 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -84,6 +84,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'lead.all-owners.read',
     'lead.list.read',
     'license.wind-down.read',
+    'mandate.read',
     'needs-assessment.approve',
     'needs-assessment.read',
     'opportunity.read',
@@ -152,6 +153,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'dsr.log',
     'incident.report',
     'interaction.log',
+    'mandate.read',
+    'mandate.request',
+    'mandate.withdraw',
     'policy.read',
     'privacy-notice.read',
   ],
@@ -204,7 +208,11 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'license.manage',
     'license.wind-down.manage',
     'license.wind-down.read',
+    'mandate-text.publish',
+    'mandate.read',
+    'mandate.withdraw',
     'pi-policy.manage',
+    'privacy-notice.notify',
     'privacy-notice.publish',
     'privacy-notice.read',
     'recommendation.all-owners.read',
@@ -253,6 +261,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'incident.report',
     'incident.senior-management.notify',
     'legal-hold.manage',
+    'privacy-notice.notify',
     'privacy-notice.publish',
     'privacy-notice.read',
     'retention-schedule.confirm',
@@ -465,6 +474,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'insurer.read',
     'interaction.log',
     'kb.publish',
+    'mandate.read',
     'needs-assessment.read',
     'opportunity.create',
     'opportunity.read',
@@ -544,6 +554,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'lead.create',
     'lead.list.read',
     'lead.transition',
+    'mandate.read',
+    'mandate.request',
+    'mandate.withdraw',
     'needs-assessment.create',
     'needs-assessment.read',
     'needs-assessment.update',
@@ -630,7 +643,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 278 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 283 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -764,6 +777,10 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'customer.bulk-import', module: 'customer', description: "Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer", scope: 'OFFICE' },
   { code: 'customer.disability.manage', module: 'customer', description: "Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file", scope: 'OFFICE' },
   { code: 'customer.national-id.reveal', module: 'customer', description: "Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read)", scope: 'OFFICE' },
+  { code: 'mandate-text.publish', module: 'customer', description: "Write this office's own mandate text and its claims-collection text. Every save is a new version, and mandates already given keep the text the customer saw", scope: 'OFFICE' },
+  { code: 'mandate.read', module: 'customer', description: "Read a customer's mandates: what was agreed, its text, lines and dates, its history, the signed paper, and the acts done without one", scope: 'OFFICE' },
+  { code: 'mandate.request', module: 'customer', description: "Ask a customer for a mandate by e-mail, send its link again or cancel the request, store a mandate the customer signed on paper, and write the reason for an act done without one. It never confirms a mandate for the customer", scope: 'OFFICE' },
+  { code: 'mandate.withdraw', module: 'customer', description: "Record that a customer withdrew a mandate. There is no condition and no fee, and the withdrawal is not undone", scope: 'OFFICE' },
   { code: 'communication.send', module: 'customer-service', description: "Send a logged customer communication (channel/consent-checked)", scope: 'OFFICE' },
   { code: 'complaint.close', module: 'customer-service', description: "Close a complaint (mandatory supervisor sign-off)", scope: 'OFFICE' },
   { code: 'complaint.escalate', module: 'customer-service', description: "Escalate a complaint to the Insurance Dispute Resolution Committee", scope: 'OFFICE' },
@@ -880,6 +897,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'dsr.handle', module: 'pdpl', description: "Work a DSR as its assigned DPO handler", scope: 'OFFICE' },
   { code: 'dsr.log', module: 'pdpl', description: "Log a Data Subject Request the same business day it is received", scope: 'OFFICE' },
   { code: 'legal-hold.manage', module: 'pdpl', description: "Place/review a Legal Hold", scope: 'OFFICE' },
+  { code: 'privacy-notice.notify', module: 'pdpl', description: "See which customers have not yet been told of a changed privacy notice, and send it to them from the office's own mailbox. It does not permit writing or publishing a notice", scope: 'OFFICE' },
   { code: 'privacy-notice.publish', module: 'pdpl', description: "Publish a version-controlled bilingual privacy notice", scope: 'OFFICE' },
   { code: 'privacy-notice.read', module: 'pdpl', description: "Read the privacy notice applicable to a touchpoint (read-only; publishing is a separate permission)", scope: 'OFFICE' },
   { code: 'retention-schedule.confirm', module: 'pdpl', description: "Confirm a retention period as Legal Counsel, stamping the date AND the actor. The CHECKER half: refused for whoever set the period, unless the office has declared merged duties — in which case the declaration is recorded against the row", scope: 'OFFICE' },

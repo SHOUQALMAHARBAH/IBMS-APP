@@ -116,7 +116,8 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
       REGULATORY: 12,
       // 5 → 6: `rfq_quote_response` (module 5, owner decision 211 answer 5). INTERNAL_POLICY and
       // not REGULATORY on her own word — «يعدّله المكتب، ولا يُسمّى قانونياً».
-      INTERNAL_POLICY: 6,
+      // 6 → 7: `mandate_link_expiry` (module 4), the office's own as well.
+      INTERNAL_POLICY: 7,
       OPERATIONAL: 3,
     });
   });

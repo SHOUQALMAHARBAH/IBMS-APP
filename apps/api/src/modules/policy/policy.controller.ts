@@ -28,6 +28,7 @@ import { DiscardDto } from '../../common/dto/discard.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { POLICY_SEARCH_CODES } from '../../common/picker-search.config';
 import { SearchPoliciesDto } from '../../common/picker-search.dto';
+import { MandateWarningService } from '../mandate/mandate-warning.service';
 
 /** Process 18-19 — Policy Placement & Issuance (backlog Part C #18-19, Domain
  * B). Create the `Policy` from an accepted Opportunity and set its inception
@@ -43,6 +44,7 @@ export class PolicyController {
     private readonly policyDelivery: PolicyDeliveryService,
     private readonly policyDocuments: PolicyScheduleSummaryDocumentService,
     private readonly certificateDocuments: CertificateOfInsuranceDocumentService,
+    private readonly mandates: MandateWarningService,
   ) {}
 
   @RequirePermissions('policy.create')
@@ -143,12 +145,19 @@ export class PolicyController {
    * ISSUED through the workflow engine. */
   @RequirePermissions('policy.issue')
   @Post(':id/issuance')
-  recordIssuance(
+  async recordIssuance(
     @Param('id') id: string,
     @Body() dto: RecordPolicyIssuanceDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.policies.recordIssuance(id, dto, user);
+    const saved = await this.policies.recordIssuance(id, dto, user);
+    await this.mandates.recordAct(
+      'ISSUE_POLICY',
+      saved.id,
+      dto.mandateReason,
+      user,
+    );
+    return saved;
   }
 
   /** Attach documents to the policy's electronic Insurance File (Part 4.2)

@@ -1,4 +1,8 @@
 import { ConflictException } from '@nestjs/common';
+import { SYSTEM_ACCOUNT_EMAIL } from '../../common/org-context/per-organization.runner';
+
+/** The office's own service account is written at registration and is nobody's account. */
+const PEOPLE = { email: { not: SYSTEM_ACCOUNT_EMAIL } };
 
 /**
  * REFUSAL 3, AND THE ONE OPENING IN IT — the lockout cure, in ONE place for both invite routes.
@@ -74,6 +78,7 @@ export interface InvitationTargetReader {
   user: {
     count: (args?: {
       where?: {
+        email?: { not: string };
         OR?: {
           lastLoginAt?: { not: null };
           passwordUpdatedAt?: { not: null };
@@ -81,6 +86,7 @@ export interface InvitationTargetReader {
       };
     }) => Promise<number>;
     findFirst: (args: {
+      where: { email: { not: string } };
       select: { id: true };
     }) => Promise<{ id: string } | null>;
   };
@@ -99,11 +105,12 @@ export async function resolveInvitationTarget(
   organizationLabel: string,
   selfAdministrationSentence: string,
 ): Promise<InvitationTarget> {
-  const existing = await tx.user.count({});
+  const existing = await tx.user.count({ where: PEOPLE });
   if (existing === 0) return { mode: 'CREATE' };
 
   const entered = await tx.user.count({
     where: {
+      ...PEOPLE,
       OR: [
         { lastLoginAt: { not: null } },
         { passwordUpdatedAt: { not: null } },
@@ -136,7 +143,10 @@ export async function resolveInvitationTarget(
     );
   }
 
-  const already = await tx.user.findFirst({ select: { id: true } });
+  const already = await tx.user.findFirst({
+    where: PEOPLE,
+    select: { id: true },
+  });
   if (!already) {
     // Unreachable: `existing === 1` was just counted on the same tenancy-scoped client. Loud
     // rather than silent, because a null here would mean the count and the read disagree.

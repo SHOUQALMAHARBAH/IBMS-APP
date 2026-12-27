@@ -29,6 +29,7 @@ import {
   TellClaimCustomerDto,
   UploadClaimPaperDto,
 } from './dto/claim-follow.dto';
+import { MandateWarningService } from '../mandate/mandate-warning.service';
 
 /*
  * The transport ceiling, above the store's own 2 MiB on purpose: a file between the two reaches
@@ -46,7 +47,10 @@ const UPLOAD_TRANSPORT_MAX_BYTES = 8 * 1024 * 1024;
 @ApiTags('claims')
 @Controller('claims')
 export class ClaimFollowController {
-  constructor(private readonly follow: ClaimFollowService) {}
+  constructor(
+    private readonly follow: ClaimFollowService,
+    private readonly mandates: MandateWarningService,
+  ) {}
 
   /** The claim record on one page: the claim, the company's period, the papers, the reference. */
   @RequirePermissions('claim.read')
@@ -57,12 +61,19 @@ export class ClaimFollowController {
 
   @RequirePermissions('claim.register')
   @Post(':id/sent')
-  sent(
+  async sent(
     @Param('id') id: string,
     @Body() dto: SendClaimToCompanyDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.follow.sendToCompany(id, dto, user);
+    const saved = await this.follow.sendToCompany(id, dto, user);
+    await this.mandates.recordAct(
+      'SEND_CLAIM',
+      saved.id,
+      dto.mandateReason,
+      user,
+    );
+    return saved;
   }
 
   @RequirePermissions('claim.document')
@@ -130,13 +141,23 @@ export class ClaimFollowController {
       limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 1 },
     }),
   )
-  recordDecision(
+  async recordDecision(
     @Param('id') id: string,
     @Body() dto: RecordCompanyDecisionDto,
     @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.follow.recordDecision(id, dto, file, user);
+    const saved = await this.follow.recordDecision(id, dto, file, user);
+    // The office is about to handle the claim's money only when the company approved some of it.
+    if (dto.decision !== 'REFUSED') {
+      await this.mandates.recordAct(
+        'CLAIM_APPROVED',
+        saved.id,
+        dto.mandateReason,
+        user,
+      );
+    }
+    return saved;
   }
 
   @RequirePermissions('claim.read')

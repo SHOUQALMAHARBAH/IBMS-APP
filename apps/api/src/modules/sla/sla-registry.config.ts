@@ -464,6 +464,15 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
     citation:
       'Owner decision 211 answer 5 (2026-12-24): an office default of 9 working days, editable by the office, not a legal period. See docs/questions-for-owner-module-05.md',
   },
+  {
+    workflowName: 'mandate_link_expiry',
+    label: 'Mandate link sent to the customer',
+    entityType: 'Mandate',
+    duration: { value: 7, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 218 answer 1: the link that asks a customer to confirm a mandate works for 7 days, an office default editable by the office, not a legal period. See docs/questions-for-owner-module-04.md',
+  },
 ];
 
 const SLA_REGISTRY_BY_NAME = new Map(

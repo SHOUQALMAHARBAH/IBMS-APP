@@ -1,3 +1,4 @@
+import { MandateWarningModule } from '../mandate/mandate-warning.module';
 import { Module } from '@nestjs/common';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { ClaimController } from './claim.controller';
@@ -40,6 +41,7 @@ import { DocumentRepository } from '../../repositories/document.repository';
 
 @Module({
   imports: [
+    MandateWarningModule,
     AuditModule,
     AuthModule,
     SecurityModule,

@@ -248,8 +248,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes, demo offices only. */
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code, demo offices only. */
     /* ⚠️ 269 → 270 the same day — correcting a refused import row. */
-    /* ⚠️ 270 → 278 ON 2026-12-28 — module 15's eight codes, demo offices only. */
-    expect(PERMISSION_CATALOGUE.length).toBe(278);
+    /* ⚠️ 270 → 278 ON 2026-12-28 — module 15's eight codes, demo offices only; 278 → 283 with module 4's five. */
+    expect(PERMISSION_CATALOGUE.length).toBe(283);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -388,8 +388,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 187 → 188 the same day: `customer-import.correct`.
        * 188 → 194 ON 2026-12-28: six of module 15's eight codes are single acts; the other two
        * (`aml.program.read` / `.manage`) are a family's row.
+       * 194 → 199 with module 4's five, each one act.
        */
-      194,
+      199,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

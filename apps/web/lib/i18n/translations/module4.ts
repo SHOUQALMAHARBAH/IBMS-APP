@@ -14,6 +14,9 @@ export const MODULE4 = {
     m4CorrectionRequestRow: 'طلب وارد في {date} ({status})',
     m4CorrectionRequestsNone: 'لا يوجد طلب تصحيح مفتوح لهذا العميل.',
     m4CorrectionRequestsFailed: 'لم تُحمَّل طلبات التصحيح. يمكنك الحفظ بلا ربط، أو أعد تحميل الصفحة.',
+    m4Mandates: 'التفويضات',
+    slaProcMandateLinkExpiry: 'بقاء رابط التفويض مفتوحاً للعميل',
+    docCategorySignedMandate: 'تفويض موقّع من العميل',
     // AR-END
   },
   EN: {
@@ -25,6 +28,9 @@ export const MODULE4 = {
     m4CorrectionRequestRow: 'Request received on {date} ({status})',
     m4CorrectionRequestsNone: 'This customer has no open correction request.',
     m4CorrectionRequestsFailed: 'The correction requests did not load. You may save without linking one, or reload the page.',
+    m4Mandates: 'Mandates',
+    slaProcMandateLinkExpiry: 'How long the customer\'s mandate link stays open',
+    docCategorySignedMandate: 'Mandate signed by the customer',
     // EN-END
   },
 } as const;

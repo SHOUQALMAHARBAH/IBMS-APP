@@ -710,10 +710,45 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
-    drCustomerNationalNumberRecorded: 'الرقم الوطني هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
+    drCustomerLinkNotUsable:
+      'هذا الرابط لا يعمل. اطلب من المكتب رابطاً جديداً.',
+    drCustomerLinkDigitsWrong:
+      'هذه ليست آخر أربع خانات من الرقم المسجَّل لدى المكتب. باقي لك من المحاولات: {العدد}.',
+    drCustomerPageNotForEmployees: 'العميل وحده يجيب، من الرابط الذي وصله.',
+    drMandateTextNoChange: 'هذا هو النصّ الساري نفسه. عدّله ثم انشره.',
+    drMandateTextChanged:
+      'نشر زميلك نسخة أخرى وأنت تكتب. افتح النصّ من جديد ثم انشر تعديلك.',
+    drMandateReasonWritten:
+      'كُتِب سبب لهذا العمل من قبل، والسبب المكتوب لا يتغيّر.',
+    drMandateNoEmail:
+      'لا يوجد بريد إلكتروني مسجَّل لهذا العميل. أضفه في ملفه ثم أرسل الطلب.',
+    drMandateNoIdentity:
+      'لا يوجد في ملف العميل رقم وطني ولا جواز سفر ولا رقم تسجيل، ولن يستطيع فتح الصفحة بدونه. أضفه ثم أرسل الطلب.',
+    drMandateAlreadyWaiting:
+      'طُلِب هذا التفويض من العميل ولم يجب بعد. أرسل له الرابط من جديد بدل طلب ثانٍ.',
+    drMandatePaperClosed:
+      'بريد المكتب متصل، فيوافق العميل من الرابط الذي يصله ولا يُرفَع تفويض ورقي.',
+    drMandatePaperMissing: 'أرفق الورقة التي وقّعها العميل.',
+    drMandatePaperTooLarge: 'الملف أكبر من 2 ميغابايت. اختر ملفاً أصغر.',
+    drMandatePaperType: 'الورقة تكون ملف PDF أو صورة. اختر ملفاً آخر.',
+    drMandateLineUnknown: 'اختر فرع تأمين واحداً أو أكثر من قائمة المكتب.',
+    drMandateDates: 'تاريخ الانتهاء قبل تاريخ البدء، أو مضى. صحّحه.',
+    drMandateRequestNotChosen: 'اختر طلب العميل الذي يخصّه هذا التفويض.',
+    drMandateNotReplaceable:
+      'لم يعد هذا التفويض سارياً فلا يُعدَّل. اطلب تفويضاً جديداً.',
+    drMandateLinkNotNeeded:
+      'انتهى هذا التفويض أو أُجيب عنه، فلا رابط يُرسَل له.',
+    drMandateAlreadyAnswered:
+      'أجاب العميل أو أُلغي الطلب قبل قليل. افتح ملف العميل من جديد لترى النتيجة.',
+    drMandateNotInForce: 'هذا التفويض غير سارٍ، فلا شيء يُسحَب.',
+    drPrivacySendNeedsMailbox:
+      'بريد المكتب غير متصل، فلا يمكن الإرسال. اربط بريد المكتب من الإعدادات أولاً.',
+    drCustomerNationalNumberRecorded:
+      'الرقم الوطني هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
     drNationalNumberNotTenDigits: 'الرقم الوطني للأردني عشرة أرقام.',
     drDisabilityKindMissing: 'اختر نوعاً واحداً من الإعاقة على الأقل.',
-    drCorrectionRequestNotTheirs: 'طلب التصحيح الذي اخترته ليس لهذا العميل. اختر طلباً من القائمة.',
+    drCorrectionRequestNotTheirs:
+      'طلب التصحيح الذي اخترته ليس لهذا العميل. اختر طلباً من القائمة.',
     drPolicyImportedFileIncomplete:
       'هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار.',
     drImportFileNotAttached: 'لم يُرفَق ملف. اختر القالب بعد تعبئته.',
@@ -1173,8 +1208,7 @@ export const ERRORS = {
       'أوراق المطالبة تُرفَع من تبويب «الأوراق» في سجلّ المطالبة. الأوراق المسجَّلة سابقاً باقية ومقروءة.',
     drClaimNoticeChannelNotApproved:
       'الواتساب غير معتمد وسيلةً لتبليغ العميل. اختر وسيلة أخرى.',
-    drClaimReopenNotClosed:
-      'هذه المطالبة ليست مغلقة، فلا شيء يُعاد فتحه.',
+    drClaimReopenNotClosed: 'هذه المطالبة ليست مغلقة، فلا شيء يُعاد فتحه.',
     drBrokerMoveNewOfficeLetter:
       'كتابٌ من المكتب الجديد لا يُقبل تفويضاً. العميل نفسه يبلّغ الشركة بتفويضٍ خطّي موقّع منه، فارفع ذلك التفويض.',
     drBrokerMoveAuthorizationFile:
@@ -1189,24 +1223,19 @@ export const ERRORS = {
       'أحد أنواع التأمين المختارة ليس في قائمة مكتبك. اختر من القائمة.',
     drBrokerMoveInsurerUnknown:
       'شركة التأمين المختارة ليست في قائمة مكتبك. اختر من القائمة.',
-    drBrokerMoveDateInFuture:
-      'هذا التاريخ لم يأتِ بعد. سجّل ما حدث فعلاً.',
+    drBrokerMoveDateInFuture: 'هذا التاريخ لم يأتِ بعد. سجّل ما حدث فعلاً.',
     drBrokerMoveDatesOrder:
       'التواريخ ليست بترتيبها: خطوةٌ مؤرَّخة قبل الخطوة التي تسبقها. صحّح التاريخ.',
-    drBrokerMoveAnswerDate:
-      'سجّل جواب الشركة مع تاريخ الجواب.',
+    drBrokerMoveAnswerDate: 'سجّل جواب الشركة مع تاريخ الجواب.',
     drBrokerMoveHeldEnded:
       'هذه الوثيقة انتهت. تُسجَّل هنا الوثيقة السارية فقط.',
-    drBrokerMoveArrivalCustomer:
-      'سجلّ القدوم المختار يخصّ عميلاً آخر.',
+    drBrokerMoveArrivalCustomer: 'سجلّ القدوم المختار يخصّ عميلاً آخر.',
     drCoBrokerageCondition:
       'كل شرط من الشروط الأربعة يحتاج دليله، أو سبباً مكتوباً لغيابه لا يقلّ عن عشرة أحرف.',
-    drCoBrokerageSplit:
-      'مجموع الحصّتين أكثر من مئة بالمئة. صحّح النسبتين.',
+    drCoBrokerageSplit: 'مجموع الحصّتين أكثر من مئة بالمئة. صحّح النسبتين.',
     drCoBrokeragePaperNotYours:
       'ورقةٌ مذكورةٌ هنا لم تُرفَع لهذه الاتفاقية، أو أنّها مُرفَقةٌ باتفاقيةٍ أخرى. ارفع الورقة من جديد.',
-    drCoBrokeragePaperFileRequired:
-      'اختر ملفّ الورقة.',
+    drCoBrokeragePaperFileRequired: 'اختر ملفّ الورقة.',
     drCoBrokerageSecondBroker:
       'رقم قيد وسيطٍ واحد فقط يُثبَّت على جدول الوثيقة. لا يُضاف وسيطٌ ثانٍ إليه، والعمل المشترك يُسجَّل في هذه الاتفاقية.',
     drCoBrokerageChangedSinceOpened:
@@ -2071,10 +2100,54 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
-    drCustomerNationalNumberRecorded: 'This national number is already recorded on another customer: {name}. Open that file instead of creating a second one.',
-    drNationalNumberNotTenDigits: 'A Jordanian\'s national number is ten digits.',
+    drCustomerLinkNotUsable:
+      'This link does not work. Ask the office for a new one.',
+    drCustomerLinkDigitsWrong:
+      'These are not the last four characters of the number registered at the office. Attempts left: {العدد}.',
+    drCustomerPageNotForEmployees:
+      'Only the customer answers, from the link sent to him.',
+    drMandateTextNoChange:
+      'This is the text already in force. Change it, then publish.',
+    drMandateTextChanged:
+      'A colleague published another version while you were writing. Open the text again, then publish your change.',
+    drMandateReasonWritten:
+      'A reason was already written for this act, and a written reason does not change.',
+    drMandateNoEmail:
+      'This customer has no registered e-mail. Add it to the file, then send the request.',
+    drMandateNoIdentity:
+      "The customer's file has no national, passport or registration number, and he cannot open the page without it. Add it, then send the request.",
+    drMandateAlreadyWaiting:
+      'The customer was already asked for this mandate and has not answered. Send the link again instead of a second request.',
+    drMandatePaperClosed:
+      "The office's mailbox is connected, so the customer agrees from the link sent to him and no paper mandate is uploaded.",
+    drMandatePaperMissing: 'Attach the paper the customer signed.',
+    drMandatePaperTooLarge:
+      'The file is larger than 2 MB. Choose a smaller one.',
+    drMandatePaperType:
+      'The paper must be a PDF or an image. Choose another file.',
+    drMandateLineUnknown:
+      "Choose one line of insurance or more from the office's list.",
+    drMandateDates:
+      'The end date is before the start date, or has passed. Correct it.',
+    drMandateRequestNotChosen:
+      "Choose the customer's request this mandate is for.",
+    drMandateNotReplaceable:
+      'This mandate is no longer in force, so it cannot be changed. Ask for a new one.',
+    drMandateLinkNotNeeded:
+      'This mandate has ended or was answered, so there is no link to send.',
+    drMandateAlreadyAnswered:
+      "The customer has answered, or the request was just cancelled. Open the customer's file again to see the result.",
+    drMandateNotInForce:
+      'This mandate is not in force, so there is nothing to withdraw.',
+    drPrivacySendNeedsMailbox:
+      "The office's mailbox is not connected, so nothing can be sent. Connect it from the settings first.",
+    drCustomerNationalNumberRecorded:
+      'This national number is already recorded on another customer: {name}. Open that file instead of creating a second one.',
+    drNationalNumberNotTenDigits:
+      "A Jordanian's national number is ten digits.",
     drDisabilityKindMissing: 'Choose at least one kind of disability.',
-    drCorrectionRequestNotTheirs: 'The correction request you chose is not this customer\'s. Choose one from the list.',
+    drCorrectionRequestNotTheirs:
+      "The correction request you chose is not this customer's. Choose one from the list.",
     drPolicyImportedFileIncomplete:
       'This customer was imported and the file is incomplete, so no policy is issued yet. Missing: {missing}. Complete the customer file, then issue the policy.',
     drImportFileNotAttached:
@@ -2580,8 +2653,7 @@ export const ERRORS = {
       'The two shares together are more than one hundred percent.',
     drCoBrokeragePaperNotYours:
       'A paper named here was not uploaded for this agreement, or is already on another one.',
-    drCoBrokeragePaperFileRequired:
-      'Choose the file of the paper.',
+    drCoBrokeragePaperFileRequired: 'Choose the file of the paper.',
     drCoBrokerageSecondBroker:
       'One broker registration number is fixed on a policy schedule. A second broker is never added to it; joint work is recorded in this agreement instead.',
     drCoBrokerageChangedSinceOpened:

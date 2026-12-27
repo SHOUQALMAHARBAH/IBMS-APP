@@ -1,0 +1,1007 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { rawPrisma } from './tenant-prisma';
+import { createTestApp } from './utils/test-app';
+import {
+  type Actor,
+  asAppRole,
+  bearer,
+  chainIn,
+  consentFor,
+  insurerIn,
+  removeGateFixture,
+  roleWith,
+  runTag,
+  standUpOffice,
+  userIn,
+} from './utils/gate-fixture';
+import { hashToken } from '../src/common/crypto.util';
+import { OrgContextService } from '../src/common/org-context/org-context.service';
+import type { OutboundMessage } from '../src/modules/email/email-provider.types';
+import { EmailProviderRegistry } from '../src/modules/email/email-provider.registry';
+import { DEFAULT_MANDATE_TEXT } from '../src/modules/mandate/mandate.config';
+import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
+import { EncryptionService } from '../src/modules/security/encryption.service';
+
+/**
+ * MODULE 4 — MANDATES AND THE CUSTOMER'S OWN PAGE, OVER HTTP AND DATABASE.
+ *
+ * Two offices of its own. The mailbox is the one thing replaced: `resolve` answers with a provider that
+ * keeps the message instead of sending it, so what is asserted is what a customer would have received.
+ */
+const RUN = runTag();
+const FIXTURE = `ZZ-M4-${RUN}`;
+const OFFICE_A = `zz-m4-a-${RUN}`;
+const OFFICE_B = `zz-m4-b-${RUN}`;
+const CODES = [
+  'mandate.read',
+  'mandate.request',
+  'mandate.withdraw',
+  'mandate-text.publish',
+  'privacy-notice.notify',
+  'privacy-notice.publish',
+  'rfq.create',
+  'rfq.read',
+  'rfq.insurer.update',
+  'insurer.read',
+  'quotation.capture',
+  'policy.issue',
+  'policy.read',
+  'endorsement.create',
+  'claim.read',
+  'claim.register',
+  'claim.decision.record',
+  'customer-file.all-owners.read',
+] as const;
+
+let app: INestApplication<App>;
+const http = () => request(app.getHttpServer());
+let a: Actor;
+let aReader: Actor;
+let aNobody: Actor;
+let aOther: Actor;
+let b: Actor;
+let motor = '';
+let medical = '';
+const outbox: OutboundMessage[] = [];
+let connected = false;
+
+const codeOf = (res: { body: unknown }) => (res.body as { code?: string }).code;
+const get = (path: string, as: Actor) =>
+  http().get(path).set(bearer(as.accessToken));
+const post = (path: string, as: Actor, body: object = {}) =>
+  http().post(path).set(bearer(as.accessToken)).send(body);
+/** What the customer's browser sends: no session at all. */
+const page = (step: string, body: object) =>
+  http().post(`/customer-page/${step}`).send(body);
+const PDF = Buffer.from(`%PDF-1.4\n% ${FIXTURE}\n%%EOF\n`, 'latin1');
+
+function encrypt(organizationId: string, value: string, field: string) {
+  return app.get(OrgContextService).runAs(organizationId, () =>
+    app.get(EncryptionService).encrypt('pii', value, {
+      userId: a.userId,
+      entityType: 'Customer',
+      entityId: 'fixture',
+      field,
+    }),
+  );
+}
+
+let seq = 0;
+async function customer(
+  owner: Actor,
+  extra: Record<string, unknown> = {},
+): Promise<string> {
+  seq += 1;
+  const row = await rawPrisma.customer.create({
+    data: {
+      organizationId: owner.organizationId,
+      customerType: 'CORPORATE',
+      legalName: `${FIXTURE} عميل ${seq}`,
+      // The last four digits stay «4567» whatever the customer.
+      registrationNumber: `${String(seq).padStart(4, '0')}4567`,
+      ownerUserId: owner.userId,
+      contactEmailEnc: await encrypt(
+        owner.organizationId,
+        `c${seq}@example.test`,
+        'contactEmailEnc',
+      ),
+      ...extra,
+    },
+    select: { id: true },
+  });
+  return row.id;
+}
+
+function tokenIn(message: OutboundMessage | undefined): string {
+  const token = /customer-page#(\S+)/.exec(message?.bodyText ?? '')?.[1];
+  if (!token) throw new Error('no customer link in the message');
+  return token;
+}
+
+interface FileView {
+  mandates: {
+    id: string;
+    state: string;
+    onPaper: boolean;
+    canWithdraw: boolean;
+    textShown: string;
+    textVersionNumber: number;
+    link: { state: string; sent: boolean } | null;
+    events: { kind: string; byName: string | null; note: string | null }[];
+  }[];
+  warnings: {
+    id: string;
+    operation: string;
+    gap: string;
+    reason: string | null;
+  }[];
+  missing: string[];
+  channels: { emailConnected: boolean; smsEnabled: boolean };
+}
+async function file(customerId: string, as: Actor = a): Promise<FileView> {
+  return (await get(`/mandates/customers/${customerId}`, as).expect(200))
+    .body as FileView;
+}
+
+/** Asks for a mandate and answers with the token the customer received. */
+async function ask(
+  customerId: string,
+  extra: object = {},
+  as: Actor = a,
+): Promise<{ id: string; token: string }> {
+  const res = await post('/mandates', as, {
+    customerId,
+    kind: 'GENERAL',
+    lineIds: [motor],
+    ...extra,
+  }).expect(201);
+  expect(res.body).toMatchObject({ outcome: 'SENT' });
+  return {
+    id: (res.body as { id: string }).id,
+    token: tokenIn(outbox.at(-1)),
+  };
+}
+async function agreed(customerId: string, extra: object = {}) {
+  const asked = await ask(customerId, extra);
+  await page('answer', {
+    token: asked.token,
+    digits: '4567',
+    answer: 'AGREE',
+  }).expect(200);
+  return { ...asked, withdrawalToken: tokenIn(outbox.at(-1)) };
+}
+
+async function connect(organizationId: string, on: boolean) {
+  await rawPrisma.organizationEmailIntegration.deleteMany({
+    where: { organizationId },
+  });
+  if (on) {
+    await rawPrisma.organizationEmailIntegration.create({
+      data: {
+        organizationId,
+        provider: 'MICROSOFT365',
+        connectedEmail: 'office@example.test',
+        oauthRefreshTokenEnc: 'fixture',
+        status: 'ACTIVE',
+      },
+    });
+  }
+  connected = on;
+}
+
+beforeAll(async () => {
+  app = await createTestApp();
+  await standUpOffice(OFFICE_A, `${FIXTURE} A`);
+  await standUpOffice(OFFICE_B, `${FIXTURE} B`);
+  for (const organizationId of [OFFICE_A, OFFICE_B]) {
+    // What registration gives an office: every default duration, the mandate link's seven days included.
+    for (const { escalations, ...row } of officeDefaultDurationRows()) {
+      await rawPrisma.slaPolicy.create({
+        data: {
+          organizationId,
+          ...row,
+          createdByUserId: 'fixture',
+          escalations: {
+            create: escalations.map((e) => ({ organizationId, ...e })),
+          },
+        },
+      });
+    }
+  }
+  const all = await roleWith(OFFICE_A, 'M4_ALL', CODES);
+  a = await userIn(app, OFFICE_A, all, 'm4-a');
+  const narrow = await roleWith(OFFICE_A, 'M4_NARROW', [
+    'mandate.read',
+    'mandate.request',
+  ]);
+  aOther = await userIn(app, OFFICE_A, narrow, 'm4-other');
+  aReader = await userIn(
+    app,
+    OFFICE_A,
+    await roleWith(OFFICE_A, 'M4_READ', [
+      'mandate.read',
+      'customer.all-owners.read',
+    ]),
+    'm4-read',
+  );
+  aNobody = await userIn(
+    app,
+    OFFICE_A,
+    await roleWith(OFFICE_A, 'M4_NONE', ['document.read']),
+    'm4-none',
+  );
+  b = await userIn(
+    app,
+    OFFICE_B,
+    await roleWith(OFFICE_B, 'M4_ALL', CODES),
+    'm4-b',
+  );
+  const lines = await rawPrisma.insuranceLine.findMany({
+    where: { code: { in: ['MOTOR_COMPREHENSIVE', 'MEDICAL_HEALTH'] } },
+    select: { id: true, code: true },
+  });
+  motor = lines.find((l) => l.code === 'MOTOR_COMPREHENSIVE')!.id;
+  medical = lines.find((l) => l.code === 'MEDICAL_HEALTH')!.id;
+
+  const real = app.get(EmailProviderRegistry);
+  const untouched = Object.assign(
+    Object.create(EmailProviderRegistry.prototype) as EmailProviderRegistry,
+    real,
+  );
+  vi.spyOn(real, 'resolve').mockImplementation(async (actorUserId: string) => {
+    const answer = await untouched.resolve(actorUserId);
+    if (!connected) return answer;
+    return {
+      integration: answer.integration,
+      provider: {
+        send: (message: OutboundMessage) => {
+          outbox.push(message);
+          return Promise.resolve({ outcome: 'SENT' as const });
+        },
+      } as unknown as Awaited<
+        ReturnType<EmailProviderRegistry['resolve']>
+      >['provider'],
+    };
+  });
+  await connect(OFFICE_B, true);
+  await connect(OFFICE_A, true);
+}, 600_000);
+
+afterAll(async () => {
+  vi.restoreAllMocks();
+  await app?.close();
+  await removeGateFixture([OFFICE_A, OFFICE_B]);
+}, 300_000);
+
+describe('items 1, 6 and 8 — asked by e-mail, answered by the customer', () => {
+  it('sends a link once, shows the text exactly as it is stored, and records the time and the version', async () => {
+    const id = await customer(a);
+    const asked = await ask(id, { lineIds: [motor, medical] });
+    expect(outbox.at(-1)!.to[0]).toBe(`c${seq}@example.test`);
+    expect(outbox.at(-1)!.subject).toContain('مكتب ثانٍ للاختبار');
+
+    let view = await file(id);
+    expect(view.mandates[0]).toMatchObject({
+      state: 'AWAITING_CUSTOMER',
+      onPaper: false,
+      link: { state: 'OPEN', sent: true },
+    });
+
+    const opened = await page('open', { token: asked.token }).expect(200);
+    expect(opened.body).toEqual({ officeName: 'مكتب ثانٍ للاختبار' });
+    const shown = await page('view', {
+      token: asked.token,
+      digits: '٤٥٦٧',
+    }).expect(200);
+    const stored = await rawPrisma.mandate.findUniqueOrThrow({
+      where: { id: asked.id },
+    });
+    expect(shown.body).toMatchObject({
+      purpose: 'CONFIRM',
+      text: stored.textShown,
+      lines: expect.arrayContaining([expect.any(String)]) as string[],
+    });
+    expect(stored.textShown).toBe(DEFAULT_MANDATE_TEXT.MANDATE);
+    expect((shown.body as { lines: string[] }).lines).toHaveLength(2);
+
+    await page('answer', {
+      token: asked.token,
+      digits: '4567',
+      answer: 'AGREE',
+    }).expect(200);
+    view = await file(id);
+    expect(view.mandates[0]).toMatchObject({
+      state: 'IN_FORCE',
+      canWithdraw: true,
+      textVersionNumber: 1,
+      events: [{ kind: 'CONFIRMED_BY_CUSTOMER', byName: null }],
+    });
+    // Once: the same link opens nothing afterwards.
+    const again = await page('open', { token: asked.token }).expect(410);
+    expect(codeOf(again)).toBe('CUSTOMER_LINK_NOT_USABLE');
+  });
+
+  it('records «لا أوافق» and leaves no mandate in force', async () => {
+    const id = await customer(a);
+    const asked = await ask(id);
+    await page('answer', {
+      token: asked.token,
+      digits: '4567',
+      answer: 'DISAGREE',
+    }).expect(200);
+    expect((await file(id)).mandates[0]).toMatchObject({
+      state: 'DECLINED',
+      canWithdraw: false,
+    });
+  });
+
+  it('⛔ no employee can confirm for the customer — not by a route, not on his page, not in the database', async () => {
+    const id = await customer(a);
+    const asked = await ask(id);
+    const onPage = await http()
+      .post('/customer-page/answer')
+      .set(bearer(a.accessToken))
+      .send({ token: asked.token, digits: '4567', answer: 'AGREE' })
+      .expect(403);
+    expect(codeOf(onPage)).toBe('CUSTOMER_PAGE_NOT_FOR_EMPLOYEES');
+    for (const act of ['confirmation', 'answer', 'confirm']) {
+      await post(`/mandates/${asked.id}/${act}`, a).expect(404);
+    }
+    const planted = await asAppRole(OFFICE_A, [
+      `INSERT INTO "MandateEvent" ("id","mandateId","kind","at") VALUES (gen_random_uuid()::text,'${asked.id}','CONFIRMED_BY_CUSTOMER',now())`,
+    ]);
+    expect(planted.error).not.toBeNull();
+    expect((await file(id)).mandates[0].state).toBe('AWAITING_CUSTOMER');
+  });
+
+  it('a mandate for one request names a request of this customer, and nobody else’s', async () => {
+    const chain = await chainIn(OFFICE_A, a.userId, `${FIXTURE} طلب واحد`);
+    await rawPrisma.customer.update({
+      where: { id: chain.customerId },
+      data: {
+        registrationNumber: '77774567',
+        contactEmailEnc: await encrypt(OFFICE_A, 'r@example.test', 'e'),
+      },
+    });
+    await ask(chain.customerId, {
+      kind: 'ONE_REQUEST',
+      opportunityId: chain.opportunityId,
+    });
+    const other = await customer(a);
+    const refused = await post('/mandates', a, {
+      customerId: other,
+      kind: 'ONE_REQUEST',
+      opportunityId: chain.opportunityId,
+      lineIds: [motor],
+    }).expect(422);
+    expect(codeOf(refused)).toBe('MANDATE_REQUEST_NOT_CHOSEN');
+  });
+
+  it('a change is a new row: the old one ends only when the new one is agreed to', async () => {
+    const id = await customer(a);
+    const first = await agreed(id);
+    const second = await ask(id, {
+      lineIds: [motor, medical],
+      replacesMandateId: first.id,
+    });
+    let states = new Map(
+      (await file(id)).mandates.map((m) => [m.id, m.state] as const),
+    );
+    expect(states.get(first.id)).toBe('IN_FORCE');
+    await page('answer', {
+      token: second.token,
+      digits: '4567',
+      answer: 'AGREE',
+    }).expect(200);
+    states = new Map(
+      (await file(id)).mandates.map((m) => [m.id, m.state] as const),
+    );
+    expect([states.get(first.id), states.get(second.id)]).toEqual([
+      'REPLACED',
+      'IN_FORCE',
+    ]);
+  });
+
+  it.each([
+    ['a customer with no e-mail', { contactEmailEnc: null }, 'EMAIL'],
+    ['a customer with no number', { registrationNumber: null }, 'IDENTITY'],
+  ])('refuses %s, and says what is missing', async (_label, extra, what) => {
+    const id = await customer(a, extra);
+    expect((await file(id)).missing).toEqual([what]);
+    const res = await post('/mandates', a, {
+      customerId: id,
+      kind: 'GENERAL',
+      lineIds: [motor],
+    }).expect(422);
+    expect(codeOf(res)).toBe(`MANDATE_CUSTOMER_HAS_NO_${what}`);
+  });
+
+  it('two employees asking at once: one request, and the second is told', async () => {
+    const id = await customer(a);
+    const body = { customerId: id, kind: 'GENERAL', lineIds: [motor] };
+    const both = await Promise.all([
+      post('/mandates', a, body),
+      post('/mandates', a, body),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await file(id)).mandates).toHaveLength(1);
+  });
+
+  it('refuses an unknown line and an end before the start', async () => {
+    const id = await customer(a);
+    const base = { customerId: id, kind: 'GENERAL' };
+    const line = await post('/mandates', a, {
+      ...base,
+      lineIds: ['00000000-0000-0000-0000-0000000000ff'],
+    }).expect(422);
+    expect(codeOf(line)).toBe('MANDATE_LINE_UNKNOWN');
+    const dates = await post('/mandates', a, {
+      ...base,
+      lineIds: [motor],
+      startsOn: '2030-02-01',
+      endsOn: '2030-01-01',
+    }).expect(422);
+    expect(codeOf(dates)).toBe('MANDATE_DATES_OUT_OF_ORDER');
+  });
+});
+
+describe('item 7 — what the page gives away', () => {
+  it('five wrong answers close the link, the office sees it, and a new link starts again', async () => {
+    const id = await customer(a);
+    const asked = await ask(id);
+    for (const left of [4, 3, 2, 1]) {
+      const res = await page('view', {
+        token: asked.token,
+        digits: '0000',
+      }).expect(422);
+      expect(res.body).toMatchObject({
+        code: 'CUSTOMER_LINK_DIGITS_WRONG',
+        params: { العدد: left },
+      });
+    }
+    await page('view', { token: asked.token, digits: '0000' }).expect(410);
+    // The right digits no longer help.
+    await page('view', { token: asked.token, digits: '4567' }).expect(410);
+    expect((await file(id)).mandates[0].link?.state).toBe('WRONG_ATTEMPTS');
+    await post(`/mandates/${asked.id}/link`, a).expect(201);
+    await page('view', {
+      token: tokenIn(outbox.at(-1)),
+      digits: '4567',
+    }).expect(200);
+  });
+
+  it('twelve guesses sent together are not twelve chances', async () => {
+    const id = await customer(a);
+    const asked = await ask(id);
+    await Promise.all(
+      Array.from({ length: 12 }, () =>
+        page('view', { token: asked.token, digits: '0000' }),
+      ),
+    );
+    await page('view', { token: asked.token, digits: '4567' }).expect(410);
+    const link = await rawPrisma.mandateLink.findFirstOrThrow({
+      where: { mandateId: asked.id },
+    });
+    expect(link).toMatchObject({
+      wrongAttempts: 5,
+      closeReason: 'WRONG_ATTEMPTS',
+    });
+  });
+
+  it('an unknown, a used, an expired and a cancelled link give one and the same answer', async () => {
+    const used = await agreed(await customer(a));
+    const expired = await ask(await customer(a));
+    await rawPrisma.mandateLink.updateMany({
+      where: { mandateId: expired.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    const cancelled = await ask(await customer(a));
+    await post(`/mandates/${cancelled.id}/cancellation`, a).expect(204);
+    const answers = await Promise.all(
+      ['nothing', used.token, expired.token, cancelled.token].map((token) =>
+        page('open', { token }),
+      ),
+    );
+    for (const res of answers) {
+      expect(res.status).toBe(410);
+      expect(res.body).toEqual(answers[0].body);
+    }
+  });
+
+  it('keeps only a hash of the token, in the database and in the audit trail', async () => {
+    const asked = await ask(await customer(a));
+    const link = await rawPrisma.mandateLink.findFirstOrThrow({
+      where: { mandateId: asked.id },
+    });
+    expect(link.tokenHash).toBe(hashToken(asked.token));
+    const audit = await rawPrisma.auditLogEntry.findMany({
+      where: { organizationId: OFFICE_A },
+    });
+    expect(JSON.stringify(audit)).not.toContain(asked.token);
+    expect(
+      JSON.stringify(
+        await file(
+          (
+            await rawPrisma.mandate.findUniqueOrThrow({
+              where: { id: asked.id },
+            })
+          ).customerId,
+        ),
+      ),
+    ).not.toContain(link.tokenHash);
+  });
+
+  it('a national number is compared the way it is stored: encrypted', async () => {
+    const id = await customer(a, {
+      customerType: 'INDIVIDUAL',
+      registrationNumber: null,
+      nationalIdEnc: await encrypt(OFFICE_A, '9871236549', 'nationalIdEnc'),
+    });
+    const asked = await ask(id);
+    await page('view', { token: asked.token, digits: '1234' }).expect(422);
+    await page('view', { token: asked.token, digits: '6549' }).expect(200);
+  });
+});
+
+describe('item 9 — the token of one office reads and writes nothing of another', () => {
+  it('answers in its own office and leaves the other untouched', async () => {
+    const inA = await customer(a);
+    const inB = await customer(b);
+    const askedB = await ask(inB, {}, b);
+    const before = await rawPrisma.mandateEvent.count({
+      where: { organizationId: OFFICE_A },
+    });
+    await page('answer', {
+      token: askedB.token,
+      digits: '4567',
+      answer: 'AGREE',
+    }).expect(200);
+    const event = await rawPrisma.mandateEvent.findFirstOrThrow({
+      where: { mandateId: askedB.id },
+    });
+    expect(event.organizationId).toBe(OFFICE_B);
+    expect(
+      await rawPrisma.mandateEvent.count({
+        where: { organizationId: OFFICE_A },
+      }),
+    ).toBe(before);
+    // Through the api, and as the application's own database role.
+    await get(`/mandates/customers/${inB}`, a).expect(404);
+    await get(`/mandates/customers/${inA}`, b).expect(404);
+    await post(`/mandates/${askedB.id}/withdrawal`, a).expect(404);
+    for (const table of [
+      'MandateTextVersion',
+      'Mandate',
+      'MandateLine',
+      'MandateEvent',
+      'MandateLink',
+      'MandateWarning',
+      'PrivacyNoticeDelivery',
+    ]) {
+      const read = await asAppRole(OFFICE_A, [
+        `SELECT count(*)::int AS n FROM "${table}" WHERE "organizationId" = '${OFFICE_B}'`,
+      ]);
+      expect(read, table).toEqual({ rows: [{ n: 0 }], error: null });
+      const [flags] = await rawPrisma.$queryRawUnsafe<
+        { on: boolean; forced: boolean }[]
+      >(
+        `SELECT relrowsecurity AS on, relforcerowsecurity AS forced FROM pg_class WHERE oid = '"${table}"'::regclass`,
+      );
+      expect(flags, table).toEqual({ on: true, forced: true });
+    }
+  });
+});
+
+describe('item 2 — the text, in versions', () => {
+  it('an edit is a new version, and a mandate keeps the text its customer saw', async () => {
+    const id = await customer(a);
+    const before = await agreed(id);
+    const text = `نصّ المكتب ${RUN}`;
+    const published = await post('/mandate-text/versions', a, {
+      kind: 'MANDATE',
+      bodyAr: text,
+    }).expect(201);
+    expect(published.body).toMatchObject({ versionNumber: 2, bodyAr: text });
+    const same = await post('/mandate-text/versions', a, {
+      kind: 'MANDATE',
+      bodyAr: ` ${text} `,
+    }).expect(422);
+    expect(codeOf(same)).toBe('MANDATE_TEXT_PUBLISH_CHANGES_NOTHING');
+    const after = await ask(id, { lineIds: [medical] });
+    const rows = new Map((await file(id)).mandates.map((m) => [m.id, m]));
+    expect(rows.get(before.id)).toMatchObject({
+      textVersionNumber: 1,
+      textShown: DEFAULT_MANDATE_TEXT.MANDATE,
+    });
+    expect(rows.get(after.id)).toMatchObject({
+      textVersionNumber: 2,
+      textShown: text,
+    });
+    const rewrite = await rawPrisma.mandateTextVersion
+      .updateMany({
+        where: { organizationId: OFFICE_A },
+        data: { bodyAr: 'x' },
+      })
+      .then(() => null)
+      .catch((e: Error) => e.message);
+    expect(rewrite).not.toBeNull();
+  });
+});
+
+describe('item 3 — withdrawal, with no condition', () => {
+  it('by the customer, from the link that came with his agreement', async () => {
+    const id = await customer(a);
+    const given = await agreed(id);
+    const view = await page('view', {
+      token: given.withdrawalToken,
+      digits: '4567',
+    }).expect(200);
+    expect(view.body).toMatchObject({ purpose: 'WITHDRAW' });
+    await page('withdrawal', {
+      token: given.withdrawalToken,
+      digits: '4567',
+    }).expect(200);
+    expect((await file(id)).mandates[0]).toMatchObject({
+      state: 'WITHDRAWN',
+      events: [
+        { kind: 'CONFIRMED_BY_CUSTOMER' },
+        { kind: 'WITHDRAWN_BY_CUSTOMER', byName: null },
+      ],
+    });
+  });
+
+  it('recorded by an employee without a note, once', async () => {
+    const id = await customer(a);
+    const given = await agreed(id);
+    await post(`/mandates/${given.id}/withdrawal`, a).expect(204);
+    const second = await post(`/mandates/${given.id}/withdrawal`, a).expect(
+      409,
+    );
+    expect(codeOf(second)).toBe('MANDATE_NOT_IN_FORCE');
+    await page('open', { token: given.withdrawalToken }).expect(410);
+  });
+});
+
+describe('items 4 and 13 — the signed paper', () => {
+  function paper(
+    fields: Record<string, string>,
+    bytes: Buffer | null = PDF,
+    as: Actor = a,
+  ) {
+    let req = http()
+      .post('/mandates/signed-papers')
+      .set(bearer(as.accessToken));
+    for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
+    return bytes === null
+      ? req
+      : req.attach('file', bytes, { filename: 'mandate.pdf' });
+  }
+
+  it('a claims-collection mandate is a signed document, and is never asked for by a link', async () => {
+    const id = await customer(a);
+    await post('/mandates', a, {
+      customerId: id,
+      kind: 'CLAIMS_COLLECTION',
+      lineIds: [motor],
+    }).expect(400);
+    const fields = {
+      customerId: id,
+      kind: 'CLAIMS_COLLECTION',
+      lineIds: motor,
+    };
+    const without = await paper(fields, null).expect(422);
+    expect(codeOf(without)).toBe('MANDATE_PAPER_MISSING');
+    const wrong = await paper(fields, Buffer.from('hello')).expect(422);
+    expect(codeOf(wrong)).toBe('MANDATE_PAPER_NOT_PDF_OR_IMAGE');
+    const made = await paper(fields).expect(201);
+    const mandateId = (made.body as { id: string }).id;
+    expect((await file(id)).mandates[0]).toMatchObject({
+      state: 'IN_FORCE',
+      onPaper: true,
+    });
+    const back = await get(`/mandates/${mandateId}/signed-paper`, a)
+      .buffer(true)
+      .expect(200);
+    expect(Buffer.compare(back.body as Buffer, PDF)).toBe(0);
+    // The generic register does not serve it.
+    const row = await rawPrisma.mandate.findUniqueOrThrow({
+      where: { id: mandateId },
+    });
+    await get(`/documents/${row.signedDocumentId}`, aNobody).expect(404);
+  });
+
+  it('for the other two kinds it is open only while the mailbox is not connected, and old papers stay', async () => {
+    const id = await customer(a);
+    const fields = { customerId: id, kind: 'GENERAL', lineIds: motor };
+    await connect(OFFICE_A, false);
+    let paperId = '';
+    try {
+      expect((await file(id)).channels).toEqual({
+        emailConnected: false,
+        smsEnabled: false,
+      });
+      const made = await paper(fields).expect(201);
+      paperId = (made.body as { id: string }).id;
+      // Item 11: nothing is sent, and nobody else's mailbox is used instead.
+      const before = outbox.length;
+      const other = await customer(a);
+      const unsent = await post('/mandates', a, {
+        customerId: other,
+        kind: 'GENERAL',
+        lineIds: [motor],
+      }).expect(201);
+      expect(unsent.body).toMatchObject({ outcome: 'NOT_CONFIGURED' });
+      expect(outbox).toHaveLength(before);
+      expect((await file(other)).mandates[0].link).toMatchObject({
+        sent: false,
+      });
+    } finally {
+      await connect(OFFICE_A, true);
+    }
+    const closed = await paper(fields).expect(422);
+    expect(codeOf(closed)).toBe('MANDATE_PAPER_CLOSED_MAILBOX_CONNECTED');
+    await get(`/mandates/${paperId}/signed-paper`, a).expect(200);
+  });
+});
+
+describe('items 3 and 5 — work without a mandate is recorded and never held', () => {
+  const REASON = 'العميل طلب ذلك بالهاتف';
+  let insurerId = '';
+  beforeAll(async () => {
+    insurerId = await insurerIn(OFFICE_A, `${FIXTURE} insurer`, null);
+    const certificate = await rawPrisma.document.create({
+      data: {
+        organizationId: OFFICE_A,
+        category: 'BROKER_LICENSE_CERTIFICATE',
+        classification: 'INTERNAL',
+        fileName: `${FIXTURE}.pdf`,
+        storageRef: `fixture:${FIXTURE}`,
+        uploadedByUserId: a.userId,
+      },
+    });
+    await rawPrisma.brokerLicense.create({
+      data: {
+        organizationId: OFFICE_A,
+        licenseNumber: FIXTURE,
+        issuedAt: new Date('2026-01-01'),
+        expiresAt: new Date('2028-12-31'),
+        certificateDocumentId: certificate.id,
+        scopeLines: {
+          create: { organizationId: OFFICE_A, insuranceLineId: motor },
+        },
+      },
+    });
+  });
+
+  async function onFile(name: string) {
+    const chain = await chainIn(OFFICE_A, a.userId, `${FIXTURE} ${name}`);
+    seq += 1;
+    await rawPrisma.customer.update({
+      where: { id: chain.customerId },
+      data: {
+        registrationNumber: `${String(seq).padStart(4, '0')}4567`,
+        contactEmailEnc: await encrypt(OFFICE_A, 'w@example.test', 'e'),
+      },
+    });
+    return chain;
+  }
+  async function policyOf(
+    chain: { customerId: string; opportunityId: string },
+    status: 'ACTIVE' | 'PLACEMENT_CONFIRMED',
+  ) {
+    seq += 1;
+    return rawPrisma.policy.create({
+      data: {
+        organizationId: OFFICE_A,
+        opportunityId: chain.opportunityId,
+        customerId: chain.customerId,
+        insurerId,
+        insuranceLine: 'Motor Comprehensive',
+        insuranceLineId: motor,
+        status,
+        ...(status === 'ACTIVE'
+          ? { policyNumber: `${FIXTURE}-${seq}`, issuedPremium: '1000.000' }
+          : {}),
+        requestedPremium: '1000.000',
+        inceptionDate: new Date('2026-01-01'),
+        expiryDate: new Date('2027-12-31'),
+        placedByUserId: a.userId,
+      },
+      select: { id: true },
+    });
+  }
+  const standing = async (operation: string, subjectId: string, more = '') =>
+    (
+      (
+        await get(
+          `/mandates/standing?operation=${operation}&subjectId=${subjectId}${more}`,
+          a,
+        ).expect(200)
+      ).body as { gap: string | null }
+    ).gap;
+  const done = (res: { status: number; body: unknown }) =>
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+
+  it('quotes, a quotation and a policy: each goes through, and each is recorded with its reason', async () => {
+    const chain = await onFile('ثلاثة أعمال');
+    const line = '&insuranceLine=Motor%20Comprehensive';
+    expect(await standing('REQUEST_QUOTES', chain.opportunityId, line)).toBe(
+      'NEVER_GIVEN',
+    );
+    const rfq = await post('/rfqs', a, {
+      opportunityId: chain.opportunityId,
+      insuranceLine: 'Motor Comprehensive',
+      insurerIds: [
+        insurerId,
+        await insurerIn(OFFICE_A, `${FIXTURE} insurer 2`, null),
+        await insurerIn(OFFICE_A, `${FIXTURE} insurer 3`, null),
+      ],
+      mandateReason: REASON,
+    });
+    done(rfq);
+    const rfqId = (rfq.body as { id: string }).id;
+    await consentFor(OFFICE_A, chain.customerId, insurerId);
+    const row = await rawPrisma.rFQInsurer.findFirstOrThrow({
+      where: { rfqId, insurerId },
+    });
+    done(await post(`/rfq-insurers/${row.id}/mark-sent`, a));
+    expect(await standing('RECORD_QUOTATION', rfqId)).toBe('NEVER_GIVEN');
+    // The reason is optional to the api: the act stands and the file keeps asking for it.
+    done(
+      await post('/quotations', a, { rfqId, insurerId, premium: '900.000' }),
+    );
+    const policy = await policyOf(chain, 'PLACEMENT_CONFIRMED');
+    done(
+      await post(`/policies/${policy.id}/issuance`, a, {
+        policyNumber: `${FIXTURE}-ISSUED`,
+        issuedPremium: '1000.000',
+        schedule: { limits: { a: 1 }, sumsInsured: { b: 1 } },
+        documents: [],
+        mandateReason: REASON,
+      }),
+    );
+    const warnings = (await file(chain.customerId)).warnings;
+    expect(warnings.map((w) => [w.operation, w.gap, w.reason]).sort()).toEqual([
+      ['ISSUE_POLICY', 'NEVER_GIVEN', REASON],
+      ['RECORD_QUOTATION', 'NEVER_GIVEN', null],
+      ['REQUEST_QUOTES', 'NEVER_GIVEN', REASON],
+    ]);
+    const open = warnings.find((w) => w.reason === null)!;
+    await post(`/mandates/warnings/${open.id}/reason`, a, {
+      reason: 'قصير',
+    }).expect(400);
+    await post(`/mandates/warnings/${open.id}/reason`, a, {
+      reason: 'سبب كُتب لاحقاً',
+    }).expect(204);
+    const twice = await post(`/mandates/warnings/${open.id}/reason`, a, {
+      reason: 'سبب آخر مكتوب هنا',
+    }).expect(409);
+    expect(codeOf(twice)).toBe('MANDATE_REASON_ALREADY_WRITTEN');
+    // Once the customer agrees for this line there is nothing to warn about.
+    await agreed(chain.customerId);
+    expect(await standing('RECORD_QUOTATION', rfqId)).toBeNull();
+  });
+
+  it('on a file that exists it warns only after the customer took the mandate back', async () => {
+    const chain = await onFile('بعد السحب');
+    const policy = await policyOf(chain, 'ACTIVE');
+    expect(await standing('REQUEST_ENDORSEMENT', policy.id)).toBeNull();
+    const given = await agreed(chain.customerId);
+    await post(`/mandates/${given.id}/withdrawal`, a).expect(204);
+    expect(await standing('REQUEST_ENDORSEMENT', policy.id)).toBe('WITHDRAWN');
+    done(
+      await post(`/policies/${policy.id}/endorsements`, a, {
+        type: 'POSITIVE',
+        changeType: 'sum_insured_increase',
+        premiumAmount: '10.000',
+        effectiveFrom: '2026-12-01',
+        mandateReason: REASON,
+      }),
+    );
+    const claim = await rawPrisma.claim.create({
+      data: {
+        organizationId: OFFICE_A,
+        policyId: policy.id,
+        customerId: chain.customerId,
+        status: 'REPORTED',
+        lossDate: new Date('2026-11-01'),
+        estimatedLoss: '100.000',
+      },
+    });
+    done(await post(`/claims/${claim.id}/sent`, a, { mandateReason: REASON }));
+    // Collecting the money is the stricter kind's question: a general mandate would not answer it.
+    expect(await standing('CLAIM_APPROVED', claim.id)).toBe('NEVER_GIVEN');
+    done(
+      await post(`/claims/${claim.id}/company-decisions`, a, {
+        decision: 'APPROVED',
+        decidedOn: new Date().toISOString().slice(0, 10),
+        approvedAmount: '80.000',
+        mandateReason: REASON,
+      }),
+    );
+    expect(
+      (await file(chain.customerId)).warnings
+        .map((w) => [w.operation, w.gap, w.reason])
+        .sort(),
+    ).toEqual([
+      ['CLAIM_APPROVED', 'NEVER_GIVEN', REASON],
+      ['REQUEST_ENDORSEMENT', 'WITHDRAWN', REASON],
+      ['SEND_CLAIM', 'WITHDRAWN', REASON],
+    ]);
+  });
+});
+
+describe('item 15 — telling customers of a changed privacy notice', () => {
+  it('lists who was not told, sends once, and writes a row per customer', async () => {
+    const publish = (text: string) =>
+      post('/privacy-notices', a, {
+        touchpoint: 'claims',
+        textAr: text,
+        textEn: text,
+      });
+    await publish(`إشعار أول ${RUN}`).expect(201);
+    const first = await get('/privacy-notice-deliveries', a).expect(200);
+    expect((first.body as { notices: unknown[] }).notices).toHaveLength(0);
+    await publish(`إشعار جديد ${RUN}`).expect(201);
+    const overview = async () =>
+      (await get('/privacy-notice-deliveries', a).expect(200)).body as {
+        emailConnected: boolean;
+        notices: {
+          id: string;
+          told: number;
+          notTold: number;
+          noEmail: number;
+        }[];
+      };
+    const start = (await overview()).notices[0];
+    expect(start.told).toBe(0);
+    let after: string | null = null;
+    let sent = 0;
+    do {
+      const res = await post(`/privacy-notice-deliveries/${start.id}/send`, a, {
+        ...(after === null ? {} : { after }),
+      }).expect(200);
+      const body = res.body as { sent: number; next: string | null };
+      sent += body.sent;
+      after = body.next;
+    } while (after !== null);
+    expect(sent).toBe(start.notTold - start.noEmail);
+    expect(outbox.at(-1)!.bodyText).toContain(`إشعار جديد ${RUN}`);
+    const end = (await overview()).notices[0];
+    expect([end.told, end.notTold]).toEqual([sent, start.noEmail]);
+    const again = await post(
+      `/privacy-notice-deliveries/${start.id}/send`,
+      a,
+    ).expect(200);
+    expect(again.body).toMatchObject({ sent: 0, next: null });
+  });
+});
+
+describe('who may do what', () => {
+  it('reads with the read code, and is refused every act without its own', async () => {
+    const id = await customer(a);
+    const given = await agreed(id);
+    await get(`/mandates/customers/${id}`, aReader).expect(200);
+    const list = await get('/mandates?view=ALL', aReader).expect(200);
+    expect((list.body as { total: number }).total).toBeGreaterThan(3);
+    await post(`/mandates/${given.id}/withdrawal`, aReader).expect(403);
+    await post('/mandates', aReader, {}).expect(403);
+    await post('/mandate-text/versions', aReader, {}).expect(403);
+    for (const path of [
+      '/mandates',
+      `/mandates/customers/${id}`,
+      '/mandate-text',
+      '/privacy-notice-deliveries',
+    ]) {
+      await get(path, aNobody).expect(403);
+    }
+    // A colleague's customer is not his: he is told it is not there.
+    await get(`/mandates/customers/${id}`, aOther).expect(404);
+    expect(
+      (await get('/mandates?view=ALL', aOther).expect(200)).body,
+    ).toMatchObject({ total: 0 });
+  });
+});

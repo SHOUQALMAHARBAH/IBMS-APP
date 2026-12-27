@@ -106,7 +106,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 26 -> 29: MODULE 15 part 3 — the notification officer's non-objection paper, the yearly
        * risk assessment report, and the filled copy of the Unit's form, each read through its
        * own routes. */
-      ['DocumentCategory', 29],
+      /* 29 -> 30: MODULE 4 — the customer's signed mandate. */
+      ['DocumentCategory', 30],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

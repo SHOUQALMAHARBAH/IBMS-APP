@@ -1,3 +1,4 @@
+import { MandateWarningModule } from '../mandate/mandate-warning.module';
 import { Module } from '@nestjs/common';
 import { EndorsementController } from './endorsement.controller';
 import { EndorsementService } from './endorsement.service';
@@ -28,6 +29,7 @@ import { BranchStampService } from '../../common/branch-stamp.service';
  *     CommissionLedgerEntry: best-effort `-> reversed`) */
 @Module({
   imports: [
+    MandateWarningModule,
     AuditModule,
     AuthModule,
     PolicyModule,

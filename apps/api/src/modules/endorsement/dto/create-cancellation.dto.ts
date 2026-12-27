@@ -4,6 +4,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  IsOptional,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
@@ -27,4 +28,10 @@ export class CreateCancellationDto {
   /** When cover ceases. */
   @IsISO8601()
   effectiveFrom!: string;
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }

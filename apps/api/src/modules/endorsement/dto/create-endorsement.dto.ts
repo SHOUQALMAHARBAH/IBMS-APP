@@ -9,6 +9,7 @@ import {
   IsString,
   Matches,
   ValidateNested,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { MONEY_STRING } from '../../../common/dto.util';
@@ -70,4 +71,10 @@ export class CreateEndorsementDto {
   @ValidateNested()
   @Type(() => EndorsementTargetCoverageDto)
   targetCoverage?: EndorsementTargetCoverageDto;
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }

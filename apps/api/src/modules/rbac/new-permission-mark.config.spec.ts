@@ -432,6 +432,13 @@ describe('decision 131 — what the notification says a code controls', () => {
       // MODULE 10 — the six codes for following a claim, in the claim's two new controllers.
       ['claims', ['claim', 'claim-follow.controller.ts']],
       ['claim-settings', ['claim', 'claim-settings.controller.ts']],
+      // MODULE 4 — the mandate, its text, and telling customers of a changed privacy notice.
+      ['mandates', ['mandate', 'mandate.controller.ts']],
+      ['mandate-text', ['mandate', 'mandate-text.controller.ts']],
+      [
+        'privacy-notice-deliveries',
+        ['pdpl', 'privacy-notice-delivery.controller.ts'],
+      ],
     ];
 
     const pairs: { code: string; route: string }[] = [];

@@ -187,6 +187,42 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /customers/:id/disability/report',
       ],
     },
+    // A tab inside the customer's file, and the list of mandates.
+    'mandate.read': {
+      screen: '/mandates',
+      routes: [
+        'GET /mandates',
+        'GET /mandates/customers/:customerId',
+        'GET /mandates/:id/signed-paper',
+        'GET /mandate-text',
+      ],
+    },
+    'mandate.request': {
+      screen: null,
+      routes: [
+        'POST /mandates',
+        'POST /mandates/signed-papers',
+        'POST /mandates/:id/link',
+        'POST /mandates/:id/cancellation',
+        'POST /mandates/warnings/:id/reason',
+      ],
+    },
+    'mandate.withdraw': {
+      screen: null,
+      routes: ['POST /mandates/:id/withdrawal'],
+    },
+    'mandate-text.publish': {
+      screen: '/consent-text',
+      routes: ['GET /mandate-text', 'POST /mandate-text/versions'],
+    },
+    'privacy-notice.notify': {
+      screen: '/privacy-notices',
+      routes: [
+        'GET /privacy-notice-deliveries',
+        'GET /privacy-notice-deliveries/:noticeId/customers',
+        'POST /privacy-notice-deliveries/:noticeId/send',
+      ],
+    },
     'customer-import.correct': {
       screen: '/settings/customer-import',
       routes: [

@@ -5486,3 +5486,37 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m4CorrectionRequestRow` | طلب وارد في {date} ({status}) |
 | `m4CorrectionRequestsNone` | لا يوجد طلب تصحيح مفتوح لهذا العميل. |
 | `m4CorrectionRequestsFailed` | لم تُحمَّل طلبات التصحيح. يمكنك الحفظ بلا ربط، أو أعد تحميل الصفحة. |
+| `CUSTOMER_LINK_NOT_USABLE` (`drCustomerLinkNotUsable`) | هذا الرابط لا يعمل. اطلب من المكتب رابطاً جديداً. |
+| `CUSTOMER_LINK_DIGITS_WRONG` (`drCustomerLinkDigitsWrong`) | هذه ليست آخر أربع خانات من الرقم المسجَّل لدى المكتب. باقي لك من المحاولات: {العدد}. |
+| `CUSTOMER_PAGE_NOT_FOR_EMPLOYEES` (`drCustomerPageNotForEmployees`) | العميل وحده يجيب، من الرابط الذي وصله. |
+| `MANDATE_TEXT_PUBLISH_CHANGES_NOTHING` (`drMandateTextNoChange`) | هذا هو النصّ الساري نفسه. عدّله ثم انشره. |
+| `MANDATE_TEXT_CHANGED_MEANWHILE` (`drMandateTextChanged`) | نشر زميلك نسخة أخرى وأنت تكتب. افتح النصّ من جديد ثم انشر تعديلك. |
+| `MANDATE_REASON_ALREADY_WRITTEN` (`drMandateReasonWritten`) | كُتِب سبب لهذا العمل من قبل، والسبب المكتوب لا يتغيّر. |
+| `MANDATE_CUSTOMER_HAS_NO_EMAIL` (`drMandateNoEmail`) | لا يوجد بريد إلكتروني مسجَّل لهذا العميل. أضفه في ملفه ثم أرسل الطلب. |
+| `MANDATE_CUSTOMER_HAS_NO_IDENTITY` (`drMandateNoIdentity`) | لا يوجد في ملف العميل رقم وطني ولا جواز سفر ولا رقم تسجيل، ولن يستطيع فتح الصفحة بدونه. أضفه ثم أرسل الطلب. |
+| `MANDATE_REQUEST_ALREADY_WAITING` (`drMandateAlreadyWaiting`) | طُلِب هذا التفويض من العميل ولم يجب بعد. أرسل له الرابط من جديد بدل طلب ثانٍ. |
+| `MANDATE_PAPER_CLOSED_MAILBOX_CONNECTED` (`drMandatePaperClosed`) | بريد المكتب متصل، فيوافق العميل من الرابط الذي يصله ولا يُرفَع تفويض ورقي. |
+| `MANDATE_PAPER_MISSING` (`drMandatePaperMissing`) | أرفق الورقة التي وقّعها العميل. |
+| `MANDATE_PAPER_TOO_LARGE` (`drMandatePaperTooLarge`) | الملف أكبر من 2 ميغابايت. اختر ملفاً أصغر. |
+| `MANDATE_PAPER_NOT_PDF_OR_IMAGE` (`drMandatePaperType`) | الورقة تكون ملف PDF أو صورة. اختر ملفاً آخر. |
+| `MANDATE_LINE_UNKNOWN` (`drMandateLineUnknown`) | اختر فرع تأمين واحداً أو أكثر من قائمة المكتب. |
+| `MANDATE_DATES_OUT_OF_ORDER` (`drMandateDates`) | تاريخ الانتهاء قبل تاريخ البدء، أو مضى. صحّحه. |
+| `MANDATE_REQUEST_NOT_CHOSEN` (`drMandateRequestNotChosen`) | اختر طلب العميل الذي يخصّه هذا التفويض. |
+| `MANDATE_NOT_REPLACEABLE` (`drMandateNotReplaceable`) | لم يعد هذا التفويض سارياً فلا يُعدَّل. اطلب تفويضاً جديداً. |
+| `MANDATE_LINK_NOT_NEEDED` (`drMandateLinkNotNeeded`) | انتهى هذا التفويض أو أُجيب عنه، فلا رابط يُرسَل له. |
+| `MANDATE_ALREADY_ANSWERED` (`drMandateAlreadyAnswered`) | أجاب العميل أو أُلغي الطلب قبل قليل. افتح ملف العميل من جديد لترى النتيجة. |
+| `MANDATE_NOT_IN_FORCE` (`drMandateNotInForce`) | هذا التفويض غير سارٍ، فلا شيء يُسحَب. |
+| `PRIVACY_NOTICE_SEND_NEEDS_MAILBOX` (`drPrivacySendNeedsMailbox`) | بريد المكتب غير متصل، فلا يمكن الإرسال. اربط بريد المكتب من الإعدادات أولاً. |
+| اسم الصلاحية `mandate.read` | يقرأ تفويضات العملاء |
+| اسم الصلاحية `mandate.request` | يطلب التفويض من العميل |
+| اسم الصلاحية `mandate.withdraw` | يسجّل سحب العميل لتفويضه |
+| اسم الصلاحية `mandate-text.publish` | يكتب نصّ التفويض |
+| اسم الصلاحية `privacy-notice.notify` | يبلّغ العملاء بتغيير إشعار الخصوصية |
+| شرح الصلاحية `mandate.read` | يفتح حاملُها تفويضات العميل: نصّها وفروعها ومدّتها وتاريخها والورقة الموقّعة، والأعمال التي جرت بلا تفويض. ويرى قائمة التفويضات التي تنتظر العميل أو التي يقترب انتهاؤها |
+| شرح الصلاحية `mandate.request` | يرسل حاملُها طلب التفويض إلى بريد العميل، ويرسل رابطه من جديد أو يلغيه، ويرفع التفويض الموقّع على ورق، ويكتب سبب العمل بلا تفويض. ولا يوافق نيابةً عن العميل أبداً |
+| شرح الصلاحية `mandate.withdraw` | يسجّل حاملُها أن العميل سحب تفويضه، بلا شرط وبلا مقابل. والسحب لا يُلغى: يُطلَب تفويض جديد |
+| شرح الصلاحية `mandate-text.publish` | يكتب حاملُها نصّ التفويض ونصّ تفويض تحصيل المطالبات في مكتبك. كل حفظ نسخة جديدة، ومن وافق على نسخة سابقة يبقى نصّه كما رآه |
+| شرح الصلاحية `privacy-notice.notify` | يرى حاملُها العملاء الذين لم يُبلَّغوا بعد بتغيير إشعار الخصوصية، ويرسله إليهم من بريد المكتب. ولا يكتب الإشعار ولا ينشره |
+| `m4Mandates` | التفويضات |
+| `slaProcMandateLinkExpiry` | بقاء رابط التفويض مفتوحاً للعميل |
+| `docCategorySignedMandate` | تفويض موقّع من العميل |

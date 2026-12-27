@@ -93,4 +93,10 @@ export class RecordPolicyIssuanceDto {
   @ArrayMaxSize(50)
   @Type(() => PolicyDocumentInputDto)
   documents!: PolicyDocumentInputDto[];
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }

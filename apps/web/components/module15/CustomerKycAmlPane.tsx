@@ -514,7 +514,6 @@ function TickField({
           count: value.length,
           total: options.length,
         })}
-        visibleRows={3}
         testId={testId}
         invalid={refusal !== null}
         describedBy={refusal !== null ? errorId : undefined}

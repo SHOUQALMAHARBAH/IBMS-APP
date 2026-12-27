@@ -76,6 +76,7 @@ import { BcpDrPlanModule } from './modules/supporting-operations/bcp-dr-plan.mod
 import { KnowledgeBaseArticleModule } from './modules/supporting-operations/knowledge-base-article.module';
 import { InsurerMasterModule } from './modules/insurer/insurer-master.module';
 import { InsurerModule } from './modules/insurer/insurer.module';
+import { MandateModule } from './modules/mandate/mandate.module';
 import { EmailModule } from './modules/email/email.module';
 import { ScheduledJobsGuard } from './common/scheduled-jobs.guard';
 import { OrganizationModule } from './modules/organization/organization.module';
@@ -479,6 +480,8 @@ import { OrganizationModule } from './modules/organization/organization.module';
     InsurerModule,
     EmailModule,
     OrganizationModule,
+    // MODULE 4 — the mandate, its text, and the customer's own page.
+    MandateModule,
   ],
   controllers: [AppController],
   providers: [ScheduledJobsGuard, AppService],

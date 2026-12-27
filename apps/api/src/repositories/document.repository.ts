@@ -418,6 +418,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'AML_OFFICER_NON_OBJECTION',
     'AML_RISK_ASSESSMENT',
     'SUSPICION_UNIT_FORM',
+    // MODULE 4 — the customer's signed mandate, read through the mandate's own route.
+    'SIGNED_MANDATE',
   ]);
 
 /**
@@ -453,7 +455,8 @@ export async function storeUploadedFile(
       | 'CUSTOMER_MEDICAL_REPORT'
       | 'AML_OFFICER_NON_OBJECTION'
       | 'AML_RISK_ASSESSMENT'
-      | 'SUSPICION_UNIT_FORM';
+      | 'SUSPICION_UNIT_FORM'
+      | 'SIGNED_MANDATE';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;

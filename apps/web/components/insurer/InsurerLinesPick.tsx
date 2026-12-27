@@ -46,7 +46,6 @@ export function InsurerLinesPick({
           count: value.length,
           total: lines.length,
         })}
-        visibleRows={6}
         testId="insurer-lines"
       />
     </div>

@@ -2277,6 +2277,10 @@ Field-level encryption, TLS enforcement, and key management live in
   entry is an ANY-OF over the two codes (decision 170 ruling 1). ⛔ It is an early return rather
   than a section: everything below it reads `listEmployees()`, which 403s for that reader, and an
   empty register frame would tell a compliance officer the office employs nobody.
+- **A customer's mandate (module 4) is asked for by a link to the customer's own page**, `/customer-page#<token>`.
+  Without a connected mailbox nothing is sent; `ENABLE_DEV_RESET_TOKEN=true` outside production returns the
+  link in the answer of `POST /mandates` (`devLink`), which is how a walk opens the page. The link's life is
+  the office's own row `SLA-MANDATE-LINK-EXPIRY` on the durations screen.
 - **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
   `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
   codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never

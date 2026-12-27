@@ -71,6 +71,24 @@ export interface OrganizationInvitationParams {
   expiresInMinutes: number;
 }
 
+/** MODULE 4 — sent to a CUSTOMER in the office's name. It carries the link and none of the terms. */
+export interface MandateLinkParams {
+  customerName: string;
+  officeName: string;
+  url: string;
+}
+
+export interface MandateRequestParams extends MandateLinkParams {
+  expiresAt: Date;
+}
+
+/** MODULE 4 item 15 — the office's own published notice, word for word. */
+export interface PrivacyNoticeChangeParams {
+  customerName: string;
+  officeName: string;
+  noticeText: string;
+}
+
 /** Every message kind the platform can send. */
 export type NotificationTemplate =
   | { kind: 'password_reset'; params: PasswordResetParams }
@@ -78,7 +96,10 @@ export type NotificationTemplate =
   | {
       kind: 'organization_administrator_invitation';
       params: OrganizationInvitationParams;
-    };
+    }
+  | { kind: 'mandate_request'; params: MandateRequestParams }
+  | { kind: 'mandate_withdrawal_link'; params: MandateLinkParams }
+  | { kind: 'privacy_notice_change'; params: PrivacyNoticeChangeParams };
 
 export type NotificationKind = NotificationTemplate['kind'];
 
@@ -189,6 +210,64 @@ function organizationAdministratorInvitation(
   };
 }
 
+/*
+ * The three below are written to a customer, in Arabic, whatever language the caller names: the text he
+ * is asked to agree to, and the notice, exist in Arabic.
+ */
+function mandateRequest(p: MandateRequestParams): Omit<OutboundMessage, 'to'> {
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Amman',
+  }).format(p.expiresAt);
+  return {
+    subject: `طلب تفويض من ${p.officeName}`,
+    bodyText: [
+      `مرحباً ${p.customerName}،`,
+      '',
+      `يطلب منك ${p.officeName} تفويضاً ليعمل نيابةً عنك مع شركات التأمين.`,
+      'افتح الرابط التالي لتقرأ نصّ التفويض، ثم توافق عليه أو ترفضه:',
+      '',
+      p.url,
+      '',
+      `يعمل الرابط مرة واحدة، حتى ${day}.`,
+      'ستطلب منك الصفحة آخر أربعة أرقام من رقمك الوطني أو جواز سفرك، أو من رقم تسجيل شركتك.',
+      'إذا لم تكن تتوقع هذه الرسالة، تجاهلها. لا يُسجَّل أي تفويض قبل موافقتك.',
+    ].join('\n'),
+  };
+}
+
+function mandateWithdrawalLink(
+  p: MandateLinkParams,
+): Omit<OutboundMessage, 'to'> {
+  return {
+    subject: `تفويضك لـ ${p.officeName}`,
+    bodyText: [
+      `مرحباً ${p.customerName}،`,
+      '',
+      `تفويضك لـ ${p.officeName} ساري المفعول.`,
+      'يمكنك أن تسحبه في أي وقت، بلا شرط وبلا مقابل، من الرابط التالي:',
+      '',
+      p.url,
+      '',
+      'احتفظ بهذه الرسالة. ويمكنك أيضاً أن تطلب من المكتب سحب التفويض.',
+    ].join('\n'),
+  };
+}
+
+function privacyNoticeChange(
+  p: PrivacyNoticeChangeParams,
+): Omit<OutboundMessage, 'to'> {
+  return {
+    subject: `تغيير في إشعار الخصوصية لدى ${p.officeName}`,
+    bodyText: [
+      `مرحباً ${p.customerName}،`,
+      '',
+      `غيّر ${p.officeName} إشعار الخصوصية الذي يشرح كيف يعالج بياناتك. هذا نصّه الجديد:`,
+      '',
+      p.noticeText,
+    ].join('\n'),
+  };
+}
+
 export function renderNotification(
   template: NotificationTemplate,
   language: LanguagePreference,
@@ -196,6 +275,12 @@ export function renderNotification(
   switch (template.kind) {
     case 'password_reset':
       return passwordReset(template.params, language);
+    case 'mandate_request':
+      return mandateRequest(template.params);
+    case 'mandate_withdrawal_link':
+      return mandateWithdrawalLink(template.params);
+    case 'privacy_notice_change':
+      return privacyNoticeChange(template.params);
     case 'mailbox_test':
       return mailboxTest(template.params, language);
     case 'organization_administrator_invitation':

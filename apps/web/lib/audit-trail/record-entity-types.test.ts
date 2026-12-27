@@ -68,9 +68,10 @@ describe('owner decision 53: every record type on both screens has a word', () =
     expect(
       sla.length,
       /* 16 → 17 ON 2026-12-24: module 5's `rfq_quote_response` tracks an `RFQ` (owner decision
-         211 answer 5 — the nine working days live in the durations table now). */
-      'No entityType parsed out of sla-registry.config.ts. Seventeen entity types are tracked.',
-    ).toBe(17);
+         211 answer 5 — the nine working days live in the durations table now).
+         17 → 18 ON 2026-12-27: module 4's link to the customer, `Mandate`. */
+      'No entityType parsed out of sla-registry.config.ts. Eighteen entity types are tracked.',
+    ).toBe(18);
   });
 
   it('the maker/checker map is TOTAL over the registry — nothing renders a member name', () => {

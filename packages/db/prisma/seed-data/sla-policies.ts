@@ -499,4 +499,19 @@ export const SLA_POLICY_SEEDS: SlaPolicySeed[] = [
     sourceSection: null,
     escalations: [],
   },
+  {
+    policyCode: "SLA-MANDATE-LINK-EXPIRY",
+    policyName: "Mandate link sent to the customer",
+    processType: "mandate_link_expiry",
+    description:
+      "How long the link that asks a customer to confirm a mandate works. An office default (owner decision 218 answer 1): not a legal period, and editable by the office.",
+    durationValue: 7,
+    durationUnit: "CALENDAR_DAYS",
+    calendarType: "JORDAN_STANDARD",
+    sourceType: "INTERNAL_POLICY",
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    escalations: [],
+  },
 ];

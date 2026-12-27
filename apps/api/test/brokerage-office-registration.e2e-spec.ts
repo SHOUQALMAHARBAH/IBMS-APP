@@ -826,7 +826,12 @@ describe('ITEM (f) — the office gets its FIRST administrator, which is what ma
     expect(second.status).toBe(201);
     expect((second.body as { userId: string }).userId).toBe(firstUserId);
     expect(
-      await rawPrisma.user.count({ where: { organizationId: officeId } }),
+      await rawPrisma.user.count({
+        where: {
+          organizationId: officeId,
+          email: { not: 'system@ibms.internal' },
+        },
+      }),
       'the re-invitation created a second account in the office',
     ).toBe(1);
 
