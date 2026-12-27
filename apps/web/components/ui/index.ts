@@ -13,6 +13,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { ActionStatus } from './ActionStatus';
 export { Badge, type BadgeTone } from './Badge';
 export { Card, PageHeader } from './Card';
+export { Ltr } from './Ltr';
 export { EmptyState, ErrorState } from './EmptyState';
 export { CodeInput } from './CodeInput';
 export { DateEcho, Field, Hint, Select, TextArea, TextInput } from './Field';

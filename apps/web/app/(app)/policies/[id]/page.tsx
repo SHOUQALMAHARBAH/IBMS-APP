@@ -2,6 +2,7 @@
 
 import {
   ErrorState,
+  Ltr,
 } from '../../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
@@ -270,7 +271,7 @@ export default function PolicyDetailPage() {
           .slice(0, 2)}
         name={
           policy.policyNumber ? (
-            <bdi dir="ltr">{policy.policyNumber}</bdi>
+            <Ltr>{policy.policyNumber}</Ltr>
           ) : (
             t('poldPolicyDetails')
           )

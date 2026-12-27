@@ -9,7 +9,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { LEGAL_VALUE_NAME_AR } from '../compliance-risk/legal-value-names.config';
-import { Prisma } from '@ibms/db';
+import { Prisma, type ClaimStatus } from '@ibms/db';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -40,6 +40,7 @@ import {
   CLAIM_CUSTOMER_INFORM,
   CLAIM_LINE_FAMILIES,
   CLAIM_MEDICAL_DOCUMENT_READ,
+  CLAIM_NOTICE_CHANNELS_NOT_APPROVED,
   CLAIM_REASON_MIN_LENGTH,
   companyDecisionAuditSnapshot,
   companyDecisionPeriod,
@@ -56,6 +57,7 @@ import type {
   ReassignClaimDto,
   RecordClaimAdjusterDto,
   RecordCompanyDecisionDto,
+  ReopenClaimDto,
   SendClaimToCompanyDto,
   TellClaimCustomerDto,
   UploadClaimPaperDto,
@@ -539,10 +541,35 @@ export class ClaimFollowService {
     ) {
       throw new NotFoundException('Decision paper not found');
     }
+    // A decision paper marked medical when it was uploaded is opened only by whoever holds the
+    // medical code — the same test, in the same words, as any other paper of the claim.
+    const isMedical =
+      decision.document?.category === 'CLAIM_MEDICAL_PAPER' ||
+      decision.document?.classification === 'HIGHLY_CONFIDENTIAL';
+    if (isMedical && !actor.permissions.has(CLAIM_MEDICAL_DOCUMENT_READ)) {
+      throw new ForbiddenException(
+        refusal(
+          'CLAIM_MEDICAL_PAPER_NEEDS_ITS_CODE',
+          'A medical paper of a claim is opened only by whoever holds the permission for it.',
+        ),
+      );
+    }
     const stored = await this.documents.findStoredContent(decision.documentId);
     if (stored === null)
       throw new NotFoundException('Decision paper not found');
-    return { ...stored, fileName: 'company-decision' };
+    // Audited exactly as the claim's other papers are.
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'ClaimCompanyDecision',
+      entityId: decision.id,
+      isSensitiveDataAccess: true,
+      afterValue: { claimId: id, documentId: decision.documentId, isMedical },
+    });
+    return {
+      ...stored,
+      fileName: decision.document?.fileName ?? 'company-decision',
+    };
   }
 
   // ─── The company's decision, as it arrived ───────────────────────────────────────────────
@@ -656,6 +683,7 @@ export class ClaimFollowService {
       correctionReason,
       recordedByUserId: actor.id,
       paper: this.paperFrom(file, 'company-decision'),
+      paperIsMedical: dto.paperIsMedical === true,
     };
 
     let createdId: string | null = null;
@@ -737,6 +765,84 @@ export class ClaimFollowService {
     return this.claims.viewAfter(id, actor, 'claim-company-decision');
   }
 
+  // ─── Reopening a closed claim (decision 231) ─────────────────────────────────────────────
+
+  /**
+   * The customer objects, the company answers a second time a month later — and the claim was
+   * closed. It is opened again with a WRITTEN REASON by whoever may close: back to «company
+   * decided» when a decision stands (the new decision then corrects it and the customer is told
+   * again), else to where the follow-up had reached. The closure and its reason are copied onto
+   * the reopening row in the same transaction, so nothing of the closure is lost.
+   */
+  async reopen(
+    id: string,
+    dto: ReopenClaimDto,
+    actor: AuthenticatedUser,
+  ): Promise<ClaimView> {
+    const claim = await this.liveClaim(id, actor);
+    if (claim.status !== 'CLOSED') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CLAIM_REOPEN_NOT_CLOSED',
+          `Claim ${id} is not closed, so there is nothing to open again.`,
+        ),
+      );
+    }
+    const reason = dto.reason?.trim() ?? '';
+    if (reason.length < CLAIM_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CLAIM_REOPEN_NEEDS_REASON',
+          `Opening a closed claim again needs a written reason of at least ${CLAIM_REASON_MIN_LENGTH} characters.`,
+        ),
+      );
+    }
+    const decision = await this.follow.decisionInForce(id);
+    const returnedToStatus: ClaimStatus =
+      decision !== null
+        ? 'COMPANY_DECIDED'
+        : claim.sentToCompanyOn !== null
+          ? 'SENT_TO_COMPANY'
+          : 'REPORTED';
+    let reopeningId: string | null = null;
+    await this.workflow.transition({
+      entityType: 'Claim',
+      entityId: id,
+      toStatus: returnedToStatus,
+      actorUserId: actor.id,
+      // The closure's two facts leave the claim and stay on the reopening row.
+      data: { closedReason: null, closedWithoutTellingCustomer: false },
+      inTransaction: async (tx) => {
+        await this.follow.historyRow(tx, {
+          claimId: id,
+          fromStatus: 'CLOSED',
+          toStatus: returnedToStatus,
+          changedByUserId: actor.id,
+        });
+        reopeningId = (
+          await this.follow.createReopening(tx, {
+            claimId: id,
+            reason,
+            closedReason: claim.closedReason,
+            closedWithoutTellingCustomer: claim.closedWithoutTellingCustomer,
+            returnedToStatus,
+            reopenedByUserId: actor.id,
+          })
+        ).id;
+      },
+    });
+    if (reopeningId !== null) {
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'CREATE',
+        entityType: 'ClaimReopening',
+        entityId: reopeningId,
+        afterValue: { claimId: id, returnedToStatus },
+      });
+    }
+    return this.claims.viewAfter(id, actor, 'claim-reopened');
+  }
+
   // ─── Telling the customer, stamped ───────────────────────────────────────────────────────
 
   async tellCustomer(
@@ -771,6 +877,14 @@ export class ClaimFollowService {
         refusal(
           'CLAIM_NOTICE_NEEDS_CHANNEL',
           'Choose how the customer was told.',
+        ),
+      );
+    }
+    if (CLAIM_NOTICE_CHANNELS_NOT_APPROVED.includes(dto.channel)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CLAIM_NOTICE_CHANNEL_NOT_APPROVED',
+          'WhatsApp is not an approved means of telling a customer. Choose another means.',
         ),
       );
     }

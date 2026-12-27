@@ -294,7 +294,9 @@ say "asserting the structure"
 #   fictional demo companies' seeded roles do, and those are written by the DEMO seeder, so on
 #   this database (the base seed alone) nobody holds one.
 #   ⚠️ 256 → 262 ON 2026-12-25 (MODULE 10): six codes for following a claim, demo offices only.
-check "permission codes seeded" 262 \
+#   ⚠️ 262 → 268 ON 2026-12-27 (MODULE 13): six codes — broker-move, co-brokerage and
+#      license.wind-down, read and manage — demo offices only.
+check "permission codes seeded" 268 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -385,7 +387,14 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # as it arrived, the stamp of telling the customer, each change of the responsible employee, each
 # papers event, and the office's own list of required papers. Each is created with RLS ENABLEd and
 # FORCEd and its policy in the migration that creates it; the floor beside this (0) held.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 169   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 169 -> 170 ON 2026-12-27 (MODULE 13 PART 0): `ClaimReopening` — owner decision 231, the
+# reopening of a closed claim with the closure it undid; RLS ENABLEd and FORCEd in its migration.
+# 170 -> 177 ON 2026-12-27 (MODULE 13): `BrokerArrival`, `PolicyHeldThroughAnotherBroker`,
+# `CustomerDeparture`, `SoleBrokerAppointment`, `BrokerRelationLine`, `CoBrokerageAgreement` and
+# `LicenseWindDownArrangement` — a customer arriving from or leaving to another broker, the
+# appointment letter, co-brokerage, and the contracts served after the licence stops. Each is
+# created with RLS ENABLEd and FORCEd and its one policy in the migration that creates it.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 177   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

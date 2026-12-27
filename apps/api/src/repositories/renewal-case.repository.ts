@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, RenewalCase } from '@ibms/db';
+import type { Prisma, RenewalCase, RenewalStatus } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 
@@ -113,16 +113,75 @@ export class RenewalCaseRepository {
    * `RENEWAL_SWEEP_LIMIT` bounds each run and the `@unique` keeps re-runs
    * idempotent. Revisit if a real policy-expiry sweep ever lands.
    */
-  findRenewalCandidates(windowEnd: Date): Promise<RenewalCandidateRow[]> {
+  async findRenewalCandidates(windowEnd: Date): Promise<RenewalCandidateRow[]> {
+    const departed = await this.departedCustomerLines();
     return this.prisma.client.policy.findMany({
       where: {
         status: 'ACTIVE',
         expiryDate: { not: null, lte: windowEnd },
         renewalCase: { is: null },
+        // MODULE 13 item 5 — a customer who left on a line is not reminded to renew it. The
+        // policy itself stays ACTIVE and served until it ends; only the reminder stops. In the
+        // WHERE rather than filtered afterwards, so a departed policy never holds one of the
+        // sweep's bounded places.
+        ...(departed.length > 0 ? { NOT: { OR: departed } } : {}),
       },
       select: { id: true, customerId: true, expiryDate: true },
       orderBy: { expiryDate: 'asc' },
       take: RENEWAL_SWEEP_LIMIT,
+    });
+  }
+
+  /**
+   * MODULE 13 item 5 — every (customer, line) a recorded departure names, as policy filters.
+   * A policy is matched by the line reference it carries; one that carries neither (an old row
+   * with only the line's text) is matched by nothing and goes on being reminded.
+   */
+  async departedCustomerLines(): Promise<Prisma.PolicyWhereInput[]> {
+    const rows = await this.prisma.client.brokerRelationLine.findMany({
+      where: { departureId: { not: null } },
+      select: {
+        insuranceLineId: true,
+        officeInsuranceLineId: true,
+        departure: { select: { customerId: true } },
+      },
+    });
+    return rows.flatMap((row): Prisma.PolicyWhereInput[] => {
+      const customerId = row.departure?.customerId;
+      if (!customerId) return [];
+      if (row.insuranceLineId)
+        return [{ customerId, insuranceLineId: row.insuranceLineId }];
+      if (row.officeInsuranceLineId)
+        return [
+          { customerId, officeInsuranceLineId: row.officeInsuranceLineId },
+        ];
+      return [];
+    });
+  }
+
+  /** Open renewal cases of one customer's policies on the named lines (module 13 item 5). */
+  findOpenCasesOnLines(
+    customerId: string,
+    lines: {
+      insuranceLineId: string | null;
+      officeInsuranceLineId: string | null;
+    }[],
+    openStatuses: RenewalStatus[],
+  ): Promise<{ id: string }[]> {
+    const onLine = lines.flatMap((line): Prisma.PolicyWhereInput[] =>
+      line.insuranceLineId
+        ? [{ insuranceLineId: line.insuranceLineId }]
+        : line.officeInsuranceLineId
+          ? [{ officeInsuranceLineId: line.officeInsuranceLineId }]
+          : [],
+    );
+    if (onLine.length === 0) return Promise.resolve([]);
+    return this.prisma.client.renewalCase.findMany({
+      where: {
+        status: { in: openStatuses },
+        policy: { customerId, OR: onLine },
+      },
+      select: { id: true },
     });
   }
 

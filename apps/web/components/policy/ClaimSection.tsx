@@ -4,7 +4,6 @@ import { claimNumberOrReference } from '../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
 import {
   listClaimsForPolicy,
-  runClaimFollowUpSweep,
   type Claim,
 } from '../../lib/claim/claim-api';
 import {
@@ -13,7 +12,7 @@ import {
 } from '../../lib/policy/policy-api';
 import { ApiError } from '../../lib/auth/api-client';
 import { permissionRefusalAllOf } from '../../lib/i18n/permission-refusal';
-import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
+import { errorStyle } from '../auth/auth-form.styles';
 import { sectionIntroStyle } from './policy-section.styles';
 import { EmptyState, SkeletonList } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -31,29 +30,16 @@ import {
   cfRowStyle,
 } from '../claim/claim-follow.styles';
 import { NotifyClaimForm } from '../claim/NotifyClaimForm';
-import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface Props {
   opportunityId: string;
   canNotify: boolean;
-  canFollowUp: boolean;
 }
-export function ClaimSection({ opportunityId, canNotify, canFollowUp }: Props) {
+export function ClaimSection({ opportunityId, canNotify }: Props) {
   const { language, t } = useLanguage();
   const [policy, setPolicy] = useState<Policy | null | undefined>(undefined);
   const [rows, setRows] = useState<Claim[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  /*
-   * `busy` and `formError` STAY here, and this is a correction to my own extraction measurement: I checked
-   * what the notify block REFERENCED and not what else used the state I was moving. The follow-up sweep
-   * button below shares both.
-   *
-   * `NotifyClaimForm` now owns its own copies, which is better than passing these down: two independent
-   * actions get two independent busy flags, so running the insurer follow-up sweep no longer disables the
-   * notify button, and a sweep error no longer appears above the notify form as though the form had failed.
-   */
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -139,31 +125,11 @@ export function ClaimSection({ opportunityId, canNotify, canFollowUp }: Props) {
       */}
       <p style={sectionIntroStyle}>{t('m10PolicyClaimsIntro')}</p>
 
-      {canFollowUp ? (
-        <button
-          type="button"
-          disabled={busy}
-          style={{ ...buttonStyle, width: 'auto', marginTop: '0.5rem' }}
-          onClick={() => {
-            setBusy(true);
-            setFormError(null);
-            void runClaimFollowUpSweep()
-              .then(() => load())
-              .catch((err) =>
-                setFormError(actionErrorText(err, t, 'claimSweepError')),
-              )
-              .finally(() => setBusy(false));
-          }}
-        >
-          {busy ? t('claimRunning') : t('claimRunSweepButton')}
-        </button>
-      ) : null}
-      {formError ? (
-        <p role="alert" style={errorStyle}>
-          {formError}
-        </p>
-      ) : null}
-
+      {/*
+        ⛔ NO «run the sweep» BUTTON (module 13 part 0 item 5). The alert it raised left every
+        screen with decision 229 answer 12, so the button started work nobody could then see.
+        The nightly sweep still runs and still writes its rows.
+      */}
       {loadError ? (
         <p role="alert" style={errorStyle}>
           {loadError}

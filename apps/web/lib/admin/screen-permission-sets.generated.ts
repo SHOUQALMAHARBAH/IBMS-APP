@@ -58,6 +58,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'bcp-dr.manage',
     ],
   },
+  '/broker-moves': {
+    labelKey: 'navBrokerMoves',
+    codes: [
+      'broker-move.manage',
+      'broker-move.read',
+    ],
+  },
   '/claims': {
     labelKey: 'navClaims',
     codes: [
@@ -67,6 +74,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'claim.decision.record',
       'claim.discard',
       'claim.document',
+      'claim.medical-document.read',
       'claim.notify',
       'claim.read',
       'claim.reassign',
@@ -84,6 +92,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navClientAccounting',
     codes: [
       'client-accounting.read',
+    ],
+  },
+  '/co-brokerage': {
+    labelKey: 'navCoBrokerage',
+    codes: [
+      'co-brokerage.manage',
+      'co-brokerage.read',
     ],
   },
   '/commission': {
@@ -164,6 +179,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/customers': {
     labelKey: 'navCustomers',
     codes: [
+      'broker-move.manage',
+      'broker-move.read',
       'claim.read',
       'client-accounting.read',
       'complaint.log',
@@ -426,6 +443,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'lead.transition',
     ],
   },
+  '/license-wind-down': {
+    labelKey: 'navLicenseWindDown',
+    codes: [
+      'license.wind-down.manage',
+      'license.wind-down.read',
+    ],
+  },
   '/needs-assessments': {
     labelKey: 'navNeedsAssessments',
     codes: [
@@ -453,7 +477,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/opportunities': {
     labelKey: 'navOpportunitiesMarket',
     codes: [
-      'claim.followup.manage',
       'claim.notify',
       'client-decision.capture',
       'commission-override.approve',

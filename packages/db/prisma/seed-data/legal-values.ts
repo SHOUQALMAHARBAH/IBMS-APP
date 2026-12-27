@@ -163,6 +163,10 @@ export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
   "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
   "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
+  // MODULE 13 item 6 — art. 22/ي's six months. The article's text is held (transcribed in
+  // `docs/legal/cbj-instructions-9-2026-source-text.md`); the page it is PRINTED on was not read
+  // off the page image, so it is left empty and said so rather than guessed.
+  "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
 ];
 
 /**
@@ -502,6 +506,22 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     printedPage: 26,
     value: "50",
     note: "Read as ٥٠٪ on the page image.",
+  },
+  {
+    code: "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+    owner: "PROVIDER",
+    kind: "MONTHS",
+    name: "Months, at most, a broker goes on serving contracts made before its licence was suspended or cancelled",
+    article: "المادة ٢٢/ي",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "6",
+    note:
+      "«لحين انتهاء مدة سريانها أو لمدة أقصاها ستة أشهر من تاريخ الإلغاء أو الوقف ايهما أسبق». " +
+      "Read by the wind-down list of module 13 item 6, which warns and records and blocks nothing.",
   },
   {
     code: "FORMER_AGENT_BAR_DAYS",

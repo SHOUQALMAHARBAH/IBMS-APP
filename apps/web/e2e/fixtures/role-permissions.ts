@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 547 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 559 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -23,6 +23,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'access-recertification.review',
     'access-recertification.review.routine',
     'branch.read',
+    'broker-move.manage',
+    'broker-move.read',
     'claim.all-owners.read',
     'claim.read',
     'claim.reassign',
@@ -32,6 +34,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'claims-analytics.view',
     'client-accounting.read',
     'client-decision.read',
+    'co-brokerage.manage',
+    'co-brokerage.read',
     'commission-override.approve',
     'commission-rate.manage',
     'comparison.read',
@@ -78,6 +82,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'kpi-dashboard.view',
     'lead.all-owners.read',
     'lead.list.read',
+    'license.wind-down.read',
     'needs-assessment.approve',
     'needs-assessment.read',
     'opportunity.read',
@@ -157,6 +162,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'aml.monitor',
     'audit-log.read',
     'bcp-dr.manage',
+    'broker-move.read',
+    'co-brokerage.read',
     'commission-rate.read',
     'complaint.escalate',
     'complaint.log',
@@ -190,6 +197,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'kyc.edd.trigger',
     'kyc.review.schedule',
     'license.manage',
+    'license.wind-down.manage',
+    'license.wind-down.read',
     'pi-policy.manage',
     'privacy-notice.publish',
     'privacy-notice.read',
@@ -415,6 +424,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'cancellation.create',
     'client-decision.capture',
     'client-decision.read',
+    'co-brokerage.read',
     'communication.send',
     'comparison.build',
     'comparison.read',
@@ -485,6 +495,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'policy.read',
   ],
   "SALES_RELATIONSHIP_OFFICER": [
+    'broker-move.manage',
+    'broker-move.read',
     'claim.customer.inform',
     'claim.discard',
     'claim.notify',
@@ -606,7 +618,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 262 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 268 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -661,6 +673,10 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'claim.settle.approve', module: 'claims', description: "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing", scope: 'OFFICE' },
   { code: 'claim.settle.second-approve', module: 'claims', description: "NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing", scope: 'OFFICE' },
   { code: 'claims-analytics.view', module: 'claims', description: "View Loss Ratio and claims analytics", scope: 'OFFICE' },
+  { code: 'broker-move.manage', module: 'commercial-front-office', description: "Record that a customer arrived from another broker with the authorization he signed, record a policy he holds through another broker, record that a customer left, and upload a sole-broker appointment letter. A letter from this office is never accepted as the customer's authorization", scope: 'OFFICE' },
+  { code: 'broker-move.read', module: 'commercial-front-office', description: "See the records of customers who arrived from another broker or left for one: the customer's signed authorization, the policies he holds through another broker, the paper of leaving and the sole-broker appointment letters, and open their files. It does not permit recording any of them", scope: 'OFFICE' },
+  { code: 'co-brokerage.manage', module: 'commercial-front-office', description: "Record a co-brokerage agreement with another licensed broker and complete its four conditions: the other broker's licence, the customer's written consent, the insurer's consent and the signed agreement. The split is stored and computes nothing", scope: 'OFFICE' },
+  { code: 'co-brokerage.read', module: 'commercial-front-office', description: "See the co-brokerage agreements with another licensed broker: the four conditions, the evidence of each or the written reason it is missing, and the stored split. It does not permit recording or changing an agreement", scope: 'OFFICE' },
   { code: 'cross-sell.convert', module: 'commercial-front-office', description: "Convert or dismiss a system-flagged cross-sell opportunity", scope: 'OFFICE' },
   { code: 'cross-sell.detect', module: 'commercial-front-office', description: "Run an on-demand cross-sell gap scan for a customer", scope: 'OFFICE' },
   { code: 'cross-sell.read', module: 'commercial-front-office', description: "List/read cross-sell opportunities", scope: 'OFFICE' },
@@ -717,6 +733,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'legal-value.read', module: 'compliance-risk', description: "Read the legal values the system computes with: the figures Instructions No. 9 of 2026 states, each with its article and the printed page it was read on, and any value this office has itself declared for a figure the Central Bank has deferred to a decision it has not issued. Reading shows the whole dated history, not only the figure in force today, because an old transaction was computed at the value in force on its own day and the record has to be able to show which one that was", scope: 'OFFICE' },
   { code: 'license-renewal.declare', module: 'compliance-risk', description: "Declare, once for a licence term, that the office has received no renewal refusal and no deficiency notice from the Central Bank — the standing declaration that, together with a timely filing and its attached proof, lets the office keep issuing past the printed expiry while the renewal is under study. SEPARATE from the permission to maintain the licence record, deliberately: attaching the filing proof records a fact, and this swears to one. It does not permit editing or deleting a declaration once made, which no permission does", scope: 'OFFICE' },
   { code: 'license.manage', module: 'compliance-risk', description: "Manage the broker's regulatory license record", scope: 'OFFICE' },
+  { code: 'license.wind-down.manage', module: 'compliance-risk', description: "Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing", scope: 'OFFICE' },
+  { code: 'license.wind-down.read', module: 'compliance-risk', description: "See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement", scope: 'OFFICE' },
   { code: 'pi-policy.manage', module: 'compliance-risk', description: "Manage the broker's own Professional Indemnity policy record", scope: 'OFFICE' },
   { code: 'risk-register.manage', module: 'compliance-risk', description: "Manage the operational/cyber/financial/compliance/reputational risk register", scope: 'OFFICE' },
   { code: 'sanctions-pep.screen', module: 'compliance-risk', description: "The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers", scope: 'OFFICE' },

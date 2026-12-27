@@ -245,7 +245,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* ⚠️ 244 → 249 ON 2026-12-24 — module 6's five codes, demo offices only. */
     /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven codes, scoped INSURANCE_COMPANY. */
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six codes for following a claim, demo offices only. */
-    expect(PERMISSION_CATALOGUE.length).toBe(262);
+    /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes, demo offices only. */
+    expect(PERMISSION_CATALOGUE.length).toBe(268);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -278,8 +279,13 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * the rule, exactly as `insurer-agreement` above. `data-transfer.read` stands alone and is
      * the one toggle the module adds (172 → 173 below).
      */
-    expect(crud.length).toBe(26);
-    expect(crud.flatMap(codesOfRow).length).toBe(69);
+    /*
+     * ⚠️ 26 → 29 FAMILIES AND 69 → 75 FAMILY CODES ON 2026-12-27: module 13's `broker-move`,
+     * `co-brokerage` and `license.wind-down`, each a `read` + `manage` pair and so a family by
+     * the rule. No toggle is added.
+     */
+    expect(crud.length).toBe(29);
+    expect(crud.flatMap(codesOfRow).length).toBe(75);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*

@@ -27,6 +27,8 @@ export interface ClaimDecisionView {
   companyReason: string | null;
   hasPaper: boolean;
   paperFileName: string | null;
+  /** Marked medical when uploaded: opened only with `claim.medical-document.read`. */
+  paperIsMedical: boolean;
   /** True for the one decision no later decision corrects. */
   inForce: boolean;
   correctsDecisionId: string | null;
@@ -92,6 +94,14 @@ export interface ClaimFollowFacts {
   closedReason: string | null;
   /** Decision 229 answer 5 — closed with a written reason; the customer could not be reached. */
   closedWithoutTellingCustomer: boolean;
+  /** Decision 231 — each time the claim was opened again, with the closure it undid. */
+  reopenings: {
+    reason: string;
+    closedReason: string | null;
+    closedWithoutTellingCustomer: boolean;
+    reopenedByName: string | null;
+    reopenedAt: Date;
+  }[];
   nextStep: ClaimNextStep | null;
 }
 
@@ -117,6 +127,9 @@ export function claimFollowFacts(
     companyReason: d.companyReason,
     hasPaper: d.documentId !== null,
     paperFileName: d.document?.fileName ?? null,
+    paperIsMedical:
+      d.document?.category === 'CLAIM_MEDICAL_PAPER' ||
+      d.document?.classification === 'HIGHLY_CONFIDENTIAL',
     inForce: d.correctedBy === null,
     correctsDecisionId: d.correctsDecisionId,
     correctionReason: d.correctionReason,
@@ -190,6 +203,13 @@ export function claimFollowFacts(
       notices[notices.length - 1].decisionId === inForce.id,
     closedReason: claim.closedReason,
     closedWithoutTellingCustomer: claim.closedWithoutTellingCustomer,
+    reopenings: claim.reopenings.map((r) => ({
+      reason: r.reason,
+      closedReason: r.closedReason,
+      closedWithoutTellingCustomer: r.closedWithoutTellingCustomer,
+      reopenedByName: name(r.reopenedByUserId),
+      reopenedAt: r.reopenedAt,
+    })),
     nextStep: nextStepFor({
       status: claim.status,
       hasDecisionInForce: inForce !== null,
@@ -204,6 +224,7 @@ export function userIdsNamedByFollow(claim: ClaimWithContext): string[] {
     ...claim.companyDecisions.map((d) => d.recordedByUserId),
     ...claim.customerNotices.map((n) => n.toldByUserId),
     ...claim.papersEvents.map((e) => e.recordedByUserId),
+    ...claim.reopenings.map((r) => r.reopenedByUserId),
     ...claim.responsibleChanges.flatMap((c) => [
       c.toUserId,
       c.changedByUserId,

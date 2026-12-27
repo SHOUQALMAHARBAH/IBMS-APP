@@ -6,7 +6,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
-import { Button } from '../../../../components/ui';
+import { Button, Ltr } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { ApiError, apiGet } from '../../../../lib/auth/api-client';
@@ -195,7 +195,7 @@ export default function LeadDetailPage() {
                 {
                   label: t('leaddPhone'),
                   value: (
-                    <bdi dir="ltr">{lead.contactPhone}</bdi>
+                    <Ltr>{lead.contactPhone}</Ltr>
                   ),
                 },
               ]
@@ -204,7 +204,7 @@ export default function LeadDetailPage() {
             ? [
                 {
                   label: t('leaddEmail'),
-                  value: <bdi dir="ltr">{lead.contactEmail}</bdi>,
+                  value: <Ltr>{lead.contactEmail}</Ltr>,
                 },
               ]
             : []),

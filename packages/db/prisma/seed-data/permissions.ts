@@ -1213,6 +1213,59 @@ const claims: PermissionSeed[] = [
     introducedAt: "2026-12-25",
     roles: [MANAGER],
   },
+  /*
+   * MODULE 13 PART 1 (2026-12-27) — customers moving between brokers, co-brokerage, and the
+   * contracts served after a licence is suspended or cancelled. SIX codes, all dated: no role in
+   * any real office and none in the new-office template; the demo offices only.
+   */
+  {
+    code: "broker-move.read",
+    module: "commercial-front-office",
+    description:
+      "See the records of customers who arrived from another broker or left for one: the customer's signed authorization, the policies he holds through another broker, the paper of leaving and the sole-broker appointment letters, and open their files. It does not permit recording any of them",
+    introducedAt: "2026-12-27",
+    roles: [SALES, MANAGER, COMPLIANCE],
+  },
+  {
+    code: "broker-move.manage",
+    module: "commercial-front-office",
+    description:
+      "Record that a customer arrived from another broker with the authorization he signed, record a policy he holds through another broker, record that a customer left, and upload a sole-broker appointment letter. A letter from this office is never accepted as the customer's authorization",
+    introducedAt: "2026-12-27",
+    roles: [SALES, MANAGER],
+  },
+  {
+    code: "co-brokerage.read",
+    module: "commercial-front-office",
+    description:
+      "See the co-brokerage agreements with another licensed broker: the four conditions, the evidence of each or the written reason it is missing, and the stored split. It does not permit recording or changing an agreement",
+    introducedAt: "2026-12-27",
+    roles: [MANAGER, COMPLIANCE, PLACEMENT],
+  },
+  {
+    code: "co-brokerage.manage",
+    module: "commercial-front-office",
+    description:
+      "Record a co-brokerage agreement with another licensed broker and complete its four conditions: the other broker's licence, the customer's written consent, the insurer's consent and the signed agreement. The split is stored and computes nothing",
+    introducedAt: "2026-12-27",
+    roles: [MANAGER],
+  },
+  {
+    code: "license.wind-down.read",
+    module: "compliance-risk",
+    description:
+      "See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement",
+    introducedAt: "2026-12-27",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "license.wind-down.manage",
+    module: "compliance-risk",
+    description:
+      "Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing",
+    introducedAt: "2026-12-27",
+    roles: [COMPLIANCE],
+  },
   {
     code: "claim.adjuster.record",
     module: "claims",

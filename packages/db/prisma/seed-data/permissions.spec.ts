@@ -165,7 +165,14 @@ describe("permission grid — every code is independent and traceable", () => {
        * control that declares a week appears for nobody until an administrator grants this. ⛔ Do
        * not pre-grant it.
        */
+      "broker-move.manage",
+      "broker-move.read",
       "calendar.working-week.declare",
+      /*
+       * MODULE 13 PART 1 (2026-12-27) — SIX for customers moving between brokers, co-brokerage
+       * and the licence wind-down list. All dated, no role in any real office, none in the
+       * new-office template; the demo offices only.
+       */
       /*
        * MODULE 10 (2026-12-25) — SIX for following a claim («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223). All dated,
        * no role in any real office, none in the new-office template; the demo offices only.
@@ -188,6 +195,8 @@ describe("permission grid — every code is independent and traceable", () => {
        * NEW, not about it being ungranted: an administrator looking at the matrix for the first
        * time after this ships should see that a row appeared, whoever already holds it.
        */
+      "co-brokerage.manage",
+      "co-brokerage.read",
       "commission-rate.read",
       /*
        * 🔴 AND `consent-text.publish` IS THE ONE CODE WHOSE MARK IS LOAD-BEARING FOR A WHOLE
@@ -273,6 +282,8 @@ describe("permission grid — every code is independent and traceable", () => {
        * built in the same section and they answer different questions: one tells an office
        * administrator a new control exists, the other tells them the law they compute with moved.
        */
+      "license.wind-down.manage",
+      "license.wind-down.read",
       "provider.legal-value.declare",
       "provider.organization.deactivate",
       "retention-schedule.read",

@@ -63,12 +63,20 @@ const CLAIM_INCLUDE = {
     orderBy: { recordedAt: 'asc' },
     include: {
       correctedBy: { select: { id: true } },
-      document: { select: { id: true, fileName: true } },
+      document: {
+        select: {
+          id: true,
+          fileName: true,
+          category: true,
+          classification: true,
+        },
+      },
     },
   },
   customerNotices: { orderBy: { toldAt: 'asc' } },
   papersEvents: { orderBy: { recordedAt: 'asc' } },
   responsibleChanges: { orderBy: { changedAt: 'asc' } },
+  reopenings: { orderBy: { reopenedAt: 'asc' } },
   policy: {
     select: {
       id: true,
@@ -521,11 +529,15 @@ export class ClaimRepository {
     toStatus: ClaimStatus;
     changedByUserId: string;
   }): Promise<void> {
-    const already =
-      (await this.prisma.client.claimStatusHistory.count({
-        where: { claimId: input.claimId, toStatus: input.toStatus },
-      })) > 0;
-    if (already) return;
+    // «Already written» is the claim's LATEST row, not any row: since decision 231 a claim is
+    // closed, opened again and closed a second time, and the first closure's row is not the
+    // second's. A retry of the same move still finds its own row last and writes nothing.
+    const latest = await this.prisma.client.claimStatusHistory.findFirst({
+      where: { claimId: input.claimId },
+      orderBy: [{ changedAt: 'desc' }, { id: 'desc' }],
+      select: { toStatus: true },
+    });
+    if (latest?.toStatus === input.toStatus) return;
     await this.prisma.client.claimStatusHistory.create({
       data: {
         claimId: input.claimId,

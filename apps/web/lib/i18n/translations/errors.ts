@@ -1126,6 +1126,52 @@ export const ERRORS = {
       'إغلاق المطالبة بلا تبليغ العميل يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimDocumentRouteReplaced:
       'أوراق المطالبة تُرفَع من تبويب «الأوراق» في سجلّ المطالبة. الأوراق المسجَّلة سابقاً باقية ومقروءة.',
+    drClaimNoticeChannelNotApproved:
+      'الواتساب غير معتمد وسيلةً لتبليغ العميل. اختر وسيلة أخرى.',
+    drClaimReopenNotClosed:
+      'هذه المطالبة ليست مغلقة، فلا شيء يُعاد فتحه.',
+    drBrokerMoveNewOfficeLetter:
+      'كتابٌ من المكتب الجديد لا يُقبل تفويضاً. العميل نفسه يبلّغ الشركة بتفويضٍ خطّي موقّع منه، فارفع ذلك التفويض.',
+    drBrokerMoveAuthorizationFile:
+      'أرفق التفويض الخطّي الذي وقّعه العميل. بلا الملف الموقّع لا يُسجَّل القدوم.',
+    drBrokerMoveLetterFile:
+      'أرفق كتاب التعيين الذي وقّعه العميل. الكتاب يُحفظ كما هو ولا يُنشأ هنا.',
+    drBrokerMoveFileTooLarge:
+      'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. صغّره ثم ارفعه.',
+    drBrokerMoveFileKind:
+      'الورقة يجب أن تكون ملف PDF أو صورة (PNG أو JPEG). الملف يُقرأ بمحتواه لا باسمه.',
+    drBrokerMoveLineUnknown:
+      'أحد أنواع التأمين المختارة ليس في قائمة مكتبك. اختر من القائمة.',
+    drBrokerMoveInsurerUnknown:
+      'شركة التأمين المختارة ليست في قائمة مكتبك. اختر من القائمة.',
+    drBrokerMoveDateInFuture:
+      'هذا التاريخ لم يأتِ بعد. سجّل ما حدث فعلاً.',
+    drBrokerMoveDatesOrder:
+      'التواريخ ليست بترتيبها: خطوةٌ مؤرَّخة قبل الخطوة التي تسبقها. صحّح التاريخ.',
+    drBrokerMoveAnswerDate:
+      'سجّل جواب الشركة مع تاريخ الجواب.',
+    drBrokerMoveHeldEnded:
+      'هذه الوثيقة انتهت. تُسجَّل هنا الوثيقة السارية فقط.',
+    drBrokerMoveArrivalCustomer:
+      'سجلّ القدوم المختار يخصّ عميلاً آخر.',
+    drCoBrokerageCondition:
+      'كل شرط من الشروط الأربعة يحتاج دليله، أو سبباً مكتوباً لغيابه لا يقلّ عن عشرة أحرف.',
+    drCoBrokerageSplit:
+      'مجموع الحصّتين أكثر من مئة بالمئة. صحّح النسبتين.',
+    drCoBrokeragePaperNotYours:
+      'ورقةٌ مذكورةٌ هنا لم تُرفَع لهذه الاتفاقية، أو أنّها مُرفَقةٌ باتفاقيةٍ أخرى. ارفع الورقة من جديد.',
+    drCoBrokeragePaperFileRequired:
+      'اختر ملفّ الورقة.',
+    drCoBrokerageSecondBroker:
+      'رقم قيد وسيطٍ واحد فقط يُثبَّت على جدول الوثيقة. لا يُضاف وسيطٌ ثانٍ إليه، والعمل المشترك يُسجَّل في هذه الاتفاقية.',
+    drWindDownNotStopped:
+      'ترخيص المكتب ليس موقوفاً ولا ملغى، فلا عقد يحتاج ترتيباً.',
+    drWindDownNotOnList:
+      'هذه الوثيقة ليست من العقود المبرمة قبل وقف الترخيص أو إلغائه.',
+    drWindDownBrokerName:
+      'اكتب اسم الوسيط المرخّص الذي سيتابع هذا العقد.',
+    drClaimReopenNeedsReason:
+      'إعادة فتح المطالبة تحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimClosureNeedsReason:
       'إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimAlreadySentToCompany:
@@ -2335,6 +2381,52 @@ export const ERRORS = {
       'Closing a claim without telling the customer needs a written reason of at least ten characters.',
     drClaimDocumentRouteReplaced:
       'A claim’s papers are uploaded from the «papers» tab of the claim record. Papers filed before stay readable.',
+    drClaimNoticeChannelNotApproved:
+      'WhatsApp is not an approved means of telling a customer. Choose another means.',
+    drClaimReopenNotClosed:
+      'This claim is not closed, so there is nothing to open again.',
+    drBrokerMoveNewOfficeLetter:
+      "A letter from the new office is never accepted as the customer's authorization. The customer tells the company himself, with a written authorization he signed.",
+    drBrokerMoveAuthorizationFile:
+      'Attach the written authorization the customer signed. Without the signed file the arrival is not recorded.',
+    drBrokerMoveLetterFile:
+      'Attach the appointment letter the customer signed. The letter is stored as it is and is never generated here.',
+    drBrokerMoveFileTooLarge:
+      'The file is larger than 2 MB, which is the most a stored paper may be.',
+    drBrokerMoveFileKind:
+      'The paper must be a PDF or an image (PNG or JPEG). The file is read by its content, not by its name.',
+    drBrokerMoveLineUnknown:
+      "One of the chosen lines of insurance is not in this office's list.",
+    drBrokerMoveInsurerUnknown:
+      "The chosen insurance company is not in this office's list.",
+    drBrokerMoveDateInFuture:
+      'This date has not come yet. Record what has already happened.',
+    drBrokerMoveDatesOrder:
+      'The dates are out of order: a step is dated before the step that comes before it.',
+    drBrokerMoveAnswerDate:
+      "Record the company's answer together with the date it answered.",
+    drBrokerMoveHeldEnded:
+      'This policy has already ended. Only a policy still in force is recorded as held through another broker.',
+    drBrokerMoveArrivalCustomer:
+      'The arrival record named belongs to another customer.',
+    drCoBrokerageCondition:
+      'Each of the four conditions needs its evidence, or a written reason of at least ten characters for why it is missing.',
+    drCoBrokerageSplit:
+      'The two shares together are more than one hundred percent.',
+    drCoBrokeragePaperNotYours:
+      'A paper named here was not uploaded for this agreement, or is already on another one.',
+    drCoBrokeragePaperFileRequired:
+      'Choose the file of the paper.',
+    drCoBrokerageSecondBroker:
+      'One broker registration number is fixed on a policy schedule. A second broker is never added to it; joint work is recorded in this agreement instead.',
+    drWindDownNotStopped:
+      "The office's licence is neither suspended nor cancelled, so there is no contract to arrange for.",
+    drWindDownNotOnList:
+      'This policy is not among the contracts made before the licence was suspended or cancelled.',
+    drWindDownBrokerName:
+      'Name the licensed broker who will follow this contract.',
+    drClaimReopenNeedsReason:
+      'Opening a closed claim again needs a written reason of at least ten characters.',
     drClaimClosureNeedsReason:
       'Closing a claim before the company has decided needs a written reason of at least ten characters.',
     drClaimAlreadySentToCompany:

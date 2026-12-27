@@ -111,6 +111,20 @@ export interface WorkflowStatusMap {
  * flagged so a real business-rule confirmation can replace the inference
  * later (candidate for `/brain-gap`).
  */
+/**
+ * DECISION 231 — where a CLOSED claim goes when it is opened again.
+ *
+ * ⚠️ Declared apart from the map because these edges are not progress: «a status with no way out
+ * is finished» was how every reader derived «open», and `CLOSED` has a way out now. A reader that
+ * asks whether a claim is finished subtracts THESE edges first (`CLAIM_TERMINAL_STATUSES`), so a
+ * closed claim is still closed — on the strip, in the day home, in the hand-over.
+ */
+export const CLAIM_REOPENS_TO = [
+  'COMPANY_DECIDED',
+  'SENT_TO_COMPANY',
+  'REPORTED',
+] as const satisfies readonly ClaimStatus[];
+
 export const WORKFLOW_TRANSITIONS: {
   [E in WorkflowEntityType]: Record<
     WorkflowStatusMap[E],
@@ -238,7 +252,10 @@ export const WORKFLOW_TRANSITIONS: {
     // fact that the customer could not be reached (`ClaimService.closeClaim`).
     COMPANY_DECIDED: ['CUSTOMER_TOLD', 'CLOSED'],
     CUSTOMER_TOLD: ['COMPANY_DECIDED', 'CLOSED'],
-    CLOSED: [],
+    // Decision 231 — a closed claim is opened again with a written reason
+    // (`ClaimFollowService.reopen`): to «company decided» when a decision stands, else to where
+    // the office's follow-up had reached.
+    CLOSED: [...CLAIM_REOPENS_TO],
     NOTIFIED: [],
     REGISTERED: [],
     DOCUMENTATION_IN_PROGRESS: [],

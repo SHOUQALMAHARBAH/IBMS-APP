@@ -337,7 +337,6 @@ export default function OpportunityDetailPage() {
   const canCalculateCommission = hasPermission(user, 'commission.calculate');
   const canApproveOverride = hasPermission(user, 'commission-override.approve');
   const canNotifyClaim = hasPermission(user, 'claim.notify');
-  const canFollowUpClaim = hasPermission(user, 'claim.followup.manage');
   // Four separate codes, one per entity — a discard is its own action in the four-action scheme, and the
   // roles that can raise each record are the ones that can withdraw it. Never derived from the create
   // ability: an office that wants somebody to record placements without being able to unpick them is a state
@@ -759,7 +758,6 @@ export default function OpportunityDetailPage() {
             <ClaimSection
               opportunityId={opportunity.id}
               canNotify={canNotifyClaim}
-              canFollowUp={canFollowUpClaim}
             />
               </div>
             ) : null}

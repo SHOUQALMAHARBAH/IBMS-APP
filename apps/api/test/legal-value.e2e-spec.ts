@@ -266,6 +266,7 @@ describe('the instrument own figures are readable by an office', () => {
     ];
     const DEEMED_ACCEPTANCE =
       'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS';
+    const WIND_DOWN_MONTHS = 'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS';
 
     // Every provider row names its instrument, and carries its article — the CHECK guarantees
     // it, and this is the observation that the guarantee is live rather than merely written.
@@ -289,6 +290,15 @@ describe('the instrument own figures are readable by an office', () => {
       if (row.code === DEEMED_ACCEPTANCE) {
         expect(row.sourcePrintedPage, row.code).toBeNull();
         expect(reference, row.code).toContain('6048');
+      } else if (row.code === WIND_DOWN_MONTHS) {
+        /*
+         * MODULE 13 ITEM 6 — THE SECOND NAMED EXCEPTION. The six months of art. 22/ي were read
+         * from the transcribed text of the instructions, not from a page image, so the printed
+         * page is EMPTY and the row says so in its own words. The article is there.
+         */
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(row.sourceArticle, row.code).toBe('المادة ٢٢/ي');
+        expect(reference, row.code).toContain('فتُركت فارغة ولم تُخمَّن');
       } else {
         expect(typeof row.sourcePrintedPage, row.code).toBe('number');
       }
@@ -310,7 +320,13 @@ describe('the instrument own figures are readable by an office', () => {
         .filter((r) => r.sourcePrintedPage === null)
         .map((r) => r.code)
         .sort(),
-    ).toEqual([DEEMED_ACCEPTANCE, ...MOTOR_CODES_WITHOUT_ARTICLE].sort());
+    ).toEqual(
+      [
+        DEEMED_ACCEPTANCE,
+        WIND_DOWN_MONTHS,
+        ...MOTOR_CODES_WITHOUT_ARTICLE,
+      ].sort(),
+    );
     expect(
       provider
         .filter((r) => !r.sourceArticle)

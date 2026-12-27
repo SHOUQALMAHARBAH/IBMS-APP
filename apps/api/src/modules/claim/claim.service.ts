@@ -1043,7 +1043,9 @@ export class ClaimService {
     history: readonly { toStatus: ClaimStatus }[],
     actor: AuthenticatedUser,
   ): Promise<void> {
-    if (history.some((h) => h.toStatus === toStatus)) return;
+    // The LAST row, not «any row»: since decision 231 a claim can be in a state for the second
+    // time, and an earlier visit's row is not this visit's.
+    if (history.at(-1)?.toStatus === toStatus) return;
     await this.recordHistoryBestEffort(claimId, fromStatus, toStatus, actor);
   }
 

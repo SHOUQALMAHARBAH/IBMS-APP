@@ -146,7 +146,13 @@ describe("legal values — the catalogue's own invariants", () => {
       "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
     ];
     expect([...pageless].sort()).toEqual(
-      ["INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS", ...MOTOR].sort(),
+      [
+        "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
+        // 7 → 8 ON 2026-12-27 (MODULE 13 ITEM 6): art. 22/ي's six months. Its article IS held;
+        // the printed page was not read off the page image and is left empty.
+        "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+        ...MOTOR,
+      ].sort(),
     );
     const articleless = PROVIDER_LEGAL_VALUES.filter((v) => !v.article).map((v) => v.code);
     expect([...articleless].sort()).toEqual(MOTOR);
@@ -170,7 +176,17 @@ describe("legal values — the catalogue's own invariants", () => {
     expect(figure("MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD").value).toBe("5");
     expect(figure("MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD").value).toBe("10");
     expect(figure("MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD").value).toBe("3000");
-    for (const code of pageless.filter((c) => !MOTOR.includes(c))) {
+    // MODULE 13 item 6 — art. 22/ي's row: the article is held, the printed page is not, and the
+    // row says both in Arabic.
+    const windDown = figure("LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS");
+    expect(windDown.value).toBe("6");
+    expect(windDown.kind).toBe("MONTHS");
+    expect(windDown.article).toBe("المادة ٢٢/ي");
+    expect(windDown.sourceReference).toContain("docs/legal/cbj-instructions-9-2026-source-text.md");
+    expect(windDown.sourceReference).toContain("لم تُخمَّن");
+    for (const code of pageless.filter(
+      (c) => !MOTOR.includes(c) && c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+    )) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
       expect(entry.sourceReference ?? "", `${code} has neither a page nor a source reference`).toMatch(
         /6048/,

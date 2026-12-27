@@ -108,6 +108,12 @@ export class RecordCompanyDecisionDto {
   @IsString()
   @MaxLength(2000)
   correctionReason?: string;
+
+  /** The company's paper carries medical detail: opened only with the medical code. */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  paperIsMedical?: boolean;
 }
 
 export class TellClaimCustomerDto {
@@ -196,6 +202,15 @@ export class UploadClaimPaperDto {
   @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   isMedical?: boolean;
+}
+
+/** Decision 231 — the written reason a closed claim is opened again. */
+export class ReopenClaimDto {
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(2000)
+  reason?: string;
 }
 
 export class CreateClaimRequiredPaperDto {

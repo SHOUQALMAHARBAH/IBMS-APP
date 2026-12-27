@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **262 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **268 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -46,7 +46,7 @@
 |---|---|---|
 | `claim.adjuster.record` | Record the loss adjuster on a claim: name, firm, licence number and licence expiry. An expired licence is declared on the screen and never blocks. It does not permit any other change to a claim | CLAIMS_OFFICER |
 | `claim.all-owners.read` | See any Claim regardless of who owns its Customer — the Claims Officer works the whole claims book | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT |
-| `claim.assess` | NO LONGER USED (owner decision 43) — the office no longer tracks a claim's survey or investigation: assessing a claim is the insurance company's work. The routes it gates answer a named refusal. Granting or withdrawing it changes nothing | CLAIMS_OFFICER |
+| `claim.assess` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer tracks a claim's survey or investigation: assessing a claim is the insurance company's work. The routes it gates answer a named refusal. Granting or withdrawing it changes nothing | CLAIMS_OFFICER |
 | `claim.close` | Close a claim after the client's receipt of payment is confirmed | CLAIMS_OFFICER |
 | `claim.customer.inform` | Record that the customer was told of the company's decision on a claim: who told the customer, when, by which channel and what was said. It does not permit recording the company's decision itself | CLAIMS_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `claim.decision.record` | Record the insurance company's decision on a claim as it arrived: approved, partly approved or refused, with its date, the amount approved, the company's reason and its paper. A corrected decision is recorded as a new one and the first stays. It does not permit telling the customer | CLAIMS_OFFICER |
@@ -60,14 +60,18 @@
 | `claim.reassign` | Pass a claim to another responsible employee with a written reason, and pass on all the open claims of an employee who is leaving. It does not permit any other change to a claim | BRANCH_DEPARTMENT_MANAGER |
 | `claim.register` | Register a claim with the insurer and assign the adjuster | CLAIMS_OFFICER |
 | `claim.required-papers.manage` | Edit the office's list of papers required for a claim, per line of insurance: add a paper, mark it medical, or take it off the list. It does not permit attaching papers to a claim | BRANCH_DEPARTMENT_MANAGER |
-| `claim.settle.approve` | NO LONGER USED (owner decision 43) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER |
-| `claim.settle.second-approve` | NO LONGER USED (owner decision 43) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
+| `claim.settle.approve` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer records or approves a claim settlement. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER |
+| `claim.settle.second-approve` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## commercial-front-office — المكتب الأمامي التجاري  (35)
+## commercial-front-office — المكتب الأمامي التجاري  (39)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `broker-move.manage` | Record that a customer arrived from another broker with the authorization he signed, record a policy he holds through another broker, record that a customer left, and upload a sole-broker appointment letter. A letter from this office is never accepted as the customer's authorization | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
+| `broker-move.read` | See the records of customers who arrived from another broker or left for one: the customer's signed authorization, the policies he holds through another broker, the paper of leaving and the sole-broker appointment letters, and open their files. It does not permit recording any of them | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `co-brokerage.manage` | Record a co-brokerage agreement with another licensed broker and complete its four conditions: the other broker's licence, the customer's written consent, the insurer's consent and the signed agreement. The split is stored and computes nothing | BRANCH_DEPARTMENT_MANAGER |
+| `co-brokerage.read` | See the co-brokerage agreements with another licensed broker: the four conditions, the evidence of each or the written reason it is missing, and the stored split. It does not permit recording or changing an agreement | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `cross-sell.convert` | Convert or dismiss a system-flagged cross-sell opportunity | SALES_RELATIONSHIP_OFFICER |
 | `cross-sell.detect` | Run an on-demand cross-sell gap scan for a customer | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `cross-sell.read` | List/read cross-sell opportunities | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
@@ -104,7 +108,7 @@
 | `up-sell.detect` | Run an on-demand under-insurance scan for a customer | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `up-sell.read` | List/read up-sell recommendations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
 
-## compliance-risk — الالتزام والمخاطر  (25)
+## compliance-risk — الالتزام والمخاطر  (27)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -129,6 +133,8 @@
 | `legal-value.read` | Read the legal values the system computes with: the figures Instructions No. 9 of 2026 states, each with its article and the printed page it was read on, and any value this office has itself declared for a figure the Central Bank has deferred to a decision it has not issued. Reading shows the whole dated history, not only the figure in force today, because an old transaction was computed at the value in force on its own day and the record has to be able to show which one that was | _(no seeded role)_ |
 | `license-renewal.declare` | Declare, once for a licence term, that the office has received no renewal refusal and no deficiency notice from the Central Bank — the standing declaration that, together with a timely filing and its attached proof, lets the office keep issuing past the printed expiry while the renewal is under study. SEPARATE from the permission to maintain the licence record, deliberately: attaching the filing proof records a fact, and this swears to one. It does not permit editing or deleting a declaration once made, which no permission does | _(no seeded role)_ |
 | `license.manage` | Manage the broker's regulatory license record | COMPLIANCE_OFFICER |
+| `license.wind-down.manage` | Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing | COMPLIANCE_OFFICER |
+| `license.wind-down.read` | See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `pi-policy.manage` | Manage the broker's own Professional Indemnity policy record | COMPLIANCE_OFFICER |
 | `risk-register.manage` | Manage the operational/cyber/financial/compliance/reputational risk register | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `sanctions-pep.screen` | The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers | COMPLIANCE_OFFICER |
@@ -344,8 +350,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **262** codes, **14** modules.
-- **13** held by no seeded role; **107** held by exactly one.
+- **268** codes, **14** modules.
+- **13** held by no seeded role; **109** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

@@ -32,7 +32,7 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { Button, Field, Select, SidePanel, TextArea, TextInput, Toast } from '../ui';
+import { Ltr, Button, Field, Select, SidePanel, TextArea, TextInput, Toast } from '../ui';
 import { RoleCreateForm } from './RoleCreateForm';
 import {
   listPermissionCatalogue,
@@ -769,7 +769,9 @@ export function UserAdminScreen({
                   {rows.map((u) => (
                     <Tr key={u.id}>
                       <Td>{u.fullName}</Td>
-                      <Td>{u.email}</Td>
+                      <Td>
+                        <Ltr>{u.email}</Ltr>
+                      </Td>
                       {/* The link is the organising idea, not a field on a form:
                           `User.employeeId` is unique, and once linked the HR
                           record's four-part official name becomes the display
@@ -903,7 +905,7 @@ export function UserAdminScreen({
           <div style={managePanelBodyStyle}>
             <div>
               <p style={managePanelSubtitleStyle}>
-                {managed.email}
+                <Ltr>{managed.email}</Ltr>
               </p>
             </div>
 

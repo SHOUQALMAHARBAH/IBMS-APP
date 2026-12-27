@@ -13,6 +13,7 @@ import { RbacModule } from './modules/rbac/rbac.module';
 import { SecurityModule } from './modules/security/security.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { PlacementFollowUpModule } from './modules/placement-follow-up/placement-follow-up.module';
+import { BrokerRelationsModule } from './modules/broker-relations/broker-relations.module';
 import { InsurerGateModule } from './modules/insurer-gate/insurer-gate.module';
 import { SlaModule } from './modules/sla/sla.module';
 import { ScreeningProvidersModule } from './modules/screening-providers/screening-providers.module';
@@ -194,6 +195,8 @@ import { OrganizationModule } from './modules/organization/organization.module';
     OpportunityModule,
     RfqModule,
     PlacementFollowUpModule,
+    // MODULE 13 part 1 — customers moving between brokers, and co-brokerage.
+    BrokerRelationsModule,
     InsurerGateModule,
     // Part C backlog #13 (Quotation Management) — captures an insurer's
     // quote against one RFQ line (premium / deductible / limits / BI period

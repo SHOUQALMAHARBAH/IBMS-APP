@@ -4,6 +4,7 @@ import { FileChoice } from '../ui/FileChoice';
 import { useState, type ReactNode } from 'react';
 import {
   closeClaim,
+  reopenClaim,
   downloadClaimDecisionPaper,
   downloadClaimPaper,
   listClaimAssignableUsers,
@@ -16,7 +17,7 @@ import {
   tellClaimCustomer,
   uploadClaimPaper,
   CLAIM_DECISION_KINDS,
-  CLAIM_NOTICE_CHANNELS,
+  CLAIM_NOTICE_CHANNELS_OFFERED,
   type Claim,
   type ClaimAssignableUser,
   type ClaimDecision,
@@ -46,6 +47,7 @@ import {
   TextArea,
   TextInput,
   TimelineLog,
+  Ltr,
 } from '../ui';
 import { DateField } from '../ui/DateField';
 import { DiscardControl, DiscardedNotice } from '../ui/DiscardControl';
@@ -96,6 +98,8 @@ export interface ClaimFollowAbilities {
   /** `claim.followup.manage` — closes a follow-up alert the nightly sweep raised. */
   /** `claim.required-papers.manage` — the «write the list» link is offered only to its holder. */
   canEditRequiredPapers: boolean;
+  /** `claim.medical-document.read` — opens a decision paper marked medical. */
+  canOpenMedical: boolean;
 }
 
 export type ClaimFollowTab = 'follow' | 'papers' | 'history';
@@ -110,6 +114,8 @@ type PanelKind =
   | 'close'
   /** Decision 229 answer 5 — closing when the customer could not be reached. */
   | 'closeUnreached'
+  /** Decision 231 — a closed claim opened again with a written reason. */
+  | 'reopen'
   | 'reassign'
   | 'adjuster'
   | 'upload';
@@ -147,6 +153,7 @@ const PANEL_HEADING: Record<PanelKind, TranslationKey> = {
   tell: 'm10ActTell',
   close: 'm10ActClose',
   closeUnreached: 'm10ActCloseUnreached',
+  reopen: 'm10ActReopen',
   reassign: 'm10ActReassign',
   adjuster: 'm10ActAdjuster',
   upload: 'm10ActUpload',
@@ -162,6 +169,7 @@ const PANEL_CODE: Record<PanelKind, string> = {
   tell: 'claim.customer.inform',
   close: 'claim.close',
   closeUnreached: 'claim.close',
+  reopen: 'claim.close',
   reassign: 'claim.reassign',
   adjuster: 'claim.adjuster.record',
   upload: 'claim.document',
@@ -198,6 +206,7 @@ export function ClaimFollowRecord({
   const decision = follow?.decisionInForce ?? null;
   const decisions = follow?.decisions ?? [];
   const notices = follow?.notices ?? [];
+  const reopenings = follow?.reopenings ?? [];
   const required = file.papers?.required ?? [];
   const uploaded = file.papers?.uploaded ?? [];
   const today = new Date().toISOString().split('T')[0];
@@ -260,6 +269,7 @@ export function ClaimFollowRecord({
                   correctionReason: value('correctionReason').trim(),
                 }
               : {}),
+            paperIsMedical: medical,
           },
           upload,
         );
@@ -276,6 +286,8 @@ export function ClaimFollowRecord({
           reason: value('reason').trim(),
           customerNotReached: true,
         });
+      } else if (panel === 'reopen') {
+        await reopenClaim(id, { reason: value('reason').trim() });
       } else if (panel === 'reassign') {
         await reassignClaim(id, {
           toUserId: value('toUserId'),
@@ -336,7 +348,9 @@ export function ClaimFollowRecord({
     // A claim withdrawn as raised in error takes no act: the notice above says so, and a button
     // beside it — even a disabled one — would offer a way forward that does not exist.
     if (claim.discard) return null;
-    const reason = closed
+    // A closed claim takes no act — except the one that opens it again (decision 231).
+    const reason =
+      closed && kind !== 'reopen'
       ? t('m10WhyClosed')
       : options.blockedBy
         ? t(options.blockedBy)
@@ -377,9 +391,7 @@ export function ClaimFollowRecord({
           {t('m10ContactPhone')}
           {': '}
           {file.customerContact.phone ? (
-            <bdi dir="ltr" data-claim-contact="phone">
-              {file.customerContact.phone}
-            </bdi>
+            <Ltr data-claim-contact="phone">{file.customerContact.phone}</Ltr>
           ) : (
             t('m10ContactNone')
           )}
@@ -388,9 +400,7 @@ export function ClaimFollowRecord({
           {t('m10ContactEmail')}
           {': '}
           {file.customerContact.email ? (
-            <bdi dir="ltr" data-claim-contact="email">
-              {file.customerContact.email}
-            </bdi>
+            <Ltr data-claim-contact="email">{file.customerContact.email}</Ltr>
           ) : (
             t('m10ContactNone')
           )}
@@ -500,6 +510,17 @@ export function ClaimFollowRecord({
             {t('m10ClosedReason', { السبب: follow.closedReason })}
           </p>
         ) : null}
+        {/*
+          DECISION 231 — a closed claim is not the end of it: the customer objects, the company
+          answers again a month later. Whoever may close may open it again, with a written
+          reason; the closure and its reason stay in the history.
+        */}
+        {closed && !claim.discard ? (
+          <div style={cfTightStackStyle} data-testid="claim-reopen">
+            <p style={cfQuietStyle}>{t('m10ReopenWhen')}</p>
+            {act('reopen', abilities.canClose)}
+          </div>
+        ) : null}
       </section>
 
       <div style={cfGridStyle}>
@@ -520,7 +541,7 @@ export function ClaimFollowRecord({
             <p style={cfLineStyle} data-testid="claim-company-reference">
               {t('m10CompanyRef')}
               {': '}
-              <bdi>{claim.insurerClaimReference}</bdi>
+              <Ltr>{claim.insurerClaimReference}</Ltr>
             </p>
           ) : null}
           {follow ? (
@@ -650,7 +671,13 @@ export function ClaimFollowRecord({
                 </Badge>
               </div>
               {decisionLine(d)}
-              {d.hasPaper ? (
+              {d.hasPaper && d.paperIsMedical && !abilities.canOpenMedical ? (
+                <p style={cfQuietStyle} data-claim-decision-paper-locked={d.id}>
+                  {t('m10PaperMedicalLocked', {
+                    الصلاحية: permissionNameAr('claim.medical-document.read'),
+                  })}
+                </p>
+              ) : d.hasPaper ? (
                 <div>
                   <Button
                     variant="secondary"
@@ -1008,6 +1035,36 @@ export function ClaimFollowRecord({
           />
         </section>
 
+        {reopenings.length > 0 ? (
+          <section style={cfCardStyle} data-testid="claim-reopenings">
+            <h3 style={cfHeadingStyle}>{t('m10SecReopenings')}</h3>
+            <ul style={cfListStyle}>
+              {reopenings.map((r, index) => (
+                <li key={index} style={cfTightStackStyle} data-claim-reopening>
+                  <span style={cfLineStyle}>
+                    {t('m10ReopenedLine', {
+                      بواسطة: r.reopenedByName ?? t('commonNameNotResolved'),
+                      الوقت: formatDateTime(r.reopenedAt, language),
+                      السبب: r.reason,
+                    })}
+                  </span>
+                  <span style={cfQuietStyle}>
+                    {r.closedWithoutTellingCustomer
+                      ? t('m10ReopenedWasClosedUntold', {
+                          السبب: r.closedReason ?? '',
+                        })
+                      : r.closedReason
+                        ? t('m10ReopenedWasClosedWith', {
+                            السبب: r.closedReason,
+                          })
+                        : t('m10ReopenedWasClosedPlain')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {changes.length > 0 ? (
           <section style={cfCardStyle} data-testid="claim-responsible-changes">
             <h3 style={cfHeadingStyle}>{t('m10SecResponsible')}</h3>
@@ -1235,6 +1292,23 @@ export function ClaimFollowRecord({
           hint: t('m10CompanyReasonHint'),
         })}
         {fileBox('m10DecisionPaper', false)}
+        {/* A decision paper may carry medical detail: marked here, it is opened only with the
+            medical code — exactly as a paper of the claim is (module 13 part 0 item 4). */}
+        {upload ? (
+          <>
+            <label style={cfCheckLabelStyle}>
+              <input
+                type="checkbox"
+                style={cfCheckStyle}
+                checked={medical}
+                onChange={(e) => setMedical(e.target.checked)}
+                data-testid="claim-field-decisionPaperIsMedical"
+              />
+              {t('m10PaperMedical')}
+            </label>
+            <p style={cfQuietStyle}>{t('m10PaperMedicalHint')}</p>
+          </>
+        ) : null}
         {panel === 'correct'
           ? area('correctionReason', 'm10CorrectionReason', { required: true })
           : null}
@@ -1265,7 +1339,7 @@ export function ClaimFollowRecord({
               onChange={(e) => set('channel')(e.target.value)}
               data-testid="claim-field-channel"
             >
-              {CLAIM_NOTICE_CHANNELS.map((c) => (
+              {CLAIM_NOTICE_CHANNELS_OFFERED.map((c) => (
                 <option key={c} value={c}>
                   {t(CHANNEL_KEY[c])}
                 </option>
@@ -1294,6 +1368,15 @@ export function ClaimFollowRecord({
           required: true,
           minLength: 10,
           hint: t('m10CloseUnreachedHint'),
+        })}
+      </>
+    ) : panel === 'reopen' ? (
+      <>
+        <Note tone="info">{t('m10ReopenNote')}</Note>
+        {area('reason', 'm10ReopenReason', {
+          required: true,
+          minLength: 10,
+          hint: t('m10ReopenReasonHint'),
         })}
       </>
     ) : panel === 'reassign' ? (

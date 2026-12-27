@@ -54,6 +54,15 @@ const PATHS = {
       <path d="M10 12h4" />
     </>
   ),
+  /** A customer who arrives from another broker or leaves to one — two arrows that pass. */
+  arrivals: (
+    <>
+      <path d="M4 8h14" />
+      <path d="m14 4 4 4-4 4" />
+      <path d="M20 16H6" />
+      <path d="m10 12-4 4 4 4" />
+    </>
+  ),
   /** A bank, and the accounts an office reconciles against one. */
   bank: (
     <>
@@ -183,6 +192,15 @@ const PATHS = {
       <path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </>
   ),
+  /** Contracts served until they end, after the licence stops — time that is running out. */
+  hourglass: (
+    <>
+      <path d="M6 3h12" />
+      <path d="M6 21h12" />
+      <path d="M7 3v3a5 5 0 0 0 10 0V3" />
+      <path d="M7 21v-3a5 5 0 0 1 10 0v3" />
+    </>
+  ),
   /** A queue somebody works through. */
   inbox: (
     <>
@@ -259,6 +277,13 @@ const PATHS = {
     </>
   ),
   /** Add the one thing this screen is for. */
+  /** Two brokers on one piece of business — two rings that overlap. */
+  partners: (
+    <>
+      <circle cx="9" cy="12" r="5" />
+      <circle cx="15" cy="12" r="5" />
+    </>
+  ),
   /** A book broken into its parts. */
   pie: (
     <>

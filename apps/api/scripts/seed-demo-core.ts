@@ -30,6 +30,7 @@ import {
   seedDemoClaimSettings,
   sendDemoClaimToCompany,
 } from './seed-demo-claims';
+import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
@@ -5408,6 +5409,11 @@ export async function seedOrganization(
       tally,
     );
   }
+
+  // MODULE 13 — customers moving between brokers and the co-brokerage agreements, LAST: it
+  // chooses among the customers and the policies in force written above. Its own file.
+  console.log('- customers moving between brokers, co-brokerage...');
+  await seedDemoBrokerRelations(app, orgId, actors, tally);
 
   return {
     orgId,

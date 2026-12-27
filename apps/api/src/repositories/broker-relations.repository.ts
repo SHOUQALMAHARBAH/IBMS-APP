@@ -1,0 +1,689 @@
+import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
+import { Injectable } from '@nestjs/common';
+import type {
+  BrokerArrivalCompanyAnswer,
+  LicenseWindDownArrangementKind,
+  Prisma,
+} from '@ibms/db';
+import { PrismaService } from '../prisma/prisma.service';
+import { storeUploadedFile } from './document.repository';
+import { INSURER_IDENTITY_SELECT } from './insurer-identity';
+
+type InsurerIdentityRow = Prisma.InsurerGetPayload<{
+  select: typeof INSURER_IDENTITY_SELECT;
+}>;
+
+export interface StoredFileInput {
+  fileName: string;
+  contentType: string;
+  bytes: Buffer;
+}
+
+/** One line of insurance: the platform's catalogue row, or the office's own addition. */
+export interface LineRef {
+  insuranceLineId: string | null;
+  officeInsuranceLineId: string | null;
+}
+
+const LINE_NAMES = {
+  insuranceLine: { select: { id: true, nameAr: true, nameEn: true } },
+  officeInsuranceLine: { select: { id: true, nameAr: true, nameEn: true } },
+} as const;
+
+const DOCUMENT_NAME = { select: { id: true, fileName: true } } as const;
+const CUSTOMER_NAME = {
+  select: { id: true, legalName: true, ownerUserId: true },
+} as const;
+
+const ARRIVAL_INCLUDE = {
+  customer: CUSTOMER_NAME,
+  insurer: { select: INSURER_IDENTITY_SELECT },
+  authorizationDocument: DOCUMENT_NAME,
+  lines: { include: LINE_NAMES },
+} satisfies Prisma.BrokerArrivalInclude;
+
+const HELD_INCLUDE = {
+  customer: CUSTOMER_NAME,
+  insurer: { select: INSURER_IDENTITY_SELECT },
+  ...LINE_NAMES,
+} satisfies Prisma.PolicyHeldThroughAnotherBrokerInclude;
+
+const DEPARTURE_INCLUDE = {
+  customer: CUSTOMER_NAME,
+  document: DOCUMENT_NAME,
+  lines: { include: LINE_NAMES },
+} satisfies Prisma.CustomerDepartureInclude;
+
+const APPOINTMENT_INCLUDE = {
+  customer: CUSTOMER_NAME,
+  document: DOCUMENT_NAME,
+  lines: { include: LINE_NAMES },
+} satisfies Prisma.SoleBrokerAppointmentInclude;
+
+const CO_BROKERAGE_INCLUDE = {
+  customer: CUSTOMER_NAME,
+  insurer: { select: INSURER_IDENTITY_SELECT },
+  customerConsentDocument: DOCUMENT_NAME,
+  insurerConsentDocument: DOCUMENT_NAME,
+  agreementDocument: DOCUMENT_NAME,
+} satisfies Prisma.CoBrokerageAgreementInclude;
+
+export type ArrivalRow = Prisma.BrokerArrivalGetPayload<{
+  include: typeof ARRIVAL_INCLUDE;
+}>;
+export type HeldPolicyRow = Prisma.PolicyHeldThroughAnotherBrokerGetPayload<{
+  include: typeof HELD_INCLUDE;
+}>;
+export type DepartureRow = Prisma.CustomerDepartureGetPayload<{
+  include: typeof DEPARTURE_INCLUDE;
+}>;
+export type AppointmentRow = Prisma.SoleBrokerAppointmentGetPayload<{
+  include: typeof APPOINTMENT_INCLUDE;
+}>;
+export type CoBrokerageRow = Prisma.CoBrokerageAgreementGetPayload<{
+  include: typeof CO_BROKERAGE_INCLUDE;
+}>;
+
+const WIND_DOWN_POLICY_SELECT = {
+  id: true,
+  policyNumber: true,
+  insuranceLine: true,
+  ...INSURANCE_LINE_NAME_INCLUDE,
+  expiryDate: true,
+  inceptionDate: true,
+  status: true,
+  customer: CUSTOMER_NAME,
+  insurer: { select: INSURER_IDENTITY_SELECT },
+  windDownArrangements: {
+    orderBy: { recordedAt: 'desc' },
+    take: 1,
+    include: { customerConsentDocument: DOCUMENT_NAME },
+  },
+} satisfies Prisma.PolicySelect;
+
+export type WindDownPolicyRow = Prisma.PolicyGetPayload<{
+  select: typeof WIND_DOWN_POLICY_SELECT;
+}>;
+
+/**
+ * MODULE 13 part 1 — the rows of a customer's move between brokers, of a co-brokerage agreement
+ * and of a licence wind-down.
+ *
+ * Every table read here is an ordinary tenant table of ONE office (owner decision 224/1): the
+ * tenant scope answers each query, and no method takes or returns another office's id.
+ */
+@Injectable()
+export class BrokerRelationsRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ─── What a record must name ─────────────────────────────────────────────────────────────
+
+  findCustomer(id: string) {
+    return this.prisma.client.customer.findUnique({
+      where: { id },
+      select: { id: true, legalName: true, ownerUserId: true },
+    });
+  }
+
+  async insurerExists(id: string): Promise<boolean> {
+    return (await this.prisma.client.insurer.count({ where: { id } })) === 1;
+  }
+
+  /**
+   * What a recording form chooses from: every line the office may name and every active
+   * company in its own list. Sent with the list itself, so the form needs no second permission
+   * to be filled — the routes that list lines and companies have readers of their own.
+   */
+  async choices(): Promise<{
+    lines: { id: string; nameAr: string; nameEn: string }[];
+    insurers: { id: string; identity: InsurerIdentityRow }[];
+  }> {
+    const names = { id: true, nameAr: true, nameEn: true } as const;
+    const [platform, office, insurers] = await Promise.all([
+      this.prisma.client.insuranceLine.findMany({
+        select: names,
+        orderBy: { nameAr: 'asc' },
+      }),
+      this.prisma.client.officeInsuranceLine.findMany({
+        select: names,
+        orderBy: { nameAr: 'asc' },
+      }),
+      this.prisma.client.insurer.findMany({
+        where: { isActive: true },
+        select: INSURER_IDENTITY_SELECT,
+        take: 500,
+      }),
+    ]);
+    return {
+      lines: [...platform, ...office],
+      insurers: insurers.map((row) => ({ id: row.id, identity: row })),
+    };
+  }
+
+  /** Which of the named lines exist — platform rows are everybody's, office rows this office's. */
+  async knownLines(ids: readonly string[]): Promise<Map<string, LineRef>> {
+    const [platform, office] = await Promise.all([
+      this.prisma.client.insuranceLine.findMany({
+        where: { id: { in: [...ids] } },
+        select: { id: true },
+      }),
+      this.prisma.client.officeInsuranceLine.findMany({
+        where: { id: { in: [...ids] } },
+        select: { id: true },
+      }),
+    ]);
+    const known = new Map<string, LineRef>();
+    for (const row of platform)
+      known.set(row.id, {
+        insuranceLineId: row.id,
+        officeInsuranceLineId: null,
+      });
+    for (const row of office)
+      known.set(row.id, {
+        insuranceLineId: null,
+        officeInsuranceLineId: row.id,
+      });
+    return known;
+  }
+
+  // ─── Item 1 — arrival ────────────────────────────────────────────────────────────────────
+
+  createArrival(input: {
+    customerId: string;
+    insurerId: string;
+    authorizationSignedOn: Date;
+    customerToldCompanyOn: Date | null;
+    lines: LineRef[];
+    file: StoredFileInput;
+    recordedByUserId: string;
+  }): Promise<ArrivalRow> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const stored = await storeUploadedFile(tx, {
+        category: 'BROKER_RELATIONSHIP_PAPER',
+        ...input.file,
+        uploadedByUserId: input.recordedByUserId,
+      });
+      return tx.brokerArrival.create({
+        data: {
+          customerId: input.customerId,
+          insurerId: input.insurerId,
+          authorizationSignedOn: input.authorizationSignedOn,
+          authorizationDocumentId: stored.id,
+          customerToldCompanyOn: input.customerToldCompanyOn,
+          recordedByUserId: input.recordedByUserId,
+          lines: { create: input.lines },
+        },
+        include: ARRIVAL_INCLUDE,
+      });
+    });
+  }
+
+  findArrival(id: string): Promise<ArrivalRow | null> {
+    return this.prisma.client.brokerArrival.findUnique({
+      where: { id },
+      include: ARRIVAL_INCLUDE,
+    });
+  }
+
+  updateArrivalCompany(
+    id: string,
+    data: {
+      customerToldCompanyOn?: Date;
+      companyAnswer?: BrokerArrivalCompanyAnswer;
+      companyAnsweredOn?: Date | null;
+      companyAnswerNote?: string | null;
+    },
+  ): Promise<ArrivalRow> {
+    return this.prisma.client.brokerArrival.update({
+      where: { id },
+      data,
+      include: ARRIVAL_INCLUDE,
+    });
+  }
+
+  listArrivals(customerId?: string): Promise<ArrivalRow[]> {
+    return this.prisma.client.brokerArrival.findMany({
+      where: customerId ? { customerId } : {},
+      include: ARRIVAL_INCLUDE,
+      orderBy: { recordedAt: 'desc' },
+      take: 500,
+    });
+  }
+
+  // ─── Item 2 — a policy held through another broker ───────────────────────────────────────
+
+  createHeldPolicy(input: {
+    customerId: string;
+    arrivalId: string | null;
+    insurerId: string;
+    line: LineRef;
+    policyNumber: string | null;
+    endsOn: Date;
+    recordedByUserId: string;
+  }): Promise<HeldPolicyRow> {
+    return this.prisma.client.policyHeldThroughAnotherBroker.create({
+      data: {
+        customerId: input.customerId,
+        arrivalId: input.arrivalId,
+        insurerId: input.insurerId,
+        ...input.line,
+        policyNumber: input.policyNumber,
+        endsOn: input.endsOn,
+        recordedByUserId: input.recordedByUserId,
+      },
+      include: HELD_INCLUDE,
+    });
+  }
+
+  listHeldPolicies(customerId?: string): Promise<HeldPolicyRow[]> {
+    return this.prisma.client.policyHeldThroughAnotherBroker.findMany({
+      where: customerId ? { customerId } : {},
+      include: HELD_INCLUDE,
+      orderBy: { endsOn: 'asc' },
+      take: 500,
+    });
+  }
+
+  /** Held policies ending on or before `windowEnd` that have no renewal opportunity yet. */
+  heldPoliciesDueForRenewal(windowEnd: Date, today: Date) {
+    return this.prisma.client.policyHeldThroughAnotherBroker.findMany({
+      where: {
+        renewalOpportunityId: null,
+        endsOn: { lte: windowEnd, gte: today },
+      },
+      select: { id: true, customerId: true },
+      orderBy: { endsOn: 'asc' },
+      take: 500,
+    });
+  }
+
+  /**
+   * Raise the renewal opportunity for one held policy — once. The opportunity is created and
+   * linked in ONE transaction, and the link is written only while the row still has none, so two
+   * sweeps cannot raise two.
+   */
+  raiseRenewalOpportunity(input: {
+    heldPolicyId: string;
+    customerId: string;
+    createdByUserId: string;
+    now: Date;
+  }): Promise<string | null> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const opportunity = await tx.opportunity.create({
+        data: {
+          customerId: input.customerId,
+          isRenewal: true,
+          createdByUserId: input.createdByUserId,
+        },
+        select: { id: true },
+      });
+      const linked = await tx.policyHeldThroughAnotherBroker.updateMany({
+        where: { id: input.heldPolicyId, renewalOpportunityId: null },
+        data: {
+          renewalOpportunityId: opportunity.id,
+          renewalRaisedAt: input.now,
+        },
+      });
+      if (linked.count === 1) return opportunity.id;
+      // Somebody else raised it between the read and this write: undo ours.
+      await tx.opportunity.delete({ where: { id: opportunity.id } });
+      return null;
+    });
+  }
+
+  // ─── Item 5 — departure ──────────────────────────────────────────────────────────────────
+
+  createDeparture(input: {
+    customerId: string;
+    leftOn: Date;
+    note: string | null;
+    lines: LineRef[];
+    file: StoredFileInput | null;
+    recordedByUserId: string;
+  }): Promise<DepartureRow> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const stored = input.file
+        ? await storeUploadedFile(tx, {
+            category: 'BROKER_RELATIONSHIP_PAPER',
+            ...input.file,
+            uploadedByUserId: input.recordedByUserId,
+          })
+        : null;
+      return tx.customerDeparture.create({
+        data: {
+          customerId: input.customerId,
+          leftOn: input.leftOn,
+          note: input.note,
+          documentId: stored?.id ?? null,
+          recordedByUserId: input.recordedByUserId,
+          lines: { create: input.lines },
+        },
+        include: DEPARTURE_INCLUDE,
+      });
+    });
+  }
+
+  listDepartures(customerId?: string): Promise<DepartureRow[]> {
+    return this.prisma.client.customerDeparture.findMany({
+      where: customerId ? { customerId } : {},
+      include: DEPARTURE_INCLUDE,
+      orderBy: { recordedAt: 'desc' },
+      take: 500,
+    });
+  }
+
+  /**
+   * The policies of these customers that are still in force, with the line each is on — what a
+   * departure goes on serving, and what «the end of the relationship» is measured from.
+   */
+  policiesInForce(customerIds: readonly string[]) {
+    return this.prisma.client.policy.findMany({
+      where: {
+        // An empty list matches nothing, which is the right answer for no customers.
+        customerId: { in: [...customerIds] },
+        status: { notIn: ['CANCELLED', 'EXPIRED'] },
+        discardedAt: null,
+      },
+      select: {
+        id: true,
+        customerId: true,
+        policyNumber: true,
+        insuranceLine: true,
+        ...INSURANCE_LINE_NAME_INCLUDE,
+        insuranceLineId: true,
+        officeInsuranceLineId: true,
+        expiryDate: true,
+      },
+      take: 2000,
+    });
+  }
+
+  /** Every (customer, line) a departure has named — what the renewal sweep leaves alone. */
+  async departedLines(customerIds: readonly string[]) {
+    if (customerIds.length === 0) return [];
+    const rows = await this.prisma.client.brokerRelationLine.findMany({
+      where: { departure: { customerId: { in: [...customerIds] } } },
+      select: {
+        insuranceLineId: true,
+        officeInsuranceLineId: true,
+        departure: { select: { customerId: true } },
+      },
+    });
+    return rows.map((row) => ({
+      customerId: row.departure!.customerId,
+      insuranceLineId: row.insuranceLineId,
+      officeInsuranceLineId: row.officeInsuranceLineId,
+    }));
+  }
+
+  // ─── Item 7 — the sole-broker appointment letter ─────────────────────────────────────────
+
+  createAppointment(input: {
+    customerId: string;
+    signedOn: Date;
+    validFrom: Date;
+    validTo: Date | null;
+    lines: LineRef[];
+    file: StoredFileInput;
+    recordedByUserId: string;
+  }): Promise<AppointmentRow> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const stored = await storeUploadedFile(tx, {
+        category: 'BROKER_RELATIONSHIP_PAPER',
+        ...input.file,
+        uploadedByUserId: input.recordedByUserId,
+      });
+      return tx.soleBrokerAppointment.create({
+        data: {
+          customerId: input.customerId,
+          signedOn: input.signedOn,
+          validFrom: input.validFrom,
+          validTo: input.validTo,
+          documentId: stored.id,
+          recordedByUserId: input.recordedByUserId,
+          lines: { create: input.lines },
+        },
+        include: APPOINTMENT_INCLUDE,
+      });
+    });
+  }
+
+  listAppointments(customerId?: string): Promise<AppointmentRow[]> {
+    return this.prisma.client.soleBrokerAppointment.findMany({
+      where: customerId ? { customerId } : {},
+      include: APPOINTMENT_INCLUDE,
+      orderBy: { recordedAt: 'desc' },
+      take: 500,
+    });
+  }
+
+  /** The customer a paper of this module belongs to, or null when it is no such paper. */
+  async customerOfMovePaper(
+    documentId: string,
+  ): Promise<{ customerId: string; ownerUserId: string; kind: string } | null> {
+    const [arrival, departure, appointment] = await Promise.all([
+      this.prisma.client.brokerArrival.findFirst({
+        where: { authorizationDocumentId: documentId },
+        select: { customer: CUSTOMER_NAME },
+      }),
+      this.prisma.client.customerDeparture.findFirst({
+        where: { documentId },
+        select: { customer: CUSTOMER_NAME },
+      }),
+      this.prisma.client.soleBrokerAppointment.findFirst({
+        where: { documentId },
+        select: { customer: CUSTOMER_NAME },
+      }),
+    ]);
+    const hit = arrival
+      ? { row: arrival, kind: 'BrokerArrival' }
+      : departure
+        ? { row: departure, kind: 'CustomerDeparture' }
+        : appointment
+          ? { row: appointment, kind: 'SoleBrokerAppointment' }
+          : null;
+    if (hit === null) return null;
+    return {
+      customerId: hit.row.customer.id,
+      ownerUserId: hit.row.customer.ownerUserId,
+      kind: hit.kind,
+    };
+  }
+
+  // ─── Item 8 — co-brokerage ───────────────────────────────────────────────────────────────
+
+  /**
+   * One paper of a co-brokerage case, stored BEFORE the agreement that will name it.
+   *
+   * ⚠️ One file per request is a premise of the upload exposure record
+   * (`multipart-upload-exposure.inventory.spec.ts`), and an agreement may arrive with three
+   * papers. So each paper is uploaded on its own and the agreement is then recorded naming them.
+   * A paper uploaded and never named stays stored, linked to nothing, and is served by no route.
+   */
+  storeCoBrokeragePaper(
+    file: StoredFileInput,
+    uploadedByUserId: string,
+  ): Promise<{ id: string; fileName: string }> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const stored = await storeUploadedFile(tx, {
+        category: 'CO_BROKERAGE_PAPER',
+        ...file,
+        uploadedByUserId,
+      });
+      return { id: stored.id, fileName: file.fileName };
+    });
+  }
+
+  /**
+   * Which of these ids are papers this person uploaded for a co-brokerage case and that no
+   * agreement names yet. Anything else — another category, another uploader, a paper already
+   * on an agreement — is simply not in the answer.
+   */
+  async unclaimedCoBrokeragePapers(
+    ids: string[],
+    uploadedByUserId: string,
+  ): Promise<Set<string>> {
+    if (ids.length === 0) return new Set();
+    const [documents, claimed] = await Promise.all([
+      this.prisma.client.document.findMany({
+        where: {
+          id: { in: ids },
+          category: 'CO_BROKERAGE_PAPER',
+          uploadedByUserId,
+        },
+        select: { id: true },
+      }),
+      this.prisma.client.coBrokerageAgreement.findMany({
+        where: {
+          OR: [
+            { customerConsentDocumentId: { in: ids } },
+            { insurerConsentDocumentId: { in: ids } },
+            { agreementDocumentId: { in: ids } },
+          ],
+        },
+        select: {
+          customerConsentDocumentId: true,
+          insurerConsentDocumentId: true,
+          agreementDocumentId: true,
+        },
+      }),
+    ]);
+    const taken = new Set(
+      claimed.flatMap((row) => [
+        row.customerConsentDocumentId,
+        row.insurerConsentDocumentId,
+        row.agreementDocumentId,
+      ]),
+    );
+    return new Set(documents.map((d) => d.id).filter((id) => !taken.has(id)));
+  }
+
+  createCoBrokerage(
+    data: Prisma.CoBrokerageAgreementUncheckedCreateInput,
+  ): Promise<CoBrokerageRow> {
+    return this.prisma.client.coBrokerageAgreement.create({
+      data,
+      include: CO_BROKERAGE_INCLUDE,
+    });
+  }
+
+  updateCoBrokerage(
+    id: string,
+    data: Prisma.CoBrokerageAgreementUncheckedUpdateInput,
+  ): Promise<CoBrokerageRow> {
+    return this.prisma.client.coBrokerageAgreement.update({
+      where: { id },
+      data,
+      include: CO_BROKERAGE_INCLUDE,
+    });
+  }
+
+  findCoBrokerage(id: string): Promise<CoBrokerageRow | null> {
+    return this.prisma.client.coBrokerageAgreement.findUnique({
+      where: { id },
+      include: CO_BROKERAGE_INCLUDE,
+    });
+  }
+
+  listCoBrokerage(customerId?: string): Promise<CoBrokerageRow[]> {
+    return this.prisma.client.coBrokerageAgreement.findMany({
+      where: customerId ? { customerId } : {},
+      include: CO_BROKERAGE_INCLUDE,
+      orderBy: { recordedAt: 'desc' },
+      take: 500,
+    });
+  }
+
+  findCoBrokerageByPaper(documentId: string): Promise<CoBrokerageRow | null> {
+    return this.prisma.client.coBrokerageAgreement.findFirst({
+      where: {
+        OR: [
+          { customerConsentDocumentId: documentId },
+          { insurerConsentDocumentId: documentId },
+          { agreementDocumentId: documentId },
+        ],
+      },
+      include: CO_BROKERAGE_INCLUDE,
+    });
+  }
+
+  // ─── Item 6 — the licence wind-down list ─────────────────────────────────────────────────
+
+  /**
+   * Contracts made BEFORE the act took effect and not yet ended on that day. Read from the
+   * policy's own dates; nothing is stamped on a policy.
+   */
+  policiesServedAfter(since: Date): Promise<WindDownPolicyRow[]> {
+    return this.prisma.client.policy.findMany({
+      where: {
+        discardedAt: null,
+        status: { notIn: ['CANCELLED', 'PLACEMENT_CONFIRMED'] },
+        createdAt: { lt: since },
+        OR: [{ expiryDate: null }, { expiryDate: { gte: since } }],
+      },
+      select: WIND_DOWN_POLICY_SELECT,
+      orderBy: { expiryDate: 'asc' },
+      take: 1000,
+    });
+  }
+
+  findPolicyForWindDown(id: string): Promise<WindDownPolicyRow | null> {
+    return this.prisma.client.policy.findUnique({
+      where: { id },
+      select: WIND_DOWN_POLICY_SELECT,
+    });
+  }
+
+  createWindDownArrangement(input: {
+    policyId: string;
+    kind: LicenseWindDownArrangementKind;
+    otherBrokerName: string | null;
+    otherBrokerLicenseNumber: string | null;
+    insurerToldOn: Date | null;
+    note: string | null;
+    file: StoredFileInput | null;
+    recordedByUserId: string;
+  }) {
+    return this.prisma.client.$transaction(async (tx) => {
+      const stored = input.file
+        ? await storeUploadedFile(tx, {
+            category: 'LICENSE_WIND_DOWN_CONSENT',
+            ...input.file,
+            uploadedByUserId: input.recordedByUserId,
+          })
+        : null;
+      return tx.licenseWindDownArrangement.create({
+        data: {
+          policyId: input.policyId,
+          kind: input.kind,
+          otherBrokerName: input.otherBrokerName,
+          otherBrokerLicenseNumber: input.otherBrokerLicenseNumber,
+          insurerToldOn: input.insurerToldOn,
+          note: input.note,
+          customerConsentDocumentId: stored?.id ?? null,
+          recordedByUserId: input.recordedByUserId,
+        },
+      });
+    });
+  }
+
+  async windDownConsentExists(documentId: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.licenseWindDownArrangement.count({
+        where: { customerConsentDocumentId: documentId },
+      })) > 0
+    );
+  }
+
+  // ─── People's names, for the views ───────────────────────────────────────────────────────
+
+  async userNames(ids: readonly string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.prisma.client.user.findMany({
+      where: { id: { in: unique } },
+      select: { id: true, fullName: true },
+    });
+    return new Map(rows.map((row) => [row.id, row.fullName]));
+  }
+}

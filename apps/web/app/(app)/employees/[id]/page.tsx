@@ -51,6 +51,7 @@ import {
   Th,
   Tr,
   Form,
+  Ltr,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { RecordPage } from '../../../../components/templates';
@@ -459,7 +460,7 @@ export default function EmployeeDetailPage() {
               </p>
             ) : null}
             <p>
-              {t('empdNationalIdLabel')} {employee.nationalId}
+              {t('empdNationalIdLabel')} <Ltr>{employee.nationalId}</Ltr>
             </p>
 
             {/*
@@ -536,7 +537,7 @@ export default function EmployeeDetailPage() {
               // second login for the same person is not a thing to attempt and then be refused.
               <p data-existing-account={employee.account.id}>
                 {t('empdLoginExists')}{' '}
-                <bdi dir="ltr">{employee.account.email}</bdi>
+                <Ltr>{employee.account.email}</Ltr>
               </p>
             ) : !canIssueLogin ? (
               <p

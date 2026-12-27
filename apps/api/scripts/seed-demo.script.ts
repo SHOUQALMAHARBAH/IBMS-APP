@@ -15,6 +15,7 @@
  * Run it with `npm run seed:demo -w api` and a `DEMO_PASSWORD` in the environment. It writes to
  * the DEV database through the real HTTP API, never to `.env.test`.
  */
+import { raiseDemoHeldPolicyRenewals } from './seed-demo-broker-relations';
 import { it } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -137,6 +138,15 @@ it(
           console.error(`\n!!! ${orgLabel} FAILED entirely: ${message}\n`);
           tally.errors.push(`[org:${orgSlug}] ${message}`);
         }
+      }
+
+      // Module 13 — the held-policy renewal sweep, once, so a policy held through another broker
+      // that ends inside the renewal window already shows its opportunity in the demo.
+      try {
+        await raiseDemoHeldPolicyRenewals(app);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        tally.errors.push(`[heldPolicyRenewals] ${message}`);
       }
 
       // Module 19 part 1 — the two demo insurance companies of the portal, their accounts, and

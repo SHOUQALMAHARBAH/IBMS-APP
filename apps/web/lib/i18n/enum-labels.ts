@@ -204,6 +204,12 @@ export const ENUM_LABEL = {
     /* MODULE 10 item 11 — a claim's uploaded papers, read through the claim's own routes. */
     CLAIM_PAPER: 'docCategoryClaimPaper',
     CLAIM_MEDICAL_PAPER: 'docCategoryClaimMedicalPaper',
+    /* MODULE 13 — the papers of a customer's relationship with a broker, of a co-brokerage
+       agreement, and the consent to hand a contract over after the licence stops. Each is read
+       through its own routes and is closed on the generic document register. */
+    BROKER_RELATIONSHIP_PAPER: 'docCategoryBrokerRelationshipPaper',
+    CO_BROKERAGE_PAPER: 'docCategoryCoBrokeragePaper',
+    LICENSE_WIND_DOWN_CONSENT: 'docCategoryLicenseWindDownConsent',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

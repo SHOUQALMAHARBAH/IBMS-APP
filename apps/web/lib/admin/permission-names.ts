@@ -381,6 +381,10 @@ export const PERMISSION_FAMILY_NAMES_BY_ENGINEER: Readonly<
   'insurer-agreement': 'اتفاقية شركة التأمين',
   'insurance-application': 'طلب التأمين',
   'cover-note': 'مذكرة التغطية',
+  // MODULE 13 (2026-12-27) — three more, each the heading of its own screen; register §٦٣.
+  'broker-move': 'تنقّل العملاء بين الوسطاء',
+  'co-brokerage': 'الوساطة المشتركة',
+  'license.wind-down': 'العقود بعد وقف الترخيص',
 };
 
 export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
@@ -474,6 +478,14 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'claim.medical-document.read': 'يفتح التقرير الطبي المرفق بالمطالبة',
   'claim.required-papers.manage': 'يعدّل قائمة الأوراق المطلوبة للمطالبة',
   'claim.adjuster.record': 'يسجّل مسوّي الخسائر على المطالبة',
+  // MODULE 13 (2026-12-27) — six codes for customers moving between brokers, co-brokerage and
+  // the contracts served after the licence stops; the engineer's words, §٦٣.
+  'broker-move.read': 'يقرأ سجلّات تنقّل العملاء بين الوسطاء',
+  'broker-move.manage': 'يسجّل قدوم عميل من وسيط آخر أو مغادرته',
+  'co-brokerage.read': 'يقرأ اتفاقيات الوساطة المشتركة',
+  'co-brokerage.manage': 'يسجّل اتفاقية وساطة مشتركة ويكمل شروطها',
+  'license.wind-down.read': 'يقرأ العقود المخدومة بعد وقف الترخيص',
+  'license.wind-down.manage': 'يسجّل من يتابع العقد بعد وقف الترخيص',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

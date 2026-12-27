@@ -325,6 +325,16 @@ describe('decision 131 — what the notification says a code controls', () => {
       // refused each of them BY NAME until its controller was listed here, which is the guard
       // doing exactly what its message says: a declared route proven by nothing is a guess.
       ['commission', ['commission', 'commission.controller.ts']],
+      // 2026-12-27 — module 13's three controllers, one prefix each.
+      ['broker-moves', ['broker-relations', 'broker-move.controller.ts']],
+      [
+        'co-brokerage-agreements',
+        ['broker-relations', 'co-brokerage.controller.ts'],
+      ],
+      [
+        'license-wind-down',
+        ['broker-relations', 'license-wind-down.controller.ts'],
+      ],
       ['retention-schedule', ['pdpl', 'retention-schedule.controller.ts']],
       /*
        * 🔴 OWNER DECISION 189 — the consent text's own controller, added in the same commit as its

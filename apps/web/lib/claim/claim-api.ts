@@ -308,11 +308,13 @@ export function notifyClaim(input: NotifyClaimInput): Promise<Claim> {
   return apiPost('/claims', input);
 }
 
-/** Process 27 — run the insurer non-response follow-up sweep now (otherwise
- * nightly). Returns counts only. */
-export function runClaimFollowUpSweep(): Promise<ClaimFollowUpScanResult> {
-  return apiPost('/claims/follow-up-sweep', {});
-}
+/*
+ * `runClaimFollowUpSweep` is gone with its button (module 13 part 0 item 5): the alert the
+ * sweep raises is shown on no screen since decision 229 answer 12. The api's sweep route stays for
+ * the nightly job and is declared in `unreachable-routes.py` as a route with no button — and
+ * ⚠️ its path is not spelled here, because that gate reads this file and would count a comment
+ * as a caller.
+ */
 
 /*
  * ⛔ NO HELPER FOR `POST /claims/:id/follow-up-alerts/:alertId/resolve`, on purpose. Owner
@@ -346,6 +348,14 @@ export const CLAIM_NOTICE_CHANNELS = [
 ] as const;
 export type ClaimNoticeChannel = (typeof CLAIM_NOTICE_CHANNELS)[number];
 
+/**
+ * The means a reader is OFFERED. WhatsApp is not an approved means of telling a customer
+ * (owner decision 132), so it is in the type — a notice recorded before the refusal still has
+ * a label — and in no choice; the api refuses it by name.
+ */
+export const CLAIM_NOTICE_CHANNELS_OFFERED: readonly ClaimNoticeChannel[] =
+  CLAIM_NOTICE_CHANNELS.filter((c) => c !== 'WHATSAPP');
+
 export const CLAIM_LINE_FAMILIES = [
   'motor',
   'property',
@@ -372,11 +382,21 @@ export interface ClaimDecision {
   companyReason: string | null;
   hasPaper: boolean;
   paperFileName: string | null;
+  /** Marked medical when uploaded; absent on a payload older than the field. */
+  paperIsMedical?: boolean;
   inForce: boolean;
   correctsDecisionId: string | null;
   correctionReason: string | null;
   recordedByName: string | null;
   recordedAt: string;
+}
+
+export interface ClaimReopening {
+  reason: string;
+  closedReason: string | null;
+  closedWithoutTellingCustomer: boolean;
+  reopenedByName: string | null;
+  reopenedAt: string;
 }
 
 export interface ClaimNotice {
@@ -424,6 +444,8 @@ export interface ClaimFollowFacts {
   closedReason: string | null;
   /** Decision 229 answer 5 — closed with a written reason; the customer could not be reached. */
   closedWithoutTellingCustomer?: boolean;
+  /** Decision 231 — each reopening, with the closure it undid. */
+  reopenings?: ClaimReopening[];
   nextStep: ClaimNextStep | null;
 }
 
@@ -549,6 +571,8 @@ export interface RecordClaimDecisionInput {
   companyReason?: string;
   correctsDecisionId?: string;
   correctionReason?: string;
+  /** The company's paper carries medical detail. */
+  paperIsMedical?: boolean;
 }
 
 /** The company's decision as it arrived; `file` is its paper, when there is one. */
@@ -567,6 +591,7 @@ export function recordClaimDecision(
   if (input.correctionReason)
     form.append('correctionReason', input.correctionReason);
   if (file) form.append('file', file);
+  if (file && input.paperIsMedical) form.append('paperIsMedical', 'true');
   return apiPostFormData(
     `/claims/${encodeURIComponent(claimId)}/company-decisions`,
     form,
@@ -617,6 +642,14 @@ export function closeClaim(
   input: { reason?: string; customerNotReached?: boolean } = {},
 ): Promise<Claim> {
   return apiPost(`/claims/${encodeURIComponent(claimId)}/closure`, input);
+}
+
+/** Decision 231 — a closed claim is opened again with a written reason. */
+export function reopenClaim(
+  claimId: string,
+  input: { reason: string },
+): Promise<Claim> {
+  return apiPost(`/claims/${encodeURIComponent(claimId)}/reopening`, input);
 }
 
 // ─── The office's own claim settings ─────────────────────────────────────────────────────────
