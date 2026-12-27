@@ -7,6 +7,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate } from '../../../lib/i18n/format';
+import { lineDisplayName } from '../../../lib/i18n/names';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
@@ -232,7 +233,7 @@ export default function LicenseWindDownPage() {
             <div style={cfRowStyle}>
               <h3 style={cfHeadingStyle}>
                 <Link href={`/policies/${c.policyId}`}>
-                  <bdi>{c.insuranceLine}</bdi>
+                  <bdi>{lineDisplayName(c, language)}</bdi>
                 </Link>
                 {c.policyNumber ? (
                   <>
@@ -403,7 +404,7 @@ export default function LicenseWindDownPage() {
             <p style={cfLineStyle}>
               <bdi>{target.customer.name}</bdi>
               {' — '}
-              <bdi>{target.insuranceLine}</bdi>
+              <bdi>{lineDisplayName(target, language)}</bdi>
             </p>
             <Note tone="info">{t('m13WdWarnsOnly')}</Note>
             <Field label={t('m13WdKind')} name="kind" required>

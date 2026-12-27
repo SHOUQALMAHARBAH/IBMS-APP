@@ -344,13 +344,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/broker-moves',
-        icon: 'users',
+        icon: 'arrivals',
         labelKey: 'navBrokerMoves',
         permissions: ['broker-move.read', 'broker-move.manage'],
       },
       {
         href: '/co-brokerage',
-        icon: 'file',
+        icon: 'partners',
         labelKey: 'navCoBrokerage',
         permissions: ['co-brokerage.read', 'co-brokerage.manage'],
       },
@@ -764,7 +764,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/license-wind-down',
-        icon: 'certificate',
+        icon: 'hourglass',
         labelKey: 'navLicenseWindDown',
         permissions: ['license.wind-down.read', 'license.wind-down.manage'],
       },

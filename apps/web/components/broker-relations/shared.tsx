@@ -9,6 +9,7 @@ import type {
   BrokerLine,
   BrokerPaper,
 } from '../../lib/broker-relations/broker-relations-api';
+import { legalDisplayName } from '../../lib/i18n/names';
 import { Button, Field, Select } from '../ui';
 import { FileChoice } from '../ui/FileChoice';
 
@@ -20,9 +21,8 @@ export function insurerName(
   insurer: BrokerInsurerName,
   language: 'AR' | 'EN',
 ): string {
-  return language === 'AR'
-    ? insurer.legalNameAr?.trim() || insurer.legalName
-    : insurer.legalName || insurer.legalNameAr || '';
+  // The one function every screen names a company through.
+  return legalDisplayName(insurer, language);
 }
 
 export function lineName(line: BrokerLine, language: 'AR' | 'EN'): string {

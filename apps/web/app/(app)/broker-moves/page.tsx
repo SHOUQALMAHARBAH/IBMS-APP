@@ -8,6 +8,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate } from '../../../lib/i18n/format';
+import { lineDisplayName } from '../../../lib/i18n/names';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
@@ -322,7 +323,7 @@ export default function BrokerMovesPage() {
                   {v.ownPoliciesInForce.map((p) => (
                     <li key={p.id} style={cfLineStyle}>
                       <Link href={`/policies/${p.id}`}>
-                        <bdi>{p.insuranceLine}</bdi>
+                        <bdi>{lineDisplayName(p, language)}</bdi>
                       </Link>
                       {p.policyNumber ? (
                         <>
@@ -428,7 +429,7 @@ export default function BrokerMovesPage() {
                 {row.servedPolicies.map((p) => (
                   <li key={p.id} style={cfQuietStyle}>
                     <Link href={`/policies/${p.id}`}>
-                      <bdi>{p.insuranceLine}</bdi>
+                      <bdi>{lineDisplayName(p, language)}</bdi>
                     </Link>
                     {' — '}
                     {t('m13ServedUntil', { التاريخ: date(p.expiryDate) })}

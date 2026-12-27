@@ -1,3 +1,4 @@
+import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { Injectable } from '@nestjs/common';
 import type {
   BrokerArrivalCompanyAnswer,
@@ -87,6 +88,7 @@ const WIND_DOWN_POLICY_SELECT = {
   id: true,
   policyNumber: true,
   insuranceLine: true,
+  ...INSURANCE_LINE_NAME_INCLUDE,
   expiryDate: true,
   inceptionDate: true,
   status: true,
@@ -387,6 +389,7 @@ export class BrokerRelationsRepository {
         customerId: true,
         policyNumber: true,
         insuranceLine: true,
+        ...INSURANCE_LINE_NAME_INCLUDE,
         insuranceLineId: true,
         officeInsuranceLineId: true,
         expiryDate: true,

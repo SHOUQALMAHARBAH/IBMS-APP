@@ -1,3 +1,4 @@
+import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import {
   Injectable,
   Logger,
@@ -314,6 +315,8 @@ export class BrokerRelationsService {
           id: p.id,
           policyNumber: p.policyNumber,
           insuranceLine: p.insuranceLine,
+          // The stored word is English: the Arabic screen is sent the line's Arabic name.
+          insuranceLineAr: insuranceLineNameAr(p),
           expiryDate: dayOrNull(p.expiryDate),
         })),
         /**
@@ -381,6 +384,8 @@ export class BrokerRelationsService {
         id: p.id,
         policyNumber: p.policyNumber,
         insuranceLine: p.insuranceLine,
+        // The stored word is English: the Arabic screen is sent the line's Arabic name.
+        insuranceLineAr: insuranceLineNameAr(p),
         expiryDate: dayOrNull(p.expiryDate),
       })),
       renewalLeadDays: HELD_POLICY_RENEWAL_LEAD_DAYS,
@@ -1195,6 +1200,8 @@ export class BrokerRelationsService {
       policyId: policy.id,
       policyNumber: policy.policyNumber,
       insuranceLine: policy.insuranceLine,
+      // The stored word is English: the Arabic screen is sent the line's Arabic name.
+      insuranceLineAr: insuranceLineNameAr(policy),
       customer: { id: policy.customer.id, name: policy.customer.legalName },
       insurer: { id: policy.insurer.id, ...insurerNamePair(policy.insurer) },
       policyEndsOn: dayOrNull(policy.expiryDate),

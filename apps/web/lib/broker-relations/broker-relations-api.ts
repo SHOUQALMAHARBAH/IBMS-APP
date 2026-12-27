@@ -84,6 +84,8 @@ export interface ServedPolicy {
   id: string;
   policyNumber: string | null;
   insuranceLine: string;
+  /** The line's Arabic name; null when none is known and the stored word is shown. */
+  insuranceLineAr?: string | null;
   expiryDate: string | null;
 }
 
@@ -405,6 +407,8 @@ export interface WindDownContract {
   policyId: string;
   policyNumber: string | null;
   insuranceLine: string;
+  /** The line's Arabic name; null when none is known and the stored word is shown. */
+  insuranceLineAr?: string | null;
   customer: BrokerCustomerRef;
   insurer: BrokerInsurerName;
   policyEndsOn: string | null;

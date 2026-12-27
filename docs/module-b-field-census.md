@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 516 |
-| distinct fields | 357 |
-| decided `pick-list ✓` (done) | 94 |
+| text controls on screens | 535 |
+| distinct fields | 373 |
+| decided `pick-list ✓` (done) | 99 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 261 |
+| decided `free text` | 272 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -187,6 +187,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `insLinkPickLabel` | pick-list ✓ | components/insurer/InsurerCompanyLink | already a pick-list, fed from data |
 | `insSearchLabel` | free text | /insurers | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `insUnlinkReasonLabel` | free text | components/insurer/InsurerCompanyLink | the office's own written reason for unlinking an insurer record from a registered company (module 19 part 1, what was left). At least ten characters; free by nature — it is kept in the audit row beside the act and no list of reasons exists. |
+| `insurerId` | pick-list ✓ | components/broker-relations/shared | already a pick-list, fed from data |
 | `ipPeriodOptionalLabel` | free text | /employee-performance · /insurer-performance | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `kbBodyArLabel` | free text | /knowledge-base | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `kbBodyEn` | free text | /knowledge-base | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -213,6 +214,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `lineAdminCategory` | pick-list ✓ | components/admin/InsuranceLineControls | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `lineAdminNameAr` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `lineAdminNameEn` | free text | components/admin/InsuranceLineControls | a person's or a company's own name — the thing a register exists to record, and no list contains it |
+| `lineId` | pick-list ✓ | components/broker-relations/shared | already a pick-list, fed from data |
+| `lineIds` | pick-list ✓ | components/broker-relations/shared | already a pick-list, fed from data |
 | `m10ApprovedAmount` | free text | components/claim/ClaimFollowRecord | the amount the COMPANY approved, in dinars to three places — a figure copied off the company's own paper; no list can hold it. |
 | `m10DecisionKind` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list, fed from data |
 | `m10HoFrom` | pick-list ✓ | /settings/claims | already a pick-list, fed from data |
@@ -227,6 +230,19 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m10StaleLabel` | free text | /settings/claims | the office's own number of days after which a claim reads «راكد» (decision 188) — a number box; no figure is offered because the office owns it. |
 | `m10ToldAt` | free text | components/claim/ClaimFollowRecord | the date AND TIME the customer was told (a `datetime-local` box, which this census reads as text); the stamp of decision 43's «يُختم تبليغ العميل بوقته». |
 | `m10ToldChannel` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list, fed from data |
+| `m13CoSubject` | free text | /co-brokerage | what a co-brokerage CASE is about and each broker's duties in it, as the two offices word them — prose by nature. |
+| `m13CompanyAnswer` | pick-list ✓ | /broker-moves | already a pick-list, fed from data |
+| `m13CompanyAnswerNote` | free text | /broker-moves | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
+| `m13CondWhyMissing` | free text | /co-brokerage | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
+| `m13DepartureNote` | free text | /broker-moves | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
+| `m13Duties` | free text | /co-brokerage | what a co-brokerage CASE is about and each broker's duties in it, as the two offices word them — prose by nature. |
+| `m13LicenceNumber` | free text | /co-brokerage · /license-wind-down | ANOTHER broker's name and licence number, typed off his own licence. ⛔ Not a pick-list: no data moves between two offices inside the system (owner decision 224/1), so the other broker is never chosen from a list of offices — and the register of licensed brokers is the Central Bank's, which this system does not hold. |
+| `m13OtherBrokerName` | free text | /co-brokerage · /license-wind-down | ANOTHER broker's name and licence number, typed off his own licence. ⛔ Not a pick-list: no data moves between two offices inside the system (owner decision 224/1), so the other broker is never chosen from a list of offices — and the register of licensed brokers is the Central Bank's, which this system does not hold. |
+| `m13OurShare` | free text | /co-brokerage | the two halves of a co-brokerage split, a percentage each as the agreement states it; stored and computed by nothing until part 2. |
+| `m13PolicyNumberElsewhere` | free text | /broker-moves | the number of a policy issued through ANOTHER broker — an identifier minted by the company, with no format this system knows (the same ruling as decision 219's product reference). |
+| `m13TheirShare` | free text | /co-brokerage | the two halves of a co-brokerage split, a percentage each as the agreement states it; stored and computed by nothing until part 2. |
+| `m13WdKind` | pick-list ✓ | /license-wind-down | already a pick-list, fed from data |
+| `m13WdNote` | free text | /license-wind-down | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
 | `m19CoApRefuseReason` | free text | components/gate/CompanyApplicationPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
 | `m19CoAskKind` | pick-list ✓ | components/gate/CompanyQuestionsPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |

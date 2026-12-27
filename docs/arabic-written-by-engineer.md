@@ -4333,7 +4333,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `BROKER_MOVE_NEW_OFFICE_LETTER_NOT_ACCEPTED` (`drBrokerMoveNewOfficeLetter`) | **«كتابٌ من المكتب الجديد لا يُقبل تفويضاً. العميل نفسه يبلّغ الشركة بتفويضٍ خطّي موقّع منه، فارفع ذلك التفويض.»** |
 | `BROKER_MOVE_AUTHORIZATION_FILE_REQUIRED` (`drBrokerMoveAuthorizationFile`) | **«أرفق التفويض الخطّي الذي وقّعه العميل. بلا الملف الموقّع لا يُسجَّل القدوم.»** |
 | `BROKER_MOVE_LETTER_FILE_REQUIRED` (`drBrokerMoveLetterFile`) | **«أرفق كتاب التعيين الذي وقّعه العميل. الكتاب يُحفظ كما هو ولا يُنشأ هنا.»** |
-| `BROKER_MOVE_FILE_TOO_LARGE` (`drBrokerMoveFileTooLarge`) | **«الملف أكبر من ٢ ميغابايت، وهو أقصى حجم لورقة محفوظة. صغّره ثم ارفعه.»** |
+| `BROKER_MOVE_FILE_TOO_LARGE` (`drBrokerMoveFileTooLarge`) | **«الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. صغّره ثم ارفعه.»** |
 | `BROKER_MOVE_FILE_NOT_PDF_OR_IMAGE` (`drBrokerMoveFileKind`) | **«الورقة يجب أن تكون ملف PDF أو صورة (PNG أو JPEG). الملف يُقرأ بمحتواه لا باسمه.»** |
 | `BROKER_MOVE_LINE_UNKNOWN` (`drBrokerMoveLineUnknown`) | **«أحد أنواع التأمين المختارة ليس في قائمة مكتبك. اختر من القائمة.»** |
 | `BROKER_MOVE_INSURER_UNKNOWN` (`drBrokerMoveInsurerUnknown`) | **«شركة التأمين المختارة ليست في قائمة مكتبك. اختر من القائمة.»** |

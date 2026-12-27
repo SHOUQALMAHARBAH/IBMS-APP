@@ -1055,6 +1055,44 @@ _free(
     "note",
 )
 
+# MODULE 13 PART 1 — customers moving between brokers, co-brokerage, the wind-down, 2026-12-27.
+# The KNOWN sets here (the customer, the company, the lines, the company's answer, who follows a
+# contract) were built as pick-lists from the start; what arrives is what a person types.
+_free(
+    "a written NOTE or REASON, free by nature: what the company answered about an arrival, why a "
+    "customer left, why a co-brokerage condition is missing (at least ten characters), and a note "
+    "on a wind-down arrangement. No list can hold a reason.",
+    "m13CompanyAnswerNote",
+    "m13DepartureNote",
+    "m13CondWhyMissing",
+    "m13WdNote",
+)
+_free(
+    "what a co-brokerage CASE is about and each broker's duties in it, as the two offices word "
+    "them — prose by nature.",
+    "m13CoSubject",
+    "m13Duties",
+)
+_free(
+    "ANOTHER broker's name and licence number, typed off his own licence. ⛔ Not a pick-list: no "
+    "data moves between two offices inside the system (owner decision 224/1), so the other "
+    "broker is never chosen from a list of offices — and the register of licensed brokers is the "
+    "Central Bank's, which this system does not hold.",
+    "m13OtherBrokerName",
+    "m13LicenceNumber",
+)
+_free(
+    "the number of a policy issued through ANOTHER broker — an identifier minted by the company, "
+    "with no format this system knows (the same ruling as decision 219's product reference).",
+    "m13PolicyNumberElsewhere",
+)
+_free(
+    "the two halves of a co-brokerage split, a percentage each as the agreement states it; "
+    "stored and computed by nothing until part 2.",
+    "m13OurShare",
+    "m13TheirShare",
+)
+
 
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""

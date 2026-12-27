@@ -1137,7 +1137,7 @@ export const ERRORS = {
     drBrokerMoveLetterFile:
       'أرفق كتاب التعيين الذي وقّعه العميل. الكتاب يُحفظ كما هو ولا يُنشأ هنا.',
     drBrokerMoveFileTooLarge:
-      'الملف أكبر من ٢ ميغابايت، وهو أقصى حجم لورقة محفوظة. صغّره ثم ارفعه.',
+      'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. صغّره ثم ارفعه.',
     drBrokerMoveFileKind:
       'الورقة يجب أن تكون ملف PDF أو صورة (PNG أو JPEG). الملف يُقرأ بمحتواه لا باسمه.',
     drBrokerMoveLineUnknown:

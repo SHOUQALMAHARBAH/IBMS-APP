@@ -294,7 +294,9 @@ say "asserting the structure"
 #   fictional demo companies' seeded roles do, and those are written by the DEMO seeder, so on
 #   this database (the base seed alone) nobody holds one.
 #   ⚠️ 256 → 262 ON 2026-12-25 (MODULE 10): six codes for following a claim, demo offices only.
-check "permission codes seeded" 262 \
+#   ⚠️ 262 → 268 ON 2026-12-27 (MODULE 13): six codes — broker-move, co-brokerage and
+#      license.wind-down, read and manage — demo offices only.
+check "permission codes seeded" 268 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
