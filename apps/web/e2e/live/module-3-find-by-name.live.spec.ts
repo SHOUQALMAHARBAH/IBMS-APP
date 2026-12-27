@@ -10,7 +10,12 @@
  */
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import {
+  liveNationalNumber,
+  liveStackReason,
+  settleLive,
+  signInLive,
+} from '../support/live';
 import { pickByName } from '../support/pick';
 
 function word(): string {
@@ -47,7 +52,7 @@ async function registerPerson(page: Page, documentName?: string) {
   await page.locator('#cust-given-name').fill('ليان');
   await page.locator('#cust-family-name').fill(word());
   await page.locator('#cust-date-of-birth').fill('1984-09-17');
-  await page.locator('#cust-national-id').fill('9841012345');
+  await page.locator('#cust-national-id').fill(liveNationalNumber());
   await page.locator('#cust-phone').fill('+962790000055');
   await page.locator('#cust-email').fill(`f-${Date.now()}@example.test`);
   await pickCountry(page, 'cust-nationality-picker', 'الأردن');
@@ -109,7 +114,7 @@ test.describe('live — module 3, found by name', () => {
       .selectOption({ value: 'beneficiary_life' });
     await pickCountry(page, 'insured-nationality', 'الأردن');
     await form.locator('[name="dateOfBirth"]').first().fill('1990-01-05');
-    await form.locator('[name="nationalId"]').fill('9901012345');
+    await form.locator('[name="nationalId"]').fill(liveNationalNumber());
     await form.getByTestId('insured-save').click();
     await expect(form).toBeHidden({ timeout: 30_000 });
 

@@ -10,6 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   LIVE_API_URL,
   liveAccessToken,
+  liveNationalNumber,
   liveStackReason,
   signInLive,
 } from '../support/live';
@@ -43,7 +44,7 @@ test.describe('live — an individual is asked their own questions', () => {
       customerType: 'INDIVIDUAL',
       givenName: 'رنا',
       familyName: `تجربة ${Date.now()}`,
-      nationalId: '9900112233',
+      nationalId: liveNationalNumber(),
       contactPhone: '+962790001122',
       contactEmail: 'rana.trial@example.test',
       languagePreference: 'AR',

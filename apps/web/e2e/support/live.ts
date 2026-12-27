@@ -754,6 +754,12 @@ export async function signInLive(
  * ⛔ Not `waitForTimeout`: a sleep that is long enough today is a flake on a busier machine, and
  * one that is too short fails as a missing element.
  */
+/** Ten digits no other run used: a second customer of the office with the same national number is
+ * refused (decision 234, question 1), and this database is walked more than once. */
+export function liveNationalNumber(): string {
+  return `9${String(Date.now()).slice(-6)}${100 + Math.floor(Math.random() * 900)}`;
+}
+
 export async function settleLive(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await expect(page.locator('[data-skeleton], [aria-busy="true"]')).toHaveCount(0, {
