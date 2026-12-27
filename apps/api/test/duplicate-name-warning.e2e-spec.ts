@@ -6,6 +6,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * LAYER 1's RECORD, asserted on the ROW and not on the response.
@@ -123,7 +124,7 @@ describe('Duplicate-name warning (e2e) — the answer is on the record, not just
       customerType: 'INDIVIDUAL',
       givenName: given,
       familyName: family,
-      nationalId: `99${id}`.slice(0, 12),
+      nationalId: nationalNumber(),
       nationality: 'JO',
       dateOfBirth: '1990-01-01',
       contactPhone: '+962790000000',
@@ -181,7 +182,7 @@ describe('Duplicate-name warning (e2e) — the answer is on the record, not just
       .set(bearer(sales.accessToken))
       .send({
         ...createBody,
-        nationalId: `88${id}`.slice(0, 12),
+        nationalId: nationalNumber(),
         contactEmail: `dup2-${id}@example.test`,
         duplicateNameSamePerson: false,
         duplicateNameMatchCount: check.matches.length,
@@ -355,7 +356,7 @@ describe('Duplicate-prevention indexes (e2e) — a 409 that names the right thin
     const ubo = {
       givenName: `Layla${id}`,
       familyName: `Haddad${id}`,
-      nationalId: `77${id}`.slice(0, 12),
+      nationalId: nationalNumber(),
       nationality: 'JO',
       dateOfBirth: '1985-05-05',
       ownershipPercent: 40,
@@ -372,7 +373,7 @@ describe('Duplicate-prevention indexes (e2e) — a 409 that names the right thin
     const refused = await request(app.getHttpServer())
       .post(`/customers/${customerId}/ubos`)
       .set(bearer(sales.accessToken))
-      .send({ ...ubo, nationalId: `66${id}`.slice(0, 12) })
+      .send({ ...ubo, nationalId: nationalNumber() })
       .expect(409);
     expect((refused.body as { message: string }).message).toContain(
       'beneficial owner',

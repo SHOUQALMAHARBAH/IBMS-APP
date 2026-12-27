@@ -8,6 +8,7 @@ import { seededPermissionsFor } from './fixtures/authenticated-user';
 import { ALL_OWNERS_READ_CODES } from '../src/common/rbac-visibility.util';
 import { CUSTOMER_NATIONAL_ID_REVEAL } from '../src/modules/customer/customer.service';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * Every code the unit-test fixture claims to model, which is what this guard can
@@ -176,7 +177,7 @@ describe('cross-owner visibility is a permission, not a role name', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'Cross',
         familyName: `Owner ${tag}`,
-        nationalId: '9901019999',
+        nationalId: nationalNumber('9999'),
         contactPhone: '+962-7-9000-0001',
         contactEmail: `cross-owner-${tag}@example.test`,
         languagePreference: 'AR',
@@ -229,7 +230,7 @@ describe('cross-owner visibility is a permission, not a role name', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'Listed',
         familyName: `Owner ${tag}`,
-        nationalId: '9901019998',
+        nationalId: nationalNumber('9998'),
         contactPhone: '+962-7-9000-0002',
         contactEmail: `listed-owner-${tag}@example.test`,
         languagePreference: 'AR',

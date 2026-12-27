@@ -40,6 +40,7 @@ import {
 } from '../../lib/insurer/insurance-line-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ActForm, DateInput } from '../../components/ui';
+import { Select } from '../ui/Select';
 
 const STATUSES: CbjApprovalStatus[] = ['CURRENT', 'SUSPENDED', 'CANCELLED'];
 
@@ -224,7 +225,7 @@ export function CbjApprovalPanel({
         >
           <label>
             {t('cbjApprovalStatusLabel')}
-            <select
+            <Select
               aria-label={t('cbjApprovalStatusLabel')}
               name="status"
               required
@@ -237,7 +238,7 @@ export function CbjApprovalPanel({
                   {t(ENUM_LABEL.CbjApprovalStatus[s])}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             {t('cbjApprovalDateLabel')}
@@ -293,7 +294,7 @@ export function CbjApprovalPanel({
                 {/* A SELECT over the managed catalogue, never free text: a branch IS a catalogue
                     row, and `isStandard` decides which id the api is given because the two
                     catalogues are addressed by different fields. */}
-                <select
+                <Select
                   aria-label={t('cbjApprovalAddBranchLabel')}
                   name="branchLineId"
                   required
@@ -308,7 +309,7 @@ export function CbjApprovalPanel({
                         t(ENUM_LABEL.InsuranceLineCategory[line.category])}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </ActForm>
           ) : null}

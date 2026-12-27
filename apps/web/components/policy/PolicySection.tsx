@@ -61,6 +61,7 @@ import {
   checkRowValueStyle,
   issuanceRowNameStyle,
 } from './policy-check.styles';
+import { Select } from '../ui/Select';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -173,7 +174,7 @@ function DocumentRowsEditor({
             margin: '0.3rem 0',
           }}
         >
-          <select
+          <Select
             aria-label={t('policyDocCategoryAria', { n: i + 1 })}
             value={row.category}
             onChange={(e) => update(i, { category: e.target.value as DocumentCategory })}
@@ -183,8 +184,8 @@ function DocumentRowsEditor({
                 {t(ENUM_LABEL.DocumentCategory[c])}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             aria-label={t('policyDocClassificationAria', { n: i + 1 })}
             value={row.classification}
             onChange={(e) =>
@@ -196,7 +197,7 @@ function DocumentRowsEditor({
                 {t(ENUM_LABEL.DataClassification[c])}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             aria-label={t('policyDocFileNameAria', { n: i + 1 })}
             placeholder={t('policyDocFileNamePlaceholder')}
@@ -1000,7 +1001,7 @@ export function PolicySection({
               <strong>{t('policyRecordDeliveryButtonText')}</strong>
               <div style={quoteFieldStyle}>
                 <label htmlFor="del-method">{t('financeMethodLabel')}</label>
-                <select
+                <Select
                   id="del-method"
                   value={deliveryMethod}
                   onChange={(e) =>
@@ -1012,7 +1013,7 @@ export function PolicySection({
                       {t(DELIVERY_METHOD_LABEL_KEY[o.value])}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div style={quoteFieldStyle}>
                 <label htmlFor="del-recipient">{t('policyDeliveryRecipientLabel')}</label>

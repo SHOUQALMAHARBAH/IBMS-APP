@@ -41,6 +41,7 @@ import {
   useCustomerFormLists,
 } from './CustomerFileInputs';
 import { Ltr } from '../ui/Ltr';
+import { useNationalNumber } from './use-national-number';
 import { paneActionsStyle } from './customer.styles';
 
 const ROLE_LABEL: Readonly<Record<InsuredPersonRole, TranslationKey>> = {
@@ -204,6 +205,7 @@ function NewInsuredPersonPanel({
   const errors = useFieldErrors(labels);
   const passport = asksForPassport(nationality);
   const numberField = passport ? 'passportNumber' : 'nationalId';
+  const number = useNationalNumber(nationalId, !passport);
 
   async function save() {
     setBusy(true);
@@ -295,6 +297,7 @@ function NewInsuredPersonPanel({
               lists={lists}
               value={nationality}
               onChange={setNationality}
+              name="nationality"
               error={errors.fieldError('nationality')}
               required
               testId="insured-nationality"
@@ -318,11 +321,12 @@ function NewInsuredPersonPanel({
               name={numberField}
               required={!passport}
               hint={passport ? t('m3PassportHint') : undefined}
-              error={errors.fieldError(numberField)}
+              error={errors.fieldError(numberField) ?? number.error}
             >
               {(fp) => (
                 <TextInput
                   {...fp}
+                  {...number.inputProps}
                   name={numberField}
                   required={!passport}
                   value={passport ? passportNumber : nationalId}

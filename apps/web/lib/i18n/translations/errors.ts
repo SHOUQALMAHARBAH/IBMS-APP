@@ -710,6 +710,10 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drCustomerNationalNumberRecorded: 'الرقم الوطني هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
+    drNationalNumberNotTenDigits: 'الرقم الوطني للأردني عشرة أرقام.',
+    drDisabilityKindMissing: 'اختر نوعاً واحداً من الإعاقة على الأقل.',
+    drCorrectionRequestNotTheirs: 'طلب التصحيح الذي اخترته ليس لهذا العميل. اختر طلباً من القائمة.',
     drPolicyImportedFileIncomplete:
       'هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار.',
     drImportFileNotAttached: 'لم يُرفَق ملف. اختر القالب بعد تعبئته.',
@@ -2067,6 +2071,10 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drCustomerNationalNumberRecorded: 'This national number is already recorded on another customer: {name}. Open that file instead of creating a second one.',
+    drNationalNumberNotTenDigits: 'A Jordanian\'s national number is ten digits.',
+    drDisabilityKindMissing: 'Choose at least one kind of disability.',
+    drCorrectionRequestNotTheirs: 'The correction request you chose is not this customer\'s. Choose one from the list.',
     drPolicyImportedFileIncomplete:
       'This customer was imported and the file is incomplete, so no policy is issued yet. Missing: {missing}. Complete the customer file, then issue the policy.',
     drImportFileNotAttached:

@@ -1,12 +1,21 @@
 'use client';
 
 import { useId } from 'react';
-import type { CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type {
+  CSSProperties,
+  InputHTMLAttributes,
+  ReactNode,
+  Ref,
+  TextareaHTMLAttributes,
+} from 'react';
 
 import { formatDate, formatPeriodLabel } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { echoStyle, fieldErrorStyle } from './field.styles';
+import { echoStyle, fieldErrorStyle, requiredMarkStyle } from './field.styles';
+import { CONTROL } from './control.styles';
 import { useFieldError } from './form-errors';
+
+export { Select } from './Select';
 
 /*
  * Form field primitives.
@@ -25,21 +34,14 @@ import { useFieldError } from './form-errors';
  * dark screen a light UA-painted box. Exporting it is what makes "an input looks like an input"
  * one fact rather than two.
  */
-export const CONTROL: CSSProperties = {
-  width: '100%',
-  padding: 'var(--space-2) var(--space-3)',
-  fontFamily: 'inherit',
-  fontSize: 'var(--text-base)',
-  color: 'var(--ink-primary)',
-  background: 'var(--surface-card)',
-  border: '1px solid var(--border-default)',
-  borderRadius: 'var(--radius-md)',
-  minHeight: '2.25rem',
-  transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
-};
+export { CONTROL };
 
 function controlStyle(invalid: boolean, extra?: CSSProperties): CSSProperties {
-  return { ...CONTROL, ...(invalid ? { borderColor: 'var(--danger-border)' } : null), ...extra };
+  return {
+    ...CONTROL,
+    ...(invalid ? { borderColor: 'var(--danger-border)' } : null),
+    ...extra,
+  };
 }
 
 /**
@@ -53,7 +55,10 @@ function controlStyle(invalid: boolean, extra?: CSSProperties): CSSProperties {
  */
 export function Hint({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
+    <p
+      id={id}
+      style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}
+    >
       {children}
     </p>
   );
@@ -84,11 +89,7 @@ export function DateEcho({ value }: { value: string }) {
     return null;
   }
   return (
-    <p
-      aria-hidden="true"
-      data-date-echo={value}
-      style={echoStyle}
-    >
+    <p aria-hidden="true" data-date-echo={value} style={echoStyle}>
       {formatDate(d, language)}
     </p>
   );
@@ -169,14 +170,15 @@ export function MonthEcho({ value }: { value: string }) {
  * a refusal is the reason the reader's action did not happen, and waiting for a pause to mention it
  * is how somebody presses the button a second time.
  */
-export function FieldError({ id, children }: { id: string; children: ReactNode }) {
+export function FieldError({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
   return (
-    <p
-      id={id}
-      role="alert"
-      data-field-error={id}
-      style={fieldErrorStyle}
-    >
+    <p id={id} role="alert" data-field-error={id} style={fieldErrorStyle}>
       {children}
     </p>
   );
@@ -244,7 +246,11 @@ export function Field({
   name?: string;
   required?: boolean;
   /** Receives `id`, `aria-invalid` and `aria-describedby`. */
-  children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined }) => ReactNode;
+  children: (props: {
+    id: string;
+    'aria-invalid': boolean;
+    'aria-describedby': string | undefined;
+  }) => ReactNode;
   style?: CSSProperties;
 }) {
   const id = useId();
@@ -265,13 +271,13 @@ export function Field({
         }}
       >
         {label}
-        {required ? (
-          <span aria-hidden="true" style={{ color: 'var(--danger-ink)', marginInlineStart: '0.15rem' }}>
-            *
-          </span>
-        ) : null}
+        {required ? <RequiredMark /> : null}
       </label>
-      {children({ id, 'aria-invalid': Boolean(shown), 'aria-describedby': describedBy })}
+      {children({
+        id,
+        'aria-invalid': Boolean(shown),
+        'aria-describedby': describedBy,
+      })}
       {hint && hintId ? <Hint id={hintId}>{hint}</Hint> : null}
       {/*
        * ⚠️ `FieldError`, NOT A LOCAL `<p>` — AND THE DIFFERENCE IS `role="alert"`.
@@ -290,25 +296,25 @@ export function Field({
   );
 }
 
+/** The star on a box that must be filled — `Field`'s own, for the forms that write their labels by
+ * hand. The control still carries `required`, which is what a screen reader announces. */
+export function RequiredMark() {
+  return (
+    <span aria-hidden="true" data-required-mark="" style={requiredMarkStyle}>
+      *
+    </span>
+  );
+}
+
 export function TextInput({
   invalid = false,
   style,
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  invalid?: boolean;
+  ref?: Ref<HTMLInputElement>;
+}) {
   return <input {...rest} style={controlStyle(invalid, style)} />;
-}
-
-export function Select({
-  invalid = false,
-  style,
-  children,
-  ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
-  return (
-    <select {...rest} style={controlStyle(invalid, style)}>
-      {children}
-    </select>
-  );
 }
 
 export function TextArea({
@@ -316,5 +322,14 @@ export function TextArea({
   style,
   ...rest
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
-  return <textarea {...rest} style={controlStyle(invalid, { minHeight: '5rem', resize: 'vertical', ...style })} />;
+  return (
+    <textarea
+      {...rest}
+      style={controlStyle(invalid, {
+        minHeight: '5rem',
+        resize: 'vertical',
+        ...style,
+      })}
+    />
+  );
 }

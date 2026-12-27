@@ -234,3 +234,14 @@ export const revocationChecklistStateStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   fontSize: 'var(--text-xs)',
 };
+
+export const requiredMarkStyle: CSSProperties = {
+  color: 'var(--danger-ink)',
+  marginInlineStart: '0.15rem',
+};
+
+/** A telephone number keeps its own order and still sits at the reader's side of the box. */
+export const phoneInputStyle = (rtl: boolean, own?: CSSProperties): CSSProperties => ({
+  ...own,
+  textAlign: rtl ? 'right' : 'left',
+});

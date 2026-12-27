@@ -26,6 +26,7 @@ import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
 import { OPPORTUNITY_STATUS_LABEL_KEY } from '../../lib/opportunity/opportunity-status';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { Select } from '../ui/Select';
 
 interface Props {
   opportunity: OpportunityWithContext;
@@ -257,7 +258,7 @@ export function ClientDecisionSection({
           ) : null}
           <div style={quoteFieldStyle}>
             <label htmlFor="cd-decision">{t('cdDecisionLabel')}</label>
-            <select
+            <Select
               id="cd-decision"
               value={decisionType}
               onChange={(e) =>
@@ -269,11 +270,11 @@ export function ClientDecisionSection({
                   {t(DECISION_TYPE_LABEL_KEY[o.value])}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="cd-evidence-type">{t('cdEvidenceTypeLabel')}</label>
-            <select
+            <Select
               id="cd-evidence-type"
               value={evidenceType}
               onChange={(e) => setEvidenceType(e.target.value as EvidenceType)}
@@ -283,7 +284,7 @@ export function ClientDecisionSection({
                   {t(EVIDENCE_TYPE_LABEL_KEY[o.value])}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="cd-evidence-ref">{t('cdEvidenceRefLabel')}</label>

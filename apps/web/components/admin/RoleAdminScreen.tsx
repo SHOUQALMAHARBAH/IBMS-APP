@@ -59,6 +59,7 @@ import {
 import { grantsWithNoNavRoute } from '../../lib/admin/grant-reachability';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { Form } from '../../components/ui';
+import { Select } from '../ui/Select';
 
 /** Worst first: the row that says nobody can complete an operation is why the list exists. */
 const STATUS_ORDER: Record<DutySegregationReadiness['status'], number> = {
@@ -944,7 +945,7 @@ export function RoleAdminScreen({
               <div style={formStyle} data-role-scope="">
                 <label>
                   {t('roleScopeTypeLabel')}
-                  <select
+                  <Select
                     aria-label={t('roleScopeTypeLabel')}
                     value={scopeCategory}
                     onChange={(e) =>
@@ -963,7 +964,7 @@ export function RoleAdminScreen({
                     <option value="LIFE">
                       {t(ENUM_LABEL.InsuranceLineCategory.LIFE)}
                     </option>
-                  </select>
+                  </Select>
                 </label>
 
                 {scopeCategory === '' ? (

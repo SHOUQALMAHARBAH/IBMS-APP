@@ -7,12 +7,14 @@ import {
   type CustomerContactCorrection as CorrectionInput,
 } from '../../lib/customer/customer-api';
 import { Button, Card } from '../ui';
+import { PhoneInput } from '../ui/PhoneInput';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { CorrectionRequestField } from './CorrectionRequestField';
 
 /*
  * CORRECTING A CUSTOMER'S CONTACT DETAILS — the web caller `PATCH /customers/:id`
@@ -144,8 +146,7 @@ export function CustomerContactCorrection({
 
       <label style={field}>
         <span style={label}>{t('customerCorrectPhone')}</span>
-        <input
-          type="text"
+        <PhoneInput
           data-testid="correct-phone"
           value={form.contactPhone ?? ''}
           onChange={(e) => set('contactPhone', e.target.value)}
@@ -181,16 +182,12 @@ export function CustomerContactCorrection({
       </label>
       <p style={muted}>{t('customerCorrectReasonHint')}</p>
 
-      <label style={field}>
-        <span style={label}>{t('customerCorrectAnswersDsr')}</span>
-        <input
-          type="text"
-          data-testid="correct-dsr"
-          value={form.answersRequestId ?? ''}
-          onChange={(e) => set('answersRequestId', e.target.value)}
-        />
-      </label>
-      <p style={muted}>{t('customerCorrectAnswersDsrHint')}</p>
+      <CorrectionRequestField
+        customerId={customerId}
+        value={form.answersRequestId ?? ''}
+        onChange={(id) => set('answersRequestId', id)}
+        testId="correct-dsr"
+      />
 
       <p style={muted} data-testid="customer-correct-identifiers-note">
         {t('customerCorrectIdentifiersNote')}

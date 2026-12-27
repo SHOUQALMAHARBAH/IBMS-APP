@@ -216,7 +216,6 @@ export function CompanyPriceForm({
                 next.map((code) => ({ code, amount: amountOf(code) })),
               )
             }
-            visibleRows={4}
             testId="company-gate-sums-picker"
           />
           {form.sumsInsured.length > 0 ? (
@@ -267,7 +266,6 @@ export function CompanyPriceForm({
             options={options(perils)}
             selected={form.namedPerils}
             onChange={(next) => set('namedPerils', next)}
-            visibleRows={4}
             testId="company-gate-perils-picker"
           />
         </>
@@ -284,7 +282,6 @@ export function CompanyPriceForm({
             options={options(extensions)}
             selected={form.extensions}
             onChange={(next) => set('extensions', next)}
-            visibleRows={4}
             testId="company-gate-extensions-picker"
           />
         </>

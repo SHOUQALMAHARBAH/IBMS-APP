@@ -25,6 +25,7 @@ import {
   Form,
   PageHeader,
 } from '../../../../components/ui';
+import { PhoneInput } from '../../../../components/ui/PhoneInput';
 import {
   fieldStyle,
   formRowStyle,
@@ -38,6 +39,7 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import { legalDisplayName } from '../../../../lib/i18n/names';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { Select } from '../../../../components/ui/Select';
 
 const STRUCTURES: readonly InsurerStructure[] = [
   'CONVENTIONAL',
@@ -361,7 +363,7 @@ export default function RegisterInsurerPage() {
           {path === 'MASTER' ? (
             <label style={stackedFieldStyle}>
               {t('insNewMasterLabel')}
-              <select
+              <Select
                 aria-label={t('insNewMasterLabel')}
                 name="insurerMasterId"
                 value={insurerMasterId}
@@ -387,7 +389,7 @@ export default function RegisterInsurerPage() {
                     {legalDisplayName(m, language)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : (
             <div style={formRowStyle}>
@@ -427,7 +429,7 @@ export default function RegisterInsurerPage() {
                 does not. */}
             <label style={stackedFieldStyle}>
               {t('insNewStructureLabel')}
-              <select
+              <Select
                 aria-label={t('insNewStructureLabel')}
                 name="structure"
                 value={structure}
@@ -440,11 +442,11 @@ export default function RegisterInsurerPage() {
                     {t(STRUCTURE_LABEL_KEY[s])}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label style={fieldStyle}>
               {t('insNewPhoneLabel')}
-              <input
+              <PhoneInput
                 aria-label={t('insNewPhoneLabel')}
                 name="companyPhone"
                 value={companyPhone}

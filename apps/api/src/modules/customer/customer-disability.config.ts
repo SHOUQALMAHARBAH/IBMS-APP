@@ -17,12 +17,9 @@ export const DISABILITY_TYPES = [
 ] as const;
 export type DisabilityType = (typeof DISABILITY_TYPES)[number];
 
-/** `NONE` is an answer — asked, and there is none. «لم يُسأل» is having no answer at all. */
-export const DISABILITY_ANSWERS = [
-  'NOT_ASKED',
-  'NONE',
-  ...DISABILITY_TYPES,
-] as const;
+/** `NONE` is an answer — asked, and there is none. «لم يُسأل» is having no answer at all. `RECORDED`
+ * is one disability or more, named in `kinds` (owner decision 234, question 7). */
+export const DISABILITY_ANSWERS = ['NOT_ASKED', 'NONE', 'RECORDED'] as const;
 export type DisabilityAnswer = (typeof DISABILITY_ANSWERS)[number];
 
 export const DISABILITY_DURATIONS = ['PERMANENT', 'TEMPORARY'] as const;
@@ -30,7 +27,24 @@ export type DisabilityDuration = (typeof DISABILITY_DURATIONS)[number];
 
 export interface DisabilityPayload {
   answer: DisabilityAnswer;
+  kinds: DisabilityType[];
   duration: DisabilityDuration | null;
+}
+
+/** What was sealed before a customer could have more than one: the kind stood where the answer does. */
+export interface SealedDisability {
+  answer: DisabilityAnswer | DisabilityType;
+  kinds?: DisabilityType[];
+  duration: DisabilityDuration | null;
+}
+
+export function openedPayload(sealed: SealedDisability): DisabilityPayload {
+  const { answer, duration } = sealed;
+  if (answer === 'NOT_ASKED' || answer === 'NONE')
+    return { answer, kinds: [], duration: null };
+  return answer === 'RECORDED'
+    ? { answer, kinds: sealed.kinds ?? [], duration }
+    : { answer: 'RECORDED', kinds: [answer], duration };
 }
 
 /**
@@ -45,8 +59,7 @@ export function reportRequest(
   payload: DisabilityPayload,
   report: { seen: boolean; stored: boolean },
 ): ReportRequest {
-  if (payload.answer === 'NOT_ASKED' || payload.answer === 'NONE')
-    return 'NONE';
+  if (payload.answer !== 'RECORDED') return 'NONE';
   if (!report.seen && !report.stored) return 'ASK';
   return payload.duration === 'PERMANENT' ? 'NOT_AGAIN' : 'MAY_ASK_AGAIN';
 }

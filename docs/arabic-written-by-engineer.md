@@ -5467,3 +5467,22 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 
 ⛔ نصّ كل مادة في هذا التبويب منقول بحرفه من `docs/legal/aml-instructions-2-2016.md` ويصل من جدول القيم القانونية؛ لم يُعِد المهندس صياغة شيء منه.
 
+
+## ٦٦. مديول ٤ — التفويض وصفحة العميل والقوائم المنسدلة (٢٧ كانون الأول ٢٠٢٦)
+
+كتبها المهندس بتفويض القرارين ١٨٠ و١٩١. لا كلمة منها تقول إن التفويض «حصري» أو «وحيد».
+
+| الموضع | الجملة |
+|---|---|
+| `CUSTOMER_NATIONAL_NUMBER_ALREADY_RECORDED` (`drCustomerNationalNumberRecorded`) | الرقم الوطني هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ. |
+| `NATIONAL_NUMBER_NOT_TEN_DIGITS` (`drNationalNumberNotTenDigits`) | الرقم الوطني للأردني عشرة أرقام. |
+| `DISABILITY_KIND_MISSING` (`drDisabilityKindMissing`) | اختر نوعاً واحداً من الإعاقة على الأقل. |
+| `CORRECTION_REQUEST_NOT_THIS_CUSTOMERS` (`drCorrectionRequestNotTheirs`) | طلب التصحيح الذي اخترته ليس لهذا العميل. اختر طلباً من القائمة. |
+| `m4DisabilityRecorded` | لديه إعاقة |
+| `m4DisabilityKinds` | نوع الإعاقة، واحد أو أكثر |
+| `m4CorrectionRequest` | طلب التصحيح الذي يردّ عليه هذا التعديل |
+| `m4CorrectionRequestHint` | طلب التصحيح لا يُغلَق قبل تسجيل تعديل مرتبط به. |
+| `m4CorrectionRequestNo` | ليس رداً على طلب |
+| `m4CorrectionRequestRow` | طلب وارد في {date} ({status}) |
+| `m4CorrectionRequestsNone` | لا يوجد طلب تصحيح مفتوح لهذا العميل. |
+| `m4CorrectionRequestsFailed` | لم تُحمَّل طلبات التصحيح. يمكنك الحفظ بلا ربط، أو أعد تحميل الصفحة. |

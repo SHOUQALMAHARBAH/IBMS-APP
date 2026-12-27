@@ -60,9 +60,10 @@ export class ImportLandingService {
     const add = (
       code: ImportReason['code'],
       found: { id: string; legalName: string } | null,
+      field?: ImportReason['field'],
     ) => {
       if (!found) return;
-      reasons.push({ code, params: { name: found.legalName } });
+      reasons.push({ code, field, params: { name: found.legalName } });
       collidedWithCustomerId ??= found.id;
     };
 
@@ -75,6 +76,17 @@ export class ImportLandingService {
             customerType: 'INDIVIDUAL',
             legalName,
           }),
+        );
+      }
+      if (values.nationalId) {
+        add(
+          'NATIONAL_NUMBER_ALREADY_RECORDED',
+          await this.customers.findByNationalNumber({
+            nationalNumberKeys: this.documentKeys.nationalNumberForLookup(
+              values.nationalId,
+            ),
+          }),
+          'nationalId',
         );
       }
       if (values.passportNumber && values.nationality) {
@@ -170,7 +182,6 @@ export class ImportLandingService {
       this.encryption,
       'Customer',
       {
-        nationalIdEnc: isPerson ? orUndefined(values.nationalId) : undefined,
         contactPhoneEnc: orUndefined(values.contactPhone),
         contactEmailEnc: orUndefined(values.contactEmail),
       },
@@ -193,6 +204,10 @@ export class ImportLandingService {
     const data: CreateCustomerInput = isPerson
       ? {
           ...shared,
+          ...(await this.customerService.sealNationalNumber(
+            orUndefined(values.nationalId),
+            context,
+          )),
           ...(await this.customerService.sealPassport(
             orUndefined(values.passportNumber),
             context,

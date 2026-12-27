@@ -20,6 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { EncryptionService } from '../security/encryption.service';
 import { SensitiveFieldRevealService } from '../security/sensitive-field-reveal.service';
 import {
+  assertTenDigits,
   cleanNames,
   CustomerService,
   parseDateOnly,
@@ -141,6 +142,11 @@ export class CustomerFileDetailsService {
     ) {
       throw this.alreadyRecorded(`Customer ${customerId}`);
     }
+    await this.customerService.assertNationalNumber(
+      nationalId,
+      customer.nationality,
+      customerId,
+    );
 
     const details: CustomerFileDetails = {
       placeOfBirth: rest.placeOfBirth,
@@ -215,6 +221,7 @@ export class CustomerFileDetailsService {
       throw this.alreadyRecorded(`Owner ${uboId}`);
     }
     await this.customerService.assertCountriesKnown(dto.nationality);
+    assertTenDigits(dto.nationalId, dto.nationality ?? ubo.nationality);
     await this.customerService.assertUboPassportFree(
       customerId,
       dto.passportNumber,
@@ -282,6 +289,7 @@ export class CustomerFileDetailsService {
   ): Promise<InsuredPersonView & { rescreened: boolean }> {
     await this.customerService.findOwnedOrVisible(customerId, actor);
     await this.customerService.assertCountriesKnown(dto.nationality);
+    assertTenDigits(dto.nationalId, dto.nationality);
     const id = randomUUID();
     const context = {
       userId: actor.id,
@@ -318,20 +326,25 @@ export class CustomerFileDetailsService {
     actor: AuthenticatedUser,
   ): Promise<void> {
     if (dto.nationalId !== undefined) {
-      const sealed = await this.encryption.encrypt('pii', dto.nationalId, {
-        userId: actor.id,
-        entityType: 'Customer',
-        entityId: customer.id,
-        field: 'nationalIdEnc',
-      });
-      if (
-        !(await this.customers.fillEmptyIdentifier(
-          customer.id,
-          'nationalIdEnc',
-          sealed,
-        ))
-      ) {
-        throw this.alreadyRecorded(`Customer ${customer.id}`);
+      const sealed = await this.customerService.sealNationalNumber(
+        dto.nationalId,
+        { userId: actor.id, entityType: 'Customer', entityId: customer.id },
+      );
+      try {
+        if (
+          !(await this.customers.fillEmptyIdentifier(
+            customer.id,
+            'nationalIdEnc',
+            sealed.nationalIdEnc!,
+            sealed.nationalIdKey,
+          ))
+        ) {
+          throw this.alreadyRecorded(`Customer ${customer.id}`);
+        }
+      } catch (err) {
+        const conflict = duplicatePersonConflict(err);
+        if (conflict) throw conflict;
+        throw err;
       }
     }
     if (dto.registrationNumber !== undefined) {

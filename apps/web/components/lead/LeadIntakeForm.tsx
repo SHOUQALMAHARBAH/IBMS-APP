@@ -13,11 +13,13 @@ import { checkboxRowStyle, fieldStyle, sectionStyle } from './lead.styles';
 import { PrivacyNoticeDisplay } from '../pdpl/PrivacyNoticeDisplay';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
-import { FieldError } from '../ui/Field';
+import { FieldError, RequiredMark } from '../ui/Field';
+import { PhoneInput } from '../ui/PhoneInput';
 import { Button, FormCell, FormGrid } from '../ui';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { hasPermission } from '../../lib/auth/permissions';
 import { Form } from '../../components/ui';
+import { Select } from '../ui/Select';
 
 const SOURCE_LABEL_KEY: Record<LeadSource, TranslationKey> = {
   referral: 'leadSourceReferral',
@@ -161,6 +163,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
           <FormCell span={6}>
             <label htmlFor="lead-full-name" style={labelStyle}>
               {t('leadsFullNameLabel')}
+              <RequiredMark />
             </label>
             <input
               {...errors.fieldProps('fullName', 'lead-full-name-error')}
@@ -181,7 +184,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
             <label htmlFor="lead-source" style={labelStyle}>
               {t('leadsSourceLabel')}
             </label>
-            <select
+            <Select
               {...errors.fieldProps('source', 'lead-source-error')}
               id="lead-source"
               value={source}
@@ -193,7 +196,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
                   {t(SOURCE_LABEL_KEY[s])}
                 </option>
               ))}
-            </select>
+            </Select>
             {errors.fieldError('source') ? (
               <FieldError id="lead-source-error">{errors.fieldError('source')}</FieldError>
             ) : null}
@@ -202,13 +205,12 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
             <label htmlFor="lead-phone" style={labelStyle}>
               {t('leadsPhoneLabel')}
             </label>
-            <input
+            <PhoneInput
               {...errors.fieldProps('contactPhone', 'lead-phone-error')}
               id="lead-phone"
               value={contactPhone}
               onChange={(e) => setContactPhone(e.target.value)}
               style={inputStyle}
-              placeholder="+962-7-..."
             />
             {errors.fieldError('contactPhone') ? (
               <FieldError id="lead-phone-error">{errors.fieldError('contactPhone')}</FieldError>
@@ -243,6 +245,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
         <div style={fieldStyle}>
           <label htmlFor="lead-consent-text-version" style={labelStyle}>
             {t('leadsConsentTextVersionLabel')}
+            <RequiredMark />
           </label>
           <input
             id="lead-consent-text-version"

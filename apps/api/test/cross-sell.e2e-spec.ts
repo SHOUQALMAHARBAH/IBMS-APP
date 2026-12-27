@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -132,7 +133,7 @@ describe('Cross-Selling (e2e) — backlog Part C #8', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'Cross-Sell',
         familyName: 'Subject',
-        nationalId: '9905050000',
+        nationalId: nationalNumber('0000'),
         contactPhone: '+962-7-9000-1234',
         contactEmail: 'xs-subject@example.test',
         languagePreference: 'EN',

@@ -152,7 +152,11 @@ export class ImportRowsService {
           name,
         });
       } else if (first.line !== row.line && first.name !== name) {
-        // The same person written twice is refused by name; this is one number on two names.
+        // The same person written twice is refused by name; this is one number on two names. It is
+        // «recorded» only because the earlier row landed, so the file is what to look at.
+        found.reasons = found.reasons.filter(
+          (r) => r.code !== 'NATIONAL_NUMBER_ALREADY_RECORDED',
+        );
         found.reasons.push({
           code: 'NATIONAL_NUMBER_TWICE_IN_FILE',
           field: 'nationalId',

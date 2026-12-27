@@ -48,6 +48,7 @@ import {
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../../lib/i18n/field-error';
 import Link from 'next/link';
+import { Select } from '../../../../components/ui/Select';
 
 function NewRfqForm({ opportunityId }: { opportunityId: string }) {
   const router = useRouter();
@@ -279,7 +280,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         replacement sentence out of words that ship elsewhere. If this chooser needs a sentence,
         it is the owner's to write.
       */}
-      <select
+      <Select
         id="insuranceLine"
         value={insuranceLine}
         onChange={(e) => setInsuranceLine(e.target.value)}
@@ -305,7 +306,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
             {lineDisplayName(l, language)}
           </option>
         ))}
-      </select>
+      </Select>
 
       <fieldset style={{ border: 'none', padding: 0, marginTop: '1.5rem' }}>
         <legend style={{ fontWeight: 600 }}>

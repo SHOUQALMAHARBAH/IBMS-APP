@@ -41,6 +41,7 @@ import { formatMoney } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { type FormErrors, useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { ActForm, DateInput } from '../../components/ui';
+import { Select } from '../ui/Select';
 
 interface Props {
   opportunityId: string;
@@ -473,7 +474,7 @@ export function EndorsementSection({
           <strong>{t('endorsementRequestHeading')}</strong>
           <div style={quoteFieldStyle}>
             <label htmlFor="end-type">{t('policyTypeLabel')}</label>
-            <select
+            <Select
               id="end-type"
               value={type}
               onChange={(ev) =>
@@ -482,11 +483,11 @@ export function EndorsementSection({
             >
               <option value="POSITIVE">{t('endorsementTypePositive')}</option>
               <option value="NEGATIVE">{t('endorsementTypeNegative')}</option>
-            </select>
+            </Select>
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="end-change-type">{t('endorsementChangeTypeLabel')}</label>
-            <select
+            <Select
               {...endErrors.fieldProps('changeType', 'end-change-type-error')}
               id="end-change-type"
               value={changeType}
@@ -499,7 +500,7 @@ export function EndorsementSection({
                   {t(ENUM_LABEL.EndorsementChangeType[c])}
                 </option>
               ))}
-            </select>
+            </Select>
             {endErrors.fieldError('changeType') ? (
               <FieldError id="end-change-type-error">{endErrors.fieldError('changeType')}</FieldError>
             ) : null}
@@ -586,7 +587,7 @@ export function EndorsementSection({
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="cancel-basis">{t('endorsementCancellationBasisLabel')}</label>
-              <select
+              <Select
                 {...cancelErrors.fieldProps('basis', 'cancel-basis-error')}
                 id="cancel-basis"
                 value={cancelBasis}
@@ -599,7 +600,7 @@ export function EndorsementSection({
                     {t(o.labelKey)}
                   </option>
                 ))}
-              </select>
+              </Select>
               {cancelErrors.fieldError('basis') ? (
                 <FieldError id="cancel-basis-error">{cancelErrors.fieldError('basis')}</FieldError>
               ) : null}

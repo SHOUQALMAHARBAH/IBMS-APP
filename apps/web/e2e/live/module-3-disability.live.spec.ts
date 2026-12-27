@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { expectAbsentWithin } from '../support/anchored';
+import { pickByName } from '../support/pick';
 
 const TWO_MB = 2 * 1024 * 1024;
 
@@ -57,8 +58,7 @@ async function registerPerson(page: Page): Promise<string> {
   const nationality = page.locator(
     '[data-country-field="cust-nationality-picker"]',
   );
-  await nationality.locator('[data-pick-search]').fill('الأردن');
-  await nationality.locator('[data-pick-option]').first().click();
+  await pickByName(nationality, 'الأردن');
   await expect(async () => {
     if (await page.getByTestId('wizard-next').isVisible())
       await page.getByTestId('wizard-next').click();

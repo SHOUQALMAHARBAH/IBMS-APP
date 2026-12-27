@@ -278,7 +278,8 @@ SCREEN_BUDGET = 151
 # pressable»), the SCREEN budget read 261 against 260, and the honest answer to «a control a screen
 # improvised» is a primitive rather than a bigger screen budget. ⟶ The shape moved into
 # `components/ui/`, where the next of the ~36 untemplated routes can use the same one.
-UI_BUDGET = 13
+# 13 -> 14 on 2026-12-27: `Select.tsx`, the closed box the owner asked every drop-down to be.
+UI_BUDGET = 14
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -334,8 +335,12 @@ UI_SITES: dict[str, str] = {
         "`div`, because a control that focuses and does nothing is worse than plain text."
     ),
     "apps/web/components/ui/PickList.tsx": (
-        "each option row is the control that picks it, carrying a tick, a label and a detail "
-        "line -- three children `Button`'s single-row flex layout does not express"
+        "the closed box of a searchable list: a field's own frame and height, with the chosen "
+        "value at one edge and the arrow at the other"
+    ),
+    "apps/web/components/ui/Select.tsx": (
+        "the same closed box, drawn over the real `<select>` that holds the value -- a field, "
+        "not a button, to every reader"
     ),
     "apps/web/components/ui/Stepper.tsx": (
         "a stage is a node, a label and a join drawn as one pressable cell. ⛔ And like KpiTile "

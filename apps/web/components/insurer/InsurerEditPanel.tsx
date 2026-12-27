@@ -441,7 +441,6 @@ export function InsurerEditPanel({
                 set('financialStrengthRating')('');
               }
             }}
-            visibleRows={4}
             testId="insurer-rating-agency"
           />
           <span id="insurer-rating-label" style={insurerFieldLabelStyle}>
@@ -475,7 +474,6 @@ export function InsurerEditPanel({
                 : []
             }
             onChange={(next) => set('financialStrengthRating')(next[0] ?? '')}
-            visibleRows={5}
             testId="insurer-rating"
             invalid={rescaleNeeded}
             describedBy={rescaleNeeded ? 'insurer-rating-rescale' : undefined}

@@ -24,6 +24,7 @@ import type {
   ImportRowForm,
   ImportRowView,
 } from '../src/modules/customer/import/import-report.service';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * MODULE 3, ITEMS 7–12 — the Excel template, the import, its report, and the correction of a refused
@@ -401,6 +402,22 @@ describe('correcting a refused row on screen', () => {
     return { id, rowId: refused.id };
   };
 
+  it('decision 234 — a national number another customer holds is refused by that name, in the file and in its correction', async () => {
+    const number = nationalNumber();
+    await importRows([person('ماجد', { nationalId: number })]);
+    const { rowId } = await refusedRow(person('وائل', { nationalId: number }));
+    const form = await open(rowId);
+    const said = form.columns.find((c) => c.field === 'nationalId')?.problems;
+    expect(said).toHaveLength(1);
+    expect(JSON.stringify(said)).toContain('ماجد');
+    const still = await correct(rowId, { values: valuesOf(form) });
+    expect(still.landed).toBeFalsy();
+    const done = await correct(rowId, {
+      values: { ...valuesOf(form), nationalId: nationalNumber() },
+    });
+    expect(done.landed).toBeTruthy();
+  });
+
   it('shows what was typed beside what is wrong, keeps a second mistake, then lands', async () => {
     const { id, rowId } = await refusedRow(
       person('سيرين', {
@@ -417,12 +434,13 @@ describe('correcting a refused row on screen', () => {
     expect(field(form, 'dateOfBirth')?.problems).toHaveLength(1);
     expect(field(form, 'nationality')?.options?.length).toBeGreaterThan(200);
 
+    const number = nationalNumber('2345');
     const still = await correct(rowId, {
-      values: { ...valuesOf(form), nationalId: '9901012345' },
+      values: { ...valuesOf(form), nationalId: number },
     });
     if (still.landed) throw new Error('the row landed with an unread date');
     expect(field(still.row, 'nationalId')).toMatchObject({
-      value: '9901012345',
+      value: number,
       problems: [],
     });
     expect((await report(id)).waiting).toBe(1);

@@ -1,20 +1,20 @@
 'use client';
 
-import { useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useId, useRef, useState } from 'react';
 
-import { VISUALLY_HIDDEN } from './a11y.styles';
+import { useLanguage } from '../../lib/i18n/language-context';
 import type { DataAttributes } from './data-attributes';
+import { pickSummary } from './design-system.styles';
+import { DropdownPanel } from './DropdownPanel';
+import { FormErrors } from './form-errors';
 import {
-  pickBox,
-  pickDetail,
-  pickEmpty,
-  pickMark,
-  pickOption,
-  pickOptionBody,
-  pickScroll,
-  pickSearch,
-  pickSummary,
-} from './design-system.styles';
+  dropdownArrow,
+  dropdownFace,
+  dropdownFaceText,
+  dropdownNative,
+  dropdownWrap,
+} from './dropdown.styles';
+import { Icon } from './Icon';
 
 /*
  * A CLOSED LIST, PICKED RATHER THAN TYPED, WITH A SEARCH BOX. Owner message 65 §2; owner
@@ -57,16 +57,7 @@ import {
  *   visible while somebody types. A filter that shows one row too many costs nothing.
  */
 
-/** Fold the differences a typist does not intend. ⛔ Filtering only — never identity. */
-export function normalizeForSearch(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[ً-ْٰـ]/g, '') // harakat, superscript alef, tatweel
-    .replace(/[آأإٱ]/g, 'ا') // آ أ إ ٱ -> ا
-    .replace(/ة/g, 'ه') // ة -> ه
-    .replace(/ى/g, 'ي') // ى -> ي
-    .trim();
-}
+export { normalizeForSearch } from './normalize-for-search';
 
 export interface PickOption {
   value: string;
@@ -84,17 +75,15 @@ export interface PickListProps extends DataAttributes {
   multiple?: boolean;
   /** Names the list for a screen reader. */
   label: string;
-  searchLabel: string;
+  searchLabel?: string;
   searchPlaceholder?: string;
   /** Shown when the search matches nothing. From the dictionary. */
-  noMatchesLabel: string;
+  noMatchesLabel?: string;
   /**
    * The «المحدَّد: {count} من {total}» line, for multi only. The CALLER interpolates it — ⛔ this
    * component does not touch the dictionary, so it cannot put a figure into a ratified sentence.
    */
   selectionSummary?: string;
-  /** Rows shown before the box scrolls. */
-  visibleRows?: number;
   testId?: string;
   /**
    * 🔴 THE SERVER REFUSED THIS FIELD — OWNER DECISION 176, ADDED 2026-12-15 (message 74 row 7f).
@@ -107,12 +96,15 @@ export interface PickListProps extends DataAttributes {
    * ⚠️ It is caught by `customers.spec.ts`'s decision-176 test and by nothing else — a
    * conversion that happened to land on a field no refusal names would have shipped unmarked.
    *
-   * ⛔ THE MARK GOES ON THE OPTION GROUP, not on the outer box: `aria-invalid` on a plain `<div>`
-   * is announced by nothing, and the `radiogroup`/`group` is this component's control.
+   * ⛔ THE MARK GOES ON THE CLOSED BOX: it is this component's control and what the keyboard is on.
    */
   invalid?: boolean;
   /** The id of the sentence that says what is wrong — decision 176's other half. */
   describedBy?: string;
+  /** With `required`, the form's own check covers this box as it covers every other. */
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
 }
 
 export function PickList({
@@ -122,124 +114,113 @@ export function PickList({
   multiple = false,
   label,
   searchLabel,
-  searchPlaceholder,
   noMatchesLabel,
   selectionSummary,
-  visibleRows = 7,
   testId = 'pick-list',
   invalid,
   describedBy,
+  name,
+  required,
+  disabled,
   ...dataAttributes
 }: PickListProps) {
-  const [query, setQuery] = useState('');
-  const searchId = useId();
-  const listRef = useRef<HTMLDivElement | null>(null);
+  const { t } = useLanguage();
+  const form = useContext(FormErrors);
+  const listId = useId();
+  const box = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = useCallback((back: boolean) => {
+    setOpen(false);
+    if (back) box.current?.focus({ preventScroll: true });
+  }, []);
 
-  const matches = useMemo(() => {
-    const q = normalizeForSearch(query);
-    if (!q) return options;
-    return options.filter((o) => {
-      const haystack = normalizeForSearch(`${o.label} ${o.detail ?? ''}`);
-      return haystack.includes(q);
-    });
-  }, [options, query]);
+  const chosen = options.filter((o) => selected.includes(o.value));
+  const text = chosen.map((o) => o.label).join('، ');
 
-  const chosen = new Set(selected);
-
-  const toggle = (value: string) => {
+  function pick(value: string) {
+    if (name) form?.clear(name);
     if (!multiple) {
       onChange([value]);
       return;
     }
-    const next = new Set(chosen);
+    const next = new Set(selected);
     if (next.has(value)) next.delete(value);
     else next.add(value);
     // ⚠️ ORDERED BY THE OPTION LIST, not by the order of clicking. Two readers who tick the same
     // boxes in a different order must produce the same value, or a diff of the record shows a
     // change nobody made.
     onChange(options.map((o) => o.value).filter((v) => next.has(v)));
-  };
+  }
 
   return (
-    <div style={pickBox} data-testid={testId} {...dataAttributes}>
-      <label htmlFor={searchId} style={VISUALLY_HIDDEN}>
-        {searchLabel}
-      </label>
-      <input
-        id={searchId}
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={searchPlaceholder}
-        style={pickSearch}
-        data-pick-search="true"
-        /*
-         * `aria-controls` points at the option list so a screen reader knows the box filters it.
-         * ⛔ NOT a `role="combobox"` with `aria-activedescendant`: that pattern promises arrow-key
-         * navigation through the options, and this is a plain filtered list of real controls that
-         * Tab already walks. Claiming the role without the keyboard behaviour is worse than not
-         * claiming it.
-         */
-        aria-controls={`${searchId}-list`}
-      />
-      <div
-        id={`${searchId}-list`}
-        ref={listRef}
-        role={multiple ? 'group' : 'radiogroup'}
-        aria-label={label}
-        aria-invalid={invalid === undefined ? undefined : invalid}
+    <div style={dropdownWrap} data-testid={testId} {...dataAttributes}>
+      <button
+        ref={box}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={text ? `${label}: ${text}` : label}
+        aria-required={required || undefined}
+        aria-invalid={invalid}
         aria-describedby={describedBy}
-        style={pickScroll(visibleRows)}
+        disabled={disabled}
+        data-pick-open=""
+        data-pick-chosen={String(selected)}
+        onClick={() => setOpen((was) => !was)}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        style={dropdownFace({
+          open,
+          invalid: Boolean(invalid),
+          disabled: Boolean(disabled),
+          placeholder: text === '',
+        })}
       >
-        {matches.length === 0 ? (
-          <p
-            data-pick-empty="true"
-            style={pickEmpty}
-          >
-            {noMatchesLabel}
-          </p>
-        ) : (
-          matches.map((option, i) => {
-            const isChosen = chosen.has(option.value);
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role={multiple ? 'checkbox' : 'radio'}
-                aria-checked={isChosen}
-                onClick={() => toggle(option.value)}
-                data-pick-option={option.value}
-                style={pickOption(i === matches.length - 1, isChosen)}
-              >
-                {/*
-                 * ⛔ THE TICK IS A SHAPE, NOT A COLOUR. The chosen row's tint is a convenience;
-                 * the mark is what says «chosen», which is the rule `fieldErrorStyle` learned
-                 * when its border bar was added beside its colour.
-                 */}
-                <span
-                  aria-hidden="true"
-                  style={pickMark(multiple, isChosen)}
-                >
-                  {isChosen ? '✓' : ''}
-                </span>
-                <span style={pickOptionBody}>
-                  <span>{option.label}</span>
-                  {option.detail ? (
-                    <span style={pickDetail}>{option.detail}</span>
-                  ) : null}
-                </span>
-              </button>
-            );
-          })
-        )}
-      </div>
-      {multiple && selectionSummary ? (
-        <p
-          data-pick-summary="true"
-          style={pickSummary}
-        >
-          {selectionSummary}
-        </p>
+        <span style={dropdownFaceText}>
+          <bdi>{text || t('m3Choose')}</bdi>
+        </span>
+        <span style={dropdownArrow(open)}>
+          <Icon name="chevron" size={14} />
+        </span>
+      </button>
+      {name ? (
+        <input
+          name={name}
+          required={required}
+          value={String(selected)}
+          onChange={() => undefined}
+          onFocus={() => box.current?.focus()}
+          tabIndex={-1}
+          aria-hidden="true"
+          style={dropdownNative}
+        />
+      ) : null}
+      {open ? (
+        <DropdownPanel
+          anchor={box}
+          listId={listId}
+          options={options}
+          selected={selected}
+          multiple={multiple}
+          label={label}
+          searchLabel={searchLabel}
+          noMatchesLabel={noMatchesLabel}
+          footer={
+            multiple && selectionSummary ? (
+              <p data-pick-summary="true" style={pickSummary}>
+                {selectionSummary}
+              </p>
+            ) : null
+          }
+          onPick={pick}
+          onClose={close}
+        />
       ) : null}
     </div>
   );

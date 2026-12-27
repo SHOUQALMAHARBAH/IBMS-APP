@@ -11,6 +11,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { pickByName } from '../support/pick';
 
 function word(): string {
   const letters = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
@@ -20,9 +21,7 @@ function word(): string {
 }
 
 async function pickCountry(page: Page, testId: string, name: string) {
-  const field = page.locator(`[data-country-field="${testId}"]`);
-  await field.locator('[data-pick-search]').fill(name);
-  await field.locator('[data-pick-option]').first().click();
+  await pickByName(page.locator(`[data-country-field=\"${testId}\"]`), name);
 }
 
 async function find(page: Page, kind: string, name: string) {

@@ -64,6 +64,7 @@ import {
 } from './quotation.styles';
 import { DeactivatedInsurerBadge } from '../insurer/DeactivatedInsurerBadge';
 import { insurerDisplayName } from '../../lib/i18n/names';
+import { Select } from '../ui/Select';
 
 interface Props {
   rfqId: string;
@@ -694,7 +695,7 @@ export function QuotationsSection({
           {mode === 'capture' ? (
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-insurer">{t('quoteInsurerLabel')}</label>
-              <select
+              <Select
                 id="quote-insurer"
                 value={captureInsurerId}
                 onChange={(e) => setCaptureInsurerId(e.target.value)}
@@ -705,7 +706,7 @@ export function QuotationsSection({
                     {insurerDisplayName(s.insurer, language)}
                   </option>
                 ))}
-              </select>
+              </Select>
               {capturable.length === 0 ? (
                 <span
                   style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}
@@ -798,7 +799,6 @@ export function QuotationsSection({
                   }))}
                   selected={form.currency ? [form.currency] : []}
                   onChange={(next) => set('currency', next[0] ?? '')}
-                  visibleRows={3}
                   testId="quote-currency-picker"
                 />
               ) : (

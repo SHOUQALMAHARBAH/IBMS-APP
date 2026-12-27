@@ -1231,18 +1231,18 @@ model RefreshToken {
 /// `SecurityConfig.idleTimeoutMinutes` or past `User.accessValidUntil` is
 /// rejected AND the session is revoked here (not just refused at login).
 model UserSession {
-  id                String        @id @default(uuid())
+  id                String         @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId    String        @default(dbgenerated())
-  organization      Organization  @relation(fields: [organizationId], references: [id])
+  organizationId    String         @default(dbgenerated())
+  organization      Organization   @relation(fields: [organizationId], references: [id])
   userId            String
-  user              User          @relation(fields: [userId], references: [id])
-  refreshTokenId    String?       @unique
-  refreshToken      RefreshToken? @relation("SessionLatestRefreshToken", fields: [refreshTokenId], references: [id])
+  user              User           @relation(fields: [userId], references: [id])
+  refreshTokenId    String?        @unique
+  refreshToken      RefreshToken?  @relation("SessionLatestRefreshToken", fields: [refreshTokenId], references: [id])
   refreshTokens     RefreshToken[] @relation("SessionRefreshTokens")
-  createdAt         DateTime      @default(now())
-  lastActivityAt    DateTime      @default(now())
+  createdAt         DateTime       @default(now())
+  lastActivityAt    DateTime       @default(now())
   lastStepUpAt      DateTime? // Part 10.1 — forced re-auth before sensitive actions
   /// Part II §4.1.5 — two independent ceilings, because they answer different
   /// questions. `idleExpiresAt` moves forward on every authenticated request
@@ -1250,8 +1250,8 @@ model UserSession {
   /// moves and caps how long one sign-in can live no matter how busy the user
   /// is. Either one elapsing fully revokes the session (§4.5) — it is a session
   /// termination, not a screen lock.
-  idleExpiresAt     DateTime      @default(now())
-  absoluteExpiresAt DateTime      @default(now())
+  idleExpiresAt     DateTime       @default(now())
+  absoluteExpiresAt DateTime       @default(now())
   expiresAt         DateTime
   revokedAt         DateTime?
   revokedReason     String? // idle_timeout | logout | access_window_expired | admin_revoked | refresh_reuse_detected
@@ -2176,6 +2176,13 @@ model Customer {
   familyName                  String? // individual only
   registrationNumber          String? // corporate: commercial registration number
   nationalIdEnc               String? // individual -- ENCRYPT
+  /// OWNER DECISION 234, question 1 — a keyed one-way fingerprint of the national number
+  /// (`identity-document-key.service.ts`), so a second customer with the same number is refused
+  /// without opening either record. ⛔ Never leaves the api, and nothing searches by it.
+  nationalIdKey               String?
+  /// True on a record that already shared its number with another before the rule existed. Both are
+  /// left as they are; the unique index passes over this row and holds for every other.
+  nationalNumberSharedBefore  Boolean                  @default(false)
   /// Part B §11 — screening discriminators. Individual only.
   ///
   /// Stored in the CLEAR, unlike `nationalIdEnc`, and that is deliberate:

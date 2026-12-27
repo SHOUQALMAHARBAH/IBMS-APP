@@ -17,6 +17,7 @@ import {
   shellPiecesOutsideWindow,
 } from '../support/anchored';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { pickByName } from '../support/pick';
 
 const LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 // The digits make this run's identity numbers its own, as the letters do its names.
@@ -210,9 +211,7 @@ test.describe('live — module 3, the import', () => {
     const nationality = panel.locator(
       '[data-country-field="import-cell-nationality"]',
     );
-    await nationality.getByTestId('import-cell-nationality-change').click();
-    await nationality.locator('[data-pick-search]').fill('مصر');
-    await nationality.locator('[data-pick-option]').first().click();
+    await pickByName(nationality, 'مصر');
     await panel.getByTestId('import-correct-submit').click();
     await expect(panel).toBeHidden({ timeout: 30_000 });
     await expect(page.getByTestId('import-message')).toContainText('دانا');

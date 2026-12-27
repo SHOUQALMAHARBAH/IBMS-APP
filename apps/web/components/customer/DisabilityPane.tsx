@@ -18,6 +18,7 @@ import {
   type CustomerDisability,
   type DisabilityAnswer,
   type DisabilityDuration,
+  type DisabilityKind,
 } from '../../lib/customer/customer-disability-api';
 import { saveBlob } from '../../lib/download-blob';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -36,6 +37,7 @@ import {
   FormGrid,
   KeyValue,
   Note,
+  PickList,
   Select,
   SidePanel,
   SkeletonList,
@@ -47,6 +49,10 @@ import { disabilityStackStyle, fileActionRowStyle } from './customer.styles';
 const ANSWER_LABEL: Readonly<Record<DisabilityAnswer, TranslationKey>> = {
   NOT_ASKED: 'm3DisabilityNotAsked',
   NONE: 'm3DisabilityNone',
+  RECORDED: 'm4DisabilityRecorded',
+};
+const ANSWERS = Object.keys(ANSWER_LABEL) as DisabilityAnswer[];
+const KIND_LABEL: Readonly<Record<DisabilityKind, TranslationKey>> = {
   MOBILITY: 'm3DisabilityMobility',
   VISUAL: 'm3DisabilityVisual',
   HEARING: 'm3DisabilityHearing',
@@ -54,7 +60,7 @@ const ANSWER_LABEL: Readonly<Record<DisabilityAnswer, TranslationKey>> = {
   PSYCHOLOGICAL: 'm3DisabilityPsychological',
   OTHER: 'm3DisabilityOther',
 };
-const ANSWERS = Object.keys(ANSWER_LABEL) as DisabilityAnswer[];
+const KINDS = Object.keys(KIND_LABEL) as DisabilityKind[];
 const DURATION_LABEL: Readonly<Record<DisabilityDuration, TranslationKey>> = {
   PERMANENT: 'm3DisabilityPermanent',
   TEMPORARY: 'm3DisabilityTemporary',
@@ -148,7 +154,10 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
             rows={[
               {
                 term: t('m3DisabilityField'),
-                value: t(ANSWER_LABEL[held.answer]),
+                value:
+                  held.kinds.length > 0
+                    ? held.kinds.map((k) => t(KIND_LABEL[k])).join('، ')
+                    : t(ANSWER_LABEL[held.answer]),
               },
               ...(held.duration
                 ? [
@@ -292,16 +301,18 @@ function RecordPanel({
 }) {
   const { t } = useLanguage();
   const [answer, setAnswer] = useState<DisabilityAnswer>(held.answer);
+  const [kinds, setKinds] = useState<DisabilityKind[]>(held.kinds);
   const [duration, setDuration] = useState<DisabilityDuration | ''>(
     held.duration ?? '',
   );
   const [busy, setBusy] = useState(false);
   const labels = {
     answer: t('m3DisabilityField'),
+    kinds: t('m4DisabilityKinds'),
     duration: t('m3DisabilityDuration'),
   };
   const errors = useFieldErrors(labels);
-  const isDisability = answer !== 'NOT_ASKED' && answer !== 'NONE';
+  const isDisability = answer === 'RECORDED';
   const dropsReport =
     !isDisability &&
     (held.reportStoredAt !== null || held.reportSeenAt !== null);
@@ -313,6 +324,7 @@ function RecordPanel({
       onSaved(
         await recordDisability(customerId, {
           answer,
+          kinds: isDisability ? kinds : undefined,
           duration: isDisability && duration !== '' ? duration : undefined,
           openedAt: held.updatedAt ?? undefined,
         }),
@@ -370,6 +382,34 @@ function RecordPanel({
               )}
             </Field>
           </FormCell>
+          {isDisability ? (
+            <FormCell span={6}>
+              <Field
+                label={labels.kinds}
+                name="kinds"
+                required
+                error={errors.fieldError('kinds')}
+              >
+                {(fp) => (
+                  <PickList
+                    multiple
+                    name="kinds"
+                    required
+                    label={labels.kinds}
+                    options={KINDS.map((code) => ({
+                      value: code,
+                      label: t(KIND_LABEL[code]),
+                    }))}
+                    selected={kinds}
+                    onChange={(next) => setKinds(next as DisabilityKind[])}
+                    testId="disability-kinds"
+                    invalid={fp['aria-invalid']}
+                    describedBy={fp['aria-describedby']}
+                  />
+                )}
+              </Field>
+            </FormCell>
+          ) : null}
           {isDisability ? (
             <FormCell span={6}>
               <Field

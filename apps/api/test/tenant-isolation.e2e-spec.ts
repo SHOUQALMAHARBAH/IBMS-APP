@@ -18,6 +18,7 @@ import { COMMITTED_LISTS } from './utils/broken-import-lists';
 import { buildImportWorkbook } from '../src/modules/customer/import/import-workbook.writer';
 import { readZip } from '../src/modules/insurer/word-form/zip-reader';
 import { writeZip } from '../src/modules/insurer/word-form/word-form-writer';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * Part II §4.2.2 — provisioning now requires a Department, as a field distinct
@@ -785,7 +786,7 @@ describe('Part V — two Organizations cannot reach each other (item 1)', () => 
       .send({
         givenName: 'مقتحم',
         familyName: 'من مكتب آخر',
-        nationalId: '9901019999',
+        nationalId: nationalNumber('9999'),
         ownershipPercent: 10,
         isPep: false,
       });
@@ -951,7 +952,7 @@ describe('MESSAGE 68 §3 row 1 — and the SECOND direction, from office B back 
       .send({
         givenName: 'مقتحم',
         familyName: 'من المكتب الثاني',
-        nationalId: '9901018888',
+        nationalId: nationalNumber('8888'),
         ownershipPercent: 10,
         isPep: false,
       });
@@ -974,7 +975,7 @@ describe('MESSAGE 68 §3 row 1 — and the SECOND direction, from office B back 
       .send({
         givenName: 'مالك',
         familyName: 'في مكتبه',
-        nationalId: '9901017777',
+        nationalId: nationalNumber('7777'),
         ownershipPercent: 10,
         isPep: false,
       })

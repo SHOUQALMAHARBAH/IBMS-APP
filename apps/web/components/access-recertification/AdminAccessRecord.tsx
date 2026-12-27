@@ -46,6 +46,7 @@ import {
 } from "../../lib/access-recertification/access-recertification-api";
 import type { TranslationKey } from "../../lib/i18n/translations";
 import { actionErrorText } from "../../lib/i18n/action-error";
+import { Select } from '../ui/Select';
 
 /**
  * A TOTAL map, not a concatenated key.
@@ -147,7 +148,7 @@ export function AdminAccessRecord() {
         <>
           <label>
             {t("acrAdminCycleLabel")}
-            <select
+            <Select
               value={cycleId}
               onChange={(event) => setCycleId(event.target.value)}
               data-testid="admin-record-cycle"
@@ -157,7 +158,7 @@ export function AdminAccessRecord() {
                   {cycle.cycleLabel}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           {items !== null && items.length === 0 ? (

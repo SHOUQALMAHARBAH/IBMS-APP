@@ -186,7 +186,6 @@ export function ProspectConversionForm({
               }))}
               selected={sector ? [sector] : []}
               onChange={(next) => setSector(next[0] ?? '')}
-              visibleRows={6}
               testId="prospect-sector"
             />
           </div>
@@ -253,7 +252,6 @@ export function ProspectConversionForm({
                 }))}
                 selected={businessSize ? [businessSize] : []}
                 onChange={(next) => setBusinessSize(next[0] ?? '')}
-                visibleRows={4}
                 testId="prospect-business-size"
               />
             ) : (
@@ -294,7 +292,6 @@ export function ProspectConversionForm({
                 }))}
                 selected={location ? [location] : []}
                 onChange={(next) => setLocation(next[0] ?? '')}
-                visibleRows={4}
                 testId="prospect-location"
               />
             ) : (
@@ -384,7 +381,6 @@ export function ProspectConversionForm({
                   parser is where it lives.
                 */
                 onChange={(next) => setProductsOfInterest(next.join(', '))}
-                visibleRows={5}
                 testId="prospect-products"
               />
             ) : (

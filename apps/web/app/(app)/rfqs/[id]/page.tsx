@@ -86,6 +86,7 @@ import {
 } from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
+import { Select } from '../../../../components/ui/Select';
 
 // The medium of a broker<->insurer exchange. The API accepts the full
 // InteractionChannel enum; this is the practical subset for placement work.
@@ -893,7 +894,7 @@ export default function RfqDetailPage() {
                                   {t('rfqInsurerMarkSent')}
                                 </button>
                               ) : (
-                                <select
+                                <Select
                                   aria-label={t('rfqSetStatusAria', {
                                     name: insurerDisplayName(
                                       submission.insurer,
@@ -924,7 +925,7 @@ export default function RfqDetailPage() {
                                       {t(RFQ_INSURER_STATUS_LABEL_KEY[status])}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                               )}
                             </Td>
                           ) : null}
@@ -1148,7 +1149,7 @@ export default function RfqDetailPage() {
                       <label htmlFor="comm-direction">
                         {t('rfqDirectionLabel')}
                       </label>
-                      <select
+                      <Select
                         id="comm-direction"
                         value={direction}
                         onChange={(e) =>
@@ -1162,13 +1163,13 @@ export default function RfqDetailPage() {
                               : t('rfqDirectionOutboundOption')}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div style={rfqFieldStyle}>
                       <label htmlFor="comm-channel">
                         {t('rfqChannelLabel')}
                       </label>
-                      <select
+                      <Select
                         id="comm-channel"
                         value={channel}
                         onChange={(e) => setChannel(e.target.value)}
@@ -1178,13 +1179,13 @@ export default function RfqDetailPage() {
                             {t(COMM_CHANNEL_LABEL_KEY[ch])}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div style={rfqFieldStyle}>
                       <label htmlFor="comm-insurer">
                         {t('rfqCommInsurerLabel')}
                       </label>
-                      <select
+                      <Select
                         id="comm-insurer"
                         value={commInsurerId}
                         onChange={(e) => setCommInsurerId(e.target.value)}
@@ -1197,7 +1198,7 @@ export default function RfqDetailPage() {
                             {insurerDisplayName(s.insurer, language)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div style={rfqFieldStyle}>
                       <label htmlFor="comm-subject">
@@ -1288,7 +1289,6 @@ export default function RfqDetailPage() {
                   }))}
                   selected={declineReasonCode ? [declineReasonCode] : []}
                   onChange={(next) => setDeclineReasonCode(next[0] ?? '')}
-                  visibleRows={4}
                   testId="rfq-decline-reason"
                 />
               </div>

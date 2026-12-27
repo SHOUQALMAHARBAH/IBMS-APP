@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { KeyRegistryService } from './key-registry.service';
 
 /**
- * MODULE 3 (owner decision 213/1) — a keyed one-way fingerprint of a PASSPORT number.
+ * MODULE 3 (owner decision 213/1) — a keyed one-way fingerprint of an identity number.
  *
  * ## Why one exists
  *
@@ -12,8 +12,9 @@ import { KeyRegistryService } from './key-registry.service';
  * for screening to read the passport: this is what lets the database answer «the same passport?»
  * without opening either record.
  *
- * ⛔ PASSPORTS ONLY. `docs/customer-duplicate-prevention-measured.md` records the same device for
- * the NATIONAL number as a privacy decision nobody has taken; this service does not take it.
+ * The NATIONAL number is compared the same way since owner decision 234 (question 1), under a
+ * purpose of its own, so the two fingerprints can never be checked against one another. ⛔ It is for
+ * refusing a second customer only: no search reads it.
  *
  * ## The key
  *
@@ -29,25 +30,44 @@ export class IdentityDocumentKeyService {
   /** What is written beside a newly encrypted passport number. */
   forStorage(passportNumber: string): string {
     const { keyId, key } = this.keys.getActiveKey();
-    return fingerprint(keyId, key, passportNumber);
+    return fingerprint(PASSPORT, keyId, key, passportNumber);
   }
 
   /** Every value an already-stored copy of this number could carry. */
   forLookup(passportNumber: string): string[] {
+    return this.underEveryKey(PASSPORT, passportNumber);
+  }
+
+  nationalNumberForStorage(nationalNumber: string): string {
+    const { keyId, key } = this.keys.getActiveKey();
+    return fingerprint(NATIONAL_NUMBER, keyId, key, nationalNumber);
+  }
+
+  nationalNumberForLookup(nationalNumber: string): string[] {
+    return this.underEveryKey(NATIONAL_NUMBER, nationalNumber);
+  }
+
+  private underEveryKey(purpose: string, value: string): string[] {
     return this.keys
       .listKeyMetadata()
       .map(({ keyId }) =>
-        fingerprint(keyId, this.keys.getKey(keyId), passportNumber),
+        fingerprint(purpose, keyId, this.keys.getKey(keyId), value),
       );
   }
 }
 
-const PURPOSE = 'ibms/passport-number/v1';
+const PASSPORT = 'ibms/passport-number/v1';
+const NATIONAL_NUMBER = 'ibms/national-number/v1';
 
-function fingerprint(keyId: string, key: Buffer, passport: string): string {
-  const derived = createHmac('sha256', key).update(PURPOSE).digest();
+function fingerprint(
+  purpose: string,
+  keyId: string,
+  key: Buffer,
+  value: string,
+): string {
+  const derived = createHmac('sha256', key).update(purpose).digest();
   const hex = createHmac('sha256', derived)
-    .update(normalizeDocumentNumber(passport))
+    .update(normalizeDocumentNumber(value))
     .digest('hex');
   return `${keyId}:${hex}`;
 }

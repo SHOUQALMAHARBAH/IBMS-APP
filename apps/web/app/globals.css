@@ -758,6 +758,17 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   cursor: not-allowed;
 }
 
+/* A drop-down's real `<select>` is transparent and holds the keyboard; the ring is drawn on the box
+   the reader sees (`components/ui/Select`). */
+[data-dropdown-native]:focus-visible + [data-dropdown-face] {
+  outline: 2px solid var(--focus-ring, var(--brand-600));
+  outline-offset: 2px;
+}
+
+[data-dropdown-panel]:not(:popover-open) {
+  display: none;
+}
+
 /*
  * Arabic renders RTL. Component styles use logical properties so they mirror
  * for free; this only has to fix the things that cannot be expressed that

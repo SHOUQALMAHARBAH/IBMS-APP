@@ -10,6 +10,7 @@ import {
   incompleteFileWhere,
   missingFileFields,
 } from '../src/modules/customer/customer-completeness.config';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * MODULE 3 PART 1 — the customer file is complete (owner decisions 208-أ, 213/1, 232/3), through the
@@ -96,7 +97,7 @@ const person = (over: object = {}) => ({
   customerType: 'INDIVIDUAL',
   givenName: 'رنا',
   familyName: `${TAG}`,
-  nationalId: '9901012345',
+  nationalId: nationalNumber('2345'),
   dateOfBirth: '1990-01-01',
   nationality: 'JO',
   contactPhone: '+962790000000',
@@ -394,23 +395,23 @@ describe('item 1 — the file is completed after saving, and KYC approval waits 
       `/customers/${made.id}/file-details`,
       sales,
       409,
-      { nationalId: '9900000000' },
+      { nationalId: nationalNumber('0000') },
     );
     expect(refused.code).toBe('CUSTOMER_IDENTIFIER_ALREADY_RECORDED');
     // The state an import leaves behind.
     await prisma.customer.update({
       where: { id: made.id },
-      data: { nationalIdEnc: null },
+      data: { nationalIdEnc: null, nationalIdKey: null },
     });
     const filled = await call(
       'patch',
       `/customers/${made.id}/file-details`,
       sales,
       200,
-      { nationalId: '9900000000' },
+      { nationalId: nationalNumber('0000') },
     );
     expect(filled.nationalId).toBeTruthy();
-    expect(filled.nationalId).not.toContain('9900000000');
+    expect(filled.nationalId).not.toMatch(/\d{5}/);
   });
 
   it('two people editing one file: the second is told, and nothing of theirs is written', async () => {
@@ -491,7 +492,7 @@ describe('items 2 and 4 — screening reads the passport, and an insured person 
       role: 'driver_motor_fleet',
       dateOfBirth: '1988-08-08',
       nationality: 'JO',
-      nationalId: '9881010101',
+      nationalId: nationalNumber('0101'),
     };
     const refused = await call('post', path, sales, 400, {
       ...insured,

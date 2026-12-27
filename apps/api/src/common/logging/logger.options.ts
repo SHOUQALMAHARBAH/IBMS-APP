@@ -69,6 +69,7 @@ export const REDACT_PATHS: readonly string[] = [
   '*.secretEnc',
   '*.nationalId',
   '*.nationalIdEnc',
+  '*.nationalIdKey',
   '*.passportNumber',
   '*.passportNumberEnc',
   '*.passportNumberKey',

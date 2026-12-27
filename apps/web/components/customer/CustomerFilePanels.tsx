@@ -7,6 +7,7 @@
  * KYC approval. The list is the api's own (`missingFields`), the same one the approval refuses on.
  */
 import { useState } from 'react';
+import { useNationalNumber } from './use-national-number';
 
 import {
   updateCustomerFileDetails,
@@ -136,6 +137,7 @@ function CustomerFileEditPanel({
   const lists = useCustomerFormLists();
   const [values, setValues] = useState(() => valuesOf(customer));
   const [nationalId, setNationalId] = useState('');
+  const number = useNationalNumber(nationalId);
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [natureOfBusiness, setNatureOfBusiness] = useState(
     customer.natureOfBusiness ?? '',
@@ -229,11 +231,12 @@ function CustomerFileEditPanel({
               <Field
                 label={t('customerFieldNationalId')}
                 name="nationalId"
-                error={errors.fieldError('nationalId')}
+                error={errors.fieldError('nationalId') ?? number.error}
               >
                 {(fp) => (
                   <TextInput
                     {...fp}
+                    {...number.inputProps}
                     name="nationalId"
                     value={nationalId}
                     onChange={(e) => setNationalId(e.target.value)}
@@ -341,6 +344,7 @@ function OwnerPanel({
   const [nationality, setNationality] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [nationalId, setNationalId] = useState('');
+  const number = useNationalNumber(nationalId);
   const [passportNumber, setPassportNumber] = useState('');
   const [busy, setBusy] = useState(false);
   const labels = {
@@ -442,11 +446,12 @@ function OwnerPanel({
               <Field
                 label={labels.nationalId}
                 name="nationalId"
-                error={errors.fieldError('nationalId')}
+                error={errors.fieldError('nationalId') ?? number.error}
               >
                 {(fp) => (
                   <TextInput
                     {...fp}
+                    {...number.inputProps}
                     name="nationalId"
                     value={nationalId}
                     onChange={(e) => setNationalId(e.target.value)}

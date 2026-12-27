@@ -6,10 +6,10 @@ import {
   apiPut,
 } from '../auth/api-client';
 
-/** MODULE 3 item 5. `NOT_ASKED` is having no answer; `NONE` is the answer that there is none. */
-export type DisabilityAnswer =
-  | 'NOT_ASKED'
-  | 'NONE'
+/** MODULE 3 item 5. `NOT_ASKED` is having no answer; `NONE` is the answer that there is none;
+ * `RECORDED` is one kind or more (owner decision 234, question 7). */
+export type DisabilityAnswer = 'NOT_ASKED' | 'NONE' | 'RECORDED';
+export type DisabilityKind =
   | 'MOBILITY'
   | 'VISUAL'
   | 'HEARING'
@@ -20,6 +20,7 @@ export type DisabilityDuration = 'PERMANENT' | 'TEMPORARY';
 
 export interface CustomerDisability {
   answer: DisabilityAnswer;
+  kinds: DisabilityKind[];
   duration: DisabilityDuration | null;
   updatedAt: string | null;
   reportSeenByName: string | null;
@@ -37,6 +38,7 @@ export function recordDisability(
   customerId: string,
   input: {
     answer: DisabilityAnswer;
+    kinds?: DisabilityKind[];
     duration?: DisabilityDuration;
     openedAt?: string;
   },

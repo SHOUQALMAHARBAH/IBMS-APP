@@ -71,6 +71,7 @@ import { CbjApprovalPanel } from '../../../../components/supporting-operations/C
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { orgUnitDisplayName } from '../../../../lib/i18n/names';
+import { Select } from '../../../../components/ui/Select';
 
 const formStyle: CSSProperties = {
   margin: '1rem 0',
@@ -587,7 +588,7 @@ export default function EmployeeDetailPage() {
                 </label>
                 <label style={labelStyle}>
                   {t('empDepartment')}
-                  <select
+                  <Select
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
                     required
@@ -599,11 +600,11 @@ export default function EmployeeDetailPage() {
                         {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label style={labelStyle}>
                   {t('empBranch')}
-                  <select
+                  <Select
                     value={branchId}
                     onChange={(e) => setBranchId(e.target.value)}
                     required
@@ -615,7 +616,7 @@ export default function EmployeeDetailPage() {
                         {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <fieldset
                   style={{

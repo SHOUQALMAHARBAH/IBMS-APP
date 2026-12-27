@@ -27,6 +27,7 @@
  */
 import {
   followDemoClaim,
+  leaveTwoLateClaims,
   seedDemoClaimSettings,
   sendDemoClaimToCompany,
 } from './seed-demo-claims';
@@ -5467,6 +5468,7 @@ export async function seedOrganization(
    * It is idempotent by its own design (an alert already raised is not raised twice), so a
    * re-run costs nothing.
    */
+  await leaveTwoLateClaims(app, orgId, actors, tally);
   const sweep = await attempt(tally, 'claimFollowUpSweep', () =>
     postAs(app, actors.claims.token, '/claims/follow-up-sweep', {}),
   );

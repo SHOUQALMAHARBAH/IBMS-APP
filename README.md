@@ -179,6 +179,10 @@ already give).
     `/settings/security`'s enrolment as a bare `<input>`, and `IdleLockOverlay` as a
     `Field` + `TextInput`. It fixes the ATTRIBUTES as well as the shape, and that is the
     half that matters: `autoComplete="one-time-code"` was on none of the three.
+* **Every drop-down is one shape** — a closed box that becomes its own search field when its list
+  opens (`docs/owner-request-one-shape-for-every-list.md`). `Select` is written like a `<select>`
+  with `<option>` children; `PickList` takes an options array and several values. Both open
+  `DropdownPanel`. A screen writes neither a raw `<select>` nor a list that stands open.
 * **`components/templates/` is the PAGE layer, and every screen is one of its four shapes
   — owner decision 195 ruling 1.** `ListPage` · `RecordPage` · `DashboardPage` ·
   `SettingsPage` (+ `SettingsMasterDetail`), each measured against a working board

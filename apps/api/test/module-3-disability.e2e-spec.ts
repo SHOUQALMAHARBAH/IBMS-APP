@@ -6,6 +6,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
 import type { RoleName } from '@ibms/db';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * MODULE 3 ITEM 5 — a customer's disability and its medical report, through the real routes
@@ -24,6 +25,7 @@ const png = (size: number) =>
 
 interface View {
   answer: string;
+  kinds: string[];
   duration: string | null;
   updatedAt: string | null;
   reportSeenByName: string | null;
@@ -109,7 +111,7 @@ async function customer(over: object = {}): Promise<string> {
     customerType: 'INDIVIDUAL',
     givenName: 'سلمى',
     familyName: `إعاقة${run()}`,
-    nationalId: '9901012345',
+    nationalId: nationalNumber('2345'),
     dateOfBirth: '1990-01-01',
     nationality: 'JO',
     contactPhone: '+962790000000',
@@ -122,15 +124,20 @@ async function customer(over: object = {}): Promise<string> {
 
 const at = (id: string) => `/customers/${id}/disability`;
 
-/** Records the answer on the row as it stands. */
+const payload = (answer: string | string[]) =>
+  answer === 'NONE' || answer === 'NOT_ASKED'
+    ? { answer }
+    : { answer: 'RECORDED', kinds: [answer].flat() };
+
+/** Records one kind, several, or an answer that names none, on the row as it stands. */
 async function record(
   id: string,
-  answer: string,
+  answer: string | string[],
   duration?: string,
 ): Promise<View> {
   const now = await call('get', at(id), sales, 200);
   return call('put', at(id), sales, 200, {
-    answer,
+    ...payload(answer),
     duration,
     openedAt: now.updatedAt ?? undefined,
   });
@@ -154,6 +161,7 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     const id = await customer();
     expect(await call('get', at(id), sales, 200)).toEqual({
       answer: 'NOT_ASKED',
+      kinds: [],
       duration: null,
       updatedAt: null,
       reportSeenByName: null,
@@ -174,12 +182,19 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     const id = await customer();
     const before = await call('get', `/customers/${id}`, compliance, 200);
     const missing = await call('put', at(id), sales, 422, {
-      answer: 'MOBILITY',
+      ...payload('MOBILITY'),
     });
+    const unnamed = await call('put', at(id), sales, 422, {
+      answer: 'RECORDED',
+      kinds: [],
+      duration: 'PERMANENT',
+    });
+    expect(unnamed.code).toBe('DISABILITY_KIND_MISSING');
     expect(missing.code).toBe('DISABILITY_DURATION_MISSING');
-    const saved = await record(id, 'MOBILITY', 'PERMANENT');
+    const saved = await record(id, ['MOBILITY', 'HEARING'], 'PERMANENT');
     expect(saved).toMatchObject({
-      answer: 'MOBILITY',
+      answer: 'RECORDED',
+      kinds: ['MOBILITY', 'HEARING'],
       duration: 'PERMANENT',
       reportRequest: 'ASK',
     });
@@ -348,7 +363,7 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     expect(
       (
         await call('put', at(id), sales, 409, {
-          answer: 'VISUAL',
+          ...payload('VISUAL'),
           duration: 'TEMPORARY',
           openedAt: opened,
         })
@@ -361,7 +376,7 @@ describe('module 3 item 5 — a disability and its medical report', () => {
         request(app.getHttpServer())
           .put(at(fresh))
           .set({ Authorization: `Bearer ${sales}` })
-          .send({ answer, duration: 'PERMANENT' }),
+          .send({ ...payload(answer), duration: 'PERMANENT' }),
       ),
     );
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);

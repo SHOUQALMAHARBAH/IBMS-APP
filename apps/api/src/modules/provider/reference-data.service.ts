@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { homeCountryFirst } from '../../repositories/country.repository';
 
 /**
  * MODULE 0-ب — THE EIGHT PROVIDER-MAINTAINED LISTS, READ BY THE SCREENS THAT HAVE TO OFFER THEM.
@@ -290,7 +291,7 @@ export class ReferenceDataService {
       }));
 
     return {
-      countries: view(countries),
+      countries: view(homeCountryFirst(countries)),
       cities: view(cities),
       banks: view(banks),
       currencies: view(currencies),

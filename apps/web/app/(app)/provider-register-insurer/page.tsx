@@ -34,6 +34,7 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { ApiError } from '../../../lib/auth/api-client';
+import { Select } from '../../../components/ui/Select';
 
 /**
  * 🔴 OWNER DECISION 167/3 + 179 ROW 2 — THE COMPANY IS ALREADY IN THE DIRECTORY.
@@ -354,7 +355,6 @@ export default function RegisterInsuranceCompanyPage() {
         options={rows.map((row) => ({ value: row.id, label: nameOf(row) }))}
         selected={form[key] ? [form[key]] : []}
         onChange={(next) => set(key)(next[0] ?? '')}
-        visibleRows={6}
         testId={`reference-${key}`}
         data-field={key}
       />
@@ -710,7 +710,7 @@ export default function RegisterInsuranceCompanyPage() {
                   <span style={{ display: 'block', fontSize: '0.9rem' }}>
                     {t('regInsIntegrationMethod')}
                   </span>
-                  <select
+                  <Select
                     name="integrationMethod"
                     data-field="integrationMethod"
                     value={form.integrationMethod}
@@ -729,7 +729,7 @@ export default function RegisterInsuranceCompanyPage() {
                     <option value="MANUAL">
                       {t(ENUM_LABEL.IntegrationMethod.MANUAL)}
                     </option>
-                  </select>
+                  </Select>
                 </label>
                 {text('apiEndpoint', t('regInsApiEndpoint'))}
               </div>

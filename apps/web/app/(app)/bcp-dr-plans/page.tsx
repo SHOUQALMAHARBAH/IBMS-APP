@@ -42,6 +42,7 @@ import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
+import { Select } from '../../../components/ui/Select';
 
 /*
  * «خطط استمرارية الأعمال والتعافي من الكوارث» — owner decision 195 ruling 1, and this screen's
@@ -389,7 +390,7 @@ export default function BcpDrPlansPage() {
             <FormGrid>
               <Field label={t('bcpScenario')} name="scenario">
                 {(p) => (
-                  <select
+                  <Select
                     {...p}
                     name="scenario"
                     value={scenario}
@@ -400,7 +401,7 @@ export default function BcpDrPlansPage() {
                         {t(ENUM_LABEL.BcpDrScenario[s])}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               <Field label={t('bcpRtoHours')} name="rtoHours">

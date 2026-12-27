@@ -237,6 +237,17 @@ export class CustomerController {
     return this.customers.correctIdentifiers(id, dto, user);
   }
 
+  /** The open correction requests one of the two corrections above may be answering. Its own route
+   * under the corrector's code, because the requests themselves are `dsr.log`'s. */
+  @RequirePermissions('customer.update')
+  @Get(':id/correction-requests')
+  openCorrectionRequests(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.customers.openCorrectionRequests(id, user);
+  }
+
   @RequirePermissions('customer.update')
   @Patch(':id')
   updateContactDetails(

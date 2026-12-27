@@ -15,6 +15,7 @@ import {
   type LiveActor,
 } from '../support/live';
 import { anchoredCount } from '../support/anchored';
+import { openDropdown } from '../support/pick';
 
 /**
  * MODULE 6 — THE WHOLE ACT, from the request for quotes to the cover note.
@@ -472,15 +473,14 @@ test.describe('live — module 6: one request for quotes, from three companies t
       const sums = coverage.locator('[data-testid^="quote-sum-"]');
       await expect(sums.first()).toBeVisible({ timeout: 20_000 });
       await sums.first().fill('25000.000');
-      const perils = coverage.locator(
-        '[data-testid="quote-perils"] [data-pick-option]',
-      );
+      const perilsBox = coverage.locator('[data-testid="quote-perils"]');
+      const perils = (await openDropdown(perilsBox)).locator('[data-pick-option]');
       await perils.nth(0).click();
       await perils.nth(1).click();
-      await coverage
-        .locator('[data-testid="quote-extensions"] [data-pick-option]')
-        .first()
-        .click();
+      await page.keyboard.press('Escape');
+      const extensions = coverage.locator('[data-testid="quote-extensions"]');
+      await (await openDropdown(extensions)).locator('[data-pick-option]').first().click();
+      await page.keyboard.press('Escape');
       const until = dateBox(coverage, 'quote-valid-until');
       await until.fill(validUntil ?? '');
       await until.blur();

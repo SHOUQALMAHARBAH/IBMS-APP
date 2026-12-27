@@ -49,6 +49,7 @@ import {
 import { seedOfficeD } from './seed-demo-office-d';
 import { ORG_D_SLUG } from './demo-office-d-identity';
 import { haltedChainSchedule } from './demo-chain-plan';
+import { leaveTwoLateClaims } from './seed-demo-claims';
 import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
   ACTOR_ROLE_DEFS,
@@ -953,6 +954,7 @@ it(
            * has nothing to scan. Idempotent by its own design.
            */
           if (one.actors.claims) {
+            await leaveTwoLateClaims(app, orgId, one.actors, tally);
             await attempt(tally, 'claimFollowUpSweep', () =>
               postAs(
                 app,

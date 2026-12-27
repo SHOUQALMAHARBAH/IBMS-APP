@@ -21,10 +21,12 @@ import { signedCopyContentType } from '../insurer/insurer-agreement.config';
 import { EncryptionService } from '../security/encryption.service';
 import { CustomerService } from './customer.service';
 import {
+  openedPayload,
   REPORT_CORRECTION_REASON_MIN,
   reportRequest,
   type DisabilityPayload,
   type ReportRequest,
+  type SealedDisability,
 } from './customer-disability.config';
 import type { RecordDisabilityDto } from './dto/customer-disability.dto';
 
@@ -37,7 +39,11 @@ export interface CustomerDisabilityView extends DisabilityPayload {
   reportRequest: ReportRequest;
 }
 
-const NEVER_ASKED: DisabilityPayload = { answer: 'NOT_ASKED', duration: null };
+const NEVER_ASKED: DisabilityPayload = {
+  answer: 'NOT_ASKED',
+  kinds: [],
+  duration: null,
+};
 
 /**
  * MODULE 3 ITEM 5 — a customer's disability, behind its own permission.
@@ -73,7 +79,16 @@ export class CustomerDisabilityService {
     actor: AuthenticatedUser,
   ): Promise<CustomerDisabilityView> {
     await this.person(customerId, actor);
-    const isDisability = dto.answer !== 'NONE' && dto.answer !== 'NOT_ASKED';
+    const isDisability = dto.answer === 'RECORDED';
+    const kinds = dto.kinds ?? [];
+    if (isDisability && kinds.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DISABILITY_KIND_MISSING',
+          'Name at least one kind of disability.',
+        ),
+      );
+    }
     if (isDisability && !dto.duration) {
       throw new UnprocessableEntityException(
         refusal(
@@ -94,6 +109,7 @@ export class CustomerDisabilityService {
       'pii',
       JSON.stringify({
         answer: dto.answer,
+        kinds: isDisability ? kinds : [],
         duration: isDisability ? dto.duration : null,
       }),
       this.key(id, actor, 'payloadEnc'),
@@ -309,13 +325,15 @@ export class CustomerDisabilityService {
     actor: AuthenticatedUser,
   ): Promise<DisabilityPayload> {
     if (row === null) return NEVER_ASKED;
-    return JSON.parse(
-      await this.encryption.decrypt(
-        'pii',
-        row.payloadEnc,
-        this.key(row.id, actor, 'payloadEnc'),
-      ),
-    ) as DisabilityPayload;
+    return openedPayload(
+      JSON.parse(
+        await this.encryption.decrypt(
+          'pii',
+          row.payloadEnc,
+          this.key(row.id, actor, 'payloadEnc'),
+        ),
+      ) as SealedDisability,
+    );
   }
 
   private async view(

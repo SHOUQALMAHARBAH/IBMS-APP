@@ -202,6 +202,7 @@ export default function CustomersPage() {
           canCreateCustomer ? (
             <Button
               onClick={() => router.push('/customers/new')}
+              variant="primary"
               data-testid="customers-new"
             >
               {t('customersOnboardButton')}

@@ -8,6 +8,7 @@ import {
   anchoredTexts,
 } from './support/anchored';
 import { assertLoadedCleanly, shotAuth } from './support/shot';
+import { openDropdown, pickByName } from './support/pick';
 
 /*
  * MESSAGE 74's PER-ROW PICTURES, AND THE CLAIMS THAT GO WITH THEM.
@@ -1014,6 +1015,7 @@ test('row 7a — the sector is a searchable picker over all twenty-one ISIC sect
    * sections, and the whole point of a classification is that it is complete — a broker whose
    * customer is in section U and cannot find it is back to free text.
    */
+  await openDropdown(sector);
   await expect(sector.locator('[data-pick-option]')).toHaveCount(21);
 
   /*
@@ -1111,6 +1113,7 @@ test('row 7b — the size band is a picker over four bands, each carrying whose 
 
   const size = page.getByTestId('prospect-business-size');
   await expect(size).toBeVisible();
+  await openDropdown(size);
   await expect(size.locator('[data-pick-option]')).toHaveCount(4);
 
   /*
@@ -1192,6 +1195,7 @@ test('row 7c — the governorate is picked from the twelve and the area is still
   // ── the level that IS closed ───────────────────────────────────────────────────────────
   const governorate = page.getByTestId('prospect-location');
   await expect(governorate).toBeVisible();
+  await openDropdown(governorate);
   await expect(governorate.locator('[data-pick-option]')).toHaveCount(12);
 
   /*
@@ -1229,8 +1233,7 @@ test('row 7c — both levels reach the api, as two fields', async ({ page }) => 
   await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
   await page.goto('/prospects/new?leadId=lead-1');
 
-  await page.getByTestId('prospect-location').locator('[data-pick-search]').fill('عمّان');
-  await page.getByTestId('prospect-location').locator('[data-pick-option]').first().click();
+  await pickByName(page.getByTestId('prospect-location'), 'عمّان');
   await page.locator('#prospect-location-area').fill('العبدلي');
   await page.getByRole('button', { name: 'تحويل إلى عميل مرتقب' }).click();
 
@@ -1275,6 +1278,7 @@ test('row 7d — the bank is picked from the office register, and falls back to 
   await page.getByTestId('pc-new').click();
   const bank = page.getByTestId('pc-bank');
   await expect(bank).toBeVisible();
+  await openDropdown(bank);
   await expect(bank.locator('[data-pick-option]')).toHaveCount(3);
 
   await assertLoadedCleanly(page, 'row-07d-bank-picker');
@@ -1408,6 +1412,7 @@ test('row 7e — the currency is picked from the office register, code and name 
    * ⚠️ THE COUNT IS ASSERTED AS A NUMBER (the row 7a call): «it is a picker» is satisfied by one
    * offering a single currency, which is a field a reader whose quote is in dollars cannot fill.
    */
+  await openDropdown(picker);
   await expect(picker.locator('[data-pick-option]')).toHaveCount(3);
 
   /*
@@ -1443,8 +1448,7 @@ test('row 7e — the CODE is what reaches the api, not the name', async ({ page 
   await page.locator('#quote-premium').fill('125000.500');
 
   const picker = page.getByTestId('quote-currency-picker');
-  await picker.locator('[data-pick-search]').fill('USD');
-  await picker.locator('[data-pick-option]').first().click();
+  await pickByName(picker, 'USD');
 
   await page.getByRole('button', { name: 'تسجيل العرض' }).click();
 
@@ -1549,6 +1553,7 @@ test('row 7f — the nationality is picked, by name, and the code is the value',
    * and the module's gate is «no raw code or English word shows». The code is still what is stored:
    * `customers.spec.ts` asserts it in the request body.
    */
+  await openDropdown(picker);
   const options = await anchoredTexts(picker.locator('[data-pick-option]'));
   expect(options.some((o: string) => o.includes('الأردن'))).toBe(true);
   expect(options.some((o: string) => o.includes('الفلبين'))).toBe(true);
@@ -1583,6 +1588,7 @@ test('row 7f — searching by the Arabic name finds a country whose code shares 
   await page.goto('/customers/new');
 
   const picker = page.getByTestId('cust-nationality-picker');
+  await openDropdown(picker);
   await picker.locator('[data-pick-search]').fill('ناميبيا');
   await expect(picker.locator('[data-pick-option]')).toHaveCount(1);
   await expect(picker.locator('[data-pick-option]')).toContainText('ناميبيا');
@@ -1757,6 +1763,7 @@ test('row 7g — the loss cause is a CATEGORY, and the narrative is still there 
 
   const picker = page.getByTestId('claim-cause-category');
   await expect(picker).toBeVisible();
+  await openDropdown(picker);
   await expect(picker.locator('[data-pick-option]')).toHaveCount(3);
 
   /*
@@ -1819,8 +1826,7 @@ test('row 7g — a chosen category reaches the api as its CODE', async ({ page }
   await page.locator('#claim-cause').fill('تصادم على دوار الواحة');
   await page.locator('#claim-estimate').fill('1200.000');
   const picker = page.getByTestId('claim-cause-category');
-  await picker.locator('[data-pick-search]').fill('حادث مركبة');
-  await picker.locator('[data-pick-option]').first().click();
+  await pickByName(picker, 'حادث مركبة');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
   await expect.poll(() => body !== null).toBe(true);
@@ -1947,6 +1953,7 @@ test('row 7h — choosing «declined» asks why, in a panel, and posts the reaso
 
   const panel = page.getByTestId('rfq-decline-panel');
   await expect(panel).toBeVisible();
+  await openDropdown(panel);
   await expect(panel.locator('[data-pick-option]')).toHaveCount(3);
   /*
    * ⚠️ AND EACH REASON SHOWS ITS DISCLAIMING SENTENCE. A reason recorded against a NAMED COMPANY
@@ -1957,8 +1964,7 @@ test('row 7h — choosing «declined» asks why, in a panel, and posts the reaso
 
   await assertLoadedCleanly(page, 'row-07h-decline-reason-panel');
 
-  await panel.locator('[data-pick-search]').fill('خارج نطاق');
-  await panel.locator('[data-pick-option]').first().click();
+  await pickByName(panel, 'خارج نطاق');
   await panel.locator('[name="declineNote"]').fill('قالوا إنهم لا يكتتبون المستودعات');
   await page.getByTestId('rfq-decline-confirm').click();
 
@@ -2192,7 +2198,9 @@ test('row 7i — the agency is chosen first, and the grade picker offers THAT ag
    * LABEL, and this screen runs in Arabic — a search for «AM Best» matches nothing and fails as
    * «element(s) not found», which reads exactly like a missing picker.
    */
+  await openDropdown(agency);
   await agency.locator('[data-pick-option="ag-1"]').click();
+  await openDropdown(grade);
   await expect(grade.locator('[data-pick-option]')).toHaveCount(4);
   await expect(grade).toContainText('A++');
 
@@ -2235,6 +2243,7 @@ test('row 7i — changing the agency blocks the save until the grade is chosen a
   await page.locator('[data-insurer-edit-open]').click();
 
   const agency = page.getByTestId('insurer-rating-agency');
+  await openDropdown(agency);
   await agency.locator('[data-pick-option="ag-1"]').click();
 
   await expect(
@@ -2247,6 +2256,7 @@ test('row 7i — changing the agency blocks the save until the grade is chosen a
   // ⟶ AND CHOOSING A GRADE ON THE NEW SCALE RELEASES IT, which is what makes the block a step
   //   rather than a dead end.
   const grade = page.getByTestId('insurer-rating');
+  await openDropdown(grade);
   await grade.locator('[data-pick-option="A++"]').click();
   await expect(
     page.locator('[data-field-error="insurer-rating-rescale"]'),
@@ -2455,6 +2465,7 @@ test('row 7l — the prospect’s products of interest are picked from the offic
 
   const picker = page.getByTestId('prospect-products');
   await expect(picker).toBeVisible();
+  await openDropdown(picker);
   await expect(picker.locator('[data-pick-option]')).toHaveCount(3);
 
   /*
@@ -2486,6 +2497,7 @@ test('row 7l — both chosen lines reach the api, in one string', async ({ page 
   await page.goto('/prospects/new?leadId=lead-1');
 
   const picker = page.getByTestId('prospect-products');
+  await openDropdown(picker);
   await picker.locator('[data-pick-option="مركبات شامل"]').click();
   await picker.locator('[data-pick-option="حياة جماعي"]').click();
   await page.getByRole('button', { name: 'تحويل إلى عميل مرتقب' }).click();

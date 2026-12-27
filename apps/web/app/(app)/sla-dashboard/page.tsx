@@ -46,6 +46,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { slaEntityLabel } from '../../../lib/audit-trail/record-entity-types';
 import { refusalSentence } from '../../../lib/i18n/field-error';
+import { Select } from '../../../components/ui/Select';
 
 /*
  * 🔴 `Stat` IS GONE — THE COPY THAT PROVES THE OTHER FIVE WERE COPIES.
@@ -464,7 +465,7 @@ export default function SlaDashboardPage() {
               }}
             >
               {tr('slaDashShow')}
-              <select
+              <Select
                 aria-label={tr('slaDashStateFilterAria')}
                 value={stateFilter}
                 onChange={(ev) =>
@@ -476,7 +477,7 @@ export default function SlaDashboardPage() {
                     {tr(STATE_FILTER_LABEL_KEY[s])}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {actionError && (
               <p style={errorStyle} role="alert">
