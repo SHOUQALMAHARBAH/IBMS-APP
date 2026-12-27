@@ -75,6 +75,7 @@ import {
   type PipelineResult,
   type Tally,
 } from './seed-demo-core';
+import { completeDemoCustomerFiles } from './seed-demo-customer-files';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -989,6 +990,16 @@ it(
          * ⛔ `undefined` for an office that separates duties, which overwrites the previous one.
          */
         setCombinedDutyReason(combinedDutyReason);
+        const files = await completeDemoCustomerFiles(
+          app,
+          actors,
+          orgId,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: ${files.completed} customer file(s) completed · ${files.leftIncomplete} left ` +
+            `incomplete on purpose · ${files.insured} insured person(s) added`,
+        );
         const channels = await seedPaymentChannels(app, actors, orgId, tally);
         const findings = await seedAuditFindings(app, actors, orgId, tally);
         const scores = await seedInsurerScores(app, actors, orgId, tally);

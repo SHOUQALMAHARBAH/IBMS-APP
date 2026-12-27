@@ -25,6 +25,10 @@ import {
 import { OpportunityRepository } from '../../repositories/opportunity.repository';
 import { RecommendationRepository } from '../../repositories/recommendation.repository';
 import { ClientDecisionRepository } from '../../repositories/client-decision.repository';
+import {
+  encodeMissingFields,
+  missingFileFields,
+} from '../customer/customer-completeness.config';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { AuditService } from '../audit/audit.service';
@@ -489,6 +493,31 @@ export class PolicyService {
     return canReadAllPolicyOwners(actor);
   }
 
+  /**
+   * OWNER DECISION 208 RULING أ — an IMPORTED customer's file is complete before a policy is issued.
+   *
+   * Only an imported one: its file was accepted incomplete on that very condition. A customer taken
+   * on in the office met the same question at the «اعرف عميلك» approval.
+   */
+  private async assertImportedFileIsComplete(
+    customerId: string,
+  ): Promise<void> {
+    const customer = await this.customers.findById(customerId);
+    if (customer?.source !== 'LEGACY_IMPORT') return;
+    const missing = missingFileFields(
+      customer,
+      await this.customers.findUbosByCustomerId(customerId),
+    );
+    if (missing.length === 0) return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'POLICY_IMPORTED_FILE_INCOMPLETE',
+        `Customer ${customerId} was imported and the file still lacks ${missing.map((m) => m.field).join(', ')}.`,
+        { missing: encodeMissingFields(missing) },
+      ),
+    );
+  }
+
   /** Logged, not thrown — the real write already committed. */
   private async safeAudit(
     input: Parameters<AuditService['record']>[0],
@@ -822,6 +851,8 @@ export class PolicyService {
         ),
       );
     }
+
+    await this.assertImportedFileIsComplete(opportunity.customerId);
 
     const existing = await this.policies.findByOpportunityId(dto.opportunityId);
     if (existing) {

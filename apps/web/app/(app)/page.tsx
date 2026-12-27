@@ -167,6 +167,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   legal_value_changed: 'homeActLegalValueChanged',
   application_deemed_accepted: 'homeActApplicationDeemedAccepted',
   cover_note_ending: 'homeActCoverNoteEnding',
+  import_rows_refused: 'homeActImportRowsRefused',
   gate_request_new: 'homeActGateRequestNew',
   gate_reply_received: 'homeActGateReplyReceived',
 };

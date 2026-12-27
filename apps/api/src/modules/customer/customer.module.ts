@@ -1,5 +1,14 @@
 import { Module } from '@nestjs/common';
+import { InsuredPersonSearchController } from './insured-person-search.controller';
+import { InsuredPersonSearchService } from './insured-person-search.service';
 import { CustomerController } from './customer.controller';
+import { CustomerDisabilityController } from './customer-disability.controller';
+import { CustomerDisabilityService } from './customer-disability.service';
+import { CustomerDisabilityRepository } from '../../repositories/customer-disability.repository';
+import { DocumentRepository } from '../../repositories/document.repository';
+import { CustomerFileDetailsController } from './customer-file-details.controller';
+import { CustomerFileDetailsService } from './customer-file-details.service';
+import { WatchlistPassportService } from './watchlist-passport.service';
 import { CustomerService } from './customer.service';
 import { RecordFileService } from './record-file.service';
 import { RecordFileRepository } from '../../repositories/record-file.repository';
@@ -11,6 +20,12 @@ import { ScreeningController } from './screening.controller';
 import { ProviderScreeningService } from './provider-screening.service';
 import { ScreeningService } from './screening.service';
 import { LegacyImportService } from './legacy-import.service';
+import { ImportLandingService } from './import/import-landing.service';
+import { ImportListsService } from './import/import-lists.service';
+import { ImportReportService } from './import/import-report.service';
+import { ImportRowsService } from './import/import-rows.service';
+import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
+import { InsurerRepository } from '../../repositories/insurer.repository';
 import { LegacyImportController } from './legacy-import.controller';
 import { ScreeningHoldService } from './screening-hold.service';
 import { ScreeningOperationsService } from './screening-operations.service';
@@ -72,13 +87,23 @@ import { PermissionsModule } from '../rbac/permissions.module';
     PermissionsModule,
   ],
   controllers: [
+    InsuredPersonSearchController,
+    // Before CustomerController: `customers/form-lists` must not be read as `customers/:id`.
+    CustomerFileDetailsController,
+    CustomerDisabilityController,
     CustomerController,
     KycController,
     ScreeningController,
     LegacyImportController,
   ],
   providers: [
+    InsuredPersonSearchService,
     CustomerService,
+    CustomerFileDetailsService,
+    CustomerDisabilityService,
+    CustomerDisabilityRepository,
+    DocumentRepository,
+    WatchlistPassportService,
     /* MESSAGE 74 ROW 1 — the onboarding wizard's draft. Its encryption comes from
        `SecurityModule`, already imported above for `Customer.nationalIdEnc`. */
     OnboardingDraftService,
@@ -90,6 +115,14 @@ import { PermissionsModule } from '../rbac/permissions.module';
     KycService,
     ScreeningService,
     LegacyImportService,
+    ImportListsService,
+    ImportLandingService,
+    ImportRowsService,
+    ImportReportService,
+    // The insurer and the line are only choices here. Stateless repositories, provided directly as
+    // `WatchlistEntryRepository` is below, so this module does not import the insurer's.
+    InsurerRepository,
+    InsuranceLineRepository,
     // Created 2026-10-02 with migration 20261108100000 — the import's report, which used to be the
     // HTTP response body and an audit row carrying counts.
     LegacyImportBatchRepository,

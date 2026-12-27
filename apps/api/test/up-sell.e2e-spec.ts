@@ -150,13 +150,16 @@ describe('Up-Selling (e2e) — backlog Part C #9', () => {
       .post('/customers')
       .set(bearer(salesToken))
       .send({
-        customerType: 'INDIVIDUAL',
-        givenName: 'Up-Sell',
-        familyName: 'Subject',
-        nationalId: '9906060000',
+        // The thirteen questions these tests answer are a business's (module 3 item 0).
+        customerType: 'CORPORATE',
+        legalName: 'Up-Sell Subject Co',
+        registrationNumber: `US-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        registeredAddress: 'Amman',
+        natureOfBusiness: 'Trading',
         contactPhone: '+962-7-9000-5678',
         contactEmail: 'us-subject@example.test',
         languagePreference: 'EN',
+        nationality: 'JO',
       })
       .expect(201);
     return (res.body as IdBody).id;

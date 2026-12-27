@@ -152,3 +152,72 @@ export const kycNeedsWorkFilterStyle: CSSProperties = {
 export const customerBackButtonStyle: CSSProperties = {
   alignSelf: 'flex-start',
 };
+
+/** Module 3 — one country choice: its label, the picker, and the folded «chosen» line. */
+export const countryFieldStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+  minWidth: 0,
+  // `Field`'s own bottom space, so a country lines up with the boxes beside it.
+  marginBottom: 'var(--space-3)',
+};
+export const countryFieldLabelStyle: CSSProperties = {
+  fontSize: 'var(--text-sm)',
+  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+  color: 'var(--ink-secondary)',
+};
+export const countryChosenStyle: CSSProperties = {
+  boxSizing: 'border-box',
+  height: '2.25rem',
+  background: 'var(--surface-card)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-2)',
+  minWidth: 0,
+  padding: '0 var(--space-3)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-md)',
+};
+
+/** The one act under a file note. */
+export const fileActionRowStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2)',
+  marginTop: 'var(--space-2)',
+};
+
+/** An act between a pane's intro and what it adds to. */
+export const paneActionsStyle: CSSProperties = {
+  margin: 'var(--space-2) 0 var(--space-4)',
+};
+
+/** The completeness note sits above the record's cards. */
+export const fileNoteStyle: CSSProperties = {
+  marginBottom: 'var(--space-4)',
+};
+/** The wizard's identity row: labels level, whatever hint one of the boxes carries. */
+export const identityRowStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-4)',
+  alignItems: 'flex-start',
+  marginTop: 'var(--space-4)',
+};
+/** Beside `labelStyle` boxes, whose label carries its own space above. */
+export const countryBesideLabelsStyle: CSSProperties = {
+  flex: '1 1 12rem',
+  marginTop: 'var(--space-4)',
+};
+export const beforeKycStyle: CSSProperties = {
+  marginTop: 'var(--space-5)',
+};
+
+/** Module 3 item 5 — the facts, the sentence and the acts of the disability pane, one under another. */
+export const disabilityStackStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  justifyItems: 'start',
+  minWidth: 0,
+};

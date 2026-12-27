@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsIn,
@@ -6,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Min,
   Validate,
   ValidateIf,
@@ -15,8 +18,20 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { CustomerType, InteractionChannel, LanguagePreference } from '@ibms/db';
-import { emptyStringToUndefined } from '../../../common/dto.util';
-import { IsDateOfBirth, IsNationality } from './screening-identity.dto-parts';
+import {
+  emptyStringToUndefined,
+  MONEY_STRING,
+  trimmedOrUndefined,
+} from '../../../common/dto.util';
+import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
+import {
+  IsCountryCode,
+  IsDateOfBirth,
+  isForeignNationality,
+  IsNationality,
+  MAX_SENIOR_MANAGERS,
+  PASSPORT_LENGTH,
+} from './screening-identity.dto-parts';
 
 /**
  * Enforces that the two customer forms stay mutually exclusive: an
@@ -38,6 +53,11 @@ class CustomerTypeFieldCoherence implements ValidatorConstraintInterface {
     if (dto.customerType === 'CORPORATE') {
       return (
         (dto.nationalId === undefined || dto.nationalId === null) &&
+        dto.passportNumber == null &&
+        dto.placeOfBirth == null &&
+        dto.currentAddress == null &&
+        dto.permanentAddress == null &&
+        dto.dateOfBirth == null &&
         dto.givenName == null &&
         dto.fatherName == null &&
         dto.grandfatherName == null &&
@@ -49,6 +69,11 @@ class CustomerTypeFieldCoherence implements ValidatorConstraintInterface {
         dto.registrationNumber == null &&
         dto.registeredAddress == null &&
         dto.natureOfBusiness == null &&
+        dto.legalFormCode == null &&
+        dto.capitalAmount == null &&
+        dto.registrationDate == null &&
+        dto.establishmentNationalNumber == null &&
+        dto.seniorManagementNames == null &&
         dto.legalName == null
       );
     }
@@ -58,8 +83,8 @@ class CustomerTypeFieldCoherence implements ValidatorConstraintInterface {
   defaultMessage(args: ValidationArguments): string {
     const dto = args.object as CreateCustomerDto;
     return dto.customerType === 'CORPORATE'
-      ? 'nationalId, givenName, fatherName, grandfatherName and familyName are only accepted on the INDIVIDUAL customer form'
-      : 'registrationNumber, registeredAddress, natureOfBusiness and legalName are only accepted on the CORPORATE customer form (an INDIVIDUAL legalName is computed server-side from givenName/fatherName/grandfatherName/familyName)';
+      ? 'nationalId, passportNumber, dateOfBirth, placeOfBirth, currentAddress, permanentAddress, givenName, fatherName, grandfatherName and familyName are only accepted on the INDIVIDUAL customer form'
+      : 'registrationNumber, registeredAddress, natureOfBusiness, legalFormCode, capitalAmount, registrationDate, establishmentNationalNumber, seniorManagementNames and legalName are only accepted on the CORPORATE customer form (an INDIVIDUAL legalName is computed server-side from givenName/fatherName/grandfatherName/familyName)';
   }
 }
 
@@ -109,30 +134,46 @@ export class CreateCustomerDto {
   @Length(1, 150)
   familyName?: string;
 
-  @ValidateIf((o: CreateCustomerDto) => o.customerType === 'INDIVIDUAL')
+  /**
+   * MODULE 3, owner decision 213/1 — a Jordanian gives a national number; anybody else gives a
+   * PASSPORT number instead, and is no longer refused for having no national number.
+   *
+   * ⛔ The passport does not block a save: it is one of the fields asked for before KYC approval
+   * (`customer-completeness.config.ts`). The national number of a Jordanian is mandatory here, as
+   * it has always been.
+   */
+  @ValidateIf(
+    (o: CreateCustomerDto) =>
+      o.customerType === 'INDIVIDUAL' &&
+      (!isForeignNationality(o.nationality) || o.nationalId !== undefined),
+  )
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(5, 40)
   nationalId?: string;
 
-  /**
-   * Part B §11 — screening discriminators, INDIVIDUAL only.
-   *
-   * Optional: a broker often onboards before every identity document is in
-   * hand, and refusing the customer record would push the work out of the
-   * system entirely. Absent means "not known", which screening reports as such
-   * rather than treating as a non-match.
-   */
   @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(...PASSPORT_LENGTH)
+  passportNumber?: string;
+
+  /**
+   * Part B §11 — the screening discriminators, MANDATORY AT SAVING since module 3 (the owner's
+   * ruling of 3 November: «لأن عملية اعرف عميلك بتعتمد عليهم»): both for an individual, the
+   * nationality for a company too.
+   *
+   * ⚠️ They were optional until then, so rows without them exist; those are completed through
+   * `PATCH /customers/:id/identifiers`, and the columns stay nullable.
+   */
   @Transform(emptyStringToUndefined)
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'INDIVIDUAL')
   @IsDateOfBirth()
   dateOfBirth?: string;
 
-  @IsOptional()
   @Transform(emptyStringToUndefined)
-  @ValidateIf((o: CreateCustomerDto) => o.customerType === 'INDIVIDUAL')
   @IsNationality()
-  nationality?: string;
+  nationality!: string;
 
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'CORPORATE')
   @IsString()
@@ -154,6 +195,71 @@ export class CreateCustomerDto {
   @IsString()
   @Length(1, 200)
   natureOfBusiness?: string;
+
+  // ── MODULE 3, OWNER DECISION 213/1 ── none of these blocks a save; each is asked for before KYC
+  // approval, and `customer-completeness.config.ts` is the one list that says so.
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(2, 150)
+  placeOfBirth?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  currentAddress?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  permanentAddress?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  relationshipPurpose?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsCountryCode()
+  country?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Length(1, 60)
+  legalFormCode?: string;
+
+  /** Money crosses the wire as a STRING (`money-decimal-jod.md`). */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Matches(MONEY_STRING, {
+    message: 'capitalAmount must be a decimal amount with at most 3 places',
+  })
+  capitalAmount?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsCalendarDate({ message: 'registrationDate must be a day that exists' })
+  registrationDate?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 40)
+  establishmentNationalNumber?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_SENIOR_MANAGERS)
+  @IsString({ each: true })
+  @Length(2, 150, { each: true })
+  seniorManagementNames?: string[];
 
   @IsString()
   @Length(4, 40)

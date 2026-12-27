@@ -24,7 +24,9 @@ import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util'
 import {
   deriveRecommendedCoverageLines,
   parseQuestionnaireAnswers,
+  kindOfAnswers,
   questionsFor,
+  type CustomerKind,
   type NeedsAssessmentQuestion,
 } from './needs-assessment.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -223,7 +225,7 @@ export class NeedsAssessmentService {
   private async assertRiskProfileVisible(
     riskProfileId: string,
     actor: AuthenticatedUser,
-  ): Promise<void> {
+  ): Promise<CustomerKind> {
     const riskProfile = await this.riskProfiles.findById(riskProfileId);
     if (!riskProfile) {
       throw new NotFoundException('RiskProfile not found');
@@ -235,6 +237,7 @@ export class NeedsAssessmentService {
     ) {
       throw new NotFoundException('RiskProfile not found');
     }
+    return customer.customerType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE';
   }
 
   /**
@@ -261,13 +264,28 @@ export class NeedsAssessmentService {
     );
   }
 
+  /**
+   * The questions ONE assessment is read with. While it is a draft they are its customer's own set,
+   * because that is what saving it will be checked against; afterwards they are the set it answered.
+   */
+  async questionsForAssessment(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<readonly NeedsAssessmentQuestion[]> {
+    const assessment = await this.findVisible(id, actor);
+    const answered = kindOfAnswers(assessment.questionnaireAnswers);
+    return assessment.status === 'DRAFT' || answered === null
+      ? this.questionsForRiskProfile(assessment.riskProfileId)
+      : questionsFor(answered);
+  }
+
   async create(
     dto: CreateNeedsAssessmentDto,
     actor: AuthenticatedUser,
   ): Promise<NeedsAssessmentWithNames> {
-    await this.assertRiskProfileVisible(dto.riskProfileId, actor);
+    const kind = await this.assertRiskProfileVisible(dto.riskProfileId, actor);
 
-    const answers = parseQuestionnaireAnswers(dto.questionnaireAnswers);
+    const answers = parseQuestionnaireAnswers(dto.questionnaireAnswers, kind);
     const recommendedCoverageLines = deriveRecommendedCoverageLines(answers);
 
     const assessment = await this.assessments.create({
@@ -312,7 +330,11 @@ export class NeedsAssessmentService {
       );
     }
 
-    const answers = parseQuestionnaireAnswers(dto.questionnaireAnswers);
+    const kind = await this.assertRiskProfileVisible(
+      assessment.riskProfileId,
+      actor,
+    );
+    const answers = parseQuestionnaireAnswers(dto.questionnaireAnswers, kind);
     const recommendedCoverageLines = deriveRecommendedCoverageLines(answers);
     const updated = await this.assessments.updateQuestionnaire(id, {
       questionnaireAnswers: answers,

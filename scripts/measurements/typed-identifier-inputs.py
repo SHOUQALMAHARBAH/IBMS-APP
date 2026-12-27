@@ -134,7 +134,13 @@ HAND_VERIFIED_CORRECT = {
 # the picker its own create panel on the same screen had used for the same field all along. Met on
 # the way while row 2 was making the arriving `?customerId=` work (decision 195 ruling 6), and the
 # identical defect this gate had just refused on the `/dsr` filter row 2 added.
-TYPED_IDENTIFIER_BUDGET = 6
+# 6 -> 0 on 2026-12-27, owner decision 232 ruling 2. `/retention-disposal`'s four: the two record
+# categories are chosen from the schedule the page already loads, the hold from
+# `GET /legal-holds/choices`, the insured person from `GET /insured-persons/search`. `/consent`'s
+# insured person and lead each have a name search. And `/audit-trail`'s document box is gone: the
+# external auditor still has no search over the office's documents (decision 41) and opens a
+# document's history from its entry in the log.
+TYPED_IDENTIFIER_BUDGET = 0
 #
 # 2 -> 0 on 2026-10-23, owner decision 41, and it is now a FLAT BAN with no switch to throw.
 #

@@ -5,8 +5,13 @@ import { IsIn, IsString, Length } from 'class-validator';
  * fast at the DTO boundary with a clearer 400 before that service is ever
  * called. */
 export class RevealFieldDto {
-  @IsIn(['nationalId', 'contactPhone', 'contactEmail'] as const)
-  field!: 'nationalId' | 'contactPhone' | 'contactEmail';
+  @IsIn([
+    'nationalId',
+    'passportNumber',
+    'contactPhone',
+    'contactEmail',
+  ] as const)
+  field!: 'nationalId' | 'passportNumber' | 'contactPhone' | 'contactEmail';
 
   @IsString()
   @Length(10, 1000)

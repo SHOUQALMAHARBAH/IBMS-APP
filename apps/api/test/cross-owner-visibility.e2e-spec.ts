@@ -180,6 +180,8 @@ describe('cross-owner visibility is a permission, not a role name', () => {
         contactPhone: '+962-7-9000-0001',
         contactEmail: `cross-owner-${tag}@example.test`,
         languagePreference: 'AR',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (created.body as { id: string }).id;
@@ -231,6 +233,8 @@ describe('cross-owner visibility is a permission, not a role name', () => {
         contactPhone: '+962-7-9000-0002',
         contactEmail: `listed-owner-${tag}@example.test`,
         languagePreference: 'AR',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
 

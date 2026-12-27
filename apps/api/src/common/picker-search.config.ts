@@ -481,6 +481,20 @@ export const VENDOR_SEARCH_CODES = [
  * FINANCE_COLLECTIONS_OFFICER) reach it on `complaint.log` rather than on any claim read code. A
  * one-character floor over a set like that is a browse, which is the owner's own condition 1.
  */
+/**
+ * `GET /insured-persons/search` — decision 232 ruling 2. `/consent` records an insured person's
+ * consent and `/retention-disposal` places a legal hold on one; both asked for the internal id.
+ * `customer.360-view.read` already lists a customer's insured persons.
+ */
+export const INSURED_PERSON_SEARCH_CODES = [
+  'customer.360-view.read',
+  'consent.manage',
+  'legal-hold.manage',
+] as const;
+
+/** `GET /leads/search` — decision 232 ruling 2: `/consent` records a lead's marketing consent. */
+export const LEAD_SEARCH_CODES = ['lead.list.read', 'consent.manage'] as const;
+
 export const PICKER_MIN_CHARS = {
   customer: 3,
   employee: 2,
@@ -497,6 +511,8 @@ export const PICKER_MIN_CHARS = {
    * condition 1). Two is the employee floor, for a set of the same order.
    */
   vendor: 2,
+  insuredPerson: 3,
+  lead: 3,
 } as const;
 
 /**
@@ -529,4 +545,6 @@ export const PICKER_MAX_RESULTS = {
    * return more than itself, and the number exists to stop a two-character term returning all of it
    * as a list nobody reads. */
   vendor: 25,
+  insuredPerson: 25,
+  lead: 25,
 } as const;

@@ -72,6 +72,18 @@ function routeCodes(constName) {
  * reach.
  */
 const PICKERS = {
+  // Decision 232 ruling 2 — found by name where the screen asked for an internal id.
+  insuredPerson: {
+    route: routeCodes('INSURED_PERSON_SEARCH_CODES'),
+    screens: {
+      consent: ['consent.manage'],
+      'retention-disposal': ['legal-hold.manage'],
+    },
+  },
+  lead: {
+    route: routeCodes('LEAD_SEARCH_CODES'),
+    screens: { consent: ['consent.manage'] },
+  },
   customer: {
     route: routeCodes('CUSTOMER_SEARCH_CODES'),
     screens: {

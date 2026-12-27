@@ -24,6 +24,9 @@ import { join } from 'node:path';
  *      the 2026-09-28 deferral's safety condition 1, layer 1, and it must still hold afterwards.
  *   4. `UpdateCustomerContactDto` still declares exactly three fields, which is layer 2's premise.
  *
+ * MODULE 3 (owner decision 213): the passport number is corrected by the same path, with the same
+ * reason and the same re-screen, because it stands where a non-Jordanian's national number does.
+ *
  * ## A SWEEP RATHER THAN A LIST
  *
  * Every `.ts` under `apps/api/src` is read, specs excluded. A hand-kept allow-list of files permitted

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { pickEntity } from './support/pick-entity';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { anchoredTexts, expectAbsentWithin } from './support/anchored';
 
@@ -271,6 +272,18 @@ async function mockRegister(
       ? route.fulfill({ status: opts.holdsStatus, json: REFUSED })
       : route.fulfill({ status: 200, json: HOLDS }),
   );
+  await page.route('http://localhost:4000/legal-holds/choices', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [
+        {
+          id: 'lh-1',
+          scope: 'Commission file dispute',
+          placedAt: '2026-09-01T00:00:00.000Z',
+        },
+      ],
+    }),
+  );
   await page.route('http://localhost:4000/retention-notices**', (route) =>
     opts.noticesStatus && opts.noticesStatus !== 200
       ? route.fulfill({ status: opts.noticesStatus, json: REFUSED })
@@ -391,14 +404,14 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
   ).toBeVisible();
   /*
    * 🔴 AND THIS TABLE'S CATEGORY COLUMN SHOWS A CATEGORY TOO. `lh-1` points at `rsi-1`, whose
-   * record category is `AuditLogEntry`; `lh-2` points at nothing and keeps its dash. ⚠️ The cell
+   * record category is `AuditLogEntry`, in words; `lh-2` points at nothing and keeps its dash. ⚠️ The cell
    * DIRECTLY BELOW this one was repaired in batch six item 2 and this one was not — same table,
    * same pass, same defect — and nothing failed because `legalHold` holds zero rows on the owner's
    * database, so it had never rendered for a reader.
    */
   await expect(
     page.getByTestId('retention-holds-table').getByRole('cell', {
-      name: 'AuditLogEntry',
+      name: 'Audit log entry',
       exact: true,
     }),
   ).toBeVisible();
@@ -432,7 +445,7 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
    */
   await expect(
     page.getByTestId('retention-batches-table').getByRole('cell', {
-      name: 'AuditLogEntry',
+      name: 'Audit log entry',
       exact: true,
     }),
   ).toBeVisible();
@@ -519,6 +532,8 @@ test("shows a Legal Hold's named subject and lets a DPO place a new hold naming 
   // the server-enforced floor, so a shorter term would search nothing.
   await page.getByLabel('Customer (optional)').fill('Al-Ufuq');
   await page.locator('[data-entity-search-option="cust-new"]').click();
+  // Decision 232 ruling 2: the category is a list and the insured person is found by name.
+  await page.getByLabel('Legal hold record category').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Place hold' }).click();
 
   await expect.poll(() => lastCreateBody).not.toBeNull();
@@ -526,7 +541,22 @@ test("shows a Legal Hold's named subject and lets a DPO place a new hold naming 
     scope: 'New hold',
     reason: 'New reason',
     customerId: 'cust-new',
+    retentionScheduleItemId: SCHEDULE[0].id,
   });
+
+  lastCreateBody = null;
+  await page.getByLabel('Legal hold scope').fill('Second hold');
+  await page.getByLabel('Legal hold reason').fill('Another reason');
+  await pickEntity(
+    page,
+    'insuredPerson',
+    { id: 'ip-7', fullName: 'Rania Odeh', customerName: 'Al-Ufuq Trading Co.' },
+    { route: 'http://localhost:4000/insured-persons/search**', term: 'Rania' },
+  );
+  await page.getByRole('button', { name: 'Place hold' }).click();
+  await expect.poll(() => lastCreateBody).not.toBeNull();
+  expect(lastCreateBody).toMatchObject({ insuredPersonId: 'ip-7' });
+  expect(lastCreateBody).not.toHaveProperty('customerId');
 });
 
 /**
@@ -983,6 +1013,16 @@ test('BATCH 5 GROUP 7b — the notice explains itself, an unwatched category say
     .getByRole('textbox', { name: 'What the office is actually relying on' })
     .fill('Retained for the pending examination of the commission file.');
   await expect(submit).toBeEnabled();
+
+  // Decision 232 ruling 2: the hold is chosen by what it covers and when it was placed.
+  await form.locator('select').first().selectOption('LEGAL_HOLD_OR_DISPUTE');
+  const hold = form.getByRole('combobox', {
+    name: 'Which hold this extension relies on',
+  });
+  await expect(hold.locator('option')).toHaveCount(2);
+  await expect(hold.locator('option').nth(1)).toContainText(
+    'Commission file dispute',
+  );
 });
 
 test('BATCH 5 GROUP 7c — the blocked phase is explained where the notice is read, and the scoping limit says the customer file cannot enter it', async ({

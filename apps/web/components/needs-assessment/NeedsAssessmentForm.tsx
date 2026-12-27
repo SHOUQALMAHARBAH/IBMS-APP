@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   createNeedsAssessment,
@@ -8,32 +8,46 @@ import {
   updateNeedsAssessment,
   type NeedsAssessment,
   type NeedsAssessmentQuestion,
+  type QuestionnaireAnswer,
+  type QuestionnaireAnswers,
 } from '../../lib/needs-assessment/needs-assessment-api';
-import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
+import { answersToSend, isAsked } from '../../lib/needs-assessment/answers';
+import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { sectionStyle } from '../lead/lead.styles';
-import { questionPromptStyle, questionRowStyle } from './needs-assessment.styles';
+import { Form } from '../ui/Form';
+import { QuestionField } from './QuestionField';
+import { followUpGridStyle } from './needs-assessment.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
-
-type Answers = Record<string, boolean | number>;
 
 interface NeedsAssessmentFormProps {
   /** 'create' needs a riskProfileId; 'edit' needs assessmentId + initialAnswers. */
   mode: 'create' | 'edit';
   riskProfileId?: string;
   assessmentId?: string;
-  initialAnswers?: Answers;
+  initialAnswers?: QuestionnaireAnswers;
   onSaved: (assessment: NeedsAssessment) => void;
 }
 
-/** Builds a fully-answered starting map (every boolean No, every number 0)
- * so the payload the API expects — all question ids present — is always
- * complete, and the officer just flips what applies. These are
- * business-risk questions, not sensitive personal data, so a "No" default
- * is not a privacy-by-default concern (Part 6.3 covers pre-ticked
- * *consent/sensitive* fields — see lib/forms/privacy-by-default.ts). */
-function defaultAnswers(questions: NeedsAssessmentQuestion[]): Answers {
-  const answers: Answers = {};
-  for (const q of questions) answers[q.id] = q.type === 'number' ? 0 : false;
+/**
+ * What the form starts with. The business survey starts with every answer «No» and every number 0,
+ * and the officer flips what applies, as it always has. An individual's eight start UNANSWERED:
+ * «هل قدّمت مطالبة…؟» already ticked «No» is an answer nobody gave.
+ *
+ * A stored draft keeps only the answers this set asks for — one captured before the individual's
+ * questions existed holds the business survey, and sending it back would be refused.
+ */
+function startingAnswers(
+  questions: readonly NeedsAssessmentQuestion[],
+  stored: QuestionnaireAnswers,
+): QuestionnaireAnswers {
+  const answers: QuestionnaireAnswers = {};
+  for (const q of questions) {
+    if (q.id in stored) answers[q.id] = stored[q.id];
+    else if (!q.appliesTo?.includes('INDIVIDUAL')) {
+      if (q.type === 'number') answers[q.id] = 0;
+      if (q.type === 'boolean') answers[q.id] = false;
+    }
+  }
   return answers;
 }
 
@@ -44,51 +58,61 @@ export function NeedsAssessmentForm({
   initialAnswers,
   onSaved,
 }: NeedsAssessmentFormProps) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [questions, setQuestions] = useState<NeedsAssessmentQuestion[] | null>(null);
-  const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {});
+  const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
       try {
-        /* Walk finding L15 — the profile travels, and the api decides which questions its
-           customer should be asked. */
-        const { questions: qs } = await getQuestionnaire(riskProfileId);
+        // The record travels and the api decides which questions its customer is asked.
+        const { questions: qs } = await getQuestionnaire(
+          mode === 'edit'
+            ? { needsAssessmentId: assessmentId }
+            : { riskProfileId },
+        );
+        if (cancelled) return;
         setQuestions(qs);
         setAnswers((current) =>
-          Object.keys(current).length > 0 ? current : defaultAnswers(qs),
+          startingAnswers(
+            qs,
+            Object.keys(current).length > 0 ? current : (initialAnswers ?? {}),
+          ),
         );
       } catch (err) {
-        setError(
-          actionErrorText(err, t, 'nadQuestionnaireLoadError'),
-        );
+        if (!cancelled)
+          setError(actionErrorText(err, t, 'nadQuestionnaireLoadError'));
       }
     })();
-  }, [t, riskProfileId]);
+    return () => {
+      cancelled = true;
+    };
+    // `initialAnswers` is what the draft held when the form opened; a later save must not reset it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, mode, riskProfileId, assessmentId]);
 
-  function setAnswer(id: string, value: boolean | number) {
+  function setAnswer(id: string, value: QuestionnaireAnswer) {
     setAnswers((current) => ({ ...current, [id]: value }));
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function handleSubmit() {
     setError(null);
     setIsSubmitting(true);
     try {
+      const sent = answersToSend(questions ?? [], answers);
       const saved =
         mode === 'create'
           ? await createNeedsAssessment({
               riskProfileId: riskProfileId as string,
-              questionnaireAnswers: answers,
+              questionnaireAnswers: sent,
             })
-          : await updateNeedsAssessment(assessmentId as string, answers);
+          : await updateNeedsAssessment(assessmentId as string, sent);
       onSaved(saved);
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'nadSaveError'),
-      );
+      setError(actionErrorText(err, t, 'nadSaveError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,61 +120,31 @@ export function NeedsAssessmentForm({
 
   if (!questions && !error) return <p>{t('nadLoadingQuestionnaire')}</p>;
 
+  const asked = (questions ?? []).filter((q) => isAsked(q, answers));
+  const field = (q: NeedsAssessmentQuestion) => (
+    <QuestionField
+      key={q.id}
+      question={q}
+      value={answers[q.id]}
+      onChange={(next) => setAnswer(q.id, next)}
+    >
+      {asked.some((f) => f.partOf === q.id) ? (
+        <div style={followUpGridStyle}>
+          {asked.filter((f) => f.partOf === q.id).map(field)}
+        </div>
+      ) : null}
+    </QuestionField>
+  );
+
   return (
     <section style={sectionStyle}>
       <h2 style={{ marginTop: 0 }}>{t('nadRiskQuestionnaire')}</h2>
-      <form onSubmit={(e) => void handleSubmit(e)}>
-        {(questions ?? []).map((q) => {
-          const value = answers[q.id];
-          /*
-           * THE PROMPT THE READER CAN READ. Resolved here, once, and used by both branches
-           * below — a second `language === 'AR' ? …` in the number branch would be two places
-           * for one of them to be forgotten, which is exactly how the English prompt survived
-           * on this screen. No `??` fallback to `prompt`: the api field is REQUIRED, and a
-           * fallback would turn a missing Arabic question into an English one nobody notices.
-           */
-          const prompt = language === 'AR' ? q.promptAr : q.prompt;
-          if (q.type === 'number') {
-            return (
-              <div key={q.id} style={questionRowStyle}>
-                <label htmlFor={`q-${q.id}`} style={{ ...labelStyle, ...questionPromptStyle, marginTop: 0 }}>
-                  {prompt}
-                </label>
-                <input
-                  id={`q-${q.id}`}
-                  type="number"
-                  min={0}
-                  value={typeof value === 'number' ? value : 0}
-                  onChange={(e) => setAnswer(q.id, Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                  style={{ ...inputStyle, width: '8rem' }}
-                />
-              </div>
-            );
-          }
-          return (
-            <fieldset key={q.id} style={{ ...questionRowStyle, border: 'none', margin: 0, padding: '0.75rem 0' }}>
-              <legend style={{ ...questionPromptStyle, padding: 0 }}>{prompt}</legend>
-              <div style={{ display: 'flex', gap: '1rem' }}>
-                <label style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                  <input
-                    type="radio"
-                    name={`q-${q.id}`}
-                    checked={value === true}
-                    onChange={() => setAnswer(q.id, true)}
-                  />
-                  {t('commonYes')}
-                </label>
-                <label style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                  <input
-                    type="radio"
-                    name={`q-${q.id}`}
-                    checked={value === false}
-                    onChange={() => setAnswer(q.id, false)}
-                  />{t('commonNo')}</label>
-              </div>
-            </fieldset>
-          );
-        })}
+      <Form
+        labels={{}}
+        onValidSubmit={() => void handleSubmit()}
+        data-testid="needs-questionnaire"
+      >
+        {asked.filter((q) => !q.partOf).map(field)}
 
         <button type="submit" disabled={isSubmitting || !questions} style={buttonStyle}>
           {isSubmitting
@@ -164,7 +158,7 @@ export function NeedsAssessmentForm({
             {error}
           </p>
         ) : null}
-      </form>
+      </Form>
     </section>
   );
 }

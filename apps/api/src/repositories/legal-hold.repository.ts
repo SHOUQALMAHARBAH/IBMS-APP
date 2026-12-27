@@ -26,6 +26,7 @@ export interface CreateLegalHoldInput {
 export const WITH_SUBJECT = {
   include: {
     customer: { select: { legalName: true } },
+    insuredPerson: { select: { fullName: true } },
   },
 } as const;
 
@@ -38,6 +39,13 @@ export interface LegalHoldFilter {
   active?: boolean;
   customerId?: string;
   insuredPersonId?: string;
+}
+
+/** One hold in force, as the extension form offers it. */
+export interface LegalHoldChoice {
+  id: string;
+  scope: string;
+  placedAt: Date;
 }
 
 /** M06 — owns `LegalHold` writes. */
@@ -61,6 +69,14 @@ export class LegalHoldRepository {
     return this.prisma.client.insuredPerson
       .count({ where: { id: insuredPersonId } })
       .then((n) => n > 0);
+  }
+
+  activeChoices(): Promise<LegalHoldChoice[]> {
+    return this.prisma.client.legalHold.findMany({
+      where: { releasedAt: null },
+      select: { id: true, scope: true, placedAt: true },
+      orderBy: [{ placedAt: 'desc' }, { id: 'asc' }],
+    });
   }
 
   create(input: CreateLegalHoldInput): Promise<LegalHoldWithSubject> {

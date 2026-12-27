@@ -38,9 +38,15 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
     // table would defeat `Customer.nationalIdEnc`. Encrypting it satisfies the retention requirement and
     // `sensitive-data-handling.md` together rather than trading one against the other.
     expect(ENCRYPTED_FIELDS).toEqual({
-      Customer: ['nationalIdEnc', 'contactPhoneEnc', 'contactEmailEnc'],
+      // Module 3 — the passport number gets the national number's treatment, on all three.
+      Customer: [
+        'nationalIdEnc',
+        'passportNumberEnc',
+        'contactPhoneEnc',
+        'contactEmailEnc',
+      ],
       CustomerIdentifierCorrection: ['beforeValueEnc', 'afterValueEnc'],
-      UltimateBeneficialOwner: ['nationalIdEnc'],
+      UltimateBeneficialOwner: ['nationalIdEnc', 'passportNumberEnc'],
       /*
        * MESSAGE 74 ROW 1 — the onboarding wizard's half-filled form, so «each step saved as she
        * goes» does not mean an unencrypted copy of everything the two rows above keep encrypted.
@@ -61,7 +67,9 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
       // new encrypted field is a REVIEWED change rather than one that silently starts — or
       // silently fails to start — encrypting.
       Organization: ['ibanEnc'],
-      InsuredPerson: ['nationalIdEnc'],
+      InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
+      CustomerDisability: ['payloadEnc'],
+      LegacyImportIssue: ['rowDataEnc'],
       Employee: ['nationalIdEnc'],
       ThirdPartyClaimant: ['contactDetailsEnc'],
       OrganizationEmailIntegration: ['oauthRefreshTokenEnc'],

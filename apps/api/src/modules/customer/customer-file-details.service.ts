@@ -1,0 +1,460 @@
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Prisma, type Customer, type InsuredPerson } from '@ibms/db';
+import { CountryRepository } from '../../repositories/country.repository';
+import {
+  CustomerRepository,
+  type CustomerFileDetails,
+} from '../../repositories/customer.repository';
+import { KycRecordRepository } from '../../repositories/kyc-record.repository';
+import { refusal } from '../../common/domain-refusal-codes';
+import { duplicatePersonConflict } from '../../common/duplicate-person-conflict';
+import { AuditService } from '../audit/audit.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { EncryptionService } from '../security/encryption.service';
+import { SensitiveFieldRevealService } from '../security/sensitive-field-reveal.service';
+import {
+  cleanNames,
+  CustomerService,
+  parseDateOnly,
+  type MaskedCustomer,
+  type MaskedUbo,
+} from './customer.service';
+import type {
+  CreateInsuredPersonDto,
+  CustomerFileDetailsDto,
+  UpdateUboDto,
+} from './dto/customer-file-details.dto';
+import { ScreeningService } from './screening.service';
+
+/** Which kind of customer each field belongs to; a field on the other kind is refused rather than
+ * stored where no screen shows it. */
+const PERSON_ONLY = [
+  'placeOfBirth',
+  'currentAddress',
+  'permanentAddress',
+  'nationalId',
+] as const;
+const COMPANY_ONLY = [
+  'legalFormCode',
+  'capitalAmount',
+  'registrationDate',
+  'establishmentNationalNumber',
+  'seniorManagementNames',
+  'natureOfBusiness',
+  'registrationNumber',
+] as const;
+
+export type InsuredPersonView = Omit<
+  InsuredPerson,
+  | 'organizationId'
+  | 'nationalIdEnc'
+  | 'passportNumberEnc'
+  | 'passportNumberKey'
+  | 'classification'
+> & {
+  nationalId: string | null;
+  passportNumber: string | null;
+  nationalityNameAr: string | null;
+};
+
+/**
+ * MODULE 3 PART 1 — completing the customer's file after it is saved: the descriptive fields, the
+ * owners' missing details, and the people insured under the customer.
+ *
+ * Beside `CustomerService` rather than inside it, and through its public pieces (visibility, the
+ * passport seal, the one masked view), so there is one answer to each of those questions.
+ */
+@Injectable()
+export class CustomerFileDetailsService {
+  private readonly logger = new Logger(CustomerFileDetailsService.name);
+
+  constructor(
+    private readonly customerService: CustomerService,
+    private readonly customers: CustomerRepository,
+    private readonly countries: CountryRepository,
+    private readonly kycRecords: KycRecordRepository,
+    private readonly screening: ScreeningService,
+    private readonly encryption: EncryptionService,
+    private readonly reveal: SensitiveFieldRevealService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** The lists the customer forms choose from, by Arabic name. Reference data only. */
+  async formLists(): Promise<{
+    countries: { code: string; nameAr: string; nameEn: string }[];
+    legalForms: { code: string; nameAr: string; nameEn: string }[];
+  }> {
+    const [countries, legalForms] = await Promise.all([
+      this.countries.list(),
+      this.customers.listLegalForms(),
+    ]);
+    return { countries, legalForms };
+  }
+
+  async update(
+    customerId: string,
+    dto: CustomerFileDetailsDto,
+    actor: AuthenticatedUser,
+  ): Promise<MaskedCustomer> {
+    const customer = await this.customerService.findOwnedOrVisible(
+      customerId,
+      actor,
+    );
+    const { openedAt, nationalId, registrationNumber, ...rest } = dto;
+    const sent = Object.entries({ ...rest, nationalId, registrationNumber })
+      .filter(([, value]) => value !== undefined)
+      .map(([field]) => field);
+    if (sent.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_FILE_NOTHING_TO_SAVE',
+          `Customer ${customerId}: no field was sent.`,
+        ),
+      );
+    }
+    const wrongKind: readonly string[] =
+      customer.customerType === 'INDIVIDUAL' ? COMPANY_ONLY : PERSON_ONLY;
+    const misplaced = sent.filter((field) => wrongKind.includes(field));
+    if (misplaced.length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_FIELD_NOT_FOR_THIS_KIND',
+          `Customer ${customerId} is ${customer.customerType}: ${misplaced.join(', ')} do not apply.`,
+        ),
+      );
+    }
+    await this.customerService.assertCountriesKnown(dto.country);
+    await this.customerService.assertCompanyFields(dto);
+
+    // Refused BEFORE anything is written, so a refusal never leaves half the form saved. The write
+    // below repeats the question, which is what makes it hold for two people at once.
+    if (
+      (nationalId !== undefined && customer.nationalIdEnc) ||
+      (registrationNumber !== undefined && customer.registrationNumber)
+    ) {
+      throw this.alreadyRecorded(`Customer ${customerId}`);
+    }
+
+    const details: CustomerFileDetails = {
+      placeOfBirth: rest.placeOfBirth,
+      currentAddress: rest.currentAddress,
+      permanentAddress: rest.permanentAddress,
+      relationshipPurpose: rest.relationshipPurpose,
+      country: rest.country,
+      legalFormCode: rest.legalFormCode,
+      capitalAmount:
+        rest.capitalAmount == null
+          ? rest.capitalAmount
+          : new Prisma.Decimal(rest.capitalAmount),
+      registrationDate:
+        rest.registrationDate == null
+          ? rest.registrationDate
+          : parseDateOnly(rest.registrationDate),
+      establishmentNationalNumber: rest.establishmentNationalNumber,
+      seniorManagementNames:
+        rest.seniorManagementNames === undefined
+          ? undefined
+          : cleanNames(rest.seniorManagementNames),
+      natureOfBusiness: rest.natureOfBusiness,
+      taxRegistrationNumber: rest.taxRegistrationNumber,
+    };
+    const saved = await this.customers.updateFileDetails(
+      customerId,
+      details,
+      openedAt ? new Date(openedAt) : undefined,
+    );
+    if (!saved) throw this.changedMeanwhile(customerId);
+    await this.fillIdentifiers(
+      customer,
+      { nationalId, registrationNumber },
+      actor,
+    );
+
+    await this.record(actor, 'UPDATE', customerId, {
+      // WHICH fields, never their values: an audit row can never be erased, and an address is
+      // personal data an erasure request has to be able to reach.
+      fileDetailsChanged: sent,
+    });
+    return this.customerService.get(customerId, actor);
+  }
+
+  async updateUbo(
+    customerId: string,
+    uboId: string,
+    dto: UpdateUboDto,
+    actor: AuthenticatedUser,
+  ): Promise<MaskedUbo & { rescreened: boolean }> {
+    await this.customerService.findOwnedOrVisible(customerId, actor);
+    const ubo = await this.customers.findUbo(customerId, uboId);
+    if (!ubo) throw new NotFoundException('Beneficial owner not found');
+
+    const sent = Object.entries(dto)
+      .filter(([, value]) => value !== undefined)
+      .map(([field]) => field);
+    if (sent.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_FILE_NOTHING_TO_SAVE',
+          `Owner ${uboId}: no field was sent.`,
+        ),
+      );
+    }
+    if (
+      (dto.nationality !== undefined && ubo.nationality !== null) ||
+      (dto.dateOfBirth !== undefined && ubo.dateOfBirth !== null) ||
+      (dto.nationalId !== undefined && ubo.nationalIdEnc !== null) ||
+      (dto.passportNumber !== undefined && ubo.passportNumberEnc !== null)
+    ) {
+      throw this.alreadyRecorded(`Owner ${uboId}`);
+    }
+    await this.customerService.assertCountriesKnown(dto.nationality);
+    await this.customerService.assertUboPassportFree(
+      customerId,
+      dto.passportNumber,
+      dto.nationality ?? ubo.nationality,
+      uboId,
+    );
+
+    const context = {
+      userId: actor.id,
+      entityType: 'UltimateBeneficialOwner',
+      entityId: uboId,
+    };
+    try {
+      await this.customers.updateUbo(uboId, {
+        address: dto.address,
+        nationality: dto.nationality,
+        dateOfBirth: parseDateOnly(dto.dateOfBirth),
+        nationalIdEnc: dto.nationalId
+          ? await this.encryption.encrypt('pii', dto.nationalId, {
+              ...context,
+              field: 'nationalIdEnc',
+            })
+          : undefined,
+        ...(await this.customerService.sealPassport(
+          dto.passportNumber,
+          context,
+        )),
+      });
+    } catch (err) {
+      const conflict = duplicatePersonConflict(err);
+      if (conflict) throw conflict;
+      throw err;
+    }
+
+    const identityChanged = sent.some((field) => field !== 'address');
+    const rescreened = identityChanged
+      ? await this.rescreen(customerId, actor.id)
+      : false;
+    await this.record(actor, 'UPDATE', customerId, {
+      uboId,
+      ownerFieldsChanged: sent,
+      rescreened,
+    });
+    const after = await this.customers.findUbo(customerId, uboId);
+    if (!after) throw new NotFoundException('Beneficial owner not found');
+    return {
+      ...(await this.customerService.toMaskedUbo(after, actor.id)),
+      rescreened,
+    };
+  }
+
+  async listInsuredPersons(
+    customerId: string,
+    actor: AuthenticatedUser,
+  ): Promise<InsuredPersonView[]> {
+    await this.customerService.findOwnedOrVisible(customerId, actor);
+    const people = await this.customers.findInsuredPersons(customerId);
+    return Promise.all(people.map((p) => this.presentInsured(p, actor.id)));
+  }
+
+  async addInsuredPerson(
+    customerId: string,
+    dto: CreateInsuredPersonDto,
+    actor: AuthenticatedUser,
+  ): Promise<InsuredPersonView & { rescreened: boolean }> {
+    await this.customerService.findOwnedOrVisible(customerId, actor);
+    await this.customerService.assertCountriesKnown(dto.nationality);
+    const id = randomUUID();
+    const context = {
+      userId: actor.id,
+      entityType: 'InsuredPerson',
+      entityId: id,
+    };
+    const person = await this.customers.createInsuredPerson({
+      id,
+      customerId,
+      role: dto.role,
+      fullName: dto.fullName,
+      nationality: dto.nationality,
+      dateOfBirth: parseDateOnly(dto.dateOfBirth),
+      nationalIdEnc: dto.nationalId
+        ? await this.encryption.encrypt('pii', dto.nationalId, {
+            ...context,
+            field: 'nationalIdEnc',
+          })
+        : undefined,
+      ...(await this.customerService.sealPassport(dto.passportNumber, context)),
+    });
+    const rescreened = await this.rescreen(customerId, actor.id);
+    await this.record(actor, 'CREATE', customerId, {
+      insuredPersonId: id,
+      role: dto.role,
+      rescreened,
+    });
+    return { ...(await this.presentInsured(person, actor.id)), rescreened };
+  }
+
+  private async fillIdentifiers(
+    customer: Customer,
+    dto: { nationalId?: string; registrationNumber?: string },
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    if (dto.nationalId !== undefined) {
+      const sealed = await this.encryption.encrypt('pii', dto.nationalId, {
+        userId: actor.id,
+        entityType: 'Customer',
+        entityId: customer.id,
+        field: 'nationalIdEnc',
+      });
+      if (
+        !(await this.customers.fillEmptyIdentifier(
+          customer.id,
+          'nationalIdEnc',
+          sealed,
+        ))
+      ) {
+        throw this.alreadyRecorded(`Customer ${customer.id}`);
+      }
+    }
+    if (dto.registrationNumber !== undefined) {
+      const holder = await this.customers.findCanonicalCollision(
+        actor.organizationId,
+        {
+          customerType: 'CORPORATE',
+          registrationNumber: dto.registrationNumber,
+        },
+      );
+      if (holder && holder.id !== customer.id) {
+        throw new ConflictException(
+          refusal(
+            'CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED',
+            `This commercial registration number is already recorded on customer ${holder.id}.`,
+            { name: holder.legalName },
+          ),
+        );
+      }
+      try {
+        if (
+          !(await this.customers.fillEmptyIdentifier(
+            customer.id,
+            'registrationNumber',
+            dto.registrationNumber,
+          ))
+        ) {
+          throw this.alreadyRecorded(`Customer ${customer.id}`);
+        }
+      } catch (err) {
+        const conflict = duplicatePersonConflict(err);
+        if (conflict) throw conflict;
+        throw err;
+      }
+    }
+  }
+
+  /** Best-effort, as in `CustomerService.correctIdentifiers`: a file whose people changed and whose
+   * screening did not re-run raises `IDENTITY_CHANGED_SINCE_SCREENING`, so its next decision is held. */
+  private async rescreen(
+    customerId: string,
+    actorUserId: string,
+  ): Promise<boolean> {
+    const kyc = await this.kycRecords.findLatestByCustomerId(customerId);
+    if (!kyc) return false;
+    try {
+      await this.screening.run(kyc.id, actorUserId);
+      return true;
+    } catch (err) {
+      this.logger.error(
+        `Customer ${customerId}: re-screening KYC file ${kyc.id} failed: ${(err as Error).message}. The screening hold will refuse the next decision on that file.`,
+      );
+      return false;
+    }
+  }
+
+  private async presentInsured(
+    person: InsuredPerson,
+    actorUserId: string,
+  ): Promise<InsuredPersonView> {
+    const masked = async (
+      field: 'nationalIdEnc' | 'passportNumberEnc',
+    ): Promise<string | null> => {
+      const cipher = person[field];
+      if (!cipher) return null;
+      return this.reveal.mask(
+        await this.encryption.decrypt('pii', cipher, {
+          userId: actorUserId,
+          entityType: 'InsuredPerson',
+          entityId: person.id,
+          field,
+        }),
+      );
+    };
+    return {
+      id: person.id,
+      customerId: person.customerId,
+      policyId: person.policyId,
+      role: person.role,
+      fullName: person.fullName,
+      dateOfBirth: person.dateOfBirth,
+      nationality: person.nationality,
+      nationalityNameAr: await this.countries.nameArForCode(person.nationality),
+      createdAt: person.createdAt,
+      nationalId: await masked('nationalIdEnc'),
+      passportNumber: await masked('passportNumberEnc'),
+    };
+  }
+
+  private alreadyRecorded(subject: string): ConflictException {
+    return new ConflictException(
+      refusal(
+        'CUSTOMER_IDENTIFIER_ALREADY_RECORDED',
+        `${subject}: this identity number is already on record; it can be filled in only where there is none.`,
+      ),
+    );
+  }
+
+  private changedMeanwhile(customerId: string): ConflictException {
+    return new ConflictException(
+      refusal(
+        'CUSTOMER_FILE_CHANGED_MEANWHILE',
+        `Customer ${customerId} was changed after this form was opened.`,
+      ),
+    );
+  }
+
+  private async record(
+    actor: AuthenticatedUser,
+    action: 'CREATE' | 'UPDATE',
+    customerId: string,
+    afterValue: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      await this.audit.record({
+        userId: actor.id,
+        action,
+        entityType: 'Customer',
+        entityId: customerId,
+        afterValue: afterValue as Prisma.InputJsonObject,
+      });
+    } catch {
+      // Best-effort, as every audit call in `CustomerService`: the work is already committed.
+    }
+  }
+}

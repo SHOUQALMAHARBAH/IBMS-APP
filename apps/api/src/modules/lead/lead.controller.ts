@@ -5,6 +5,8 @@ import { CreateLeadDto } from './dto/create-lead.dto';
 import { DisqualifyLeadDto } from './dto/disqualify-lead.dto';
 import { ListLeadsQueryDto } from './dto/list-leads-query.dto';
 import { TransitionLeadDto } from './dto/transition-lead.dto';
+import { LEAD_SEARCH_CODES } from '../../common/picker-search.config';
+import { SearchLeadsDto } from '../../common/picker-search.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -30,6 +32,16 @@ export class LeadController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.leads.list(query, user);
+  }
+
+  /** Decision 232 ruling 2 — a lead is chosen by name on `/consent`. Declared before `:id`. */
+  @RequirePermissions(...LEAD_SEARCH_CODES)
+  @Get('search')
+  search(
+    @Query() query: SearchLeadsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.leads.search(query, user);
   }
 
   /**

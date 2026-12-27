@@ -169,6 +169,8 @@ export const NOTIFICATION_KINDS = [
    */
   'gate_request_new',
   'gate_reply_received',
+  // MODULE 3 item 11: refused rows of a customer import that nobody corrected or dropped yet.
+  'import_rows_refused',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -197,6 +199,14 @@ export const BOOK_WIDE_SOURCES: {
   href: string;
   severity: NotificationItem['severity'];
 }[] = [
+  {
+    // Module 3 item 11 — «ودفعة فيها صفوف مرفوضة تُنبّه حملة صلاحية التصحيح». A standing count: it
+    // clears when every refused row is corrected, dropped or sent back in a new file.
+    kind: 'import_rows_refused',
+    permission: 'customer-import.correct',
+    href: '/settings/customer-import',
+    severity: 'action',
+  },
   /*
    * DECISION 229 ANSWER 12 — `claim_followup` IS NO LONGER A SOURCE. The office reads ONE line,
    * «مطالبات لم يتم الرد عليها في الوقت المحدد», and it is the day home's own work row

@@ -165,6 +165,8 @@
 
 ### العائلة ٢ — استيراد ملف العملاء
 
+⚠️ **سُحبت كلمات هذا القسم الخاصة بالاستيراد في مديول ٣ (٢٧ كانون الأول ٢٠٢٦):** المستورد القديم وربط أعمدته لم يبقيا، وبدلهما قالب إكسل واحد وكلماته في §٦٤.
+
 سبع جمل، ولا واحدة تشترك مع أخرى: **كلٌّ واقعةٌ عن الملف الذي رفعه الوسيط قبل ثانية.**
 
 | الرمز ← المفتاح | الجملة |
@@ -1230,11 +1232,11 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK` (`drWatchlistOnlySuperseded`) | Dataset generation {} is {}. Only a SUPERSEDED generation can be rolled back to. | **«لا يُرجَع إلا إلى نسخة بيانات حلّت محلَّها نسخة أحدث. اقرأ حالة النسخ على شاشة مزامنة القوائم.»** |
 | `WATCHLIST_GENERATION_IS_EMPTY` (`drWatchlistGenerationEmpty`) | Dataset generation {} has no records left — it is past the retention window and cannot be restored. Run a fresh sync instead. | **«لم يبقَ في هذه النسخة سجلّ — مضت مدّة الاحتفاظ بها فلا تُستعاد. شغّل مزامنة جديدة.»** |
 
-### البرنامج التأميني — 5  ·  مقيسة 2026-12-06
+### ملف العميل — 5  ·  مقيسة 2026-12-06
 
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
-| `PROGRAM_NEEDS_AN_APPROVED_ASSESSMENT` (`drProgramNeedsApprovedAssessment`) | NeedsAssessment {} is {}; a program can only be assembled from an APPROVED needs assessment. | **«يُركَّب البرنامج التأميني من تقييم احتياج معتمد. اعتمد التقييم أولاً.»** |
+| `PROGRAM_NEEDS_AN_APPROVED_ASSESSMENT` (`drProgramNeedsApprovedAssessment`) | NeedsAssessment {} is {}; a program can only be assembled from an APPROVED needs assessment. | **«يُركَّب ملف العميل من تقييم احتياج معتمد. اعتمد التقييم أولاً.»** |
 | `ASSESSMENT_RECOMMENDS_NO_LINES` (`drAssessmentNoLines`) | NeedsAssessment {} recommends no coverage lines — there is nothing to assemble. | **«تقييم الاحتياج لا يوصي بأي فرع تغطية، فلا شيء يُركَّب. أعِد النظر في أجوبة التقييم.»** |
 | `PROGRAM_REASSEMBLE_NEEDS_DRAFT` (`drProgramReassembleNeedsDraft`) | InsuranceProgram {}: only a DRAFT program can be re-assembled (this one is {}). Reopen it first. | **«لا يُعاد تركيب إلا برنامجٍ مسوَّدة. أعِد فتح البرنامج أولاً.»** |
 | `PROGRAM_HAS_NO_SOURCE_ASSESSMENT` (`drProgramNoSourceAssessment`) | InsuranceProgram {}: no source needs assessment recorded — cannot re-assemble. | **«لا تقييم احتياج مسجَّلاً كمصدر لهذا البرنامج، فلا يُعاد تركيبه. ركّب برنامجاً جديداً من التقييم.»** |
@@ -1320,11 +1322,11 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
-| `NATIONAL_ID_REVEAL_NEEDS_PERMISSION` (`drNationalIdRevealNeedsPermission`) | Revealing a national ID requires the customer.national-id.reveal permission. | **«كشف الرقم الوطني يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
+| `NATIONAL_ID_REVEAL_NEEDS_PERMISSION` (`drNationalIdRevealNeedsPermission`) | Revealing a national ID requires the customer.national-id.reveal permission. | **«كشف الرقم الوطني أو رقم الجواز يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
 | `CUSTOMER_ADDRESS_IS_CORPORATE_ONLY` (`drCustomerAddressCorporateOnly`) | Customer {}: registeredAddress applies to a CORPORATE customer (this one is {}). An individual's address is not a field this record has. | **«العنوان المسجَّل خانةُ عميلٍ شركة، وهذا العميل فرد — ولا عنوان مسجَّل على سجلّ الفرد.»** |
 | `CUSTOMER_CONTACT_NOTHING_TO_CORRECT` (`drCustomerContactNothingToFix`) | Customer {}: nothing to correct — send at least one of contactPhone, contactEmail or registeredAddress. | **«لم تكتب شيئاً يُصحَّح. اكتب الهاتف أو البريد أو العنوان المسجَّل، واحداً منها على الأقل.»** |
-| `CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY` (`drCustomerIdentifiersIndividual`) | Customer {}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is {}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record. | **«تاريخ الميلاد والجنسية خانتا عميلٍ فرد، وهذا العميل شركة. مميِّزات هوية الشركة على سجلّات أصحاب المصلحة المنتفعين — صحّحها هناك.»** |
-| `CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT` (`drCustomerIdentifiersNothingToFix`) | Customer {}: nothing to correct — send dateOfBirth, nationality, or both. | **«لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو كليهما.»** |
+| `CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY` (`drCustomerIdentifiersIndividual`) | Customer {}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is {}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record. | **«تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.»** |
+| `CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT` (`drCustomerIdentifiersNothingToFix`) | Customer {}: nothing to correct — send dateOfBirth, nationality, or both. | **«لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.»** |
 | `CUSTOMER_CORRECTION_CHANGES_NOTHING` (`drCustomerCorrectionNoChange`) | Customer {}: every value sent is already the value on record ({}), so there is nothing to correct and nothing to re-screen. | **«كل قيمة كتبتها هي القيمة المسجَّلة أصلاً، فلا شيء يُصحَّح ولا شيء يُعاد فحصه.»** |
 | `CUSTOMER_UBO_IS_CORPORATE_ONLY` (`drCustomerUboCorporateOnly`) | Customer {}: UBOs only apply to a CORPORATE customer (this one is {}) | **«أصحاب المصلحة المنتفعون لعميلٍ شركة، وهذا العميل فرد.»** |
 | `KYC_FILE_ALREADY_IN_PROGRESS` (`drKycFileAlreadyInProgress`) | Customer {} already has an in-progress KYC file ({}, status {}) — resolve it before starting another. | **«لهذا العميل ملفُّ «اعرف عميلك» قائمٌ لم يُنهَ. أنهِ القائم قبل أن تبدأ ملفاً آخر — الملف مفتوح على سجلّ العميل.»** |
@@ -1390,7 +1392,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
-| `MARKET_NEEDS_A_FINAL_PROGRAM` (`drMarketNeedsFinalProgram`) | InsuranceProgram {} is {}; finalize it before taking it to market. | **«يُؤخَذ البرنامج التأميني إلى السوق بعد تثبيته. ثبّته أولاً.»** |
+| `MARKET_NEEDS_A_FINAL_PROGRAM` (`drMarketNeedsFinalProgram`) | InsuranceProgram {} is {}; finalize it before taking it to market. | **«يُؤخَذ ملف العميل إلى السوق بعد تثبيته. ثبّته أولاً.»** |
 | `THRESHOLD_LOCKED_AFTER_SEND` (`drThresholdLockedAfterSend`) | Opportunity {} is {}; the target premium threshold can only be changed before the recommendation is sent. | **«لا يُغيَّر حدُّ القسط المستهدَف بعد إرسال التوصية. اقرأ حالة الفرصة عليها.»** |
 | `THRESHOLD_NEGATIVE` (`drThresholdNegative`) | targetPremiumThreshold cannot be negative. | **«حدُّ القسط المستهدَف لا يكون بالسالب. اكتبه صفراً إن لم يكن على هذه الفرصة حدّ.»** |
 
@@ -1639,7 +1641,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `SHORTLIST_IS_EMPTY` (`drShortlistIsEmpty`) | Select at least one insurer for the shortlist. | **«اختر شركة تأمين واحدة على الأقل للقائمة القصيرة.»** |
 | `SHORTLISTED_INSURERS_DO_NOT_EXIST` (`drShortlistedInsurersMissing`) | One or more shortlisted insurers do not exist. | **«بعض الشركات التي اخترتها غير موجودة. اختر من قائمة شركات مكتبك.»** |
 | `INSURER_IS_DEACTIVATED_FOR_SHORTLIST` (`drInsurerDeactivatedShortlist`) | Cannot shortlist a deactivated insurer ({}). Reactivate it from the insurer screen, or choose another — its existing policies, claims and invoices are unaffected either way. | **«هذه الشركة موقوفة، فلا تُضاف إلى القائمة القصيرة. أعِد تفعيلها من شاشة الشركات، أو اختر غيرها — وثائقها ومطالباتها وفواتيرها القائمة لا تتأثّر في الحالتين.»** |
-| `LINE_NOT_ON_THE_PROGRAM` (`drLineNotOnTheProgram`) | "{}" is not a line on this Opportunity's Insurance Program. Designed lines: {}. | **«هذا الفرع ليس من فروع البرنامج التأميني لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى البرنامج أولاً.»** |
+| `LINE_NOT_ON_THE_PROGRAM` (`drLineNotOnTheProgram`) | "{}" is not a line on this Opportunity's Insurance Program. Designed lines: {}. | **«هذا الفرع ليس من فروع ملف العميل لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى الملف أولاً.»** |
 | `SUBMISSION_NOT_ON_THIS_REQUEST` (`drSubmissionNotOnRequest`) | Submission {} is not on RFQ {} — omit rfqInsurerId to address the whole panel, or pass one of this RFQ's shortlisted insurers. | **«هذا الإرسال ليس من إرسالات هذا الطلب. اترك الخانة فارغة لتخاطب كل الشركات، أو اختر شركة من قائمته القصيرة.»** |
 
 ### فصل المهام — 2  ·  مقيسة 2026-12-06
@@ -1931,9 +1933,9 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | الموضع | السبب | الجملة |
 |---|---|---|
 | `atEntityIdSourceHint` | إرشادٌ تحتَ خانةِ المعرِّفِ حيثُ توجَدُ قائمةُ اختيارٍ بجانبِها | **«اختره من القائمة المجاورة بدل لصق المعرّف.»** |
-| `atDocumentIdFromTableHint` | المدقِّقُ الخارجيُّ لا قائمةَ له، فيُوجَّهُ إلى العمودِ الذي يَحملُ المعرِّف | **«المعرّف في عمود «الكيان» من سجل التدقيق.»** |
+| `atDocumentIdFromTableHint` | المدقِّقُ الخارجيُّ لا قائمةَ له، فيُوجَّهُ إلى العمودِ الذي يَحملُ المعرِّف | ~~«المعرّف في عمود «الكيان» من سجل التدقيق.»~~ (القرار ٢٣٢) **«اختر المستند من سجل التدقيق: اضغط «تاريخ المستند» في سطره.»** |
 | `atWorkflowNeedsBothHint` | سببُ تعطيلِ الزرِّ: الخادمُ يَطلبُ الشطرَين، فلا يُرسَلُ طلبٌ يُعلَمُ رفضُه | **«اختر نوع السجل والصق معرّفه.»** |
-| `atDocumentNeedsIdHint` | سببُ تعطيلِ الزرِّ في تابِ المستندات | **«الصق معرّف المستند أولاً.»** |
+| `atDocumentNeedsIdHint` | سببُ تعطيلِ الزرِّ في تابِ المستندات | ~~«الصق معرّف المستند أولاً.»~~ (القرار ٢٣٢) **«اختر المستند أولاً.»** |
 
 ## §١٧ — أقسامُ النشاطِ الاقتصاديِّ الواحدُ والعشرون (رسالة ٧٠ §٦ · القرار ١٩٥ الحكم ٥ · القرار ١٩١)
 
@@ -2233,6 +2235,8 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 
 ## §٢٨ — كلماتُ شاشةِ استيرادِ العملاءِ بعدَ تقسيمِها خطوات (رسالة ٧٢ البند ١٠ · القرار ١٩٩ الحكم ٢ · القرار ١٩١)
 
+⚠️ **سُحبت كلمات هذا القسم الخاصة بالاستيراد في مديول ٣ (٢٧ كانون الأول ٢٠٢٦):** المستورد القديم وربط أعمدته لم يبقيا، وبدلهما قالب إكسل واحد وكلماته في §٦٤.
+
 القرارُ ١٩٩ يقول عن هذه الشاشةِ إنَّها «بلا تصميم»، وإنَّ فيها «Choose File / No file chosen»
 خاماً وحقولاً يركبُ بعضُها بعضاً. والصورةُ تُثبِتُ الوصفَ حرفيّاً: مُدخَلُ ملفٍ خامٌ يرسمُ
 المتصفِّحُ زرَّه بالإنجليزيّةِ ولا يَصِلُ إليه أيُّ نمطٍ، وثمانيةُ حقولِ ربطٍ بلا تخطيطٍ فتقعُ
@@ -2403,6 +2407,8 @@ one action button that opens the filtered list («افتح» is not enough: name
 | `homeQueueOldest` | بجانبَ شريطِ الحدِّ في كلِّ صفٍّ يحمل عُمراً | **«أقدمها منذ {count} يوم عمل»** (وصيغُها الستّ) |
 
 ## §٣٥ — كلماتُ شاشةِ الاستيرادِ بعدَ أن صارت خطوةً واحدةً على الشاشة (رسالة ٧٣ الصفُّ ٤ · القرار ٢٠١ · القرار ١٩١)
+
+⚠️ **سُحبت كلمات هذا القسم الخاصة بالاستيراد في مديول ٣ (٢٧ كانون الأول ٢٠٢٦):** المستورد القديم وربط أعمدته لم يبقيا، وبدلهما قالب إكسل واحد وكلماته في §٦٤.
 
 **الموضع:** `/settings/customer-import`.
 
@@ -2891,7 +2897,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `policiesNoneForYourCustomers` | قائمةُ الوثائقِ فارغةٌ لأنّ القارئَ لا يملكُ عملاءَ مُسنَدينَ إليه، لا لأنّ المكتبَ لم يُصدِرْ وثائق — والجملةُ القائمةُ تقولُ الثاني (قرار ٢٠٩، سؤال ٨) | لا توجد وثائق لعملائك. هذه القائمة تعرض وثائق العملاء المُسنَدين إليك فقط. |
 | `invLoadError` | لوحةُ فواتيرِ ملفِّ العميلِ (نتيجةُ المشيةِ M19) تفشلُ في التحميل، وشاشةُ `/invoices` لا تشحنُ جملةً خاصةً بفشلِ التحميل | تعذّر تحميل فواتير هذا العميل. حاول مرة أخرى، وإن تكرّر الأمر فراجع مسؤولَ النظام. |
 | `INSURER_DIRECTORY_ENTRY_NOT_FOUND` | المفتاحُ الذي أعطاهُ الدليلُ لم يعدْ يطابِقُ شركةً (نتيجتا المشيةِ A4 · A12) | لم نعد نجد هذه الشركة في الدليل المشترك. ارجع إلى الدليل واخترها من جديد، أو سجّلها بإدخال بياناتها. |
-| `NEEDS_ASSESSMENT_NO_QUESTIONS_FOR_CUSTOMER_KIND` | نتيجةُ المشيةِ L15: أسئلةُ النموذجِ الثلاثةَ عشرةَ كلُّها عن المنشآتِ، ولا شيءَ منها يُسألُ لعميلٍ فرد | لا توجد أسئلة تقييم احتياج معتمدة لهذا النوع من العملاء بعد. أسئلة النموذج الحالي عن المنشآت، ولا تنطبق على عميل فرد. راجع مسؤولَ النظام. |
+| `NEEDS_ASSESSMENT_NO_QUESTIONS_FOR_CUSTOMER_KIND` | نتيجةُ المشيةِ L15: أسئلةُ النموذجِ الثلاثةَ عشرةَ كلُّها عن المنشآتِ، ولا شيءَ منها يُسألُ لعميلٍ فرد. **أُزيلت في مديول ٣ (٢٧ كانون الأول ٢٠٢٦):** للفرد أسئلته الثمانية، فلم يعد لهذا الرفض موضع | لا توجد أسئلة تقييم احتياج معتمدة لهذا النوع من العملاء بعد. أسئلة النموذج الحالي عن المنشآت، ولا تنطبق على عميل فرد. راجع مسؤولَ النظام. |
 
 ## §٥٤ — مديول ٥ (قرار ٢١١): تبويبُ الاتفاقية، علاقاتُ الوسطاء، مبلغُ التحمّل، ومدّةُ الردّ
 
@@ -4566,3 +4572,387 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | «العميل خارج البلاد، وتُوقَّع الموافقة عند عودته.» |
 | «لم يُرسَل الطلب إلى الشركة بعد.» |
 | «الاتفاقية قيد الصياغة بين المكتبين.» |
+
+
+## ٦٤. مديول ٣ — العملاء والاستيراد (٢٧ كانون الأول ٢٠٢٦)
+
+كتبها المهندس بتفويض القرارين ١٨٠ و١٩١. لا جملة منها تقول إن القانون يُلزم المكتب بخانة (القرار ٢١٣).
+
+### اسم الصلاحية الجديدة ووصفها (البند ٥)
+
+| الرمز | الاسم | الوصف |
+|---|---|---|
+| `customer-import.correct` | يصحّح صفوف الاستيراد المرفوضة | يصحّح حاملُها صفوف الاستيراد المرفوضة على الشاشة أو يستبعدها، فيدخل الصفّ المصحَّح عميلاً في دفتر المكتب. ولا تكفي وحدها: يلزم معها صلاحية إضافة العملاء أو تعديلهم. ويصله تنبيه كلما بقي صفّ مرفوض ينتظر. |
+| `customer.disability.manage` | يسجّل إعاقة العميل ويفتح تقريره الطبي | يقرأ حاملُها خانة إعاقة العميل ويسجّلها، ويرفع تقريره الطبي ويفتحه، ويُكتب في سجلّ التدقيق كل فتح باسمه. ومن لا يحملها لا يرى الخانة أصلاً. ولا تتيح تغيير أي خانة أخرى في ملف العميل. |
+
+### الجمل والرسائل
+
+| الموضع | الجملة |
+|---|---|
+| `COUNTRY_NOT_KNOWN` (`drCountryNotKnown`) | هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة. |
+| `LEGAL_FORM_NOT_KNOWN` (`drLegalFormNotKnown`) | هذا الشكل القانوني ليس في القائمة. اختره من القائمة. |
+| `CUSTOMER_REGISTRATION_DATE_IN_FUTURE` (`drCustomerRegistrationDateFuture`) | تاريخ تسجيل الشركة لا يكون في المستقبل. صحّح التاريخ. |
+| `CUSTOMER_PASSPORT_ALREADY_RECORDED` (`drCustomerPassportRecorded`) | رقم الجواز هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ. |
+| `UBO_PASSPORT_ALREADY_RECORDED` (`drUboPassportRecorded`) | رقم الجواز هذا مسجَّل على مالك آخر في الشركة نفسها: {name}. |
+| `CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED` (`drCustomerRegNumberRecorded`) | رقم السجل التجاري هذا مسجَّل على شركة أخرى في مكتبك: {name}. افتح ملفها بدل فتح ملف ثانٍ. |
+| `CUSTOMER_IDENTIFIER_ALREADY_RECORDED` (`drCustomerIdentifierRecorded`) | هذا الرقم أو التاريخ مسجَّل من قبل، ولا يُغيَّر من هنا. تُملأ هذه الخانة فقط حين تكون فارغة. |
+| `CUSTOMER_FIELD_NOT_FOR_THIS_KIND` (`drCustomerFieldWrongKind`) | في النموذج خانة لا تخصّ هذا النوع من العملاء. حدّث الصفحة ثم أعد المحاولة. |
+| `CUSTOMER_FILE_NOTHING_TO_SAVE` (`drCustomerFileNothingToSave`) | لم تغيّر شيئاً يُحفَظ. عدّل خانة واحدة على الأقل. |
+| `CUSTOMER_FILE_CHANGED_MEANWHILE` (`drCustomerFileChanged`) | عدّل شخص آخر هذا الملف بعد أن فتحته. حدّث الصفحة لترى آخر نسخة، ثم أعد تعديلك. |
+| `KYC_FILE_INCOMPLETE` (`drKycFileIncomplete`) | لا يُعتمَد الملف قبل اكتماله. الناقص: {missing}. |
+| `m3PassportNumber` | رقم جواز السفر |
+| `m3PlaceOfBirth` | مكان الولادة |
+| `m3CurrentAddress` | عنوان السكن الحالي |
+| `m3PermanentAddress` | العنوان الدائم |
+| `m3RelationshipPurpose` | الغرض من العلاقة |
+| `m3RelationshipPurposeHint` | لماذا يتعامل العميل مع المكتب، مثل: تأمين مركبة سنوي. |
+| `m3Country` | البلد |
+| `m3LegalForm` | الشكل القانوني |
+| `m3CapitalAmount` | رأس المال (دينار أردني) |
+| `m3RegistrationDate` | تاريخ تسجيل الشركة |
+| `m3EstablishmentNumber` | الرقم الوطني للمنشأة |
+| `m3SeniorManagement` | أسماء الإدارة العليا |
+| `m3SeniorManagementHint` | كل اسم في سطر. |
+| `m3OwnerAddress` | عنوان المالك |
+| `m3PassportHint` | لغير الأردني يُطلَب رقم الجواز بدل الرقم الوطني. يمكنك الحفظ بدونه وإضافته لاحقاً. |
+| `m3BeforeKycHeading` | بيانات تُطلَب قبل اعتماد «اعرف عميلك» |
+| `m3BeforeKycBlurb` | يمكنك الحفظ الآن وإكمالها لاحقاً من ملف العميل. |
+| `m3ChangeChoice` | تغيير |
+| `m3NoChoice` | لم يُختَر بعد |
+| `m3ListsFailed` | تعذّر تحميل قائمة الدول. حدّث الصفحة وحاول مرة أخرى. |
+| `m3MissingHeading` | ملفه ناقص |
+| `m3MissingBody` | لا يُعتمَد «اعرف عميلك» قبل إكمال: {fields}. |
+| `m3MissingOfOwner` | {field} للمالك {owner} |
+| `m3FileComplete` | ملف العميل كامل. |
+| `m3EditFile` | أكمل بيانات الملف |
+| `m3EditFileHeading` | بيانات ملف العميل |
+| `m3SaveFile` | احفظ بيانات الملف |
+| `m3FileSaved` | حُفظت بيانات الملف. |
+| `m3FileSaveError` | تعذّر حفظ بيانات الملف. حاول مرة أخرى. |
+| `m3EditOwner` | أكمل بيانات المالك |
+| `m3EditOwnerHeading` | بيانات المالك {name} |
+| `m3SaveOwner` | احفظ بيانات المالك |
+| `m3OwnerSaved` | حُفظت بيانات المالك. |
+| `m3OwnerSaveError` | تعذّر حفظ بيانات المالك. حاول مرة أخرى. |
+| `m3InsuredTab` | الأشخاص المؤمَّن عليهم |
+| `m3InsuredIntro` | يُفحص كل شخص هنا مقابل قوائم العقوبات كما يُفحص العميل نفسه. |
+| `m3InsuredNone` | لم يُسجَّل أي شخص مؤمَّن عليه بعد. |
+| `m3InsuredNew` | + شخص مؤمَّن عليه جديد |
+| `m3InsuredNewHeading` | شخص مؤمَّن عليه جديد |
+| `m3InsuredSave` | احفظ الشخص المؤمَّن عليه |
+| `m3InsuredSaved` | حُفظ {name} وأُعيد فحص الملف. |
+| `m3InsuredSavedNoScreen` | حُفظ {name}، ولم يُفحَص بعد. شغّل الفحص من قائمة «اعرف عميلك» قبل الاعتماد. |
+| `m3InsuredSaveError` | تعذّر حفظ الشخص المؤمَّن عليه. حاول مرة أخرى. |
+| `m3InsuredLoadError` | تعذّر تحميل الأشخاص المؤمَّن عليهم. حاول مرة أخرى. |
+| `m3FullName` | الاسم الكامل |
+| `m3InsuredRole` | صفته |
+| `m3InsuredRoleEmployee` | موظف في تأمين طبي جماعي |
+| `m3InsuredRoleDriver` | سائق في أسطول مركبات |
+| `m3InsuredRoleBeneficiary` | مستفيد في تأمين حياة |
+| `m3InsuredRoleOther` | غير ذلك |
+| `m3FilterKyc` | حالة «اعرف عميلك» |
+| `m3FilterKycNone` | لا يوجد ملف «اعرف عميلك» |
+| `m3FilterIncomplete` | اكتمال الملف |
+| `m3FilterIncompleteYes` | ملفه ناقص |
+| `m3FilterIncompleteNo` | ملفه كامل |
+| `m3FilterAll` | الكل |
+| `m3FilterClear` | امسح التصفية |
+| `m3NoneMatchFilters` | لا يوجد عميل يطابق هذه التصفية. غيّر التصفية أو امسحها. |
+| `m3HoldNeverScreened` | لم يُفحَص هذا الملف بعد، فلا نتيجة يمكن قبولها. |
+| `m3HoldUnresolved` | لم يكتمل الفحص ولم يُعطِ نتيجة يُعتمَد عليها. هذا لا يعني أن العميل سليم. |
+| `m3HoldPotential` | ظهر تطابق محتمل واحد على الأقل يحتاج مراجعة. |
+| `m3HoldSanctions` | أكّد مراجع تطابقاً مع قائمة عقوبات على هذا الملف. |
+| `m3HoldPep` | أكّد مراجع أن على هذا الملف شخصاً سياسياً معرَّضاً للمخاطر. |
+| `m3HoldWatchlist` | أكّد مراجع تطابقاً مع قائمة مراقبة على هذا الملف. |
+| `m3HoldPending` | ما زال على هذا الملف تطابق ينتظر المراجعة. أنهِ مراجعته قبل القرار. |
+| `m3HoldIdentityChanged` | تغيّرت بيانات أحد الأشخاص على هذا الملف بعد فحصه. أعد الفحص قبل القرار. |
+| `m3HoldListUpdated` | أُضيفت أسماء إلى قائمة عقوبات بعد فحص هذا الملف. أعد الفحص قبل القرار. |
+| `m3HoldStale` | مضى على آخر فحص وقت أطول من المسموح به. أعد الفحص قبل القرار. |
+| `m3HoldConfig` | أحد إعدادات الفحص غير صالح، فاستُعمل الإعداد الافتراضي. أبلغ مشغّل المنصّة. |
+| `m3MatchExact` | تطابق كامل بالاسم |
+| `m3MatchFuzzy` | تشابه بالاسم |
+| `m3MatchPassport` | تطابق برقم جواز السفر |
+| `m3ListSeparator` | ،  |
+| `m3EditFileComplete` | عدّل بيانات الملف |
+| `m3IdentityNumber` | رقم الهوية |
+| `m3CorrectIdentifiersOpen` | تصحيح بيانات الهوية |
+| `m3CorrectIdentifiersIntro` | تاريخ الميلاد والجنسية ورقم الجواز: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات. |
+| `m3CorrectIdentifiersIntroCompany` | جنسية الشركة: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات. |
+| `m3Choose` | اختر |
+| `m3AddressWord` | العنوان |
+| `ANSWER_NOT_ONE_OF_THE_OPTIONS` (`drAnswerNotOneOfOptions`) | في الأجوبة خيار ليس من خيارات السؤال. اختر من الخيارات الظاهرة في النموذج. |
+| `ANSWER_TEXT_TOO_LONG` (`drAnswerTextTooLong`) | الجواب المكتوب أطول من {الأعلى} حرفاً. اختصره ثم احفظ. |
+| `ANSWER_DATE_NOT_READABLE` (`drAnswerDateNotReadable`) | التاريخ غير مفهوم. اكتبه بترتيب سنة-شهر-يوم، مثل 2027-05-31. |
+| `ANSWER_AMOUNT_NOT_READABLE` (`drAnswerAmountNotReadable`) | المبلغ يُكتب أرقاماً بالدينار، وبثلاث خانات عشرية على الأكثر، مثل 450.000. |
+| `m3AnswerThis` | أجب عن هذا السؤال. |
+| `m3AnswerAmount` | اكتب المبلغ أرقاماً بالدينار، مثل 450.000. |
+| `m3ChooseAny` | اختر كل ما ينطبق |
+| `m3Optional` | اختياري |
+| `m3NotAnswered` | لم يُجب |
+| `DISABILITY_DURATION_MISSING` (`drDisabilityDurationMissing`) | حدِّد هل الإعاقة دائمة أم مؤقتة ثم احفظ. |
+| `DISABILITY_NOT_RECORDED` (`drDisabilityNotRecorded`) | لا إعاقة مسجَّلة لهذا العميل. سجّلها أولاً، ثم سجّل تقريرها الطبي. |
+| `DISABILITY_REPORT_ALREADY_SEEN` (`drDisabilityReportAlreadySeen`) | سُجِّل الاطلاع على هذا التقرير من قبل، والإعاقة دائمة فلا يُطلب تقريرها ثانية. |
+| `DISABILITY_REPORT_NOT_ASKED_AGAIN` (`drDisabilityReportNotAskedAgain`) | الإعاقة دائمة وتقريرها محفوظ، فلا يُطلب ثانية. إن كان الملف المحفوظ خاطئاً فاكتب السبب ({الأدنى} أحرف على الأقل) وارفع الصحيح. |
+| `MEDICAL_REPORT_TOO_LARGE` (`drMedicalReportTooLarge`) | الملف أكبر من 2 ميغابايت، وهو أكبر حجم يُحفظ. احفظ نسخة أصغر من التقرير أو صوّره، فالصور يصغّرها النظام. |
+| `MEDICAL_REPORT_NOT_PDF_OR_IMAGE` (`drMedicalReportNotPdfOrImage`) | التقرير الطبي يُرفع ملف PDF أو صورة (PNG أو JPEG). هذا الملف ليس أيّاً منها، ولو كان اسمه يوحي بذلك. |
+| `m3DisabilityTab` | الإعاقة |
+| `m3DisabilityNoPrice` | هذه الخانة اختيارية ولا توقف شيئاً. لا يقرؤها النظام عند حساب أي قسط أو سعر أو تقييم. |
+| `m3DisabilityField` | إعاقة العميل |
+| `m3DisabilityNotAsked` | لم يُسأل |
+| `m3DisabilityNone` | سُئل، ولا إعاقة |
+| `m3DisabilityMobility` | حركية |
+| `m3DisabilityVisual` | بصرية |
+| `m3DisabilityHearing` | سمعية |
+| `m3DisabilityIntellectual` | ذهنية |
+| `m3DisabilityPsychological` | نفسية |
+| `m3DisabilityOther` | أخرى |
+| `m3DisabilityDuration` | دائمة أو مؤقتة |
+| `m3DisabilityPermanent` | دائمة |
+| `m3DisabilityTemporary` | مؤقتة |
+| `m3DisabilityOptional` | اتركها «لم يُسأل» ما لم يُسأل العميل. |
+| `m3DisabilityPanel` | تسجيل إعاقة العميل |
+| `m3DisabilityRecord` | سجّل جواب العميل |
+| `m3DisabilityChange` | عدّل الجواب |
+| `m3DisabilitySave` | احفظ الجواب |
+| `m3DisabilitySaved` | حُفظ جواب العميل. |
+| `m3DisabilityLoadError` | تعذّر تحميل خانة الإعاقة. أعد تحميل الصفحة. |
+| `m3DisabilitySaveError` | لم يُحفظ شيء. حاول مرة أخرى. |
+| `m3DisabilityDropsReport` | بهذا الجواب لا يبقى التقرير الطبي مرتبطاً بملف العميل. |
+| `m3ReportSeen` | اطّلعت على التقرير |
+| `m3ReportSeenBy` | {name} — {date} |
+| `m3ReportNotSeen` | لم يُسجَّل بعد |
+| `m3ReportSeenSaved` | سُجِّل اطلاعك على التقرير باسمك وتاريخ اليوم. |
+| `m3SomebodyWhoLeft` | موظف لم يعد في المكتب |
+| `m3ReportFile` | ملف التقرير الطبي |
+| `m3ReportStoredOn` | محفوظ مشفّراً منذ {date} |
+| `m3ReportNoFile` | لم يُرفع ملف |
+| `m3ReportAsk` | يُطلب التقرير الطبي من العميل مرة واحدة: اطّلع عليه وسجّل ذلك، أو ارفع نسخته. |
+| `m3ReportNotAgain` | الإعاقة دائمة والتقرير اطُّلع عليه أو حُفظ، فلا يُطلب من العميل تقرير ثانٍ، ولا عند التجديد. |
+| `m3ReportMayAskAgain` | الإعاقة مؤقتة، فيجوز طلب تقرير أحدث عند الحاجة. |
+| `m3ReportUpload` | ارفع التقرير الطبي |
+| `m3ReportReplace` | استبدل ملف التقرير |
+| `m3ReportReplaceReason` | لماذا يُستبدل الملف المحفوظ؟ |
+| `m3ReportFileHint` | ملف PDF حتى 2 ميغابايت، أو صورة؛ والصورة الأكبر يصغّرها النظام قبل حفظها. |
+| `m3ReportSaved` | حُفظ التقرير الطبي مشفّراً. |
+| `m3ReportOpen` | افتح التقرير |
+| `m3ReportOpenAudited` | كل فتح للتقرير يُكتب في سجلّ التدقيق باسم من فتحه. |
+| `m3ReportOpenError` | تعذّر فتح التقرير. حاول مرة أخرى. |
+| `m3ReportUploadError` | لم يُحفظ التقرير. حاول مرة أخرى. |
+| `m3ReportFileName` | التقرير الطبي |
+| `docCategoryCustomerMedicalReport` | تقرير طبي لعميل |
+| `m3PickInsuredPlaceholder` | اسم الشخص المؤمَّن عليه |
+| `m3PickInsuredNoMatches` | لا يوجد شخص مؤمَّن عليه بهذا الاسم. |
+| `m3PickInsuredError` | تعذّر البحث عن الأشخاص المؤمَّن عليهم. حاول مرة أخرى. |
+| `m3PickLeadPlaceholder` | اسم العميل المحتمل |
+| `m3PickLeadNoMatches` | لا يوجد عميل محتمل بهذا الاسم. |
+| `m3PickLeadError` | تعذّر البحث عن العملاء المحتملين. حاول مرة أخرى. |
+| `m3HoldChoose` | اختر الحجز |
+| `m3HoldNoneInForce` | لا يوجد حجز قانوني ساري المفعول. يضعه مسؤول حماية البيانات أولاً. |
+| `m3CategoryNone` | بلا فئة محدّدة |
+| `m3AssetEdit` | تعديل |
+| `m3AssetEditAria` | تعديل أصل {type} |
+| `m3AssetEditHeading` | تعديل الأصل |
+| `m3AssetSave` | احفظ التعديل |
+| `m3AssetEditError` | تعذّر حفظ تعديل الأصل. حاول مرة أخرى. |
+| `m3AssetAdded` | أُضيف الأصل، وأُعيد حساب مبلغ التأمين. |
+| `m3AssetEdited` | حُفظ تعديل الأصل، وأُعيد حساب مبلغ التأمين. |
+| `m3AssetRemoved` | أُزيل الأصل، وأُعيد حساب مبلغ التأمين. |
+| `m3AssetRemoveBody` | يُزال هذا الأصل من مسح المخاطر ويُعاد حساب مبلغ التأمين. |
+| `m3AssetValueHint` | تكفي القيمة المصرّح بها أو الربح الإجمالي السنوي. |
+| `m3AssetMonthsHint` | تُكتب مع الربح الإجمالي السنوي فقط، من 1 إلى 60 شهراً. |
+| `m3AssetMonths` | {count} شهراً |
+| `consInsuredPersonIdLabel` | «الشخص المؤمَّن عليه» |
+| `consLeadIdLabel` | «العميل المحتمل» |
+| `rdHoldCategoryIdAria` | «فئة السجلات التي يشملها الحجز» |
+| `rdHoldInsuredPersonIdAria` | «الشخص المؤمَّن عليه الذي يشمله الحجز» |
+| `IMPORT_FILE_NOT_ATTACHED` (`drImportFileNotAttached`) | لم يُرفَق ملف. اختر القالب بعد تعبئته. |
+| `IMPORT_FILE_TOO_LARGE` (`drImportFileTooLarge`) | حجم الملف أكبر من {limit} ميغابايت. اقسمه على ملفين واستورد كلاً وحده. |
+| `IMPORT_FILE_TOO_MANY_ROWS` (`drImportFileTooManyRows`) | في الملف أكثر من {limit} صف. اقسمه على ملفين واستورد كلاً وحده. |
+| `IMPORT_FILE_HAS_NO_DATA_ROWS` (`drImportFileHasNoDataRows`) | لا صفّ في الملف غير صفوف المثال. اكتب بيانات عملائك تحت العناوين ثم أعد الرفع. |
+| `IMPORT_NOT_EXCEL` (`drImportNotإكسل`) | هذا ليس ملف إكسل يمكن قراءته. نزّل القالب، واحفظه بصيغة xlsx بعد تعبئته. |
+| `IMPORT_HAS_MACROS` (`drImportHasMacros`) | في الملف وحدات ماكرو، ولا يُقرأ ملف فيه ماكرو. انسخ البيانات إلى القالب واحفظه بصيغة xlsx. |
+| `IMPORT_HAS_EXTERNAL_CONTENT` (`drImportHasExternalContent`) | الملف مربوط بملف أو موقع خارجي. انسخ البيانات إلى القالب كقيم فقط ثم أعد الرفع. |
+| `IMPORT_HAS_FORMULA` (`drImportHasFormula`) | في الخانة {cell} من ورقة «{sheet}» معادلة. اكتب القيمة نفسها بدل المعادلة ثم أعد الرفع. |
+| `IMPORT_SHEET_MISSING` (`drImportSheetMissing`) | ورقة «{sheet}» غير موجودة في الملف. نزّل القالب من جديد وانقل بياناتك إليه. |
+| `IMPORT_SHEET_UNKNOWN` (`drImportSheetUnknown`) | في الملف ورقة باسم «{sheet}» وليست من أوراق القالب. احذفها ثم أعد الرفع. |
+| `IMPORT_COLUMN_MISSING` (`drImportColumnMissing`) | عمود «{column}» غير موجود في ورقة «{sheet}». أعد العمود بعنوانه كما في القالب، أو اتركه فارغاً ولا تحذفه. |
+| `IMPORT_COLUMN_UNKNOWN` (`drImportColumnUnknown`) | عمود «{column}» في ورقة «{sheet}» ليس من أعمدة القالب. احذفه أو أعد عنوانه كما كان. |
+| `IMPORT_NO_REFUSED_ROWS_LEFT` (`drImportNoRefusedRowsLeft`) | لم يبقَ صفّ مرفوض ينتظر في هذا الاستيراد، فلا ملف يُنزَّل. |
+| `IMPORT_ROW_ALREADY_DECIDED` (`drImportRowAlreadyDecided`) | هذا الصفّ صُحّح أو استُبعد قبل لحظات. حدّث الصفحة لترى حاله. |
+| `IMPORT_CORRECTION_NEEDS_CUSTOMER_PERMISSION` (`drImportCorrectionNeedsCustomerPermission`) | تصحيح صفّ مرفوض يُدخل عميلاً، فيلزمه مع صلاحية التصحيح صلاحية إضافة العملاء أو تعديلهم. اطلبها من مدير النظام في مكتبك. |
+| `POLICY_IMPORTED_FILE_INCOMPLETE` (`drPolicyImportedFileIncomplete`) | هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار. |
+| `notifImportRowsRefused` | ملفات استيراد فيها صفوف مرفوضة تنتظر التصحيح |
+| `homeActImportRowsRefused` | صحّح الصفوف |
+| `m3ImpIntro` | نزّل القالب وعبّئه من ملفات المكتب ثم ارفعه. كل صف سليم يصير عميلاً، والصف الذي فيه خطأ يُذكَر سببه ويبقى بانتظار التصحيح. |
+| `m3ImpIntroCorrect` | هذه ملفات العملاء التي استوردها المكتب. افتح الملف لتصحّح الصفوف التي رُفضت منه. |
+| `m3ImpTemplate` | نزّل القالب |
+| `m3ImpTemplateFile` | قالب استيراد العملاء.xlsx |
+| `m3ImpTemplateFailed` | تعذّر تنزيل القالب. حاول مرة أخرى. |
+| `m3ImpNew` | استورد ملفاً |
+| `m3ImpPanel` | استيراد ملف عملاء |
+| `m3ImpFile` | ملف إكسل |
+| `m3ImpLimits` | القالب المعبّأ من النظام، حتى 5,000 صف و5 ميغابايت. لا تُقبَل فيه معادلات ولا وحدات ماكرو ولا روابط لملفات أخرى. |
+| `m3ImpNotKept` | يُقرأ الملف ولا يُحفَظ. الصفوف المرفوضة وحدها تبقى محفوظة ومشفّرة إلى أن تُصحَّح أو تُترَك. |
+| `m3ImpNoTemplate` | لم تُعبّئ القالب بعد؟ نزّله أولاً. |
+| `m3ImpSubmit` | استورد |
+| `m3ImpBusy` | جارٍ الاستيراد. الملف الكبير يأخذ وقتاً أطول، فلا تغلق الصفحة. |
+| `m3ImpFailed` | تعذّر استيراد الملف. حاول مرة أخرى. |
+| `m3ImpListLabel` | الملفات المستوردة |
+| `m3ImpColFile` | الملف |
+| `m3ImpColIn` | دخل |
+| `m3ImpColRefused` | رُفض |
+| `m3ImpColState` | الحالة |
+| `m3ImpInOf` | {imported} من {total} |
+| `m3ImpByOn` | {who} · {when} |
+| `m3ImpEmpty` | لم يستورد المكتب أي ملف بعد. نزّل القالب وعبّئه ثم اضغط «استورد ملفاً». |
+| `m3ImpEmptyCorrect` | لم يستورد المكتب أي ملف بعد. حين يُستورَد ملف وتُرفَض منه صفوف، تظهر هنا لتصحّحها. |
+| `m3ImpListError` | تعذّر تحميل الملفات المستوردة. حاول مرة أخرى. |
+| `m3ImpWaiting` | بانتظار التصحيح: {count} |
+| `m3ImpAllIn` | دخلت كل الصفوف |
+| `m3ImpNoneWaiting` | لا صف بانتظار التصحيح |
+| `m3ImpAct` | قراءة تقارير الاستيراد |
+| `m3ImpReportError` | تعذّر تحميل تقرير الاستيراد. حاول مرة أخرى. |
+| `m3ImpReportMissing` | لا يوجد استيراد بهذا العنوان في المكتب. |
+| `m3ImpBack` | كل الملفات المستوردة |
+| `m3ImpHeadline` | دخل {imported} من {total}، ورُفض {refused}. |
+| `m3ImpAfter` | من المرفوض: صُحّح على الشاشة {corrected}، وأُعيد في ملف آخر {returned}، وتُرك {dropped}، وبقي بانتظار التصحيح {waiting}. |
+| `m3ImpBy` | استورده |
+| `m3ImpOn` | تاريخ الاستيراد |
+| `m3ImpPoliciesRead` | وثائق قُرئت |
+| `m3ImpDownloadRefused` | نزّل الصفوف المرفوضة |
+| `m3ImpRefusedFile` | الصفوف المرفوضة.xlsx |
+| `m3ImpDownloadFailed` | تعذّر تنزيل الصفوف المرفوضة. حاول مرة أخرى. |
+| `m3ImpTabs` | أقسام تقرير الاستيراد |
+| `m3ImpTabRefused` | مرفوضة |
+| `m3ImpTabIncomplete` | ملفها ناقص |
+| `m3ImpTabEmployee` | بحاجة إلى موظف مسؤول |
+| `m3ImpTabReview` | للمراجعة |
+| `m3ImpTabPolicies` | وثائق فيها خطأ |
+| `m3ImpAboutRefused` | لم تدخل هذه الصفوف. صحّحها هنا، أو نزّلها في ملف وصحّحها في إكسل ثم ارفع الملف. |
+| `m3ImpAboutRefusedReader` | لم تدخل هذه الصفوف. نزّلها في ملف وصحّحها في إكسل ثم ارفع الملف، أو اتركها لمن يحمل صلاحية تصحيحها على الشاشة. |
+| `m3ImpAboutIncomplete` | دخل هؤلاء وملفاتهم ناقصة. لا يُعتمَد «اعرف عميلك» ولا تُصدَر وثيقة لأيٍّ منهم قبل أن يكتمل ملفه. |
+| `m3ImpAboutEmployee` | لم يُعرَف الموظف المكتوب في هذه الصفوف، فصار العميل مع من استورد الملف إلى أن يُنقَل إلى موظفه من ملف العميل. |
+| `m3ImpAboutReview` | دخل هؤلاء، ويحتاج كلٌّ منهم إلى من ينظر في السبب المكتوب بجانبه. |
+| `m3ImpAboutPolicies` | لا تُنشأ أي وثيقة من هذا الملف: قُرئت ورقة الوثائق السارية وحدها، وعدد صفوفها {count}. الصفوف التي فيها خطأ مذكورة هنا لتصحّحها في ملفك. |
+| `m3ImpNoneRefused` | لا صفوف مرفوضة في هذا الملف. |
+| `m3ImpNoneIncomplete` | كل من دخل من هذا الملف ملفه مكتمل. |
+| `m3ImpNoneEmployee` | كل من دخل من هذا الملف مع موظفه المسؤول. |
+| `m3ImpNoneReview` | لا شيء للمراجعة في هذا الملف. |
+| `m3ImpNonePolicies` | لا خطأ في ورقة الوثائق السارية. |
+| `m3ImpRowAt` | {sheet} · الصف {line} |
+| `m3ImpNoName` | صف بلا اسم |
+| `m3ImpNameGone` | صف مُحي ما كُتب فيه |
+| `m3ImpLacks` | ينقصه: {fields} |
+| `m3ImpNowComplete` | اكتمل ملفه |
+| `m3ImpWith` | هو الآن مع {name} |
+| `m3ImpMoved` | انتقل إلى {name} |
+| `m3ImpCorrected` | صُحّح ودخل |
+| `m3ImpReturned` | أُعيد في ملف آخر |
+| `m3ImpDropped` | تُرك |
+| `m3ImpCorrect` | صحّح |
+| `m3ImpDrop` | اتركه |
+| `m3ImpDropHeading` | ترك صف |
+| `m3ImpDropBody` | لن يدخل «{name}» عميلاً، ويُمحى ما كُتب في صفه. يبقى الصف محسوباً في التقرير. |
+| `m3ImpDropDone` | تُرك الصف ومُحي ما كُتب فيه. |
+| `m3ImpCorrectHeading` | تصحيح: {name} |
+| `m3ImpCorrectOpening` | تعذّر فتح الصف. حاول مرة أخرى. |
+| `m3ImpCorrectFailed` | تعذّر حفظ التصحيح. حاول مرة أخرى. |
+| `m3ImpStillWrong` | ما زال في الصف ما يمنع دخوله. ما كتبته محفوظ. |
+| `m3ImpFieldsWrong` | ما يحتاج تصحيحاً |
+| `m3ImpFieldsRest` | باقي الصف |
+| `m3ImpRowWrong` | ما يمنع دخول الصف |
+| `m3ImpInFile` | مكتوب في الملف: {value} |
+| `m3ImpClear` | امسحها |
+| `m3ImpNamesHint` | اسم في كل سطر. |
+| `m3ImpAnother` | هذا شخص آخر يحمل الاسم نفسه |
+| `m3ImpAnotherHint` | يُسجَّل اسمك مع هذا التأكيد. |
+| `m3ImpCorrectSubmit` | صحّح وأدخِل |
+| `m3ImpCorrectDone` | صُحّح صف «{name}» ودخل. |
+| `m3ImpCorrectAct` | تصحيح صف مرفوض على الشاشة |
+| سبب الصف `REQUIRED` | أدخل {field}. |
+| سبب الصف `UNKNOWN_CHOICE` | {field}: القيمة ليست في القائمة. اختر واحدة منها. |
+| سبب الصف `BAD_DATE` | {field}: التاريخ غير مفهوم. اكتبه سنة-شهر-يوم، مثل 2001-05-17. |
+| سبب الصف `DATE_IN_FUTURE` | {field}: التاريخ لم يأتِ بعد. |
+| سبب الصف `END_BEFORE_START` | تاريخ النهاية قبل تاريخ البداية. |
+| سبب الصف `BAD_NATIONAL_NUMBER` | الرقم الوطني للأردني 10 أرقام. |
+| سبب الصف `TOO_SHORT` | {field}: أقل من {min} أحرف. |
+| سبب الصف `TOO_LONG` | {field}: أطول من {max} حرفاً. |
+| سبب الصف `TOO_MANY_NAMES` | {field}: أكثر من {max} اسماً. |
+| سبب الصف `BAD_EMAIL` | البريد الإلكتروني غير صحيح. |
+| سبب الصف `BAD_AMOUNT` | {field}: اكتب رقماً فقط، بثلاث منازل عشرية على الأكثر. |
+| سبب الصف `BAD_PERCENT` | {field}: اكتب رقماً من 0 إلى 100. |
+| سبب الصف `BAD_CELL` | {field}: الخانة فيها رسالة خطأ من إكسل بدل القيمة. |
+| سبب الصف `STILL_AN_EXAMPLE` | الصف ما زال يبدأ بكلمة «مثال:». امسحها من أول خانة. |
+| سبب الصف `NAME_ALREADY_RECORDED` | في المكتب عميل بهذا الاسم: {name}. |
+| سبب الصف `COMPANY_ALREADY_RECORDED` | في المكتب شركة بهذا الاسم: {name}. |
+| سبب الصف `REGISTRATION_ALREADY_RECORDED` | رقم السجل التجاري مسجَّل لشركة أخرى: {name}. |
+| سبب الصف `PASSPORT_ALREADY_RECORDED` | رقم جواز السفر مسجَّل لشخص آخر: {name}. |
+| سبب الصف `NATIONAL_NUMBER_TWICE_IN_FILE` | الرقم الوطني مكتوب أيضاً في الصف {line} لشخص آخر. |
+| سبب الصف `OWNER_ALREADY_RECORDED` | هذا المالك مسجَّل على الشركة من قبل: {name}. |
+| سبب الصف `OWNER_COMPANY_NOT_FOUND` | لا توجد شركة بهذا السجل التجاري في الملف ولا في المكتب. إن كان صفّ الشركة مرفوضاً فصحّحه أولاً. |
+| سبب الصف `ROW_NOT_SAVED` | لم يُحفَظ الصف بسبب عطل. جرّبه مرة أخرى. |
+| سبب الصف `EMPLOYEE_NOT_FOUND` | لا يوجد موظف يعمل في المكتب اليوم بهذا الاسم أو البريد: {typed}. |
+| سبب الصف `EMPLOYEE_AMBIGUOUS` | أكثر من موظف بهذا الاسم: {typed}. اكتب البريد بدل الاسم. |
+| سبب الصف `NOT_SCREENED` | دخل العميل ولم يتمّ فحصه على القوائم. أعد الفحص من ملف «اعرف عميلك». |
+| سبب الصف `SCREENING_NOT_WHOLE` | فُحص العميل، وعدد المتشابهين أكثر مما يُعرَض. راجع الفحص من ملف «اعرف عميلك». |
+| عمود `givenName` في ورقة «الأفراد» | الاسم الأول — كما في الوثيقة الرسمية. |
+| عمود `fatherName` في ورقة «الأفراد» | اسم الأب — كما في الوثيقة الرسمية. |
+| عمود `grandfatherName` في ورقة «الأفراد» | اسم الجد — كما في الوثيقة الرسمية. |
+| عمود `familyName` في ورقة «الأفراد» | اسم العائلة — كما في الوثيقة الرسمية. |
+| عمود `nationality` في ورقة «الأفراد» | الجنسية — اسم البلد. تُختار من القائمة. |
+| عمود `nationalId` في ورقة «الأفراد» | الرقم الوطني — للأردني: 10 أرقام. لغير الأردني اتركه فارغاً واكتب رقم جواز السفر. |
+| عمود `passportNumber` في ورقة «الأفراد» | رقم جواز السفر — لغير الأردني بدل الرقم الوطني. |
+| عمود `dateOfBirth` في ورقة «الأفراد» | تاريخ الميلاد — سنة-شهر-يوم. |
+| عمود `placeOfBirth` في ورقة «الأفراد» | مكان الولادة — المدينة. |
+| عمود `contactPhone` في ورقة «الأفراد» | الهاتف — مع رمز البلد أو بدونه. |
+| عمود `contactEmail` في ورقة «الأفراد» | البريد الإلكتروني — بريد واحد. |
+| عمود `currentAddress` في ورقة «الأفراد» | العنوان الحالي — حيث يسكن اليوم. |
+| عمود `permanentAddress` في ورقة «الأفراد» | العنوان الدائم — اكتبه حتى لو كان مثل الحالي. |
+| عمود `country` في ورقة «الأفراد» | البلد — بلد الإقامة أو المقر. تُختار من القائمة. |
+| عمود `relationshipPurpose` في ورقة «الأفراد» | الغرض من علاقة العمل — لماذا يتعامل العميل مع المكتب. |
+| عمود `taxRegistrationNumber` في ورقة «الأفراد» | الرقم الضريبي — إن وُجد. |
+| عمود `languagePreference` في ورقة «الأفراد» | لغة التواصل — إن تُركت فارغة سُجّلت العربية. |
+| عمود `preferredContactChannel` في ورقة «الأفراد» | وسيلة التواصل المفضّلة — تُختار من القائمة. |
+| عمود `responsibleEmployee` في ورقة «الأفراد» | الموظف المسؤول — اسم الموظف كما في النظام، أو بريده. إن لم يُعرَف صار العميل مع من استورد الملف. |
+| عمود `legalName` في ورقة «الشركات» | الاسم القانوني — كما في السجل التجاري. |
+| عمود `registrationNumber` في ورقة «الشركات» | رقم السجل التجاري — به يُربَط مالكو الشركة في ورقتهم. |
+| عمود `establishmentNationalNumber` في ورقة «الشركات» | الرقم الوطني للمنشأة — كما في السجل. |
+| عمود `legalForm` في ورقة «الشركات» | الشكل القانوني — تُختار من القائمة. |
+| عمود `capitalAmount` في ورقة «الشركات» | رأس المال — بالدينار الأردني، رقم فقط. |
+| عمود `registrationDate` في ورقة «الشركات» | تاريخ التسجيل — سنة-شهر-يوم. |
+| عمود `registeredAddress` في ورقة «الشركات» | العنوان المسجَّل — كما في السجل. |
+| عمود `natureOfBusiness` في ورقة «الشركات» | طبيعة النشاط — ماذا تعمل الشركة. |
+| عمود `seniorManagementNames` في ورقة «الشركات» | أسماء الإدارة العليا — افصل بين الأسماء بفاصلة. |
+| عمود `companyRegistrationNumber` في ورقة «مالكو الشركات» | رقم السجل التجاري للشركة — رقم شركة في ورقة الشركات، أو مسجَّلة عندكم من قبل. |
+| عمود `address` في ورقة «مالكو الشركات» | عنوان المالك — حيث يسكن اليوم. |
+| عمود `ownershipPercent` في ورقة «مالكو الشركات» | نسبة الملكية — رقم من 0 إلى 100، بلا إشارة %. |
+| عمود `isAuthorizedSignatory` في ورقة «مالكو الشركات» | مفوَّض بالتوقيع — نعم أو لا. الفارغ يُسجَّل لا. |
+| عمود `isPep` في ورقة «مالكو الشركات» | شخص سياسي ممثَّل للمخاطر — نعم أو لا. لا يُترَك فارغاً. |
+| عمود `policyNumber` في ورقة «الوثائق السارية» | رقم الوثيقة — كما طبعته شركة التأمين. |
+| عمود `customer` في ورقة «الوثائق السارية» | العميل — اسم العميل كما في ورقته، أو رقم سجل الشركة. |
+| عمود `insurer` في ورقة «الوثائق السارية» | الشركة — شركة التأمين. تُختار من القائمة. |
+| عمود `line` في ورقة «الوثائق السارية» | الفرع — فرع التأمين. تُختار من القائمة. |
+| عمود `startDate` في ورقة «الوثائق السارية» | البداية — سنة-شهر-يوم. |
+| عمود `endDate` في ورقة «الوثائق السارية» | النهاية — سنة-شهر-يوم. |
+| عمود `premium` في ورقة «الوثائق السارية» | القسط — بالدينار الأردني، رقم فقط. |
+| ورقة التعليمات، سطر 1 | املأ كل ورقة بما عندك، ثم ارفع الملف كما هو من شاشة «استيراد العملاء». |
+| ورقة التعليمات، سطر 2 | النجمة * بعد اسم العمود تعني أنها مطلوبة أيضاً عند إدخال العميل من الشاشة. |
+| ورقة التعليمات، سطر 3 | الصف الذي يبدأ بكلمة «مثال:» مثال ولا يُستورَد. امسحه أو اتركه. |
+| ورقة التعليمات، سطر 4 | الحد 5000 صف في الملف كله، وحجم الملف 5 ميغابايت. |
+| ورقة التعليمات، سطر 5 | لا تكتب معادلات ولا تضف وحدات ماكرو: الملف الذي فيه أي منهما لا يُقرَأ. القيم الناتجة عن معادلة انسخها ثم الصقها قيماً. |
+| ورقة التعليمات، سطر 6 | لا تغيّر أسماء الأوراق ولا الأعمدة. |
+| ورقة التعليمات، سطر 7 | الصف الناقص يدخل ويُكتَب ما ينقصه. يُرفَض الصف لخطأ أو تكرار فقط، ويسمّيه التقرير. |
+| ورقة التعليمات، سطر 8 | إعاقة العميل لا تُكتَب هنا: تُدخَل من ملف العميل وحده. |
+| ورقة التعليمات، سطر 9 | موافقة العميل لا تُكتَب هنا: تؤخذ من العميل نفسه، ويبدأ المستورَد «لم يُسأل». |
+| ورقة التعليمات، سطر 10 | ورقة «الوثائق السارية» تُقرَأ وتُعَدّ فقط، ولا تُنشئ وثائق بعد. |
+| ورقتا القالب وعمودا ملف المرفوض | التعليمات · القوائم · سبب الرفض · مرجع الصف · يلزم: بلا هذه الخانة لا يدخل الصف · يدخل الصف بدونها، وتُطلَب قبل اعتماد «اعرف عميلك» · اختيارية |
+| `m3KycSend` | أرسل الملف إلى الامتثال |
+| `m3KycSendError` | لم يُرسَل الملف. جرّب مرة أخرى. |
+| `m3KycNotSent` | لم يُرسَل إلى الامتثال بعد. يرسله الموظف المسؤول عن العميل. |
+| `m3NoticeVersion` | الإصدار {version}، نُشر في {date} |
+| `m3ImpRunning` | جارٍ الاستيراد |
+| `m3ImpStopped` | توقّف قبل أن ينتهي |
+| `m3ImpReading` | قُرئ {read} من {total}، والاستيراد مستمرّ. |
+| `m3ImpChecking` | قُرئ الملف كله ({total}). يجري الآن فحص العملاء على قوائم العقوبات، وفُحص منهم {screened}. |
+| `m3ImpRunningNote` | يمكنك مغادرة هذه الشاشة، والاستيراد يكمل وحده. التقرير يبقى في قائمة الملفات المستوردة. |
+| `m3ImpStoppedNote` | لم تُقرأ بقية الملف. استورد الملف نفسه مرة أخرى: من دخل يُرفض لأنه مسجَّل، ويدخل الباقي. |

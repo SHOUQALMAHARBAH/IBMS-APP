@@ -1,14 +1,14 @@
 {
   "an-upload-route-passes-a-filefilter": {
     "file": "apps/api/src/modules/customer/legacy-import.controller.ts",
-    "from": "      limits: { fileSize: LEGACY_IMPORT_MAX_BYTES, files: 1 },",
-    "to": "      limits: { fileSize: LEGACY_IMPORT_MAX_BYTES, files: 1 },\n      fileFilter: (_req, file, cb) => {\n        void file;\n        cb(null, true);\n      },",
+    "from": "      limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 1 },",
+    "to": "      limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 1 },\n      fileFilter: (_req, file, cb) => {\n        void file;\n        cb(null, true);\n      },",
     "why": "OWNER DECISION 52's FIRST PREMISE BROKEN, in the form it would really arrive: somebody adding a filter to reject non-CSV uploads, which is a reasonable thing to want and has nothing to do with security on its face. Kills PREMISE 1 in `multipart-upload-exposure.inventory.spec.ts`, which is the point of writing it as an inventory over the whole api source rather than a check on this controller: the real hazard is a SECOND upload route, and a per-file check would say nothing about one.\nAND THE FAILURE IS ON THE PREMISE, NOT THE FEATURE. The upload still works; what has become false is `scripts/audit-check.mjs`'s record that multer GHSA-q7qp-rjg7-q26m is NOT EXPOSED, which rests on this product containing no `fileFilter` AT ALL. Note the plant is a SYNCHRONOUS filter, which the advisory says is unaffected — and the test still fails, deliberately: the record does not depend on reading a filter correctly, it depends on there being none, because the next one may be async and nobody will re-read the advisory. This repository already shipped a multer acknowledgement whose reachability half was false for sixteen days."
   },
   "an-upload-route-accepts-two-files": {
     "file": "apps/api/src/modules/customer/legacy-import.controller.ts",
-    "from": "      limits: { fileSize: LEGACY_IMPORT_MAX_BYTES, files: 1 },",
-    "to": "      limits: { fileSize: LEGACY_IMPORT_MAX_BYTES, files: 2 },",
+    "from": "      limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 1 },",
+    "to": "      limits: { fileSize: UPLOAD_TRANSPORT_MAX_BYTES, files: 2 },",
     "why": "OWNER DECISION 52's SECOND PREMISE BROKEN. Kills PREMISE 2 alone, leaving premise 1 green — which is why they are two tests rather than one assertion: they fail independently and name different things to fix.\n`files: 1` is load-bearing for a reason that is easy to miss: the advisory's mechanism is a request ABORTED because one file was rejected while ANOTHER file's filter is still pending. One file cannot reach that state. Raising the limit to two re-opens the mechanism even though no filter exists today, which is exactly the kind of latent re-exposure a record with two premises is meant to catch."
   },
   "the-upload-extractor-stops-finding-routes": {

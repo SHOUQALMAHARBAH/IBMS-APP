@@ -99,6 +99,10 @@ export interface ScreeningSubject {
    * receive it — see `ScreeningProviderConfig.sendIdentifiers`. */
   nationalId?: string | null;
   passportNumber?: string | null;
+  /** The passport's keyed fingerprint (`IdentityDocumentKeyService`) — what the synced lists are
+   * compared on and what tells a changed document from an unchanged one, without opening the stored
+   * number. NEVER sent to a provider. */
+  documentKey?: string | null;
 }
 
 /** What one screening attempt produced. */

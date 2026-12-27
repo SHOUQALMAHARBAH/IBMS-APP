@@ -57,6 +57,7 @@ export interface LegalHoldRow {
    * honest: a hold may legitimately name no customer at all (see `hasAtMostOneSubjectReference`).
    */
   customer: { legalName: string } | null;
+  insuredPerson: { fullName: string } | null;
 }
 
 export interface LegalHoldView {
@@ -73,6 +74,8 @@ export interface LegalHoldView {
    *  the hold names no customer — the screen still has `insuredPersonId` and `scope` to
    *  say what it covers. */
   customerName: string | null;
+  /** Found by name when the hold is placed (decision 232), so the register names them too. */
+  insuredPersonName: string | null;
   /** `releasedAt === null` — this hold is currently in force. */
   isActive: boolean;
 }
@@ -89,6 +92,7 @@ export function deriveLegalHoldView(row: LegalHoldRow): LegalHoldView {
     customerId: row.customerId,
     insuredPersonId: row.insuredPersonId,
     customerName: row.customer ? row.customer.legalName : null,
+    insuredPersonName: row.insuredPerson ? row.insuredPerson.fullName : null,
     isActive: row.releasedAt === null,
   };
 }
@@ -103,7 +107,7 @@ export function legalHoldAuditSnapshot(
   row: LegalHoldRow,
 ): Prisma.InputJsonObject {
   /*
-   * `customerName` is deliberately ABSENT here. What enters an append-only audit row is described,
+   * `customerName` and `insuredPersonName` are deliberately ABSENT here. What enters an append-only audit row is described,
    * not quoted: the name is a LOOKUP that `customerId` already resolves, and copying it in would
    * freeze one rendering of a mutable fact. That is the inverse of `actorRoleNames`, which IS
    * stored because a role held in the past and never written down is unrecoverable.

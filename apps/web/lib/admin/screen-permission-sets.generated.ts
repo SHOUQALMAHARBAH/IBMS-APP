@@ -43,6 +43,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navAuditTrail',
     codes: [
       'audit-log.read',
+      'document-history.read',
       'document.read',
     ],
   },
@@ -189,9 +190,11 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.360-view.read',
       'customer.all-owners.read',
       'customer.create',
+      'customer.disability.manage',
       'customer.national-id.reveal',
       'customer.owner.transfer',
       'customer.read',
+      'customer.update',
       'dsr.log',
       'kyc.approve',
       'kyc.capture',
@@ -683,7 +686,11 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/customer-import': {
     labelKey: 'navCustomerImport',
     codes: [
+      'customer-import.correct',
+      'customer.360-view.read',
       'customer.bulk-import',
+      'customer.create',
+      'customer.update',
     ],
   },
   '/settings/duty-segregation': {

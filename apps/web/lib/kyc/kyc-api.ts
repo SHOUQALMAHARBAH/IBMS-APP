@@ -148,8 +148,21 @@ export function getKycRecord(kycId: string): Promise<KycRecord> {
 /** Part B §17 — what is holding this file, and whether it can be released. */
 export type ScreeningHoldLevel = "NO_HOLD" | "REVIEW_REQUIRED" | "BLOCKED";
 
+/** The closed set the api raises (`screening-hold.config.ts`). The words are the web's. */
+export type ScreeningHoldCondition =
+  | 'NEVER_SCREENED'
+  | 'UNRESOLVED_SCREENING'
+  | 'POTENTIAL_MATCH'
+  | 'CONFIRMED_SANCTIONS_MATCH'
+  | 'CONFIRMED_PEP_MATCH'
+  | 'CONFIRMED_WATCHLIST_MATCH'
+  | 'PENDING_MATCH_REVIEW'
+  | 'IDENTITY_CHANGED_SINCE_SCREENING'
+  | 'LIST_UPDATED_SINCE_SCREENING'
+  | 'SCREENING_STALE';
+
 export interface ScreeningHoldReason {
-  condition: string;
+  condition: ScreeningHoldCondition;
   level: ScreeningHoldLevel;
   detail: string;
 }

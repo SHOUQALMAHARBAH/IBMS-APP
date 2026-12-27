@@ -263,10 +263,10 @@ def main():
     mounts = mounted_kinds()
     rows = typed_sites()
     if not rows:
-        sys.stderr.write(
-            'REFUSED: the typed-identifier scanner returned nothing. A measurement that '
-            'finds no sites reads exactly like a tree with none.\n')
-        raise SystemExit(2)
+        # Owner decision 232 ruling 2 closed the last six on 2026-12-27. `typed_sites` has already
+        # refused a scan that reached too few screens, so an empty answer is a measured one.
+        print('typed-identifier-sources: no screen asks for a typed identifier.')
+        return 0
 
     wiring, decided, partly, blocked, route, unclosable, unknown = [], [], [], [], [], [], []
     for screen, line, field in rows:

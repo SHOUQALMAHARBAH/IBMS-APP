@@ -22,7 +22,9 @@ import {
   executeDisposalBatch,
   issueCertificateOfDestruction,
   listDisposalBatches,
+  listLegalHoldChoices,
   listLegalHolds,
+  type LegalHoldChoice,
   listRetentionSchedule,
   managerApproveDisposalBatch,
   nominateDisposalBatch,
@@ -55,18 +57,25 @@ import {
 } from '../../../lib/pdpl/retention-disposal-api';
 import {
   ActForm,
+  Button,
   Card,
   EmptyState,
   ErrorState,
+  Field,
+  Form,
+  FormCell,
+  FormGrid,
+  Select,
   SkeletonList,
   Table,
   Td,
+  TextInput,
   Th,
   Tr,
-  Form,
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { paneActionsStyle } from '../../../components/customer/customer.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
@@ -358,6 +367,7 @@ export default function RetentionDisposalPage() {
    * notices, visible to a subset).
    */
   const [tab, setTab] = useState<RetentionTab>('schedule');
+  const [holdChoices, setHoldChoices] = useState<LegalHoldChoice[] | null>(null);
 
   const [retrievals, setRetrievals] = useState<ArchiveRetrieval[] | null>(null);
   const [extensions, setExtensions] = useState<
@@ -450,6 +460,15 @@ export default function RetentionDisposalPage() {
       ...(canSeeHolds
         ? [{ key: 'holds', label: t('rdListHolds'), load: listLegalHolds }]
         : []),
+      ...(canExtend
+        ? [
+            {
+              key: 'holdChoices',
+              label: t('rdNoticeHoldLabel'),
+              load: listLegalHoldChoices,
+            },
+          ]
+        : []),
       ...(canSeeBatches
         ? [{ key: 'batches', label: t('rdListBatches'), load: listDisposalBatches }]
         : []),
@@ -501,6 +520,7 @@ export default function RetentionDisposalPage() {
     ]);
     setSchedule((values.schedule as RetentionScheduleItem[] | undefined) ?? null);
     setHolds((values.holds as LegalHold[] | undefined) ?? null);
+    setHoldChoices((values.holdChoices as LegalHoldChoice[] | undefined) ?? null);
     setBatches((values.batches as DisposalBatch[] | undefined) ?? null);
     setNotices((values.notices as RetentionNotice[] | undefined) ?? null);
     setRetrievals((values.retrievals as ArchiveRetrieval[] | undefined) ?? null);
@@ -551,7 +571,7 @@ export default function RetentionDisposalPage() {
             ])
           : `${t('commonListsMissing')} ${namedFailures(failures)}`,
     );
-  }, [t, canRetrieve, canSeeNotices]);
+  }, [t, canRetrieve, canSeeNotices, canExtend, canSeeHolds, canSeeBatches]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -912,6 +932,7 @@ export default function RetentionDisposalPage() {
                 <ActForm
                   labels={{
                     months: t('rdNoticeMonthsLabel'),
+                    legalHoldId: t('rdNoticeHoldLabel'),
                     note: t('rdNoticeNoteLabel'),
                   }}
                   onValidSubmit={() => void submitExtend()}
@@ -989,14 +1010,29 @@ export default function RetentionDisposalPage() {
                       </label>
                     </>
                   ) : (
-                    <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                      {t('rdNoticeHoldLabel')}
-                      <input
-                        aria-label={t('rdNoticeHoldLabel')}
-                        value={extendHoldId}
-                        onChange={(e) => setExtendHoldId(e.target.value)}
-                      />
-                    </label>
+                    <Field
+                      label={t('rdNoticeHoldLabel')}
+                      name="legalHoldId"
+                      hint={holdChoices?.length === 0 ? t('m3HoldNoneInForce') : undefined}
+                      required
+                    >
+                      {(fp) => (
+                        <Select
+                          {...fp}
+                          name="legalHoldId"
+                          required
+                          value={extendHoldId}
+                          onChange={(e) => setExtendHoldId(e.target.value)}
+                        >
+                          <option value="">{t('m3HoldChoose')}</option>
+                          {(holdChoices ?? []).map((h) => (
+                            <option key={h.id} value={h.id}>
+                              {`${h.scope} · ${formatDate(h.placedAt, language)}`}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Field>
                   )}
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                     {t('rdNoticeNoteLabel')}
@@ -1745,50 +1781,67 @@ export default function RetentionDisposalPage() {
                   `/audit-trail` for its three lookups. */}
             {canManageHolds ? (
               <Form
-                labels={{  }}
-               
+                labels={{
+                  scope: t('rdScopeAria'),
+                  reason: t('rdReasonAria'),
+                }}
                 onValidSubmit={submitHold}
-                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
               >
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  {t('rdScopeAria')}
-                  <input
-                    value={holdScope}
-                    onChange={(e) => setHoldScope(e.target.value)}
-                    required
-                  />
-                </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  {t('rdReasonAria')}
-                  <input
-                    value={holdReason}
-                    onChange={(e) => setHoldReason(e.target.value)}
-                    required
-                  />
-                </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  {t('rdHoldCategoryIdAria')}
-                  <input
-                    value={holdCategoryId}
-                    onChange={(e) => setHoldCategoryId(e.target.value)}
-                  />
-                </label>
-                <EntitySearch
-                kind="customer"
-                  value={holdCustomerId}
-                  onChange={setHoldCustomerId}
-                  label={t('rdHoldCustomerIdLabel')}
-                />
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  {t('rdHoldInsuredPersonIdAria')}
-                  <input
-                    value={holdInsuredPersonId}
-                    onChange={(e) => setHoldInsuredPersonId(e.target.value)}
-                  />
-                </label>
-                <button type="submit" disabled={busy}>
-                  {busy ? t('commonSaving') : t('rdPlaceHoldButton')}
-                </button>
+                <FormGrid>
+                  <FormCell span={6}>
+                    <Field label={t('rdScopeAria')} name="scope" required>
+                      {(fp) => (
+                        <TextInput
+                          {...fp}
+                          name="scope"
+                          value={holdScope}
+                          onChange={(e) => setHoldScope(e.target.value)}
+                        />
+                      )}
+                    </Field>
+                  </FormCell>
+                  <FormCell span={6}>
+                    <Field label={t('rdReasonAria')} name="reason" required>
+                      {(fp) => (
+                        <TextInput
+                          {...fp}
+                          name="reason"
+                          value={holdReason}
+                          onChange={(e) => setHoldReason(e.target.value)}
+                        />
+                      )}
+                    </Field>
+                  </FormCell>
+                  <FormCell span={4}>
+                    <CategorySelect
+                      label={t('rdHoldCategoryIdAria')}
+                      schedule={schedule}
+                      value={holdCategoryId}
+                      onChange={setHoldCategoryId}
+                    />
+                  </FormCell>
+                  <FormCell span={4}>
+                    <EntitySearch
+                      kind="customer"
+                      value={holdCustomerId}
+                      onChange={setHoldCustomerId}
+                      label={t('rdHoldCustomerIdLabel')}
+                    />
+                  </FormCell>
+                  <FormCell span={4}>
+                    <EntitySearch
+                      kind="insuredPerson"
+                      value={holdInsuredPersonId}
+                      onChange={setHoldInsuredPersonId}
+                      label={t('rdHoldInsuredPersonIdAria')}
+                    />
+                  </FormCell>
+                </FormGrid>
+                <div style={paneActionsStyle}>
+                  <Button type="submit" variant="primary" loading={busy}>
+                    {t('rdPlaceHoldButton')}
+                  </Button>
+                </div>
               </Form>
             ) : null}
             {holds ? (
@@ -1823,25 +1876,20 @@ export default function RetentionDisposalPage() {
                          * at the cell somebody was looking at.
                          */}
                         <Td>
-                          {schedule?.find(
-                            (item) => item.id === h.retentionScheduleItemId,
-                          )?.recordCategory ?? '—'}
+                          <CategoryOf id={h.retentionScheduleItemId} schedule={schedule} />
                         </Td>
                         <Td>
                           {/*
                             * RULE 2 — WHOSE records are frozen, by name. This rendered
                             * `Customer <8 chars of a uuid>`, so a DPO working the six-monthly
                             * necessity review could not tell whose file each hold covers.
-                            *
-                            * The insured-person branch still renders its GENERIC label rather than a
-                            * name: `InsuredPerson.fullName` exists, but that id is not among the 24
-                            * this pass measures (the screen never rendered it), so resolving it is a
-                            * widening nobody asked for and a disclosure decision of its own.
                             */}
                           {h.customerName ? (
                             <bdi>{h.customerName}</bdi>
                           ) : h.insuredPersonId ? (
-                            t('rdInsuredPersonGeneric')
+                            <bdi>
+                              {h.insuredPersonName ?? t('rdInsuredPersonGeneric')}
+                            </bdi>
                           ) : (
                             '—'
                           )}
@@ -1896,13 +1944,12 @@ export default function RetentionDisposalPage() {
                 onSubmit={submitNominate}
                 style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
               >
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  {t('rdBatchCategoryIdLabel')}
-                  <input
-                    value={nominateCategoryId}
-                    onChange={(e) => setNominateCategoryId(e.target.value)}
-                  />
-                </label>
+                <CategorySelect
+                  label={t('rdBatchCategoryIdLabel')}
+                  schedule={schedule}
+                  value={nominateCategoryId}
+                  onChange={setNominateCategoryId}
+                />
                 <button type="submit" disabled={busy}>
                   {busy ? t('commonSaving') : t('rdNominateBatchButton')}
                 </button>
@@ -1944,9 +1991,7 @@ export default function RetentionDisposalPage() {
                          * weaker answer than «—», it is a worse one.
                          */}
                         <Td>
-                          {schedule?.find(
-                            (item) => item.id === b.retentionScheduleItemId,
-                          )?.recordCategory ?? '—'}
+                          <CategoryOf id={b.retentionScheduleItemId} schedule={schedule} />
                         </Td>
                         <Td>
                           {t(ENUM_LABEL.DisposalBatchStatus[b.status])}
@@ -2094,6 +2139,47 @@ export default function RetentionDisposalPage() {
  * what it is. It stays monospace, visibly machine text — decision 49's declared fallback, which
  * is right for the open half of the set and was only ever wrong for the nine we ship.
  */
+function CategorySelect({
+  label,
+  schedule,
+  value,
+  onChange,
+}: {
+  label: string;
+  schedule: RetentionScheduleItem[] | null;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const { t, language } = useLanguage();
+  return (
+    <Field label={label}>
+      {(fp) => (
+        <Select {...fp} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{t('m3CategoryNone')}</option>
+          {(schedule ?? []).map((item) => (
+            <option key={item.id} value={item.id}>
+              {retentionCategoryName(item.recordCategory, language) ??
+                item.recordCategory}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+/** The category a hold or a batch is about, named as every other category here is. */
+function CategoryOf({
+  id,
+  schedule,
+}: {
+  id: string | null | undefined;
+  schedule: RetentionScheduleItem[] | null;
+}) {
+  const found = schedule?.find((item) => item.id === id);
+  return found ? <CategoryName value={found.recordCategory} /> : '—';
+}
+
 function CategoryName({ value }: { value: string }) {
   const { language } = useLanguage();
   const name = retentionCategoryName(value, language);

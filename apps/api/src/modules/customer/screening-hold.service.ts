@@ -97,7 +97,7 @@ export class ScreeningHoldService {
     // column: the whole point is to notice a change nothing else recorded.
     let currentFingerprint: string | undefined;
     if (kyc && results.length > 0) {
-      const [customer, ubos] = await Promise.all([
+      const [customer, ubos, insuredPersons] = await Promise.all([
         this.prisma.client.customer.findUnique({
           where: { id: kyc.customerId },
           select: {
@@ -106,6 +106,7 @@ export class ScreeningHoldService {
             customerType: true,
             dateOfBirth: true,
             nationality: true,
+            passportNumberKey: true,
           },
         }),
         this.prisma.client.ultimateBeneficialOwner.findMany({
@@ -115,12 +116,23 @@ export class ScreeningHoldService {
             fullName: true,
             dateOfBirth: true,
             nationality: true,
+            passportNumberKey: true,
+          },
+        }),
+        this.prisma.client.insuredPerson.findMany({
+          where: { customerId: kyc.customerId },
+          select: {
+            id: true,
+            fullName: true,
+            dateOfBirth: true,
+            nationality: true,
+            passportNumberKey: true,
           },
         }),
       ]);
       if (customer) {
         currentFingerprint = subjectFingerprint(
-          buildScreeningSubjects(customer, ubos),
+          buildScreeningSubjects(customer, ubos, insuredPersons),
         );
       }
     }

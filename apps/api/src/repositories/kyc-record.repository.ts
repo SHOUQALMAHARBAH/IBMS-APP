@@ -172,7 +172,12 @@ export class KycRecordRepository {
         customer: { select: { legalName: true, customerType: true } },
         ...KYC_INCLUDE,
       },
-      orderBy: { createdAt: 'desc' },
+      // A file that was sent comes before one nobody sent yet: an import can open hundreds of drafts,
+      // and they would bury what compliance has to decide.
+      orderBy: [
+        { submittedAt: { sort: 'desc', nulls: 'last' } },
+        { createdAt: 'desc' },
+      ],
       ...(window ? { take: window.take, skip: window.skip } : {}),
     });
   }

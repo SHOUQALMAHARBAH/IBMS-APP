@@ -2,106 +2,11 @@
 // Process 3-4, Customer Acquisition/Onboarding + KYC.
 export const CUSTOMERS = {
   AR: {
-    // /settings/customer-import — loading an office's legacy customer file.
-    // The screening line is worded as WORK, never as an error: the row is imported and any match
-    // goes to the sanctions review queue like any other.
+    // The screen's own words live in `module3.ts` (m3Imp…); these four are read elsewhere too.
     impHeading: 'استيراد العملاء',
-    impIntro:
-      'حمّل ملف عملائك الحالي كما هو. أنت من يحدد أي عمود في ملفك يحمل كل حقل، ' +
-      'فلا حاجة لإعادة كتابة الملف. تُفحص كل صفحة مقابل قوائم الجزاءات أثناء الاستيراد.',
-    impLoading: 'جارٍ التحميل…',
-    impRefusalAct: 'استيراد ملف عملاء',
-    impUploadLegend: 'الملف وربط الأعمدة',
-    /*
-     * ── OWNER DECISION 199 RULING 2, ITEM 10 — the stepped import screen's own words. ──
-     *
-     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and REGISTERED in
-     * `docs/arabic-written-by-engineer.md`. ⛔ And the vocabulary is the product's own, checked
-     * first: «اختيار ملف» is the act, «لم يُختَر ملف» mirrors the browser's own «No file chosen»
-     * in Arabic, and «ربط الأعمدة» is already half of `impUploadLegend` above — the heading is
-     * SLICED from it rather than composed.
-     */
-    impMappingHeading: 'ربط الأعمدة',
-    impMappingOurField: 'الحقل عندنا',
-    impMappingTheirColumn: 'العمود في ملفك',
-    impMappingUnmapped: '— لا يوجد —',
     impFileChoose: 'اختيار ملف',
     impFileNone: 'لم يُختَر ملف',
-    impFileLabel: 'ملف CSV',
-    impTemplateButton: 'تنزيل قالب CSV',
-    impTemplateExampleWord: 'مثال',
-    /*
-     * ⚠️ TWO INTROS, BECAUSE THERE ARE TWO CONTROLS — message 73 row 4.
-     *
-     * This one says «اكتب» — TYPE — and it is right only for the fallback text box, which renders
-     * when the file's headings could not be read. §0c's words are *«a picker of the file's own
-     * headers … not a box to type a header into»*, and a screen that shows a picker while telling
-     * the reader to type is the two-copies-disagreeing defect in one card.
-     *
-     * ⟶ `impMappingIntroPicked` below is what a reader with a readable file gets, and the screen
-     *   chooses between them on the SAME condition that chooses the control — so they cannot drift.
-     */
-    impMappingIntro:
-      'اكتب اسم العمود في ملفك مقابل كل حقل. اترك الحقل فارغاً إن لم يكن في ملفك. ' +
-      'الحقول المعلَّمة بنجمة مطلوبة.',
-    impMappingIntroPicked:
-      'اختر العمود من ملفك مقابل كل حقل. اترك الحقل «لا يوجد» إن لم يكن في ملفك. ' +
-      'الحقول المعلَّمة بنجمة مطلوبة.',
-    impFieldLegalName: 'الاسم القانوني',
-    impFieldCustomerType: 'نوع العميل (فرد / شركة)',
-    impFieldRegistrationNumber: 'رقم التسجيل',
     impFieldNationality: 'الجنسية',
-    impFieldContactEmail: 'البريد الإلكتروني',
-    impFieldContactPhone: 'الهاتف',
-    impFieldRegisteredAddress: 'العنوان المسجَّل',
-    impMissingRequired: 'لم تُربط الحقول المطلوبة: {fields}.',
-    impSubmit: 'استيراد',
-    /*
-     * ── ROW 4 OF MESSAGE 73 — THE STEPPED SCREEN'S OWN WORDS. ──
-     *
-     * §0c: *«One step visible at a time, «السابق / التالي».»* ⟶ Three of these are the
-     * REASON «التالي» is not available on a step, which `Button`'s `disabledReason` shows:
-     * a control that vanishes teaches nothing, and the reason IS the content of the step.
-     *
-     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 as amended by 191, registered
-     * in `docs/arabic-written-by-engineer.md` §٣٥. ⛔ Every noun is this screen's own:
-     * «الملف» and «الربط» are `impFileLabel` and `impMappingHeading`'s own words.
-     */
-    impStepNextTemplate: 'تابِع إلى اختيار الملف.',
-    impStepNextFile: 'اختر ملف CSV أولاً.',
-    impStepNextMapping: 'اربط كل حقل مطلوب بعمود من ملفك أولاً.',
-    impSubmitIntro:
-      'راجِع الخطوات الثلاث قبلها، ثم ابدأ الاستيراد. يُستورَد الملف مرة واحدة ويُسجَّل في دفتر الاستيراد أدناه.',
-    impSubmitNeedsMapping: 'اختر ملفاً واربط كل حقل مطلوب أولاً.',
-    impImporting: 'جارٍ الاستيراد…',
-    impFailed: 'تعذر استيراد الملف.',
-    impResultHeading: 'نتيجة استيراد {fileName}',
-    impResultCounts: 'استُورد {imported} من {total} صف، ورُفض {rejected}.',
-    impScreeningClear: 'فُحص {screened} صف مقابل قوائم الجزاءات، ولم تظهر أي مطابقة محتملة.',
-    impScreeningFlagged:
-      'فُحص {screened} صف مقابل قوائم الجزاءات، وظهرت {flagged} مطابقة محتملة. ' +
-      'الصفوف مستوردة، والمطابقات في قائمة مراجعة الجزاءات للفصل فيها.',
-    impColLine: 'رقم السطر في ملفك',
-    impColReason: 'السبب',
-
-    // THE DURABLE IMPORT REPORT — owner decision 43. Every Arabic run here is sliced out of a
-    // string already in the product: «سجل X» is this tree's own register-heading shape, the
-    // import word comes from `impSubmit`, the empty state is `coiRegEmpty` with its noun swapped,
-    // the load error is `endorsementLoadError` split around ITS noun (so the way-forward tail
-    // gate 14 measures comes across intact), and «بانتظار المراجعة» is sliced out of
-    // `dpowDpiaRegister`'s own parentheses.
-    //
-    // THERE ARE NO WORDS FOR `DUPLICATE` AND `BAD_DATA` AND NONE IS INVENTED HERE. Nothing in the
-    // whole i18n tree carries «مكرر» or «تكرار», so there is no source to slice; those two kinds
-    // render their MEMBER NAME, which is the eighteen-workflow-words decision and is less jarring
-    // on this table than elsewhere, because the `detail` beside it is the SERVER's own English
-    // sentence — this api has no message i18n at all. Two words the owner writes.
-    impPastHeading: 'سجل الاستيراد',
-    impPastNone: 'لا يوجد استيراد مسجّل في هذا المكتب بعد.',
-    impPastLoadError: 'تعذر تحميل سجل الاستيراد — حاول مرة أخرى.',
-    impIssueKindDuplicate: 'العميل موجود بالفعل',
-    impIssueKindBadData: 'تأكد من شكل البيانات التي أضفتها',
-    impIssueKindNeedsReview: 'بانتظار المراجعة',
     customersHeading: "العملاء",
     customersProcessIntro:
       "اكتساب العملاء والتهيئة (أفراد وشركات)، اعرف عميلك، والملكية النفعية.",
@@ -256,7 +161,6 @@ export const CUSTOMERS = {
      * inside longer phrases — so slicing it would have been authoring a word.
      */
     customerFieldPreferredContactChannel: "وسيلة التواصل المفضّلة",
-    impExampleNationality: "الأردن",
     customerFieldGivenName: "الاسم الأول",
     customerFieldFatherName: "اسم الأب",
     customerFieldGrandfatherName: "اسم الجد",
@@ -455,63 +359,11 @@ export const CUSTOMERS = {
     kycStatusPeriodicReviewDue: "مراجعة دورية مستحقة",
   },
   EN: {
-    // /settings/customer-import — loading an office's legacy customer file.
+    // The screen's own words live in `module3.ts` (m3Imp…); these four are read elsewhere too.
     impHeading: 'Customer import',
-    impIntro:
-      'Upload your existing customer file as it is. You say which column in YOUR file carries ' +
-      'each field, so the file does not have to be rewritten. Every row is screened against the ' +
-      'sanctions lists as it is imported.',
-    impLoading: 'Loading…',
-    impRefusalAct: 'import a customer file',
-    impUploadLegend: 'The file, and which column is which',
-    impMappingHeading: 'Column mapping',
-    impMappingOurField: 'Our field',
-    impMappingTheirColumn: 'Column in your file',
-    impMappingUnmapped: '— none —',
     impFileChoose: 'Choose a file',
     impFileNone: 'No file chosen',
-    impFileLabel: 'CSV file',
-    impTemplateButton: 'Download CSV template',
-    impTemplateExampleWord: 'example',
-    impMappingIntro:
-      'Name the column in your file for each field. Leave a field empty if your file does not ' +
-      'carry it. Fields marked with an asterisk are required.',
-    impMappingIntroPicked:
-      'Choose the column from your file for each field. Leave a field unmapped if your file does ' +
-      'not carry it. Fields marked with an asterisk are required.',
-    impFieldLegalName: 'Legal name',
-    impFieldCustomerType: 'Customer type (individual / corporate)',
-    impFieldRegistrationNumber: 'Registration number',
     impFieldNationality: 'Nationality',
-    impFieldContactEmail: 'Email',
-    impFieldContactPhone: 'Phone',
-    impFieldRegisteredAddress: 'Registered address',
-    impMissingRequired: 'No column named yet for: {fields}.',
-    impSubmit: 'Import',
-    impStepNextTemplate: 'Carry on to choosing the file.',
-    impStepNextFile: 'Choose a CSV file first.',
-    impStepNextMapping: 'Name a column for every required field first.',
-    impSubmitIntro:
-      'Check the three steps before this, then start the import. The file is imported once and recorded in the import book below.',
-    impSubmitNeedsMapping: 'Choose a file and map every required field first.',
-    impImporting: 'Importing…',
-    impFailed: 'Could not import the file.',
-    impResultHeading: 'Result of importing {fileName}',
-    impResultCounts: 'Imported {imported} of {total} rows; {rejected} rejected.',
-    impScreeningClear:
-      'Screened {screened} rows against the sanctions lists, with no potential match.',
-    impScreeningFlagged:
-      'Screened {screened} rows against the sanctions lists, with {flagged} potential ' +
-      'match(es). Those rows ARE imported; the matches are in the sanctions review queue to be ' +
-      'decided.',
-    impColLine: 'Line in your file',
-    impColReason: 'Reason',
-    impPastHeading: 'Import register',
-    impPastNone: 'Nobody in this office has run an import yet.',
-    impPastLoadError: 'Could not load the import register — try again.',
-    impIssueKindDuplicate: 'This customer already exists',
-    impIssueKindBadData: 'Check the format of the data you added',
-    impIssueKindNeedsReview: 'Awaiting review',
     customersHeading: "Customers",
     customersProcessIntro:
       "Customer acquisition and onboarding (individual and corporate), KYC, and " +
@@ -594,7 +446,6 @@ export const CUSTOMERS = {
     customerFieldNatureOfBusiness: "Nature of business",
     customerFieldLanguagePreference: "Language preference",
     customerFieldPreferredContactChannel: "Preferred contact channel",
-    impExampleNationality: "Jordan",
     customerFieldGivenName: "Given name",
     customerFieldFatherName: "Father's name",
     customerFieldGrandfatherName: "Grandfather's name",

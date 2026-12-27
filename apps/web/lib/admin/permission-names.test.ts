@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -54,6 +54,11 @@ const DECISION_187 = join(
   REPO,
   'docs',
   'decision-187-transfer-details-and-claims-first.md',
+);
+const DECISION_232 = join(
+  REPO,
+  'docs',
+  'decision-232-the-filters-corrected-and-five-for-the-customer-list.md',
 );
 const DECISION_156 = join(
   REPO,
@@ -120,6 +125,17 @@ function sliceSingleNames(): Map<string, string> {
     throw new Error('decision 187 does not state the transfer permission name');
   out.set('customer.owner.transfer', transfer[1].trim());
 
+  /* Owner decision 232 ruling 4: «برنامج تأميني» leaves every sentence, the permission names
+     included, and the approved name is «ملف العميل». The row it changes is annex 144's own. */
+  if (!readFileSync(DECISION_232, 'utf8').includes('«برنامج تأميني» يخرج من كل الجمل'))
+    throw new Error('decision 232 does not retire the term');
+  out.set(
+    'program.assemble',
+    out
+      .get('program.assemble')!
+      .replace('البرنامج التأميني للعميل', 'ملف العميل'),
+  );
+
   return out;
 }
 
@@ -133,6 +149,19 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
       Object.keys(PERMISSION_FAMILY_NAMES).length +
         Object.keys(PERMISSION_NAMES).length,
     ).toBe(197);
+  });
+
+  it('no Arabic sentence says «برنامج تأميني» (decision 232 ruling 4)', () => {
+    const folder = join(__dirname, '..', 'i18n', 'translations');
+    const files = readdirSync(folder).filter((name) => name.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(20);
+    expect(
+      files.filter((name) =>
+        /برنامج تأميني|البرنامج التأميني/.test(
+          readFileSync(join(folder, name), 'utf8'),
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('every one of the 21 family names is annex 144 §٢, byte for byte', () => {
@@ -272,7 +301,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     /* ⚠ 14 → 21 ON 2026-12-24 with module 19's seven company codes; 249 → 256. */
     /* ⚠ 21 → 27 ON 2026-12-25 with module 10's six claim-follow codes; 256 → 262. */
     /* ⚠ 27 → 33 ON 2026-12-27 with module 13's six codes; 262 → 268. */
-    ).toHaveLength(33);
+    /* ⚠ 33 → 34 ON 2026-12-27 with module 3's disability code; 268 → 269.
+     * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
+    ).toHaveLength(35);
     expect(
       CODES.filter(
         (c) =>
@@ -393,6 +424,8 @@ describe('the two names awaiting her ruling', () => {
       // MODULE 6 (2026-12-24) — five more, all the engineer's: see the map's own comment.
       'cover-note.manage',
       'cover-note.read',
+      'customer-import.correct',
+      'customer.disability.manage',
       'data-transfer.read',
       // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
       'gate.application.handle',

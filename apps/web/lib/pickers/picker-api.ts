@@ -1,3 +1,4 @@
+import type { LeadStatus } from '../lead/lead-api';
 import { apiGet } from '../auth/api-client';
 import type { DocumentCategory } from '../audit-trail/audit-trail-api';
 
@@ -215,4 +216,28 @@ export interface VendorPickerResult {
 
 export function searchVendors(term: string): Promise<VendorPickerResult[]> {
   return apiGet(`/vendors/search?q=${encodeURIComponent(term)}`);
+}
+
+/** `GET /insured-persons/search` — decision 232 ruling 2. A name and the covering customer. */
+export interface InsuredPersonPickerResult {
+  id: string;
+  fullName: string;
+  customerName: string;
+}
+
+export function searchInsuredPersons(
+  term: string,
+): Promise<InsuredPersonPickerResult[]> {
+  return apiGet(`/insured-persons/search?q=${encodeURIComponent(term)}`);
+}
+
+/** `GET /leads/search` — decision 232 ruling 2. A name and the stage, no contact detail. */
+export interface LeadPickerResult {
+  id: string;
+  fullName: string;
+  status: LeadStatus;
+}
+
+export function searchLeads(term: string): Promise<LeadPickerResult[]> {
+  return apiGet(`/leads/search?q=${encodeURIComponent(term)}`);
 }

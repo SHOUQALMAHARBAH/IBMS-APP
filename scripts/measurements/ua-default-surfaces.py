@@ -58,10 +58,6 @@ DECLARED: dict[str, str] = {
         "on a `<summary>` (`AppNavbar`) — the disclosure marker is the control; it sits on the "
         "navy rail, whose ground the rail declares."
     ),
-    "assetFieldStyle": (
-        "on a `<div>` (`RiskSurvey`) — a plain div inherits the page ground, which is the one "
-        "it should have."
-    ),
 }
 
 

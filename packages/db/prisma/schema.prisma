@@ -580,6 +580,7 @@ model Organization {
   insurancePrograms                   InsuranceProgram[]
   insuranceProgramLines               InsuranceProgramLine[]
   insuredPersons                      InsuredPerson[]
+  customerDisabilities                CustomerDisability[]
   insurers                            Insurer[]
   insurerPerformanceScores            InsurerPerformanceScore[]
   insurerProducts                     InsurerProduct[]
@@ -2136,22 +2137,22 @@ enum CustomerStatus {
 /// Part 4.1 core entity — the central Customer record (individual or
 /// corporate). Process 3-4 (Onboarding/KYC).
 model Customer {
-  dataTransferRecords     DataTransferRecord[]
-  id                      String                   @id @default(uuid())
+  dataTransferRecords         DataTransferRecord[]
+  id                          String                   @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId          String                   @default(dbgenerated())
-  organization            Organization             @relation(fields: [organizationId], references: [id])
-  prospectId              String?                  @unique
-  prospect                Prospect?                @relation(fields: [prospectId], references: [id])
-  customerType            CustomerType
-  legalName               String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
-  givenName               String? // individual only — Jordanian national-ID convention (Part F item #4)
-  fatherName              String? // individual only
-  grandfatherName         String? // individual only
-  familyName              String? // individual only
-  registrationNumber      String? // corporate: commercial registration number
-  nationalIdEnc           String? // individual -- ENCRYPT
+  organizationId              String                   @default(dbgenerated())
+  organization                Organization             @relation(fields: [organizationId], references: [id])
+  prospectId                  String?                  @unique
+  prospect                    Prospect?                @relation(fields: [prospectId], references: [id])
+  customerType                CustomerType
+  legalName                   String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
+  givenName                   String? // individual only — Jordanian national-ID convention (Part F item #4)
+  fatherName                  String? // individual only
+  grandfatherName             String? // individual only
+  familyName                  String? // individual only
+  registrationNumber          String? // corporate: commercial registration number
+  nationalIdEnc               String? // individual -- ENCRYPT
   /// Part B §11 — screening discriminators. Individual only.
   ///
   /// Stored in the CLEAR, unlike `nationalIdEnc`, and that is deliberate:
@@ -2162,37 +2163,56 @@ model Customer {
   /// coincidence of names. Encrypting them would defeat the control they
   /// exist for. They are Confidential — the Customer's own classification —
   /// not Highly Confidential like an identity-document number.
-  dateOfBirth             DateTime?                @db.Date
+  dateOfBirth                 DateTime?                @db.Date
   /// ISO 3166-1 alpha-2, upper case. Constrained in the database.
-  nationality             String?
-  taxRegistrationNumber   String?
-  registeredAddress       String?
-  natureOfBusiness        String?
-  contactPhoneEnc         String? // -- ENCRYPT (Confidential)
-  contactEmailEnc         String? // -- ENCRYPT (Confidential)
-  languagePreference      LanguagePreference       @default(AR)
+  nationality                 String?
+  taxRegistrationNumber       String?
+  registeredAddress           String?
+  natureOfBusiness            String?
+  // ── MODULE 3, OWNER DECISION 213/1 — the rest of the file. None of these blocks a SAVE; every one
+  // that applies to the customer's kind is asked for before KYC approval
+  // (`customer-completeness.config.ts` is the one list of what a complete file holds).
+  placeOfBirth                String? // individual only
+  passportNumberEnc           String? // individual only -- ENCRYPT; a non-Jordanian's identity document
+  /// A keyed one-way fingerprint of the passport number (`identity-document-key.util.ts`), so two
+  /// records of one passport can be recognised without opening either. ⛔ Never leaves the api.
+  passportNumberKey           String?
+  currentAddress              String? // individual only
+  permanentAddress            String? // individual only
+  relationshipPurpose         String? // both kinds — «الغرض من علاقة العمل»
+  /// ISO 3166-1 alpha-2, upper case. Constrained in the database. Both kinds.
+  country                     String?
+  legalFormCode               String? // corporate only
+  legalForm                   LegalForm?               @relation(fields: [legalFormCode], references: [code])
+  capitalAmount               Decimal?                 @db.Decimal(18, 3) // corporate only, JOD
+  registrationDate            DateTime?                @db.Date // corporate only
+  establishmentNationalNumber String? // corporate only — «الرقم الوطني للمنشأة»
+  seniorManagementNames       String[]                 @default([]) // corporate only
+  contactPhoneEnc             String? // -- ENCRYPT (Confidential)
+  contactEmailEnc             String? // -- ENCRYPT (Confidential)
+  languagePreference          LanguagePreference       @default(AR)
   // Process 44 — the customer's recorded outbound-communication channel
   // preference. Null = no recorded preference (the caller must then name a
   // channel explicitly). Language already lives in `languagePreference`.
-  preferredContactChannel InteractionChannel?
-  status                  CustomerStatus           @default(PENDING_KYC)
+  preferredContactChannel     InteractionChannel?
+  status                      CustomerStatus           @default(PENDING_KYC)
   /// Part III §7 — how this record entered the system. LEGACY_IMPORT rows came
   /// from an office's pre-platform spreadsheet and did NOT go through this
   /// system own maker/checker KYC, so they must never be read as if they had.
   /// The import leaves them at status PENDING_KYC with a DRAFT KYCRecord;
   /// this column is the provenance that says WHY, and survives the file later
   /// being completed properly.
-  source                  CustomerSource           @default(PLATFORM)
-  classification          DataClassification       @default(CONFIDENTIAL)
-  ownerUserId             String
-  createdAt               DateTime                 @default(now())
-  updatedAt               DateTime                 @updatedAt
+  source                      CustomerSource           @default(PLATFORM)
+  classification              DataClassification       @default(CONFIDENTIAL)
+  ownerUserId                 String
+  createdAt                   DateTime                 @default(now())
+  updatedAt                   DateTime                 @updatedAt
   // Part F item #6 — bilingual full-text search (Arabic + English), from
   // legalName only (never contactPhoneEnc/contactEmailEnc — Highly
   // Confidential fields must never be indexed in plaintext). Generated by
   // Postgres itself (see migration 20260918120000_add_search_vectors) —
   // never written to directly, queried only via $queryRaw.
-  searchVector            Unsupported("tsvector")?
+  searchVector                Unsupported("tsvector")?
 
   ubos                        UltimateBeneficialOwner[]
   kycRecords                  KYCRecord[]
@@ -2209,6 +2229,7 @@ model Customer {
   communicationLogs           CommunicationLog[]
   interactions                Interaction[]
   insuredPersons              InsuredPerson[]
+  disability                  CustomerDisability?
   consentRecords              ConsentRecord[]
   dataSubjectRequests         DataSubjectRequest[]           @relation("DsrCustomer")
   documents                   Document[]                     @relation("CustomerDocuments")
@@ -2225,6 +2246,7 @@ model Customer {
   /// Every recorded correction of a screening identifier on this customer.
   identifierCorrections       CustomerIdentifierCorrection[]
   legacyImportCollisions      LegacyImportIssue[]            @relation("LegacyImportCollision")
+  legacyImportRows            LegacyImportIssue[]            @relation("LegacyImportLanded")
   duplicateNameWarnings       DuplicateNameWarning[]         @relation("DuplicateNameWarningCreated")
 
   // MODULE 13
@@ -2235,6 +2257,8 @@ model Customer {
   coBrokerageAgreements  CoBrokerageAgreement[]
 
   @@index([legalName])
+  @@index([organizationId, nationality])
+  @@index([organizationId, country])
   @@index([status])
   @@index([organizationId])
 }
@@ -2253,7 +2277,14 @@ model UltimateBeneficialOwner {
   fatherName            String?
   grandfatherName       String?
   familyName            String?
-  nationalIdEnc         String // -- ENCRYPT
+  /// Nullable since module 3 (owner decision 213/1): a non-Jordanian owner gives a passport number
+  /// INSTEAD of a national number.
+  nationalIdEnc         String? // -- ENCRYPT
+  passportNumberEnc     String? // -- ENCRYPT
+  /// See `Customer.passportNumberKey`.
+  passportNumberKey     String?
+  /// «عناوين المالكين» — asked for before KYC approval, never at saving.
+  address               String?
   /// Part B §11 — screening discriminators. See `Customer.dateOfBirth` for
   /// why these are not encrypted.
   dateOfBirth           DateTime?    @db.Date
@@ -2330,25 +2361,56 @@ model CustomerOnboardingDraft {
 /// contracting Customer (insured employee, driver, beneficiary). Carries
 /// its own consent/DSR record.
 model InsuredPerson {
-  id             String             @id @default(uuid())
+  id                String             @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String             @default(dbgenerated())
-  organization   Organization       @relation(fields: [organizationId], references: [id])
-  customerId     String // the contracting Customer this person is covered under
-  customer       Customer           @relation(fields: [customerId], references: [id])
-  policyId       String?
-  policy         Policy?            @relation(fields: [policyId], references: [id])
-  role           String // employee_group_medical | driver_motor_fleet | beneficiary_life | other
-  fullName       String
-  nationalIdEnc  String? // -- ENCRYPT
-  dateOfBirth    DateTime?
-  classification DataClassification @default(CONFIDENTIAL)
-  createdAt      DateTime           @default(now())
+  organizationId    String             @default(dbgenerated())
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  customerId        String // the contracting Customer this person is covered under
+  customer          Customer           @relation(fields: [customerId], references: [id])
+  policyId          String?
+  policy            Policy?            @relation(fields: [policyId], references: [id])
+  role              String // employee_group_medical | driver_motor_fleet | beneficiary_life | other
+  fullName          String
+  nationalIdEnc     String? // -- ENCRYPT
+  dateOfBirth       DateTime?
+  /// ISO 3166-1 alpha-2, upper case. Constrained in the database. An insured person is screened as
+  /// the customer is (module 3 item 4).
+  nationality       String?
+  passportNumberEnc String? // -- ENCRYPT
+  /// See `Customer.passportNumberKey`.
+  passportNumberKey String?
+  classification    DataClassification @default(CONFIDENTIAL)
+  createdAt         DateTime           @default(now())
 
   consentRecords      ConsentRecord[]
   dataSubjectRequests DataSubjectRequest[] @relation("DsrInsuredPerson")
   legalHolds          LegalHold[]
+
+  @@index([organizationId])
+}
+
+/// MODULE 3 item 5 (owner decisions 213 rulings 3-4, 215, 232 ruling 6). NO ROW means «لم يُسأل».
+///
+/// ⛔ Its own table and never a column on `Customer`: the customer row is read by some forty places,
+/// and none of them may be handed this by accident. No price, premium, score or recommendation reads
+/// it — `customer-disability.inventory.spec.ts` names the only files that may.
+model CustomerDisability {
+  id                 String       @id @default(uuid())
+  organizationId     String       @default(dbgenerated())
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  customerId         String       @unique
+  customer           Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// The answer and whether it is permanent, as one value.
+  payloadEnc         String // -- ENCRYPT
+  reportDocumentId   String?      @unique
+  reportDocument     Document?    @relation(fields: [reportDocumentId], references: [id], onDelete: Restrict)
+  /// «اطّلعت على التقرير» — who, and when.
+  reportSeenByUserId String?
+  reportSeenAt       DateTime?
+  recordedByUserId   String
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
   @@index([organizationId])
 }
@@ -7876,6 +7938,7 @@ model LegalForm {
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
+  customers     Customer[]
 }
 
 /// Conventional or takaful. NOTHING MAY BRANCH ON THIS VALUE — where terminology differs the
@@ -8681,6 +8744,9 @@ enum DocumentCategory {
   /// MODULE 13 item 6 — the customer's written consent to who follows a contract after the
   /// office's licence was suspended or cancelled (art. 22/ي).
   LICENSE_WIND_DOWN_CONSENT
+  /// MODULE 3 item 5 — a customer's medical report. The bytes are ENCRYPTED and served only from the
+  /// customer's own disability route, to a holder of `customer.disability.manage`.
+  CUSTOMER_MEDICAL_REPORT
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -8755,6 +8821,7 @@ model Document {
   insurerFormSourceFor          OfficeInsurerFormTemplate[] @relation("OfficeInsurerFormSource")
   insurerAgreementSignedCopyFor InsurerAgreement[]          @relation("InsurerAgreementSignedCopy")
   coverNoteFileFor              CoverNote[]                 @relation("CoverNoteFile")
+  medicalReportFor              CustomerDisability?
 
   // MODULE 13
   brokerArrivalAuthorizations  BrokerArrival[]              @relation("BrokerArrivalAuthorization")
@@ -8807,24 +8874,27 @@ model Document {
 /// promised: a certificate that could be UPDATED is not the certificate that was issued, and the
 /// `sha256` beside it would then be a hash of something nobody ever received.
 model DocumentContent {
-  id             String       @id @default(uuid())
+  id              String       @id @default(uuid())
   /// Part I §3.2 — supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId  String       @default(dbgenerated())
+  organization    Organization @relation(fields: [organizationId], references: [id])
   /// ONE row per document, and `onDelete: Restrict` because the bytes ARE the document:
   /// criterion 5 is «no route deletes the certificate», and a cascade here would make the
   /// file removable by removing its record.
-  documentId     String       @unique
-  document       Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  documentId      String       @unique
+  document        Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
   /// The file itself. `Bytes` is Postgres `bytea`.
-  bytes          Bytes
+  bytes           Bytes
   /// The length, DECLARED beside the bytes and tied to them by CHECK — so the cap is enforced on
   /// the real thing rather than on a number a caller supplied.
-  byteSize       Int
-  contentType    String
+  byteSize        Int
+  /// NULL = stored as it arrived. Otherwise `bytes` is iv(12) + tag(16) + AES-256-GCM ciphertext
+  /// under this key, and `sha256` and `byteSize` describe the stored ciphertext.
+  encryptionKeyId String?
+  contentType     String
   /// 64 lowercase hex characters. Criterion 1's «يُقرأ كما صدر» is checkable rather than
   /// asserted: hash what comes back and compare.
-  sha256         String
+  sha256          String
 
   /// 🔴 OWNER DECISION 149 — WHAT THIS CERTIFICATE SHOWED, so a later one can be told apart.
   ///
@@ -10122,6 +10192,30 @@ enum LegacyImportIssueKind {
   /// queue was truncated so the review is incomplete. Kept apart from both of the above because the
   /// customer IS in the book — treating it as a rejection would understate what was written.
   IMPORTED_NEEDS_REVIEW
+  /// IMPORTED, and the customer's file still lacks something (owner decision 208-أ). WHAT it lacks is
+  /// read from the customer each time, never stored: the file gets completed and the report must agree.
+  INCOMPLETE_FILE
+  /// IMPORTED on whoever ran the import, because the row names nobody who works here today
+  /// (owner decision 213/5).
+  NEEDS_RESPONSIBLE_EMPLOYEE
+}
+
+/// The template's four data sheets (owner decisions 208 and 213/2).
+enum ImportSheet {
+  INDIVIDUALS
+  COMPANIES
+  OWNERS
+  POLICIES
+}
+
+/// How a refused row was decided.
+enum ImportRowResolution {
+  /// Corrected on screen and landed.
+  CORRECTED
+  /// The same name landed from a later file.
+  REUPLOADED
+  /// Somebody decided it is not to be imported.
+  DROPPED
 }
 
 /// ONE LEGACY IMPORT RUN, kept so its report outlives the HTTP response.
@@ -10143,6 +10237,17 @@ model LegacyImportBatch {
   refused        Int
   screened       Int
   needsReview    Int
+  /// Rows that landed with something missing, and rows that landed on the importer for want of a
+  /// known employee — both as counted at the import.
+  incomplete     Int                 @default(0)
+  needsEmployee  Int                 @default(0)
+  /// Rows read from the policies sheet. ⛔ They create nothing until module 7 (decision 213/2).
+  policiesRead   Int                 @default(0)
+  /// The rows are read after the upload is accepted. Empty: still running, or stopped before its end.
+  finishedAt     DateTime?
+  /// A fault ended it. When the server went away nobody writes this, and `lastProgressAt` tells.
+  stoppedAt      DateTime?
+  lastProgressAt DateTime            @default(now())
   issues         LegacyImportIssue[]
 
   @@index([organizationId, startedAt(sort: Desc)])
@@ -10167,7 +10272,24 @@ model LegacyImportIssue {
   collidedWithCustomerId String?
   collidedWithCustomer   Customer?             @relation("LegacyImportCollision", fields: [collidedWithCustomerId], references: [id], onDelete: SetNull)
 
+  /// MODULE 3. Empty on a batch loaded before the Excel template.
+  sheet            ImportSheet?
+  /// The name on the row, so a report of forty rows can be read. Cleared when the row is dropped.
+  rowName          String?
+  /// `[{ code, column?, params? }]` — codes, never sentences and never the refused value itself.
+  reasons          Json?
+  /// The refused row's own cells. Kept only until the row is decided (a CHECK says so).
+  rowDataEnc       String? // -- ENCRYPT
+  /// The customer a landed row became.
+  customerId       String?
+  customer         Customer?            @relation("LegacyImportLanded", fields: [customerId], references: [id], onDelete: SetNull)
+  resolution       ImportRowResolution?
+  resolvedAt       DateTime?
+  resolvedByUserId String?
+
   @@index([batchId, kind])
+  @@index([organizationId, kind, resolvedAt])
+  @@index([customerId])
   @@index([organizationId])
 }
 

@@ -194,6 +194,48 @@ test('DEFECT 1 — a customer with no KYC file SAYS SO, rather than rendering no
   await expect(stage).toContainText('No KYC file');
 });
 
+test('module 3 — an imported customer’s file is sent by the responsible employee, and a refusal is said', async ({
+  page,
+}) => {
+  let sent = 0;
+  await page.route('http://localhost:4000/kyc-records/kyc-1/submit', (route) => {
+    sent += 1;
+    return sent === 1
+      ? route.fulfill({
+          status: 422,
+          json: { code: 'KYC_INDIVIDUAL_NEEDS_IDENTIFIERS', message: 'x' },
+        })
+      : route.fulfill({ status: 201, json: KYC_RECORD });
+  });
+  await openCustomer(page, ['SALES_RELATIONSHIP_OFFICER'], {
+    records: [{ ...KYC_RECORD, status: 'DRAFT', createdByUserId: 'importer' }],
+  });
+  await page.route('http://localhost:4000/kyc-records?**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: kycPage([{ ...KYC_RECORD, status: sent > 1 ? 'SUBMITTED' : 'DRAFT' }]),
+    }),
+  );
+  const stage = page.locator('[data-kyc-stage]');
+  const send = page.getByTestId('kyc-send');
+  await send.click();
+  await expect(stage).toContainText('date of birth');
+  await send.click();
+  await expect(stage).toHaveAttribute('data-kyc-stage', 'SUBMITTED');
+  await expectNone(send, stage);
+});
+
+test('module 3 — a reader who is not the responsible employee is told who sends it, with no button', async ({
+  page,
+}) => {
+  await openCustomer(page, ['COMPLIANCE_OFFICER'], {
+    records: [{ ...KYC_RECORD, status: 'DRAFT', createdByUserId: 'importer' }],
+  });
+  const stage = page.locator('[data-kyc-stage]');
+  await expect(stage).toContainText('Not sent to compliance yet');
+  await expectNone(page.getByTestId('kyc-send'), stage);
+});
+
 test('🔴 DEFECT 1 — the KYC stage follows the reader ACROSS the panes, not only the first one', async ({
   page,
 }) => {

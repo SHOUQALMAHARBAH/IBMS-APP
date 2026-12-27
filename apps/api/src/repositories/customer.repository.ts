@@ -9,7 +9,9 @@ import type {
   DataClassification,
   Document,
   DocumentCategory,
+  InsuredPerson,
   InteractionChannel,
+  KycStatus,
   LanguagePreference,
   UltimateBeneficialOwner,
 } from '@ibms/db';
@@ -41,6 +43,20 @@ export interface CreateCustomerInput {
   dateOfBirth?: Date;
   nationality?: string;
   nationalIdEnc?: string;
+  /** Module 3 (owner decision 213/1). The number and its fingerprint travel together — a CHECK
+   * refuses one without the other. */
+  passportNumberEnc?: string;
+  passportNumberKey?: string;
+  placeOfBirth?: string;
+  currentAddress?: string;
+  permanentAddress?: string;
+  relationshipPurpose?: string;
+  country?: string;
+  legalFormCode?: string;
+  capitalAmount?: Prisma.Decimal;
+  registrationDate?: Date;
+  establishmentNationalNumber?: string;
+  seniorManagementNames?: string[];
   taxRegistrationNumber?: string;
   registeredAddress?: string;
   natureOfBusiness?: string;
@@ -57,6 +73,14 @@ export interface CustomerFilter {
   /** Part F item #6 — pre-resolved ids from a full-text search
    * (searchIds()); undefined means no search filter is active. */
   id?: string[];
+  customerType?: CustomerType;
+  nationality?: string;
+  country?: string;
+  /** The state of the customer's LATEST KYC file; `NONE` is a customer with no file at all. */
+  kycStatus?: KycStatus | 'NONE';
+  /** The database half of `customer-completeness.config.ts`, handed in rather than imported so the
+   * list of what a complete file holds keeps one owner. */
+  incomplete?: Prisma.CustomerWhereInput;
 }
 
 export interface CreateUboInput {
@@ -70,13 +94,45 @@ export interface CreateUboInput {
   fatherName?: string;
   grandfatherName?: string;
   familyName: string;
-  nationalIdEnc: string;
+  nationalIdEnc?: string;
+  passportNumberEnc?: string;
+  passportNumberKey?: string;
+  address?: string;
   /** Part B §11 — screening discriminators. */
   dateOfBirth?: Date;
   nationality?: string;
   ownershipPercent?: Prisma.Decimal;
   isAuthorizedSignatory: boolean;
   isPep: boolean;
+}
+
+/** Module 3 — what the customer file lets an employee fill in or change after it is saved. `null`
+ * clears a box; an absent key leaves it alone. ⛔ No screening identifier is here. */
+export interface CustomerFileDetails {
+  placeOfBirth?: string | null;
+  currentAddress?: string | null;
+  permanentAddress?: string | null;
+  relationshipPurpose?: string | null;
+  country?: string | null;
+  legalFormCode?: string | null;
+  capitalAmount?: Prisma.Decimal | null;
+  registrationDate?: Date | null;
+  establishmentNationalNumber?: string | null;
+  seniorManagementNames?: string[];
+  natureOfBusiness?: string | null;
+  taxRegistrationNumber?: string | null;
+}
+
+export interface CreateInsuredPersonInput {
+  id: string;
+  customerId: string;
+  role: string;
+  fullName: string;
+  nationality?: string;
+  dateOfBirth?: Date;
+  nationalIdEnc?: string;
+  passportNumberEnc?: string;
+  passportNumberKey?: string;
 }
 
 export interface CreateCustomerDocumentInput {
@@ -99,6 +155,47 @@ export class CustomerRepository {
 
   create(input: CreateCustomerInput): Promise<Customer> {
     return this.prisma.client.customer.create({ data: input });
+  }
+
+  /** Module 3 item 8 — an imported customer and its DRAFT «اعرف عميلك» file, both or neither. */
+  async createWithKycFile(
+    input: CreateCustomerInput,
+    createdByUserId: string,
+  ): Promise<{ id: string; kycRecordId: string }> {
+    const row = await this.prisma.client.customer.create({
+      data: { ...input, kycRecords: { create: { createdByUserId } } },
+      select: { id: true, kycRecords: { select: { id: true } } },
+    });
+    return { id: row.id, kycRecordId: row.kycRecords[0].id };
+  }
+
+  /**
+   * A company of the same name, where at least one of the two carries no registration number — so
+   * nothing says they are two companies. Two numbers that differ are two companies.
+   */
+  async findSameNamedCompanyWithoutNumber(
+    organizationId: string,
+    legalName: string,
+    rowHasNumber: boolean,
+  ): Promise<{ id: string; legalName: string } | null> {
+    const rows = await this.prisma.client.$queryRaw<
+      { id: string; legalName: string }[]
+    >`
+      SELECT id, "legalName" FROM "Customer"
+      WHERE "organizationId" = ${organizationId}
+        AND "customerType" = 'CORPORATE'
+        AND canonical_name_key("legalName") = canonical_name_key(${legalName})
+        AND (${!rowHasNumber}::boolean OR coalesce(btrim("registrationNumber"), '') = '')
+      LIMIT 1`;
+    return rows[0] ?? null;
+  }
+
+  /** What `missingFileFields` needs, for a page of imported customers. */
+  findForCompleteness(ids: readonly string[]) {
+    return this.prisma.client.customer.findMany({
+      where: { id: { in: [...ids] } },
+      include: { ubos: { orderBy: { createdAt: 'asc' } } },
+    });
   }
 
   /**
@@ -139,7 +236,12 @@ export class CustomerRepository {
    */
   updateIdentifiers(
     id: string,
-    data: { dateOfBirth?: Date; nationality?: string },
+    data: {
+      dateOfBirth?: Date;
+      nationality?: string;
+      passportNumberEnc?: string;
+      passportNumberKey?: string;
+    },
   ): Promise<Customer> {
     return this.prisma.client.customer.update({ where: { id }, data });
   }
@@ -189,6 +291,152 @@ export class CustomerRepository {
     });
   }
 
+  /** Returns false when the row changed after `openedAt` — nothing is written then. */
+  async updateFileDetails(
+    id: string,
+    data: CustomerFileDetails,
+    openedAt: Date | undefined,
+  ): Promise<boolean> {
+    const done = await this.prisma.client.customer.updateMany({
+      where: { id, updatedAt: openedAt },
+      data: { ...data, updatedAt: new Date() },
+    });
+    return done.count === 1;
+  }
+
+  /**
+   * Fill an identity number ONLY where the record holds none — an imported customer whose row had no
+   * national number, or a company whose row had no registration number.
+   *
+   * ⛔ Conditional in the WRITE, not in a read before it: changing a number already on record stays
+   * refused (the 2026-09-28 deferral), and two people filling it at once must not overwrite one
+   * another. Returns whether this call wrote it.
+   */
+  async fillEmptyIdentifier(
+    id: string,
+    column: 'nationalIdEnc' | 'registrationNumber',
+    value: string,
+  ): Promise<boolean> {
+    const done = await this.prisma.client.customer.updateMany({
+      where: { id, OR: [{ [column]: null }, { [column]: '' }] },
+      data: { [column]: value },
+    });
+    return done.count === 1;
+  }
+
+  /** Who already holds this passport in this office, if anybody. The unique index is the invariant;
+   * this is what lets the refusal NAME the customer. */
+  findByPassport(input: {
+    nationality: string;
+    passportKeys: readonly string[];
+    exceptCustomerId?: string;
+  }): Promise<{ id: string; legalName: string } | null> {
+    return this.prisma.client.customer.findFirst({
+      where: {
+        nationality: input.nationality,
+        passportNumberKey: { in: [...input.passportKeys] },
+        id: input.exceptCustomerId
+          ? { not: input.exceptCustomerId }
+          : undefined,
+      },
+      select: { id: true, legalName: true },
+    });
+  }
+
+  findUboByPassport(input: {
+    customerId: string;
+    nationality: string;
+    passportKeys: readonly string[];
+    exceptUboId?: string;
+  }): Promise<{ id: string; fullName: string } | null> {
+    return this.prisma.client.ultimateBeneficialOwner.findFirst({
+      where: {
+        customerId: input.customerId,
+        nationality: input.nationality,
+        passportNumberKey: { in: [...input.passportKeys] },
+        id: input.exceptUboId ? { not: input.exceptUboId } : undefined,
+      },
+      select: { id: true, fullName: true },
+    });
+  }
+
+  findUbo(
+    customerId: string,
+    uboId: string,
+  ): Promise<UltimateBeneficialOwner | null> {
+    return this.prisma.client.ultimateBeneficialOwner.findFirst({
+      where: { id: uboId, customerId },
+    });
+  }
+
+  updateUbo(
+    id: string,
+    data: {
+      address?: string | null;
+      nationality?: string;
+      dateOfBirth?: Date;
+      nationalIdEnc?: string;
+      passportNumberEnc?: string;
+      passportNumberKey?: string;
+    },
+  ): Promise<UltimateBeneficialOwner> {
+    return this.prisma.client.ultimateBeneficialOwner.update({
+      where: { id },
+      data,
+    });
+  }
+
+  /** Module 3 item 4 — everybody insured under this customer, on a policy or not yet on one. */
+  findInsuredPersons(customerId: string): Promise<InsuredPerson[]> {
+    return this.prisma.client.insuredPerson.findMany({
+      where: { customerId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  createInsuredPerson(input: CreateInsuredPersonInput): Promise<InsuredPerson> {
+    return this.prisma.client.insuredPerson.create({ data: input });
+  }
+
+  /** The insured-person picker: three columns, and only of customers the caller may read. */
+  searchInsuredPersonsForPicker(
+    term: string,
+    take: number,
+    ownerUserId: string | undefined,
+  ): Promise<
+    { id: string; fullName: string; customer: { legalName: string } }[]
+  > {
+    return this.prisma.client.insuredPerson.findMany({
+      where: {
+        fullName: { contains: term, mode: 'insensitive' },
+        customer: { ownerUserId },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        customer: { select: { legalName: true } },
+      },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
+  listLegalForms(): Promise<
+    { code: string; nameAr: string; nameEn: string }[]
+  > {
+    return this.prisma.client.legalForm.findMany({
+      select: { code: true, nameAr: true, nameEn: true },
+      orderBy: { nameAr: 'asc' },
+    });
+  }
+
+  findLegalForm(code: string): Promise<{ nameAr: string } | null> {
+    return this.prisma.client.legalForm.findUnique({
+      where: { code },
+      select: { nameAr: true },
+    });
+  }
+
   /** How many corrections were recorded in answer to this request. The DSR closure gate's one query. */
   countCorrectionsForDsr(dsrId: string): Promise<number> {
     return this.prisma.client.customerIdentifierCorrection.count({
@@ -225,12 +473,49 @@ export class CustomerRepository {
 
   /** The `where` both the page query and its count run on, so they can never
    *  disagree about what is being counted. */
-  private listWhere(filter: CustomerFilter) {
+  private async listWhere(
+    filter: CustomerFilter,
+  ): Promise<Prisma.CustomerWhereInput> {
+    const and: Prisma.CustomerWhereInput[] = [];
+    if (filter.incomplete) and.push(filter.incomplete);
+    if (filter.kycStatus === 'NONE') and.push({ kycRecords: { none: {} } });
+    else if (filter.kycStatus) {
+      and.push({ id: { in: await this.idsWithLatestKyc(filter.kycStatus) } });
+    }
     return {
       ownerUserId: filter.ownerUserId,
       status: filter.status,
       id: filter.id ? { in: filter.id } : undefined,
+      customerType: filter.customerType,
+      nationality: filter.nationality,
+      country: filter.country,
+      AND: and.length > 0 ? and : undefined,
     };
+  }
+
+  /** «The latest file is in this state» is not expressible as a relation filter, which can only say
+   * that SOME file is. */
+  private async idsWithLatestKyc(status: KycStatus): Promise<string[]> {
+    const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
+      SELECT latest."customerId" AS id FROM (
+        SELECT DISTINCT ON ("customerId") "customerId", "status"::text AS status
+        FROM "KYCRecord"
+        ORDER BY "customerId", "createdAt" DESC, "id" DESC
+      ) latest
+      WHERE latest.status = ${status}`;
+    return rows.map((r) => r.id);
+  }
+
+  async latestKycStatusFor(
+    customerIds: readonly string[],
+  ): Promise<Map<string, KycStatus>> {
+    const rows = await this.prisma.client.kYCRecord.findMany({
+      where: { customerId: { in: [...customerIds] } },
+      distinct: ['customerId'],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { customerId: true, status: true },
+    });
+    return new Map(rows.map((r) => [r.customerId, r.status]));
   }
 
   /** The window is REQUIRED, not optional. This has exactly one caller today
@@ -238,20 +523,24 @@ export class CustomerRepository {
    *  read the whole customer book by leaving an argument off — which is the
    *  unbounded query `common/pagination.ts` exists to remove. A caller that
    *  genuinely wants every match should say so with an explicit window. */
-  findMany(
+  async findMany(
     filter: CustomerFilter,
     window: { take: number; skip: number },
-  ): Promise<Customer[]> {
+  ): Promise<(Customer & { ubos: UltimateBeneficialOwner[] })[]> {
     return this.prisma.client.customer.findMany({
-      where: this.listWhere(filter),
+      where: await this.listWhere(filter),
+      // The owners say whether a company's file is complete.
+      include: { ubos: true },
       orderBy: { createdAt: 'desc' },
       take: window.take,
       skip: window.skip,
     });
   }
 
-  countMany(filter: CustomerFilter): Promise<number> {
-    return this.prisma.client.customer.count({ where: this.listWhere(filter) });
+  async countMany(filter: CustomerFilter): Promise<number> {
+    return this.prisma.client.customer.count({
+      where: await this.listWhere(filter),
+    });
   }
 
   /** Part F item #6 — bilingual full-text search (Arabic + English) over

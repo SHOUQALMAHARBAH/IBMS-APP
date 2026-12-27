@@ -38,10 +38,10 @@ import {
   Field,
   FilterBar,
   Form,
+  Note,
   Select,
   Table,
   Td,
-  TextInput,
   Th,
   Tr,
 } from '../../../components/ui';
@@ -177,7 +177,14 @@ function RecordFromLinkNotice({
   );
 }
 
-function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
+function AuditLogTable({
+  rows,
+  onDocumentHistory,
+}: {
+  rows: AuditLogEntry[];
+  /** Given only to a reader who may open a document's history. */
+  onDocumentHistory?: (documentId: string) => void;
+}) {
   const { t, language } = useLanguage();
   return (
     <Card padded={false}>
@@ -340,6 +347,21 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
                       {r.entityType} · {r.entityId}
                     </span>
                   )}
+                  {/* Decision 232 ruling 2 with decision 41: the external auditor has no search over
+                      the office's documents, so the history is opened from the entry itself and
+                      nobody copies an identifier. */}
+                  {r.entityType === 'Document' && onDocumentHistory ? (
+                    <>
+                    {' '}
+                    <Button
+                      size="sm"
+                      data-document-history={r.entityId}
+                      onClick={() => onDocumentHistory(r.entityId)}
+                    >
+                      {t('atDocumentHistoryHeading')}
+                    </Button>
+                    </>
+                  ) : null}
                 </Td>
                 <Td data-audit-actor={r.userId}>
                   {/*
@@ -681,12 +703,17 @@ function AuditTrailScreen() {
     }
   }
 
-  async function runDocumentHistory(ev: React.FormEvent) {
-    ev.preventDefault();
+  function openDocumentHistory(id: string) {
+    setDocumentId(id);
+    setTab('document');
+    void runDocumentHistory(id);
+  }
+
+  async function runDocumentHistory(id: string) {
     setDocBusy(true);
     setDocError(null);
     try {
-      setDocHistory(await getDocumentHistory(documentId));
+      setDocHistory(await getDocumentHistory(id));
     } catch (err) {
       setDocHistory(null);
       setDocError(
@@ -703,6 +730,9 @@ function AuditTrailScreen() {
   }
 
   if (isLoading || !user) return null;
+
+  const canSearchDocuments = hasPermission(user, 'document.read');
+  const canReadDocumentHistory = hasPermission(user, 'document-history.read');
 
   return (
     <main style={pageStackStyle}>
@@ -767,7 +797,7 @@ function AuditTrailScreen() {
               * that a grid with `align-items: end` is the only shape that fixes it.
               */}
             <FilterBar
-              columns="minmax(13rem, 1.4fr) 1fr 1fr 1fr 1fr 1fr"
+              columns="repeat(3, minmax(0, 1fr))"
               actions={
                 <Button type="submit" variant="primary" loading={browseBusy}>
                   {t('atBrowseButton')}
@@ -920,7 +950,12 @@ function AuditTrailScreen() {
                 busy={browseBusy}
                 onPageChange={(next) => void browseTo(next)}
               />
-              <AuditLogTable rows={browseRows} />
+              <AuditLogTable
+                rows={browseRows}
+                onDocumentHistory={
+                  canReadDocumentHistory ? openDocumentHistory : undefined
+                }
+              />
             </>
           ) : null}
         </Card>
@@ -1098,12 +1133,13 @@ function AuditTrailScreen() {
       {tab === 'document' ? (
         <Card>
           <Form
-            labels={{ documentId: t('atDocumentIdLabel') }}
-            onValidSubmit={runDocumentHistory}
+            labels={{ documentPicker: t('entitySearchDocumentLabel') }}
+            onValidSubmit={() => void runDocumentHistory(documentId)}
           >
             <FilterBar
-              columns="1fr minmax(13rem, 1.4fr)"
+              columns="1fr"
               actions={
+                canSearchDocuments || documentId ? (
                 <Button
                   type="submit"
                   variant="primary"
@@ -1113,79 +1149,17 @@ function AuditTrailScreen() {
                 >
                   {t('atLookUpButton')}
                 </Button>
+                ) : null
               }
               data-audit-document-filters
             >
               {/*
-                🔴 THE PICKER FOR EVERYONE WHO MAY HAVE ONE, AND THE TYPED FIELD FOR THE ONE READER
-                WHO MAY NOT — WHICH IS A MEASUREMENT, NOT A SHORTCUT.
-
-                Measured off the seeded grid: `document-history.read` is held by COMPLIANCE_OFFICER
-                and EXTERNAL_AUDITOR; `document.read` by SALES, PLACEMENT, CLAIMS, FINANCE and
-                COMPLIANCE_OFFICER. ⟶ So of the two readers of this tab, one already holds the
-                picker's code and one does not.
-
-                ⛔ AND `DOCUMENT_SEARCH_CODES` IS NOT WIDENED TO CLOSE THE GAP. That array's own
-                header refuses it in full and names the consequence: adding the history code would
-                hand a read-only auditor «a NAME SEARCH over every document in the office — every
-                KYC pack, every incident report, every disposal batch's evidence», where what that
-                role is entitled to is the history of a document it already has the id of. It is
-                owner decision 41, `document-search-role-reach.e2e-spec.ts` asserts BOTH halves by
-                name, and this is the one id field on this screen that is a decided narrowness
-                rather than unfinished work.
-
-                ⟶ So five of six readers stop seeing a box, and the sixth keeps the field AND the
-                  hint saying where the id comes from — the audit table on this same screen.
+                THE SEARCH FOR WHOEVER MAY SEARCH, AND NO TYPED BOX FOR ANYBODY (decision 232 ruling 2).
+                `GET /documents/search` stays on `document.read` alone: decision 41 refuses the
+                external auditor a name search over every document in the office. That reader opens
+                a document's history from its entry in the log, so this tab tells them where.
               */}
-              {hasPermission(user, 'document.read') ? (
-                /*
-                  ⚠️ A TRACK-HOLDING SPAN, NOT NOTHING. The picker below occupies the second column,
-                  and a cell that disappears for half the readers re-lays out the row they are
-                  looking at — which `FilterBar`'s own header is about.
-                */
-                <span aria-hidden="true" />
-              ) : (
-                <Field
-                  label={t('atDocumentIdLabel')}
-                  name="documentId"
-                  hint={t('atDocumentIdFromTableHint')}
-                >
-                  {(fieldProps) => (
-                    <TextInput
-                      {...fieldProps}
-                      name="documentId"
-                      value={documentId}
-                      onChange={(e) => setDocumentId(e.target.value)}
-                    />
-                  )}
-                </Field>
-              )}
-
-              {/*
-                THE DOCUMENT CHOOSER, AND ITS ABSENCE IS PART OF THE DECISION.
-                `GET /documents/search` is gated on `document.read` ALONE — owner decision 41,
-                argued in the api's `common/picker-search.config.ts`. Measured off the seeded grid,
-                that code reaches COMPLIANCE_OFFICER and NOT the EXTERNAL_AUDITOR, so that role sees
-                no chooser here and keeps the typed field. NOT an inbound link — `/documents` is
-                gated on `document.read`, so that role cannot open the register one would come from;
-                what it has instead is the audit-log table in the first tab, whose Entity column
-                renders the document ids. That is correct rather than a gap: widening the route
-                would hand a read-only auditor a name search over every document in the office —
-                every KYC pack, every incident report — when what the role is entitled to is the
-                history of a document it already has the id of.
-                Rendering the control for a reader who would be refused it is the thing the frontend
-                directive forbids, so the condition is on the permission and not on the response.
-
-                🔴 AND ON 14 DECEMBER THE TYPED BOX WENT WITH IT FOR EVERYBODY ELSE. The field and
-                this picker used to render SIDE BY SIDE for a holder of `document.read` — two ways
-                to say the same thing, one of them a uuid — which is the «ولسا بده معرفات» the
-                coordinator photographed. ⟶ The box now renders ONLY for the reader who has no
-                picker, with the hint that points them at the Entity column of the log, which is
-                where their id actually comes from. ⛔ Its other hint (`atEntityIdSourceHint`, «choose
-                it from the list beside this») is gone from here: it described a list this reader
-                does not have.
-              */}
-              {hasPermission(user, 'document.read') ? (
+              {canSearchDocuments ? (
                 <EntitySearch
                   kind="document"
                   name="documentPicker"
@@ -1194,7 +1168,9 @@ function AuditTrailScreen() {
                   label={t('entitySearchDocumentLabel')}
                 />
               ) : (
-                <span aria-hidden="true" />
+                <Note tone="info" data-testid="document-history-from-log">
+                  {t('atDocumentIdFromTableHint')}
+                </Note>
               )}
             </FilterBar>
           </Form>

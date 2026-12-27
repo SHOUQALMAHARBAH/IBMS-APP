@@ -301,6 +301,7 @@ describe('Duplicate-prevention indexes (e2e) — a 409 that names the right thin
       contactPhone: '+962790000000',
       contactEmail: `first-${id}@example.test`,
       languagePreference: 'AR',
+      nationality: 'JO',
     };
 
     await request(app.getHttpServer())
@@ -346,6 +347,7 @@ describe('Duplicate-prevention indexes (e2e) — a 409 that names the right thin
         contactPhone: '+962790000000',
         contactEmail: `ubo-${id}@example.test`,
         languagePreference: 'AR',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (created.body as { id: string }).id;

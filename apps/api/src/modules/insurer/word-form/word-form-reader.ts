@@ -1,7 +1,11 @@
 import { readZip, ZipRefused } from './zip-reader';
 import {
+  allElements,
   elementsOf,
+  isRelsPart,
+  isXmlPart,
   localName,
+  looseAttribute,
   findDescendant,
   firstChild,
   parseXml,
@@ -50,37 +54,6 @@ const MAIN_DOCUMENT_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml';
 const HYPERLINK_RELATIONSHIP =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink';
-
-/** Part names are case-INSENSITIVE in the package format, so `X.RELS` is a relationships part. */
-function isRelsPart(name: string): boolean {
-  return name.toLowerCase().endsWith('.rels');
-}
-
-function isXmlPart(name: string): boolean {
-  return name.toLowerCase().endsWith('.xml') || isRelsPart(name);
-}
-
-/** Every element under `parent`, at any depth. Iterative: depth is the file's to choose. */
-function allElements(parent: XmlElement): XmlElement[] {
-  const out: XmlElement[] = [];
-  const pending: XmlElement[] = [parent];
-  while (pending.length > 0) {
-    const next = pending.pop() as XmlElement;
-    out.push(next);
-    for (const child of next.children) {
-      if (typeof child !== 'string') pending.push(child);
-    }
-  }
-  return out;
-}
-
-/** An attribute by its LOCAL name, whatever prefix or letter case the file wrote it in. */
-function looseAttribute(element: XmlElement, wanted: string): string {
-  for (const key of Object.keys(element.attributes)) {
-    if (localName(key).toLowerCase() === wanted) return element.attributes[key];
-  }
-  return '';
-}
 
 /**
  * The parts of a file that passed every check. Throws `WordFormRefused` otherwise.

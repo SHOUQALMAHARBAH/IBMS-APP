@@ -14,6 +14,7 @@ import type { EncryptionService } from '../security/encryption.service';
 import type { SensitiveFieldRevealService } from '../security/sensitive-field-reveal.service';
 import type { DuplicateNameWarningRepository } from '../../repositories/duplicate-name-warning.repository';
 import type { KycRecordRepository } from '../../repositories/kyc-record.repository';
+import type { IdentityDocumentKeyService } from '../security/identity-document-key.service';
 import type { CountryRepository } from '../../repositories/country.repository';
 import type { ScreeningService } from './screening.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -65,6 +66,10 @@ function makeDeps() {
    * real customer file is in today. The tests that are about the FLAG override it.
    */
   const hasOnboardingConsent = vi.fn().mockResolvedValue(false);
+  // Module 3 — nobody else holds the passport unless a test says so.
+  const findByPassport = vi.fn().mockResolvedValue(null);
+  const findUboByPassport = vi.fn().mockResolvedValue(null);
+  const findLegalForm = vi.fn().mockResolvedValue({ nameAr: 'شركة تضامن' });
   const customers = {
     hasOnboardingConsent,
     create,
@@ -77,6 +82,10 @@ function makeDeps() {
     findCanonicalCollision,
     createDocument,
     findDocumentsByCustomerId,
+    findByPassport,
+    findLegalForm,
+    findUboByPassport,
+    latestKycStatusFor: () => Promise.resolve(new Map<string, string>()),
   } as unknown as CustomerRepository;
 
   const findProspectById = vi.fn();
@@ -138,8 +147,11 @@ function makeDeps() {
      (not null), so an assertion that the view carries it is non-vacuous; the measured-empty case
      has its own test, which points this at null. */
   const countryNameAr = vi.fn().mockResolvedValue('الأردن');
+  const countryExists = vi.fn().mockResolvedValue(true);
   const countries = {
     nameArForCode: countryNameAr,
+    exists: countryExists,
+    namesArForCodes: () => Promise.resolve(new Map([['JO', 'الأردن']])),
   } as unknown as CountryRepository;
 
   return {
@@ -164,6 +176,10 @@ function makeDeps() {
       kycRecords,
       screening,
       countries,
+      {
+        forStorage: (n: string) => `k1:${n}`,
+        forLookup: (n: string) => [`k1:${n}`],
+      } as unknown as IdentityDocumentKeyService,
     ),
     mocks: {
       findLatestKyc,
@@ -181,6 +197,10 @@ function makeDeps() {
       createDocument,
       findDocumentsByCustomerId,
       hasOnboardingConsent,
+      findByPassport,
+      findUboByPassport,
+      findLegalForm,
+      countryExists,
       findProspectById,
       record,
       recordWarning,
@@ -197,6 +217,8 @@ const INDIVIDUAL_DTO: CreateCustomerDto = {
   givenName: 'Ahmad',
   familyName: 'Test',
   nationalId: '9901012345',
+  dateOfBirth: '1990-01-01',
+  nationality: 'JO',
   contactPhone: '+962-7-9000-0000',
   contactEmail: 'ahmad@example.test',
   languagePreference: 'AR',
@@ -305,6 +327,8 @@ describe('CustomerService', () => {
           nationalIdEnc: 'enc:9901012345',
           contactPhoneEnc: 'enc:+962-7-9000-0000',
           contactEmailEnc: 'enc:ahmad@example.test',
+          ubos: [],
+          seniorManagementNames: [],
         },
       ]);
 
@@ -451,6 +475,7 @@ describe('CustomerService', () => {
         nationalIdEnc: 'enc:9901012345',
         contactPhoneEnc: 'enc:+962-7-9000-0000',
         contactEmailEnc: 'enc:ahmad@example.test',
+        seniorManagementNames: [],
       });
 
       const profile = await service.get('cust-1', makeUser({ id: 'sales-1' }));
@@ -465,6 +490,7 @@ describe('CustomerService', () => {
       mocks.findById.mockResolvedValue({
         id: 'cust-1',
         ownerUserId: 'sales-2',
+        seniorManagementNames: [],
       });
 
       const profile = await service.get(

@@ -251,20 +251,6 @@ export const ERRORS = {
      */
     drDeploymentNotConfigured:
       'هذه الميزة غير مهيّأة على هذا التركيب. أبلِغ من يدير النظام.',
-    drImportFileHasNoDataRows:
-      'الملف فيه سطر العناوين فقط ولا سطر بيانات واحد. أضف السطور ثم أعد الرفع.',
-    drImportFileTooLarge:
-      'حجم الملف أكبر مما يُقرأ، والحدّ {الأعلى} بايت. اقسمه واستورده على دفعات.',
-    drImportFileTooManyRows:
-      'الملف فيه {العدد} سطر بيانات، والحدّ {الأعلى}. اقسمه واستورده على دفعات.',
-    drImportMappingColumnNotInFile:
-      '«{الخانة}» مربوطة بعمود «{العمود}» وليس في الملف عمود بهذا الاسم. أعمدة الملف: {الأعمدة}.',
-    drImportMappingMissingColumn:
-      'لم تُحدَّد خانة الملف المقابلة لـ«{الخانة}». حدِّدها في جدول المطابقة ثم أعد الرفع.',
-    drImportMappingNotAnObject:
-      'جدول المطابقة يكون قائمة من «الخانة ← اسم العمود». أعد ضبطه من الشاشة بدل كتابته بيدك.',
-    drImportMappingValueEmpty:
-      '«{الخانة}» في جدول المطابقة بلا اسم عمود. اكتب اسم العمود كما هو في الملف.',
     drKycScreeningHoldStands:
       'على هذا الملف حجز من فحص العقوبات، ولا يُعتمَد قبل أن يُقبَل الحجز كتابةً. اذهب إلى مراجعة ' +
       'مطابقات العقوبات أولاً.',
@@ -721,9 +707,79 @@ export const ERRORS = {
     drCustomerCorrectionNoChange:
       'كل قيمة كتبتها هي القيمة المسجَّلة أصلاً، فلا شيء يُصحَّح ولا شيء يُعاد فحصه.',
     drCustomerIdentifiersIndividual:
-      'تاريخ الميلاد والجنسية خانتا عميلٍ فرد، وهذا العميل شركة. مميِّزات هوية الشركة على سجلّات أصحاب المصلحة المنتفعين — صحّحها هناك.',
+      'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
-      'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو كليهما.',
+      'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drPolicyImportedFileIncomplete:
+      'هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار.',
+    drImportFileNotAttached: 'لم يُرفَق ملف. اختر القالب بعد تعبئته.',
+    drImportFileTooLarge:
+      'حجم الملف أكبر من {limit} ميغابايت. اقسمه على ملفين واستورد كلاً وحده.',
+    drImportFileTooManyRows:
+      'في الملف أكثر من {limit} صف. اقسمه على ملفين واستورد كلاً وحده.',
+    drImportFileHasNoDataRows:
+      'لا صفّ في الملف غير صفوف المثال. اكتب بيانات عملائك تحت العناوين ثم أعد الرفع.',
+    drImportNotExcel:
+      'هذا ليس ملف إكسل يمكن قراءته. نزّل القالب، واحفظه بصيغة xlsx بعد تعبئته.',
+    drImportHasMacros:
+      'في الملف وحدات ماكرو، ولا يُقرأ ملف فيه ماكرو. انسخ البيانات إلى القالب واحفظه بصيغة xlsx.',
+    drImportHasExternalContent:
+      'الملف مربوط بملف أو موقع خارجي. انسخ البيانات إلى القالب كقيم فقط ثم أعد الرفع.',
+    drImportHasFormula:
+      'في الخانة {cell} من ورقة «{sheet}» معادلة. اكتب القيمة نفسها بدل المعادلة ثم أعد الرفع.',
+    drImportSheetMissing:
+      'ورقة «{sheet}» غير موجودة في الملف. نزّل القالب من جديد وانقل بياناتك إليه.',
+    drImportSheetUnknown:
+      'في الملف ورقة باسم «{sheet}» وليست من أوراق القالب. احذفها ثم أعد الرفع.',
+    drImportColumnMissing:
+      'عمود «{column}» غير موجود في ورقة «{sheet}». أعد العمود بعنوانه كما في القالب، أو اتركه فارغاً ولا تحذفه.',
+    drImportColumnUnknown:
+      'عمود «{column}» في ورقة «{sheet}» ليس من أعمدة القالب. احذفه أو أعد عنوانه كما كان.',
+    drImportNoRefusedRowsLeft:
+      'لم يبقَ صفّ مرفوض ينتظر في هذا الاستيراد، فلا ملف يُنزَّل.',
+    drImportRowAlreadyDecided:
+      'هذا الصفّ صُحّح أو استُبعد قبل لحظات. حدّث الصفحة لترى حاله.',
+    drImportCorrectionNeedsCustomerPermission:
+      'تصحيح صفّ مرفوض يُدخل عميلاً، فيلزمه مع صلاحية التصحيح صلاحية إضافة العملاء أو تعديلهم. اطلبها من مدير النظام في مكتبك.',
+    drDisabilityDurationMissing: 'حدِّد هل الإعاقة دائمة أم مؤقتة ثم احفظ.',
+    drDisabilityNotRecorded:
+      'لا إعاقة مسجَّلة لهذا العميل. سجّلها أولاً، ثم سجّل تقريرها الطبي.',
+    drDisabilityReportAlreadySeen:
+      'سُجِّل الاطلاع على هذا التقرير من قبل، والإعاقة دائمة فلا يُطلب تقريرها ثانية.',
+    drDisabilityReportNotAskedAgain:
+      'الإعاقة دائمة وتقريرها محفوظ، فلا يُطلب ثانية. إن كان الملف المحفوظ خاطئاً فاكتب السبب ({الأدنى} أحرف على الأقل) وارفع الصحيح.',
+    drMedicalReportTooLarge:
+      'الملف أكبر من 2 ميغابايت، وهو أكبر حجم يُحفظ. احفظ نسخة أصغر من التقرير أو صوّره، فالصور يصغّرها النظام.',
+    drMedicalReportNotPdfOrImage:
+      'التقرير الطبي يُرفع ملف PDF أو صورة (PNG أو JPEG). هذا الملف ليس أيّاً منها، ولو كان اسمه يوحي بذلك.',
+    drAnswerNotOneOfOptions:
+      'في الأجوبة خيار ليس من خيارات السؤال. اختر من الخيارات الظاهرة في النموذج.',
+    drAnswerTextTooLong:
+      'الجواب المكتوب أطول من {الأعلى} حرفاً. اختصره ثم احفظ.',
+    drAnswerDateNotReadable:
+      'التاريخ غير مفهوم. اكتبه بترتيب سنة-شهر-يوم، مثل 2027-05-31.',
+    drAnswerAmountNotReadable:
+      'المبلغ يُكتب أرقاماً بالدينار، وبثلاث خانات عشرية على الأكثر، مثل 450.000.',
+    drCountryNotKnown:
+      'هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة.',
+    drLegalFormNotKnown: 'هذا الشكل القانوني ليس في القائمة. اختره من القائمة.',
+    drCustomerRegistrationDateFuture:
+      'تاريخ تسجيل الشركة لا يكون في المستقبل. صحّح التاريخ.',
+    drCustomerPassportRecorded:
+      'رقم الجواز هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
+    drUboPassportRecorded:
+      'رقم الجواز هذا مسجَّل على مالك آخر في الشركة نفسها: {name}.',
+    drCustomerRegNumberRecorded:
+      'رقم السجل التجاري هذا مسجَّل على شركة أخرى في مكتبك: {name}. افتح ملفها بدل فتح ملف ثانٍ.',
+    drCustomerIdentifierRecorded:
+      'هذا الرقم أو التاريخ مسجَّل من قبل، ولا يُغيَّر من هنا. تُملأ هذه الخانة فقط حين تكون فارغة.',
+    drCustomerFieldWrongKind:
+      'في النموذج خانة لا تخصّ هذا النوع من العملاء. حدّث الصفحة ثم أعد المحاولة.',
+    drCustomerFileNothingToSave:
+      'لم تغيّر شيئاً يُحفَظ. عدّل خانة واحدة على الأقل.',
+    drCustomerFileChanged:
+      'عدّل شخص آخر هذا الملف بعد أن فتحته. حدّث الصفحة لترى آخر نسخة، ثم أعد تعديلك.',
+    drKycFileIncomplete: 'لا يُعتمَد الملف قبل اكتماله. الناقص: {missing}.',
     drCustomerUboCorporateOnly:
       'أصحاب المصلحة المنتفعون لعميلٍ شركة، وهذا العميل فرد.',
     drDataSharingAlreadyDecided:
@@ -746,8 +802,6 @@ export const ERRORS = {
     /* Walk finding L15 — an individual gets an individual's questionnaire. Engineer sentence
        under decision 180 ruling 1; the QUESTIONS themselves are the owner's and are a
        reported empty cell in `docs/questions-for-owner-after-77.md`. */
-    drNeedsAssessmentNoQuestionsForCustomerKind:
-      'لا توجد أسئلة تقييم احتياج معتمدة لهذا النوع من العملاء بعد. أسئلة النموذج الحالي عن المنشآت، ولا تنطبق على عميل فرد. راجع مسؤولَ النظام.',
     drInsurerDirectoryEntryNotFound:
       'لم نعد نجد هذه الشركة في الدليل المشترك. ارجع إلى الدليل واخترها من جديد، أو سجّلها بإدخال بياناتها.',
     drDiscardReasonTooShort:
@@ -847,8 +901,7 @@ export const ERRORS = {
       'محتوى هذا الملف بعد فكّ ضغطه أكبر من الحدّ المسموح (20 ميغابايت). صغّر المستند ثم ارفعه.',
     drWordFormTooManyParts:
       'في هذا الملف أجزاء داخلية أكثر من الحدّ المسموح (500 جزء). انسخ محتواه إلى مستند Word جديد واحفظه ثم ارفعه.',
-    drUploadFileNotAttached:
-      'لم يُرفَق أيّ ملف. اختر الملف ثم أعد المحاولة.',
+    drUploadFileNotAttached: 'لم يُرفَق أيّ ملف. اختر الملف ثم أعد المحاولة.',
     drFormMappingPayloadUnreadable:
       'وصلت حقول النموذج بصيغة تعذّرت قراءتها. حدّث الصفحة ثم احفظ من جديد.',
     drSignedCopyFileTooLarge:
@@ -889,8 +942,7 @@ export const ERRORS = {
       'التاريخ الذي أدخلته هو التاريخ المسجَّل نفسه، فلا شيء يُصحَّح.',
     drApplicationReceiptAfterAnswer:
       'لا يكون ردّ الشركة قبل استلامها الطلب. اسحب الردّ أولاً، أو اختر تاريخ استلام لا يتجاوز تاريخ الردّ.',
-    drApplicationResponseAlreadyWithdrawn:
-      'سُحب هذا الردّ من قبل.',
+    drApplicationResponseAlreadyWithdrawn: 'سُحب هذا الردّ من قبل.',
     drApplicationNeedsCustomerAcceptance:
       'لم يُسجَّل قرار العميل بالموافقة على هذا العرض. سجّل قرار العميل أولاً ثم سجّل طلب التأمين.',
     drQuotationCoverageTermUnknown:
@@ -899,14 +951,12 @@ export const ERRORS = {
       'في الإجابات خانة ليست في نموذج هذه الشركة. حدّث الصفحة ثم أعد التعبئة.',
     drRfqFormLockedAfterSend:
       'أُرسل الطلب إلى هذه الشركة، فلا تُعدَّل إجابات نموذجها بعد الإرسال.',
-    drGateOnlyForAnInsuranceCompany:
-      'بوابة التسعير لشركات التأمين فقط.',
+    drGateOnlyForAnInsuranceCompany: 'بوابة التسعير لشركات التأمين فقط.',
     drGateRequestNotInThatState:
       'تغيّرت حالة هذا الطلب قبل تنفيذ الخطوة. حدّث الصفحة ثم أعد المحاولة.',
     drGateMoveNotAllowed:
       'لا يُنقَل الطلب من حالته الحالية إلى هذه الحالة يدوياً.',
-    drGateDeclineNeedsAReason:
-      'اكتب سبب الاعتذار في 10 أحرف على الأقل.',
+    drGateDeclineNeedsAReason: 'اكتب سبب الاعتذار في 10 أحرف على الأقل.',
     drGateInformationNamesNothing:
       'سمِّ خانة ناقصة أو مستنداً ناقصاً واحداً على الأقل.',
     drGateQuotationAmountsInvalid:
@@ -917,10 +967,8 @@ export const ERRORS = {
       'تاريخ صلاحية العرض مضى. اختر يوماً لم يمضِ.',
     drGateAmendmentNeedsAReason:
       'اختار العميل هذا العرض، فتعديله يحتاج سبباً مكتوباً في 10 أحرف على الأقل ثم اعتماداً جديداً.',
-    drGateRequestNotOpenForPricing:
-      'هذا الطلب في حالة لا يُعَدّ فيها سعر.',
-    drGateDraftAlreadyOpen:
-      'يوجد سعر قيد الإعداد لهذا الطلب. أكمله أولاً.',
+    drGateRequestNotOpenForPricing: 'هذا الطلب في حالة لا يُعَدّ فيها سعر.',
+    drGateDraftAlreadyOpen: 'يوجد سعر قيد الإعداد لهذا الطلب. أكمله أولاً.',
     drGateNothingToExtend:
       'يُمدَّد العرض الذي أُرسل أو الذي انتهت صلاحيته فقط.',
     drGateDraftNotEditable:
@@ -931,22 +979,18 @@ export const ERRORS = {
       'هذا السعر ليس بانتظار الاعتماد. حدّث الصفحة.',
     drGateReturnNeedsAReason:
       'اكتب سبب إعادة السعر إلى معدّه في 10 أحرف على الأقل.',
-    drGateApplicationNotOpened:
-      'افتح طلب التأمين أولاً ثم سجّل الرد.',
-    drGateRefusalNeedsAReason:
-      'اكتب سبب رفض طلب التأمين في 10 أحرف على الأقل.',
+    drGateApplicationNotOpened: 'افتح طلب التأمين أولاً ثم سجّل الرد.',
+    drGateRefusalNeedsAReason: 'اكتب سبب رفض طلب التأمين في 10 أحرف على الأقل.',
     drGateCompanyNotOnThePortal:
       'هذه الشركة مسجّلة عند مكتبك فقط وليس لها حساب في البوابة. نزّل الحزمة وأرسلها بنفسك.',
     drGateRequestAlreadySent:
       'أُرسل هذا الطلب إلى هذه الشركة عبر البوابة من قبل.',
-    drGateInformationAlreadyAnswered:
-      'أُجيب عن طلب المعلومات هذا من قبل.',
+    drGateInformationAlreadyAnswered: 'أُجيب عن طلب المعلومات هذا من قبل.',
     drGateInformationAnswerDoesNotMatch:
       'أجب عن بند واحد على الأقل مما طلبته الشركة، ولا تُضف بنوداً لم تطلبها.',
     drGateApplicationNeedsTheCustomersChoice:
       'يُرسَل طلب التأمين إلى الشركة التي وافق العميل على عرضها فقط.',
-    drGateApplicationAlreadySent:
-      'لهذا العرض طلب تأمين مسجَّل من قبل.',
+    drGateApplicationAlreadySent: 'لهذا العرض طلب تأمين مسجَّل من قبل.',
     drQuotationFromPortalNotEditable:
       'هذا العرض أرسلته شركة التأمين عبر البوابة، فلا يعدّله المكتب. التعديل يأتي من الشركة نسخةً جديدة.',
     drCodeNotForAnInsuranceCompany:
@@ -963,9 +1007,6 @@ export const ERRORS = {
       'في هذا الملف حقل يشغّل برنامجاً أو يجلب محتوى من ملف آخر عند فتحه، ولا نقبل ذلك. افتح الملف في Word، حوّل الحقول إلى نص عادي (حدّد الكل ثم Ctrl+Shift+F9)، احفظه ثم ارفعه.',
     drHoldSubjectAtMostOne:
       'الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.',
-    drImportFileIsEmpty:
-      'الملف المرفوع فارغ. ارفع ملف التصدير نفسه من نظامك القديم.',
-    drImportFileNotAttached: 'لم يُرفَق ملف. اختر ملف التصدير من زرّ الرفع.',
     drIncidentCosignOnlyMaterial:
       'التوقيع المزدوج من الإدارة العليا لا يلزم إلا للحادث الجوهري، وهذا الحادث ليس كذلك. اقرأ تصنيفه على الحادث.',
     drIncidentHasNoClassifier:
@@ -1089,7 +1130,7 @@ export const ERRORS = {
     drLicenceScopeOneLine:
       'اختر فرعاً واحداً: إمّا من القائمة المشتركة أو من فروع مكتبك، لا الاثنين ولا بلا واحد.',
     drLineNotOnTheProgram:
-      'هذا الفرع ليس من فروع البرنامج التأميني لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى البرنامج أولاً.',
+      'هذا الفرع ليس من فروع ملف العميل لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى الملف أولاً.',
     drMailboxDisconnectFailed:
       'لم يُفصَل صندوق البريد ولم يتغيّر شيء. أعد المحاولة، وإن تكرّر راجع مسؤول النظام في مكتبك.',
     drMailboxNoRefreshToken:
@@ -1099,13 +1140,13 @@ export const ERRORS = {
     drMarketingConsentNotGranted:
       'لا موافقة تسويق سارية لهذا العميل، فلا تُرسَل إليه رسالة تسويقية. سجّل موافقته أولاً، أو أرسلها رسالة خدمة لا تسويقاً.',
     drMarketNeedsFinalProgram:
-      'يُؤخَذ البرنامج التأميني إلى السوق بعد تثبيته. ثبّته أولاً.',
+      'يُؤخَذ ملف العميل إلى السوق بعد تثبيته. ثبّته أولاً.',
     drMasterFormNeedsSharedLine:
       'هذا الفرع من إضافات مكتبك، وجدول نموذج الشركة تقرؤه كل مكاتب المنصّة — فلا يُربَط إلا بفرع من القائمة المشتركة. اختر من القائمة، أو اطلب إضافة هذا النوع إليها.',
     drMfaCodeInvalid:
       'الرمز غير مطابق. افتح تطبيق المصادقة واكتب الرمز الظاهر الآن — يتغيّر كل ثلاثين ثانية.',
     drNationalIdRevealNeedsPermission:
-      'كشف الرقم الوطني يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.',
+      'كشف الرقم الوطني أو رقم الجواز يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.',
     drNaturalPersonTwoTypes:
       'الوسيط الشخص الطبيعي يُرخَّص لنوع تأمين واحد (تعليمات البنك المركزي رقم 9 لسنة 2026، م 3/أ)، والفروع التي اخترتها من النوعين. سجّل المكتب شركةً، أو اختر فروعاً من نوع واحد.',
     drNotRegisteredInsuranceCompany:
@@ -1174,18 +1215,14 @@ export const ERRORS = {
       'إعادة فتح المطالبة تحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimClosureNeedsReason:
       'إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
-    drClaimAlreadySentToCompany:
-      'أُرسلت هذه المطالبة إلى الشركة من قبل.',
-    drClaimDateInFuture:
-      'التاريخ بعد اليوم. سجِّل ما حدث فعلاً.',
+    drClaimAlreadySentToCompany: 'أُرسلت هذه المطالبة إلى الشركة من قبل.',
+    drClaimDateInFuture: 'التاريخ بعد اليوم. سجِّل ما حدث فعلاً.',
     drClaimDateBeforePreviousStep:
       'التاريخ قبل تاريخ الخطوة التي سبقته. صحِّح التاريخ.',
-    drClaimPapersAskedNeedsWhat:
-      'اكتب الأوراق التي طلبتها الشركة.',
+    drClaimPapersAskedNeedsWhat: 'اكتب الأوراق التي طلبتها الشركة.',
     drClaimNotWithCompany:
       'المطالبة ليست لدى الشركة الآن، فلا يُسجَّل عليها طلب أوراق ولا اكتمالها.',
-    drClaimPaperNeedsTitle:
-      'اكتب اسم الورقة.',
+    drClaimPaperNeedsTitle: 'اكتب اسم الورقة.',
     drClaimPaperFileTooLarge:
       'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة مطالبة محفوظة.',
     drClaimPaperNotPdfOrImage:
@@ -1196,8 +1233,7 @@ export const ERRORS = {
       'لم تُرسَل المطالبة إلى الشركة بعد، فلا قرار للشركة عليها. سجِّل إرسالها أولاً.',
     drClaimDecisionNeedsKind:
       'اختر قرار الشركة: موافقة، أو موافقة جزئية، أو رفض.',
-    drClaimDecisionNeedsDate:
-      'أدخل تاريخ قرار الشركة.',
+    drClaimDecisionNeedsDate: 'أدخل تاريخ قرار الشركة.',
     drClaimDecisionNeedsAmount:
       'أدخل المبلغ الذي وافقت عليه الشركة، أكبر من صفر.',
     drClaimRefusalHasNoAmount:
@@ -1210,26 +1246,20 @@ export const ERRORS = {
       'صُحِّح هذا القرار قبل قليل. افتح المطالبة من جديد وصحِّح القرار الظاهر فيها.',
     drClaimCustomerToldNeedsDecision:
       'لا يُسجَّل تبليغ العميل إلا بعد تسجيل قرار الشركة كما وصل، ولا يُبلَّغ بالقرار نفسه مرتين.',
-    drClaimNoticeNeedsTime:
-      'أدخل متى بُلِّغ العميل، بالتاريخ والوقت.',
-    drClaimNoticeNeedsChannel:
-      'اختر الوسيلة التي بُلِّغ بها العميل.',
+    drClaimNoticeNeedsTime: 'أدخل متى بُلِّغ العميل، بالتاريخ والوقت.',
+    drClaimNoticeNeedsChannel: 'اختر الوسيلة التي بُلِّغ بها العميل.',
     drClaimNoticeNeedsWhatWasTold:
       'اكتب ما بُلِّغ به العميل، في عشرة أحرف على الأقل.',
-    drClaimReassignNeedsEmployee:
-      'اختر الموظف الذي تنتقل إليه المطالبة.',
+    drClaimReassignNeedsEmployee: 'اختر الموظف الذي تنتقل إليه المطالبة.',
     drClaimReassignNeedsReason:
       'اكتب سبب نقل المطالبة إلى موظف آخر، في عشرة أحرف على الأقل.',
     drClaimReassignEmployeeNotActive:
       'الموظف المختار ليس مستخدماً فعّالاً في مكتبك.',
     drClaimAlreadyWithThatEmployee:
       'هذا الموظف هو المسؤول عن المطالبة الآن. اختر موظفاً آخر.',
-    drClaimHandoverNeedsFrom:
-      'اختر الموظف الذي تنتقل مطالباته المفتوحة.',
-    drClaimAdjusterNeedsName:
-      'أدخل اسم مسوّي الخسائر.',
-    drClaimRequiredPaperNeedsLine:
-      'اختر نوع التأمين الذي تُطلَب له الورقة.',
+    drClaimHandoverNeedsFrom: 'اختر الموظف الذي تنتقل مطالباته المفتوحة.',
+    drClaimAdjusterNeedsName: 'أدخل اسم مسوّي الخسائر.',
+    drClaimRequiredPaperNeedsLine: 'اختر نوع التأمين الذي تُطلَب له الورقة.',
     drClaimRequiredPaperDuplicate:
       'هذه الورقة موجودة في قائمة هذا النوع من التأمين.',
     drLegalValueCodeIsReferenceOnly:
@@ -1291,7 +1321,7 @@ export const ERRORS = {
     drProgramNoSourceAssessment:
       'لا تقييم احتياج مسجَّلاً كمصدر لهذا البرنامج، فلا يُعاد تركيبه. ركّب برنامجاً جديداً من التقييم.',
     drProgramNeedsApprovedAssessment:
-      'يُركَّب البرنامج التأميني من تقييم احتياج معتمد. اعتمد التقييم أولاً.',
+      'يُركَّب ملف العميل من تقييم احتياج معتمد. اعتمد التقييم أولاً.',
     drProgramReassembleNeedsDraft:
       'لا يُعاد تركيب إلا برنامجٍ مسوَّدة. أعِد فتح البرنامج أولاً.',
     drProspectNeedsQualifiedLead:
@@ -1576,23 +1606,6 @@ export const ERRORS = {
     /* The English halves of the domain-refusal sentences — see the Arabic block. */
     drDeploymentNotConfigured:
       'This feature is not configured on this deployment. Tell whoever administers the system.',
-    drImportFileHasNoDataRows:
-      'The file has a header row and not one data row. Add the rows and upload again.',
-    drImportFileTooLarge:
-      'The file is too large to read; the limit is {الأعلى} bytes. Split it and import in parts.',
-    drImportFileTooManyRows:
-      'The file has {العدد} data rows; the limit is {الأعلى}. Split it and import in parts.',
-    drImportMappingColumnNotInFile:
-      '“{الخانة}” is mapped to a column named “{العمود}”, which is not in the file. The file’s ' +
-      'columns are: {الأعمدة}.',
-    drImportMappingMissingColumn:
-      'No file column is mapped to “{الخانة}”. Map it in the mapping table and upload again.',
-    drImportMappingNotAnObject:
-      'The mapping table is a list of field-to-column-name pairs. Set it from the screen rather ' +
-      'than typing it by hand.',
-    drImportMappingValueEmpty:
-      '“{الخانة}” has no column name in the mapping table. Type the column name exactly as it ' +
-      'appears in the file.',
     drKycScreeningHoldStands:
       'This file carries a screening hold, and it cannot be approved until the hold is accepted in ' +
       'writing. Go to the sanctions match review first.',
@@ -1974,9 +1987,83 @@ export const ERRORS = {
     drCustomerCorrectionNoChange:
       'Every value entered is already the value on record, so there is nothing to correct and nothing to re-screen.',
     drCustomerIdentifiersIndividual:
-      "Date of birth and nationality are an individual customer's fields, and this customer is a company. A company's identity discriminators sit on its beneficial-owner records — correct them there.",
+      "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
-      'Nothing was entered to correct. Enter the date of birth, the nationality, or both.',
+      'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drPolicyImportedFileIncomplete:
+      'This customer was imported and the file is incomplete, so no policy is issued yet. Missing: {missing}. Complete the customer file, then issue the policy.',
+    drImportFileNotAttached:
+      'No file was attached. Choose the filled template.',
+    drImportFileTooLarge:
+      'The file is larger than {limit} MB. Split it and import each part.',
+    drImportFileTooManyRows:
+      'The file has more than {limit} rows. Split it and import each part.',
+    drImportFileHasNoDataRows:
+      'The file holds only the example rows. Type your customers under the headings and upload it again.',
+    drImportNotExcel:
+      'This is not an Excel file that can be read. Download the template and save it as .xlsx once filled.',
+    drImportHasMacros:
+      'The file contains macros and is not read. Copy the data into the template and save it as .xlsx.',
+    drImportHasExternalContent:
+      'The file is linked to another file or site. Paste the data into the template as values only and upload it again.',
+    drImportHasFormula:
+      'Cell {cell} of the sheet “{sheet}” holds a formula. Type the value itself and upload the file again.',
+    drImportSheetMissing:
+      'The sheet “{sheet}” is not in the file. Download the template again and move your data into it.',
+    drImportSheetUnknown:
+      'The file has a sheet named “{sheet}” that is not in the template. Delete it and upload the file again.',
+    drImportColumnMissing:
+      'The column “{column}” is not in the sheet “{sheet}”. Put it back with the template’s heading; it may stay empty.',
+    drImportColumnUnknown:
+      'The column “{column}” in the sheet “{sheet}” is not in the template. Delete it or restore its heading.',
+    drImportNoRefusedRowsLeft:
+      'No refused row is waiting in this import, so there is no file to download.',
+    drImportRowAlreadyDecided:
+      'This row was corrected or dropped moments ago. Refresh the page to see where it stands.',
+    drImportCorrectionNeedsCustomerPermission:
+      'Correcting a refused row creates a customer, so it also needs the permission to add or edit customers. Ask your office administrator for it.',
+    drDisabilityDurationMissing:
+      'State whether the disability is permanent or temporary, then save.',
+    drDisabilityNotRecorded:
+      'No disability is recorded for this customer. Record it first, then its medical report.',
+    drDisabilityReportAlreadySeen:
+      'This report was already recorded as seen. The disability is permanent, so its report is not asked for again.',
+    drDisabilityReportNotAskedAgain:
+      'The disability is permanent and its report is stored, so it is not asked for again. If the stored file is the wrong one, write the reason (at least {الأدنى} characters) and upload the right one.',
+    drMedicalReportTooLarge:
+      'The file is larger than 2 MB, the most that is stored. Save a smaller copy of the report or photograph it: the system shrinks images.',
+    drMedicalReportNotPdfOrImage:
+      'A medical report is uploaded as a PDF or an image (PNG or JPEG). This file is neither, whatever its name suggests.',
+    drAnswerNotOneOfOptions:
+      "An answer is not one of the question's options. Choose from the options shown on the form.",
+    drAnswerTextTooLong:
+      'The written answer is longer than {الأعلى} characters. Shorten it and save again.',
+    drAnswerDateNotReadable:
+      'The date could not be read. Write it as year-month-day, for example 2027-05-31.',
+    drAnswerAmountNotReadable:
+      'The amount is written in digits, in dinars, with at most three decimals, for example 450.000.',
+    drCountryNotKnown:
+      'That country is not in the countries list. Choose one from the list.',
+    drLegalFormNotKnown:
+      'That legal form is not in the list. Choose one from the list.',
+    drCustomerRegistrationDateFuture:
+      "A company's registration date cannot be in the future. Correct the date.",
+    drCustomerPassportRecorded:
+      'This passport number is already recorded on another customer: {name}. Open that file instead of creating a second one.',
+    drUboPassportRecorded:
+      'This passport number is already recorded on another owner of the same company: {name}.',
+    drCustomerRegNumberRecorded:
+      'This commercial registration number is already recorded on another company in your office: {name}. Open that file instead of creating a second one.',
+    drCustomerIdentifierRecorded:
+      'This number or date is already on record and is not changed here. This box can be filled only while it is empty.',
+    drCustomerFieldWrongKind:
+      'The form carries a field that does not belong to this kind of customer. Refresh the page and try again.',
+    drCustomerFileNothingToSave:
+      'Nothing was changed. Edit at least one field.',
+    drCustomerFileChanged:
+      'Somebody else changed this file after you opened it. Refresh to see the latest version, then make your change again.',
+    drKycFileIncomplete:
+      'The file cannot be approved until it is complete. Missing: {missing}.',
     drCustomerUboCorporateOnly:
       'Beneficial owners belong to a corporate customer, and this customer is an individual.',
     drDataSharingAlreadyDecided:
@@ -1995,8 +2082,6 @@ export const ERRORS = {
       'Delivery is recorded once, after the policy passes checking. Read its status on it.',
     drDirectoryLineCodeUnknown:
       'The insurance-line code is not known in the shared catalogue the directory filters on. Pick one from the list — an empty page would read as "no company writes this", which is not the case.',
-    drNeedsAssessmentNoQuestionsForCustomerKind:
-      'No needs-assessment questions have been approved for this kind of customer yet. The current set asks about businesses and does not apply to an individual. Contact your system administrator.',
     drInsurerDirectoryEntryNotFound:
       'That company is no longer in the shared directory. Open the directory and choose it again, or register it by entering its details.',
     drDiscardReasonTooShort:
@@ -2118,7 +2203,7 @@ export const ERRORS = {
     drCapitalNotRecorded:
       'No paid-up capital is recorded for your office, so there is nothing to split. Ask the system provider to record it.',
     drCapitalSplitDoesNotAddUp:
-      'The two amounts do not add up to your office\'s recorded paid-up capital. Correct them so that they do.',
+      "The two amounts do not add up to your office's recorded paid-up capital. Correct them so that they do.",
     drCoverNoteNotPdfOrImage:
       'A cover note is accepted as a PDF or an image (PNG or JPEG) only. Convert the file, then upload it.',
     drCoverNoteFileTooLarge:
@@ -2126,15 +2211,15 @@ export const ERRORS = {
     drCoverNoteEndsBeforeItStarts:
       'The cover note must end after it starts. Correct the date and time.',
     drCoverNoteNeedsAcceptedQuotation:
-      'A cover note is linked to the quotation the customer accepted. Record the customer\'s decision first.',
+      "A cover note is linked to the quotation the customer accepted. Record the customer's decision first.",
     drLetterKindDoesNotFit:
       'The acceptance letter is for the company the customer chose, and the apology letter is for the others. Choose the letter that fits this quotation.',
     drLetterNeedsCustomerAcceptance:
-      'The acceptance or apology letter is not issued before the customer agrees. Record the customer\'s decision first.',
+      "The acceptance or apology letter is not issued before the customer agrees. Record the customer's decision first.",
     drApplicationDateInFuture:
       'This date is in the future. Enter the date the receipt or the reply actually happened.',
     drApplicationAlreadyRecorded:
-      'The insurance application for this quotation is already recorded. Open it from the request\'s file.',
+      "The insurance application for this quotation is already recorded. Open it from the request's file.",
     drApplicationCorrectionNeedsReason:
       'Write the reason for the correction in at least ten characters. The earlier value stays on the record, and the reason is what explains the difference.',
     drApplicationCorrectionChangesNothing:
@@ -2144,11 +2229,11 @@ export const ERRORS = {
     drApplicationResponseAlreadyWithdrawn:
       'This answer has already been withdrawn.',
     drApplicationNeedsCustomerAcceptance:
-      'The customer\'s decision to accept this quotation has not been recorded. Record the customer\'s decision first, then record the insurance application.',
+      "The customer's decision to accept this quotation has not been recorded. Record the customer's decision first, then record the insurance application.",
     drQuotationCoverageTermUnknown:
-      'The quotation names a peril, an extension or a sum insured that is not in this line\'s list. Choose from the list.',
+      "The quotation names a peril, an extension or a sum insured that is not in this line's list. Choose from the list.",
     drRfqFormFieldUnknown:
-      'The answers name a field that is not in this company\'s form. Refresh the page and fill it in again.',
+      "The answers name a field that is not in this company's form. Refresh the page and fill it in again.",
     drRfqFormLockedAfterSend:
       'The request has been sent to this company, so its form answers can no longer be changed.',
     drGateOnlyForAnInsuranceCompany:
@@ -2159,14 +2244,13 @@ export const ERRORS = {
       'A request cannot be moved by hand from its current state to that one.',
     drGateDeclineNeedsAReason:
       'Write the reason for declining, in at least 10 characters.',
-    drGateInformationNamesNothing:
-      'Name at least one missing box or document.',
+    drGateInformationNamesNothing: 'Name at least one missing box or document.',
     drGateQuotationAmountsInvalid:
       'The premium must be greater than zero, and fees and taxes cannot be negative.',
     drGateQuotationNumberAlreadyUsed:
       'This quotation number is already used on another request of your company. Enter a different one.',
     drGateQuotationValidityInThePast:
-      'The quotation\'s validity date has passed. Choose a day that has not passed.',
+      "The quotation's validity date has passed. Choose a day that has not passed.",
     drGateAmendmentNeedsAReason:
       'The customer selected this quotation, so changing it needs a written reason of at least 10 characters and a new approval.',
     drGateRequestNotOpenForPricing:
@@ -2206,19 +2290,15 @@ export const ERRORS = {
     drInsuranceCompanyCodeCannotBeGranted:
       'This permission belongs to insurance companies, so it cannot be granted to a role in a brokerage office.',
     drRfqSendHeldNoConsent:
-      'The customer has not agreed to share his data with this company, so the request was not sent to it. Record his consent for it on this request\'s consent card, then send. The other companies are not affected.',
+      "The customer has not agreed to share his data with this company, so the request was not sent to it. Record his consent for it on this request's consent card, then send. The other companies are not affected.",
     drConsentInsurerOnlyOnDisclosure:
-      'An insurer is named only on a customer\'s consent to share data with an insurer. Choose that purpose, or remove the insurer.',
+      "An insurer is named only on a customer's consent to share data with an insurer. Choose that purpose, or remove the insurer.",
     drWordFormHasEmbeddedObject:
       'This file holds an embedded object (another file inside the document) or a control, which is not accepted. Delete it from the document, or put a picture of it in its place, then save the file and upload it.',
     drWordFormHasActiveField:
       'This file holds a field that starts a program or pulls in another file when it is opened, which is not accepted. Open it in Word, turn the fields into plain text (select all, then Ctrl+Shift+F9), save it, then upload it.',
     drHoldSubjectAtMostOne:
       'A hold names at most one data subject: a customer or an insured person. Clear one of the two.',
-    drImportFileIsEmpty:
-      'The uploaded file is empty. Upload the export file from your old system.',
-    drImportFileNotAttached:
-      'No file was attached. Choose the export file from the upload control.',
     drIncidentCosignOnlyMaterial:
       'The Senior Management co-sign is needed for a material incident only, and this one is not classified that way. Read its classification on the incident.',
     drIncidentHasNoClassifier:
@@ -2360,7 +2440,7 @@ export const ERRORS = {
     drMfaCodeInvalid:
       'The code does not match. Open your authenticator app and type the code showing now — it changes every thirty seconds.',
     drNationalIdRevealNeedsPermission:
-      'Revealing a national ID needs a permission you do not hold. Ask whoever manages permissions in your office.',
+      'Revealing a national ID or a passport number needs a permission you do not hold. Ask whoever manages permissions in your office.',
     drNaturalPersonTwoTypes:
       'A natural-person broker is licensed for one insurance type (CBJ Instructions No. 9 of 2026, art. 3/a), and the branches chosen span both. Register the office as corporate, or choose branches within a single type.',
     drNotRegisteredInsuranceCompany:
@@ -2429,18 +2509,15 @@ export const ERRORS = {
       'Opening a closed claim again needs a written reason of at least ten characters.',
     drClaimClosureNeedsReason:
       'Closing a claim before the company has decided needs a written reason of at least ten characters.',
-    drClaimAlreadySentToCompany:
-      'This claim was already sent to the company.',
+    drClaimAlreadySentToCompany: 'This claim was already sent to the company.',
     drClaimDateInFuture:
       'The date is after today. Record what has already happened.',
     drClaimDateBeforePreviousStep:
       'The date is before the step that came before it. Correct the date.',
-    drClaimPapersAskedNeedsWhat:
-      'Write which papers the company asked for.',
+    drClaimPapersAskedNeedsWhat: 'Write which papers the company asked for.',
     drClaimNotWithCompany:
       'The claim is not with the company now, so neither a request for papers nor their completion can be recorded on it.',
-    drClaimPaperNeedsTitle:
-      'Name the paper.',
+    drClaimPaperNeedsTitle: 'Name the paper.',
     drClaimPaperFileTooLarge:
       'The file is larger than 2 MB, the most a stored claim paper may be.',
     drClaimPaperNotPdfOrImage:
@@ -2451,8 +2528,7 @@ export const ERRORS = {
       'The claim has not been sent to the company yet, so the company has decided nothing on it. Record that it was sent first.',
     drClaimDecisionNeedsKind:
       'Choose what the company decided: approved, partly approved or refused.',
-    drClaimDecisionNeedsDate:
-      "Enter the date of the company's decision.",
+    drClaimDecisionNeedsDate: "Enter the date of the company's decision.",
     drClaimDecisionNeedsAmount:
       'Enter the amount the company approved, greater than zero.',
     drClaimRefusalHasNoAmount:
@@ -2467,22 +2543,18 @@ export const ERRORS = {
       "Telling the customer is recorded only after the company's decision is on record as it arrived, and not twice for the same decision.",
     drClaimNoticeNeedsTime:
       'Enter when the customer was told, by date and time.',
-    drClaimNoticeNeedsChannel:
-      'Choose how the customer was told.',
+    drClaimNoticeNeedsChannel: 'Choose how the customer was told.',
     drClaimNoticeNeedsWhatWasTold:
       'Write what the customer was told, at least ten characters.',
-    drClaimReassignNeedsEmployee:
-      'Choose the employee the claim passes to.',
+    drClaimReassignNeedsEmployee: 'Choose the employee the claim passes to.',
     drClaimReassignNeedsReason:
       'Write why the claim passes to another employee, at least ten characters.',
     drClaimReassignEmployeeNotActive:
       'The employee chosen is not an active user of your office.',
     drClaimAlreadyWithThatEmployee:
       'This employee is already responsible for the claim. Choose another.',
-    drClaimHandoverNeedsFrom:
-      'Choose the employee whose open claims pass on.',
-    drClaimAdjusterNeedsName:
-      "Enter the loss adjuster's name.",
+    drClaimHandoverNeedsFrom: 'Choose the employee whose open claims pass on.',
+    drClaimAdjusterNeedsName: "Enter the loss adjuster's name.",
     drClaimRequiredPaperNeedsLine:
       'Choose the line of insurance the paper is required for.',
     drClaimRequiredPaperDuplicate:

@@ -272,9 +272,9 @@ The full entry is in `scripts/audit-check.mjs`; the parts that matter here:
   ours to make, because this system goes in front of a regulator. **Do not reword that entry into
   the language of accepted risk.**
 - **The claim is the advisory's own sentence** — uploads using a synchronous `fileFilter` are not
-  affected. Measured: `fileFilter` appears **zero** times in `apps/api/src`; the single multipart
-  route (`modules/customer/legacy-import.controller.ts`) passes only
-  `limits: { fileSize, files: 1 }`; and `@nestjs/platform-express` injects none.
+  affected. Measured: `fileFilter` appears **zero** times in `apps/api/src`; every multipart
+  route (each named by the inventory spec below, the customer import and the medical report among
+  them) passes only `limits: { fileSize, files: 1 }`; and `@nestjs/platform-express` injects none.
 - **THE PREMISE IS PINNED BY `apps/api/src/common/multipart-upload-exposure.inventory.spec.ts`**
   (4 tests, passing), which asserts both facts by name over the whole api source — so the PREMISE
   fails rather than the feature, and it fails for a SECOND upload route somebody adds. **A missing

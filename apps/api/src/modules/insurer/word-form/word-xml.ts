@@ -127,9 +127,20 @@ export function localName(name: string): string {
 /** A depth no real Word document reaches; a file that does is built to exhaust the stack. */
 const MAX_DEPTH = 256;
 
-export function parseXml(source: string): XmlElement {
-  const root: XmlElement = { name: '#root', attributes: {}, children: [] };
-  const stack: XmlElement[] = [root];
+/**
+ * What a walk over a part reports, in document order. A workbook's sheet can hold a hundred thousand
+ * cells, so its reader listens to the walk and never builds the tree (module 3 item 7).
+ */
+export interface XmlVisitor {
+  open(name: string, attributes: Record<string, string>): void;
+  close(name: string): void;
+  text(value: string): void;
+}
+
+/** ONE scanner for both readers: every refusal a hostile part meets is here, once. */
+export function walkXml(source: string, visitor: XmlVisitor): void {
+  const names: string[] = [];
+  let elements = 0;
   let at = 0;
   while (at < source.length) {
     const open = source.indexOf('<', at);
@@ -137,9 +148,7 @@ export function parseXml(source: string): XmlElement {
       break;
     }
     if (open > at) {
-      stack[stack.length - 1].children.push(
-        decodeEntities(source.slice(at, open)),
-      );
+      visitor.text(decodeEntities(source.slice(at, open)));
     }
     if (source.startsWith('<!--', open)) {
       const end = source.indexOf('-->', open + 4);
@@ -150,7 +159,7 @@ export function parseXml(source: string): XmlElement {
     if (source.startsWith('<![CDATA[', open)) {
       const end = source.indexOf(']]>', open + 9);
       if (end < 0) throw new XmlUnreadable('unterminated CDATA');
-      stack[stack.length - 1].children.push(source.slice(open + 9, end));
+      visitor.text(source.slice(open + 9, end));
       at = end + 3;
       continue;
     }
@@ -168,36 +177,51 @@ export function parseXml(source: string): XmlElement {
     const inner = source.slice(open + 1, close);
     if (inner.startsWith('/')) {
       const name = inner.slice(1).trim();
-      const top = stack.pop();
-      if (!top || top.name !== name || stack.length === 0) {
+      if (names.pop() !== name) {
         throw new XmlUnreadable('mismatched closing tag');
       }
+      visitor.close(name);
     } else {
       const selfClosing = inner.endsWith('/');
       const body = selfClosing ? inner.slice(0, -1) : inner;
       const space = body.search(/\s/);
       const name = space < 0 ? body : body.slice(0, space);
       if (name === '') throw new XmlUnreadable('a tag with no name');
-      const element: XmlElement = {
-        name,
-        attributes: space < 0 ? {} : attributesOf(body.slice(space)),
-        children: [],
-      };
-      stack[stack.length - 1].children.push(element);
-      if (!selfClosing) {
-        if (stack.length >= MAX_DEPTH)
+      visitor.open(name, space < 0 ? {} : attributesOf(body.slice(space)));
+      elements += 1;
+      if (selfClosing) {
+        visitor.close(name);
+      } else {
+        if (names.length + 1 >= MAX_DEPTH)
           throw new XmlUnreadable('nested too deeply');
-        stack.push(element);
+        names.push(name);
       }
     }
     at = close + 1;
   }
-  if (stack.length !== 1) throw new XmlUnreadable('unclosed element');
-  const first = root.children.find(
+  if (names.length !== 0) throw new XmlUnreadable('unclosed element');
+  if (elements === 0) throw new XmlUnreadable('no root element');
+}
+
+export function parseXml(source: string): XmlElement {
+  const root: XmlElement = { name: '#root', attributes: {}, children: [] };
+  const stack: XmlElement[] = [root];
+  walkXml(source, {
+    open(name, attributes) {
+      const element: XmlElement = { name, attributes, children: [] };
+      stack[stack.length - 1].children.push(element);
+      stack.push(element);
+    },
+    close() {
+      stack.pop();
+    },
+    text(value) {
+      stack[stack.length - 1].children.push(value);
+    },
+  });
+  return root.children.find(
     (child): child is XmlElement => typeof child !== 'string',
-  );
-  if (!first) throw new XmlUnreadable('no root element');
-  return first;
+  ) as XmlElement;
 }
 
 export function elementsOf(parent: XmlElement, name?: string): XmlElement[] {
@@ -225,4 +249,35 @@ export function findDescendant(
     if (deeper) return deeper;
   }
   return undefined;
+}
+
+/** Part names are case-INSENSITIVE in the package format, so `X.RELS` is a relationships part. */
+export function isRelsPart(name: string): boolean {
+  return name.toLowerCase().endsWith('.rels');
+}
+
+export function isXmlPart(name: string): boolean {
+  return name.toLowerCase().endsWith('.xml') || isRelsPart(name);
+}
+
+/** Every element under `parent`, at any depth. Iterative: depth is the file's to choose. */
+export function allElements(parent: XmlElement): XmlElement[] {
+  const out: XmlElement[] = [];
+  const pending: XmlElement[] = [parent];
+  while (pending.length > 0) {
+    const next = pending.pop() as XmlElement;
+    out.push(next);
+    for (const child of next.children) {
+      if (typeof child !== 'string') pending.push(child);
+    }
+  }
+  return out;
+}
+
+/** An attribute by its LOCAL name, whatever prefix or letter case the file wrote it in. */
+export function looseAttribute(element: XmlElement, wanted: string): string {
+  for (const key of Object.keys(element.attributes)) {
+    if (localName(key).toLowerCase() === wanted) return element.attributes[key];
+  }
+  return '';
 }

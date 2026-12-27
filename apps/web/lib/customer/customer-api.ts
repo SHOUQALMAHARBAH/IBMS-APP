@@ -70,6 +70,33 @@ export interface Customer {
   nationalId: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
+  // Module 3 (owner decision 213/1). Optional on this type because a recorded response may predate
+  // them; the api always sends them.
+  passportNumber?: string | null;
+  placeOfBirth?: string | null;
+  currentAddress?: string | null;
+  permanentAddress?: string | null;
+  relationshipPurpose?: string | null;
+  country?: string | null;
+  countryNameAr?: string | null;
+  legalFormCode?: string | null;
+  legalFormNameAr?: string | null;
+  /** Money: a string on the wire. */
+  capitalAmount?: string | null;
+  registrationDate?: string | null;
+  establishmentNationalNumber?: string | null;
+  seniorManagementNames?: string[];
+  /** What the file still lacks before KYC approval. Empty means complete. */
+  missingFields?: MissingFileField[];
+  /** On the LIST only. */
+  kycStatus?: string | null;
+  isFileIncomplete?: boolean;
+}
+
+/** One missing thing. `owner` names the beneficial owner whose record lacks it. */
+export interface MissingFileField {
+  field: string;
+  owner: string | null;
 }
 
 export interface CreateCustomerInput {
@@ -108,6 +135,17 @@ export interface CreateCustomerInput {
   contactPhone: string;
   contactEmail: string;
   languagePreference: LanguagePreference;
+  passportNumber?: string;
+  placeOfBirth?: string;
+  currentAddress?: string;
+  permanentAddress?: string;
+  relationshipPurpose?: string;
+  country?: string;
+  legalFormCode?: string;
+  capitalAmount?: string;
+  registrationDate?: string;
+  establishmentNationalNumber?: string;
+  seniorManagementNames?: string[];
   prospectId?: string;
   /** LAYER 1 — the officer's answer to "a customer with this name already exists". Sent only when the
    * warning actually fired; a create with no warning behind it carries neither field. */
@@ -123,6 +161,13 @@ export interface ListCustomersFilter {
   status?: CustomerStatus;
   /** Part F item #6 — bilingual full-text search over legalName. */
   search?: string;
+  // Owner decision 232: five more, each answered by the server and kept while paging.
+  customerType?: CustomerType;
+  /** A `KycStatus`, or `NONE` for a customer with no KYC file. */
+  kycStatus?: string;
+  incomplete?: boolean;
+  nationality?: string;
+  country?: string;
 }
 
 export interface Ubo {
@@ -138,6 +183,11 @@ export interface Ubo {
   isPep: boolean;
   createdAt: string;
   nationalId: string | null;
+  passportNumber?: string | null;
+  address?: string | null;
+  dateOfBirth?: string | null;
+  nationality?: string | null;
+  nationalityNameAr?: string | null;
 }
 
 export interface CreateUboInput {
@@ -148,7 +198,10 @@ export interface CreateUboInput {
   fatherName?: string;
   grandfatherName?: string;
   familyName: string;
-  nationalId: string;
+  /** A Jordanian owner's; a non-Jordanian gives `passportNumber` instead. */
+  nationalId?: string;
+  passportNumber?: string;
+  address?: string;
   /** As on `CreateCustomerInput`. A UBO is always a natural person, so these
    *  are the discriminators a CORPORATE customer's screening has to rely on —
    *  and measured, 2 of 2 UBOs carried neither. */
@@ -176,7 +229,11 @@ export interface CreateCustomerDocumentInput {
   storageRef: string;
 }
 
-export type RevealableField = 'nationalId' | 'contactPhone' | 'contactEmail';
+export type RevealableField =
+  | 'nationalId'
+  | 'passportNumber'
+  | 'contactPhone'
+  | 'contactEmail';
 
 export function createCustomer(input: CreateCustomerInput): Promise<Customer> {
   return apiPost('/customers', input);
@@ -272,6 +329,13 @@ export function listCustomers(
   if (filter.ownerUserId) params.set('ownerUserId', filter.ownerUserId);
   if (filter.status) params.set('status', filter.status);
   if (filter.search) params.set('search', filter.search);
+  if (filter.customerType) params.set('customerType', filter.customerType);
+  if (filter.kycStatus) params.set('kycStatus', filter.kycStatus);
+  if (filter.incomplete !== undefined) {
+    params.set('incomplete', String(filter.incomplete));
+  }
+  if (filter.nationality) params.set('nationality', filter.nationality);
+  if (filter.country) params.set('country', filter.country);
   // Sent only when past the first page, so the common request keeps the URL
   // it always had and the server's own default decides the size.
   if (filter.page) params.set('page', String(filter.page));
@@ -394,6 +458,7 @@ export interface CustomerIdentifierCorrection {
   dateOfBirth?: string;
   /** ISO 3166-1 alpha-2, upper case. */
   nationality?: string;
+  passportNumber?: string;
   /** MANDATORY here, unlike the contact correction's. Part of the record the AMLU requires retained,
    *  and the server refuses below ten characters. */
   reason: string;
@@ -438,7 +503,11 @@ export const IDENTIFIER_CORRECTION_REASON_MIN_LENGTH = 10;
 export function hasAnIdentifierToCorrect(
   input: CustomerIdentifierCorrection,
 ): boolean {
-  const hasField = [input.dateOfBirth, input.nationality].some(
+  const hasField = [
+    input.dateOfBirth,
+    input.nationality,
+    input.passportNumber,
+  ].some(
     (v) => (v ?? '').trim() !== '',
   );
   return (
@@ -464,6 +533,18 @@ export function hasAnIdentifierToCorrect(
 
 /** Every field is a string because a draft holds what was TYPED, including a half-typed date. */
 export interface OnboardingDraftProfile {
+  passportNumber?: string;
+  placeOfBirth?: string;
+  currentAddress?: string;
+  permanentAddress?: string;
+  relationshipPurpose?: string;
+  country?: string;
+  legalFormCode?: string;
+  capitalAmount?: string;
+  registrationDate?: string;
+  establishmentNationalNumber?: string;
+  /** One typed box, a name a line. */
+  seniorManagementNames?: string;
   legalName?: string;
   givenName?: string;
   fatherName?: string;
@@ -482,6 +563,8 @@ export interface OnboardingDraftProfile {
 }
 
 export interface OnboardingDraftUbo {
+  passportNumber?: string;
+  address?: string;
   givenName?: string;
   fatherName?: string;
   grandfatherName?: string;
@@ -530,4 +613,113 @@ export function saveOnboardingDraft(
 
 export function discardOnboardingDraft(): Promise<{ discarded: boolean }> {
   return apiDelete<{ discarded: boolean }>('/customers/onboarding-draft');
+}
+
+// ── Module 3: the complete customer file (owner decision 213) ──────────────────────────────────
+
+export interface NamedCode {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/** The countries and the legal forms every customer form chooses from. */
+export function getCustomerFormLists(): Promise<{
+  countries: NamedCode[];
+  legalForms: NamedCode[];
+}> {
+  return apiGet('/customers/form-lists');
+}
+
+/** An empty text clears the field; an absent one leaves it alone. */
+export interface CustomerFileDetailsInput {
+  placeOfBirth?: string;
+  currentAddress?: string;
+  permanentAddress?: string;
+  relationshipPurpose?: string;
+  country?: string;
+  legalFormCode?: string;
+  capitalAmount?: string;
+  registrationDate?: string;
+  establishmentNationalNumber?: string;
+  seniorManagementNames?: string[];
+  natureOfBusiness?: string;
+  nationalId?: string;
+  registrationNumber?: string;
+  /** The file's `updatedAt` when the form opened, so a second person's save is not overwritten. */
+  openedAt?: string;
+}
+
+export function updateCustomerFileDetails(
+  customerId: string,
+  input: CustomerFileDetailsInput,
+): Promise<Customer> {
+  return apiPatch(
+    `/customers/${encodeURIComponent(customerId)}/file-details`,
+    input,
+  );
+}
+
+export interface UpdateUboInput {
+  address?: string;
+  nationality?: string;
+  dateOfBirth?: string;
+  nationalId?: string;
+  passportNumber?: string;
+}
+
+export function updateUbo(
+  customerId: string,
+  uboId: string,
+  input: UpdateUboInput,
+): Promise<Ubo & { rescreened: boolean }> {
+  return apiPatch(
+    `/customers/${encodeURIComponent(customerId)}/ubos/${encodeURIComponent(uboId)}`,
+    input,
+  );
+}
+
+export type InsuredPersonRole =
+  | 'employee_group_medical'
+  | 'driver_motor_fleet'
+  | 'beneficiary_life'
+  | 'other';
+
+export interface InsuredPerson {
+  id: string;
+  role: string;
+  fullName: string;
+  dateOfBirth: string | null;
+  nationality: string | null;
+  nationalityNameAr: string | null;
+  nationalId: string | null;
+  passportNumber: string | null;
+  createdAt: string;
+}
+
+export interface CreateInsuredPersonInput {
+  fullName: string;
+  role: InsuredPersonRole;
+  dateOfBirth: string;
+  nationality: string;
+  nationalId?: string;
+  passportNumber?: string;
+}
+
+export function listInsuredPersons(
+  customerId: string,
+): Promise<InsuredPerson[]> {
+  return apiGet(
+    `/customers/${encodeURIComponent(customerId)}/insured-persons`,
+  );
+}
+
+export function addInsuredPerson(
+  customerId: string,
+  input: CreateInsuredPersonInput,
+): Promise<InsuredPerson & { rescreened: boolean }> {
+  return apiPost(
+    `/customers/${encodeURIComponent(customerId)}/insured-persons`,
+    input,
+  );
 }

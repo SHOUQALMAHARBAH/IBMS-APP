@@ -63,3 +63,13 @@ export class SearchDocumentsDto extends pickerSearchDto(
   PICKER_MIN_CHARS.document,
   'document',
 ) {}
+/** `GET /insured-persons/search` */
+export class SearchInsuredPersonsDto extends pickerSearchDto(
+  PICKER_MIN_CHARS.insuredPerson,
+  'insured person',
+) {}
+/** `GET /leads/search` */
+export class SearchLeadsDto extends pickerSearchDto(
+  PICKER_MIN_CHARS.lead,
+  'lead',
+) {}

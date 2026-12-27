@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -7,8 +8,9 @@ import {
   Length,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { CustomerStatus } from '@ibms/db';
-import { emptyStringToUndefined } from '../../../common/dto.util';
+import { CustomerStatus, CustomerType, KycStatus } from '@ibms/db';
+import { emptyStringToUndefined, queryBoolean } from '../../../common/dto.util';
+import { IsCountryCode, IsNationality } from './screening-identity.dto-parts';
 
 export class ListCustomersQueryDto {
   /** 0-based. Out-of-range values are clamped rather than rejected — see
@@ -42,4 +44,34 @@ export class ListCustomersQueryDto {
   @IsString()
   @Length(1, 200)
   search?: string;
+
+  // ── OWNER DECISION 232/3 ── five filters, answered by the server so they survive paging.
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(Object.values(CustomerType))
+  customerType?: CustomerType;
+
+  /** The state of the customer's LATEST KYC file. `NONE` is «no file yet», which is a real answer
+   * and the one an imported customer starts from. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn([...Object.values(KycStatus), 'NONE'])
+  kycStatus?: KycStatus | 'NONE';
+
+  /** «ملفه ناقص» — `customer-completeness.config.ts` says what a complete file holds. */
+  @IsOptional()
+  @Transform(queryBoolean)
+  @IsBoolean()
+  incomplete?: boolean;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsNationality()
+  nationality?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsCountryCode()
+  country?: string;
 }

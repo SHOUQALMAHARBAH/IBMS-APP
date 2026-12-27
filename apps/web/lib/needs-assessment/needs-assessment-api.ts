@@ -8,7 +8,12 @@ import { apiGet, apiPatch, apiPost } from "../auth/api-client";
 export type NeedsAssessmentStatus =
   "DRAFT" | "PENDING_REVIEW" | "REVIEWED" | "APPROVED" | "REJECTED";
 
-export type QuestionType = "boolean" | "number";
+export type QuestionType =
+  "boolean" | "number" | "choice" | "choices" | "text" | "date" | "money";
+
+/** `choices` is an array, `date` is YYYY-MM-DD, `money` is a decimal string in dinars. */
+export type QuestionnaireAnswer = boolean | number | string | string[];
+export type QuestionnaireAnswers = Record<string, QuestionnaireAnswer>;
 
 export interface NeedsAssessmentQuestion {
   id: string;
@@ -24,6 +29,14 @@ export interface NeedsAssessmentQuestion {
    */
   promptAr: string;
   type: QuestionType;
+  /** Which kind of customer is asked this. */
+  appliesTo?: ("INDIVIDUAL" | "CORPORATE")[];
+  options?: { value: string; label: string; labelAr: string }[];
+  /** Asked only when the named question was answered with this. */
+  showWhen?: { questionId: string; answer: string | boolean };
+  /** Drawn under the question it belongs to. */
+  partOf?: string;
+  optional?: boolean;
 }
 
 export interface Questionnaire {
@@ -34,7 +47,7 @@ export interface Questionnaire {
 export interface NeedsAssessment {
   id: string;
   riskProfileId: string;
-  questionnaireAnswers: Record<string, boolean | number>;
+  questionnaireAnswers: QuestionnaireAnswers;
   recommendedCoverageLines: string[];
   /**
    * The Arabic name of each recommended coverage line that has one — contents §ج row ٢١.
@@ -92,27 +105,23 @@ export interface ListNeedsAssessmentsFilter {
 }
 
 /**
- * The question set this risk profile's customer should be asked — walk finding L15.
- *
- * ⛔ THE KIND IS NOT SENT. The api resolves it from the profile's own customer row, because a
- * kind chosen on the screen is a value the screen can get wrong — and getting it wrong means an
- * individual is read a commercial survey, which is the defect this row is about.
- *
- * ⚠️ The argument is OPTIONAL and omitting it keeps the behaviour every caller had before.
+ * The questions one customer is asked, resolved by the api from the record that is sent: the risk
+ * profile on the intake form, the assessment on its own page. The kind of customer is never sent.
  */
 export function getQuestionnaire(
-  riskProfileId?: string,
+  of: { riskProfileId?: string; needsAssessmentId?: string } = {},
 ): Promise<Questionnaire> {
-  return apiGet(
-    riskProfileId
-      ? `/needs-assessments/questionnaire?riskProfileId=${encodeURIComponent(riskProfileId)}`
-      : "/needs-assessments/questionnaire",
-  );
+  const query = new URLSearchParams();
+  if (of.riskProfileId) query.set("riskProfileId", of.riskProfileId);
+  if (of.needsAssessmentId)
+    query.set("needsAssessmentId", of.needsAssessmentId);
+  const qs = query.toString();
+  return apiGet(`/needs-assessments/questionnaire${qs ? `?${qs}` : ""}`);
 }
 
 export function createNeedsAssessment(input: {
   riskProfileId: string;
-  questionnaireAnswers: Record<string, boolean | number>;
+  questionnaireAnswers: QuestionnaireAnswers;
 }): Promise<NeedsAssessment> {
   return apiPost("/needs-assessments", input);
 }
@@ -133,7 +142,7 @@ export function getNeedsAssessment(id: string): Promise<NeedsAssessment> {
 
 export function updateNeedsAssessment(
   id: string,
-  questionnaireAnswers: Record<string, boolean | number>,
+  questionnaireAnswers: QuestionnaireAnswers,
 ): Promise<NeedsAssessment> {
   return apiPatch(`/needs-assessments/${id}`, { questionnaireAnswers });
 }

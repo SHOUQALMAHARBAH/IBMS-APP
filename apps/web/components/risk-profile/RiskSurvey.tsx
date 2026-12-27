@@ -1,35 +1,49 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ASSET_TYPES,
   addAsset,
   deleteAsset,
   getRiskProfile,
+  updateAsset,
+  type Asset,
+  type AssetInput,
   type AssetType,
   type RiskProfileWithSurvey,
 } from '../../lib/risk-profile/risk-profile-api';
 import { ApiError } from '../../lib/auth/api-client';
-import {
-  buttonStyle,
-  errorStyle,
-  inputStyle,
-  labelStyle,
-} from '../auth/auth-form.styles';
-import { sectionStyle, smallButtonStyle } from '../lead/lead.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
+import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import {
-  assetCellStyle,
-  assetFieldStyle,
-  assetFormStyle,
-  assetTableStyle,
+  ActForm,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  FormCell,
+  FormGrid,
+  Select,
+  SkeletonList,
+  Table,
+  Td,
+  TextInput,
+  Th,
+  Tr,
+} from '../ui';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { SidePanel } from '../ui/SidePanel';
+import {
+  assetActionsStyle,
   summaryFigureLabelStyle,
   summaryFigureValueStyle,
   summaryGridStyle,
-  summaryPanelStyle,
 } from './risk-profile.styles';
-import { actionErrorText } from '../../lib/i18n/action-error';
+import { paneActionsStyle } from '../customer/customer.styles';
 
 // Module scope has no translator, so this maps to label KEYS and each
 // consumer resolves them.
@@ -60,18 +74,15 @@ export function RiskSurvey({
   /** Lets the parent screen show the site label / customer once it's known. */
   onLoaded?: (profile: RiskProfileWithSurvey) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [profile, setProfile] = useState<RiskProfileWithSurvey | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  const [assetType, setAssetType] = useState<AssetType>('building');
-  const [description, setDescription] = useState('');
-  const [declaredValue, setDeclaredValue] = useState('');
-  const [annualGrossProfit, setAnnualGrossProfit] = useState('');
-  const [indemnityPeriodMonths, setIndemnityPeriodMonths] = useState('');
-  const [fleetVehicleCount, setFleetVehicleCount] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  /** `null` closed, `'new'` adding, an asset while that asset is corrected. */
+  const [editing, setEditing] = useState<Asset | 'new' | null>(null);
+  const [removing, setRemoving] = useState<Asset | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -94,241 +105,386 @@ export function RiskSurvey({
     })();
   }, [load]);
 
-  function resetForm() {
-    setAssetType('building');
-    setDescription('');
-    setDeclaredValue('');
-    setAnnualGrossProfit('');
-    setIndemnityPeriodMonths('');
-    setFleetVehicleCount('');
+  function open(target: Asset | 'new') {
+    setOutcome(null);
+    setRemoveError(null);
+    setEditing(target);
   }
 
-  async function handleAddAsset(e: FormEvent) {
-    e.preventDefault();
-    setFormError(null);
-    setSaving(true);
+  async function handleRemove(asset: Asset) {
+    setBusy(true);
+    setRemoveError(null);
     try {
-      const isVehicle = assetType === 'vehicle';
-      await addAsset(riskProfileId, {
-        assetType,
-        description: description || undefined,
-        declaredValue: isVehicle || !declaredValue ? undefined : declaredValue,
-        annualGrossProfit:
-          isVehicle || !annualGrossProfit ? undefined : annualGrossProfit,
-        indemnityPeriodMonths:
-          isVehicle || !indemnityPeriodMonths
-            ? undefined
-            : Number(indemnityPeriodMonths),
-        fleetVehicleCount:
-          isVehicle && fleetVehicleCount
-            ? Number(fleetVehicleCount)
-            : undefined,
-      });
-      resetForm();
+      await deleteAsset(riskProfileId, asset.id);
+      setOutcome(t('m3AssetRemoved'));
       await load();
     } catch (err) {
-      setFormError(
-        actionErrorText(err, t, 'rsAddError'),
-      );
+      setRemoveError(actionErrorText(err, t, 'rsRemoveError'));
     } finally {
-      setSaving(false);
+      setBusy(false);
+      setRemoving(null);
     }
   }
 
-  async function handleRemove(assetId: string) {
-    setFormError(null);
-    try {
-      await deleteAsset(riskProfileId, assetId);
-      await load();
-    } catch (err) {
-      setFormError(
-        actionErrorText(err, t, 'rsRemoveError'),
-      );
-    }
-  }
-
-  if (loadError) {
-    return (
-      <p role="alert" style={errorStyle}>
-        {loadError}
-      </p>
-    );
-  }
-  if (!profile) return <p>{t('rsLoading')}</p>;
+  if (loadError) return <ErrorState title={loadError} />;
+  if (!profile) return <SkeletonList rows={3} label={t('rsLoading')} />;
 
   const { assets, sumInsured } = profile;
-  const isVehicle = assetType === 'vehicle';
+  const money = (value: string | null) =>
+    value === null ? '—' : formatMoney(value, language);
+  const months = (count: number | null) =>
+    count === null ? '—' : t('m3AssetMonths', { count });
 
   return (
-    <section style={sectionStyle}>
-      <h2 style={{ marginTop: 0 }}>{t('rsAssetSurvey')}</h2>
-      <p style={{ opacity: 0.8 }}>
-        {t('rsSurveyIntro')}
-      </p>
-
-      <div style={summaryPanelStyle}>
-        <strong>{t('rsDerivedSi')}</strong>
+    <>
+      <Card title={t('rsDerivedSi')}>
         <div style={summaryGridStyle}>
-          <Figure label={t('rsProperty')} value={sumInsured.propertySumInsured} />
+          <Figure
+            label={t('rsTotal')}
+            value={money(sumInsured.totalSumInsured)}
+          />
+          <Figure
+            label={t('rsProperty')}
+            value={money(sumInsured.propertySumInsured)}
+          />
           <Figure
             label={t('rsBusinessInterruption')}
-            value={sumInsured.businessInterruptionSumInsured}
+            value={money(sumInsured.businessInterruptionSumInsured)}
           />
-          <Figure label={t('rsTotal')} value={sumInsured.totalSumInsured} />
           <Figure
             label={t('rsIndemnityPeriod')}
-            value={
-              sumInsured.indemnityPeriodMonths == null
-                ? '—'
-                : `${sumInsured.indemnityPeriodMonths} months`
-            }
+            value={months(sumInsured.indemnityPeriodMonths)}
           />
           <Figure
             label={t('rsFleetVehicles')}
             value={String(sumInsured.fleetVehicleCount)}
           />
         </div>
-      </div>
+      </Card>
 
-      {assets.length === 0 ? (
-        <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>{t('rpNoAssetsYet')}</p>
-      ) : (
-        <table style={assetTableStyle}>
-          <thead>
-            <tr>
-              <th style={assetCellStyle}>{t('rsColType')}</th>
-              <th style={assetCellStyle}>{t('rsColDescription')}</th>
-              <th style={assetCellStyle}>{t('rsColDeclaredValue')}</th>
-              <th style={assetCellStyle}>{t('rsColAnnualGrossProfit')}</th>
-              <th style={assetCellStyle}>{t('rsColIndemnityMonths')}</th>
-              <th style={assetCellStyle}>{t('rsColFleet')}</th>
-              {canEdit ? <th style={assetCellStyle}>&nbsp;</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {assets.map((asset) => (
-              <tr key={asset.id}>
-                <td style={assetCellStyle}>{t(TYPE_LABEL_KEY[asset.assetType])}</td>
-                <td style={assetCellStyle}>{asset.description ?? '—'}</td>
-                <td style={assetCellStyle}>{asset.declaredValue ?? '—'}</td>
-                <td style={assetCellStyle}>{asset.annualGrossProfit ?? '—'}</td>
-                <td style={assetCellStyle}>
-                  {asset.indemnityPeriodMonths ?? '—'}
-                </td>
-                <td style={assetCellStyle}>{asset.fleetVehicleCount ?? '—'}</td>
-                {canEdit ? (
-                  <td style={assetCellStyle}>
-                    <button
-                      type="button"
-                      style={smallButtonStyle}
-                      aria-label={t('rsRemoveAssetAria', {
-                        type: t(TYPE_LABEL_KEY[asset.assetType]),
-                      })}
-                      onClick={() => void handleRemove(asset.id)}
-                    >
-                      {t('rsRemoveAssetButton')}
-                    </button>
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {canEdit ? (
-        <form onSubmit={(e) => void handleAddAsset(e)} style={assetFormStyle}>
-          <div style={assetFieldStyle}>
-            <label htmlFor="asset-type" style={labelStyle}>{t('rpAssetType')}</label>
-            <select
-              id="asset-type"
-              value={assetType}
-              onChange={(e) => setAssetType(e.target.value as AssetType)}
-              style={inputStyle}
+      <Card title={t('rsAssetSurvey')}>
+        <p>{t('rsSurveyIntro')}</p>
+        {canEdit ? (
+          <div style={paneActionsStyle}>
+            <Button
+              variant="primary"
+              data-testid="asset-new"
+              onClick={() => open('new')}
             >
-              {ASSET_TYPES.map((at) => (
-                <option key={at} value={at}>
-                  {t(TYPE_LABEL_KEY[at])}
-                </option>
-              ))}
-            </select>
+              {t('rsAddButton')}
+            </Button>
           </div>
+        ) : null}
+        {outcome ? (
+          <p role="status" data-testid="asset-outcome">
+            {outcome}
+          </p>
+        ) : null}
+        {removeError ? <ErrorState title={removeError} /> : null}
+        {assets.length === 0 ? (
+          <EmptyState title={t('rpNoAssetsYet')} />
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>{t('rsColType')}</Th>
+                <Th>{t('rsColDescription')}</Th>
+                <Th>{t('rsColDeclaredValue')}</Th>
+                <Th>{t('rsColAnnualGrossProfit')}</Th>
+                <Th>{t('rsColIndemnityMonths')}</Th>
+                <Th>{t('rsColFleet')}</Th>
+                {canEdit ? <Th>{t('rdColAction')}</Th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {assets.map((asset) => {
+                const type = t(TYPE_LABEL_KEY[asset.assetType]);
+                return (
+                  <Tr key={asset.id} data-asset={asset.id}>
+                    <Td>{type}</Td>
+                    <Td>
+                      {asset.description ? <bdi>{asset.description}</bdi> : '—'}
+                    </Td>
+                    <Td>{money(asset.declaredValue)}</Td>
+                    <Td>{money(asset.annualGrossProfit)}</Td>
+                    <Td>{asset.indemnityPeriodMonths ?? '—'}</Td>
+                    <Td>{asset.fleetVehicleCount ?? '—'}</Td>
+                    {canEdit ? (
+                      <Td>
+                        <div style={assetActionsStyle}>
+                          <Button
+                            size="sm"
+                            data-testid={`asset-edit-${asset.id}`}
+                            aria-label={t('m3AssetEditAria', { type })}
+                            onClick={() => open(asset)}
+                          >
+                            {t('m3AssetEdit')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            data-testid={`asset-remove-${asset.id}`}
+                            aria-label={t('rsRemoveAssetAria', { type })}
+                            onClick={() => {
+                              setOutcome(null);
+                              setRemoving(asset);
+                            }}
+                          >
+                            {t('rsRemoveAssetButton')}
+                          </Button>
+                        </div>
+                      </Td>
+                    ) : null}
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
+      </Card>
 
-          <div style={assetFieldStyle}>
-            <label htmlFor="asset-description" style={labelStyle}>{t('rpAssetDescription')}</label>
-            <input
-              id="asset-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              style={inputStyle}
-            />
-          </div>
+      {editing ? (
+        <AssetPanel
+          key={editing === 'new' ? 'new' : editing.id}
+          riskProfileId={riskProfileId}
+          asset={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setOutcome(t(editing === 'new' ? 'm3AssetAdded' : 'm3AssetEdited'));
+            setEditing(null);
+            await load();
+          }}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={removing !== null}
+        heading={t('commonConfirmHeading')}
+        body={t('m3AssetRemoveBody')}
+        confirmLabel={t('rsRemoveAssetButton')}
+        cancelLabel={t('commonCancel')}
+        busy={busy}
+        testId="asset-remove-confirm"
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) void handleRemove(removing);
+        }}
+      />
+    </>
+  );
+}
 
+/** One form adds an asset and corrects one: the api replaces every field of it. */
+function AssetPanel({
+  riskProfileId,
+  asset,
+  onClose,
+  onSaved,
+}: {
+  riskProfileId: string;
+  asset: Asset | null;
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}) {
+  const { t } = useLanguage();
+  const text = (value: string | number | null | undefined) =>
+    value === null || value === undefined ? '' : String(value);
+  const [assetType, setAssetType] = useState<AssetType>(
+    asset?.assetType ?? 'building',
+  );
+  const [description, setDescription] = useState(text(asset?.description));
+  const [declaredValue, setDeclaredValue] = useState(
+    text(asset?.declaredValue),
+  );
+  const [annualGrossProfit, setAnnualGrossProfit] = useState(
+    text(asset?.annualGrossProfit),
+  );
+  const [indemnityPeriodMonths, setIndemnityPeriodMonths] = useState(
+    text(asset?.indemnityPeriodMonths),
+  );
+  const [fleetVehicleCount, setFleetVehicleCount] = useState(
+    text(asset?.fleetVehicleCount),
+  );
+  const [busy, setBusy] = useState(false);
+  const labels = {
+    assetType: t('rpAssetType'),
+    description: t('rpAssetDescription'),
+    declaredValue: t('rpDeclaredValue'),
+    annualGrossProfit: t('rpAnnualGrossProfit'),
+    indemnityPeriodMonths: t('rpIndemnityPeriod'),
+    fleetVehicleCount: t('rpVehicleCount'),
+  };
+  const errors = useFieldErrors(labels);
+  const isVehicle = assetType === 'vehicle';
+  const profit = annualGrossProfit.trim();
+
+  async function save() {
+    setBusy(true);
+    errors.clear();
+    const input: AssetInput = isVehicle
+      ? { assetType, fleetVehicleCount: Number(fleetVehicleCount) }
+      : {
+          assetType,
+          declaredValue: declaredValue.trim() || undefined,
+          annualGrossProfit: profit || undefined,
+          indemnityPeriodMonths:
+            profit && indemnityPeriodMonths
+              ? Number(indemnityPeriodMonths)
+              : undefined,
+        };
+    input.description = description.trim() || undefined;
+    try {
+      await (asset
+        ? updateAsset(riskProfileId, asset.id, input)
+        : addAsset(riskProfileId, input));
+      await onSaved();
+    } catch (err) {
+      errors.capture(err, asset ? 'm3AssetEditError' : 'rsAddError');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SidePanel
+      open
+      heading={t(asset ? 'm3AssetEditHeading' : 'rsAddButton')}
+      closeLabel={t('commonClose')}
+      onClose={onClose}
+      error={errors.banner}
+      testId="asset-panel"
+    >
+      <ActForm
+        labels={labels}
+        onValidSubmit={save}
+        submitLabel={t(asset ? 'm3AssetSave' : 'rsAddButton')}
+        busyLabel={t('commonSaving')}
+        busy={busy}
+        serverError={errors.fieldError}
+        variant="primary"
+        submitTestId="asset-save"
+      >
+        <FormGrid>
+          <FormCell span={6}>
+            <Field label={labels.assetType} name="assetType" required>
+              {(fp) => (
+                <Select
+                  {...fp}
+                  name="assetType"
+                  value={assetType}
+                  onChange={(e) => setAssetType(e.target.value as AssetType)}
+                >
+                  {ASSET_TYPES.map((at) => (
+                    <option key={at} value={at}>
+                      {t(TYPE_LABEL_KEY[at])}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </FormCell>
+          <FormCell span={6}>
+            <Field
+              label={labels.description}
+              name="description"
+              error={errors.fieldError('description')}
+            >
+              {(fp) => (
+                <TextInput
+                  {...fp}
+                  name="description"
+                  maxLength={500}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              )}
+            </Field>
+          </FormCell>
           {isVehicle ? (
-            <div style={assetFieldStyle}>
-              <label htmlFor="asset-fleet" style={labelStyle}>{t('rpVehicleCount')}</label>
-              <input
-                id="asset-fleet"
-                type="number"
-                min={1}
-                value={fleetVehicleCount}
-                onChange={(e) => setFleetVehicleCount(e.target.value)}
-                style={inputStyle}
-              />
-            </div>
+            <FormCell span={6}>
+              <Field
+                label={labels.fleetVehicleCount}
+                name="fleetVehicleCount"
+                required
+                error={errors.fieldError('fleetVehicleCount')}
+              >
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    name="fleetVehicleCount"
+                    type="number"
+                    min={1}
+                    required
+                    value={fleetVehicleCount}
+                    onChange={(e) => setFleetVehicleCount(e.target.value)}
+                  />
+                )}
+              </Field>
+            </FormCell>
           ) : (
             <>
-              <div style={assetFieldStyle}>
-                <label htmlFor="asset-declared" style={labelStyle}>{t('rpDeclaredValue')}</label>
-                <input
-                  id="asset-declared"
-                  inputMode="decimal"
-                  placeholder={t('rsValuePlaceholder')}
-                  value={declaredValue}
-                  onChange={(e) => setDeclaredValue(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-              <div style={assetFieldStyle}>
-                <label htmlFor="asset-profit" style={labelStyle}>{t('rpAnnualGrossProfit')}</label>
-                <input
-                  id="asset-profit"
-                  inputMode="decimal"
-                  placeholder={t('rsBiBasis')}
-                  value={annualGrossProfit}
-                  onChange={(e) => setAnnualGrossProfit(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-              <div style={assetFieldStyle}>
-                <label htmlFor="asset-indemnity" style={labelStyle}>{t('rpIndemnityPeriod')}</label>
-                <input
-                  id="asset-indemnity"
-                  type="number"
-                  min={1}
-                  max={60}
-                  value={indemnityPeriodMonths}
-                  onChange={(e) => setIndemnityPeriodMonths(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
+              <FormCell span={6}>
+                <Field
+                  label={labels.declaredValue}
+                  name="declaredValue"
+                  hint={t('m3AssetValueHint')}
+                  required={!profit}
+                  error={errors.fieldError('declaredValue')}
+                >
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="declaredValue"
+                      inputMode="decimal"
+                      placeholder={t('rsValuePlaceholder')}
+                      required={!profit}
+                      value={declaredValue}
+                      onChange={(e) => setDeclaredValue(e.target.value)}
+                    />
+                  )}
+                </Field>
+              </FormCell>
+              <FormCell span={6}>
+                <Field
+                  label={labels.annualGrossProfit}
+                  name="annualGrossProfit"
+                  hint={t('rsBiBasis')}
+                  error={errors.fieldError('annualGrossProfit')}
+                >
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="annualGrossProfit"
+                      inputMode="decimal"
+                      value={annualGrossProfit}
+                      onChange={(e) => setAnnualGrossProfit(e.target.value)}
+                    />
+                  )}
+                </Field>
+              </FormCell>
+              <FormCell span={6}>
+                <Field
+                  label={labels.indemnityPeriodMonths}
+                  name="indemnityPeriodMonths"
+                  hint={t('m3AssetMonthsHint')}
+                  error={errors.fieldError('indemnityPeriodMonths')}
+                >
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="indemnityPeriodMonths"
+                      type="number"
+                      min={1}
+                      max={60}
+                      disabled={!profit}
+                      value={profit ? indemnityPeriodMonths : ''}
+                      onChange={(e) => setIndemnityPeriodMonths(e.target.value)}
+                    />
+                  )}
+                </Field>
+              </FormCell>
             </>
           )}
-
-          <button
-            type="submit"
-            disabled={saving}
-            style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-          >
-            {saving ? t('rsAdding') : t('rsAddButton')}
-          </button>
-          {formError ? (
-            <p role="alert" style={{ ...errorStyle, flexBasis: '100%' }}>
-              {formError}
-            </p>
-          ) : null}
-        </form>
-      ) : null}
-    </section>
+        </FormGrid>
+      </ActForm>
+    </SidePanel>
   );
 }

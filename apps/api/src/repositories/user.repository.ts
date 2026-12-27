@@ -307,6 +307,30 @@ export class UserRepository {
     return byUser;
   }
 
+  /** Who works in this office today — module 3 item 9. Somebody who left keeps their account row, so
+   * the employee record is asked as well as the account. */
+  findWorkingToday(
+    now: Date,
+    systemAccountEmail: string,
+  ): Promise<{ id: string; fullName: string; email: string }[]> {
+    return this.prisma.client.user.findMany({
+      where: {
+        isActive: true,
+        email: { not: systemAccountEmail },
+        OR: [
+          { employeeId: null },
+          {
+            employee: {
+              OR: [{ terminationDate: null }, { terminationDate: { gt: now } }],
+            },
+          },
+        ],
+      },
+      select: { id: true, fullName: true, email: true },
+      orderBy: [{ fullName: 'asc' }, { email: 'asc' }],
+    });
+  }
+
   /** Minimal display info for a set of users — e.g. rendering a
    * recertification queue without exposing full User records. */
   findSummariesByIds(

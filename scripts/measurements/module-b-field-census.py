@@ -427,6 +427,19 @@ _free(
     "reason",
 )
 _free(
+    "one asset of a risk survey: its insured value and yearly profit in dinars, its months of "
+    "indemnity, its number of vehicles and the office's own words describing it",
+    "annualGrossProfit",
+    "declaredValue",
+    "description",
+    "fleetVehicleCount",
+    "indemnityPeriodMonths",
+)
+_free(
+    "why a recorded disability is corrected, in the employee's own words, kept in the audit row",
+    "correctionReason",
+)
+_free(
     # 🔴 WALK FINDING S7 — why somebody's second factor is being cleared.
     "why this person's authenticator is being cleared, written by the administrator doing it and "
     "read in the audit trail afterwards. ⛔ A picker would collapse four different causes with "
@@ -490,7 +503,7 @@ _free(
 _free(
     "an identifier or a figure this office types from a document in front of it — not a value set "
     "anybody publishes",
-    "atDocumentIdLabel", "docFileName", "docStorageReference", "empNationalId",
+    "docFileName", "docStorageReference", "empNationalId",
     "empAccountEmail", "empTempPassword", "authPasswordLabel", "emailMailboxLabel",
     "emailRedirectLabel", "emailTenantLabel", "pcAccountLabel", "legalValuesCode",
     "legalValuesColArticle", "legalValuesColPage", "legalValuesValue", "officeValuesValue",
@@ -714,6 +727,8 @@ _free(
     "customerWizardFatherNameOptionalLabel", "customerWizardGrandfatherNameOptionalLabel",
     "customerWizardLegalNameLabel", "policyDeliveryRecipientLabel", "correct-email",
     "correct-phone", "correct-address", "customerFieldRegisteredAddress",
+    # Module 3 — an owner's address, and the names of a company's senior management.
+    "address", "m3OwnerAddress", "m3SeniorManagement",
 )
 
 # ── CREDENTIALS ───────────────────────────────────────────────────────────────────────────
@@ -760,6 +775,8 @@ _free(
     "policyIssuedPremiumLabel", "policyPolicyNumberLabel", "prosnExpectedPremium",
     "quoteCommissionRateLabel", "quotePremiumLabel", "rec-threshold", "retrieve-records",
     "rpAnnualGrossProfit", "rpDeclaredValue", "dashPeriodLabelPlaceholder", "quoteBiPeriodLabel",
+    # Module 3 — identity numbers copied from the document in front of the employee.
+    "correct-passport-number", "customerFieldRegistrationNumber", "nationalId", "passportNumber",
 )
 
 # ── PLACES AND DESCRIPTIONS THE OFFICE WRITES ─────────────────────────────────────────────
@@ -880,6 +897,13 @@ _free(
     "a whole number of hours the OFFICE decides — how long before a cover note's end it is "
     "alerted (decision 221 ruling 2). Any number from 1 to 720; the default is 48.",
     "m19SetHours",
+)
+_free(
+    "a legal hold's own scope and reason, in the words of the person who places it — which case, "
+    "which investigation. ⚠️ They were raw boxes until module 3 made them `Field`s, which is when "
+    "this census first saw them; what a hold is ABOUT (a category, a person) is chosen by name.",
+    "rdScopeAria",
+    "rdReasonAria",
 )
 _free(
     "the office's own written reason for unlinking an insurer record from a registered company "

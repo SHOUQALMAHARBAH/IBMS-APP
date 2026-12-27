@@ -136,6 +136,8 @@ describe('Cross-Selling (e2e) — backlog Part C #8', () => {
         contactPhone: '+962-7-9000-1234',
         contactEmail: 'xs-subject@example.test',
         languagePreference: 'EN',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     return (res.body as IdBody).id;

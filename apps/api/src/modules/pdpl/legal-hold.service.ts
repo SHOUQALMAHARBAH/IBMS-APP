@@ -8,7 +8,10 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
-import { LegalHoldRepository } from '../../repositories/legal-hold.repository';
+import {
+  LegalHoldRepository,
+  type LegalHoldChoice,
+} from '../../repositories/legal-hold.repository';
 import {
   LEGAL_HOLD_REVIEW_SLA_WORKFLOW,
   deriveLegalHoldView,
@@ -129,6 +132,11 @@ export class LegalHoldService {
       insuredPersonId: query.insuredPersonId,
     });
     return rows.map((r) => deriveLegalHoldView(r));
+  }
+
+  /** What the hold is and since when, never whose records it covers: that stays with the DPO. */
+  choices(): Promise<LegalHoldChoice[]> {
+    return this.repo.activeChoices();
   }
 
   async recordReview(id: string, actorUserId: string): Promise<LegalHoldView> {

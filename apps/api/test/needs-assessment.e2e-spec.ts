@@ -155,13 +155,16 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
       .post('/customers')
       .set(bearer(salesToken))
       .send({
-        customerType: 'INDIVIDUAL',
-        givenName: 'Needs Assessment',
-        familyName: 'Subject',
-        nationalId: '9901019999',
+        // The thirteen questions these tests answer are a business's (module 3 item 0).
+        customerType: 'CORPORATE',
+        legalName: 'Needs Assessment Subject Co',
+        registrationNumber: `NA-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        registeredAddress: 'Amman',
+        natureOfBusiness: 'Trading',
         contactPhone: '+962-7-9000-1234',
         contactEmail: 'na-subject@example.test',
         languagePreference: 'EN',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (customerRes.body as CustomerBody).id;
@@ -569,6 +572,132 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
           `${q.id}'s Arabic prompt is the English one`,
         ).not.toBe(q.prompt);
       }
+    });
+  });
+
+  describe('module 3 item 0 — an individual answers the eight that are theirs', () => {
+    const OWN = {
+      wantsToInsure: ['vehicle', 'travel'],
+      whoIsCovered: ['customer', 'children'],
+      vehicleTypeAndYear: 'كيا سبورتاج، 2019',
+      hasCurrentInsurance: true,
+      currentInsuranceEndsOn: '2027-05-31',
+      claimedInLastThreeYears: false,
+      travelsRegularly: true,
+      annualBudget: '450.500',
+    };
+
+    async function individualProfile(token: string): Promise<string> {
+      const customer = await request(app.getHttpServer())
+        .post('/customers')
+        .set(bearer(token))
+        .send({
+          customerType: 'INDIVIDUAL',
+          givenName: 'Eight Questions',
+          familyName: 'Person',
+          nationalId: '9901017777',
+          contactPhone: '+962-7-9000-7777',
+          contactEmail: 'eight-questions@example.test',
+          languagePreference: 'AR',
+          dateOfBirth: '1990-01-01',
+          nationality: 'JO',
+        })
+        .expect(201);
+      const profile = await request(app.getHttpServer())
+        .post('/risk-profiles')
+        .set(bearer(token))
+        .send({
+          customerId: (customer.body as CustomerBody).id,
+          siteLabel: 'Home',
+        })
+        .expect(201);
+      return (profile.body as { id: string }).id;
+    }
+
+    it('is asked them, saved with them, and recommended a personal line — and a business survey is refused', async () => {
+      const app = await boot();
+      const sales = await makeUser(app, 'na-own', 'SALES_RELATIONSHIP_OFFICER');
+      const riskProfileId = await individualProfile(sales.accessToken);
+      const post = (questionnaireAnswers: unknown) =>
+        request(app.getHttpServer())
+          .post('/needs-assessments')
+          .set(bearer(sales.accessToken))
+          .send({ riskProfileId, questionnaireAnswers });
+
+      const asked = await request(app.getHttpServer())
+        .get(`/needs-assessments/questionnaire?riskProfileId=${riskProfileId}`)
+        .set(bearer(sales.accessToken))
+        .expect(200);
+      const { questions } = asked.body as {
+        questions: { appliesTo: string[]; partOf?: string }[];
+      };
+      expect(questions.filter((q) => !q.partOf)).toHaveLength(8);
+      expect(questions.every((q) => q.appliesTo[0] === 'INDIVIDUAL')).toBe(
+        true,
+      );
+
+      const refused = await post(fullAnswers()).expect(400);
+      expect((refused.body as { code: string }).code).toBe(
+        'ANSWERS_HAVE_UNKNOWN_QUESTIONS',
+      );
+
+      const saved = (await post(OWN).expect(201)).body as NeedsAssessmentBody;
+      expect(saved.recommendedCoverageLines).toEqual([
+        'Motor Comprehensive',
+        'Travel',
+      ]);
+      const read = await request(app.getHttpServer())
+        .get(`/needs-assessments/${saved.id}`)
+        .set(bearer(sales.accessToken))
+        .expect(200);
+      expect(read.body).toMatchObject({ questionnaireAnswers: OWN });
+    });
+
+    it('a draft that holds the old business survey asks the eight, and once approved is read with what it answered', async () => {
+      const app = await boot();
+      const sales = await makeUser(app, 'na-old', 'SALES_RELATIONSHIP_OFFICER');
+      const riskProfileId = await individualProfile(sales.accessToken);
+      // Written the way a row stood before this module: the api refuses to make one now.
+      const old = await prisma.needsAssessment.create({
+        data: {
+          riskProfileId,
+          questionnaireAnswers: fullAnswers(),
+          recommendedCoverageLines: [],
+          createdByUserId: sales.userId,
+        },
+      });
+      const askedOf = async () => {
+        const res = await request(app.getHttpServer())
+          .get(`/needs-assessments/questionnaire?needsAssessmentId=${old.id}`)
+          .set(bearer(sales.accessToken))
+          .expect(200);
+        return (res.body as { questions: { appliesTo: string[] }[] })
+          .questions[0]?.appliesTo;
+      };
+      expect(await askedOf()).toEqual(['INDIVIDUAL']);
+      await prisma.needsAssessment.update({
+        where: { id: old.id },
+        data: { status: 'APPROVED' },
+      });
+      expect(await askedOf()).toEqual(['CORPORATE']);
+    });
+
+    it('does not say which questions somebody else’s assessment asks', async () => {
+      const app = await boot();
+      const sales = await makeUser(app, 'na-a', 'SALES_RELATIONSHIP_OFFICER');
+      const other = await makeUser(app, 'na-b', 'SALES_RELATIONSHIP_OFFICER');
+      const riskProfileId = await individualProfile(sales.accessToken);
+      const saved = await request(app.getHttpServer())
+        .post('/needs-assessments')
+        .set(bearer(sales.accessToken))
+        .send({ riskProfileId, questionnaireAnswers: OWN })
+        .expect(201);
+      await request(app.getHttpServer())
+        .get(
+          `/needs-assessments/questionnaire?needsAssessmentId=${(saved.body as NeedsAssessmentBody).id}`,
+        )
+        .set(bearer(other.accessToken))
+        .expect(404);
     });
   });
 });

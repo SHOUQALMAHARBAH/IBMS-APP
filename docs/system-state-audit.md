@@ -1435,6 +1435,9 @@ Earlier reporting said a corporate row's nationality and a malformed email were 
 validated at all**. The second is correct, and the mechanisms are *different*. Here is
 exactly what was in each file and exactly what happens to it.
 
+⚠️ *Both files were removed with the CSV importer in module 3 (2026-12-27); a company's nationality is read
+and a malformed email is refused by the Excel import that replaced it.*
+
 **`docs/walkthrough/import-with-known-defects.csv` — 6 data rows**
 (`Client Name,Kind,Reg,Nationality,Email,Phone,Address,Legacy Ref`):
 

@@ -160,7 +160,7 @@ export function Stepper({
     ...style,
   };
   return (
-    <ol aria-label={pathLabel} style={list} {...dataAttributes}>
+    <ol aria-label={pathLabel} style={list} data-stepper="" {...dataAttributes}>
       {steps.map((step, i) => {
         const reached = step.state === 'done' || step.state === 'current';
         /*

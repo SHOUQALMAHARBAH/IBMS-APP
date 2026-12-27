@@ -536,6 +536,47 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /insured-persons/search',
+    why:
+      'OWNER DECISION 232 ruling 2, 2026-12-27 — an insured person is chosen by name where ' +
+      '`/consent` and `/retention-disposal` asked for the internal id. The gate is each screen’s ' +
+      'own code plus `customer.360-view.read`, which already lists a customer’s insured persons. ' +
+      'The result is the name and the covering customer, three fields.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
+      'COMPLIANCE_OFFICER',
+      'DATA_PROTECTION_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /leads/search',
+    why:
+      'OWNER DECISION 232 ruling 2, 2026-12-27 — `/consent` records a lead’s marketing consent ' +
+      'and asked for the lead’s internal id. The result is the name and the stage, never a phone ' +
+      'or an e-mail; an officer finds their own leads only.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
+      'DATA_PROTECTION_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /legal-holds/choices',
+    why:
+      'OWNER DECISION 232 ruling 2, 2026-12-27 — whoever extends a retention period cites a hold, ' +
+      'and the form asked for its internal id. COMPLIANCE_OFFICER holds `retention.extend` and not ' +
+      '`legal-hold.manage`, so it is sent what the hold is and its date, never whose records it covers.',
+    roles: ['COMPLIANCE_OFFICER', 'DATA_PROTECTION_OFFICER'],
+  },
+  {
     route: 'GET /vendors/search',
     why:
       'OWNER DECISION 170, applied in message 60 §2 — the CLEAREST non-no-op of the nine picker ' +

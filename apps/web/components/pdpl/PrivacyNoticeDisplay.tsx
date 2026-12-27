@@ -67,7 +67,10 @@ export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
       ) : (
         <details>
           <summary>
-            v{notice.versionNumber} — published {formatDate(notice.publishedAt, language)}
+            {t('m3NoticeVersion', {
+              version: String(notice.versionNumber),
+              date: formatDate(notice.publishedAt, language),
+            })}
           </summary>
           <p style={{ marginTop: '0.5rem' }}>{notice.textEn}</p>
           <p dir="rtl" style={{ marginTop: '0.5rem' }}>

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
-import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -34,6 +33,7 @@ import {
 import {
   cardIntroStyle,
   customerConsentWarningStyle,
+  paneActionsStyle,
   repeatableRowStyle,
   customerBackButtonStyle,
 } from '../../../../components/customer/customer.styles';
@@ -48,7 +48,7 @@ import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCapture
  */
 import { onboardingConsentWarningApplies } from '../../../../lib/customer/onboarding-consent';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
-import { formatDate } from '../../../../lib/i18n/format';
+import { formatDate, formatMoney } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
   getCustomerFile,
@@ -74,10 +74,7 @@ import {
   listKycRecords,
   type KycQueueRecord,
 } from '../../../../lib/kyc/kyc-api';
-import {
-  KYC_AWAITING_DECISION,
-  KYC_STATUS_LABEL_KEY,
-} from '../../../../lib/kyc/kyc-status-labels';
+import { KycStage } from '../../../../components/customer/KycStage';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
 import {
@@ -87,6 +84,14 @@ import {
   CustomerPoliciesPane,
 } from '../../../../components/customer/CustomerRecordPanes';
 import { CustomerConsentsPane } from '../../../../components/customer/CustomerConsentsPane';
+import {
+  CustomerFileCompleteness,
+  OwnerDetailsButton,
+} from '../../../../components/customer/CustomerFilePanels';
+import { asksForPassport } from '../../../../components/customer/CustomerFileInputs';
+import { DisabilityPane } from '../../../../components/customer/DisabilityPane';
+import { InsuredPersonsPane } from '../../../../components/customer/InsuredPersonsPane';
+import { FILE_FIELD_LABEL } from '../../../../lib/customer/file-fields';
 import { CustomerDsrPane } from '../../../../components/customer/CustomerDsrPane';
 import { initialsFrom } from '../../../../lib/i18n/initials';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -190,6 +195,10 @@ function ProfileField({
  */
 const PANE_KEYS = [
   'identity',
+  // Module 3 item 4 — the people the customer insures, directly after who the customer is.
+  'insured',
+  // Module 3 item 5 — for a holder of its own code, on a person's file only.
+  'disability',
   'documents',
   /*
    * 🔴 MESSAGE 74 ROW 2 — «consents and DSRs live as tabs in the customer file».
@@ -253,6 +262,7 @@ export default function CustomerProfilePage() {
   );
   const [revealError, setRevealError] = useState<string | null>(null);
   const [kyc, setKyc] = useState<KycQueueRecord | null>(null);
+  const [kycReads, setKycReads] = useState(0);
   /*
    * THE FILE — owner decisions 182 and 183: the responsible employee's name, the journey, the
    * counted tabs and the ONE next step.
@@ -285,7 +295,7 @@ export default function CustomerProfilePage() {
    * link renders the identity pane, not an empty frame.
    */
   const searchParams = useSearchParams();
-  const [pane, setPane] = useState<PaneKey>(() => {
+  const [chosenPane, setPane] = useState<PaneKey>(() => {
     const asked = searchParams.get('pane');
     return asked !== null && (PANE_KEYS as readonly string[]).includes(asked)
       ? (asked as PaneKey)
@@ -393,7 +403,7 @@ export default function CustomerProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [user, canReadKyc, params.id]);
+  }, [user, canReadKyc, params.id, kycReads]);
 
   async function handleReveal(field: RevealableField) {
     setRevealError(null);
@@ -434,7 +444,9 @@ export default function CustomerProfilePage() {
     return (
       <div style={repeatableRowStyle}>
         <label htmlFor="reveal-reason">
-          {t('customerRevealJustificationLabel', { field: revealTarget })}
+          {t('customerRevealJustificationLabel', {
+            field: t(FILE_FIELD_LABEL[revealTarget]),
+          })}
         </label>
         <input
           id="reveal-reason"
@@ -488,6 +500,10 @@ export default function CustomerProfilePage() {
    * ⛔ NO CODE IS MINTED AND NO ROLE IS GRANTED ANYTHING. A reader without the code never sees
    * the tab — decision 182 ruling 6 — and a reader with it was always entitled to these rows.
    */
+  const canReadInsured = hasPermission(user, 'customer.360-view.read');
+  const canReadDisability =
+    customer?.customerType === 'INDIVIDUAL' &&
+    hasPermission(user, 'customer.disability.manage');
   const canReadPolicies = hasPermission(user, 'policy.read');
   const canReadClaims = hasPermission(user, 'claim.read');
   const canReadInvoices = hasPermission(user, 'client-accounting.read');
@@ -499,6 +515,12 @@ export default function CustomerProfilePage() {
 
   const paneTabs = [
     { key: 'identity', label: t('custIdentityTab'), count: null },
+    ...(canReadInsured
+      ? [{ key: 'insured', label: t('m3InsuredTab'), count: null }]
+      : []),
+    ...(canReadDisability
+      ? [{ key: 'disability', label: t('m3DisabilityTab'), count: null }]
+      : []),
     { key: 'documents', label: t('customerDocumentsHeading'), count: null },
     /*
      * ⚠️ CONDITIONALLY PRESENT, not conditionally DISABLED. `paneTabs` is the strip's whole source,
@@ -549,6 +571,11 @@ export default function CustomerProfilePage() {
     { key: 'upsell', label: t('customerUpSellHeading'), count: null },
     { key: 'activity', label: t('customerCrmHeading'), count: null },
   ];
+  /* A pane this reader is not offered — an old link, a company, a code they do not hold — opens the
+     file on its identity pane. It used to open the file on nothing at all. */
+  const pane: PaneKey = paneTabs.some((tab) => tab.key === chosenPane)
+    ? chosenPane
+    : 'identity';
 
   if (isLoading || !user) return null;
 
@@ -754,34 +781,11 @@ export default function CustomerProfilePage() {
               why. A reader seeing the first and not the second is the state the defect describes —
               including the officer who has just pressed "submit for review" and is sent here. */}
                 {canReadKyc ? (
-                  <p
-                    data-kyc-stage={kyc?.status ?? 'none'}
-                    style={cardIntroStyle}
-                  >
-                    {kyc ? (
-                      <>
-                        {t('customerKycStageLine', {
-                          stage: t(KYC_STATUS_LABEL_KEY[kyc.status]),
-                        })}
-                        {KYC_AWAITING_DECISION.includes(kyc.status) ? (
-                          <>
-                            {' '}
-                            <Link
-                              href="/customers/kyc-queue"
-                              data-kyc-queue-link=""
-                            >
-                              {t('customerKycStageQueueLink')}
-                            </Link>
-                          </>
-                        ) : null}
-                      </>
-                    ) : (
-                      /* No file at all is a real state, not an error: a customer imported from a back-book
-                   has none until somebody opens one. Saying so beats rendering nothing, which is the
-                   whole complaint. */
-                      t('customerKycStageNone')
-                    )}
-                  </p>
+                  <KycStage
+                    customer={customer}
+                    kyc={kyc}
+                    onChanged={() => setKycReads((n) => n + 1)}
+                  />
                 ) : null}
 
                 {/*
@@ -868,6 +872,7 @@ export default function CustomerProfilePage() {
                     }}
                   />
                 ) : null}
+                <CustomerFileCompleteness customer={customer} onSaved={load} />
                 <ConsentCaptureWidget
                   customerId={customer.id}
                   purpose="KYC_AML"
@@ -931,27 +936,64 @@ export default function CustomerProfilePage() {
                           }
                           revealLabel={t('customerProfileFieldReveal')}
                         />
-                        {/* The nationality's Arabic country name, resolved by the SERVER — the screen
-                    cannot do it: `GET /reference-data` is gated on `provider.office.register`,
-                    which no customer-file reader holds, and ⛔ widening that gate to make a
-                    screen work is not available.
-
-                    ⚠️ AND THE CODE IS THE FALLBACK, NOT A BLANK. Measured 2026-11-25: the
-                    provider's `Country` table holds ONE row (`JO`), while `nationality` is a
-                    free two-letter code with no picker — so most codes have no Arabic name and
-                    the stored code is shown. That is an EMPTY ARABIC CELL for the provider to
-                    fill with a row, ⛔ never a name invented here. */}
+                        {customer.passportNumber || asksForPassport(customer.nationality) ? (
+                          <ProfileField
+                            label={t('m3PassportNumber')}
+                            value={customer.passportNumber}
+                            fieldKey="passportNumber"
+                            revealed={revealed.passportNumber}
+                            onReveal={
+                              customer.passportNumber && canRevealNationalId
+                                ? () => setRevealTarget('passportNumber')
+                                : undefined
+                            }
+                            revealLabel={t('customerProfileFieldReveal')}
+                          >
+                            {revealPanelFor('passportNumber')}
+                          </ProfileField>
+                        ) : null}
                         <ProfileField
-                          label={t('impFieldNationality')}
-                          value={
-                            language === 'AR' && customer.nationalityNameAr
-                              ? customer.nationalityNameAr
-                              : customer.nationality
-                          }
+                          label={t('m3PlaceOfBirth')}
+                          value={customer.placeOfBirth}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3CurrentAddress')}
+                          value={customer.currentAddress}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3PermanentAddress')}
+                          value={customer.permanentAddress}
                           revealLabel={t('customerProfileFieldReveal')}
                         />
                       </>
                     ) : null}
+                    {/* Both kinds have a nationality and a country (owner decision 213/1). The name is the
+                    api's; the stored code is shown only where the countries table has no row for it. */}
+                    <ProfileField
+                      label={t('impFieldNationality')}
+                      value={
+                        language === 'AR' && customer.nationalityNameAr
+                          ? customer.nationalityNameAr
+                          : customer.nationality
+                      }
+                      revealLabel={t('customerProfileFieldReveal')}
+                    />
+                    <ProfileField
+                      label={t('m3Country')}
+                      value={
+                        language === 'AR' && customer.countryNameAr
+                          ? customer.countryNameAr
+                          : customer.country
+                      }
+                      revealLabel={t('customerProfileFieldReveal')}
+                    />
+                    <ProfileField
+                      label={t('m3RelationshipPurpose')}
+                      value={customer.relationshipPurpose}
+                      revealLabel={t('customerProfileFieldReveal')}
+                    />
                     <ProfileField
                       label={t('customerFieldContactPhone')}
                       value={customer.contactPhone}
@@ -994,6 +1036,43 @@ export default function CustomerProfilePage() {
                         <ProfileField
                           label={t('customerFieldNatureOfBusiness')}
                           value={customer.natureOfBusiness}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3LegalForm')}
+                          value={customer.legalFormNameAr}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3CapitalAmount')}
+                          value={
+                            customer.capitalAmount
+                              ? formatMoney(customer.capitalAmount, language)
+                              : null
+                          }
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3RegistrationDate')}
+                          value={
+                            customer.registrationDate
+                              ? formatDate(customer.registrationDate, language)
+                              : null
+                          }
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3EstablishmentNumber')}
+                          value={customer.establishmentNationalNumber}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('m3SeniorManagement')}
+                          value={
+                            customer.seniorManagementNames?.length
+                              ? customer.seniorManagementNames.join(t('m3ListSeparator'))
+                              : null
+                          }
                           revealLabel={t('customerProfileFieldReveal')}
                         />
                       </>
@@ -1052,7 +1131,7 @@ export default function CustomerProfilePage() {
                  * re-screens. It renders nothing at all on a corporate customer, which is why the
                  * type is passed rather than the condition being written here — the component owns
                  * that decision, and a second copy of it is a second answer. */}
-                <div style={{ marginTop: '1.25rem' }}>
+                <div style={paneActionsStyle}>
                   <CustomerIdentifierCorrection
                     customerId={customer.id}
                     customerType={customer.customerType}
@@ -1074,11 +1153,36 @@ export default function CustomerProfilePage() {
                           <span> — {u.ownershipPercent}%</span>
                         ) : null}
                         {u.isPep ? <span> — {t('customerUboPep')}</span> : null}
+                        <div>
+                          {[
+                            u.nationalityNameAr ?? u.nationality,
+                            u.passportNumber ?? u.nationalId,
+                            u.address,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                        <OwnerDetailsButton
+                          customerId={customer.id}
+                          ubo={u}
+                          onSaved={load}
+                        />
                       </div>
                     ))}
                   </Card>
                 ) : null}
               </div>
+            ) : null}
+
+            {pane === 'insured' && canReadInsured ? (
+              <InsuredPersonsPane
+                customerId={customer.id}
+                canAdd={hasPermission(user, 'customer.update')}
+              />
+            ) : null}
+
+            {pane === 'disability' && canReadDisability ? (
+              <DisabilityPane customerId={customer.id} />
             ) : null}
 
             {pane === 'documents' ? (

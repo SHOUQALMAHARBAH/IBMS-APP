@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 559 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 561 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -511,8 +511,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'cross-sell.convert',
     'cross-sell.detect',
     'cross-sell.read',
+    'customer-import.correct',
     'customer.360-view.read',
     'customer.create',
+    'customer.disability.manage',
     'customer.read',
     'customer.update',
     'dashboard.sales.view',
@@ -618,7 +620,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 268 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 270 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -739,8 +741,10 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'risk-register.manage', module: 'compliance-risk', description: "Manage the operational/cyber/financial/compliance/reputational risk register", scope: 'OFFICE' },
   { code: 'sanctions-pep.screen', module: 'compliance-risk', description: "The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers", scope: 'OFFICE' },
   { code: 'workflow-history.read', module: 'compliance-risk', description: "Read workflow-state transition history for a record", scope: 'OFFICE' },
+  { code: 'customer-import.correct', module: 'customer', description: "Correct or drop a refused row of a customer import on screen; a corrected row becomes a customer. Needs customer.create or customer.update beside it", scope: 'OFFICE' },
   { code: 'customer.all-owners.read', module: 'customer', description: "See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design)", scope: 'OFFICE' },
   { code: 'customer.bulk-import', module: 'customer', description: "Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer", scope: 'OFFICE' },
+  { code: 'customer.disability.manage', module: 'customer', description: "Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file", scope: 'OFFICE' },
   { code: 'customer.national-id.reveal', module: 'customer', description: "Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read)", scope: 'OFFICE' },
   { code: 'communication.send', module: 'customer-service', description: "Send a logged customer communication (channel/consent-checked)", scope: 'OFFICE' },
   { code: 'complaint.close', module: 'customer-service', description: "Close a complaint (mandatory supervisor sign-off)", scope: 'OFFICE' },

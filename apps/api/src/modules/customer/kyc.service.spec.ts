@@ -30,6 +30,24 @@ function makeUser(overrides?: Partial<AuthenticatedUser>): AuthenticatedUser {
   });
 }
 
+/** Everything a person's file holds when nothing is missing (module 3) — so the tests below are about
+ * the decision, and one test takes a field away to be about the refusal. */
+const COMPLETE_FILE = {
+  customerType: 'INDIVIDUAL',
+  nationality: 'JO',
+  dateOfBirth: new Date('1990-01-01'),
+  nationalIdEnc: 'enc',
+  passportNumberEnc: null,
+  placeOfBirth: 'عمّان',
+  currentAddress: 'عمّان',
+  permanentAddress: 'إربد',
+  relationshipPurpose: 'تأمين مركبته',
+  country: 'JO',
+  contactPhoneEnc: 'enc',
+  contactEmailEnc: 'enc',
+  seniorManagementNames: [],
+};
+
 function makeDeps() {
   const findById = vi.fn();
   const findLatestByCustomerId = vi.fn().mockResolvedValue(null);
@@ -60,8 +78,10 @@ function makeDeps() {
   } as unknown as KycRecordRepository;
 
   const findCustomerById = vi.fn();
+  const findUbosByCustomerId = vi.fn().mockResolvedValue([]);
   const customers = {
     findById: findCustomerById,
+    findUbosByCustomerId,
   } as unknown as CustomerRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
@@ -128,6 +148,7 @@ function makeDeps() {
       findMany,
       countMany,
       findCustomerById,
+      findUbosByCustomerId,
       record,
       transition,
       run,
@@ -236,6 +257,30 @@ describe('KycService', () => {
       ];
       expect(call.data?.submittedAt).toBeInstanceOf(Date);
       expect(result.status).toBe('SUBMITTED');
+    });
+
+    it('lets the responsible employee submit a file somebody else opened, and makes them its maker', async () => {
+      // An imported customer's file is opened by whoever brought the Excel file in.
+      const { service, mocks } = makeDeps();
+      mocks.findById.mockResolvedValue({
+        id: 'kyc-1',
+        customerId: 'cus-1',
+        createdByUserId: 'importer-1',
+        status: 'DRAFT',
+      });
+      mocks.findCustomerById.mockResolvedValue({
+        id: 'cus-1',
+        customerType: 'CORPORATE',
+        ownerUserId: 'sales-1',
+      });
+
+      await service.submit('kyc-1', 'sales-1');
+
+      const [[call]] = mocks.transition.mock.calls as [
+        [{ data?: { createdByUserId?: string } }],
+      ];
+      // Left on the importer, the approval would be compared with a person who prepared nothing.
+      expect(call.data?.createdByUserId).toBe('sales-1');
     });
   });
 
@@ -422,7 +467,10 @@ describe('KycService', () => {
       mocks.findRiskRatingByKycRecordId.mockResolvedValue({
         level: 'STANDARD',
       });
-      mocks.findCustomerById.mockResolvedValue({ status: 'PENDING_KYC' });
+      mocks.findCustomerById.mockResolvedValue({
+        ...COMPLETE_FILE,
+        status: 'PENDING_KYC',
+      });
 
       await service.decide('kyc-1', 'APPROVED', undefined, 'compliance-1');
 
@@ -460,7 +508,10 @@ describe('KycService', () => {
       mocks.findRiskRatingByKycRecordId.mockResolvedValue({
         level: 'STANDARD',
       });
-      mocks.findCustomerById.mockResolvedValue({ status: 'ACTIVE' });
+      mocks.findCustomerById.mockResolvedValue({
+        ...COMPLETE_FILE,
+        status: 'ACTIVE',
+      });
 
       await service.decide('kyc-2', 'APPROVED', undefined, 'compliance-1');
 
@@ -528,6 +579,38 @@ describe('KycService', () => {
       expect(mocks.transition).not.toHaveBeenCalled();
     });
 
+    it('refuses to APPROVE a file that lacks something, names it, and moves nothing — and still lets it be REJECTED', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findById.mockResolvedValue({
+        id: 'kyc-1',
+        createdByUserId: 'sales-1',
+        status: 'SCREENING',
+        isEdd: false,
+        customerId: 'cust-1',
+      });
+      mocks.findCustomerById.mockResolvedValue({
+        ...COMPLETE_FILE,
+        placeOfBirth: null,
+        relationshipPurpose: '',
+        status: 'PENDING_KYC',
+      });
+
+      const refused = await service
+        .decide('kyc-1', 'APPROVED', undefined, 'compliance-1')
+        .then(
+          () => null,
+          (err: UnprocessableEntityException) => err.getResponse(),
+        );
+      expect(refused).toMatchObject({
+        code: 'KYC_FILE_INCOMPLETE',
+        params: { missing: 'placeOfBirth\nrelationshipPurpose' },
+      });
+      expect(mocks.transition).not.toHaveBeenCalled();
+
+      await service.decide('kyc-1', 'REJECTED', 'incomplete', 'compliance-1');
+      expect(mocks.transition).toHaveBeenCalled();
+    });
+
     it('resumes a file left in COMPLIANCE_REVIEW by an interrupted earlier decide() — one transition, straight to the decision', async () => {
       const { service, mocks } = makeDeps();
       mocks.findById.mockResolvedValue({
@@ -540,7 +623,10 @@ describe('KycService', () => {
       mocks.findRiskRatingByKycRecordId.mockResolvedValue({
         level: 'STANDARD',
       });
-      mocks.findCustomerById.mockResolvedValue({ status: 'PENDING_KYC' });
+      mocks.findCustomerById.mockResolvedValue({
+        ...COMPLETE_FILE,
+        status: 'PENDING_KYC',
+      });
 
       await service.decide('kyc-1', 'APPROVED', undefined, 'compliance-1');
 
@@ -565,7 +651,10 @@ describe('KycService', () => {
       mocks.findRiskRatingByKycRecordId.mockResolvedValue({
         level: 'STANDARD',
       });
-      mocks.findCustomerById.mockResolvedValue({ status: 'PENDING_KYC' });
+      mocks.findCustomerById.mockResolvedValue({
+        ...COMPLETE_FILE,
+        status: 'PENDING_KYC',
+      });
 
       await service.decide('kyc-1', 'APPROVED', undefined, 'compliance-1');
 
@@ -604,7 +693,10 @@ describe('KycService', () => {
         customerId: 'cust-1',
         nextReviewDueAt: new Date('2027-01-01'),
       });
-      mocks.findCustomerById.mockResolvedValue({ status: 'ACTIVE' });
+      mocks.findCustomerById.mockResolvedValue({
+        ...COMPLETE_FILE,
+        status: 'ACTIVE',
+      });
 
       await expect(
         service.decide('kyc-1', 'APPROVED', undefined, 'compliance-1'),
@@ -628,8 +720,8 @@ describe('KycService', () => {
       // transition then loses the race and throws; the re-check read sees
       // ACTIVE, so decide() swallows it instead of surfacing a 409.
       mocks.findCustomerById
-        .mockResolvedValueOnce({ status: 'PENDING_KYC' })
-        .mockResolvedValue({ status: 'ACTIVE' });
+        .mockResolvedValueOnce({ ...COMPLETE_FILE, status: 'PENDING_KYC' })
+        .mockResolvedValue({ ...COMPLETE_FILE, status: 'ACTIVE' });
       mocks.transition.mockImplementation(
         (params: {
           entityType: string;

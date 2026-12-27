@@ -62,7 +62,6 @@ REAL_WORLD = ("national",)
 
 DECLARED_POLYMORPHIC = {
     "atWorkflowEntityIdLabel",
-    "atDocumentIdLabel",
     "atEntityIdLabel",
 }
 

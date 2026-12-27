@@ -20,13 +20,12 @@ import { PrismaService } from '../prisma/prisma.service';
  * customer whose nationality it is. This is the identical shape `insurance-line-names.ts` arrived
  * at when `GET /insurance-lines` turned out not to admit `policy.read`.
  *
- * ## ⚠️ AND THE TABLE HOLDS ONE ROW, MEASURED — SO MOST CODES HAVE NO ARABIC NAME
+ * ## THE TABLE CARRIES 249 COUNTRIES, AND A WRITE IS CHECKED AGAINST IT
  *
- * Dev, 2026-11-25: `Country` holds exactly **one** row, `JO` / Jordan / «الأردن». `nationality`
- * is a free two-letter code typed into a text input (`CustomerOnboardingWizard`), with no picker
- * and no FK, so any other code resolves to `null` — which the screen renders as the code it
- * stored. ⛔ That is an EMPTY CELL and not a cue to invent a name: translating a country is the
- * provider's row to add, not this file's.
+ * It held one row on 2026-11-25 and this paragraph said so; the seed fills it from ISO 3166-1 now.
+ * Since module 3 a nationality or a country is chosen from the list by its Arabic name and the api
+ * refuses a code the table does not carry (`exists`). A row written before that may still hold any
+ * two letters, and those still resolve to `null` rather than to an invented name.
  *
  * `ReferenceDataService` reads the same table for the registration pickers. This is a SECOND
  * reader of one table and not a second answer to one question: it returns the stored `nameAr`
@@ -57,5 +56,35 @@ export class CountryRepository {
     });
     const ar = row?.nameAr?.trim();
     return ar ? ar : null;
+  }
+
+  /** Every listed code's Arabic name, in one read — for a page of rows. */
+  async namesArForCodes(
+    codes: readonly (string | null)[],
+  ): Promise<Map<string, string>> {
+    const unique = [...new Set(codes.filter((c): c is string => !!c))];
+    if (unique.length === 0) return new Map();
+    const rows = await this.prisma.client.country.findMany({
+      where: { code: { in: unique } },
+      select: { code: true, nameAr: true },
+    });
+    return new Map(
+      rows
+        .filter((r) => r.nameAr.trim() !== '')
+        .map((r) => [r.code, r.nameAr.trim()]),
+    );
+  }
+
+  async exists(code: string): Promise<boolean> {
+    const n = await this.prisma.client.country.count({ where: { code } });
+    return n > 0;
+  }
+
+  /** The pick-list: every country by its Arabic name. */
+  list(): Promise<{ code: string; nameAr: string; nameEn: string }[]> {
+    return this.prisma.client.country.findMany({
+      select: { code: true, nameAr: true, nameEn: true },
+      orderBy: { nameAr: 'asc' },
+    });
   }
 }

@@ -246,3 +246,8 @@ export function formatWholeDay(value: string, language: Language): string {
     timeZone: 'UTC',
   });
 }
+
+/** A stored whole day as the value a date BOX takes. Not a way to show a date: `formatDate` is. */
+export function dateBoxValue(stored: string | null | undefined): string {
+  return stored ? stored.slice(0, 10) : '';
+}

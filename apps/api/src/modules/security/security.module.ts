@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { IdentityDocumentKeyService } from './identity-document-key.service';
 import { KeyRegistryService } from './key-registry.service';
 import { EncryptionService } from './encryption.service';
 import { SensitiveFieldRevealService } from './sensitive-field-reveal.service';
@@ -13,9 +14,15 @@ import { EncryptionKeysController } from './controllers/encryption-keys.controll
   controllers: [EncryptionKeysController],
   providers: [
     KeyRegistryService,
+    IdentityDocumentKeyService,
     EncryptionService,
     SensitiveFieldRevealService,
   ],
-  exports: [EncryptionService, KeyRegistryService, SensitiveFieldRevealService],
+  exports: [
+    EncryptionService,
+    IdentityDocumentKeyService,
+    KeyRegistryService,
+    SensitiveFieldRevealService,
+  ],
 })
 export class SecurityModule {}

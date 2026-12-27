@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { OPEN_REFUSED_ROW } from './legacy-import-batch.repository';
 import { classifyTimer } from '../modules/sla-dashboard/sla-dashboard.config';
 
 /**
@@ -182,6 +183,14 @@ export class NotificationRepository {
         deemedAcceptanceNotifiedAt: { not: null },
         responses: { none: { kind: 'ACCEPTED' } },
       },
+    });
+  }
+
+  /** Module 3 item 11 — imported FILES with a refused row that still waits for somebody. By file: one
+   * long file would otherwise drown every other thing the bell counts. */
+  countImportsWithRefusedRows(): Promise<number> {
+    return this.prisma.client.legacyImportBatch.count({
+      where: { issues: { some: OPEN_REFUSED_ROW } },
     });
   }
 

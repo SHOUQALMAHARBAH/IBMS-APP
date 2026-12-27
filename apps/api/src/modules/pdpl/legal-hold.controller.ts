@@ -29,6 +29,13 @@ export class LegalHoldController {
     return this.legalHolds.list(query);
   }
 
+  /** The holds in force, for whoever extends a retention period on the strength of one. */
+  @RequirePermissions('legal-hold.manage', 'retention.extend')
+  @Get('choices')
+  choices() {
+    return this.legalHolds.choices();
+  }
+
   @RequirePermissions('legal-hold.manage')
   @Get(':id')
   get(@Param('id') id: string) {

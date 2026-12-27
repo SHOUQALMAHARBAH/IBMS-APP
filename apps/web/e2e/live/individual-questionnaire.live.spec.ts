@@ -1,30 +1,11 @@
 /**
- * 🔴 WALK FINDING L15, AS AN ACT — AN INDIVIDUAL IS NOT READ A COMMERCIAL SURVEY.
+ * MODULE 3 ITEM 0, AS AN ACT — an individual answers their own eight questions (owner decision 214
+ * row 13), on the real screen, and the answers are there when somebody comes back.
  *
- * Her sentence: «an individual gets an individual's questionnaire».
- *
- * All thirteen needs-assessment questions are about a BUSINESS — premises, stock, staff,
- * machinery, a vehicle fleet, goods in transit, group medical and life cover — and before this
- * row an INDIVIDUAL customer was asked every one of them. Whatever they answered then became the
- * input the recommendation is built from.
- *
- * ## ⚠️ WHY THIS ACT GOES THROUGH THE API AND NOT THROUGH THE FORM
- *
- * The intake form reaches the questionnaire only once a risk profile has been chosen, and
- * whether the walk database happens to hold a risk profile on an INDIVIDUAL customer is a fact
- * about the seed rather than about the product. ⛔ An act that asserted «the form refused» would
- * be asserting the seeded data.
- *
- * ⟶ So it asks the real api, through the signed-in reader's own session, for both kinds — and
- *   asserts the pair: a company gets the thirteen, an individual gets a refusal naming its code.
- *   ⛔ It is not `page.route`: nothing is intercepted and nothing is faked.
+ * ⚠️ The act that stood here could only ask the api whether an individual was REFUSED, because the
+ * questions were not written yet. It said it would fail on the day they were.
  */
-
-import {
-  expect,
-  request as playwrightRequest,
-  test,
-} from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   LIVE_API_URL,
@@ -32,6 +13,7 @@ import {
   liveStackReason,
   signInLive,
 } from '../support/live';
+import { expectAbsentWithin } from '../support/anchored';
 
 test.describe('live — an individual is asked their own questions', () => {
   test.beforeEach(async () => {
@@ -39,55 +21,80 @@ test.describe('live — an individual is asked their own questions', () => {
     test.skip(reason !== null, `live stack not available: ${reason}`);
   });
 
-  test('🔴 a company gets the thirteen, and the api refuses to hand them to an individual', async ({
+  const question = (page: Page, id: string) =>
+    page.locator(`[data-question="${id}"]`);
+  const answer = (page: Page, id: string, value: string) =>
+    question(page, id).locator(`[data-answer="${value}"]`);
+
+  test('the eight are asked, a missing one is named, and the answers come back', async ({
     page,
   }) => {
-    await signInLive(page, 'sales');
-
-    /*
-     * ⚠️ NO `riskProfileId` IS THE CORPORATE DEFAULT, and that is deliberate: every caller that
-     * predates this row asks without one, and a required parameter would have 400'd the intake
-     * form the day it shipped.
-     */
-    /*
-     * ⚠️ A REAL `Bearer` TOKEN, for the reason `mfa-reset.live.spec.ts` already records: the
-     * access token lives in the page's MEMORY, so `page.request` arrives unauthenticated and
-     * answers 401 — which says nothing about the route this act is about.
-     */
+    test.setTimeout(120_000);
     const token = await liveAccessToken('sales');
-    const ctx = await playwrightRequest.newContext({
-      baseURL: LIVE_API_URL,
-      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    const api = async (path: string, data: unknown) => {
+      const res = await page.request.post(`${LIVE_API_URL}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data,
+      });
+      expect(res.status(), `${path}: ${await res.text()}`).toBe(201);
+      return ((await res.json()) as { id: string }).id;
+    };
+    const customerId = await api('/customers', {
+      customerType: 'INDIVIDUAL',
+      givenName: 'رنا',
+      familyName: `تجربة ${Date.now()}`,
+      nationalId: '9900112233',
+      contactPhone: '+962790001122',
+      contactEmail: 'rana.trial@example.test',
+      languagePreference: 'AR',
+      dateOfBirth: '1990-01-11',
+      nationality: 'JO',
     });
-    const corporate = await ctx.get('/needs-assessments/questionnaire');
-    expect(
-      corporate.status(),
-      'the questionnaire a company is asked still answers, unchanged',
-    ).toBe(200);
-    const body = (await corporate.json()) as { questions: unknown[] };
-    expect(
-      body.questions.length,
-      'and it is still the whole register',
-    ).toBeGreaterThan(0);
+    await api('/risk-profiles', { customerId, siteLabel: 'المنزل' });
 
-    /*
-     * 🔴 AND EVERY ONE OF THEM DECLARES ITSELF A BUSINESS QUESTION. This is the measurement the
-     * row rests on, taken from the running api rather than from the source: if a question ever
-     * reaches a reader without saying who it is for, this fails before anything else does.
-     */
-    const questions = body.questions as { appliesTo?: string[] }[];
-    expect(
-      questions.every((q) => Array.isArray(q.appliesTo) && q.appliesTo.length > 0),
-      'every question names the kind of customer it is for',
-    ).toBe(true);
-    expect(
-      questions.every((q) => (q.appliesTo ?? []).includes('CORPORATE')),
-      'and all of them are about a business, which is what the finding says',
-    ).toBe(true);
-    expect(
-      questions.some((q) => (q.appliesTo ?? []).includes('INDIVIDUAL')),
-      'no question is yet declared as one an individual may be asked — the owner words those, ' +
-        'and this assertion is what will fail on the day she does',
-    ).toBe(false);
+    await signInLive(page, 'sales');
+    await page.goto(`/needs-assessments/new?customerId=${customerId}`);
+    const profile = page.locator('#rp-select');
+    await expect(profile).toBeVisible();
+    await profile.selectOption({ label: 'المنزل' });
+
+    const form = page.getByTestId('needs-questionnaire');
+    await expect(question(page, 'wantsToInsure')).toContainText(
+      'ما الذي تريد تأمينه؟',
+    );
+    // Not one of the thirteen, and not the two questions nobody has a reason to be asked yet.
+    for (const id of ['employeeCount', 'vehicleTypeAndYear', 'homeOwnership'])
+      await expectAbsentWithin(form, (scope) =>
+        scope.locator(`[data-question="${id}"]`),
+      );
+
+    const save = form.locator('button[type="submit"]');
+    await save.click();
+    await expect(question(page, 'wantsToInsure')).toContainText(
+      'أجب عن هذا السؤال.',
+    );
+
+    await answer(page, 'wantsToInsure', 'vehicle').check();
+    await answer(page, 'wantsToInsure', 'home').check();
+    await answer(page, 'whoIsCovered', 'customer').check();
+    await answer(page, 'whoIsCovered', 'children').check();
+    await question(page, 'vehicleTypeAndYear')
+      .locator('input')
+      .fill('كيا سبورتاج، 2019');
+    await answer(page, 'homeOwnership', 'owned').check();
+    await page.locator('#q-homeApproximateValue').fill('85000');
+    await answer(page, 'hasCurrentInsurance', 'no').check();
+    await answer(page, 'claimedInLastThreeYears', 'no').check();
+    await answer(page, 'travelsRegularly', 'yes').check();
+    await save.click();
+
+    await expect(page).toHaveURL(/\/needs-assessments\/[0-9a-f-]{36}/);
+    await page.reload();
+    const kept = page.getByTestId('assessment-answers');
+    await expect(kept).toContainText('مركبة، منزل');
+    await expect(kept).toContainText('كيا سبورتاج، 2019');
+    await expect(kept).toContainText('ملك');
+    // The budget was left empty, and the page says so rather than showing a zero.
+    await expect(kept).toContainText('لم يُجب');
   });
 });

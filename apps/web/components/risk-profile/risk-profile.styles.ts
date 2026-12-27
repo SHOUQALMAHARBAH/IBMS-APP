@@ -17,7 +17,7 @@ export const summaryGridStyle: CSSProperties = {
 
 export const summaryFigureLabelStyle: CSSProperties = {
   fontSize: '0.8rem',
-  opacity: 0.7,
+  color: 'var(--ink-secondary)',
 };
 
 export const summaryFigureValueStyle: CSSProperties = {
@@ -26,39 +26,8 @@ export const summaryFigureValueStyle: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 };
 
-export const assetTableStyle: CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
-  marginTop: '1rem',
-};
-
-export const assetCellStyle: CSSProperties = {
-  textAlign: 'start',
-  padding: '0.5rem 0.6rem',
-  borderBottom: '1px solid var(--border-subtle)',
-  verticalAlign: 'top',
-};
-
-export const assetFormStyle: CSSProperties = {
+export const assetActionsStyle: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',
-  gap: '0.75rem',
-  alignItems: 'flex-end',
-  marginTop: '1rem',
-  padding: '1rem',
-  border: '1px solid var(--border-default)',
-  borderRadius: '0.5rem',
-};
-
-export const assetFieldStyle: CSSProperties = { flex: '1 1 10rem' };
-
-export const siteCardStyle: CSSProperties = {
-  display: 'block',
-  width: '100%',
-  textAlign: 'start',
-  padding: '1rem',
-  border: '1px solid var(--border-default)',
-  borderRadius: '0.5rem',
-  cursor: 'pointer',
-  marginBottom: '0.75rem',
+  gap: 'var(--space-2)',
 };

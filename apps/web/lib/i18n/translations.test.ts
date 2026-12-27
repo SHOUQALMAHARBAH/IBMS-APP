@@ -10,6 +10,7 @@ import { CUSTOMERS } from './translations/customers';
 import { RFQ } from './translations/rfq';
 import { MODULE6 } from './translations/module6';
 import { MODULE10 } from './translations/module10';
+import { MODULE3 } from './translations/module3';
 import { MODULE13 } from './translations/module13';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
@@ -80,6 +81,7 @@ describe('the merged dictionary', () => {
     'rfq.ts': RFQ,
     'module6.ts': MODULE6,
     'module10.ts': MODULE10,
+    'module3.ts': MODULE3,
     'module13.ts': MODULE13,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
@@ -172,6 +174,9 @@ describe('the merged dictionary', () => {
       // A consent-notice VERSION, shown as a placeholder example on the consent screen. Measured, not
       // guessed: it was the only token the first run of this check flagged, in both languages.
       'privacy-notice-v1.2',
+      // The two names a downloaded import file is saved under.
+      'template.xlsx',
+      'rows.xlsx',
     ]);
 
     const CODES = new Set(PERMISSION_CATALOGUE.map((entry) => entry.code));

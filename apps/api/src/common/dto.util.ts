@@ -18,6 +18,14 @@ export function trimIfString({ value }: TransformFnParams): unknown {
   return typeof value === 'string' ? value.trim() : value;
 }
 
+/** Trims, then treats an empty result as «not sent» — for an optional box a reader may leave blank
+ * or fill with spaces. Use as `@Transform(trimmedOrUndefined)` beside `@IsOptional()`. */
+export function trimmedOrUndefined({ value }: TransformFnParams): unknown {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  return trimmed === '' ? undefined : trimmed;
+}
+
 /** Coerces a query-string flag (`?isMarketing=true`) to a real boolean.
  * `"true"`/`"1"` -> true, `"false"`/`"0"` -> false, `""`/absent -> undefined,
  * anything else passes through untouched so `@IsBoolean()` can 400 it. Pair

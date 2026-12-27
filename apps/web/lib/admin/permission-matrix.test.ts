@@ -246,7 +246,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* ⚠️ 249 → 256 ON 2026-12-24 — module 19's seven codes, scoped INSURANCE_COMPANY. */
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six codes for following a claim, demo offices only. */
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes, demo offices only. */
-    expect(PERMISSION_CATALOGUE.length).toBe(268);
+    /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code, demo offices only. */
+    /* ⚠️ 269 → 270 the same day — correcting a refused import row. */
+    expect(PERMISSION_CATALOGUE.length).toBe(270);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -378,8 +380,11 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 180 → 186 ON 2026-12-25: module 10's six codes for following a claim. Each is one act on
        * a claim (record the decision, tell the customer, reassign, open a medical paper, edit the
        * papers list, record the adjuster) — none a state of a CRUD family.
+       *
+       * 186 → 187 ON 2026-12-27: module 3's `customer.disability.manage`, one code for the whole field.
+       * 187 → 188 the same day: `customer-import.correct`.
        */
-      186,
+      188,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

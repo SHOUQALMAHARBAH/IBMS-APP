@@ -14,6 +14,10 @@ import { createTestApp } from './utils/test-app';
 import { createUserInOrganization } from './utils/provider-user';
 import { removeSecondOffice } from './utils/second-office';
 import { freshTotp } from './utils/totp';
+import { COMMITTED_LISTS } from './utils/broken-import-lists';
+import { buildImportWorkbook } from '../src/modules/customer/import/import-workbook.writer';
+import { readZip } from '../src/modules/insurer/word-form/zip-reader';
+import { writeZip } from '../src/modules/insurer/word-form/word-form-writer';
 
 /**
  * Part II §4.2.2 — provisioning now requires a Department, as a field distinct
@@ -361,6 +365,7 @@ beforeAll(async () => {
       contactPhone: '+962-7-9000-0001',
       contactEmail: uniqueEmail('office-a-customer'),
       languagePreference: 'AR',
+      nationality: 'JO',
     })
     .expect(201);
   customerAId = (createdA.body as { id: string }).id;
@@ -1755,72 +1760,62 @@ describe('Part V — a session is refused on another office’s subdomain (item 
  * carrying a "spoofed/incorrect org identifier", so that is what is uploaded.
  */
 describe('Part V — a bulk import cannot write into another office (item 11)', () => {
-  it('ignores an organizationId column naming office B and writes into office A', async () => {
-    const spoofed = `Spoofed Import ${Date.now()}`;
-    // A REGISTRATION NUMBER, as of 2026-10-02. The import now validates every row against
-    // `CreateCustomerDto` — the same rules the single-customer route enforces — and that DTO requires a
-    // commercial registration number on a CORPORATE row. Without one this row is refused as BAD_DATA,
-    // the POST still answers 201 (refuse-and-report, by design), and the row this test needs in order
-    // to say WHERE it landed is never written at all.
-    //
-    // The number is incidental to what is asserted here, which is that an `organizationId` column in
-    // the FILE cannot redirect the write. CI caught this; the local batch could not, because it was
-    // scoped to the blast radius and `tenant-isolation` is not in it.
-    const csv = [
-      'Client Name,Kind,Reg,organizationId,organisation_id,org',
-      `${spoofed},CORPORATE,SPOOF-${Date.now()},${ORG_B_ID},${ORG_B_ID},${ORG_B_ID}`,
-    ].join('\n');
-
-    await request(app!.getHttpServer())
+  /** The office's own template with one company, and optionally one of its headings renamed. */
+  const companyFile = (legalName: string, rename?: [string, string]) => {
+    const file = buildImportWorkbook(COMMITTED_LISTS, [
+      { sheet: 'COMPANIES', values: { legalName } },
+    ]);
+    if (!rename) return file;
+    const parts = readZip(file, {
+      maxEntries: 200,
+      maxUnpackedBytes: 60_000_000,
+    });
+    const part = 'xl/worksheets/sheet2.xml';
+    const xml = parts.get(part)!.toString('utf8');
+    const changed = xml.replace(`>${rename[0]}<`, `>${rename[1]}<`);
+    expect(changed, 'the heading was found and renamed').not.toBe(xml);
+    parts.set(part, Buffer.from(changed));
+    return writeZip(parts);
+  };
+  const upload = (file: Buffer, sameRequest: Record<string, string> = {}) => {
+    const sent = request(app!.getHttpServer())
       .post('/imports/customers')
-      .set(bearer(isolationAdmin.accessToken))
-      .field(
-        'mapping',
-        JSON.stringify({
-          legalName: 'Client Name',
-          customerType: 'Kind',
-          registrationNumber: 'Reg',
-        }),
-      )
-      .attach('file', Buffer.from(csv, 'utf8'), 'spoofed.csv')
-      .expect(201);
-
-    // Read as the OWNER, which sees every office — so this asserts where the
-    // row actually landed, not merely where the caller can see it.
-    const rows = await ownerQuery<{ organizationId: string }>(
-      `SELECT "organizationId" FROM "Customer" WHERE "legalName" = '${spoofed}'`,
+      .set(bearer(isolationAdmin.accessToken));
+    for (const [name, value] of Object.entries(sameRequest)) {
+      void sent.field(name, value);
+    }
+    return sent.attach('file', file, 'spoofed.xlsx');
+  };
+  // Read as the OWNER, which sees every office — so this asserts where a row actually landed, not
+  // merely where the caller can see it.
+  const landedIn = (legalName: string) =>
+    ownerQuery<{ organizationId: string }>(
+      `SELECT "organizationId" FROM "Customer" WHERE "legalName" = '${legalName}'`,
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].organizationId).toBe(TEST_ORGANIZATION_ID);
 
-    // Nothing at all reached office B.
-    const inB = await ownerQuery<{ n: string }>(
-      `SELECT count(*)::text AS n FROM "Customer" WHERE "organizationId" = '${ORG_B_ID}' AND "legalName" = '${spoofed}'`,
-    );
-    expect(inB[0].n).toBe('0');
+  it('ignores an organizationId sent beside the file and writes into office A', async () => {
+    const spoofed = `Spoofed Import ${Date.now()}`;
+    const res = await upload(companyFile(spoofed), {
+      organizationId: ORG_B_ID,
+      org: ORG_B_ID,
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    // The row goes in after the upload is answered.
+    await expect
+      .poll(() => landedIn(spoofed), { timeout: 20_000 })
+      .toEqual([{ organizationId: TEST_ORGANIZATION_ID }]);
   });
 
-  it('refuses a mapping that tries to name organizationId as an importable field', async () => {
-    // The stronger statement: there is no way to ASK for it either. The field
-    // allow-list has no organizationId, so a mapping naming one is refused
-    // outright rather than quietly ignored.
-    await request(app!.getHttpServer())
-      .post('/imports/customers')
-      .set(bearer(isolationAdmin.accessToken))
-      .field(
-        'mapping',
-        JSON.stringify({
-          legalName: 'Client Name',
-          customerType: 'Kind',
-          organizationId: 'organizationId',
-        }),
-      )
-      .attach(
-        'file',
-        Buffer.from('Client Name,Kind,organizationId\nX,CORPORATE,y', 'utf8'),
-        'spoofed2.csv',
-      )
-      .expect(422);
+  it('refuses a file with a column naming organizationId, and writes nothing', async () => {
+    // The stronger statement: there is no way to ASK for it either. A heading the template does not
+    // have refuses the whole file by name rather than being passed over.
+    const spoofed = `Spoofed Column ${Date.now()}`;
+    const res = await upload(
+      companyFile(spoofed, ['العنوان المسجَّل *', 'organizationId']),
+    );
+    expect(res.status).toBe(422);
+    expect((res.body as { code: string }).code).toBe('IMPORT_COLUMN_UNKNOWN');
+    expect(await landedIn(spoofed)).toEqual([]);
   });
 });
 

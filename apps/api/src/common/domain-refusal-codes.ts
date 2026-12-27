@@ -61,18 +61,6 @@ export const DOMAIN_REFUSAL_CODES = [
   'PASSWORD_PREVIOUSLY_USED',
 
   // ─────────────────────────────────────────────────────────────────────────────────────────────
-  // LEGACY IMPORT — her second named family. Eight refusals, and every one is a fact about the
-  // FILE the broker just uploaded, which is why not one of them can share a sentence.
-  // ─────────────────────────────────────────────────────────────────────────────────────────────
-  'IMPORT_MAPPING_MISSING_COLUMN',
-  'IMPORT_MAPPING_COLUMN_NOT_IN_FILE',
-  'IMPORT_FILE_HAS_NO_DATA_ROWS',
-  'IMPORT_FILE_TOO_MANY_ROWS',
-  'IMPORT_FILE_TOO_LARGE',
-  'IMPORT_MAPPING_VALUE_EMPTY',
-  'IMPORT_MAPPING_NOT_AN_OBJECT',
-
-  // ─────────────────────────────────────────────────────────────────────────────────────────────
   // SANCTIONS SCREENING — her third named family.
   // ─────────────────────────────────────────────────────────────────────────────────────────────
   /** The local watchlist cache is empty, so nothing has been checked against anything. */
@@ -115,7 +103,6 @@ export const DOMAIN_REFUSAL_CODES = [
   /** A figure is outside its bound. Takes the figure and the bound. */
   'VALUE_OUT_OF_RANGE',
   /** The thing named is not one of this office's own. Takes what kind. */
-  'NEEDS_ASSESSMENT_NO_QUESTIONS_FOR_CUSTOMER_KIND',
   'NOT_ONE_OF_YOURS',
   /** A second person is required — decision 172 #27's territory. */
   'SECOND_PERSON_REQUIRED',
@@ -463,6 +450,43 @@ export const DOMAIN_REFUSAL_CODES = [
   'CUSTOMER_CORRECTION_CHANGES_NOTHING',
   'CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY',
   'CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT',
+  'POLICY_IMPORTED_FILE_INCOMPLETE',
+  'IMPORT_FILE_NOT_ATTACHED',
+  'IMPORT_FILE_TOO_LARGE',
+  'IMPORT_FILE_TOO_MANY_ROWS',
+  'IMPORT_FILE_HAS_NO_DATA_ROWS',
+  'IMPORT_NOT_EXCEL',
+  'IMPORT_HAS_MACROS',
+  'IMPORT_HAS_EXTERNAL_CONTENT',
+  'IMPORT_HAS_FORMULA',
+  'IMPORT_SHEET_MISSING',
+  'IMPORT_SHEET_UNKNOWN',
+  'IMPORT_COLUMN_MISSING',
+  'IMPORT_COLUMN_UNKNOWN',
+  'IMPORT_NO_REFUSED_ROWS_LEFT',
+  'IMPORT_ROW_ALREADY_DECIDED',
+  'IMPORT_CORRECTION_NEEDS_CUSTOMER_PERMISSION',
+  'DISABILITY_DURATION_MISSING',
+  'DISABILITY_NOT_RECORDED',
+  'DISABILITY_REPORT_ALREADY_SEEN',
+  'DISABILITY_REPORT_NOT_ASKED_AGAIN',
+  'MEDICAL_REPORT_TOO_LARGE',
+  'MEDICAL_REPORT_NOT_PDF_OR_IMAGE',
+  'ANSWER_NOT_ONE_OF_THE_OPTIONS',
+  'ANSWER_TEXT_TOO_LONG',
+  'ANSWER_DATE_NOT_READABLE',
+  'ANSWER_AMOUNT_NOT_READABLE',
+  'COUNTRY_NOT_KNOWN',
+  'LEGAL_FORM_NOT_KNOWN',
+  'CUSTOMER_REGISTRATION_DATE_IN_FUTURE',
+  'CUSTOMER_PASSPORT_ALREADY_RECORDED',
+  'UBO_PASSPORT_ALREADY_RECORDED',
+  'CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED',
+  'CUSTOMER_IDENTIFIER_ALREADY_RECORDED',
+  'CUSTOMER_FIELD_NOT_FOR_THIS_KIND',
+  'CUSTOMER_FILE_NOTHING_TO_SAVE',
+  'CUSTOMER_FILE_CHANGED_MEANWHILE',
+  'KYC_FILE_INCOMPLETE',
   'CUSTOMER_UBO_IS_CORPORATE_ONLY',
   'DATA_SHARING_ALREADY_DECIDED',
   'DATE_IS_NOT_A_DAY',
@@ -582,8 +606,6 @@ export const DOMAIN_REFUSAL_CODES = [
   'WORD_FORM_HAS_EMBEDDED_OBJECT',
   'WORD_FORM_HAS_ACTIVE_FIELD',
   'HOLD_SUBJECT_AT_MOST_ONE',
-  'IMPORT_FILE_IS_EMPTY',
-  'IMPORT_FILE_NOT_ATTACHED',
   'INCIDENT_COSIGN_ONLY_FOR_MATERIAL',
   'INCIDENT_HAS_NO_CLASSIFIER',
   'INCIDENT_NEEDS_CLASSIFICATION',

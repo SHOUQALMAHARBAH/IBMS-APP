@@ -13,6 +13,7 @@ import {
   type CustomerStatus,
   type CustomerType,
   type Document,
+  type KycStatus,
   type UltimateBeneficialOwner,
 } from '@ibms/db';
 import {
@@ -50,6 +51,12 @@ import type { CreateUboDto } from './dto/create-ubo.dto';
 import type { CreateCustomerDocumentDto } from './dto/create-customer-document.dto';
 import type { RevealFieldDto } from './dto/reveal-field.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { IdentityDocumentKeyService } from '../security/identity-document-key.service';
+import {
+  incompleteFileWhere,
+  missingFileFields,
+  type MissingFileField,
+} from './customer-completeness.config';
 
 /** Part 10.2 — revealing a national ID is a separate decision from being able to
  *  open the customer's file, and only this field is behind it. See
@@ -106,9 +113,23 @@ export interface CustomerSearchResultView {
  * byte what it was before multi-tenancy, which is what Phase 1 requires. */
 export interface MaskedCustomer extends Omit<
   Customer,
-  'organizationId' | 'nationalIdEnc' | 'contactPhoneEnc' | 'contactEmailEnc'
+  | 'organizationId'
+  | 'nationalIdEnc'
+  | 'passportNumberEnc'
+  | 'passportNumberKey'
+  | 'contactPhoneEnc'
+  | 'contactEmailEnc'
+  | 'capitalAmount'
 > {
   nationalId: string | null;
+  passportNumber: string | null;
+  /** Money crosses the wire as a string, three places. */
+  capitalAmount: string | null;
+  countryNameAr: string | null;
+  legalFormNameAr: string | null;
+  /** Module 3 — what this file still lacks before KYC approval, as field names. The same list the
+   * approval refuses on (`customer-completeness.config.ts`). Empty means complete. */
+  missingFields: MissingFileField[];
   contactPhone: string | null;
   contactEmail: string | null;
   /**
@@ -135,6 +156,16 @@ export interface MaskedCustomer extends Omit<
    */
   hasOnboardingConsent: boolean;
 }
+
+/** An owner as every route returns one: both identity numbers masked, no ciphertext, no fingerprint. */
+export type MaskedUbo = Omit<
+  UltimateBeneficialOwner,
+  'nationalIdEnc' | 'passportNumberEnc' | 'passportNumberKey'
+> & {
+  nationalId: string | null;
+  passportNumber: string | null;
+  nationalityNameAr: string | null;
+};
 
 /** Process 3-4 (Customer Acquisition/Onboarding, Domain A). Every Customer
  * is owned by the Sales/Relationship Officer who created it, same ownership
@@ -174,9 +205,69 @@ export class CustomerService {
     /** Contents §ج row ٢٠ — the nationality's Arabic country name, which the screen cannot
      *  resolve for itself: `GET /reference-data` is gated on `provider.office.register`. */
     private readonly countries: CountryRepository,
+    /** Module 3 — the passport's keyed fingerprint. */
+    private readonly documentKeys: IdentityDocumentKeyService,
   ) {}
 
-  /** Decrypts and masks the three `-- ENCRYPT` fields for API responses —
+  /**
+   * A passport number as it is stored: the ciphertext and the fingerprint, together or not at all.
+   */
+  async sealPassport(
+    passportNumber: string | undefined,
+    context: { userId: string; entityType: string; entityId: string },
+  ): Promise<{ passportNumberEnc?: string; passportNumberKey?: string }> {
+    if (!passportNumber) return {};
+    return {
+      passportNumberEnc: await this.encryption.encrypt('pii', passportNumber, {
+        ...context,
+        field: 'passportNumberEnc',
+      }),
+      passportNumberKey: this.documentKeys.forStorage(passportNumber),
+    };
+  }
+
+  /** The nationality and the country are chosen from the countries table; a code it does not carry
+   * would print as two letters on every screen. */
+  async assertCountriesKnown(
+    ...codes: (string | null | undefined)[]
+  ): Promise<void> {
+    for (const code of codes) {
+      if (code && !(await this.countries.exists(code))) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'COUNTRY_NOT_KNOWN',
+            `Country code ${code} is not in the countries table.`,
+          ),
+        );
+      }
+    }
+  }
+
+  /** The same passport of the same nationality is the same person (module 3 item 2). The unique index
+   * is the invariant; this is what lets the refusal name who already holds it. */
+  async assertPassportFree(
+    passportNumber: string | undefined,
+    nationality: string | null | undefined,
+    exceptCustomerId?: string,
+  ): Promise<void> {
+    if (!passportNumber || !nationality) return;
+    const holder = await this.customers.findByPassport({
+      nationality,
+      passportKeys: this.documentKeys.forLookup(passportNumber),
+      exceptCustomerId,
+    });
+    if (holder) {
+      throw new ConflictException(
+        refusal(
+          'CUSTOMER_PASSPORT_ALREADY_RECORDED',
+          `This passport is already recorded on another customer (${holder.id}).`,
+          { name: holder.legalName },
+        ),
+      );
+    }
+  }
+
+  /** Decrypts and masks the four `-- ENCRYPT` fields for API responses —
    * the ONE place that builds a `MaskedCustomer`, called by both create()
    * and get() so a raw ciphertext value can never round-trip out of either
    * response by omission (see the code-review finding this fixed: create()
@@ -199,6 +290,7 @@ export class CustomerService {
       'Customer',
       {
         nationalIdEnc: customer.nationalIdEnc,
+        passportNumberEnc: customer.passportNumberEnc,
         contactPhoneEnc: customer.contactPhoneEnc,
         contactEmailEnc: customer.contactEmailEnc,
       },
@@ -238,8 +330,32 @@ export class CustomerService {
       ownerUserId: customer.ownerUserId,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
+      placeOfBirth: customer.placeOfBirth,
+      currentAddress: customer.currentAddress,
+      permanentAddress: customer.permanentAddress,
+      relationshipPurpose: customer.relationshipPurpose,
+      country: customer.country,
+      countryNameAr: await this.countries.nameArForCode(customer.country),
+      legalFormCode: customer.legalFormCode,
+      legalFormNameAr: customer.legalFormCode
+        ? ((await this.customers.findLegalForm(customer.legalFormCode))
+            ?.nameAr ?? null)
+        : null,
+      capitalAmount: customer.capitalAmount?.toFixed(3) ?? null,
+      registrationDate: customer.registrationDate,
+      establishmentNationalNumber: customer.establishmentNationalNumber,
+      seniorManagementNames: customer.seniorManagementNames,
+      missingFields: missingFileFields(
+        customer,
+        customer.customerType === 'CORPORATE'
+          ? await this.customers.findUbosByCustomerId(customer.id)
+          : [],
+      ),
       nationalId: decrypted.nationalIdEnc
         ? this.reveal.mask(decrypted.nationalIdEnc)
+        : null,
+      passportNumber: decrypted.passportNumberEnc
+        ? this.reveal.mask(decrypted.passportNumberEnc)
         : null,
       contactPhone: decrypted.contactPhoneEnc
         ? this.reveal.mask(decrypted.contactPhoneEnc)
@@ -365,12 +481,27 @@ export class CustomerService {
       );
       if (collision) {
         throw new ConflictException(
-          `A company with commercial registration number ${dto.registrationNumber} is already recorded in this office: ${collision.legalName}. Open that customer rather than creating a second record — a registration number identifies exactly one company.`,
+          refusal(
+            'CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED',
+            `A company with commercial registration number ${dto.registrationNumber} is already recorded in this office: ${collision.legalName}. Open that customer rather than creating a second record — a registration number identifies exactly one company.`,
+            { name: collision.legalName },
+          ),
         );
       }
     }
 
+    await this.assertCountriesKnown(dto.nationality, dto.country);
+    if (isIndividual) {
+      await this.assertPassportFree(dto.passportNumber, dto.nationality);
+    } else {
+      await this.assertCompanyFields(dto);
+    }
+
     const id = randomUUID();
+    const sealedPassport = await this.sealPassport(
+      isIndividual ? dto.passportNumber : undefined,
+      { userId: actorUserId, entityType: 'Customer', entityId: id },
+    );
     const encrypted = await encryptEntityFields(
       this.encryption,
       'Customer',
@@ -394,12 +525,31 @@ export class CustomerService {
         grandfatherName: isIndividual ? dto.grandfatherName : undefined,
         familyName: isIndividual ? dto.familyName : undefined,
         registrationNumber: isIndividual ? undefined : dto.registrationNumber,
-        // Part B §11 — screening discriminators. INDIVIDUAL only: a company
-        // has no date of birth or nationality of its own; those belong to the
-        // natural persons behind it, which is what the UBO records carry.
+        // Part B §11 — screening discriminators. A company has no date of
+        // birth of its own; its NATIONALITY is recorded since module 3.
         dateOfBirth: isIndividual ? parseDateOnly(dto.dateOfBirth) : undefined,
-        nationality: isIndividual ? dto.nationality : undefined,
+        nationality: dto.nationality,
         nationalIdEnc: encrypted.nationalIdEnc,
+        ...sealedPassport,
+        placeOfBirth: isIndividual ? dto.placeOfBirth : undefined,
+        currentAddress: isIndividual ? dto.currentAddress : undefined,
+        permanentAddress: isIndividual ? dto.permanentAddress : undefined,
+        relationshipPurpose: dto.relationshipPurpose,
+        country: dto.country,
+        legalFormCode: isIndividual ? undefined : dto.legalFormCode,
+        capitalAmount:
+          isIndividual || dto.capitalAmount === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.capitalAmount),
+        registrationDate: isIndividual
+          ? undefined
+          : parseDateOnly(dto.registrationDate),
+        establishmentNationalNumber: isIndividual
+          ? undefined
+          : dto.establishmentNationalNumber,
+        seniorManagementNames: isIndividual
+          ? undefined
+          : cleanNames(dto.seniorManagementNames),
         taxRegistrationNumber: dto.taxRegistrationNumber,
         registeredAddress: isIndividual ? undefined : dto.registeredAddress,
         natureOfBusiness: isIndividual ? undefined : dto.natureOfBusiness,
@@ -483,6 +633,36 @@ export class CustomerService {
     }
 
     return this.toMasked(customer, actorUserId);
+  }
+
+  /** A company's list-backed and dated fields. */
+  async assertCompanyFields(input: {
+    legalFormCode?: string | null;
+    registrationDate?: string | null;
+  }): Promise<void> {
+    if (
+      input.legalFormCode &&
+      !(await this.customers.findLegalForm(input.legalFormCode))
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEGAL_FORM_NOT_KNOWN',
+          `Legal form ${input.legalFormCode} is not in the legal forms table.`,
+        ),
+      );
+    }
+    // The database compares against ITS day (UTC), so this does too.
+    if (
+      input.registrationDate &&
+      input.registrationDate > new Date().toISOString().slice(0, 10)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_REGISTRATION_DATE_IN_FUTURE',
+          'registrationDate cannot be in the future.',
+        ),
+      );
+    }
   }
 
   /**
@@ -594,9 +774,26 @@ export class CustomerService {
         // the pre-multi-tenancy row shape exactly.
         | 'organizationId'
         | 'nationalIdEnc'
+        | 'passportNumberEnc'
+        | 'passportNumberKey'
         | 'contactPhoneEnc'
         | 'contactEmailEnc'
-      >
+        // The file's own details: read on the file, never on a page of customers.
+        | 'placeOfBirth'
+        | 'currentAddress'
+        | 'permanentAddress'
+        | 'relationshipPurpose'
+        | 'legalFormCode'
+        | 'capitalAmount'
+        | 'registrationDate'
+        | 'establishmentNationalNumber'
+        | 'seniorManagementNames'
+      > & {
+        nationalityNameAr: string | null;
+        countryNameAr: string | null;
+        kycStatus: KycStatus | null;
+        isFileIncomplete: boolean;
+      }
     >
   > {
     const canViewAllOwners = canReadAllCustomerOwners(actor);
@@ -609,6 +806,19 @@ export class CustomerService {
       id: query.search
         ? await this.customers.searchIds(query.search)
         : undefined,
+      // Owner decision 232/3 — five more, every one answered by the DATABASE so it survives paging.
+      customerType: query.customerType,
+      nationality: query.nationality,
+      country: query.country,
+      kycStatus: query.kycStatus,
+      // `false` is an answer too — the complete files — and NOT is safe over the nullable columns: a
+      // null in any of them is itself one of the missing things.
+      incomplete:
+        query.incomplete === undefined
+          ? undefined
+          : query.incomplete
+            ? incompleteFileWhere()
+            : { NOT: incompleteFileWhere() },
     };
     // One window, used by both queries below: a page read and a count that
     // disagreed about the filter would render "51 of 12".
@@ -632,6 +842,13 @@ export class CustomerService {
     const ownerNames = await this.users.displayNamesForUserIds(
       customers.map((c) => c.ownerUserId),
     );
+    // One read each for the whole page, never one per row.
+    const [kycStates, countryNames] = await Promise.all([
+      this.customers.latestKycStatusFor(customers.map((c) => c.id)),
+      this.countries.namesArForCodes(
+        customers.flatMap((c) => [c.nationality, c.country]),
+      ),
+    ]);
     // Explicit allow-list, not destructure-and-strip — same reasoning as
     // toMasked() above: what's returned is spelled out, not inferred from
     // what was removed.
@@ -672,13 +889,19 @@ export class CustomerService {
        * deactivated while the customers they signed up keep their `ownerUserId`.
        */
       ownerName: ownerNames.get(customer.ownerUserId) ?? null,
+      nationalityNameAr: countryNames.get(customer.nationality ?? '') ?? null,
+      country: customer.country,
+      countryNameAr: countryNames.get(customer.country ?? '') ?? null,
+      kycStatus: kycStates.get(customer.id) ?? null,
+      isFileIncomplete: missingFileFields(customer, customer.ubos).length > 0,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     }));
     return { items, total, page: window.page, pageSize: window.pageSize };
   }
 
-  private async findOwnedOrVisible(
+  /** The customer, or a 404 that does not say whether it exists. Shared with the file's own service. */
+  async findOwnedOrVisible(
     id: string,
     actor: AuthenticatedUser,
   ): Promise<Customer> {
@@ -728,19 +951,20 @@ export class CustomerService {
     actor: AuthenticatedUser,
   ): Promise<{ field: string; value: string }> {
     if (
-      dto.field === 'nationalId' &&
+      (dto.field === 'nationalId' || dto.field === 'passportNumber') &&
       !actor.permissions.has(CUSTOMER_NATIONAL_ID_REVEAL)
     ) {
       throw new ForbiddenException(
         refusal(
           'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
-          'Revealing a national ID requires the customer.national-id.reveal permission.',
+          'Revealing a national ID or a passport number requires the customer.national-id.reveal permission.',
         ),
       );
     }
     const customer = await this.findOwnedOrVisible(id, actor);
     const fieldMap: Record<typeof dto.field, string | null> = {
       nationalId: customer.nationalIdEnc,
+      passportNumber: customer.passportNumberEnc,
       contactPhone: customer.contactPhoneEnc,
       contactEmail: customer.contactEmailEnc,
     };
@@ -770,17 +994,27 @@ export class CustomerService {
    * cross-customer bulk-decrypt list()'s own comment warns against — this
    * is the "single-record profile" case, just with a nested collection
    * instead of scalar fields. */
-  private async toMaskedUbo(
+  async toMaskedUbo(
     ubo: UltimateBeneficialOwner,
     actorUserId: string,
-  ): Promise<
-    Omit<UltimateBeneficialOwner, 'nationalIdEnc'> & {
-      nationalId: string | null;
-    }
-  > {
-    const { nationalIdEnc, ...rest } = ubo;
+  ): Promise<MaskedUbo> {
+    // The fingerprint is dropped with the ciphertexts: it never leaves the api.
+    const { nationalIdEnc, passportNumberEnc, passportNumberKey, ...rest } =
+      ubo;
+    void passportNumberKey;
     return {
       ...rest,
+      nationalityNameAr: await this.countries.nameArForCode(ubo.nationality),
+      passportNumber: passportNumberEnc
+        ? this.reveal.mask(
+            await this.encryption.decrypt('pii', passportNumberEnc, {
+              userId: actorUserId,
+              entityType: 'UltimateBeneficialOwner',
+              entityId: ubo.id,
+              field: 'passportNumberEnc',
+            }),
+          )
+        : null,
       nationalId: nationalIdEnc
         ? this.reveal.mask(
             await this.encryption.decrypt('pii', nationalIdEnc, {
@@ -1009,14 +1243,16 @@ export class CustomerService {
   ): Promise<MaskedCustomer & { rescreened: boolean }> {
     const customer = await this.findOwnedOrVisible(customerId, actor);
 
-    // INDIVIDUAL only, mirroring the create path and `buildScreeningSubjects`: a company has no date of
-    // birth or nationality of its own — those belong to the natural persons behind it, which is what the
-    // UBO records carry. Accepting them on a corporate customer would write two columns nothing screens.
-    if (customer.customerType !== 'INDIVIDUAL') {
+    // A company has no date of birth or passport of its own — those belong to the natural persons
+    // behind it, which is what the UBO records carry. Its NATIONALITY is its own since module 3.
+    if (
+      customer.customerType !== 'INDIVIDUAL' &&
+      (dto.dateOfBirth !== undefined || dto.passportNumber !== undefined)
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY',
-          `Customer ${customerId}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is ${customer.customerType}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record.`,
+          `Customer ${customerId}: dateOfBirth and passportNumber apply to an INDIVIDUAL customer (this one is ${customer.customerType}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record.`,
         ),
       );
     }
@@ -1028,6 +1264,12 @@ export class CustomerService {
         : null,
       nationality: customer.nationality,
     };
+    const samePassport =
+      dto.passportNumber !== undefined &&
+      customer.passportNumberKey !== null &&
+      this.documentKeys
+        .forLookup(dto.passportNumber)
+        .includes(customer.passportNumberKey);
 
     // NOTHING SENT and NOTHING CHANGED are two different refusals, deliberately.
     //
@@ -1036,21 +1278,23 @@ export class CustomerService {
     // table that exists to be justifiable, and it would re-screen for an answer that cannot differ. The
     // contact path has no equivalent check because re-sending a phone number costs nothing; here it costs
     // a misleading evidence row.
-    const sent = (['dateOfBirth', 'nationality'] as const).filter(
-      (field) => dto[field] !== undefined,
-    );
+    const sent = (
+      ['dateOfBirth', 'nationality', 'passportNumber'] as const
+    ).filter((field) => dto[field] !== undefined);
     if (sent.length === 0) {
       throw new UnprocessableEntityException(
         refusal(
           'CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT',
-          `Customer ${customerId}: nothing to correct — send dateOfBirth, nationality, or both.`,
+          `Customer ${customerId}: nothing to correct — send dateOfBirth, nationality or passportNumber.`,
         ),
       );
     }
     const changed = sent.filter((field) =>
       field === 'dateOfBirth'
         ? dto.dateOfBirth !== before.dateOfBirth
-        : dto.nationality !== before.nationality,
+        : field === 'nationality'
+          ? dto.nationality !== before.nationality
+          : !samePassport,
     );
     if (changed.length === 0) {
       throw new UnprocessableEntityException(
@@ -1069,10 +1313,46 @@ export class CustomerService {
       ? await this.kycRecords.findScreeningResultsByKycRecordId(kyc.id)
       : [];
 
-    const updated = await this.customers.updateIdentifiers(customerId, {
-      dateOfBirth: wantedDateOfBirth,
-      nationality: dto.nationality,
-    });
+    await this.assertCountriesKnown(dto.nationality);
+    const context = {
+      userId: actor.id,
+      entityType: 'Customer',
+      entityId: customerId,
+    };
+    const passportNow =
+      customer.passportNumberEnc === null
+        ? null
+        : changed.includes('passportNumber') || changed.includes('nationality')
+          ? await this.encryption.decrypt('pii', customer.passportNumberEnc, {
+              ...context,
+              field: 'passportNumberEnc',
+            })
+          : null;
+    // A changed NATIONALITY can make a passport collide just as a changed number can.
+    await this.assertPassportFree(
+      dto.passportNumber ?? passportNow ?? undefined,
+      dto.nationality ?? customer.nationality,
+      customerId,
+    );
+    const beforeText: Record<(typeof changed)[number], string | null> = {
+      ...before,
+      passportNumber: passportNow,
+    };
+
+    let updated: Customer;
+    try {
+      updated = await this.customers.updateIdentifiers(customerId, {
+        dateOfBirth: wantedDateOfBirth,
+        nationality: dto.nationality,
+        ...(changed.includes('passportNumber')
+          ? await this.sealPassport(dto.passportNumber, context)
+          : {}),
+      });
+    } catch (err) {
+      const conflict = duplicatePersonConflict(err);
+      if (conflict) throw conflict;
+      throw err;
+    }
 
     // ONE CORRECTION ROW PER FIELD CHANGED, written BEFORE the re-screen — see
     // `CustomerRepository.linkNewScreeningResult` for why that order, which is the same argument
@@ -1090,7 +1370,7 @@ export class CustomerService {
         this.encryption,
         'CustomerIdentifierCorrection',
         {
-          beforeValueEnc: before[field] ?? undefined,
+          beforeValueEnc: beforeText[field] ?? undefined,
           afterValueEnc: dto[field],
         },
         {
@@ -1174,15 +1454,35 @@ export class CustomerService {
     return { ...(await this.toMasked(updated, actor.id)), rescreened };
   }
 
+  async assertUboPassportFree(
+    customerId: string,
+    passportNumber: string | undefined,
+    nationality: string | null | undefined,
+    exceptUboId?: string,
+  ): Promise<void> {
+    if (!passportNumber || !nationality) return;
+    const holder = await this.customers.findUboByPassport({
+      customerId,
+      nationality,
+      passportKeys: this.documentKeys.forLookup(passportNumber),
+      exceptUboId,
+    });
+    if (holder) {
+      throw new ConflictException(
+        refusal(
+          'UBO_PASSPORT_ALREADY_RECORDED',
+          `This passport is already recorded on another owner of customer ${customerId}.`,
+          { name: holder.fullName },
+        ),
+      );
+    }
+  }
+
   async addUbo(
     customerId: string,
     dto: CreateUboDto,
     actor: AuthenticatedUser,
-  ): Promise<
-    Omit<UltimateBeneficialOwner, 'nationalIdEnc'> & {
-      nationalId: string | null;
-    }
-  > {
+  ): Promise<MaskedUbo> {
     const customer = await this.findOwnedOrVisible(customerId, actor);
     if (customer.customerType !== 'CORPORATE') {
       throw new UnprocessableEntityException(
@@ -1200,6 +1500,17 @@ export class CustomerService {
       { nationalIdEnc: dto.nationalId },
       { userId: actor.id, entityType: 'Customer', entityId: customerId },
     );
+    await this.assertCountriesKnown(dto.nationality);
+    await this.assertUboPassportFree(
+      customerId,
+      dto.passportNumber,
+      dto.nationality,
+    );
+    const sealedPassport = await this.sealPassport(dto.passportNumber, {
+      userId: actor.id,
+      entityType: 'UltimateBeneficialOwner',
+      entityId: id,
+    });
 
     // Part F item #4 — a UBO is always a real individual, so the 4
     // national-ID-convention parts always apply (unlike Customer, which
@@ -1239,6 +1550,8 @@ export class CustomerService {
         grandfatherName: dto.grandfatherName,
         familyName: dto.familyName,
         nationalIdEnc: encrypted.nationalIdEnc,
+        ...sealedPassport,
+        address: dto.address,
         ownershipPercent:
           dto.ownershipPercent !== undefined
             ? new Prisma.Decimal(dto.ownershipPercent)
@@ -1277,13 +1590,7 @@ export class CustomerService {
   async listUbos(
     customerId: string,
     actor: AuthenticatedUser,
-  ): Promise<
-    Array<
-      Omit<UltimateBeneficialOwner, 'nationalIdEnc'> & {
-        nationalId: string | null;
-      }
-    >
-  > {
+  ): Promise<Array<MaskedUbo>> {
     await this.findOwnedOrVisible(customerId, actor);
     const ubos = await this.customers.findUbosByCustomerId(customerId);
     return Promise.all(ubos.map((ubo) => this.toMaskedUbo(ubo, actor.id)));
@@ -1343,6 +1650,11 @@ export class CustomerService {
  * — and a screening discriminator that is one day out is worse than an absent
  * one: it makes a true match look contradicted.
  */
-function parseDateOnly(value: string | undefined): Date | undefined {
+export function parseDateOnly(value: string | undefined): Date | undefined {
   return value ? new Date(`${value}T00:00:00.000Z`) : undefined;
+}
+
+/** One name per line, blanks dropped — the shape both the create and the edit send. */
+export function cleanNames(names: readonly string[] | undefined): string[] {
+  return (names ?? []).map((name) => name.trim()).filter((name) => name !== '');
 }

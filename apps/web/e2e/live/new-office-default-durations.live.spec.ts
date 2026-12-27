@@ -87,6 +87,7 @@ test.describe('live — module 5: a registered office starts on the default dura
           registrationNumber: `WK-${Date.now().toString(36)}`,
           registeredAddress: 'عمّان، الأردن',
           natureOfBusiness: 'تجارة عامة',
+          nationality: 'JO',
           contactPhone: '+962790000001',
           contactEmail: `customer.${Date.now().toString(36)}@example.test`,
           languagePreference: 'AR',

@@ -30,18 +30,26 @@ import { startKyc, submitKyc } from '../../lib/kyc/kyc-api';
 import { assertNoPresetSensitiveDefaults } from '../../lib/forms/privacy-by-default';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { PickList } from '../ui/PickList';
 import {
-  listCountries,
-  type BankRow,
-} from '../../lib/provider/office-registration-api';
+  asksForPassport,
+  CountryField,
+  EMPTY_FILE_DETAILS,
+  FileDetailsFields,
+  fileDetailsForKind,
+  namesFromLines,
+  useCustomerFormLists,
+  type FileDetailsValues,
+} from './CustomerFileInputs';
 /* ⛔ `formatDateTimeToMinute`, not `formatDateTime`: a draft's save time to the SECOND is noise
    on a line whose only job is «it is saved», and decision 191 already struck the seconds from
    the one place they were read. */
 import { formatDateTimeToMinute } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { useFieldErrors } from '../../lib/i18n/use-field-errors';
-import { FieldError } from '../ui/Field';
+import {
+  useFieldErrors,
+  type FormErrors,
+} from '../../lib/i18n/use-field-errors';
+import { FieldError, Hint } from '../ui/Field';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
   buttonStyle,
@@ -57,9 +65,11 @@ import {
   stepPillStyle,
   wizardDiscardStyle,
   wizardNavStyle,
+  beforeKycStyle,
+  countryBesideLabelsStyle,
+  identityRowStyle,
 } from './customer.styles';
-import { Button, DateInput } from '../ui';
-import { Form } from '../../components/ui';
+import { Button, DateInput, Form, FormCell, FormSection } from '../ui';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -81,6 +91,7 @@ const TODAY_ISO = new Date().toISOString().slice(0, 10);
 
 const SENSITIVE_FIELD_NAMES = [
   'nationalId',
+  'passportNumber',
   'contactPhone',
   'contactEmail',
 ] as const;
@@ -123,9 +134,55 @@ const CLASSIFICATION_LABEL_KEY: Record<DocumentClassification, TranslationKey> =
 // trip this assertion — only an initial-values object that itself arrives
 // pre-populated would.
 assertNoPresetSensitiveDefaults(
-  { nationalId: '', contactPhone: '', contactEmail: '' },
+  { nationalId: '', passportNumber: '', contactPhone: '', contactEmail: '' },
   SENSITIVE_FIELD_NAMES,
 );
+
+/** The one number that identifies a person: national for a Jordanian, a passport for anybody else. */
+function IdentityNumberField({
+  idPrefix,
+  passport,
+  nationalId,
+  onNationalId,
+  passportNumber,
+  onPassportNumber,
+  errors,
+}: {
+  idPrefix: 'cust' | 'ubo';
+  passport: boolean;
+  nationalId: string;
+  onNationalId: (next: string) => void;
+  passportNumber: string;
+  onPassportNumber: (next: string) => void;
+  errors: FormErrors;
+}) {
+  const { t } = useLanguage();
+  const field = passport ? 'passportNumber' : 'nationalId';
+  const id = `${idPrefix}-${passport ? 'passport' : 'national-id'}`;
+  const error = errors.fieldError(field);
+  return (
+    <>
+      <label htmlFor={id} style={labelStyle}>
+        {t(passport ? 'm3PassportNumber' : 'customerFieldNationalId')}
+      </label>
+      <input
+        {...errors.fieldProps(field, `${id}-error`)}
+        id={id}
+        name={id}
+        required={!passport}
+        value={passport ? passportNumber : nationalId}
+        onChange={(e) =>
+          passport
+            ? onPassportNumber(e.target.value)
+            : onNationalId(e.target.value)
+        }
+        style={inputStyle}
+      />
+      {passport ? <Hint id={`${id}-hint`}>{t('m3PassportHint')}</Hint> : null}
+      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
+    </>
+  );
+}
 
 export function CustomerOnboardingWizard() {
   const router = useRouter();
@@ -196,19 +253,12 @@ export function CustomerOnboardingWizard() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [nationality, setNationality] = useState('');
 
-  /** MESSAGE 74 ROW 7f — ISO 3166-1's 249. `null` is «not asked yet». */
-  const [countries, setCountries] = useState<BankRow[] | null>(null);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        setCountries(await listCountries());
-      } catch {
-        // The two-letter box is still there and still works; the api is what refuses a code.
-        setCountries([]);
-      }
-    })();
-  }, []);
+  // Module 3 — the passport a non-Jordanian gives instead of a national number, and the fields
+  // asked for before KYC approval (owner decision 213/1).
+  const [passportNumber, setPassportNumber] = useState('');
+  const [details, setDetails] =
+    useState<FileDetailsValues>(EMPTY_FILE_DETAILS);
+  const lists = useCustomerFormLists();
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [taxRegistrationNumber, setTaxRegistrationNumber] = useState('');
   const [registeredAddress, setRegisteredAddress] = useState('');
@@ -224,6 +274,8 @@ export function CustomerOnboardingWizard() {
   const [uboGrandfatherName, setUboGrandfatherName] = useState('');
   const [uboFamilyName, setUboFamilyName] = useState('');
   const [uboNationalId, setUboNationalId] = useState('');
+  const [uboPassportNumber, setUboPassportNumber] = useState('');
+  const [uboAddress, setUboAddress] = useState('');
   // A CORPORATE customer has no date of birth or nationality of its own —
   // `screening-subjects.util.ts` says so and names the UBO subjects as where
   // they come from. Measured: 2 of 2 UBOs carry neither, so that designed
@@ -303,6 +355,17 @@ export function CustomerOnboardingWizard() {
     languagePreference: t('customerFieldLanguagePreference'),
     contactPhone: t('customerFieldContactPhone'),
     contactEmail: t('customerFieldContactEmail'),
+    passportNumber: t('m3PassportNumber'),
+    placeOfBirth: t('m3PlaceOfBirth'),
+    currentAddress: t('m3CurrentAddress'),
+    permanentAddress: t('m3PermanentAddress'),
+    relationshipPurpose: t('m3RelationshipPurpose'),
+    country: t('m3Country'),
+    legalFormCode: t('m3LegalForm'),
+    capitalAmount: t('m3CapitalAmount'),
+    registrationDate: t('m3RegistrationDate'),
+    establishmentNationalNumber: t('m3EstablishmentNumber'),
+    seniorManagementNames: t('m3SeniorManagement'),
   });
   const uboErrors = useFieldErrors({
     givenName: t('customerFieldGivenName'),
@@ -313,6 +376,8 @@ export function CustomerOnboardingWizard() {
     dateOfBirth: t('customerFieldDateOfBirth'),
     nationality: t('impFieldNationality'),
     ownershipPercent: t('customerWizardOwnershipPercentLabel'),
+    passportNumber: t('m3PassportNumber'),
+    address: t('m3OwnerAddress'),
   });
   const docErrors = useFieldErrors({
     fileName: t('customerWizardFileNameLabel'),
@@ -372,6 +437,8 @@ export function CustomerOnboardingWizard() {
         contactPhone,
         contactEmail,
         languagePreference,
+        passportNumber,
+        ...details,
       },
       ubos,
       documents,
@@ -393,6 +460,8 @@ export function CustomerOnboardingWizard() {
       contactPhone,
       contactEmail,
       languagePreference,
+      passportNumber,
+      details,
       ubos,
       documents,
     ],
@@ -514,6 +583,19 @@ export function CustomerOnboardingWizard() {
           setNationalId(pr.nationalId ?? '');
           setDateOfBirth(pr.dateOfBirth ?? '');
           setNationality(pr.nationality ?? '');
+          setPassportNumber(pr.passportNumber ?? '');
+          setDetails({
+            placeOfBirth: pr.placeOfBirth ?? '',
+            currentAddress: pr.currentAddress ?? '',
+            permanentAddress: pr.permanentAddress ?? '',
+            relationshipPurpose: pr.relationshipPurpose ?? '',
+            country: pr.country ?? '',
+            legalFormCode: pr.legalFormCode ?? '',
+            capitalAmount: pr.capitalAmount ?? '',
+            registrationDate: pr.registrationDate ?? '',
+            establishmentNationalNumber: pr.establishmentNationalNumber ?? '',
+            seniorManagementNames: pr.seniorManagementNames ?? '',
+          });
           setRegistrationNumber(pr.registrationNumber ?? '');
           setTaxRegistrationNumber(pr.taxRegistrationNumber ?? '');
           setRegisteredAddress(pr.registeredAddress ?? '');
@@ -589,18 +671,21 @@ export function CustomerOnboardingWizard() {
             ? grandfatherName || undefined
             : undefined,
         familyName: customerType === 'INDIVIDUAL' ? familyName : undefined,
-        nationalId: customerType === 'INDIVIDUAL' ? nationalId : undefined,
+        // A Jordanian gives a national number and anybody else a passport, never both from here.
+        nationalId:
+          customerType === 'INDIVIDUAL' && !asksForPassport(nationality)
+            ? nationalId
+            : undefined,
+        passportNumber:
+          customerType === 'INDIVIDUAL' && asksForPassport(nationality)
+            ? passportNumber || undefined
+            : undefined,
         dateOfBirth:
           customerType === 'INDIVIDUAL' && dateOfBirth
             ? dateOfBirth
             : undefined,
-        // Upper case because the column's CHECK is `^[A-Z]{2}$` — a lower-case
-        // code is a 500 from the database rather than a refusal a person can act
-        // on, and the input accepts either.
-        nationality:
-          customerType === 'INDIVIDUAL' && nationality
-            ? nationality.toUpperCase()
-            : undefined,
+        // Both kinds: a company has a nationality too (owner decision 213/1).
+        nationality: nationality || undefined,
         registrationNumber:
           customerType === 'CORPORATE' ? registrationNumber : undefined,
         taxRegistrationNumber: taxRegistrationNumber || undefined,
@@ -611,6 +696,14 @@ export function CustomerOnboardingWizard() {
         contactPhone,
         contactEmail,
         languagePreference,
+        ...fileDetailsForKind(customerType, details),
+        ...(customerType === 'CORPORATE'
+          ? {
+              seniorManagementNames: namesFromLines(
+                details.seniorManagementNames,
+              ),
+            }
+          : {}),
       });
       created = createdCustomer.id;
       setCreatedCustomerId(createdCustomer.id);
@@ -635,9 +728,13 @@ export function CustomerOnboardingWizard() {
           fatherName: u.fatherName || undefined,
           grandfatherName: u.grandfatherName || undefined,
           familyName: u.familyName ?? '',
-          nationalId: u.nationalId ?? '',
+          nationalId: asksForPassport(u.nationality)
+            ? undefined
+            : (u.nationalId ?? ''),
+          passportNumber: u.passportNumber || undefined,
+          address: u.address || undefined,
           dateOfBirth: u.dateOfBirth || undefined,
-          nationality: u.nationality ? u.nationality.toUpperCase() : undefined,
+          nationality: u.nationality || undefined,
           ownershipPercent: u.ownershipPercent
             ? Number(u.ownershipPercent)
             : undefined,
@@ -799,9 +896,13 @@ export function CustomerOnboardingWizard() {
       fatherName: uboFatherName || undefined,
       grandfatherName: uboGrandfatherName || undefined,
       familyName: uboFamilyName,
-      nationalId: uboNationalId,
+      nationalId: asksForPassport(uboNationality) ? undefined : uboNationalId,
+      passportNumber: asksForPassport(uboNationality)
+        ? uboPassportNumber || undefined
+        : undefined,
+      address: uboAddress || undefined,
       dateOfBirth: uboDateOfBirth || undefined,
-      nationality: uboNationality ? uboNationality.toUpperCase() : undefined,
+      nationality: uboNationality || undefined,
       ownershipPercent: uboOwnershipPercent || undefined,
       isPep: uboIsPep,
     };
@@ -812,6 +913,8 @@ export function CustomerOnboardingWizard() {
     setUboGrandfatherName('');
     setUboFamilyName('');
     setUboNationalId('');
+    setUboPassportNumber('');
+    setUboAddress('');
     setUboDateOfBirth('');
     setUboNationality('');
     setUboOwnershipPercent('');
@@ -850,6 +953,8 @@ export function CustomerOnboardingWizard() {
       setNationalId('');
       setDateOfBirth('');
       setNationality('');
+      setPassportNumber('');
+      setDetails(EMPTY_FILE_DETAILS);
       setRegistrationNumber('');
       setTaxRegistrationNumber('');
       setRegisteredAddress('');
@@ -1151,29 +1256,7 @@ export function CustomerOnboardingWizard() {
                 ) : null}
               </div>
             ) : null}
-            {customerType === 'INDIVIDUAL' ? (
-              <div style={fieldStyle}>
-                <label htmlFor="cust-national-id" style={labelStyle}>
-                  {t('customerFieldNationalId')}
-                </label>
-                <input
-                  {...profileErrors.fieldProps(
-                    'nationalId',
-                    'cust-national-id-error',
-                  )}
-                  id="cust-national-id"
-                  required
-                  value={nationalId}
-                  onChange={(e) => setNationalId(e.target.value)}
-                  style={inputStyle}
-                />
-                {profileErrors.fieldError('nationalId') ? (
-                  <FieldError id="cust-national-id-error">
-                    {profileErrors.fieldError('nationalId')}
-                  </FieldError>
-                ) : null}
-              </div>
-            ) : (
+            {customerType === 'CORPORATE' ? (
               <div style={fieldStyle}>
                 <label htmlFor="cust-registration-number" style={labelStyle}>
                   {t('customerWizardRegistrationNumberLabel')}
@@ -1196,129 +1279,65 @@ export function CustomerOnboardingWizard() {
                   </FieldError>
                 ) : null}
               </div>
-            )}
+            ) : null}
           </div>
 
-          {/* THE TWO SCREENING DISCRIMINATORS — the owner's walk: «مش المفروض
-                نضيف شو الجنسية و البلد و تاريخ الميلاد عشان عملية اعرف عميلك ولا
-                ايش؟» Measured, every other layer already carried them and this
-                form was the only one that did not, so the control was built end
-                to end with no way to feed it.
-
-                `required` AS OF 2026-11-04, BY THE OWNER'S DECISION — this comment
-                previously read *"NOT `required`: whether either is mandatory is the
-                owner's decision, because a broker may genuinely not hold a date of
-                birth at first contact. The question is in the walk register."* That
-                was the right call while the question was open, and she has now
-                answered it.
-
-                What the optionality produced: `kyc.service.ts#submit` REFUSES an
-                individual's file with 422 when either is null — so five wizard steps
-                completed, and the file was rejected for two fields presented as
-                optional four screens earlier, with the repair only on a different
-                screen.
-
-                And the original worry turns out to be nearly empty here, measured:
-                `nationalId` on this same step is ALREADY `required`, and in Jordan a
-                date of birth and nationality are printed on the very document that
-                national id comes from. A broker who holds the id holds both. */}
-          {customerType === 'INDIVIDUAL' ? (
-            <div style={formRowStyle}>
-              <div style={fieldStyle}>
-                <label htmlFor="cust-date-of-birth" style={labelStyle}>
-                  {t('customerFieldDateOfBirth')}
-                </label>
-                <DateInput
-                  {...profileErrors.fieldProps(
-                    'dateOfBirth',
-                    'cust-date-of-birth-error',
-                  )}
-                  id="cust-date-of-birth"
-                  required
-                  max={TODAY_ISO}
-                  boundsLabel={t('customerFieldDateOfBirth')}
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                  style={inputStyle}
-                />
-                {profileErrors.fieldError('dateOfBirth') ? (
-                  <FieldError id="cust-date-of-birth-error">
-                    {profileErrors.fieldError('dateOfBirth')}
-                  </FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                {/*
-                    🔴 MESSAGE 74 ROW 7f — THE NATIONALITY IS PICKED, NOT TYPED.
-
-                    This was a two-letter box because `Customer.nationality`'s CHECK is
-                    `^[A-Z]{2}$` — so a reader had to KNOW that Jordan is «JO» and the Philippines
-                    «PH», which is the definition of a known value nobody can recall. The register
-                    held ONE row until row 7f and holds ISO 3166-1's 249 now, named in Arabic from
-                    CLDR.
-
-                    ⚠️ THE VALUE IS THE CODE, so each option shows both halves. And the
-                    picker needs its own VISIBLE label: `PickList`'s `label` prop is an
-                    `aria-label` on the option group, not a drawn one (row 7e).
-                  */}
-                <span id="cust-nationality" style={labelStyle}>
-                  {t('impFieldNationality')}
-                </span>
-                {countries !== null && countries.length > 0 ? (
-                  <PickList
-                    label={t('impFieldNationality')}
-                    searchLabel={t('commonSearch')}
-                    noMatchesLabel={t('commonNoMatches')}
-                    options={countries.map((c) => ({
-                      value: c.code,
-                      label:
-                        (language === 'AR' ? c.nameAr : c.nameEn) +
-                        ' (' +
-                        c.code +
-                        ')',
-                    }))}
-                    selected={nationality ? [nationality] : []}
-                    onChange={(next) => setNationality(next[0] ?? '')}
-                    visibleRows={5}
-                    testId="cust-nationality-picker"
-                    /*
-                      ⚠️ DECISION 176 SURVIVES THE CONVERSION. `profileErrors.fieldProps` is an
-                      `<input>` spread and cannot go on a picker, so the two things it carries
-                      are passed by name — without them a refused nationality renders its
-                      sentence under an UNMARKED control, which is what this row shipped first
-                      and what `customers.spec.ts`'s decision-176 test is what caught.
-                    */
-                    invalid={Boolean(profileErrors.fieldError('nationality'))}
-                    describedBy={
-                      profileErrors.fieldError('nationality')
-                        ? 'cust-nationality-error'
-                        : undefined
-                    }
-                  />
-                ) : (
-                  <input
+          {/*
+            WHO THE CUSTOMER IS — module 3, owner decision 213/1. The nationality comes first because
+            it decides which number is asked for: a national number for a Jordanian, a passport for
+            anybody else. Both kinds give a nationality; a birth date belongs to a person.
+          */}
+          <div style={identityRowStyle}>
+            <div style={countryBesideLabelsStyle}>
+              <CountryField
+                label={t('impFieldNationality')}
+                lists={lists}
+                value={nationality}
+                onChange={setNationality}
+                error={profileErrors.fieldError('nationality')}
+                required
+                testId="cust-nationality-picker"
+              />
+            </div>
+            {customerType === 'INDIVIDUAL' ? (
+              <>
+                <div style={fieldStyle}>
+                  <label htmlFor="cust-date-of-birth" style={labelStyle}>
+                    {t('customerFieldDateOfBirth')}
+                  </label>
+                  <DateInput
                     {...profileErrors.fieldProps(
-                      'nationality',
-                      'cust-nationality-error',
+                      'dateOfBirth',
+                      'cust-date-of-birth-error',
                     )}
-                    id="cust-nationality-text"
+                    id="cust-date-of-birth"
                     required
-                    maxLength={2}
-                    pattern="[A-Za-z]{2}"
-                    value={nationality}
-                    onChange={(e) => setNationality(e.target.value)}
-                    aria-labelledby="cust-nationality"
+                    max={TODAY_ISO}
+                    boundsLabel={t('customerFieldDateOfBirth')}
+                    value={dateOfBirth}
+                    onChange={(e) => setDateOfBirth(e.target.value)}
                     style={inputStyle}
                   />
-                )}
-                {profileErrors.fieldError('nationality') ? (
-                  <FieldError id="cust-nationality-error">
-                    {profileErrors.fieldError('nationality')}
-                  </FieldError>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
+                  {profileErrors.fieldError('dateOfBirth') ? (
+                    <FieldError id="cust-date-of-birth-error">
+                      {profileErrors.fieldError('dateOfBirth')}
+                    </FieldError>
+                  ) : null}
+                </div>
+                <div style={fieldStyle}>
+                  <IdentityNumberField
+                    idPrefix="cust"
+                    passport={asksForPassport(nationality)}
+                    nationalId={nationalId}
+                    onNationalId={setNationalId}
+                    passportNumber={passportNumber}
+                    onPassportNumber={setPassportNumber}
+                    errors={profileErrors}
+                  />
+                </div>
+              </>
+            ) : null}
+          </div>
 
           {customerType === 'CORPORATE' ? (
             <div style={formRowStyle}>
@@ -1468,6 +1487,28 @@ export function CustomerOnboardingWizard() {
               ) : null}
             </div>
           </div>
+
+          {customerType ? (
+            <div style={beforeKycStyle}>
+            <FormSection
+              title={t('m3BeforeKycHeading')}
+              description={t('m3BeforeKycBlurb')}
+              data-testid="wizard-before-kyc"
+            >
+              <FormCell span={12}>
+                <FileDetailsFields
+                  kind={customerType}
+                  values={details}
+                  onChange={(field, value) =>
+                    setDetails((prev) => ({ ...prev, [field]: value }))
+                  }
+                  lists={lists}
+                  fieldError={profileErrors.fieldError}
+                />
+              </FormCell>
+            </FormSection>
+            </div>
+          ) : null}
         </form>
       ) : null}
 
@@ -1604,28 +1645,27 @@ export function CustomerOnboardingWizard() {
                 ) : null}
               </div>
             </div>
-            <div style={formRowStyle}>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-national-id" style={labelStyle}>
-                  {t('customerFieldNationalId')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps(
-                    'nationalId',
-                    'ubo-national-id-error',
-                  )}
-                  id="ubo-national-id"
-                  name="ubo-national-id"
-                  required
-                  value={uboNationalId}
-                  onChange={(e) => setUboNationalId(e.target.value)}
-                  style={inputStyle}
+            <div style={identityRowStyle}>
+              <div style={countryBesideLabelsStyle}>
+                <CountryField
+                  label={t('impFieldNationality')}
+                  lists={lists}
+                  value={uboNationality}
+                  onChange={setUboNationality}
+                  error={uboErrors.fieldError('nationality')}
+                  testId="ubo-nationality"
                 />
-                {uboErrors.fieldError('nationalId') ? (
-                  <FieldError id="ubo-national-id-error">
-                    {uboErrors.fieldError('nationalId')}
-                  </FieldError>
-                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <IdentityNumberField
+                  idPrefix="ubo"
+                  passport={asksForPassport(uboNationality)}
+                  nationalId={uboNationalId}
+                  onNationalId={setUboNationalId}
+                  passportNumber={uboPassportNumber}
+                  onPassportNumber={setUboPassportNumber}
+                  errors={uboErrors}
+                />
               </div>
               {/* A company has no date of birth or nationality of its own —
                   `screening-subjects.util.ts` names the UBO subjects as where they
@@ -1655,24 +1695,20 @@ export function CustomerOnboardingWizard() {
                 ) : null}
               </div>
               <div style={fieldStyle}>
-                <label htmlFor="ubo-nationality" style={labelStyle}>
-                  {t('impFieldNationality')}
+                <label htmlFor="ubo-address" style={labelStyle}>
+                  {t('m3OwnerAddress')}
                 </label>
                 <input
-                  {...uboErrors.fieldProps(
-                    'nationality',
-                    'ubo-nationality-error',
-                  )}
-                  id="ubo-nationality"
-                  maxLength={2}
-                  pattern="[A-Za-z]{2}"
-                  value={uboNationality}
-                  onChange={(e) => setUboNationality(e.target.value)}
+                  {...uboErrors.fieldProps('address', 'ubo-address-error')}
+                  id="ubo-address"
+                  dir="auto"
+                  value={uboAddress}
+                  onChange={(e) => setUboAddress(e.target.value)}
                   style={inputStyle}
                 />
-                {uboErrors.fieldError('nationality') ? (
-                  <FieldError id="ubo-nationality-error">
-                    {uboErrors.fieldError('nationality')}
+                {uboErrors.fieldError('address') ? (
+                  <FieldError id="ubo-address-error">
+                    {uboErrors.fieldError('address')}
                   </FieldError>
                 ) : null}
               </div>

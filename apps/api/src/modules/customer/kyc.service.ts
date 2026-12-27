@@ -25,6 +25,10 @@ import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import {
+  encodeMissingFields,
+  missingFileFields,
+} from './customer-completeness.config';
 
 // Re-KYC cadence by risk level — DRAFT, UNSOURCED, same caveat as the SLA
 // durations in sla-registry.config.ts. See
@@ -138,10 +142,26 @@ export class KycService {
     actorUserId: string,
   ): Promise<KycRecordWithAct> {
     const kyc = await this.kycRecords.findById(id);
-    if (!kyc || kyc.createdByUserId !== actorUserId) {
+    if (!kyc || !(await this.prepares(kyc, actorUserId))) {
       throw new NotFoundException('KYCRecord not found');
     }
     return kyc;
+  }
+
+  /**
+   * Whose file it is to prepare: whoever opened it, or the customer's responsible employee.
+   *
+   * Module 3: an IMPORTED customer's file is opened by whoever brought the Excel file in, who is not the
+   * person who works with the customer and does not hold `kyc.capture`. Read on the opener alone, no one
+   * could ever submit it and the customer stayed in DRAFT for good.
+   */
+  private async prepares(
+    kyc: KycRecordWithAct,
+    userId: string,
+  ): Promise<boolean> {
+    if (kyc.createdByUserId === userId) return true;
+    const customer = await this.customers.findById(kyc.customerId);
+    return customer?.ownerUserId === userId;
   }
 
   /** Find-or-404, shared by every method below that needs the full row —
@@ -191,9 +211,8 @@ export class KycService {
    *
    * ## THE BLAST RADIUS IS THIS ROUTE AND NOTHING ELSE
    *
-   * Measured: `kyc.submit` has exactly ONE caller (its own controller route), and
-   * `legacy-import.service.ts` contains no transition at all — so the bulk importer does not reach
-   * this and `customer.bulk-import` is unaffected.
+   * `kyc.submit` has exactly ONE caller, its own controller route. The import submits nothing: an
+   * imported customer's file is submitted from the customer's own page by its responsible employee.
    */
   async submit(id: string, actorUserId: string): Promise<KycRecordWithAct> {
     const kyc = await this.findOwnedKyc(id, actorUserId);
@@ -223,7 +242,9 @@ export class KycService {
       entityId: id,
       toStatus: 'SUBMITTED',
       actorUserId,
-      data: { submittedAt: new Date() },
+      // Whoever submits is the maker the approval is compared with. Left on the person who only
+      // opened the file, one employee could submit it and then approve it alone.
+      data: { submittedAt: new Date(), createdByUserId: actorUserId },
     });
     return this.mustFind(id);
   }
@@ -482,6 +503,7 @@ export class KycService {
     // Approval only. Rejecting a customer never needs a screening finding
     // waived, and demanding a waiver to say no would be a reason not to.
     if (decision === 'APPROVED') {
+      await this.assertFileComplete(kyc);
       await this.holds.assertClearToProceed({
         kycRecordId: id,
         actorUserId,
@@ -536,6 +558,30 @@ export class KycService {
     }
 
     return this.mustFind(id);
+  }
+
+  /**
+   * MODULE 3, OWNER DECISION 213/1 — the new fields never block a save; they are asked for before a
+   * KYC file is APPROVED, and the refusal names every one that is missing.
+   *
+   * ⛔ Approval only: a file can be rejected with half of it empty. And it is not re-asked on the
+   * resume path above, which only finishes an approval that already passed.
+   */
+  private async assertFileComplete(kyc: KYCRecord): Promise<void> {
+    const customer = await this.customers.findById(kyc.customerId);
+    if (!customer) throw new NotFoundException('Customer not found');
+    const missing = missingFileFields(
+      customer,
+      await this.customers.findUbosByCustomerId(kyc.customerId),
+    );
+    if (missing.length === 0) return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'KYC_FILE_INCOMPLETE',
+        `KYCRecord ${kyc.id}: the customer file is incomplete — missing ${missing.map((m) => m.field).join(', ')}.`,
+        { missing: encodeMissingFields(missing) },
+      ),
+    );
   }
 
   /** The post-APPROVED tail: set the risk-based re-KYC date, then activate
@@ -652,7 +698,7 @@ export class KycService {
     const kyc = await this.kycRecords.findById(id);
     if (!kyc) throw new NotFoundException('KYCRecord not found');
     if (this.isCrossOwner(actor)) return kyc;
-    if (kyc.createdByUserId === actor.id) return kyc;
+    if (await this.prepares(kyc, actor.id)) return kyc;
     throw new NotFoundException('KYCRecord not found');
   }
 

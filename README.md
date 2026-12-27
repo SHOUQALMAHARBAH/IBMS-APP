@@ -16,11 +16,14 @@ strip with server counts, one paged table, an office-set «راكد» mark, a st
 panel and the intake form inside it, replacing the five-column board (decisions 166 · 167/15 ·
 184)), Prospect Management (#2
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
-Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, UBO capture, KYC
+Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, with a passport for a
+non-Jordanian, a file that names what it lacks before KYC approval, people and records found by name instead of a typed identifier, a disability field behind
+its own permission with its medical report stored encrypted, an office's existing customers brought in from one Excel template with a report that gives both numbers and names every refused row, corrected on screen or sent back as a file (the customer's KYC file is then sent by the responsible employee, from the customer's own page, and compliance reads the sent files before the drafts), UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
 NOT implemented — see `docs/scope-and-gaps.md` § Known gaps) and maker/checker approval, a
 step-by-step wizard + Compliance queue), Needs Assessment (#5 — a structured risk
-questionnaire that derives a recommended coverage list, with a review + approval gate),
+questionnaire that derives a recommended coverage list, with a review + approval gate;
+a business answers thirteen questions and an individual their own eight),
 Risk Assessment (#6 — a per-site asset survey deriving Sum Insured + indemnity period,
 consolidated across a multi-site client), Product Recommendation / Program Design (#7
 — a multi-line `InsuranceProgram` assembled deterministically from an approved Needs
@@ -2472,7 +2475,7 @@ not,** and reach a broker as «حدث خطأ ما». The budget may only fall.
   one-line `refusal(...)` wrap plus a sentence for that site.
 - ⚠️ **A parametrised sentence is not a generic one** — that is decision 172's own device. A family
   shares a sentence only where the SLOT carries the specific fact; where it cannot, the site gets
-  its own code (all seven legacy-import refusals do).
+  its own code (every customer-import refusal does).
 - ⛔ **Six refusals carried a code before this** and have their own screen treatment; the gate
   counts them as coded and does not demand them in the two lists.
 - 🔴 **AND `npm run check:demo-arabic` COUNTS THE REGISTER'S OTHER HALF — the Arabic

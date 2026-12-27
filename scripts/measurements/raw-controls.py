@@ -266,7 +266,8 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # the claim record that replaced it uses `Button` throughout.
 # 156 → 155 on 2026-12-27 (module 13 part 0 item 5): «شغِّل الكنس» is removed from a policy's
 # claim section — the control went away rather than being re-styled.
-SCREEN_BUDGET = 155
+# 153 -> 152 on 2026-12-27, module 3: the CSV importer's screen was replaced.
+SCREEN_BUDGET = 151
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

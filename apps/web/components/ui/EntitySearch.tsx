@@ -2,6 +2,7 @@
 
 import { claimEscape } from './escape-claim';
 import { Button } from './Button';
+import { dateFieldLabel } from './design-system.styles';
 import {
   useCallback,
   useEffect,
@@ -17,6 +18,7 @@ import type { Language, TranslationKey } from '../../lib/i18n/translations';
 import { searchCustomers } from '../../lib/customer/customer-api';
 import { listAuditActors } from '../../lib/audit-trail/audit-trail-api';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { LEAD_STATUS_LABEL_KEY } from '../../lib/lead/lead-api';
 import { searchEmployees } from '../../lib/supporting-operations/employee-api';
 import {
   searchBranches,
@@ -25,6 +27,8 @@ import {
   searchInsurers,
   searchPolicies,
   searchUsers,
+  searchInsuredPersons,
+  searchLeads,
   searchVendors,
 } from '../../lib/pickers/picker-api';
 
@@ -180,7 +184,9 @@ export type EntityKind =
   | 'branch'
   | 'document'
   | 'claim'
-  | 'vendor';
+  | 'vendor'
+  | 'insuredPerson'
+  | 'lead';
 
 /**
  * `ENUM_LABEL.VendorType`, WIDENED TO A FREE-STRING LOOKUP — and the widening is the honest shape
@@ -578,6 +584,40 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
           detail: [labelKey ? { key: labelKey } : r.vendorType],
         };
       });
+    },
+  },
+
+  /** `GET /insured-persons/search`. The customer is what tells two people of one name apart. */
+  insuredPerson: {
+    searchLabel: 'commonSearch',
+    placeholder: 'm3PickInsuredPlaceholder',
+    noMatches: 'm3PickInsuredNoMatches',
+    error: 'm3PickInsuredError',
+    minChars: 3,
+    async search(term) {
+      const rows = await searchInsuredPersons(term);
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.fullName,
+        detail: [r.customerName],
+      }));
+    },
+  },
+
+  /** `GET /leads/search`. */
+  lead: {
+    searchLabel: 'commonSearch',
+    placeholder: 'm3PickLeadPlaceholder',
+    noMatches: 'm3PickLeadNoMatches',
+    error: 'm3PickLeadError',
+    minChars: 3,
+    async search(term) {
+      const rows = await searchLeads(term);
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.fullName,
+        detail: [{ key: LEAD_STATUS_LABEL_KEY[r.status] }],
+      }));
     },
   },
 
@@ -1005,7 +1045,7 @@ export function EntitySearch({
           reader as a side effect of choosing. CI found it through a spec I had not run; it is a real
           defect and not a test detail, and a button inside a label is an anti-pattern besides (the
           label's own click handler fights the button's). */}
-      <label style={{ display: 'block' }} htmlFor={`${listId}-input`}>
+      <label style={dateFieldLabel} htmlFor={`${listId}-input`}>
         {label || t(source.searchLabel)}
       </label>
       <span style={chosenStyle}>

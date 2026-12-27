@@ -3,20 +3,37 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
-import { listCustomers, type Customer } from '../../../lib/customer/customer-api';
+import {
+  listCustomers,
+  type Customer,
+  type ListCustomersFilter,
+} from '../../../lib/customer/customer-api';
+import {
+  CountryField,
+  useCustomerFormLists,
+} from '../../../components/customer/CustomerFileInputs';
+import { KYC_STATUS_LABEL_KEY } from '../../../lib/kyc/kyc-status-labels';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  Badge,
   Button,
   Field,
   FilterBar,
   Form,
+  Select,
   TextInput,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
-import { cardMetaStyle, pageStackStyle } from '../../../components/lead/lead.styles';
+import {
+  cardMetaStyle,
+  pageStackStyle,
+} from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
-import type { CustomerStatus, CustomerType } from '../../../lib/customer/customer-api';
+import type {
+  CustomerStatus,
+  CustomerType,
+} from '../../../lib/customer/customer-api';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -34,6 +51,13 @@ const STATUS_LABEL_KEY: Record<CustomerStatus, TranslationKey> = {
   SUSPENDED: 'customerStatusSuspended',
   CLOSED: 'customerStatusClosed',
 };
+
+/** Owner decision 232 — the five filters added to the search and the responsible employee. */
+type ExtraFilters = Pick<
+  ListCustomersFilter,
+  'customerType' | 'kycStatus' | 'incomplete' | 'nationality' | 'country'
+>;
+const NO_EXTRA_FILTERS: ExtraFilters = {};
 
 // Roles the seeded permission grid grants `customer.create` to
 // (packages/db/prisma/seed-data/permissions.ts) — a client-side hint only,
@@ -67,6 +91,13 @@ export default function CustomersPage() {
    * 170 is about, in its quietest form: not a refusal, a wrong answer.
    */
   const [ownerFilter, setOwnerFilter] = useState('');
+  const [extra, setExtra] = useState<ExtraFilters>(NO_EXTRA_FILTERS);
+  const canRead = hasPermission(user, 'customer.read');
+  const lists = useCustomerFormLists(canRead);
+  const isFiltered =
+    searchTerm !== '' ||
+    ownerFilter !== '' ||
+    Object.values(extra).some((value) => value !== undefined && value !== '');
   const canFilterByOwner = hasPermission(user, 'customer.all-owners.read');
   /*
    * Decision 199 ruling 2 item 13 — the way forward out of an empty own-book.
@@ -77,34 +108,55 @@ export default function CustomersPage() {
    * screen» would have begun handing out the ability to import an office's entire back-book. ⛔ An
    * access-scope change, which decision 195 ruling 6 says to stop for.
    */
-  const canImportCustomers = canReachHref(user, '/settings/customer-import');
+  // The import's screen is also open to whoever only corrects its rows (module 3); that reader registers
+  // customers by hand and is not told that an import is where they come from.
+  const canImportCustomers =
+    canReachHref(user, '/settings/customer-import') &&
+    !hasPermission(user, 'customer.create');
 
   const loadCustomers = useCallback(
-    async (term: string, nextPage = 0, owner = '') => {
-    try {
-      const result = await listCustomers({
-        ...(term ? { search: term } : {}),
-        ...(nextPage ? { page: nextPage } : {}),
-        /* ⛔ Only when the reader may actually use it — see the state's own note. */
-        ...(owner ? { ownerUserId: owner } : {}),
-      });
-      setCustomers(result.items);
-      setTotal(result.total);
-      // The server's size, not a constant repeated here: it clamps what was
-      // asked for, so this is the only honest source for the range label.
-      setPageSize(result.pageSize);
-      setPage(result.page);
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(
-        err instanceof ApiError && err.status === 403
-          ? permissionRefusal(t, 'customersRefusalAct', 'customer.read')
-          : actionErrorText(err, t, 'commonTryAgain'),
-      );
-    }
-  },
+    async (
+      term: string,
+      nextPage = 0,
+      owner = '',
+      more: ExtraFilters = NO_EXTRA_FILTERS,
+    ) => {
+      try {
+        const result = await listCustomers({
+          ...(term ? { search: term } : {}),
+          ...(nextPage ? { page: nextPage } : {}),
+          /* ⛔ Only when the reader may actually use it — see the state's own note. */
+          ...(owner ? { ownerUserId: owner } : {}),
+          ...more,
+        });
+        setCustomers(result.items);
+        setTotal(result.total);
+        // The server's size, not a constant repeated here: it clamps what was
+        // asked for, so this is the only honest source for the range label.
+        setPageSize(result.pageSize);
+        setPage(result.page);
+        setLoadError(null);
+      } catch (err) {
+        setLoadError(
+          err instanceof ApiError && err.status === 403
+            ? permissionRefusal(t, 'customersRefusalAct', 'customer.read')
+            : actionErrorText(err, t, 'commonTryAgain'),
+        );
+      }
+    },
     [t],
   );
+
+  /** One filter changed. An emptied one is REMOVED, so «is anything filtered» stays one question. */
+  function filterBy(change: ExtraFilters) {
+    setExtra((prev) => {
+      const next = { ...prev, ...change };
+      for (const key of Object.keys(next) as (keyof ExtraFilters)[]) {
+        if (next[key] === undefined) delete next[key];
+      }
+      return next;
+    });
+  }
 
   function onSearchSubmit(e: FormEvent) {
     e.preventDefault();
@@ -118,9 +170,9 @@ export default function CustomersPage() {
   useEffect(() => {
     if (!user) return;
     void (async () => {
-      await loadCustomers(searchTerm, 0, ownerFilter);
+      await loadCustomers(searchTerm, 0, ownerFilter, extra);
     })();
-  }, [user, searchTerm, loadCustomers, t, ownerFilter]);
+  }, [user, searchTerm, loadCustomers, t, ownerFilter, extra]);
 
   if (isLoading || !user) return null;
 
@@ -131,18 +183,18 @@ export default function CustomersPage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1, and the three things that moved are all hers.
-        *
-        * ⟶ THE CREATE CONTROL IS IN THE HEADER'S ACTIONS, on the far edge — «يكون زي زر بأول
-        * الصفحة ع الطرف» — where it was a bare `<button>` under the intro.
-        *
-        * ⟶ THE OWNER FILTER AND THE SEARCH ARE ON ONE GRID LINE, where they were a `<div>` with
-        * its own margins followed by a `<form>` with its own: two controls at two levels, which is
-        * «في حقول طالعة و حقول نازلة» exactly.
-        *
-        * ⟶ AND THE PAGING LINE IS ABOVE THE TABLE. Its own comment said «Below the list, and it
-        * hides itself when everything fits on one page»; her walk asks for it above, twice.
-        */}
+       * `ListPage` — owner decision 195 ruling 1, and the three things that moved are all hers.
+       *
+       * ⟶ THE CREATE CONTROL IS IN THE HEADER'S ACTIONS, on the far edge — «يكون زي زر بأول
+       * الصفحة ع الطرف» — where it was a bare `<button>` under the intro.
+       *
+       * ⟶ THE OWNER FILTER AND THE SEARCH ARE ON ONE GRID LINE, where they were a `<div>` with
+       * its own margins followed by a `<form>` with its own: two controls at two levels, which is
+       * «في حقول طالعة و حقول نازلة» exactly.
+       *
+       * ⟶ AND THE PAGING LINE IS ABOVE THE TABLE. Its own comment said «Below the list, and it
+       * hides itself when everything fits on one page»; her walk asks for it above, twice.
+       */}
       <ListPage
         title={t('customersHeading')}
         description={t('customersProcessIntro')}
@@ -201,7 +253,11 @@ export default function CustomersPage() {
              `opColType`, `rcScopeColType`) — that IS the house convention for a column heading,
              and borrowing another screen's key would put one word in two homes. The VALUES are
              copied rather than composed (180/1); both are registered in §١٧. */
-          columns: [t('customersColType'), t('commonStatus')],
+          columns: [
+            t('customersColType'),
+            t('commonStatus'),
+            t('m3FilterIncomplete'),
+          ],
           rows:
             customers === null
               ? null
@@ -241,6 +297,21 @@ export default function CustomersPage() {
                   cells: [
                     t(TYPE_LABEL_KEY[customer.customerType]),
                     t(STATUS_LABEL_KEY[customer.status]),
+                    customer.isFileIncomplete === undefined ? (
+                      '—'
+                    ) : (
+                      <Badge
+                        key="file"
+                        tone={customer.isFileIncomplete ? 'warning' : 'success'}
+                        data-file-incomplete={String(customer.isFileIncomplete)}
+                      >
+                        {t(
+                          customer.isFileIncomplete
+                            ? 'm3FilterIncompleteYes'
+                            : 'm3FilterIncompleteNo',
+                        )}
+                      </Badge>
+                    ),
                   ],
                 })),
           loadError,
@@ -249,7 +320,7 @@ export default function CustomersPage() {
           pageSize,
           total,
           onPageChange: (next) =>
-            void loadCustomers(searchTerm, next, ownerFilter),
+            void loadCustomers(searchTerm, next, ownerFilter, extra),
           filters: (
             <Form
               labels={{
@@ -259,10 +330,27 @@ export default function CustomersPage() {
               onValidSubmit={onSearchSubmit}
             >
               <FilterBar
+                columns="repeat(4, minmax(0, 1fr))"
                 actions={
-                  <Button type="submit" variant="primary">
-                    {t('customersSearchLabel')}
-                  </Button>
+                  <>
+                    <Button type="submit" variant="primary">
+                      {t('customersSearchLabel')}
+                    </Button>
+                    {isFiltered ? (
+                      <Button
+                        variant="ghost"
+                        data-testid="customers-filter-clear"
+                        onClick={() => {
+                          setSearch('');
+                          setSearchTerm('');
+                          setOwnerFilter('');
+                          setExtra(NO_EXTRA_FILTERS);
+                        }}
+                      >
+                        {t('m3FilterClear')}
+                      </Button>
+                    ) : null}
+                  </>
                 }
               >
                 <Field label={t('customersSearchLabel')} name="search">
@@ -299,6 +387,98 @@ export default function CustomersPage() {
                     />
                   </span>
                 ) : null}
+                <Field label={t('customersColType')}>
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      data-testid="customers-filter-type"
+                      value={extra.customerType ?? ''}
+                      onChange={(e) =>
+                        filterBy({
+                          customerType: (e.target.value || undefined) as
+                            CustomerType | undefined,
+                        })
+                      }
+                    >
+                      <option value="">{t('m3FilterAll')}</option>
+                      <option value="INDIVIDUAL">
+                        {t('customerTypeIndividual')}
+                      </option>
+                      <option value="CORPORATE">
+                        {t('customerTypeCorporate')}
+                      </option>
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('m3FilterKyc')}>
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      data-testid="customers-filter-kyc"
+                      value={extra.kycStatus ?? ''}
+                      onChange={(e) =>
+                        filterBy({ kycStatus: e.target.value || undefined })
+                      }
+                    >
+                      <option value="">{t('m3FilterAll')}</option>
+                      <option value="NONE">{t('m3FilterKycNone')}</option>
+                      {Object.entries(KYC_STATUS_LABEL_KEY).map(
+                        ([status, key]) => (
+                          <option key={status} value={status}>
+                            {t(key)}
+                          </option>
+                        ),
+                      )}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('m3FilterIncomplete')}>
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      data-testid="customers-filter-incomplete"
+                      value={
+                        extra.incomplete === undefined
+                          ? ''
+                          : String(extra.incomplete)
+                      }
+                      onChange={(e) =>
+                        filterBy({
+                          incomplete:
+                            e.target.value === ''
+                              ? undefined
+                              : e.target.value === 'true',
+                        })
+                      }
+                    >
+                      <option value="">{t('m3FilterAll')}</option>
+                      <option value="true">{t('m3FilterIncompleteYes')}</option>
+                      <option value="false">{t('m3FilterIncompleteNo')}</option>
+                    </Select>
+                  )}
+                </Field>
+                {canRead ? (
+                  <>
+                <CountryField
+                  label={t('impFieldNationality')}
+                  lists={lists}
+                  value={extra.nationality ?? ''}
+                  onChange={(code) =>
+                    filterBy({ nationality: code || undefined })
+                  }
+                  emptyLabel={t('m3FilterAll')}
+                  testId="customers-filter-nationality"
+                />
+                <CountryField
+                  label={t('m3Country')}
+                  lists={lists}
+                  value={extra.country ?? ''}
+                  onChange={(code) => filterBy({ country: code || undefined })}
+                  emptyLabel={t('m3FilterAll')}
+                  testId="customers-filter-country"
+                />
+                  </>
+                ) : null}
               </FilterBar>
             </Form>
           ),
@@ -328,8 +508,12 @@ export default function CustomersPage() {
              * back-book is literally how this reader comes to own rows. ⛔ No new destination and
              * no new code — the sentence points at a screen they already hold.
              */
-            empty: searchTerm
-              ? t('customersNoneMatch')
+            empty: isFiltered
+              ? t(
+                  searchTerm && Object.keys(extra).length === 0 && !ownerFilter
+                    ? 'customersNoneMatch'
+                    : 'm3NoneMatchFilters',
+                )
               : canFilterByOwner
                 ? t('customersNoneYet')
                 : canImportCustomers

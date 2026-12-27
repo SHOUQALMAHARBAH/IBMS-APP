@@ -12,9 +12,9 @@ import type { ScreeningSubject } from '../screening-providers/screening-provider
  * Null where unknown, never guessed: an absent date of birth is "we do not
  * know", which a reviewer must weigh differently from "it does not match".
  *
- * A CORPORATE customer has no date of birth or nationality of its own — those
- * belong to the natural persons behind it, which is what the UBO subjects are
- * for. Passing the company's own null there is correct, not a gap.
+ * A CORPORATE customer has no date of birth of its own — that belongs to the natural persons behind
+ * it, which is what the UBO subjects are for. Its NATIONALITY is its own since module 3 (owner
+ * decision 213/1), and travels like anybody else's.
  *
  * ## Why this lives in its own file
  *
@@ -31,14 +31,36 @@ export function buildScreeningSubjects(
     customerType: string;
     dateOfBirth?: Date | null;
     nationality?: string | null;
+    passportNumberKey?: string | null;
   },
   ubos: readonly {
     id: string;
     fullName: string;
     dateOfBirth?: Date | null;
     nationality?: string | null;
+    passportNumberKey?: string | null;
   }[],
+  /** Module 3 item 4 — the people insured under this customer are screened as the customer is. */
+  insuredPersons: readonly {
+    id: string;
+    fullName: string;
+    dateOfBirth?: Date | null;
+    nationality?: string | null;
+    passportNumberKey?: string | null;
+  }[] = [],
 ): ScreeningSubject[] {
+  const person = (
+    kind: 'ubo' | 'insured',
+    p: (typeof insuredPersons)[number],
+  ): ScreeningSubject => ({
+    subjectRef: `${kind}:${p.id}`,
+    fullName: p.fullName,
+    // An owner and an insured person are always natural persons.
+    entityType: 'individual',
+    dateOfBirth: isoDateOnly(p.dateOfBirth),
+    nationality: p.nationality ?? null,
+    documentKey: p.passportNumberKey ?? null,
+  });
   return [
     {
       subjectRef: `customer:${customer.id}`,
@@ -47,15 +69,10 @@ export function buildScreeningSubjects(
         customer.customerType === 'INDIVIDUAL' ? 'individual' : 'organization',
       dateOfBirth: isoDateOnly(customer.dateOfBirth),
       nationality: customer.nationality ?? null,
+      documentKey: customer.passportNumberKey ?? null,
     },
-    ...ubos.map((ubo) => ({
-      subjectRef: `ubo:${ubo.id}`,
-      fullName: ubo.fullName,
-      // A UBO is always a natural person.
-      entityType: 'individual' as const,
-      dateOfBirth: isoDateOnly(ubo.dateOfBirth),
-      nationality: ubo.nationality ?? null,
-    })),
+    ...ubos.map((ubo) => person('ubo', ubo)),
+    ...insuredPersons.map((p) => person('insured', p)),
   ];
 }
 

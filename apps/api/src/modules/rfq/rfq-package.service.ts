@@ -210,9 +210,20 @@ export class RfqPackageService {
     const out: Partial<Record<IdentityFact, string>> = {};
     const individual = customer.customerType === 'INDIVIDUAL';
     if (wanted.has('ESTABLISHMENT_NUMBER') && !individual) {
-      out.ESTABLISHMENT_NUMBER = customer.registrationNumber ?? '';
+      // Module 3 — the establishment's own national number, and the commercial registration number
+      // for a file that does not hold it yet.
+      out.ESTABLISHMENT_NUMBER =
+        customer.establishmentNationalNumber ??
+        customer.registrationNumber ??
+        '';
     }
-    if (wanted.has('ADDRESS')) out.ADDRESS = customer.registeredAddress ?? '';
+    if (wanted.has('ADDRESS')) {
+      // A person's address is their current one; a company's is its registered one.
+      out.ADDRESS =
+        (individual ? customer.currentAddress : null) ??
+        customer.registeredAddress ??
+        '';
+    }
     const sealed = {
       nationalIdEnc:
         wanted.has('NATIONAL_NUMBER') && individual
