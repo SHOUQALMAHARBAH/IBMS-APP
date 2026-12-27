@@ -115,15 +115,21 @@ export function AlertRowActions({
   alert,
   busy,
   run,
+  canEscalate,
+  canClose,
 }: {
   alert: TransactionMonitoringAlert;
   busy: boolean;
   run: (fn: () => Promise<unknown>) => void;
+  /** `aml.escalate` — escalating and reporting. */
+  canEscalate: boolean;
+  /** MODULE 15 part 0 item 2 — closing is its own code (`aml.alert.close`), split from opening. */
+  canClose: boolean;
 }) {
   const { t } = useLanguage();
   return (
     <span style={alertActionRowStyle}>
-      {!alert.escalatedToSuspiciousActivity ? (
+      {!canEscalate ? null : !alert.escalatedToSuspiciousActivity ? (
         <Button
           variant="secondary"
           size="sm"
@@ -148,16 +154,19 @@ export function AlertRowActions({
           {t('tmReportButton')}
         </Button>
       ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={busy}
-        onClick={() =>
-          void run(() => closeTransactionMonitoringAlert(alert.id))
-        }
-      >
-        {t('tmCloseButton')}
-      </Button>
+      {canClose ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          data-testid={`alert-close-${alert.id}`}
+          onClick={() =>
+            void run(() => closeTransactionMonitoringAlert(alert.id))
+          }
+        >
+          {t('tmCloseButton')}
+        </Button>
+      ) : null}
     </span>
   );
 }

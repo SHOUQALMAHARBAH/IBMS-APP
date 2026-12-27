@@ -8,7 +8,7 @@ import { compareMoney, formatMoney } from '../../common/money.util';
  * per-pattern classifiers, and the view / audit-snapshot shapes.
  *
  * `TransactionMonitoringAlert` (Part 7.2 core schema) pre-existed; this
- * module is its first real consumer. `aml.monitor` / `aml.escalate`
+ * module is its first real consumer. `aml.alert.open` / `aml.escalate`
  * (`[COMPLIANCE_OFFICER]`) were both seeded ahead of time — no seed change.
  *
  * `ibms-brain/meta/context/transaction-monitoring.md`.

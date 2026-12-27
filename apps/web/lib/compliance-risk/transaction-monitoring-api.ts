@@ -3,7 +3,7 @@
 // /transaction-monitoring-alerts endpoints: a nightly + on-demand detection
 // sweep over unusual payment patterns, plus a two-step
 // escalate -> report-to-authority suspicious-activity path.
-// `aml.monitor` / `aml.escalate` (Compliance).
+// `aml.alert.open` / `aml.escalate` (Compliance).
 
 import { apiGet, apiPost } from '../auth/api-client';
 

@@ -3,7 +3,9 @@
 import { claimEscape } from './escape-claim';
 import { Button } from './Button';
 import { dateFieldLabel } from './design-system.styles';
+import { Ltr } from './Ltr';
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -114,7 +116,9 @@ import {
 export type DetailPart =
   | string
   | { key: TranslationKey }
-  | { date: string };
+  | { date: string }
+  /** A registration number, a reference: literal text that reads LEFT TO RIGHT (decision 233/3). */
+  | { ltr: string };
 
 /**
  * An option's NAME, in one or both languages.
@@ -134,6 +138,11 @@ export type EntityName = string | { en: string; ar: string | null };
 export interface EntityOption {
   id: string;
   name: EntityName;
+  /**
+   * The name is a NUMBER — a policy number, a claim number — and reads left to right, in the
+   * list and in the box once it is chosen (owner decision 233/3).
+   */
+  ltr?: boolean;
   /** What tells two entries of the same name apart. Optional: some entities have nothing to add. */
   detail?: DetailPart[];
 }
@@ -172,6 +181,16 @@ interface EntitySource {
    * and is listed for the owner rather than given a sentence nobody decided.
    */
   chooseOne?: TranslationKey;
+  /**
+   * What to type, said in a line UNDER the box that wraps — never in the placeholder.
+   *
+   * MODULE 13 LEFTOVER 5: the customer box said «الاسم أو رقم السجل التجاري — ثلاثة أحرف على الأقل»
+   * as its placeholder, and a placeholder is one line that cannot wrap: at 390px the sentence was
+   * cut in the middle, and it vanished with the first keystroke — exactly when «three characters
+   * at least» is what the reader needs. The placeholder is a short word now and the sentence is a
+   * hint, described to the box by `aria-describedby`.
+   */
+  hint?: TranslationKey;
 }
 
 export type EntityKind =
@@ -228,7 +247,10 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
    */
   customer: {
     searchLabel: 'customerPickerSearchLabel',
-    placeholder: 'entitySearchCustomerPlaceholder',
+    // «ابحث عن عميل» — the shipped search label, short enough for a phone. The long sentence
+    // that used to sit here is the hint under the box; its key keeps its old name.
+    placeholder: 'customerPickerSearchLabel',
+    hint: 'entitySearchCustomerPlaceholder',
     noMatches: 'customerPickerNoMatches',
     error: 'customerPickerSearchError',
     minChars: 3,
@@ -246,7 +268,7 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
         );
         const detail: DetailPart[] = [
           { key: ENUM_LABEL.CustomerStatus[c.status] },
-          ...literals,
+          ...literals.map((number) => ({ ltr: number })),
         ];
         return { id: c.id, name: c.legalName, detail };
       });
@@ -362,6 +384,7 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
       return rows.map((r) => ({
         id: r.id,
         name: r.policyNumber ?? '',
+        ltr: true,
         // The status is a KEY (translated at render); the customer name and line are literal text off
         // the record. An unnumbered policy gets a key too, so the reason is stated in the reader's own
         // language rather than as an empty first column.
@@ -513,6 +536,7 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
       return rows.map((r) => ({
         id: r.id,
         name: r.claimNumber ?? '',
+        ltr: true,
         // The unnumbered state is a KEY (translated at render), the customer name is literal text off
         // the record — the split `DetailPart` exists for, so switching language cannot re-pin the
         // line to whatever was active when the keystroke went out.
@@ -644,6 +668,21 @@ const hintStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
   color: 'var(--ink-secondary)',
 };
+/** The hint under the box: it wraps inside the box's own width and adds no gap of its own. */
+const belowHintStyle: CSSProperties = {
+  ...hintStyle,
+  margin: 0,
+  overflowWrap: 'anywhere',
+};
+/** The star of a required field — the same drawing as `Field`'s. */
+const requiredMarkStyle: CSSProperties = {
+  color: 'var(--danger-ink)',
+  marginInlineStart: '0.15rem',
+};
+/** The label and its star on one line; the label keeps its own name. */
+const labelRowStyle: CSSProperties = { display: 'flex', alignItems: 'baseline' };
+/** The box and the list that drops from it: the list hangs from the BOX, not from the hint. */
+const boxAndListStyle: CSSProperties = { position: 'relative' };
 const listStyle: CSSProperties = {
   listStyle: 'none',
   margin: 0,
@@ -706,6 +745,21 @@ const optionStyle = (active: boolean): CSSProperties => ({
  */
 const chosenBoxStyle: CSSProperties = { ...CONTROL, minWidth: 0 };
 
+/**
+ * The row while NOTHING is chosen: the box alone, as wide as every other box of the form.
+ *
+ * MODULE 13 LEFTOVER 5 — the Clear button's column was reserved from the first paint, so an
+ * empty customer box was 4.5rem narrower than the boxes above and below it. The room is taken
+ * only once there is a button to stand in it. ⛔ The property `chosenStyle` exists for is kept:
+ * the button is shorter than the box and sits BESIDE it in its own column, so choosing adds no
+ * line and nothing under the field moves.
+ */
+const emptyRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: '1fr',
+  alignItems: 'center',
+};
+
 const chosenStyle: CSSProperties = {
   /*
    * ⟶ A TWO-COLUMN GRID, AND THAT IS WHAT RESERVES THE ROOM. A grid COLUMN exists whether or
@@ -752,6 +806,7 @@ function renderDetailPart(
   language: Language,
 ): string {
   if (typeof part === 'string') return part;
+  if ('ltr' in part) return part.ltr;
   if ('date' in part) return formatDate(part.date, language);
   return t(part.key);
 }
@@ -1035,6 +1090,7 @@ export function EntitySearch({
   }, [required, value, term, chooseOne, t]);
 
   const describedBy: string[] = [];
+  if (source.hint) describedBy.push(`${listId}-hint`);
   if (showBusy) describedBy.push(`${listId}-busy`);
 
   return (
@@ -1045,144 +1101,198 @@ export function EntitySearch({
           reader as a side effect of choosing. CI found it through a spec I had not run; it is a real
           defect and not a test detail, and a button inside a label is an anti-pattern besides (the
           label's own click handler fights the button's). */}
-      <label style={dateFieldLabel} htmlFor={`${listId}-input`}>
-        {label || t(source.searchLabel)}
-      </label>
-      <span style={chosenStyle}>
-        <input
-          ref={inputRef}
-          id={`${listId}-input`}
-          // ARIA 1.2 combobox. The native `<select>` this replaces carried all of it for free; having
-          // merged the two controls, each piece is now explicit and asserted by keyboard in
-          // `entity-search.spec.ts`.
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            open && active >= 0 ? optionId(active) : undefined
-          }
-          aria-describedby={
-            describedBy.length ? describedBy.join(' ') : undefined
-          }
-          // `required` on the INPUT, not on a hidden mirror of the id: the browser then points its
-          // own validation message at the control a person is looking at. ⚠️ A `type="hidden"`
-          // mirror is barred from constraint validation entirely, so that alternative does not
-          // merely read worse — it does not work.
-          required={required && value === ''}
-          name={name}
-          value={shown}
-          onChange={(e) => {
-            // Typing after choosing starts a new search rather than editing the chosen name into
-            // something that no longer names the selection.
-            if (selected) {
-              setChosen(null);
-              onChange('');
-            }
-            setTerm(e.target.value);
-          }}
-          onKeyDown={onKeyDown}
-          onFocus={() => {
-            if (!selected && options.length > 0) setOpen(true);
-          }}
-          onBlur={() => {
-            // A click on an option fires blur first, so the close is deferred past the mousedown that
-            // chooses. `onMouseDown` on the option (rather than onClick) is the other half.
-            setTimeout(() => setOpen(false), 0);
-          }}
-          placeholder={t(source.placeholder)}
-          data-entity-search-term={kind}
-          /*
-           * THE PRODUCT'S OWN CONTROL APPEARANCE. This input had NO style prop, so it rendered in
-           * the browser's own control chrome — and beside a `Field`-wrapped `TextInput` the two
-           * looked like controls from two different applications. On a dark screen the user agent
-           * paints a light box, which is how it was found: by opening a screenshot of
-           * `/dashboards/claims`, whose filter row holds two pickers and two text fields.
-           *
-           * Nothing but the appearance changes — the combobox role, every ARIA attribute, the
-           * required-on-the-visible-input decision and the keyboard handling are untouched.
-           */
-          style={chosenBoxStyle}
-        />
-        {selected ? (
-          /*
-           * 🔴 WALK FINDING A19'S TWO PIXELS, AND THE DESIGN SYSTEM'S OWN RULE IN ONE CHANGE.
-           *
-           * This was a BARE `<button>` — the browser's own chrome beside a `CONTROL`-styled box,
-           * which is the very thing the input above this one was fixed for («beside a
-           * `Field`-wrapped `TextInput` the two looked like controls from two different
-           * applications»).
-           *
-           * ⚠️ AND IT WAS TALLER THAN THE BOX. The live act measured the picker rising 66 → 68 px
-           * when it appeared, and its own diagnostic named the cause: `LABEL:21 · SPAN:39` with a
-           * 37px input, so the user agent's default padding was lifting the row and dropping
-           * every field below it — her «فتنزل الخانات تحت المؤشّر».
-           *
-           * ⟶ The product's own small secondary button is SHORTER than the control
-           *   (`--space-1` against `--space-2`, `--text-sm` against `--text-base`), so the row's
-           *   height goes back to being the box's. ⛔ And it is a PRIMITIVE, not a style written
-           *   here: `check:inline-styles` counts style objects at a site and its budget may only
-           *   fall.
-           */
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={clear}
-            data-entity-search-clear={kind}
+      {/*
+        ⚠️ THE STAR IS BESIDE THE LABEL, NOT INSIDE IT. Inside, the label's text became
+        «Customer*» and eight tests that find this box by its exact name — written because two
+        elements once answered to «Customer» — found nothing. CI found it through a spec named
+        after the picker and not after the screen. The star is decoration (`aria-hidden`); the
+        box's NAME stays the word alone.
+      */}
+      <div style={labelRowStyle}>
+        {/* Module 3: the label is drawn like every other field's (`dateFieldLabel`). */}
+        <label style={dateFieldLabel} htmlFor={`${listId}-input`}>
+          {label || t(source.searchLabel)}
+        </label>
+        {required ? (
+          <span
+            aria-hidden="true"
+            data-required-mark=""
+            style={requiredMarkStyle}
           >
-            {t('commonClear')}
-          </Button>
+            *
+          </span>
         ) : null}
-      </span>
+      </div>
+      <div style={boxAndListStyle}>
+        <span style={selected ? chosenStyle : emptyRowStyle}>
+          <input
+            ref={inputRef}
+            id={`${listId}-input`}
+            // ARIA 1.2 combobox. The native `<select>` this replaces carried all of it for free; having
+            // merged the two controls, each piece is now explicit and asserted by keyboard in
+            // `entity-search.spec.ts`.
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              open && active >= 0 ? optionId(active) : undefined
+            }
+            aria-describedby={
+              describedBy.length ? describedBy.join(' ') : undefined
+            }
+            // `required` on the INPUT, not on a hidden mirror of the id: the browser then points its
+            // own validation message at the control a person is looking at. ⚠️ A `type="hidden"`
+            // mirror is barred from constraint validation entirely, so that alternative does not
+            // merely read worse — it does not work.
+            required={required && value === ''}
+            name={name}
+            // A chosen NUMBER is read left to right in its box as well; while the reader is
+            // still typing a search the box keeps the page's direction.
+            dir={selected?.ltr ? 'ltr' : undefined}
+            value={shown}
+            onChange={(e) => {
+              // Typing after choosing starts a new search rather than editing the chosen name into
+              // something that no longer names the selection.
+              if (selected) {
+                setChosen(null);
+                onChange('');
+              }
+              setTerm(e.target.value);
+            }}
+            onKeyDown={onKeyDown}
+            onFocus={() => {
+              if (!selected && options.length > 0) setOpen(true);
+            }}
+            onBlur={() => {
+              // A click on an option fires blur first, so the close is deferred past the mousedown that
+              // chooses. `onMouseDown` on the option (rather than onClick) is the other half.
+              setTimeout(() => setOpen(false), 0);
+            }}
+            placeholder={t(source.placeholder)}
+            data-entity-search-term={kind}
+            /*
+             * THE PRODUCT'S OWN CONTROL APPEARANCE. This input had NO style prop, so it rendered in
+             * the browser's own control chrome — and beside a `Field`-wrapped `TextInput` the two
+             * looked like controls from two different applications. On a dark screen the user agent
+             * paints a light box, which is how it was found: by opening a screenshot of
+             * `/dashboards/claims`, whose filter row holds two pickers and two text fields.
+             *
+             * Nothing but the appearance changes — the combobox role, every ARIA attribute, the
+             * required-on-the-visible-input decision and the keyboard handling are untouched.
+             */
+            style={chosenBoxStyle}
+          />
+          {selected ? (
+            /*
+             * 🔴 WALK FINDING A19'S TWO PIXELS, AND THE DESIGN SYSTEM'S OWN RULE IN ONE CHANGE.
+             *
+             * This was a BARE `<button>` — the browser's own chrome beside a `CONTROL`-styled box,
+             * which is the very thing the input above this one was fixed for («beside a
+             * `Field`-wrapped `TextInput` the two looked like controls from two different
+             * applications»).
+             *
+             * ⚠️ AND IT WAS TALLER THAN THE BOX. The live act measured the picker rising 66 → 68 px
+             * when it appeared, and its own diagnostic named the cause: `LABEL:21 · SPAN:39` with a
+             * 37px input, so the user agent's default padding was lifting the row and dropping
+             * every field below it — her «فتنزل الخانات تحت المؤشّر».
+             *
+             * ⟶ The product's own small secondary button is SHORTER than the control
+             *   (`--space-1` against `--space-2`, `--text-sm` against `--text-base`), so the row's
+             *   height goes back to being the box's. ⛔ And it is a PRIMITIVE, not a style written
+             *   here: `check:inline-styles` counts style objects at a site and its budget may only
+             *   fall.
+             */
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={clear}
+              data-entity-search-clear={kind}
+            >
+              {t('commonClear')}
+            </Button>
+          ) : null}
+        </span>
 
-      {/* The listbox is always in the DOM so `aria-controls` never dangles, and is emptied rather than
-          unmounted when closed — a reference to a missing id is an a11y failure axe reports. */}
-      <ul
-        role="listbox"
-        id={listId}
-        // ITS OWN LABEL, not the field's. Reusing the field label put two elements called "Customer"
-        // in the accessibility tree — a strict-mode violation in a test, and an ambiguity for a screen
-        // reader, which then announces the input and its result list by the same name. CI caught this
-        // on a spec I had not found; the fix is the right one either way.
-        aria-label={t('entitySearchResultsLabel')}
-        style={open && options.length > 0 ? listStyle : { display: 'none' }}
-        data-entity-search-list={kind}
-      >
-        {open
-          ? options.map((option, index) => {
-              // Translated HERE, so the reader's current language decides — not the language in force
-              // when the request went out.
-              const detail = (option.detail ?? [])
-                .map((part) => renderDetailPart(part, t, language))
-                .join(' · ');
-              return (
-                <li
-                  key={option.id}
-                  id={optionId(index)}
-                  role="option"
-                  aria-selected={index === active}
-                  style={optionStyle(index === active)}
-                  // mousedown, not click: blur fires before click and would close the list first.
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    choose(option);
-                  }}
-                  onMouseEnter={() => setActive(index)}
-                  data-entity-search-option={option.id}
-                >
-                  <bdi>{nameFor(option.name)}</bdi>
-                  {detail ? (
-                    <span style={hintStyle}>
-                      {' — '}
-                      <bdi>{detail}</bdi>
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })
-          : null}
-      </ul>
+        {/* The listbox is always in the DOM so `aria-controls` never dangles, and is emptied rather than
+            unmounted when closed — a reference to a missing id is an a11y failure axe reports. */}
+        <ul
+          role="listbox"
+          id={listId}
+          // ITS OWN LABEL, not the field's. Reusing the field label put two elements called "Customer"
+          // in the accessibility tree — a strict-mode violation in a test, and an ambiguity for a screen
+          // reader, which then announces the input and its result list by the same name. CI caught this
+          // on a spec I had not found; the fix is the right one either way.
+          aria-label={t('entitySearchResultsLabel')}
+          style={open && options.length > 0 ? listStyle : { display: 'none' }}
+          data-entity-search-list={kind}
+        >
+          {open
+            ? options.map((option, index) => {
+                // Translated HERE, so the reader's current language decides — not the language in force
+                // when the request went out.
+                // Drawn piece by piece rather than joined into one string, so a number among
+                // the pieces can stand in its own left-to-right box; the text read is unchanged.
+                const parts = option.detail ?? [];
+                const detail =
+                  parts.length === 0
+                    ? null
+                    : parts.map((part, at) => {
+                        const text = renderDetailPart(part, t, language);
+                        return (
+                          <Fragment key={`${String(at)}-${text}`}>
+                            {at > 0 ? ' · ' : ''}
+                            {typeof part !== 'string' && 'ltr' in part ? (
+                              <Ltr>{text}</Ltr>
+                            ) : (
+                              text
+                            )}
+                          </Fragment>
+                        );
+                      });
+                return (
+                  <li
+                    key={option.id}
+                    id={optionId(index)}
+                    role="option"
+                    aria-selected={index === active}
+                    style={optionStyle(index === active)}
+                    // mousedown, not click: blur fires before click and would close the list first.
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      choose(option);
+                    }}
+                    onMouseEnter={() => setActive(index)}
+                    data-entity-search-option={option.id}
+                  >
+                    {option.ltr ? (
+                      <Ltr>{nameFor(option.name)}</Ltr>
+                    ) : (
+                      <bdi>{nameFor(option.name)}</bdi>
+                    )}
+                    {detail ? (
+                      <span style={hintStyle}>
+                        {' — '}
+                        <bdi>{detail}</bdi>
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })
+            : null}
+        </ul>
+      </div>
+
+      {source.hint ? (
+        <p
+          id={`${listId}-hint`}
+          style={belowHintStyle}
+          data-entity-search-hint={kind}
+        >
+          {t(source.hint)}
+        </p>
+      ) : null}
 
       {/* `aria-live`, so a screen reader hears the result arrive rather than only seeing it. */}
       <p

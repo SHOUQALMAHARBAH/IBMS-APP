@@ -616,7 +616,7 @@ export const COMPLIANCE_SCREENING = {
       'Assign the case and start the review before recording a decision — a decision on a case nobody picked up is not a review.',
     smCaseActionFailed: 'That case action failed — try again.',
     smCaseNoReviewers:
-      'No active user other than you holds sanctions-pep.screen, so there is nobody to assign to.',
+      'No active user other than you holds sanctions.screen, so there is nobody to assign to.',
     smComplianceOfficerOnly: 'Compliance Officer only',
     smClearanceYoursRecorded:
       'Your view that this is a false positive is recorded, with your reason. A second holder ' +

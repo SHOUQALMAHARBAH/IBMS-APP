@@ -298,7 +298,9 @@ say "asserting the structure"
 #      license.wind-down, read and manage — demo offices only.
 #   ⚠️ 268 → 269 ON 2026-12-27 (MODULE 3): `customer.disability.manage`, demo offices only.
 #   ⚠️ 269 → 270 THE SAME DAY: `customer-import.correct`, demo offices only.
-check "permission codes seeded" 270 \
+#   ⚠️ 270 → 278 ON 2026-12-28 (MODULE 15): eight codes of know-your-customer and anti-money-
+#   laundering. Two older codes were RENAMED in place and add nothing to the count.
+check "permission codes seeded" 278 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -397,7 +399,9 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # appointment letter, co-brokerage, and the contracts served after the licence stops. Each is
 # created with RLS ENABLEd and FORCEd and its one policy in the migration that creates it.
 # 177 -> 178 ON 2026-12-27 (MODULE 3): `CustomerDisability`, RLS ENABLEd and FORCEd with its policy.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 178   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 178 -> 186 ON 2026-12-28 (MODULE 15): eight tenant tables of screening coverage, the
+# customer's answer about public positions, risk reviews and the anti-money-laundering programme.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 186   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

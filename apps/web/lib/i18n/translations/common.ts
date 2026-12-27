@@ -466,7 +466,7 @@ export const COMMON = {
     // refuses a collision.
     //
     // `dpoAssignNotice` AND `dpoAssignAcknowledge` ARE THE OWNER'S OWN TEXT, authorised the same way
-    // the `sanctions-pep.screen` description and decision 28's notice were. Their concatenation is
+    // the `sanctions.screen` description and decision 28's notice were. Their concatenation is
     // pinned BY HASH against the file she supplied — decision 94 still governs every other Arabic
     // string here, and a byte-level pin is what makes this one provably hers rather than retyped.
     coiRegDeclareButton:

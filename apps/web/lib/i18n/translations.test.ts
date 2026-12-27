@@ -12,6 +12,8 @@ import { MODULE6 } from './translations/module6';
 import { MODULE10 } from './translations/module10';
 import { MODULE3 } from './translations/module3';
 import { MODULE13 } from './translations/module13';
+import { MODULE15 } from './translations/module15';
+import { MODULE15_PROGRAM } from './translations/module15-program';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
 import { MODULE19_COMPANY } from './translations/module19-company';
@@ -83,6 +85,8 @@ describe('the merged dictionary', () => {
     'module10.ts': MODULE10,
     'module3.ts': MODULE3,
     'module13.ts': MODULE13,
+    'module15.ts': MODULE15,
+    'module15-program.ts': MODULE15_PROGRAM,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
     'module19-company.ts': MODULE19_COMPANY,
@@ -228,7 +232,7 @@ describe('the merged dictionary', () => {
       // 50 -> 5 -> 1, and the reason is the same each time: codes keep LEAVING dictionary text for call sites.
       // 100 refusal strings went first, then the eight partially-enabled notes. TWO strings remain that name a
       // code in prose, and both do it for a reason no shape covers — `smCaseNoReviewers` explains that a
-      // screening case cannot be assigned because nobody holds `sanctions-pep.screen`, and
+      // screening case cannot be assigned because nobody holds `sanctions.screen`, and
       // `roleMatrixNeedsCatalogue` explains that the matrix cannot render without `permission.read`.
       //
       // A floor of 1 is nearly vacuous ON THIS SIDE, and saying so is the point: the population it used to

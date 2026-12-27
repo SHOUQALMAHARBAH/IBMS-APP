@@ -325,7 +325,7 @@ test("surfaces a permission failure rather than an empty page", async ({
 }) => {
   await mockAuth(page);
   // ITEM 8 — BOTH reads. `GET /screening/providers/health` and `GET /screening/overview` are both
-  // gated on `sanctions-pep.screen` (verified in their controllers), so a reader who lacks it is
+  // gated on `sanctions.screen` (verified in their controllers), so a reader who lacks it is
   // refused both; refusing only one was indistinguishable from refusing both while `Promise.all`
   // collapsed them, and is not any more.
   for (const path of [
@@ -340,7 +340,7 @@ test("surfaces a permission failure rather than an empty page", async ({
   await page.goto("/screening-health");
 
   await expect(
-    page.getByRole("alert").filter({ hasText: "sanctions-pep.screen" }),
+    page.getByRole("alert").filter({ hasText: "sanctions.screen" }),
   ).toBeVisible();
 });
 

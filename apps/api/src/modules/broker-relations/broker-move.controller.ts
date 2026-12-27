@@ -20,7 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { attachmentDisposition } from '../../common/content-disposition.util';
 import { BrokerRelationsService } from './broker-relations.service';
 import {
-  ByCustomerOptionalQuery,
+  BrokerMovesQuery,
   RecordAppointmentDto,
   RecordArrivalCompanyDto,
   RecordArrivalDto,
@@ -43,7 +43,7 @@ export class BrokerMoveController {
   @RequirePermissions('broker-move.read', 'broker-move.manage')
   @Get()
   overview(
-    @Query() query: ByCustomerOptionalQuery,
+    @Query() query: BrokerMovesQuery,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.relations.overview(query, user);

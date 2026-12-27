@@ -15,7 +15,7 @@ import {
 import { TRANSACTION_MONITORING_PATTERN_TYPES } from '../transaction-monitoring.config';
 
 /**
- * Process 48 — `POST /transaction-monitoring-alerts` (`aml.monitor` /
+ * Process 48 — `POST /transaction-monitoring-alerts` (`aml.alert.open` /
  * Compliance). The manual escape hatch alongside the automated `detect`
  * sweep — for a pattern Compliance notices that the four machine-detectable
  * checks don't cover (`patternType: 'other'`), or to log one of the four

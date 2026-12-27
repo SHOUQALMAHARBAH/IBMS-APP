@@ -654,7 +654,7 @@ test("surfaces a permission failure rather than an empty queue", async ({
   await page.goto("/screening-matches");
 
   await expect(
-    page.getByRole("alert").filter({ hasText: "sanctions-pep.screen" }),
+    page.getByRole("alert").filter({ hasText: "sanctions.screen" }),
   ).toBeVisible();
   await expect(page.getByText("Nothing awaiting review.")).toHaveCount(0);
   await capture(page, "error");

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type InputHTMLAttributes } from 'react';
+import { useId, useState, type InputHTMLAttributes } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { saveBlob } from '../../lib/download-blob';
@@ -10,8 +10,23 @@ import type {
   BrokerPaper,
 } from '../../lib/broker-relations/broker-relations-api';
 import { legalDisplayName } from '../../lib/i18n/names';
-import { Button, Field, Select } from '../ui';
+import {
+  Button,
+  Field,
+  FilterBar,
+  Form,
+  Hint,
+  PickList,
+  Select,
+  TextInput,
+} from '../ui';
+import { FieldError } from '../ui/Field';
 import { FileChoice } from '../ui/FileChoice';
+import {
+  brLabelStyle,
+  brPickFieldStyle,
+  brRequiredMarkStyle,
+} from './broker-relations.styles';
 
 /** The upload ceiling is the store's own (2 MiB); the accepted kinds are the api's. */
 export const PAPER_ACCEPT = 'application/pdf,image/png,image/jpeg';
@@ -38,13 +53,32 @@ export function linesText(
     .join(language === 'AR' ? '، ' : ', ');
 }
 
-/** One or more insurance lines, chosen by name from the office's own list. */
+/**
+ * A create button says «+ …»; the panel it opens is headed by the same words WITHOUT the sign.
+ * One sentence, drawn twice — never a second key that could drift from the first.
+ */
+export function withoutPlusSign(label: string): string {
+  return label.replace(/^\+\s*/u, '');
+}
+
+/**
+ * One or more insurance lines, ticked by name from the office's own list.
+ *
+ * MODULE 13 LEFTOVER 2 — this was a native multiple select, which asks for Ctrl to choose a
+ * second line, and a phone has no Ctrl. It is the shared searchable list of check boxes: a tap
+ * ticks a line and a second tap unticks it.
+ *
+ * ⚠️ A list of check boxes has no `required` the browser can enforce, so the caller says when
+ * the reader has asked to save (`showRequired`) and an empty choice is refused in a sentence
+ * under the list — marked on the list itself and described to it, as a refused box is.
+ */
 export function LinesField({
   label,
   hint,
   lines,
   value,
   onChange,
+  showRequired,
   testId,
 }: {
   label: string;
@@ -52,32 +86,52 @@ export function LinesField({
   lines: readonly BrokerLine[];
   value: string[];
   onChange: (next: string[]) => void;
+  /** True once the reader pressed save: an empty choice then says so. */
+  showRequired: boolean;
   testId: string;
 }) {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
+  const id = useId();
+  const refused = showRequired && value.length === 0;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = refused ? `${id}-error` : undefined;
   return (
-    <Field label={label} name="lineIds" hint={hint} required>
-      {(props) => (
-        <Select
-          {...props}
-          name="lineIds"
-          multiple
-          required
-          size={6}
-          value={value}
-          onChange={(e) =>
-            onChange(Array.from(e.target.selectedOptions).map((o) => o.value))
-          }
-          data-testid={testId}
-        >
-          {lines.map((line) => (
-            <option key={line.id} value={line.id}>
-              {lineName(line, language)}
-            </option>
-          ))}
-        </Select>
-      )}
-    </Field>
+    <div style={brPickFieldStyle} data-lines-field={testId}>
+      {/* A drawn label: `PickList`'s own `label` names the list for a screen reader only. */}
+      <span style={brLabelStyle}>
+        {label}
+        <span aria-hidden="true" style={brRequiredMarkStyle}>
+          *
+        </span>
+      </span>
+      <PickList
+        multiple
+        label={label}
+        searchLabel={t('m13LinesSearch')}
+        searchPlaceholder={t('m13LinesSearch')}
+        noMatchesLabel={t('commonNoMatches')}
+        options={lines.map((line) => ({
+          value: line.id,
+          label: lineName(line, language),
+        }))}
+        selected={value}
+        onChange={onChange}
+        selectionSummary={t('roleMatrixSelectedCount', {
+          count: value.length,
+          total: lines.length,
+        })}
+        visibleRows={5}
+        testId={testId}
+        invalid={refused}
+        describedBy={
+          [hintId, errorId].filter(Boolean).join(' ') || undefined
+        }
+      />
+      {hint && hintId ? <Hint id={hintId}>{hint}</Hint> : null}
+      {refused && errorId ? (
+        <FieldError id={errorId}>{t('m13LinesRequired')}</FieldError>
+      ) : null}
+    </div>
   );
 }
 
@@ -231,5 +285,57 @@ export function PaperButton({
       </Button>
       {error ? <span role="alert"> {error}</span> : null}
     </span>
+  );
+}
+
+/**
+ * The search above a list of this module: the customer's name, SUBMITTED — the server searches
+ * and pages, so nothing is filtered on a keystroke and nothing is filtered in the browser.
+ *
+ * It keeps its own draft; the page learns the word only when the reader asks for the search.
+ * An emptied box, searched, is the whole list again.
+ */
+export function CustomerNameSearch({
+  onSearch,
+  testId,
+}: {
+  onSearch: (term: string) => void;
+  testId: string;
+}) {
+  const { t } = useLanguage();
+  const [draft, setDraft] = useState('');
+  return (
+    <Form
+      labels={{ search: t('m13SearchByCustomer') }}
+      onValidSubmit={() => onSearch(draft.trim())}
+      data-testid={testId}
+    >
+      <FilterBar
+        actions={
+          <Button
+            type="submit"
+            variant="secondary"
+            data-testid={`${testId}-submit`}
+          >
+            {t('commonSearch')}
+          </Button>
+        }
+      >
+        <Field label={t('m13SearchByCustomer')} name="search">
+          {(props) => (
+            <TextInput
+              {...props}
+              name="search"
+              type="search"
+              dir="auto"
+              maxLength={120}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              data-testid={`${testId}-box`}
+            />
+          )}
+        </Field>
+      </FilterBar>
+    </Form>
   );
 }

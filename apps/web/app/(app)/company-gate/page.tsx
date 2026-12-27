@@ -194,6 +194,7 @@ export default function CompanyGatePage() {
                 : shown.map((row) => ({
                     id: row.id,
                     name: row.requestNumber,
+                    ltr: true,
                     href: `/company-gate/${row.id}`,
                     cells: [
                       office(row),

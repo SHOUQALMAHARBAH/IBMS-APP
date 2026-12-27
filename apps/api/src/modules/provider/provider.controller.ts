@@ -152,7 +152,7 @@ export class ProviderInsurerRegistrationController {
    *
    * ITS OWN CODE, not the office invite's. `provider.office.administrator.invite` names an office;
    * letting it reach a company too would make the name promise other than it does, which is the
-   * defect class this close measured in `aml.monitor` and `sanctions-pep.screen`. Two acts, two
+   * defect class this close measured in `aml.alert.open` and `sanctions.screen`. Two acts, two
    * codes, two refusals each naming its own organization type.
    */
   @RequirePermissions('provider.insurance-company.administrator.invite')

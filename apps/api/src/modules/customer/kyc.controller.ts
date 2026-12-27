@@ -11,6 +11,7 @@ import { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ScreeningCoverageService } from './screening-coverage.service';
 
 /** Process 3-4 — the KYC lifecycle (see kyc.service.ts for the full status
  * chain). Frontend: apps/web/app/(app)/customers/kyc-queue (Compliance
@@ -69,6 +70,7 @@ export class KycController {
   constructor(
     private readonly kyc: KycService,
     private readonly holds: ScreeningHoldService,
+    private readonly coverage: ScreeningCoverageService,
   ) {}
 
   @RequirePermissions('kyc.capture')
@@ -192,5 +194,19 @@ export class KycController {
   @Get('kyc-records/:id')
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return onWire(this.kyc.get(id, user));
+  }
+
+  /**
+   * MODULE 15 items 1 and 5 — the screening rows of one file. `kyc.get` runs first so the file's
+   * own visibility rule answers before a single row is read.
+   */
+  @RequirePermissions('kyc.capture', 'kyc.approve')
+  @Get('kyc-records/:id/screening-results')
+  async screeningResults(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.kyc.get(id, user);
+    return this.coverage.resultsForFile(id);
   }
 }

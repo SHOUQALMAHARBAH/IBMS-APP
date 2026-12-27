@@ -105,6 +105,102 @@ export type WindDownPolicyRow = Prisma.PolicyGetPayload<{
   select: typeof WIND_DOWN_POLICY_SELECT;
 }>;
 
+/** The three columns of the latest arrangement that decide whether anything is still owed. */
+const WIND_DOWN_SCAN_SELECT = {
+  id: true,
+  windDownArrangements: {
+    orderBy: { recordedAt: 'desc' },
+    take: 1,
+    select: {
+      kind: true,
+      customerConsentDocumentId: true,
+      insurerToldOn: true,
+    },
+  },
+} satisfies Prisma.PolicySelect;
+
+export type WindDownScanRow = Prisma.PolicyGetPayload<{
+  select: typeof WIND_DOWN_SCAN_SELECT;
+}>;
+
+/**
+ * MODULE 13 LEFTOVER 4 — what a list of this module is narrowed by, ALL of it in the query.
+ *
+ * 🔴 The reader's visibility was applied in memory, after a read capped at 500 rows: the cap
+ * decided what a reader could not see, and a page cut from the filtered rows could not be counted.
+ * It is part of the `where` now, exactly as `/policies` does it (`buildPolicyListWhere`), so the
+ * page and its count are of the rows this reader may see.
+ */
+export interface BrokerListFilter {
+  /** `null` = this reader reaches every customer of the office. Otherwise only the customers
+   * owned by this user id — the same answer `isCustomerVisibleTo` gives, one row at a time. */
+  ownerUserId: string | null;
+  customerId?: string;
+  /** Matched against the customer's name. `Customer` holds one name column, `legalName`. */
+  search?: string;
+}
+
+export interface PageWindow {
+  take: number;
+  skip: number;
+}
+
+export function buildBrokerListWhere(filter: BrokerListFilter): {
+  customerId?: string;
+  customer?: Prisma.CustomerWhereInput;
+} {
+  const where: { customerId?: string; customer?: Prisma.CustomerWhereInput } =
+    {};
+  if (filter.customerId) where.customerId = filter.customerId;
+  const customer: Prisma.CustomerWhereInput = {};
+  if (filter.ownerUserId !== null) customer.ownerUserId = filter.ownerUserId;
+  if (filter.search) {
+    customer.legalName = { contains: filter.search, mode: 'insensitive' };
+  }
+  if (Object.keys(customer).length > 0) where.customer = customer;
+  return where;
+}
+
+/**
+ * «Nothing is missing» of a co-brokerage agreement, as the database can answer it: the other
+ * broker's licence number and its expiry date, and the three papers. It is the same four
+ * conditions `coBrokerageView` counts — a licence number is stored trimmed, so an empty one is
+ * the only blank there is.
+ */
+const CO_BROKERAGE_COMPLETE = {
+  AND: [
+    { otherBrokerLicenseNumber: { not: null } },
+    { otherBrokerLicenseNumber: { not: '' } },
+    { otherBrokerLicenseExpiresOn: { not: null } },
+    { customerConsentDocumentId: { not: null } },
+    { insurerConsentDocumentId: { not: null } },
+    { agreementDocumentId: { not: null } },
+  ],
+} satisfies Prisma.CoBrokerageAgreementWhereInput;
+
+export function buildCoBrokerageWhere(
+  filter: BrokerListFilter,
+  state?: 'incomplete' | 'complete',
+): Prisma.CoBrokerageAgreementWhereInput {
+  const where: Prisma.CoBrokerageAgreementWhereInput =
+    buildBrokerListWhere(filter);
+  if (state === 'complete') return { ...where, ...CO_BROKERAGE_COMPLETE };
+  if (state === 'incomplete') return { ...where, NOT: CO_BROKERAGE_COMPLETE };
+  return where;
+}
+
+function windDownWhere(since: Date, search?: string): Prisma.PolicyWhereInput {
+  return {
+    discardedAt: null,
+    status: { notIn: ['CANCELLED', 'PLACEMENT_CONFIRMED'] },
+    createdAt: { lt: since },
+    OR: [{ expiryDate: null }, { expiryDate: { gte: since } }],
+    ...(search
+      ? { customer: { legalName: { contains: search, mode: 'insensitive' } } }
+      : {}),
+  };
+}
+
 /**
  * MODULE 13 part 1 — the rows of a customer's move between brokers, of a co-brokerage agreement
  * and of a licence wind-down.
@@ -241,13 +337,38 @@ export class BrokerRelationsRepository {
     });
   }
 
-  listArrivals(customerId?: string): Promise<ArrivalRow[]> {
+  /** One page of arrivals. The id breaks a tie, so two pages never share or skip a row. */
+  pageArrivals(
+    filter: BrokerListFilter,
+    window: PageWindow,
+  ): Promise<ArrivalRow[]> {
     return this.prisma.client.brokerArrival.findMany({
-      where: customerId ? { customerId } : {},
+      where: buildBrokerListWhere(filter),
       include: ARRIVAL_INCLUDE,
-      orderBy: { recordedAt: 'desc' },
-      take: 500,
+      orderBy: [{ recordedAt: 'desc' }, { id: 'asc' }],
+      take: window.take,
+      skip: window.skip,
     });
+  }
+
+  /**
+   * How many rows each of the four lists holds for this reader — counted on the SAME `where`
+   * each page query runs, so a tab's count and its pages can never disagree.
+   */
+  async moveCounts(filter: BrokerListFilter): Promise<{
+    arrivals: number;
+    held: number;
+    departures: number;
+    appointments: number;
+  }> {
+    const where = buildBrokerListWhere(filter);
+    const [arrivals, held, departures, appointments] = await Promise.all([
+      this.prisma.client.brokerArrival.count({ where }),
+      this.prisma.client.policyHeldThroughAnotherBroker.count({ where }),
+      this.prisma.client.customerDeparture.count({ where }),
+      this.prisma.client.soleBrokerAppointment.count({ where }),
+    ]);
+    return { arrivals, held, departures, appointments };
   }
 
   // ─── Item 2 — a policy held through another broker ───────────────────────────────────────
@@ -275,12 +396,33 @@ export class BrokerRelationsRepository {
     });
   }
 
-  listHeldPolicies(customerId?: string): Promise<HeldPolicyRow[]> {
+  /** ONE customer's policies with other brokers — the card that shows both sides at once. */
+  heldPoliciesOfCustomer(customerId: string): Promise<HeldPolicyRow[]> {
     return this.prisma.client.policyHeldThroughAnotherBroker.findMany({
-      where: customerId ? { customerId } : {},
+      where: { customerId },
       include: HELD_INCLUDE,
-      orderBy: { endsOn: 'asc' },
+      orderBy: [{ endsOn: 'asc' }, { id: 'asc' }],
       take: 500,
+    });
+  }
+
+  findHeldPolicy(id: string): Promise<HeldPolicyRow | null> {
+    return this.prisma.client.policyHeldThroughAnotherBroker.findUnique({
+      where: { id },
+      include: HELD_INCLUDE,
+    });
+  }
+
+  pageHeldPolicies(
+    filter: BrokerListFilter,
+    window: PageWindow,
+  ): Promise<HeldPolicyRow[]> {
+    return this.prisma.client.policyHeldThroughAnotherBroker.findMany({
+      where: buildBrokerListWhere(filter),
+      include: HELD_INCLUDE,
+      orderBy: [{ endsOn: 'asc' }, { id: 'asc' }],
+      take: window.take,
+      skip: window.skip,
     });
   }
 
@@ -363,12 +505,16 @@ export class BrokerRelationsRepository {
     });
   }
 
-  listDepartures(customerId?: string): Promise<DepartureRow[]> {
+  pageDepartures(
+    filter: BrokerListFilter,
+    window: PageWindow,
+  ): Promise<DepartureRow[]> {
     return this.prisma.client.customerDeparture.findMany({
-      where: customerId ? { customerId } : {},
+      where: buildBrokerListWhere(filter),
       include: DEPARTURE_INCLUDE,
-      orderBy: { recordedAt: 'desc' },
-      take: 500,
+      orderBy: [{ recordedAt: 'desc' }, { id: 'asc' }],
+      take: window.take,
+      skip: window.skip,
     });
   }
 
@@ -448,12 +594,16 @@ export class BrokerRelationsRepository {
     });
   }
 
-  listAppointments(customerId?: string): Promise<AppointmentRow[]> {
+  pageAppointments(
+    filter: BrokerListFilter,
+    window: PageWindow,
+  ): Promise<AppointmentRow[]> {
     return this.prisma.client.soleBrokerAppointment.findMany({
-      where: customerId ? { customerId } : {},
+      where: buildBrokerListWhere(filter),
       include: APPOINTMENT_INCLUDE,
-      orderBy: { recordedAt: 'desc' },
-      take: 500,
+      orderBy: [{ recordedAt: 'desc' }, { id: 'asc' }],
+      take: window.take,
+      skip: window.skip,
     });
   }
 
@@ -567,15 +717,26 @@ export class BrokerRelationsRepository {
     });
   }
 
-  updateCoBrokerage(
+  /**
+   * Write the agreement ONLY while it is still the record the editor opened.
+   *
+   * 🔴 It was a plain update of a row read a moment earlier: two people who opened the same
+   * agreement each saved over the other and the second save won in silence. The write is
+   * conditional on the `updatedAt` the editor was shown, in the write itself — never a read and
+   * then a write — so of two saves from the same opened state exactly one lands. `null` means
+   * the record changed in between, and nothing was written.
+   */
+  async updateCoBrokerageIfUnchanged(
     id: string,
-    data: Prisma.CoBrokerageAgreementUncheckedUpdateInput,
-  ): Promise<CoBrokerageRow> {
-    return this.prisma.client.coBrokerageAgreement.update({
-      where: { id },
+    openedAt: Date,
+    data: Prisma.CoBrokerageAgreementUncheckedUpdateManyInput,
+  ): Promise<CoBrokerageRow | null> {
+    const written = await this.prisma.client.coBrokerageAgreement.updateMany({
+      where: { id, updatedAt: openedAt },
       data,
-      include: CO_BROKERAGE_INCLUDE,
     });
+    if (written.count !== 1) return null;
+    return this.findCoBrokerage(id);
   }
 
   findCoBrokerage(id: string): Promise<CoBrokerageRow | null> {
@@ -585,12 +746,27 @@ export class BrokerRelationsRepository {
     });
   }
 
-  listCoBrokerage(customerId?: string): Promise<CoBrokerageRow[]> {
+  pageCoBrokerage(
+    filter: BrokerListFilter,
+    state: 'incomplete' | 'complete' | undefined,
+    window: PageWindow,
+  ): Promise<CoBrokerageRow[]> {
     return this.prisma.client.coBrokerageAgreement.findMany({
-      where: customerId ? { customerId } : {},
+      where: buildCoBrokerageWhere(filter, state),
       include: CO_BROKERAGE_INCLUDE,
-      orderBy: { recordedAt: 'desc' },
-      take: 500,
+      orderBy: [{ recordedAt: 'desc' }, { id: 'asc' }],
+      take: window.take,
+      skip: window.skip,
+    });
+  }
+
+  /** Counted on the same `where` as the page of that state. */
+  countCoBrokerage(
+    filter: BrokerListFilter,
+    state: 'incomplete' | 'complete',
+  ): Promise<number> {
+    return this.prisma.client.coBrokerageAgreement.count({
+      where: buildCoBrokerageWhere(filter, state),
     });
   }
 
@@ -613,18 +789,42 @@ export class BrokerRelationsRepository {
    * Contracts made BEFORE the act took effect and not yet ended on that day. Read from the
    * policy's own dates; nothing is stamped on a policy.
    */
-  policiesServedAfter(since: Date): Promise<WindDownPolicyRow[]> {
+  /**
+   * EVERY such contract, as an id and the three columns of its latest arrangement — and nothing
+   * else. «Something is still owed» is a fact about the LATEST arrangement of a policy, which a
+   * relation filter cannot say (it answers «some» or «none» of them), so the list is sorted into
+   * its two states from this narrow read and only the page asked for is then read in full.
+   * ⛔ No cap: a cap here would decide which contracts the office is never shown.
+   */
+  windDownScan(since: Date, search?: string): Promise<WindDownScanRow[]> {
     return this.prisma.client.policy.findMany({
-      where: {
-        discardedAt: null,
-        status: { notIn: ['CANCELLED', 'PLACEMENT_CONFIRMED'] },
-        createdAt: { lt: since },
-        OR: [{ expiryDate: null }, { expiryDate: { gte: since } }],
-      },
-      select: WIND_DOWN_POLICY_SELECT,
-      orderBy: { expiryDate: 'asc' },
-      take: 1000,
+      where: windDownWhere(since, search),
+      select: WIND_DOWN_SCAN_SELECT,
+      orderBy: [{ expiryDate: 'asc' }, { id: 'asc' }],
     });
+  }
+
+  /** The contracts of one page, in full, in the order the ids were given. */
+  async windDownPolicies(ids: readonly string[]): Promise<WindDownPolicyRow[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.client.policy.findMany({
+      where: { id: { in: [...ids] } },
+      select: WIND_DOWN_POLICY_SELECT,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row === undefined ? [] : [row];
+    });
+  }
+
+  /** Whether this policy is one of the contracts made before the act and not ended by it. */
+  async isServedAfter(since: Date, policyId: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.policy.count({
+        where: { ...windDownWhere(since), id: policyId },
+      })) === 1
+    );
   }
 
   findPolicyForWindDown(id: string): Promise<WindDownPolicyRow | null> {

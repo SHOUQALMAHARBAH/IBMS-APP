@@ -17,8 +17,8 @@ import { apiPost } from '../auth/api-client';
  *
  * Two routes exist because the two codes exist, and the two codes exist deliberately: reusing
  * `provider.office.administrator.invite` for a company would make the name promise "office" while
- * the act reached a company — the defect class this module measured in `aml.monitor` and
- * `sanctions-pep.screen`. What differs is the path and the role the invitation lands on; the body is
+ * the act reached a company — the defect class this module measured in `aml.alert.open` and
+ * `sanctions.screen`. What differs is the path and the role the invitation lands on; the body is
  * the same DTO and the guarantees are identical. So the dispatch is here, once, rather than two
  * call sites in a screen that would each have to remember which path goes with which type.
  *

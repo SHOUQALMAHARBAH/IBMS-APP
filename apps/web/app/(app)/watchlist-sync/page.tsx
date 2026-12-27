@@ -29,7 +29,7 @@ export default function WatchlistSyncPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, tPlural, language } = useLanguage();
-  const canManage = hasPermission(user, 'sanctions-pep.screen');
+  const canManage = hasPermission(user, 'sanctions.screen');
 
   const [runs, setRuns] = useState<WatchlistSyncRun[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export default function WatchlistSyncPage() {
       setRuns(null);
       setLoadError(
         err instanceof ApiError && err.status === 403
-          ? permissionRefusal(t, 'wsRefusalAct', 'sanctions-pep.screen')
+          ? permissionRefusal(t, 'wsRefusalAct', 'sanctions.screen')
           : actionErrorText(err, t, 'wsLoadError'),
       );
     }
@@ -222,7 +222,7 @@ export default function WatchlistSyncPage() {
       />
 
       {/* The generations behind the runs above, and the way back to an earlier
-        * one. Same permission as the rest of this screen (`sanctions-pep.screen`
+        * one. Same permission as the rest of this screen (`sanctions.screen`
         * gates all four routes), so no separate gate is needed — which is why
         * this is a section here rather than a screen of its own. */}
       <WatchlistGenerations />

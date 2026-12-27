@@ -717,25 +717,72 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/transaction-monitoring',
         icon: 'eye',
         labelKey: 'navAmlMonitoring',
-        permissions: ['aml.monitor'],
+        permissions: ['aml.alert.open'],
       },
       {
         href: '/watchlist-sync',
         icon: 'sync-list',
         labelKey: 'navWatchlistSync',
-        permissions: ['sanctions-pep.screen'],
+        permissions: ['sanctions.screen'],
       },
       {
         href: '/screening-matches',
         icon: 'search',
         labelKey: 'navScreeningMatches',
-        permissions: ['sanctions-pep.screen'],
+        permissions: ['sanctions.screen'],
       },
       {
         href: '/screening-health',
         icon: 'pulse',
         labelKey: 'navScreeningHealth',
-        permissions: ['sanctions-pep.screen'],
+        permissions: ['sanctions.screen'],
+      },
+      /*
+       * MODULE 15 PARTS 0–2 — who was screened against the sanctions lists and who was not
+       * (with the warnings recorded before an operation), and the national list imported by
+       * hand with the age the office allows a list to reach.
+       *
+       * The second is an OR: the imports are read on either of the first two codes and the
+       * ages also on the third, so each holder has something on that screen to read.
+       */
+      {
+        href: '/screening-coverage',
+        icon: 'people-check',
+        labelKey: 'navScreeningCoverage',
+        permissions: ['sanctions.screen'],
+      },
+      {
+        href: '/watchlist-national',
+        icon: 'list-import',
+        labelKey: 'navWatchlistNational',
+        permissions: [
+          'watchlist.national.import',
+          'sanctions.screen',
+          'screening.list-age.manage',
+        ],
+      },
+      /*
+       * MODULE 15 PART 3 — the notification officer and his deputy with the yearly risk
+       * assessment; and suspicion reports — the act EVERY employee reports with, and under it
+       * the register the officer reads.
+       *
+       * 🔴 THE SECOND HAS NO PERMISSION ON PURPOSE (AML Instructions 2/2016 art. 16/أ: «أي موظف»
+       * reports), so it is gated on the organization's TYPE instead: an insurance company signs
+       * in to this product too, and `permissions` omitted would show it there. It fails closed
+       * when the type is unknown, as `canReach` records. ⛔ The REGISTER on that screen is
+       * `suspicion.manage` alone, refused by name to everybody else, with no request made.
+       */
+      {
+        href: '/aml-program',
+        icon: 'officer-shield',
+        labelKey: 'navAmlProgram',
+        permissions: ['aml.program.read', 'aml.program.manage'],
+      },
+      {
+        href: '/suspicion-reports',
+        icon: 'sealed-report',
+        labelKey: 'navSuspicionReports',
+        organizationTypes: ['BROKERAGE_OFFICE'],
       },
       {
         href: '/regulatory-compliance',

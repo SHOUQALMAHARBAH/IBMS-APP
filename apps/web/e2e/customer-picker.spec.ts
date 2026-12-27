@@ -149,9 +149,12 @@ test("the field renders in Arabic", async ({ page }) => {
   // assertion that matters: the component's fallback label would hide a screen that forgot to translate.
   const field = page.getByLabel("العميل", { exact: true });
   await expect(field).toBeVisible();
-  // The placeholder tells an Arabic reader what may be typed — including a number, which is half of
-  // what this field now accepts.
-  await expect(field).toHaveAttribute("placeholder", /رقم السجل/);
+  // An Arabic reader is told what may be typed — including a number, which is half of what this
+  // field accepts. ⚠️ That sentence is the box's HINT now and no longer its placeholder (left
+  // from module 13, item 5): as a placeholder it was cut off on a phone, so the placeholder is
+  // the short «ابحث عن عميل» and the sentence sits under the box, described to it.
+  await expect(field).toHaveAttribute("placeholder", "ابحث عن عميل");
+  await expect(field).toHaveAccessibleDescription(/رقم السجل/);
 
   await field.fill("Sara");
   const option = page.locator('[data-entity-search-option="cust-2"]');

@@ -11,6 +11,7 @@ import type { TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import {
+  CO_BROKERAGE_CHANGED,
   completeCoBrokerage,
   downloadCoBrokeragePaper,
   listCoBrokerage,
@@ -18,6 +19,7 @@ import {
   type BrokerPaper,
   type CoBrokerageAgreement,
   type CoBrokerageList,
+  type CoBrokerageTab,
 } from '../../../lib/broker-relations/broker-relations-api';
 import {
   Badge,
@@ -34,6 +36,7 @@ import {
   TextInput,
 } from '../../../components/ui';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { Pagination } from '../../../components/ui/Pagination';
 import { Ltr } from '../../../components/ui/Ltr';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -49,11 +52,14 @@ import {
   cfRowStyle,
   cfTightStackStyle,
 } from '../../../components/claim/claim-follow.styles';
+import { brPanelStackStyle } from '../../../components/broker-relations/broker-relations.styles';
 import {
+  CustomerNameSearch,
   InsurerField,
   PaperButton,
   PaperField,
   insurerName,
+  withoutPlusSign,
 } from '../../../components/broker-relations/shared';
 
 /*
@@ -67,7 +73,10 @@ import {
  * is fixed on a policy schedule, and the api refuses a second by name.
  */
 
-const PAGE = 25;
+/** One page of the list. The server searches, counts both tabs and pages (leftover 4). */
+const PAGE_SIZE = 25;
+/** Every one of the four conditions has its evidence: the record is edited, not completed. */
+const ALL_CONDITIONS = 4;
 const REASON_MIN = 10;
 
 type ConditionKey =
@@ -130,8 +139,12 @@ export default function CoBrokeragePage() {
 
   const [list, setList] = useState<CoBrokerageList | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [shown, setShown] = useState(PAGE);
-  const [tab, setTab] = useState<'incomplete' | 'complete'>('incomplete');
+  const [tab, setTab] = useState<CoBrokerageTab>('incomplete');
+  const [page, setPage] = useState(0);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [listBusy, setListBusy] = useState(false);
+  // The save was refused because somebody else saved this agreement after it was opened.
+  const [changedSinceOpened, setChangedSinceOpened] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [editing, setEditing] = useState<CoBrokerageAgreement | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -144,8 +157,16 @@ export default function CoBrokeragePage() {
 
   const load = useCallback(async () => {
     if (!canRead) return;
+    setListBusy(true);
     try {
-      setList(await listCoBrokerage());
+      setList(
+        await listCoBrokerage({
+          tab,
+          search: searchTerm || undefined,
+          page,
+          pageSize: PAGE_SIZE,
+        }),
+      );
       setLoadError(null);
     } catch (err) {
       setLoadError(
@@ -156,8 +177,10 @@ export default function CoBrokeragePage() {
             ])
           : actionErrorText(err, t, 'm13LoadError'),
       );
+    } finally {
+      setListBusy(false);
     }
-  }, [canRead, t]);
+  }, [canRead, tab, searchTerm, page, t]);
 
   useEffect(() => {
     void (async () => {
@@ -184,6 +207,7 @@ export default function CoBrokeragePage() {
 
   function open(row: CoBrokerageAgreement | null) {
     setPanelError(null);
+    setChangedSinceOpened(false);
     setMessage(null);
     setEditing(row);
     const c = row?.conditions;
@@ -213,9 +237,34 @@ export default function CoBrokeragePage() {
     setPanelOpen(true);
   }
 
+  /*
+   * The agreement as it is NOW, after a save was refused because somebody else saved first.
+   * Asked for by its customer — the route that already exists — because the record may have
+   * changed tab since this page was read. What the reader typed is replaced by the record: the
+   * refusal has already said nothing of theirs was saved.
+   */
+  async function openAgain(stale: CoBrokerageAgreement) {
+    setBusy(true);
+    try {
+      const fresh = await listCoBrokerage({
+        customerId: stale.customer.id,
+        pageSize: 200,
+      });
+      const row = fresh.items.find((r) => r.id === stale.id);
+      await load();
+      if (row) open(row);
+      else setPanelOpen(false);
+    } catch (err) {
+      setPanelError(actionErrorText(err, t, 'm13LoadError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save() {
     setBusy(true);
     setPanelError(null);
+    setChangedSinceOpened(false);
     const conditions = {
       otherBrokerLicenseNumber: draft.licenseNumber.trim(),
       otherBrokerLicenseExpiresOn: draft.licenseExpiresOn,
@@ -230,7 +279,12 @@ export default function CoBrokeragePage() {
     const papers = { customerConsent, insurerConsent, agreement };
     try {
       if (editing) {
-        await completeCoBrokerage(editing.id, conditions, papers);
+        await completeCoBrokerage(
+          editing.id,
+          editing.updatedAt,
+          conditions,
+          papers,
+        );
       } else {
         await recordCoBrokerage(
           {
@@ -247,6 +301,9 @@ export default function CoBrokeragePage() {
       setPanelOpen(false);
       setMessage(t('m13Saved'));
     } catch (err) {
+      setChangedSinceOpened(
+        err instanceof ApiError && err.code === CO_BROKERAGE_CHANGED,
+      );
       setPanelError(actionErrorText(err, t, 'm13ActionError'));
     } finally {
       setBusy(false);
@@ -310,16 +367,22 @@ export default function CoBrokeragePage() {
     );
   };
 
-  const all = list?.agreements ?? [];
-  const rows = all.filter((r) =>
-    tab === 'complete' ? r.conditionsMet === 4 : r.conditionsMet < 4,
-  );
+  // The page on screen belongs to the tab on screen only once its answer has arrived.
+  const shownList = list !== null && list.tab === tab ? list : null;
+  const rows = shownList?.items ?? [];
+  const actLabel = (row: CoBrokerageAgreement): TranslationKey =>
+    row.conditionsMet === ALL_CONDITIONS ? 'm13CoEdit' : 'm13CoComplete';
 
   const body =
-    loadError && list === null ? (
+    loadError ? (
       <ErrorState title={loadError} />
-    ) : list === null ? (
+    ) : shownList === null ? (
       <SkeletonList rows={4} label={t('commonLoading')} />
+    ) : rows.length === 0 && searchTerm ? (
+      <EmptyState
+        title={t('commonNoMatches')}
+        data-testid="co-brokerage-no-match"
+      />
     ) : rows.length === 0 ? (
       <EmptyState
         title={t(tab === 'complete' ? 'm13CoEmptyComplete' : 'm13CoEmpty')}
@@ -330,7 +393,7 @@ export default function CoBrokeragePage() {
       />
     ) : (
       <ul style={cfListStyle} data-testid="co-brokerage-list">
-        {rows.slice(0, shown).map((row) => (
+        {rows.map((row) => (
           <li key={row.id} style={cfCardStyle} data-co-brokerage={row.id}>
             <div style={cfRowStyle}>
               <h3 style={cfHeadingStyle}>
@@ -375,23 +438,12 @@ export default function CoBrokeragePage() {
                   onClick={() => open(row)}
                   data-testid={`co-complete-${row.id}`}
                 >
-                  {t('m13CoComplete')}
+                  {t(actLabel(row))}
                 </Button>
               </div>
             ) : null}
           </li>
         ))}
-        {rows.length > shown ? (
-          <div>
-            <Button
-              variant="secondary"
-              onClick={() => setShown(shown + PAGE)}
-              data-testid="co-brokerage-more"
-            >
-              {t('m13ShowMore', { الباقي: rows.length - shown })}
-            </Button>
-          </div>
-        ) : null}
       </ul>
     );
 
@@ -664,6 +716,18 @@ export default function CoBrokeragePage() {
           {t(editing ? 'commonSave' : 'm13SaveCo')}
         </Button>
       </div>
+      {editing && changedSinceOpened ? (
+        <div>
+          <Button
+            variant="secondary"
+            loading={busy}
+            onClick={() => void openAgain(editing)}
+            data-testid="co-open-again"
+          >
+            {t('m13CoOpenAgain')}
+          </Button>
+        </div>
+      ) : null}
     </Form>
   );
 
@@ -687,36 +751,57 @@ export default function CoBrokeragePage() {
           {
             key: 'incomplete',
             label: t('m13CoTabIncomplete'),
-            count: list ? all.filter((r) => r.conditionsMet < 4).length : null,
+            count: list?.counts.incomplete ?? null,
           },
           {
             key: 'complete',
             label: t('m13CoTabComplete'),
-            count: list
-              ? all.filter((r) => r.conditionsMet === 4).length
-              : null,
+            count: list?.counts.complete ?? null,
           },
         ]}
         activeTab={tab}
         onSelectTab={(key) => {
           setMessage(null);
-          setShown(PAGE);
-          setTab(key as 'incomplete' | 'complete');
+          setPage(0);
+          setTab(key as CoBrokerageTab);
         }}
         tabStripLabel={t('m13CoHeading')}
         data-testid="co-brokerage"
       >
-        {message ? (
-          <Note tone="info" role="status" data-testid="co-brokerage-message">
-            {message}
-          </Note>
-        ) : null}
-        {body}
+        <div style={brPanelStackStyle} data-testid="co-brokerage-body">
+          {message ? (
+            <Note tone="info" role="status" data-testid="co-brokerage-message">
+              {message}
+            </Note>
+          ) : null}
+          {loadError ? null : (
+            <CustomerNameSearch
+              onSearch={(term) => {
+                setPage(0);
+                setSearchTerm(term);
+              }}
+              testId="co-brokerage-search"
+            />
+          )}
+          {shownList !== null && !loadError ? (
+            <Pagination
+              page={shownList.page}
+              pageSize={shownList.pageSize}
+              total={shownList.total}
+              onPageChange={setPage}
+              busy={listBusy}
+              placement="above"
+            />
+          ) : null}
+          {body}
+        </div>
       </SettingsPage>
 
       <SidePanel
         open={panelOpen}
-        heading={t(editing ? 'm13CoComplete' : 'm13NewCo')}
+        heading={
+          editing ? t(actLabel(editing)) : withoutPlusSign(t('m13NewCo'))
+        }
         closeLabel={t('commonClose')}
         onClose={() => setPanelOpen(false)}
         testId="co-brokerage-panel"

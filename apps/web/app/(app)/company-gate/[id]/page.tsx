@@ -147,7 +147,7 @@ export default function CompanyGateRequestPage() {
     detail
       ? [
           { label: t('navCompanyGate'), href: '/company-gate' },
-          { label: detail.requestNumber },
+          { label: detail.requestNumber, ltr: true },
         ]
       : [],
   );

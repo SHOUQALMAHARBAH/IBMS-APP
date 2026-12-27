@@ -73,7 +73,10 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // of her own 2026-09-28 deferral made the stored sentence false — it said the permission does not
 // cover date of birth or nationality, and now it does. The ratchet fired for exactly the reason it
 // exists, and lowering it is the half of that rule that stops the list becoming a ceiling.
-const CARRIED_ENGLISH_BUDGET = 214;
+// 214 -> 221 on 2026-12-28 (module 15): seven of its eight new codes carry the catalogue's own
+// English, as every new code does until its English is reviewed. ⚠️ And it did not FALL by two
+// with the renamed codes: their English was already rewritten, so they were never counted.
+const CARRIED_ENGLISH_BUDGET = 221;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -360,6 +363,20 @@ const AWAITING_OWNER_REVIEW: string[] = [
   // MODULE 3 (2026-12-27) — 235 reviewed + 35 awaiting = 270.
   'customer-import.correct',
   'customer.disability.manage',
+  /*
+   * MODULE 15 (2026-12-28) — eight codes of know-your-customer and anti-money-laundering, all
+   * the engineer's, so the balance becomes 235 reviewed + 43 awaiting = 278 codes. Register
+   * rows in `docs/arabic-written-by-engineer.md` §٦٥. ⚠️ The two RENAMED codes are not here:
+   * their lines were reviewed under their old names and moved with them.
+   */
+  'aml.alert.close',
+  'aml.program.manage',
+  'aml.program.read',
+  'customer.pep.declare',
+  'risk-rating.review',
+  'screening.list-age.manage',
+  'suspicion.manage',
+  'watchlist.national.import',
 ];
 
 describe('whose Arabic is it — provenance, because the text cannot say', () => {

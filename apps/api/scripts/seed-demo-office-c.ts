@@ -137,11 +137,14 @@ export async function brokerageOfficeCodes(): Promise<
  */
 export async function ensureAllPermissionsRole(
   tally: Tally,
+  // MODULE 15 (left from module 13, item 8): office D takes the SAME derived role, so the office
+  // is a parameter and the derivation stays in one place. Office C is the default.
+  organizationId: string = ORG_C_ID,
 ): Promise<{ id: string; granted: number }> {
   const role = await rawPrisma.role.upsert({
     where: {
       organizationId_name: {
-        organizationId: ORG_C_ID,
+        organizationId,
         name: ALL_PERMISSIONS_ROLE,
       },
     },
@@ -150,7 +153,7 @@ export async function ensureAllPermissionsRole(
       nameEn: ALL_PERMISSIONS_ROLE_EN,
     },
     create: {
-      organizationId: ORG_C_ID,
+      organizationId,
       name: ALL_PERMISSIONS_ROLE,
       nameAr: ALL_PERMISSIONS_ROLE_AR,
       nameEn: ALL_PERMISSIONS_ROLE_EN,
@@ -172,7 +175,7 @@ export async function ensureAllPermissionsRole(
     // `organizationId` named explicitly — the composite FK to `Role(id, organizationId)` refuses
     // an unattributed grant, exactly as `ensureRoleMirroringDefaultOffice` records.
     await rawPrisma.rolePermission.create({
-      data: { organizationId: ORG_C_ID, roleId: role.id, permissionId },
+      data: { organizationId, roleId: role.id, permissionId },
     });
     granted += 1;
   }

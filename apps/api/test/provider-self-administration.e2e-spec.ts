@@ -427,7 +427,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 262 -> 268 ON 2026-12-27 (module 13): six codes for customers moving between brokers.
     // ⚠️ 268 -> 269 ON 2026-12-27 (module 3): `customer.disability.manage`.
     // ⚠️ 269 -> 270 the same day: `customer-import.correct`.
-    expect(total).toBe(270);
+    // ⚠️ 270 -> 278 ON 2026-12-28 (module 15): eight codes; two older ones renamed in place.
+    expect(total).toBe(278);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

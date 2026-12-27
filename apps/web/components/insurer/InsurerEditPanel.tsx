@@ -18,6 +18,7 @@ import { editActionsStyle, editIntroStyle } from './insurer.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput, Form } from '../../components/ui';
 import { PickList } from '../ui/PickList';
+import { InsurerLinesPick } from './InsurerLinesPick';
 import {
   listRatingScales,
   type RatingScale,
@@ -362,31 +363,7 @@ export function InsurerEditPanel({
         ))}
       </fieldset>
 
-      <Field label={t('insLinesLabel')}>
-        {(props) => (
-          <Select
-            {...props}
-            multiple
-            size={6}
-            data-lines-picker=""
-            value={lineIds}
-            onChange={(e) =>
-              setLineIds(
-                Array.from(
-                  (e.target as unknown as HTMLSelectElement).selectedOptions,
-                ).map((o) => o.value),
-              )
-            }
-          >
-            {lines.map((l) => (
-              <option key={l.id} value={l.id}>
-                {language === 'AR' ? l.nameAr : l.nameEn}
-                {l.isStandard ? '' : ` · ${t('insOfficeLineBadge')}`}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <InsurerLinesPick lines={lines} value={lineIds} onChange={setLineIds} />
 
       <h2>{t('insDetailRelationshipHeading')}</h2>
       <p style={editIntroStyle}>{t('insDetailRelationshipNote')}</p>

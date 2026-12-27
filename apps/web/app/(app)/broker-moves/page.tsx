@@ -23,7 +23,10 @@ import {
   recordSoleBrokerAppointment,
   type ArrivalCompanyAnswer,
   type BrokerArrival,
-  type BrokerMovesOverview,
+  type BrokerMovesPage as MovesPage,
+  type CustomerDeparture,
+  type HeldPolicy,
+  type SoleBrokerAppointment,
 } from '../../../lib/broker-relations/broker-relations-api';
 import {
   Badge,
@@ -41,6 +44,7 @@ import {
   TextInput,
 } from '../../../components/ui';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { Pagination } from '../../../components/ui/Pagination';
 import { Ltr } from '../../../components/ui/Ltr';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -55,7 +59,9 @@ import {
   cfRowStyle,
   cfStackStyle,
 } from '../../../components/claim/claim-follow.styles';
+import { brPanelStackStyle } from '../../../components/broker-relations/broker-relations.styles';
 import {
+  CustomerNameSearch,
   InsurerField,
   LineField,
   LinesField,
@@ -64,6 +70,7 @@ import {
   insurerName,
   lineName,
   linesText,
+  withoutPlusSign,
 } from '../../../components/broker-relations/shared';
 
 /*
@@ -108,8 +115,11 @@ const ANSWER_TONE: Record<
   REFUSED: 'danger',
 };
 
-/** How many rows a tab draws before «عرض المزيد» — two hundred rows is a list, not a page. */
-const PAGE = 25;
+/**
+ * How many rows one page holds. The SERVER searches and pages (module 13 leftover 4): the
+ * browser asks for one page of one tab and never holds a whole list.
+ */
+const PAGE_SIZE = 25;
 
 export default function BrokerMovesPage() {
   const { user } = useAuth();
@@ -121,10 +131,14 @@ export default function BrokerMovesPage() {
     hasPermission(user, 'broker-move.manage');
   const canManage = hasPermission(user, 'broker-move.manage');
 
-  const [view, setView] = useState<BrokerMovesOverview | null>(null);
+  const [view, setView] = useState<MovesPage | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('arrivals');
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(0);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [listBusy, setListBusy] = useState(false);
+  // True once the reader pressed a form's save: an empty choice of lines then says so.
+  const [linesAsked, setLinesAsked] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -145,8 +159,17 @@ export default function BrokerMovesPage() {
 
   const load = useCallback(async () => {
     if (!canRead) return;
+    setListBusy(true);
     try {
-      setView(await getBrokerMoves(customerFilter || undefined));
+      setView(
+        await getBrokerMoves({
+          customerId: customerFilter || undefined,
+          tab,
+          search: searchTerm || undefined,
+          page,
+          pageSize: PAGE_SIZE,
+        }),
+      );
       setLoadError(null);
     } catch (err) {
       setLoadError(
@@ -157,8 +180,10 @@ export default function BrokerMovesPage() {
             ])
           : actionErrorText(err, t, 'm13LoadError'),
       );
+    } finally {
+      setListBusy(false);
     }
-  }, [canRead, customerFilter, t]);
+  }, [canRead, customerFilter, tab, searchTerm, page, t]);
 
   useEffect(() => {
     void (async () => {
@@ -184,6 +209,7 @@ export default function BrokerMovesPage() {
   function open(next: Exclude<Panel, null>, forArrival?: BrokerArrival) {
     setPanelError(null);
     setMessage(null);
+    setLinesAsked(false);
     setCustomerId(customerFilter);
     setInsurerId('');
     setLineIds([]);
@@ -223,33 +249,27 @@ export default function BrokerMovesPage() {
     </Link>
   );
 
-  const more = (total: number) =>
-    total > shown ? (
-      <div>
-        <Button
-          variant="secondary"
-          onClick={() => setShown(shown + PAGE)}
-          data-testid="broker-moves-more"
-        >
-          {t('m13ShowMore', { الباقي: total - shown })}
-        </Button>
-      </div>
-    ) : null;
-
-  const empty = (title: TranslationKey, next: TranslationKey) => (
-    <EmptyState
-      title={t(title)}
-      description={canManage ? t(next) : undefined}
-      data-testid="broker-moves-empty"
-    />
-  );
+  // A search that finds nobody is not «nothing recorded yet»: it says the word matched nothing.
+  const empty = (title: TranslationKey, next: TranslationKey) =>
+    searchTerm ? (
+      <EmptyState
+        title={t('commonNoMatches')}
+        data-testid="broker-moves-no-match"
+      />
+    ) : (
+      <EmptyState
+        title={t(title)}
+        description={canManage ? t(next) : undefined}
+        data-testid="broker-moves-empty"
+      />
+    );
 
   const arrivalsTab = (rows: BrokerArrival[]) =>
     rows.length === 0 ? (
       empty('m13ArrivalsEmpty', 'm13ArrivalsEmptyNext')
     ) : (
       <ul style={cfListStyle} data-testid="broker-arrivals">
-        {rows.slice(0, shown).map((row) => (
+        {rows.map((row) => (
           <li key={row.id} style={cfCardStyle} data-arrival={row.id}>
             <div style={cfRowStyle}>
               <h3 style={cfHeadingStyle}>{customerLink(row.customer)}</h3>
@@ -301,11 +321,10 @@ export default function BrokerMovesPage() {
             </div>
           </li>
         ))}
-        {more(rows.length)}
       </ul>
     );
 
-  const heldTab = (v: BrokerMovesOverview) => (
+  const heldTab = (v: MovesPage, rows: HeldPolicy[]) => (
     <div style={cfStackStyle}>
       <Note tone="info">
         {t('m13HeldIntro', { الأيام: v.renewalLeadDays })}
@@ -338,11 +357,11 @@ export default function BrokerMovesPage() {
             </div>
             <div data-side="other-broker">
               <p style={cfQuietStyle}>{t('m13SideOther')}</p>
-              {v.heldPolicies.length === 0 ? (
+              {v.heldElsewhere.length === 0 ? (
                 <p style={cfLineStyle}>{t('m13SideOtherNone')}</p>
               ) : (
                 <ul style={cfListStyle}>
-                  {v.heldPolicies.map((p) => (
+                  {v.heldElsewhere.map((p) => (
                     <li key={p.id} style={cfLineStyle}>
                       {p.line ? lineName(p.line, language) : ''}
                     </li>
@@ -353,11 +372,11 @@ export default function BrokerMovesPage() {
           </div>
         </section>
       ) : null}
-      {v.heldPolicies.length === 0 ? (
+      {rows.length === 0 ? (
         empty('m13HeldEmpty', 'm13HeldEmptyNext')
       ) : (
         <ul style={cfListStyle} data-testid="broker-held-policies">
-          {v.heldPolicies.slice(0, shown).map((row) => (
+          {rows.map((row) => (
             <li key={row.id} style={cfCardStyle} data-held-policy={row.id}>
               <div style={cfRowStyle}>
                 <h3 style={cfHeadingStyle}>{customerLink(row.customer)}</h3>
@@ -392,18 +411,17 @@ export default function BrokerMovesPage() {
               </p>
             </li>
           ))}
-          {more(v.heldPolicies.length)}
         </ul>
       )}
     </div>
   );
 
-  const departuresTab = (v: BrokerMovesOverview) =>
-    v.departures.length === 0 ? (
+  const departuresTab = (rows: CustomerDeparture[]) =>
+    rows.length === 0 ? (
       empty('m13DeparturesEmpty', 'm13DeparturesEmptyNext')
     ) : (
       <ul style={cfListStyle} data-testid="broker-departures">
-        {v.departures.slice(0, shown).map((row) => (
+        {rows.map((row) => (
           <li key={row.id} style={cfCardStyle} data-departure={row.id}>
             <h3 style={cfHeadingStyle}>{customerLink(row.customer)}</h3>
             <p style={cfLineStyle}>
@@ -458,16 +476,15 @@ export default function BrokerMovesPage() {
             ) : null}
           </li>
         ))}
-        {more(v.departures.length)}
       </ul>
     );
 
-  const appointmentsTab = (v: BrokerMovesOverview) =>
-    v.appointments.length === 0 ? (
+  const appointmentsTab = (rows: SoleBrokerAppointment[]) =>
+    rows.length === 0 ? (
       empty('m13AppointmentsEmpty', 'm13AppointmentsEmptyNext')
     ) : (
       <ul style={cfListStyle} data-testid="broker-appointments">
-        {v.appointments.slice(0, shown).map((row) => (
+        {rows.map((row) => (
           <li key={row.id} style={cfCardStyle} data-appointment={row.id}>
             <h3 style={cfHeadingStyle}>{customerLink(row.customer)}</h3>
             <p style={cfLineStyle}>{linesText(row.lines, language)}</p>
@@ -490,7 +507,6 @@ export default function BrokerMovesPage() {
             ) : null}
           </li>
         ))}
-        {more(v.appointments.length)}
       </ul>
     );
 
@@ -511,6 +527,9 @@ export default function BrokerMovesPage() {
         type="submit"
         variant="primary"
         loading={busy}
+        // A list of check boxes has no `required` the browser can refuse, so the press itself
+        // is what makes an empty choice of lines say so — beside every other box's sentence.
+        onClick={() => setLinesAsked(true)}
         data-testid={testId}
       >
         {t(label)}
@@ -530,7 +549,7 @@ export default function BrokerMovesPage() {
       }}
       style={cfFormStyle}
       onValidSubmit={() => {
-        if (file === null) return;
+        if (file === null || lineIds.length === 0) return;
         void save(
           () =>
             recordBrokerArrival(
@@ -564,6 +583,7 @@ export default function BrokerMovesPage() {
         lines={choices.lines}
         value={lineIds}
         onChange={setLineIds}
+        showRequired={linesAsked}
         testId="arrival-lines"
       />
       <DateField
@@ -752,7 +772,8 @@ export default function BrokerMovesPage() {
         file: t('m13DeparturePaper'),
       }}
       style={cfFormStyle}
-      onValidSubmit={() =>
+      onValidSubmit={() => {
+        if (lineIds.length === 0) return;
         void save(
           () =>
             recordCustomerDeparture(
@@ -765,8 +786,8 @@ export default function BrokerMovesPage() {
               file,
             ),
           'm13SavedDeparture',
-        )
-      }
+        );
+      }}
     >
       <Note tone="info">{t('m13DepartureRule')}</Note>
       {customerBox}
@@ -776,6 +797,7 @@ export default function BrokerMovesPage() {
         lines={choices.lines}
         value={lineIds}
         onChange={setLineIds}
+        showRequired={linesAsked}
         testId="departure-lines"
       />
       <DateField
@@ -825,7 +847,7 @@ export default function BrokerMovesPage() {
       }}
       style={cfFormStyle}
       onValidSubmit={() => {
-        if (file === null) return;
+        if (file === null || lineIds.length === 0) return;
         void save(
           () =>
             recordSoleBrokerAppointment(
@@ -850,6 +872,7 @@ export default function BrokerMovesPage() {
         lines={choices.lines}
         value={lineIds}
         onChange={setLineIds}
+        showRequired={linesAsked}
         testId="appointment-lines"
       />
       <DateField
@@ -896,12 +919,28 @@ export default function BrokerMovesPage() {
     company: 'm13RecordCompanyAnswer',
   };
 
+  // Counted by the server on the same search, for all four tabs — not the length of a page.
   const counts: Record<Tab, number | null> = {
-    arrivals: view?.arrivals.length ?? null,
-    held: view?.heldPolicies.length ?? null,
-    departures: view?.departures.length ?? null,
-    appointments: view?.appointments.length ?? null,
+    arrivals: view?.counts.arrivals ?? null,
+    held: view?.counts.held ?? null,
+    departures: view?.counts.departures ?? null,
+    appointments: view?.counts.appointments ?? null,
   };
+
+  // The page on screen belongs to the tab on screen only once its answer has arrived.
+  const shownPage = view !== null && view.tab === tab ? view : null;
+  const list =
+    shownPage === null ? (
+      <SkeletonList rows={4} label={t('commonLoading')} />
+    ) : shownPage.tab === 'arrivals' ? (
+      arrivalsTab(shownPage.items)
+    ) : shownPage.tab === 'held' ? (
+      heldTab(shownPage, shownPage.items)
+    ) : shownPage.tab === 'departures' ? (
+      departuresTab(shownPage.items)
+    ) : (
+      appointmentsTab(shownPage.items)
+    );
 
   return (
     <main style={pageStackStyle}>
@@ -927,41 +966,56 @@ export default function BrokerMovesPage() {
         activeTab={tab}
         onSelectTab={(key) => {
           setMessage(null);
-          setShown(PAGE);
+          setPage(0);
           setTab(key as Tab);
         }}
         tabStripLabel={t('m13MovesHeading')}
         data-testid="broker-moves"
       >
-        {message ? (
-          <Note tone="info" role="status" data-testid="broker-moves-message">
-            {message}
-          </Note>
-        ) : null}
-        {customerFilter && view ? (
-          <Note tone="neutral" data-testid="broker-moves-one-customer">
-            {t('m13OneCustomer')}{' '}
-            <Link href="/broker-moves">{t('m13AllCustomers')}</Link>
-          </Note>
-        ) : null}
-        {loadError && view === null ? (
-          <ErrorState title={loadError} />
-        ) : view === null ? (
-          <SkeletonList rows={4} label={t('commonLoading')} />
-        ) : tab === 'arrivals' ? (
-          arrivalsTab(view.arrivals)
-        ) : tab === 'held' ? (
-          heldTab(view)
-        ) : tab === 'departures' ? (
-          departuresTab(view)
-        ) : (
-          appointmentsTab(view)
-        )}
+        <div style={brPanelStackStyle} data-testid="broker-moves-body">
+          {message ? (
+            <Note tone="info" role="status" data-testid="broker-moves-message">
+              {message}
+            </Note>
+          ) : null}
+          {customerFilter && view ? (
+            <Note tone="neutral" data-testid="broker-moves-one-customer">
+              {t('m13OneCustomer')}{' '}
+              <Link href="/broker-moves">{t('m13AllCustomers')}</Link>
+            </Note>
+          ) : null}
+          {loadError ? (
+            <ErrorState title={loadError} />
+          ) : (
+            <>
+              {customerFilter ? null : (
+                <CustomerNameSearch
+                  onSearch={(term) => {
+                    setPage(0);
+                    setSearchTerm(term);
+                  }}
+                  testId="broker-moves-search"
+                />
+              )}
+              {shownPage !== null ? (
+                <Pagination
+                  page={shownPage.page}
+                  pageSize={shownPage.pageSize}
+                  total={shownPage.total}
+                  onPageChange={setPage}
+                  busy={listBusy}
+                  placement="above"
+                />
+              ) : null}
+              {list}
+            </>
+          )}
+        </div>
       </SettingsPage>
 
       <SidePanel
         open={panel !== null}
-        heading={panel ? t(panelHeading[panel]) : ''}
+        heading={panel ? withoutPlusSign(t(panelHeading[panel])) : ''}
         closeLabel={t('commonClose')}
         onClose={() => setPanel(null)}
         testId="broker-moves-panel"

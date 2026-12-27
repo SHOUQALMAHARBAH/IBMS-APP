@@ -32,6 +32,7 @@ function makeDeps() {
     .mockImplementation((input: ScreeningResultInput) =>
       Promise.resolve({ id: `sr-${input.screeningType}`, ...input }),
     );
+  const createRiskRatingReview = vi.fn().mockResolvedValue({ id: 'rev-1' });
   const upsertRiskRating = vi
     .fn()
     .mockImplementation((input: { kycRecordId: string; level: string }) =>
@@ -45,6 +46,7 @@ function makeDeps() {
   const kycRecords = {
     findById,
     createScreeningResult,
+    createRiskRatingReview,
     upsertRiskRating,
     findRiskRatingByKycRecordId,
     update,
@@ -136,6 +138,7 @@ function makeDeps() {
       execute,
       recordCasesOpened,
       createScreeningResult,
+      createRiskRatingReview,
       upsertRiskRating,
       findRiskRatingByKycRecordId,
       update,
@@ -163,7 +166,11 @@ describe('ScreeningService', () => {
       );
     });
 
-    it('writes one ScreeningResult per screening type and rates STANDARD when every name is clear', async () => {
+    /*
+     * MODULE 15 PART 0 ITEM 1. This test used to assert THREE rows — SANCTIONS, PEP, AML — for
+     * one comparison against sanctions lists. Two of the three claimed a check that never ran.
+     */
+    it('writes ONE ScreeningResult — the sanctions check, and claims no other — and rates STANDARD when every name is clear', async () => {
       const { service, mocks } = makeDeps();
       mocks.findById.mockResolvedValue({ id: 'kyc-1', customerId: 'cust-1' });
       mocks.findCustomerById.mockResolvedValue({
@@ -176,11 +183,9 @@ describe('ScreeningService', () => {
       const calls = mocks.createScreeningResult.mock.calls as [
         ScreeningResultInput,
       ][];
-      expect(calls).toHaveLength(3);
+      expect(calls).toHaveLength(1);
       expect(calls.map(([input]) => input.screeningType)).toEqual([
         'SANCTIONS',
-        'PEP',
-        'AML',
       ]);
       for (const [input] of calls) {
         expect(input.result).toBe('CLEAR');

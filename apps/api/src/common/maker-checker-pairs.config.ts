@@ -430,7 +430,7 @@ export const MAKER_CHECKER_REGISTRY = [
      *
      * ## BOTH HALVES SHARE ONE PERMISSION, MEASURED, AND THAT IS THE HONEST ENTRY
      *
-     * Every route on `screening.controller.ts` is gated on `sanctions-pep.screen` and there is no
+     * Every route on `screening.controller.ts` is gated on `sanctions.screen` and there is no
      * second code to split it with. ⛔ Minting one would land it with no roles (decision 131), which
      * would mean NOBODY could clear a match — so the second person here is a second HOLDER of the
      * same code, and an office with one compliance officer sees exactly that on
@@ -445,8 +445,8 @@ export const MAKER_CHECKER_REGISTRY = [
     dbCheckConstraint: 'ScreeningMatch_maker_checker_distinct',
     // `screening-match.service.ts#proposeClearance` -> `POST
     // /screening/matches/:id/propose-clearance`. The same code as the checker's, measured above.
-    makerPermission: 'sanctions-pep.screen',
-    checkerPermission: 'sanctions-pep.screen',
+    makerPermission: 'sanctions.screen',
+    checkerPermission: 'sanctions.screen',
     dormant: false,
     source: 'Process 49, OWNER DECISION 167/6',
   },

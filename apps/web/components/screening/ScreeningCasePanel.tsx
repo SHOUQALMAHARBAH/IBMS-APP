@@ -79,7 +79,7 @@ export function ScreeningCasePanel({
   onChanged,
 }: {
   match: ScreeningMatch;
-  /** Active holders of `sanctions-pep.screen`. Empty is a real state in a
+  /** Active holders of `sanctions.screen`. Empty is a real state in a
    * one-officer office, and it is SAID rather than rendered as a dead control. */
   reviewers: ScreeningReviewer[];
   onChanged: () => void | Promise<void>;

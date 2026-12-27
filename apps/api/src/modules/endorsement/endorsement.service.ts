@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
   UnprocessableEntityException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { EndorsementStatus, PolicyStatus } from '@ibms/db';
@@ -14,6 +15,7 @@ import {
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { RecommendationRepository } from '../../repositories/recommendation.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
+import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { CommissionLedgerService } from '../commission/commission-ledger.service';
@@ -153,6 +155,7 @@ export class EndorsementService {
      * where it was, so the only thing a spec has to get right is the new one.
      */
     private readonly branchStamp: BranchStampService,
+    @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
   private canReachAnyPolicy(actor: AuthenticatedUser): boolean {
@@ -928,6 +931,15 @@ export class EndorsementService {
       entityType: 'Endorsement',
       entityId: id,
       afterValue: { status: 'APPLIED', changeType: e.changeType },
+    });
+    // MODULE 15 item 7 — a material change to a policy asks whether the customer's sanctions
+    // screening is valid. A warning is recorded with what was wrong; the change is never refused.
+    await this.screeningGate?.check({
+      customerId: e.policy.customerId,
+      operation: 'POLICY_MATERIAL_CHANGE',
+      entityType: 'Endorsement',
+      entityId: id,
+      actorUserId: actor.id,
     });
     return this.toView(await this.loadVisibleEndorsement(id, actor));
   }

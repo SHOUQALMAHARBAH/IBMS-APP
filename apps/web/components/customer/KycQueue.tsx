@@ -37,6 +37,7 @@ import { smallButtonStyle } from "../lead/lead.styles";
  */
 import { badgeStyle } from "./customer.styles";
 import { actionErrorText } from "../../lib/i18n/action-error";
+import { holdReasonText } from '../../lib/module15/wording';
 
 interface KycQueueProps {
   /*
@@ -91,19 +92,14 @@ const STATUS_TONE: Record<
 };
 
 
-/** Module 3 — each reason in words. The api's `detail` is English written for a log. */
-const HOLD_REASON_LABEL: Record<ScreeningHoldCondition, TranslationKey> = {
-  NEVER_SCREENED: "m3HoldNeverScreened",
-  UNRESOLVED_SCREENING: "m3HoldUnresolved",
-  POTENTIAL_MATCH: "m3HoldPotential",
-  CONFIRMED_SANCTIONS_MATCH: "m3HoldSanctions",
-  CONFIRMED_PEP_MATCH: "m3HoldPep",
-  CONFIRMED_WATCHLIST_MATCH: "m3HoldWatchlist",
-  PENDING_MATCH_REVIEW: "m3HoldPending",
-  IDENTITY_CHANGED_SINCE_SCREENING: "m3HoldIdentityChanged",
-  LIST_UPDATED_SINCE_SCREENING: "m3HoldListUpdated",
-  SCREENING_STALE: "m3HoldStale",
-};
+/*
+ * ⚠️ TWO ENGINEERS WORDED THE HOLD REASONS IN THE SAME WEEK. Module 3 gave each condition one
+ * fixed sentence (`m3Hold…`, still in the dictionary and in the Arabic register); module 15 —
+ * whose item 11 this is — words each from the condition AND the figures the api sends with it
+ * (how many matches, how old the screening is), and has a sentence for a condition this screen
+ * has never heard of. One reason is drawn once, so the list below reads `holdReasonText`; which
+ * wording stays is recorded as a question for the owner.
+ */
 
 const TYPE_LABEL_KEY: Record<"INDIVIDUAL" | "CORPORATE", TranslationKey> = {
   INDIVIDUAL: "customerTypeIndividual",
@@ -374,9 +370,19 @@ export function KycQueue({
                             paddingInlineStart: "1rem",
                           }}
                         >
+                          {/*
+                            MODULE 15 item 11 (owner decision 157 ruling 12) — this printed the
+                            api's ENGLISH `detail`. The sentence is worded here from the
+                            condition, its variant and its params; the English stays only as
+                            the line's `title`, for whoever compares it with the audit trail.
+                          */}
                           {hold.reasons.map((reason) => (
-                            <li key={reason.condition}>
-                              {t(HOLD_REASON_LABEL[reason.condition])}
+                            <li
+                              key={reason.condition}
+                              data-hold-condition={reason.condition}
+                              title={reason.detail}
+                            >
+                              {holdReasonText(t, reason)}
                             </li>
                           ))}
                         </ul>

@@ -14,6 +14,7 @@ import { SecurityModule } from './modules/security/security.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { PlacementFollowUpModule } from './modules/placement-follow-up/placement-follow-up.module';
 import { BrokerRelationsModule } from './modules/broker-relations/broker-relations.module';
+import { AmlProgramModule } from './modules/aml-program/aml-program.module';
 import { InsurerGateModule } from './modules/insurer-gate/insurer-gate.module';
 import { SlaModule } from './modules/sla/sla.module';
 import { ScreeningProvidersModule } from './modules/screening-providers/screening-providers.module';
@@ -197,6 +198,9 @@ import { OrganizationModule } from './modules/organization/organization.module';
     PlacementFollowUpModule,
     // MODULE 13 part 1 — customers moving between brokers, and co-brokerage.
     BrokerRelationsModule,
+    // Module 15 part 3 — the notification officer and his deputy, suspicion reports (which
+    // reach no other module: art. 16/ج), and the yearly money-laundering risk assessment.
+    AmlProgramModule,
     InsurerGateModule,
     // Part C backlog #13 (Quotation Management) — captures an insurer's
     // quote against one RFQ line (premium / deductible / limits / BI period
@@ -321,14 +325,14 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // Receipt/Cancellation/Refund flags unusually large premium payments,
     // frequent cancellations/refunds, and third-party payment sources as a
     // TransactionMonitoringAlert, plus a two-step escalate ->
-    // report-to-authority path. aml.monitor / aml.escalate / Compliance.
+    // report-to-authority path. aml.alert.open / aml.escalate / Compliance.
     // Also #49 (Sanctions & PEP Screening): syncs two free public sanctions
     // lists (OFAC SDN, UN Consolidated) into WatchlistEntry every 12 hours,
     // which CustomerModule's ScreeningService matches customer/UBO names
     // against on every screening run (real, every environment — unlike the
     // dev/test-only sample-watchlist.ts fixture); ScreeningBatchScheduler's
     // recurring re-screen moved to a 4-hourly cadence to match.
-    // sanctions-pep.screen / Compliance.
+    // sanctions.screen / Compliance.
     ComplianceRiskModule,
     // Module 0-ب — the platform operator registers offices and insurance companies.
     ProviderModule,

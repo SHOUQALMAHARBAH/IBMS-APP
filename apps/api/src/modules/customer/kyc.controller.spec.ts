@@ -47,6 +47,7 @@ describe('KycController — the combined-duty act on the wire', () => {
   const controller = new KycController(
     service as unknown as KycService,
     {} as ScreeningHoldService,
+    {} as never,
   );
 
   it('one file carries the projected act', async () => {

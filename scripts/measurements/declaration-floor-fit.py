@@ -99,6 +99,13 @@ DB_FLOORS = {
     ("ClaimResponsibleChange", "reason"),
     # DECISION 231, 2026-12-27 — why a closed claim was opened again. The same shape again.
     ("ClaimReopening", "reason"),
+    # MODULE 15 item 3, 2026-12-28 — why a customer is NOT screened. A person's written reason for
+    # leaving an act undone, kept on a row nothing rewrites: the declaration reason exactly.
+    ("CustomerScreeningNotDoneReason", "reason"),
+    # MODULE 15 item 13 — what an employee writes when he reports a suspicion to the notification
+    # officer. Free text a person writes to account for an act (the report), stored verbatim on a
+    # row nothing rewrites; one idea of «written», so one number.
+    ("SuspicionReport", "description"),
 }
 
 #: Length floors in SQL that are deliberately NOT the declaration floor, because they govern a

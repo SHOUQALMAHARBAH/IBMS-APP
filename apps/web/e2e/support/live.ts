@@ -120,6 +120,12 @@ export const LIVE_ORG_SLUG_B = 'office-b';
 export const LIVE_ORG_SLUG_C = 'office-c';
 
 /**
+ * MODULE 15, «left from module 13» item 8 — the fourth demo office, whose licence is suspended.
+ * One account, `manager`, on the role derived from the catalogue.
+ */
+export const LIVE_ORG_SLUG_D = 'office-d';
+
+/**
  * MODULE 19 — THE TWO FICTIONAL DEMO INSURANCE COMPANIES, linked to an insurer record in each
  * demo office so a request for quotes can reach them through the portal.
  *

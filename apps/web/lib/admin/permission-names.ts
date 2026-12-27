@@ -158,9 +158,9 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
   'communication.send': 'يرسل رسالة للعميل',
   'feedback.log': 'يسجّل ملاحظة أو رأي عميل',
   'retention-case.manage': 'يدير حالة محافظة على عميل',
-  'aml.monitor': 'يتابع تنبيهات مراقبة الحركات المالية المشتبه بها',
+  'aml.alert.open': 'يتابع تنبيهات مراقبة الحركات المالية المشتبه بها',
   'aml.escalate': 'يرفع تنبيه نشاط مشتبه به إلى الجهة المختصة',
-  'sanctions-pep.screen': 'فحص العقوبات',
+  'sanctions.screen': 'فحص العقوبات',
   'license.manage': 'يدير سجل رخصة الوسيط التنظيمية وتواريخها',
   'legal-value.read': 'يقرأ الأرقام القانونية التي يحسب بها النظام',
   'legal-value.declare':
@@ -385,6 +385,8 @@ export const PERMISSION_FAMILY_NAMES_BY_ENGINEER: Readonly<
   'broker-move': 'تنقّل العملاء بين الوسطاء',
   'co-brokerage': 'الوساطة المشتركة',
   'license.wind-down': 'العقود بعد وقف الترخيص',
+  // MODULE 15 (2026-12-28) — one more; register §٦٥.
+  'aml.program': 'مدير الإخطار وتقييم المخاطر السنوي',
 };
 
 export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
@@ -489,6 +491,16 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'co-brokerage.manage': 'يسجّل اتفاقية وساطة مشتركة ويكمل شروطها',
   'license.wind-down.read': 'يقرأ العقود المخدومة بعد وقف الترخيص',
   'license.wind-down.manage': 'يسجّل من يتابع العقد بعد وقف الترخيص',
+  // MODULE 15 (2026-12-28) — eight codes of know-your-customer and anti-money-laundering; the
+  // engineer's words, §٦٥. The two RENAMED codes keep the names she ratified in decision 144.
+  'aml.alert.close': 'يُغلق تنبيه مراقبة الحركات المالية',
+  'watchlist.national.import': 'يستورد القائمة الوطنية الأردنية وينشرها',
+  'screening.list-age.manage': 'يحدّد أقصى عمر مقبول لقوائم العقوبات',
+  'customer.pep.declare': 'يسجّل جواب العميل عن المناصب العامة البارزة',
+  'risk-rating.review': 'يراجع تصنيف درجة مخاطر العميل',
+  'aml.program.read': 'يقرأ سجلّ مدير الإخطار وتقييم المخاطر السنوي',
+  'aml.program.manage': 'يسجّل مدير الإخطار ونائبه وتقييم المخاطر السنوي',
+  'suspicion.manage': 'يبتّ في بلاغات الاشتباه ويسجّل إخطار الوحدة',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

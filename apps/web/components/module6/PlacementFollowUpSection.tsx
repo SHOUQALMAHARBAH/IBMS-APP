@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr } from '../ui/Ltr';
 import { FileChoice } from '../ui/FileChoice';
 import { nullableLegalDisplayName } from '../../lib/i18n/names';
 import { useCallback, useEffect, useState } from 'react';
@@ -340,7 +341,7 @@ export function PlacementFollowUpSection({
               </Badge>
               <span>
                 {note.coverNoteNumber ? (
-                  <bdi>{note.coverNoteNumber}</bdi>
+                  <Ltr>{note.coverNoteNumber}</Ltr>
                 ) : null}{' '}
                 {t('m6CnLine', {
                   من: formatDateTime(note.startsAt, language),

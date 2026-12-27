@@ -170,6 +170,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   import_rows_refused: 'homeActImportRowsRefused',
   gate_request_new: 'homeActGateRequestNew',
   gate_reply_received: 'homeActGateReplyReceived',
+  suspicion_report_new: 'homeActSuspicionReportNew',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

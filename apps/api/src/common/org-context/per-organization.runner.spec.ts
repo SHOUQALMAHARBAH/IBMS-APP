@@ -29,6 +29,8 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     // low" are deliberately different states, and this runner is about neither.
     paidUpCapital: null,
     quotationValidityDays: null,
+    watchlistMaxAgeDaysAutomatic: 7,
+    watchlistMaxAgeMonthsNational: 6,
     // MODULE 10 (decision 188/3) — the office's own «راكد» limit for claims. NULL: this office
     // has set none, so no claim is ever marked — «لا يُخترَع رقم».
     claimStaleDays: null,

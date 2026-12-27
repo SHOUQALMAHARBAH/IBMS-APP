@@ -42,7 +42,7 @@ function isUniqueConstraintViolation(err: unknown): boolean {
  * Process 49 — fetches, parses, and caches the two free public sanctions
  * lists (`OFAC_SDN`, `UN_CONSOLIDATED`) into `WatchlistEntry`, on the
  * `WATCHLIST_SYNC_CRON` schedule (`WatchlistSyncScheduler`) or on demand
- * (`POST /watchlist-sync/run`, `sanctions-pep.screen`). Per-source
+ * (`POST /watchlist-sync/run`, `sanctions.screen`). Per-source
  * isolation: one source's fetch/parse failure does not block the other —
  * the `#9/#12/#27/#46/#48` per-candidate-isolation shape, at the source
  * level instead of the per-row level, since there are only two sources.
@@ -255,7 +255,15 @@ export class WatchlistSyncService {
     actorUserId: string,
   ): Promise<WatchlistDatasetVersion> {
     const target = await this.versions.findById(id);
-    if (!target) {
+    // MODULE 15 item 4 — a hand-imported national generation is its importing office's alone;
+    // another office's answers exactly as one that does not exist. `list()` is what this
+    // office may see, so membership of it is the test.
+    const mine = !target?.importedByOrganizationId
+      ? true
+      : (await this.versions.listNationalForThisOffice(500)).some(
+          (v) => v.id === target.id,
+        );
+    if (!target || !mine) {
       throw new NotFoundException(`Dataset generation ${id} not found`);
     }
     if (target.status !== 'SUPERSEDED') {

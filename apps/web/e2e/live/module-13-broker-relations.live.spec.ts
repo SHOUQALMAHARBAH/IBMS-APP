@@ -19,6 +19,7 @@ import {
   openMoves,
   pickCustomer,
   saveAndClose,
+  tickLines,
   type LiveCustomer,
 } from '../support/broker-relations-live';
 
@@ -61,8 +62,10 @@ test.describe('live — module 13 part 1, one act per item', () => {
     await expect(panel.getByTestId('arrival-authorization-rule')).toBeVisible();
     await expect(panel.locator('input[type="file"]')).toHaveCount(1);
     await expect(panel.locator('input[type="radio"]')).toHaveCount(0);
-    // Two lists to choose from and both are named: the company and the lines. No third.
-    await expect(panel.locator('select')).toHaveCount(2);
+    // One pick-list — the company — and the lines as a searchable list of check boxes (left
+    // from module 13, item 2: the Ctrl multiple select is gone). No third list to choose from.
+    await expect(panel.locator('select')).toHaveCount(1);
+    await expect(panel.getByTestId('arrival-lines')).toBeVisible();
 
     // Empty: the save is refused by the form itself and nothing is sent.
     await panel.getByTestId('arrival-save').click();
@@ -71,7 +74,7 @@ test.describe('live — module 13 part 1, one act per item', () => {
 
     await pickCustomer(page, panel, arriving);
     await panel.getByTestId('arrival-insurer').selectOption({ index: 1 });
-    await panel.getByTestId('arrival-lines').selectOption([{ index: 0 }]);
+    await tickLines(panel, 'arrival-lines', 1);
     await fillDate(panel, 'arrival-signed-on', day(-10));
     await panel.getByTestId('arrival-file').setInputFiles(A_PDF);
     await saveAndClose(page, panel, 'arrival-save', 'broker-moves-message');
@@ -276,9 +279,7 @@ test.describe('live — module 13 part 1, one act per item', () => {
     await openMoves(page, 'departures');
     const panel = await openCreatePanel(page);
     await pickCustomer(page, panel, leaving);
-    await panel
-      .getByTestId('departure-lines')
-      .selectOption([{ index: 0 }, { index: 1 }]);
+    await tickLines(panel, 'departure-lines', 2);
     // A leaving date in the future is refused by the box itself.
     await fillDate(panel, 'departure-left-on', day(3));
     await panel.getByTestId('departure-save').click();
@@ -311,7 +312,7 @@ test.describe('live — module 13 part 1, one act per item', () => {
     await page.goto('/license-wind-down');
     await settleLive(page);
     await expect(page.getByTestId('license-wind-down')).toBeVisible();
-    const live = await getJson<{ stoppedAs: string; contracts: unknown[] }>(
+    const live = await getJson<{ stoppedAs: string; items: unknown[] }>(
       'compliance',
       '/license-wind-down',
     );
@@ -322,7 +323,7 @@ test.describe('live — module 13 part 1, one act per item', () => {
     );
     await expect(page.getByTestId('wind-down-standing')).toBeVisible();
     await expect(page.getByTestId('wind-down-empty')).toBeVisible();
-    expect(live.body.contracts).toHaveLength(0);
+    expect(live.body.items).toHaveLength(0);
 
     // Recording an arrangement while the licence is not stopped is refused by name.
     const api = await apiFor('compliance');
@@ -362,7 +363,7 @@ test.describe('live — module 13 part 1, one act per item', () => {
     await openMoves(page, 'appointments');
     const panel = await openCreatePanel(page);
     await pickCustomer(page, panel, appointing);
-    await panel.getByTestId('appointment-lines').selectOption([{ index: 0 }]);
+    await tickLines(panel, 'appointment-lines', 1);
     await fillDate(panel, 'appointment-signed-on', day(-6));
     await fillDate(panel, 'appointment-valid-from', day(-5));
     await panel.getByTestId('appointment-file').setInputFiles(A_PDF);
@@ -424,9 +425,17 @@ test.describe('live — module 13 part 1, one act per item', () => {
     await saveAndClose(page, panel, 'co-save', 'co-brokerage-message');
 
     const list = await getJson<{
-      agreements: { id: string; subject: string; conditionsMet: number }[];
-    }>('manager', '/co-brokerage-agreements');
-    const row = list.body.agreements.find((a) => a.subject === subject);
+      items: {
+        id: string;
+        subject: string;
+        conditionsMet: number;
+        updatedAt: string;
+      }[];
+    }>(
+      'manager',
+      `/co-brokerage-agreements?customerId=${appointing.id}&pageSize=200`,
+    );
+    const row = list.body.items.find((a) => a.subject === subject);
     expect(row, 'the agreement is on the list').toBeDefined();
     expect(row!.conditionsMet).toBe(1);
     const card = page.locator(`[data-co-brokerage="${row!.id}"]`);
@@ -453,7 +462,10 @@ test.describe('live — module 13 part 1, one act per item', () => {
     const api = await apiFor('manager');
     try {
       const res = await api.patch(`/co-brokerage-agreements/${row!.id}`, {
-        data: { secondBrokerNumberOnSchedule: 'CBJ-0002' },
+        data: {
+          expectedUpdatedAt: row!.updatedAt,
+          secondBrokerNumberOnSchedule: 'CBJ-0002',
+        },
       });
       expect(res.status()).toBe(422);
       expect(((await res.json()) as { code: string }).code).toBe(

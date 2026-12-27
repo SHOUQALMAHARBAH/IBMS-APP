@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../../components/ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { SidePanel } from '../../../../components/ui/SidePanel';
 import { organisationInitials } from '../../../../lib/i18n/initials';
@@ -238,11 +239,20 @@ export default function InsurerDetailPage() {
     return <main style={pageStackStyle}>{t('insListLoading')}</main>;
 
   const dash = t('insDetailEmptyField');
-  const field = (labelKey: TranslationKey, value: string | null) => (
+  const field = (
+    labelKey: TranslationKey,
+    value: string | null,
+    /** A phone or an e-mail: read left to right in an Arabic line (owner decision 233/3). */
+    ltr = false,
+  ) => (
     <div>
       <div style={fieldLabelStyle}>{t(labelKey)}</div>
       <div style={fieldValueStyle}>
-        <bdi>{value ?? dash}</bdi>
+        {ltr ? (
+          <LtrOr value={value} fallback={dash} />
+        ) : (
+          <bdi>{value ?? dash}</bdi>
+        )}
       </div>
     </div>
   );
@@ -531,8 +541,8 @@ export default function InsurerDetailPage() {
                   ? t(STRUCTURE_LABEL_KEY[insurer.structure])
                   : null,
               )}
-              {field('insDetailPhoneLabel', insurer.companyPhone)}
-              {field('insDetailEmailLabel', insurer.companyEmail)}
+              {field('insDetailPhoneLabel', insurer.companyPhone, true)}
+              {field('insDetailEmailLabel', insurer.companyEmail, true)}
               {field('insDetailWebsiteLabel', insurer.companyWebsite)}
               {field(
                 'insDetailAddressLabel',

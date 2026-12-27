@@ -682,9 +682,7 @@ export class ClaimService {
         statusBeforeModule10: claim.statusBeforeModule10,
         settlement: claim.settlement,
       }),
-      closedAt:
-        claim.statusHistory.find((h) => h.toStatus === 'CLOSED')?.changedAt ??
-        null,
+      closedAt: lastClosureAt(claim.status, claim.statusHistory),
       daysInStage: wholeDaysSince(
         claim.statusHistory.length > 0
           ? claim.statusHistory[claim.statusHistory.length - 1].changedAt
@@ -1130,13 +1128,13 @@ export class ClaimService {
          * MODULE 10 item 8 — the clock starts the day the claim went to the company, and starts
          * again the day the company held the papers it had asked for. A claim mapped by the
          * migration carries the day of its old registration in the same column. A claim with
-         * neither date falls back to its SENT history row, then to its creation — EARLIER, the
-         * safe direction for a reminder.
+         * neither date falls back to its LATEST SENT history row — a claim opened again is sent
+         * a second time, and the company's period runs from that day — then to its creation,
+         * EARLIER, the safe direction for a reminder.
          */
         const clockStart =
           followUpClockStart(claim) ??
-          claim.statusHistory.find((h) => h.toStatus === 'SENT_TO_COMPANY')
-            ?.changedAt ??
+          latestEntryInto(claim.statusHistory, 'SENT_TO_COMPANY') ??
           claim.createdAt;
         const calendar = businessDayOptionsFor(
           await this.calendars.forCounterparty(
@@ -1641,6 +1639,40 @@ export class ClaimService {
  * The day the company's response period starts counting: the later of the day the claim was sent
  * and the day the company held the papers it asked for. Null while neither is recorded.
  */
+/**
+ * The day of the LATEST move into `status`, whatever order the rows arrive in.
+ *
+ * 🔴 NEVER `history.find(...)`. Since a closed claim can be opened again (decision 231) a claim is
+ * in a state for the second time, and the first matching row is the day it was there BEFORE: a
+ * claim closed twice reported its first closing date. Two rows stamped the same instant resolve
+ * to the later one in the list.
+ */
+export function latestEntryInto(
+  history: readonly { toStatus: string; changedAt: Date }[],
+  status: ClaimStatus,
+): Date | null {
+  let latest: Date | null = null;
+  for (const row of history) {
+    if (row.toStatus !== status) continue;
+    if (latest === null || row.changedAt.getTime() >= latest.getTime()) {
+      latest = row.changedAt;
+    }
+  }
+  return latest;
+}
+
+/**
+ * When the claim was closed: its LAST closure, and nothing while it is not closed — a claim
+ * opened again carries closure rows in its history and is not closed.
+ */
+export function lastClosureAt(
+  status: ClaimStatus,
+  history: readonly { toStatus: string; changedAt: Date }[],
+): Date | null {
+  if (status !== 'CLOSED') return null;
+  return latestEntryInto(history, 'CLOSED');
+}
+
 function followUpClockStart(claim: {
   sentToCompanyOn: Date | null;
   papersCompleteOn: Date | null;

@@ -1,7 +1,12 @@
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { shellPiecesOutsideWindow } from '../support/anchored';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import {
+  LIVE_ORG_SLUG_D,
+  liveStackReason,
+  settleLive,
+  signInLive,
+} from '../support/live';
 import { openTab } from '../support/claims-live';
 import { moves } from '../support/broker-relations-live';
 
@@ -153,6 +158,21 @@ for (const size of WIDTHS) {
       await settleLive(page);
       await expect(page.locator('main [role="alert"]').first()).toBeVisible();
       await shoot(page, '12-refused-with-its-reason', size.name);
+    });
+
+    test('the fourth demo office, whose licence is suspended: its three contracts, and the form that arranges one', async ({
+      page,
+    }) => {
+      // Real rows now — module 13 drew this list from made-up ones, and said so.
+      await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_D });
+      await page.goto('/license-wind-down');
+      await settleLive(page);
+      await expect(page.getByTestId('wind-down-list')).toBeVisible();
+      await shoot(page, '13-wind-down-suspended', size.name);
+
+      await page.locator('[data-testid^="wind-down-arrange-"]').first().click();
+      await panelSettled(page, 'wind-down-panel');
+      await shoot(page, '15-wind-down-arrange-form', size.name, false);
     });
   });
 }

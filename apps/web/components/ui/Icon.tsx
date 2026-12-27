@@ -192,6 +192,23 @@ const PATHS = {
       <path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </>
   ),
+  /** The notification officer and his deputy — a person under a shield. */
+  'officer-shield': (
+    <>
+      <path d="M12 2.5 5 5v5.5c0 4.6 2.9 8.7 7 10.5 4.1-1.8 7-5.9 7-10.5V5z" />
+      <circle cx="12" cy="9.5" r="2" />
+      <path d="M8.5 15.5a3.5 3.5 0 0 1 7 0" />
+    </>
+  ),
+  /** The register of suspicion reports — a closed envelope with a mark that it needs a decision. */
+  'sealed-report': (
+    <>
+      <path d="M3 7h13v11H3z" />
+      <path d="m3 7 6.5 5.5L16 7" />
+      <path d="M20 5v6" />
+      <path d="M20 14.5v.01" />
+    </>
+  ),
   /** Contracts served until they end, after the licence stops — time that is running out. */
   hourglass: (
     <>
@@ -819,6 +836,28 @@ const PATHS = {
       <path d="M21 18.5A5 5 0 0 1 16 13" />
       <path d="M21 8v3h-3" />
       <path d="M16 16v-3h3" />
+    </>
+  ),
+  /** Module 15 — who was screened and who was not: a list of people with one row unticked. */
+  'people-check': (
+    <>
+      <circle cx="6" cy="6" r="2" />
+      <circle cx="6" cy="18" r="2" />
+      <path d="M11 6h4" />
+      <path d="m17 6 1.5 1.5L21.5 4.5" />
+      <path d="M11 18h4" />
+      <path d="M18 16.5v3" />
+      <path d="M18 21.5v.01" />
+    </>
+  ),
+  /** Module 15 — the national list, brought in by hand: a sheet with an arrow coming into it. */
+  'list-import': (
+    <>
+      <path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+      <path d="M8 13h5" />
+      <path d="M8 17h8" />
+      <path d="M21 3l-6 6" />
+      <path d="M15 4.5V9h4.5" />
     </>
   ),
   trail: (

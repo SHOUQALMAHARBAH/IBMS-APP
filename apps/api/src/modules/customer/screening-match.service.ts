@@ -77,7 +77,7 @@ export interface ScreeningMatchView {
    *
    * `clearanceProposedByUserId` is the MAKER and `reviewedByUserId` the CHECKER, so the screen can
    * show which stage a pending match is at: nobody has proposed anything, or somebody has and a
-   * second holder of `sanctions-pep.screen` has to record it.
+   * second holder of `sanctions.screen` has to record it.
    *
    * `clearanceProposalReason` is the PROPOSER's basis and is separate from `reviewReason`, which is
    * the person recording it. One field serving both would be a four-eyes control satisfied by
@@ -249,7 +249,7 @@ export class ScreeningMatchService {
    *
    * ## WHY THIS EXISTS AT ALL, WHICH IS THE PART THAT IS EASY TO MISS
    *
-   * The proposer cannot be the checker. So in an office with two holders of `sanctions-pep.screen`,
+   * The proposer cannot be the checker. So in an office with two holders of `sanctions.screen`,
    * the WRONG one proposing a clearance leaves the match unclearable by anybody: the proposer is
    * barred, and the only other person would have to be the proposer too. Without a withdrawal that
    * match is stranded until the office declares COMBINED mode, which is a far larger thing to do
@@ -347,7 +347,7 @@ export class ScreeningMatchService {
           code: SANCTIONS_CLEARANCE_NEEDS_PROPOSAL,
           message:
             `Screening match ${id} has no recorded false-positive proposal. Clearing a sanctions ` +
-            `match is a two-person operation: one holder of sanctions-pep.screen proposes it with ` +
+            `match is a two-person operation: one holder of sanctions.screen proposes it with ` +
             `the basis, and a second records it. Propose it first.`,
         });
       }

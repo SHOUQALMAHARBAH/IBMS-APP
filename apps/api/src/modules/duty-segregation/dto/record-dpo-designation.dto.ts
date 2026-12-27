@@ -15,7 +15,7 @@ import { trimIfString } from '../../../common/dto.util';
  *
  * ## `noticeShown` IS CARRIED FROM THE CLIENT — decision 28's rule, and the owner's own text
  *
- * The sentence is the owner's, authorised the same way the `sanctions-pep.screen` description and
+ * The sentence is the owner's, authorised the same way the `sanctions.screen` description and
  * decision 28's notice were, and it lives ONCE — in the web dictionary, in both languages, which is
  * also the only place `screen-copy.test.ts` can see it. Re-deriving it at submit would answer a
  * different question from the one the record exists for: a year from now the question is WHAT THEY

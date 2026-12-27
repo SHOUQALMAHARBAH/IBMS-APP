@@ -10,7 +10,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * screen, and a reader without it simply does not get that source.
  *
  * That is deliberately stricter than "your role sounds relevant". A Sales
- * Officer holds no `aml.monitor`, so an AML alert never reaches their bell —
+ * Officer holds no `aml.alert.open`, so an AML alert never reaches their bell —
  * not even as a count, because a count of open AML alerts is itself a signal
  * about the book.
  */
@@ -171,6 +171,15 @@ export const NOTIFICATION_KINDS = [
   'gate_reply_received',
   // MODULE 3 item 11: refused rows of a customer import that nobody corrected or dropped yet.
   'import_rows_refused',
+  /*
+   * MODULE 15 ITEM 13 — an employee sent a suspicion report and the notification officer has not
+   * decided it. A standing count that clears when each report is decided.
+   *
+   * 🔴 ART. 16/ج — IT IS A NUMBER AND NOTHING ELSE. No customer, no name, no word of the report:
+   * the bell's payload is rendered on every page. And it reaches a holder of `suspicion.manage`
+   * only — never the reporter, never the customer's own employee.
+   */
+  'suspicion_report_new',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -215,13 +224,13 @@ export const BOOK_WIDE_SOURCES: {
    */
   {
     kind: 'aml_alert',
-    permission: 'aml.monitor',
+    permission: 'aml.alert.open',
     href: '/transaction-monitoring',
     severity: 'warning',
   },
   {
     kind: 'screening_match',
-    permission: 'sanctions-pep.screen',
+    permission: 'sanctions.screen',
     href: '/screening-matches',
     severity: 'action',
   },
@@ -292,6 +301,18 @@ export const BOOK_WIDE_SOURCES: {
     permission: 'conflict-of-interest.disclose',
     href: '/opportunities',
     severity: 'warning',
+  },
+  {
+    /*
+     * MODULE 15 ITEM 13 — `suspicion.manage` and no other code: reading the register IS the
+     * notification officer's work, and nobody else may learn that a report exists (art. 16/ج).
+     * `action`: art. 16/ب has the officer notify the Unit «فوراً» once he finds the suspicion
+     * founded, so an undecided report is work with the law's own clock behind it.
+     */
+    kind: 'suspicion_report_new',
+    permission: 'suspicion.manage',
+    href: '/suspicion-reports',
+    severity: 'action',
   },
 ];
 

@@ -278,6 +278,19 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     # notification is FOR are the officers a book moves TO. A gate here would mean the only people
     # able to clear the bell are the ones who never receive it.
     "modules/transfer/transfer.controller.ts:acknowledge": "marks the caller's OWN «نقل» notifications as seen (owner decisions 185/187) — the route takes NO argument, and `acknowledgeAllFor` has the caller's own id in its `where`, so it cannot be asked about another person at all",
+    # AND AN EIGHTEENTH ON 2026-12-28 — MODULE 15 ITEM 13, an employee's suspicion report.
+    #
+    # ⚠️ THE SAME ARGUMENT AS `conflict-of-interest.controller.ts:declare`, AND HERE IT IS THE
+    # INSTRUMENT'S OWN: AML Instructions 2/2016 art. 16/أ puts the duty on «أي موظف فيها» — ANY
+    # employee who learns of a suspicion must tell the notification officer. A code would be a
+    # checkbox an office could leave unticked, and the employee it was unticked for would be
+    # unable to do what the article requires of him.
+    #
+    # ⛔ AND IT TOUCHES NOTHING BUT THE CALLER'S OWN ACT: it files HIS report under his own id
+    # (`@CurrentUser()`), takes no id of any other person, and answers `{ received: true }` with
+    # NO id of the report — so there is nothing of anybody else's it can be asked about, and
+    # nothing of his own he can read back (art. 16/ج). Reading the register is `suspicion.manage`.
+    "modules/aml-program/suspicion-report.controller.ts:report": "files the caller's OWN suspicion report to the notification officer (AML Instructions 2/2016 art. 16/أ: «أي موظف فيها» must report) — it writes under the caller's own id, takes nobody else's, and answers `{ received: true }` with no id, so it cannot be asked about another person or read back at all; the register itself is behind `suspicion.manage`",
 }
 
 

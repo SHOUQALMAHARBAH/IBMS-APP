@@ -4,8 +4,10 @@ import {
   Logger,
   NotFoundException,
   UnprocessableEntityException,
+  Optional,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
+import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { EndorsementRepository } from '../../repositories/endorsement.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -54,6 +56,7 @@ export class RefundService {
   constructor(
     private readonly endorsements: EndorsementRepository,
     private readonly audit: AuditService,
+    @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
   async disburse(
@@ -110,6 +113,17 @@ export class RefundService {
         `Refund ${refundId} was disbursed concurrently by another request.`,
       );
     }
+
+    // MODULE 15 item 7 — a payment out asks whether the customer's sanctions screening is valid.
+    // A warning is recorded with what was wrong; the payment is never refused by it, and no
+    // amount, ledger line or approval rule here is touched.
+    await this.screeningGate?.check({
+      customerId: endorsement.policy.customerId,
+      operation: 'PAYMENT_OUT',
+      entityType: 'Refund',
+      entityId: refundId,
+      actorUserId: actor.id,
+    });
 
     // Money as fixed 3dp strings, the maker/checker ids, and the ledger
     // pointer — never `reason` free text (endorsement.config.ts's

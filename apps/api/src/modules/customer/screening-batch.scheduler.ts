@@ -17,7 +17,7 @@ import { PerOrganizationRunner } from '../../common/org-context/per-organization
  * list-refresh cadence was known (see README § Known gaps, Part C #3-4 /
  * #49). Delegates the actual customer-selection + per-customer re-screen
  * logic to `ScreeningService.runRecurringBatch` — shared with the on-demand
- * `POST /screening/recurring-batch` (`sanctions-pep.screen`). */
+ * `POST /screening/recurring-batch` (`sanctions.screen`). */
 @Injectable()
 export class ScreeningBatchScheduler {
   private readonly logger = new Logger(ScreeningBatchScheduler.name);

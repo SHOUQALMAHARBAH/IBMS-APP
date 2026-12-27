@@ -132,6 +132,18 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   // Module 13 (2026-12-27) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list holds
   // no multer entry since 2.5.0, so no accepted advisory rests on what is reachable. Each of the
   // three takes ONE file per request; a co-brokerage case's three papers are three requests.
+  // Module 15 item 4 (2026-12-28) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is
+  // still empty. ONE file per request, behind `watchlist.national.import`, capped by the
+  // interceptor at 8 MiB and by the reader itself at 2 MiB and 50,000 rows; the reader is a
+  // single-pass scanner with no regular expression over the file's text.
+  'modules/customer/national-list.controller.ts',
+  // Module 15 part 3 (2026-12-28) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is
+  // still empty, so no accepted advisory rests on what is reachable. Both take ONE file per
+  // request under an authenticated session: the first behind `aml.program.manage` (three
+  // routes), the second behind `suspicion.manage` (one route). The content check is the
+  // service's, on the bytes (`AML_PROGRAM_FILE_NOT_PDF_OR_IMAGE`, `AML_PROGRAM_FILE_TOO_LARGE`).
+  'modules/aml-program/aml-program.controller.ts',
+  'modules/aml-program/suspicion-report.controller.ts',
   'modules/broker-relations/broker-move.controller.ts',
   'modules/broker-relations/co-brokerage.controller.ts',
   'modules/broker-relations/license-wind-down.controller.ts',

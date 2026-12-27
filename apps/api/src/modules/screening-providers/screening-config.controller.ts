@@ -32,7 +32,7 @@ export class ScreeningConfigController {
    * The configuration in force, REDACTED. `apiKeyConfigured` is a boolean;
    * the key itself is never returned, not even a masked tail.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('config')
   config() {
     return this.registry.describe();
@@ -46,7 +46,7 @@ export class ScreeningConfigController {
    * A stale or empty dataset is DEGRADED/UNAVAILABLE and is not quietly
    * treated as current.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('health')
   async health() {
     const [health, config] = await Promise.all([

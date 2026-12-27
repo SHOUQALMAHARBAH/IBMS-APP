@@ -312,7 +312,7 @@ export const CUSTOMERS = {
     customerWizardReviewUbosLine: "عدد المستفيدين الحقيقيين المسجلين: {count}",
     customerWizardReviewDocumentsLine: "عدد المستندات المرفقة: {count}",
     customerWizardReviewSubmitIntro:
-      "الإرسال يحيل ملف اعرف عميلك إلى الالتزام لفحص العقوبات/غسل الأموال " +
+      "الإرسال يحيل ملف اعرف عميلك إلى الالتزام لفحص العقوبات " +
       'والاعتماد — يبقى العميل بحالة "بانتظار اعرف عميلك" حتى يُعتمد.',
 
     // customers/new/page.tsx
@@ -582,7 +582,7 @@ export const CUSTOMERS = {
     customerWizardReviewUbosLine: "Beneficial owners recorded: {count}",
     customerWizardReviewDocumentsLine: "Documents attached: {count}",
     customerWizardReviewSubmitIntro:
-      "Submitting hands this KYC file to Compliance for sanctions/AML screening and " +
+      "Submitting hands this KYC file to Compliance for sanctions screening and " +
       "approval — the Customer stays PENDING_KYC until it's approved.",
 
     // customers/new/page.tsx

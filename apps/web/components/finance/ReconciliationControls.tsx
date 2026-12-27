@@ -16,6 +16,7 @@
  * row, which is decision 153 ruling 1 multiplied by however many invoices are open.
  */
 
+import { LtrOr } from '../ui/Ltr';
 import { Button } from '../ui/Button';
 import { Select, TextInput } from '../ui/Field';
 import { Form } from '../ui/Form';
@@ -100,9 +101,11 @@ export function StatementEntryForm({
                 {/* ⛔ NO INVOICE ID, TYPED OR SHOWN — the whole of this item. The row is
                     identified by what is on the paper in the officer's hand. */}
                 <Td>
-                  <bdi data-recon-policy={invoice.id}>
-                    {invoice.policyNumber ?? t('commonEmptyField')}
-                  </bdi>
+                  <LtrOr
+                    data-recon-policy={invoice.id}
+                    value={invoice.policyNumber}
+                    fallback={t('commonEmptyField')}
+                  />
                 </Td>
                 <Td>
                   <bdi>{invoice.customerLegalName}</bdi>

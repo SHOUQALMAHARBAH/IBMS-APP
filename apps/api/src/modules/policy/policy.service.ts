@@ -9,6 +9,7 @@ import {
   Logger,
   NotFoundException,
   UnprocessableEntityException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
@@ -30,6 +31,7 @@ import {
   missingFileFields,
 } from '../customer/customer-completeness.config';
 import { CustomerRepository } from '../../repositories/customer.repository';
+import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -483,6 +485,7 @@ export class PolicyService {
      * where it was, so the only thing a spec has to get right is the new one.
      */
     private readonly branchStamp: BranchStampService,
+    @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
   /** Placement / Manager / Executive work the whole book; a Policy Checking
@@ -1134,6 +1137,16 @@ export class PolicyService {
         afterValue: policyDocumentAuditSnapshot(doc),
       });
     }
+
+    // MODULE 15 item 7 — at issuance, is the customer's sanctions screening valid? It records
+    // a warning with what was wrong and NEVER refuses the issuance.
+    await this.screeningGate?.check({
+      customerId: policy.customerId,
+      operation: 'POLICY_ISSUANCE',
+      entityType: 'Policy',
+      entityId: id,
+      actorUserId: actor.id,
+    });
 
     return this.present(await this.loadVisible(id, actor));
   }

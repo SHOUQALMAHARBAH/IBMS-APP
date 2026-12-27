@@ -4,6 +4,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { lookupOptional, type TranslationKey } from './translations';
+import {
+  HOLD_CONDITIONS,
+  HOLD_IDENTITY_NOT_RECORDED_KEY,
+  HOLD_SENTENCE_KEY,
+} from '../module15/wording';
 
 /**
  * 🔴 OWNER DECISION 157 + THE REST OF DECISION 153 §٢ — EVERY STRING RE-SLICED FROM HER PAPERS.
@@ -394,14 +399,40 @@ describe('the value-slot mapping is not the identity function', () => {
   });
 });
 
-describe('⛔ what decision 157 carries to module 15, and what decision 154 suspended', () => {
+describe('⛔ what decision 157 carried to module 15, and what decision 154 suspended', () => {
   /*
    * The eleven KYC hold sentences are «بعد العرض، مع مديول ١٥» (ruling 12) and the consent card
-   * is suspended by decision 154. Both are ASSERTED absent rather than left to discipline: a
-   * later batch sweeping «the rest of the English on the demo path» would otherwise walk
+   * is suspended by decision 154. Both WERE asserted absent rather than left to discipline: a
+   * later batch sweeping «the rest of the English on the demo path» would otherwise have walked
    * straight into them.
+   *
+   * ⚠️ WHAT CHANGED (module 15 item 11, 27 December): module 15 is NOW, so the first half of
+   * that assertion is inverted. It used to say three hold keys (`kycHoldNoScreening`,
+   * `kycHoldScreeningIncomplete`, `kycHoldPossibleMatch`) must NOT exist. It now says every hold
+   * condition the api can send HAS an Arabic sentence — eleven of them, the tenth condition
+   * having two — and that those three old names are still not minted, because the sentences
+   * live under `m15Hold…` and a second home for one sentence is how two wordings drift.
    */
-  it('no key was minted for a screening-hold reason', () => {
+  it('every screening-hold condition has an Arabic sentence, eleven in all', () => {
+    const keys = [
+      ...HOLD_CONDITIONS.map((condition) => HOLD_SENTENCE_KEY[condition]),
+      HOLD_IDENTITY_NOT_RECORDED_KEY,
+    ];
+    expect(HOLD_CONDITIONS.length).toBe(10);
+    expect(new Set(keys).size).toBe(11);
+    for (const key of keys) {
+      const sentence = lookupOptional('AR', key);
+      expect(sentence, `${key} has no Arabic sentence`).toBeDefined();
+      expect(sentence, `${key} is not Arabic`).toMatch(/[\u0600-\u06FF]/);
+      // A sentence a broker reads carries no Latin word: no condition code, no English.
+      expect(
+        (sentence ?? '').replace(/\{[^}]*\}/g, ''),
+        `${key} carries a Latin word`,
+      ).not.toMatch(/[A-Za-z]{2,}/);
+    }
+  });
+
+  it('the three names the old assertion guarded were not minted beside them', () => {
     for (const key of [
       'kycHoldNoScreening',
       'kycHoldScreeningIncomplete',
@@ -409,7 +440,7 @@ describe('⛔ what decision 157 carries to module 15, and what decision 154 susp
     ] as const) {
       expect(
         lookupOptional('AR', key as unknown as TranslationKey),
-        `${key} must not exist — ruling 12 carries those eleven sentences to module 15`,
+        `${key} must not exist — the hold sentences are the m15Hold… keys`,
       ).toBeUndefined();
     }
   });

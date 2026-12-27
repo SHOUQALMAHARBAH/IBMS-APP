@@ -272,7 +272,10 @@ describe('Part B §17 — a screening that did not happen holds the workflow', (
     const results = await prisma.screeningResult.findMany({
       where: { kycRecordId: kycId },
     });
-    expect(results).toHaveLength(3);
+    // ONE row, a sanctions row: module 15 item 1 — one comparison is written once, where it
+    // used to be written three times under three names.
+    expect(results).toHaveLength(1);
+    expect(results[0].screeningType).toBe('SANCTIONS');
     expect(new Set(results.map((r) => r.result))).toEqual(
       new Set(['PENDING_INVESTIGATION']),
     );
@@ -581,7 +584,7 @@ describe('Part B §17 — a screening that did not happen holds the workflow', (
       .expect(201);
     /*
      * 🔴 OWNER DECISION 167/6 — the clearance is two halves, so a SECOND holder of
-     * `sanctions-pep.screen` records what the first proposed. This test pinned the old one-person
+     * `sanctions.screen` records what the first proposed. This test pinned the old one-person
      * rule; corrected rather than deleted, because what it is ABOUT — that a cleared match lifts
      * the hold and the file can then be approved — is unchanged and is the reason it exists.
      */

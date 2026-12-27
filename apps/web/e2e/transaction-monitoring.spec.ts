@@ -148,7 +148,7 @@ test("a user without the permission sees a friendly message", async ({
 
   await page.goto("/transaction-monitoring");
   await expect(
-    page.getByText("(aml.monitor)", { exact: false }),
+    page.getByText("(aml.alert.open)", { exact: false }),
   ).toBeVisible();
 });
 

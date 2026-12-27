@@ -1,5 +1,6 @@
 'use client';
 
+import { ltrIsolate } from '../../../../lib/i18n/bidi';
 import {
   ActForm,
   Button,
@@ -665,7 +666,9 @@ export default function RfqDetailPage() {
                 <IssuedFromBranch branch={rfq.issuedFromBranch} />
                 {rfq.requestNumber ? (
                   <div style={cardMetaStyle} data-testid="rfq-request-number">
-                    {t('m6RequestNumber', { الرقم: rfq.requestNumber })}
+                    {t('m6RequestNumber', {
+                      الرقم: ltrIsolate(rfq.requestNumber),
+                    })}
                   </div>
                 ) : null}
                 <div style={cardMetaStyle}>

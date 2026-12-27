@@ -267,6 +267,19 @@ describe('the instrument own figures are readable by an office', () => {
     const DEEMED_ACCEPTANCE =
       'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS';
     const WIND_DOWN_MONTHS = 'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS';
+    /*
+     * MODULE 15 ITEM 9 — THE THIRD NAMED EXCEPTION, FIVE ROWS. The AML instructions (2/2016 as
+     * amended) are held as a transcription of an optical extraction that records its own line
+     * numbers and not the Gazette's pages. Each row carries its article and says the page was
+     * not guessed.
+     */
+    const AML_CODES = [
+      'AML_CDD_TRIGGER_CASES_COUNT',
+      'AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD',
+      'AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD',
+      'AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD',
+      'AML_RISK_RATING_REVIEW_MAX_YEARS',
+    ];
 
     // Every provider row names its instrument, and carries its article — the CHECK guarantees
     // it, and this is the observation that the guarantee is live rather than merely written.
@@ -290,6 +303,11 @@ describe('the instrument own figures are readable by an office', () => {
       if (row.code === DEEMED_ACCEPTANCE) {
         expect(row.sourcePrintedPage, row.code).toBeNull();
         expect(reference, row.code).toContain('6048');
+      } else if (AML_CODES.includes(row.code)) {
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(row.sourceArticle, row.code).toMatch(/^المادة /);
+        expect(reference, row.code).toContain('لم تُخمَّن');
+        expect(reference, row.code).toContain('aml-instructions-2-2016.md');
       } else if (row.code === WIND_DOWN_MONTHS) {
         /*
          * MODULE 13 ITEM 6 — THE SECOND NAMED EXCEPTION. The six months of art. 22/ي were read
@@ -324,6 +342,7 @@ describe('the instrument own figures are readable by an office', () => {
       [
         DEEMED_ACCEPTANCE,
         WIND_DOWN_MONTHS,
+        ...AML_CODES,
         ...MOTOR_CODES_WITHOUT_ARTICLE,
       ].sort(),
     );

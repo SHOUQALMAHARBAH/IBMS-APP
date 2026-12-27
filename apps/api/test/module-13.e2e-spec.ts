@@ -253,9 +253,57 @@ interface Overview {
   }[];
 }
 
+/** One page of ONE of the four lists, as the route answers it (module 13 leftover 4). */
+interface MovesPage<Row = { id: string; customer: { id: string } }> {
+  mayManage: boolean;
+  ownPoliciesInForce: Overview['ownPoliciesInForce'];
+  heldElsewhere: Overview['heldPolicies'];
+  tab: 'arrivals' | 'held' | 'departures' | 'appointments';
+  counts: {
+    arrivals: number;
+    held: number;
+    departures: number;
+    appointments: number;
+  };
+  items: Row[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+async function movesPage<Row = { id: string; customer: { id: string } }>(
+  as: Actor,
+  query: Record<string, string | number>,
+): Promise<MovesPage<Row>> {
+  const text = new URLSearchParams(
+    Object.entries(query).map(([k, v]) => [k, String(v)]),
+  ).toString();
+  return (await get(`/broker-moves?${text}`, as).expect(200))
+    .body as MovesPage<Row>;
+}
+
+/**
+ * The four lists together, the shape these tests were written against. The route answers ONE
+ * list a page at a time now, so this asks for each — at the largest page the api allows.
+ */
 async function overview(as: Actor, customerId?: string): Promise<Overview> {
-  const query = customerId ? `?customerId=${customerId}` : '';
-  return (await get(`/broker-moves${query}`, as).expect(200)).body as Overview;
+  const scope: Record<string, string> = customerId ? { customerId } : {};
+  const page = <Row>(tab: MovesPage['tab']) =>
+    movesPage<Row>(as, { ...scope, tab, pageSize: 200 });
+  const [arrivals, held, departures, appointments] = await Promise.all([
+    page<Overview['arrivals'][number]>('arrivals'),
+    page<Overview['heldPolicies'][number]>('held'),
+    page<Overview['departures'][number]>('departures'),
+    page<Overview['appointments'][number]>('appointments'),
+  ]);
+  return {
+    mayManage: arrivals.mayManage,
+    ownPoliciesInForce: arrivals.ownPoliciesInForce,
+    arrivals: arrivals.items,
+    heldPolicies: held.items,
+    departures: departures.items,
+    appointments: appointments.items,
+  };
 }
 
 /** Every row count the module can change in one office — «nothing was written» is this unchanged. */
@@ -1213,6 +1261,9 @@ describe('item 7 — the sole-broker appointment letter is uploaded and stored, 
 
 interface CoBrokerage {
   id: string;
+  updatedAt: string;
+  duties: string | null;
+  customer: { id: string; name: string };
   conditionsMet: number;
   conditions: {
     otherBrokerLicensed: {
@@ -1321,14 +1372,15 @@ describe('item 8 — the co-brokerage agreement: four conditions, each with its 
       await get(`/co-brokerage-agreements?customerId=${customerId}`, a).expect(
         200,
       )
-    ).body as { agreements: CoBrokerage[] };
-    const id = list.agreements[0].id;
+    ).body as { items: CoBrokerage[] };
+    const id = list.items[0].id;
     const consent = await coPaper(a, 'customer consent');
     const insurer = await coPaper(a, 'insurer consent');
     const signed = await coPaper(a, 'signed agreement');
     // Uploaded and named by no agreement yet: served by no route.
     await get(`/co-brokerage-agreements/papers/${consent.id}`, a).expect(404);
     const res = await patchJson(`/co-brokerage-agreements/${id}`, a, {
+      expectedUpdatedAt: list.items[0].updatedAt,
       duties: 'We place; they service the claims.',
       customerConsentDocumentId: consent.id,
       insurerConsentDocumentId: insurer.id,
@@ -1494,7 +1546,10 @@ describe('item 9 — one broker registration number on a policy schedule: a seco
     const onComplete = await patchJson(
       `/co-brokerage-agreements/${(ok.body as { id: string }).id}`,
       a,
-      { secondBrokerNumberOnSchedule: 'CBJ-0002' },
+      {
+        expectedUpdatedAt: (ok.body as { updatedAt: string }).updatedAt,
+        secondBrokerNumberOnSchedule: 'CBJ-0002',
+      },
     );
     expect(onComplete.status).toBe(422);
     expect(codeOf(onComplete)).toBe(
@@ -1527,7 +1582,12 @@ interface WindDown {
   stoppedAs: string;
   since: string | null;
   maxMonths: number | null;
-  contracts: {
+  tab: 'open' | 'arranged' | null;
+  counts: { open: number; arranged: number };
+  total: number;
+  page: number;
+  pageSize: number;
+  items: {
     policyId: string;
     policyEndsOn: string | null;
     servedUntil: string;
@@ -1577,7 +1637,7 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
     // Office A has no licence term on record, which is «not suspended and not cancelled».
     const view = await windDown();
     expect(view.stoppedAs).toBe('NOT_STOPPED');
-    expect(view.contracts).toEqual([]);
+    expect(view.items).toEqual([]);
     expect(view.maxMonths).toBe(6);
     const res = await multipart(
       'post',
@@ -1634,20 +1694,20 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
     const view = await windDown();
     expect(view.stoppedAs).toBe('SUSPENDED');
     expect(view.since).toBe(iso(-SINCE_DAYS_AGO));
-    const ids = view.contracts.map((c) => c.policyId);
+    const ids = view.items.map((c) => c.policyId);
     expect(ids).toContain(soon);
     expect(ids).toContain(late);
     expect(ids).not.toContain(madeAfter);
 
     const sixMonths = new Date(since);
     sixMonths.setUTCMonth(sixMonths.getUTCMonth() + 6);
-    const soonRow = view.contracts.find((c) => c.policyId === soon)!;
+    const soonRow = view.items.find((c) => c.policyId === soon)!;
     expect(soonRow).toMatchObject({
       servedUntil: iso(40),
       endsBy: 'POLICY_END',
       daysLeft: 40,
     });
-    const lateRow = view.contracts.find((c) => c.policyId === late)!;
+    const lateRow = view.items.find((c) => c.policyId === late)!;
     expect(lateRow.endsBy).toBe('LEGAL_MAXIMUM');
     expect(lateRow.servedUntil).toBe(sixMonths.toISOString().slice(0, 10));
     expect(lateRow.daysLeft).toBe(
@@ -1683,7 +1743,7 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
         otherBrokerLicenseNumber: 'CBJ-0003',
       },
     ).expect(201);
-    const row = (saved.body as WindDown).contracts.find(
+    const row = (saved.body as WindDown).items.find(
       (c) => c.policyId === soon,
     )!;
     expect(row.arrangement).toMatchObject({
@@ -1712,7 +1772,7 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
       },
       { file: consent },
     ).expect(201);
-    const row = (saved.body as WindDown).contracts.find(
+    const row = (saved.body as WindDown).items.find(
       (c) => c.policyId === soon,
     )!;
     expect(row.missing).toEqual({
@@ -1742,7 +1802,7 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
       },
     ).expect(201);
     expect(
-      (insurer.body as WindDown).contracts.find((c) => c.policyId === late)!
+      (insurer.body as WindDown).items.find((c) => c.policyId === late)!
         .missing,
     ).toEqual({
       arrangement: false,
@@ -1782,5 +1842,415 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
       { customerId, lineIds: lineMotor, leftOn: iso(-1) },
       {},
     ).expect(201);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════════════════
+
+/*
+ * MODULE 13 LEFTOVER 4 — «two hundred records and no search». Each of the three lists is searched
+ * by the customer's name and paged ON THE SERVER: pages are counted from zero, the answer carries
+ * `{ items, total, page, pageSize }`, and the reader's visibility is part of the same query — so
+ * a page and its count are of the rows THIS reader may see.
+ */
+describe('leftover 4 — search by customer name and paging, on the server', () => {
+  // A word no other fixture of this file carries, in mixed case on purpose.
+  const WORD = `Nokhba${RUN}`;
+  const mine: string[] = [];
+  let theirs = '';
+  let aAllOwners: Actor;
+
+  beforeAll(async () => {
+    for (const n of [1, 2, 3]) {
+      mine.push(
+        await customerIn(OFFICE_A, a.userId, `${FIXTURE} ${WORD} النخبة ${n}`),
+      );
+    }
+    theirs = await customerIn(
+      OFFICE_A,
+      aOther.userId,
+      `${FIXTURE} ${WORD} النخبة لغيره`,
+    );
+    const allOwners = await roleWith(OFFICE_A, 'M13_ALL_OWNERS', [
+      ...ALL_CODES,
+      'customer.all-owners.read',
+    ]);
+    aAllOwners = await userIn(app, OFFICE_A, allOwners, 'm13-a-all-owners');
+    // Three held policies of «a»'s customers, ending in a known order, and one of somebody else's.
+    for (const [index, customerId] of mine.entries()) {
+      await postJson('/broker-moves/held-policies', a, {
+        customerId,
+        insurerId: insurerA,
+        lineId: lineMotor,
+        endsOn: iso(200 + index),
+      }).expect(201);
+    }
+    await postJson('/broker-moves/held-policies', aOther, {
+      customerId: theirs,
+      insurerId: insurerA,
+      lineId: lineMotor,
+      endsOn: iso(250),
+    }).expect(201);
+    await multipart(
+      'post',
+      '/broker-moves/arrivals',
+      a,
+      arrivalFields(mine[0]),
+      {
+        file: pdf('paging arrival'),
+      },
+    ).expect(201);
+  }, 120_000);
+
+  it('GET /broker-moves: one tab, one page — the search is the customer name (case-insensitive), pages count from zero, and the counts of all four tabs come with it', async () => {
+    const first = await movesPage(a, {
+      tab: 'held',
+      search: WORD.toUpperCase(),
+      pageSize: 2,
+    });
+    expect(first).toMatchObject({
+      tab: 'held',
+      total: 3,
+      page: 0,
+      pageSize: 2,
+      counts: { arrivals: 1, held: 3, departures: 0, appointments: 0 },
+    });
+    // Ordered by the day each ends, soonest first.
+    expect(first.items.map((row) => row.customer.id)).toEqual([
+      mine[0],
+      mine[1],
+    ]);
+    const second = await movesPage(a, {
+      tab: 'held',
+      search: WORD.toLowerCase(),
+      pageSize: 2,
+      page: 1,
+    });
+    expect(second).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+    expect(second.items.map((row) => row.customer.id)).toEqual([mine[2]]);
+    // Past the end: an empty page that still says how many there are.
+    const past = await movesPage(a, {
+      tab: 'held',
+      search: WORD,
+      pageSize: 2,
+      page: 2,
+    });
+    expect(past.items).toEqual([]);
+    expect(past.total).toBe(3);
+    // The Arabic half of the name finds the same rows.
+    expect((await movesPage(a, { tab: 'held', search: 'النخبة' })).total).toBe(
+      3,
+    );
+    // The other tab on the same search.
+    const arrivals = await movesPage(a, { tab: 'arrivals', search: WORD });
+    expect(arrivals.total).toBe(1);
+    expect(arrivals.items.map((row) => row.customer.id)).toEqual([mine[0]]);
+    // No tab named: arrivals.
+    expect((await movesPage(a, { search: WORD })).tab).toBe('arrivals');
+    // A word nobody is called: nothing, and every count is zero.
+    const none = await movesPage(a, { tab: 'held', search: `${WORD}-no-such` });
+    expect(none.items).toEqual([]);
+    expect(none.total).toBe(0);
+    expect(none.counts).toEqual({
+      arrivals: 0,
+      held: 0,
+      departures: 0,
+      appointments: 0,
+    });
+  });
+
+  it('🔴 the visible set is unchanged: an owner pages only his own customers, a reader of every owner pages all of them — in the query, so the totals are right', async () => {
+    const other = await movesPage(aOther, { tab: 'held', search: WORD });
+    expect(other.total).toBe(1);
+    expect(other.counts.held).toBe(1);
+    expect(other.counts.arrivals).toBe(0);
+    expect(other.items.map((row) => row.customer.id)).toEqual([theirs]);
+    const everybody = await movesPage(aAllOwners, {
+      tab: 'held',
+      search: WORD,
+      pageSize: 3,
+    });
+    expect(everybody.total).toBe(4);
+    expect(everybody.items).toHaveLength(3);
+    expect(
+      (
+        await movesPage(aAllOwners, {
+          tab: 'held',
+          search: WORD,
+          pageSize: 3,
+          page: 1,
+        })
+      ).items.map((row) => row.customer.id),
+    ).toEqual([theirs]);
+    // Office B, same word: nothing of office A's.
+    expect((await movesPage(b, { tab: 'held', search: WORD })).total).toBe(0);
+  });
+
+  it('GET /broker-moves?customerId=: the card of both sides is the same whichever tab and page is read', async () => {
+    const onArrivals = await movesPage(a, { customerId: mine[0] });
+    const onHeldPageNine = await movesPage(a, {
+      customerId: mine[0],
+      tab: 'held',
+      page: 9,
+    });
+    expect(onArrivals.heldElsewhere).toHaveLength(1);
+    expect(onHeldPageNine.items).toEqual([]);
+    expect(onHeldPageNine.heldElsewhere).toEqual(onArrivals.heldElsewhere);
+    expect(onHeldPageNine.ownPoliciesInForce).toEqual(
+      onArrivals.ownPoliciesInForce,
+    );
+    // With no customer named there is no card.
+    expect((await movesPage(a, { tab: 'held' })).heldElsewhere).toEqual([]);
+  });
+
+  it('a page or a tab the api does not know is refused (400), never answered with another list', async () => {
+    await get('/broker-moves?tab=everything', a).expect(400);
+    await get('/broker-moves?page=one', a).expect(400);
+    await get('/co-brokerage-agreements?tab=half', a).expect(400);
+    await get('/license-wind-down?tab=closed', a).expect(400);
+  });
+
+  it('GET /co-brokerage-agreements: «ينقصها شرط» and «مكتملة الشروط» are counted and paged by the database, on the same search', async () => {
+    const REASON = 'Expected from the other party next week.';
+    const incompleteFields = (customerId: string) => ({
+      customerId,
+      insurerId: insurerA,
+      subject: `${FIXTURE} paging agreement`,
+      otherBrokerName: 'وسيط آخر (وهمي)',
+      licenseMissingReason: REASON,
+      customerConsentMissingReason: REASON,
+      insurerConsentMissingReason: REASON,
+      agreementMissingReason: REASON,
+    });
+    await coPost(a, incompleteFields(mine[0])).expect(201);
+    await coPost(a, incompleteFields(mine[1])).expect(201);
+    await coPost(aOther, incompleteFields(theirs)).expect(201);
+    const consent = await coPaper(a, 'paging customer consent');
+    const insurer = await coPaper(a, 'paging insurer consent');
+    const signed = await coPaper(a, 'paging signed agreement');
+    const whole = await coPost(a, {
+      customerId: mine[2],
+      insurerId: insurerA,
+      subject: `${FIXTURE} paging agreement, complete`,
+      otherBrokerName: 'وسيط آخر (وهمي)',
+      otherBrokerLicenseNumber: 'CBJ-0009',
+      otherBrokerLicenseExpiresOn: iso(300),
+      customerConsentDocumentId: consent.id,
+      insurerConsentDocumentId: insurer.id,
+      agreementDocumentId: signed.id,
+    }).expect(201);
+    expect((whole.body as CoBrokerage).conditionsMet).toBe(4);
+
+    interface CoPage {
+      tab: 'incomplete' | 'complete' | null;
+      counts: { incomplete: number; complete: number };
+      items: CoBrokerage[];
+      total: number;
+      page: number;
+      pageSize: number;
+    }
+    const co = async (as: Actor, query: Record<string, string | number>) =>
+      (
+        await get(
+          `/co-brokerage-agreements?${new URLSearchParams(
+            Object.entries(query).map(([k, v]) => [k, String(v)]),
+          ).toString()}`,
+          as,
+        ).expect(200)
+      ).body as CoPage;
+
+    const incomplete = await co(a, {
+      search: WORD.toLowerCase(),
+      tab: 'incomplete',
+      pageSize: 1,
+    });
+    expect(incomplete).toMatchObject({
+      tab: 'incomplete',
+      total: 2,
+      page: 0,
+      pageSize: 1,
+      counts: { incomplete: 2, complete: 1 },
+    });
+    expect(incomplete.items).toHaveLength(1);
+    const next = await co(a, {
+      search: WORD,
+      tab: 'incomplete',
+      pageSize: 1,
+      page: 1,
+    });
+    expect(next.items).toHaveLength(1);
+    expect(next.items[0].id).not.toBe(incomplete.items[0].id);
+    for (const row of [...incomplete.items, ...next.items]) {
+      expect(row.conditionsMet).toBeLessThan(4);
+    }
+    const complete = await co(a, { search: WORD, tab: 'complete' });
+    expect(complete.total).toBe(1);
+    expect(complete.items.map((row) => row.id)).toEqual([
+      (whole.body as CoBrokerage).id,
+    ]);
+    // No tab: both states, counted together.
+    const all = await co(a, { search: WORD });
+    expect(all.tab).toBeNull();
+    expect(all.total).toBe(3);
+    // The same visibility: the other owner reads his one agreement and no more.
+    const other = await co(aOther, { search: WORD });
+    expect(other.total).toBe(1);
+    expect(other.counts).toEqual({ incomplete: 1, complete: 0 });
+    expect(other.items[0].customer.id).toBe(theirs);
+    expect((await co(aAllOwners, { search: WORD })).total).toBe(4);
+  });
+
+  it('GET /license-wind-down: «ما زال ينقصها شيء» and «مرتَّبة» are counted over the WHOLE list and one page is sent, on the same search', async () => {
+    // By now office A's licence is suspended (item 6 above) — these three were made before it.
+    const madeBefore = new Date(Date.now() - 100 * DAY_MS);
+    const policies: string[] = [];
+    for (const [index, customerId] of mine.entries()) {
+      policies.push(
+        await policyIn({
+          customerId,
+          insuranceLineId: lineMotor,
+          expiryDate: day(iso(60 + index)),
+          createdAt: madeBefore,
+        }),
+      );
+    }
+    const wd = async (query: Record<string, string | number>) =>
+      (
+        await get(
+          `/license-wind-down?${new URLSearchParams(
+            Object.entries(query).map(([k, v]) => [k, String(v)]),
+          ).toString()}`,
+          a,
+        ).expect(200)
+      ).body as WindDown;
+
+    const open = await wd({
+      search: WORD.toUpperCase(),
+      tab: 'open',
+      pageSize: 2,
+    });
+    expect(open).toMatchObject({
+      stoppedAs: 'SUSPENDED',
+      tab: 'open',
+      total: 3,
+      page: 0,
+      pageSize: 2,
+      counts: { open: 3, arranged: 0 },
+    });
+    // Soonest to end first.
+    expect(open.items.map((c) => c.policyId)).toEqual(policies.slice(0, 2));
+    const rest = await wd({ search: WORD, tab: 'open', pageSize: 2, page: 1 });
+    expect(rest.items.map((c) => c.policyId)).toEqual([policies[2]]);
+    expect((await wd({ search: WORD, tab: 'arranged' })).total).toBe(0);
+
+    // Arranged in full (followed by the insurer, who was told): it changes tab, and both counts move.
+    await multipart(
+      'post',
+      `/license-wind-down/${policies[0]}/arrangements`,
+      a,
+      { kind: 'INSURER', insurerToldOn: iso(-1) },
+    ).expect(201);
+    const after = await wd({ search: WORD, tab: 'arranged' });
+    expect(after.counts).toEqual({ open: 2, arranged: 1 });
+    expect(after.items.map((c) => c.policyId)).toEqual([policies[0]]);
+    // No tab: every contract; and with no search the counts add up to the total.
+    expect((await wd({ search: WORD })).total).toBe(3);
+    const whole = await wd({});
+    expect(whole.tab).toBeNull();
+    expect(whole.counts.open + whole.counts.arranged).toBe(whole.total);
+    expect(whole.total).toBeGreaterThanOrEqual(5);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════════════════
+
+/*
+ * MODULE 13 LEFTOVER 7 — two people saving the same agreement. The save used to read the record,
+ * merge and write: whoever saved second won, in silence. The editor now sends the `updatedAt` of
+ * the record as it was opened, and the write happens only while the record still carries it.
+ */
+describe('leftover 7 — two people save the same co-brokerage agreement: the second is told the record changed', () => {
+  const REASON = 'Expected from the other party next week.';
+
+  it('⛔ two saves from the SAME opened state: the first lands, the second is refused by name (409) and writes nothing — and a save after reopening lands', async () => {
+    const customerId = await customerIn(OFFICE_A, a.userId);
+    const created = (
+      await coPost(a, {
+        customerId,
+        insurerId: insurerA,
+        subject: `${FIXTURE} edited by two people`,
+        otherBrokerName: 'وسيط آخر (وهمي)',
+        licenseMissingReason: REASON,
+        customerConsentMissingReason: REASON,
+        insurerConsentMissingReason: REASON,
+        agreementMissingReason: REASON,
+      }).expect(201)
+    ).body as CoBrokerage;
+    const path = `/co-brokerage-agreements/${created.id}`;
+    const opened = created.updatedAt;
+
+    const first = await patchJson(path, a, {
+      expectedUpdatedAt: opened,
+      duties: 'The first person wrote this.',
+      ourSharePercent: '70',
+      otherSharePercent: '30',
+    }).expect(200);
+    expect((first.body as CoBrokerage).updatedAt).not.toBe(opened);
+
+    const second = await patchJson(path, a, {
+      expectedUpdatedAt: opened,
+      duties: 'The second person wrote this over it.',
+      ourSharePercent: '10',
+      otherSharePercent: '10',
+    });
+    expect(second.status).toBe(409);
+    expect(codeOf(second)).toBe('CO_BROKERAGE_CHANGED_SINCE_OPENED');
+
+    // The first save is intact, to the column.
+    const stored = await rawPrisma.coBrokerageAgreement.findUniqueOrThrow({
+      where: { id: created.id },
+    });
+    expect(stored.duties).toBe('The first person wrote this.');
+    expect([
+      stored.ourSharePercent?.toString(),
+      stored.otherSharePercent?.toString(),
+    ]).toEqual(['70', '30']);
+    expect(stored.updatedAt.toISOString()).toBe(
+      (first.body as CoBrokerage).updatedAt,
+    );
+
+    // Reopened — the record as it is now — the second person's save lands.
+    const third = await patchJson(path, a, {
+      expectedUpdatedAt: (first.body as CoBrokerage).updatedAt,
+      duties: 'The second person, after reopening.',
+    }).expect(200);
+    expect((third.body as CoBrokerage).duties).toBe(
+      'The second person, after reopening.',
+    );
+    // What the second save did not touch is still the first person's.
+    expect((third.body as CoBrokerage).ourSharePercent).toBe('70');
+  });
+
+  it('a save that does not say which state it was opened in is refused (400): there is no unconditional save', async () => {
+    const customerId = await customerIn(OFFICE_A, a.userId);
+    const created = (
+      await coPost(a, {
+        customerId,
+        insurerId: insurerA,
+        subject: `${FIXTURE} saved without its opened state`,
+        otherBrokerName: 'وسيط آخر (وهمي)',
+        licenseMissingReason: REASON,
+        customerConsentMissingReason: REASON,
+        insurerConsentMissingReason: REASON,
+        agreementMissingReason: REASON,
+      }).expect(201)
+    ).body as CoBrokerage;
+    await patchJson(`/co-brokerage-agreements/${created.id}`, a, {
+      duties: 'No opened state named.',
+    }).expect(400);
+    const stored = await rawPrisma.coBrokerageAgreement.findUniqueOrThrow({
+      where: { id: created.id },
+    });
+    expect(stored.duties).toBeNull();
   });
 });

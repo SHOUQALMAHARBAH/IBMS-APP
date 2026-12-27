@@ -119,7 +119,8 @@ only. Written by `module-13-pictures.live.spec.ts` under `MODULE_13_PICTURES=1`,
 | `10-co-brokerage-form` | the agreement form: licence, three papers or reasons, the split |
 | `11-wind-down-not-stopped` | the wind-down screen in the demo office, whose licence is in force |
 | `12-refused-with-its-reason` | a reader without the code |
-| `13-…-made-up-rows` · `14-…-made-up-rows` | ⚠️ the suspended and the cancelled list, drawn by the FIXTURE spec from made-up rows: no demo office has a stopped licence |
+| `13-wind-down-suspended` · `15-wind-down-arrange-form` | ✅ **REAL ROWS since module 15** («left from module 13», item 8): the fourth demo office, «مكتب بيان للوساطة (تجريبي)», whose licence is suspended, on the real api — and the live act `module-13-wind-down.live.spec.ts` reads the same three contracts |
+| `14-…-made-up-rows` | ⚠️ the CANCELLED list, still drawn by the fixture spec from made-up rows: no demo office has a cancelled licence |
 
 **What the pictures showed that no test had:** the line of a policy held with this office read
 «Motor Fleet» on the Arabic screen — the stored word is English. The api sends the line's Arabic

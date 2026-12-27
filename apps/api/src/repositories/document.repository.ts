@@ -411,6 +411,13 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'LICENSE_WIND_DOWN_CONSENT',
     // MODULE 3 item 5 — read only through the customer's disability route.
     'CUSTOMER_MEDICAL_REPORT',
+    // MODULE 15 — the papers of the anti-money-laundering programme are read through their own
+    // routes under `aml.program.*`. 🔴 And the filled copy of the Unit's form (art. 16/ج — no
+    // tipping off) is read ONLY by a holder of `suspicion.manage`, through the suspicion
+    // register's own route: its name alone is a fact about a notice to the Unit.
+    'AML_OFFICER_NON_OBJECTION',
+    'AML_RISK_ASSESSMENT',
+    'SUSPICION_UNIT_FORM',
   ]);
 
 /**
@@ -443,7 +450,10 @@ export async function storeUploadedFile(
       | 'BROKER_RELATIONSHIP_PAPER'
       | 'CO_BROKERAGE_PAPER'
       | 'LICENSE_WIND_DOWN_CONSENT'
-      | 'CUSTOMER_MEDICAL_REPORT';
+      | 'CUSTOMER_MEDICAL_REPORT'
+      | 'AML_OFFICER_NON_OBJECTION'
+      | 'AML_RISK_ASSESSMENT'
+      | 'SUSPICION_UNIT_FORM';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;

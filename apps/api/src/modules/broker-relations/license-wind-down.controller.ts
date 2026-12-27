@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Res,
   StreamableFile,
   UploadedFile,
@@ -17,7 +18,10 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { attachmentDisposition } from '../../common/content-disposition.util';
 import { BrokerRelationsService } from './broker-relations.service';
-import { RecordWindDownArrangementDto } from './dto/broker-relations.dto';
+import {
+  RecordWindDownArrangementDto,
+  WindDownListQuery,
+} from './dto/broker-relations.dto';
 
 const UPLOAD_TRANSPORT_MAX_BYTES = 8 * 1024 * 1024;
 
@@ -32,8 +36,11 @@ export class LicenseWindDownController {
 
   @RequirePermissions('license.wind-down.read', 'license.wind-down.manage')
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser) {
-    return this.relations.windDown(user);
+  list(
+    @Query() query: WindDownListQuery,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.relations.windDown(query, user);
   }
 
   @RequirePermissions('license.wind-down.manage')

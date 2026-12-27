@@ -46,6 +46,8 @@ import {
   leaveClaimsInEveryStateForOfficeC,
   leaveWalkableStatesForOfficeC,
 } from './seed-demo-office-c';
+import { seedOfficeD } from './seed-demo-office-d';
+import { ORG_D_SLUG } from './demo-office-d-identity';
 import { haltedChainSchedule } from './demo-chain-plan';
 import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
@@ -905,6 +907,23 @@ it(
       console.log(
         `- ${ORG_C_SLUG}: claims added — reported ${claims.REPORTED} · sent ${claims.SENT_TO_COMPANY} · ` +
           `decided ${claims.COMPANY_DECIDED} · closed ${claims.CLOSED} (0 means it already had one)`,
+      );
+
+      /*
+       * MODULE 15, «LEFT FROM MODULE 13» ITEM 8 — the fourth demo office, whose licence is
+       * suspended, so the list of contracts served after a licence stops has real rows. It needs
+       * the catalogue companies and the insurance lines, both of which exist by now, and nothing
+       * of offices A, B or C. A second run adds nothing.
+       */
+      console.log('');
+      console.log(
+        '=== PART 0-D — the fourth demo office: a suspended licence and three contracts ===',
+      );
+      const officeD = await seedOfficeD(app, tally);
+      console.log(
+        officeD
+          ? `- ${ORG_D_SLUG}: one account ready; licence term, three contracts, the suspension and one arrangement are in place`
+          : `- ${ORG_D_SLUG}: the account could not be provisioned — see the errors above`,
       );
 
       console.log('');

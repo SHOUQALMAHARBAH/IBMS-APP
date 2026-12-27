@@ -137,7 +137,7 @@ async function makeMatch(kycRecordId: string, subject: string) {
 }
 
 describe('Part B §34 — screening authorization', () => {
-  it('1. provider CONFIGURATION is not readable without sanctions-pep.screen', async () => {
+  it('1. provider CONFIGURATION is not readable without sanctions.screen', async () => {
     const application = await boot();
     const sales = await makeUser(
       application,

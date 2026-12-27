@@ -1662,6 +1662,31 @@ describe('ClaimService follow-up (Process 27)', () => {
       expect(follow.markLate).toHaveBeenCalledWith('claim-1', expect.any(Date));
     });
 
+    /*
+     * MODULE 13 LEFTOVER 1 — a claim opened again is sent a SECOND time. The fallback read the
+     * first SENT row, so the company's period ran from the day of the first sending.
+     */
+    it('a claim sent twice falls back to its LATEST SENT_TO_COMPANY row, not its first', async () => {
+      const { service, claimRepo, follow } = makeDeps();
+      claimRepo.findClaimsAwaitingInsurerResponse.mockResolvedValue([
+        awaitingRow({
+          sentToCompanyOn: null,
+          statusHistory: [
+            { toStatus: 'REPORTED', changedAt: LONGER_AGO },
+            { toStatus: 'SENT_TO_COMPANY', changedAt: LONGER_AGO },
+            { toStatus: 'CLOSED', changedAt: LONG_AGO },
+            { toStatus: 'SENT_TO_COMPANY', changedAt: RECENTLY },
+          ],
+        }),
+      ]);
+
+      expect(await service.runFollowUpScan('system-1')).toMatchObject({
+        due: 0,
+        raised: 0,
+      });
+      expect(follow.markLate).not.toHaveBeenCalled();
+    });
+
     it('counts on the working days of THAT claim’s company (decision 200)', async () => {
       const { service, claimRepo, calendars } = makeDeps();
       claimRepo.findClaimsAwaitingInsurerResponse.mockResolvedValue([
@@ -1921,6 +1946,47 @@ describe('ClaimService follow-up (Process 27)', () => {
  *
  * ⛔ No payment is confirmed here any longer: money passing through the office is module 8.
  */
+/*
+ * MODULE 13 LEFTOVER 1 — A CLAIM CLOSED TWICE REPORTED ITS FIRST CLOSING DATE, AND A CLAIM OPENED
+ * AGAIN STILL CARRIED ONE. `closedAt` took the first CLOSED row of the history.
+ */
+describe('ClaimView.closedAt reads the LAST closure, and nothing while the claim is open', () => {
+  const FIRST_CLOSURE = new Date('2026-03-01T09:00:00.000Z');
+  const REOPENED = new Date('2026-04-01T09:00:00.000Z');
+  const SECOND_CLOSURE = new Date('2026-05-01T09:00:00.000Z');
+  const row = (toStatus: string, changedAt: Date) => ({
+    fromStatus: null,
+    toStatus,
+    changedByUserId: 'clm-1',
+    changedAt,
+  });
+
+  it('a claim closed, opened again and closed again reports the SECOND closing date', async () => {
+    const { service, claimState } = await claimIn('CLOSED');
+    claimState.history.push(
+      row('CLOSED', FIRST_CLOSURE),
+      row('COMPANY_DECIDED', REOPENED),
+      row('CLOSED', SECOND_CLOSURE),
+    );
+
+    const view = await service.get('claim-1', claims());
+
+    expect(view.closedAt).toEqual(SECOND_CLOSURE);
+  });
+
+  it('a claim opened again carries NO closing date, though its history holds a closure', async () => {
+    const { service, claimState } = await claimIn('COMPANY_DECIDED');
+    claimState.history.push(
+      row('CLOSED', FIRST_CLOSURE),
+      row('COMPANY_DECIDED', REOPENED),
+    );
+
+    const view = await service.get('claim-1', claims());
+
+    expect(view.closedAt).toBeNull();
+  });
+});
+
 describe('ClaimService closure (Process 29)', () => {
   const REASON = 'The customer withdrew the claim in writing.';
 

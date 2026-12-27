@@ -6,6 +6,11 @@
  * module reads or writes another office's rows, and the other broker is text this office typed.
  */
 
+import {
+  canReadAllCustomerOwners,
+  type VisibilityActor,
+} from '../../common/rbac-visibility.util';
+
 export const BROKER_MOVE_READ = 'broker-move.read';
 export const BROKER_MOVE_MANAGE = 'broker-move.manage';
 export const CO_BROKERAGE_READ = 'co-brokerage.read';
@@ -19,6 +24,17 @@ export const LICENSE_WIND_DOWN_MANAGE = 'license.wind-down.manage';
  * accepting it would let any office move another office's customers by writing a letter.
  */
 export const ARRIVAL_AUTHORIZATION_KIND = 'CUSTOMER_SIGNED_AUTHORIZATION';
+
+/**
+ * Whose customers a list of this module is read for: `null` for a reader of every customer of
+ * the office, otherwise this reader's own id. It is `isCustomerVisibleTo` said as a filter — the
+ * row is visible when its customer is owned by the reader, or the reader holds the all-owners
+ * code — so it can go into the query and a page can be counted. The two are held together by
+ * `broker-relations.config.spec.ts`.
+ */
+export function customerOwnerScope(actor: VisibilityActor): string | null {
+  return canReadAllCustomerOwners(actor) ? null : actor.id;
+}
 
 /** A written reason is ten characters at least — the floor every written reason here has. */
 export const WRITTEN_REASON_MIN = 10;

@@ -137,6 +137,13 @@ describe("legal values — the catalogue's own invariants", () => {
      * Bank presentation about an instrument this repository does not hold. They are ALSO the only
      * rows with no article, in both directions, and each says in Arabic that the text is not held.
      */
+    const AML = [
+      "AML_CDD_TRIGGER_CASES_COUNT",
+      "AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD",
+      "AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD",
+      "AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD",
+      "AML_RISK_RATING_REVIEW_MAX_YEARS",
+    ];
     const MOTOR = [
       "MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS",
       "MOTOR_CLAIM_INSPECTION_WORKING_DAYS",
@@ -151,6 +158,9 @@ describe("legal values — the catalogue's own invariants", () => {
         // 7 → 8 ON 2026-12-27 (MODULE 13 ITEM 6): art. 22/ي's six months. Its article IS held;
         // the printed page was not read off the page image and is left empty.
         "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+        // 8 → 13 (MODULE 15 ITEM 9): the AML instructions' five figures, read from a
+        // transcription that records extraction lines and not Gazette pages.
+        ...AML,
         ...MOTOR,
       ].sort(),
     );
@@ -184,8 +194,27 @@ describe("legal values — the catalogue's own invariants", () => {
     expect(windDown.article).toBe("المادة ٢٢/ي");
     expect(windDown.sourceReference).toContain("docs/legal/cbj-instructions-9-2026-source-text.md");
     expect(windDown.sourceReference).toContain("لم تُخمَّن");
+    // MODULE 15 item 9 — the five AML rows: an article each, no page, and each says in Arabic
+    // that the page was not guessed and that its date is a PUBLICATION date.
+    for (const code of AML) {
+      const entry = figure(code);
+      expect(entry.article, code).toMatch(/^المادة (٤|١٢\/أ\/٣|١٢\/أ\/٤|١٣\/أ\/٢)$/);
+      expect(entry.sourceReference, code).toContain("docs/legal/aml-instructions-2-2016.md");
+      expect(entry.sourceReference, code).toContain("لم تُخمَّن");
+      expect(entry.sourceReference, code).toContain("تاريخ");
+      expect(entry.instrument, code).toContain("رقم 2 لسنة 2016");
+    }
+    expect(figure("AML_CDD_TRIGGER_CASES_COUNT").value).toBe("4");
+    expect(figure("AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD").value).toBe("1000");
+    expect(figure("AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD").value).toBe("2000");
+    expect(figure("AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD").value).toBe("3000");
+    expect(figure("AML_RISK_RATING_REVIEW_MAX_YEARS").value).toBe("2");
+    expect(figure("AML_RISK_RATING_REVIEW_MAX_YEARS").kind).toBe("YEARS");
     for (const code of pageless.filter(
-      (c) => !MOTOR.includes(c) && c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+      (c) =>
+        !MOTOR.includes(c) &&
+        !AML.includes(c) &&
+        c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
     )) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
       expect(entry.sourceReference ?? "", `${code} has neither a page nor a source reference`).toMatch(

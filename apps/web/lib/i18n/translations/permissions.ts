@@ -96,7 +96,7 @@ export const PERMISSIONS = {
       'يجعل بنود المراجعة تُوزَّع على هذا الشخص أولاً قبل غيره. تفضيل توزيع لا حقّ قرار — القرار في الصلاحية السابقة، ومن يملك هذه بلا تلك لا يبتّ شيئاً',
     'perm:aml.escalate':
       'يرفع تنبيه نشاط مشتبه به إلى الجهة المختصة. فعل تُترتّب عليه مسؤولية قانونية — لأضيق عدد',
-    'perm:aml.monitor':
+    'perm:aml.alert.open':
       'يتابع تنبيهات مراقبة الحركات المالية المشتبه بها داخل النظام',
     'perm:audit-log.read':
       'يقرأ سجل التدقيق غير القابل للتعديل: من فعل ماذا ومتى. يكشف سلوك كل موظف — يُمنح للرقابة والتدقيق، لا كقراءة عامة',
@@ -355,6 +355,23 @@ export const PERMISSIONS = {
       'يرى حاملُها اتفاقيات الوساطة المشتركة مع وسيط مرخَّص آخر: الشروطَ الأربعة، ودليلَ كل شرط أو السببَ المكتوب لنقصه، وتقسيمَ العمولة المسجَّل. ولا تسمح بتسجيل اتفاقية أو تعديلها.',
     'perm:co-brokerage.manage':
       'يسجّل حاملُها اتفاقية وساطة مشتركة مع وسيط مرخَّص آخر ويكمل شروطها الأربعة: ترخيص الوسيط الآخر، وموافقة العميل الخطية، وموافقة شركة التأمين، والاتفاقية الموقَّعة. والتقسيم يُحفَظ كما كُتب ولا يُحسَب منه شيء.',
+    // MODULE 15 (2026-12-28) — eight codes; the Arabic is the engineer's, register §٦٥.
+    'perm:aml.alert.close':
+      'يُغلق حاملُها تنبيهَ مراقبةِ الحركات المالية بعد كتابة ما انتهى إليه. فُصلت عن فتح التنبيهات وقراءتها ليتمكّن المكتب من إعطاء كلٍّ منهما لشخص. من كان يحمل الصلاحية القديمة يحمل الاثنتين.',
+    'perm:watchlist.national.import':
+      'يستورد حاملُها القائمة الوطنية الأردنية يدوياً من ملفٍّ مؤرَّخ: يرفعه مع تاريخ صدوره، يراجع المعاينة، ثم ينشره. لا يوجد مصدر رسمي آلي لهذه القائمة.',
+    'perm:screening.list-age.manage':
+      'يحدّد حاملُها أقصى عمرٍ لقوائم العقوبات يقبله المكتب: بالأيام للقوائم التي تتحدّث آلياً، وبالأشهر للقائمة الوطنية. إذا كانت القائمة أقدم ذُكر ذلك على نتيجة الفحص نفسها.',
+    'perm:customer.pep.declare':
+      'يسجّل حاملُها جواب العميل حين يُسأل: هل يشغل هو أو قريبٌ له من الدرجة الأولى أو شخصٌ مقرَّب منه منصباً عاماً بارزاً، أو شغله من قبل. النظام لا يُجري أيَّ فحص؛ وجواب «نعم» يضع الملف تحت العناية الواجبة المشدّدة.',
+    'perm:risk-rating.review':
+      'يراجع حاملُها تصنيف درجة مخاطر العميل: يسجّل الدرجة والسبب وموعد المراجعة التالية، وأقصاه سنتان. كل مراجعة تبقى في السجلّ ولا تُمحى.',
+    'perm:aml.program.read':
+      'يرى حاملُها مدير الإخطار ونائبه مع تواريخهما وعدم ممانعة البنك المركزي، وتقييمات مخاطر غسل الأموال السنوية.',
+    'perm:aml.program.manage':
+      'يسجّل حاملُها مدير الإخطار ونائبه — الاسم والتواريخ وعدم ممانعة البنك المركزي والإشعار المرسَل عند تغيير أيٍّ منهما — وتقييم مخاطر غسل الأموال السنوي مع ملفّه واعتماده وتاريخ تقديمه.',
+    'perm:suspicion.manage':
+      'يقرأ حاملُها بلاغات الاشتباه التي يرسلها الموظفون إلى مدير الإخطار، ويبتّ في كلٍّ منها: إخطار الوحدة أو الحفظ بسببٍ مبرَّر، ويسجّل متى وكيف أُخطرت الوحدة. لا يظهر شيء من هذه البلاغات في أي مكان آخر. موضوعةٌ لمدير الإخطار ونائبه.',
     'perm:license.wind-down.read':
       'يرى حاملُها العقود التي يواصل المكتب خدمتها بعد وقف ترخيصه أو إلغائه، والأيامَ الباقية لكل عقد، ومن رُتِّب ليتابعه. ولا تسمح بتسجيل ترتيب.',
     'perm:license.wind-down.manage':
@@ -597,8 +614,8 @@ export const PERMISSIONS = {
       'يدير سجل أنشطة المعالجة — ما يجمعه المكتب من بيانات ولماذا وإلى أين يذهب. مستند التزام إلزامي',
     'perm:sales-target.manage':
       'يضع أهداف المبيعات لكل موظف أو فريق ويعدّلها. من يملكها يحدّد ما يُحاسَب عليه الناس',
-    'perm:sanctions-pep.screen':
-      'كلُّ سطحِ الفرزِ على قوائمِ الجزاءاتِ والأشخاصِ المعرَّضين سياسياً: تشغيلُ الفرزِ ودفعتِه الدورية، والعملُ على طابورِ المطابقات — إسنادُها إلى موظّف، وبدءُ مراجعتِها، والبتُّ فيها، وإحالتُها إلى زميلٍ آخر، وتدوينُ الملاحظاتِ عليها — وصيانةُ قوائمِ الفرزِ نفسِها: تحديثُها من مصادرها، والاطّلاعُ على حالتِها وعلى إصداراتِها، والرجوعُ عن إصدارٍ منها، وهو قرارٌ يجعل الفرزَ يعمل على قائمةٍ أقدم. ومعها الاطّلاعُ على إعدادِ مزوّدِ الفرزِ وحالتِه. والإحالةُ هنا إلى موظّفٍ داخلَ المكتب، لا إبلاغاً للجهةِ المختصّة — ذاك رمزٌ آخر.',
+    'perm:sanctions.screen':
+      'كلُّ سطحِ الفرزِ على قوائمِ الجزاءات: تشغيلُ الفرزِ ودفعتِه الدورية، والعملُ على طابورِ المطابقات — إسنادُها إلى موظّف، وبدءُ مراجعتِها، والبتُّ فيها، وإحالتُها إلى زميلٍ آخر، وتدوينُ الملاحظاتِ عليها — وصيانةُ قوائمِ الفرزِ نفسِها: تحديثُها من مصادرها، والاطّلاعُ على حالتِها وعلى إصداراتِها، والرجوعُ عن إصدارٍ منها، وهو قرارٌ يجعل الفرزَ يعمل على قائمةٍ أقدم. ومعها الاطّلاعُ على إعدادِ مزوّدِ الفرزِ وحالتِه. والإحالةُ هنا إلى موظّفٍ داخلَ المكتب، لا إبلاغاً للجهةِ المختصّة — ذاك رمزٌ آخر.',
     'perm:screening.run':
       'يشغّل فحص العقوبات ومكافحة غسل الأموال على عميل. وظيفة التزام خالصة',
     'perm:security-config.manage':
@@ -668,8 +685,8 @@ export const PERMISSIONS = {
       'Be assigned access-recertification items routinely, ahead of fallback reviewers — the assignment preference, not the right to decide (that is access-recertification.review)',
     'perm:aml.escalate':
       'Escalate a suspicious-activity alert to the competent authority',
-    'perm:aml.monitor':
-      'Work AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts, AND CLOSE AN ALERT — a disposal decision about a suspicious-activity finding, not monitoring. Escalating and reporting to the authority are aml.escalate, a separate code',
+    'perm:aml.alert.open':
+      'Open and read AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts. Closing an alert is a separate code (aml.alert.close); escalating and reporting to the authority are aml.escalate',
     'perm:audit-log.read': 'Read the immutable audit log',
     'perm:bcp-dr.manage':
       'Manage Business Continuity / Disaster Recovery plans',
@@ -882,6 +899,23 @@ export const PERMISSIONS = {
       'The holder sees the co-brokerage agreements with another licensed broker: the four conditions, the evidence of each or the written reason it is missing, and the recorded split. It does not permit recording or changing an agreement.',
     'perm:co-brokerage.manage':
       "The holder records a co-brokerage agreement with another licensed broker and completes its four conditions: the other broker's licence, the customer's written consent, the insurance company's consent and the signed agreement. The split is stored as written and nothing is computed from it.",
+    // MODULE 15 (2026-12-28) — eight codes; the Arabic is the engineer's, register §٦٥.
+    'perm:aml.alert.close':
+      'Close a transaction-monitoring alert — a disposal decision about a finding, split from opening and reading alerts so an office can give the two to different people.',
+    'perm:watchlist.national.import':
+      'Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list.',
+    'perm:screening.list-age.manage':
+      'Set how old a sanctions list may be before a screening result says it was older than the office allows: days for the lists that update themselves, months for the national list.',
+    'perm:customer.pep.declare':
+      'Record what the customer answered when asked whether he, a first-degree relative or a close associate holds or held a prominent public position. The system performs no check; a yes makes the file enhanced due diligence.',
+    'perm:risk-rating.review':
+      "Review a customer's money-laundering risk rating: record the level, why, and when the next review is due — two years at most. Every review is kept; none is overwritten.",
+    'perm:aml.program.read':
+      "See the notification officer and his deputy with their dates and the Central Bank's non-objection, and the yearly money-laundering risk assessments.",
+    'perm:aml.program.manage':
+      "Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date.",
+    'perm:suspicion.manage':
+      'Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.',
     'perm:license.wind-down.read':
       'The holder sees the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement.',
     'perm:license.wind-down.manage':
@@ -1093,8 +1127,8 @@ export const PERMISSIONS = {
       'Maintain the Records of Processing Activities register',
     'perm:sales-target.manage':
       'Set and revise sales targets per employee/team',
-    'perm:sanctions-pep.screen':
-      'The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, start a review, decide it, escalate it to a COLLEAGUE inside the office — not a report to the authority, which is a separate code — and annotate it), maintain the watchlists themselves (refresh from source, read their status and generations, and roll a generation back, which decides that screening runs against an older list), and read the configuration and health of the screening provider itself',
+    'perm:sanctions.screen':
+      'The whole sanctions screening surface: run screening and the recurring batch, work the match queue (assign, start a review, decide it, escalate it to a COLLEAGUE inside the office — not a report to the authority, which is a separate code — and annotate it), maintain the watchlists themselves (refresh from source, read their status and generations, and roll a generation back, which decides that screening runs against an older list), and read the configuration and health of the screening provider itself',
     'perm:screening.run': 'Run sanctions/AML screening',
     'perm:security-config.manage': 'Update the security configuration',
     'perm:security-config.read':

@@ -28,11 +28,11 @@ import {
 import {
   fieldStyle,
   formRowStyle,
-  fullWidthControlStyle,
   pageStackStyle,
   sectionStyle,
   stackedFieldStyle,
 } from '../../../../components/lead/lead.styles';
+import { InsurerLinesPick } from '../../../../components/insurer/InsurerLinesPick';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { legalDisplayName } from '../../../../lib/i18n/names';
@@ -482,32 +482,14 @@ export default function RegisterInsurerPage() {
               />
             </label>
           </div>
-          <label style={stackedFieldStyle}>
-            {t('insLinesLabel')}
-            {/* Multi-select rather than a chip picker: the API takes ONE array of ids mixing
-                catalogue lines and this office's own additions, because whether a line came from
-                the standard 32 is our data model and not a distinction the person picking should
-                have to make. */}
-            <select
-              multiple
-              style={fullWidthControlStyle}
-              aria-label={t('insLinesLabel')}
-              data-lines-picker=""
+          <div style={stackedFieldStyle}>
+            {/* A list of check boxes, not a multiple select: that asked for Ctrl to choose a
+                second line, and a phone has no Ctrl (module 13 leftover 2). */}
+            <InsurerLinesPick
+              lines={lines}
               value={lineIds}
-              onChange={(e) =>
-                setLineIds(
-                  Array.from(e.target.selectedOptions).map((o) => o.value),
-                )
-              }
-              size={6}
-            >
-              {lines.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {language === 'AR' ? l.nameAr : l.nameEn}
-                  {l.isStandard ? '' : ` · ${t('insOfficeLineBadge')}`}
-                </option>
-              ))}
-            </select>
+              onChange={setLineIds}
+            />
             {/*
               🔴 THE EMPTY STATE THIS SCREEN NEVER HAD, AND REMOVING THE RATING PICKERS IS WHAT
               EXPOSED IT. `check:four-states` counted `/insurers/new` as having an empty-state
@@ -523,7 +505,7 @@ export default function RegisterInsurerPage() {
                 {t('iprogdNoLines')}
               </p>
             ) : null}
-          </label>
+          </div>
         </fieldset>
 
         <fieldset style={sectionStyle}>

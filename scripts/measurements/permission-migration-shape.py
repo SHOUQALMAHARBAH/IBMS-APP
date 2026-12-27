@@ -104,6 +104,14 @@ DECLARED_BACKFILLS: dict[str, str] = {
         "office grant at all -- it is listed because the mechanism is identical and a future "
         "reader counting 'migrations that backfilled' must get the same eight."
     ),
+    "20270128110000_module_15_kyc_aml": (
+        "A SPLIT, by the owner's own sentence (module 15 part 0 item 2): `aml.monitor` becomes "
+        "`aml.alert.open` and `aml.alert.close`, and «whoever holds it today holds both halves "
+        "after the migration; new holders are the office's choice». The one INSERT gives the "
+        "closing half to exactly the roles that held the single code, and the migration itself "
+        "RAISES if a grant is gained or lost. The seven codes it adds beside the split are "
+        "granted to nobody by it."
+    ),
 }
 
 ADDS_PERMISSION = re.compile(r'INSERT\s+INTO\s+"Permission"', re.I)

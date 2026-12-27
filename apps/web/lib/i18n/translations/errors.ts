@@ -1205,12 +1205,89 @@ export const ERRORS = {
       'اختر ملفّ الورقة.',
     drCoBrokerageSecondBroker:
       'رقم قيد وسيطٍ واحد فقط يُثبَّت على جدول الوثيقة. لا يُضاف وسيطٌ ثانٍ إليه، والعمل المشترك يُسجَّل في هذه الاتفاقية.',
+    drCoBrokerageChangedSinceOpened:
+      'عدّل شخصٌ آخر هذه الاتفاقية بعد أن فتحتَها، فلم يُحفَظ شيءٌ ممّا كتبتَه. افتحها من جديد لترى التعديل ثم احفظ.',
     drWindDownNotStopped:
       'ترخيص المكتب ليس موقوفاً ولا ملغى، فلا عقد يحتاج ترتيباً.',
     drWindDownNotOnList:
       'هذه الوثيقة ليست من العقود المبرمة قبل وقف الترخيص أو إلغائه.',
     drWindDownBrokerName:
       'اكتب اسم الوسيط المرخّص الذي سيتابع هذا العقد.',
+    // Module 15 part 3 — written by the engineer; each says what happened and what to do next.
+    drAmlFileTooLarge:
+      'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. اختر ملفاً أصغر.',
+    drAmlFileNotPdfOrImage:
+      'الورقة يجب أن تكون ملف PDF أو صورة. يُقرأ الملف من محتواه لا من اسمه.',
+    drAmlDateInFuture:
+      'هذا التاريخ لم يأتِ بعد. سجّل ما حصل فعلاً.',
+    drAmlOfficerUserUnknown:
+      'الشخص المختار ليس مستخدماً فعّالاً في مكتبك. اختر شخصاً آخر.',
+    drAmlOfficerAlreadyInPost:
+      'هذا الشخص يشغل هذا المنصب الآن. لتسجيل بيان لاحق عن تسميته اضغط «أكمل البيانات».',
+    drAmlOfficerAndDeputySame:
+      'مدير الإخطار ونائبه شخصان مختلفان. اختر شخصاً آخر لهذا المنصب.',
+    drAmlOfficerStartBeforeCurrent:
+      'تاريخ البدء قبل تاريخ بدء من يشغل هذا المنصب اليوم. اختر تاريخاً لا يسبقه.',
+    drAmlOfficerChanged:
+      'غيّر شخص آخر هذه التسمية بعد أن فتحتها، فلم يُحفَظ شيء مما أدخلته. أغلق النافذة وافتحها من جديد لترى التغيير.',
+    drAmlOfficerAlreadyEnded:
+      'انتهت هذه التسمية من قبل، وتاريخ انتهائها لا يُغيَّر بعد تسجيله.',
+    drAmlOfficerEndBeforeStart:
+      'تاريخ الانتهاء قبل تاريخ بدء هذه التسمية.',
+    drAmlOfficerEndFactsNeedEnd:
+      'هذا الشخص ما زال في منصبه. بيانات إنهاء الخدمة تُسجَّل بعد تسجيل تاريخ انتهاء التسمية.',
+    drAmlAssessmentFileRequired:
+      'أرفق ملف التقرير. لا يُسجَّل تقرير تقييم المخاطر بلا ملفه.',
+    drAmlAssessmentPeriodOrder:
+      'نهاية الفترة قبل بدايتها. صحّح التاريخين.',
+    drAmlAssessmentSubmittedEarly:
+      'تاريخ التقديم قبل تاريخ اعتماد التقرير.',
+    drAmlAssessmentAlreadySubmitted:
+      'سُجِّل تاريخ تقديم هذا التقرير من قبل. حدّث الصفحة لتراه.',
+    drSuspicionNeedsDescription:
+      'اكتب ما رأيته بعشرة أحرف على الأقل.',
+    drSuspicionCustomerUnknown:
+      'لم يُعثَر على العميل المختار. اختره من جديد، أو اكتب الاسم في الخانة التي تليه.',
+    drSuspicionFiledNeedsReason:
+      'قرار الحفظ يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
+    drSuspicionAlreadyDecided:
+      'سُجِّل قرار في هذا البلاغ من قبل. أغلق النافذة وافتح البلاغ من جديد لتقرأه.',
+    drSuspicionNotDecidedToNotify:
+      'يُسجَّل إخطار الوحدة في بلاغ قُرِّر إخطارها به. سجّل القرار أولاً.',
+    drSuspicionNoticeNeedsHow:
+      'اكتب كيف أُخطِرت الوحدة ومن أخطرها.',
+    drSuspicionNoticeInFuture:
+      'هذا الوقت لم يأتِ بعد. سجّل متى أُخطِرت الوحدة فعلاً.',
+    drSuspicionNoticeAlreadyRecorded:
+      'سُجِّل إخطار الوحدة بهذا البلاغ من قبل. أغلق النافذة وافتح البلاغ من جديد لتقرأه.',
+    drScreeningListAgeNeedsOffice:
+      'حدّا عمر القوائم يخصّان مكتباً، وهذه الجلسة ليست لمكتب.',
+    drScreeningNotDoneReasonShort:
+      'اكتب سبب عدم فحص هذا العميل في عشرة أحرف على الأقل.',
+    drScreeningCoverageNoFile:
+      'لا ملف «اعرف عميلك» لهذا العميل بعد. افتح الملف أولاً، فالفحص يُسجَّل عليه.',
+    drNationalListFileRequired:
+      'اختر ملف القائمة.',
+    drNationalListFileTooLarge:
+      'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لملف القائمة.',
+    drNationalListFileNotReadable:
+      'الملف ليس جدولاً نصّياً. احفظ القائمة بصيغة CSV (UTF-8) واختره من جديد.',
+    drNationalListFileNoNames:
+      'لم يُقرأ أيّ اسم من الملف. الأسماء تكون في العمود الأول، أو في عمودٍ عنوانه «الاسم».',
+    drNationalListIssueDateFuture:
+      'تاريخ صدور القائمة لا يكون بعد اليوم.',
+    drNationalListNotAwaiting:
+      'هذا الاستيراد لا ينتظر النشر: نُشِر من قبل أو استُبدِل أو رُفِض.',
+    drPepYesNeedsWhoAndWhere:
+      'جواب «نعم» يحتاج: من يشغل المنصب أو شغله، وأين، وهل يشغله الآن أم شغله من قبل.',
+    drPepDateInFuture:
+      'تاريخ سؤال العميل لا يكون بعد اليوم.',
+    drRiskReviewBeyondTwoYears:
+      'موعد المراجعة القادمة لا يتجاوز سنتين من اليوم.',
+    drRiskReviewNextInPast:
+      'موعد المراجعة القادمة يكون بعد اليوم.',
+    drRiskReviewNoRating:
+      'لا درجة مخاطر لهذا الملف بعد. تُحدَّد أول درجة حين يُفحَص العميل.',
     drClaimReopenNeedsReason:
       'إعادة فتح المطالبة تحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimClosureNeedsReason:
@@ -2499,12 +2576,88 @@ export const ERRORS = {
       'Choose the file of the paper.',
     drCoBrokerageSecondBroker:
       'One broker registration number is fixed on a policy schedule. A second broker is never added to it; joint work is recorded in this agreement instead.',
+    drCoBrokerageChangedSinceOpened:
+      'Somebody else changed this agreement after you opened it, so nothing you wrote was saved. Open it again to see the change, then save.',
     drWindDownNotStopped:
       "The office's licence is neither suspended nor cancelled, so there is no contract to arrange for.",
     drWindDownNotOnList:
       'This policy is not among the contracts made before the licence was suspended or cancelled.',
     drWindDownBrokerName:
       'Name the licensed broker who will follow this contract.',
+    drAmlFileTooLarge:
+      'The file is larger than 2 MB, the most a stored paper may be. Choose a smaller file.',
+    drAmlFileNotPdfOrImage:
+      'The paper must be a PDF or an image. The file is read by its content, not by its name.',
+    drAmlDateInFuture:
+      'This date has not come yet. Record what has already happened.',
+    drAmlOfficerUserUnknown:
+      'The chosen person is not an active user of your office. Choose somebody else.',
+    drAmlOfficerAlreadyInPost:
+      'This person already holds this post. To record a later fact about the appointment, use “Complete the details”.',
+    drAmlOfficerAndDeputySame:
+      'The notification officer and the deputy are two different people. Choose somebody else for this post.',
+    drAmlOfficerStartBeforeCurrent:
+      'The start date is before the start date of the person who holds this post today. Choose a date that is not earlier.',
+    drAmlOfficerChanged:
+      'Somebody else changed this appointment after you opened it, so nothing of yours was saved. Close the panel and open it again to see the change.',
+    drAmlOfficerAlreadyEnded:
+      'This appointment has already ended, and its end date is not changed after it is recorded.',
+    drAmlOfficerEndBeforeStart:
+      'The end date is before the date this appointment started.',
+    drAmlOfficerEndFactsNeedEnd:
+      'This person still holds the post. The end-of-service details are recorded after the appointment’s end date is.',
+    drAmlAssessmentFileRequired:
+      'Attach the report’s file. A risk assessment report is not recorded without its file.',
+    drAmlAssessmentPeriodOrder:
+      'The period ends before it starts. Correct the two dates.',
+    drAmlAssessmentSubmittedEarly:
+      'The submission date is before the date the report was approved.',
+    drAmlAssessmentAlreadySubmitted:
+      'A submission date is already recorded for this report. Refresh the page to see it.',
+    drSuspicionNeedsDescription:
+      'Write what you saw, in at least ten characters.',
+    drSuspicionCustomerUnknown:
+      'The chosen customer was not found. Choose again, or write the name in the next box.',
+    drSuspicionFiledNeedsReason:
+      'A decision to file needs a written reason of at least ten characters.',
+    drSuspicionAlreadyDecided:
+      'A decision is already recorded for this report. Close the panel and open the report again to read it.',
+    drSuspicionNotDecidedToNotify:
+      'The notice to the Unit is recorded on a report decided to be notified. Record the decision first.',
+    drSuspicionNoticeNeedsHow:
+      'Write how the Unit was notified and by whom.',
+    drSuspicionNoticeInFuture:
+      'This time has not come yet. Record when the Unit was actually notified.',
+    drSuspicionNoticeAlreadyRecorded:
+      'The notice to the Unit is already recorded for this report. Close the panel and open the report again to read it.',
+    drScreeningListAgeNeedsOffice:
+      'The list-age limits belong to an office; this session has none.',
+    drScreeningNotDoneReasonShort:
+      'Write why this customer is not screened, in at least ten characters.',
+    drScreeningCoverageNoFile:
+      'This customer has no KYC file yet. Open the file first; the screening is recorded on it.',
+    drNationalListFileRequired:
+      'Choose the file of the list.',
+    drNationalListFileTooLarge:
+      'The file is larger than 2 MB, which is the most a list file may be.',
+    drNationalListFileNotReadable:
+      'The file is not a text table. Save the list as CSV (UTF-8) and choose it again.',
+    drNationalListFileNoNames:
+      'No name could be read from the file. The first column, or a column headed «الاسم», must hold the names.',
+    drNationalListIssueDateFuture:
+      'The date the list was issued cannot be after today.',
+    drNationalListNotAwaiting:
+      'This import is not waiting to be published: it was already published, replaced or discarded.',
+    drPepYesNeedsWhoAndWhere:
+      'A «yes» says who holds or held the position, where, and whether it is held now or was held before.',
+    drPepDateInFuture:
+      'The day the customer answered cannot be after today.',
+    drRiskReviewBeyondTwoYears:
+      'The next review cannot be more than two years from today.',
+    drRiskReviewNextInPast:
+      'The next review must be on a day after today.',
+    drRiskReviewNoRating:
+      'This file has no risk rating yet. The first rating is set when the customer is screened.',
     drClaimReopenNeedsReason:
       'Opening a closed claim again needs a written reason of at least ten characters.',
     drClaimClosureNeedsReason:

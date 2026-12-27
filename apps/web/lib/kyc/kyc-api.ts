@@ -164,7 +164,12 @@ export type ScreeningHoldCondition =
 export interface ScreeningHoldReason {
   condition: ScreeningHoldCondition;
   level: ScreeningHoldLevel;
+  /** English, for the log and the audit trail — a `title` at most, never text a broker reads. */
   detail: string;
+  /** MODULE 15 item 11 — `CHANGED` | `NOT_RECORDED`, on IDENTITY_CHANGED_SINCE_SCREENING only. */
+  variant?: string;
+  /** What the Arabic sentence needs: `outcomes`; `count`; `ageDays` and `limitDays`. */
+  params?: Readonly<Record<string, string | number>>;
 }
 
 export interface ScreeningHoldRelease {

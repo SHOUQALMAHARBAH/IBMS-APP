@@ -124,7 +124,7 @@ describe('Notifications (e2e) — the derived notification centre', () => {
     expect(salesKinds).not.toContain('screening_match');
     expect(salesKinds).not.toContain('claim_followup');
 
-    // A Compliance Officer holds aml.monitor and sanctions-pep.screen, so
+    // A Compliance Officer holds aml.alert.open and sanctions.screen, so
     // those sources become reachable. Whether they have a non-zero count
     // depends on the accumulated test database, so this asserts the SHAPE
     // rather than a number that another spec's fixtures could change.

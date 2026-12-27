@@ -197,7 +197,7 @@
  "closeTransactionMonitoringAlert": {
   "verb": "POST",
   "path": "/transaction-monitoring-alerts/${id}/close",
-  "permission": "aml.monitor"
+  "permission": "aml.alert.open"
  },
  "coSignIncident": {
   "verb": "POST",
@@ -437,7 +437,7 @@
  "createTransactionMonitoringAlert": {
   "verb": "POST",
   "path": "/transaction-monitoring-alerts",
-  "permission": "aml.monitor"
+  "permission": "aml.alert.open"
  },
  "createVendor": {
   "verb": "POST",
@@ -692,7 +692,7 @@
  "getPendingMatchCount": {
   "verb": "GET",
   "path": "/screening/matches/pending-count",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "getPolicyFileClassification": {
   "verb": "GET",
@@ -737,12 +737,12 @@
  "getScreeningConfig": {
   "verb": "GET",
   "path": "/screening/providers/config",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "getScreeningHealth": {
   "verb": "GET",
   "path": "/screening/providers/health",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "getScreeningHold": {
   "verb": "GET",
@@ -752,7 +752,7 @@
  "getScreeningOverview": {
   "verb": "GET",
   "path": "/screening/overview",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "getSecurityConfig": {
   "verb": "GET",
@@ -792,7 +792,7 @@
  "getWatchlistSyncStatus": {
   "verb": "GET",
   "path": "/watchlist-sync/status",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "getWorkflowHistory": {
   "verb": "GET",
@@ -957,7 +957,7 @@
  "listScreeningMatches": {
   "verb": "GET",
   "path": "/screening/matches",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "listSelectableInsurers": {
   "verb": "GET",
@@ -1277,7 +1277,7 @@
  "reviewScreeningMatch": {
   "verb": "POST",
   "path": "/screening/matches/${encodeURIComponent(id)}/review",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "reviseQuotation": {
   "verb": "POST",
@@ -1302,7 +1302,7 @@
  "runRecurringScreeningBatch": {
   "verb": "POST",
   "path": "/screening/recurring-batch",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "runRenewalSweep": {
   "verb": "POST",
@@ -1322,12 +1322,12 @@
  "runTransactionMonitoringSweep": {
   "verb": "POST",
   "path": "/transaction-monitoring-alerts/detect",
-  "permission": "aml.monitor"
+  "permission": "aml.alert.open"
  },
  "runWatchlistSync": {
   "verb": "POST",
   "path": "/watchlist-sync/run",
-  "permission": "sanctions-pep.screen"
+  "permission": "sanctions.screen"
  },
  "scheduleReview": {
   "verb": "POST",

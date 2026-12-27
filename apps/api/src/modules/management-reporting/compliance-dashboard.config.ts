@@ -73,7 +73,7 @@ import { COMPLAINT_CATEGORIES } from '../customer-service/complaint.config';
  * reconciliation) — but that is FINANCE-owned (`reconciliation-exception.*`
  * grants `[FINANCE, MANAGER]`, no `COMPLIANCE_OFFICER`), so it does not read
  * as a genuinely Compliance-owned exception queue. `TransactionMonitoringAlert`
- * (#48, AML/CFT) IS Compliance-owned (`aml.monitor` grants `[COMPLIANCE_
+ * (#48, AML/CFT) IS Compliance-owned (`aml.alert.open` grants `[COMPLIANCE_
  * OFFICER]` only) and open ones are a real, cheap-to-query "compliance
  * exception" queue — used here. Internal Controls' own self-approval
  * findings (`internal-controls.view`, also Compliance-visible) are a

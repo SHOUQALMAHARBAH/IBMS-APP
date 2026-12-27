@@ -235,6 +235,10 @@ export interface ScreeningHoldReason {
    * people who may not hold `isSensitiveDataAccess` (sensitive-data-handling
    * .md: identifiers, not names). */
   detail: string;
+  /** Which of a condition's sentences applies, when it has more than one. */
+  variant?: string;
+  /** The figures a sentence carries — a count, an age, a limit, the outcomes. */
+  params?: Readonly<Record<string, string | number>>;
 }
 
 export interface ScreeningHoldEvaluation {
@@ -264,10 +268,20 @@ export function evaluateScreeningHold(
   policy: ScreeningHoldPolicy,
 ): ScreeningHoldEvaluation {
   const reasons: ScreeningHoldReason[] = [];
-  const add = (condition: ScreeningHoldCondition, detail: string) => {
+  /*
+   * MODULE 15 item 11 (owner decision 157 ruling 12) — the eleven sentences below are ENGLISH
+   * and were printed raw on the KYC queue. `detail` stays, for the log and for the release row
+   * an inspector reads in the audit trail; what a broker reads is worded in Arabic by the screen
+   * from `condition`, `variant` and `params`, which carry everything a sentence needs.
+   */
+  const add = (
+    condition: ScreeningHoldCondition,
+    detail: string,
+    extra: Pick<ScreeningHoldReason, 'variant' | 'params'> = {},
+  ) => {
     const level = policy.levels[condition];
     if (level === 'NO_HOLD') return; // configured off, deliberately
-    reasons.push({ condition, level, detail });
+    reasons.push({ condition, level, detail, ...extra });
   };
 
   if (facts.attemptOutcomes.length === 0) {
@@ -300,6 +314,7 @@ export function evaluateScreeningHold(
     add(
       'UNRESOLVED_SCREENING',
       `Screening did not produce a usable answer (${distinct}). This customer has NOT been cleared — the check did not complete.`,
+      { params: { outcomes: distinct } },
     );
   }
 
@@ -318,6 +333,7 @@ export function evaluateScreeningHold(
     add(
       'CONFIRMED_SANCTIONS_MATCH',
       `A reviewer has confirmed ${confirmedSanctions} sanctions match(es) on this file.`,
+      { params: { count: confirmedSanctions } },
     );
   }
   if (confirmed.some((m) => m.listType === 'PEP')) {
@@ -338,6 +354,7 @@ export function evaluateScreeningHold(
     add(
       'PENDING_MATCH_REVIEW',
       `${pending} screening match(es) are still awaiting review. Work the review queue before deciding this file.`,
+      { params: { count: pending } },
     );
   }
 
@@ -361,6 +378,9 @@ export function evaluateScreeningHold(
       facts.screenedSubjectFingerprint
         ? 'The identity details on this file changed after it was screened — a subject was added, removed, or corrected. Re-run screening before deciding.'
         : 'This file was screened before the system recorded which identity details it checked, so the result cannot be tied to the people currently on the file. Re-run screening before deciding.',
+      {
+        variant: facts.screenedSubjectFingerprint ? 'CHANGED' : 'NOT_RECORDED',
+      },
     );
   }
 
@@ -396,6 +416,12 @@ export function evaluateScreeningHold(
       add(
         'SCREENING_STALE',
         `The most recent screening is ${Math.floor(ageDays)} days old, past the configured ${policy.staleAfterDays}-day limit. Re-screen before deciding this file.`,
+        {
+          params: {
+            ageDays: Math.floor(ageDays),
+            limitDays: policy.staleAfterDays,
+          },
+        },
       );
     }
   }

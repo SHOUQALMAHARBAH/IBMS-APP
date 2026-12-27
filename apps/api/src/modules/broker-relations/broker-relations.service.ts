@@ -1,5 +1,6 @@
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import {
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,6 +10,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { AuditService } from '../audit/audit.service';
 import { refusal } from '../../common/domain-refusal-codes';
 import { isCustomerVisibleTo } from '../../common/rbac-visibility.util';
+import { pageWindow } from '../../common/pagination';
 import { uploadedName } from '../../common/content-disposition.util';
 import { signedCopyContentType } from '../insurer/insurer-agreement.config';
 import {
@@ -26,12 +28,14 @@ import {
   BrokerRelationsRepository,
   type AppointmentRow,
   type ArrivalRow,
+  type BrokerListFilter,
   type CoBrokerageRow,
   type DepartureRow,
   type HeldPolicyRow,
   type LineRef,
   type StoredFileInput,
   type WindDownPolicyRow,
+  type WindDownScanRow,
 } from '../../repositories/broker-relations.repository';
 import {
   ARRIVAL_AUTHORIZATION_KIND,
@@ -41,6 +45,7 @@ import {
   LICENSE_WIND_DOWN_MANAGE,
   WIND_DOWN_MAX_MONTHS_CODE,
   WRITTEN_REASON_MIN,
+  customerOwnerScope,
   daysBetween,
   isoDay,
   relationshipEnd,
@@ -48,8 +53,11 @@ import {
   windDownServiceEnd,
 } from './broker-relations.config';
 import type {
-  ByCustomerOptionalQuery,
+  BrokerListQuery,
+  BrokerMovesQuery,
+  BrokerMoveTab,
   CoBrokerageConditionsDto,
+  CoBrokerageListQuery,
   CompleteCoBrokerageDto,
   RecordAppointmentDto,
   RecordArrivalCompanyDto,
@@ -58,6 +66,7 @@ import type {
   RecordDepartureDto,
   RecordHeldPolicyDto,
   RecordWindDownArrangementDto,
+  WindDownListQuery,
 } from './dto/broker-relations.dto';
 
 type LineNameRow = {
@@ -87,6 +96,32 @@ function paperView(document: { id: string; fileName: string } | null) {
 
 function dayOrNull(value: Date | null): string | null {
   return value === null ? null : isoDay(value);
+}
+
+/**
+ * What is still owed for a contract, from its latest arrangement. ONE function for the row that
+ * is drawn and for the sorting of the list into its two states, so the two cannot disagree.
+ */
+function windDownMissing(
+  arrangement: {
+    kind: 'OTHER_LICENSED_BROKER' | 'INSURER';
+    customerConsentDocumentId: string | null;
+    insurerToldOn: Date | null;
+  } | null,
+) {
+  return {
+    arrangement: arrangement === null,
+    customerConsent:
+      arrangement !== null &&
+      arrangement.kind === 'OTHER_LICENSED_BROKER' &&
+      arrangement.customerConsentDocumentId === null,
+    insurerTold: arrangement !== null && arrangement.insurerToldOn === null,
+  };
+}
+
+function windDownIsOpen(row: WindDownScanRow): boolean {
+  const missing = windDownMissing(row.windDownArrangements[0] ?? null);
+  return missing.arrangement || missing.customerConsent || missing.insurerTold;
 }
 
 function hasReason(value: string | null | undefined): boolean {
@@ -355,29 +390,76 @@ export class BrokerRelationsService {
     };
   }
 
-  async overview(query: ByCustomerOptionalQuery, actor: AuthenticatedUser) {
+  /** What this reader's lists are narrowed by — visibility included, in the query itself. */
+  private listFilter(
+    query: BrokerListQuery,
+    actor: AuthenticatedUser,
+  ): BrokerListFilter {
+    return {
+      ownerUserId: customerOwnerScope(actor),
+      customerId: query.customerId,
+      search: query.search,
+    };
+  }
+
+  private async movePage(
+    tab: BrokerMoveTab,
+    filter: BrokerListFilter,
+    window: { take: number; skip: number },
+    now: Date,
+  ) {
+    if (tab === 'held') {
+      const rows = await this.rows.pageHeldPolicies(filter, window);
+      return rows.map((row) => this.heldView(row, now));
+    }
+    if (tab === 'departures') {
+      const rows = await this.rows.pageDepartures(filter, window);
+      return this.departureViews(
+        rows,
+        await this.rows.userNames(rows.map((r) => r.recordedByUserId)),
+      );
+    }
+    if (tab === 'appointments') {
+      const rows = await this.rows.pageAppointments(filter, window);
+      const names = await this.rows.userNames(
+        rows.map((r) => r.recordedByUserId),
+      );
+      return rows.map((row) => this.appointmentView(row, names));
+    }
+    const rows = await this.rows.pageArrivals(filter, window);
+    const names = await this.rows.userNames(
+      rows.map((r) => r.recordedByUserId),
+    );
+    return rows.map((row) => this.arrivalView(row, names));
+  }
+
+  /**
+   * ONE page of ONE of the four lists — arrivals unless another is asked for — with the count
+   * of all four, for one customer or for every customer this actor may see.
+   *
+   * MODULE 13 LEFTOVER 4: the search (the customer's name), the reader's visibility and the
+   * page window are all in the query. Pages are counted from ZERO, as everywhere.
+   */
+  async overview(query: BrokerMovesQuery, actor: AuthenticatedUser) {
     if (query.customerId) await this.visibleCustomer(query.customerId, actor);
-    const [arrivals, held, departures, appointments] = await Promise.all([
-      this.rows.listArrivals(query.customerId),
-      this.rows.listHeldPolicies(query.customerId),
-      this.rows.listDepartures(query.customerId),
-      this.rows.listAppointments(query.customerId),
-    ]);
-    const mayManage = actor.permissions.has(BROKER_MOVE_MANAGE);
-    const seen = <T extends { customer: { ownerUserId: string } }>(list: T[]) =>
-      list.filter((row) => isCustomerVisibleTo(row.customer, actor));
-    const names = await this.rows.userNames([
-      ...arrivals.map((r) => r.recordedByUserId),
-      ...departures.map((r) => r.recordedByUserId),
-      ...appointments.map((r) => r.recordedByUserId),
-    ]);
+    const filter = this.listFilter(query, actor);
+    const tab: BrokerMoveTab = query.tab ?? 'arrivals';
+    const window = pageWindow(query.page, query.pageSize);
     const now = new Date();
+    const mayManage = actor.permissions.has(BROKER_MOVE_MANAGE);
+    const [counts, items] = await Promise.all([
+      this.rows.moveCounts(filter),
+      this.movePage(tab, filter, window, now),
+    ]);
     // Item 4 — a customer may be with two brokers on different lines. For ONE customer the
     // office's own policies in force are sent beside the ones he holds through another broker,
-    // so the screen shows both sides at once.
-    const own = query.customerId
-      ? await this.rows.policiesInForce([query.customerId])
-      : [];
+    // so the screen shows both sides at once — whichever list and page is being read.
+    const [own, heldElsewhere] = query.customerId
+      ? await Promise.all([
+          this.rows.policiesInForce([query.customerId]),
+          this.rows.heldPoliciesOfCustomer(query.customerId),
+        ])
+      : [[], []];
     return {
       mayManage,
       ownPoliciesInForce: own.map((p) => ({
@@ -388,14 +470,15 @@ export class BrokerRelationsService {
         insuranceLineAr: insuranceLineNameAr(p),
         expiryDate: dayOrNull(p.expiryDate),
       })),
+      heldElsewhere: heldElsewhere.map((row) => this.heldView(row, now)),
       renewalLeadDays: HELD_POLICY_RENEWAL_LEAD_DAYS,
       choices: mayManage ? await this.choices() : null,
-      arrivals: seen(arrivals).map((row) => this.arrivalView(row, names)),
-      heldPolicies: seen(held).map((row) => this.heldView(row, now)),
-      departures: await this.departureViews(seen(departures), names),
-      appointments: seen(appointments).map((row) =>
-        this.appointmentView(row, names),
-      ),
+      tab,
+      counts,
+      items,
+      total: counts[tab],
+      page: window.page,
+      pageSize: window.pageSize,
     };
   }
 
@@ -590,9 +673,7 @@ export class BrokerRelationsService {
     });
     // Already inside the window: the opportunity is raised now rather than tonight.
     await this.raiseDueRenewals(actor.id, now);
-    const [fresh] = (await this.rows.listHeldPolicies(customer.id)).filter(
-      (held) => held.id === row.id,
-    );
+    const fresh = await this.rows.findHeldPolicy(row.id);
     return this.heldView(fresh ?? row, now);
   }
 
@@ -899,23 +980,34 @@ export class BrokerRelationsService {
     }
   }
 
-  async listCoBrokerage(
-    query: ByCustomerOptionalQuery,
-    actor: AuthenticatedUser,
-  ) {
+  /**
+   * One page of agreements: all of them, or — `tab` — the ones still missing a condition or the
+   * ones missing none. Both counts come with every answer, on the same search.
+   */
+  async listCoBrokerage(query: CoBrokerageListQuery, actor: AuthenticatedUser) {
     if (query.customerId) await this.visibleCustomer(query.customerId, actor);
-    const rows = (await this.rows.listCoBrokerage(query.customerId)).filter(
-      (row) => isCustomerVisibleTo(row.customer, actor),
-    );
+    const filter = this.listFilter(query, actor);
+    const window = pageWindow(query.page, query.pageSize);
+    const [incomplete, complete, rows] = await Promise.all([
+      this.rows.countCoBrokerage(filter, 'incomplete'),
+      this.rows.countCoBrokerage(filter, 'complete'),
+      this.rows.pageCoBrokerage(filter, query.tab, window),
+    ]);
     const names = await this.rows.userNames(
       rows.map((r) => r.recordedByUserId),
     );
+    const counts = { incomplete, complete };
     return {
       mayManage: actor.permissions.has(CO_BROKERAGE_MANAGE),
       choices: actor.permissions.has(CO_BROKERAGE_MANAGE)
         ? await this.choices()
         : null,
-      agreements: rows.map((row) => this.coBrokerageView(row, names)),
+      tab: query.tab ?? null,
+      counts,
+      items: rows.map((row) => this.coBrokerageView(row, names)),
+      total: query.tab ? counts[query.tab] : incomplete + complete,
+      page: window.page,
+      pageSize: window.pageSize,
     };
   }
 
@@ -977,6 +1069,15 @@ export class BrokerRelationsService {
     return this.coBrokerageView(row, await this.rows.userNames([actor.id]));
   }
 
+  private changedSinceOpened(): ConflictException {
+    return new ConflictException(
+      refusal(
+        'CO_BROKERAGE_CHANGED_SINCE_OPENED',
+        'This agreement was changed by somebody else after you opened it. Nothing of yours was saved. Open it again to see the change, then save.',
+      ),
+    );
+  }
+
   /** Complete an agreement: evidence that arrived later, or a corrected reason or split. */
   async completeCoBrokerage(
     id: string,
@@ -987,6 +1088,16 @@ export class BrokerRelationsService {
     const existing = await this.rows.findCoBrokerage(id);
     if (existing === null || !isCustomerVisibleTo(existing.customer, actor)) {
       throw new NotFoundException('Co-brokerage agreement not found');
+    }
+    /*
+     * 🔴 TWO PEOPLE, ONE AGREEMENT. The editor sends the `updatedAt` of the record as it was
+     * opened. A record that has moved since is refused here, before anything is read or claimed —
+     * and the write below is conditional on the same instant, so two saves that both pass this
+     * line still cannot both land.
+     */
+    const openedAt = new Date(dto.expectedUpdatedAt);
+    if (existing.updatedAt.getTime() !== openedAt.getTime()) {
+      throw this.changedSinceOpened();
     }
     const papers = await this.claimedPapers(dto, actor);
     const pick = <T>(next: T | undefined, current: T): T =>
@@ -1044,7 +1155,7 @@ export class BrokerRelationsService {
     });
     this.checkSplit(next.ourSharePercent, next.otherSharePercent);
 
-    const row = await this.rows.updateCoBrokerage(id, {
+    const row = await this.rows.updateCoBrokerageIfUnchanged(id, openedAt, {
       ...next,
       ...(papers.customerConsent
         ? { customerConsentDocumentId: papers.customerConsent }
@@ -1054,6 +1165,7 @@ export class BrokerRelationsService {
         : {}),
       ...(papers.agreement ? { agreementDocumentId: papers.agreement } : {}),
     });
+    if (row === null) throw this.changedSinceOpened();
     await this.safeAudit({
       userId: actor.id,
       action: 'UPDATE',
@@ -1222,24 +1334,31 @@ export class BrokerRelationsService {
               recordedAt: arrangement.recordedAt.toISOString(),
             },
       /** What is still owed for this contract — a warning, never a block. */
-      missing: {
-        arrangement: arrangement === null,
-        customerConsent:
-          arrangement !== null &&
-          arrangement.kind === 'OTHER_LICENSED_BROKER' &&
-          arrangement.customerConsentDocumentId === null,
-        insurerTold: arrangement !== null && arrangement.insurerToldOn === null,
-      },
+      missing: windDownMissing(arrangement),
     };
   }
 
-  async windDown(actor: AuthenticatedUser) {
+  /**
+   * One page of the contracts served after the licence stopped: all of them, or — `tab` — the
+   * ones something is still owed for, or the ones nothing is. Both counts come with every
+   * answer, on the same search (the customer's name).
+   */
+  async windDown(query: WindDownListQuery, actor: AuthenticatedUser) {
     const now = new Date();
     const [stopped, months] = await Promise.all([
       this.stoppedSince(now),
       this.maxMonths(now),
     ]);
     const mayManage = actor.permissions.has(LICENSE_WIND_DOWN_MANAGE);
+    const window = pageWindow(query.page, query.pageSize);
+    const nothing = {
+      tab: query.tab ?? null,
+      counts: { open: 0, arranged: 0 },
+      items: [],
+      total: 0,
+      page: window.page,
+      pageSize: window.pageSize,
+    };
     if (stopped === null) {
       return {
         mayManage,
@@ -1247,7 +1366,7 @@ export class BrokerRelationsService {
         since: null,
         decisionRef: null,
         maxMonths: months,
-        contracts: [],
+        ...nothing,
       };
     }
     if (stopped.since === null || months === null) {
@@ -1258,10 +1377,18 @@ export class BrokerRelationsService {
         since: dayOrNull(stopped.since),
         decisionRef: stopped.decisionRef,
         maxMonths: months,
-        contracts: [],
+        ...nothing,
       };
     }
-    const policies = await this.rows.policiesServedAfter(stopped.since);
+    const since = stopped.since;
+    const scan = await this.rows.windDownScan(since, query.search);
+    const open = scan.filter(windDownIsOpen);
+    const arranged = scan.filter((row) => !windDownIsOpen(row));
+    const pool =
+      query.tab === 'open' ? open : query.tab === 'arranged' ? arranged : scan;
+    const policies = await this.rows.windDownPolicies(
+      pool.slice(window.skip, window.skip + window.take).map((row) => row.id),
+    );
     const names = await this.rows.userNames(
       policies.flatMap((p) =>
         p.windDownArrangements.map((a) => a.recordedByUserId),
@@ -1270,12 +1397,17 @@ export class BrokerRelationsService {
     return {
       mayManage,
       stoppedAs: stopped.status,
-      since: isoDay(stopped.since),
+      since: isoDay(since),
       decisionRef: stopped.decisionRef,
       maxMonths: months,
-      contracts: policies.map((policy) =>
-        this.windDownRow(policy, stopped.since as Date, months, now, names),
+      tab: query.tab ?? null,
+      counts: { open: open.length, arranged: arranged.length },
+      items: policies.map((policy) =>
+        this.windDownRow(policy, since, months, now, names),
       ),
+      total: pool.length,
+      page: window.page,
+      pageSize: window.pageSize,
     };
   }
 
@@ -1295,9 +1427,7 @@ export class BrokerRelationsService {
         ),
       );
     }
-    const onList = (await this.rows.policiesServedAfter(stopped.since)).some(
-      (policy) => policy.id === policyId,
-    );
+    const onList = await this.rows.isServedAfter(stopped.since, policyId);
     if (!onList) {
       throw new UnprocessableEntityException(
         refusal(
@@ -1346,7 +1476,8 @@ export class BrokerRelationsService {
         insurerToldOn: dayOrNull(row.insurerToldOn),
       },
     });
-    return this.windDown(actor);
+    // The first page of the whole list, as before — the screen reads its own page again.
+    return this.windDown({}, actor);
   }
 
   async windDownPaper(documentId: string, actor: AuthenticatedUser) {

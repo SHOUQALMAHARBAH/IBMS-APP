@@ -6,7 +6,7 @@ A MEASUREMENT. It splits nothing and mints nothing.
 
 Decision 98 as written is about dates: *every date or deadline button is a separate permission by
 its own name*. The owner has widened its LOGIC beyond dates, and the worked example is already
-measured: `aml.monitor` gates FIVE routes on `transaction-monitoring.controller.ts` — logging an
+measured: `aml.alert.open` gates FIVE routes on `transaction-monitoring.controller.ts` — logging an
 alert, running the detection sweep, listing, READING and CLOSING one. So whoever may see a
 suspicious-activity alert may dispose of it, and `transaction-monitoring.service.ts` already records
 that the entity has no maker/checker. An administrator ticking that one box grants both.
@@ -20,7 +20,7 @@ The owner's proposed definition, adopted:
       AND
       (b) at least ONE other act it gates is only a READ or a DRAFT.
 
-`aml.monitor` qualifies on read-plus-close. **A code gating three reads does not.** A code gating
+`aml.alert.open` qualifies on read-plus-close. **A code gating three reads does not.** A code gating
 three consequential acts does not either — that is a code whose holder is trusted with all three,
 which is a different question and not this one.
 
@@ -54,7 +54,7 @@ one that matters:
 
   1. the catalogue must yield more than 200 codes;
   2. the sweep must find more than 300 gated routes;
-  3. **`aml.monitor` MUST come out as a candidate.** The owner measured that one by hand before this
+  3. **`aml.alert.open` MUST come out as a candidate.** The owner measured that one by hand before this
      script existed, so it is a known-true answer this measurement has to reproduce — and if the
      route parser silently stops resolving, that code drops out and the script FAILS by name rather
      than printing a shorter list.
@@ -329,9 +329,9 @@ def main():
             % total_routes
         )
     # THE FLOOR THAT MATTERS: a known-true answer, measured by hand before this script existed.
-    if not any(code == "aml.monitor" for code, _ in candidates):
+    if not any(code == "aml.alert.open" for code, _ in candidates):
         problems.append(
-            "`aml.monitor` did NOT come out as a candidate. The owner measured that one by hand — "
+            "`aml.alert.open` did NOT come out as a candidate. The owner measured that one by hand — "
             "read and close on one code — so this is a broken measurement rather than a clean "
             "result. Do not report a candidate list from this run."
         )

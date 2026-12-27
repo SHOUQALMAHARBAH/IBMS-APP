@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../components/ui/Ltr';
 import { claimName, claimStateKey } from '../../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -239,7 +240,11 @@ export default function ClaimsQueuePage() {
                   )
                 : null) ?? t('commonNameNotResolved'),
               claim.customerLegalName ?? t('commonNameNotResolved'),
-              claim.policyNumber ?? t('commonNameNotResolved'),
+              <LtrOr
+                key="policy"
+                value={claim.policyNumber}
+                fallback={t('commonNameNotResolved')}
+              />,
               claim.follow?.responsible?.name ?? t('m10NoResponsible'),
             ],
             stage: (

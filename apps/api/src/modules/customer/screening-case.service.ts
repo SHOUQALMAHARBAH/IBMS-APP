@@ -225,7 +225,7 @@ export class ScreeningCaseService {
 
   /** The case with its notes, for the reviewer working it. */
   /**
-   * Who a case may be assigned to: active users holding `sanctions-pep.screen`,
+   * Who a case may be assigned to: active users holding `sanctions.screen`,
    * with the access window respected.
    *
    * ITS OWN SOURCE RATHER THAN `GET /admin/users`, the `/audit-trail/actors`
@@ -244,9 +244,7 @@ export class ScreeningCaseService {
    * would be noise in the log a screening case is reviewed from.
    */
   listReviewers(): Promise<{ id: string; fullName: string }[]> {
-    return this.users.findActiveHolderProfilesOfPermission(
-      'sanctions-pep.screen',
-    );
+    return this.users.findActiveHolderProfilesOfPermission('sanctions.screen');
   }
 
   async get(id: string) {

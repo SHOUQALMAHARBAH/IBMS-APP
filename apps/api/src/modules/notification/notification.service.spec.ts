@@ -156,7 +156,7 @@ describe('NotificationService.list', () => {
   });
 
   it('includes a book-wide source only with the permission guarding its screen', async () => {
-    const { service, repo } = makeService({ granted: ['aml.monitor'] });
+    const { service, repo } = makeService({ granted: ['aml.alert.open'] });
     const result = await service.list(user(['COMPLIANCE_OFFICER']));
 
     expect(kinds(result)).toContain('aml_alert');
@@ -190,7 +190,7 @@ describe('NotificationService.list', () => {
 
   it('omits a source with nothing in it rather than reporting zero', async () => {
     const { service } = makeService({
-      granted: ['aml.monitor'],
+      granted: ['aml.alert.open'],
       counts: { aml: 0, assigned: 0, pendingKyc: 0 },
     });
     const result = await service.list(user(['COMPLIANCE_OFFICER']));
@@ -206,7 +206,7 @@ describe('NotificationService.list', () => {
      * total — and holding its code brings no item, which is what the last line asserts.
      */
     const { service } = makeService({
-      granted: ['aml.monitor', 'claim.followup.manage'],
+      granted: ['aml.alert.open', 'claim.followup.manage'],
       counts: { aml: 2, claimFollowUp: 3, assigned: 2, pendingKyc: 0 },
     });
     const result = await service.list(user(['COMPLIANCE_OFFICER']));
@@ -220,7 +220,7 @@ describe('NotificationService.list', () => {
     // The payload deliberately carries no names, no narrative and no ids:
     // reading those rows is a sensitive-data-access event, and a bell that
     // renders on every page load must not be one.
-    const { service } = makeService({ granted: ['sanctions-pep.screen'] });
+    const { service } = makeService({ granted: ['sanctions.screen'] });
     const result = await service.list(user(['COMPLIANCE_OFFICER']));
 
     for (const item of result.items) {
@@ -365,7 +365,7 @@ describe('NotificationService.list — decision 131, a permission the office has
     ).toContain('new_permission');
 
     const without = makeService({
-      granted: ['aml.monitor'],
+      granted: ['aml.alert.open'],
       markedCodes: ['legal-value.read'],
     });
     expect(

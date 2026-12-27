@@ -38,7 +38,9 @@ export default function TransactionMonitoringPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
-  const canMonitor = hasPermission(user, 'aml.monitor');
+  const canMonitor = hasPermission(user, 'aml.alert.open');
+  const canClose = hasPermission(user, 'aml.alert.close');
+  const canEscalate = hasPermission(user, 'aml.escalate');
 
   const [rows, setRows] = useState<TransactionMonitoringAlert[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export default function TransactionMonitoringPage() {
       setRows(null);
       setLoadError(
         err instanceof ApiError && err.status === 403
-          ? permissionRefusal(t, 'tmRefusalAct', 'aml.monitor')
+          ? permissionRefusal(t, 'tmRefusalAct', 'aml.alert.open')
           : actionErrorText(err, t, 'tmLoadError'),
       );
     }
@@ -232,8 +234,14 @@ export default function TransactionMonitoringPage() {
                     formatDate(r.detectedAt, language),
                   ],
                   action:
-                    canMonitor && !r.isClosed ? (
-                      <AlertRowActions alert={r} busy={busy} run={run} />
+                    (canClose || canEscalate) && !r.isClosed ? (
+                      <AlertRowActions
+                        alert={r}
+                        busy={busy}
+                        run={run}
+                        canClose={canClose}
+                        canEscalate={canEscalate}
+                      />
                     ) : undefined,
                 })),
           loadError,
@@ -264,7 +272,7 @@ export default function TransactionMonitoringPage() {
             name: t('tmColCustomer'),
             /* ⛔ NO `stage` AND NO `daysInStage`: an alert's progress is the three yes/no columns
                — escalated, reported, closed — and the api records no stage-entry timestamp. */
-            action: canMonitor ? t('tmColAction') : undefined,
+            action: canClose || canEscalate ? t('tmColAction') : undefined,
             empty: t('tmNone'),
             stripLabel: t('tmHeading'),
             terminalStripLabel: t('tmHeading'),
