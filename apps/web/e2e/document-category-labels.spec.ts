@@ -123,7 +123,7 @@ test("SCREEN 1 of 4 — /documents shows the category of a broker licence certif
 test("SCREEN 2 of 4 — /audit-trail's document history shows a Central Bank decision's category", async ({
   page,
 }) => {
-  await mockAuth(page, ["EXTERNAL_AUDITOR"]);
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await page.route(
     "http://localhost:4000/audit-trail/documents/*/history",
     (route) =>
@@ -164,7 +164,17 @@ test("SCREEN 2 of 4 — /audit-trail's document history shows a Central Bank dec
    * that silently points at the wrong one — is no longer needed.
    */
   await page.getByRole("tab", { name: "تاريخ المستند" }).click();
-  await page.getByLabel("معرّف المستند").fill("doc-1");
+  await pickEntity(
+    page,
+    "document",
+    {
+      id: "doc-1",
+      fileName: "cbj-letter.pdf",
+      category: "REGULATORY_DECISION",
+      createdAt: "2026-09-20T09:00:00.000Z",
+    },
+    { route: "http://localhost:4000/documents/search**" },
+  );
   await page.getByRole("button", { name: "بحث" }).click();
 
   await expect(

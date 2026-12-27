@@ -236,7 +236,8 @@ export class AuditTrailRepository {
       where: { id: documentId },
       select: DOCUMENT_VERSION_SELECT,
     });
-    if (!start) return null;
+    // A medical report is read on its own route by its own permission (decision 215).
+    if (!start || start.category === 'CUSTOMER_MEDICAL_REPORT') return null;
 
     const byId = new Map<string, DocumentVersionRow>([[start.id, start]]);
 

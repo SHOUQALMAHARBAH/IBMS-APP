@@ -962,7 +962,8 @@ export const COMPLIANCE_RISK = {
      * of the log that carries the id they do have.
      */
     atEntityIdSourceHint: 'اختره من القائمة المجاورة بدل لصق المعرّف.',
-    atDocumentIdFromTableHint: 'المعرّف في عمود «الكيان» من سجل التدقيق.',
+    atDocumentIdFromTableHint:
+      'اختر المستند من سجل التدقيق: اضغط «تاريخ المستند» في سطره.',
     /*
      * 🔴 CORRECTED 14 DECEMBER. It read «اختر نوع السجل والصق معرّفه.» — *paste its identifier* —
      * and row 1 removed the box there was to paste into. A sentence that tells a reader to do
@@ -970,7 +971,7 @@ export const COMPLIANCE_RISK = {
      * control. ⟶ It now names the two steps that exist.
      */
     atWorkflowNeedsBothHint: 'اختر نوع السجل ثم اختر السجل نفسه.',
-    atDocumentNeedsIdHint: 'الصق معرّف المستند أولاً.',
+    atDocumentNeedsIdHint: 'اختر المستند أولاً.',
 
     atColUser: 'المستخدم',
     atActorLabel: 'الشخص الذي نفّذ الإجراء',
@@ -1046,7 +1047,6 @@ export const COMPLIANCE_RISK = {
     workflowEntityEndorsement: 'الملحقات',
     workflowEntityInvoice: 'الفواتير',
     atWorkflowEntityIdLabel: 'معرّف كيان سير العمل',
-    atDocumentIdLabel: 'معرّف المستند',
     atLookUpButton: 'بحث',
     atBrowseButton: 'تصفح',
     atLoading: 'جارٍ التحميل…',
@@ -1927,10 +1927,10 @@ export const COMPLIANCE_RISK = {
     atEntityIdSourceHint:
       'Choose it from the list beside this instead of pasting an identifier.',
     atDocumentIdFromTableHint:
-      'The identifier is in the audit log’s “Entity” column.',
+      'Choose the document from the audit log: press “Document history” on its row.',
     atWorkflowNeedsBothHint:
       'Choose a record type, then choose the record itself.',
-    atDocumentNeedsIdHint: 'Paste the document’s identifier first.',
+    atDocumentNeedsIdHint: 'Choose the document first.',
 
     atColUser: 'User',
     atActorLabel: 'Who did it',
@@ -1967,7 +1967,6 @@ export const COMPLIANCE_RISK = {
     workflowEntityEndorsement: 'Endorsements',
     workflowEntityInvoice: 'Invoices',
     atWorkflowEntityIdLabel: 'Workflow entity id',
-    atDocumentIdLabel: 'Document id',
     atLookUpButton: 'Look up',
     atBrowseButton: 'Browse',
     atLoading: 'Loading…',

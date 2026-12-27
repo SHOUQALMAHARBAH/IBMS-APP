@@ -312,6 +312,7 @@ export interface LegalHold {
   /** Batch six item 2 — the customer's own name, resolved by the api. Null when the hold names no
    *  customer, which `hasAtMostOneSubjectReference` allows. */
   customerName: string | null;
+  insuredPersonName: string | null;
   isActive: boolean;
 }
 
@@ -403,6 +404,17 @@ export function listLegalHolds(
   if (opts.insuredPersonId) params.set('insuredPersonId', opts.insuredPersonId);
   const qs = params.toString();
   return apiGet(`/legal-holds${qs ? `?${qs}` : ''}`);
+}
+
+/** One hold in force, for whoever extends a period on the strength of one. */
+export interface LegalHoldChoice {
+  id: string;
+  scope: string;
+  placedAt: string;
+}
+
+export function listLegalHoldChoices(): Promise<LegalHoldChoice[]> {
+  return apiGet('/legal-holds/choices');
 }
 
 export function createLegalHold(body: {

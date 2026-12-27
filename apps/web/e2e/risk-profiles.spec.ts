@@ -94,6 +94,7 @@ async function mockRiskProfiles(
     consolidatedStatus?: number;
     survey?: unknown;
     onAssetPost?: () => void;
+    onAssetPatch?: (body: unknown) => void;
   } = {},
 ) {
   // Scope to the API host only — the page itself is served from
@@ -124,6 +125,10 @@ async function mockRiskProfiles(
       if (method === "POST") {
         opts.onAssetPost?.();
         return route.fulfill({ status: 201, json: SURVEY_WITH_ASSET.assets[0] });
+      }
+      if (method === "PATCH") {
+        opts.onAssetPatch?.(route.request().postDataJSON());
+        return route.fulfill({ status: 200, json: SURVEY_WITH_ASSET.assets[0] });
       }
       return route.fulfill({ status: 204, body: "" });
     }
@@ -239,9 +244,49 @@ test("captures an asset from the survey screen", async ({ page }) => {
   await page.goto("/risk-profiles/rp-1");
   await expect(page.getByText("No assets surveyed yet for this location.")).toBeVisible();
 
-  await page.getByLabel("Declared value (JOD)").fill("500000");
-  await page.getByRole("button", { name: "Add asset" }).click();
+  await page.getByTestId("asset-new").click();
+  const panel = page.getByTestId("asset-panel");
+  // Nothing written yet: the form names the box and sends nothing.
+  await page.getByTestId("asset-save").click();
+  await expect(panel).toContainText("Declared value (JOD) is required.");
+  expect(posted).toBe(false);
+  await panel.getByLabel("Declared value (JOD)").fill("500000");
+  await page.getByTestId("asset-save").click();
   await expect.poll(() => posted).toBe(true);
+  await expect(page.getByTestId("asset-outcome")).toContainText("was added");
+});
+
+test("corrects an asset on the survey: the form opens on what is stored and sends the whole asset", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  let patched: unknown = null;
+  await mockRiskProfiles(page, {
+    survey: SURVEY_WITH_ASSET,
+    onAssetPatch: (body) => {
+      patched = body;
+    },
+  });
+
+  await page.goto("/risk-profiles/rp-1");
+  await page.getByTestId("asset-edit-asset-1").click();
+  const panel = page.getByTestId("asset-panel");
+  const value = panel.getByLabel("Declared value (JOD)");
+  await expect(value).toHaveValue("500000");
+  await expect(panel.getByLabel("Description (optional)")).toHaveValue(
+    "Main office",
+  );
+  await value.fill("620000");
+  await page.getByTestId("asset-save").click();
+  await expect
+    .poll(() => patched)
+    .toEqual({
+      assetType: "building",
+      description: "Main office",
+      declaredValue: "620000",
+    });
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId("asset-outcome")).toContainText("was saved");
 });
 
 test("risk survey list and detail screens have no serious/critical accessibility violations @a11y", async ({
@@ -270,6 +315,7 @@ test("the asset-type control is reachable via keyboard", async ({ page }) => {
   await mockRiskProfiles(page, { survey: SURVEY_EMPTY });
 
   await page.goto("/risk-profiles/rp-1");
+  await page.getByTestId("asset-new").click();
   const assetType = page.getByLabel("Asset type");
   await assetType.focus();
   await expect(assetType).toBeFocused();

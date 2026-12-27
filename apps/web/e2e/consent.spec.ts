@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectAbsentWithin } from "./support/anchored";
+import { pickEntity } from "./support/pick-entity";
 
 const ME_BASE = {
   id: "user-1",
@@ -305,4 +306,50 @@ test("a failed consent-text read shows the load error, not the never-published s
   await expectAbsentWithin(page.locator("[data-consent-capture]"), (scope) =>
     scope.getByText("has not published a consent text yet", { exact: false }),
   );
+});
+
+test("an insured person and a lead are found by name, and changing the kind drops the chosen person", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockConsentRecords(page);
+  await page.goto("/consent");
+  await page.getByTestId("consent-new").click();
+  const panel = page.getByTestId("consent-panel");
+  const kind = panel.getByLabel("Data subject kind");
+
+  await kind.selectOption("insuredPerson");
+  await pickEntity(
+    page,
+    "insuredPerson",
+    { id: "ip-7", fullName: "Rania Odeh", customerName: "Al-Ufuq Trading Co." },
+    { route: "http://localhost:4000/insured-persons/search**", term: "Rania" },
+  );
+  await expect(
+    panel.locator('[data-entity-search-term="insuredPerson"]'),
+  ).toHaveValue(/Rania Odeh/);
+
+  await kind.selectOption("lead");
+  await expect(
+    panel.locator('[data-entity-search-term="lead"]'),
+  ).toHaveValue("");
+  await pickEntity(
+    page,
+    "lead",
+    { id: "lead-3", fullName: "Omar Saleh", status: "CONTACTED" },
+    { route: "http://localhost:4000/leads/search**", term: "Omar" },
+  );
+
+  let body: Record<string, unknown> | null = null;
+  await page.route("http://localhost:4000/consent-records", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    body = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: { id: "consent-new" } });
+  });
+  await panel.locator('[data-consent-box="processing"]').check();
+  await panel.locator('[data-consent-channel-option="PHONE"]').check();
+  await panel.getByRole("button", { name: "Record decision" }).click();
+  await expect.poll(() => body).not.toBeNull();
+  expect(body).toMatchObject({ leadId: "lead-3", channel: "PHONE" });
+  expect(body).not.toHaveProperty("insuredPersonId");
 });

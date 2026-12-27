@@ -33,7 +33,6 @@ import {
 import { pageStackStyle, sectionStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import {
-  siteCardStyle,
   summaryFigureLabelStyle,
   summaryFigureValueStyle,
   summaryGridStyle,

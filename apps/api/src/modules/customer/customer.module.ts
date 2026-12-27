@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { InsuredPersonSearchController } from './insured-person-search.controller';
+import { InsuredPersonSearchService } from './insured-person-search.service';
 import { CustomerController } from './customer.controller';
 import { CustomerDisabilityController } from './customer-disability.controller';
 import { CustomerDisabilityService } from './customer-disability.service';
@@ -79,6 +81,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
     PermissionsModule,
   ],
   controllers: [
+    InsuredPersonSearchController,
     // Before CustomerController: `customers/form-lists` must not be read as `customers/:id`.
     CustomerFileDetailsController,
     CustomerDisabilityController,
@@ -88,6 +91,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
     LegacyImportController,
   ],
   providers: [
+    InsuredPersonSearchService,
     CustomerService,
     CustomerFileDetailsService,
     CustomerDisabilityService,

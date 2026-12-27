@@ -43,6 +43,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navAuditTrail',
     codes: [
       'audit-log.read',
+      'document-history.read',
       'document.read',
     ],
   },

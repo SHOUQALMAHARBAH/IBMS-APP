@@ -24,7 +24,6 @@ import {
   FilterBar,
   Form,
   Select,
-  TextInput,
 } from '../../../components/ui';
 import { twoActsRowStyle } from '../../../components/ui/design-system.styles';
 import { ListPage } from '../../../components/templates';
@@ -514,11 +513,12 @@ export default function ConsentPage() {
                       {...fp}
                       name="ownerKind"
                       value={ownerKind}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setOwnerKind(
                           e.target.value as 'customer' | 'insuredPerson' | 'lead',
-                        )
-                      }
+                        );
+                        setOwnerId('');
+                      }}
                     >
                       <option value="customer">{t('consKindCustomer')}</option>
                       <option value="insuredPerson">
@@ -528,39 +528,23 @@ export default function ConsentPage() {
                     </Select>
                   )}
                 </Field>
-                {/* Only the customer branch gets a picker. An InsuredPerson has no list endpoint
-                    and a Lead's is a different search entirely, so those two keep the id field
-                    rather than get a picker that cannot search anything. */}
-                {ownerKind === 'customer' ? (
-                  <EntitySearch
-                    kind="customer"
-                    name="ownerId"
-                    value={ownerId}
-                    onChange={setOwnerId}
-                    label={t('consCustomerIdLabel')}
-                    required
-                  />
-                ) : (
-                  <Field
-                    label={
-                      ownerKind === 'insuredPerson'
+                {/* Decision 232 ruling 2: each kind of person is found by name. The key remounts the
+                    box, so a name chosen for one kind never stays when the kind changes. */}
+                <EntitySearch
+                  key={ownerKind}
+                  kind={ownerKind}
+                  name="ownerId"
+                  value={ownerId}
+                  onChange={setOwnerId}
+                  label={
+                    ownerKind === 'customer'
+                      ? t('consCustomerIdLabel')
+                      : ownerKind === 'insuredPerson'
                         ? t('consInsuredPersonIdLabel')
                         : t('consLeadIdLabel')
-                    }
-                    name="ownerId"
-                    required
-                  >
-                    {(fp) => (
-                      <TextInput
-                        {...fp}
-                        name="ownerId"
-                        value={ownerId}
-                        onChange={(e) => setOwnerId(e.target.value)}
-                        required
-                      />
-                    )}
-                  </Field>
-                )}
+                  }
+                  required
+                />
                 <Field label={t('consPurposeLabel')} name="purpose">
                   {/* The cast below is this codebase's own convention for a `<select>` whose
                       options are GENERATED from the union — `NewSlaPolicyForm` does the same — and

@@ -427,6 +427,19 @@ _free(
     "reason",
 )
 _free(
+    "one asset of a risk survey: its insured value and yearly profit in dinars, its months of "
+    "indemnity, its number of vehicles and the office's own words describing it",
+    "annualGrossProfit",
+    "declaredValue",
+    "description",
+    "fleetVehicleCount",
+    "indemnityPeriodMonths",
+)
+_free(
+    "why a recorded disability is corrected, in the employee's own words, kept in the audit row",
+    "correctionReason",
+)
+_free(
     # 🔴 WALK FINDING S7 — why somebody's second factor is being cleared.
     "why this person's authenticator is being cleared, written by the administrator doing it and "
     "read in the audit trail afterwards. ⛔ A picker would collapse four different causes with "
@@ -490,7 +503,7 @@ _free(
 _free(
     "an identifier or a figure this office types from a document in front of it — not a value set "
     "anybody publishes",
-    "atDocumentIdLabel", "docFileName", "docStorageReference", "empNationalId",
+    "docFileName", "docStorageReference", "empNationalId",
     "empAccountEmail", "empTempPassword", "authPasswordLabel", "emailMailboxLabel",
     "emailRedirectLabel", "emailTenantLabel", "pcAccountLabel", "legalValuesCode",
     "legalValuesColArticle", "legalValuesColPage", "legalValuesValue", "officeValuesValue",

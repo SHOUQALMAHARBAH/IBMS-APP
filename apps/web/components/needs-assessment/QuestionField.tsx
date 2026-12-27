@@ -51,14 +51,15 @@ export function QuestionField({
     clear(question.id);
     onChange(next);
   };
-  const refuse =
-    (sentence: string) => (el: HTMLInputElement | null) =>
-      el?.setCustomValidity(sentence);
+  const refuse = (sentence: string) => (el: HTMLInputElement | null) =>
+    el?.setCustomValidity(sentence);
   const described = {
     'aria-invalid': error ? true : undefined,
     'aria-describedby': error ? errorId : undefined,
   };
-  const shownError = error ? <FieldError id={errorId}>{error}</FieldError> : null;
+  const shownError = error ? (
+    <FieldError id={errorId}>{error}</FieldError>
+  ) : null;
 
   if (question.type === 'date') {
     return (
@@ -80,31 +81,43 @@ export function QuestionField({
   ) {
     const text = value === undefined ? '' : String(value);
     const badAmount =
-      question.type === 'money' && text.trim() !== '' && !MONEY.test(text.trim());
-    const box = (
-      <input
-        id={`q-${question.id}`}
-        name={question.id}
-        ref={refuse(badAmount ? t('m3AnswerAmount') : missing)}
-        type={question.type === 'number' ? 'number' : 'text'}
-        min={question.type === 'number' ? 0 : undefined}
-        inputMode={question.type === 'money' ? 'decimal' : undefined}
-        dir={question.type === 'text' ? 'auto' : 'ltr'}
-        maxLength={question.type === 'text' ? 200 : 16}
-        value={text}
-        onChange={(e) =>
-          change(
-            question.type === 'number'
-              ? Math.max(0, Math.floor(Number(e.target.value) || 0))
-              : e.target.value,
-          )
-        }
-        style={inputStyle}
-        {...described}
-      />
-    );
+      question.type === 'money' &&
+      text.trim() !== '' &&
+      !MONEY.test(text.trim());
+    const shared = {
+      id: `q-${question.id}`,
+      name: question.id,
+      ref: refuse(badAmount ? t('m3AnswerAmount') : missing),
+      value: text,
+      style: inputStyle,
+      ...described,
+    };
+    const box =
+      question.type === 'number' ? (
+        <input
+          type="number"
+          min={0}
+          dir="ltr"
+          onChange={(e) =>
+            change(Math.max(0, Math.floor(Number(e.target.value) || 0)))
+          }
+          {...shared}
+        />
+      ) : (
+        <input
+          type="text"
+          inputMode={question.type === 'money' ? 'decimal' : undefined}
+          dir={question.type === 'text' ? 'auto' : 'ltr'}
+          maxLength={question.type === 'text' ? 200 : 16}
+          onChange={(e) => change(e.target.value)}
+          {...shared}
+        />
+      );
     const label = (
-      <label htmlFor={`q-${question.id}`} style={question.partOf ? labelStyle : questionLegendStyle}>
+      <label
+        htmlFor={`q-${question.id}`}
+        style={question.partOf ? labelStyle : questionLegendStyle}
+      >
         {prompt}
         {question.optional ? (
           <span style={questionHintStyle}>{t('m3Optional')}</span>
@@ -153,20 +166,26 @@ export function QuestionField({
         ) : null}
       </legend>
       <div style={optionRowStyle}>
-        {options.map((option, i) => (
-          <label key={option.key} style={optionStyle}>
-            <input
-              ref={i === 0 ? refuse(missing) : undefined}
-              type={many ? 'checkbox' : 'radio'}
-              name={question.id}
-              checked={option.on}
-              onChange={() => change(option.next)}
-              data-answer={option.key}
-              {...described}
-            />
-            {option.label}
-          </label>
-        ))}
+        {options.map((option, i) => {
+          const control = {
+            ref: i === 0 ? refuse(missing) : undefined,
+            name: question.id,
+            checked: option.on,
+            onChange: () => change(option.next),
+            'data-answer': option.key,
+            ...described,
+          };
+          return (
+            <label key={option.key} style={optionStyle}>
+              {many ? (
+                <input type="checkbox" {...control} />
+              ) : (
+                <input type="radio" {...control} />
+              )}
+              {option.label}
+            </label>
+          );
+        })}
       </div>
       {shownError}
       {children}

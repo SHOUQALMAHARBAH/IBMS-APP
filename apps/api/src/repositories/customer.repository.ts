@@ -357,6 +357,29 @@ export class CustomerRepository {
     return this.prisma.client.insuredPerson.create({ data: input });
   }
 
+  /** The insured-person picker: three columns, and only of customers the caller may read. */
+  searchInsuredPersonsForPicker(
+    term: string,
+    take: number,
+    ownerUserId: string | undefined,
+  ): Promise<
+    { id: string; fullName: string; customer: { legalName: string } }[]
+  > {
+    return this.prisma.client.insuredPerson.findMany({
+      where: {
+        fullName: { contains: term, mode: 'insensitive' },
+        customer: { ownerUserId },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        customer: { select: { legalName: true } },
+      },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   listLegalForms(): Promise<
     { code: string; nameAr: string; nameEn: string }[]
   > {

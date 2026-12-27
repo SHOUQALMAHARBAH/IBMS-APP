@@ -1230,11 +1230,11 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK` (`drWatchlistOnlySuperseded`) | Dataset generation {} is {}. Only a SUPERSEDED generation can be rolled back to. | **«لا يُرجَع إلا إلى نسخة بيانات حلّت محلَّها نسخة أحدث. اقرأ حالة النسخ على شاشة مزامنة القوائم.»** |
 | `WATCHLIST_GENERATION_IS_EMPTY` (`drWatchlistGenerationEmpty`) | Dataset generation {} has no records left — it is past the retention window and cannot be restored. Run a fresh sync instead. | **«لم يبقَ في هذه النسخة سجلّ — مضت مدّة الاحتفاظ بها فلا تُستعاد. شغّل مزامنة جديدة.»** |
 
-### البرنامج التأميني — 5  ·  مقيسة 2026-12-06
+### ملف العميل — 5  ·  مقيسة 2026-12-06
 
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
-| `PROGRAM_NEEDS_AN_APPROVED_ASSESSMENT` (`drProgramNeedsApprovedAssessment`) | NeedsAssessment {} is {}; a program can only be assembled from an APPROVED needs assessment. | **«يُركَّب البرنامج التأميني من تقييم احتياج معتمد. اعتمد التقييم أولاً.»** |
+| `PROGRAM_NEEDS_AN_APPROVED_ASSESSMENT` (`drProgramNeedsApprovedAssessment`) | NeedsAssessment {} is {}; a program can only be assembled from an APPROVED needs assessment. | **«يُركَّب ملف العميل من تقييم احتياج معتمد. اعتمد التقييم أولاً.»** |
 | `ASSESSMENT_RECOMMENDS_NO_LINES` (`drAssessmentNoLines`) | NeedsAssessment {} recommends no coverage lines — there is nothing to assemble. | **«تقييم الاحتياج لا يوصي بأي فرع تغطية، فلا شيء يُركَّب. أعِد النظر في أجوبة التقييم.»** |
 | `PROGRAM_REASSEMBLE_NEEDS_DRAFT` (`drProgramReassembleNeedsDraft`) | InsuranceProgram {}: only a DRAFT program can be re-assembled (this one is {}). Reopen it first. | **«لا يُعاد تركيب إلا برنامجٍ مسوَّدة. أعِد فتح البرنامج أولاً.»** |
 | `PROGRAM_HAS_NO_SOURCE_ASSESSMENT` (`drProgramNoSourceAssessment`) | InsuranceProgram {}: no source needs assessment recorded — cannot re-assemble. | **«لا تقييم احتياج مسجَّلاً كمصدر لهذا البرنامج، فلا يُعاد تركيبه. ركّب برنامجاً جديداً من التقييم.»** |
@@ -1390,7 +1390,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
-| `MARKET_NEEDS_A_FINAL_PROGRAM` (`drMarketNeedsFinalProgram`) | InsuranceProgram {} is {}; finalize it before taking it to market. | **«يُؤخَذ البرنامج التأميني إلى السوق بعد تثبيته. ثبّته أولاً.»** |
+| `MARKET_NEEDS_A_FINAL_PROGRAM` (`drMarketNeedsFinalProgram`) | InsuranceProgram {} is {}; finalize it before taking it to market. | **«يُؤخَذ ملف العميل إلى السوق بعد تثبيته. ثبّته أولاً.»** |
 | `THRESHOLD_LOCKED_AFTER_SEND` (`drThresholdLockedAfterSend`) | Opportunity {} is {}; the target premium threshold can only be changed before the recommendation is sent. | **«لا يُغيَّر حدُّ القسط المستهدَف بعد إرسال التوصية. اقرأ حالة الفرصة عليها.»** |
 | `THRESHOLD_NEGATIVE` (`drThresholdNegative`) | targetPremiumThreshold cannot be negative. | **«حدُّ القسط المستهدَف لا يكون بالسالب. اكتبه صفراً إن لم يكن على هذه الفرصة حدّ.»** |
 
@@ -1639,7 +1639,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `SHORTLIST_IS_EMPTY` (`drShortlistIsEmpty`) | Select at least one insurer for the shortlist. | **«اختر شركة تأمين واحدة على الأقل للقائمة القصيرة.»** |
 | `SHORTLISTED_INSURERS_DO_NOT_EXIST` (`drShortlistedInsurersMissing`) | One or more shortlisted insurers do not exist. | **«بعض الشركات التي اخترتها غير موجودة. اختر من قائمة شركات مكتبك.»** |
 | `INSURER_IS_DEACTIVATED_FOR_SHORTLIST` (`drInsurerDeactivatedShortlist`) | Cannot shortlist a deactivated insurer ({}). Reactivate it from the insurer screen, or choose another — its existing policies, claims and invoices are unaffected either way. | **«هذه الشركة موقوفة، فلا تُضاف إلى القائمة القصيرة. أعِد تفعيلها من شاشة الشركات، أو اختر غيرها — وثائقها ومطالباتها وفواتيرها القائمة لا تتأثّر في الحالتين.»** |
-| `LINE_NOT_ON_THE_PROGRAM` (`drLineNotOnTheProgram`) | "{}" is not a line on this Opportunity's Insurance Program. Designed lines: {}. | **«هذا الفرع ليس من فروع البرنامج التأميني لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى البرنامج أولاً.»** |
+| `LINE_NOT_ON_THE_PROGRAM` (`drLineNotOnTheProgram`) | "{}" is not a line on this Opportunity's Insurance Program. Designed lines: {}. | **«هذا الفرع ليس من فروع ملف العميل لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى الملف أولاً.»** |
 | `SUBMISSION_NOT_ON_THIS_REQUEST` (`drSubmissionNotOnRequest`) | Submission {} is not on RFQ {} — omit rfqInsurerId to address the whole panel, or pass one of this RFQ's shortlisted insurers. | **«هذا الإرسال ليس من إرسالات هذا الطلب. اترك الخانة فارغة لتخاطب كل الشركات، أو اختر شركة من قائمته القصيرة.»** |
 
 ### فصل المهام — 2  ·  مقيسة 2026-12-06
@@ -1931,9 +1931,9 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | الموضع | السبب | الجملة |
 |---|---|---|
 | `atEntityIdSourceHint` | إرشادٌ تحتَ خانةِ المعرِّفِ حيثُ توجَدُ قائمةُ اختيارٍ بجانبِها | **«اختره من القائمة المجاورة بدل لصق المعرّف.»** |
-| `atDocumentIdFromTableHint` | المدقِّقُ الخارجيُّ لا قائمةَ له، فيُوجَّهُ إلى العمودِ الذي يَحملُ المعرِّف | **«المعرّف في عمود «الكيان» من سجل التدقيق.»** |
+| `atDocumentIdFromTableHint` | المدقِّقُ الخارجيُّ لا قائمةَ له، فيُوجَّهُ إلى العمودِ الذي يَحملُ المعرِّف | ~~«المعرّف في عمود «الكيان» من سجل التدقيق.»~~ (القرار ٢٣٢) **«اختر المستند من سجل التدقيق: اضغط «تاريخ المستند» في سطره.»** |
 | `atWorkflowNeedsBothHint` | سببُ تعطيلِ الزرِّ: الخادمُ يَطلبُ الشطرَين، فلا يُرسَلُ طلبٌ يُعلَمُ رفضُه | **«اختر نوع السجل والصق معرّفه.»** |
-| `atDocumentNeedsIdHint` | سببُ تعطيلِ الزرِّ في تابِ المستندات | **«الصق معرّف المستند أولاً.»** |
+| `atDocumentNeedsIdHint` | سببُ تعطيلِ الزرِّ في تابِ المستندات | ~~«الصق معرّف المستند أولاً.»~~ (القرار ٢٣٢) **«اختر المستند أولاً.»** |
 
 ## §١٧ — أقسامُ النشاطِ الاقتصاديِّ الواحدُ والعشرون (رسالة ٧٠ §٦ · القرار ١٩٥ الحكم ٥ · القرار ١٩١)
 
@@ -4733,3 +4733,28 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m3ReportUploadError` | لم يُحفظ التقرير. حاول مرة أخرى. |
 | `m3ReportFileName` | التقرير الطبي |
 | `docCategoryCustomerMedicalReport` | تقرير طبي لعميل |
+| `m3PickInsuredPlaceholder` | اسم الشخص المؤمَّن عليه |
+| `m3PickInsuredNoMatches` | لا يوجد شخص مؤمَّن عليه بهذا الاسم. |
+| `m3PickInsuredError` | تعذّر البحث عن الأشخاص المؤمَّن عليهم. حاول مرة أخرى. |
+| `m3PickLeadPlaceholder` | اسم العميل المحتمل |
+| `m3PickLeadNoMatches` | لا يوجد عميل محتمل بهذا الاسم. |
+| `m3PickLeadError` | تعذّر البحث عن العملاء المحتملين. حاول مرة أخرى. |
+| `m3HoldChoose` | اختر الحجز |
+| `m3HoldNoneInForce` | لا يوجد حجز قانوني ساري المفعول. يضعه مسؤول حماية البيانات أولاً. |
+| `m3CategoryNone` | بلا فئة محدّدة |
+| `m3AssetEdit` | تعديل |
+| `m3AssetEditAria` | تعديل أصل {type} |
+| `m3AssetEditHeading` | تعديل الأصل |
+| `m3AssetSave` | احفظ التعديل |
+| `m3AssetEditError` | تعذّر حفظ تعديل الأصل. حاول مرة أخرى. |
+| `m3AssetAdded` | أُضيف الأصل، وأُعيد حساب مبلغ التأمين. |
+| `m3AssetEdited` | حُفظ تعديل الأصل، وأُعيد حساب مبلغ التأمين. |
+| `m3AssetRemoved` | أُزيل الأصل، وأُعيد حساب مبلغ التأمين. |
+| `m3AssetRemoveBody` | يُزال هذا الأصل من مسح المخاطر ويُعاد حساب مبلغ التأمين. |
+| `m3AssetValueHint` | تكفي القيمة المصرّح بها أو الربح الإجمالي السنوي. |
+| `m3AssetMonthsHint` | تُكتب مع الربح الإجمالي السنوي فقط، من 1 إلى 60 شهراً. |
+| `m3AssetMonths` | {count} شهراً |
+| `consInsuredPersonIdLabel` | «الشخص المؤمَّن عليه» |
+| `consLeadIdLabel` | «العميل المحتمل» |
+| `rdHoldCategoryIdAria` | «فئة السجلات التي يشملها الحجز» |
+| `rdHoldInsuredPersonIdAria` | «الشخص المؤمَّن عليه الذي يشمله الحجز» |

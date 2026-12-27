@@ -81,7 +81,7 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
   'kyc.approve': 'يعتمد ملف اعرف-عميلك ويُنشّط العميل',
   'kyc.review.schedule': 'يضبط مواعيد إعادة فحص العميل دورياً',
   'needs-assessment.approve': 'يعتمد تقييم حاجات العميل',
-  'program.assemble': 'يبني البرنامج التأميني للعميل',
+  'program.assemble': 'يبني ملف العميل',
   'program.read': 'يقرأ البرامج التأمينية للعملاء',
   'cross-sell.read': 'يرى فرص البيع المتقاطع المرشَّحة',
   'cross-sell.detect': 'اكتشاف البيع المتقاطع للعميل',

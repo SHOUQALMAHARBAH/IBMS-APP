@@ -17,7 +17,7 @@ panel and the intake form inside it, replacing the five-column board (decisions 
 184)), Prospect Management (#2
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
 Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, with a passport for a
-non-Jordanian, a file that names what it lacks before KYC approval, a disability field behind
+non-Jordanian, a file that names what it lacks before KYC approval, people and records found by name instead of a typed identifier, a disability field behind
 its own permission with its medical report stored encrypted, UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
 NOT implemented — see `docs/scope-and-gaps.md` § Known gaps) and maker/checker approval, a

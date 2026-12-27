@@ -95,7 +95,7 @@ test.describe('live — module 3, disability', () => {
     const record = page.getByTestId('disability-panel');
     await record.getByTestId('disability-answer').selectOption({ label: 'حركية' });
     await record.getByTestId('disability-save').click();
-    await expect(record).toContainText('مطلوب');
+    await expect(record).toContainText('أدخل دائمة أو مؤقتة.');
     await record.getByTestId('disability-duration').selectOption({ label: 'دائمة' });
     await record.getByTestId('disability-save').click();
     await expect(record).toBeHidden({ timeout: 20_000 });
@@ -119,7 +119,7 @@ test.describe('live — module 3, disability', () => {
     await pane.getByTestId('disability-upload').click();
     const upload = page.getByTestId('disability-upload-panel');
     await upload.getByTestId('disability-upload-save').click();
-    await expect(upload).toContainText('مطلوب');
+    await expect(upload).toContainText('أدخل ملف التقرير الطبي.');
     await upload.getByTestId('disability-file').setInputFiles({
       name: 'report.pdf',
       mimeType: 'application/pdf',
@@ -158,7 +158,7 @@ test.describe('live — module 3, disability', () => {
       buffer: Buffer.from('%PDF-1.7\nsecond'),
     });
     await upload.getByTestId('disability-upload-save').click();
-    await expect(upload).toContainText('مطلوب');
+    await expect(upload).toContainText('أدخل لماذا يُستبدل الملف المحفوظ؟');
     await upload
       .getByTestId('disability-reason')
       .fill('رُفعت صورة غير واضحة في المرة الأولى');

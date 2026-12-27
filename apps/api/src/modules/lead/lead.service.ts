@@ -9,7 +9,12 @@ import { OrganizationRepository } from '../../repositories/organization.reposito
 import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllLeadOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerOwners,
+  canReadAllLeadOwners,
+} from '../../common/rbac-visibility.util';
+import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
+import type { SearchLeadsDto } from '../../common/picker-search.dto';
 import { pageWindow, type Paginated } from '../../common/pagination';
 import { refusal } from '../../common/domain-refusal-codes';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -47,6 +52,13 @@ export interface LeadPipelinePage extends Paginated<LeadPipelineRow> {
   canFilterByOwner: boolean;
 }
 
+/** What the picker displays: never a phone, an address or the consent flag. */
+export interface LeadPickerResult {
+  id: string;
+  fullName: string;
+  status: LeadStatus;
+}
+
 export interface LeadStageHistoryEntry {
   fromStatus: LeadStatus | null;
   toStatus: LeadStatus;
@@ -71,6 +83,42 @@ export class LeadService {
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
   ) {}
+
+  /**
+   * The lead picker. An officer finds their own leads; a reader who may read every customer
+   * records consent for the office, so they find every lead by name — otherwise the search would
+   * answer them nothing, since they own none.
+   */
+  async search(
+    dto: SearchLeadsDto,
+    actor: AuthenticatedUser,
+  ): Promise<LeadPickerResult[]> {
+    const officeWide =
+      canReadAllLeadOwners(actor) || canReadAllCustomerOwners(actor);
+    const rows = await this.leads.searchForPicker(
+      dto.q,
+      PICKER_MAX_RESULTS.lead,
+      officeWide ? undefined : actor.id,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'LeadSearch',
+      // The actor: this row is about a person SEARCHING, as every other picker search records it.
+      entityId: actor.id,
+      afterValue: {
+        term: dto.q,
+        matchedLeadIds: rows.map((r) => r.id),
+        matchCount: rows.length,
+        truncated: rows.length === PICKER_MAX_RESULTS.lead,
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      fullName: r.fullName,
+      status: r.status,
+    }));
+  }
 
   async create(dto: CreateLeadDto, actorUserId: string): Promise<Lead> {
     const lead = await this.leads.create({

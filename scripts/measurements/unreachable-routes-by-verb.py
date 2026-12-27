@@ -121,7 +121,7 @@ MISSING_METHOD_BUDGET = 9
 #    `POST /admin/departments/:id/reactivate` and `POST /admin/branches/:id/reactivate` leave the
 #    bucket together. ⚠️ The sibling's figure falls by the same two (9 → 7), which is what this
 #    file's own note above asks to be checked: if only one moves, read the matcher before the code.
-DEAD_ONLY_METHOD_BUDGET = 15
+DEAD_ONLY_METHOD_BUDGET = 14
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.

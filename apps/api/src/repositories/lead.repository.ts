@@ -37,6 +37,20 @@ export interface LeadFilter {
 export class LeadRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** The lead picker: three columns, no contact detail. */
+  searchForPicker(
+    term: string,
+    take: number,
+    ownerUserId: string | undefined,
+  ): Promise<{ id: string; fullName: string; status: LeadStatus }[]> {
+    return this.prisma.client.lead.findMany({
+      where: { fullName: { contains: term, mode: 'insensitive' }, ownerUserId },
+      select: { id: true, fullName: true, status: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   /** Lead + its lead-capture marketing `ConsentRecord` + the first row of its stage history, in
    * ONE interactive transaction — the `EmployeeRepository.terminate()` /
    * `retention-case.repository.ts#escalateAndCreateRetentionCase`

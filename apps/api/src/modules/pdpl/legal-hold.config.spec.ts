@@ -19,6 +19,7 @@ const row = (over: Partial<LegalHoldRow> = {}): LegalHoldRow => ({
   // Batch six item 2 — the default is "this hold names no customer", which is a real state
   // (`hasAtMostOneSubjectReference` allows neither). The tests that are ABOUT the name override it.
   customer: null,
+  insuredPerson: null,
   ...over,
 });
 
@@ -84,6 +85,11 @@ describe('deriveLegalHoldView', () => {
 
   it('reports no name when the hold names no customer — a real state, not a missing lookup', () => {
     expect(deriveLegalHoldView(row()).customerName).toBeNull();
+    expect(deriveLegalHoldView(row()).insuredPersonName).toBeNull();
+    expect(
+      deriveLegalHoldView(row({ insuredPerson: { fullName: 'رنا عودة' } }))
+        .insuredPersonName,
+    ).toBe('رنا عودة');
   });
 });
 

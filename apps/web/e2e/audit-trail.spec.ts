@@ -157,7 +157,18 @@ test("browses the audit log, looks up workflow history, and looks up document hi
 }) => {
   await mockAuth(page, ["EXTERNAL_AUDITOR"]);
   await page.route("http://localhost:4000/audit-trail?**", (route) =>
-    route.fulfill({ status: 200, json: paged(AUDIT_ROWS) }),
+    route.fulfill({
+      status: 200,
+      json: paged([
+        ...AUDIT_ROWS,
+        {
+          ...AUDIT_ROWS[0],
+          id: "audit-doc-1",
+          entityType: "Document",
+          entityId: "doc-1",
+        },
+      ]),
+    }),
   );
   await page.route("http://localhost:4000/audit-trail/workflow-history**", (route) =>
     route.fulfill({ status: 200, json: AUDIT_ROWS }),
@@ -230,9 +241,12 @@ test("browses the audit log, looks up workflow history, and looks up document hi
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByText("lead-1").first()).toBeVisible();
 
-  await openTab(page, "Document history");
-  await page.getByLabel("Document id").fill("doc-1");
-  await page.getByRole("button", { name: "Look up" }).click();
+  // Opened from the document's own row in the log (decision 232), which the tab strip follows.
+  await openTab(page, "Audit log");
+  await page.locator('[data-document-history="doc-1"]').click();
+  await expect(
+    page.getByRole("tab", { name: "Document history" }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "policy-schedule.pdf" })).toBeVisible();
   /*
    * RE-POINTED BY OWNER DECISION 55, AND THE REVERSAL IS STATED. This asserted the literal
@@ -508,7 +522,10 @@ test("the two fields a person could not fill arrive FILLED from the URL", async 
   );
 
   await openTab(page, "Document history");
-  await expect(page.getByLabel("Document id")).toHaveValue("doc-9");
+  await expectNone(
+    page.getByText("doc-9"),
+    page.getByTestId("document-history-from-log"),
+  );
 
   // And the button is reachable, which is the other half of dropping `required`: the server needs BOTH
   // halves, so the submit is gated on them rather than by HTML5 validation.
@@ -682,8 +699,8 @@ test("the document chooser is ABSENT for the external auditor and PRESENT for co
    *
    * `GET /documents/search` is gated on `document.read` ALONE, a deliberate departure from the picker
    * rule argued in the api's `common/picker-search.config.ts`. Measured on the seeded grid, that code
-   * reaches COMPLIANCE_OFFICER and NOT the EXTERNAL_AUDITOR — so the auditor keeps the TYPED FIELD and
-   * is shown no chooser. NOT an inbound link, which is a correction: `/documents` is gated on
+   * reaches COMPLIANCE_OFFICER and NOT the EXTERNAL_AUDITOR — so the auditor is shown no chooser and
+   * opens a history from the log (decision 232). NOT an inbound link, which is a correction: `/documents` is gated on
    * `document.read` too, so that role cannot open the register a link would come from. What reaches it
    * is the audit-log table on this same screen, whose Entity column renders `Document <id>` rows.
    * Widening the route would hand a read-only auditor a name search over every document in the office.
@@ -694,12 +711,11 @@ test("the document chooser is ABSENT for the external auditor and PRESENT for co
   await mockAuth(page, ["EXTERNAL_AUDITOR"]);
   await page.goto("/audit-trail");
   await openTab(page, "Document history");
-  // The anchor is the field the auditor DOES keep, from the same render — without it the absence below
-  // is satisfied by a page that has not hydrated.
-  await expectNone(
-    page.getByLabel("Find a document"),
-    page.getByLabel("Document id"),
-  );
+  // The anchor is the sentence this reader gets instead, from the same render — without it the
+  // absence below is satisfied by a page that has not hydrated.
+  const fromTheLog = page.getByTestId("document-history-from-log");
+  await expectNone(page.getByLabel("Find a document"), fromTheLog);
+  await expect(fromTheLog).toContainText("audit log");
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
@@ -793,4 +809,61 @@ test("🔴 a record whose screen takes its id is a LINK, and one whose screen do
   );
   // Nor is the unlabelled type, which has no screen at all.
   await expectNone(page.locator("[data-audit-record-link='pi-1']"), link);
+});
+
+test("a document's history opens from its own row in the log, with nothing to type (decision 232)", async ({
+  page,
+}) => {
+  await mockAuth(page, ["EXTERNAL_AUDITOR"]);
+  await page.route("http://localhost:4000/audit-trail?**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: paged([
+        ...AUDIT_ROWS,
+        {
+          ...AUDIT_ROWS[0],
+          id: "audit-doc",
+          entityType: "Document",
+          entityId: "doc-77",
+        },
+      ]),
+    }),
+  );
+  let asked = "";
+  await page.route(
+    "http://localhost:4000/audit-trail/documents/*/history",
+    (route) => {
+      asked = route.request().url();
+      return route.fulfill({
+        status: 200,
+        json: {
+          requestedDocumentId: "doc-77",
+          versions: [
+            {
+              id: "doc-77",
+              versionNumber: 1,
+              isRequestedVersion: true,
+              fileName: "proposal.pdf",
+              category: "APPLICATION_PROPOSAL",
+              classification: "CONFIDENTIAL",
+              uploadedByUserId: "user-1",
+              uploadedByName: "Sara Haddad",
+              deletionLocked: false,
+              deletionOverrideByUserId: null,
+              createdAt: "2026-09-20T09:00:00.000Z",
+            },
+          ],
+          auditTrail: [],
+        },
+      });
+    },
+  );
+
+  await page.goto("/audit-trail");
+  await page.getByRole("button", { name: "Browse" }).click();
+  const button = page.locator("[data-document-history]");
+  await expect(button).toHaveCount(1);
+  await button.click();
+  await expect(page.getByRole("cell", { name: "proposal.pdf" })).toBeVisible();
+  expect(asked).toContain("/documents/doc-77/history");
 });
