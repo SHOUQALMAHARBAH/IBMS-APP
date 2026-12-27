@@ -71,6 +71,12 @@ export interface CreateScreeningResultInput {
   provider?: ScreeningProviderKind;
   attemptOutcome?: ScreeningAttemptOutcome;
   datasetVersion?: string;
+  /** MODULE 15 item 5 — how old each list was when this check used it; see
+   * `screening-list-age.config.ts`. Stored on the result so it says it for ever. */
+  listAgeFindings?: Prisma.InputJsonValue;
+  /** MODULE 15 item 6 — why this check ran: a person's button, a change of identity, a new
+   * list, the recurring batch, an import. */
+  trigger?: string;
 }
 
 export interface UpsertRiskRatingInput {
@@ -236,6 +242,30 @@ export class KycRecordRepository {
       where: { kycRecordId: input.kycRecordId },
       create: input,
       update: { level: input.level, reason: input.reason, ratedAt: new Date() },
+    });
+  }
+
+  /**
+   * MODULE 15 item 10 — one line of the rating's history. The rating row itself stays the
+   * CURRENT classification; every time it is set, by a screening or by a person's review, a
+   * line is written here and never rewritten (the database refuses).
+   */
+  createRiskRatingReview(input: {
+    kycRecordId: string;
+    riskRatingId: string;
+    level: RiskLevel;
+    trigger: 'AUTOMATIC_SCREENING' | 'PERIODIC' | 'CHANGE';
+    reason?: string;
+    reviewedByUserId?: string;
+    nextReviewDueOn?: Date;
+  }) {
+    return this.prisma.client.riskRatingReview.create({ data: input });
+  }
+
+  findRiskRatingReviews(kycRecordId: string) {
+    return this.prisma.client.riskRatingReview.findMany({
+      where: { kycRecordId },
+      orderBy: { reviewedAt: 'desc' },
     });
   }
 

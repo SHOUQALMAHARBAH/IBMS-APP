@@ -411,18 +411,23 @@ test.describe('live — the second walk, row by row', () => {
      * the value. ⟶ The box reserves room for the button instead of overlapping it, which is
      * MEASURED here rather than eyeballed.
      */
-    await signInLive(page, 'sales');
-    await page.goto('/customers');
+    /*
+     * ⚠️ THIS ACT WAS SKIPPED IN EVERY WALK («no date box on this screen»): it opened the
+     * customers list, whose date boxes are all inside a panel nobody had opened. ⟶ It reads the
+     * financial report, whose «as of» date box is on the page from its first paint — so there
+     * is no skip left to take, and a missing box fails. ⚠️ The box is EMPTY on the real screen
+     * (the first draft assumed a value, which only a fixture had), so the act types her own
+     * date and reads it back.
+     */
+    await signInLive(page, 'finance');
+    await page.goto('/financial-report');
     await settleLive(page);
 
-    const customers = page.locator('main');
-    await expect(customers).toBeVisible({ timeout: 20_000 });
-    const box = page.locator('[data-date-order]').first();
-    if ((await anchoredCount(box, customers)) === 0) {
-      test.skip(true, 'no date box on this screen');
-      return;
-    }
+    const box = page.locator('main [data-date-order]').first();
     await expect(box).toBeVisible({ timeout: 20_000 });
+    // The value is whole: ten characters, starting with the year — never «0-05-10».
+    await box.fill('1990-05-10');
+    await expect(box).toHaveValue('1990-05-10');
     const padding = await box.evaluate(
       (el) => getComputedStyle(el).paddingInlineEnd,
     );

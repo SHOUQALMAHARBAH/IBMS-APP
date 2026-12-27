@@ -1409,7 +1409,11 @@ export class CustomerService {
     let rescreened = false;
     if (kyc) {
       try {
-        const run = await this.screening.run(kyc.id, actor.id);
+        const run = await this.screening.run(
+          kyc.id,
+          actor.id,
+          'IDENTITY_CHANGED',
+        );
         rescreened = true;
         const newest = run.results[0];
         if (newest) {
@@ -1583,6 +1587,17 @@ export class CustomerService {
     } catch {
       // best-effort, same as create() above
     }
+
+    /*
+     * ⛔ MODULE 15 item 6 DOES NOT RE-SCREEN HERE, AND THE FIRST DRAFT DID.
+     *
+     * The brief names three changes that screen a customer again — the name, the birth date, the
+     * nationality — and a new beneficial owner is not one of them. What a new owner does was
+     * decided long before (Part B §12): the file is HELD with `IDENTITY_CHANGED_SINCE_SCREENING`
+     * until a person screens it again, so somebody looks at the new name instead of a batch
+     * clearing it unseen. The first draft screened automatically, which removed that hold, and
+     * `kyc-screening-hold.e2e-spec.ts` refused it by name in CI. The built behaviour stands.
+     */
 
     return this.toMaskedUbo(ubo, actor.id);
   }

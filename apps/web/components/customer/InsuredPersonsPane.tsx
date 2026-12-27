@@ -40,6 +40,7 @@ import {
   CountryField,
   useCustomerFormLists,
 } from './CustomerFileInputs';
+import { Ltr } from '../ui/Ltr';
 import { paneActionsStyle } from './customer.styles';
 
 const ROLE_LABEL: Readonly<Record<InsuredPersonRole, TranslationKey>> = {
@@ -140,9 +141,14 @@ export function InsuredPersonsPane({
                       : '—'}
                   </Td>
                   <Td>
-                    <bdi>
-                      {person.passportNumber ?? person.nationalId ?? '—'}
-                    </bdi>
+                    {/* A number has no direction of its own: a bare `<bdi>` takes its
+                        direction from the first strong character and a number has none
+                        (`check:ltr-identifiers`, which met this screen at the rebase). */}
+                    {person.passportNumber || person.nationalId ? (
+                      <Ltr>{person.passportNumber ?? person.nationalId}</Ltr>
+                    ) : (
+                      '—'
+                    )}
                   </Td>
                 </tr>
               ))}

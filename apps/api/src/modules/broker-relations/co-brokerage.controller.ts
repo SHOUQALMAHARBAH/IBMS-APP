@@ -20,7 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { attachmentDisposition } from '../../common/content-disposition.util';
 import { BrokerRelationsService } from './broker-relations.service';
 import {
-  ByCustomerOptionalQuery,
+  CoBrokerageListQuery,
   CompleteCoBrokerageDto,
   RecordCoBrokerageDto,
 } from './dto/broker-relations.dto';
@@ -35,7 +35,7 @@ export class CoBrokerageController {
   @RequirePermissions('co-brokerage.read', 'co-brokerage.manage')
   @Get()
   list(
-    @Query() query: ByCustomerOptionalQuery,
+    @Query() query: CoBrokerageListQuery,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.relations.listCoBrokerage(query, user);

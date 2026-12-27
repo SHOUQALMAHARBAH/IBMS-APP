@@ -1,3 +1,4 @@
+import { expectAbsentWithin } from "./support/anchored";
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { anchoredAttributes } from "./support/anchored";
@@ -51,7 +52,12 @@ function rail(page: Page) {
   return page.getByRole("navigation", { name: /^(Primary|التنقّل الرئيسي)$/ });
 }
 
-async function mockAuth(page: Page, roles: string[], permissions?: string[]) {
+async function mockAuth(
+  page: Page,
+  roles: string[],
+  permissions?: string[],
+  organizationType?: string,
+) {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
@@ -79,6 +85,7 @@ async function mockAuth(page: Page, roles: string[], permissions?: string[]) {
         // DECISION 157 — see home.spec.ts. Without it the launcher cannot render at all.
         roleNames: roles.map((r) => ({ ar: `عربي ${r}`, en: `Name of ${r}` })),
         permissions: permissions ?? permissionsForRoles(roles),
+        ...(organizationType ? { organizationType } : {}),
       },
     }),
   );
@@ -169,11 +176,34 @@ test("says so plainly when a role grants nothing at all", async ({ page }) => {
   // there is work to be up to date with. ⟶ `homeNoDestinations` is kept and stays reachable for
   // exactly this case; the page asks the destination catalogue, which is the only thing that can
   // answer it (all four api layers can be empty for a reader with read-only screens).
-  await mockAuth(page, ["CUSTOM_EMPTY_ROLE"], []);
+  //
+  // ⚠️ MODULE 15 MOVED WHO THIS IS TRUE OF. Reporting a suspicion is every employee's duty in a
+  // brokerage office (AML instructions art. 16/أ), so «بلاغات الاشتباه» is in that office's menu
+  // with NO permission code — and a role that grants nothing there has exactly one screen. An
+  // insurance company's empty role has one too («سجلّ الشركة», since module 0-ب) — which this
+  // test's second draft did not know, and CI said so. The state stays real for the platform
+  // operator's side, which is asserted here; the brokerage side is the test below.
+  await mockAuth(page, ["CUSTOM_EMPTY_ROLE"], [], "PROVIDER");
   await page.goto("/");
 
   await expect(page.locator("[data-home-no-destinations]")).toContainText(
     "No screen is available",
+  );
+});
+
+test("a brokerage role that grants nothing still has the one screen every employee has", async ({
+  page,
+}) => {
+  await mockAuth(page, ["CUSTOM_EMPTY_ROLE"], [], "BROKERAGE_OFFICE");
+  await page.goto("/");
+
+  // Anchored on the page having rendered, then the absence.
+  await expect(page.locator("main")).toBeVisible();
+  await expect(
+    page.locator('a[href="/suspicion-reports"]').first(),
+  ).toBeAttached();
+  await expectAbsentWithin(page.locator("main"), (main) =>
+    main.locator("[data-home-no-destinations]"),
   );
 });
 

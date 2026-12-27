@@ -40,7 +40,7 @@ describe('owner decision 167/6 — the clearance pair is registered', () => {
     expect(pair!.checkerField).toBe('reviewedByUserId');
   });
 
-  it('BOTH halves take `sanctions-pep.screen`, which is the measured answer and not an oversight', () => {
+  it('BOTH halves take `sanctions.screen`, which is the measured answer and not an oversight', () => {
     // ⛔ There is no second sanctions code in the catalogue to split this with, and minting one
     // would land it with NO ROLES (decision 131) — leaving nobody in any office able to clear a
     // match. So the second person is a second HOLDER of this code. Pinned in the NOT-SPLIT
@@ -48,8 +48,8 @@ describe('owner decision 167/6 — the clearance pair is registered', () => {
     const pair = MAKER_CHECKER_REGISTRY.find(
       (p) => p.dbCheckConstraint === SCREENING_CLEARANCE_CONSTRAINT,
     )!;
-    expect(pair.makerPermission).toBe('sanctions-pep.screen');
-    expect(pair.checkerPermission).toBe('sanctions-pep.screen');
+    expect(pair.makerPermission).toBe('sanctions.screen');
+    expect(pair.checkerPermission).toBe('sanctions.screen');
   });
 
   it('the registry now holds eighteen pairs, and seventeen of them are NOT this one', () => {

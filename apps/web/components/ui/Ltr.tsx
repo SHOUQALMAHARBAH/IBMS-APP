@@ -36,3 +36,25 @@ export function Ltr({
     </bdi>
   );
 }
+
+/**
+ * The same, for a value that may be ABSENT: the value reads left to right, and the sentence that
+ * stands in for a missing one is drawn as the Arabic it is — never inside a left-to-right box,
+ * which would put its full stop on the wrong side.
+ *
+ * The data attributes go on whichever of the two is drawn, so a test that finds the cell by its
+ * hook finds it whether or not the record has the value yet.
+ */
+export function LtrOr({
+  value,
+  fallback,
+  ...dataAttributes
+}: {
+  value: string | null | undefined;
+  fallback: ReactNode;
+} & DataAttributes) {
+  if (value === null || value === undefined || value === '') {
+    return <bdi {...dataAttributes}>{fallback}</bdi>;
+  }
+  return <Ltr {...dataAttributes}>{value}</Ltr>;
+}

@@ -24,8 +24,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "smoke: waiting for ${BASE_URL}/health ..."
-for _ in $(seq 1 30); do
+# HOW LONG IT WAITS, AND WHY IT IS NOT 30 SECONDS ANY MORE. `npm run start` is `nest start`,
+# which COMPILES the whole api before it boots it, so this wait is mostly the compiler's and
+# grows with every module. Measured in CI on 2026-12-27: `main` became healthy at second 27
+# of a budget of 30, and module 15 — eight tables and their services — crossed it with every
+# test green and nothing wrong with the service. The loop still ends the moment the service
+# answers, so a healthy run costs no more than before; a service that never boots still
+# fails, with its log printed.
+SMOKE_WAIT_SECONDS="${SMOKE_WAIT_SECONDS:-120}"
+
+echo "smoke: waiting for ${BASE_URL}/health (up to ${SMOKE_WAIT_SECONDS}s) ..."
+for _ in $(seq 1 "${SMOKE_WAIT_SECONDS}"); do
   if curl -sf "${BASE_URL}/health" >/dev/null 2>&1; then
     break
   fi

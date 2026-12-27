@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../components/ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -191,7 +192,11 @@ export default function InsuranceApplicationsPage() {
                         id: row.id,
                         name: row.customer?.legalName ?? t('commonEmptyField'),
                         cells: [
-                          row.coverNoteNumber ?? t('commonEmptyField'),
+                          <LtrOr
+                            key="cover-note"
+                            value={row.coverNoteNumber}
+                            fallback={t('commonEmptyField')}
+                          />,
                           company(row.insurer),
                           formatDateTime(row.startsAt, language),
                           formatDateTime(row.endsAt, language),

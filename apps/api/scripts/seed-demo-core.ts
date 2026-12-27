@@ -31,6 +31,7 @@ import {
   sendDemoClaimToCompany,
 } from './seed-demo-claims';
 import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
+import { seedDemoModule15 } from './seed-demo-module-15';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
@@ -279,6 +280,10 @@ export const DEMO_ORGS = [
 export const EVERY_DEMO_OFFICE = [
   ...DEMO_ORGS,
   { orgId: '00000000-0000-0000-0000-0000000000c1', orgSlug: 'office-c' },
+  // MODULE 15 (left from module 13, item 8) — the fourth, whose licence is suspended. Its slug is
+  // a literal for the same reason office C's is, and being here is what lets `demo:release`
+  // reach its one account.
+  { orgId: '00000000-0000-0000-0000-0000000000d1', orgSlug: 'office-d' },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -2314,6 +2319,8 @@ export const DEMO_LICENCE_NUMBER: Record<string, string> = {
    * like a real CBJ licence». A generated `CBJ-…` is the second kind.
    */
   [ORG_C_SLUG]: 'تجريبي/003',
+  // The owner's own value (module 15's message, «Left from module 13» item 8).
+  'office-d': 'تجريبي/004',
 };
 
 /** Table ك's third row — the scope text, on both demo offices. */
@@ -5279,7 +5286,7 @@ export async function seedOrganization(
    *   uniformly «بانتظار اعرف عميلك», which is the defect message 53 §2 item 2 exists to fix.
    *
    * ⛔ THE REMEDY IS THE ROUTE THE ERROR ITSELF NAMES, as the actor holding
-   * `sanctions-pep.screen` — `COMPLIANCE_OFFICER` alone, measured, and nothing was granted. The
+   * `sanctions.screen` — `COMPLIANCE_OFFICER` alone, measured, and nothing was granted. The
    * sweep is otherwise nightly, so a database minutes old has never had one.
    *
    * ⚠️ IT REACHES THE NETWORK, so on a machine with no route to the OFAC and UN lists it fails —
@@ -5501,6 +5508,13 @@ export async function seedOrganization(
   // chooses among the customers and the policies in force written above. Its own file.
   console.log('- customers moving between brokers, co-brokerage...');
   await seedDemoBrokerRelations(app, orgId, actors, tally);
+
+  // MODULE 15 — the national list, the screening it causes, the answers about public positions
+  // and one risk review. After everything above: it chooses among the approved files. Its own file.
+  console.log(
+    '- know your customer: national list, screening, public positions...',
+  );
+  await seedDemoModule15(app, orgId, actors, tally);
 
   return {
     orgId,

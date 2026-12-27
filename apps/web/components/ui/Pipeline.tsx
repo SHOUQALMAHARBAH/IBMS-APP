@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { Button } from './Button';
+import { Ltr } from './Ltr';
 import { EmptyState, ErrorState } from './EmptyState';
 import { Pagination } from './Pagination';
 import { FilterBar } from './Panels';
@@ -109,6 +110,12 @@ export interface PipelineRow {
   id: string;
   /** What a person recognises the record by. The design system's Table rule for column one. */
   name: string;
+  /**
+   * The name is a NUMBER or a REFERENCE — a policy number, a request number — and reads left to
+   * right in an Arabic row (owner decision 233/3). False while the name is the sentence that
+   * stands in for a missing number.
+   */
+  ltr?: boolean;
   /**
    * Where the name goes. **Absent = this reader cannot open it**, so it renders as plain text
    * rather than as a control that refuses — decision 182 ruling 6.
@@ -529,15 +536,15 @@ export function Pipeline({
                             style={pipelineNameLink}
                             data-pipeline-name={row.id}
                           >
-                            <bdi>{row.name}</bdi>
+                            {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </Button>
                         ) : row.href ? (
                           <a href={row.href} style={pipelineNameLink} data-pipeline-name={row.id}>
-                            <bdi>{row.name}</bdi>
+                            {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </a>
                         ) : (
                           <span style={pipelineNamePlain} data-pipeline-name={row.id}>
-                            <bdi>{row.name}</bdi>
+                            {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </span>
                         )}
                         {/*

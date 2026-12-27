@@ -18,13 +18,15 @@ export const MODULE13 = {
     m13PaperOpenError: 'تعذّر فتح الورقة. حاول مرة أخرى.',
     m13Saved: 'حُفِظ.',
     m13NotRecorded: 'غير مسجَّل',
-    m13ShowMore: 'عرض المزيد (الباقي: {الباقي})',
+    m13SearchByCustomer: 'ابحث باسم العميل',
     m13Customer: 'العميل',
     m13Company: 'شركة التأمين',
     m13Lines: 'فروع التأمين',
     m13Line: 'فرع التأمين',
     m13LinesHint:
-      'اختر فرعاً أو أكثر. لاختيار أكثر من فرع على الحاسوب اضغط Ctrl مع النقر.',
+      'اختر فرعاً أو أكثر: اضغط الفرع ليُختار، واضغطه مرة ثانية ليُترك.',
+    m13LinesSearch: 'ابحث عن فرع',
+    m13LinesRequired: 'اختر فرعاً واحداً على الأقل.',
     m13OpenPaper: 'افتح الورقة',
     m13MovesHeading: 'تنقّل العملاء بين الوسطاء',
     m13MovesIntro:
@@ -126,6 +128,8 @@ export const MODULE13 = {
     m13CoTabComplete: 'مكتملة الشروط',
     m13NewCo: '+ اتفاقية وساطة مشتركة',
     m13CoComplete: 'أكمِل الاتفاقية',
+    m13CoEdit: 'عدّل الاتفاقية',
+    m13CoOpenAgain: 'افتح الاتفاقية من جديد',
     m13CoEmpty: 'لا اتفاقية ينقصها شرط.',
     m13CoEmptyComplete: 'لا اتفاقية مكتملة الشروط بعد.',
     m13CoEmptyNext:
@@ -221,13 +225,15 @@ export const MODULE13 = {
     m13PaperOpenError: 'Could not open the paper. Try again.',
     m13Saved: 'Saved.',
     m13NotRecorded: 'not recorded',
-    m13ShowMore: 'Show more ({الباقي} left)',
+    m13SearchByCustomer: 'Search by customer name',
     m13Customer: 'Customer',
     m13Company: 'Insurance company',
     m13Lines: 'Insurance lines',
     m13Line: 'Insurance line',
     m13LinesHint:
-      'Choose one or more. On a computer, hold Ctrl while clicking to choose several.',
+      'Choose one or more: press a line to choose it, and press it again to leave it out.',
+    m13LinesSearch: 'Find a line',
+    m13LinesRequired: 'Choose at least one line.',
     m13OpenPaper: 'Open the paper',
     m13MovesHeading: 'Customers moving between brokers',
     m13MovesIntro:
@@ -333,6 +339,8 @@ export const MODULE13 = {
     m13CoTabComplete: 'All conditions met',
     m13NewCo: '+ Co-brokerage agreement',
     m13CoComplete: 'Complete the agreement',
+    m13CoEdit: 'Edit the agreement',
+    m13CoOpenAgain: 'Open the agreement again',
     m13CoEmpty: 'No agreement is missing a condition.',
     m13CoEmptyComplete: 'No agreement has all its conditions yet.',
     m13CoEmptyNext:

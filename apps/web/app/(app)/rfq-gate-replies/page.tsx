@@ -77,6 +77,7 @@ export default function GateRepliesPage() {
               : rows.map((row) => ({
                   id: row.rfqInsurerId,
                   name: row.requestNumber,
+                  ltr: true,
                   cells: [
                     row.stateLabelAr,
                     formatDateTime(row.since, language),

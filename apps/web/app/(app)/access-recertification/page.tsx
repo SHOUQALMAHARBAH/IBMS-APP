@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr } from '../../../components/ui/Ltr';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { Button, ErrorState } from '../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
@@ -194,7 +195,7 @@ export default function AccessRecertificationPage() {
                          * `opacity: 0.75` — the one line telling a reviewer WHICH person's access
                          * they are about to confirm or revoke, made the faintest thing in the row.
                          */
-                        meta: item.subjectEmail,
+                        meta: <Ltr>{item.subjectEmail}</Ltr>,
                         cells: [
                           <RecertificationRoles key="roles" item={item} />,
                           item.cycleLabel,

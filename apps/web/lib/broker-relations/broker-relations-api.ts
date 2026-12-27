@@ -117,24 +117,68 @@ export interface SoleBrokerAppointment {
   recordedAt: string;
 }
 
-export interface BrokerMovesOverview {
+export const BROKER_MOVE_TABS = [
+  'arrivals',
+  'held',
+  'departures',
+  'appointments',
+] as const;
+export type BrokerMoveTab = (typeof BROKER_MOVE_TABS)[number];
+
+/** What a list of this module is asked for: the customer's name, and which page (from zero). */
+export interface BrokerListQuery {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+interface BrokerMovesCommon {
   mayManage: boolean;
+  /** For ONE customer: this office's policies in force … */
   ownPoliciesInForce: ServedPolicy[];
+  /** … beside the ones he holds through another broker. Empty when no customer is named. */
+  heldElsewhere: HeldPolicy[];
   renewalLeadDays: number;
   choices: BrokerChoices | null;
-  arrivals: BrokerArrival[];
-  heldPolicies: HeldPolicy[];
-  departures: CustomerDeparture[];
-  appointments: SoleBrokerAppointment[];
+  /** How many rows each of the four lists holds on this search — counted by the server. */
+  counts: Record<BrokerMoveTab, number>;
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** ONE page of ONE of the four lists. The server pages; the browser never holds a whole list. */
+export type BrokerMovesPage = BrokerMovesCommon &
+  (
+    | { tab: 'arrivals'; items: BrokerArrival[] }
+    | { tab: 'held'; items: HeldPolicy[] }
+    | { tab: 'departures'; items: CustomerDeparture[] }
+    | { tab: 'appointments'; items: SoleBrokerAppointment[] }
+  );
+
+function queryText(
+  fields: Record<string, string | number | undefined>,
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === '') continue;
+    params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text === '' ? '' : `?${text}`;
 }
 
 export function getBrokerMoves(
-  customerId?: string,
-): Promise<BrokerMovesOverview> {
-  return apiGet<BrokerMovesOverview>(
-    customerId
-      ? `/broker-moves?customerId=${encodeURIComponent(customerId)}`
-      : '/broker-moves',
+  query: BrokerListQuery & { tab: BrokerMoveTab; customerId?: string },
+): Promise<BrokerMovesPage> {
+  return apiGet<BrokerMovesPage>(
+    `/broker-moves${queryText({
+      customerId: query.customerId,
+      tab: query.tab,
+      search: query.search,
+      page: query.page,
+      pageSize: query.pageSize,
+    })}`,
   );
 }
 
@@ -294,17 +338,31 @@ export interface CoBrokerageAgreement {
   updatedAt: string;
 }
 
+export type CoBrokerageTab = 'incomplete' | 'complete';
+
 export interface CoBrokerageList {
   mayManage: boolean;
   choices: BrokerChoices | null;
-  agreements: CoBrokerageAgreement[];
+  tab: CoBrokerageTab | null;
+  /** Both states, counted by the server on the same search. */
+  counts: Record<CoBrokerageTab, number>;
+  items: CoBrokerageAgreement[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
-export function listCoBrokerage(customerId?: string): Promise<CoBrokerageList> {
+export function listCoBrokerage(
+  query: BrokerListQuery & { tab?: CoBrokerageTab; customerId?: string } = {},
+): Promise<CoBrokerageList> {
   return apiGet<CoBrokerageList>(
-    customerId
-      ? `/co-brokerage-agreements?customerId=${encodeURIComponent(customerId)}`
-      : '/co-brokerage-agreements',
+    `/co-brokerage-agreements${queryText({
+      customerId: query.customerId,
+      tab: query.tab,
+      search: query.search,
+      page: query.page,
+      pageSize: query.pageSize,
+    })}`,
   );
 }
 
@@ -376,17 +434,26 @@ export async function recordCoBrokerage(
   );
 }
 
+/**
+ * `openedUpdatedAt` is the agreement's `updatedAt` AS THE EDITOR OPENED IT. The api writes only
+ * while the record still carries it; a record somebody else saved in between is refused
+ * `CO_BROKERAGE_CHANGED_SINCE_OPENED` and nothing is overwritten.
+ */
 export async function completeCoBrokerage(
   agreementId: string,
+  openedUpdatedAt: string,
   input: CoBrokerageConditionsInput,
   papers: CoBrokeragePapers,
 ): Promise<CoBrokerageAgreement> {
   const ids = await uploadCoBrokeragePapers(papers);
   return apiPatch<CoBrokerageAgreement>(
     `/co-brokerage-agreements/${encodeURIComponent(agreementId)}`,
-    withoutEmpty({ ...input, ...ids }),
+    { ...withoutEmpty({ ...input, ...ids }), expectedUpdatedAt: openedUpdatedAt },
   );
 }
+
+/** The code the api answers a save with when the agreement changed after it was opened. */
+export const CO_BROKERAGE_CHANGED = 'CO_BROKERAGE_CHANGED_SINCE_OPENED';
 
 export function downloadCoBrokeragePaper(documentId: string): Promise<Blob> {
   return apiFetchBlob(
@@ -438,11 +505,28 @@ export interface LicenseWindDown {
   since: string | null;
   decisionRef: string | null;
   maxMonths: number | null;
-  contracts: WindDownContract[];
+  tab: WindDownTab | null;
+  /** Both states, counted by the server over the whole list on the same search. */
+  counts: Record<WindDownTab, number>;
+  items: WindDownContract[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
-export function getLicenseWindDown(): Promise<LicenseWindDown> {
-  return apiGet<LicenseWindDown>('/license-wind-down');
+export type WindDownTab = 'open' | 'arranged';
+
+export function getLicenseWindDown(
+  query: BrokerListQuery & { tab?: WindDownTab } = {},
+): Promise<LicenseWindDown> {
+  return apiGet<LicenseWindDown>(
+    `/license-wind-down${queryText({
+      tab: query.tab,
+      search: query.search,
+      page: query.page,
+      pageSize: query.pageSize,
+    })}`,
+  );
 }
 
 export function recordWindDownArrangement(

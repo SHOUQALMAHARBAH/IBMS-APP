@@ -167,7 +167,14 @@ export class AuditTrailService {
     actorUserId: string,
   ): Promise<DocumentHistoryView> {
     const chain = await this.repo.findDocumentVersionChain(documentId);
-    if (!chain) {
+    /*
+     * 🔴 MODULE 15 ITEM 14 (AML Instructions 2/2016 art. 16/ج — no tipping off). The filled copy of
+     * the Unit's form is a paper of a notice to the Unit: its name, its uploader and its dates are
+     * each a fact about that notice, and this view is read by an auditor and by compliance — not
+     * by the notification officer alone. So it answers exactly as it does for a document that
+     * does not exist, and writes no READ row naming it.
+     */
+    if (!chain || chain.some((v) => v.category === 'SUSPICION_UNIT_FORM')) {
       throw new NotFoundException(`Document ${documentId} not found.`);
     }
 

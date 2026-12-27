@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../components/ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { lineDisplayName } from '../../../lib/i18n/names';
@@ -157,7 +158,11 @@ export default function RenewalCasesPage() {
                   id: r.id,
                   name: r.customerLegalName,
                   cells: [
-                    r.policyNumber ?? t('commonEmptyField'),
+                    <LtrOr
+                      key="policy"
+                      value={r.policyNumber}
+                      fallback={t('commonEmptyField')}
+                    />,
                     /* 🔴 THE SERVICE SENDS THE ARABIC NOW — walk finding ن٦, closed on the live
                        run's own reading of this screen («Motor Fleet», «Public Liability»,
                        «Group Life»). The comment that stood here said wording it needed the

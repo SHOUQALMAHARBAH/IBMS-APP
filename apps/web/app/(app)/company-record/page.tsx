@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../components/ui/Ltr';
 import { Ltr, ErrorState, Table, Td, Th, Tr } from '../../../components/ui';
 import { organisationInitials } from '../../../lib/i18n/initials';
 import { RecordPage } from '../../../components/templates';
@@ -232,8 +233,12 @@ export default function CompanyRecordPage() {
           { label: t('companyCode'), value: record.identity.code ?? t('companyNotRecorded') },
           {
             label: t('companyInsurerLicenseNumber'),
-            value:
-              record.identity.insurerLicenseNumber ?? t('companyNotRecorded'),
+            value: (
+              <LtrOr
+                value={record.identity.insurerLicenseNumber}
+                fallback={t('companyNotRecorded')}
+              />
+            ),
           },
           {
             label: t('companyLicenseExpiresAt'),
@@ -273,7 +278,7 @@ export default function CompanyRecordPage() {
               'companyCommercialRegistrationNo',
               record.identity.commercialRegistrationNo,
             )}
-            {field('companyTaxNumber', record.identity.taxNumber)}
+            {field('companyTaxNumber', record.identity.taxNumber, true)}
             {field(
               'companyInsurerLicenseNumber',
               record.identity.insurerLicenseNumber,

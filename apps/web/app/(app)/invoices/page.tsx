@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr, LtrOr } from '../../../components/ui/Ltr';
 import {
   ErrorState,
   Field,
@@ -340,9 +341,12 @@ export default function InvoicesPage() {
                   cells: [
                     /* ⛔ AN ABSENCE, NEVER THE UUID. A policy has no number until the insurer
                        issues one, and an invoice may carry no policy at all. */
-                    <bdi data-invoice-policy={invoice.id} key="policy">
-                      {invoice.policyNumber ?? t('commonEmptyField')}
-                    </bdi>,
+                    <LtrOr
+                      data-invoice-policy={invoice.id}
+                      key="policy"
+                      value={invoice.policyNumber}
+                      fallback={t('commonEmptyField')}
+                    />,
                     <bdi data-invoice-insurer={invoice.id} key="insurer">
                       {invoice.insurerName === null
                         ? t('commonEmptyField')
@@ -499,13 +503,13 @@ export default function InvoicesPage() {
                     {
                       term: t('poldPolicyNumber'),
                       value: (
-                        <bdi
+                        <Ltr
                           data-receipt-policy-number={
                             collectingInvoice.policyNumber
                           }
                         >
                           {collectingInvoice.policyNumber}
-                        </bdi>
+                        </Ltr>
                       ),
                     },
                   ]

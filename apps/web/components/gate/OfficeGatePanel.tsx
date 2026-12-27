@@ -1,5 +1,6 @@
 'use client';
 
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -346,7 +347,7 @@ export function OfficeGatePanel({
                       {' — '}
                       {t('m19OfQuotationLine', {
                         الإصدار: q.versionNumber,
-                        الرقم: q.quotationNumber,
+                        الرقم: ltrIsolate(q.quotationNumber),
                         الإجمالي: q.total,
                         العملة: q.currency,
                         التاريخ: formatDate(q.validUntil, language),

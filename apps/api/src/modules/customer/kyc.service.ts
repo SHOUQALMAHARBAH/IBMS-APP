@@ -269,7 +269,11 @@ export class KycService {
       );
     }
 
-    const { isEdd } = await this.screening.run(id, actorUserId);
+    const { isEdd } = await this.screening.run(
+      id,
+      actorUserId,
+      'FILE_SUBMITTED',
+    );
 
     await this.workflow.transition({
       entityType: 'KYCRecord',
@@ -363,7 +367,7 @@ export class KycService {
         ),
       );
     }
-    return this.screening.run(id, actorUserId);
+    return this.screening.run(id, actorUserId, 'PERSON_ASKED');
   }
 
   /** Compliance-only (kyc.approve — covers both approve and reject).

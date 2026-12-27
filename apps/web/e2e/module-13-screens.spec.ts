@@ -10,7 +10,12 @@ import { permissionsForRoles } from './fixtures/role-permissions';
 import { expectAbsentWithin } from './support/anchored';
 import type {
   BrokerArrival,
-  BrokerMovesOverview,
+  BrokerMovesPage,
+  BrokerMoveTab,
+  CustomerDeparture,
+  HeldPolicy,
+  ServedPolicy,
+  SoleBrokerAppointment,
   CoBrokerageAgreement,
   CoBrokerageList,
   LicenseWindDown,
@@ -160,9 +165,25 @@ function arrival(n: number, name = `عميل تجريبي ${n}`): BrokerArrival 
   };
 }
 
-function overview(
-  part: Partial<BrokerMovesOverview> = {},
-): BrokerMovesOverview {
+/*
+ * THE FIXTURE IS A SMALL SERVER (module 13 leftover 4). The three lists are searched and paged
+ * by the api, so a fixture that answered one body whatever was asked would prove nothing about
+ * the tab, the search or the page the screen ASKS for. Each made-up book below is answered the
+ * way the api answers: the tab named in the address, the customer's name searched, one page
+ * counted from zero, and the counts of every tab on the same search.
+ */
+interface MovesBook {
+  mayManage: boolean;
+  ownPoliciesInForce: ServedPolicy[];
+  renewalLeadDays: number;
+  choices: BrokerMovesPage['choices'];
+  arrivals: BrokerArrival[];
+  heldPolicies: HeldPolicy[];
+  departures: CustomerDeparture[];
+  appointments: SoleBrokerAppointment[];
+}
+
+function overview(part: Partial<MovesBook> = {}): MovesBook {
   return {
     mayManage: true,
     ownPoliciesInForce: [],
@@ -173,6 +194,117 @@ function overview(
     departures: [],
     appointments: [],
     ...part,
+  };
+}
+
+interface Asked {
+  tab: string | null;
+  search: string;
+  page: number;
+  pageSize: number;
+  customerId: string | null;
+}
+function asked(url: string): Asked {
+  const q = new URL(url).searchParams;
+  return {
+    tab: q.get('tab'),
+    search: q.get('search') ?? '',
+    page: Number(q.get('page') ?? 0),
+    pageSize: Number(q.get('pageSize') ?? 50),
+    customerId: q.get('customerId'),
+  };
+}
+function named<Row extends { customer: { name: string } }>(
+  rows: Row[],
+  search: string,
+): Row[] {
+  const word = search.toLowerCase();
+  return word === ''
+    ? rows
+    : rows.filter((row) => row.customer.name.toLowerCase().includes(word));
+}
+function onePage<Row>(rows: Row[], q: Asked) {
+  return {
+    items: rows.slice(q.page * q.pageSize, (q.page + 1) * q.pageSize),
+    total: rows.length,
+    page: q.page,
+    pageSize: q.pageSize,
+  };
+}
+
+function movesPage(book: MovesBook, url: string): BrokerMovesPage {
+  const q = asked(url);
+  const lists = {
+    arrivals: named(book.arrivals, q.search),
+    held: named(book.heldPolicies, q.search),
+    departures: named(book.departures, q.search),
+    appointments: named(book.appointments, q.search),
+  };
+  const tab = (q.tab ?? 'arrivals') as BrokerMoveTab;
+  return {
+    mayManage: book.mayManage,
+    ownPoliciesInForce: book.ownPoliciesInForce,
+    heldElsewhere: q.customerId ? book.heldPolicies : [],
+    renewalLeadDays: book.renewalLeadDays,
+    choices: book.choices,
+    tab,
+    counts: {
+      arrivals: lists.arrivals.length,
+      held: lists.held.length,
+      departures: lists.departures.length,
+      appointments: lists.appointments.length,
+    },
+    ...onePage(lists[tab] as never[], q),
+  } as BrokerMovesPage;
+}
+
+function coPage(
+  rows: CoBrokerageAgreement[],
+  url: string,
+  part: Partial<Pick<CoBrokerageList, 'mayManage' | 'choices'>> = {},
+): CoBrokerageList {
+  const q = asked(url);
+  const found = named(rows, q.search);
+  const complete = found.filter((r) => r.conditionsMet === 4);
+  const incomplete = found.filter((r) => r.conditionsMet < 4);
+  const tab = q.tab === 'complete' || q.tab === 'incomplete' ? q.tab : null;
+  return {
+    mayManage: true,
+    choices: { lines: LINES, insurers: [INSURER] },
+    ...part,
+    tab,
+    counts: { incomplete: incomplete.length, complete: complete.length },
+    ...onePage(
+      tab === 'complete' ? complete : tab === 'incomplete' ? incomplete : found,
+      q,
+    ),
+  };
+}
+
+/** A made-up wind-down list as the test holds it: every contract, before any tab or page. */
+type WindDownBook = Pick<
+  LicenseWindDown,
+  'mayManage' | 'stoppedAs' | 'since' | 'decisionRef' | 'maxMonths'
+> & { contracts: WindDownContract[] };
+
+const stillOpen = (c: WindDownContract) =>
+  c.missing.arrangement || c.missing.customerConsent || c.missing.insurerTold;
+
+function wdPage(book: WindDownBook, url: string): LicenseWindDown {
+  const q = asked(url);
+  const { contracts, ...standing } = book;
+  const found = named(contracts, q.search);
+  const open = found.filter(stillOpen);
+  const arranged = found.filter((c) => !stillOpen(c));
+  const tab = q.tab === 'open' || q.tab === 'arranged' ? q.tab : null;
+  return {
+    ...standing,
+    tab,
+    counts: { open: open.length, arranged: arranged.length },
+    ...onePage(
+      tab === 'open' ? open : tab === 'arranged' ? arranged : found,
+      q,
+    ),
   };
 }
 
@@ -211,11 +343,43 @@ function agreement(
       },
     },
     conditionsMet: 1,
+    updatedAt: '2026-12-02T08:00:00.000Z',
     duties: null,
     ourSharePercent: '60',
     otherSharePercent: '40',
     recordedByName: 'لينا حداد',
     recordedAt: '2026-12-02T08:00:00.000Z',
+  } as CoBrokerageAgreement;
+}
+
+/** The same agreement with every condition's evidence on record: four of four. */
+function wholeAgreement(n: number): CoBrokerageAgreement {
+  const base = agreement(n);
+  const paper = (name: string) => ({
+    documentId: `doc-${n}-${name}`,
+    fileName: `${name}.pdf`,
+  });
+  return {
+    ...base,
+    conditions: {
+      otherBrokerLicensed: base.conditions.otherBrokerLicensed,
+      customerConsent: {
+        met: true,
+        paper: paper('موافقة العميل'),
+        missingReason: null,
+      },
+      insurerConsent: {
+        met: true,
+        paper: paper('موافقة الشركة'),
+        missingReason: null,
+      },
+      signedAgreement: {
+        met: true,
+        paper: paper('الاتفاقية'),
+        missingReason: null,
+      },
+    },
+    conditionsMet: 4,
   } as CoBrokerageAgreement;
 }
 
@@ -239,7 +403,7 @@ function contract(
   };
 }
 
-function windDown(part: Partial<LicenseWindDown> = {}): LicenseWindDown {
+function windDown(part: Partial<WindDownBook> = {}): WindDownBook {
   return {
     mayManage: true,
     stoppedAs: 'SUSPENDED',
@@ -270,7 +434,10 @@ for (const width of WIDTHS) {
       const held = heldRoute((route) =>
         route.fulfill({
           status: 200,
-          json: overview({ arrivals: [arrival(1)] }),
+          json: movesPage(
+            overview({ arrivals: [arrival(1)] }),
+            route.request().url(),
+          ),
         }),
       );
       await page.route(MOVES, held.handler);
@@ -299,7 +466,10 @@ for (const width of WIDTHS) {
     }) => {
       await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
       await page.route(MOVES, (route) =>
-        route.fulfill({ status: 200, json: overview() }),
+        route.fulfill({
+          status: 200,
+          json: movesPage(overview(), route.request().url()),
+        }),
       );
       await page.goto('/broker-moves');
       const empty = page.getByTestId('broker-moves-empty');
@@ -375,7 +545,10 @@ for (const width of WIDTHS) {
       await page.route(MOVES, (route) =>
         route.fulfill({
           status: 200,
-          json: overview({ arrivals: [arrival(1, LONG_NAME)] }),
+          json: movesPage(
+            overview({ arrivals: [arrival(1, LONG_NAME)] }),
+            route.request().url(),
+          ),
         }),
       );
       await page.goto('/broker-moves');
@@ -385,27 +558,97 @@ for (const width of WIDTHS) {
       await expectNoSidewaysScroll(page, 'broker moves, long name');
     });
 
-    test('broker moves — two hundred rows are drawn twenty-five at a time, and the rest is one press away', async ({
+    test('broker moves — two hundred rows are SERVED twenty-five at a time: the pager asks the server for the next page and the search asks it by the customer’s name', async ({
       page,
     }) => {
       await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
       const rows = Array.from({ length: 200 }, (_, i) => arrival(i + 1));
-      await page.route(MOVES, (route) =>
-        route.fulfill({ status: 200, json: overview({ arrivals: rows }) }),
-      );
+      const requests: Asked[] = [];
+      let largestAnswer = 0;
+      await page.route(MOVES, (route) => {
+        const url = route.request().url();
+        requests.push(asked(url));
+        const body = movesPage(overview({ arrivals: rows }), url);
+        largestAnswer = Math.max(largestAnswer, body.items.length);
+        return route.fulfill({ status: 200, json: body });
+      });
       await page.goto('/broker-moves');
+      const list = page.getByTestId('broker-arrivals');
       await expect(page.locator('[data-arrival="arr-25"]')).toBeVisible();
-      await expectAbsentWithin(page.getByTestId('broker-arrivals'), (l) =>
+      await expectAbsentWithin(list, (l) =>
         l.locator('[data-arrival="arr-26"]'),
       );
-      // The tab says how many there are in all.
+      // The tab says how many there are in all — the server's count, not the page's length.
       await expect(
         page.locator('[role="tab"][data-tab="arrivals"]'),
       ).toHaveAttribute('data-tab-count', '200');
-      const more = page.getByTestId('broker-moves-more');
-      await expect(more).toHaveText(ar('m13ShowMore', { الباقي: 175 }));
-      await more.click();
-      await expect(page.locator('[data-arrival="arr-50"]')).toBeVisible();
+      const pager = page
+        .getByTestId('broker-moves-body')
+        .getByRole('navigation', { name: ar('pagingAria') });
+      await expect(pager).toContainText(
+        ar('pagingRange', { from: 1, to: 25, total: 200 }),
+      );
+      // The old «show more» is gone: it drew what the browser already held.
+      await expectAbsentWithin(page.locator('main'), (m) =>
+        m.getByTestId('broker-moves-more'),
+      );
+
+      await pager.getByRole('button', { name: ar('pagingNext') }).click();
+      await expect(page.locator('[data-arrival="arr-26"]')).toBeVisible();
+      await expectAbsentWithin(list, (l) =>
+        l.locator('[data-arrival="arr-25"]'),
+      );
+      await expect(pager).toContainText(
+        ar('pagingRange', { from: 26, to: 50, total: 200 }),
+      );
+      expect(requests.at(-1)).toMatchObject({
+        tab: 'arrivals',
+        page: 1,
+        pageSize: 25,
+        search: '',
+      });
+
+      // The search is SUBMITTED and answered by the server, from its first page.
+      await page.getByTestId('broker-moves-search-box').fill('تجريبي 19');
+      await page.getByTestId('broker-moves-search-submit').click();
+      // «عميل تجريبي 19» and «عميل تجريبي 190» … «199»: eleven rows, one page.
+      await expect(
+        page.locator('[role="tab"][data-tab="arrivals"]'),
+      ).toHaveAttribute('data-tab-count', '11');
+      await expect(page.locator('[data-arrival="arr-190"]')).toBeVisible();
+      await expectAbsentWithin(list, (l) =>
+        l.locator('[data-arrival="arr-26"]'),
+      );
+      expect(requests.at(-1)).toMatchObject({
+        tab: 'arrivals',
+        page: 0,
+        search: 'تجريبي 19',
+      });
+
+      // A word nobody is called says so — it is not «nothing recorded yet».
+      await page
+        .getByTestId('broker-moves-search-box')
+        .fill('لا أحد بهذا الاسم');
+      await page.getByTestId('broker-moves-search-submit').click();
+      await expect(page.getByTestId('broker-moves-no-match')).toHaveText(
+        ar('commonNoMatches'),
+      );
+      await expectAbsentWithin(page.locator('main'), (m) =>
+        m.getByTestId('broker-moves-empty'),
+      );
+
+      // Another tab is another request, from its first page, on the same search.
+      await page.getByTestId('broker-moves-search-box').fill('');
+      await page.getByTestId('broker-moves-search-submit').click();
+      await expect(page.locator('[data-arrival="arr-1"]')).toBeVisible();
+      await page.locator('[role="tab"][data-tab="held"]').click();
+      await expect(page.getByTestId('broker-moves-empty')).toBeVisible();
+      expect(requests.at(-1)).toMatchObject({ tab: 'held', page: 0 });
+
+      expect(
+        largestAnswer,
+        'the browser was sent more than one page of rows',
+      ).toBeLessThanOrEqual(25);
       await expectNoSidewaysScroll(page, 'broker moves, 200 rows');
     });
 
@@ -416,7 +659,10 @@ for (const width of WIDTHS) {
       await page.route(MOVES, (route) =>
         route.fulfill({
           status: 200,
-          json: overview({ arrivals: [arrival(1)] }),
+          json: movesPage(
+            overview({ arrivals: [arrival(1)] }),
+            route.request().url(),
+          ),
         }),
       );
       await page.goto('/broker-moves');
@@ -462,7 +708,10 @@ for (const width of WIDTHS) {
         }
         return route.fulfill({
           status: 200,
-          json: overview({ arrivals: [arrival(1)] }),
+          json: movesPage(
+            overview({ arrivals: [arrival(1)] }),
+            route.request().url(),
+          ),
         });
       });
       await page.goto('/broker-moves');
@@ -476,19 +725,179 @@ for (const width of WIDTHS) {
       await expect(panel).toBeVisible();
     });
 
+    // ── what was left from module 13 ──────────────────────────────────────────────────────
+
+    test('leftover 2 — the lines are a list of check boxes: no multiple select on any form, two lines are ticked by pressing each, and saving with none says so under the list', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      await page.route(MOVES, (route) =>
+        route.fulfill({
+          status: 200,
+          json: movesPage(overview(), route.request().url()),
+        }),
+      );
+      await page.goto('/broker-moves');
+      const panel = page.getByTestId('broker-moves-panel');
+      for (const [tab, lines] of [
+        ['arrivals', 'arrival-lines'],
+        ['departures', 'departure-lines'],
+        ['appointments', 'appointment-lines'],
+      ] as const) {
+        await page.locator(`[role="tab"][data-tab="${tab}"]`).click();
+        await expect(page.getByTestId('broker-moves-empty')).toBeVisible();
+        await page.getByTestId('broker-moves-new').click();
+        await expect(panel).toBeVisible();
+        const list = panel.getByTestId(lines);
+        await expect(list).toBeVisible();
+        // ⛔ Nothing that asks for Ctrl: no multiple select, and the hint does not name the key.
+        await expectAbsentWithin(panel, (p) => p.locator('select[multiple]'));
+        await expect(panel).not.toContainText('Ctrl');
+        await expect(panel).toContainText(ar('m13LinesHint'));
+
+        const motor = list.locator('[data-pick-option="line-1"]');
+        const medical = list.locator('[data-pick-option="line-2"]');
+        await expect(motor).toHaveAttribute('role', 'checkbox');
+        await expect(motor).toHaveAttribute('aria-checked', 'false');
+
+        // Saving with no line chosen: the sentence is under the list, and the list is marked.
+        const field = panel.locator(`[data-lines-field="${lines}"]`);
+        await panel.locator('button[type="submit"]').click();
+        await expect(field.locator('[role="alert"]')).toHaveText(
+          ar('m13LinesRequired'),
+        );
+        await expect(list.locator('[role="group"]')).toHaveAttribute(
+          'aria-invalid',
+          'true',
+        );
+
+        // One press each — no key held.
+        await motor.click();
+        await medical.click();
+        await expect(motor).toHaveAttribute('aria-checked', 'true');
+        await expect(medical).toHaveAttribute('aria-checked', 'true');
+        await expect(list.locator('[data-pick-summary]')).toHaveText(
+          ar('roleMatrixSelectedCount', { count: 2, total: 2 }),
+        );
+        await expectAbsentWithin(field, (f) => f.locator('[role="alert"]'));
+        // A second press leaves a line out again.
+        await medical.click();
+        await expect(medical).toHaveAttribute('aria-checked', 'false');
+        await expect(motor).toHaveAttribute('aria-checked', 'true');
+        await expectNoSidewaysScroll(page, `lines list on ${tab}`);
+        await panel.locator('[data-side-panel-close]').click();
+        await expect(panel).toBeHidden();
+      }
+    });
+
+    test('leftover 5 — the customer box: a star, the same width as the box under it, its hint whole on its own line; the panel is headed without «+»; and a notice does not touch what is under it', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      await page.route(MOVES, (route) =>
+        route.fulfill({
+          status: 200,
+          json: movesPage(
+            overview({ arrivals: [arrival(1)] }),
+            route.request().url(),
+          ),
+        }),
+      );
+      await page.goto('/broker-moves');
+      const create = page.getByTestId('broker-moves-new');
+      await expect(create).toHaveText(ar('m13NewArrival'));
+      await create.click();
+      const panel = page.getByTestId('broker-moves-panel');
+      await expect(panel).toBeVisible();
+
+      // The button keeps its «+»; the panel it opens is headed by the same words without it.
+      const heading = panel.getByRole('heading', { level: 2 });
+      await expect(heading).toHaveText(
+        ar('m13NewArrival').replace(/^\+\s*/u, ''),
+      );
+      await expect(heading).not.toContainText('+');
+
+      const picker = panel.locator('[data-entity-search="customer"]');
+      // Needed, and marked as every other needed box is.
+      // The star is BESIDE the label: the box's name stays the word alone.
+      await expect(picker.locator('label')).toHaveText(ar('m13Customer'));
+      await expect(picker.locator('[data-required-mark]')).toHaveText('*');
+
+      // The hint is a line of its own that wraps: nothing of it is cut, and it is inside the panel.
+      const hint = picker.locator('[data-entity-search-hint="customer"]');
+      await expect(hint).toHaveText(ar('entitySearchCustomerPlaceholder'));
+      const cut = await hint.evaluate((el) => ({
+        scroll: el.scrollWidth,
+        client: el.clientWidth,
+      }));
+      expect(cut.scroll, 'the hint is cut on its line').toBeLessThanOrEqual(
+        cut.client,
+      );
+      const box = picker.locator('[data-entity-search-term="customer"]');
+      // The placeholder is the short word now, not the sentence a phone cut in the middle.
+      await expect(box).toHaveAttribute(
+        'placeholder',
+        ar('customerPickerSearchLabel'),
+      );
+      await expect(box).toHaveAttribute(
+        'aria-describedby',
+        (await hint.getAttribute('id')) ?? 'the hint has no id',
+      );
+
+      // As wide as the box under it. ⚠️ MEASURED ONLY ONCE THE PANEL HAS STOPPED: it slides in,
+      // and three boxes read at three moments of the slide differ by the distance it moved —
+      // which is what this assertion first reported as a hint 31px wider than its box.
+      await expect
+        .poll(async () => {
+          const a = (await box.boundingBox())?.x;
+          await page.waitForTimeout(120);
+          const b = (await box.boundingBox())?.x;
+          return a !== undefined && a === b;
+        })
+        .toBe(true);
+      const customerBox = await box.boundingBox();
+      const insurerBox = await panel
+        .getByTestId('arrival-insurer')
+        .boundingBox();
+      const hintBox = await hint.boundingBox();
+      expect(customerBox && insurerBox && hintBox).not.toBeNull();
+      expect(
+        Math.abs(customerBox!.width - insurerBox!.width),
+        `the customer box is ${customerBox!.width}px and the company box ${insurerBox!.width}px`,
+      ).toBeLessThanOrEqual(2);
+      expect(hintBox!.x).toBeGreaterThanOrEqual(customerBox!.x - 1);
+      expect(hintBox!.x + hintBox!.width).toBeLessThanOrEqual(
+        customerBox!.x + customerBox!.width + 1,
+      );
+      await expectNoSidewaysScroll(page, 'the arrival form');
+      await panel.locator('[data-side-panel-close]').click();
+
+      // One customer's view: the notice, then the list — with room between them.
+      await page.goto('/broker-moves?customerId=cust-1');
+      const notice = page.getByTestId('broker-moves-one-customer');
+      const card = page.locator('[data-arrival="arr-1"]');
+      await expect(notice).toBeVisible();
+      await expect(card).toBeVisible();
+      const noticeBox = await notice.boundingBox();
+      const cardBox = await card.boundingBox();
+      expect(noticeBox && cardBox).not.toBeNull();
+      expect(
+        cardBox!.y - (noticeBox!.y + noticeBox!.height),
+        'the notice touches the card under it',
+      ).toBeGreaterThanOrEqual(8);
+    });
+
     // ── /co-brokerage ─────────────────────────────────────────────────────────────────────
 
     test('co-brokerage — loading, then empty with its next step', async ({
       page,
     }) => {
       await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
-      const body: CoBrokerageList = {
-        mayManage: true,
-        choices: { lines: LINES, insurers: [INSURER] },
-        agreements: [],
-      };
       const held = heldRoute((route) =>
-        route.fulfill({ status: 200, json: body }),
+        route.fulfill({
+          status: 200,
+          json: coPage([], route.request().url()),
+        }),
       );
       await page.route(CO, held.handler);
       await page.goto('/co-brokerage');
@@ -529,7 +938,10 @@ for (const width of WIDTHS) {
       await page.route(CO, (route) =>
         route.fulfill({
           status: 200,
-          json: { mayManage: false, choices: null, agreements: [agreement(1)] },
+          json: coPage([agreement(1)], route.request().url(), {
+            mayManage: false,
+            choices: null,
+          }),
         }),
       );
       await page.goto('/co-brokerage');
@@ -550,16 +962,12 @@ for (const width of WIDTHS) {
       const rows = Array.from({ length: 200 }, (_, i) =>
         agreement(i + 1, i === 0 ? LONG_NAME : `عمل مشترك ${i + 1}`),
       );
-      await page.route(CO, (route) =>
-        route.fulfill({
-          status: 200,
-          json: {
-            mayManage: true,
-            choices: { lines: LINES, insurers: [INSURER] },
-            agreements: rows,
-          },
-        }),
-      );
+      const requests: Asked[] = [];
+      await page.route(CO, (route) => {
+        const url = route.request().url();
+        requests.push(asked(url));
+        return route.fulfill({ status: 200, json: coPage(rows, url) });
+      });
       await page.goto('/co-brokerage');
       const card = page.locator('[data-co-brokerage="co-1"]');
       await expect(card).toBeVisible();
@@ -575,8 +983,38 @@ for (const width of WIDTHS) {
       await expectAbsentWithin(page.getByTestId('co-brokerage-list'), (l) =>
         l.locator('[data-co-brokerage="co-26"]'),
       );
-      await expect(page.getByTestId('co-brokerage-more')).toBeVisible();
+      // Served a page at a time, counted by the server, searched by the customer's name.
+      await expect(
+        page.locator('[role="tab"][data-tab="incomplete"]'),
+      ).toHaveAttribute('data-tab-count', '200');
+      const pager = page
+        .getByTestId('co-brokerage-body')
+        .getByRole('navigation', { name: ar('pagingAria') });
+      await expect(pager).toContainText(
+        ar('pagingRange', { from: 1, to: 25, total: 200 }),
+      );
       await expectNoSidewaysScroll(page, 'co-brokerage, 200 rows');
+      await pager.getByRole('button', { name: ar('pagingNext') }).click();
+      await expect(page.locator('[data-co-brokerage="co-26"]')).toBeVisible();
+      expect(requests.at(-1)).toMatchObject({
+        tab: 'incomplete',
+        page: 1,
+        pageSize: 25,
+      });
+      await page.getByTestId('co-brokerage-search-box').fill('تجريبي 200');
+      await page.getByTestId('co-brokerage-search-submit').click();
+      await expect(page.locator('[data-co-brokerage="co-200"]')).toBeVisible();
+      await expect(
+        page.locator('[role="tab"][data-tab="incomplete"]'),
+      ).toHaveAttribute('data-tab-count', '1');
+      expect(requests.at(-1)).toMatchObject({
+        tab: 'incomplete',
+        page: 0,
+        search: 'تجريبي 200',
+      });
+      await page.getByTestId('co-brokerage-search-box').fill('');
+      await page.getByTestId('co-brokerage-search-submit').click();
+      await expect(card).toBeVisible();
 
       // The form: no box for a second broker's number (item 9).
       await page.getByTestId('co-brokerage-new').click();
@@ -585,6 +1023,153 @@ for (const width of WIDTHS) {
       await expectAbsentWithin(panel, (p) =>
         p.locator('[name="secondBrokerNumberOnSchedule"]'),
       );
+    });
+
+    test('leftover 3 — an agreement with all four conditions offers «عدّل الاتفاقية», on the row and on the panel; one still missing a condition offers «أكمِل الاتفاقية»', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      const rows = [agreement(1), wholeAgreement(2)];
+      await page.route(CO, (route) =>
+        route.fulfill({
+          status: 200,
+          json: coPage(rows, route.request().url()),
+        }),
+      );
+      await page.goto('/co-brokerage');
+      const panel = page.getByTestId('co-brokerage-panel');
+
+      const complete = page.getByTestId('co-complete-co-1');
+      await expect(complete).toHaveText(ar('m13CoComplete'));
+      await complete.click();
+      await expect(panel.getByRole('heading', { level: 2 })).toHaveText(
+        ar('m13CoComplete'),
+      );
+      await panel.locator('[data-side-panel-close]').click();
+      await expect(panel).toBeHidden();
+
+      await page.locator('[role="tab"][data-tab="complete"]').click();
+      const edit = page.getByTestId('co-complete-co-2');
+      await expect(edit).toHaveText(ar('m13CoEdit'));
+      await expectAbsentWithin(
+        page.locator('[data-co-brokerage="co-2"]'),
+        (c) => c.getByText(ar('m13CoComplete')),
+      );
+      await edit.click();
+      await expect(panel.getByRole('heading', { level: 2 })).toHaveText(
+        ar('m13CoEdit'),
+      );
+      // A new agreement's panel: the button's words without its «+».
+      await panel.locator('[data-side-panel-close]').click();
+      await page.getByTestId('co-brokerage-new').click();
+      await expect(panel.getByRole('heading', { level: 2 })).toHaveText(
+        ar('m13NewCo').replace(/^\+\s*/u, ''),
+      );
+    });
+
+    test('leftover 7 — the session ends during a save: the panel stays open with what was typed and says the session ended', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      let saves = 0;
+      await page.route(CO, (route) => {
+        if (route.request().method() === 'PATCH') {
+          saves += 1;
+          return route.fulfill({
+            status: 401,
+            json: { statusCode: 401, message: 'Unauthorized' },
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          json: coPage([agreement(1)], route.request().url()),
+        });
+      });
+      await page.goto('/co-brokerage');
+      await page.getByTestId('co-complete-co-1').click();
+      const panel = page.getByTestId('co-brokerage-panel');
+      await expect(panel).toBeVisible();
+      const typed = 'نحن نتولى الإصدار وهم يتابعون المطالبات.';
+      await panel.getByTestId('co-duties').fill(typed);
+
+      // From here the session is over: the silent refresh is refused as well.
+      let refreshes = 0;
+      await page.route('**/auth/refresh', (route) => {
+        refreshes += 1;
+        return route.fulfill({
+          status: 401,
+          json: { statusCode: 401, message: 'Unauthorized' },
+        });
+      });
+      await panel.getByTestId('co-save').click();
+      await expect(panel.locator('[data-side-panel-error]')).toHaveText(
+        ar('errSessionExpired'),
+      );
+      expect(saves, 'the save was not sent').toBe(1);
+      expect(refreshes, 'the session was not asked to continue').toBe(1);
+      // Nothing is lost and nothing is claimed: the panel is open, the words are in their box,
+      // and no «saved» is drawn.
+      await expect(panel).toBeVisible();
+      await expect(panel.getByTestId('co-duties')).toHaveValue(typed);
+      await expectAbsentWithin(page.locator('main'), (m) =>
+        m.getByTestId('co-brokerage-message'),
+      );
+    });
+
+    test('leftover 7 — a save on an agreement somebody else changed is told so inside the panel, sends the state it was opened in, and «افتح الاتفاقية من جديد» brings the record as it is now', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      const opened = agreement(1);
+      const theirs = {
+        ...agreement(1),
+        duties: 'كتبها زميل آخر قبل لحظة.',
+        updatedAt: '2026-12-27T09:30:00.000Z',
+      } as CoBrokerageAgreement;
+      let current = opened;
+      const sent: Record<string, unknown>[] = [];
+      await page.route(CO, (route) => {
+        if (route.request().method() === 'PATCH') {
+          sent.push(route.request().postDataJSON() as Record<string, unknown>);
+          // Somebody else saved between this reader's opening and saving.
+          current = theirs;
+          return route.fulfill({
+            status: 409,
+            json: {
+              statusCode: 409,
+              code: 'CO_BROKERAGE_CHANGED_SINCE_OPENED',
+              message: 'This agreement was changed by somebody else.',
+            },
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          json: coPage([current], route.request().url()),
+        });
+      });
+      await page.goto('/co-brokerage');
+      await page.getByTestId('co-complete-co-1').click();
+      const panel = page.getByTestId('co-brokerage-panel');
+      await panel.getByTestId('co-duties').fill('ما كتبتُه أنا.');
+      await expectAbsentWithin(panel, (p) => p.getByTestId('co-open-again'));
+      await panel.getByTestId('co-save').click();
+
+      const refusal = panel.locator('[data-side-panel-error]');
+      await expect(refusal).toHaveText(ar('drCoBrokerageChangedSinceOpened'));
+      await expectPlainArabic(refusal);
+      await expect(panel).toBeVisible();
+      expect(sent).toHaveLength(1);
+      expect(sent[0].expectedUpdatedAt).toBe(opened.updatedAt);
+
+      // The way forward is on the panel: the record as it is now.
+      const again = panel.getByTestId('co-open-again');
+      await expect(again).toHaveText(ar('m13CoOpenAgain'));
+      await again.click();
+      await expect(panel.getByTestId('co-duties')).toHaveValue(theirs.duties!);
+      await expectAbsentWithin(panel, (p) =>
+        p.locator('[data-side-panel-error]'),
+      );
+      await expectAbsentWithin(panel, (p) => p.getByTestId('co-open-again'));
     });
 
     // ── /license-wind-down ────────────────────────────────────────────────────────────────
@@ -596,11 +1181,14 @@ for (const width of WIDTHS) {
       const held = heldRoute((route) =>
         route.fulfill({
           status: 200,
-          json: windDown({
-            stoppedAs: 'NOT_STOPPED',
-            since: null,
-            decisionRef: null,
-          }),
+          json: wdPage(
+            windDown({
+              stoppedAs: 'NOT_STOPPED',
+              since: null,
+              decisionRef: null,
+            }),
+            route.request().url(),
+          ),
         }),
       );
       await page.route(WD, held.handler);
@@ -695,7 +1283,10 @@ for (const width of WIDTHS) {
             ),
           };
         }
-        return route.fulfill({ status: 200, json: state });
+        return route.fulfill({
+          status: 200,
+          json: wdPage(state, route.request().url()),
+        });
       });
       await page.goto('/license-wind-down');
       await expect(page.getByTestId('wind-down-standing')).toContainText(
@@ -708,7 +1299,9 @@ for (const width of WIDTHS) {
       );
       await expect(page.locator('[data-wind-down="pol-3"]')).toBeVisible();
       await expectNoSidewaysScroll(page, 'wind-down, suspended');
-      await picture(page, '13-wind-down-suspended-made-up-rows', width);
+      // ⚠️ No picture here any more: the suspended list is photographed on the REAL api, in the
+      // fourth demo office (`module-13-pictures.live.spec.ts`). The cancelled one below is still
+      // made up, and its name says so.
 
       // The arranged one is on the other tab, ending at the legal maximum.
       await page.locator('[role="tab"][data-tab="arranged"]').click();
@@ -746,13 +1339,16 @@ for (const width of WIDTHS) {
       await page.route(WD, (route) =>
         route.fulfill({
           status: 200,
-          json: windDown({
-            mayManage: false,
-            stoppedAs: 'CANCELLED',
-            since: null,
-            decisionRef: null,
-            contracts: [contract(1)],
-          }),
+          json: wdPage(
+            windDown({
+              mayManage: false,
+              stoppedAs: 'CANCELLED',
+              since: null,
+              decisionRef: null,
+              contracts: [contract(1)],
+            }),
+            route.request().url(),
+          ),
         }),
       );
       await page.goto('/license-wind-down');

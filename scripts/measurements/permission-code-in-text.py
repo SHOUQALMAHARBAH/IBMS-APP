@@ -24,7 +24,7 @@ ARABIC — budget ZERO, no exemptions. The substitution's replacement is a RATIF
          go and the rule is completable. It is complete, and this keeps it so.
 
 ENGLISH — a DECLARED, EXACT list that may only SHRINK. Measured the same day: EIGHT English halves
-         still carry a code, and they are the same sites plus `aml.monitor` and
+         still carry a code, and they are the same sites plus `aml.alert.open` and
          `access-recertification.review.routine`. ⛔ They are NOT silently fixed here, for a
          reason worth writing down: decision 144's replacement is an Arabic name, and substituting
          it into an English sentence would put Arabic in the English dictionary — while decision
@@ -69,7 +69,7 @@ DECLARED_ENGLISH = {
     "smCaseNoReviewers",
     "roleMatrixNeedsCatalogue",
     "perm:access-recertification.review.routine",
-    "perm:aml.monitor",
+    "perm:aml.alert.open",
     "perm:claim.delete",
     "perm:commission-reversal.create",
     "perm:refund.raise",

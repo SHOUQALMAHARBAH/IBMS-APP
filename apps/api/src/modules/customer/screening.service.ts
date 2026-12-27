@@ -1,6 +1,12 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import type {
   Customer,
+  Prisma,
   RiskLevel,
   ScreeningOutcome,
   ScreeningResult,
@@ -27,11 +33,46 @@ import { WatchlistPassportService } from './watchlist-passport.service';
 import type { ScreeningExecution } from './provider-screening.service';
 import { buildScreeningSubjects } from './screening-subjects.util';
 import { SlaTimerService } from '../sla/sla-timer.service';
+import { ScreeningListAgeService } from './screening-list-age.service';
+import { PepDeclarationService } from './pep-declaration.service';
+import type { ListAgeFinding } from './screening-list-age.config';
+
+/**
+ * The automatic rating's reason, as stored. These three are DATA a screen words in Arabic by
+ * matching them, never sentences shown raw.
+ */
+export const RATING_REASON_HIT =
+  'Automatic: the sanctions screening found a match';
+export const RATING_REASON_CLEAR =
+  'Automatic: the sanctions screening found no match';
+export const RATING_REASON_NOT_SCREENABLE =
+  'Automatic: no sanctions list could be consulted, so nothing was cleared';
 
 /** Registry workflow for adjudicating a queued sanctions match. */
 const SANCTIONS_MATCH_REVIEW_WORKFLOW = 'sanctions_match_review';
 
-const SCREENING_TYPES = ['SANCTIONS', 'PEP', 'AML'] as const;
+/**
+ * 🔴 MODULE 15 PART 0 ITEM 1 — ONE CHECK IS WRITTEN AS ONE CHECK.
+ *
+ * This list was `['SANCTIONS', 'PEP', 'AML']`, and the loop below wrote the SAME outcome three
+ * times: one comparison against sanctions lists, recorded as a sanctions check, a check of
+ * politically exposed persons and a money-laundering check. No list of politically exposed
+ * persons is consulted here and no money-laundering check is performed, so two of the three
+ * rows claimed a check that never happened.
+ *
+ * Only «فحص العقوبات» is claimed now. The rows already written are NOT deleted: the migration
+ * marks each PEP and AML row `recordedWithoutACheck` and every reader says what it was.
+ */
+export const SCREENING_TYPES = ['SANCTIONS'] as const;
+
+/** MODULE 15 item 6 — why a check ran. Stored on the result. */
+export type ScreeningTrigger =
+  | 'FILE_SUBMITTED'
+  | 'PERSON_ASKED'
+  | 'IDENTITY_CHANGED'
+  | 'NEW_LIST_PUBLISHED'
+  | 'RECURRING_BATCH'
+  | 'LEGACY_IMPORT';
 
 interface WatchlistHit {
   listSource: string;
@@ -105,11 +146,14 @@ export class ScreeningService {
     private readonly audit: AuditService,
     private readonly watchlistPassports: WatchlistPassportService,
     private readonly encryption: EncryptionService,
+    @Optional() private readonly listAge?: ScreeningListAgeService,
+    @Optional() private readonly pep?: PepDeclarationService,
   ) {}
 
   async run(
     kycRecordId: string,
     actorUserId: string,
+    trigger?: ScreeningTrigger,
   ): Promise<ScreeningRunResult> {
     const kyc = await this.kycRecords.findById(kycRecordId);
     if (!kyc) throw new NotFoundException('KYCRecord not found');
@@ -179,6 +223,18 @@ export class ScreeningService {
         ? 'CLEAR'
         : 'PENDING_INVESTIGATION';
 
+    // MODULE 15 item 5 — how old each list was, said ON the result (owner decision 224/3).
+    // A failure to read the lists' ages must not stop a screening; it is logged and the result
+    // then carries no finding, which the screen words as «not recorded».
+    let listAgeFindings: ListAgeFinding[] | undefined;
+    try {
+      listAgeFindings = await this.listAge?.findings(now);
+    } catch (err) {
+      this.logger.error(
+        `Screening ${kycRecordId}: the lists' ages could not be read (${(err as Error).message}).`,
+      );
+    }
+
     for (const screeningType of SCREENING_TYPES) {
       const result = await this.kycRecords.createScreeningResult({
         kycRecordId,
@@ -192,6 +248,9 @@ export class ScreeningService {
         // An un-screenable file is escalated too: somebody has to notice that
         // this customer was never actually checked.
         escalatedToComplianceAt: anyHit || !screenable ? now : undefined,
+        listAgeFindings: listAgeFindings as unknown as
+          Prisma.InputJsonValue | undefined,
+        trigger,
       });
       results.push(result);
 
@@ -223,9 +282,14 @@ export class ScreeningService {
       await this.kycRecords.findRiskRatingByKycRecordId(kycRecordId);
     const riskLevel: RiskLevel =
       anyHit || existingRating?.level === 'HIGH' ? 'HIGH' : 'STANDARD';
+    // MODULE 15 part 0 item 1 — the reason names the one check that ran. It used to say
+    // «sanctions/PEP/AML», and it said «were CLEAR» for a run that could consult no list at
+    // all, which is the opposite of what happened.
     const ratingReason = anyHit
-      ? 'Automatic: at least one sanctions/PEP/AML screening result was a HIT'
-      : 'Automatic: all sanctions/PEP/AML screening results were CLEAR';
+      ? RATING_REASON_HIT
+      : screenable
+        ? RATING_REASON_CLEAR
+        : RATING_REASON_NOT_SCREENABLE;
 
     // Only write the RiskRating when the classification actually changes
     // (first assessment, or an escalation) — and audit every such write.
@@ -240,6 +304,14 @@ export class ScreeningService {
       const rating = await this.kycRecords.upsertRiskRating({
         kycRecordId,
         level: riskLevel,
+        reason: ratingReason,
+      });
+      // MODULE 15 item 10 — every setting of the rating is a line of its history.
+      await this.kycRecords.createRiskRatingReview({
+        kycRecordId,
+        riskRatingId: rating.id,
+        level: riskLevel,
+        trigger: 'AUTOMATIC_SCREENING',
         reason: ratingReason,
       });
       await this.audit.record(
@@ -265,7 +337,10 @@ export class ScreeningService {
     // isEdd only ever goes false -> true (on a HIT); a subsequent CLEAR
     // re-scan never clears it.
     const currentIsEdd = kyc.isEdd ?? false;
-    const nextIsEdd = currentIsEdd || anyHit;
+    // MODULE 15 item 8 (224/2) — a customer who ANSWERED «yes» about a prominent public position
+    // is under enhanced due diligence. It is his answer that is read; no list is consulted.
+    const answeredYes = (await this.pep?.latestIsYes(kyc.customerId)) ?? false;
+    const nextIsEdd = currentIsEdd || anyHit || answeredYes;
     if (nextIsEdd !== currentIsEdd) {
       await this.kycRecords.update(kycRecordId, { isEdd: nextIsEdd });
       await this.audit.record({
@@ -507,7 +582,10 @@ export class ScreeningService {
    * own try/catch, and for the on-demand endpoint means a 500, both the
    * established shape for a sweep-style method (`RetentionCaseService.
    * runSweep` / `TransactionMonitoringService.runSweep`). */
-  async runRecurringBatch(actorUserId: string): Promise<ScreeningBatchResult> {
+  async runRecurringBatch(
+    actorUserId: string,
+    trigger: ScreeningTrigger = 'RECURRING_BATCH',
+  ): Promise<ScreeningBatchResult> {
     const activeCustomers: Customer[] = await this.customers.findActive();
 
     let screened = 0;
@@ -529,7 +607,11 @@ export class ScreeningService {
         ) {
           continue;
         }
-        const { newHit, screenable } = await this.run(kyc.id, actorUserId);
+        const { newHit, screenable } = await this.run(
+          kyc.id,
+          actorUserId,
+          trigger,
+        );
         screened += 1;
         if (newHit) hits += 1;
         if (!screenable) unscreenable += 1;

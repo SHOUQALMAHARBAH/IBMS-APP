@@ -292,6 +292,7 @@ export default function BankReconciliationPage() {
                       sentence always claimed to be: the genuinely absent case.
                   */
                   name: r.policyNumber ?? t('brNoPolicyOnThisDifference'),
+                  ltr: Boolean(r.policyNumber),
                   cells: [
                     /* 🔴 WALK 2 ROW 20 — «ولا اسم عميل». */
                     <bdi key="customer" data-recon-customer={r.customerLegalName ?? ''}>

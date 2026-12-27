@@ -225,6 +225,7 @@ export default function PoliciesPage() {
               : policies.map((policy) => ({
                   id: policy.id,
                   name: policy.policyNumber ?? t('policiesNoNumberYet'),
+                  ltr: Boolean(policy.policyNumber),
                   href: `/policies/${policy.id}`,
                   cells: [
                     <bdi key="customer">

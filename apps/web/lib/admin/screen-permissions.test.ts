@@ -231,7 +231,7 @@ describe('🔴 a maker/checker pair inside one screen', () => {
     }
     // Non-vacuity: the registry really was parsed, and it holds the seventeenth pair.
     expect(pairs.length).toBeGreaterThan(10);
-    expect(pairs).toContainEqual(['sanctions-pep.screen', 'sanctions-pep.screen']);
+    expect(pairs).toContainEqual(['sanctions.screen', 'sanctions.screen']);
 
     const unique = [...new Set(pairs.map((p) => p.join('|')))].sort();
     expect(

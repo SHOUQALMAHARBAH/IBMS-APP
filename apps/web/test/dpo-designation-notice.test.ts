@@ -7,7 +7,7 @@ import { COMMON } from '../lib/i18n/translations/common';
  *
  * ## Why a hash and not a string comparison
  *
- * The recorded hazard, found the hard way on the `sanctions-pep.screen` line: my first transcription
+ * The recorded hazard, found the hard way on the `sanctions.screen` line: my first transcription
  * of her Arabic differed at THREE positions where a shadda and a vowel sit in the OPPOSITE ORDER
  * (U+0651 before U+064F/U+064E instead of after). Canonically equivalent, rendered identically, and
  * nothing would ever have failed — while a non-NFC string compares UNEQUAL to the same text typed

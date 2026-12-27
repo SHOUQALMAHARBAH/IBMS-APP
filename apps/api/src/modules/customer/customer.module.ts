@@ -19,6 +19,18 @@ import { KycService } from './kyc.service';
 import { ScreeningController } from './screening.controller';
 import { ProviderScreeningService } from './provider-screening.service';
 import { ScreeningService } from './screening.service';
+import { ScreeningListAgeService } from './screening-list-age.service';
+import { ScreeningListAgeController } from './screening-list-age.controller';
+import { ScreeningCoverageService } from './screening-coverage.service';
+import { ScreeningCoverageController } from './screening-coverage.controller';
+import { NationalListService } from './national-list.service';
+import { NationalListController } from './national-list.controller';
+import { ScreeningOperationGateService } from './screening-operation-gate.service';
+import { PepDeclarationService } from './pep-declaration.service';
+import { PepDeclarationController } from './pep-declaration.controller';
+import { RiskReviewService } from './risk-review.service';
+import { RiskReviewController } from './risk-review.controller';
+import { WatchlistDatasetVersionRepository } from '../../repositories/watchlist-dataset-version.repository';
 import { LegacyImportService } from './legacy-import.service';
 import { ImportLandingService } from './import/import-landing.service';
 import { ImportListsService } from './import/import-lists.service';
@@ -95,6 +107,11 @@ import { PermissionsModule } from '../rbac/permissions.module';
     KycController,
     ScreeningController,
     LegacyImportController,
+    ScreeningCoverageController,
+    ScreeningListAgeController,
+    NationalListController,
+    PepDeclarationController,
+    RiskReviewController,
   ],
   providers: [
     InsuredPersonSearchService,
@@ -114,6 +131,15 @@ import { PermissionsModule } from '../rbac/permissions.module';
     RecordFileRepository,
     KycService,
     ScreeningService,
+    // MODULE 15 — list age, coverage, the national list's manual import, the check before an
+    // operation, the question about prominent public positions and the rating's history.
+    ScreeningListAgeService,
+    ScreeningCoverageService,
+    NationalListService,
+    ScreeningOperationGateService,
+    PepDeclarationService,
+    RiskReviewService,
+    WatchlistDatasetVersionRepository,
     LegacyImportService,
     ImportListsService,
     ImportLandingService,
@@ -154,6 +180,11 @@ import { PermissionsModule } from '../rbac/permissions.module';
   /* `RecordFileService` is exported for `OpportunityModule` (owner decision 182): the journey,
      the tab gating and the next-step rule are ONE implementation, and a second copy on the
      opportunity side would drift the first time a stage moved. */
-  exports: [CustomerRepository, RecordFileService],
+  exports: [
+    CustomerRepository,
+    RecordFileService,
+    // MODULE 15 item 7 — issuing, a material change and a payment out each ask it.
+    ScreeningOperationGateService,
+  ],
 })
 export class CustomerModule {}

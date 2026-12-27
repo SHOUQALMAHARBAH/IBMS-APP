@@ -105,7 +105,7 @@ export default function ScreeningHealthPage() {
       failures.length === 0
         ? null
         : failures.length === 2 && refused
-          ? permissionRefusal(t, 'shRefusalAct', 'sanctions-pep.screen')
+          ? permissionRefusal(t, 'shRefusalAct', 'sanctions.screen')
           : `${t('commonListsMissing')} ${namedFailures(failures)}`,
     );
     setLoaded(true);

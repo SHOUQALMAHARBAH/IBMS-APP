@@ -93,7 +93,19 @@ function sliceSingleNames(): Map<string, string> {
     /^\| \d+ \| `([^`]+)` \| ([^|]+?) \| [^|]+? \|$/gm,
   );
   const out = new Map<string, string>();
-  for (const row of rows) out.set(row[1], row[2].trim());
+  /*
+   * MODULE 15 part 0 item 2 (decision 144/12) — TWO CODES WERE RENAMED BY MIGRATION, and her
+   * paper names them as they were called when she ratified the words. The NAME is still hers,
+   * byte for byte; only the code it hangs on moved. A third rename arrives here by name.
+   */
+  const RENAMED: Readonly<Record<string, string>> = {
+    'aml.monitor': 'aml.alert.open',
+    'sanctions-pep.screen': 'sanctions.screen',
+  };
+  for (const row of rows) out.set(RENAMED[row[1]] ?? row[1], row[2].trim());
+  for (const was of Object.keys(RENAMED)) {
+    if (out.has(was)) throw new Error(`${was} was not renamed`);
+  }
 
   const corrected = readFileSync(ANNEX_146, 'utf8').match(
     /\*\*واسما الصلاحيتين في ملحق القرار ١٤٤ يتبعان الشرح بعد تصحيحه:\*\* «([^»]+)» و«([^»]+)»/,
@@ -303,7 +315,8 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     /* ⚠ 27 → 33 ON 2026-12-27 with module 13's six codes; 262 → 268. */
     /* ⚠ 33 → 34 ON 2026-12-27 with module 3's disability code; 268 → 269.
      * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
-    ).toHaveLength(35);
+    /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278. */
+    ).toHaveLength(43);
     expect(
       CODES.filter(
         (c) =>
@@ -406,6 +419,9 @@ describe('the two names awaiting her ruling', () => {
      * engineer's, which is why they sit here and not in her map.
      */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
+      'aml.alert.close', // MODULE 15
+      'aml.program.manage', // MODULE 15
+      'aml.program.read', // MODULE 15
       // MODULE 13 (2026-12-27) — two of six; see the other four below in their sorted places.
       'broker-move.manage',
       'broker-move.read',
@@ -426,6 +442,7 @@ describe('the two names awaiting her ruling', () => {
       'cover-note.read',
       'customer-import.correct',
       'customer.disability.manage',
+      'customer.pep.declare', // MODULE 15
       'data-transfer.read',
       // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
       'gate.application.handle',
@@ -444,7 +461,11 @@ describe('the two names awaiting her ruling', () => {
       'provider.legal-value.declare',
       'provider.organization.deactivate',
       'retention-schedule.read',
+      'risk-rating.review', // MODULE 15
+      'screening.list-age.manage', // MODULE 15
+      'suspicion.manage', // MODULE 15
       'user.mfa.reset',
+      'watchlist.national.import', // MODULE 15
     ]);
   });
 
@@ -493,6 +514,7 @@ describe('owner decision 221 — the three family names modules 5 and 6 left raw
   it('holds EXACTLY the three families, and none of them is hers or sliced', () => {
     // An exact set: a fourth engineer-written family heading arrives BY NAME or not at all.
     expect(Object.keys(PERMISSION_FAMILY_NAMES_BY_ENGINEER).sort()).toEqual([
+      'aml.program', // MODULE 15
       // MODULE 13 (2026-12-27) — two of its three families; the third is below, in order.
       'broker-move',
       'co-brokerage',

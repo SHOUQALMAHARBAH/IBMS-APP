@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { PolicyCheckingBlock } from './PolicyCheckingBlock';
@@ -604,7 +605,7 @@ export function PolicySection({
             {policy.policyNumber ? (
               <>
                 {' · '}
-                <bdi>{policy.policyNumber}</bdi>
+                <Ltr>{policy.policyNumber}</Ltr>
               </>
             ) : (
               ''

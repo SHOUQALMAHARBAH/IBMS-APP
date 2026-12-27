@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import {
@@ -210,7 +211,12 @@ export function CommissionSection({
               <span>{t('commissionReconciledLabel')}</span>
               <span>
                 {formatMoney(entry.paidAmount, language)}
-                {entry.paymentReference ? ` · ${entry.paymentReference}` : ''}
+                {entry.paymentReference ? (
+                  <>
+                    {' · '}
+                    <Ltr>{entry.paymentReference}</Ltr>
+                  </>
+                ) : null}
               </span>
             </div>
           ) : null}

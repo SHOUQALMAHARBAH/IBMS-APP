@@ -25,6 +25,8 @@
  *
  * ⚠️ THE ERROR IS DRAWN INSIDE THE PANEL: one drawn at page level is behind the panel's scrim.
  */
+import { LtrOr } from '../ui/Ltr';
+import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
 import { useEffect, useState } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -124,10 +126,10 @@ export function InsurerCompanyLink({
             {t('companyCommercialRegistrationNo')}
           </div>
           <div style={fieldValueStyle} data-company-registration-no="">
-            <bdi>
-              {company.commercialRegistrationNo ??
-                t('insLinkNumberNotRecorded')}
-            </bdi>
+            <LtrOr
+              value={company.commercialRegistrationNo}
+              fallback={t('insLinkNumberNotRecorded')}
+            />
           </div>
         </div>
         <div>
@@ -135,9 +137,10 @@ export function InsurerCompanyLink({
             {t('companyNationalEstablishmentNo')}
           </div>
           <div style={fieldValueStyle} data-company-establishment-no="">
-            <bdi>
-              {company.nationalEstablishmentNo ?? t('insLinkNumberNotRecorded')}
-            </bdi>
+            <LtrOr
+              value={company.nationalEstablishmentNo}
+              fallback={t('insLinkNumberNotRecorded')}
+            />
           </div>
         </div>
       </div>
@@ -258,9 +261,10 @@ export function InsurerCompanyLink({
                   value: company.id,
                   label: companyName(company),
                   detail:
-                    company.commercialRegistrationNo ??
-                    company.nationalEstablishmentNo ??
-                    undefined,
+                    ltrIsolateOrNull(
+                      company.commercialRegistrationNo ??
+                        company.nationalEstablishmentNo,
+                    ) ?? undefined,
                 }))}
                 selected={chosenId !== null ? [chosenId] : []}
                 onChange={(next) => {

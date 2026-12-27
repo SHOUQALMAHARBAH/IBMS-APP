@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
   WatchlistEntry,
@@ -6,6 +6,7 @@ import type {
   WatchlistSyncRun,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { OrgContextService } from '../common/org-context/org-context.service';
 import type { ParsedWatchlistRecord } from '../modules/compliance-risk/watchlist-sync.config';
 import {
   MIN_ENTRY_TOKENS_FOR_FUZZY,
@@ -38,7 +39,31 @@ const WATCHLIST_CANDIDATE_LIMIT = 50;
  */
 @Injectable()
 export class WatchlistEntryRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly orgContext?: OrgContextService,
+  ) {}
+
+  /**
+   * MODULE 15 item 4 — WHICH PUBLISHED GENERATIONS THIS OFFICE SCREENS AGAINST.
+   *
+   * The lists that update themselves (OFAC, UN) are one generation for every office and carry no
+   * importing office. The Jordanian national list is IMPORTED BY HAND by an office, from a file
+   * that office holds, so its generation belongs to the office that imported it: one office's
+   * file is never the list another office is screened against.
+   */
+  private publishedForThisOffice(): Prisma.WatchlistDatasetVersionWhereInput {
+    const organizationId = this.orgContext?.currentOrNull() ?? null;
+    return {
+      status: 'PUBLISHED',
+      OR: [
+        { importedByOrganizationId: null },
+        ...(organizationId
+          ? [{ importedByOrganizationId: organizationId }]
+          : []),
+      ],
+    };
+  }
 
   /** The match `ScreeningService` needs: an exact `normalizedName` hit,
    * indexed. Not fuzzy — see `watchlist-sync.config.ts`'s
@@ -56,7 +81,7 @@ export class WatchlistEntryRepository {
     if (!normalizedName) return null;
     const row = await this.prisma.client.watchlistEntry.findFirst({
       // Part B §6 — only the PUBLISHED generation is visible to a screening.
-      where: { normalizedName, datasetVersion: { status: 'PUBLISHED' } },
+      where: { normalizedName, datasetVersion: this.publishedForThisOffice() },
       select: {
         source: true,
         sourceRecordId: true,
@@ -65,6 +90,42 @@ export class WatchlistEntryRepository {
       },
     });
     return row;
+  }
+
+  /**
+   * MODULE 15 item 4 — the run row a hand import hangs its entries on (`syncRunId` is required).
+   * Written already finished: nothing is fetched, so there is no «running» state to hold, and
+   * the one-running-per-source index is global — two offices importing at once must not meet it.
+   */
+  createImportRun(recordCount: number): Promise<WatchlistSyncRun> {
+    return this.prisma.client.watchlistSyncRun.create({
+      data: {
+        source: 'JO_NATIONAL',
+        status: 'succeeded',
+        completedAt: new Date(),
+        recordCount,
+        addedCount: 0,
+      },
+    });
+  }
+
+  /** The reference of every entry of one generation — to count what a new one adds. */
+  async sourceRecordIdsOf(datasetVersionId: string): Promise<Set<string>> {
+    const rows = await this.prisma.client.watchlistEntry.findMany({
+      where: { datasetVersionId },
+      select: { sourceRecordId: true },
+    });
+    return new Set(rows.map((row) => row.sourceRecordId));
+  }
+
+  /** The first rows of one generation, by name — what an importer reads before publishing. */
+  previewOf(datasetVersionId: string, take: number) {
+    return this.prisma.client.watchlistEntry.findMany({
+      where: { datasetVersionId },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take,
+      select: { sourceRecordId: true, fullName: true, remarks: true },
+    });
   }
 
   createSyncRun(source: WatchlistSource): Promise<WatchlistSyncRun> {
@@ -215,7 +276,7 @@ export class WatchlistEntryRepository {
     // possible while the only readable generation is empty, which is the
     // false-assurance this check exists to prevent.
     const first = await this.prisma.client.watchlistEntry.findFirst({
-      where: { datasetVersion: { status: 'PUBLISHED' } },
+      where: { datasetVersion: this.publishedForThisOffice() },
       select: { id: true },
     });
     return first !== null;
@@ -332,6 +393,8 @@ export class WatchlistEntryRepository {
     // also normalized to `""` would become a universal wildcard. The same
     // guard `findByNormalizedName` has carried since its own review.
     const exactName = normalizedName || null;
+    // MODULE 15 item 4 — a hand-imported national generation is the importing office's only.
+    const organizationId = this.orgContext?.currentOrNull() ?? null;
 
     const rows = await this.prisma.client.$queryRaw<
       WatchlistEntry[]
@@ -344,10 +407,12 @@ export class WatchlistEntryRepository {
       -- a sync atomic from the reader's side without locking anything.
       JOIN "WatchlistDatasetVersion" v
         ON v."id" = e."datasetVersionId" AND v."status" = 'PUBLISHED'
-      WHERE (e."normalizedName" = ${exactName})
+       AND (v."importedByOrganizationId" IS NULL
+            OR v."importedByOrganizationId" = ${organizationId})
+      WHERE ((e."normalizedName" = ${exactName})
          OR (e."canonicalTokens" <@ ${subjectTokens}
              AND (e."canonicalTokens" @> ${subjectTokens}
-                  OR array_length(e."canonicalTokens", 1) >= ${MIN_ENTRY_TOKENS_FOR_FUZZY}))
+                  OR array_length(e."canonicalTokens", 1) >= ${MIN_ENTRY_TOKENS_FOR_FUZZY})))
       ORDER BY array_length(e."canonicalTokens", 1) DESC, e."id" ASC
       LIMIT ${WATCHLIST_CANDIDATE_LIMIT + 1}
     `);
@@ -401,7 +466,7 @@ export class WatchlistEntryRepository {
    * actually see, not what the table happens to hold. */
   countBySource(source: WatchlistSource): Promise<number> {
     return this.prisma.client.watchlistEntry.count({
-      where: { source, datasetVersion: { status: 'PUBLISHED' } },
+      where: { source, datasetVersion: this.publishedForThisOffice() },
     });
   }
 
@@ -441,7 +506,13 @@ export class WatchlistEntryRepository {
    */
   findLatestAddingSyncRun(): Promise<WatchlistSyncRun | null> {
     return this.prisma.client.watchlistSyncRun.findFirst({
-      where: { status: 'succeeded', addedCount: { gt: 0 } },
+      // A hand import of the national list belongs to ONE office (module 15 item 4); it is
+      // not «the list changed» for every office, and its own office reads its publication.
+      where: {
+        status: 'succeeded',
+        addedCount: { gt: 0 },
+        source: { not: 'JO_NATIONAL' },
+      },
       orderBy: { completedAt: 'desc' },
     });
   }

@@ -66,7 +66,7 @@ function isUniqueConstraintViolation(err: unknown): boolean {
  *      endpoint exists anywhere on this model.
  *
  * `TransactionMonitoringAlert.status` is a plain string (`open`/`closed`) —
- * NOT a `WorkflowTransitionService` entity, no maker/checker (`aml.monitor`
+ * NOT a `WorkflowTransitionService` entity, no maker/checker (`aml.alert.open`
  * / `aml.escalate` are both single-role COMPLIANCE grants — the #42
  * `complaint.escalate` shape, not the #23-#28 claim-settlement shape), no
  * `SlaTimer` (the backlog names no filing deadline the way M03's "2 business

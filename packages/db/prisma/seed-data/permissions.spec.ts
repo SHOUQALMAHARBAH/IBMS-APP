@@ -165,6 +165,9 @@ describe("permission grid — every code is independent and traceable", () => {
        * control that declares a week appears for nobody until an administrator grants this. ⛔ Do
        * not pre-grant it.
        */
+      "aml.alert.close",
+      "aml.program.manage",
+      "aml.program.read",
       "broker-move.manage",
       "broker-move.read",
       "calendar.working-week.declare",
@@ -237,6 +240,7 @@ describe("permission grid — every code is independent and traceable", () => {
       // Module 3 item 5 (2026-12-27): a customer's disability, demo offices only.
       "customer.disability.manage",
       "customer.owner.transfer",
+      "customer.pep.declare",
       "data-transfer.read",
       "declared-act.article-15-d.declare",
       /*
@@ -300,7 +304,11 @@ describe("permission grid — every code is independent and traceable", () => {
        * ⛔ do not remove the date to quieten the mark — a code nobody is told about is a repair
        * nobody can reach, which is the defect S7 reported in the first place.
        */
+      "risk-rating.review",
+      "screening.list-age.manage",
+      "suspicion.manage",
       "user.mfa.reset",
+      "watchlist.national.import",
     ]);
 
     /*
@@ -379,8 +387,8 @@ describe("permission grid — every code is independent and traceable", () => {
          * and a SEPARATE code rather than a widening of the one above.
          *
          * Reusing the office code for a company would make the name promise "office" while the act
-         * reached a company — the defect class this module measured in `aml.monitor` (gates an alert
-         * queue, promises monitored transactions) and `sanctions-pep.screen` (promises PEP screening
+         * reached a company — the defect class this module measured in `aml.alert.open` (gates an alert
+         * queue, promises monitored transactions) and `sanctions.screen` (promises PEP screening
          * against two SANCTIONS lists and no PEP source). A rename touches every role that holds a
          * code in every office, so it is the last option considered, never the first.
          *

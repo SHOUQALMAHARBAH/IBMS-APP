@@ -121,7 +121,12 @@ MISSING_METHOD_BUDGET = 9
 #    `POST /admin/departments/:id/reactivate` and `POST /admin/branches/:id/reactivate` leave the
 #    bucket together. ⚠️ The sibling's figure falls by the same two (9 → 7), which is what this
 #    file's own note above asks to be checked: if only one moves, read the matcher before the code.
-DEAD_ONLY_METHOD_BUDGET = 14
+# 15 → 14 ON 2026-12-28 (module 15 item 6): the customer file's «أعد الفحص» calls `rerunScreening`,
+# so `POST /kyc-records/:id/rescreen` is no longer addressed only from a helper nothing calls.
+# ⚠️ Both route budgets fall by the same one. `POST /kyc-records/:id/schedule-review` STAYS in the
+# bucket on purpose: a risk review records the next date with who and why, so nothing needs it.
+# 14 → 13 at the rebase of module 15 onto module 3: each lowered it by one from 15.
+DEAD_ONLY_METHOD_BUDGET = 13
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.

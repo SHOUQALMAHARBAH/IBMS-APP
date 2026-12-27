@@ -757,7 +757,9 @@ export class ClaimRepository {
     return this.prisma.client.claim.findMany({
       where: { status: { in: [...AWAITING_INSURER_STATUSES] } },
       include: {
-        statusHistory: true,
+        // Ordered, with the id as the tie-break: the sweep's fallback reads the LATEST row into
+        // a state, and an unordered relation would let the database choose which one that is.
+        statusHistory: { orderBy: [{ changedAt: 'asc' }, { id: 'asc' }] },
         followUpAlerts: { where: { resolvedAt: null } },
         /*
          * 🔴 WHICH COMPANY IS BEING CHASED — owner decision 200 ruling 2. The sweep measures a

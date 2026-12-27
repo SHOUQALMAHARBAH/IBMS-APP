@@ -9,7 +9,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 
 /**
  * Process 48 (backlog Part C #48, Domain F) — AML/CFT Transaction
- * Monitoring. `aml.monitor` gates logging/detecting/reading/closing;
+ * Monitoring. `aml.alert.open` gates logging/detecting/reading/closing;
  * `aml.escalate` gates the two-step suspicious-activity escalation path
  * (`escalate` then `report-to-authority`) — both seeded `[COMPLIANCE_OFFICER]`
  * only, but kept as distinct permissions since the seed pre-dates this
@@ -20,7 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 export class TransactionMonitoringController {
   constructor(private readonly monitoring: TransactionMonitoringService) {}
 
-  @RequirePermissions('aml.monitor')
+  @RequirePermissions('aml.alert.open')
   @Post()
   create(
     @Body() dto: CreateTransactionMonitoringAlertDto,
@@ -31,13 +31,13 @@ export class TransactionMonitoringController {
 
   /** Run the pattern-detection sweep now (it is otherwise nightly). Declared
    * before the `:id` routes so `detect` is never read as an alert id. */
-  @RequirePermissions('aml.monitor')
+  @RequirePermissions('aml.alert.open')
   @Post('detect')
   detect(@CurrentUser() user: AuthenticatedUser) {
     return this.monitoring.runSweep(user.id);
   }
 
-  @RequirePermissions('aml.monitor')
+  @RequirePermissions('aml.alert.open')
   @Get()
   list(
     @Query() query: ListTransactionMonitoringAlertsQueryDto,
@@ -46,7 +46,7 @@ export class TransactionMonitoringController {
     return this.monitoring.list(query, user.id);
   }
 
-  @RequirePermissions('aml.monitor')
+  @RequirePermissions('aml.alert.open')
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.monitoring.get(id, user.id);
@@ -67,7 +67,7 @@ export class TransactionMonitoringController {
     return this.monitoring.reportToAuthority(id, user.id);
   }
 
-  @RequirePermissions('aml.monitor')
+  @RequirePermissions('aml.alert.close')
   @Post(':id/close')
   close(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.monitoring.close(id, user.id);

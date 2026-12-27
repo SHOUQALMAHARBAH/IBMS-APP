@@ -1,5 +1,7 @@
 'use client';
 
+import { LtrOr } from '../ui/Ltr';
+import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
 import { useCallback, useEffect, useState } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
@@ -133,7 +135,7 @@ export function ProductReferencesPane({
             <p style={m6QuietStyle}>
               {t('m6PrLabel', { الفرع: lineName(line) })}
               {': '}
-              <bdi>{line.referenceNumber ?? t('m6PrNone')}</bdi>
+              <LtrOr value={line.referenceNumber} fallback={t('m6PrNone')} />
             </p>
           )}
           {line.referenceNumber && line.since ? (
@@ -153,7 +155,9 @@ export function ProductReferencesPane({
                 {line.history.map((entry) => (
                   <li key={`${entry.from}-${entry.to}`}>
                     {t('m6PrHistoryRow', {
-                      الرقم: entry.referenceNumber ?? t('m6PrNone'),
+                      الرقم:
+                        ltrIsolateOrNull(entry.referenceNumber) ??
+                        t('m6PrNone'),
                       من: formatDate(entry.from, language),
                       إلى: formatDate(entry.to, language),
                     })}

@@ -359,6 +359,9 @@ export class NotificationService {
         return this.repo.countPoliciesAwaitingCheck();
       case 'recommendation_awaiting_disclosure':
         return this.repo.countRecommendationsAwaitingDisclosure();
+      // Module 15 item 13 — a number only, to a holder of `suspicion.manage` only.
+      case 'suspicion_report_new':
+        return this.repo.countSuspicionReportsAwaitingDecision();
       default:
         return Promise.resolve(0);
     }

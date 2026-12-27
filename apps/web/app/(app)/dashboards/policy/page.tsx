@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../../components/ui/Ltr';
 import {
   Button,
   Card,
@@ -523,12 +524,12 @@ export default function PolicyDashboardPage() {
                          * `{customer}` so the sentence reads correctly right-to-left instead of
                          * the screen concatenating around a separator.
                          */}
-                        <bdi>
-                          {c.policyNumber ??
-                            t('dpolBeforeIssuance', {
-                              customer: c.customerName,
-                            })}
-                        </bdi>
+                        <LtrOr
+                          value={c.policyNumber}
+                          fallback={t('dpolBeforeIssuance', {
+                            customer: c.customerName,
+                          })}
+                        />
                       </Td>
                       <Td>
                         <bdi>{c.insuranceLine}</bdi>

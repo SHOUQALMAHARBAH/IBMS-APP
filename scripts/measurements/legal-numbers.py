@@ -224,6 +224,16 @@ NOT_A_LEGAL_NUMBER = {
         "A HOUSE rule, not a legal figure: no instrument states ten. Its comment cites art. 15/d "
         "only to REPORT that the legal adviser's drafted window asks for fifteen -- an open question "
         "for the owner, recorded at the one home for this minimum rather than acted on.",
+    "apps/api/src/modules/aml-program/aml-program.config.ts:ASSESSMENT_ALERT_DAYS":
+        "A HOUSE default, not a legal figure: AML instructions 2/2016 art. 13/d says the risk "
+        "assessment is yearly and names NO warning period. The thirty days is how long before the "
+        "due date the office is alerted; its comment cites the article only to say the article is "
+        "silent. Recorded as a question for the owner in module 15's paper.",
+    "apps/api/src/modules/customer/risk-review.service.ts:RISK_REVIEW_MAX_MONTHS":
+        "The figure IS in the legal-values table (`AML_RISK_RATING_REVIEW_MAX_YEARS`, art. 13/a/2, "
+        "two years). This constant is the same two years in MONTHS, held beside the database's own "
+        "CHECK (`RiskRatingReview_next_within_two_years`), which cannot read a table row -- so the "
+        "service refuses with a sentence before the constraint does. A spec pins the two together.",
 }
 
 # The FIGURE SET of each declared STRUCTURED literal. See the header: the name alone has no teeth,
@@ -255,8 +265,13 @@ DECLARED_FIGURES = {
         #   ⚠️ They are pages of a presentation ABOUT the instrument, not of the instrument: we do
         #   not hold the vehicle-claims instructions, so each row's article and printed page are
         #   empty and its source reference says so.
-        ("10", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "26", "29", "3", "30",
-         "3000", "4", "45", "5", "50", "5000", "50000", "6", "7500"),
+        # + 1000 (module 15 item 9): AML Instructions 2/2016 art. 12/a/3 -- the yearly life premium
+        #   under which simplified due diligence may apply. Its neighbours (2000 single premium,
+        #   3000 general premium, art. 12/a/4; the 4 cases of art. 4; the 2 years of art. 13/a/2)
+        #   were already in the set as other instruments' figures. No printed page: the copy held
+        #   is an extraction, so each row's page is empty and says so.
+        ("10", "1000", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "26", "29", "3",
+         "30", "3000", "4", "45", "5", "50", "5000", "50000", "6", "7500"),
 }
 
 # NOT IN THE LIST, and worth saying why, because it is the case this gate CANNOT see:
@@ -326,7 +341,11 @@ def statement_body(lines, index):
     depth = 0
     init = ""
     seen_assign = False
-    for j in range(index, min(index + 400, len(lines))):
+    # ⚠️ THE CAP WAS 400 LINES AND THE CATALOGUE GREW PAST IT (module 15: `LEGAL_VALUES` is 505
+    # lines). The scan then stopped INSIDE the array and reported «removed: 29, 30» -- two figures
+    # of a row nobody had touched, 404 lines down. The loop ends at the statement's own end; the
+    # bound is only a stop for a file with no terminator, so it is far past any real declaration.
+    for j in range(index, min(index + 5000, len(lines))):
         line = lines[j]
         out.append(line)
         code = code_of(line)

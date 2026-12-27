@@ -167,6 +167,15 @@ export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   // `docs/legal/cbj-instructions-9-2026-source-text.md`); the page it is PRINTED on was not read
   // off the page image, so it is left empty and said so rather than guessed.
   "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+  // MODULE 15 item 9 — the five figures of the AML instructions (2/2016 as amended 2018). Their
+  // text is held as a transcription of an optical extraction
+  // (`docs/legal/aml-instructions-2-2016.md`), which records LINE numbers of the extraction and
+  // not the Gazette's printed pages — so the page is left empty and each row says so.
+  "AML_CDD_TRIGGER_CASES_COUNT",
+  "AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD",
+  "AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD",
+  "AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD",
+  "AML_RISK_RATING_REVIEW_MAX_YEARS",
 ];
 
 /**
@@ -196,6 +205,21 @@ const MOTOR_CLAIMS_INSTRUCTIONS =
 const motorClaimSource = (page: number): string =>
   `جلسة البنك المركزي الأردني، اليوم الأول، الملف 3، الصفحة ${page} (عرض توعوي عن التعليمات). ` +
   "نصّ التعليمات نفسه ليس عندنا، فالمادة والصفحة المطبوعة غير مسجَّلتين.";
+/**
+ * MODULE 15 item 9 — the AML instructions, named as their own title reads in the extraction.
+ */
+const AML_INSTR =
+  "تعليمات مكافحة غسل الأموال وتمويل الإرهاب في أنشطة التأمين وتعديلاتها رقم 2 لسنة 2016";
+const AML_SOURCE_BASE =
+  "نصّ المادة منقول في docs/legal/aml-instructions-2-2016.md عن استخلاصٍ ضوئيّ يذكر أرقام السطور لا صفحات الجريدة، " +
+  "فالصفحة المطبوعة غير مسجَّلة ولم تُخمَّن. ";
+const AML_SOURCE_2016 =
+  AML_SOURCE_BASE +
+  "التاريخ المسجَّل هو تاريخ النشر في الجريدة الرسمية (العدد 5410، 2016/7/17)؛ عبارة بدء العمل مقطوعة في الاستخلاص.";
+const AML_SOURCE_2018 =
+  AML_SOURCE_BASE +
+  "التاريخ المسجَّل هو تاريخ نشر التعليمات المعدِّلة لسنة 2018 (2018/7/16)؛ عبارة بدء العمل مقطوعة في الاستخلاص.";
+
 /** The presentation's own margin note on its page 2: «نافذة من 2025/1/1». */
 const MOTOR_CLAIMS_EFFECTIVE_FROM = "2025-01-01";
 
@@ -423,8 +447,7 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     sourceReference: motorClaimSource(4),
     effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
     value: "3",
-    note:
-      "Shown as reference beside a motor claim (module 10 item 10). Read by no deadline: the office follows the claim and does not police the company.",
+    note: "Shown as reference beside a motor claim (module 10 item 10). Read by no deadline: the office follows the claim and does not police the company.",
   },
   {
     code: "MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS",
@@ -437,8 +460,7 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     sourceReference: motorClaimSource(4),
     effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
     value: "3",
-    note:
-      "Shown as reference beside a motor claim (module 10 item 10). Counted by the source from the day the company received the claim.",
+    note: "Shown as reference beside a motor claim (module 10 item 10). Counted by the source from the day the company received the claim.",
   },
   {
     code: "MOTOR_CLAIM_COMPANY_DECISION_CALENDAR_DAYS",
@@ -451,8 +473,7 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     sourceReference: motorClaimSource(5),
     effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
     value: "14",
-    note:
-      "Owner decision 223/1. CALENDAR days: the source writes «يوماً» here and «يوم عمل» where it means working days. The count starts only on the recorded day the company held the papers complete; without that day nothing is counted.",
+    note: "Owner decision 223/1. CALENDAR days: the source writes «يوماً» here and «يوم عمل» where it means working days. The count starts only on the recorded day the company held the papers complete; without that day nothing is counted.",
   },
   {
     code: "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
@@ -465,8 +486,7 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     sourceReference: motorClaimSource(11),
     effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
     value: "5",
-    note:
-      "Shown as reference beside a motor claim (module 10 item 10). Money passing through the office is module 8 and is not built here.",
+    note: "Shown as reference beside a motor claim (module 10 item 10). Money passing through the office is module 8 and is not built here.",
   },
   {
     code: "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
@@ -479,8 +499,7 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     sourceReference: motorClaimSource(11),
     effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
     value: "10",
-    note:
-      "Shown as reference beside a motor claim (module 10 item 10).",
+    note: "Shown as reference beside a motor claim (module 10 item 10).",
   },
   {
     code: "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
@@ -493,8 +512,7 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     sourceReference: motorClaimSource(11),
     effectiveFrom: MOTOR_CLAIMS_EFFECTIVE_FROM,
     value: "3000",
-    note:
-      "Shown as reference beside a motor claim (module 10 item 10): up to this amount the shorter period applies, above it the longer.",
+    note: "Shown as reference beside a motor claim (module 10 item 10): up to this amount the shorter period applies, above it the longer.",
   },
   {
     code: "NET_EQUITY_FALL_SANCTION_PERCENT",
@@ -522,6 +540,94 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     note:
       "«لحين انتهاء مدة سريانها أو لمدة أقصاها ستة أشهر من تاريخ الإلغاء أو الوقف ايهما أسبق». " +
       "Read by the wind-down list of module 13 item 6, which warns and records and blocks nothing.",
+  },
+  /*
+   * MODULE 15 ITEM 9 — THE AML INSTRUCTIONS' FIGURES, SHOWN AND NEVER EDITED BY AN OFFICE.
+   *
+   * ⚠️ `effectiveFrom` IS THE GAZETTE'S PUBLICATION DATE, AND THE ROW SAYS SO. The sentence that
+   * states when the instructions take effect is cut in the extraction («ويعمل بها» and nothing
+   * after it), in the 2016 text and in the 2018 amendment alike. Module 19 corrected exactly
+   * this confusion once (a law's start is not its publication), so it is recorded as a question
+   * for the owner and not presented as the start of the obligation.
+   *
+   * ⛔ LEFT OUT, BY NAME: art. 8/و's ten per cent — its comparison sign is damaged in the
+   * extraction («تزيد/تقل» cannot be told apart), and a threshold whose direction is unknown is
+   * not a figure. And art. 12/ج/2 cites «البندين (6) و(7)» of a paragraph that holds five items,
+   * so nothing is built on that citation.
+   */
+  {
+    code: "AML_CDD_TRIGGER_CASES_COUNT",
+    owner: "PROVIDER",
+    kind: "COUNT",
+    name: "Cases in which customer due diligence is taken",
+    article: "المادة ٤",
+    instrument: AML_INSTR,
+    printedPage: null,
+    sourceReference: AML_SOURCE_2016,
+    effectiveFrom: "2016-07-17",
+    value: "4",
+    note:
+      "«على الشركة اتخاذ إجراءات العناية الواجبة بشأن العميل في الحالات التالية:» " +
+      "(أ) «قبل وأثناء نشوء العلاقة التأمينية.» " +
+      "(ب) «الاشتباه بوجود عملية تأمينية مرتبطة بغسل أموال أو بتمويل الإرهاب بغض النظر عن قيمتها.» " +
+      "(ج) «الشك في دقة أو كفاية البيانات التي تم الحصول عليها مسبقاً بخصوص تحديد هوية العملاء.» " +
+      "(د) «عند إجراء تغيير جوهري على وثيقة التأمين.»",
+  },
+  {
+    code: "AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD",
+    owner: "PROVIDER",
+    kind: "MONEY_JOD",
+    name: "Annual premium of a life policy up to which simplified due diligence is allowed",
+    article: "المادة ١٢/أ/٣",
+    instrument: AML_INSTR,
+    printedPage: null,
+    sourceReference: AML_SOURCE_2016,
+    effectiveFrom: "2016-07-17",
+    value: "1000",
+    note: "«وثيقة التأمين على الحياة التي لا يتجاوز قسطها السنوي مبلغ (1000) دينار»",
+  },
+  {
+    code: "AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD",
+    owner: "PROVIDER",
+    kind: "MONEY_JOD",
+    name: "Single premium of a life policy up to which simplified due diligence is allowed",
+    article: "المادة ١٢/أ/٣",
+    instrument: AML_INSTR,
+    printedPage: null,
+    sourceReference: AML_SOURCE_2016,
+    effectiveFrom: "2016-07-17",
+    value: "2000",
+    note: "«أو التي لا يتجاوز قسطها الواحد مبلغ (2000) دينار»",
+  },
+  {
+    code: "AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD",
+    owner: "PROVIDER",
+    kind: "MONEY_JOD",
+    name: "Premium of a general insurance policy up to which simplified due diligence is allowed",
+    article: "المادة ١٢/أ/٤",
+    instrument: AML_INSTR,
+    printedPage: null,
+    sourceReference: AML_SOURCE_2016,
+    effectiveFrom: "2016-07-17",
+    value: "3000",
+    note: "«وثيقة التأمينات العامة التي لا يتجاوز قسطها الواحد أو مجموع قسطها السنوي مبلغ (3000) دينار»",
+  },
+  {
+    // Added by the 2018 amendment; read by the risk-rating review of module 15 item 10. The
+    // `note` is the article's own sentence and nothing else — an office is SHOWN it.
+    code: "AML_RISK_RATING_REVIEW_MAX_YEARS",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years, at most, between two reviews of a risk rating",
+    article: "المادة ١٣/أ/٢",
+    instrument: AML_INSTR,
+    printedPage: null,
+    sourceReference: AML_SOURCE_2018,
+    effectiveFrom: "2018-07-16",
+    value: "2",
+    note:
+      "«وعلى أن يتم مراجعة تصنيف درجة تلك المخاطر وتحديثها كل سنتين على الأكثر أو في حال حدوث " +
+      "تغييرات تستدعي ذلك وعلى أن يتم توثيق آخر تحديث»",
   },
   {
     code: "FORMER_AGENT_BAR_DAYS",
@@ -634,15 +740,13 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
 ];
 
 /** The codes WE seed — every PROVIDER-owned entry, which is every entry carrying a value. */
-export const PROVIDER_LEGAL_VALUES: LegalValueCatalogueEntry[] = LEGAL_VALUES.filter(
-  (v) => v.owner === "PROVIDER",
-);
+export const PROVIDER_LEGAL_VALUES: LegalValueCatalogueEntry[] =
+  LEGAL_VALUES.filter((v) => v.owner === "PROVIDER");
 
 /** The codes the OFFICE supplies. Declared so the system knows the code exists and is dormant —
  *  which is a different statement from the code not existing, and the one a reader needs. */
-export const OFFICE_SUPPLIED_LEGAL_VALUES: LegalValueCatalogueEntry[] = LEGAL_VALUES.filter(
-  (v) => v.owner === "OFFICE",
-);
+export const OFFICE_SUPPLIED_LEGAL_VALUES: LegalValueCatalogueEntry[] =
+  LEGAL_VALUES.filter((v) => v.owner === "OFFICE");
 
 /**
  * 🔴 THE ONE RECORDED CORRECTION OF A START DATE — see the row's own comment above. The seed

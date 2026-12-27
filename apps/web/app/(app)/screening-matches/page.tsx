@@ -61,7 +61,7 @@ export default function ScreeningMatchesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
-  const canReview = hasPermission(user, 'sanctions-pep.screen');
+  const canReview = hasPermission(user, 'sanctions.screen');
   /*
    * OWNER DECISION 167/6 — whose half is whose.
    *
@@ -106,7 +106,7 @@ export default function ScreeningMatchesPage() {
         setRows(null);
         setLoadError(
           err instanceof ApiError && err.status === 403
-            ? permissionRefusal(t, 'smRefusalAct', 'sanctions-pep.screen')
+            ? permissionRefusal(t, 'smRefusalAct', 'sanctions.screen')
             : actionErrorText(err, t, 'smCouldNotLoadTheMatch'),
         );
       }

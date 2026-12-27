@@ -124,6 +124,17 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   // Module 13 item 6 — the engineer's name (decision 191), registered in §٦٣.
   LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS:
     'أقصى مدّةٍ لخدمةِ العقودِ القائمةِ بعد وقفِ الترخيصِ أو إلغائه',
+  // Module 15 item 9 — the engineer's names (decision 191), registered in §٦٥.
+  AML_CDD_TRIGGER_CASES_COUNT:
+    'عددُ الحالاتِ التي تُتَّخذ فيها إجراءاتُ العنايةِ الواجبةِ بشأنِ العميل',
+  AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD:
+    'أعلى قسطٍ سنويٍّ لوثيقةِ تأمينٍ على الحياةِ تجوز معه العنايةُ المبسَّطة',
+  AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD:
+    'أعلى قسطٍ واحدٍ لوثيقةِ تأمينٍ على الحياةِ تجوز معه العنايةُ المبسَّطة',
+  AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD:
+    'أعلى قسطٍ لوثيقةِ تأميناتٍ عامّةٍ تجوز معه العنايةُ المبسَّطة',
+  AML_RISK_RATING_REVIEW_MAX_YEARS:
+    'أقصى مدّةٍ بين مراجعتَين لتصنيفِ درجةِ المخاطر',
   MOTOR_CLAIM_INSPECTION_WORKING_DAYS: 'مهلةُ الكشفِ الحسّي على المركبة',
   MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS:
     'مهلةُ إعلامِ المتضرّرِ بالأوراقِ الناقصة',

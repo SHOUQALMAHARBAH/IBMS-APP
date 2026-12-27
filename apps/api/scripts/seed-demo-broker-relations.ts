@@ -95,12 +95,14 @@ export async function seedDemoBrokerRelations(
     );
     return;
   }
+  // The route answers ONE page of one list, with the COUNT of every list (module 13 leftover
+  // 4) — so «is there an arrival» is read from the count, never from a page's length.
   const body = overview.body as {
-    arrivals: unknown[];
+    counts: { arrivals: number };
     choices: Choices | null;
   };
   // Written once per office: a second `seed:demo` adds nothing here.
-  if (body.arrivals.length > 0) return;
+  if (body.counts.arrivals > 0) return;
   const lines = body.choices?.lines ?? [];
   const insurers = body.choices?.insurers ?? [];
   if (lines.length < 3 || insurers.length < 2) {

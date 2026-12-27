@@ -3,9 +3,11 @@ import {
   Injectable,
   Logger,
   UnprocessableEntityException,
+  Optional,
 } from '@nestjs/common';
 import type { ScreeningHoldRelease } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
+import { OrgContextService } from '../../common/org-context/org-context.service';
 import { AuditService } from '../audit/audit.service';
 import { subjectFingerprint } from './provider-screening.service';
 import { buildScreeningSubjects } from './screening-subjects.util';
@@ -56,6 +58,7 @@ export class ScreeningHoldService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Optional() private readonly orgContext?: OrgContextService,
   ) {}
 
   policy(): ScreeningHoldPolicy {
@@ -87,11 +90,33 @@ export class ScreeningHoldService {
         }),
         // Part B §21 — the newest successful sync that actually ADDED entries.
         this.prisma.client.watchlistSyncRun.findFirst({
-          where: { status: 'succeeded', addedCount: { gt: 0 } },
+          // The synchronised lists only: a hand import of the national list is one office's.
+          where: {
+            status: 'succeeded',
+            addedCount: { gt: 0 },
+            source: { not: 'JO_NATIONAL' },
+          },
           orderBy: { completedAt: 'desc' },
           select: { completedAt: true },
         }),
       ]);
+    // MODULE 15 item 4 — and THIS office's national list, when its last publication added names.
+    const organizationId = this.orgContext?.currentOrNull() ?? null;
+    const national = organizationId
+      ? await this.prisma.client.watchlistDatasetVersion.findFirst({
+          where: {
+            source: 'JO_NATIONAL',
+            status: 'PUBLISHED',
+            importedByOrganizationId: organizationId,
+            addedCount: { gt: 0 },
+          },
+          select: { publishedAt: true },
+        })
+      : null;
+    const listLastAddedAt =
+      [lastAddingSync?.completedAt ?? null, national?.publishedAt ?? null]
+        .filter((d): d is Date => d !== null)
+        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 
     // Part B §12. Recomputed from live rows rather than read from a cached
     // column: the whole point is to notice a change nothing else recorded.
@@ -147,7 +172,7 @@ export class ScreeningHoldService {
         lastScreenedAt: results[0]?.screenedAt ?? null,
         currentSubjectFingerprint: currentFingerprint,
         screenedSubjectFingerprint: latestRequest?.subjectFingerprint ?? null,
-        listLastAddedAt: lastAddingSync?.completedAt ?? null,
+        listLastAddedAt,
       },
       policy,
     );

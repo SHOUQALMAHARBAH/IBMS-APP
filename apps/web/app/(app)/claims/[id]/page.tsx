@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../../../../components/ui/Ltr';
 import {
   claimNumberOrReference,
   claimStateKey,
@@ -211,9 +212,11 @@ export default function ClaimDetailPage() {
               label: t('claimsQueuePolicyLabel'),
               value: (
                 <a href={`/policies/${claim.policyId}`}>
-                  <bdi data-claim-policy-number={claim.policyNumber ?? ''}>
-                    {claim.policyNumber ?? t('commonNameNotResolved')}
-                  </bdi>
+                  <LtrOr
+                    data-claim-policy-number={claim.policyNumber ?? ''}
+                    value={claim.policyNumber}
+                    fallback={t('commonNameNotResolved')}
+                  />
                 </a>
               ),
             },

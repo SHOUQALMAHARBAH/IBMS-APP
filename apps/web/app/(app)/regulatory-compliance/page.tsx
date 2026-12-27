@@ -566,7 +566,7 @@ export default function RegulatoryCompliancePage() {
                           {' · '}
                           {t('rcStandingDecisionRef')}
                           {': '}
-                          {standing.standingActDecisionRef}
+                          <Ltr>{standing.standingActDecisionRef}</Ltr>
                         </>
                       )}
                     </Td>

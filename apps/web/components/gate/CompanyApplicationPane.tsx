@@ -1,5 +1,6 @@
 'use client';
 
+import { LtrOr } from '../ui/Ltr';
 import { useState } from 'react';
 import { formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -100,10 +101,10 @@ export function CompanyApplicationPane({
                 {
                   term: t('m19CoApReference'),
                   value: (
-                    <bdi>
-                      {application?.applicationReference ??
-                        t('commonEmptyField')}
-                    </bdi>
+                    <LtrOr
+                      value={application?.applicationReference}
+                      fallback={t('commonEmptyField')}
+                    />
                   ),
                 },
                 {

@@ -123,6 +123,18 @@ export class NotificationRepository {
     });
   }
 
+  /**
+   * MODULE 15 item 13 — suspicion reports the notification officer has not decided.
+   *
+   * 🔴 A COUNT, and the only read of `SuspicionReport` outside `aml-program.repository.ts`
+   * (art. 16/ج): no column of the report is selected here.
+   */
+  countSuspicionReportsAwaitingDecision(): Promise<number> {
+    return this.prisma.client.suspicionReport.count({
+      where: { decision: null },
+    });
+  }
+
   /** Service requests assigned to THIS user and not yet finished. */
   countOpenServiceRequestsAssignedTo(userId: string): Promise<number> {
     return this.prisma.client.serviceRequest.count({

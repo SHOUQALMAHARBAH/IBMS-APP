@@ -166,7 +166,7 @@ export function withdrawScreeningClearanceProposal(
  * green on a workflow no user could reach.
  */
 
-/** Who a case may be assigned to: active holders of `sanctions-pep.screen`,
+/** Who a case may be assigned to: active holders of `sanctions.screen`,
  * access window respected. Its own endpoint rather than the admin user list,
  * which a Compliance Officer cannot read. */
 export function listScreeningReviewers(): Promise<ScreeningReviewer[]> {

@@ -211,6 +211,13 @@ export const ENUM_LABEL = {
     CO_BROKERAGE_PAPER: 'docCategoryCoBrokeragePaper',
     LICENSE_WIND_DOWN_CONSENT: 'docCategoryLicenseWindDownConsent',
     CUSTOMER_MEDICAL_REPORT: 'docCategoryCustomerMedicalReport',
+    /* MODULE 15 part 3 — the notification officer's non-objection paper, the yearly risk
+       assessment report, and the filled copy of the Unit's form. Each is read through its own
+       routes and is closed on the generic document register; the map is TOTAL, so each has its
+       word. */
+    AML_OFFICER_NON_OBJECTION: 'docCategoryAmlOfficerNonObjection',
+    AML_RISK_ASSESSMENT: 'docCategoryAmlRiskAssessment',
+    SUSPICION_UNIT_FORM: 'docCategorySuspicionUnitForm',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

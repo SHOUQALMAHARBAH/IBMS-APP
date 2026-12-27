@@ -15,13 +15,14 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 561 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 571 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   "BRANCH_DEPARTMENT_MANAGER": [
     'access-recertification.review',
     'access-recertification.review.routine',
+    'aml.program.read',
     'branch.read',
     'broker-move.manage',
     'broker-move.read',
@@ -158,8 +159,11 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'access-recertification.cycle.start',
     'access-recertification.review',
     'access-recertification.review.routine',
+    'aml.alert.close',
+    'aml.alert.open',
     'aml.escalate',
-    'aml.monitor',
+    'aml.program.manage',
+    'aml.program.read',
     'audit-log.read',
     'bcp-dr.manage',
     'broker-move.read',
@@ -172,6 +176,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'customer.360-view.read',
     'customer.all-owners.read',
     'customer.national-id.reveal',
+    'customer.pep.declare',
     'customer.read',
     'dashboard.compliance.view',
     'data-sharing.request',
@@ -207,8 +212,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'retention-schedule.update',
     'retention.archive.retrieve',
     'retention.extend',
+    'risk-rating.review',
     'risk-register.manage',
-    'sanctions-pep.screen',
+    'sanctions.screen',
+    'screening.list-age.manage',
     'screening.run',
     'sla-dashboard.view',
     'sla.holiday.create',
@@ -218,11 +225,13 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'sla.policy.regulatory',
     'sla.policy.update',
     'sla.timer.pause',
+    'suspicion.manage',
     'ubo.record',
     'vendor.create',
     'vendor.deactivate',
     'vendor.read',
     'vendor.update',
+    'watchlist.national.import',
     'workflow-history.read',
   ],
   "DATA_PROTECTION_OFFICER": [
@@ -515,6 +524,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'customer.360-view.read',
     'customer.create',
     'customer.disability.manage',
+    'customer.pep.declare',
     'customer.read',
     'customer.update',
     'dashboard.sales.view',
@@ -620,7 +630,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 270 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 278 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -686,6 +696,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'customer.360-view.read', module: 'commercial-front-office', description: "Read the aggregated 360° customer view", scope: 'OFFICE' },
   { code: 'customer.create', module: 'commercial-front-office', description: "Create a Customer (individual/corporate)", scope: 'OFFICE' },
   { code: 'customer.owner.transfer', module: 'commercial-front-office', description: "Transfer a Customer, Lead or Prospect to another responsible employee in the same office, with a mandatory written reason (owner decisions 185 and 187)", scope: 'OFFICE' },
+  { code: 'customer.pep.declare', module: 'commercial-front-office', description: "Record what the customer answered when asked whether he, a first-degree relative or a close associate holds or held a prominent public position. The system performs no check; a yes makes the file enhanced due diligence.", scope: 'OFFICE' },
   { code: 'customer.read', module: 'commercial-front-office', description: "List customers and read a customer's basic identity — the path for finding a customer. Does NOT cover the aggregated 360° view, the UBO register, the document list or revealing a masked field, all of which stay under customer.360-view.read", scope: 'OFFICE' },
   { code: 'customer.update', module: 'commercial-front-office', description: "Correct a customer's contact details — phone, email and registered address. Does NOT cover name, date of birth, nationality or identity numbers: changing one of those is a screening event under the AMLU rules, not an edit", scope: 'OFFICE' },
   { code: 'interaction.log', module: 'commercial-front-office', description: "Log a customer interaction (meeting/call/email/...)", scope: 'OFFICE' },
@@ -709,13 +720,16 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'risk-profile.create', module: 'commercial-front-office', description: "Capture a detailed risk survey (Risk Profile/Asset)", scope: 'OFFICE' },
   { code: 'risk-profile.read', module: 'commercial-front-office', description: "List/read Risk Profiles", scope: 'OFFICE' },
   { code: 'risk-profile.update', module: 'commercial-front-office', description: "Add, correct and remove the insured assets on a risk profile", scope: 'OFFICE' },
-  { code: 'screening.run', module: 'commercial-front-office', description: "Run sanctions/AML screening", scope: 'OFFICE' },
+  { code: 'screening.run', module: 'commercial-front-office', description: "Run a sanctions screening for a customer", scope: 'OFFICE' },
   { code: 'ubo.record', module: 'commercial-front-office', description: "Record Ultimate Beneficial Owners for a corporate customer", scope: 'OFFICE' },
   { code: 'up-sell.convert', module: 'commercial-front-office', description: "Convert or dismiss a system-flagged up-sell recommendation", scope: 'OFFICE' },
   { code: 'up-sell.detect', module: 'commercial-front-office', description: "Run an on-demand under-insurance scan for a customer", scope: 'OFFICE' },
   { code: 'up-sell.read', module: 'commercial-front-office', description: "List/read up-sell recommendations", scope: 'OFFICE' },
+  { code: 'aml.alert.close', module: 'compliance-risk', description: "Close a transaction-monitoring alert — a disposal decision about a finding, split from opening and reading alerts so an office can give the two to different people.", scope: 'OFFICE' },
+  { code: 'aml.alert.open', module: 'compliance-risk', description: "Open and read AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts. Closing an alert is a separate code (aml.alert.close); escalating and reporting are aml.escalate.", scope: 'OFFICE' },
   { code: 'aml.escalate', module: 'compliance-risk', description: "Escalate a suspicious-activity alert to the competent authority", scope: 'OFFICE' },
-  { code: 'aml.monitor', module: 'compliance-risk', description: "Work AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts, AND CLOSE AN ALERT — a disposal decision about a suspicious-activity finding, not monitoring. Escalating and reporting to the authority are `aml.escalate`, a separate code", scope: 'OFFICE' },
+  { code: 'aml.program.manage', module: 'compliance-risk', description: "Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date.", scope: 'OFFICE' },
+  { code: 'aml.program.read', module: 'compliance-risk', description: "See the notification officer and his deputy with their dates and the Central Bank's non-objection, and the yearly money-laundering risk assessments.", scope: 'OFFICE' },
   { code: 'audit-log.read', module: 'compliance-risk', description: "Read the immutable audit log", scope: 'OFFICE' },
   { code: 'compliance-calendar.manage', module: 'compliance-risk', description: "Manage the regulatory compliance calendar", scope: 'OFFICE' },
   { code: 'conflict-of-interest.register.read', module: 'compliance-risk', description: "Read the conflict-of-interest disclosure register — the conflicts this office's people have declared about themselves", scope: 'OFFICE' },
@@ -738,8 +752,12 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'license.wind-down.manage', module: 'compliance-risk', description: "Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing", scope: 'OFFICE' },
   { code: 'license.wind-down.read', module: 'compliance-risk', description: "See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement", scope: 'OFFICE' },
   { code: 'pi-policy.manage', module: 'compliance-risk', description: "Manage the broker's own Professional Indemnity policy record", scope: 'OFFICE' },
+  { code: 'risk-rating.review', module: 'compliance-risk', description: "Review a customer's money-laundering risk rating: record the level, why, and when the next review is due — two years at most. Every review is kept; none is overwritten.", scope: 'OFFICE' },
   { code: 'risk-register.manage', module: 'compliance-risk', description: "Manage the operational/cyber/financial/compliance/reputational risk register", scope: 'OFFICE' },
-  { code: 'sanctions-pep.screen', module: 'compliance-risk', description: "The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers", scope: 'OFFICE' },
+  { code: 'sanctions.screen', module: 'compliance-risk', description: "Work sanctions screening: the overview, the recurring batch, the match queue and each match's case (review, assign, escalate, notes, propose and decide a clearance), the list synchronisation and its generations including rolling one back, and the screening provider's configuration and health. No check of politically exposed persons is performed or claimed.", scope: 'OFFICE' },
+  { code: 'screening.list-age.manage', module: 'compliance-risk', description: "Set how old a sanctions list may be before a screening result says it was older than the office allows: days for the lists that update themselves, months for the national list.", scope: 'OFFICE' },
+  { code: 'suspicion.manage', module: 'compliance-risk', description: "Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.", scope: 'OFFICE' },
+  { code: 'watchlist.national.import', module: 'compliance-risk', description: "Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list.", scope: 'OFFICE' },
   { code: 'workflow-history.read', module: 'compliance-risk', description: "Read workflow-state transition history for a record", scope: 'OFFICE' },
   { code: 'customer-import.correct', module: 'customer', description: "Correct or drop a refused row of a customer import on screen; a corrected row becomes a customer. Needs customer.create or customer.update beside it", scope: 'OFFICE' },
   { code: 'customer.all-owners.read', module: 'customer', description: "See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design)", scope: 'OFFICE' },

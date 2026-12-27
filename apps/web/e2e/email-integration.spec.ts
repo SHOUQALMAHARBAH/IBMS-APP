@@ -327,9 +327,13 @@ test("the test message says it went to the office's OWN mailbox", async ({ page 
   await page.getByTestId("email-test").click();
   // Without naming the inbox, an administrator waits for a message somewhere else and concludes
   // the send failed.
-  await expect(page.getByTestId("email-notice")).toContainText(
-    "your office's own mailbox (broker@office.test)",
-  );
+  //
+  // ⚠️ The address is drawn left to right inside its own isolate (left from module 13, item 6),
+  // so the sentence carries two invisible direction marks around it. The words and the address
+  // are asserted apart; a string with the marks typed into it would be unreadable here.
+  const notice = page.getByTestId("email-notice");
+  await expect(notice).toContainText("your office's own mailbox (");
+  await expect(notice).toContainText("broker@office.test");
 });
 
 test("verify reports a connected mailbox that cannot send, with the provider's reason", async ({

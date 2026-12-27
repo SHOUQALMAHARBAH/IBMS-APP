@@ -3,7 +3,7 @@
 // view for the sync job that keeps OFAC SDN / UN Consolidated cached
 // locally (otherwise every 12 hours), and /screening/recurring-batch, the
 // on-demand trigger for the customer re-screen sweep (otherwise every 4
-// hours). sanctions-pep.screen (Compliance).
+// hours). sanctions.screen (Compliance).
 
 import { apiGet, apiPost } from '../auth/api-client';
 

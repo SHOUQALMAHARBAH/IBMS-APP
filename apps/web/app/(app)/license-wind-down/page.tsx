@@ -19,6 +19,7 @@ import {
   type LicenseWindDown,
   type WindDownArrangementKind,
   type WindDownContract,
+  type WindDownTab,
 } from '../../../lib/broker-relations/broker-relations-api';
 import {
   Badge,
@@ -36,6 +37,7 @@ import {
   TextInput,
 } from '../../../components/ui';
 import { Ltr } from '../../../components/ui/Ltr';
+import { Pagination } from '../../../components/ui/Pagination';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import {
@@ -47,7 +49,9 @@ import {
   cfQuietStyle,
   cfRowStyle,
 } from '../../../components/claim/claim-follow.styles';
+import { brPanelStackStyle } from '../../../components/broker-relations/broker-relations.styles';
 import {
+  CustomerNameSearch,
   PaperButton,
   PaperField,
   insurerName,
@@ -62,8 +66,9 @@ import {
  * or no date the company was told says so; none of the three stops anything from being saved.
  */
 
-const PAGE = 25;
-type Tab = 'open' | 'arranged';
+/** One page of the list. The server searches, counts both tabs and pages (leftover 4). */
+const PAGE_SIZE = 25;
+type Tab = WindDownTab;
 
 const KIND_LABEL: Record<WindDownArrangementKind, TranslationKey> = {
   OTHER_LICENSED_BROKER: 'm13WdKindBroker',
@@ -85,7 +90,9 @@ export default function LicenseWindDownPage() {
   const [view, setView] = useState<LicenseWindDown | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('open');
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(0);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [listBusy, setListBusy] = useState(false);
   const [target, setTarget] = useState<WindDownContract | null>(null);
   const [kind, setKind] = useState<WindDownArrangementKind>(
     'OTHER_LICENSED_BROKER',
@@ -101,8 +108,16 @@ export default function LicenseWindDownPage() {
 
   const load = useCallback(async () => {
     if (!canRead) return;
+    setListBusy(true);
     try {
-      setView(await getLicenseWindDown());
+      setView(
+        await getLicenseWindDown({
+          tab,
+          search: searchTerm || undefined,
+          page,
+          pageSize: PAGE_SIZE,
+        }),
+      );
       setLoadError(null);
     } catch (err) {
       setLoadError(
@@ -113,8 +128,10 @@ export default function LicenseWindDownPage() {
             ])
           : actionErrorText(err, t, 'm13LoadError'),
       );
+    } finally {
+      setListBusy(false);
     }
-  }, [canRead, t]);
+  }, [canRead, tab, searchTerm, page, t]);
 
   useEffect(() => {
     void (async () => {
@@ -156,7 +173,7 @@ export default function LicenseWindDownPage() {
     setPanelError(null);
     const byOtherBroker = kind === 'OTHER_LICENSED_BROKER';
     try {
-      const next = await recordWindDownArrangement(
+      await recordWindDownArrangement(
         target.policyId,
         {
           kind,
@@ -169,10 +186,9 @@ export default function LicenseWindDownPage() {
         },
         byOtherBroker ? file : null,
       );
-      /* The route answers with the whole list, so it is put where the list goes; a body that is
-         not the list is followed by a read instead. */
-      if (next && Array.isArray(next.contracts)) setView(next);
-      else await load();
+      /* The route answers with the first page of every contract; this screen is on ONE tab,
+         one search and one page of it, so the page it is on is read again. */
+      await load();
       setTarget(null);
       setMessage(t('m13Saved'));
     } catch (err) {
@@ -185,10 +201,9 @@ export default function LicenseWindDownPage() {
   const date = (iso: string | null) =>
     iso === null ? t('m13NotRecorded') : formatDate(iso, language);
 
-  const contracts = view?.contracts ?? [];
-  const rows = contracts.filter((c) =>
-    tab === 'open' ? isOpen(c) : !isOpen(c),
-  );
+  // The page on screen belongs to the tab on screen only once its answer has arrived.
+  const shownView = view !== null && view.tab === tab ? view : null;
+  const rows = shownView?.items ?? [];
   const stopped = view !== null && view.stoppedAs !== 'NOT_STOPPED';
 
   const standing =
@@ -215,12 +230,19 @@ export default function LicenseWindDownPage() {
     );
 
   const body =
-    loadError && view === null ? (
+    loadError ? (
       <ErrorState title={loadError} />
     ) : view === null ? (
       <SkeletonList rows={4} label={t('commonLoading')} />
     ) : !stopped ? (
       <EmptyState title={t('m13WdNothing')} data-testid="wind-down-empty" />
+    ) : shownView === null ? (
+      <SkeletonList rows={4} label={t('commonLoading')} />
+    ) : rows.length === 0 && searchTerm ? (
+      <EmptyState
+        title={t('commonNoMatches')}
+        data-testid="wind-down-no-match"
+      />
     ) : rows.length === 0 ? (
       <EmptyState
         title={t(tab === 'open' ? 'm13WdOpenEmpty' : 'm13WdArrangedEmpty')}
@@ -228,7 +250,7 @@ export default function LicenseWindDownPage() {
       />
     ) : (
       <ul style={cfListStyle} data-testid="wind-down-list">
-        {rows.slice(0, shown).map((c) => (
+        {rows.map((c) => (
           <li key={c.policyId} style={cfCardStyle} data-wind-down={c.policyId}>
             <div style={cfRowStyle}>
               <h3 style={cfHeadingStyle}>
@@ -325,17 +347,6 @@ export default function LicenseWindDownPage() {
             </div>
           </li>
         ))}
-        {rows.length > shown ? (
-          <div>
-            <Button
-              variant="secondary"
-              onClick={() => setShown(shown + PAGE)}
-              data-testid="wind-down-more"
-            >
-              {t('m13ShowMore', { الباقي: rows.length - shown })}
-            </Button>
-          </div>
-        ) : null}
       </ul>
     );
 
@@ -352,12 +363,12 @@ export default function LicenseWindDownPage() {
                 {
                   key: 'open',
                   label: t('m13WdTabOpen'),
-                  count: contracts.filter(isOpen).length,
+                  count: view.counts.open,
                 },
                 {
                   key: 'arranged',
                   label: t('m13WdTabArranged'),
-                  count: contracts.filter((c) => !isOpen(c)).length,
+                  count: view.counts.arranged,
                 },
               ]
             : []
@@ -365,19 +376,40 @@ export default function LicenseWindDownPage() {
         activeTab={tab}
         onSelectTab={(key) => {
           setMessage(null);
-          setShown(PAGE);
+          setPage(0);
           setTab(key as Tab);
         }}
         tabStripLabel={t('m13WdHeading')}
         data-testid="license-wind-down"
       >
-        {standing}
-        {message ? (
-          <Note tone="info" role="status" data-testid="wind-down-message">
-            {message}
-          </Note>
-        ) : null}
-        {body}
+        <div style={brPanelStackStyle} data-testid="wind-down-body">
+          {standing}
+          {message ? (
+            <Note tone="info" role="status" data-testid="wind-down-message">
+              {message}
+            </Note>
+          ) : null}
+          {stopped && !loadError ? (
+            <CustomerNameSearch
+              onSearch={(term) => {
+                setPage(0);
+                setSearchTerm(term);
+              }}
+              testId="wind-down-search"
+            />
+          ) : null}
+          {stopped && shownView !== null && !loadError ? (
+            <Pagination
+              page={shownView.page}
+              pageSize={shownView.pageSize}
+              total={shownView.total}
+              onPageChange={setPage}
+              busy={listBusy}
+              placement="above"
+            />
+          ) : null}
+          {body}
+        </div>
       </SettingsPage>
 
       <SidePanel

@@ -75,6 +75,11 @@ import {
   type KycQueueRecord,
 } from '../../../../lib/kyc/kyc-api';
 import { KycStage } from '../../../../components/customer/KycStage';
+import { CustomerKycAmlPane } from '../../../../components/module15/CustomerKycAmlPane';
+import {
+  KYC_AWAITING_DECISION,
+  KYC_STATUS_LABEL_KEY,
+} from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
 import {
@@ -210,6 +215,12 @@ const PANE_KEYS = [
    */
   'consents',
   'dsr',
+  /*
+   * MODULE 15 — «اعرف عميلك وفحص العقوبات»: the screening rows of the customer's file, what he
+   * answered about public positions, and the history of the file's risk rating. After the two
+   * PDPL panes because it is the same reader's next question about the same file.
+   */
+  'kyc',
   'assessment',
   'survey',
   'program',
@@ -537,6 +548,7 @@ export default function CustomerProfilePage() {
     ...(canReadDsrs
       ? [{ key: 'dsr', label: t('dsrHeading'), count: null }]
       : []),
+    { key: 'kyc', label: t('m15PaneTab'), count: null },
     {
       key: 'assessment',
       label: t('customerNeedsAssessmentHeading'),
@@ -1218,6 +1230,19 @@ export default function CustomerProfilePage() {
 
             {pane === 'dsr' && canReadDsrs ? (
               <CustomerDsrPane customerId={customer.id} />
+            ) : null}
+
+            {/*
+              MODULE 15 parts 0–2. The pane is offered to every reader of the file: the card
+              about the customer's own answer is read on `customer.360-view.read`, and the two
+              cards that need a KYC code say so in Arabic to a reader who lacks one.
+            */}
+            {pane === 'kyc' ? (
+              <CustomerKycAmlPane
+                customerId={customer.id}
+                kyc={kyc}
+                canReadKyc={canReadKyc}
+              />
             ) : null}
 
             {pane === 'assessment' ? (

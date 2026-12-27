@@ -1117,6 +1117,55 @@ _free(
     "m13TheirShare",
 )
 
+# MODULE 15 PART 3 — THE NOTIFICATION OFFICER, THE YEARLY ASSESSMENT, THE SUSPICION REGISTER.
+_free(
+    "the name of the person or body that approved the yearly risk assessment, and of the person "
+    "who sent the notice to the Unit — a name as the paper states it; the approver need not be a "
+    "user of this system, so it is not a pick-list of employees.",
+    "m15pApprovedByName",
+    "m15pSrNoticeBy",
+)
+_free(
+    "a search box: what the reader types to find a customer by name on the three broker-relations "
+    "lists; the server matches it, and nothing typed there is stored.",
+    "m13SearchByCustomer",
+)
+_free(
+    "a number the office chooses: the oldest a sanctions list may be before the screening result "
+    "says so (decision 224/3) — days for the automatic lists, months for the national one. The "
+    "bounds are the api's; the value is the office's own.",
+    "m15AgeDaysAutomatic",
+    "m15AgeMonthsNational",
+)
+_free(
+    "a written reason in the writer's own words: why a customer is not screened, why an imported "
+    "list is rejected, why a risk rating was reviewed. Each is the declaration reason, ten "
+    "characters at least, and a list of reasons would be this office's reasons invented for it.",
+    "m15CovReasonLabel",
+    "m15NatRejectReason",
+    "m15RiskReason",
+)
+_free(
+    "the public position the customer names in his own answer (decision 224/2): the instructions "
+    "define the CLASS of position (art. 2) and list no positions, in Jordan or abroad.",
+    "m15PepPosition",
+)
+_free(
+    "who or what a suspicion report is about when it is not a customer on file — a name the "
+    "employee heard or read, which by definition this system does not hold.",
+    "m15pRnSubjectName",
+)
+_free(
+    "prose in the writer's own words: what the employee saw, and the officer's reason for filing "
+    "a report without notifying the Unit (art. 15 asks for the reason, not for a category).",
+    "m15pRnDescription",
+    "m15pSrReason",
+)
+_free(
+    "the day and time the Unit was notified — a moment, entered as one; no list of values.",
+    "m15pSrNoticeAt",
+)
+
 
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""

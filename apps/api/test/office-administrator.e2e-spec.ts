@@ -447,7 +447,7 @@ describe('every office has a route to user administration', () => {
         /*
          * Item (f), the COMPANY half. A SEPARATE code from the office invite rather than a reuse,
          * because a code named for an office that also reached a company would promise other than it
-         * does — the defect class this close measured in `aml.monitor` and `sanctions-pep.screen`.
+         * does — the defect class this close measured in `aml.alert.open` and `sanctions.screen`.
          */
         'provider.insurance-company.administrator.invite',
         /*

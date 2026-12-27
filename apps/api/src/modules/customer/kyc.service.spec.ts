@@ -311,7 +311,12 @@ describe('KycService', () => {
       expect(mocks.transition).toHaveBeenCalledWith(
         expect.objectContaining({ toStatus: 'SCREENING' }),
       );
-      expect(mocks.run).toHaveBeenCalledWith('kyc-1', 'compliance-1');
+      // MODULE 15 item 6: the result records WHY it ran — a file submitted for review.
+      expect(mocks.run).toHaveBeenCalledWith(
+        'kyc-1',
+        'compliance-1',
+        'FILE_SUBMITTED',
+      );
       expect(mocks.computeDueAt).toHaveBeenCalledWith(
         'kyc_standard_review',
         expect.any(Date),

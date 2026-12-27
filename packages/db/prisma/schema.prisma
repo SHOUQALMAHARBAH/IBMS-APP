@@ -757,6 +757,21 @@ model Organization {
   brokerRelationLines         BrokerRelationLine[]
   coBrokerageAgreements       CoBrokerageAgreement[]
   licenseWindDownArrangements LicenseWindDownArrangement[]
+
+  // MODULE 15
+  /// Owner decision 224/3 — how old a sanctions list may be before a screening result says so.
+  /// The office's own figures; 7 days for the lists that update themselves, 6 months for the
+  /// national one, until the office writes otherwise.
+  watchlistMaxAgeDaysAutomatic  Int                              @default(7)
+  watchlistMaxAgeMonthsNational Int                              @default(6)
+  screeningNotDoneReasons       CustomerScreeningNotDoneReason[]
+  screeningOperationWarnings    ScreeningOperationWarning[]
+  pepDeclarations               CustomerPepDeclaration[]
+  riskRatingReviews             RiskRatingReview[]
+  amlOfficerDesignations        AmlOfficerDesignation[]
+  suspicionReports              SuspicionReport[]
+  suspicionReportEvents         SuspicionReportEvent[]
+  amlRiskAssessments            AmlRiskAssessment[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -2256,6 +2271,12 @@ model Customer {
   soleBrokerAppointments SoleBrokerAppointment[]
   coBrokerageAgreements  CoBrokerageAgreement[]
 
+  // MODULE 15
+  screeningNotDoneReasons    CustomerScreeningNotDoneReason[]
+  screeningOperationWarnings ScreeningOperationWarning[]
+  pepDeclarations            CustomerPepDeclaration[]
+  suspicionReports           SuspicionReport[]
+
   @@index([legalName])
   @@index([organizationId, nationality])
   @@index([organizationId, country])
@@ -2474,6 +2495,9 @@ model KYCRecord {
   /// Identifier corrections that took this file out of its previous status.
   identifierCorrections CustomerIdentifierCorrection[]
 
+  // MODULE 15
+  riskRatingReviews RiskRatingReview[]
+
   @@index([customerId])
   @@index([status])
   @@index([organizationId])
@@ -2554,6 +2578,16 @@ model ScreeningResult {
   correctionsAsPrior CustomerIdentifierCorrection[] @relation("IdentifierCorrectionPriorScreening")
   /// Corrections that name this result as the screening AFTER the change.
   correctionsAsNew   CustomerIdentifierCorrection[] @relation("IdentifierCorrectionNewScreening")
+
+  /// MODULE 15 part 0 item 1 — one sanctions check used to be written as three rows (sanctions,
+  /// PEP, AML). The PEP and AML rows describe a check that never ran: they are KEPT and marked.
+  /// Never set on a new row: only «فحص العقوبات» is written now.
+  recordedWithoutACheck Boolean @default(false)
+  /// MODULE 15 item 5 — the age of each list on the day of this check, and whether it was older
+  /// than the office allows. `[{source, generation, datedOn, ageDays, limitDays, stale, missing}]`.
+  listAgeFindings       Json?
+  /// What made this check run: FIRST, MANUAL, IDENTITY_CHANGED, LIST_PUBLISHED, RECURRING.
+  trigger               String?
 
   @@index([kycRecordId])
   @@index([screeningRequestId])
@@ -2646,16 +2680,19 @@ enum RiskLevel {
 /// Process 3.1/47 — customer risk classification driving screening
 /// frequency and EDD depth.
 model RiskRating {
-  id             String       @id @default(uuid())
+  id             String             @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  kycRecordId    String       @unique
-  kycRecord      KYCRecord    @relation(fields: [kycRecordId], references: [id])
+  organizationId String             @default(dbgenerated())
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  kycRecordId    String             @unique
+  kycRecord      KYCRecord          @relation(fields: [kycRecordId], references: [id])
   level          RiskLevel
   reason         String?
-  ratedAt        DateTime     @default(now())
+  ratedAt        DateTime           @default(now())
+  /// MODULE 15 item 10 — every rating and every review of it, oldest first. This row is only
+  /// the level in force.
+  reviews        RiskRatingReview[]
 
   @@index([organizationId])
 }
@@ -5647,6 +5684,8 @@ model TransactionMonitoringAlert {
 enum WatchlistSource {
   OFAC_SDN
   UN_CONSOLIDATED
+  /// MODULE 15 item 4 — the Jordanian national list. No official feed: a dated manual import.
+  JO_NATIONAL
 }
 
 /// Process 49 — a locally-cached copy of a free, publicly published
@@ -8747,6 +8786,12 @@ enum DocumentCategory {
   /// MODULE 3 item 5 — a customer's medical report. The bytes are ENCRYPTED and served only from the
   /// customer's own disability route, to a holder of `customer.disability.manage`.
   CUSTOMER_MEDICAL_REPORT
+  /// MODULE 15 — the Central Bank's non-objection to a notification officer or deputy.
+  AML_OFFICER_NON_OBJECTION
+  /// MODULE 15 — the yearly AML risk assessment's file.
+  AML_RISK_ASSESSMENT
+  /// MODULE 15 — the Unit's own form, filled. art. 16/ج: read by the officer's set only.
+  SUSPICION_UNIT_FORM
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -9816,6 +9861,13 @@ model WatchlistDatasetVersion {
   /// Mandatory on a rollback: a person overriding the newest list owes a
   /// written reason, the same rule the screening match queue follows.
   rollbackReason    String?
+
+  /// MODULE 15 item 4 — a manual import (the national list). All null on a synced generation.
+  issuedOn                 DateTime? @db.Date
+  importedByUserId         String?
+  importedByOrganizationId String?
+  importedFileName         String?
+  importedFileSha256       String?
 
   entries WatchlistEntry[]
 
@@ -11273,4 +11325,212 @@ model LicenseWindDownArrangement {
 
   @@index([organizationId])
   @@index([policyId, recordedAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// MODULE 15 — know your customer and anti-money-laundering (AML Instructions 2/2016, decisions
+// 144/12, 157/12, 167/6, 224/2, 224/3).
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// Part 0 item 3 — a customer who is NOT screened carries a written reason. Written once; a new
+/// reason is a new row and the list reads the latest.
+model CustomerScreeningNotDoneReason {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  customerId       String
+  customer         Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reason           String
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([customerId, recordedAt])
+}
+
+enum ScreenedOperation {
+  POLICY_ISSUANCE
+  POLICY_MATERIAL_CHANGE
+  PAYMENT_OUT
+}
+
+/// Item 7 — an operation went ahead for a customer with no valid screening. A warning, recorded
+/// with its reason; it blocks nothing. Written once.
+model ScreeningOperationWarning {
+  id               String            @id @default(uuid())
+  organizationId   String            @default(dbgenerated())
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  customerId       String
+  customer         Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  operation        ScreenedOperation
+  entityType       String
+  entityId         String
+  /// The screening-hold conditions that stood, e.g. NEVER_SCREENED, CONFIRMED_SANCTIONS_MATCH.
+  conditions       String[]
+  recordedByUserId String
+  recordedAt       DateTime          @default(now())
+
+  @@index([organizationId])
+  @@index([customerId, recordedAt])
+}
+
+enum PepAnswer {
+  YES
+  NO
+}
+
+/// Item 8 (decision 224/2) — what the CUSTOMER said. The system claims no check. No row means
+/// the question was never answered, which is shown as «لم يُجَب», never as «لا».
+model CustomerPepDeclaration {
+  id                          String       @id @default(uuid())
+  organizationId              String       @default(dbgenerated())
+  organization                Organization @relation(fields: [organizationId], references: [id])
+  customerId                  String
+  customer                    Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  answer                      PepAnswer
+  // Who — at least one when the answer is YES.
+  isSelf                      Boolean      @default(false)
+  isFirstDegreeRelative       Boolean      @default(false)
+  isCloseAssociate            Boolean      @default(false)
+  // Where — at least one when the answer is YES.
+  inJordan                    Boolean      @default(false)
+  abroad                      Boolean      @default(false)
+  inInternationalOrganization Boolean      @default(false)
+  /// true = holds it now; false = held it before. Null when the answer is NO.
+  current                     Boolean?
+  position                    String?
+  answeredOn                  DateTime     @db.Date
+  recordedByUserId            String
+  recordedAt                  DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([customerId, recordedAt])
+}
+
+enum RiskReviewTrigger {
+  /// Carried over from the single row that used to be overwritten.
+  BEFORE_MODULE_15
+  AUTOMATIC_SCREENING
+  PERIODIC
+  CHANGE
+}
+
+/// Item 10 (art. 13/أ/2) — the rating is reviewed every two years at most, or when something
+/// changes, and the last update is documented. One row per rating or review; written once.
+model RiskRatingReview {
+  id               String            @id @default(uuid())
+  organizationId   String            @default(dbgenerated())
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  kycRecordId      String
+  kycRecord        KYCRecord         @relation(fields: [kycRecordId], references: [id])
+  riskRatingId     String
+  riskRating       RiskRating        @relation(fields: [riskRatingId], references: [id])
+  level            RiskLevel
+  trigger          RiskReviewTrigger
+  reason           String?
+  /// Null on a row the system wrote.
+  reviewedByUserId String?
+  reviewedAt       DateTime          @default(now())
+  /// Null only on a row carried over from before this module.
+  nextReviewDueOn  DateTime?         @db.Date
+
+  @@index([organizationId])
+  @@index([kycRecordId, reviewedAt])
+  @@index([organizationId, nextReviewDueOn])
+}
+
+enum AmlOfficerRole {
+  OFFICER
+  DEPUTY
+}
+
+/// Item 12 (art. 15 as amended) — the notification officer and his deputy. One row per
+/// appointment; ending it fills the end fields once.
+model AmlOfficerDesignation {
+  id                     String         @id @default(uuid())
+  organizationId         String         @default(dbgenerated())
+  organization           Organization   @relation(fields: [organizationId], references: [id])
+  role                   AmlOfficerRole
+  userId                 String
+  startedOn              DateTime       @db.Date
+  cbjNonObjectionOn      DateTime?      @db.Date
+  nonObjectionDocumentId String?
+  /// The notice sent to the Unit and to the Central Bank when the holder changes.
+  unitNotifiedOn         DateTime?      @db.Date
+  cbjNotifiedOn          DateTime?      @db.Date
+  endedOn                DateTime?      @db.Date
+  endNonObjectionOn      DateTime?      @db.Date
+  endUnitNotifiedOn      DateTime?      @db.Date
+  endCbjNotifiedOn       DateTime?      @db.Date
+  recordedByUserId       String
+  recordedAt             DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  @@index([organizationId, role, endedOn])
+}
+
+enum SuspicionDecision {
+  NOTIFY_UNIT
+  FILED
+}
+
+/// Item 13 — an employee's report to the notification officer, and what the officer decided.
+/// Item 14 (art. 16/ج): nothing of this table reaches the customer's file, search, exports,
+/// a data-subject request, the ordinary audit view or the customer's own employee.
+model SuspicionReport {
+  id                 String                 @id @default(uuid())
+  organizationId     String                 @default(dbgenerated())
+  organization       Organization           @relation(fields: [organizationId], references: [id])
+  /// Optional: a suspicion may concern someone who is not a customer yet.
+  customerId         String?
+  customer           Customer?              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  subjectName        String?
+  description        String
+  reportedByUserId   String
+  reportedAt         DateTime               @default(now())
+  decision           SuspicionDecision?
+  decisionReason     String?
+  decidedByUserId    String?
+  decidedAt          DateTime?
+  unitNotifiedAt     DateTime?
+  unitNotifiedBy     String?
+  unitFormDocumentId String?
+  updatedAt          DateTime               @updatedAt
+  events             SuspicionReportEvent[]
+
+  @@index([organizationId, reportedAt])
+}
+
+/// The suspicion register's OWN trail — kept out of `AuditLog`, which the ordinary audit view reads.
+model SuspicionReportEvent {
+  id             String          @id @default(uuid())
+  organizationId String          @default(dbgenerated())
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  reportId       String
+  report         SuspicionReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  /// REPORTED, OPENED, DECIDED, UNIT_NOTIFIED, FORM_OPENED
+  kind           String
+  byUserId       String
+  at             DateTime        @default(now())
+
+  @@index([organizationId])
+  @@index([reportId, at])
+}
+
+/// Item 15 (art. 13/د) — the yearly AML risk assessment: its period, file, approval, submission.
+model AmlRiskAssessment {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  periodFrom       DateTime     @db.Date
+  periodTo         DateTime     @db.Date
+  documentId       String
+  approvedByName   String
+  approvedOn       DateTime     @db.Date
+  submittedOn      DateTime?    @db.Date
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([organizationId, periodTo])
 }

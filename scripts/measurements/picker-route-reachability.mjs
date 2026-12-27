@@ -93,7 +93,7 @@ const PICKERS = {
       feedback: ['feedback.log'],
       'retention-cases': ['retention-case.manage'],
       'service-requests': ['service-request.manage'],
-      'transaction-monitoring': ['aml.monitor'],
+      'transaction-monitoring': ['aml.alert.open'],
     },
   },
   employee: {

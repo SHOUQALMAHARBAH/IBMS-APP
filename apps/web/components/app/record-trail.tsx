@@ -41,6 +41,8 @@ import {
 export interface RecordCrumb {
   /** The record's own name, already resolved. ⛔ Never an id — the design system forbids one. */
   label: string;
+  /** The name is a number or a reference: it reads left to right (owner decision 233/3). */
+  ltr?: boolean;
   /**
    * Where it opens. **Absent = this reader cannot open it**, so it renders as plain text.
    *

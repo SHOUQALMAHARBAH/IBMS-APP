@@ -138,7 +138,10 @@ export default function PolicyDetailPage() {
     policy
       ? [
           { label: t('navPolicies'), href: '/policies' },
-          { label: policy.policyNumber ?? t('poldPolicyDetails') },
+          {
+            label: policy.policyNumber ?? t('poldPolicyDetails'),
+            ltr: Boolean(policy.policyNumber),
+          },
         ]
       : [],
   );

@@ -21,7 +21,7 @@
  *   | DataSubjectRequest        | closed by a second DPO officer  | dsr.close                       |
  *   | IncidentReport            | seniorManagementCoSignUserId    | incident.classification.co-sign |
  *   | AccessRecertificationItem | reviewerUserId                  | access-recertification.review   |
- *   | ScreeningMatch            | reviewedByUserId (a clearance)  | sanctions-pep.screen            |
+ *   | ScreeningMatch            | reviewedByUserId (a clearance)  | sanctions.screen            |
  *
  * ## Why this is permissions now and not role names
  *
@@ -98,7 +98,7 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
    * the pair itself, for the reason the entry above states.
    *
    * 🔴 AND THIS ONE IS THE CASE THE LIST WAS LEAST READY FOR: both halves of the clearance pair are
-   * `sanctions-pep.screen`, because every route on `screening.controller.ts` is gated on it and
+   * `sanctions.screen`, because every route on `screening.controller.ts` is gated on it and
    * there is no second sanctions code in the catalogue to split it with. Minting one would land it
    * with NO ROLES (decision 131) and nobody in any office could clear a match.
    *
@@ -111,7 +111,7 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
    * `checker-roles.config.spec.ts` stays a real relationship to the registry rather than a number
    * with an exception carved out of it.
    */
-  'sanctions-pep.screen',
+  'sanctions.screen',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

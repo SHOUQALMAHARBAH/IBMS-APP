@@ -1,8 +1,10 @@
 import {
   IsIn,
+  IsInt,
   IsISO8601,
   IsOptional,
   IsString,
+  Length,
   Matches,
   MaxLength,
 } from 'class-validator';
@@ -25,6 +27,84 @@ export class ByCustomerOptionalQuery {
   @Transform(emptyStringToUndefined)
   @Matches(ID_SHAPE)
   customerId?: string;
+}
+
+/**
+ * MODULE 13 LEFTOVER 4 — a list is SEARCHED and PAGED on the server, the way `/policies` is
+ * (`ListPoliciesQueryDto`): the search is the customer's name, pages are counted from ZERO, and
+ * the answer carries `{ items, total, page, pageSize }`.
+ */
+export class BrokerListQuery extends ByCustomerOptionalQuery {
+  /** Matched against the customer's name, case-insensitively. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Length(1, 200)
+  search?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  page?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  pageSize?: number;
+}
+
+export const BROKER_MOVE_TABS = [
+  'arrivals',
+  'held',
+  'departures',
+  'appointments',
+] as const;
+export type BrokerMoveTab = (typeof BROKER_MOVE_TABS)[number];
+
+export class BrokerMovesQuery extends BrokerListQuery {
+  /** Which of the four lists this page is of. The counts of all four come with every answer. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(BROKER_MOVE_TABS)
+  tab?: BrokerMoveTab;
+}
+
+export const CO_BROKERAGE_TABS = ['incomplete', 'complete'] as const;
+export type CoBrokerageTab = (typeof CO_BROKERAGE_TABS)[number];
+
+export class CoBrokerageListQuery extends BrokerListQuery {
+  /** Absent: every agreement. Otherwise the ones still missing a condition, or the ones not. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(CO_BROKERAGE_TABS)
+  tab?: CoBrokerageTab;
+}
+
+export const WIND_DOWN_TABS = ['open', 'arranged'] as const;
+export type WindDownTab = (typeof WIND_DOWN_TABS)[number];
+
+export class WindDownListQuery {
+  /** Absent: every contract. Otherwise the ones something is still owed for, or the ones not. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(WIND_DOWN_TABS)
+  tab?: WindDownTab;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Length(1, 200)
+  search?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  page?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  pageSize?: number;
 }
 
 export class RecordArrivalDto {
@@ -238,7 +318,15 @@ export class RecordCoBrokerageDto extends CoBrokerageConditionsDto {
   otherBrokerName!: string;
 }
 
-export class CompleteCoBrokerageDto extends CoBrokerageConditionsDto {}
+export class CompleteCoBrokerageDto extends CoBrokerageConditionsDto {
+  /**
+   * The `updatedAt` of the agreement AS THE EDITOR OPENED IT. Required: the save is written only
+   * while the record still carries it, so a second person saving over the first is told the
+   * record changed instead of overwriting it in silence.
+   */
+  @IsISO8601({ strict: true })
+  expectedUpdatedAt!: string;
+}
 
 export class RecordWindDownArrangementDto {
   @IsIn(['OTHER_LICENSED_BROKER', 'INSURER'])

@@ -8,7 +8,7 @@ import { RollbackDatasetDto } from './dto/rollback-dataset.dto';
 
 /**
  * Process 49 (backlog Part C #49, Domain F) — the sanctions/PEP list sync
- * job's on-demand trigger + status view. `sanctions-pep.screen`
+ * job's on-demand trigger + status view. `sanctions.screen`
  * (`[COMPLIANCE_OFFICER]`) gates both — the seeded permission's own
  * description, "Run recurring sanctions screening batches."
  */
@@ -18,13 +18,13 @@ export class WatchlistSyncController {
   constructor(private readonly sync: WatchlistSyncService) {}
 
   /** Run the sync now (it is otherwise every 12 hours). */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('run')
   run() {
     return this.sync.runSync();
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('status')
   status() {
     return this.sync.findLatestSyncRuns();
@@ -35,7 +35,7 @@ export class WatchlistSyncController {
    * PUBLISHED one marked. What an operator reads to answer "which list is
    * screening actually running against right now?"
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('datasets')
   datasets() {
     return this.sync.listDatasets();
@@ -51,7 +51,7 @@ export class WatchlistSyncController {
    * still listed above but cannot be rolled back to, because there is nothing
    * left to screen against.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('datasets/:id/rollback')
   rollback(
     @Param('id') id: string,

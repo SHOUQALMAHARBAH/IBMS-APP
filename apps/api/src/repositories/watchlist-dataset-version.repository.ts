@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { WatchlistDatasetVersion, WatchlistSource } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { OrgContextService } from '../common/org-context/org-context.service';
 import {
   DATASET_RETENTION_COUNT,
   canTransition,
@@ -20,7 +21,74 @@ import {
 export class WatchlistDatasetVersionRepository {
   private readonly logger = new Logger(WatchlistDatasetVersionRepository.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly orgContext?: OrgContextService,
+  ) {}
+
+  /** The office this call runs for, or null (a platform job, a scheduler outside an office). */
+  private office(): string | null {
+    return this.orgContext?.currentOrNull() ?? null;
+  }
+
+  /**
+   * MODULE 15 item 4 — the Jordanian national list is imported by hand, by one office, from a
+   * file that office holds. Its generation carries the importing office and is that office's
+   * alone, with the file's name, hash and ISSUE DATE, and goes through the same life cycle as a
+   * synchronised generation: read, previewed, then published.
+   */
+  createImported(input: {
+    syncRunId: string;
+    issuedOn: Date;
+    importedByUserId: string;
+    importedByOrganizationId: string;
+    importedFileName: string;
+    importedFileSha256: string;
+  }): Promise<WatchlistDatasetVersion> {
+    const downloadedAt = new Date();
+    return this.prisma.client.watchlistDatasetVersion.create({
+      data: {
+        source: 'JO_NATIONAL',
+        status: 'DOWNLOADED',
+        // The label is unique across the table; the office's id keeps two offices importing in
+        // the same second apart.
+        version: `${datasetVersionLabel('JO_NATIONAL', downloadedAt)}-${input.importedByOrganizationId.slice(0, 8)}`,
+        downloadedAt,
+        syncRunId: input.syncRunId,
+        checksum: input.importedFileSha256,
+        issuedOn: input.issuedOn,
+        importedByUserId: input.importedByUserId,
+        importedByOrganizationId: input.importedByOrganizationId,
+        importedFileName: input.importedFileName,
+        importedFileSha256: input.importedFileSha256,
+      },
+    });
+  }
+
+  /** This office's generations of the national list, newest first. */
+  listNationalForThisOffice(limit = 20): Promise<WatchlistDatasetVersion[]> {
+    const office = this.office();
+    if (office === null) return Promise.resolve([]);
+    return this.prisma.client.watchlistDatasetVersion.findMany({
+      where: { source: 'JO_NATIONAL', importedByOrganizationId: office },
+      orderBy: { downloadedAt: 'desc' },
+      take: limit,
+    });
+  }
+
+  /** Every generation this office is screened against right now, one per list. */
+  findAllPublishedForThisOffice(): Promise<WatchlistDatasetVersion[]> {
+    const office = this.office();
+    return this.prisma.client.watchlistDatasetVersion.findMany({
+      where: {
+        status: 'PUBLISHED',
+        OR: [
+          { importedByOrganizationId: null },
+          ...(office ? [{ importedByOrganizationId: office }] : []),
+        ],
+      },
+    });
+  }
 
   /** Open a new generation. Invisible to readers from the moment it exists. */
   create(input: {
@@ -51,13 +119,27 @@ export class WatchlistDatasetVersionRepository {
     source: WatchlistSource,
   ): Promise<WatchlistDatasetVersion | null> {
     return this.prisma.client.watchlistDatasetVersion.findFirst({
-      where: { source, status: 'PUBLISHED' },
+      where: {
+        source,
+        status: 'PUBLISHED',
+        // A synchronised list has no importing office; the national one is this office's.
+        importedByOrganizationId:
+          source === 'JO_NATIONAL' ? (this.office() ?? 'no-office') : null,
+      },
     });
   }
 
   /** Every generation for the operations view, newest first. */
   list(limit = 20): Promise<WatchlistDatasetVersion[]> {
+    const office = this.office();
     return this.prisma.client.watchlistDatasetVersion.findMany({
+      // Another office's hand-imported generation is not this office's to read.
+      where: {
+        OR: [
+          { importedByOrganizationId: null },
+          ...(office ? [{ importedByOrganizationId: office }] : []),
+        ],
+      },
       orderBy: { downloadedAt: 'desc' },
       take: limit,
     });
@@ -150,7 +232,12 @@ export class WatchlistDatasetVersionRepository {
       }
 
       const current = await tx.watchlistDatasetVersion.findFirst({
-        where: { source: version.source, status: 'PUBLISHED' },
+        where: {
+          source: version.source,
+          status: 'PUBLISHED',
+          // Publishing an office's national generation supersedes THAT office's, nobody else's.
+          importedByOrganizationId: version.importedByOrganizationId,
+        },
       });
       if (current && current.id !== version.id) {
         await tx.watchlistDatasetVersion.update({

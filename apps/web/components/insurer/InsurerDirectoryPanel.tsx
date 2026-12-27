@@ -35,6 +35,7 @@
  * vocabularies for one company.
  */
 
+import { Ltr } from '../ui/Ltr';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { DirectoryEntry } from '../../lib/insurer/insurer-directory-api';
 import { Button } from '../ui/Button';
@@ -152,14 +153,14 @@ export function InsurerDirectoryPanel({
           {entry.companyPhone ? (
             <Row label={t('insDetailPhoneLabel')}>
               <a href={`tel:${entry.companyPhone.replace(/\s+/g, '')}`}>
-                <bdi>{entry.companyPhone}</bdi>
+                <Ltr>{entry.companyPhone}</Ltr>
               </a>
             </Row>
           ) : null}
           {entry.companyEmail ? (
             <Row label={t('insDetailEmailLabel')}>
               <a href={`mailto:${entry.companyEmail}`}>
-                <bdi>{entry.companyEmail}</bdi>
+                <Ltr>{entry.companyEmail}</Ltr>
               </a>
             </Row>
           ) : null}

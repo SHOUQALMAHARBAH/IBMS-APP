@@ -39,6 +39,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'access-recertification.review',
     ],
   },
+  '/aml-program': {
+    labelKey: 'navAmlProgram',
+    codes: [
+      'aml.program.manage',
+      'aml.program.read',
+    ],
+  },
   '/audit-trail': {
     labelKey: 'navAuditTrail',
     codes: [
@@ -656,16 +663,23 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'sales-target.manage',
     ],
   },
+  '/screening-coverage': {
+    labelKey: 'navScreeningCoverage',
+    codes: [
+      'sanctions.screen',
+      'screening.run',
+    ],
+  },
   '/screening-health': {
     labelKey: 'navScreeningHealth',
     codes: [
-      'sanctions-pep.screen',
+      'sanctions.screen',
     ],
   },
   '/screening-matches': {
     labelKey: 'navScreeningMatches',
     codes: [
-      'sanctions-pep.screen',
+      'sanctions.screen',
     ],
   },
   '/service-requests': {
@@ -791,10 +805,18 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'sla.policy.update',
     ],
   },
+  '/suspicion-reports': {
+    labelKey: 'navSuspicionReports',
+    codes: [
+      'suspicion.manage',
+    ],
+  },
   '/transaction-monitoring': {
     labelKey: 'navAmlMonitoring',
     codes: [
-      'aml.monitor',
+      'aml.alert.close',
+      'aml.alert.open',
+      'aml.escalate',
     ],
   },
   '/up-sell': {
@@ -815,10 +837,18 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'vendor.update',
     ],
   },
+  '/watchlist-national': {
+    labelKey: 'navWatchlistNational',
+    codes: [
+      'sanctions.screen',
+      'screening.list-age.manage',
+      'watchlist.national.import',
+    ],
+  },
   '/watchlist-sync': {
     labelKey: 'navWatchlistSync',
     codes: [
-      'sanctions-pep.screen',
+      'sanctions.screen',
     ],
   },
 };

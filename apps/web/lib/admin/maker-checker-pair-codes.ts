@@ -24,7 +24,7 @@
  *   * `access-recertification.review` has NO maker permission in the registry (`makerPermission:
  *     null`) — the maker is whoever the cycle is about, not a holder of a code. It is therefore
  *     ABSENT here: a pair with one half cannot put two halves in one role.
- *   * `sanctions-pep.screen` appears as BOTH halves. That is the seventeenth pair (owner decision
+ *   * `sanctions.screen` appears as BOTH halves. That is the seventeenth pair (owner decision
  *     167/6): a screening match is raised by a batch, so the proposal and the clearance are two
  *     acts of the same code. It stays, because it is exactly the case the line is about — one
  *     person holding the code can propose and another must approve.
@@ -50,6 +50,6 @@ export const MAKER_CHECKER_PAIR_CODES: readonly (readonly [string, string])[] =
     ['complaint.log', 'complaint.close'],
     ['dsr.handle', 'dsr.close'],
     ['incident.classify', 'incident.classification.co-sign'],
-    ['sanctions-pep.screen', 'sanctions-pep.screen'],
+    ['sanctions.screen', 'sanctions.screen'],
     ['needs-assessment.approve', 'needs-assessment.approve'],
   ];

@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr } from '../ui/Ltr';
 import { useState } from 'react';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -277,7 +278,7 @@ export function CompanyPricingPane({
             rows={[
               {
                 term: t('m19CoPrNumber'),
-                value: <bdi>{draft.quotationNumber}</bdi>,
+                value: <Ltr>{draft.quotationNumber}</Ltr>,
               },
               { term: t('m19CoPrPremium'), value: money(draft.premium) },
               { term: t('m19CoPrFees'), value: money(draft.fees) },
@@ -401,7 +402,7 @@ export function CompanyPricingPane({
                   <Td>{String(version.versionNumber)}</Td>
                   <Td>{t(KIND_KEY[version.kind] ?? 'm19CoKindOriginal')}</Td>
                   <Td>
-                    <bdi>{version.quotationNumber}</bdi>
+                    <Ltr>{version.quotationNumber}</Ltr>
                   </Td>
                   <Td numeric>{money(version.total)}</Td>
                   <Td>{formatDate(version.validUntil, language)}</Td>

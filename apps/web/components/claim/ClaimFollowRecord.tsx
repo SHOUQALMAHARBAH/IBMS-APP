@@ -1,5 +1,6 @@
 'use client';
 
+import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
 import { FileChoice } from '../ui/FileChoice';
 import { useState, type ReactNode } from 'react';
 import {
@@ -932,7 +933,8 @@ export function ClaimFollowRecord({
                 <p style={cfQuietStyle}>
                   {t('m10AdjLicenceLine', {
                     الرقم:
-                      file.adjuster.licenceNumber ?? t('m10ValueNotRecorded'),
+                      ltrIsolateOrNull(file.adjuster.licenceNumber) ??
+                      t('m10ValueNotRecorded'),
                     التاريخ: file.adjuster.licenceExpiresOn
                       ? formatDate(file.adjuster.licenceExpiresOn, language)
                       : t('m10ValueNotRecorded'),

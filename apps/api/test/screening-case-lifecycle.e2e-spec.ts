@@ -177,7 +177,7 @@ describe('Part B §16 — MATCH -> ASSIGN -> UNDER_REVIEW -> FALSE_POSITIVE -> C
      * 🔴 OWNER DECISION 167/6 — CLEARING A MATCH IS NOW TWO HALVES, AND THIS TEST PINNED THE OLD
      * ONE-PERSON RULE. Corrected rather than deleted: what it asserts about the decision, the
      * closure and the audit trail is unchanged, and this office is SEGREGATED (the schema default),
-     * so a SECOND holder of `sanctions-pep.screen` has to record what the first proposed.
+     * so a SECOND holder of `sanctions.screen` has to record what the first proposed.
      */
     // FALSE POSITIVE, FIRST HALF — the reviewer who worked the case records it.
     const second = await makeUser(

@@ -93,16 +93,76 @@ export async function getJson<T>(
   }
 }
 
+/** One page of one of the four lists, as `GET /broker-moves` answers it. */
+interface MovesPageBody<Row> {
+  mayManage: boolean;
+  renewalLeadDays: number;
+  ownPoliciesInForce: MovesBody['ownPoliciesInForce'];
+  items: Row[];
+  total: number;
+}
+
+/**
+ * The four lists together — the shape the acts were written against.
+ *
+ * The route answers ONE list a page at a time now (module 13 leftover 4), so this asks for each
+ * at the largest page the api allows, with ONE token for the four requests, and refuses to go
+ * on if a list is longer than that page: an act that read «the list» from a partial page would
+ * report a missing row as a product defect.
+ */
 export async function moves(
   actor: LiveActor,
   customerId?: string,
 ): Promise<MovesBody> {
-  const { status, body } = await getJson<MovesBody>(
-    actor,
-    `/broker-moves${customerId ? `?customerId=${customerId}` : ''}`,
-  );
-  expect(status, 'GET /broker-moves').toBe(200);
-  return body;
+  const api = await apiFor(actor);
+  const page = async <Row>(tab: string): Promise<MovesPageBody<Row>> => {
+    const query = new URLSearchParams({ tab, pageSize: '200' });
+    if (customerId) query.set('customerId', customerId);
+    const res = await api.get(`/broker-moves?${query.toString()}`);
+    expect(res.status(), `GET /broker-moves?tab=${tab}`).toBe(200);
+    const body = (await res.json()) as MovesPageBody<Row>;
+    expect(
+      body.total,
+      `the «${tab}» list is longer than one page of 200 — this helper reads one page`,
+    ).toBeLessThanOrEqual(200);
+    return body;
+  };
+  try {
+    const arrivals = await page<MovesBody['arrivals'][number]>('arrivals');
+    const held = await page<MovesBody['heldPolicies'][number]>('held');
+    const departures =
+      await page<MovesBody['departures'][number]>('departures');
+    const appointments =
+      await page<MovesBody['appointments'][number]>('appointments');
+    return {
+      mayManage: arrivals.mayManage,
+      renewalLeadDays: arrivals.renewalLeadDays,
+      ownPoliciesInForce: arrivals.ownPoliciesInForce,
+      arrivals: arrivals.items,
+      heldPolicies: held.items,
+      departures: departures.items,
+      appointments: appointments.items,
+    };
+  } finally {
+    await api.dispose();
+  }
+}
+
+/**
+ * Ticks the first `count` insurance lines of a form's list of check boxes — one press each.
+ * The list replaced a multiple select (module 13 leftover 2), so there is no `selectOption`.
+ */
+export async function tickLines(
+  scope: Locator,
+  testId: string,
+  count: number,
+): Promise<void> {
+  const options = scope.getByTestId(testId).locator('[data-pick-option]');
+  for (let index = 0; index < count; index += 1) {
+    const option = options.nth(index);
+    await option.click();
+    await expect(option).toHaveAttribute('aria-checked', 'true');
+  }
 }
 
 /** Customers of the demo office this module's demo rows do not already name. */

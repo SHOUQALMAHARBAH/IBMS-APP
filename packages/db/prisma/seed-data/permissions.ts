@@ -210,7 +210,7 @@ const commercialFrontOffice: PermissionSeed[] = [
   {
     code: "screening.run",
     module: "commercial-front-office",
-    description: "Run sanctions/AML screening",
+    description: "Run a sanctions screening for a customer",
     roles: [COMPLIANCE],
   },
   {
@@ -1568,7 +1568,7 @@ const customerService: PermissionSeed[] = [
 // ----------------------------------------------------------------------
 const complianceRisk: PermissionSeed[] = [
   {
-    code: "aml.monitor",
+    code: "aml.alert.open",
     module: "compliance-risk",
     /*
      * THE NAME STAYS, THE DESCRIPTION IS CORRECTED — 2026-10-20.
@@ -1589,8 +1589,22 @@ const complianceRisk: PermissionSeed[] = [
      * file's own note already records that a rename is the LAST option here,
      * with a second code preferred.
      */
+    /*
+     * MODULE 15 part 0 item 2 (decision 144/12) — RENAMED from the code this entry used to carry
+     * and SPLIT: opening (log, sweep, list, read) stays here, closing is `aml.alert.close`. The
+     * migration renames the row in place, so every grant survives, and copies each grant to the
+     * closing half: whoever held the one code holds both.
+     */
     description:
-      "Work AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts, AND CLOSE AN ALERT — a disposal decision about a suspicious-activity finding, not monitoring. Escalating and reporting to the authority are `aml.escalate`, a separate code",
+      "Open and read AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts. Closing an alert is a separate code (aml.alert.close); escalating and reporting are aml.escalate.",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "aml.alert.close",
+    module: "compliance-risk",
+    description:
+      "Close a transaction-monitoring alert — a disposal decision about a finding, split from opening and reading alerts so an office can give the two to different people.",
+    introducedAt: "2026-12-28",
     roles: [COMPLIANCE],
   },
   {
@@ -1601,7 +1615,7 @@ const complianceRisk: PermissionSeed[] = [
     roles: [COMPLIANCE],
   },
   {
-    code: "sanctions-pep.screen",
+    code: "sanctions.screen",
     module: "compliance-risk",
     /*
      * THE NAME STAYS, THE DESCRIPTION IS CORRECTED — 2026-10-20, and the
@@ -1627,10 +1641,71 @@ const complianceRisk: PermissionSeed[] = [
      * match. Both halves — screening people, and maintaining the lists people
      * are screened against — are one code.
      *
-     * THE CODE STRING IS NOT CHANGED: same two reasons as `aml.monitor` above.
+     * THE CODE STRING IS NOT CHANGED: same two reasons as `aml.alert.open` above.
+     */
+    /*
+     * MODULE 15 part 0 item 2 — RENAMED from a code whose name promised a check of politically
+     * exposed persons that no list here performs. The row is renamed in place by migration, so
+     * every grant survives. Only «فحص العقوبات» is claimed.
      */
     description:
-      "The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers",
+      "Work sanctions screening: the overview, the recurring batch, the match queue and each match's case (review, assign, escalate, notes, propose and decide a clearance), the list synchronisation and its generations including rolling one back, and the screening provider's configuration and health. No check of politically exposed persons is performed or claimed.",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "watchlist.national.import",
+    module: "compliance-risk",
+    description:
+      "Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list.",
+    introducedAt: "2026-12-28",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "screening.list-age.manage",
+    module: "compliance-risk",
+    description:
+      "Set how old a sanctions list may be before a screening result says it was older than the office allows: days for the lists that update themselves, months for the national list.",
+    introducedAt: "2026-12-28",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "customer.pep.declare",
+    module: "commercial-front-office",
+    description:
+      "Record what the customer answered when asked whether he, a first-degree relative or a close associate holds or held a prominent public position. The system performs no check; a yes makes the file enhanced due diligence.",
+    introducedAt: "2026-12-28",
+    roles: [SALES, COMPLIANCE],
+  },
+  {
+    code: "risk-rating.review",
+    module: "compliance-risk",
+    description:
+      "Review a customer's money-laundering risk rating: record the level, why, and when the next review is due — two years at most. Every review is kept; none is overwritten.",
+    introducedAt: "2026-12-28",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "aml.program.read",
+    module: "compliance-risk",
+    description:
+      "See the notification officer and his deputy with their dates and the Central Bank's non-objection, and the yearly money-laundering risk assessments.",
+    introducedAt: "2026-12-28",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "aml.program.manage",
+    module: "compliance-risk",
+    description:
+      "Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date.",
+    introducedAt: "2026-12-28",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "suspicion.manage",
+    module: "compliance-risk",
+    description:
+      "Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.",
+    introducedAt: "2026-12-28",
     roles: [COMPLIANCE],
   },
   {
@@ -1782,7 +1857,7 @@ const complianceRisk: PermissionSeed[] = [
      * ⛔ So reusing it would make a ratified description promise other than the code does. An
      * administrator granting «publish the privacy notice» would be granting authorship of the text
      * every customer is asked to consent to — which is the defect class this repository has
-     * recorded twice by name, in `aml.monitor` and `sanctions-pep.screen`: a code named for one
+     * recorded twice by name, in `aml.alert.open` and `sanctions.screen`: a code named for one
      * thing that also reaches another promises other than it does. And a permission DESCRIPTION is
      * ratified text (decision 127), so it cannot simply be widened to cover both.
      *
@@ -2919,7 +2994,7 @@ const admin: PermissionSeed[] = [
      *
      * Reusing `provider.office.administrator.invite` for a company would make the name promise
      * "office" while the act reached a company, which is the exact defect class the close measured in
-     * `aml.monitor` and `sanctions-pep.screen`: a code whose name claims more, or other, than it does.
+     * `aml.alert.open` and `sanctions.screen`: a code whose name claims more, or other, than it does.
      * A rename is the last option considered here, so the honest move is a second code.
      *
      * It is also a genuinely different act: an office administrator receives 47 codes and runs an

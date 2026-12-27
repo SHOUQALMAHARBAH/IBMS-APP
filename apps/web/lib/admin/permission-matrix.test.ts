@@ -248,7 +248,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes, demo offices only. */
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code, demo offices only. */
     /* ⚠️ 269 → 270 the same day — correcting a refused import row. */
-    expect(PERMISSION_CATALOGUE.length).toBe(270);
+    /* ⚠️ 270 → 278 ON 2026-12-28 — module 15's eight codes, demo offices only. */
+    expect(PERMISSION_CATALOGUE.length).toBe(278);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -286,8 +287,10 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * `co-brokerage` and `license.wind-down`, each a `read` + `manage` pair and so a family by
      * the rule. No toggle is added.
      */
-    expect(crud.length).toBe(29);
-    expect(crud.flatMap(codesOfRow).length).toBe(75);
+    /* 29 → 30 and 75 → 77 ON 2026-12-28 — module 15's `aml.program` is a `read` + `manage`
+       pair and so a family by the rule; its other six codes are toggles. */
+    expect(crud.length).toBe(30);
+    expect(crud.flatMap(codesOfRow).length).toBe(77);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*
@@ -383,8 +386,10 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        *
        * 186 → 187 ON 2026-12-27: module 3's `customer.disability.manage`, one code for the whole field.
        * 187 → 188 the same day: `customer-import.correct`.
+       * 188 → 194 ON 2026-12-28: six of module 15's eight codes are single acts; the other two
+       * (`aml.program.read` / `.manage`) are a family's row.
        */
-      188,
+      194,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

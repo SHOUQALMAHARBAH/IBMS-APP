@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { DESTINATION_GROUPS, HOME } from './destinations';
 import Link from 'next/link';
+import { Ltr } from '../ui/Ltr';
 import { crumbCurrentStyle, crumbLinkStyle, crumbStyle } from './app.styles';
 import { useRecordTrail, type RecordCrumb } from './record-trail';
 
@@ -79,14 +80,14 @@ export function Breadcrumb() {
           {' · '}
           {crumb.href && i < crumbs.length - 1 ? (
             <Link href={crumb.href} style={crumbLinkStyle} data-breadcrumb-link={crumb.label}>
-              <bdi>{crumb.label}</bdi>
+              {crumb.ltr ? <Ltr>{crumb.label}</Ltr> : <bdi>{crumb.label}</bdi>}
             </Link>
           ) : (
             <span
               style={i === crumbs.length - 1 ? crumbCurrentStyle : undefined}
               data-breadcrumb-text={crumb.label}
             >
-              <bdi>{crumb.label}</bdi>
+              {crumb.ltr ? <Ltr>{crumb.label}</Ltr> : <bdi>{crumb.label}</bdi>}
             </span>
           )}
         </span>

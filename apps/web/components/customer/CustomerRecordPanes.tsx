@@ -31,6 +31,7 @@
  * when what is true is that the read failed is decision 170's own defect.
  */
 
+import { LtrOr } from '../ui/Ltr';
 import { claimName, claimStateKey } from '../../lib/claim/claim-name';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
@@ -184,7 +185,10 @@ export function CustomerPoliciesPane({ customerId }: { customerId: string }) {
             <tr key={r.id}>
               <Td>
                 <a href={`/policies/${r.id}`}>
-                  {r.policyNumber ?? t('policiesNoNumberYet')}
+                  <LtrOr
+                    value={r.policyNumber}
+                    fallback={t('policiesNoNumberYet')}
+                  />
                 </a>
               </Td>
               {/*
@@ -259,7 +263,12 @@ export function CustomerClaimsPane({ customerId }: { customerId: string }) {
                     )
                   : null) ?? t('commonNameNotResolved')}
               </Td>
-              <Td>{r.policyNumber ?? t('policiesNoNumberYet')}</Td>
+              <Td>
+                <LtrOr
+                  value={r.policyNumber}
+                  fallback={t('policiesNoNumberYet')}
+                />
+              </Td>
               <Td data-customer-claim-state={r.status}>
                 {t(claimStateKey(r))}
                 {r.follow?.late ? ` · ${t('m10LateBadge')}` : ''}

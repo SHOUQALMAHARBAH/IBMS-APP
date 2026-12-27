@@ -344,7 +344,10 @@ describe('Sanctions & PEP Screening / Watchlist Sync (e2e) — backlog Part C #4
     const screeningResults = await prisma.screeningResult.findMany({
       where: { kycRecordId: kycId },
     });
-    expect(screeningResults).toHaveLength(3);
+    // ONE row, a sanctions row (module 15 item 1): the same comparison used to be written
+    // three times, as SANCTIONS, PEP and AML.
+    expect(screeningResults).toHaveLength(1);
+    expect(screeningResults[0].screeningType).toBe('SANCTIONS');
     for (const result of screeningResults) {
       expect(result.result).toBe('HIT');
       expect(result.listSource).toBe('OFAC_SDN (SDGT)');
@@ -409,7 +412,7 @@ describe('Sanctions & PEP Screening / Watchlist Sync (e2e) — backlog Part C #4
       .set(bearer(compliance.accessToken))
       .expect(201);
 
-    // The queue is permission-gated on sanctions-pep.screen.
+    // The queue is permission-gated on sanctions.screen.
     await request(app.getHttpServer())
       .get('/screening/matches')
       .set(bearer(sales.accessToken))

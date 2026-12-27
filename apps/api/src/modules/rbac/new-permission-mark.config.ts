@@ -495,6 +495,80 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /license-wind-down/:policyId/arrangements',
       ],
     },
+    // Module 15 parts 0–2. `aml.alert.close` is the half of the old monitoring code that
+    // closes an alert; whoever held the old code holds both halves (the migration copied the
+    // grant), and a new holder is the office's choice.
+    'aml.alert.close': {
+      screen: null,
+      routes: ['POST /transaction-monitoring-alerts/:id/close'],
+    },
+    'watchlist.national.import': {
+      screen: '/watchlist-national',
+      routes: [
+        'GET /watchlist-national/imports',
+        'POST /watchlist-national/imports',
+        'GET /watchlist-national/imports/:id',
+        'POST /watchlist-national/imports/:id/publish',
+        'POST /watchlist-national/imports/:id/reject',
+        'GET /screening-list-age',
+      ],
+    },
+    'screening.list-age.manage': {
+      screen: '/watchlist-national',
+      routes: ['GET /screening-list-age', 'PATCH /screening-list-age'],
+    },
+    'customer.pep.declare': {
+      screen: null,
+      routes: ['GET /pep-declarations', 'POST /pep-declarations'],
+    },
+    'risk-rating.review': {
+      screen: null,
+      routes: ['GET /risk-rating-reviews', 'POST /risk-rating-reviews'],
+    },
+    // Module 15 part 3 — the notification officer and his deputy, the yearly risk assessment,
+    // and the suspicion register. ⛔ `POST /suspicion-reports` is under NO code (art. 16/أ: any
+    // employee reports), so it is named by none of these.
+    'aml.program.read': {
+      screen: '/aml-program',
+      routes: [
+        'GET /aml-program/instruction-figures',
+        'GET /aml-program/officers',
+        'GET /aml-program/officers/:id/paper',
+        'GET /aml-program/assessments',
+        'GET /aml-program/assessments/:id/paper',
+      ],
+    },
+    'aml.program.manage': {
+      screen: '/aml-program',
+      routes: [
+        'GET /aml-program/instruction-figures',
+        'GET /aml-program/officers',
+        'GET /aml-program/assignable-users',
+        'POST /aml-program/officers',
+        'PATCH /aml-program/officers/:id',
+        'GET /aml-program/officers/:id/paper',
+        'GET /aml-program/assessments',
+        'POST /aml-program/assessments',
+        'PATCH /aml-program/assessments/:id',
+        'GET /aml-program/assessments/:id/paper',
+      ],
+    },
+    /*
+     * ⚠️ NO SCREEN, ON PURPOSE. `/suspicion-reports` is in the menu for EVERY employee of a
+     * brokerage office (reporting is everybody's duty, art. 16/أ), so the menu names no code for
+     * it — and the rule below this map is «a screen exactly when the nav map names the code».
+     * The notification therefore names the routes this code opens.
+     */
+    'suspicion.manage': {
+      screen: null,
+      routes: [
+        'GET /suspicion-reports',
+        'GET /suspicion-reports/:id',
+        'POST /suspicion-reports/:id/decision',
+        'POST /suspicion-reports/:id/unit-notice',
+        'GET /suspicion-reports/:id/unit-form',
+      ],
+    },
     'claim.reassign': {
       screen: '/settings/claims',
       routes: [

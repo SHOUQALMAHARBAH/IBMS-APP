@@ -23,7 +23,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * re-screen batch (it is otherwise every 4 hours,
  * `ScreeningBatchScheduler`). Book-wide, not scoped to one customer/KYC
  * record — a separate small controller from `KycController` for that
- * reason. `sanctions-pep.screen` (`[COMPLIANCE_OFFICER]`) — the seeded
+ * reason. `sanctions.screen` (`[COMPLIANCE_OFFICER]`) — the seeded
  * permission's own description, "Run recurring sanctions/PEP screening
  * batches." */
 @ApiTags('kyc-records')
@@ -48,13 +48,13 @@ export class ScreeningController {
    * Counts, outcomes, versions and timestamps only — no subject PII, so this
    * needs no `isSensitiveDataAccess` read.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('overview')
   overview(@Query() query: ScreeningOverviewQueryDto) {
     return this.operations.overview(query.windowDays ?? 30);
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('recurring-batch')
   runRecurringBatch(@CurrentUser() user: AuthenticatedUser) {
     return this.screening.runRecurringBatch(user.id);
@@ -62,7 +62,7 @@ export class ScreeningController {
 
   /** The review queue. Defaults to `pending` — the work to be done — rather
    * than every match ever recorded. */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('matches')
   listMatches(
     @CurrentUser() user: AuthenticatedUser,
@@ -76,7 +76,7 @@ export class ScreeningController {
 
   /** A count for a dashboard badge, without pulling Highly Confidential rows
    * (and so without an `isSensitiveDataAccess` read). */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('matches/pending-count')
   pendingCount() {
     return this.matches.pendingCount();
@@ -84,7 +84,7 @@ export class ScreeningController {
 
   /** Clear a false positive, or confirm a true match. Both need a written
    * reason; neither is reversible here — a recorded decision stands. */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/review')
   reviewMatch(
     @Param('id') id: string,
@@ -99,13 +99,13 @@ export class ScreeningController {
    * permission can record it.
    *
    * ⛔ The SAME permission as `review`, deliberately, and this is the measured answer rather than a
-   * shortcut: every route on this controller is gated on `sanctions-pep.screen` and there is no
+   * shortcut: every route on this controller is gated on `sanctions.screen` and there is no
    * second code in the catalogue to split it with. Minting one would land it with NO ROLES
    * (decision 131), which would leave nobody in any office able to clear a match. So the second
    * person is a second HOLDER of this code, and an office with one compliance officer sees exactly
    * that on `/settings/roles`'s dual-control table.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/propose-clearance')
   proposeClearance(
     @Param('id') id: string,
@@ -122,7 +122,7 @@ export class ScreeningController {
    * proposing a clearance would otherwise strand the match for good. Only the proposer may
    * withdraw, enforced in the repository's `where` as well as in the service.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/withdraw-clearance-proposal')
   withdrawClearanceProposal(
     @Param('id') id: string,
@@ -134,7 +134,7 @@ export class ScreeningController {
   /**
    * Part B §16 — the case workflow around a match.
    *
-   * All gated on `sanctions-pep.screen`, the same permission that lets a user
+   * All gated on `sanctions.screen`, the same permission that lets a user
    * see the queue at all. Deliberately not a second permission: every action
    * here is part of one person's work on one case, and splitting them would
    * produce a reviewer who can start a case but not finish it.
@@ -146,19 +146,19 @@ export class ScreeningController {
    * literal that could be read as an `:id` is how a picker route starts
    * answering as a case lookup.
    */
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('reviewers')
   listReviewers() {
     return this.cases.listReviewers();
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Get('matches/:id/case')
   getCase(@Param('id') id: string) {
     return this.cases.get(id);
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/assign')
   assignCase(
     @Param('id') id: string,
@@ -168,13 +168,13 @@ export class ScreeningController {
     return this.cases.assign(id, dto.assigneeUserId, user);
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/start-review')
   startReview(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.cases.startReview(id, user);
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/escalate')
   escalateCase(
     @Param('id') id: string,
@@ -184,7 +184,7 @@ export class ScreeningController {
     return this.cases.escalate(id, dto.toUserId, dto.reason, user);
   }
 
-  @RequirePermissions('sanctions-pep.screen')
+  @RequirePermissions('sanctions.screen')
   @Post('matches/:id/notes')
   addCaseNote(
     @Param('id') id: string,

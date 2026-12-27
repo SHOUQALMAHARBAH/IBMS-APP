@@ -83,6 +83,12 @@ const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD',
   // MODULE 13 item 6 — art. 22/ي's six months; registered in §٦٣.
   'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS',
+  // Module 15 item 9 — the AML instructions' five figures; registered in §٦٥.
+  'AML_CDD_TRIGGER_CASES_COUNT',
+  'AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD',
+  'AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD',
+  'AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD',
+  'AML_RISK_RATING_REVIEW_MAX_YEARS',
 ];
 
 describe('legal-value names — hers, or the article', () => {

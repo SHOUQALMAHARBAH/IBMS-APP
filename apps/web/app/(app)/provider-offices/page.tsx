@@ -1,5 +1,7 @@
 'use client';
 
+import { LtrOr } from '../../../components/ui/Ltr';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
 import {
   ActForm,
   ErrorState,
@@ -397,7 +399,10 @@ export default function ProviderOfficesPage() {
          * the success wording. `OutboundEmailService`'s rule — a message that was not sent is never
          * reported as sent — reaches the screen here, where a reader acts on it.
          */
-        const params = { email: result.email, roleName: result.roleName };
+        const params = {
+          email: ltrIsolate(result.email),
+          roleName: result.roleName,
+        };
         if (result.invitation.outcome === 'SENT') {
           setInviteDone(t('providerOfficesInviteDone', params));
         } else {
@@ -583,7 +588,12 @@ export default function ProviderOfficesPage() {
                   <div key={2}>
 
                     {isOffice
-                    ? (office.licenseNumber ?? t('providerOfficesNoLicence'))
+                    ? (
+                      <LtrOr
+                        value={office.licenseNumber}
+                        fallback={t('providerOfficesNoLicence')}
+                      />
+                    )
                     : '—'}
                   </div>,
                   <div key={3}>

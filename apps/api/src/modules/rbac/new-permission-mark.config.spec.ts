@@ -339,6 +339,23 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['customers', ['customer', 'customer-disability.controller.ts']],
       // Module 3 item 11 (2026-12-27).
       ['imports', ['customer', 'legacy-import.controller.ts']],
+      // 2026-12-28 — module 15 parts 0–2: the split-off close code, the national list, the
+      // office's list-age limits, the customer's answer about public positions, the rating's
+      // review.
+      [
+        'transaction-monitoring-alerts',
+        ['compliance-risk', 'transaction-monitoring.controller.ts'],
+      ],
+      [
+        'watchlist-national/imports',
+        ['customer', 'national-list.controller.ts'],
+      ],
+      ['screening-list-age', ['customer', 'screening-list-age.controller.ts']],
+      ['pep-declarations', ['customer', 'pep-declaration.controller.ts']],
+      ['risk-rating-reviews', ['customer', 'risk-review.controller.ts']],
+      // 2026-12-28 — module 15 part 3's two controllers, one prefix each.
+      ['aml-program', ['aml-program', 'aml-program.controller.ts']],
+      ['suspicion-reports', ['aml-program', 'suspicion-report.controller.ts']],
       ['retention-schedule', ['pdpl', 'retention-schedule.controller.ts']],
       /*
        * 🔴 OWNER DECISION 189 — the consent text's own controller, added in the same commit as its

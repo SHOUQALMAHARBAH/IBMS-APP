@@ -24,6 +24,7 @@
  * not an `ErrorState`, not a disabled button — and the save button's `disabled` never reads it.
  */
 
+import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -256,7 +257,16 @@ export function InsurerAgreementPane({
 
   /** The eleven terms of one version, in the order the form asks for them. */
   const termRows = (v: InsurerAgreementVersion) => [
-    { term: t('insAgrReferenceLabel'), value: text(v.agreementReference) },
+    {
+      term: t('insAgrReferenceLabel'),
+      // A reference reads left to right in an Arabic line (owner decision 233/3).
+      value:
+        v.agreementReference === null ? (
+          unset
+        ) : (
+          <Ltr>{v.agreementReference}</Ltr>
+        ),
+    },
     { term: t('insAgrStartsLabel'), value: date(v.startsOn) },
     { term: t('insAgrEndsLabel'), value: date(v.endsOn) },
     {

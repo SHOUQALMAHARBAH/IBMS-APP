@@ -36,6 +36,7 @@
  * control does not exist on their screen rather than existing and refusing.
  */
 
+import { ltrIsolate } from '../../../../lib/i18n/bidi';
 import { useCallback, useEffect, useState } from 'react';
 import { errorStyle } from '../../../../components/auth/auth-form.styles';
 import { useRouter } from 'next/navigation';
@@ -254,7 +255,9 @@ export default function EmailIntegrationPage() {
       setPastedRedirect('');
       setTenantId('');
       setNotice(
-        t('emailConnectedNotice', { address: next.connectedEmail ?? '' }),
+        t('emailConnectedNotice', {
+          address: ltrIsolate(next.connectedEmail ?? ''),
+        }),
       );
     } catch (error) {
       reportError(error, 'emailConnectFailed');
@@ -273,7 +276,7 @@ export default function EmailIntegrationPage() {
       setNotice(
         health.operational
           ? t('emailVerifyOk', {
-              address: health.fromAddress ?? '',
+              address: ltrIsolate(health.fromAddress ?? ''),
               detail: health.detail,
             })
           : t('emailVerifyNotOperational', { detail: health.detail }),
@@ -297,7 +300,9 @@ export default function EmailIntegrationPage() {
       // which inbox to open.
       setNotice(
         t(OUTCOME_LABEL[result.outcome], {
-          address: result.fromAddress ?? status?.connectedEmail ?? '',
+          address: ltrIsolate(
+            result.fromAddress ?? status?.connectedEmail ?? '',
+          ),
           detail: result.detail ?? '',
         }),
       );
@@ -400,7 +405,9 @@ export default function EmailIntegrationPage() {
             /* POPULATED. */
             <div data-testid="email-connected">
               <p>
-                {t('emailConnectedTo', { address: status.connectedEmail ?? '' })}
+                {t('emailConnectedTo', {
+                  address: ltrIsolate(status.connectedEmail ?? ''),
+                })}
               </p>
               <p>
                 {t('emailProviderLabel')}{' '}
