@@ -4781,7 +4781,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `IMPORT_ROW_ALREADY_DECIDED` (`drImportRowAlreadyDecided`) | هذا الصفّ صُحّح أو استُبعد قبل لحظات. حدّث الصفحة لترى حاله. |
 | `IMPORT_CORRECTION_NEEDS_CUSTOMER_PERMISSION` (`drImportCorrectionNeedsCustomerPermission`) | تصحيح صفّ مرفوض يُدخل عميلاً، فيلزمه مع صلاحية التصحيح صلاحية إضافة العملاء أو تعديلهم. اطلبها من مدير النظام في مكتبك. |
 | `POLICY_IMPORTED_FILE_INCOMPLETE` (`drPolicyImportedFileIncomplete`) | هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار. |
-| `notifImportRowsRefused` | صفوف مرفوضة من ملف استيراد تنتظر التصحيح |
+| `notifImportRowsRefused` | ملفات استيراد فيها صفوف مرفوضة تنتظر التصحيح |
 | `homeActImportRowsRefused` | صحّح الصفوف |
 | `m3ImpIntro` | نزّل القالب وعبّئه من ملفات المكتب ثم ارفعه. كل صف سليم يصير عميلاً، والصف الذي فيه خطأ يُذكَر سببه ويبقى بانتظار التصحيح. |
 | `m3ImpIntroCorrect` | هذه ملفات العملاء التي استوردها المكتب. افتح الملف لتصحّح الصفوف التي رُفضت منه. |

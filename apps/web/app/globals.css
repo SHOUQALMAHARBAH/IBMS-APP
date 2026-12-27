@@ -955,16 +955,17 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
    name letter by letter. A path of five or fewer keeps the window. */
 @media (max-width: 720px) {
   [data-stepper]:has(> li:nth-child(6)) {
+    grid-auto-columns: minmax(5.5rem, 1fr);
+    grid-auto-flow: column;
+    /* The tracks themselves: a wide step in a narrow track is drawn over its neighbour. */
+    grid-template-columns: none !important;
     overflow-x: auto;
     padding-block: var(--space-2) !important;
-  }
-  [data-stepper]:has(> li:nth-child(6)) > li {
-    min-width: 5.5rem !important;
   }
 }
 
 /* A panel's act stands apart from its last box. */
-[data-side-panel-content] form > [data-act-submit] {
+[data-side-panel-content] form [data-act-submit] {
   margin-block-start: var(--space-4);
 }
 

@@ -533,7 +533,9 @@ describe('PolicyService', () => {
         .catch((err: UnprocessableEntityException) => err.getResponse());
       expect(refused).toMatchObject({
         code: 'POLICY_IMPORTED_FILE_INCOMPLETE',
-        params: { missing: expect.stringContaining('relationshipPurpose') as string },
+        params: {
+          missing: expect.stringContaining('relationshipPurpose') as string,
+        },
       });
       expect(mocks.create).not.toHaveBeenCalled();
 

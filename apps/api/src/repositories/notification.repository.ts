@@ -186,10 +186,11 @@ export class NotificationRepository {
     });
   }
 
-  /** Module 3 item 11 — refused import rows that still wait for somebody. */
-  countRefusedImportRows(): Promise<number> {
-    return this.prisma.client.legacyImportIssue.count({
-      where: OPEN_REFUSED_ROW,
+  /** Module 3 item 11 — imported FILES with a refused row that still waits for somebody. By file: one
+   * long file would otherwise drown every other thing the bell counts. */
+  countImportsWithRefusedRows(): Promise<number> {
+    return this.prisma.client.legacyImportBatch.count({
+      where: { issues: { some: OPEN_REFUSED_ROW } },
     });
   }
 

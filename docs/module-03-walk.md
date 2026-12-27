@@ -91,3 +91,82 @@ empty list and its next step for each reader, a failed load in words, a refusal 
 with nothing typed lost, a reader without the code, two hundred rows and a very long name at both
 widths, and no serious accessibility fault at both widths. `four-state-screenshots.spec.ts` holds the
 customer list's four states.
+
+## How it was used before the walk (decision 226 item 3) — 2026-12-27
+
+On the running product, through the live acts and their pictures, never through made-up answers.
+
+| who | what was pressed | tried wrong |
+|---|---|---|
+| sales officer | registers a person and a company, completes both files, adds an owner and an insured person, answers the eight questions, adds, corrects and removes an asset, answers the disability question, uploads and opens the report, corrects a refused row, leaves one out, sends «اعرف عميلك» | a save with a missing field; a passport already recorded; a row corrected with an e-mail still wrong; a KYC file sent with no birth date; one row open in two windows; a correction saved after the session ended |
+| office administrator | downloads the template, imports forty rows, reads the five sections, downloads the refused rows and sends them back, imports six hundred rows and leaves the screen | no file; a text file named `.xlsx`; the same file twice |
+| compliance, data protection, manager | the KYC queue and its refusal by name; a hold and an extension chosen by name; the five filters | approval of an incomplete file |
+| claims officer, holding neither import code | the import's address typed by hand | refused in words, and no entry in his menu |
+
+**Not tried, and said:** a second office importing at the same moment as the first · the file at its
+limit of 5 MB (5,000 rows were timed; they are about 250 KB) · a phone's own keyboard and camera.
+
+## How long an import takes — 2026-12-27
+
+Through the real route on this container, with the sanctions check of every customer:
+
+| rows | the upload is answered in | the last row is in after |
+|---|---|---|
+| 1,000 | 0.2 s | 1 min 32 s |
+| 5,000 | 0.2 s | 12 min, with other work running on the same machine |
+
+That is why the report opens at once and counts. A server that is switched off in the middle leaves
+the report saying «توقّف قبل أن ينتهي» within three minutes; the same file finishes the work, because
+whoever landed is refused as already recorded.
+
+## Pictures, at 1440 and at 390 — 2026-12-27
+
+`docs/screens/module-03/`, demo data only, taken on the real api by
+`module-3-pictures.live.spec.ts`; the files are written only under `MODULE_3_PICTURES=1`. On every run
+the same spec asserts that no piece of a screen is outside its window.
+
+| file | screen | signed in as |
+|---|---|---|
+| `01-customers-list-and-filters` | the customer list and its filters | sales |
+| `02-new-individual` · `03-new-company` | the two registrations | sales |
+| `04-individual-file` · `05-individual-file-panel` | a person's file, and completing it | sales |
+| `06-company-file` · `07-owner-panel` · `08-insured-person-panel` | a company's file, its owner, an insured person | sales |
+| `09-disability` · `10-medical-report-panel` | the disability tab, the report's upload | sales |
+| `11-individual-questions` · `12-asset-panel` · `13-consent-panel` | the eight questions, an asset, a consent by name | sales |
+| `14-imports-list` · `15-import-panel` · `16-import-report` · `17-import-incomplete` | the import | office administrator |
+| `18-import-correction` | a refused row, corrected | sales |
+| `19-kyc-queue` · `20-screening-matches` | the queue and the matches | compliance |
+| `21-audit-log-documents` | a document's history from its own row | compliance |
+| `22-legal-holds` | holds by name | data protection officer |
+| `23-refused-with-its-reason` | the import, refused | claims |
+
+**What the pictures found, and was changed:**
+
+- 🔴 The compliance queue showed an imported customer's file as a draft that nobody could send. Row ✚.
+- A panel's save button was pale and stood against its last box; it is the main button now, apart from it.
+- A path of six stages or more was cut letter by letter at 390, and the first repair drew the names over
+  each other; it slides now, and a test measures that no name stands on its neighbour.
+- The bell counted every refused row, so one long file read as hundreds of things to do; it counts files.
+- The privacy notice's date line said «published» on an Arabic screen.
+- Legal holds and disposal batches showed the category's code; they show its name.
+- A sentence about the sanctions lists named an API address; it names the screen.
+
+## Known, and left as it is — 2026-12-27
+
+- A «اعرف عميلك» file that compliance rejected cannot be opened again from any screen (question 25).
+- The correction of identity details still has one optional box for a data-subject request's number,
+  typed by hand (question 24). It was not among decision 232's six.
+- Opening two pages one after the other in a fraction of a second, while the session is being renewed,
+  can sign the reader out. It is the shared sign-in, older than this module.
+- The sanctions lists cannot be fetched from this container, so on every database here no customer can
+  be approved on a clean check; approval was proved in the api's tests, where the list is written.
+- The original name of a medical report's file is not kept (question 26).
+
+## What is not built, by name — 2026-12-27
+
+- Creating policies from the import's policies sheet: module 7 (decision 213/2).
+- The original Excel file is not kept: storage waits on hosting (decision 208).
+- The national number is not compared between customers (question 1).
+
+Every question, with what was built until the answer: `docs/questions-for-owner-module-03.md`.
+

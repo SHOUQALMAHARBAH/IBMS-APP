@@ -352,7 +352,7 @@ export class NotificationService {
         return this.repo.countKycRecordsAwaitingDecision();
       // OWNER DECISION 167/10 — the three the walk found missing.
       case 'import_rows_refused':
-        return this.repo.countRefusedImportRows();
+        return this.repo.countImportsWithRefusedRows();
       case 'claim_new':
         return this.repo.countNewClaims();
       case 'policy_awaiting_check':

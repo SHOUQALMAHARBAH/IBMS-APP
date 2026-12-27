@@ -362,6 +362,50 @@ for (const width of [1440, 390]) {
   });
 }
 
+test('on a phone the names of the customer’s path stand beside each other, never over each other', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await signIn(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await mockFile(page, COMPANY, [OWNER]);
+  await page.route(`${API}/customers/cust-1/file`, (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ownerName: 'سامر الخطيب',
+        tabs: [],
+        nextStep: null,
+        journey: [
+          'customer',
+          'needs_assessment',
+          'opportunity',
+          'rfq',
+          'quotation',
+          'comparison',
+          'policy',
+          'claim',
+        ].map((stage) => ({ stage, state: 'todo', href: null })),
+      },
+    }),
+  );
+  await page.goto('/customers/cust-1');
+  const path = page.locator('[data-stepper]').first();
+  await expect(path).toBeVisible();
+  const over = await path.evaluate((list) => {
+    const words = Array.from(list.children).map((step) => {
+      const range = document.createRange();
+      range.selectNodeContents(step);
+      return range.getBoundingClientRect();
+    });
+    // Right to left: each step ends before the next one starts.
+    return words.filter((w, i) => i > 0 && w.right > words[i - 1]!.left + 1)
+      .length;
+  });
+  expect(over).toBe(0);
+  expect(await path.locator('> li').first().evaluate((li) => li.clientWidth))
+    .toBeGreaterThanOrEqual(80);
+});
+
 const DISABILITY = {
   answer: 'VISUAL',
   duration: 'PERMANENT',

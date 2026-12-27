@@ -318,7 +318,9 @@ describe('a deliberately broken file of forty rows', () => {
       await call<Bell>('get', '/notifications', corrector, 200),
     );
     expect(told?.href).toBe('/settings/customer-import');
-    expect(told?.count).toBeGreaterThanOrEqual(33);
+    // Files, not rows: one long file must not drown the rest of the bell.
+    expect(told?.count).toBeGreaterThanOrEqual(1);
+    expect(told?.count).toBeLessThan(33);
     expect(
       mine(await call<Bell>('get', '/notifications', importer, 200)),
     ).toBeUndefined();

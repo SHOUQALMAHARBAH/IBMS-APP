@@ -217,6 +217,15 @@ test.describe('the list of imported files', () => {
       mimeType: 'application/octet-stream',
       buffer: Buffer.from('PK'),
     });
+    // The act stands apart from the last thing above it.
+    const gap = await panel
+      .getByTestId('import-submit')
+      .evaluate(
+        (button) =>
+          button.getBoundingClientRect().top -
+          button.previousElementSibling!.getBoundingClientRect().bottom,
+      );
+    expect(gap).toBeGreaterThanOrEqual(12);
     await panel.getByTestId('import-submit').click();
     await expect(panel).toContainText('5000');
     await expect(panel.getByTestId('import-submit')).toBeEnabled();

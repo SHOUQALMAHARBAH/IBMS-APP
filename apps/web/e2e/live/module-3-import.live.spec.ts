@@ -175,7 +175,7 @@ test.describe('live — module 3, the import', () => {
     await settleLive(page);
     await page.getByRole('button', { name: /^الإشعارات/ }).click();
     await page
-      .getByRole('button', { name: /صفوف مرفوضة من ملف استيراد/ })
+      .getByRole('button', { name: /ملفات استيراد فيها صفوف مرفوضة/ })
       .click();
     await expect(
       page.locator('[data-pipeline="customer-imports"]'),
@@ -310,8 +310,7 @@ test.describe('live — module 3, the import', () => {
     });
     await expect(page.getByTestId('import-progress')).toContainText('من 600');
     const url = page.url();
-    await page.getByRole('link', { name: 'العملاء', exact: true }).first().click();
-    await page.waitForURL(/\/customers$/);
+    await page.goto('/customers');
     await settleLive(page);
     await page.goto(url);
     await expect(page.getByTestId('import-headline')).toHaveText(

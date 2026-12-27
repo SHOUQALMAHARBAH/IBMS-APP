@@ -178,7 +178,7 @@ export const MODULE3 = {
     m3AssetValueHint: 'تكفي القيمة المصرّح بها أو الربح الإجمالي السنوي.',
     m3AssetMonthsHint: 'تُكتب مع الربح الإجمالي السنوي فقط، من 1 إلى 60 شهراً.',
     m3AssetMonths: '{count} شهراً',
-    notifImportRowsRefused: 'صفوف مرفوضة من ملف استيراد تنتظر التصحيح',
+    notifImportRowsRefused: 'ملفات استيراد فيها صفوف مرفوضة تنتظر التصحيح',
     homeActImportRowsRefused: 'صحّح الصفوف',
     m3ImpIntro:
       'نزّل القالب وعبّئه من ملفات المكتب ثم ارفعه. كل صف سليم يصير عميلاً، والصف الذي فيه خطأ يُذكَر سببه ويبقى بانتظار التصحيح.',
@@ -479,7 +479,7 @@ export const MODULE3 = {
     m3AssetMonthsHint:
       'Written only with the annual gross profit, from 1 to 60 months.',
     m3AssetMonths: '{count} months',
-    notifImportRowsRefused: 'Refused import rows waiting to be corrected',
+    notifImportRowsRefused: 'Imported files with refused rows waiting to be corrected',
     homeActImportRowsRefused: 'Correct the rows',
     m3ImpIntro:
       "Download the template, fill it from the office's files and upload it. Every sound row becomes a customer; a row with an error is named with its reason and waits to be corrected.",
