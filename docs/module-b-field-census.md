@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 618 |
-| distinct fields | 437 |
+| text controls on screens | 619 |
+| distinct fields | 438 |
 | decided `pick-list ✓` (done) | 146 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 289 |
+| decided `free text` | 290 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -176,6 +176,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `fbScoreLabel` | free text | /feedback | a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more furniture than the field is worth, and the bound is already enforced by the api |
 | `financeMethodLabel` | pick-list ✓ | components/policy/PolicySection | already a pick-list, fed from data |
 | `fleetVehicleCount` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
+| `followUpThresholdDays` | free text | /rfqs/new | after how many working days a company that has not answered a request for quotes is chased — a number the employee may type for this request; empty takes the company's own figure from its agreement (decision 211). |
 | `fullName` | free text | /provider-offices · /signup · components/customer/InsuredPersonsPane | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `iafAuditPeriodFieldLabel` | free text | components/compliance/AuditFindingControls | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `iafFindingLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

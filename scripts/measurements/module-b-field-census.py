@@ -982,6 +982,12 @@ _free(
     "m10ReassignReason",
 )
 _free(
+    "after how many working days a company that has not answered a request for quotes is chased — "
+    "a number the employee may type for this request; empty takes the company's own figure from "
+    "its agreement (decision 211).",
+    "followUpThresholdDays",
+)
+_free(
     "the office's own number of days after which a claim reads «راكد» (decision 188) — a number "
     "box; no figure is offered because the office owns it.",
     "m10StaleLabel",

@@ -2284,7 +2284,8 @@ Field-level encryption, TLS enforcement, and key management live in
   «التفويض» in the customer's file, `/mandates`, and the text tabs of `/consent-text`; the demo seeder and the
   top-up both leave papers, waiting requests and one withdrawal (`seed-demo-mandates.ts`), and never an answer
   given in the customer's place. ⚠️ Placement and claims read mandates and may not open the customer's file: `/mandates?customer=<id>` is the same tab
-  without the file round it. The walk is `docs/module-04-walk.md`. `scripts/live-e2e.sh` exports `APP_BASE_URL` so the link opens on its own web server.
+  without the file round it. `GET /mandates` answers `counts` for its three views with every page.
+  The walk is `docs/module-04-walk.md`. `scripts/live-e2e.sh` exports `APP_BASE_URL` so the link opens on its own web server.
 - **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
   `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
   codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never

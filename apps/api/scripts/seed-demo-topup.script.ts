@@ -949,22 +949,20 @@ it(
               `· receipts ${counts.receiptsRecorded} · claims ${counts.claimsCreated} ` +
               `· settled ${counts.claimsSettled}`,
           );
-          /*
-           * The follow-up sweep is otherwise NIGHTLY, so without this the SLA screens hold no
-           * alert on a database minutes old. ⛔ After the claims, never before: a sweep run first
-           * has nothing to scan. Idempotent by its own design.
-           */
-          if (one.actors.claims) {
-            await leaveTwoLateClaims(app, orgId, one.actors, tally);
-            await attempt(tally, 'claimFollowUpSweep', () =>
-              postAs(
-                app,
-                one.actors.claims.token,
-                '/claims/follow-up-sweep',
-                {},
-              ),
-            );
-          }
+        }
+        /*
+         * The follow-up sweep is otherwise NIGHTLY, so without this the SLA screens hold no
+         * alert on a database minutes old. ⛔ After the claims, never before: a sweep run first
+         * has nothing to scan. Idempotent by its own design.
+         *
+         * ⚠️ OUTSIDE the block above: a second run carries no policy forward, and the two late
+         * claims are wanted then too — an earlier walk may have answered one of them.
+         */
+        if (one.actors.claims) {
+          await leaveTwoLateClaims(app, orgId, one.actors, tally);
+          await attempt(tally, 'claimFollowUpSweep', () =>
+            postAs(app, one.actors.claims.token, '/claims/follow-up-sweep', {}),
+          );
         }
       }
 
