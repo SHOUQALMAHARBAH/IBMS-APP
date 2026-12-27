@@ -382,7 +382,7 @@ test.describe('live — module 3, the import', () => {
     await page.reload();
     await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
     await panel.getByTestId('import-cell-contactEmail').fill('late@example.com');
-    await other.locator('summary', { hasText: 'سامي' }).click();
+    await other.locator('[data-app-navbar] summary').click();
     await other.getByRole('button', { name: 'تسجيل الخروج' }).click();
     await other.waitForURL(/\/login/);
     await panel.getByTestId('import-correct-submit').click();

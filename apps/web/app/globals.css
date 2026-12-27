@@ -960,6 +960,9 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     /* The tracks themselves: a wide step in a narrow track is drawn over its neighbour. */
     grid-template-columns: none !important;
     overflow-x: auto;
+    /* The path slides inside the page and never widens it: a list's own card is as wide as its
+       content asks, and six stages asked for more than the phone. */
+    contain: inline-size;
     padding-block: var(--space-2) !important;
   }
 }
