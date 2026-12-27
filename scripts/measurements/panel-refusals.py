@@ -75,9 +75,10 @@ READ_ONLY: dict[str, str] = {
 #: Somewhere a refusal can land inside the panel.
 #:   · `error=` on the panel itself — the slot this gate's own repair added;
 #:   · an `ErrorState` / `role="alert"` / `FieldError` rendered in the subtree;
-#:   · a `<Form>`, which renders every failing control's sentence and the summary line itself.
+#:   · a `<Form>`, or the `<ActForm>` built on it, which renders every failing control's sentence
+#:     and the summary line itself.
 REFUSAL_SLOT = re.compile(
-    r"\berror=|<ErrorState\b|role=\"alert\"|<FieldError\b|<Form\b"
+    r"\berror=|<ErrorState\b|role=\"alert\"|<FieldError\b|<(?:Act)?Form\b"
 )
 
 
@@ -231,6 +232,11 @@ def self_test() -> int:
     check("an acting panel with no slot is flagged", flagged(acting_no_slot), True)
     check("the `error=` prop satisfies it", flagged(acting_with_prop), False)
     check("an ErrorState inside satisfies it", flagged(acting_with_inner), False)
+    check(
+        "an ActForm is a Form, and says its own refusals",
+        flagged("<SidePanel open heading={h}>\n  <ActForm labels={l} />\n</SidePanel>"),
+        False,
+    )
     check(
         "🔴 a panel whose only child is a COMPONENT is still in the population",
         flagged(

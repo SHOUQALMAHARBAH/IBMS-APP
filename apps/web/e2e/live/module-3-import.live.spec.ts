@@ -16,6 +16,7 @@ import {
   expectAbsentWithin,
   shellPiecesOutsideWindow,
 } from '../support/anchored';
+import { drawnOrder } from '../support/drawn-order';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { pickByName } from '../support/pick';
 
@@ -116,8 +117,14 @@ test.describe('live — module 3, the import', () => {
       cards,
       page.getByTestId('import-headline'),
     );
+    // Module 4, left from module 3, item 2: the example date is drawn year first, on an Arabic line.
+    const drawn = [await drawnOrder(page, '2001-05-17')];
     await page.getByRole('button', { name: 'التالي' }).click();
     await expect(cards).toHaveCount(8);
+    drawn.push(await drawnOrder(page, '2001-05-17'));
+    const onThePage = drawn.filter((d) => d !== 'not on the page');
+    expect(onThePage.length).toBeGreaterThan(0);
+    expect(new Set(onThePage)).toEqual(new Set(['2001-05-17']));
     texts.push(
       ...(await anchoredTexts(cards, page.getByTestId('import-headline'))),
     );
@@ -378,7 +385,9 @@ test.describe('live — module 3, the import', () => {
     // The session ends in one window while the other has a correction open.
     await page.reload();
     await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
-    await panel.getByTestId('import-cell-contactEmail').fill('late@example.com');
+    await panel
+      .getByTestId('import-cell-contactEmail')
+      .fill('late@example.com');
     await other.locator('[data-app-navbar] summary').click();
     await other.getByRole('button', { name: 'تسجيل الخروج' }).click();
     await other.waitForURL(/\/login/);
@@ -398,8 +407,8 @@ test.describe('live — module 3, the import', () => {
       s.locator('[data-import-row]').filter({ hasText: 'وليد' }),
     );
     await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
-    await expect(
-      panel.getByTestId('import-cell-contactEmail'),
-    ).not.toHaveValue('late@example.com');
+    await expect(panel.getByTestId('import-cell-contactEmail')).not.toHaveValue(
+      'late@example.com',
+    );
   });
 });

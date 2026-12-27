@@ -70,7 +70,7 @@ The live acts are in `apps/web/e2e/live/module-4-left-from-module-3.live.spec.ts
 | # | what | where it is proved | state |
 |---|---|---|---|
 | 1 | two pages opened at once stay signed in; a replayed old token still ends the session | live «item 1»; `apps/api/test/auth.e2e-spec.ts` for both halves | ready for the walk |
-| 2 | dates and phone numbers inside an Arabic sentence read in their own order | live «items 2 · 9»; `apps/web/lib/i18n/decision-156-date-shape.test.ts` | ready for the walk |
+| 2 | dates and phone numbers inside an Arabic sentence read in their own order | live `module-3-import` measures where each character of the date is drawn; live «items 2 · 9» for the phone box; `apps/web/lib/i18n/bidi.test.ts` | ready for the walk |
 | 3 | Jordan first, the rest in Arabic order, the list closed until pressed | live «items 3 · 4 · 5 · 7» | ready for the walk |
 | 4 | every required box starred on the two registration screens | live «items 3 · 4 · 5 · 7» | ready for the walk |
 | 5 | «+ تهيئة عميل جديد» is the main button | live «items 3 · 4 · 5 · 7» | ready for the walk |

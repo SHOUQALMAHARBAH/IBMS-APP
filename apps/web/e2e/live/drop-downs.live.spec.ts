@@ -117,9 +117,11 @@ for (const size of [
 
       const faults: string[] = [];
       let opened = 0;
+      const seenAt: string[] = [];
       const look = async (where: string) => {
         const seen = await faultsOfEveryBox(page);
         opened += seen.opened;
+        seenAt.push(`${where}: ${seen.opened}`);
         faults.push(...seen.faults.map((f) => `${where} — ${f}`));
         await expectAbsentWithin(page.locator('body'), (s) =>
           s.locator('select:not([data-dropdown-native])'),
@@ -190,7 +192,7 @@ for (const size of [
       }
       expect(
         opened,
-        'the walk opened almost no list, so it proves nothing',
+        `the walk opened almost no list, so it proves nothing: ${seenAt.join(' · ')}`,
       ).toBeGreaterThan(100);
       expect(faults, faults.join('\n')).toEqual([]);
       console.log(

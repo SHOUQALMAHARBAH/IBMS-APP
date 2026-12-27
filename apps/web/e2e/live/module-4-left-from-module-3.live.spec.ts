@@ -23,33 +23,6 @@ import {
 import { apiFor } from '../support/broker-relations-live';
 import { openDropdown } from '../support/pick';
 
-/** The characters of an element's text in the order the eye meets them, left to right. */
-async function drawnOrder(page: Page, text: string): Promise<string> {
-  return page.evaluate((wanted) => {
-    const walker = document.createTreeWalker(
-      document.body,
-      NodeFilter.SHOW_TEXT,
-    );
-    while (walker.nextNode()) {
-      const node = walker.currentNode as Text;
-      const at = node.data.indexOf(wanted);
-      if (at === -1) continue;
-      const range = document.createRange();
-      const seen = [...wanted].map((char, i) => {
-        range.setStart(node, at + i);
-        range.setEnd(node, at + i + 1);
-        return { char, x: range.getBoundingClientRect().left };
-      });
-      if (seen.every((s) => s.x === 0)) continue;
-      return seen
-        .sort((a, b) => a.x - b.x)
-        .map((s) => s.char)
-        .join('');
-    }
-    return 'not on the page';
-  }, text);
-}
-
 async function openIndividual(page: Page): Promise<void> {
   await page.goto('/customers/new');
   await settleLive(page);
@@ -240,6 +213,9 @@ test.describe('live — left from module 3', () => {
     });
 
     await openIndividual(page);
-    expect(await drawnOrder(page, '+962')).toBe('+962');
+    // The hint is a placeholder, whose characters cannot be measured: its box reads left to right.
+    const phone = page.locator('#cust-phone');
+    await expect(phone).toHaveAttribute('placeholder', /^\+962/);
+    await expect(phone).toHaveCSS('direction', 'ltr');
   });
 });
