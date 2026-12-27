@@ -2,16 +2,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { brokenImportRows } from '../../../../test/utils/broken-import-file';
+import { COMMITTED_LISTS as LISTS } from '../../../../test/utils/broken-import-lists';
 import { readZip } from '../../insurer/word-form/zip-reader';
 import { writeZip } from '../../insurer/word-form/word-form-writer';
 import {
-  CHANNEL_WORDS,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_ROWS,
   IMPORT_SHEETS,
-  LANGUAGE_WORDS,
-  YES_NO_WORDS,
-  type ImportLists,
 } from './import-template.config';
 import { checkRow } from './import-row.config';
 import {
@@ -21,20 +18,6 @@ import {
 } from './import-workbook.reader';
 import { buildImportWorkbook, type RowForFile } from './import-workbook.writer';
 
-const LISTS: ImportLists = {
-  countries: [
-    { value: 'JO', ar: 'الأردن', also: ['Jordan', 'أردني'] },
-    { value: 'EG', ar: 'مصر' },
-    { value: 'SY', ar: 'سوريا' },
-  ],
-  legalForms: [{ value: 'LIMITED_LIABILITY', ar: 'شركة ذات مسؤولية محدودة' }],
-  languages: LANGUAGE_WORDS,
-  channels: CHANNEL_WORDS,
-  yesNo: YES_NO_WORDS,
-  employees: [{ value: 'u-1', ar: 'رنا الموظفة' }],
-  insurers: [{ value: 'i-1', ar: 'بترا للتكافل' }],
-  lines: [{ value: 'l-1', ar: 'تأمين السفر' }],
-};
 const LIMITS = { maxEntries: 200, maxUnpackedBytes: 60_000_000 };
 
 const refusalOf = (file: Buffer): ImportFileRefused => {

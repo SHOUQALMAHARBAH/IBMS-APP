@@ -124,7 +124,7 @@ export const IMPORT_REASON = {
     en: 'More than one employee has this name: {typed}. Write the email instead of the name.',
   },
   NOT_SCREENED: {
-    ar: 'نزل العميل ولم يتمّ فحصه على القوائم. أعد الفحص من ملف «اعرف عميلك».',
+    ar: 'دخل العميل ولم يتمّ فحصه على القوائم. أعد الفحص من ملف «اعرف عميلك».',
     en: 'The customer landed and was not screened. Run the screening again from the KYC file.',
   },
   SCREENING_NOT_WHOLE: {

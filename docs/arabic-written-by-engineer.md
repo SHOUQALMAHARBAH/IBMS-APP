@@ -4777,3 +4777,89 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `POLICY_IMPORTED_FILE_INCOMPLETE` (`drPolicyImportedFileIncomplete`) | هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار. |
 | `notifImportRowsRefused` | صفوف مرفوضة من ملف استيراد تنتظر التصحيح |
 | `homeActImportRowsRefused` | صحّح الصفوف |
+| `m3ImpIntro` | نزّل القالب وعبّئه من ملفات المكتب ثم ارفعه. كل صف سليم يصير عميلاً، والصف الذي فيه خطأ يُذكَر سببه ويبقى بانتظار التصحيح. |
+| `m3ImpIntroCorrect` | هذه ملفات العملاء التي استوردها المكتب. افتح الملف لتصحّح الصفوف التي رُفضت منه. |
+| `m3ImpTemplate` | نزّل القالب |
+| `m3ImpTemplateFile` | قالب استيراد العملاء.xlsx |
+| `m3ImpTemplateFailed` | تعذّر تنزيل القالب. حاول مرة أخرى. |
+| `m3ImpNew` | استورد ملفاً |
+| `m3ImpPanel` | استيراد ملف عملاء |
+| `m3ImpFile` | ملف Excel |
+| `m3ImpLimits` | القالب المعبّأ من النظام، حتى 5,000 صف و5 ميغابايت. لا تُقبَل فيه معادلات ولا وحدات ماكرو ولا روابط لملفات أخرى. |
+| `m3ImpNotKept` | يُقرأ الملف ولا يُحفَظ. الصفوف المرفوضة وحدها تبقى محفوظة ومشفّرة إلى أن تُصحَّح أو تُترَك. |
+| `m3ImpNoTemplate` | لم تُعبّئ القالب بعد؟ نزّله أولاً. |
+| `m3ImpSubmit` | استورد |
+| `m3ImpBusy` | جارٍ الاستيراد. الملف الكبير يأخذ وقتاً أطول، فلا تغلق الصفحة. |
+| `m3ImpFailed` | تعذّر استيراد الملف. حاول مرة أخرى. |
+| `m3ImpListLabel` | الملفات المستوردة |
+| `m3ImpColFile` | الملف |
+| `m3ImpColIn` | دخل |
+| `m3ImpColRefused` | رُفض |
+| `m3ImpColState` | الحالة |
+| `m3ImpInOf` | {imported} من {total} |
+| `m3ImpByOn` | {who} · {when} |
+| `m3ImpEmpty` | لم يستورد المكتب أي ملف بعد. نزّل القالب وعبّئه ثم اضغط «استورد ملفاً». |
+| `m3ImpEmptyCorrect` | لم يستورد المكتب أي ملف بعد. حين يُستورَد ملف وتُرفَض منه صفوف، تظهر هنا لتصحّحها. |
+| `m3ImpListError` | تعذّر تحميل الملفات المستوردة. حاول مرة أخرى. |
+| `m3ImpWaiting` | بانتظار التصحيح: {count} |
+| `m3ImpAllIn` | دخلت كل الصفوف |
+| `m3ImpNoneWaiting` | لا صف بانتظار التصحيح |
+| `m3ImpAct` | قراءة تقارير الاستيراد |
+| `m3ImpReportError` | تعذّر تحميل تقرير الاستيراد. حاول مرة أخرى. |
+| `m3ImpReportMissing` | لا يوجد استيراد بهذا العنوان في المكتب. |
+| `m3ImpBack` | كل الملفات المستوردة |
+| `m3ImpHeadline` | دخل {imported} من {total}، ورُفض {refused}. |
+| `m3ImpAfter` | من المرفوض: صُحّح على الشاشة {corrected}، وأُعيد في ملف آخر {returned}، وتُرك {dropped}، وبقي بانتظار التصحيح {waiting}. |
+| `m3ImpBy` | استورده |
+| `m3ImpOn` | تاريخ الاستيراد |
+| `m3ImpPoliciesRead` | وثائق قُرئت |
+| `m3ImpDownloadRefused` | نزّل الصفوف المرفوضة |
+| `m3ImpRefusedFile` | الصفوف المرفوضة.xlsx |
+| `m3ImpDownloadFailed` | تعذّر تنزيل الصفوف المرفوضة. حاول مرة أخرى. |
+| `m3ImpTabs` | أقسام تقرير الاستيراد |
+| `m3ImpTabRefused` | مرفوضة |
+| `m3ImpTabIncomplete` | ملفها ناقص |
+| `m3ImpTabEmployee` | بحاجة إلى موظف مسؤول |
+| `m3ImpTabReview` | للمراجعة |
+| `m3ImpTabPolicies` | وثائق فيها خطأ |
+| `m3ImpAboutRefused` | لم تدخل هذه الصفوف. صحّحها هنا، أو نزّلها في ملف وصحّحها في Excel ثم ارفع الملف. |
+| `m3ImpAboutRefusedReader` | لم تدخل هذه الصفوف. نزّلها في ملف وصحّحها في Excel ثم ارفع الملف، أو اتركها لمن يحمل صلاحية تصحيحها على الشاشة. |
+| `m3ImpAboutIncomplete` | دخل هؤلاء وملفاتهم ناقصة. لا يُعتمَد «اعرف عميلك» ولا تُصدَر وثيقة لأيٍّ منهم قبل أن يكتمل ملفه. |
+| `m3ImpAboutEmployee` | لم يُعرَف الموظف المكتوب في هذه الصفوف، فصار العميل مع من استورد الملف إلى أن يُنقَل إلى موظفه من ملف العميل. |
+| `m3ImpAboutReview` | دخل هؤلاء، ويحتاج كلٌّ منهم إلى من ينظر في السبب المكتوب بجانبه. |
+| `m3ImpAboutPolicies` | لا تُنشأ أي وثيقة من هذا الملف: قُرئت ورقة الوثائق السارية وحدها، وعدد صفوفها {count}. الصفوف التي فيها خطأ مذكورة هنا لتصحّحها في ملفك. |
+| `m3ImpNoneRefused` | لا صفوف مرفوضة في هذا الملف. |
+| `m3ImpNoneIncomplete` | كل من دخل من هذا الملف ملفه مكتمل. |
+| `m3ImpNoneEmployee` | كل من دخل من هذا الملف مع موظفه المسؤول. |
+| `m3ImpNoneReview` | لا شيء للمراجعة في هذا الملف. |
+| `m3ImpNonePolicies` | لا خطأ في ورقة الوثائق السارية. |
+| `m3ImpRowAt` | {sheet} · الصف {line} |
+| `m3ImpNoName` | صف بلا اسم |
+| `m3ImpNameGone` | صف مُحي ما كُتب فيه |
+| `m3ImpLacks` | ينقصه: {fields} |
+| `m3ImpNowComplete` | اكتمل ملفه |
+| `m3ImpWith` | هو الآن مع {name} |
+| `m3ImpMoved` | انتقل إلى {name} |
+| `m3ImpCorrected` | صُحّح ودخل |
+| `m3ImpReturned` | أُعيد في ملف آخر |
+| `m3ImpDropped` | تُرك |
+| `m3ImpCorrect` | صحّح |
+| `m3ImpDrop` | اتركه |
+| `m3ImpDropHeading` | ترك صف |
+| `m3ImpDropBody` | لن يدخل «{name}» عميلاً، ويُمحى ما كُتب في صفه. يبقى الصف محسوباً في التقرير. |
+| `m3ImpDropDone` | تُرك الصف ومُحي ما كُتب فيه. |
+| `m3ImpCorrectHeading` | تصحيح: {name} |
+| `m3ImpCorrectOpening` | تعذّر فتح الصف. حاول مرة أخرى. |
+| `m3ImpCorrectFailed` | تعذّر حفظ التصحيح. حاول مرة أخرى. |
+| `m3ImpStillWrong` | ما زال في الصف ما يمنع دخوله. ما كتبته محفوظ. |
+| `m3ImpFieldsWrong` | ما يحتاج تصحيحاً |
+| `m3ImpFieldsRest` | باقي الصف |
+| `m3ImpRowWrong` | ما يمنع دخول الصف |
+| `m3ImpInFile` | مكتوب في الملف: {value} |
+| `m3ImpClear` | امسحها |
+| `m3ImpNamesHint` | اسم في كل سطر. |
+| `m3ImpAnother` | هذا شخص آخر يحمل الاسم نفسه |
+| `m3ImpAnotherHint` | يُسجَّل اسمك مع هذا التأكيد. |
+| `m3ImpCorrectSubmit` | صحّح وأدخِل |
+| `m3ImpCorrectDone` | صُحّح صف «{name}» ودخل. |
+| `m3ImpCorrectAct` | تصحيح صف مرفوض على الشاشة |
