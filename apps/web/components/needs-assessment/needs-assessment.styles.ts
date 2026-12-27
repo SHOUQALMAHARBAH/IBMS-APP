@@ -75,3 +75,64 @@ export const awaitingNoteStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   marginTop: '1.5rem',
 };
+
+/** One question with its answer under it — module 3 item 0, where an answer is rarely one word. */
+export const questionBlockStyle: CSSProperties = {
+  border: 'none',
+  margin: 0,
+  padding: 'var(--space-3) 0',
+  minWidth: 0,
+  borderBottom: '1px solid var(--border-subtle)',
+};
+
+export const questionLegendStyle: CSSProperties = {
+  padding: 0,
+  fontWeight: 600,
+};
+
+export const questionHintStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontWeight: 400,
+  fontSize: '0.85rem',
+  marginInlineStart: 'var(--space-2)',
+};
+
+export const optionRowStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2)',
+  marginTop: 'var(--space-2)',
+};
+
+/** An option is a pressable box, so a thumb finds it at 390 as easily as a mouse at 1440. */
+export const optionStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-2) var(--space-3)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-md)',
+  background: 'var(--surface-card)',
+  cursor: 'pointer',
+};
+
+/** The boxes that belong to the question above them. */
+export const followUpGridStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))',
+  gap: 'var(--space-3)',
+  marginTop: 'var(--space-3)',
+};
+
+export const answerFieldStyle: CSSProperties = {
+  marginTop: 'var(--space-2)',
+  maxWidth: '28rem',
+};
+
+export const answerListStyle: CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gap: 'var(--space-2)',
+};

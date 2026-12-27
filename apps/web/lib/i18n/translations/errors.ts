@@ -724,6 +724,10 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drAnswerNotOneOfOptions: 'في الأجوبة خيار ليس من خيارات السؤال. اختر من الخيارات الظاهرة في النموذج.',
+    drAnswerTextTooLong: 'الجواب المكتوب أطول من {الأعلى} حرفاً. اختصره ثم احفظ.',
+    drAnswerDateNotReadable: 'التاريخ غير مفهوم. اكتبه بترتيب سنة-شهر-يوم، مثل 2027-05-31.',
+    drAnswerAmountNotReadable: 'المبلغ يُكتب أرقاماً بالدينار، وبثلاث خانات عشرية على الأكثر، مثل 450.000.',
     drCountryNotKnown: 'هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة.',
     drLegalFormNotKnown: 'هذا الشكل القانوني ليس في القائمة. اختره من القائمة.',
     drCustomerRegistrationDateFuture: 'تاريخ تسجيل الشركة لا يكون في المستقبل. صحّح التاريخ.',
@@ -757,8 +761,6 @@ export const ERRORS = {
     /* Walk finding L15 — an individual gets an individual's questionnaire. Engineer sentence
        under decision 180 ruling 1; the QUESTIONS themselves are the owner's and are a
        reported empty cell in `docs/questions-for-owner-after-77.md`. */
-    drNeedsAssessmentNoQuestionsForCustomerKind:
-      'لا توجد أسئلة تقييم احتياج معتمدة لهذا النوع من العملاء بعد. أسئلة النموذج الحالي عن المنشآت، ولا تنطبق على عميل فرد. راجع مسؤولَ النظام.',
     drInsurerDirectoryEntryNotFound:
       'لم نعد نجد هذه الشركة في الدليل المشترك. ارجع إلى الدليل واخترها من جديد، أو سجّلها بإدخال بياناتها.',
     drDiscardReasonTooShort:
@@ -1988,6 +1990,10 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drAnswerNotOneOfOptions: 'An answer is not one of the question\'s options. Choose from the options shown on the form.',
+    drAnswerTextTooLong: 'The written answer is longer than {الأعلى} characters. Shorten it and save again.',
+    drAnswerDateNotReadable: 'The date could not be read. Write it as year-month-day, for example 2027-05-31.',
+    drAnswerAmountNotReadable: 'The amount is written in digits, in dinars, with at most three decimals, for example 450.000.',
     drCountryNotKnown: 'That country is not in the countries list. Choose one from the list.',
     drLegalFormNotKnown: 'That legal form is not in the list. Choose one from the list.',
     drCustomerRegistrationDateFuture: 'A company\'s registration date cannot be in the future. Correct the date.',
@@ -2017,8 +2023,6 @@ export const ERRORS = {
       'Delivery is recorded once, after the policy passes checking. Read its status on it.',
     drDirectoryLineCodeUnknown:
       'The insurance-line code is not known in the shared catalogue the directory filters on. Pick one from the list — an empty page would read as "no company writes this", which is not the case.',
-    drNeedsAssessmentNoQuestionsForCustomerKind:
-      'No needs-assessment questions have been approved for this kind of customer yet. The current set asks about businesses and does not apply to an individual. Contact your system administrator.',
     drInsurerDirectoryEntryNotFound:
       'That company is no longer in the shared directory. Open the directory and choose it again, or register it by entering its details.',
     drDiscardReasonTooShort:

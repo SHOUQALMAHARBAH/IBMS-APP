@@ -12,7 +12,7 @@ import {
   segregatedOfficeDutySegregation,
 } from '../duty-segregation/duty-segregation.double';
 import { NeedsAssessmentService } from './needs-assessment.service';
-import { NEEDS_ASSESSMENT_QUESTIONS } from './needs-assessment.config';
+import { questionsFor } from './needs-assessment.config';
 import type { NeedsAssessmentRepository } from '../../repositories/needs-assessment.repository';
 import type { RiskProfileRepository } from '../../repositories/risk-profile.repository';
 import type { CustomerRepository } from '../../repositories/customer.repository';
@@ -24,7 +24,7 @@ import { withDerivedPermissions } from '../../../test/fixtures/authenticated-use
 
 function answers(overrides: Record<string, boolean | number> = {}) {
   const base: Record<string, boolean | number> = {};
-  for (const q of NEEDS_ASSESSMENT_QUESTIONS) {
+  for (const q of questionsFor('CORPORATE')) {
     base[q.id] = q.type === 'number' ? 0 : false;
   }
   return { ...base, ...overrides };

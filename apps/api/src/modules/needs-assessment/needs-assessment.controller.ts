@@ -6,12 +6,10 @@ import {
   Patch,
   Post,
   Query,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { CombinedDutyAct } from '@ibms/db';
 import { combinedDutyActView } from '../../common/duty-segregation.view';
-import { refusal } from '../../common/domain-refusal-codes';
 import { NeedsAssessmentService } from './needs-assessment.service';
 import { CreateNeedsAssessmentDto } from './dto/create-needs-assessment.dto';
 import { UpdateNeedsAssessmentDto } from './dto/update-needs-assessment.dto';
@@ -102,44 +100,24 @@ export class NeedsAssessmentController {
     return onWire(this.assessments.create(dto, user));
   }
 
-  /** The static question set + canonical coverage lines the intake form
-   * renders. Declared before `:id` so "questionnaire" is never parsed as an
-   * id. */
+  /**
+   * The questions one customer is asked + the canonical coverage lines. Declared before `:id` so
+   * "questionnaire" is never parsed as an id.
+   *
+   * The KIND of customer is never sent by the screen: it is resolved here from the risk profile
+   * (the intake form) or from the assessment (its own page). With neither, the business set answers,
+   * as it did for every caller before walk finding L15.
+   */
   @RequirePermissions('needs-assessment.read')
   @Get('questionnaire')
-  async questionnaire(@Query('riskProfileId') riskProfileId?: string) {
-    /*
-     * 🔴 WALK FINDING L15 — AN INDIVIDUAL GETS AN INDIVIDUAL'S QUESTIONNAIRE.
-     *
-     * All thirteen questions are about a BUSINESS (measured; see the config's own header), and
-     * this route handed every one of them to an officer sitting with a salaried person. Whatever
-     * they answered then became the input the recommendation is built from.
-     *
-     * ⚠️ THE PARAMETER IS OPTIONAL AND THE OLD BEHAVIOUR IS THE DEFAULT. Every caller that
-     * predates this row asks without it and gets the corporate set, exactly as before — ⛔ a
-     * required parameter here would 400 the intake form the day this shipped.
-     *
-     * ⛔ AND IT IS THE RISK PROFILE, NOT A `customerType` THE SCREEN CHOOSES. A kind sent by the
-     * web is a value the web can get wrong, and getting it wrong is this row's own defect; the
-     * profile names its customer and the customer row names its kind, so the api answers from
-     * the record.
-     */
-    const questions =
-      await this.assessments.questionsForRiskProfile(riskProfileId);
-    if (questions.length === 0) {
-      /*
-       * ⚠️ IT REFUSES, AND REFUSING IS THE LOUD DIRECTION. The alternative is an empty form,
-       * which reads as «nothing to ask» and lets an assessment be saved with no answers at all
-       * — message 74 row 9's own reasoning for `SLA_POLICY_NOT_IN_FORCE`: a refusal is a thing
-       * somebody fixes, and a silently empty survey is one nobody questions.
-       */
-      throw new UnprocessableEntityException(
-        refusal(
-          'NEEDS_ASSESSMENT_NO_QUESTIONS_FOR_CUSTOMER_KIND',
-          'No needs-assessment questions are defined for this kind of customer.',
-        ),
-      );
-    }
+  async questionnaire(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('riskProfileId') riskProfileId?: string,
+    @Query('needsAssessmentId') needsAssessmentId?: string,
+  ) {
+    const questions = needsAssessmentId
+      ? await this.assessments.questionsForAssessment(needsAssessmentId, user)
+      : await this.assessments.questionsForRiskProfile(riskProfileId);
     return { questions, coverageLines: COVERAGE_LINES };
   }
 

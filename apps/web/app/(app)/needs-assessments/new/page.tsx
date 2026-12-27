@@ -197,6 +197,8 @@ function NewNeedsAssessmentFlow() {
 
       {selectedProfileId ? (
         <NeedsAssessmentForm
+          /* Another profile may be another customer's, and its questions another set. */
+          key={selectedProfileId}
           mode="create"
           riskProfileId={selectedProfileId}
           onSaved={handleSaved}

@@ -87,6 +87,11 @@ export const MODULE3 = {
     m3CorrectIdentifiersIntroCompany: 'جنسية الشركة: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
     m3Choose: 'اختر',
     m3AddressWord: 'العنوان',
+    m3AnswerThis: 'أجب عن هذا السؤال.',
+    m3AnswerAmount: 'اكتب المبلغ أرقاماً بالدينار، مثل 450.000.',
+    m3ChooseAny: 'اختر كل ما ينطبق',
+    m3Optional: 'اختياري',
+    m3NotAnswered: 'لم يُجب',
     // AR-END
   },
   EN: {
@@ -170,6 +175,11 @@ export const MODULE3 = {
     m3CorrectIdentifiersIntroCompany: 'Company nationality: changing it means screening against the sanctions lists again.',
     m3Choose: 'Choose',
     m3AddressWord: 'Address',
+    m3AnswerThis: 'Answer this question.',
+    m3AnswerAmount: 'Write the amount in digits, in dinars, for example 450.000.',
+    m3ChooseAny: 'Choose all that apply',
+    m3Optional: 'Optional',
+    m3NotAnswered: 'Not answered',
     // EN-END
   },
 } as const;

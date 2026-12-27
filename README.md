@@ -21,7 +21,8 @@ non-Jordanian and a file that names what it lacks before KYC approval, UBO captu
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
 NOT implemented — see `docs/scope-and-gaps.md` § Known gaps) and maker/checker approval, a
 step-by-step wizard + Compliance queue), Needs Assessment (#5 — a structured risk
-questionnaire that derives a recommended coverage list, with a review + approval gate),
+questionnaire that derives a recommended coverage list, with a review + approval gate;
+a business answers thirteen questions and an individual their own eight),
 Risk Assessment (#6 — a per-site asset survey deriving Sum Insured + indemnity period,
 consolidated across a multi-site client), Product Recommendation / Program Design (#7
 — a multi-line `InsuranceProgram` assembled deterministically from an approved Needs

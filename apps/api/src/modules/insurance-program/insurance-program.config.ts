@@ -156,6 +156,29 @@ const COVERAGE_LINE_MAPPINGS: Record<CoverageLine, CoverageLineMapping> = {
     lineCode: 'LIFE_GROUP',
     basis: null,
   },
+  // Module 3 item 0 — an individual's lines. The compulsory motor cover is not recommended here: it
+  // is bought with the vehicle's licence, and the question asks what the customer WANTS insured.
+  'Motor Comprehensive': {
+    insuranceLine: 'Motor Comprehensive',
+    lineCode: 'MOTOR_COMPREHENSIVE',
+    basis: null,
+  },
+  'Individual Medical': {
+    insuranceLine: 'Individual Medical',
+    lineCode: 'MEDICAL_HEALTH',
+    basis: null,
+  },
+  'Individual Life': {
+    insuranceLine: 'Individual Life',
+    lineCode: 'LIFE_INDIVIDUAL',
+    basis: null,
+  },
+  Travel: { insuranceLine: 'Travel', lineCode: 'TRAVEL', basis: null },
+  'Personal Accident': {
+    insuranceLine: 'Personal Accident',
+    lineCode: 'PERSONAL_ACCIDENT',
+    basis: null,
+  },
 };
 
 /**

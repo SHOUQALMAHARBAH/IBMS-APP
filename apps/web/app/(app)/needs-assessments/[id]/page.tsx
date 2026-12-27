@@ -13,6 +13,10 @@ import {
   type NeedsAssessmentQuestion,
 } from '../../../../lib/needs-assessment/needs-assessment-api';
 import {
+  answerInWords,
+  isAsked,
+} from '../../../../lib/needs-assessment/answers';
+import {
   listInsurancePrograms,
   type InsuranceProgram,
 } from '../../../../lib/insurance-program/insurance-program-api';
@@ -25,6 +29,7 @@ import { RecordPage } from '../../../../components/templates';
 import { initialsFrom } from '../../../../lib/i18n/initials';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import {
+  answerListStyle,
   awaitingNoteStyle,
   coveragePreviewStyle,
   coverageTagListStyle,
@@ -136,7 +141,7 @@ export default function NeedsAssessmentDetailPage() {
       {
         key: 'questionnaire',
         label: t('nadListQuestionnaire'),
-        load: getQuestionnaire,
+        load: () => getQuestionnaire({ needsAssessmentId: params.id }),
       },
     ]);
     if (values.assessment) setAssessment(values.assessment as NeedsAssessment);
@@ -652,38 +657,23 @@ export default function NeedsAssessmentDetailPage() {
 
             <section style={{ marginTop: '2rem' }}>
               <h2>{t('nadAnswers')}</h2>
-              {/*
-              Addressable because `main ul` is AMBIGUOUS on this screen — the recommended-coverage
-              list is a `<ul>` too, and a test scoped to `main ul` resolves to both. A hook here
-              rather than `.first()` in the spec: an index follows whichever list renders first,
-              which is the kind of locator that silently starts asserting about the wrong element.
-            */}
-              <ul data-testid="assessment-answers">
-                {questions.map((q) => (
-                  <li key={q.id}>
-                    {language === 'AR' ? q.promptAr : q.prompt}{' '}
-                    <strong>
-                      {/*
-                      `Yes`/`No` were HARDCODED ENGLISH here — found while converting the prompts
-                      one line above, on the same row of the same screen. The shared keys have
-                      shipped in both languages for months and this list never reached for them, so
-                      an Arabic reader saw an Arabic question answered in English.
-
-                      `hardcoded-ui-english.py` does not see it: failure mode 8 covers a ternary of
-                      bare literals, and requires the LINE to be entirely a brace expression — this
-                      one is wrapped across four lines inside a `<strong>`, so no pattern matches.
-                      Reported in the measurement doc rather than widened here, because widening
-                      mode 8 to multi-line expressions is what its own header warns makes every
-                      bare call a finding.
-                    */}
-                      {q.type === 'number'
-                        ? String(assessment.questionnaireAnswers[q.id] ?? 0)
-                        : assessment.questionnaireAnswers[q.id]
-                          ? t('commonYes')
-                          : t('commonNo')}
-                    </strong>
-                  </li>
-                ))}
+                {/* Addressable because `main ul` is also the recommended-coverage list. */}
+              <ul data-testid="assessment-answers" style={answerListStyle}>
+                {questions
+                  .filter((q) => isAsked(q, assessment.questionnaireAnswers))
+                  .map((q) => (
+                    <li key={q.id}>
+                      {language === 'AR' ? q.promptAr : q.prompt}{' '}
+                      <strong>
+                        {answerInWords(
+                          q,
+                          assessment.questionnaireAnswers[q.id],
+                          language,
+                          t,
+                        )}
+                      </strong>
+                    </li>
+                  ))}
               </ul>
             </section>
           </RecordPage>

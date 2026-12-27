@@ -157,14 +157,15 @@ describe('Product Recommendation / Program Design (e2e) — backlog Part C #7', 
       .post('/customers')
       .set(bearer(salesToken))
       .send({
-        customerType: 'INDIVIDUAL',
-        givenName: 'Program',
-        familyName: 'Subject',
-        nationalId: '9902020000',
+        // The thirteen questions these tests answer are a business's (module 3 item 0).
+        customerType: 'CORPORATE',
+        legalName: 'Program Subject Co',
+        registrationNumber: `IP-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        registeredAddress: 'Amman',
+        natureOfBusiness: 'Trading',
         contactPhone: '+962-7-9000-4321',
         contactEmail: 'ip-subject@example.test',
         languagePreference: 'EN',
-        dateOfBirth: '1990-01-01',
         nationality: 'JO',
       })
       .expect(201);

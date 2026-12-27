@@ -115,7 +115,6 @@ export const DOMAIN_REFUSAL_CODES = [
   /** A figure is outside its bound. Takes the figure and the bound. */
   'VALUE_OUT_OF_RANGE',
   /** The thing named is not one of this office's own. Takes what kind. */
-  'NEEDS_ASSESSMENT_NO_QUESTIONS_FOR_CUSTOMER_KIND',
   'NOT_ONE_OF_YOURS',
   /** A second person is required — decision 172 #27's territory. */
   'SECOND_PERSON_REQUIRED',
@@ -463,6 +462,10 @@ export const DOMAIN_REFUSAL_CODES = [
   'CUSTOMER_CORRECTION_CHANGES_NOTHING',
   'CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY',
   'CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT',
+  'ANSWER_NOT_ONE_OF_THE_OPTIONS',
+  'ANSWER_TEXT_TOO_LONG',
+  'ANSWER_DATE_NOT_READABLE',
+  'ANSWER_AMOUNT_NOT_READABLE',
   'COUNTRY_NOT_KNOWN',
   'LEGAL_FORM_NOT_KNOWN',
   'CUSTOMER_REGISTRATION_DATE_IN_FUTURE',

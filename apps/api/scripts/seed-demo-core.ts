@@ -82,6 +82,11 @@ import {
   haltedChainSchedule,
   type HaltedStage,
 } from './demo-chain-plan';
+import {
+  completeDemoCustomerFiles,
+  demoIdentity,
+  isLeftIncomplete,
+} from './seed-demo-customer-files';
 
 /**
  * Demo/dummy-data seed script — NOT part of the automated test suite.
@@ -1051,7 +1056,13 @@ export const INSURER_SEEDS: InsurerSeed[] = [
   {
     legalName: 'Middle East Insurance Company (demo)',
     legalNameAr: 'الشركة الشرق أوسطية للتأمين',
-    lines: ['Motor Fleet', 'Public Liability', 'Group Medical'],
+    lines: [
+      'Motor Fleet',
+      'Motor Comprehensive',
+      'Public Liability',
+      'Group Medical',
+      'Individual Medical',
+    ],
   },
   {
     legalName: 'Arabia Insurance Jordan (demo)',
@@ -1065,12 +1076,26 @@ export const INSURER_SEEDS: InsurerSeed[] = [
   {
     legalName: 'Jordan French Insurance (demo)',
     legalNameAr: 'الأردنية الفرنسية للتأمين',
-    lines: ['Motor Fleet', 'Group Medical', 'Group Life'],
+    lines: [
+      'Motor Fleet',
+      'Motor Comprehensive',
+      'Group Medical',
+      'Individual Medical',
+      'Group Life',
+      'Individual Life',
+    ],
   },
   {
     legalName: 'National Ahlia Insurance (demo)',
     legalNameAr: 'الأهلية الوطنية للتأمين',
-    lines: ['Property All Risks', 'Public Liability', 'Motor Fleet'],
+    lines: [
+      'Property All Risks',
+      'Public Liability',
+      'Motor Fleet',
+      'Motor Comprehensive',
+      'Travel',
+      'Personal Accident',
+    ],
   },
   {
     legalName: 'Al-Manara Insurance (demo)',
@@ -1182,6 +1207,49 @@ export function randomQuestionnaire(): Record<string, boolean | number> {
     handlesPersonalOrPaymentData: yes(),
     wantsStaffMedicalCover: yes(),
     wantsStaffLifeCover: yes(),
+  };
+}
+
+/** What a demo individual answers — module 3 item 0. A vehicle every time, so a chain always has a
+ *  line three companies write; the rest is drawn. */
+export function randomIndividualQuestionnaire(): Record<
+  string,
+  boolean | string | string[]
+> {
+  const wants = [
+    'vehicle',
+    ...['health', 'life', 'home', 'travel', 'personal_accident'].filter(() =>
+      chance(35),
+    ),
+  ];
+  const insured = chance(50);
+  return {
+    wantsToInsure: wants,
+    whoIsCovered: [
+      'customer',
+      ...['spouse', 'children', 'parents'].filter(() => chance(40)),
+    ],
+    vehicleTypeAndYear: pick([
+      'تويوتا كورولا، 2021',
+      'كيا سبورتاج، 2019',
+      'هيونداي أيونيك، 2022',
+    ]),
+    ...(wants.includes('home')
+      ? {
+          homeOwnership: chance(60) ? 'owned' : 'rented',
+          homeApproximateValue: money(randomInt(50, 250) * 1000),
+        }
+      : {}),
+    hasCurrentInsurance: insured,
+    ...(insured
+      ? {
+          currentInsurerName: 'الشركة الأردنية للتأمين',
+          currentInsuranceEndsOn: isoDateDaysFromNow(randomInt(20, 300)),
+        }
+      : {}),
+    claimedInLastThreeYears: chance(25),
+    travelsRegularly: chance(30),
+    annualBudget: money(randomInt(2, 15) * 100),
   };
 }
 
@@ -2959,6 +3027,7 @@ export async function createCorporateCustomer(
     registrationNumber: `REG-${Date.now()}-${nextSeq()}`,
     registeredAddress: pick(CITIES),
     natureOfBusiness: pick(SECTORS),
+    nationality: 'JO',
     contactPhone: jordanianPhone(),
     contactEmail: uniqueEmail('corp-customer'),
     languagePreference: pick(['AR', 'EN']) as LanguagePreference,
@@ -2986,11 +3055,9 @@ export async function createIndividualCustomer(
     fatherName: name.father,
     grandfatherName: name.grandfather,
     familyName: name.family,
-    nationalId: jordanianNationalId(),
+    // Module 3 — a nationality, and the one number it asks for: national or passport.
+    ...demoIdentity(),
     dateOfBirth: isoDateDaysAgo(randomInt(8000, 20000)),
-    // ISO 3166-1 alpha-2, upper case, and nothing else — see
-    // screening-identity.dto-parts.ts's IsNationality().
-    nationality: 'JO',
     contactPhone: jordanianPhone(),
     contactEmail: uniqueEmail('individual-customer'),
     languagePreference: pick(['AR', 'EN']) as LanguagePreference,
@@ -3233,6 +3300,15 @@ export async function runFullPipeline(
         );
   if (!riskProfile) return undefined;
 
+  // The api asks each kind of customer its own questions and refuses the other kind's answers.
+  const isIndividual =
+    (
+      await rawPrisma.customer.findUnique({
+        where: { id: customerId },
+        select: { customerType: true },
+      })
+    )?.customerType === 'INDIVIDUAL';
+
   /* ⚠️ A chain resumed AT ITS OPPORTUNITY has an assessment, a programme and an opportunity
      already — all three were written by an earlier run. Nothing before the quote request is
      replayed, and the id is never read on this path. */
@@ -3247,7 +3323,9 @@ export async function runFullPipeline(
             '/needs-assessments',
             {
               riskProfileId: riskProfile.id,
-              questionnaireAnswers: randomQuestionnaire(),
+              questionnaireAnswers: isIndividual
+                ? randomIndividualQuestionnaire()
+                : randomQuestionnaire(),
             },
           ),
         );
@@ -4469,6 +4547,9 @@ export async function approveKycForShare(
       ),
     );
     if (!screened) continue;
+    // Module 3 — the api refuses the approval of an incomplete file and names what it lacks, so
+    // these wait in the queue for somebody to complete them.
+    if (isLeftIncomplete(customer.id)) continue;
     // ⛔ NO `screeningHoldReason` — see the docblock. A 400 here is the hold doing its job and
     // is recorded as such.
     const decided = await attempt(tally, 'kycApprove', () =>
@@ -5216,6 +5297,12 @@ export async function seedOrganization(
             'be approved without waiving a hold, which this seeder does not do',
     );
   }
+
+  const files = await completeDemoCustomerFiles(app, actors, orgId, tally);
+  console.log(
+    `- customer files: ${files.completed} completed, ${files.leftIncomplete} left incomplete on purpose, ` +
+      `${files.insured} insured person(s) added`,
+  );
 
   console.log(`- KYC on a share of ${allCustomers.length} customers...`);
   const kyc = await approveKycForShare(

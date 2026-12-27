@@ -59,11 +59,31 @@ export const COVERAGE_LINES = [
   'Cyber',
   'Group Medical',
   'Group Life',
+  // Module 3 item 0 — what an INDIVIDUAL may be recommended (owner decision 214 row 13). A home is
+  // not here because it is the «Property All Risks (Fire)» already in the list.
+  'Motor Comprehensive',
+  'Individual Medical',
+  'Individual Life',
+  'Travel',
+  'Personal Accident',
 ] as const;
 
 export type CoverageLine = (typeof COVERAGE_LINES)[number];
 
-export type QuestionType = 'boolean' | 'number';
+/**
+ * `choice` is one of the options and `choices` is any number of them; `date` is `YYYY-MM-DD`; `money`
+ * is a decimal STRING in dinars (`meta/lex/money-decimal-jod.md` — never a float).
+ */
+export type QuestionType =
+  'boolean' | 'number' | 'choice' | 'choices' | 'text' | 'date' | 'money';
+
+export type CustomerKind = 'INDIVIDUAL' | 'CORPORATE';
+
+export interface QuestionOption {
+  value: string;
+  label: string;
+  labelAr: string;
+}
 
 export interface NeedsAssessmentQuestion {
   id: string;
@@ -80,7 +100,7 @@ export interface NeedsAssessmentQuestion {
    * until somebody decides who it is for, rather than one more business question an individual
    * silently inherits.
    */
-  appliesTo: readonly ('INDIVIDUAL' | 'CORPORATE')[];
+  appliesTo: readonly CustomerKind[];
   /** Client-facing prompt — the web form renders these verbatim. */
   prompt: string;
   /**
@@ -104,23 +124,27 @@ export interface NeedsAssessmentQuestion {
    */
   promptAr: string;
   type: QuestionType;
+  /** For `choice` and `choices` only. */
+  options?: readonly QuestionOption[];
+  /**
+   * Asked only when the named question was answered with this value (or, for `choices`, includes it).
+   * An answer sent for a question that is not asked is dropped, never stored.
+   */
+  showWhen?: { questionId: string; answer: string | boolean };
+  /** A box that belongs to the question above it — «ومتى ينتهي؟» — drawn under it, not as its own. */
+  partOf?: string;
+  /** May be left empty: a customer who does not know the figure is not made to invent one. */
+  optional?: boolean;
 }
 
 /**
- * 🔴 EVERY QUESTION IN THIS FILE IS ABOUT A BUSINESS — MEASURED, WALK FINDING L15.
+ * TWO SETS, AND THEY SHARE NO QUESTION — walk finding L15 and owner decision 214 row 13.
  *
- * All thirteen are phrased about «it»: premises, stock, staff, machinery, a vehicle fleet, goods
- * in transit, professional advice, group medical and life cover. Not one of them can be asked of
- * a salaried individual, and the form asked an individual all thirteen.
- *
- * ⛔ AND THE INDIVIDUAL'S QUESTIONS ARE NOT WRITTEN HERE. A question a client is read aloud is a
- * sentence the OWNER words — decision 180 ruling 1 gives the engineer refusals and errors, not
- * prompts — and `promptAr`'s own docblock already says a new question is a compile error until
- * somebody decides its Arabic. ⟶ So the set for an individual is EMPTY, the api REFUSES rather
- * than handing over a business survey, and the questions themselves are a reported empty cell in
- * `docs/questions-for-owner-after-77.md`.
+ * The thirteen are about a BUSINESS: premises, stock, staff, machinery, a fleet. The eight are the
+ * owner's own words for an individual, in her order; ⛔ none asks about health, which is her rule.
  */
 const CORPORATE_ONLY = ['CORPORATE'] as const;
+const INDIVIDUAL_ONLY = ['INDIVIDUAL'] as const;
 
 /** The questionnaire. `id`s are the keys of `NeedsAssessment.questionnaireAnswers`. */
 export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
@@ -218,28 +242,261 @@ export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
     type: 'boolean',
     appliesTo: CORPORATE_ONLY,
   },
-] as const;
 
-const QUESTIONS_BY_ID = new Map(
-  NEEDS_ASSESSMENT_QUESTIONS.map((q) => [q.id, q]),
-);
+  // ── the eight for an individual ──────────────────────────────────────────────────────────────
+  {
+    id: 'wantsToInsure',
+    prompt: 'What do you want to insure?',
+    promptAr: 'ما الذي تريد تأمينه؟',
+    type: 'choices',
+    options: [
+      { value: 'vehicle', label: 'Vehicle', labelAr: 'مركبة' },
+      { value: 'health', label: 'Health', labelAr: 'صحي' },
+      { value: 'life', label: 'Life', labelAr: 'حياة' },
+      { value: 'home', label: 'Home', labelAr: 'منزل' },
+      { value: 'travel', label: 'Travel', labelAr: 'سفر' },
+      {
+        value: 'personal_accident',
+        label: 'Personal accident',
+        labelAr: 'حوادث شخصية',
+      },
+      { value: 'other', label: 'Something else', labelAr: 'غير ذلك' },
+    ],
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'whoIsCovered',
+    prompt: 'Who will the insurance cover?',
+    promptAr: 'من الذي سيشمله التأمين؟',
+    type: 'choices',
+    options: [
+      { value: 'customer', label: 'The customer', labelAr: 'العميل' },
+      { value: 'spouse', label: 'Spouse', labelAr: 'الزوج أو الزوجة' },
+      { value: 'children', label: 'Children', labelAr: 'الأبناء' },
+      { value: 'parents', label: 'Parents', labelAr: 'الوالدان' },
+    ],
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'vehicleTypeAndYear',
+    prompt: 'What type of vehicle is it, and what year was it made?',
+    promptAr: 'ما نوع المركبة وسنة صنعها؟',
+    type: 'text',
+    showWhen: { questionId: 'wantsToInsure', answer: 'vehicle' },
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'homeOwnership',
+    prompt: 'Is the home owned or rented, and what is its approximate value?',
+    promptAr: 'هل المنزل ملك أم إيجار؟ وما قيمته التقريبية؟',
+    type: 'choice',
+    options: [
+      { value: 'owned', label: 'Owned', labelAr: 'ملك' },
+      { value: 'rented', label: 'Rented', labelAr: 'إيجار' },
+    ],
+    showWhen: { questionId: 'wantsToInsure', answer: 'home' },
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'homeApproximateValue',
+    prompt: 'Approximate value (JOD)',
+    promptAr: 'القيمة التقريبية (دينار)',
+    type: 'money',
+    partOf: 'homeOwnership',
+    optional: true,
+    showWhen: { questionId: 'wantsToInsure', answer: 'home' },
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'hasCurrentInsurance',
+    prompt:
+      'Do you have insurance in force now? With which company, and when does it end?',
+    promptAr: 'هل لديك تأمين سارٍ حالياً؟ مع أي شركة، ومتى ينتهي؟',
+    type: 'boolean',
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'currentInsurerName',
+    prompt: 'Company',
+    promptAr: 'الشركة',
+    type: 'text',
+    partOf: 'hasCurrentInsurance',
+    optional: true,
+    showWhen: { questionId: 'hasCurrentInsurance', answer: true },
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'currentInsuranceEndsOn',
+    prompt: 'End date',
+    promptAr: 'تاريخ الانتهاء',
+    type: 'date',
+    partOf: 'hasCurrentInsurance',
+    optional: true,
+    showWhen: { questionId: 'hasCurrentInsurance', answer: true },
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'claimedInLastThreeYears',
+    prompt: 'Have you made a claim in the last three years?',
+    promptAr: 'هل قدّمت مطالبة خلال السنوات الثلاث الماضية؟',
+    type: 'boolean',
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'travelsRegularly',
+    prompt: 'Do you travel outside Jordan regularly?',
+    promptAr: 'هل تسافر خارج الأردن بانتظام؟',
+    type: 'boolean',
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
+    id: 'annualBudget',
+    prompt: 'What is your approximate yearly budget for insurance?',
+    promptAr: 'ما الميزانية السنوية التقريبية للتأمين؟',
+    type: 'money',
+    optional: true,
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+] as const;
 
 /** Upper bound on the employee-count answer — a generous ceiling that still
  * catches a fat-fingered value that would otherwise sail through as a valid
  * number. */
 const MAX_EMPLOYEE_COUNT = 1_000_000;
 
-export type QuestionnaireAnswers = Record<string, boolean | number>;
+/** The longest free-text answer kept. */
+const MAX_TEXT_ANSWER = 200;
+
+export type QuestionnaireAnswer = boolean | number | string | string[];
+export type QuestionnaireAnswers = Record<string, QuestionnaireAnswer>;
+
+/** Is this question asked, given what has been answered so far? */
+export function isAsked(
+  question: NeedsAssessmentQuestion,
+  answers: Record<string, unknown>,
+): boolean {
+  if (!question.showWhen) return true;
+  const given = answers[question.showWhen.questionId];
+  return Array.isArray(given)
+    ? given.includes(question.showWhen.answer)
+    : given === question.showWhen.answer;
+}
+
+/** Nothing was said: absent, null, an empty box or no ticked option. */
+function isBlank(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim() === '') ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+function parseAnswer(
+  question: NeedsAssessmentQuestion,
+  value: unknown,
+): QuestionnaireAnswer {
+  const at = `questionnaireAnswers["${question.id}"]`;
+  switch (question.type) {
+    case 'boolean':
+      if (typeof value === 'boolean') return value;
+      throw new BadRequestException(
+        refusal('ANSWER_MUST_BE_YES_OR_NO', `${at} must be a boolean.`),
+      );
+    case 'number':
+      if (
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= MAX_EMPLOYEE_COUNT
+      )
+        return value;
+      throw new BadRequestException(
+        refusal(
+          'ANSWER_MUST_BE_A_WHOLE_NUMBER',
+          `${at} must be a whole number between 0 and ${MAX_EMPLOYEE_COUNT}.`,
+          { الأعلى: MAX_EMPLOYEE_COUNT },
+        ),
+      );
+    case 'choice':
+    case 'choices': {
+      const allowed = (question.options ?? []).map((o) => o.value);
+      const sent: unknown[] =
+        question.type === 'choice'
+          ? [value]
+          : Array.isArray(value)
+            ? value
+            : [undefined];
+      const wrong = sent.some(
+        (v) => typeof v !== 'string' || !allowed.includes(v),
+      );
+      if (wrong) {
+        throw new BadRequestException(
+          refusal(
+            'ANSWER_NOT_ONE_OF_THE_OPTIONS',
+            `${at} must be from: ${allowed.join(', ')}.`,
+          ),
+        );
+      }
+      // In the question's own order and once each, whatever order the ticks arrived in.
+      return question.type === 'choice'
+        ? (value as string)
+        : allowed.filter((o) => sent.includes(o));
+    }
+    case 'text': {
+      const text = typeof value === 'string' ? value.trim() : '';
+      if (text !== '' && text.length <= MAX_TEXT_ANSWER) return text;
+      throw new BadRequestException(
+        refusal(
+          'ANSWER_TEXT_TOO_LONG',
+          `${at} must be text of at most ${MAX_TEXT_ANSWER} characters.`,
+          { الأعلى: MAX_TEXT_ANSWER },
+        ),
+      );
+    }
+    case 'date':
+      if (typeof value === 'string' && isRealDate(value)) return value;
+      throw new BadRequestException(
+        refusal(
+          'ANSWER_DATE_NOT_READABLE',
+          `${at} must be a real date written YYYY-MM-DD.`,
+        ),
+      );
+    case 'money':
+      if (typeof value === 'string' && /^\d{1,12}(\.\d{1,3})?$/.test(value))
+        return value;
+      throw new BadRequestException(
+        refusal(
+          'ANSWER_AMOUNT_NOT_READABLE',
+          `${at} must be an amount in dinars with at most three decimals.`,
+        ),
+      );
+  }
+}
+
+/** `2027-02-30` parses and becomes 2 March; the round trip is what refuses it. */
+function isRealDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
 
 /**
- * Validates a raw `questionnaireAnswers` payload against the question set:
- * every question must be answered, every answer must match its question's
- * type, and there must be no unknown keys. Throws `BadRequestException` with
- * a specific message on the first problem — this runs in the service, not as
- * a class-validator decorator, because the shape is driven by
- * `NEEDS_ASSESSMENT_QUESTIONS` rather than a fixed DTO.
+ * Validates a raw `questionnaireAnswers` payload against ONE customer kind's
+ * question set: every question that is asked must be answered (unless it is
+ * optional), every answer must match its question's type, and there must be
+ * no unknown keys — a question of the other kind is unknown here. Throws
+ * `BadRequestException` with a specific message on the first problem — this
+ * runs in the service, not as a class-validator decorator, because the shape
+ * is driven by `NEEDS_ASSESSMENT_QUESTIONS` rather than a fixed DTO.
  */
-export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
+export function parseQuestionnaireAnswers(
+  raw: unknown,
+  kind: CustomerKind = 'CORPORATE',
+): QuestionnaireAnswers {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new BadRequestException(
       refusal(
@@ -249,8 +506,10 @@ export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
     );
   }
   const input = raw as Record<string, unknown>;
+  const questions = questionsFor(kind);
 
-  const unknownKeys = Object.keys(input).filter((k) => !QUESTIONS_BY_ID.has(k));
+  const known = new Set(questions.map((q) => q.id));
+  const unknownKeys = Object.keys(input).filter((k) => !known.has(k));
   if (unknownKeys.length > 0) {
     throw new BadRequestException(
       refusal(
@@ -261,9 +520,11 @@ export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
   }
 
   const answers: QuestionnaireAnswers = {};
-  for (const question of NEEDS_ASSESSMENT_QUESTIONS) {
+  for (const question of questions) {
+    if (!isAsked(question, answers)) continue;
     const value = input[question.id];
-    if (value === undefined || value === null) {
+    if (isBlank(value)) {
+      if (question.optional) continue;
       throw new BadRequestException(
         refusal(
           'ANSWER_IS_MISSING',
@@ -271,34 +532,7 @@ export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
         ),
       );
     }
-    if (question.type === 'boolean') {
-      if (typeof value !== 'boolean') {
-        throw new BadRequestException(
-          refusal(
-            'ANSWER_MUST_BE_YES_OR_NO',
-            `questionnaireAnswers["${question.id}"] must be a boolean.`,
-          ),
-        );
-      }
-      answers[question.id] = value;
-    } else {
-      if (
-        typeof value !== 'number' ||
-        !Number.isFinite(value) ||
-        !Number.isInteger(value) ||
-        value < 0 ||
-        value > MAX_EMPLOYEE_COUNT
-      ) {
-        throw new BadRequestException(
-          refusal(
-            'ANSWER_MUST_BE_A_WHOLE_NUMBER',
-            `questionnaireAnswers["${question.id}"] must be a whole number between 0 and ${MAX_EMPLOYEE_COUNT}.`,
-            { الأعلى: MAX_EMPLOYEE_COUNT },
-          ),
-        );
-      }
-      answers[question.id] = value;
-    }
+    answers[question.id] = parseAnswer(question, value);
   }
   return answers;
 }
@@ -309,13 +543,17 @@ interface CoverageRule {
   applies: (a: QuestionnaireAnswers) => boolean;
 }
 
-const isYes = (v: boolean | number | undefined): boolean => v === true;
+const isYes = (v: QuestionnaireAnswer | undefined): boolean => v === true;
+const wants = (a: QuestionnaireAnswers, what: string): boolean =>
+  Array.isArray(a.wantsToInsure) && a.wantsToInsure.includes(what);
 
 const COVERAGE_RULES: readonly CoverageRule[] = [
   {
     line: 'Property All Risks (Fire)',
     applies: (a) =>
-      isYes(a.ownsOrLeasesPremises) || isYes(a.holdsPhysicalStock),
+      isYes(a.ownsOrLeasesPremises) ||
+      isYes(a.holdsPhysicalStock) ||
+      wants(a, 'home'),
   },
   {
     line: 'Business Interruption',
@@ -347,6 +585,14 @@ const COVERAGE_RULES: readonly CoverageRule[] = [
   { line: 'Cyber', applies: (a) => isYes(a.handlesPersonalOrPaymentData) },
   { line: 'Group Medical', applies: (a) => isYes(a.wantsStaffMedicalCover) },
   { line: 'Group Life', applies: (a) => isYes(a.wantsStaffLifeCover) },
+  { line: 'Motor Comprehensive', applies: (a) => wants(a, 'vehicle') },
+  { line: 'Individual Medical', applies: (a) => wants(a, 'health') },
+  { line: 'Individual Life', applies: (a) => wants(a, 'life') },
+  {
+    line: 'Travel',
+    applies: (a) => wants(a, 'travel') || isYes(a.travelsRegularly),
+  },
+  { line: 'Personal Accident', applies: (a) => wants(a, 'personal_accident') },
 ];
 
 /**
@@ -371,9 +617,22 @@ export function deriveRecommendedCoverageLines(
  * other kind. The tag lives on the question, where it cannot drift from it.
  */
 export function questionsFor(
-  customerType: 'INDIVIDUAL' | 'CORPORATE',
+  customerType: CustomerKind,
 ): readonly NeedsAssessmentQuestion[] {
   return NEEDS_ASSESSMENT_QUESTIONS.filter((q) =>
     q.appliesTo.includes(customerType),
+  );
+}
+
+/**
+ * Which set a STORED assessment answers. A draft captured before the individual's questions existed
+ * holds a business survey for a person; it is read back with the questions it was asked, and never
+ * with eight that nobody put to the customer.
+ */
+export function kindOfAnswers(answers: unknown): CustomerKind | null {
+  if (typeof answers !== 'object' || answers === null) return null;
+  const first = Object.keys(answers)[0];
+  return (
+    NEEDS_ASSESSMENT_QUESTIONS.find((q) => q.id === first)?.appliesTo[0] ?? null
   );
 }

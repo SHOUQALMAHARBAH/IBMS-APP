@@ -1,20 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 import {
   COVERAGE_LINES,
   NEEDS_ASSESSMENT_QUESTIONS,
+  kindOfAnswers,
   questionsFor,
   deriveRecommendedCoverageLines,
   parseQuestionnaireAnswers,
   type QuestionnaireAnswers,
 } from './needs-assessment.config';
 
+const BUSINESS = questionsFor('CORPORATE');
+
 /** A fully-negative answer set — every boolean false, zero employees. Spread
  * and override per test. */
 function noAnswers(): Record<string, boolean | number> {
   const answers: Record<string, boolean | number> = {};
-  for (const q of NEEDS_ASSESSMENT_QUESTIONS) {
+  for (const q of BUSINESS) {
     answers[q.id] = q.type === 'number' ? 0 : false;
   }
   return answers;
@@ -24,7 +29,7 @@ describe('parseQuestionnaireAnswers', () => {
   it('accepts a complete, well-typed answer set and returns it normalised', () => {
     const parsed = parseQuestionnaireAnswers(noAnswers());
     expect(Object.keys(parsed).sort()).toEqual(
-      NEEDS_ASSESSMENT_QUESTIONS.map((q) => q.id).sort(),
+      BUSINESS.map((q) => q.id).sort(),
     );
   });
 
@@ -154,7 +159,7 @@ describe('the risk questionnaire reads in Arabic', () => {
   it('every question carries a non-empty Arabic prompt, and they are all distinct', () => {
     // TOTALITY is what the REQUIRED field buys at compile time; this is the runtime half —
     // `promptAr: ''` would type-check perfectly and render an empty legend.
-    expect(NEEDS_ASSESSMENT_QUESTIONS).toHaveLength(13);
+    expect(BUSINESS).toHaveLength(13);
     for (const q of NEEDS_ASSESSMENT_QUESTIONS) {
       expect(q.promptAr.trim(), `${q.id} has no Arabic prompt`).not.toBe('');
       // An Arabic letter, not merely a non-empty string: the English prompt copied across
@@ -170,7 +175,7 @@ describe('the risk questionnaire reads in Arabic', () => {
     // DISTINCTNESS catches the realistic mistake: one prompt pasted under two ids.
     expect(
       new Set(NEEDS_ASSESSMENT_QUESTIONS.map((q) => q.promptAr)).size,
-    ).toBe(13);
+    ).toBe(NEEDS_ASSESSMENT_QUESTIONS.length);
   });
 
   it('every Arabic prompt is NFC', () => {
@@ -200,7 +205,7 @@ describe('the risk questionnaire reads in Arabic', () => {
      */
     const digest = createHash('sha256')
       .update(
-        NEEDS_ASSESSMENT_QUESTIONS.map((q) => q.promptAr)
+        BUSINESS.map((q) => q.promptAr)
           .join('\u0000')
           .normalize('NFC'),
         'utf8',
@@ -213,36 +218,166 @@ describe('the risk questionnaire reads in Arabic', () => {
   });
 });
 
-describe('walk finding L15 — an individual gets their own questionnaire', () => {
-  it('🔴 every question in the register is declared as being about a business', () => {
-    /*
-     * ⚠️ THIS IS A MEASUREMENT, NOT A PREFERENCE. All thirteen are phrased about «it» —
-     * premises, stock, staff, machinery, a fleet, goods in transit, professional advice, group
-     * medical and life cover — and before this row an INDIVIDUAL was asked all of them.
-     */
-    expect(
-      NEEDS_ASSESSMENT_QUESTIONS.every((q) =>
-        q.appliesTo.includes('CORPORATE'),
-      ),
-    ).toBe(true);
+/*
+ * MODULE 3 ITEM 0 — THE EIGHT FOR AN INDIVIDUAL (owner decision 214 row 13).
+ *
+ * The test that stood here asserted the set was EMPTY, and said it would be updated the day the
+ * owner wrote the questions. Her words are compared whole, sliced from her own paper.
+ */
+describe('module 3 item 0 — an individual is asked their own eight questions', () => {
+  const OWN = questionsFor('INDIVIDUAL');
+  const own = (
+    over: Record<string, unknown> = {},
+  ): Record<string, unknown> => ({
+    wantsToInsure: ['travel'],
+    whoIsCovered: ['customer'],
+    hasCurrentInsurance: false,
+    claimedInLastThreeYears: false,
+    travelsRegularly: false,
+    ...over,
   });
+  const parse = (over: Record<string, unknown> = {}) =>
+    parseQuestionnaireAnswers(own(over), 'INDIVIDUAL');
 
-  it('⛔ an individual is asked NOTHING, rather than being asked a business survey', () => {
-    /*
-     * 🔴 THE EMPTY SET IS THE POINT AND IT IS NOT A GAP IN THIS TEST. The individual's
-     * questions are a sentence a client is read aloud, which the OWNER words — decision 180
-     * ruling 1 gives the engineer refusals and errors, not prompts. ⛔ So the api REFUSES, and
-     * the questions are a reported empty cell in `docs/questions-for-owner-after-77.md`.
-     *
-     * ⚠️ The day she writes them, this test fails and is UPDATED with its claim intact — the
-     * `record-file-shape` correction earlier in this message is the same shape.
-     */
-    expect(questionsFor('INDIVIDUAL')).toEqual([]);
-  });
-
-  it('⚠️ a corporate customer still gets the whole register, unchanged', () => {
-    expect(questionsFor('CORPORATE')).toHaveLength(
-      NEEDS_ASSESSMENT_QUESTIONS.length,
+  it('🔴 her eight questions and their choices, in her order and her words', () => {
+    const paper = readFileSync(
+      join(__dirname, '../../../../../docs/questions-for-owner-after-77.md'),
+      'utf8',
     );
+    const row = paper.split('\n').find((l) => l.startsWith('| ١٣ |')) ?? '';
+    const answer = row.slice(row.indexOf('ثمانية أسئلةٍ للفرد'));
+    const asked = OWN.filter((q) => !q.partOf);
+    expect(asked).toHaveLength(8);
+    let from = 0;
+    for (const q of asked) {
+      const at = answer.indexOf(`«${q.promptAr}»`, from);
+      expect(
+        at,
+        `«${q.promptAr}» is not hers, or out of order`,
+      ).toBeGreaterThan(-1);
+      from = at;
+    }
+    for (const id of ['wantsToInsure', 'whoIsCovered']) {
+      const options = OWN.find((q) => q.id === id)?.options ?? [];
+      expect(answer).toContain(
+        `(${options.map((o) => o.labelAr).join(' · ')})`,
+      );
+    }
+  });
+
+  it('⛔ no question about health, and the two kinds share no question', () => {
+    // «صحي» is a line somebody may want; what is refused is asking how somebody's health is.
+    expect(OWN.some((q) => /مرض|دواء|صحتك|حالت/.test(q.promptAr))).toBe(false);
+    expect(OWN.filter((q) => q.appliesTo.includes('CORPORATE'))).toEqual([]);
+  });
+
+  it('the vehicle and home questions are asked only of a customer who wants those', () => {
+    expect(() => parse({ wantsToInsure: ['vehicle'] })).toThrow(
+      /missing an answer for "vehicleTypeAndYear"/,
+    );
+    expect(() => parse({ wantsToInsure: ['home'] })).toThrow(
+      /missing an answer for "homeOwnership"/,
+    );
+    // Answered, then unticked: what is left behind is dropped and never stored.
+    expect(
+      parse({ vehicleTypeAndYear: 'كيا 2019', homeOwnership: 'owned' }),
+    ).toEqual(own());
+  });
+
+  it('keeps what was said, and lets the figures nobody knows stay empty', () => {
+    const answers = parse({
+      wantsToInsure: ['home', 'vehicle', 'home'],
+      vehicleTypeAndYear: '  كيا سبورتاج، 2019 ',
+      homeOwnership: 'rented',
+      hasCurrentInsurance: true,
+      currentInsurerName: 'شركة العربية للتأمين',
+      currentInsuranceEndsOn: '2027-05-31',
+      annualBudget: '450.5',
+      homeApproximateValue: '',
+    });
+    expect(answers.wantsToInsure).toEqual(['vehicle', 'home']);
+    expect(answers.vehicleTypeAndYear).toBe('كيا سبورتاج، 2019');
+    expect(answers.annualBudget).toBe('450.5');
+    expect(answers).not.toHaveProperty('homeApproximateValue');
+  });
+
+  it.each([
+    [
+      'a choice that is not offered',
+      { wantsToInsure: ['boat'] },
+      'ANSWER_NOT_ONE_OF_THE_OPTIONS',
+    ],
+    [
+      'one word where many are asked',
+      { whoIsCovered: 'customer' },
+      'ANSWER_NOT_ONE_OF_THE_OPTIONS',
+    ],
+    ['nothing ticked', { wantsToInsure: [] }, 'ANSWER_IS_MISSING'],
+    [
+      'a day that does not exist',
+      { hasCurrentInsurance: true, currentInsuranceEndsOn: '2027-02-30' },
+      'ANSWER_DATE_NOT_READABLE',
+    ],
+    [
+      'an amount as a number',
+      { annualBudget: 450 },
+      'ANSWER_AMOUNT_NOT_READABLE',
+    ],
+    ['four decimals', { annualBudget: '1.0001' }, 'ANSWER_AMOUNT_NOT_READABLE'],
+    [
+      'a very long text',
+      { wantsToInsure: ['vehicle'], vehicleTypeAndYear: 'أ'.repeat(201) },
+      'ANSWER_TEXT_TOO_LONG',
+    ],
+    [
+      'a question about a business',
+      { employeeCount: 3 },
+      'ANSWERS_HAVE_UNKNOWN_QUESTIONS',
+    ],
+  ])('refuses %s', (_name, over, code) => {
+    let thrown: unknown;
+    try {
+      parse(over);
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(BadRequestException);
+    expect((thrown as BadRequestException).getResponse()).toMatchObject({
+      code,
+    });
+  });
+
+  it('what they want becomes the lines recommended to them', () => {
+    const lines = deriveRecommendedCoverageLines(
+      parse({
+        wantsToInsure: [
+          'vehicle',
+          'health',
+          'life',
+          'home',
+          'personal_accident',
+        ],
+        vehicleTypeAndYear: 'كيا 2019',
+        homeOwnership: 'owned',
+        travelsRegularly: true,
+      }),
+    );
+    expect(lines).toEqual([
+      'Property All Risks (Fire)',
+      'Motor Comprehensive',
+      'Individual Medical',
+      'Individual Life',
+      'Travel',
+      'Personal Accident',
+    ]);
+    expect(
+      deriveRecommendedCoverageLines(parse({ wantsToInsure: ['other'] })),
+    ).toEqual([]);
+  });
+
+  it('a stored survey is read back with the questions it answered', () => {
+    expect(kindOfAnswers(noAnswers())).toBe('CORPORATE');
+    expect(kindOfAnswers(own())).toBe('INDIVIDUAL');
+    expect(kindOfAnswers({})).toBeNull();
   });
 });
