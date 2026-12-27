@@ -180,7 +180,9 @@ export function WatchlistGenerations() {
                       </div>
                     )}
                     {d.rejectionReason && (
-                      <div style={muted}>{d.rejectionReason}</div>
+                      <div style={muted} title={d.rejectionReason}>
+                        {t('shGenerationRefused')}
+                      </div>
                     )}
                   </td>
                   <td style={cell}>{d.recordCount ?? '—'}</td>

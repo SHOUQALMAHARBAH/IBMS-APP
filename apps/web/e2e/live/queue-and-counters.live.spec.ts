@@ -26,7 +26,8 @@ import {
   liveStackReason,
   signInLive,
 } from '../support/live';
-import { anchoredCount } from '../support/anchored';
+import { anchoredAttributes, anchoredCount } from '../support/anchored';
+import { CLAIM_JOURNEY_STAGES } from '../../lib/claim/claim-journey';
 
 test.describe('live — the queue, its counters, and the claim chain', () => {
   test.beforeEach(async () => {
@@ -171,10 +172,15 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
      */
     const stages = page.locator('[data-testid^="claim-journey-"]');
     await stages.first().waitFor({ state: 'visible', timeout: 30_000 });
+    /*
+     * ⚠️ FIVE, NAMED, SINCE MODULE 10. This read «six», the count of the old chain, and failed on
+     * `main` the first time the whole walk ran after module 10. The names come from the product's
+     * own list and in its order, so a stage dropped, added or moved fails here.
+     */
     expect(
-      await anchoredCount(stages, stages.first()),
-      'the claim board draws all six stages of the chain',
-    ).toBe(6);
+      await anchoredAttributes(stages, 'data-testid'),
+      'the claim board draws the whole chain, in order',
+    ).toEqual(CLAIM_JOURNEY_STAGES.map((stage) => `claim-journey-${stage}`));
 
     /* ⛔ AND EXACTLY ONE OF THEM IS WHERE THE CLAIM IS. A bar with two «current» boxes, or none,
        is a bar that cannot be read. */
@@ -188,9 +194,9 @@ test.describe('live — the queue, its counters, and the claim chain', () => {
     const current = page.locator(
       '[data-testid^="claim-journey-"][aria-current]',
     );
-    test.info().annotations.push({
-      type: 'note',
-      description: `stages marked current: ${await anchoredCount(current, stages.first()).catch(() => 0)}`,
-    });
+    expect(
+      await anchoredCount(current, stages.first()),
+      'exactly one stage is where the claim is',
+    ).toBe(1);
   });
 });

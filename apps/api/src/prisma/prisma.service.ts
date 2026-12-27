@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { createAppPrismaClient, prisma, type PrismaClient } from '@ibms/db';
+import { assertOneDatabase } from './one-database';
 import { OrgContextService } from '../common/org-context/org-context.service';
 import {
   buildTenantScopedClient,
@@ -61,6 +62,14 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   constructor(private readonly orgContext: OrgContextService) {
     const appUrl = process.env.APP_DATABASE_URL?.trim();
+
+    /*
+     * 🔴 THE TWO CONNECTIONS MUST NAME ONE DATABASE — see `one-database.ts` for the run that
+     * asked for this and why the scripts' own guard is not enough. ⛔ It refuses BEFORE a client is
+     * built: a process that cannot agree with itself about which database it is on must not serve a
+     * request, and the damage it does is silent until a foreign key happens to object.
+     */
+    assertOneDatabase(process.env.DATABASE_URL, appUrl);
 
     if (appUrl) {
       this.connection = createAppPrismaClient(appUrl);

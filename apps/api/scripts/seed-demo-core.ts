@@ -251,9 +251,97 @@ export const DEMO_ORGS = [
   { orgId: ORG_B_ID, orgSlug: ORG_B_SLUG },
 ] as const;
 
+/**
+ * 🔴 OWNER DECISION 220 — THE THIRD DEMO OFFICE, AND WHY IT IS A SECOND LIST RATHER THAN A THIRD
+ * ENTRY ABOVE.
+ *
+ * `DEMO_ORGS` means «the offices that run the FULL eleven-account pipeline», and three callers
+ * read it with exactly that meaning: `seed-demo.script.ts`'s own loops and the top-up's part A.
+ * Office C has TWO accounts and runs the same STAGES at a smaller scale with a supplied actors
+ * map, so adding it there would have put it through `carryForwardOneOffice` and
+ * `ensureActors` — eleven accounts in an office the owner asked to have two.
+ *
+ * ⟶ This list means «every demo office», and it is what the MFA release and its post-condition
+ *   read. ⚠️ That matters: her message 79 names it — «use the existing `actorEmail` pattern, so
+ *   `demo:release` covers both accounts» — and a release that missed them would strand the one
+ *   account the whole walk signs in with behind a six-digit prompt nobody can answer, which is
+ *   the failure `README-SEED-DEMO.md` records sixteen times over.
+ *
+ * ⛔ Office C's slug is written here rather than imported from `seed-demo-office-c.ts`: that file
+ * imports from this one, and a cycle between them is how a module-load order becomes load-bearing.
+ */
+export const EVERY_DEMO_OFFICE = [
+  ...DEMO_ORGS,
+  { orgId: '00000000-0000-0000-0000-0000000000c1', orgSlug: 'office-c' },
+] as const;
+
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * 🔴 THE REASON THIS OFFICE'S ONE PERSON GIVES — AND A RUN FROM AN EMPTY DATABASE IS WHAT ASKED
+ * FOR IT.
+ *
+ * Measured on the walk database, 25 December, after office C was first seeded: **9 customers, 6
+ * KYC files, 8 needs assessments — and 0 opportunities, 0 RFQs, 0 quotations, 0 policies**. The
+ * chain stopped at the needs assessment's approval, which is message 69's own finding arriving by
+ * a different road.
+ *
+ * ⚠️ AND DECLARING THE COMBINED MODE IS NOT ENOUGH, which is the thing worth writing down: the
+ * declaration makes the act PERMISSIBLE, and every such act must still CARRY its reason —
+ * `assertDifferentActors` refuses a self-approval unless the write supplies a `combinedDutyActId`,
+ * and the services build that row from `combinedDutyReason`. The seeder sent `{}`.
+ *
+ * ⛔ A MODULE-LEVEL VALUE, SET PER OFFICE AND CLEARED AFTER IT, rather than a seventh parameter
+ * threaded through `runFullPipeline`, `approveKycForShare` and four call sites below them. The
+ * offices are seeded in sequence, so one value is unambiguous — and `seedOrganization` sets it
+ * from its own `overrides` and clears it in a `finally`, so an office that throws cannot leave its
+ * reason behind for the next one.
+ *
+ * ⚠️ AND AN UNNEEDED REASON IS HARMLESS: in a two-person act the field is simply not read, so the
+ * failure mode of a missed reset is a value nobody looks at rather than a wrong record.
+ */
+/**
+ * 🔴 ONE CHAIN THAT STOPS AT THE RECOMMENDATION'S APPROVAL — AND THE STATE IS MISSING FROM *EVERY*
+ * OFFICE, WHICH IS A MEASUREMENT RATHER THAN A GUESS.
+ *
+ * «approve a recommendation alone» needs a recommendation whose `approvalRequired` is TRUE and
+ * which nobody has approved. That flag is **snapshotted at draft** from
+ * `approvalRequired(premium, opportunity.targetPremiumThreshold)` — and `targetPremiumThreshold`
+ * appeared NOWHERE in this directory, so no seeded opportunity in office A or B has ever carried
+ * one and the flag has always been false. ⟶ The approval route has never been reachable from
+ * seeded data at all.
+ *
+ * ⚠️ AND A THRESHOLD SET AFTERWARDS CHANGES NOTHING, which is why the first attempt at this was
+ * thrown away: the flag is on the `Recommendation` row, written when it was drafted, and
+ * rewriting it would assert a decision nobody made. ⟶ So it is set on the opportunity BEFORE the
+ * recommendation is drafted, which is inside the pipeline.
+ *
+ * ⛔ ONCE, AND FOR ONE OFFICE. Offices A and B pass nothing and are unchanged (decision 220 ruling
+ * 4). Office C sets it for its FIRST chain only, so exactly one of its four stops at the approval
+ * and the other three run through to a policy — a book where every chain is stuck is as false as
+ * one where none is.
+ */
+let APPROVAL_THRESHOLD_ONCE: string | undefined;
+
+export function setApprovalThresholdOnce(threshold: string | undefined): void {
+  APPROVAL_THRESHOLD_ONCE = threshold;
+}
+
+let COMBINED_DUTY_REASON: string | undefined;
+
+export function setCombinedDutyReason(reason: string | undefined): void {
+  COMBINED_DUTY_REASON = reason;
+}
+
+/** Spread into a checker act's body. `{}` where the office separates duties, which is every
+ *  office unless it has declared otherwise. */
+export function combinedDuty(): { combinedDutyReason?: string } {
+  return COMBINED_DUTY_REASON
+    ? { combinedDutyReason: COMBINED_DUTY_REASON }
+    : {};
+}
 
 export let seq = 0;
 export function nextSeq(): number {
@@ -893,7 +981,28 @@ export function verifyWalkthroughNamesTheOffices(): void {
  * thrown, because this runs after all the data is in place and failing here must not cost it.
  */
 export async function verifyBothOfficesCarryTheDemoLicence(): Promise<void> {
+  /*
+   * 🔴 THE OFFICES *THIS SCRIPT* BUILDS — AND A RUN FROM AN EMPTY DATABASE IS WHAT ASKED FOR THE
+   * NARROWING, on 25 December.
+   *
+   * `DEMO_LICENCE_NUMBER` gained office C with owner decision 220, and this loop read the whole
+   * map — so a complete `seed:demo` run reported «office-c holds no licence term at all» and
+   * FAILED. ⚠️ The report was TRUE and the question was wrong: office C is built by the TOP-UP
+   * (her ruling «it arrives through the existing top-up command»), which runs AFTER this script,
+   * so at this moment the office does not exist and neither does its licence.
+   *
+   * ⟶ This is `seed:demo`'s own post-condition, so it checks `seed:demo`'s own offices. ⛔ And it
+   *   is scoped by the DEMO_ORGS list rather than by excluding a slug by name: a fourth demo
+   *   office added to the top-up tomorrow must not silently re-break this, and one added to THIS
+   *   script must be checked by it.
+   *
+   * ⚠️ Office C's own licence is not left unchecked — `ensureBrokerLicenseTermForOffice` records
+   * it through the same path during the top-up, and `docs/message-79-walk.md` row 6 is what a
+   * reader walks it by.
+   */
+  const builtHere = new Set<string>(DEMO_ORGS.map((o) => o.orgSlug));
   for (const [slug, expected] of Object.entries(DEMO_LICENCE_NUMBER)) {
+    if (!builtHere.has(slug)) continue;
     const terms = await rawPrisma.brokerLicense.findMany({
       // BY ID, for the reason `applyDemoLicenceValues` records: `orgSlug` is this script's name
       // for an office and the database `subdomain` is a different string.
@@ -1784,7 +1893,7 @@ export async function stepUpActor(
  * office whose seeding never started.
  */
 export async function releaseActorsForHumanLogin(): Promise<void> {
-  for (const { orgId, orgSlug } of DEMO_ORGS) {
+  for (const { orgId, orgSlug } of EVERY_DEMO_OFFICE) {
     const emails = ACTOR_ROLE_DEFS.map((def) => actorEmail(orgSlug, def.key));
     const users = await rawPrisma.user.findMany({
       where: { organizationId: orgId, email: { in: emails } },
@@ -1809,7 +1918,7 @@ export async function releaseActorsForHumanLogin(): Promise<void> {
  * sign into, which is exactly what happened once. */
 export async function findLockedDemoActors(): Promise<string[]> {
   const locked: string[] = [];
-  for (const { orgId, orgSlug } of DEMO_ORGS) {
+  for (const { orgId, orgSlug } of EVERY_DEMO_OFFICE) {
     const emails = ACTOR_ROLE_DEFS.map((def) => actorEmail(orgSlug, def.key));
     const users = await rawPrisma.user.findMany({
       where: { organizationId: orgId, email: { in: emails } },
@@ -2087,7 +2196,15 @@ export async function proveDuplicateSpellingIsRefused(
 /** Slug -> organization id, derived from `DEMO_ORGS` so the two cannot drift. This script's
  *  own `orgSlug` is NOT the database `subdomain` — office A's subdomain is `default`. */
 export const DEMO_ORG_ID_BY_SLUG: Record<string, string> = Object.fromEntries(
-  DEMO_ORGS.map((o) => [o.orgSlug, o.orgId]),
+  /*
+   * ⚠️ `EVERY_DEMO_OFFICE`, NOT `DEMO_ORGS` — AND THIS LINE IS WHY THE MAP EXISTS AT ALL.
+   *
+   * `applyDemoLicenceValues` reports a count of zero rather than failing when the slug resolves
+   * to nothing, which is the recorded defect this map was built to close: office A's licence read
+   * `CBJ-SEED-DEFAULT` through a whole green run. Office C is a demo office with a demo licence
+   * number, so leaving it out would reproduce that silence one office over.
+   */
+  EVERY_DEMO_OFFICE.map((o) => [o.orgSlug, o.orgId]),
 );
 
 /**
@@ -2107,9 +2224,27 @@ export const DEMO_ORG_ID_BY_SLUG: Record<string, string> = Object.fromEntries(
  * default: the two demo offices are named, and a third office added later is not silently
  * stamped «تجريبي».
  */
+/** ⛔ A literal, like `EVERY_DEMO_OFFICE`'s entry — `seed-demo-office-c.ts` imports THIS file. */
+const ORG_C_SLUG = 'office-c';
+
 export const DEMO_LICENCE_NUMBER: Record<string, string> = {
   [ORG_A_SLUG]: 'تجريبي/001',
   [ORG_B_SLUG]: 'تجريبي/002',
+  /*
+   * 🔴 OFFICE C — THE THIRD IN HER OWN SERIES, AND IT IS RECORDED AS A QUESTION.
+   *
+   * Decision 158 table ك names «تجريبي/001» and «تجريبي/002»; decision 220 created a third demo
+   * office and did not name its licence. ⚠️ So this VALUE is the engineer continuing her series,
+   * not a value she wrote — and `docs/questions-for-owner-message-79.md` records it with the
+   * default built, which is this repository's own shape for an empty cell.
+   *
+   * ⛔ AND THE FALLBACK WAS NOT LEFT IN PLACE. Without a row here the office takes
+   * `CBJ-DEMO-OFFICE-C-<year>`, and decision 158's own reasoning refuses exactly that: the number
+   * is PRINTED ON THE CERTIFICATE under the office name (decision 153 ruling 2), the presenter may
+   * open one in front of the brokers, and «a number that says تجريبي is safer than one that looks
+   * like a real CBJ licence». A generated `CBJ-…` is the second kind.
+   */
+  [ORG_C_SLUG]: 'تجريبي/003',
 };
 
 /** Table ك's third row — the scope text, on both demo offices. */
@@ -3132,11 +3267,20 @@ export async function runFullPipeline(
           `/needs-assessments/${needsAssessment.id}/submit`,
           {},
         );
+        /*
+         * 🔴 THE REVIEW NEEDS THE REASON TOO — MEASURED ON THE WALK DATABASE, 25 December.
+         *
+         * With the reason on `/approve` alone, office C held **8 needs assessments at
+         * `PENDING_REVIEW`, 8 `CombinedDutyAct` rows and ZERO opportunities**: the capturer and
+         * the reviewer are also one person here, so `/review` is a self-act as much as `/approve`
+         * is. ⚠️ The eight acts were the KYC approvals and the first two reviews — a count that
+         * looked like progress and was the step BEFORE the one still refusing.
+         */
         await postAs(
           app,
           actors.manager.token,
           `/needs-assessments/${needsAssessment.id}/review`,
-          {},
+          { ...combinedDuty() },
         );
       }
       /*
@@ -3151,7 +3295,8 @@ export async function runFullPipeline(
         app,
         actors.managerApprover.token,
         `/needs-assessments/${needsAssessment.id}/approve`,
-        {},
+        /* ⚠️ The reason, where this office has declared one person may do both halves. */
+        { ...combinedDuty() },
       );
       return true;
     }));
@@ -3209,6 +3354,25 @@ export async function runFullPipeline(
         }),
       );
   if (!opportunity) return undefined;
+
+  /*
+   * 🔴 THE ONE CHAIN THAT WILL STOP AT THE RECOMMENDATION'S APPROVAL — see
+   * `setApprovalThresholdOnce`. ⛔ Consumed here, so the next chain in the same office runs
+   * through: the value is cleared before the request, not after, so a failed request does not
+   * leave the flag armed for a second chain.
+   */
+  if (APPROVAL_THRESHOLD_ONCE !== undefined) {
+    const threshold = APPROVAL_THRESHOLD_ONCE;
+    APPROVAL_THRESHOLD_ONCE = undefined;
+    await attempt(tally, 'approvalThreshold', () =>
+      patchAs(
+        app,
+        actors.placement.token,
+        `/opportunities/${opportunity.id}/target-premium-threshold`,
+        { targetPremiumThreshold: threshold },
+      ),
+    );
+  }
 
   /*
    * STAGE 3 — an opportunity still at `NEEDS_CONFIRMED`, with no quote request.
@@ -3890,6 +4054,8 @@ export async function runFullPipeline(
         limits: coverage.limits,
         sumsInsured: coverage.sumsInsured,
       },
+      /* ⚠️ The reason, where this office has declared one person may do both halves. */
+      ...combinedDuty(),
     }),
   );
   if (!checked) return undefined;
@@ -4309,7 +4475,8 @@ export async function approveKycForShare(
         app,
         actors.compliance.token,
         `/kyc-records/${record.id}/approve`,
-        {},
+        /* ⚠️ The reason, where this office has declared one person may do both halves. */
+        { ...combinedDuty() },
       ),
     );
     if (decided) approved += 1;
@@ -4840,25 +5007,91 @@ export interface OrgSeedSummary {
   commissionRecorded: number;
 }
 
+/**
+ * 🔴 WHAT A CALLER MAY SUBSTITUTE — ADDED FOR OWNER DECISION 220'S THIRD DEMO OFFICE.
+ *
+ * Office C has TWO accounts and about ten customers, and both of those are the owner's decision
+ * rather than a scale this function should guess. ⛔ AND THE ALTERNATIVE WAS A SECOND COPY OF
+ * THIS FUNCTION, which is the thing this repository keeps paying for: every stage below —
+ * employees, leads, customers, KYC, the licence term and its scope, the pipelines, the halted
+ * chains, complaints, incidents, vendors — would have been written twice and the two would have
+ * drifted on the first module that touched one of them.
+ *
+ * ⚠️ `actors` IS WHAT THE COMBINED MODE MEANS. Office C declares merged duties, so one person
+ * lawfully records AND approves; passing a map whose keys all resolve to that person is the
+ * faithful expression of it, not a trick. ⛔ Offices A and B pass nothing and keep eleven
+ * accounts, which is decision 220 ruling 4: the separation between two people is tried only from
+ * them.
+ */
+export interface SeedOrganizationOverrides {
+  /** Every actor key, already created and signed in. Absent ⟶ this function creates all eleven. */
+  actors?: Actors;
+  /** A per-office scale. Absent keys fall back to `NUM`, so a caller states only what differs. */
+  counts?: Partial<typeof NUM>;
+  /**
+   * 🔴 THE REASON THIS OFFICE'S ONE PERSON GIVES FOR DOING BOTH HALVES — see
+   * `setCombinedDutyReason`'s header for the run that asked for it.
+   *
+   * ⛔ ABSENT FOR AN OFFICE THAT SEPARATES DUTIES, which is every office unless it has declared
+   * otherwise. Passing one where two people act is harmless (the field is not read) and passing
+   * NONE where one person acts stops the chain at its first checker act, silently, with eight
+   * needs assessments and no opportunity behind them.
+   */
+  combinedDutyReason?: string;
+  /**
+   * A premium threshold for this office's FIRST chain, so one recommendation stops at its
+   * approval — see `setApprovalThresholdOnce`. ⛔ Absent for offices A and B, whose chains and
+   * figures decision 220 ruling 4 keeps as they are.
+   */
+  approvalThresholdOnce?: string;
+}
+
 export async function seedOrganization(
   app: INestApplication<App>,
   orgId: string,
   orgSlug: string,
   orgLabel: string,
   tally: Tally,
+  overrides: SeedOrganizationOverrides = {},
 ): Promise<OrgSeedSummary> {
   console.log(`\n=== ${orgLabel} (${orgSlug}) ===`);
 
-  console.log('- actors...');
-  const actors = await ensureActors(app, orgId, orgSlug, tally);
-  const missing = ACTOR_ROLE_DEFS.map((d) => d.key).filter(
-    (key) => !actors[key],
-  );
-  if (missing.length > 0) {
-    throw new Error(
-      `Could not provision these actor accounts for ${orgLabel}: ${missing.join(', ')} — see errors above. ` +
-        `Every pipeline step below needs all 8.`,
+  /** The counts THIS office runs at. ⛔ `NUM` is still the default and is never mutated. */
+  const num = { ...NUM, ...overrides.counts };
+
+  /*
+   * ⚠️ SET FOR THIS OFFICE, AND SET AGAIN BY THE NEXT ONE — ⛔ not cleared in a `finally`, and
+   * that is a deliberate second thought rather than an omission.
+   *
+   * A `finally` wrapper around this function's body re-indented three hundred and thirty lines of
+   * a file CI has never linted (`apps/api/scripts/` is outside eslint's glob), which is a diff
+   * nobody can review for a property one line expresses. ⟶ Every caller sets the value before it
+   * seeds an office, so a previous office's reason is always overwritten rather than inherited.
+   *
+   * ⚠️ AND PARTS B TO F NEED IT SET TOO: they act on each office in turn, after this function has
+   * returned, and the disposal and data-sharing approvals are checker acts like these. A value
+   * that survived the function is therefore RIGHT for them — the top-up sets it per office in its
+   * own loop for exactly that reason.
+   */
+  setCombinedDutyReason(overrides.combinedDutyReason);
+  setApprovalThresholdOnce(overrides.approvalThresholdOnce);
+
+  let actors: Actors;
+  if (overrides.actors) {
+    console.log('- actors: supplied by the caller');
+    actors = overrides.actors;
+  } else {
+    console.log('- actors...');
+    actors = await ensureActors(app, orgId, orgSlug, tally);
+    const missing = ACTOR_ROLE_DEFS.map((d) => d.key).filter(
+      (key) => !actors[key],
     );
+    if (missing.length > 0) {
+      throw new Error(
+        `Could not provision these actor accounts for ${orgLabel}: ${missing.join(', ')} — see errors above. ` +
+          `Every pipeline step below needs all 8.`,
+      );
+    }
   }
 
   console.log('- insurers...');
@@ -4883,8 +5116,8 @@ export async function seedOrganization(
     await proveDuplicateSpellingIsRefused(app, actors.officeAdmin.token);
   }
 
-  console.log(`- ${NUM.employeesPerOrg} employees...`);
-  await seedEmployees(app, actors, NUM.employeesPerOrg, tally);
+  console.log(`- ${num.employeesPerOrg} employees...`);
+  await seedEmployees(app, actors, num.employeesPerOrg, tally);
 
   /*
    * 🔴 MODULE 6 — THE SAMPLE CONSENT TEXT IS PUBLISHED HERE NOW, BEFORE THE PIPELINE.
@@ -4913,31 +5146,31 @@ export async function seedOrganization(
     }
   }
 
-  console.log(`- ${NUM.leadsPerOrg} leads across the funnel...`);
+  console.log(`- ${num.leadsPerOrg} leads across the funnel...`);
   const leadFunnelCustomers: SeededCustomer[] = [];
-  for (let i = 0; i < NUM.leadsPerOrg; i += 1) {
+  for (let i = 0; i < num.leadsPerOrg; i += 1) {
     const stage =
-      i < Math.round(NUM.leadsPerOrg * 0.3)
+      i < Math.round(num.leadsPerOrg * 0.3)
         ? 'CONVERTED'
-        : i < Math.round(NUM.leadsPerOrg * 0.5)
+        : i < Math.round(num.leadsPerOrg * 0.5)
           ? 'QUALIFIED'
-          : i < Math.round(NUM.leadsPerOrg * 0.75)
+          : i < Math.round(num.leadsPerOrg * 0.75)
             ? 'CONTACTED'
             : 'NEW';
     const customer = await seedLeadFunnel(app, actors, stage, tally);
     if (customer) leadFunnelCustomers.push(customer);
   }
 
-  console.log(`- ${NUM.customersPerOrg} standalone customers...`);
+  console.log(`- ${num.customersPerOrg} standalone customers...`);
   const standaloneCustomers: SeededCustomer[] = [];
-  for (let i = 0; i < NUM.customersPerOrg; i += 1) {
+  for (let i = 0; i < num.customersPerOrg; i += 1) {
     const customer = await attempt(tally, 'customer', () =>
       Math.random() < 0.55
         ? createIndividualCustomer(app, actors)
         : createCorporateCustomer(app, actors),
     );
     if (customer) standaloneCustomers.push(customer);
-    if ((i + 1) % 50 === 0) console.log(`  ...${i + 1}/${NUM.customersPerOrg}`);
+    if ((i + 1) % 50 === 0) console.log(`  ...${i + 1}/${num.customersPerOrg}`);
   }
 
   const allCustomers = [...standaloneCustomers, ...leadFunnelCustomers];
@@ -4988,7 +5221,7 @@ export async function seedOrganization(
     app,
     actors,
     allCustomers,
-    NUM.kycShare,
+    num.kycShare,
     tally,
   );
   console.log(
@@ -5028,8 +5261,8 @@ export async function seedOrganization(
     );
   }
 
-  console.log(`- ${NUM.fullPipelinePerOrg} full sales-to-policy pipelines...`);
-  const pipelineTargets = standaloneCustomers.slice(0, NUM.fullPipelinePerOrg);
+  console.log(`- ${num.fullPipelinePerOrg} full sales-to-policy pipelines...`);
+  const pipelineTargets = standaloneCustomers.slice(0, num.fullPipelinePerOrg);
   const policies: PipelineResult[] = [];
   for (let i = 0; i < pipelineTargets.length; i += 1) {
     const result = await runFullPipeline(
@@ -5072,8 +5305,8 @@ export async function seedOrganization(
   const haltedChains: HaltedChain[] = [];
   const schedule = haltedChainSchedule();
   const haltTargets = standaloneCustomers.slice(
-    NUM.fullPipelinePerOrg,
-    NUM.fullPipelinePerOrg + schedule.length,
+    num.fullPipelinePerOrg,
+    num.fullPipelinePerOrg + schedule.length,
   );
   if (haltTargets.length < schedule.length) {
     tally.errors.push(
@@ -5149,17 +5382,17 @@ export async function seedOrganization(
   );
 
   console.log(
-    `- ${NUM.complaintsPerOrg} complaints, ${NUM.incidentsPerOrg} incidents, ${NUM.vendorsPerOrg} vendors...`,
+    `- ${num.complaintsPerOrg} complaints, ${num.incidentsPerOrg} incidents, ${num.vendorsPerOrg} vendors...`,
   );
   await seedComplaints(
     app,
     actors,
     allCustomers.map((c) => c.id),
-    NUM.complaintsPerOrg,
+    num.complaintsPerOrg,
     tally,
   );
-  await seedIncidents(app, actors, NUM.incidentsPerOrg, tally);
-  await seedVendors(app, actors, NUM.vendorsPerOrg, tally);
+  await seedIncidents(app, actors, num.incidentsPerOrg, tally);
+  await seedVendors(app, actors, num.vendorsPerOrg, tally);
 
   // LAST, because it has to pick an insurer that already holds policies — the deactivation screen
   // is only worth looking at when its five impact counts are not all zero.

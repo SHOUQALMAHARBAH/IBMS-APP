@@ -255,6 +255,12 @@ export function getScreeningConfig(): Promise<ScreeningConfig> {
   return apiGet("/screening/providers/config");
 }
 
+export type ScreeningFailureKind =
+  | 'NOT_CONFIGURED'
+  | 'LIST_NEVER_REFRESHED'
+  | 'NAME_NOT_COMPARABLE'
+  | 'PROVIDER_FAILED';
+
 /**
  * Part B §18/§28/§33 — the operations view.
  *
@@ -283,6 +289,8 @@ export interface ScreeningOverview {
       correlationId: string;
       outcome: ScreeningAttemptOutcome;
       failureReason: string | null;
+      /** WHY, as a fact the screen words — optional, so an older api still renders. */
+      failureKind?: ScreeningFailureKind;
       /** The provider's KIND, which has an Arabic label — walk finding Q5. */
       provider: ScreeningProviderKind;
       providerName: string;

@@ -2924,7 +2924,9 @@ describe('decision 229 — the answers that changed what was built', () => {
 
     it('the ordinary close is unchanged: a claim whose customer WAS told closes and does not read «without telling»', async () => {
       const id = await decided();
-      await tell(id, `${iso(0)}T08:00:00.000Z`).expect(201);
+      // Told NOW, not at a fixed hour of today: before 08:00 UTC that hour is still ahead, and the
+      // route is right to refuse a telling in the future.
+      await tell(id, new Date().toISOString()).expect(201);
       const closed = (
         await post(`/claims/${id}/closure`, clm, {
           customerNotReached: true,

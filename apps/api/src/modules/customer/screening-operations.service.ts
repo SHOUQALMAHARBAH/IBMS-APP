@@ -1,4 +1,5 @@
 import { isUnresolved } from '../screening-providers/screening-provider.types';
+import { screeningFailureKind } from '../screening-providers/screening-failure-kind';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MATCHING_ALGORITHM_VERSION } from '../compliance-risk/watchlist-match.config';
@@ -226,6 +227,8 @@ export class ScreeningOperationsService {
         unresolvedRate: total === 0 ? 0 : unresolvedCount / total,
         recentUnresolved: unresolvedRecent.map((row) => ({
           ...row,
+          /* What the screen words. `failureReason` stays for the log's own reader. */
+          failureKind: screeningFailureKind(row.outcome, row.failureReason),
           startedAt: row.startedAt.toISOString(),
         })),
       },
