@@ -21,6 +21,32 @@ import {
 
 const PICTURES = process.env.DROPDOWN_WALK_PICTURES;
 
+/**
+ * A screen of the real api is drawn in steps, and the first quiet moment of the network comes before
+ * its own first request. ⟶ It is ready when nothing has been added or removed for half a second.
+ */
+async function drawn(page: Page): Promise<void> {
+  await settleLive(page);
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const giveUp = setTimeout(done, 8_000);
+        let quiet = setTimeout(finish, 500);
+        const watch = new MutationObserver(() => {
+          clearTimeout(quiet);
+          quiet = setTimeout(finish, 500);
+        });
+        function finish() {
+          clearTimeout(giveUp);
+          watch.disconnect();
+          done();
+        }
+        watch.observe(document.body, { childList: true, subtree: true });
+      }),
+  );
+  await settleLive(page);
+}
+
 /** Open and close every box on the page in one pass, and say in words what is wrong with each. */
 async function faultsOfEveryBox(
   page: Page,
@@ -152,7 +178,7 @@ for (const size of [
         if (visited.has(href)) continue;
         visited.add(href);
         await page.goto(href);
-        await settleLive(page);
+        await drawn(page);
         await look(href);
         // The first record of a list, once: its panes hold boxes of their own.
         const record = await page
@@ -175,7 +201,7 @@ for (const size of [
           .evaluate((main) => main.querySelectorAll('[role="tab"]').length);
         for (let i = 1; i < panes; i += 1) {
           await tabs.nth(i).click();
-          await settleLive(page);
+          await drawn(page);
           await look(`${href} tab ${i + 1}`);
         }
         // The panel its «+» button opens.
@@ -186,7 +212,7 @@ for (const size of [
           .first();
         if ((await create.isVisible()) && (await create.isEnabled())) {
           await create.click();
-          await settleLive(page);
+          await drawn(page);
           await look(`${href} +`);
         }
       }

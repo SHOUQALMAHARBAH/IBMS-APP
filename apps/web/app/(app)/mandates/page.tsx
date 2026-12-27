@@ -180,7 +180,7 @@ function Mandates() {
           stages: VIEWS.map((option) => ({
             key: option.key,
             label: t(option.label),
-            count: option.key === view ? shown?.total : undefined,
+            count: list?.data.counts[option.key],
           })),
           selected: view,
           onSelectStage: (key) => {
@@ -252,6 +252,7 @@ function Mandates() {
           labels={{ customerId: t('m4OpenCustomer') }}
           onValidSubmit={() => router.push(mandatesOf(chosenCustomer))}
           submitLabel={t('m4OpenGo')}
+          variant="primary"
         >
           <EntitySearch
             kind="customer"

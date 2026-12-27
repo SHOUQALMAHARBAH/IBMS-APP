@@ -808,7 +808,7 @@ describe('Provider dashboard — the provider-only boundary', () => {
     expect(
       [...reasons].sort(),
       '`UnscopedReason` names a reason this guard does not know. Each one is a path that runs tenant-scoped queries with filtering OFF, so an unrecognised member is a cross-office channel the view enumeration above cannot see. Adding one is a deliberate decision: argue for it, then name it here.',
-    ).toEqual(['auth-bootstrap', 'subdomain-resolution', 'customer-link']);
+    ).toEqual(['auth-bootstrap', 'customer-link', 'subdomain-resolution']);
   }, 300_000);
 
   it('THE ROLE-SAVE PATH REFUSES A PLATFORM CODE FOR A BROKERAGE OFFICE — the flag hides it, the server refuses it', async () => {

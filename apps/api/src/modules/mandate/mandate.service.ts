@@ -25,6 +25,7 @@ import {
 import {
   MandateRepository,
   type CreateMandateInput,
+  type MandateListView,
   type MandateRow,
 } from '../../repositories/mandate.repository';
 import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
@@ -78,12 +79,17 @@ export class MandateService {
   async list(
     query: ListMandatesQuery,
     actor: AuthenticatedUser,
-  ): Promise<Paginated<ReturnType<typeof mandateView>>> {
+  ): Promise<
+    Paginated<ReturnType<typeof mandateView>> & {
+      counts: Record<MandateListView, number>;
+    }
+  > {
     const now = new Date();
     const today = officeDay(now);
     const window = pageWindow(query.page, PIPELINE_PAGE_SIZE);
-    const { rows, total } = await this.rows.page({
-      view: query.view ?? 'WAITING',
+    const view = query.view ?? 'WAITING';
+    const { rows, counts } = await this.rows.page({
+      view,
       ownerUserId: canReadAllCustomerOwners(actor) ? null : actor.id,
       today,
       endingBy: new Date(today.getTime() + MANDATE_ENDING_WITHIN_DAYS * DAY_MS),
@@ -92,7 +98,8 @@ export class MandateService {
     });
     return {
       items: rows.map((row) => mandateView(row, now)),
-      total,
+      total: counts[view],
+      counts,
       page: window.page,
       pageSize: window.take,
     };

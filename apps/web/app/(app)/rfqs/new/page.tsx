@@ -30,12 +30,16 @@ import {
   Form,
   PageHeader,
   SkeletonList,
+  TextInput,
 } from '../../../../components/ui';
 import {
   cardMetaStyle,
   pageStackStyle,
 } from '../../../../components/lead/lead.styles';
-import { insurerPickerStyle } from '../../../../components/rfq/rfq.styles';
+import {
+  insurerPickerStyle,
+  thresholdStyle,
+} from '../../../../components/rfq/rfq.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import {
@@ -412,7 +416,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         {t('rfqNewThresholdLabel')}
       </label>
       <div style={cardMetaStyle}>{t('rfqNewThresholdHint')}</div>
-      <input
+      <TextInput
         id="threshold"
         name="followUpThresholdDays"
         type="number"
@@ -420,7 +424,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         max={90}
         value={threshold}
         onChange={(e) => setThreshold(e.target.value)}
-        style={{ width: '6rem', marginTop: '0.35rem' }}
+        style={thresholdStyle}
       />
 
       <div style={{ marginTop: '1.5rem' }}>

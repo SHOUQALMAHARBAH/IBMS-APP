@@ -986,7 +986,15 @@ describe('who may do what', () => {
     const given = await agreed(id);
     await get(`/mandates/customers/${id}`, aReader).expect(200);
     const list = await get('/mandates?view=ALL', aReader).expect(200);
-    expect((list.body as { total: number }).total).toBeGreaterThan(3);
+    const { total, counts } = list.body as {
+      total: number;
+      counts: Record<'WAITING' | 'ENDING' | 'ALL', number>;
+    };
+    expect(total).toBeGreaterThan(3);
+    // The three figures come together, and the open view's own total is one of them.
+    expect(counts.ALL).toBe(total);
+    const waiting = await get('/mandates?view=WAITING', aReader).expect(200);
+    expect(waiting.body).toMatchObject({ total: counts.WAITING, counts });
     await post(`/mandates/${given.id}/withdrawal`, aReader).expect(403);
     await post('/mandates', aReader, {}).expect(403);
     await post('/mandate-text/versions', aReader, {}).expect(403);
@@ -1002,6 +1010,9 @@ describe('who may do what', () => {
     await get(`/mandates/customers/${id}`, aOther).expect(404);
     expect(
       (await get('/mandates?view=ALL', aOther).expect(200)).body,
-    ).toMatchObject({ total: 0 });
+    ).toMatchObject({
+      total: 0,
+      counts: { WAITING: 0, ENDING: 0, ALL: 0 },
+    });
   });
 });

@@ -117,6 +117,8 @@ export interface CustomerMandates {
 export interface MandateList {
   items: Mandate[];
   total: number;
+  /** How many stand behind each of the three views, whichever one is open. */
+  counts: Record<MandateView, number>;
   page: number;
   pageSize: number;
 }

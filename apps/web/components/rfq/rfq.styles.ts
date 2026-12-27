@@ -276,3 +276,9 @@ export const rfqDeclineReadbackStyle: CSSProperties = {
 export const rfqDeclineFieldStyle: CSSProperties = {
   marginBlockEnd: 'var(--space-4)',
 };
+
+/** A two-digit number of days: the product's own box, no wider than what is typed in it. */
+export const thresholdStyle: CSSProperties = {
+  width: '6rem',
+  marginTop: 'var(--space-1)',
+};

@@ -229,6 +229,59 @@ for (const width of WIDTHS) {
   test.describe(`module 4 screens at ${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
 
+    test('choosing a customer — empty is refused under its own box, and the refusal goes when one is chosen', async ({
+      page,
+    }) => {
+      await mockAuth(page, [
+        'mandate.read',
+        'mandate.request',
+        'customer.read',
+      ]);
+      const none: MandateList = {
+        items: [],
+        total: 0,
+        counts: { WAITING: 0, ENDING: 0, ALL: 0 },
+        page: 0,
+        pageSize: 25,
+      };
+      await page.route(`${API}/mandates?**`, json(none));
+      await page.route(`${API}/mandates/customers/cust-1`, json(HELD));
+      await page.route(
+        `${API}/customers/search**`,
+        json([
+          {
+            id: 'cust-1',
+            legalName: HELD.customerName,
+            status: 'ACTIVE',
+            registrationNumber: null,
+            taxRegistrationNumber: null,
+          },
+        ]),
+      );
+      await page.goto('/mandates');
+      await page.getByTestId('mandates-choose-customer').click();
+      const panel = page.getByTestId('mandates-choose-panel');
+      const go = panel.getByRole('button', { name: ar('m4OpenGo') });
+      await expect(go).toHaveAttribute('data-variant', 'primary');
+      await go.click();
+      const refusal = panel
+        .locator('[data-entity-search="customer"]')
+        .getByRole('alert');
+      await expect(refusal).toHaveText(
+        ar('errRequired', { الخانة: ar('m4OpenCustomer') }),
+      );
+      const box = panel.locator('[data-entity-search-term="customer"]');
+      await expect(box).toHaveAttribute('aria-invalid', 'true');
+      await box.fill('تجريبي');
+      await panel.locator('[data-entity-search-option="cust-1"]').click();
+      await expect(box).toHaveValue(HELD.customerName);
+      await expect(refusal).toHaveCount(0);
+      await go.click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        HELD.customerName,
+      );
+    });
+
     test('the list — loading, rows, two hundred with pages, empty, a fault, and a reader without the code', async ({
       page,
     }) => {
@@ -264,6 +317,7 @@ for (const width of WIDTHS) {
         const answer: MandateList = {
           items: items.slice(at * 25, at * 25 + 25),
           total: items.length,
+          counts: { WAITING: book.length, ENDING: 0, ALL: book.length + 7 },
           page: at,
           pageSize: 25,
         };
@@ -275,6 +329,12 @@ for (const width of WIDTHS) {
       release();
       await expect(list.locator('tbody tr')).toHaveCount(25);
       await expect(list).toContainText(ar('m4LinkShortWrong'));
+      // Each view says how many it holds, before it is opened.
+      await expect(list.locator('[data-step-count]')).toHaveText([
+        '200',
+        '0',
+        '207',
+      ]);
       await expect(
         list.locator('tbody tr').nth(1).getByRole('link').first(),
       ).toHaveAttribute('href', '/mandates?customer=cust-1');

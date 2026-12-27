@@ -93,6 +93,8 @@ const ENDED = {
   },
 };
 
+export type MandateListView = 'WAITING' | 'ENDING' | 'ALL';
+
 @Injectable()
 export class MandateRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -241,36 +243,46 @@ export class MandateRepository {
     });
   }
 
+  /** One page of a view, and how many stand behind each of the three. */
   async page(input: {
-    view: 'WAITING' | 'ENDING' | 'ALL';
+    view: MandateListView;
     ownerUserId: string | null;
     today: Date;
     endingBy: Date;
     skip: number;
     take: number;
-  }): Promise<{ rows: MandateRow[]; total: number }> {
-    const where: Prisma.MandateWhereInput = {
-      ...(input.ownerUserId === null
+  }): Promise<{
+    rows: MandateRow[];
+    counts: Record<MandateListView, number>;
+  }> {
+    const owned: Prisma.MandateWhereInput =
+      input.ownerUserId === null
         ? {}
-        : { customer: { ownerUserId: input.ownerUserId } }),
-      ...(input.view === 'WAITING' ? { events: { none: {} } } : {}),
-      ...(input.view === 'ENDING'
-        ? {
-            endsOn: { gte: input.today, lte: input.endingBy },
-            events: {
-              some: {
-                kind: {
-                  in: ['CONFIRMED_BY_CUSTOMER', 'CONFIRMED_BY_SIGNED_PAPER'],
-                },
-              },
-              none: ENDED,
+        : { customer: { ownerUserId: input.ownerUserId } };
+    const where: Record<MandateListView, Prisma.MandateWhereInput> = {
+      WAITING: { ...owned, events: { none: {} } },
+      ENDING: {
+        ...owned,
+        endsOn: { gte: input.today, lte: input.endingBy },
+        events: {
+          some: {
+            kind: {
+              in: ['CONFIRMED_BY_CUSTOMER', 'CONFIRMED_BY_SIGNED_PAPER'],
             },
-          }
-        : {}),
+          },
+          none: ENDED,
+        },
+      },
+      ALL: owned,
     };
-    const total = await this.prisma.client.mandate.count({ where });
-    const rows = await this.prisma.client.mandate.findMany({
-      where,
+    const { mandate } = this.prisma.client;
+    const [WAITING, ENDING, ALL] = await Promise.all([
+      mandate.count({ where: where.WAITING }),
+      mandate.count({ where: where.ENDING }),
+      mandate.count({ where: where.ALL }),
+    ]);
+    const rows = await mandate.findMany({
+      where: where[input.view],
       include: MANDATE_INCLUDE,
       orderBy:
         input.view === 'ENDING'
@@ -279,7 +291,7 @@ export class MandateRepository {
       skip: input.skip,
       take: input.take,
     });
-    return { rows, total };
+    return { rows, counts: { WAITING, ENDING, ALL } };
   }
 
   private create(
