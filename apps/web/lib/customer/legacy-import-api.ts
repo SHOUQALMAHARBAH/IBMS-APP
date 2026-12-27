@@ -62,7 +62,7 @@ export interface ImportRowView {
   rowName: string | null;
   reasons: TwoWords[];
   missing: MissingFileField[];
-  customer: { id: string; legalName: string } | null;
+  customer: { id: string; legalName: string; mayOpen: boolean } | null;
   withEmployee: string | null;
   settled: boolean;
   resolution: 'CORRECTED' | 'REUPLOADED' | 'DROPPED' | null;

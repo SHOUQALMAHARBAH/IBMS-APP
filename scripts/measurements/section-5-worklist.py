@@ -97,7 +97,6 @@ DECLARED_NO_TEMPLATE: dict[str, str] = {
     '/insurance-programs/new': 'a create form; /insurance-programs opens the panel',
     '/needs-assessments/new': 'a create form; the list links to it (a multi-step interview, not a panel)',
     '/rfqs/new': 'a create form; /rfqs opens the panel',
-    '/settings/customer-import': 'the list template: the imported files first, a new import in a side panel (module 3)',
     '/provider-register-office': 'a registration form with its own success state and pack — the provider registering an office',
     '/provider-register-insurer': 'a registration form — the provider registering a company into the global catalogue',
     # ---- 2. a card grid the owner approved by name --------------------------------------------

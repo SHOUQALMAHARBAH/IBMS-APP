@@ -7,7 +7,7 @@
  * and there is no word of success beside them. Every refused row is named by its sheet, its line in
  * the file and every reason at once.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 
@@ -150,6 +150,7 @@ export default function CustomerImportReportPage() {
     ...(report ? [{ label: report.fileName }] : []),
   ]);
 
+  const lastRead = useRef(0);
   const loadReport = useCallback(async () => {
     if (!canRead) return;
     try {
@@ -166,11 +167,16 @@ export default function CustomerImportReportPage() {
 
   const loadRows = useCallback(async () => {
     if (!canRead) return;
+    // Two quick presses on two tabs: only the last one asked for may be drawn.
+    const asked = ++lastRead.current;
     try {
-      setRows(await listImportRows(id, group, page, PAGE_SIZE));
+      const answer = await listImportRows(id, group, page, PAGE_SIZE);
+      if (asked !== lastRead.current) return;
+      setRows(answer);
       setRowsError(null);
     } catch (err) {
-      setRowsError(actionErrorText(err, t, 'm3ImpReportError'));
+      if (asked === lastRead.current)
+        setRowsError(actionErrorText(err, t, 'm3ImpReportError'));
     }
   }, [canRead, id, group, page, t]);
 
@@ -189,7 +195,12 @@ export default function CustomerImportReportPage() {
   if (!canRead) {
     return (
       <main style={pageStackStyle}>
-        <ErrorState title={permissionRefusalAnyOf(t, 'm3ImpAct', READERS)} />
+        <ErrorState
+          title={permissionRefusalAnyOf(t, 'm3ImpAct', [
+            'customer.bulk-import',
+            'customer-import.correct',
+          ])}
+        />
       </main>
     );
   }
@@ -233,7 +244,9 @@ export default function CustomerImportReportPage() {
     setDropping(null);
     setActError(null);
     setMessage(sentence);
-    await Promise.all([loadReport(), loadRows()]);
+    // Each keeps its own failure, so one that does not arrive leaves the other on the screen.
+    await loadReport();
+    await loadRows();
   }
 
   async function takeRefused() {
@@ -401,7 +414,7 @@ export default function CustomerImportReportPage() {
                   >
                     <div style={importRowTextStyle}>
                       <h3 style={importRowNameStyle}>
-                        {row.customer && canOpenCustomer ? (
+                        {row.customer?.mayOpen && canOpenCustomer ? (
                           <Link href={`/customers/${row.customer.id}`}>
                             <bdi>{nameOf(row)}</bdi>
                           </Link>

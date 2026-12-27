@@ -97,8 +97,12 @@ export class LegacyImportController {
 
   @RequirePermissions('customer.bulk-import', 'customer-import.correct')
   @Get('customers/batches/:id/rows')
-  listRows(@Param('id') id: string, @Query() query: ListImportRowsQueryDto) {
-    return this.report.listRows(id, query);
+  listRows(
+    @Param('id') id: string,
+    @Query() query: ListImportRowsQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.report.listRows(id, query, user);
   }
 
   @RequirePermissions('customer.bulk-import', 'customer-import.correct')

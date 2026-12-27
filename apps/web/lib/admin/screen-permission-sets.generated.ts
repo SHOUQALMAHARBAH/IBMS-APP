@@ -687,7 +687,10 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navCustomerImport',
     codes: [
       'customer-import.correct',
+      'customer.360-view.read',
       'customer.bulk-import',
+      'customer.create',
+      'customer.update',
     ],
   },
   '/settings/duty-segregation': {

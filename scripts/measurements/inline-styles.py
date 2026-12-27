@@ -349,7 +349,8 @@ SITE = re.compile(r"style=\{\{")
 # it takes its styles from named constants in `claim-follow.styles.ts`.
 # 525 → 524 on 2026-12-27 (module 13 part 0 item 5): «شغِّل الكنس» left a policy's claim
 # section, and the one style its error line carried went with it.
-SCREEN_BUDGET = 508
+# 508 -> 496 on 2026-12-27, module 3: the CSV importer's screen was replaced.
+SCREEN_BUDGET = 496
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

@@ -174,6 +174,9 @@ describe('the merged dictionary', () => {
       // A consent-notice VERSION, shown as a placeholder example on the consent screen. Measured, not
       // guessed: it was the only token the first run of this check flagged, in both languages.
       'privacy-notice-v1.2',
+      // The two names a downloaded import file is saved under.
+      'template.xlsx',
+      'rows.xlsx',
     ]);
 
     const CODES = new Set(PERMISSION_CATALOGUE.map((entry) => entry.code));

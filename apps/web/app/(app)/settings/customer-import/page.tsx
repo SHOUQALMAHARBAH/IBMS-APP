@@ -82,7 +82,12 @@ export default function CustomerImportPage() {
   if (!canRead) {
     return (
       <main style={pageStackStyle}>
-        <ErrorState title={permissionRefusalAnyOf(t, 'm3ImpAct', READERS)} />
+        <ErrorState
+          title={permissionRefusalAnyOf(t, 'm3ImpAct', [
+            'customer.bulk-import',
+            'customer-import.correct',
+          ])}
+        />
       </main>
     );
   }

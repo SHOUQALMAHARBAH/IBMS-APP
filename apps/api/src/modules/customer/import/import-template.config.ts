@@ -493,7 +493,7 @@ export const IMPORT_SHEETS: readonly ImportSheetDefinition[] = [
       },
       {
         field: 'isPep',
-        ar: 'شخص سياسي ممثَّل للمخاطر',
+        ar: 'شخص سياسي معرض للمخاطر',
         en: 'Politically exposed person',
         kind: 'list',
         list: 'yesNo',

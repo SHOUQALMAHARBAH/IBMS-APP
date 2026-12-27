@@ -16,6 +16,7 @@ import {
   type ImportRowGroup,
 } from '../../../repositories/legacy-import-batch.repository';
 import { UserRepository } from '../../../repositories/user.repository';
+import { isCustomerVisibleTo } from '../../../common/rbac-visibility.util';
 import { AuditService } from '../../audit/audit.service';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import { PermissionsService } from '../../rbac/services/permissions.service';
@@ -29,7 +30,7 @@ import {
   missingFileFields,
   type MissingFileField,
 } from '../customer-completeness.config';
-import { ImportListsService } from './import-lists.service';
+import { ImportListsService, matchEmployee } from './import-lists.service';
 import {
   IMPORT_REASON,
   reasonText,
@@ -91,7 +92,8 @@ export interface ImportRowView {
   reasons: { ar: string; en: string }[];
   /** What the customer's file lacks today; the words are the web's. */
   missing: MissingFileField[];
-  customer: { id: string; legalName: string } | null;
+  /** `mayOpen` is the customer file's own rule: a link this reader would be refused is not drawn. */
+  customer: { id: string; legalName: string; mayOpen: boolean } | null;
   /** Whom a row waiting for an employee is with now. */
   withEmployee: string | null;
   /** The thing the group is about has been dealt with. */
@@ -210,6 +212,7 @@ export class ImportReportService {
   async listRows(
     batchId: string,
     query: { group: ImportRowGroup; page?: number; pageSize?: number },
+    actor: AuthenticatedUser,
   ): Promise<Paginated<ImportRowView>> {
     const batch = await this.batchOf(batchId);
     const window = pageWindow(query.page, query.pageSize);
@@ -242,7 +245,11 @@ export class ImportReportService {
           reasons: wordsOf(row),
           missing: lacks,
           customer: row.customer
-            ? { id: row.customer.id, legalName: row.customer.legalName }
+            ? {
+                id: row.customer.id,
+                legalName: row.customer.legalName,
+                mayOpen: isCustomerVisibleTo(row.customer, actor),
+              }
             : null,
           withEmployee: owners.get(row.customer?.ownerUserId ?? '') ?? null,
           settled:
@@ -345,9 +352,13 @@ export class ImportReportService {
       cells[field] = typeof typed === 'string' ? typed.trim() : '';
     }
     const { lists, staff } = await this.lists.load();
-    const importer = staff.some((p) => p.id === row.batch.actorUserId)
-      ? row.batch.actorUserId
-      : actor.id;
+    // Nobody named: the customer is the corrector's, who can then finish the file. A name nobody here
+    // answers to goes to the importer and is listed, as it would have been the first time (213/5).
+    const importer =
+      matchEmployee(cells.responsibleEmployee ?? '', staff).reason &&
+      staff.some((p) => p.id === row.batch.actorUserId)
+        ? row.batch.actorUserId
+        : actor.id;
 
     // CLAIMED BEFORE IT IS WRITTEN: of two people correcting one row, exactly one gets here, so the
     // person does not become two customers.

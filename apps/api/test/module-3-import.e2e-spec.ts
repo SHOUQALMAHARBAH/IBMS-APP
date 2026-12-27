@@ -425,7 +425,8 @@ describe('correcting a refused row on screen', () => {
       include: { kycRecords: true },
     });
     expect(customer.dateOfBirth?.toISOString().slice(0, 10)).toBe('1991-03-02');
-    expect(customer.ownerUserId).toBe(importer.id);
+    // Nobody was named, so the customer is with the one who corrected the row, who can open the file.
+    expect(customer.ownerUserId).toBe(corrector.id);
     expect(customer.kycRecords[0].createdByUserId).toBe(corrector.id);
     expect(await report(id)).toMatchObject({ waiting: 0, corrected: 1 });
     const kept = await prisma.legacyImportIssue.findUniqueOrThrow({
@@ -438,7 +439,24 @@ describe('correcting a refused row on screen', () => {
       resolvedByUserId: corrector.id,
     });
     // It still lacks fields, and the report says so exactly as for a row that landed at once.
-    expect(await rowsOf(id, 'INCOMPLETE')).toHaveLength(1);
+    const [mine] = await rowsOf(id, 'INCOMPLETE', corrector);
+    expect(mine.customer).toMatchObject({ id: customer.id, mayOpen: true });
+    const [seen] = await rowsOf(id, 'INCOMPLETE', importer);
+    expect(seen.customer?.mayOpen).toBe(false);
+  });
+
+  it('leaves a corrected row with the importer, and listed, when the employee it names is not here', async () => {
+    const { id, rowId } = await refusedRow(
+      person('غيث', { contactEmail: 'خطأ', responsibleEmployee: 'لا أحد' }),
+    );
+    const values = { ...valuesOf(await open(rowId)), contactEmail: '' };
+    const done = await correct(rowId, { values });
+    if (!done.landed) throw new Error('the corrected row did not land');
+    const customer = await prisma.customer.findUniqueOrThrow({
+      where: { id: done.customerId },
+    });
+    expect(customer.ownerUserId).toBe(importer.id);
+    expect((await report(id)).needsEmployee).toBe(1);
   });
 
   it('makes one customer when two people correct one row at once', async () => {
