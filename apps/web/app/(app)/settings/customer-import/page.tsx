@@ -145,7 +145,7 @@ export default function CustomerImportPage() {
           stages: [],
           columns: [t('m3ImpColIn'), t('m3ImpColRefused')],
           rows:
-            list?.items.map((batch) => ({
+            list?.items?.map((batch) => ({
               id: batch.id,
               name: batch.fileName,
               href: `/settings/customer-import/${batch.id}`,

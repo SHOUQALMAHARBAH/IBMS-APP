@@ -381,7 +381,7 @@ export default function CustomerImportReportPage() {
             <ErrorState title={rowsError} />
           ) : rows === null ? (
             <SkeletonList rows={4} label={t('commonLoading')} />
-          ) : rows.items.length === 0 ? (
+          ) : (rows.items ?? []).length === 0 ? (
             <EmptyState title={t(none)} />
           ) : (
             <>

@@ -18,7 +18,7 @@ panel and the intake form inside it, replacing the five-column board (decisions 
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
 Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, with a passport for a
 non-Jordanian, a file that names what it lacks before KYC approval, people and records found by name instead of a typed identifier, a disability field behind
-its own permission with its medical report stored encrypted, an office's existing customers brought in from one Excel template with refused rows corrected on screen, UBO capture, KYC
+its own permission with its medical report stored encrypted, an office's existing customers brought in from one Excel template with a report that gives both numbers and names every refused row, corrected on screen or sent back as a file, UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
 NOT implemented — see `docs/scope-and-gaps.md` § Known gaps) and maker/checker approval, a
 step-by-step wizard + Compliance queue), Needs Assessment (#5 — a structured risk

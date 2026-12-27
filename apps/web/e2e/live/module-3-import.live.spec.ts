@@ -82,14 +82,14 @@ test.describe('live — module 3, the import', () => {
     const panel = page.getByTestId('import-panel');
     await expect(panel).toContainText('5,000 صف و5 ميغابايت');
     await panel.getByTestId('import-submit').click();
-    await expect(panel).toContainText('أدخل ملف Excel.');
+    await expect(panel).toContainText('أدخل ملف إكسل.');
     await panel.getByTestId('import-file').setInputFiles({
       name: 'عملاء.xlsx',
       mimeType: 'text/csv',
       buffer: Buffer.from('الاسم\nليلى'),
     });
     await panel.getByTestId('import-submit').click();
-    await expect(panel.getByRole('alert').first()).toContainText('Excel');
+    await expect(panel.getByRole('alert').first()).toContainText('إكسل');
     await panel.getByTestId('import-file').setInputFiles(BROKEN);
     await panel.getByTestId('import-submit').click();
     await page.waitForURL(/customer-import\/[0-9a-f-]{36}/, {

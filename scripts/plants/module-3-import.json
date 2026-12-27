@@ -1,0 +1,26 @@
+{
+  "the-hand-copied-shape-drifts": {
+    "file": "apps/web/lib/customer/legacy-import-api.ts",
+    "from": "export interface ImportBatchReport extends ImportBatchView {",
+    "to": "export interface ImportBatchReport extends ImportBatchView {\n  failures: number;",
+    "why": "A field the web declares and the api does not send is `undefined` at runtime and no type sees it: that is how the old report crashed for three weeks. Kills `ImportBatchReport` in `legacy-import-shape-parity.spec.ts`."
+  },
+  "a-customer-field-leaves-the-template": {
+    "file": "apps/api/src/modules/customer/import/import-template.config.ts",
+    "from": "  field: 'passportNumber',",
+    "to": "  field: 'passportNo',",
+    "why": "Owner decision 208: the template is generated from the system's own field list, so a customer field with no column fails by name. Kills `import-template.guard.spec.ts`."
+  },
+  "a-formula-is-read-from-its-saved-result": {
+    "file": "apps/api/src/modules/customer/import/import-workbook.reader.ts",
+    "from": "      } else if (local === 'f' && row) {",
+    "to": "      } else if (local === 'formula' && row) {",
+    "why": "Item 12: formulas are refused as input. Kills the formula case in `import-workbook.spec.ts`."
+  },
+  "an-imported-customer-with-an-incomplete-file-gets-a-policy": {
+    "file": "apps/api/src/modules/policy/policy.service.ts",
+    "from": "    await this.assertImportedFileIsComplete(opportunity.customerId);\n\n",
+    "to": "",
+    "why": "Item 8: no policy for an imported customer until the file is complete. Kills the `POLICY_IMPORTED_FILE_INCOMPLETE` cases in `policy.service.spec.ts`."
+  }
+}

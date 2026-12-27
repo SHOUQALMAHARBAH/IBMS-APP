@@ -1355,7 +1355,10 @@ was walking Phase 2 and the system must not change under her. **Closed together 
    while `IMPORTED_NEEDS_REVIEW` has a derived word. Less jarring here than elsewhere, because the
    `detail` beside each kind is the server's own English sentence and this api has no message i18n.
 
-### OPEN — two import validations that differ from the single-customer route
+### CLOSED 2026-12-27 (module 3) — two import validations that differed from the single-customer route
+
+**The CSV importer is gone. The Excel import reads a company's nationality and refuses a malformed email
+by name (`BAD_EMAIL`), both on the forty-row file.** What was measured then is kept below.
 
 Measured 2026-10-02 by putting `docs/walkthrough/import-with-known-defects.csv` through the real
 endpoint. Neither is a crash; both are asymmetries worth a decision rather than a patch.

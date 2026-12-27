@@ -120,8 +120,8 @@ test.describe('live — module 3, found by name', () => {
       (r) =>
         /\/leads(\?|$)/.test(r.url()) &&
         r.request().method() === 'GET' &&
-        // The page itself is `/leads` too; only the api's answer is JSON.
-        r.request().resourceType() !== 'document',
+        // The page itself is `/leads` too, and so is the router's own read of it.
+        (r.headers()['content-type'] ?? '').includes('json'),
     );
     await page.goto('/leads');
     const body = (await (await leads).json()) as

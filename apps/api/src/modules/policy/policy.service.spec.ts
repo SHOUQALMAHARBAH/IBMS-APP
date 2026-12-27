@@ -328,6 +328,8 @@ function makeDeps(opts: Opts = {}) {
   });
   const customers = {
     findById: findCustomerById,
+    // Read only for an imported customer (module 3 item 8).
+    findUbosByCustomerId: vi.fn().mockResolvedValue([]),
   } as unknown as CustomerRepository;
 
   // A VALID term unless the test says otherwise. `null` is the explicit "this office holds no
@@ -512,6 +514,36 @@ describe('PolicyService', () => {
       // requested premium taken from the recommended quotation, fils-quantized
       expect(view.requestedPremium).toBe('120000.000');
       expect(view.premiumVariance).toBeNull();
+    });
+
+    it('refuses a customer brought in from a file whose own file is still incomplete, and names what it lacks', async () => {
+      const incomplete = {
+        id: 'cust-1',
+        ownerUserId: 'plc-1',
+        customerType: 'INDIVIDUAL',
+        nationality: 'JO',
+      };
+      const { service, mocks } = makeDeps();
+      mocks.findCustomerById.mockResolvedValue({
+        ...incomplete,
+        source: 'LEGACY_IMPORT',
+      });
+      const refused = await service
+        .place(PLACE_DTO, placement())
+        .catch((err: UnprocessableEntityException) => err.getResponse());
+      expect(refused).toMatchObject({
+        code: 'POLICY_IMPORTED_FILE_INCOMPLETE',
+        params: { missing: expect.stringContaining('relationshipPurpose') as string },
+      });
+      expect(mocks.create).not.toHaveBeenCalled();
+
+      // The same file on a customer registered here is asked for at KYC approval, not here.
+      mocks.findCustomerById.mockResolvedValue({
+        ...incomplete,
+        source: 'PLATFORM',
+      });
+      await service.place(PLACE_DTO, placement());
+      expect(mocks.create).toHaveBeenCalledTimes(1);
     });
 
     // Process 51 (backlog Part C #51's first checkbox) — the license gate.

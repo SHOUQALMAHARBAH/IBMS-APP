@@ -150,6 +150,12 @@ mechanism is real, only the screen is not. Both halves are written out below so 
   three rows that did not do what I expected.
 - **Before this pass it did:** not exist, and neither did the durable report it reads.
 
+> ⚠️ **REPLACED BY MODULE 3 (2026-12-27).** The CSV importer, its column mapping, its two CSV files and the
+> specs named in entries 1–3 are gone. One Excel template replaces them; the file to walk with is
+> `docs/walkthrough/customer-import-40-rows.xlsx` and the acts are in `docs/module-03-walk.md`. The two
+> findings below (a company's nationality dropped, an email not checked) are closed: both are read and
+> checked now. The text is kept as what was measured then.
+
 ### 1b · What the SCREEN does today, so you are not surprised by it
 
 - **Route:** **http://localhost:3000/settings/customer-import** — note the path; I first wrote

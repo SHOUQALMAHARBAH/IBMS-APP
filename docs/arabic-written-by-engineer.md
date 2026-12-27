@@ -4763,7 +4763,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `IMPORT_FILE_TOO_LARGE` (`drImportFileTooLarge`) | حجم الملف أكبر من {limit} ميغابايت. اقسمه على ملفين واستورد كلاً وحده. |
 | `IMPORT_FILE_TOO_MANY_ROWS` (`drImportFileTooManyRows`) | في الملف أكثر من {limit} صف. اقسمه على ملفين واستورد كلاً وحده. |
 | `IMPORT_FILE_HAS_NO_DATA_ROWS` (`drImportFileHasNoDataRows`) | لا صفّ في الملف غير صفوف المثال. اكتب بيانات عملائك تحت العناوين ثم أعد الرفع. |
-| `IMPORT_NOT_EXCEL` (`drImportNotExcel`) | هذا ليس ملف إكسل يمكن قراءته. نزّل القالب، واحفظه بصيغة xlsx بعد تعبئته. |
+| `IMPORT_NOT_EXCEL` (`drImportNotإكسل`) | هذا ليس ملف إكسل يمكن قراءته. نزّل القالب، واحفظه بصيغة xlsx بعد تعبئته. |
 | `IMPORT_HAS_MACROS` (`drImportHasMacros`) | في الملف وحدات ماكرو، ولا يُقرأ ملف فيه ماكرو. انسخ البيانات إلى القالب واحفظه بصيغة xlsx. |
 | `IMPORT_HAS_EXTERNAL_CONTENT` (`drImportHasExternalContent`) | الملف مربوط بملف أو موقع خارجي. انسخ البيانات إلى القالب كقيم فقط ثم أعد الرفع. |
 | `IMPORT_HAS_FORMULA` (`drImportHasFormula`) | في الخانة {cell} من ورقة «{sheet}» معادلة. اكتب القيمة نفسها بدل المعادلة ثم أعد الرفع. |
@@ -4784,7 +4784,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m3ImpTemplateFailed` | تعذّر تنزيل القالب. حاول مرة أخرى. |
 | `m3ImpNew` | استورد ملفاً |
 | `m3ImpPanel` | استيراد ملف عملاء |
-| `m3ImpFile` | ملف Excel |
+| `m3ImpFile` | ملف إكسل |
 | `m3ImpLimits` | القالب المعبّأ من النظام، حتى 5,000 صف و5 ميغابايت. لا تُقبَل فيه معادلات ولا وحدات ماكرو ولا روابط لملفات أخرى. |
 | `m3ImpNotKept` | يُقرأ الملف ولا يُحفَظ. الصفوف المرفوضة وحدها تبقى محفوظة ومشفّرة إلى أن تُصحَّح أو تُترَك. |
 | `m3ImpNoTemplate` | لم تُعبّئ القالب بعد؟ نزّله أولاً. |
@@ -4822,8 +4822,8 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m3ImpTabEmployee` | بحاجة إلى موظف مسؤول |
 | `m3ImpTabReview` | للمراجعة |
 | `m3ImpTabPolicies` | وثائق فيها خطأ |
-| `m3ImpAboutRefused` | لم تدخل هذه الصفوف. صحّحها هنا، أو نزّلها في ملف وصحّحها في Excel ثم ارفع الملف. |
-| `m3ImpAboutRefusedReader` | لم تدخل هذه الصفوف. نزّلها في ملف وصحّحها في Excel ثم ارفع الملف، أو اتركها لمن يحمل صلاحية تصحيحها على الشاشة. |
+| `m3ImpAboutRefused` | لم تدخل هذه الصفوف. صحّحها هنا، أو نزّلها في ملف وصحّحها في إكسل ثم ارفع الملف. |
+| `m3ImpAboutRefusedReader` | لم تدخل هذه الصفوف. نزّلها في ملف وصحّحها في إكسل ثم ارفع الملف، أو اتركها لمن يحمل صلاحية تصحيحها على الشاشة. |
 | `m3ImpAboutIncomplete` | دخل هؤلاء وملفاتهم ناقصة. لا يُعتمَد «اعرف عميلك» ولا تُصدَر وثيقة لأيٍّ منهم قبل أن يكتمل ملفه. |
 | `m3ImpAboutEmployee` | لم يُعرَف الموظف المكتوب في هذه الصفوف، فصار العميل مع من استورد الملف إلى أن يُنقَل إلى موظفه من ملف العميل. |
 | `m3ImpAboutReview` | دخل هؤلاء، ويحتاج كلٌّ منهم إلى من ينظر في السبب المكتوب بجانبه. |

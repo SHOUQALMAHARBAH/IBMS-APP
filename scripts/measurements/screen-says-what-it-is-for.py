@@ -57,7 +57,6 @@ DECLARED: dict[str, str] = {
         'a WORK QUEUE whose own heading names it; its rows are the subject, and the screen it '
         'is reached from already says what the queue is'
     ),
-    '/settings/customer-import': 'a pane of the merged settings screen, which carries the sentence',
     '/settings/duty-segregation': 'a pane of the merged settings screen',
     '/settings/roles': 'a pane of the merged settings screen',
     '/settings/users': 'a pane of the merged settings screen',
