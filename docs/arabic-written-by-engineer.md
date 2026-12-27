@@ -1320,11 +1320,11 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
-| `NATIONAL_ID_REVEAL_NEEDS_PERMISSION` (`drNationalIdRevealNeedsPermission`) | Revealing a national ID requires the customer.national-id.reveal permission. | **«كشف الرقم الوطني يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
+| `NATIONAL_ID_REVEAL_NEEDS_PERMISSION` (`drNationalIdRevealNeedsPermission`) | Revealing a national ID requires the customer.national-id.reveal permission. | **«كشف الرقم الوطني أو رقم الجواز يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
 | `CUSTOMER_ADDRESS_IS_CORPORATE_ONLY` (`drCustomerAddressCorporateOnly`) | Customer {}: registeredAddress applies to a CORPORATE customer (this one is {}). An individual's address is not a field this record has. | **«العنوان المسجَّل خانةُ عميلٍ شركة، وهذا العميل فرد — ولا عنوان مسجَّل على سجلّ الفرد.»** |
 | `CUSTOMER_CONTACT_NOTHING_TO_CORRECT` (`drCustomerContactNothingToFix`) | Customer {}: nothing to correct — send at least one of contactPhone, contactEmail or registeredAddress. | **«لم تكتب شيئاً يُصحَّح. اكتب الهاتف أو البريد أو العنوان المسجَّل، واحداً منها على الأقل.»** |
-| `CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY` (`drCustomerIdentifiersIndividual`) | Customer {}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is {}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record. | **«تاريخ الميلاد والجنسية خانتا عميلٍ فرد، وهذا العميل شركة. مميِّزات هوية الشركة على سجلّات أصحاب المصلحة المنتفعين — صحّحها هناك.»** |
-| `CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT` (`drCustomerIdentifiersNothingToFix`) | Customer {}: nothing to correct — send dateOfBirth, nationality, or both. | **«لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو كليهما.»** |
+| `CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY` (`drCustomerIdentifiersIndividual`) | Customer {}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is {}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record. | **«تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.»** |
+| `CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT` (`drCustomerIdentifiersNothingToFix`) | Customer {}: nothing to correct — send dateOfBirth, nationality, or both. | **«لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.»** |
 | `CUSTOMER_CORRECTION_CHANGES_NOTHING` (`drCustomerCorrectionNoChange`) | Customer {}: every value sent is already the value on record ({}), so there is nothing to correct and nothing to re-screen. | **«كل قيمة كتبتها هي القيمة المسجَّلة أصلاً، فلا شيء يُصحَّح ولا شيء يُعاد فحصه.»** |
 | `CUSTOMER_UBO_IS_CORPORATE_ONLY` (`drCustomerUboCorporateOnly`) | Customer {}: UBOs only apply to a CORPORATE customer (this one is {}) | **«أصحاب المصلحة المنتفعون لعميلٍ شركة، وهذا العميل فرد.»** |
 | `KYC_FILE_ALREADY_IN_PROGRESS` (`drKycFileAlreadyInProgress`) | Customer {} already has an in-progress KYC file ({}, status {}) — resolve it before starting another. | **«لهذا العميل ملفُّ «اعرف عميلك» قائمٌ لم يُنهَ. أنهِ القائم قبل أن تبدأ ملفاً آخر — الملف مفتوح على سجلّ العميل.»** |
@@ -4566,3 +4566,22 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | «العميل خارج البلاد، وتُوقَّع الموافقة عند عودته.» |
 | «لم يُرسَل الطلب إلى الشركة بعد.» |
 | «الاتفاقية قيد الصياغة بين المكتبين.» |
+
+
+## ٦٤. مديول ٣ — العملاء والاستيراد (٢٧ كانون الأول ٢٠٢٦)
+
+كتبها المهندس بتفويض القرارين ١٨٠ و١٩١. لا جملة منها تقول إن القانون يُلزم المكتب بخانة (القرار ٢١٣).
+
+| الموضع | الجملة |
+|---|---|
+| `COUNTRY_NOT_KNOWN` (`drCountryNotKnown`) | هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة. |
+| `LEGAL_FORM_NOT_KNOWN` (`drLegalFormNotKnown`) | هذا الشكل القانوني ليس في القائمة. اختره من القائمة. |
+| `CUSTOMER_REGISTRATION_DATE_IN_FUTURE` (`drCustomerRegistrationDateFuture`) | تاريخ تسجيل الشركة لا يكون في المستقبل. صحّح التاريخ. |
+| `CUSTOMER_PASSPORT_ALREADY_RECORDED` (`drCustomerPassportRecorded`) | رقم الجواز هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ. |
+| `UBO_PASSPORT_ALREADY_RECORDED` (`drUboPassportRecorded`) | رقم الجواز هذا مسجَّل على مالك آخر في الشركة نفسها: {name}. |
+| `CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED` (`drCustomerRegNumberRecorded`) | رقم السجل التجاري هذا مسجَّل على شركة أخرى في مكتبك: {name}. افتح ملفها بدل فتح ملف ثانٍ. |
+| `CUSTOMER_IDENTIFIER_ALREADY_RECORDED` (`drCustomerIdentifierRecorded`) | هذا الرقم أو التاريخ مسجَّل من قبل، ولا يُغيَّر من هنا. تُملأ هذه الخانة فقط حين تكون فارغة. |
+| `CUSTOMER_FIELD_NOT_FOR_THIS_KIND` (`drCustomerFieldWrongKind`) | في النموذج خانة لا تخصّ هذا النوع من العملاء. حدّث الصفحة ثم أعد المحاولة. |
+| `CUSTOMER_FILE_NOTHING_TO_SAVE` (`drCustomerFileNothingToSave`) | لم تغيّر شيئاً يُحفَظ. عدّل خانة واحدة على الأقل. |
+| `CUSTOMER_FILE_CHANGED_MEANWHILE` (`drCustomerFileChanged`) | عدّل شخص آخر هذا الملف بعد أن فتحته. حدّث الصفحة لترى آخر نسخة، ثم أعد تعديلك. |
+| `KYC_FILE_INCOMPLETE` (`drKycFileIncomplete`) | لا يُعتمَد الملف قبل اكتماله. الناقص: {missing}. |

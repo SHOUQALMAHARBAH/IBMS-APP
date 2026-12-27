@@ -1,8 +1,16 @@
 import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
+import {
+  emptyStringToUndefined,
+  trimIfString,
+  trimmedOrUndefined,
+} from '../../../common/dto.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
-import { IsDateOfBirth, IsNationality } from './screening-identity.dto-parts';
+import {
+  IsDateOfBirth,
+  IsNationality,
+  PASSPORT_LENGTH,
+} from './screening-identity.dto-parts';
 
 /**
  * Correcting a customer's DATE OF BIRTH or NATIONALITY — `PATCH /customers/:id/identifiers`
@@ -63,6 +71,14 @@ export class CorrectCustomerIdentifiersDto {
   @Transform(emptyStringToUndefined)
   @IsNationality()
   nationality?: string;
+
+  /** Module 3 — a passport is an identity document, so filling in or correcting one goes through the
+   * same reason, record and re-screening as the other two. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(...PASSPORT_LENGTH)
+  passportNumber?: string;
 
   /**
    * MANDATORY, unlike the contact route's. Part of the record the AMLU requires retained: *"the entity

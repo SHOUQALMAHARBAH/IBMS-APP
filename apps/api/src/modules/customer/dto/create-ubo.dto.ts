@@ -6,10 +6,19 @@ import {
   Length,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { emptyStringToUndefined } from '../../../common/dto.util';
-import { IsDateOfBirth, IsNationality } from './screening-identity.dto-parts';
+import {
+  emptyStringToUndefined,
+  trimmedOrUndefined,
+} from '../../../common/dto.util';
+import {
+  IsDateOfBirth,
+  isForeignNationality,
+  IsNationality,
+  PASSPORT_LENGTH,
+} from './screening-identity.dto-parts';
 
 /** Process 3 — corporate KYC UBO capture. `isPep` has no default, same
  * rationale as CreateLeadDto.marketingConsentGranted: a PEP flag is a
@@ -55,9 +64,29 @@ export class CreateUboDto {
   @Length(1, 150)
   familyName!: string;
 
+  /** Module 3 — an owner follows the customer's own rule: a Jordanian gives a national number, a
+   * non-Jordanian gives a passport number instead (asked for before KYC approval, never at saving). */
+  @ValidateIf(
+    (o: CreateUboDto) =>
+      !isForeignNationality(o.nationality) || o.nationalId !== undefined,
+  )
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(5, 40)
-  nationalId!: string;
+  nationalId?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(...PASSPORT_LENGTH)
+  passportNumber?: string;
+
+  /** «عناوين المالكين» — asked for before KYC approval. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  address?: string;
 
   @IsOptional()
   @IsNumber()

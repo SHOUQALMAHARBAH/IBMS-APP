@@ -19,7 +19,11 @@ import {
 } from '../compliance-risk/watchlist-match.config';
 import { ScreeningMatchRepository } from '../../repositories/screening-match.repository';
 import { normalizeWatchlistName } from '../compliance-risk/watchlist-sync.config';
+import { EncryptionService } from '../security/encryption.service';
+import { readScreeningConfig } from '../screening-providers/screening-provider.config';
+import type { ScreeningSubject } from '../screening-providers/screening-provider.types';
 import { ProviderScreeningService } from './provider-screening.service';
+import { WatchlistPassportService } from './watchlist-passport.service';
 import type { ScreeningExecution } from './provider-screening.service';
 import { buildScreeningSubjects } from './screening-subjects.util';
 import { SlaTimerService } from '../sla/sla-timer.service';
@@ -99,6 +103,8 @@ export class ScreeningService {
     private readonly sla: SlaTimerService,
     private readonly providerScreening: ProviderScreeningService,
     private readonly audit: AuditService,
+    private readonly watchlistPassports: WatchlistPassportService,
+    private readonly encryption: EncryptionService,
   ) {}
 
   async run(
@@ -111,7 +117,13 @@ export class ScreeningService {
     if (!customer) throw new NotFoundException('Customer not found');
     const ubos = await this.customers.findUbosByCustomerId(kyc.customerId);
 
-    const subjectNames = [customer.legalName, ...ubos.map((u) => u.fullName)];
+    const insuredPersons = await this.customers.findInsuredPersons(
+      kyc.customerId,
+    );
+
+    // ONE list of people for every reader below: the fixture, the synced lists and the provider.
+    const subjects = buildScreeningSubjects(customer, ubos, insuredPersons);
+    const subjectNames = subjects.map((s) => s.fullName);
 
     const results: ScreeningResult[] = [];
     const now = new Date();
@@ -127,7 +139,7 @@ export class ScreeningService {
       .find((match) => match !== null);
     const real = await this.findRealWatchlistMatches(
       kycRecordId,
-      subjectNames,
+      subjects,
       actorUserId,
     );
     const { candidates: matchCandidates, truncated: matchesTruncated } = real;
@@ -139,7 +151,13 @@ export class ScreeningService {
     // commercial PEP provider changes the configuration, not this method.
     const execution = await this.providerScreening.execute({
       kycRecordId,
-      subjects: buildScreeningSubjects(customer, ubos),
+      subjects: await this.withIdentifiersIfSent(
+        subjects,
+        customer,
+        ubos,
+        insuredPersons,
+        actorUserId,
+      ),
       requestedByUserId: actorUserId,
     });
 
@@ -299,7 +317,7 @@ export class ScreeningService {
    */
   private async findRealWatchlistMatches(
     kycRecordId: string,
-    subjectNames: readonly string[],
+    subjects: readonly ScreeningSubject[],
     actorUserId: string,
   ): Promise<{
     hit: WatchlistHit | undefined;
@@ -310,10 +328,23 @@ export class ScreeningService {
     let candidates = 0;
     let truncated = false;
 
-    for (const name of subjectNames) {
+    for (const subject of subjects) {
+      const name = subject.fullName;
       const subjectTokens = canonicalNameTokens(name);
       const normalizedName = normalizeWatchlistName(name);
-      if (subjectTokens.length === 0 && !normalizedName) continue;
+
+      // The PASSPORT is read too (module 3 item 2). It matches whatever name the list carries, so a
+      // person entered under another spelling is still found by their document.
+      const byPassport = subject.documentKey
+        ? await this.watchlistPassports.findByDocumentKey(subject.documentKey)
+        : [];
+      if (
+        subjectTokens.length === 0 &&
+        !normalizedName &&
+        byPassport.length === 0
+      ) {
+        continue;
+      }
 
       const found = await this.watchlistEntries.findMatchCandidates({
         subjectTokens,
@@ -331,8 +362,15 @@ export class ScreeningService {
         );
       }
 
-      for (const entry of found.entries) {
-        const matchType = classifyMatch(name, entry.fullName);
+      const passportIds = new Set(byPassport.map((entry) => entry.id));
+      const entries = [
+        ...byPassport,
+        ...found.entries.filter((entry) => !passportIds.has(entry.id)),
+      ];
+      for (const entry of entries) {
+        const matchType = passportIds.has(entry.id)
+          ? 'passport'
+          : classifyMatch(name, entry.fullName);
         candidates += 1;
 
         // The `@@unique(kycRecordId, watchlistEntryId, subjectName)` is the
@@ -396,7 +434,7 @@ export class ScreeningService {
         // First candidate wins for the ScreeningResult's own listSource; an
         // exact one is preferred over a fuzzy one so the headline result
         // names the strongest evidence.
-        if (!hit || (matchType === 'exact' && hit.matchType !== 'exact')) {
+        if (!hit || (matchType !== 'fuzzy' && hit.matchType === 'fuzzy')) {
           hit = {
             listSource: entry.listProgram
               ? `${entry.source} (${entry.listProgram})`
@@ -408,6 +446,51 @@ export class ScreeningService {
     }
 
     return { hit, candidates, truncated };
+  }
+
+  /**
+   * The same subjects with the plaintext passport attached — ONLY where the deployment has opted in to
+   * sending identifiers to its provider (`SCREENING_SEND_IDENTIFIERS`). Otherwise nothing is opened.
+   */
+  private async withIdentifiersIfSent(
+    subjects: readonly ScreeningSubject[],
+    customer: Customer,
+    ubos: readonly { id: string; passportNumberEnc: string | null }[],
+    insuredPersons: readonly { id: string; passportNumberEnc: string | null }[],
+    actorUserId: string,
+  ): Promise<ScreeningSubject[]> {
+    if (!readScreeningConfig().sendIdentifiers) return [...subjects];
+    const stored = new Map<string, [string, string, string | null]>([
+      [
+        `customer:${customer.id}`,
+        ['Customer', customer.id, customer.passportNumberEnc],
+      ],
+      ...ubos.map((u): [string, [string, string, string | null]] => [
+        `ubo:${u.id}`,
+        ['UltimateBeneficialOwner', u.id, u.passportNumberEnc],
+      ]),
+      ...insuredPersons.map((p): [string, [string, string, string | null]] => [
+        `insured:${p.id}`,
+        ['InsuredPerson', p.id, p.passportNumberEnc],
+      ]),
+    ]);
+    return Promise.all(
+      subjects.map(async (subject) => {
+        const [entityType, entityId, cipher] = stored.get(
+          subject.subjectRef,
+        ) ?? ['', '', null];
+        if (!cipher) return subject;
+        return {
+          ...subject,
+          passportNumber: await this.encryption.decrypt('pii', cipher, {
+            userId: actorUserId,
+            entityType,
+            entityId,
+            field: 'passportNumberEnc',
+          }),
+        };
+      }),
+    );
   }
 
   /** Process 49 — "a recurring batch against updated lists" (backlog Part C

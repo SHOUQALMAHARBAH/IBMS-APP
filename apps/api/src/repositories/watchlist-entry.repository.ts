@@ -359,6 +359,36 @@ export class WatchlistEntryRepository {
     };
   }
 
+  /** Names the set of published generations, so a reader can tell when the lists changed. */
+  async publishedGenerationKey(): Promise<string> {
+    const rows = await this.prisma.client.watchlistDatasetVersion.findMany({
+      where: { status: 'PUBLISHED' },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    return rows.map((r) => r.id).join('|');
+  }
+
+  /** Module 3 — the published entries whose free text mentions a passport. */
+  findPublishedNamingAPassport(): Promise<
+    { id: string; remarks: string | null }[]
+  > {
+    return this.prisma.client.watchlistEntry.findMany({
+      where: {
+        datasetVersion: { status: 'PUBLISHED' },
+        remarks: { contains: 'passport', mode: 'insensitive' },
+      },
+      select: { id: true, remarks: true },
+    });
+  }
+
+  findPublishedByIds(ids: readonly string[]): Promise<WatchlistEntry[]> {
+    return this.prisma.client.watchlistEntry.findMany({
+      where: { id: { in: [...ids] }, datasetVersion: { status: 'PUBLISHED' } },
+      orderBy: { id: 'asc' },
+    });
+  }
+
   /** Rows still held by one generation. Zero means retention has reclaimed it
    * and it can no longer be rolled back to, however healthy its metadata is. */
   countByDatasetVersion(datasetVersionId: string): Promise<number> {

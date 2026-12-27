@@ -89,7 +89,7 @@ export const MIN_ENTRY_TOKENS_FOR_FUZZY = 2;
 
 /** How a candidate was found. Surfaced to the reviewer, because an exact hit
  * and a subset hit deserve different scrutiny. */
-export type WatchlistMatchType = 'exact' | 'fuzzy';
+export type WatchlistMatchType = 'exact' | 'fuzzy' | 'passport';
 
 /** Lower-case, strip anything that is not a letter/number/space. Mirrors
  * `normalizeWatchlistName`'s character class so the two agree on what a token

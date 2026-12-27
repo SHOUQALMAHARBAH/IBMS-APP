@@ -69,6 +69,9 @@ export const REDACT_PATHS: readonly string[] = [
   '*.secretEnc',
   '*.nationalId',
   '*.nationalIdEnc',
+  '*.passportNumber',
+  '*.passportNumberEnc',
+  '*.passportNumberKey',
   '*.contactPhoneEnc',
   '*.contactEmailEnc',
   // Part I §6 — an office's mailbox credential, and the OAuth material used to

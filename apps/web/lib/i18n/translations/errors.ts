@@ -721,9 +721,20 @@ export const ERRORS = {
     drCustomerCorrectionNoChange:
       'كل قيمة كتبتها هي القيمة المسجَّلة أصلاً، فلا شيء يُصحَّح ولا شيء يُعاد فحصه.',
     drCustomerIdentifiersIndividual:
-      'تاريخ الميلاد والجنسية خانتا عميلٍ فرد، وهذا العميل شركة. مميِّزات هوية الشركة على سجلّات أصحاب المصلحة المنتفعين — صحّحها هناك.',
+      'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
-      'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو كليهما.',
+      'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drCountryNotKnown: 'هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة.',
+    drLegalFormNotKnown: 'هذا الشكل القانوني ليس في القائمة. اختره من القائمة.',
+    drCustomerRegistrationDateFuture: 'تاريخ تسجيل الشركة لا يكون في المستقبل. صحّح التاريخ.',
+    drCustomerPassportRecorded: 'رقم الجواز هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
+    drUboPassportRecorded: 'رقم الجواز هذا مسجَّل على مالك آخر في الشركة نفسها: {name}.',
+    drCustomerRegNumberRecorded: 'رقم السجل التجاري هذا مسجَّل على شركة أخرى في مكتبك: {name}. افتح ملفها بدل فتح ملف ثانٍ.',
+    drCustomerIdentifierRecorded: 'هذا الرقم أو التاريخ مسجَّل من قبل، ولا يُغيَّر من هنا. تُملأ هذه الخانة فقط حين تكون فارغة.',
+    drCustomerFieldWrongKind: 'في النموذج خانة لا تخصّ هذا النوع من العملاء. حدّث الصفحة ثم أعد المحاولة.',
+    drCustomerFileNothingToSave: 'لم تغيّر شيئاً يُحفَظ. عدّل خانة واحدة على الأقل.',
+    drCustomerFileChanged: 'عدّل شخص آخر هذا الملف بعد أن فتحته. حدّث الصفحة لترى آخر نسخة، ثم أعد تعديلك.',
+    drKycFileIncomplete: 'لا يُعتمَد الملف قبل اكتماله. الناقص: {missing}.',
     drCustomerUboCorporateOnly:
       'أصحاب المصلحة المنتفعون لعميلٍ شركة، وهذا العميل فرد.',
     drDataSharingAlreadyDecided:
@@ -1105,7 +1116,7 @@ export const ERRORS = {
     drMfaCodeInvalid:
       'الرمز غير مطابق. افتح تطبيق المصادقة واكتب الرمز الظاهر الآن — يتغيّر كل ثلاثين ثانية.',
     drNationalIdRevealNeedsPermission:
-      'كشف الرقم الوطني يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.',
+      'كشف الرقم الوطني أو رقم الجواز يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.',
     drNaturalPersonTwoTypes:
       'الوسيط الشخص الطبيعي يُرخَّص لنوع تأمين واحد (تعليمات البنك المركزي رقم 9 لسنة 2026، م 3/أ)، والفروع التي اخترتها من النوعين. سجّل المكتب شركةً، أو اختر فروعاً من نوع واحد.',
     drNotRegisteredInsuranceCompany:
@@ -1974,9 +1985,20 @@ export const ERRORS = {
     drCustomerCorrectionNoChange:
       'Every value entered is already the value on record, so there is nothing to correct and nothing to re-screen.',
     drCustomerIdentifiersIndividual:
-      "Date of birth and nationality are an individual customer's fields, and this customer is a company. A company's identity discriminators sit on its beneficial-owner records — correct them there.",
+      "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
-      'Nothing was entered to correct. Enter the date of birth, the nationality, or both.',
+      'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drCountryNotKnown: 'That country is not in the countries list. Choose one from the list.',
+    drLegalFormNotKnown: 'That legal form is not in the list. Choose one from the list.',
+    drCustomerRegistrationDateFuture: 'A company\'s registration date cannot be in the future. Correct the date.',
+    drCustomerPassportRecorded: 'This passport number is already recorded on another customer: {name}. Open that file instead of creating a second one.',
+    drUboPassportRecorded: 'This passport number is already recorded on another owner of the same company: {name}.',
+    drCustomerRegNumberRecorded: 'This commercial registration number is already recorded on another company in your office: {name}. Open that file instead of creating a second one.',
+    drCustomerIdentifierRecorded: 'This number or date is already on record and is not changed here. This box can be filled only while it is empty.',
+    drCustomerFieldWrongKind: 'The form carries a field that does not belong to this kind of customer. Refresh the page and try again.',
+    drCustomerFileNothingToSave: 'Nothing was changed. Edit at least one field.',
+    drCustomerFileChanged: 'Somebody else changed this file after you opened it. Refresh to see the latest version, then make your change again.',
+    drKycFileIncomplete: 'The file cannot be approved until it is complete. Missing: {missing}.',
     drCustomerUboCorporateOnly:
       'Beneficial owners belong to a corporate customer, and this customer is an individual.',
     drDataSharingAlreadyDecided:
@@ -2360,7 +2382,7 @@ export const ERRORS = {
     drMfaCodeInvalid:
       'The code does not match. Open your authenticator app and type the code showing now — it changes every thirty seconds.',
     drNationalIdRevealNeedsPermission:
-      'Revealing a national ID needs a permission you do not hold. Ask whoever manages permissions in your office.',
+      'Revealing a national ID or a passport number needs a permission you do not hold. Ask whoever manages permissions in your office.',
     drNaturalPersonTwoTypes:
       'A natural-person broker is licensed for one insurance type (CBJ Instructions No. 9 of 2026, art. 3/a), and the branches chosen span both. Register the office as corporate, or choose branches within a single type.',
     drNotRegisteredInsuranceCompany:

@@ -2136,22 +2136,22 @@ enum CustomerStatus {
 /// Part 4.1 core entity — the central Customer record (individual or
 /// corporate). Process 3-4 (Onboarding/KYC).
 model Customer {
-  dataTransferRecords     DataTransferRecord[]
-  id                      String                   @id @default(uuid())
+  dataTransferRecords         DataTransferRecord[]
+  id                          String                   @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId          String                   @default(dbgenerated())
-  organization            Organization             @relation(fields: [organizationId], references: [id])
-  prospectId              String?                  @unique
-  prospect                Prospect?                @relation(fields: [prospectId], references: [id])
-  customerType            CustomerType
-  legalName               String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
-  givenName               String? // individual only — Jordanian national-ID convention (Part F item #4)
-  fatherName              String? // individual only
-  grandfatherName         String? // individual only
-  familyName              String? // individual only
-  registrationNumber      String? // corporate: commercial registration number
-  nationalIdEnc           String? // individual -- ENCRYPT
+  organizationId              String                   @default(dbgenerated())
+  organization                Organization             @relation(fields: [organizationId], references: [id])
+  prospectId                  String?                  @unique
+  prospect                    Prospect?                @relation(fields: [prospectId], references: [id])
+  customerType                CustomerType
+  legalName                   String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
+  givenName                   String? // individual only — Jordanian national-ID convention (Part F item #4)
+  fatherName                  String? // individual only
+  grandfatherName             String? // individual only
+  familyName                  String? // individual only
+  registrationNumber          String? // corporate: commercial registration number
+  nationalIdEnc               String? // individual -- ENCRYPT
   /// Part B §11 — screening discriminators. Individual only.
   ///
   /// Stored in the CLEAR, unlike `nationalIdEnc`, and that is deliberate:
@@ -2162,37 +2162,56 @@ model Customer {
   /// coincidence of names. Encrypting them would defeat the control they
   /// exist for. They are Confidential — the Customer's own classification —
   /// not Highly Confidential like an identity-document number.
-  dateOfBirth             DateTime?                @db.Date
+  dateOfBirth                 DateTime?                @db.Date
   /// ISO 3166-1 alpha-2, upper case. Constrained in the database.
-  nationality             String?
-  taxRegistrationNumber   String?
-  registeredAddress       String?
-  natureOfBusiness        String?
-  contactPhoneEnc         String? // -- ENCRYPT (Confidential)
-  contactEmailEnc         String? // -- ENCRYPT (Confidential)
-  languagePreference      LanguagePreference       @default(AR)
+  nationality                 String?
+  taxRegistrationNumber       String?
+  registeredAddress           String?
+  natureOfBusiness            String?
+  // ── MODULE 3, OWNER DECISION 213/1 — the rest of the file. None of these blocks a SAVE; every one
+  // that applies to the customer's kind is asked for before KYC approval
+  // (`customer-completeness.config.ts` is the one list of what a complete file holds).
+  placeOfBirth                String? // individual only
+  passportNumberEnc           String? // individual only -- ENCRYPT; a non-Jordanian's identity document
+  /// A keyed one-way fingerprint of the passport number (`identity-document-key.util.ts`), so two
+  /// records of one passport can be recognised without opening either. ⛔ Never leaves the api.
+  passportNumberKey           String?
+  currentAddress              String? // individual only
+  permanentAddress            String? // individual only
+  relationshipPurpose         String? // both kinds — «الغرض من علاقة العمل»
+  /// ISO 3166-1 alpha-2, upper case. Constrained in the database. Both kinds.
+  country                     String?
+  legalFormCode               String? // corporate only
+  legalForm                   LegalForm?               @relation(fields: [legalFormCode], references: [code])
+  capitalAmount               Decimal?                 @db.Decimal(18, 3) // corporate only, JOD
+  registrationDate            DateTime?                @db.Date // corporate only
+  establishmentNationalNumber String? // corporate only — «الرقم الوطني للمنشأة»
+  seniorManagementNames       String[]                 @default([]) // corporate only
+  contactPhoneEnc             String? // -- ENCRYPT (Confidential)
+  contactEmailEnc             String? // -- ENCRYPT (Confidential)
+  languagePreference          LanguagePreference       @default(AR)
   // Process 44 — the customer's recorded outbound-communication channel
   // preference. Null = no recorded preference (the caller must then name a
   // channel explicitly). Language already lives in `languagePreference`.
-  preferredContactChannel InteractionChannel?
-  status                  CustomerStatus           @default(PENDING_KYC)
+  preferredContactChannel     InteractionChannel?
+  status                      CustomerStatus           @default(PENDING_KYC)
   /// Part III §7 — how this record entered the system. LEGACY_IMPORT rows came
   /// from an office's pre-platform spreadsheet and did NOT go through this
   /// system own maker/checker KYC, so they must never be read as if they had.
   /// The import leaves them at status PENDING_KYC with a DRAFT KYCRecord;
   /// this column is the provenance that says WHY, and survives the file later
   /// being completed properly.
-  source                  CustomerSource           @default(PLATFORM)
-  classification          DataClassification       @default(CONFIDENTIAL)
-  ownerUserId             String
-  createdAt               DateTime                 @default(now())
-  updatedAt               DateTime                 @updatedAt
+  source                      CustomerSource           @default(PLATFORM)
+  classification              DataClassification       @default(CONFIDENTIAL)
+  ownerUserId                 String
+  createdAt                   DateTime                 @default(now())
+  updatedAt                   DateTime                 @updatedAt
   // Part F item #6 — bilingual full-text search (Arabic + English), from
   // legalName only (never contactPhoneEnc/contactEmailEnc — Highly
   // Confidential fields must never be indexed in plaintext). Generated by
   // Postgres itself (see migration 20260918120000_add_search_vectors) —
   // never written to directly, queried only via $queryRaw.
-  searchVector            Unsupported("tsvector")?
+  searchVector                Unsupported("tsvector")?
 
   ubos                        UltimateBeneficialOwner[]
   kycRecords                  KYCRecord[]
@@ -2235,6 +2254,8 @@ model Customer {
   coBrokerageAgreements  CoBrokerageAgreement[]
 
   @@index([legalName])
+  @@index([organizationId, nationality])
+  @@index([organizationId, country])
   @@index([status])
   @@index([organizationId])
 }
@@ -2253,7 +2274,14 @@ model UltimateBeneficialOwner {
   fatherName            String?
   grandfatherName       String?
   familyName            String?
-  nationalIdEnc         String // -- ENCRYPT
+  /// Nullable since module 3 (owner decision 213/1): a non-Jordanian owner gives a passport number
+  /// INSTEAD of a national number.
+  nationalIdEnc         String? // -- ENCRYPT
+  passportNumberEnc     String? // -- ENCRYPT
+  /// See `Customer.passportNumberKey`.
+  passportNumberKey     String?
+  /// «عناوين المالكين» — asked for before KYC approval, never at saving.
+  address               String?
   /// Part B §11 — screening discriminators. See `Customer.dateOfBirth` for
   /// why these are not encrypted.
   dateOfBirth           DateTime?    @db.Date
@@ -2330,21 +2358,27 @@ model CustomerOnboardingDraft {
 /// contracting Customer (insured employee, driver, beneficiary). Carries
 /// its own consent/DSR record.
 model InsuredPerson {
-  id             String             @id @default(uuid())
+  id                String             @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String             @default(dbgenerated())
-  organization   Organization       @relation(fields: [organizationId], references: [id])
-  customerId     String // the contracting Customer this person is covered under
-  customer       Customer           @relation(fields: [customerId], references: [id])
-  policyId       String?
-  policy         Policy?            @relation(fields: [policyId], references: [id])
-  role           String // employee_group_medical | driver_motor_fleet | beneficiary_life | other
-  fullName       String
-  nationalIdEnc  String? // -- ENCRYPT
-  dateOfBirth    DateTime?
-  classification DataClassification @default(CONFIDENTIAL)
-  createdAt      DateTime           @default(now())
+  organizationId    String             @default(dbgenerated())
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  customerId        String // the contracting Customer this person is covered under
+  customer          Customer           @relation(fields: [customerId], references: [id])
+  policyId          String?
+  policy            Policy?            @relation(fields: [policyId], references: [id])
+  role              String // employee_group_medical | driver_motor_fleet | beneficiary_life | other
+  fullName          String
+  nationalIdEnc     String? // -- ENCRYPT
+  dateOfBirth       DateTime?
+  /// ISO 3166-1 alpha-2, upper case. Constrained in the database. An insured person is screened as
+  /// the customer is (module 3 item 4).
+  nationality       String?
+  passportNumberEnc String? // -- ENCRYPT
+  /// See `Customer.passportNumberKey`.
+  passportNumberKey String?
+  classification    DataClassification @default(CONFIDENTIAL)
+  createdAt         DateTime           @default(now())
 
   consentRecords      ConsentRecord[]
   dataSubjectRequests DataSubjectRequest[] @relation("DsrInsuredPerson")
@@ -7876,6 +7910,7 @@ model LegalForm {
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
+  customers     Customer[]
 }
 
 /// Conventional or takaful. NOTHING MAY BRANCH ON THIS VALUE — where terminology differs the

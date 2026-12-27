@@ -34,10 +34,11 @@ const INDIVIDUAL: LegacyImportRow = {
 };
 
 describe('legacy row validated against the intake DTO', () => {
-  it('suppresses exactly five fields, and NEVER the registration number', () => {
+  it('suppresses exactly six fields, and NEVER the registration number', () => {
     expect([...LEGACY_IMPORT_UNVALIDATABLE_FIELDS].sort()).toEqual([
       'contactEmail',
       'contactPhone',
+      'dateOfBirth',
       'nationalId',
       'natureOfBusiness',
       'registeredAddress',

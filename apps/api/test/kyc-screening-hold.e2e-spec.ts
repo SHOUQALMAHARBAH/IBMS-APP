@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
+import { completeCustomerFile } from './utils/complete-customer-file';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
 
@@ -220,6 +221,7 @@ async function startAndScreen(
     })
     .expect(201);
   const customerId = (customer.body as { id: string }).id;
+  await completeCustomerFile(customerId);
 
   const started = await request(application.getHttpServer())
     .post(`/customers/${customerId}/kyc`)
@@ -705,9 +707,11 @@ describe('Part B §12 — a subject added after screening is not a screened subj
         contactPhone: '+962-7-9000-0000',
         contactEmail: 'corporate@example.test',
         languagePreference: 'AR',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (created.body as { id: string }).id;
+    await completeCustomerFile(customerId);
 
     await request(application.getHttpServer())
       .post(`/customers/${customerId}/ubos`)
@@ -774,6 +778,9 @@ describe('Part B §12 — a subject added after screening is not a screened subj
     expect(held.reasons.map((r) => r.condition)).toContain(
       'IDENTITY_CHANGED_SINCE_SCREENING',
     );
+
+    // Both owners' addresses filled, so what refuses below is the hold and not the file.
+    await completeCustomerFile(customerId);
 
     // And the approval is refused without a written acceptance.
     await request(application.getHttpServer())
@@ -855,6 +862,8 @@ describe('Part B §12 — a subject added after screening is not a screened subj
           contactPhone: '+962-7-9000-0000',
           contactEmail: 'customer@example.test',
           languagePreference: 'AR',
+          dateOfBirth: '1990-01-01',
+          nationality: 'JO',
           ...bad,
         })
         .expect(400);

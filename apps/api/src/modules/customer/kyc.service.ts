@@ -25,6 +25,10 @@ import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import {
+  encodeMissingFields,
+  missingFileFields,
+} from './customer-completeness.config';
 
 // Re-KYC cadence by risk level — DRAFT, UNSOURCED, same caveat as the SLA
 // durations in sla-registry.config.ts. See
@@ -482,6 +486,7 @@ export class KycService {
     // Approval only. Rejecting a customer never needs a screening finding
     // waived, and demanding a waiver to say no would be a reason not to.
     if (decision === 'APPROVED') {
+      await this.assertFileComplete(kyc);
       await this.holds.assertClearToProceed({
         kycRecordId: id,
         actorUserId,
@@ -536,6 +541,30 @@ export class KycService {
     }
 
     return this.mustFind(id);
+  }
+
+  /**
+   * MODULE 3, OWNER DECISION 213/1 — the new fields never block a save; they are asked for before a
+   * KYC file is APPROVED, and the refusal names every one that is missing.
+   *
+   * ⛔ Approval only: a file can be rejected with half of it empty. And it is not re-asked on the
+   * resume path above, which only finishes an approval that already passed.
+   */
+  private async assertFileComplete(kyc: KYCRecord): Promise<void> {
+    const customer = await this.customers.findById(kyc.customerId);
+    if (!customer) throw new NotFoundException('Customer not found');
+    const missing = missingFileFields(
+      customer,
+      await this.customers.findUbosByCustomerId(kyc.customerId),
+    );
+    if (missing.length === 0) return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'KYC_FILE_INCOMPLETE',
+        `KYCRecord ${kyc.id}: the customer file is incomplete — missing ${missing.map((m) => m.field).join(', ')}.`,
+        { missing: encodeMissingFields(missing) },
+      ),
+    );
   }
 
   /** The post-APPROVED tail: set the risk-based re-KYC date, then activate

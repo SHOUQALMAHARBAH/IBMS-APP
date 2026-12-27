@@ -385,6 +385,7 @@ describe("the owner's narrow strike: correcting a date of birth and a nationalit
         contactEmail: uniqueEmail('ident-corp'),
         languagePreference: 'AR',
         registeredAddress: 'Amman',
+        nationality: 'JO',
       })
       .expect(201);
     const corporateId = (corporate.body as CustomerBody).id;
@@ -392,10 +393,26 @@ describe("the owner's narrow strike: correcting a date of birth and a nationalit
       .patch(`/customers/${corporateId}/identifiers`)
       .set(bearer(sales.accessToken))
       .send({
-        nationality: 'JO',
-        reason: 'A company has no nationality of its own.',
+        dateOfBirth: '1990-01-01',
+        reason: 'A company has no birth date of its own.',
       })
       .expect(422);
+
+    // ITS NATIONALITY IS ANOTHER MATTER SINCE MODULE 3 (item 3): mandatory for a company, so it has to
+    // be correctable, and the correction is recorded with its reason like a person's.
+    await request(app.getHttpServer())
+      .patch(`/customers/${corporateId}/identifiers`)
+      .set(bearer(sales.accessToken))
+      .send({
+        nationality: 'SA',
+        reason: 'The company is registered in Saudi Arabia.',
+      })
+      .expect(200);
+    expect(
+      await prisma.customerIdentifierCorrection.count({
+        where: { customerId: corporateId },
+      }),
+    ).toBe(1);
   });
 
   /*
@@ -444,8 +461,13 @@ describe("the owner's narrow strike: correcting a date of birth and a nationalit
     // No date of birth, nationality present — so the refusal must name ONE field, not both. A
     // fixture missing both cannot tell a message that names what is missing from one that lists
     // everything the rule covers.
-    const customer = await makeIndividual(app, sales.accessToken, 'Gated', {
-      nationality: 'JO',
+    //
+    // Module 3 item 3 refuses a NEW customer without a birth date, so the file this gate is for is an
+    // imported one: created, then put in the state an import leaves it in.
+    const customer = await makeIndividual(app, sales.accessToken, 'Gated');
+    await prisma.customer.update({
+      where: { id: customer.id },
+      data: { dateOfBirth: null },
     });
     const kyc = await startKyc(app, sales.accessToken, customer.id);
 
@@ -504,6 +526,7 @@ describe("the owner's narrow strike: correcting a date of birth and a nationalit
         contactEmail: uniqueEmail('ident-corp-gate'),
         languagePreference: 'AR',
         registeredAddress: 'Amman',
+        nationality: 'JO',
       })
       .expect(201);
     const kyc = await startKyc(

@@ -301,7 +301,7 @@ function resumed(row: {
  * same people were checked. This answers the different question: "are the
  * people on this file still the people we checked?"
  *
- * Covers each subject's name, date of birth and nationality — every attribute
+ * Covers each subject's name, date of birth, nationality and passport — every attribute
  * a match is made on. Adding a UBO changes it. Correcting a date of birth
  * changes it. Switching provider does not.
  *
@@ -319,6 +319,9 @@ export function subjectFingerprint(
         s.dateOfBirth ?? '-',
         (s.nationality ?? '-').toUpperCase(),
         s.entityType,
+        // Module 3 — a passport is an identity attribute a match is made on. Appended only when there
+        // is one, so every file screened before passports existed keeps its fingerprint.
+        ...(s.documentKey ? [s.documentKey] : []),
       ].join('~'),
     )
     .sort()
@@ -346,8 +349,11 @@ export function buildIdempotencyKey(input: {
     input.provider,
     input.dataset ?? '-',
     String(input.bucket),
-    // Sorted: the same people in a different order is the same screening.
-    ...[...input.subjects].map((s) => s.fullName.trim().toLowerCase()).sort(),
+    // The same people in a different order is the same screening; the same NAME with a corrected
+    // nationality, date of birth or passport is not. Keyed on names alone (until module 3), a
+    // re-screen after a correction replayed the earlier attempt inside the window, and the file then
+    // read «identity changed since screening» with no way to clear it until the window passed.
+    subjectFingerprint(input.subjects),
   ].join('|');
   const digest = createHash('sha256').update(material).digest('hex');
   return `${input.kycRecordId}:${digest.slice(0, 32)}`;

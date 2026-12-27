@@ -232,6 +232,8 @@ describe('the customer split is per field', () => {
         contactPhone: '+962-7-9111-2222',
         contactEmail: `layla-${tag}@example.test`,
         languagePreference: 'AR',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (created.body as { id: string }).id;
@@ -276,6 +278,8 @@ describe('the customer split is per field', () => {
         contactPhone: '+962-7-9333-4444',
         contactEmail: `rami-${tag}@example.test`,
         languagePreference: 'AR',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (created.body as { id: string }).id;
@@ -326,6 +330,8 @@ describe('the customer split is per field', () => {
         contactPhone: '+962-7-9555-6666',
         contactEmail: `hana-${tag}@example.test`,
         languagePreference: 'AR',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (created.body as { id: string }).id;

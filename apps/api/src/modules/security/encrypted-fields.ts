@@ -13,13 +13,18 @@ import type { EncryptionService, KeyUseContext } from './encryption.service';
  * so a field listed twice is a field encrypted twice.
  */
 export const ENCRYPTED_FIELDS = {
-  Customer: ['nationalIdEnc', 'contactPhoneEnc', 'contactEmailEnc'],
+  Customer: [
+    'nationalIdEnc',
+    'passportNumberEnc',
+    'contactPhoneEnc',
+    'contactEmailEnc',
+  ],
   // A corrected identifier's BEFORE and AFTER values. Encrypted for the same reason
   // `Customer.nationalIdEnc` is: the AMLU requires the prior value retained, and retaining a national ID
   // in the clear in a second table would defeat the column it came from. Both obligations are met
   // together rather than traded against each other.
   CustomerIdentifierCorrection: ['beforeValueEnc', 'afterValueEnc'],
-  UltimateBeneficialOwner: ['nationalIdEnc'],
+  UltimateBeneficialOwner: ['nationalIdEnc', 'passportNumberEnc'],
   // MESSAGE 74 ROW 1 — the onboarding wizard's half-filled form, so «each step saved as she goes»
   // does not mean an unencrypted copy of everything `Customer` and `UltimateBeneficialOwner` keep
   // encrypted. ONE column for the WHOLE payload, which is stronger here than mirroring the three
@@ -33,7 +38,7 @@ export const ENCRYPTED_FIELDS = {
   // reads the row or a backup of it. The sheet marks it mandatory and says to store it
   // encrypted; this is that.
   Organization: ['ibanEnc'],
-  InsuredPerson: ['nationalIdEnc'],
+  InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
   Employee: ['nationalIdEnc'],
   ThirdPartyClaimant: ['contactDetailsEnc'],
   // Part I §6. Not personal data, but the same `-- ENCRYPT` treatment: this is

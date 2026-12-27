@@ -31,6 +31,8 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   // Module 6 part 0 item (f) — the office's own split of its paid-up capital by type.
   'OrganizationCapitalSplit.generalAmount',
   'OrganizationCapitalSplit.lifeAmount',
+  // Module 3 (owner decision 213/1) — a company customer's own capital, a JOD amount.
+  'Customer.capitalAmount',
   'Prospect.expectedPremium',
   'UpSellRecommendation.currentSumInsured',
   'UpSellRecommendation.currentAssetValue',

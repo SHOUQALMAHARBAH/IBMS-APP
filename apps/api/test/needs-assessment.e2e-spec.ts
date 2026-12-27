@@ -162,6 +162,8 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
         contactPhone: '+962-7-9000-1234',
         contactEmail: 'na-subject@example.test',
         languagePreference: 'EN',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     const customerId = (customerRes.body as CustomerBody).id;

@@ -84,6 +84,8 @@ export const LEGACY_IMPORT_UNVALIDATABLE_FIELDS = [
   'contactEmail',
   'natureOfBusiness',
   'registeredAddress',
+  // Module 3 item 3 made the birth date mandatory at intake; the old CSV format has no column for it.
+  'dateOfBirth',
 ] as const;
 
 /** The pipe's own options, so the standalone run cannot drift from the request path. */
@@ -117,6 +119,7 @@ export function legacyRowAsDto(row: LegacyImportRow): Record<string, unknown> {
     customerType: 'CORPORATE',
     legalName: row.legalName,
     registrationNumber: row.registrationNumber,
+    nationality: row.nationality || undefined,
     registeredAddress: row.registeredAddress,
     // `natureOfBusiness` is deliberately NOT set: see the exclusion list. The import does not write it
     // either, so inventing one here to satisfy a validator would put a fabricated fact in the record.
@@ -133,7 +136,11 @@ export function legacyRowAsDto(row: LegacyImportRow): Record<string, unknown> {
 export function validateLegacyRow(row: LegacyImportRow): string[] {
   const dto = plainToInstance(CreateCustomerDto, legacyRowAsDto(row));
   const excluded = new Set<string>(LEGACY_IMPORT_UNVALIDATABLE_FIELDS);
-  return validateSync(dto, PIPE_OPTIONS)
-    .filter((error) => !excluded.has(error.property))
-    .flatMap((error) => Object.values(error.constraints ?? {}));
+  return (
+    validateSync(dto, PIPE_OPTIONS)
+      .filter((error) => !excluded.has(error.property))
+      // Decision 208-أ: a missing nationality is an INCOMPLETE row, which lands; a wrong one is an error.
+      .filter((error) => error.property !== 'nationality' || !!row.nationality)
+      .flatMap((error) => Object.values(error.constraints ?? {}))
+  );
 }

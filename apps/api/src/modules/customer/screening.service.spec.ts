@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { ScreeningService } from './screening.service';
+import type { EncryptionService } from '../security/encryption.service';
+import type { WatchlistPassportService } from './watchlist-passport.service';
 import type { KycRecordRepository } from '../../repositories/kyc-record.repository';
 import type { CustomerRepository } from '../../repositories/customer.repository';
 import type { WatchlistEntryRepository } from '../../repositories/watchlist-entry.repository';
@@ -51,10 +53,14 @@ function makeDeps() {
 
   const findCustomerById = vi.fn();
   const findUbosByCustomerId = vi.fn().mockResolvedValue([]);
+  const findInsuredPersons = vi.fn().mockResolvedValue([]);
+  const findByDocumentKey = vi.fn().mockResolvedValue([]);
+  const decrypt = vi.fn().mockResolvedValue('N1234567');
   const findActive = vi.fn().mockResolvedValue([]);
   const customers = {
     findById: findCustomerById,
     findUbosByCustomerId,
+    findInsuredPersons,
     findActive,
   } as unknown as CustomerRepository;
 
@@ -118,6 +124,8 @@ function makeDeps() {
       sla,
       providerScreening,
       audit,
+      { findByDocumentKey } as unknown as WatchlistPassportService,
+      { decrypt } as unknown as EncryptionService,
     ),
     mocks: {
       findById,
@@ -134,6 +142,9 @@ function makeDeps() {
       findLatestByCustomerId,
       findCustomerById,
       findUbosByCustomerId,
+      findInsuredPersons,
+      findByDocumentKey,
+      decrypt,
       findActive,
       findByNormalizedName,
       record,

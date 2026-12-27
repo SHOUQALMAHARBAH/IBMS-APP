@@ -157,6 +157,8 @@ describe('Up-Selling (e2e) — backlog Part C #9', () => {
         contactPhone: '+962-7-9000-5678',
         contactEmail: 'us-subject@example.test',
         languagePreference: 'EN',
+        dateOfBirth: '1990-01-01',
+        nationality: 'JO',
       })
       .expect(201);
     return (res.body as IdBody).id;

@@ -361,6 +361,7 @@ beforeAll(async () => {
       contactPhone: '+962-7-9000-0001',
       contactEmail: uniqueEmail('office-a-customer'),
       languagePreference: 'AR',
+      nationality: 'JO',
     })
     .expect(201);
   customerAId = (createdA.body as { id: string }).id;

@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
+import { completeCustomerFile } from './utils/complete-customer-file';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
 
@@ -404,6 +405,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-9999999',
           contactEmail: `search-${Date.now()}@example.test`,
           languagePreference: 'AR',
+          nationality: 'JO',
         })
         .expect(201);
 
@@ -564,6 +566,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-1112222',
           contactEmail: `xs-${Date.now()}@example.test`,
           languagePreference: 'AR',
+          nationality: 'JO',
         })
         .expect(201);
 
@@ -623,6 +626,8 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000000',
           contactEmail: 'x@example.test',
           languagePreference: 'AR',
+          dateOfBirth: '1990-01-01',
+          nationality: 'JO',
         })
         .expect(403);
     });
@@ -643,6 +648,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000000',
           contactEmail: 'corp@example.test',
           languagePreference: 'EN',
+          nationality: 'JO',
         })
         .expect(400);
     });
@@ -667,6 +673,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000000',
           contactEmail: 'mixed@example.test',
           languagePreference: 'EN',
+          nationality: 'JO',
         })
         .expect(400);
     });
@@ -773,6 +780,8 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000000',
           contactEmail: 'individual-legalname@example.test',
           languagePreference: 'AR',
+          dateOfBirth: '1990-01-01',
+          nationality: 'JO',
         })
         .expect(400);
     });
@@ -798,6 +807,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000000',
           contactEmail: 'corp-name-parts@example.test',
           languagePreference: 'EN',
+          nationality: 'JO',
         })
         .expect(400);
     });
@@ -830,6 +840,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000001',
           contactEmail: `search-en-${unique}@example.test`,
           languagePreference: 'EN',
+          nationality: 'JO',
         })
         .expect(201);
       const customerId = (created.body as CustomerBody).id;
@@ -864,6 +875,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000002',
           contactEmail: `search-ar-${unique}@example.test`,
           languagePreference: 'AR',
+          nationality: 'JO',
         })
         .expect(201);
       const customerId = (created.body as CustomerBody).id;
@@ -905,6 +917,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000003',
           contactEmail: `search-translit-latin-${unique}@example.test`,
           languagePreference: 'AR',
+          nationality: 'JO',
         })
         .expect(201);
       const customerId = (created.body as CustomerBody).id;
@@ -939,6 +952,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-0000004',
           contactEmail: `search-translit-arabic-${unique}@example.test`,
           languagePreference: 'EN',
+          nationality: 'JO',
         })
         .expect(201);
       const customerId = (created.body as CustomerBody).id;
@@ -1129,6 +1143,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-1111111',
           contactEmail: 'ubo-corp@example.test',
           languagePreference: 'AR',
+          nationality: 'JO',
         })
         .expect(201);
       const customerId = (corp.body as CustomerBody).id;
@@ -1177,6 +1192,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           contactPhone: '+962-7-2222222',
           contactEmail: 'ubo-name-parts@example.test',
           languagePreference: 'AR',
+          nationality: 'JO',
         })
         .expect(201);
       const customerId = (corp.body as CustomerBody).id;
@@ -1263,6 +1279,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
         .set(bearer(sales.accessToken))
         .expect(403);
 
+      await completeCustomerFile(customer.id);
       const approved = await request(app.getHttpServer())
         .post(`/kyc-records/${kycId}/approve`)
         .set(bearer(compliance.accessToken))

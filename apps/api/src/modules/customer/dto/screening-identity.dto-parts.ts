@@ -1,5 +1,6 @@
 import { Matches } from 'class-validator';
 import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
+import { HOME_NATIONALITY } from '../customer-completeness.config';
 
 /**
  * Part B §11 — the two identity discriminators, validated identically wherever
@@ -65,4 +66,32 @@ export function IsDateOfBirth() {
       message: `${DATE_OF_BIRTH_FIELD} must be a day that exists`,
     })(object, propertyName);
   };
+}
+
+/** A COUNTRY code, the same vocabulary as a nationality and the same CHECK in the database. */
+export function IsCountryCode() {
+  return Matches(NATIONALITY_PATTERN, {
+    message:
+      'country must be an ISO 3166-1 alpha-2 country code in upper case (e.g. JO)',
+  });
+}
+
+/** The shortest and longest passport number accepted, one home for every form that takes one. */
+export const PASSPORT_LENGTH = [5, 40] as const;
+
+/** How many senior managers one company record carries. */
+export const MAX_SENIOR_MANAGERS = 30;
+
+/**
+ * Is this a KNOWN nationality other than Jordan's?
+ *
+ * ⛔ An absent nationality is NOT foreign: until it is known the national number is what is asked
+ * for, so leaving the nationality out cannot be the way around giving either document.
+ */
+export function isForeignNationality(nationality: unknown): boolean {
+  return (
+    typeof nationality === 'string' &&
+    isNationalityCode(nationality) &&
+    nationality !== HOME_NATIONALITY
+  );
 }
