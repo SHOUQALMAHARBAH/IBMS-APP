@@ -4,6 +4,10 @@ import {
   isDomainRefusalCode,
 } from './domain-refusal';
 import type { TranslationKey } from './translations';
+import {
+  decodeMissingFields,
+  missingFieldsInWords,
+} from '../customer/file-fields';
 
 /*
  * ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -409,7 +413,15 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
    * a complete sentence missing its only specific fact.
    */
   if (isDomainRefusalCode(err.code)) {
-    return t(DOMAIN_REFUSAL_SENTENCE[err.code], domainRefusalParams(err));
+    const params = domainRefusalParams(err);
+    // The one refusal whose slot is a LIST of field names; the words for them are the web's.
+    if (err.code === 'KYC_FILE_INCOMPLETE') {
+      params.missing = missingFieldsInWords(
+        decodeMissingFields(String(params.missing ?? '')),
+        t,
+      );
+    }
+    return t(DOMAIN_REFUSAL_SENTENCE[err.code], params);
   }
 
   switch (err.code) {
@@ -528,6 +540,12 @@ export function focusFirstInvalidField(scope?: ParentNode | null): boolean {
   const first = root.querySelector<HTMLElement>('[aria-invalid="true"]');
   if (!first) return false;
   first.focus({ preventScroll: true });
+  // A marked option group is a `<div>` and takes no focus itself; its first control does.
+  if (document.activeElement !== first) {
+    first
+      .querySelector<HTMLElement>('input, button, [tabindex="0"]')
+      ?.focus({ preventScroll: true });
+  }
   if (typeof first.scrollIntoView === 'function') {
     first.scrollIntoView({ block: 'center' });
   }

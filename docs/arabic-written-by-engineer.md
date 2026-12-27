@@ -4585,3 +4585,83 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `CUSTOMER_FILE_NOTHING_TO_SAVE` (`drCustomerFileNothingToSave`) | لم تغيّر شيئاً يُحفَظ. عدّل خانة واحدة على الأقل. |
 | `CUSTOMER_FILE_CHANGED_MEANWHILE` (`drCustomerFileChanged`) | عدّل شخص آخر هذا الملف بعد أن فتحته. حدّث الصفحة لترى آخر نسخة، ثم أعد تعديلك. |
 | `KYC_FILE_INCOMPLETE` (`drKycFileIncomplete`) | لا يُعتمَد الملف قبل اكتماله. الناقص: {missing}. |
+| `m3PassportNumber` | رقم جواز السفر |
+| `m3PlaceOfBirth` | مكان الولادة |
+| `m3CurrentAddress` | عنوان السكن الحالي |
+| `m3PermanentAddress` | العنوان الدائم |
+| `m3RelationshipPurpose` | الغرض من العلاقة |
+| `m3RelationshipPurposeHint` | لماذا يتعامل العميل مع المكتب، مثل: تأمين مركبة سنوي. |
+| `m3Country` | البلد |
+| `m3LegalForm` | الشكل القانوني |
+| `m3CapitalAmount` | رأس المال (دينار أردني) |
+| `m3RegistrationDate` | تاريخ تسجيل الشركة |
+| `m3EstablishmentNumber` | الرقم الوطني للمنشأة |
+| `m3SeniorManagement` | أسماء الإدارة العليا |
+| `m3SeniorManagementHint` | كل اسم في سطر. |
+| `m3OwnerAddress` | عنوان المالك |
+| `m3PassportHint` | لغير الأردني يُطلَب رقم الجواز بدل الرقم الوطني. يمكنك الحفظ بدونه وإضافته لاحقاً. |
+| `m3BeforeKycHeading` | بيانات تُطلَب قبل اعتماد «اعرف عميلك» |
+| `m3BeforeKycBlurb` | يمكنك الحفظ الآن وإكمالها لاحقاً من ملف العميل. |
+| `m3ChangeChoice` | تغيير |
+| `m3NoChoice` | لم يُختَر بعد |
+| `m3ListsFailed` | تعذّر تحميل قائمة الدول. حدّث الصفحة وحاول مرة أخرى. |
+| `m3MissingHeading` | ملفه ناقص |
+| `m3MissingBody` | لا يُعتمَد «اعرف عميلك» قبل إكمال: {fields}. |
+| `m3MissingOfOwner` | {field} للمالك {owner} |
+| `m3FileComplete` | ملف العميل كامل. |
+| `m3EditFile` | أكمل بيانات الملف |
+| `m3EditFileHeading` | بيانات ملف العميل |
+| `m3SaveFile` | احفظ بيانات الملف |
+| `m3FileSaved` | حُفظت بيانات الملف. |
+| `m3FileSaveError` | تعذّر حفظ بيانات الملف. حاول مرة أخرى. |
+| `m3EditOwner` | أكمل بيانات المالك |
+| `m3EditOwnerHeading` | بيانات المالك {name} |
+| `m3SaveOwner` | احفظ بيانات المالك |
+| `m3OwnerSaved` | حُفظت بيانات المالك. |
+| `m3OwnerSaveError` | تعذّر حفظ بيانات المالك. حاول مرة أخرى. |
+| `m3InsuredTab` | الأشخاص المؤمَّن عليهم |
+| `m3InsuredIntro` | يُفحص كل شخص هنا مقابل قوائم العقوبات كما يُفحص العميل نفسه. |
+| `m3InsuredNone` | لم يُسجَّل أي شخص مؤمَّن عليه بعد. |
+| `m3InsuredNew` | + شخص مؤمَّن عليه جديد |
+| `m3InsuredNewHeading` | شخص مؤمَّن عليه جديد |
+| `m3InsuredSave` | احفظ الشخص المؤمَّن عليه |
+| `m3InsuredSaved` | حُفظ {name} وأُعيد فحص الملف. |
+| `m3InsuredSavedNoScreen` | حُفظ {name}، ولم يُفحَص بعد. شغّل الفحص من قائمة «اعرف عميلك» قبل الاعتماد. |
+| `m3InsuredSaveError` | تعذّر حفظ الشخص المؤمَّن عليه. حاول مرة أخرى. |
+| `m3InsuredLoadError` | تعذّر تحميل الأشخاص المؤمَّن عليهم. حاول مرة أخرى. |
+| `m3FullName` | الاسم الكامل |
+| `m3InsuredRole` | صفته |
+| `m3InsuredRoleEmployee` | موظف في تأمين طبي جماعي |
+| `m3InsuredRoleDriver` | سائق في أسطول مركبات |
+| `m3InsuredRoleBeneficiary` | مستفيد في تأمين حياة |
+| `m3InsuredRoleOther` | غير ذلك |
+| `m3FilterKyc` | حالة «اعرف عميلك» |
+| `m3FilterKycNone` | لا يوجد ملف «اعرف عميلك» |
+| `m3FilterIncomplete` | اكتمال الملف |
+| `m3FilterIncompleteYes` | ملفه ناقص |
+| `m3FilterIncompleteNo` | ملفه كامل |
+| `m3FilterAll` | الكل |
+| `m3FilterClear` | امسح التصفية |
+| `m3NoneMatchFilters` | لا يوجد عميل يطابق هذه التصفية. غيّر التصفية أو امسحها. |
+| `m3HoldNeverScreened` | لم يُفحَص هذا الملف بعد، فلا نتيجة يمكن قبولها. |
+| `m3HoldUnresolved` | لم يكتمل الفحص ولم يُعطِ نتيجة يُعتمَد عليها. هذا لا يعني أن العميل سليم. |
+| `m3HoldPotential` | ظهر تطابق محتمل واحد على الأقل يحتاج مراجعة. |
+| `m3HoldSanctions` | أكّد مراجع تطابقاً مع قائمة عقوبات على هذا الملف. |
+| `m3HoldPep` | أكّد مراجع أن على هذا الملف شخصاً سياسياً معرَّضاً للمخاطر. |
+| `m3HoldWatchlist` | أكّد مراجع تطابقاً مع قائمة مراقبة على هذا الملف. |
+| `m3HoldPending` | ما زال على هذا الملف تطابق ينتظر المراجعة. أنهِ مراجعته قبل القرار. |
+| `m3HoldIdentityChanged` | تغيّرت بيانات أحد الأشخاص على هذا الملف بعد فحصه. أعد الفحص قبل القرار. |
+| `m3HoldListUpdated` | أُضيفت أسماء إلى قائمة عقوبات بعد فحص هذا الملف. أعد الفحص قبل القرار. |
+| `m3HoldStale` | مضى على آخر فحص وقت أطول من المسموح به. أعد الفحص قبل القرار. |
+| `m3HoldConfig` | أحد إعدادات الفحص غير صالح، فاستُعمل الإعداد الافتراضي. أبلغ مشغّل المنصّة. |
+| `m3MatchExact` | تطابق كامل بالاسم |
+| `m3MatchFuzzy` | تشابه بالاسم |
+| `m3MatchPassport` | تطابق برقم جواز السفر |
+| `m3ListSeparator` | ،  |
+| `m3EditFileComplete` | عدّل بيانات الملف |
+| `m3IdentityNumber` | رقم الهوية |
+| `m3CorrectIdentifiersOpen` | تصحيح بيانات الهوية |
+| `m3CorrectIdentifiersIntro` | تاريخ الميلاد والجنسية ورقم الجواز: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات. |
+| `m3CorrectIdentifiersIntroCompany` | جنسية الشركة: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات. |
+| `m3Choose` | اختر |
+| `m3AddressWord` | العنوان |

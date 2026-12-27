@@ -714,6 +714,8 @@ _free(
     "customerWizardFatherNameOptionalLabel", "customerWizardGrandfatherNameOptionalLabel",
     "customerWizardLegalNameLabel", "policyDeliveryRecipientLabel", "correct-email",
     "correct-phone", "correct-address", "customerFieldRegisteredAddress",
+    # Module 3 — an owner's address, and the names of a company's senior management.
+    "address", "m3OwnerAddress", "m3SeniorManagement",
 )
 
 # ── CREDENTIALS ───────────────────────────────────────────────────────────────────────────
@@ -760,6 +762,8 @@ _free(
     "policyIssuedPremiumLabel", "policyPolicyNumberLabel", "prosnExpectedPremium",
     "quoteCommissionRateLabel", "quotePremiumLabel", "rec-threshold", "retrieve-records",
     "rpAnnualGrossProfit", "rpDeclaredValue", "dashPeriodLabelPlaceholder", "quoteBiPeriodLabel",
+    # Module 3 — identity numbers copied from the document in front of the employee.
+    "correct-passport-number", "customerFieldRegistrationNumber", "nationalId", "passportNumber",
 )
 
 # ── PLACES AND DESCRIPTIONS THE OFFICE WRITES ─────────────────────────────────────────────

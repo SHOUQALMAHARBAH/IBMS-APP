@@ -16,7 +16,8 @@ strip with server counts, one paged table, an office-set «راكد» mark, a st
 panel and the intake form inside it, replacing the five-column board (decisions 166 · 167/15 ·
 184)), Prospect Management (#2
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
-Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, UBO capture, KYC
+Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, with a passport for a
+non-Jordanian and a file that names what it lacks before KYC approval, UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
 NOT implemented — see `docs/scope-and-gaps.md` § Known gaps) and maker/checker approval, a
 step-by-step wizard + Compliance queue), Needs Assessment (#5 — a structured risk

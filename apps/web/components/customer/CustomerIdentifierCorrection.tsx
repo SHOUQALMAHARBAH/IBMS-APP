@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useState } from 'react';
 import {
   correctCustomerIdentifiers,
   hasAnIdentifierToCorrect,
@@ -14,14 +14,10 @@ import { errorStyle } from '../auth/auth-form.styles';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
-import { PickList } from '../ui/PickList';
-import {
-  listCountries,
-  type BankRow,
-} from '../../lib/provider/office-registration-api';
+import { CountryField, useCustomerFormLists } from './CustomerFileInputs';
 
 /*
- * CORRECTING A CUSTOMER'S DATE OF BIRTH OR NATIONALITY — the owner's narrow strike of her own
+ * CORRECTING A CUSTOMER'S DATE OF BIRTH, NATIONALITY OR (module 3) PASSPORT NUMBER — the owner's narrow strike of her own
  * 2026-09-28 deferral, 2026-10-28.
  *
  * Her instruction for this half: *"extend the existing `CustomerIdentifierCorrection` path to
@@ -34,8 +30,8 @@ import {
  * Four things differ, and each one would have become a branch inside that form:
  *
  *   * the REASON is mandatory here and optional there — the server refuses below ten characters;
- *   * these fields are INDIVIDUAL-only, so the control does not belong on a corporate customer's
- *     screen at all, while phone and email do;
+ *   * a company has only a nationality here (module 3), while a person also has a birth date and a
+ *     passport number;
  *   * saving RE-SCREENS, which the intro has to say before somebody presses the button;
  *   * `dateOfBirth` is a date input and `nationality` a two-letter code, neither of which is a free
  *     text box.
@@ -71,37 +67,20 @@ export function CustomerIdentifierCorrection({
   onCorrected,
 }: {
   customerId: string;
-  /**
-   * REQUIRED rather than optional, deliberately. A company has no date of birth or nationality of
-   * its own — those belong to the natural persons behind it, which is what the UBO records carry —
-   * and the server refuses a corporate customer with a 422. An optional prop would let a caller omit
-   * it and render a control that cannot work, which is the shape a required argument makes
-   * unrepresentable.
-   */
+  /** Decides which fields exist: a company has a nationality and no birth date or passport. */
   customerType: string;
   /** The detail page re-reads the customer: both values are displayed in the clear, so a correction
    *  changes what is on screen. */
   onCorrected: () => void | Promise<void>;
 }) {
   const { user } = useAuth();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
 
-  /** MESSAGE 74 ROW 7f — ISO 3166-1's 249. `null` is «not asked yet». */
-  const [countries, setCountries] = useState<BankRow[] | null>(null);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        setCountries(await listCountries());
-      } catch {
-        // The two-letter box is still there; the api is what refuses an unknown code.
-        setCountries([]);
-      }
-    })();
-  }, []);
   const canUpdate = hasPermission(user, 'customer.update');
 
   const [open, setOpen] = useState(false);
+  const lists = useCustomerFormLists(open);
+  const isPerson = customerType === 'INDIVIDUAL';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<CorrectionInput>({ reason: '' });
@@ -134,11 +113,6 @@ export function CustomerIdentifierCorrection({
     }
   }, [customerId, form, onCorrected, t]);
 
-  // Rendered for nobody on a corporate customer — not a disabled control and not a refusal
-  // sentence. A reader on a company's screen did not come looking for a date of birth, and a
-  // disabled button is a promise with a date on it.
-  if (customerType !== 'INDIVIDUAL') return null;
-
   if (!canUpdate) {
     return (
       <p style={muted} data-testid="customer-correct-identifiers-denied">
@@ -161,18 +135,24 @@ export function CustomerIdentifierCorrection({
           setError(null);
         }}
       >
-        {t('customerCorrectIdentifiersOpen')}
+        {t('m3CorrectIdentifiersOpen')}
       </Button>
     );
   }
 
   return (
     <Card
-      title={t('customerCorrectIdentifiersHeading')}
+      title={t('m3CorrectIdentifiersOpen')}
       style={{ display: 'grid', gap: 'var(--space-2)', maxWidth: '32rem' }}
       data-testid="customer-correct-identifiers-form"
     >
-      <p style={muted}>{t('customerCorrectIdentifiersIntro')}</p>
+      <p style={muted}>
+        {t(
+          isPerson
+            ? 'm3CorrectIdentifiersIntro'
+            : 'm3CorrectIdentifiersIntroCompany',
+        )}
+      </p>
 
       {error && (
         <p
@@ -184,59 +164,34 @@ export function CustomerIdentifierCorrection({
         </p>
       )}
 
-      <label style={field}>
-        <span style={label}>{t('customerFieldDateOfBirth')}</span>
-        <DateInput
-          data-testid="correct-date-of-birth"
-          value={form.dateOfBirth ?? ''}
-          onChange={(e) => set('dateOfBirth', e.target.value)}
-        />
-      </label>
-      {/*
-        🔴 MESSAGE 74 ROW 7f — PICKED, NOT TYPED. `Customer.nationality`'s CHECK is
-        `^[A-Z]{2}$`, so this was a two-letter box a reader had to know the answer to; the
-        register held ONE row until row 7f and holds ISO 3166-1's 249 now.
-
-        `impFieldNationality` rather than a new key — it already ships this label in both
-        languages for the import field list, and a second key for one word is a second place for
-        it to drift.
-
-        ⚠️ AND THE WHOLE FIELD STOPS BEING A `<label>` WRAPPER on the picker branch: a
-        `<label>` around a `PickList` would own its search box, which carries a label already.
-      */}
-      {countries !== null && countries.length > 0 ? (
-        <div style={field}>
-          <span style={label}>{t('impFieldNationality')}</span>
-          <PickList
-            label={t('impFieldNationality')}
-            searchLabel={t('commonSearch')}
-            noMatchesLabel={t('commonNoMatches')}
-            options={countries.map((c) => ({
-              value: c.code,
-              label:
-                (language === 'AR' ? c.nameAr : c.nameEn) + ' (' + c.code + ')',
-            }))}
-            selected={form.nationality ? [form.nationality] : []}
-            onChange={(next) => set('nationality', next[0] ?? '')}
-            visibleRows={5}
-            testId="correct-nationality"
-          />
-        </div>
-      ) : (
+      {isPerson ? (
         <label style={field}>
-          <span style={label}>{t('impFieldNationality')}</span>
-          <input
-            type="text"
-            inputMode="text"
-            maxLength={2}
-            data-testid="correct-nationality-text"
-            value={form.nationality ?? ''}
-            // Upper-cased as it is typed: the server takes ISO 3166-1 alpha-2 in upper case and
-            // nothing else, and refusing `jo` after the fact would be a round trip for a shift key.
-            onChange={(e) => set('nationality', e.target.value.toUpperCase())}
+          <span style={label}>{t('customerFieldDateOfBirth')}</span>
+          <DateInput
+            data-testid="correct-date-of-birth"
+            value={form.dateOfBirth ?? ''}
+            onChange={(e) => set('dateOfBirth', e.target.value)}
           />
         </label>
-      )}
+      ) : null}
+      <CountryField
+        label={t('impFieldNationality')}
+        lists={lists}
+        value={form.nationality ?? ''}
+        onChange={(code) => set('nationality', code)}
+        testId="correct-nationality"
+      />
+      {isPerson ? (
+        <label style={field}>
+          <span style={label}>{t('m3PassportNumber')}</span>
+          <input
+            type="text"
+            data-testid="correct-passport-number"
+            value={form.passportNumber ?? ''}
+            onChange={(e) => set('passportNumber', e.target.value)}
+          />
+        </label>
+      ) : null}
 
       <label style={field}>
         <span style={label}>{t('customerCorrectReason')}</span>

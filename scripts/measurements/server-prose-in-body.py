@@ -98,7 +98,7 @@ ROOTS = ("app", "components", "lib")
 # what it would take to close it — and it is NOT exempted, because the reason it is still open is a
 # ruling nobody has been asked for rather than a decision that it is fine.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-PROSE_BUDGET = 1
+PROSE_BUDGET = 0
 
 VOCABULARY = "vocabulary"
 PROSE = "prose"
@@ -249,6 +249,13 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "sentences name ENVIRONMENT VARIABLES. Measured 2026-11-30.",
         ),
     },
+    os.path.join("app", "(app)", "customers", "[id]", "page.tsx"): {
+        "customer.seniorManagementNames": (
+            VOCABULARY,
+            "Module 3 — the names of the people who run a company, as the office typed them. "
+            "Names have no translation.",
+        ),
+    },
     os.path.join("app", "(app)", "insurance-programs", "new", "page.tsx"): {
         "assessment.recommendedCoverageLines": (
             VOCABULARY,
@@ -267,20 +274,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "rather than excluded by a cleverer matcher: an exclusion rule for 'local arrays' "
             "would need to know where every array came from, and a one-line declaration is "
             "cheaper and does not go quietly wrong.",
-        ),
-    },
-    os.path.join("components", "customer", "KycQueue.tsx"): {
-        "hold.configurationProblems": (
-            PROSE,
-            "🔴 THE ONE THAT COUNTS, AND IT IS THE SECOND INSTANCE OF THE DEFECT THAT PROMPTED "
-            "THIS GATE. Identical strings to `screening-health`'s — they name environment "
-            "variables («SCREENING_HOLD_…=\"foo\" is not one of NO_HOLD, REVIEW_REQUIRED, "
-            "BLOCKED») — but THIS screen is the KYC QUEUE, which a broker works all day. ⛔ NOT "
-            "translated, and that is the finding rather than the fix: her sentences are a "
-            "broker's and these are a deployer's, so what a KYC officer should be told when the "
-            "hold policy is misconfigured is a RULING. ⟶ Reported with its budget at 1 so it "
-            "cannot be forgotten, and so a second broker-facing prose site cannot join it "
-            "quietly. Measured 2026-11-30.",
         ),
     },
     os.path.join("components", "policy", "PolicySection.tsx"): {

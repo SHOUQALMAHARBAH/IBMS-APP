@@ -192,6 +192,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.national-id.reveal',
       'customer.owner.transfer',
       'customer.read',
+      'customer.update',
       'dsr.log',
       'kyc.approve',
       'kyc.capture',

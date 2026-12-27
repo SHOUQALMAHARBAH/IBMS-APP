@@ -1528,8 +1528,9 @@ async function mockNationalityScreens(page: Page, countries: unknown = COUNTRY_S
   await page.route('http://localhost:4000/customers/onboarding-draft', (route) =>
     route.fulfill({ status: 200, json: INDIVIDUAL_DRAFT }),
   );
-  await page.route('http://localhost:4000/reference-data/countries', (route) =>
-    route.fulfill({ status: 200, json: countries }),
+  // Module 3 — the wizard reads both of its lists from one route a salesperson may call.
+  await page.route('http://localhost:4000/customers/form-lists', (route) =>
+    route.fulfill({ status: 200, json: { countries, legalForms: [] } }),
   );
 }
 
@@ -1544,17 +1545,14 @@ test('row 7f — the nationality is picked, by name, and the code is the value',
   await expect(picker).toBeVisible();
 
   /*
-   * 🔴 THE OPTION CARRIES THE NAME **AND** THE CODE. The code is what the column stores, so a
-   * picker showing the name alone could not be checked against what is saved; one showing the
-   * code alone is the box it replaces. Both, and the ARABIC name is what an Arabic reader sees.
+   * MODULE 3 — THE OPTION IS THE NAME ALONE. It carried the two-letter code beside it until then,
+   * and the module's gate is «no raw code or English word shows». The code is still what is stored:
+   * `customers.spec.ts` asserts it in the request body.
    */
   const options = await anchoredTexts(picker.locator('[data-pick-option]'));
-  expect(options.some((o: string) => o.includes('الأردن') && o.includes('JO'))).toBe(
-    true,
-  );
-  expect(
-    options.some((o: string) => o.includes('الفلبين') && o.includes('PH')),
-  ).toBe(true);
+  expect(options.some((o: string) => o.includes('الأردن'))).toBe(true);
+  expect(options.some((o: string) => o.includes('الفلبين'))).toBe(true);
+  expect(options.some((o: string) => /[A-Z]{2}/.test(o))).toBe(false);
 
   /*
    * ⚠️ THE PICTURE IS TAKEN BEFORE THE SEARCH, which is a point about evidence rather than about
@@ -1587,26 +1585,26 @@ test('row 7f — searching by the Arabic name finds a country whose code shares 
   const picker = page.getByTestId('cust-nationality-picker');
   await picker.locator('[data-pick-search]').fill('ناميبيا');
   await expect(picker.locator('[data-pick-option]')).toHaveCount(1);
-  await expect(picker.locator('[data-pick-option]')).toContainText('NA');
+  await expect(picker.locator('[data-pick-option]')).toContainText('ناميبيا');
 });
 
-test('row 7f — an empty country register leaves the two-letter box exactly as it was', async ({
+test('row 7f — a country list that does not arrive says so, and offers no code box', async ({
   page,
 }) => {
   /*
-   * ⛔ THE `bankName` FALLBACK, and here it keeps the `pattern` and the `maxLength` as well: on
-   * this branch the control IS the old box. A fallback that quietly became a plain text input
-   * would let an unknown code through on every unseeded database.
+   * MODULE 3 replaces the two-letter fallback box: the seed fills the countries table, so a missing
+   * list is a failed read and the reader is told that, instead of being asked for a code.
    */
-  await mockNationalityScreens(page, []);
+  await mockNationalityScreens(page);
+  await page.route('http://localhost:4000/customers/form-lists', (route) =>
+    route.fulfill({ status: 500, json: { message: 'down' } }),
+  );
   await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
   await page.goto('/customers/new');
 
-  const fallback = page.locator('#cust-nationality-text');
-  await expect(fallback).toBeVisible();
-  await expect(page.getByTestId('cust-nationality-picker')).toHaveCount(0);
-  await expect(fallback).toHaveAttribute('maxlength', '2');
-  await expect(fallback).toHaveAttribute('pattern', '[A-Za-z]{2}');
+  const field = page.locator('[data-country-field="cust-nationality-picker"]');
+  await expect(field.getByRole('alert')).toContainText('تعذّر');
+  await expect(field.locator('input')).toHaveCount(0);
 });
 
 /*

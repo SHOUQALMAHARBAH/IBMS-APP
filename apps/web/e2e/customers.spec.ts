@@ -603,9 +603,16 @@ const NATIONALITY_REGISTER = [
   { id: "c-sy", code: "SY", nameEn: "Syria", nameAr: "سوريا" },
 ];
 
+const LEGAL_FORMS = [
+  { code: "LIMITED_LIABILITY", nameAr: "شركة ذات مسؤولية محدودة", nameEn: "Limited liability company" },
+];
+
 async function mockCountries(page: Page) {
-  await page.route("http://localhost:4000/reference-data/countries", (route) =>
-    route.fulfill({ status: 200, json: NATIONALITY_REGISTER }),
+  await page.route("http://localhost:4000/customers/form-lists", (route) =>
+    route.fulfill({
+      status: 200,
+      json: { countries: NATIONALITY_REGISTER, legalForms: LEGAL_FORMS },
+    }),
   );
 }
 
@@ -1319,7 +1326,7 @@ test("Compliance holds the national-ID reveal and gets the real value", async ({
 
   await page.getByRole("button", { name: "Reveal", exact: true }).first().click();
   await page
-    .getByLabel(/Justification for revealing nationalId/)
+    .getByLabel(/Justification for revealing National ID/)
     .fill("KYC identity verification against the passport on file");
   await page.getByRole("button", { name: "Confirm reveal" }).click();
   await expect(page.getByText("9901012345")).toBeVisible();
@@ -1366,7 +1373,7 @@ test("the reveal justification opens inside the row whose button was pressed", a
 
   // INSIDE THE PHONE ROW — this is the fix. A page-wide lookup passed before it.
   await expect(
-    phoneRow.getByLabel(/Justification for revealing contactPhone/),
+    phoneRow.getByLabel(/Justification for revealing Contact phone/),
   ).toBeVisible();
   await expect(
     phoneRow.getByRole("button", { name: "Confirm reveal" }),
@@ -1485,16 +1492,10 @@ test("collects the date of birth and nationality, and sends both", async ({
 
   await fillIndividualProfile(page);
   await page.getByLabel("Date of birth").fill("1988-02-29");
-  // Typed LOWER CASE on purpose: the column's CHECK is `^[A-Z]{2}$`, so a
-  // lower-case code is a 400 from the api — the field has to upper-case it, or
-  // the form sends something it knows will be refused.
-  /*
-   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
-   * the option group and its search box both carry «Nationality» as an accessible name.
-   */
-  const nationality3 = page.getByTestId("cust-nationality-picker");
-  await nationality3.locator("[data-pick-search]").fill("Jordan");
-  await nationality3.locator("[data-pick-option]").first().click();
+  // The nationality was picked by `fillIndividualProfile`, and the list has folded to its name.
+  await expect(
+    page.locator('[data-country-chosen="JO"]').getByText("Jordan"),
+  ).toBeVisible();
   await walkToReview(page);
   await page.getByTestId("wizard-finish").click();
 
@@ -1575,12 +1576,11 @@ test("shows an individual no corporate fields, and a company no national ID", as
   await expect(page.getByText("Registration number")).toBeVisible();
   await expect(page.getByText("Registered address")).toBeVisible();
   await expect(page.getByText("Nature of business")).toBeVisible();
-  // A company has no national ID, no date of birth and no nationality of its
-  // own — those belong to the natural persons behind it, which is what the UBO
-  // register is for.
+  // A company has no national ID and no date of birth of its own. It DOES have a nationality since
+  // module 3 (owner decision 213/1), so that row is asserted present.
   await expectAbsentWithin(main, (s) => s.getByText("National ID"));
   await expectAbsentWithin(main, (s) => s.getByText("Date of birth"));
-  await expectAbsentWithin(main, (s) => s.getByText("Nationality"));
+  await expect(main.getByText("Nationality", { exact: true })).toBeVisible();
 });
 
 /*
@@ -1648,9 +1648,7 @@ test("records an identifier correction, with the reason floor enforced before th
   const correctNationality = page.getByTestId("correct-nationality");
   await correctNationality.locator("[data-pick-search]").fill("Syria");
   await correctNationality.locator("[data-pick-option]").first().click();
-  await expect(correctNationality.locator('[aria-checked="true"]')).toHaveCount(
-    1,
-  );
+  await expect(page.locator('[data-country-chosen="SY"]')).toBeVisible();
 
   await page.getByTestId("customer-correct-identifiers-submit").click();
   await expect(
@@ -1666,9 +1664,10 @@ test("records an identifier correction, with the reason floor enforced before th
   expect(sent.answersRequestType).toBeUndefined();
 });
 
-test("offers no identifier correction on a CORPORATE customer, while the contact one stays", async ({
+test("a company corrects its nationality, and is offered no birth date or passport", async ({
   page,
 }) => {
+  await mockCountries(page);
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.route("http://localhost:4000/customers/cust-1", (route) =>
     route.fulfill({
@@ -1693,14 +1692,14 @@ test("offers no identifier correction on a CORPORATE customer, while the contact
 
   await page.goto("/customers/cust-1");
 
-  // THE ANCHOR FIRST, from the same render. An absence assertion with no positive read beside it
-  // passes on a page that has not hydrated, which is the vacuous-absence shape this repository has
-  // paid for — and the contact control being PRESENT is also part of the claim: a company has no
-  // date of birth of its own, and that is the only control that goes away.
-  await expect(page.getByTestId("customer-correct-open")).toBeVisible();
-  await expect(
-    page.getByTestId("customer-correct-identifiers-open"),
-  ).toHaveCount(0);
+  // MODULE 3 — a company has a nationality (owner decision 213/1), so the control exists for it and
+  // carries that one field. A birth date and a passport belong to a person.
+  await page.getByTestId("customer-correct-identifiers-open").click();
+  const nationality = page.getByTestId("correct-nationality");
+  await expect(nationality).toBeVisible();
+  const form = page.locator("main");
+  await expectAbsentWithin(form, (s) => s.getByTestId("correct-date-of-birth"));
+  await expectAbsentWithin(form, (s) => s.getByTestId("correct-passport-number"));
 });
 
 test("🔴 §P2 — a customer's own opportunities are reachable by CLICKING, not by typing a URL", async ({
@@ -2065,8 +2064,9 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
   );
   await expect(page.locator("#cust-given-name")).toHaveAttribute("aria-invalid", "false");
 
-  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the national id.
-  await expect(page.locator("#cust-national-id")).toBeFocused();
+  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the nationality:
+  // module 3 puts it before the identity number because it decides which number is asked for.
+  await expect(nationalityControl.locator(":focus")).toHaveCount(1);
 
   await expectNone(page.getByText("ISO country code", { exact: false }), natError);
   await expectNone(page.getByText("nationality", { exact: false }), natError);

@@ -1,5 +1,6 @@
 "use client";
 
+import type { TranslationKey } from '../../../lib/i18n/translations';
 import {
   customerRfqsLineStyle,
   matchQuietLineStyle,
@@ -48,6 +49,12 @@ const STATUSES: ScreeningMatchStatus[] = ["pending", "confirmed", "cleared"];
 /** Mirrors the DTO's own floor, so the button disables instead of the server
  * rejecting a too-short reason after a round trip. */
 const MIN_REASON = 10;
+
+const MATCH_TYPE_LABEL: Readonly<Record<string, TranslationKey>> = {
+  exact: 'm3MatchExact',
+  fuzzy: 'm3MatchFuzzy',
+  passport: 'm3MatchPassport',
+};
 
 
 export default function ScreeningMatchesPage() {
@@ -353,15 +360,15 @@ export default function ScreeningMatchesPage() {
                         </div>
                       ) : null}
                     </Fragment>,
-                    /* ⛔ THE MATCH TYPE IS MACHINE TEXT, AND THAT IS A MEASUREMENT RATHER THAN A
-                       GAP. `ScreeningMatch.matchType` is a bare `string` with NO label map and no
-                       enum behind it — the matcher writes what it matched on — so there is nothing
-                       to look up and a word invented here would be the product naming somebody
-                       else's algorithm. ⟶ Decision 49's declared fallback: rendered AS STORED, in
-                       monospace, visibly machine text rather than dressed up as a name. */
-                    <span key="type" style={machineTextStyle}>
-                      {r.matchType}
-                    </span>,
+                    /* Module 3 — the matcher's three answers in words. A fourth one it may learn later
+                       is shown as stored rather than given a word nobody chose. */
+                    MATCH_TYPE_LABEL[r.matchType] ? (
+                      t(MATCH_TYPE_LABEL[r.matchType])
+                    ) : (
+                      <span key="type" style={machineTextStyle}>
+                        {r.matchType}
+                      </span>
+                    ),
                     formatDate(r.detectedAt, language),
                     /*
                      * 🔴 WALK FINDING Q4's FIRST CLAUSE, PATTERN ن٣ — «صفّ واحد فيه قائمة إسناد

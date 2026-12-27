@@ -14,6 +14,7 @@ import {
   triggerEdd,
   type KycQueueRecord,
   type KycRecord,
+  type ScreeningHoldCondition,
   type ScreeningHoldView,
 } from "../../lib/kyc/kyc-api";
 import { ActionStatus } from '../ui';
@@ -89,6 +90,20 @@ const STATUS_TONE: Record<
   PERIODIC_REVIEW_DUE: "warn",
 };
 
+
+/** Module 3 — each reason in words. The api's `detail` is English written for a log. */
+const HOLD_REASON_LABEL: Record<ScreeningHoldCondition, TranslationKey> = {
+  NEVER_SCREENED: "m3HoldNeverScreened",
+  UNRESOLVED_SCREENING: "m3HoldUnresolved",
+  POTENTIAL_MATCH: "m3HoldPotential",
+  CONFIRMED_SANCTIONS_MATCH: "m3HoldSanctions",
+  CONFIRMED_PEP_MATCH: "m3HoldPep",
+  CONFIRMED_WATCHLIST_MATCH: "m3HoldWatchlist",
+  PENDING_MATCH_REVIEW: "m3HoldPending",
+  IDENTITY_CHANGED_SINCE_SCREENING: "m3HoldIdentityChanged",
+  LIST_UPDATED_SINCE_SCREENING: "m3HoldListUpdated",
+  SCREENING_STALE: "m3HoldStale",
+};
 
 const TYPE_LABEL_KEY: Record<"INDIVIDUAL" | "CORPORATE", TranslationKey> = {
   INDIVIDUAL: "customerTypeIndividual",
@@ -357,7 +372,9 @@ export function KycQueue({
                           }}
                         >
                           {hold.reasons.map((reason) => (
-                            <li key={reason.condition}>{reason.detail}</li>
+                            <li key={reason.condition}>
+                              {t(HOLD_REASON_LABEL[reason.condition])}
+                            </li>
                           ))}
                         </ul>
                         {hold.level === "BLOCKED" ? (
@@ -390,8 +407,7 @@ export function KycQueue({
                         role="alert"
                         style={{ ...errorStyle, fontSize: "0.7rem", margin: 0 }}
                       >
-                        {t("kycHoldConfigProblems")}:{" "}
-                        {hold.configurationProblems.join(" ")}
+                        {t("m3HoldConfig")}
                       </p>
                     ) : null}
                     {hold?.level === "REVIEW_REQUIRED" ? (

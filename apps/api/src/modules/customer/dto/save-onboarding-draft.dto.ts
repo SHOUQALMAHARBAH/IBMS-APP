@@ -50,6 +50,8 @@ class OnboardingDraftUboDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) dateOfBirth?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) nationality?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) ownershipPercent?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) passportNumber?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) address?: string;
   @IsOptional() @IsBoolean() isPep?: boolean;
 }
 
@@ -74,6 +76,18 @@ class OnboardingDraftProfileDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) taxRegistrationNumber?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) registeredAddress?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) natureOfBusiness?: string;
+  // Module 3 (owner decision 213/1). The senior management names are ONE typed box, a name a line.
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) passportNumber?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) placeOfBirth?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) country?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) legalFormCode?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) capitalAmount?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) registrationDate?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) establishmentNationalNumber?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) currentAddress?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) permanentAddress?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) relationshipPurpose?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) seniorManagementNames?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) contactPhone?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) contactEmail?: string;
   /** Not `@IsEnum(LanguagePreference)`: a draft may carry a value the enum later drops, and the
