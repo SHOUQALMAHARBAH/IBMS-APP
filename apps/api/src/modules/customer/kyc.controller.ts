@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import type { CombinedDutyAct } from '@ibms/db';
+import type { Paginated } from '../../common/pagination';
 import { combinedDutyActView } from '../../common/duty-segregation.view';
 import { ApiTags } from '@nestjs/swagger';
 import { KycService } from './kyc.service';
@@ -40,6 +41,26 @@ async function onWire<T extends { combinedDutyAct: CombinedDutyAct | null }>(
 ) {
   const row = await pending;
   return { ...row, combinedDutyAct: combinedDutyActView(row.combinedDutyAct) };
+}
+
+/**
+ * The same projection for a PAGE of files.
+ *
+ * The list lost its projection when it became paged, and sent the act raw. `CombinedDutyOnRecord`
+ * reads `roles`, the raw row has none, and the whole queue page crashed as soon as one file approved
+ * by one person was listed. The fixture spec stayed green because its payload was typed by hand.
+ */
+async function onWirePage<
+  T extends { combinedDutyAct: CombinedDutyAct | null },
+>(pending: Promise<Paginated<T>>) {
+  const page = await pending;
+  return {
+    ...page,
+    items: page.items.map((row) => ({
+      ...row,
+      combinedDutyAct: combinedDutyActView(row.combinedDutyAct),
+    })),
+  };
 }
 
 @ApiTags('kyc-records')
@@ -164,7 +185,7 @@ export class KycController {
     @Query() query: ListKycRecordsQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.kyc.list(query, user);
+    return onWirePage(this.kyc.list(query, user));
   }
 
   @RequirePermissions('kyc.capture', 'kyc.approve')

@@ -486,7 +486,11 @@ export function RecommendationSection({
       ) : null}
 
       {rec === undefined ? (
-        <p>{t("commonLoading")}</p>
+        /* `aria-busy` says the pane is still loading to a screen reader and to `settleLive`: a bare
+           sentence did neither, so an act judged this pane before its record had arrived. */
+        <p aria-busy="true" data-testid="recommendation-loading">
+          {t("commonLoading")}
+        </p>
       ) : rec === null ? (
         canDraft ? (
           <div style={{ marginTop: "1rem", maxWidth: "40rem" }}>

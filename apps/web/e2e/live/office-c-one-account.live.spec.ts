@@ -299,18 +299,41 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      * render at all and the act is simply refused, so its presence is the declaration taking
      * effect on a screen.
      */
-    const reason = page
-      .locator('[data-testid^="combined-duty-reason-"]')
-      .first();
+    /* One row from here on: `.first()` of two different hooks can be two different files. */
+    const fileId = ((await approve.getAttribute('data-testid')) ?? '').replace(
+      'kyc-approve-',
+      '',
+    );
+    const reason = page.getByTestId(`combined-duty-reason-${fileId}`);
     await expect(
       reason,
       'the combined-duty reason box is not on this row, so either the office is not COMBINED or ' +
         'this file was created by somebody else — and in the second case the act would be an ' +
         'ordinary two-person approval, which proves nothing about decision 220.',
     ).toBeVisible({ timeout: 20_000 });
+
+    /*
+     * 🔴 A HOLD ASKS FOR ITS OWN SENTENCE, AND IT IS A DIFFERENT ONE. Where the sanctions lists
+     * have never been loaded (a machine that cannot reach OFAC or the UN) every file is held for
+     * review, and the officer says why he accepts it; the combined-duty reason says why one person
+     * did both halves. ⛔ The duty reason ALONE must not open the button — asserted, so the hold is
+     * proved and not merely satisfied. A BLOCKED file is never forced: the act fails and says so.
+     */
+    const held = page.getByTestId(`kyc-hold-${fileId}`);
+    const clear = page.getByTestId(`kyc-no-hold-${fileId}`);
+    await expect(held.or(clear)).toBeVisible({ timeout: 20_000 });
     await reason.fill(
       'مكتب تجربة بموظف واحد: سجّلتُ الملف واعتمدتُه، والسبب مسجَّل هنا.',
     );
+    if (await held.isVisible()) {
+      await expect(held).toHaveAttribute('data-hold-level', 'REVIEW_REQUIRED');
+      await expect(approve).toBeDisabled();
+      await page
+        .getByTestId(`kyc-hold-reason-${fileId}`)
+        .fill(
+          'قوائم العقوبات غير محمّلة على جهاز التجربة، وراجعتُ الملف يدوياً.',
+        );
+    }
 
     /*
      * ⚠️ AND NOW IT IS PRESSABLE — asserted rather than assumed, so a button still inert for a
@@ -320,16 +343,24 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     await expect(approve).toBeEnabled({ timeout: 20_000 });
     await approve.click();
 
-    await page.getByTestId('kyc-approve-confirm').click();
+    /* The hook is on the DIALOG, so the button inside it is what is pressed. */
+    await page
+      .getByTestId('kyc-approve-confirm')
+      .getByRole('button', { name: 'اعتماد' })
+      .click();
+    /* An approved file leaves «بدها شغل», which the queue opens on, so the filter is lifted to read
+       the record the way a person would. */
+    await expect(page.getByTestId(`kyc-approve-${fileId}`)).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    await page.locator('[data-kyc-needs-work-filter]').uncheck();
 
     /*
      * 🔴 AND IT LANDS ON THE RECORD, which is the half a reader checks. `CombinedDutyOnRecord`
      * prints the pair and the reason beside the file; an act permitted and NOT shown would be the
      * combined mode without its accountability.
      */
-    const onRecord = page
-      .locator('[data-testid^="combined-duty-kyc-"]')
-      .first();
+    const onRecord = page.getByTestId(`combined-duty-kyc-${fileId}`);
     await expect(onRecord).toBeVisible({ timeout: 30_000 });
     await expect(onRecord).toContainText('مكتب تجربة بموظف واحد');
     await expect(onRecord).toHaveAttribute('data-combined-duty-pair', /.+/);
@@ -396,17 +427,28 @@ test.describe('live — owner decision 220: one account walks every screen', () 
        * on purpose (the screen's own note: «a reader would have met four tabs opening onto
        * nothing»), so an opportunity with no recommendation pane is simply not the one.
        */
+      /*
+       * 🔴 THE ANCHOR IS THE FILE'S OWN HEADING, NEVER `main` — THIS IS WHY ROW 4 FAILED TWICE.
+       * `main` is on the page from first paint, so the count ran against a file that had not
+       * arrived; and after the click the pane still read «جارٍ التحميل…» when its button was
+       * counted (`networkidle` is already satisfied after a client-side tab change). The product
+       * was right both times: the waiting recommendation was in the database and on its screen.
+       */
+      const heading = page.locator('main').getByRole('heading', { level: 1 });
       const tab = page.locator('[data-tab="recommendation"]');
-      if ((await anchoredCount(tab, page.locator('main').first())) === 0) {
+      if ((await anchoredCount(tab, heading)) === 0) {
         continue;
       }
       await tab.click();
-      await settleLive(page);
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId('recommendation-loading')).toHaveCount(0, {
+        timeout: 30_000,
+      });
 
       const approve = page
         .locator('[data-testid^="recommendation-approve-"]')
         .first();
-      if ((await anchoredCount(approve, page.locator('main').first())) === 0) {
+      if ((await anchoredCount(approve, heading)) === 0) {
         continue;
       }
 

@@ -18,7 +18,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * Customer to render a queue row (legalName/customerType are not
  * sensitive; see ENCRYPTED_FIELDS in security/encrypted-fields.ts for what
  * IS) without the frontend making one extra GET /customers/:id per row. */
-export interface KycRecordWithCustomer extends KYCRecord {
+export interface KycRecordWithCustomer extends KycRecordWithAct {
   customer: { legalName: string; customerType: CustomerType };
 }
 
