@@ -5615,7 +5615,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m4WarnNoReason` | لم يُكتَب السبب بعد |
 | `m4WarnWrite` | اكتب السبب |
 | `m4WarnSaved` | حُفظ السبب. |
-| `m4ReasonLabel` | لماذا تتابع بلا تفويض سارٍ؟ |
+| `m4ReasonLabel` | سبب المتابعة بلا تفويض سارٍ |
 | `m4ReasonHint` | عشرة أحرف على الأقل. لا يوقف هذا العمل، ويبقى السبب في ملف العميل. |
 | `m4ReasonSave` | احفظ السبب |
 | `m4OpQuotes` | طلب عروض أسعار |

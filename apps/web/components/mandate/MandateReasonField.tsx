@@ -70,7 +70,14 @@ export function MandateReasonField({
   // `?? null`: a page fixture may answer this route with a body that has no `gap` at all.
   const gap =
     answer !== null && answer.asked === asked ? (answer.gap ?? null) : null;
-  if (gap === null) return null;
+  // Nothing to say, and a mark that says whether the question was answered yet.
+  if (gap === null)
+    return asked === null ? null : (
+      <span
+        hidden
+        data-mandate-standing={answer?.asked === asked ? 'covered' : 'asking'}
+      />
+    );
 
   return (
     <div style={cfTightStackStyle} data-mandate-gap={gap}>

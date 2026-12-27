@@ -200,6 +200,10 @@ OUTSIDE_THE_SHELL: dict[str, str] = {
         'decision (2026-11-07) and the server half refuses through `selfSignupOpen()` (decision '
         '140), so there is no screen here to put on a board'
     ),
+    '/customer-page': (
+        'module 4: the office\'s CUSTOMER opens it from the link in his mail. He has no session, no '
+        'menu and no list, and the page is one card in the office\'s name'
+    ),
 }
 
 

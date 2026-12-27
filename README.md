@@ -2283,7 +2283,7 @@ Field-level encryption, TLS enforcement, and key management live in
   the office's own row `SLA-MANDATE-LINK-EXPIRY` on the durations screen. The office reads it on
   «التفويض» in the customer's file, `/mandates`, and the text tabs of `/consent-text`; the demo seeder and the
   top-up both leave papers, waiting requests and one withdrawal (`seed-demo-mandates.ts`), and never an answer
-  given in the customer's place. `scripts/live-e2e.sh` exports `APP_BASE_URL` so the link opens on its own web server.
+  given in the customer's place. The walk is `docs/module-04-walk.md`. `scripts/live-e2e.sh` exports `APP_BASE_URL` so the link opens on its own web server.
 - **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
   `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
   codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never
