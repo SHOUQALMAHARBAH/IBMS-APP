@@ -1,8 +1,5 @@
 import { ApiError } from '../auth/api-client';
-import {
-  DOMAIN_REFUSAL_SENTENCE,
-  isDomainRefusalCode,
-} from './domain-refusal';
+import { DOMAIN_REFUSAL_SENTENCE, isDomainRefusalCode } from './domain-refusal';
 import type { TranslationKey } from './translations';
 import {
   decodeMissingFields,
@@ -105,9 +102,24 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
   isNotEmpty: { key: 'errRequired', needsLabel: true },
 
   /* #5 / #6 / #7 — text length. `isLength` chooses between them on its arity, below. */
-  minLength: { key: 'errTooShort', params: [{ token: 'العدد', from: 0 }], needsLabel: true },
-  maxLength: { key: 'errTooLong', params: [{ token: 'العدد', from: 0 }], needsLabel: true },
-  isLength: { key: 'errLengthBetween', params: [{ token: 'الأدنى', from: 0 }, { token: 'الأعلى', from: 1 }], needsLabel: true },
+  minLength: {
+    key: 'errTooShort',
+    params: [{ token: 'العدد', from: 0 }],
+    needsLabel: true,
+  },
+  maxLength: {
+    key: 'errTooLong',
+    params: [{ token: 'العدد', from: 0 }],
+    needsLabel: true,
+  },
+  isLength: {
+    key: 'errLengthBetween',
+    params: [
+      { token: 'الأدنى', from: 0 },
+      { token: 'الأعلى', from: 1 },
+    ],
+    needsLabel: true,
+  },
 
   /* #8 — an internal id is always a list choice on a screen; never typed (decision 170). */
   isUuid: { key: 'errChooseFromList', needsLabel: true },
@@ -121,8 +133,16 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
 
   /* #11 / #12 / #13 — numbers. */
   isInt: { key: 'errWholeNumber', needsLabel: true },
-  min: { key: 'errBelowMinimum', params: [{ token: 'الأدنى', from: 0 }], needsLabel: true },
-  max: { key: 'errAboveMaximum', params: [{ token: 'الأعلى', from: 0 }], needsLabel: true },
+  min: {
+    key: 'errBelowMinimum',
+    params: [{ token: 'الأدنى', from: 0 }],
+    needsLabel: true,
+  },
+  max: {
+    key: 'errAboveMaximum',
+    params: [{ token: 'الأعلى', from: 0 }],
+    needsLabel: true,
+  },
 
   /* #15 — a letter where digits belong. */
   isNumber: { key: 'errDigitsOnly', needsLabel: false },
@@ -146,7 +166,11 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
   /* #23 / #24 — how many were chosen. */
   arrayMinSize: { key: 'errChooseAtLeastOne', needsLabel: false },
   arrayNotEmpty: { key: 'errChooseAtLeastOne', needsLabel: false },
-  arrayMaxSize: { key: 'errChooseAtMost', params: [{ token: 'العدد', from: 0 }], needsLabel: false },
+  arrayMaxSize: {
+    key: 'errChooseAtMost',
+    params: [{ token: 'العدد', from: 0 }],
+    needsLabel: false,
+  },
 
   /* #25 — a link. */
   isUrl: { key: 'errUrl', needsLabel: false },
@@ -161,7 +185,9 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
  * and not growing silently, which is the only way a rule added to a DTO without a sentence becomes
  * visible to the next reader.
  */
-export const RULES_WITHOUT_THEIR_OWN_SENTENCE: Readonly<Record<string, string>> = {
+export const RULES_WITHOUT_THEIR_OWN_SENTENCE: Readonly<
+  Record<string, string>
+> = {
   isString:
     'A type failure, not a shape failure. A reader typing into a text box cannot produce it — it ' +
     'needs a screen sending a number where a string belongs, which is a programming fault. #4.',
@@ -170,7 +196,7 @@ export const RULES_WITHOUT_THEIR_OWN_SENTENCE: Readonly<Record<string, string>> 
     'sending a string where a flag belongs — a programming fault, not a reader mistake. #4.',
   isObject:
     'A type failure on a nested group of fields. There is no single input for a reader to have ' +
-    'got wrong, and the group\'s own fields report themselves separately. #4.',
+    "got wrong, and the group's own fields report themselves separately. #4.",
   isArray:
     'A type failure on a multi-select. The control sends a list or nothing; a non-list means the ' +
     'screen built the body wrongly, which no sentence of hers is addressed to. #4.',
@@ -232,11 +258,17 @@ export const SENTENCES_WITH_NO_RULE_YET: Readonly<Record<string, string>> = {
  * wearing a length rule. A reader who submits an empty box should be told it is REQUIRED (#3), not
  * that it must be «بين 1 و200 حرفاً», which reads as arithmetic about a box they left alone.
  */
-function lengthSentence(params: readonly (string | number)[] | undefined): Sentence {
+function lengthSentence(
+  params: readonly (string | number)[] | undefined,
+): Sentence {
   if (!params || params.length === 0) return INVALID_VALUE;
   const [min] = params;
   if (params.length === 1) {
-    return { key: 'errTooShort', params: [{ token: 'العدد', from: 0 }], needsLabel: true };
+    return {
+      key: 'errTooShort',
+      params: [{ token: 'العدد', from: 0 }],
+      needsLabel: true,
+    };
   }
   if (min === 1) {
     /*
@@ -244,11 +276,18 @@ function lengthSentence(params: readonly (string | number)[] | undefined): Sente
      * IS THE ARGUMENT AT INDEX ONE while the sentence's token is «{العدد}» — the exact mismatch
      * that made the positional version of `Sentence.params` render literal braces.
      */
-    return { key: 'errTooLong', params: [{ token: 'العدد', from: 1 }], needsLabel: true };
+    return {
+      key: 'errTooLong',
+      params: [{ token: 'العدد', from: 1 }],
+      needsLabel: true,
+    };
   }
   return {
     key: 'errLengthBetween',
-    params: [{ token: 'الأدنى', from: 0 }, { token: 'الأعلى', from: 1 }],
+    params: [
+      { token: 'الأدنى', from: 0 },
+      { token: 'الأعلى', from: 1 },
+    ],
     needsLabel: true,
   };
 }
@@ -259,7 +298,10 @@ function sentenceFor(failure: WireFieldFailure): Sentence {
   return BY_RULE[failure.rule] ?? INVALID_VALUE;
 }
 
-type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
+type Translate = (
+  key: TranslationKey,
+  params?: Record<string, string | number>,
+) => string;
 
 /**
  * Render one failure as her sentence.
@@ -268,7 +310,11 @@ type Translate = (key: TranslationKey, params?: Record<string, string | number>)
  * because «قيمة customerId غير صحيحة.» would put a column name on the screen, which is the one
  * thing decision 172 forbids outright.
  */
-function render(failure: WireFieldFailure, t: Translate, labels: FieldLabels): string {
+function render(
+  failure: WireFieldFailure,
+  t: Translate,
+  labels: FieldLabels,
+): string {
   const sentence = sentenceFor(failure);
   const label = labels[failure.field];
 
@@ -302,7 +348,7 @@ function render(failure: WireFieldFailure, t: Translate, labels: FieldLabels): s
     const value = failure.params?.[from];
     if (value === undefined) {
       // A sentence whose figure did not arrive would render «{العدد}» literally. #4 instead.
-      return t(INVALID_VALUE.key, label ? { 'الخانة': label } : undefined);
+      return t(INVALID_VALUE.key, label ? { الخانة: label } : undefined);
     }
     params[token] = value;
   }
@@ -320,7 +366,11 @@ function render(failure: WireFieldFailure, t: Translate, labels: FieldLabels): s
  * server sends them in the order class-validator reports, which is the order the decorators are
  * declared — so the field's own author decided which complaint comes first.
  */
-export function fieldErrors(err: unknown, t: Translate, labels: FieldLabels): Record<string, string> {
+export function fieldErrors(
+  err: unknown,
+  t: Translate,
+  labels: FieldLabels,
+): Record<string, string> {
   if (!(err instanceof ApiError) || err.code !== VALIDATION_FAILED) return {};
 
   const wire = (err.details as { fields?: unknown } | undefined)?.fields;
@@ -352,7 +402,11 @@ export function fieldErrors(err: unknown, t: Translate, labels: FieldLabels): Re
  * right entry point for a caller that holds only the error and no map. A reader following her note
  * to this function finds the reason it is not the one wired.
  */
-export function fieldErrorCount(err: unknown, t: Translate, labels: FieldLabels): number {
+export function fieldErrorCount(
+  err: unknown,
+  t: Translate,
+  labels: FieldLabels,
+): number {
   return Object.keys(fieldErrors(err, t, labels)).length;
 }
 
@@ -387,7 +441,10 @@ function domainRefusalParams(err: ApiError): Record<string, string | number> {
 }
 
 export function refusalSentence(err: unknown, t: Translate): string | null {
-  if (err instanceof TypeError || (err instanceof Error && err.name === 'TypeError')) {
+  if (
+    err instanceof TypeError ||
+    (err instanceof Error && err.name === 'TypeError')
+  ) {
     // #33 — `fetch` rejects with a TypeError when the network or the host is unreachable. It is
     // not an ApiError at all, so nothing downstream of `api-client.ts` would otherwise see it.
     return t('errNetwork');
@@ -415,7 +472,10 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
   if (isDomainRefusalCode(err.code)) {
     const params = domainRefusalParams(err);
     // The one refusal whose slot is a LIST of field names; the words for them are the web's.
-    if (err.code === 'KYC_FILE_INCOMPLETE') {
+    if (
+      err.code === 'KYC_FILE_INCOMPLETE' ||
+      err.code === 'POLICY_IMPORTED_FILE_INCOMPLETE'
+    ) {
       params.missing = missingFieldsInWords(
         decodeMissingFields(String(params.missing ?? '')),
         t,
@@ -511,7 +571,9 @@ export function fieldSummaryLine(
   perField: Record<string, string>,
   t: Translate,
 ): string | null {
-  return Object.keys(perField).length >= 2 ? t('errSomeFieldsNeedCorrecting') : null;
+  return Object.keys(perField).length >= 2
+    ? t('errSomeFieldsNeedCorrecting')
+    : null;
 }
 
 /**
@@ -590,9 +652,9 @@ export function focusFirstInvalidField(scope?: ParentNode | null): boolean {
  *
  * Returns `null` for a control that is valid, so a caller can ask one question per element.
  */
-function ruleForValidity(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement):
-  | { rule: string; params?: readonly (string | number)[] }
-  | null {
+function ruleForValidity(
+  el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
+): { rule: string; params?: readonly (string | number)[] } | null {
   const v = el.validity;
   if (v.valid) return null;
 
@@ -600,15 +662,21 @@ function ruleForValidity(el: HTMLInputElement | HTMLSelectElement | HTMLTextArea
 
   const minLength = 'minLength' in el ? el.minLength : -1;
   const maxLength = 'maxLength' in el ? el.maxLength : -1;
-  if (v.tooShort && minLength >= 0) return { rule: 'minLength', params: [minLength] };
-  if (v.tooLong && maxLength >= 0) return { rule: 'maxLength', params: [maxLength] };
+  if (v.tooShort && minLength >= 0)
+    return { rule: 'minLength', params: [minLength] };
+  if (v.tooLong && maxLength >= 0)
+    return { rule: 'maxLength', params: [maxLength] };
 
-  if (v.rangeUnderflow && 'min' in el && el.min !== '') return { rule: 'min', params: [el.min] };
-  if (v.rangeOverflow && 'max' in el && el.max !== '') return { rule: 'max', params: [el.max] };
+  if (v.rangeUnderflow && 'min' in el && el.min !== '')
+    return { rule: 'min', params: [el.min] };
+  if (v.rangeOverflow && 'max' in el && el.max !== '')
+    return { rule: 'max', params: [el.max] };
 
   if (v.typeMismatch) {
     // `type="email"` is the only one of these this product uses; anything else falls to #4.
-    return { rule: el.getAttribute('type') === 'email' ? 'isEmail' : 'matches' };
+    return {
+      rule: el.getAttribute('type') === 'email' ? 'isEmail' : 'matches',
+    };
   }
   if (v.patternMismatch) return { rule: 'matches' };
 

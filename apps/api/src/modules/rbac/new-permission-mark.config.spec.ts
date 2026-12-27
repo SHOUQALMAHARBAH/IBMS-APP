@@ -337,6 +337,8 @@ describe('decision 131 — what the notification says a code controls', () => {
       ],
       // Module 3 item 5 (2026-12-27).
       ['customers', ['customer', 'customer-disability.controller.ts']],
+      // Module 3 item 11 (2026-12-27).
+      ['imports', ['customer', 'legacy-import.controller.ts']],
       ['retention-schedule', ['pdpl', 'retention-schedule.controller.ts']],
       /*
        * 🔴 OWNER DECISION 189 — the consent text's own controller, added in the same commit as its

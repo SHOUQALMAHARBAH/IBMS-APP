@@ -45,6 +45,8 @@ export const NOTIFICATION_KINDS = [
    * the office employee who sent a request, something came back (owner decision 212/أ). */
   'gate_request_new',
   'gate_reply_received',
+  /* MODULE 3 ITEM 11 — refused import rows nobody corrected or dropped yet. */
+  'import_rows_refused',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -178,6 +180,7 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   // MODULE 19 ITEM 10 — the portal's two notices.
   gate_request_new: 'notifGateRequestNew',
   gate_reply_received: 'notifGateReplyReceived',
+  import_rows_refused: 'notifImportRowsRefused',
 };
 
 /**

@@ -154,6 +154,16 @@ const commercialFrontOffice: PermissionSeed[] = [
     roles: [SALES],
   },
   {
+    // MODULE 3 item 11 (owner decisions 208 and 213). Demo offices only, in no new-office template.
+    // SALES holds it because the service also asks for customer.create or customer.update.
+    code: "customer-import.correct",
+    module: "customer",
+    introducedAt: "2026-12-27",
+    description:
+      "Correct or drop a refused row of a customer import on screen; a corrected row becomes a customer. Needs customer.create or customer.update beside it",
+    roles: [SALES],
+  },
+  {
     code: "customer.bulk-import",
     module: "customer",
     description:

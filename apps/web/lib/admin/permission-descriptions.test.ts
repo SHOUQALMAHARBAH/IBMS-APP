@@ -357,7 +357,8 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'co-brokerage.read',
   'license.wind-down.manage',
   'license.wind-down.read',
-  // MODULE 3 (2026-12-27) — 235 reviewed + 34 awaiting = 269.
+  // MODULE 3 (2026-12-27) — 235 reviewed + 35 awaiting = 270.
+  'customer-import.correct',
   'customer.disability.manage',
 ];
 

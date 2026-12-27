@@ -4576,6 +4576,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 
 | الرمز | الاسم | الوصف |
 |---|---|---|
+| `customer-import.correct` | يصحّح صفوف الاستيراد المرفوضة | يصحّح حاملُها صفوف الاستيراد المرفوضة على الشاشة أو يستبعدها، فيدخل الصفّ المصحَّح عميلاً في دفتر المكتب. ولا تكفي وحدها: يلزم معها صلاحية إضافة العملاء أو تعديلهم. ويصله تنبيه كلما بقي صفّ مرفوض ينتظر. |
 | `customer.disability.manage` | يسجّل إعاقة العميل ويفتح تقريره الطبي | يقرأ حاملُها خانة إعاقة العميل ويسجّلها، ويرفع تقريره الطبي ويفتحه، ويُكتب في سجلّ التدقيق كل فتح باسمه. ومن لا يحملها لا يرى الخانة أصلاً. ولا تتيح تغيير أي خانة أخرى في ملف العميل. |
 
 ### الجمل والرسائل
@@ -4758,3 +4759,21 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `consLeadIdLabel` | «العميل المحتمل» |
 | `rdHoldCategoryIdAria` | «فئة السجلات التي يشملها الحجز» |
 | `rdHoldInsuredPersonIdAria` | «الشخص المؤمَّن عليه الذي يشمله الحجز» |
+| `IMPORT_FILE_NOT_ATTACHED` (`drImportFileNotAttached`) | لم يُرفَق ملف. اختر القالب بعد تعبئته. |
+| `IMPORT_FILE_TOO_LARGE` (`drImportFileTooLarge`) | حجم الملف أكبر من {limit} ميغابايت. اقسمه على ملفين واستورد كلاً وحده. |
+| `IMPORT_FILE_TOO_MANY_ROWS` (`drImportFileTooManyRows`) | في الملف أكثر من {limit} صف. اقسمه على ملفين واستورد كلاً وحده. |
+| `IMPORT_FILE_HAS_NO_DATA_ROWS` (`drImportFileHasNoDataRows`) | لا صفّ في الملف غير صفوف المثال. اكتب بيانات عملائك تحت العناوين ثم أعد الرفع. |
+| `IMPORT_NOT_EXCEL` (`drImportNotExcel`) | هذا ليس ملف إكسل يمكن قراءته. نزّل القالب، واحفظه بصيغة xlsx بعد تعبئته. |
+| `IMPORT_HAS_MACROS` (`drImportHasMacros`) | في الملف وحدات ماكرو، ولا يُقرأ ملف فيه ماكرو. انسخ البيانات إلى القالب واحفظه بصيغة xlsx. |
+| `IMPORT_HAS_EXTERNAL_CONTENT` (`drImportHasExternalContent`) | الملف مربوط بملف أو موقع خارجي. انسخ البيانات إلى القالب كقيم فقط ثم أعد الرفع. |
+| `IMPORT_HAS_FORMULA` (`drImportHasFormula`) | في الخانة {cell} من ورقة «{sheet}» معادلة. اكتب القيمة نفسها بدل المعادلة ثم أعد الرفع. |
+| `IMPORT_SHEET_MISSING` (`drImportSheetMissing`) | ورقة «{sheet}» غير موجودة في الملف. نزّل القالب من جديد وانقل بياناتك إليه. |
+| `IMPORT_SHEET_UNKNOWN` (`drImportSheetUnknown`) | في الملف ورقة باسم «{sheet}» وليست من أوراق القالب. احذفها ثم أعد الرفع. |
+| `IMPORT_COLUMN_MISSING` (`drImportColumnMissing`) | عمود «{column}» غير موجود في ورقة «{sheet}». أعد العمود بعنوانه كما في القالب، أو اتركه فارغاً ولا تحذفه. |
+| `IMPORT_COLUMN_UNKNOWN` (`drImportColumnUnknown`) | عمود «{column}» في ورقة «{sheet}» ليس من أعمدة القالب. احذفه أو أعد عنوانه كما كان. |
+| `IMPORT_NO_REFUSED_ROWS_LEFT` (`drImportNoRefusedRowsLeft`) | لم يبقَ صفّ مرفوض ينتظر في هذا الاستيراد، فلا ملف يُنزَّل. |
+| `IMPORT_ROW_ALREADY_DECIDED` (`drImportRowAlreadyDecided`) | هذا الصفّ صُحّح أو استُبعد قبل لحظات. حدّث الصفحة لترى حاله. |
+| `IMPORT_CORRECTION_NEEDS_CUSTOMER_PERMISSION` (`drImportCorrectionNeedsCustomerPermission`) | تصحيح صفّ مرفوض يُدخل عميلاً، فيلزمه مع صلاحية التصحيح صلاحية إضافة العملاء أو تعديلهم. اطلبها من مدير النظام في مكتبك. |
+| `POLICY_IMPORTED_FILE_INCOMPLETE` (`drPolicyImportedFileIncomplete`) | هذا العميل مستورَد وملفه ناقص، فلا تصدر له وثيقة قبل اكتماله. الناقص: {missing}. أكمله من ملف العميل ثم أعد الإصدار. |
+| `notifImportRowsRefused` | صفوف مرفوضة من ملف استيراد تنتظر التصحيح |
+| `homeActImportRowsRefused` | صحّح الصفوف |

@@ -18,7 +18,7 @@ panel and the intake form inside it, replacing the five-column board (decisions 
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
 Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, with a passport for a
 non-Jordanian, a file that names what it lacks before KYC approval, people and records found by name instead of a typed identifier, a disability field behind
-its own permission with its medical report stored encrypted, UBO capture, KYC
+its own permission with its medical report stored encrypted, an office's existing customers brought in from one Excel template with refused rows corrected on screen, UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
 NOT implemented — see `docs/scope-and-gaps.md` § Known gaps) and maker/checker approval, a
 step-by-step wizard + Compliance queue), Needs Assessment (#5 — a structured risk
@@ -2475,7 +2475,7 @@ not,** and reach a broker as «حدث خطأ ما». The budget may only fall.
   one-line `refusal(...)` wrap plus a sentence for that site.
 - ⚠️ **A parametrised sentence is not a generic one** — that is decision 172's own device. A family
   shares a sentence only where the SLOT carries the specific fact; where it cannot, the site gets
-  its own code (all seven legacy-import refusals do).
+  its own code (every customer-import refusal does).
 - ⛔ **Six refusals carried a code before this** and have their own screen treatment; the gate
   counts them as coded and does not demand them in the two lists.
 - 🔴 **AND `npm run check:demo-arabic` COUNTS THE REGISTER'S OTHER HALF — the Arabic

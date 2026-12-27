@@ -20,6 +20,12 @@ import { ScreeningController } from './screening.controller';
 import { ProviderScreeningService } from './provider-screening.service';
 import { ScreeningService } from './screening.service';
 import { LegacyImportService } from './legacy-import.service';
+import { ImportLandingService } from './import/import-landing.service';
+import { ImportListsService } from './import/import-lists.service';
+import { ImportReportService } from './import/import-report.service';
+import { ImportRowsService } from './import/import-rows.service';
+import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
+import { InsurerRepository } from '../../repositories/insurer.repository';
 import { LegacyImportController } from './legacy-import.controller';
 import { ScreeningHoldService } from './screening-hold.service';
 import { ScreeningOperationsService } from './screening-operations.service';
@@ -109,6 +115,14 @@ import { PermissionsModule } from '../rbac/permissions.module';
     KycService,
     ScreeningService,
     LegacyImportService,
+    ImportListsService,
+    ImportLandingService,
+    ImportRowsService,
+    ImportReportService,
+    // The insurer and the line are only choices here. Stateless repositories, provided directly as
+    // `WatchlistEntryRepository` is below, so this module does not import the insurer's.
+    InsurerRepository,
+    InsuranceLineRepository,
     // Created 2026-10-02 with migration 20261108100000 — the import's report, which used to be the
     // HTTP response body and an audit row carrying counts.
     LegacyImportBatchRepository,

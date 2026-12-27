@@ -686,6 +686,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/customer-import': {
     labelKey: 'navCustomerImport',
     codes: [
+      'customer-import.correct',
       'customer.bulk-import',
     ],
   },

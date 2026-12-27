@@ -975,11 +975,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       // Both holders of `customer.bulk-import` are administrator roles, and neither holds any code
       // that reads a customer — so this cannot sit on `/customers`, a screen they cannot use.
+      // MODULE 3 item 11: whoever corrects the refused rows opens the same screen.
       {
         href: '/settings/customer-import',
         icon: 'download',
         labelKey: 'navCustomerImport',
-        permissions: ['customer.bulk-import'],
+        permissions: ['customer.bulk-import', 'customer-import.correct'],
       },
       // Gated on the READ, not the manage: four roles may see whether the office's mailbox works
       // and two may change it, so a Manager or an Executive gets the status and no controls.

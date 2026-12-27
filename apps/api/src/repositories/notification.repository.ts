@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { OPEN_REFUSED_ROW } from './legacy-import-batch.repository';
 import { classifyTimer } from '../modules/sla-dashboard/sla-dashboard.config';
 
 /**
@@ -182,6 +183,13 @@ export class NotificationRepository {
         deemedAcceptanceNotifiedAt: { not: null },
         responses: { none: { kind: 'ACCEPTED' } },
       },
+    });
+  }
+
+  /** Module 3 item 11 — refused import rows that still wait for somebody. */
+  countRefusedImportRows(): Promise<number> {
+    return this.prisma.client.legacyImportIssue.count({
+      where: OPEN_REFUSED_ROW,
     });
   }
 

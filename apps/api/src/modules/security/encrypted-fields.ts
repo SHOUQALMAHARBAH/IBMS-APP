@@ -41,6 +41,8 @@ export const ENCRYPTED_FIELDS = {
   InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
   // Module 3 item 5. One column for the whole answer, as the onboarding draft is.
   CustomerDisability: ['payloadEnc'],
+  // Module 3 item 11. A REFUSED row's own cells, one column for all of them, until it is decided.
+  LegacyImportIssue: ['rowDataEnc'],
   Employee: ['nationalIdEnc'],
   ThirdPartyClaimant: ['contactDetailsEnc'],
   // Part I §6. Not personal data, but the same `-- ENCRYPT` treatment: this is

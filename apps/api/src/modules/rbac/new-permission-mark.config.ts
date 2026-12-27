@@ -187,6 +187,18 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /customers/:id/disability/report',
       ],
     },
+    'customer-import.correct': {
+      screen: '/settings/customer-import',
+      routes: [
+        'GET /imports/customers/batches',
+        'GET /imports/customers/batches/:id',
+        'GET /imports/customers/batches/:id/rows',
+        'GET /imports/customers/batches/:id/refused',
+        'GET /imports/customers/rows/:rowId',
+        'POST /imports/customers/rows/:rowId/correct',
+        'POST /imports/customers/rows/:rowId/drop',
+      ],
+    },
     'customer.owner.transfer': {
       screen: null,
       routes: [

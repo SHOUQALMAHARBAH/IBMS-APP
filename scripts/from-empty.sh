@@ -297,7 +297,8 @@ say "asserting the structure"
 #   ⚠️ 262 → 268 ON 2026-12-27 (MODULE 13): six codes — broker-move, co-brokerage and
 #      license.wind-down, read and manage — demo offices only.
 #   ⚠️ 268 → 269 ON 2026-12-27 (MODULE 3): `customer.disability.manage`, demo offices only.
-check "permission codes seeded" 269 \
+#   ⚠️ 269 → 270 THE SAME DAY: `customer-import.correct`, demo offices only.
+check "permission codes seeded" 270 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the

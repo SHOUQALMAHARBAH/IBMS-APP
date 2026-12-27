@@ -232,6 +232,8 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "cover-note.manage",
       "cover-note.read",
+      // Module 3 item 11 (2026-12-27): correcting a refused import row, demo offices only.
+      "customer-import.correct",
       // Module 3 item 5 (2026-12-27): a customer's disability, demo offices only.
       "customer.disability.manage",
       "customer.owner.transfer",

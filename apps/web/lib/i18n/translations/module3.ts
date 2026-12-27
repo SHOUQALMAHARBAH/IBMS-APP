@@ -12,7 +12,8 @@ export const MODULE3 = {
     m3CurrentAddress: 'عنوان السكن الحالي',
     m3PermanentAddress: 'العنوان الدائم',
     m3RelationshipPurpose: 'الغرض من العلاقة',
-    m3RelationshipPurposeHint: 'لماذا يتعامل العميل مع المكتب، مثل: تأمين مركبة سنوي.',
+    m3RelationshipPurposeHint:
+      'لماذا يتعامل العميل مع المكتب، مثل: تأمين مركبة سنوي.',
     m3Country: 'البلد',
     m3LegalForm: 'الشكل القانوني',
     m3CapitalAmount: 'رأس المال (دينار أردني)',
@@ -21,7 +22,8 @@ export const MODULE3 = {
     m3SeniorManagement: 'أسماء الإدارة العليا',
     m3SeniorManagementHint: 'كل اسم في سطر.',
     m3OwnerAddress: 'عنوان المالك',
-    m3PassportHint: 'لغير الأردني يُطلَب رقم الجواز بدل الرقم الوطني. يمكنك الحفظ بدونه وإضافته لاحقاً.',
+    m3PassportHint:
+      'لغير الأردني يُطلَب رقم الجواز بدل الرقم الوطني. يمكنك الحفظ بدونه وإضافته لاحقاً.',
     m3BeforeKycHeading: 'بيانات تُطلَب قبل اعتماد «اعرف عميلك»',
     m3BeforeKycBlurb: 'يمكنك الحفظ الآن وإكمالها لاحقاً من ملف العميل.',
     m3ChangeChoice: 'تغيير',
@@ -42,13 +44,15 @@ export const MODULE3 = {
     m3OwnerSaved: 'حُفظت بيانات المالك.',
     m3OwnerSaveError: 'تعذّر حفظ بيانات المالك. حاول مرة أخرى.',
     m3InsuredTab: 'الأشخاص المؤمَّن عليهم',
-    m3InsuredIntro: 'يُفحص كل شخص هنا مقابل قوائم العقوبات كما يُفحص العميل نفسه.',
+    m3InsuredIntro:
+      'يُفحص كل شخص هنا مقابل قوائم العقوبات كما يُفحص العميل نفسه.',
     m3InsuredNone: 'لم يُسجَّل أي شخص مؤمَّن عليه بعد.',
     m3InsuredNew: '+ شخص مؤمَّن عليه جديد',
     m3InsuredNewHeading: 'شخص مؤمَّن عليه جديد',
     m3InsuredSave: 'احفظ الشخص المؤمَّن عليه',
     m3InsuredSaved: 'حُفظ {name} وأُعيد فحص الملف.',
-    m3InsuredSavedNoScreen: 'حُفظ {name}، ولم يُفحَص بعد. شغّل الفحص من قائمة «اعرف عميلك» قبل الاعتماد.',
+    m3InsuredSavedNoScreen:
+      'حُفظ {name}، ولم يُفحَص بعد. شغّل الفحص من قائمة «اعرف عميلك» قبل الاعتماد.',
     m3InsuredSaveError: 'تعذّر حفظ الشخص المؤمَّن عليه. حاول مرة أخرى.',
     m3InsuredLoadError: 'تعذّر تحميل الأشخاص المؤمَّن عليهم. حاول مرة أخرى.',
     m3FullName: 'الاسم الكامل',
@@ -64,18 +68,25 @@ export const MODULE3 = {
     m3FilterIncompleteNo: 'ملفه كامل',
     m3FilterAll: 'الكل',
     m3FilterClear: 'امسح التصفية',
-    m3NoneMatchFilters: 'لا يوجد عميل يطابق هذه التصفية. غيّر التصفية أو امسحها.',
+    m3NoneMatchFilters:
+      'لا يوجد عميل يطابق هذه التصفية. غيّر التصفية أو امسحها.',
     m3HoldNeverScreened: 'لم يُفحَص هذا الملف بعد، فلا نتيجة يمكن قبولها.',
-    m3HoldUnresolved: 'لم يكتمل الفحص ولم يُعطِ نتيجة يُعتمَد عليها. هذا لا يعني أن العميل سليم.',
+    m3HoldUnresolved:
+      'لم يكتمل الفحص ولم يُعطِ نتيجة يُعتمَد عليها. هذا لا يعني أن العميل سليم.',
     m3HoldPotential: 'ظهر تطابق محتمل واحد على الأقل يحتاج مراجعة.',
     m3HoldSanctions: 'أكّد مراجع تطابقاً مع قائمة عقوبات على هذا الملف.',
     m3HoldPep: 'أكّد مراجع أن على هذا الملف شخصاً سياسياً معرَّضاً للمخاطر.',
     m3HoldWatchlist: 'أكّد مراجع تطابقاً مع قائمة مراقبة على هذا الملف.',
-    m3HoldPending: 'ما زال على هذا الملف تطابق ينتظر المراجعة. أنهِ مراجعته قبل القرار.',
-    m3HoldIdentityChanged: 'تغيّرت بيانات أحد الأشخاص على هذا الملف بعد فحصه. أعد الفحص قبل القرار.',
-    m3HoldListUpdated: 'أُضيفت أسماء إلى قائمة عقوبات بعد فحص هذا الملف. أعد الفحص قبل القرار.',
-    m3HoldStale: 'مضى على آخر فحص وقت أطول من المسموح به. أعد الفحص قبل القرار.',
-    m3HoldConfig: 'أحد إعدادات الفحص غير صالح، فاستُعمل الإعداد الافتراضي. أبلغ مشغّل المنصّة.',
+    m3HoldPending:
+      'ما زال على هذا الملف تطابق ينتظر المراجعة. أنهِ مراجعته قبل القرار.',
+    m3HoldIdentityChanged:
+      'تغيّرت بيانات أحد الأشخاص على هذا الملف بعد فحصه. أعد الفحص قبل القرار.',
+    m3HoldListUpdated:
+      'أُضيفت أسماء إلى قائمة عقوبات بعد فحص هذا الملف. أعد الفحص قبل القرار.',
+    m3HoldStale:
+      'مضى على آخر فحص وقت أطول من المسموح به. أعد الفحص قبل القرار.',
+    m3HoldConfig:
+      'أحد إعدادات الفحص غير صالح، فاستُعمل الإعداد الافتراضي. أبلغ مشغّل المنصّة.',
     m3MatchExact: 'تطابق كامل بالاسم',
     m3MatchFuzzy: 'تشابه بالاسم',
     m3MatchPassport: 'تطابق برقم جواز السفر',
@@ -83,8 +94,10 @@ export const MODULE3 = {
     m3EditFileComplete: 'عدّل بيانات الملف',
     m3IdentityNumber: 'رقم الهوية',
     m3CorrectIdentifiersOpen: 'تصحيح بيانات الهوية',
-    m3CorrectIdentifiersIntro: 'تاريخ الميلاد والجنسية ورقم الجواز: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
-    m3CorrectIdentifiersIntroCompany: 'جنسية الشركة: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
+    m3CorrectIdentifiersIntro:
+      'تاريخ الميلاد والجنسية ورقم الجواز: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
+    m3CorrectIdentifiersIntroCompany:
+      'جنسية الشركة: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
     m3Choose: 'اختر',
     m3AddressWord: 'العنوان',
     m3AnswerThis: 'أجب عن هذا السؤال.',
@@ -93,7 +106,8 @@ export const MODULE3 = {
     m3Optional: 'اختياري',
     m3NotAnswered: 'لم يُجب',
     m3DisabilityTab: 'الإعاقة',
-    m3DisabilityNoPrice: 'هذه الخانة اختيارية ولا توقف شيئاً. لا يقرؤها النظام عند حساب أي قسط أو سعر أو تقييم.',
+    m3DisabilityNoPrice:
+      'هذه الخانة اختيارية ولا توقف شيئاً. لا يقرؤها النظام عند حساب أي قسط أو سعر أو تقييم.',
     m3DisabilityField: 'إعاقة العميل',
     m3DisabilityNotAsked: 'لم يُسأل',
     m3DisabilityNone: 'سُئل، ولا إعاقة',
@@ -114,7 +128,8 @@ export const MODULE3 = {
     m3DisabilitySaved: 'حُفظ جواب العميل.',
     m3DisabilityLoadError: 'تعذّر تحميل خانة الإعاقة. أعد تحميل الصفحة.',
     m3DisabilitySaveError: 'لم يُحفظ شيء. حاول مرة أخرى.',
-    m3DisabilityDropsReport: 'بهذا الجواب لا يبقى التقرير الطبي مرتبطاً بملف العميل.',
+    m3DisabilityDropsReport:
+      'بهذا الجواب لا يبقى التقرير الطبي مرتبطاً بملف العميل.',
     m3ReportSeen: 'اطّلعت على التقرير',
     m3ReportSeenBy: '{name} — {date}',
     m3ReportNotSeen: 'لم يُسجَّل بعد',
@@ -123,13 +138,16 @@ export const MODULE3 = {
     m3ReportFile: 'ملف التقرير الطبي',
     m3ReportStoredOn: 'محفوظ مشفّراً منذ {date}',
     m3ReportNoFile: 'لم يُرفع ملف',
-    m3ReportAsk: 'يُطلب التقرير الطبي من العميل مرة واحدة: اطّلع عليه وسجّل ذلك، أو ارفع نسخته.',
-    m3ReportNotAgain: 'الإعاقة دائمة والتقرير اطُّلع عليه أو حُفظ، فلا يُطلب من العميل تقرير ثانٍ، ولا عند التجديد.',
+    m3ReportAsk:
+      'يُطلب التقرير الطبي من العميل مرة واحدة: اطّلع عليه وسجّل ذلك، أو ارفع نسخته.',
+    m3ReportNotAgain:
+      'الإعاقة دائمة والتقرير اطُّلع عليه أو حُفظ، فلا يُطلب من العميل تقرير ثانٍ، ولا عند التجديد.',
     m3ReportMayAskAgain: 'الإعاقة مؤقتة، فيجوز طلب تقرير أحدث عند الحاجة.',
     m3ReportUpload: 'ارفع التقرير الطبي',
     m3ReportReplace: 'استبدل ملف التقرير',
     m3ReportReplaceReason: 'لماذا يُستبدل الملف المحفوظ؟',
-    m3ReportFileHint: 'ملف PDF حتى 2 ميغابايت، أو صورة؛ والصورة الأكبر يصغّرها النظام قبل حفظها.',
+    m3ReportFileHint:
+      'ملف PDF حتى 2 ميغابايت، أو صورة؛ والصورة الأكبر يصغّرها النظام قبل حفظها.',
     m3ReportSaved: 'حُفظ التقرير الطبي مشفّراً.',
     m3ReportOpen: 'افتح التقرير',
     m3ReportOpenAudited: 'كل فتح للتقرير يُكتب في سجلّ التدقيق باسم من فتحه.',
@@ -144,7 +162,8 @@ export const MODULE3 = {
     m3PickLeadNoMatches: 'لا يوجد عميل محتمل بهذا الاسم.',
     m3PickLeadError: 'تعذّر البحث عن العملاء المحتملين. حاول مرة أخرى.',
     m3HoldChoose: 'اختر الحجز',
-    m3HoldNoneInForce: 'لا يوجد حجز قانوني ساري المفعول. يضعه مسؤول حماية البيانات أولاً.',
+    m3HoldNoneInForce:
+      'لا يوجد حجز قانوني ساري المفعول. يضعه مسؤول حماية البيانات أولاً.',
     m3CategoryNone: 'بلا فئة محدّدة',
     m3AssetEdit: 'تعديل',
     m3AssetEditAria: 'تعديل أصل {type}',
@@ -154,10 +173,13 @@ export const MODULE3 = {
     m3AssetAdded: 'أُضيف الأصل، وأُعيد حساب مبلغ التأمين.',
     m3AssetEdited: 'حُفظ تعديل الأصل، وأُعيد حساب مبلغ التأمين.',
     m3AssetRemoved: 'أُزيل الأصل، وأُعيد حساب مبلغ التأمين.',
-    m3AssetRemoveBody: 'يُزال هذا الأصل من مسح المخاطر ويُعاد حساب مبلغ التأمين.',
+    m3AssetRemoveBody:
+      'يُزال هذا الأصل من مسح المخاطر ويُعاد حساب مبلغ التأمين.',
     m3AssetValueHint: 'تكفي القيمة المصرّح بها أو الربح الإجمالي السنوي.',
     m3AssetMonthsHint: 'تُكتب مع الربح الإجمالي السنوي فقط، من 1 إلى 60 شهراً.',
     m3AssetMonths: '{count} شهراً',
+    notifImportRowsRefused: 'صفوف مرفوضة من ملف استيراد تنتظر التصحيح',
+    homeActImportRowsRefused: 'صحّح الصفوف',
     // AR-END
   },
   EN: {
@@ -166,7 +188,8 @@ export const MODULE3 = {
     m3CurrentAddress: 'Current address',
     m3PermanentAddress: 'Permanent address',
     m3RelationshipPurpose: 'Purpose of the relationship',
-    m3RelationshipPurposeHint: 'Why the customer deals with the office, e.g. yearly motor cover.',
+    m3RelationshipPurposeHint:
+      'Why the customer deals with the office, e.g. yearly motor cover.',
     m3Country: 'Country',
     m3LegalForm: 'Legal form',
     m3CapitalAmount: 'Capital (JOD)',
@@ -174,13 +197,16 @@ export const MODULE3 = {
     m3EstablishmentNumber: 'Establishment national number',
     m3SeniorManagement: 'Senior management names',
     m3SeniorManagementHint: 'One name per line.',
-    m3OwnerAddress: 'Owner\'s address',
-    m3PassportHint: 'A non-Jordanian gives a passport number instead of a national number. You can save without it and add it later.',
+    m3OwnerAddress: "Owner's address",
+    m3PassportHint:
+      'A non-Jordanian gives a passport number instead of a national number. You can save without it and add it later.',
     m3BeforeKycHeading: 'Details needed before KYC approval',
-    m3BeforeKycBlurb: 'You can save now and fill these in later from the customer file.',
+    m3BeforeKycBlurb:
+      'You can save now and fill these in later from the customer file.',
     m3ChangeChoice: 'Change',
     m3NoChoice: 'Not chosen yet',
-    m3ListsFailed: 'The list of countries could not be loaded. Refresh the page and try again.',
+    m3ListsFailed:
+      'The list of countries could not be loaded. Refresh the page and try again.',
     m3MissingHeading: 'File incomplete',
     m3MissingBody: 'KYC cannot be approved until these are filled: {fields}.',
     m3MissingOfOwner: '{field} of owner {owner}',
@@ -196,13 +222,15 @@ export const MODULE3 = {
     m3OwnerSaved: 'Owner details saved.',
     m3OwnerSaveError: 'The owner details could not be saved. Try again.',
     m3InsuredTab: 'Insured persons',
-    m3InsuredIntro: 'Each person here is screened against the sanctions lists just like the customer.',
+    m3InsuredIntro:
+      'Each person here is screened against the sanctions lists just like the customer.',
     m3InsuredNone: 'No insured person has been recorded yet.',
     m3InsuredNew: '+ New insured person',
     m3InsuredNewHeading: 'New insured person',
     m3InsuredSave: 'Save insured person',
     m3InsuredSaved: '{name} saved and the file was screened again.',
-    m3InsuredSavedNoScreen: '{name} saved but not screened yet. Run the screening from the KYC queue before approval.',
+    m3InsuredSavedNoScreen:
+      '{name} saved but not screened yet. Run the screening from the KYC queue before approval.',
     m3InsuredSaveError: 'The insured person could not be saved. Try again.',
     m3InsuredLoadError: 'The insured persons could not be loaded. Try again.',
     m3FullName: 'Full name',
@@ -218,18 +246,27 @@ export const MODULE3 = {
     m3FilterIncompleteNo: 'Complete',
     m3FilterAll: 'All',
     m3FilterClear: 'Clear filters',
-    m3NoneMatchFilters: 'No customer matches these filters. Change or clear them.',
-    m3HoldNeverScreened: 'This file has not been screened, so there is no result to accept.',
-    m3HoldUnresolved: 'The screening did not finish and gave no usable result. This does not mean the customer is clear.',
+    m3NoneMatchFilters:
+      'No customer matches these filters. Change or clear them.',
+    m3HoldNeverScreened:
+      'This file has not been screened, so there is no result to accept.',
+    m3HoldUnresolved:
+      'The screening did not finish and gave no usable result. This does not mean the customer is clear.',
     m3HoldPotential: 'At least one possible match needs review.',
     m3HoldSanctions: 'A reviewer confirmed a sanctions match on this file.',
-    m3HoldPep: 'A reviewer confirmed a politically exposed person on this file.',
+    m3HoldPep:
+      'A reviewer confirmed a politically exposed person on this file.',
     m3HoldWatchlist: 'A reviewer confirmed a watchlist match on this file.',
-    m3HoldPending: 'A match on this file still awaits review. Finish it before deciding.',
-    m3HoldIdentityChanged: 'Someone\'s details on this file changed after it was screened. Screen again before deciding.',
-    m3HoldListUpdated: 'Names were added to a sanctions list after this file was screened. Screen again before deciding.',
-    m3HoldStale: 'The last screening is older than allowed. Screen again before deciding.',
-    m3HoldConfig: 'A screening setting is not valid, so the default one is used. Tell the platform operator.',
+    m3HoldPending:
+      'A match on this file still awaits review. Finish it before deciding.',
+    m3HoldIdentityChanged:
+      "Someone's details on this file changed after it was screened. Screen again before deciding.",
+    m3HoldListUpdated:
+      'Names were added to a sanctions list after this file was screened. Screen again before deciding.',
+    m3HoldStale:
+      'The last screening is older than allowed. Screen again before deciding.',
+    m3HoldConfig:
+      'A screening setting is not valid, so the default one is used. Tell the platform operator.',
     m3MatchExact: 'Exact name match',
     m3MatchFuzzy: 'Similar name',
     m3MatchPassport: 'Passport number match',
@@ -237,18 +274,22 @@ export const MODULE3 = {
     m3EditFileComplete: 'Edit file details',
     m3IdentityNumber: 'Identity number',
     m3CorrectIdentifiersOpen: 'Correct identity details',
-    m3CorrectIdentifiersIntro: 'Birth date, nationality and passport number: changing them means screening against the sanctions lists again.',
-    m3CorrectIdentifiersIntroCompany: 'Company nationality: changing it means screening against the sanctions lists again.',
+    m3CorrectIdentifiersIntro:
+      'Birth date, nationality and passport number: changing them means screening against the sanctions lists again.',
+    m3CorrectIdentifiersIntroCompany:
+      'Company nationality: changing it means screening against the sanctions lists again.',
     m3Choose: 'Choose',
     m3AddressWord: 'Address',
     m3AnswerThis: 'Answer this question.',
-    m3AnswerAmount: 'Write the amount in digits, in dinars, for example 450.000.',
+    m3AnswerAmount:
+      'Write the amount in digits, in dinars, for example 450.000.',
     m3ChooseAny: 'Choose all that apply',
     m3Optional: 'Optional',
     m3NotAnswered: 'Not answered',
     m3DisabilityTab: 'Disability',
-    m3DisabilityNoPrice: 'This field is optional and holds nothing up. The system never reads it when it works out a premium, a price or a score.',
-    m3DisabilityField: 'The customer\'s disability',
+    m3DisabilityNoPrice:
+      'This field is optional and holds nothing up. The system never reads it when it works out a premium, a price or a score.',
+    m3DisabilityField: "The customer's disability",
     m3DisabilityNotAsked: 'Not asked',
     m3DisabilityNone: 'Asked, none',
     m3DisabilityMobility: 'Mobility',
@@ -260,33 +301,42 @@ export const MODULE3 = {
     m3DisabilityDuration: 'Permanent or temporary',
     m3DisabilityPermanent: 'Permanent',
     m3DisabilityTemporary: 'Temporary',
-    m3DisabilityOptional: 'Leave it as «Not asked» unless the customer was asked.',
-    m3DisabilityPanel: 'Record the customer\'s disability',
-    m3DisabilityRecord: 'Record the customer\'s answer',
+    m3DisabilityOptional:
+      'Leave it as «Not asked» unless the customer was asked.',
+    m3DisabilityPanel: "Record the customer's disability",
+    m3DisabilityRecord: "Record the customer's answer",
     m3DisabilityChange: 'Change the answer',
     m3DisabilitySave: 'Save the answer',
-    m3DisabilitySaved: 'The customer\'s answer was saved.',
-    m3DisabilityLoadError: 'The disability field could not be loaded. Reload the page.',
+    m3DisabilitySaved: "The customer's answer was saved.",
+    m3DisabilityLoadError:
+      'The disability field could not be loaded. Reload the page.',
     m3DisabilitySaveError: 'Nothing was saved. Try again.',
-    m3DisabilityDropsReport: 'With this answer the medical report no longer stays on the customer\'s file.',
+    m3DisabilityDropsReport:
+      "With this answer the medical report no longer stays on the customer's file.",
     m3ReportSeen: 'I have seen the report',
     m3ReportSeenBy: '{name} — {date}',
     m3ReportNotSeen: 'Not recorded yet',
-    m3ReportSeenSaved: 'That you have seen the report was recorded under your name and today\'s date.',
+    m3ReportSeenSaved:
+      "That you have seen the report was recorded under your name and today's date.",
     m3SomebodyWhoLeft: 'An employee no longer in the office',
     m3ReportFile: 'The medical report file',
     m3ReportStoredOn: 'Stored encrypted since {date}',
     m3ReportNoFile: 'No file uploaded',
-    m3ReportAsk: 'The medical report is asked of the customer once: look at it and record that you did, or upload a copy.',
-    m3ReportNotAgain: 'The disability is permanent and its report was seen or stored, so no second report is asked of the customer, at a renewal either.',
-    m3ReportMayAskAgain: 'The disability is temporary, so a newer report may be asked for when needed.',
+    m3ReportAsk:
+      'The medical report is asked of the customer once: look at it and record that you did, or upload a copy.',
+    m3ReportNotAgain:
+      'The disability is permanent and its report was seen or stored, so no second report is asked of the customer, at a renewal either.',
+    m3ReportMayAskAgain:
+      'The disability is temporary, so a newer report may be asked for when needed.',
     m3ReportUpload: 'Upload the medical report',
     m3ReportReplace: 'Replace the report file',
     m3ReportReplaceReason: 'Why is the stored file replaced?',
-    m3ReportFileHint: 'A PDF of up to 2 MB, or an image; the system shrinks a larger image before it is stored.',
+    m3ReportFileHint:
+      'A PDF of up to 2 MB, or an image; the system shrinks a larger image before it is stored.',
     m3ReportSaved: 'The medical report was stored encrypted.',
     m3ReportOpen: 'Open the report',
-    m3ReportOpenAudited: 'Every opening of the report is written to the audit trail under the name of whoever opened it.',
+    m3ReportOpenAudited:
+      'Every opening of the report is written to the audit trail under the name of whoever opened it.',
     m3ReportOpenError: 'The report could not be opened. Try again.',
     m3ReportUploadError: 'The report was not saved. Try again.',
     m3ReportFileName: 'Medical report',
@@ -298,20 +348,29 @@ export const MODULE3 = {
     m3PickLeadNoMatches: 'No lead matches this name.',
     m3PickLeadError: 'The leads could not be searched. Try again.',
     m3HoldChoose: 'Choose the hold',
-    m3HoldNoneInForce: 'No legal hold is in force. The data protection officer places one first.',
+    m3HoldNoneInForce:
+      'No legal hold is in force. The data protection officer places one first.',
     m3CategoryNone: 'No particular category',
     m3AssetEdit: 'Edit',
     m3AssetEditAria: 'Edit the {type} asset',
     m3AssetEditHeading: 'Edit the asset',
     m3AssetSave: 'Save the change',
     m3AssetEditError: 'The change to the asset was not saved. Try again.',
-    m3AssetAdded: 'The asset was added and the sum insured was worked out again.',
-    m3AssetEdited: 'The change was saved and the sum insured was worked out again.',
-    m3AssetRemoved: 'The asset was removed and the sum insured was worked out again.',
-    m3AssetRemoveBody: 'This asset is removed from the risk survey and the sum insured is worked out again.',
-    m3AssetValueHint: 'Either the declared value or the annual gross profit is enough.',
-    m3AssetMonthsHint: 'Written only with the annual gross profit, from 1 to 60 months.',
+    m3AssetAdded:
+      'The asset was added and the sum insured was worked out again.',
+    m3AssetEdited:
+      'The change was saved and the sum insured was worked out again.',
+    m3AssetRemoved:
+      'The asset was removed and the sum insured was worked out again.',
+    m3AssetRemoveBody:
+      'This asset is removed from the risk survey and the sum insured is worked out again.',
+    m3AssetValueHint:
+      'Either the declared value or the annual gross profit is enough.',
+    m3AssetMonthsHint:
+      'Written only with the annual gross profit, from 1 to 60 months.',
     m3AssetMonths: '{count} months',
+    notifImportRowsRefused: 'Refused import rows waiting to be corrected',
+    homeActImportRowsRefused: 'Correct the rows',
     // EN-END
   },
 } as const;

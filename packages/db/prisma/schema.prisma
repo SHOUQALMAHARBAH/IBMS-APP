@@ -2246,6 +2246,7 @@ model Customer {
   /// Every recorded correction of a screening identifier on this customer.
   identifierCorrections       CustomerIdentifierCorrection[]
   legacyImportCollisions      LegacyImportIssue[]            @relation("LegacyImportCollision")
+  legacyImportRows            LegacyImportIssue[]            @relation("LegacyImportLanded")
   duplicateNameWarnings       DuplicateNameWarning[]         @relation("DuplicateNameWarningCreated")
 
   // MODULE 13
@@ -10191,6 +10192,30 @@ enum LegacyImportIssueKind {
   /// queue was truncated so the review is incomplete. Kept apart from both of the above because the
   /// customer IS in the book — treating it as a rejection would understate what was written.
   IMPORTED_NEEDS_REVIEW
+  /// IMPORTED, and the customer's file still lacks something (owner decision 208-أ). WHAT it lacks is
+  /// read from the customer each time, never stored: the file gets completed and the report must agree.
+  INCOMPLETE_FILE
+  /// IMPORTED on whoever ran the import, because the row names nobody who works here today
+  /// (owner decision 213/5).
+  NEEDS_RESPONSIBLE_EMPLOYEE
+}
+
+/// The template's four data sheets (owner decisions 208 and 213/2).
+enum ImportSheet {
+  INDIVIDUALS
+  COMPANIES
+  OWNERS
+  POLICIES
+}
+
+/// How a refused row was decided.
+enum ImportRowResolution {
+  /// Corrected on screen and landed.
+  CORRECTED
+  /// The same name landed from a later file.
+  REUPLOADED
+  /// Somebody decided it is not to be imported.
+  DROPPED
 }
 
 /// ONE LEGACY IMPORT RUN, kept so its report outlives the HTTP response.
@@ -10212,6 +10237,12 @@ model LegacyImportBatch {
   refused        Int
   screened       Int
   needsReview    Int
+  /// Rows that landed with something missing, and rows that landed on the importer for want of a
+  /// known employee — both as counted at the import.
+  incomplete     Int                 @default(0)
+  needsEmployee  Int                 @default(0)
+  /// Rows read from the policies sheet. ⛔ They create nothing until module 7 (decision 213/2).
+  policiesRead   Int                 @default(0)
   issues         LegacyImportIssue[]
 
   @@index([organizationId, startedAt(sort: Desc)])
@@ -10236,7 +10267,24 @@ model LegacyImportIssue {
   collidedWithCustomerId String?
   collidedWithCustomer   Customer?             @relation("LegacyImportCollision", fields: [collidedWithCustomerId], references: [id], onDelete: SetNull)
 
+  /// MODULE 3. Empty on a batch loaded before the Excel template.
+  sheet            ImportSheet?
+  /// The name on the row, so a report of forty rows can be read. Cleared when the row is dropped.
+  rowName          String?
+  /// `[{ code, column?, params? }]` — codes, never sentences and never the refused value itself.
+  reasons          Json?
+  /// The refused row's own cells -- ENCRYPT. Kept only until the row is decided (a CHECK says so).
+  rowDataEnc       String?
+  /// The customer a landed row became.
+  customerId       String?
+  customer         Customer?            @relation("LegacyImportLanded", fields: [customerId], references: [id], onDelete: SetNull)
+  resolution       ImportRowResolution?
+  resolvedAt       DateTime?
+  resolvedByUserId String?
+
   @@index([batchId, kind])
+  @@index([organizationId, kind, resolvedAt])
+  @@index([customerId])
   @@index([organizationId])
 }
 

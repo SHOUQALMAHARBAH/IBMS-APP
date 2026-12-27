@@ -117,7 +117,11 @@ test.describe('live — module 3, found by name', () => {
     await recordConsent(page, 'insuredPerson', insured);
 
     const leads = page.waitForResponse(
-      (r) => /\/leads(\?|$)/.test(r.url()) && r.request().method() === 'GET',
+      (r) =>
+        /\/leads(\?|$)/.test(r.url()) &&
+        r.request().method() === 'GET' &&
+        // The page itself is `/leads` too; only the api's answer is JSON.
+        r.request().resourceType() !== 'document',
     );
     await page.goto('/leads');
     const body = (await (await leads).json()) as

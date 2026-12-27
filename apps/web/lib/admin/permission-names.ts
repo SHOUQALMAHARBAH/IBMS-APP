@@ -472,6 +472,7 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'cover-note.read': 'يقرأ مذكرات التغطية',
   'cover-note.manage': 'يسجّل مذكرة التغطية ويرفع ملفها',
   // MODULE 3 (2026-12-27) — the engineer's words, §٦٢.
+  'customer-import.correct': 'يصحّح صفوف الاستيراد المرفوضة',
   'customer.disability.manage': 'يسجّل إعاقة العميل ويفتح تقريره الطبي',
   // MODULE 10 (2026-12-25) — six codes for following a claim; the engineer's words, §٦٠.
   'claim.decision.record': 'يسجّل قرار الشركة على المطالبة كما وصل',

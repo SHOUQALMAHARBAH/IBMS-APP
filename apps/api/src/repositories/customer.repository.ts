@@ -157,6 +157,47 @@ export class CustomerRepository {
     return this.prisma.client.customer.create({ data: input });
   }
 
+  /** Module 3 item 8 — an imported customer and its DRAFT «اعرف عميلك» file, both or neither. */
+  async createWithKycFile(
+    input: CreateCustomerInput,
+    createdByUserId: string,
+  ): Promise<{ id: string; kycRecordId: string }> {
+    const row = await this.prisma.client.customer.create({
+      data: { ...input, kycRecords: { create: { createdByUserId } } },
+      select: { id: true, kycRecords: { select: { id: true } } },
+    });
+    return { id: row.id, kycRecordId: row.kycRecords[0].id };
+  }
+
+  /**
+   * A company of the same name, where at least one of the two carries no registration number — so
+   * nothing says they are two companies. Two numbers that differ are two companies.
+   */
+  async findSameNamedCompanyWithoutNumber(
+    organizationId: string,
+    legalName: string,
+    rowHasNumber: boolean,
+  ): Promise<{ id: string; legalName: string } | null> {
+    const rows = await this.prisma.client.$queryRaw<
+      { id: string; legalName: string }[]
+    >`
+      SELECT id, "legalName" FROM "Customer"
+      WHERE "organizationId" = ${organizationId}
+        AND "customerType" = 'CORPORATE'
+        AND canonical_name_key("legalName") = canonical_name_key(${legalName})
+        AND (${!rowHasNumber}::boolean OR coalesce(btrim("registrationNumber"), '') = '')
+      LIMIT 1`;
+    return rows[0] ?? null;
+  }
+
+  /** What `missingFileFields` needs, for a page of imported customers. */
+  findForCompleteness(ids: readonly string[]) {
+    return this.prisma.client.customer.findMany({
+      where: { id: { in: [...ids] } },
+      include: { ubos: { orderBy: { createdAt: 'asc' } } },
+    });
+  }
+
   /**
    * Correct a customer's CONTACT details. The first write to a `Customer` row this codebase has ever had
    * other than the create — see IMPROVEMENTS § 3.14.
