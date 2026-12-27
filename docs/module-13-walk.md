@@ -125,6 +125,23 @@ only. Written by `module-13-pictures.live.spec.ts` under `MODULE_13_PICTURES=1`,
 «Motor Fleet» on the Arabic screen — the stored word is English. The api sends the line's Arabic
 name on the three lists now, and item 4's live act asserts it.
 
+## The full live walk, run once (2026-12-27)
+
+On a walk database rebuilt from nothing (from-empty, seed, the demo seeder with office C, top-up),
+one worker, the head rebased onto `main` = `4fd03dc5`: **204 acts · 202 passed · 0 failed ·
+2 skipped · 0 not run · 0 flaky**, 1.1 hours. This is also the full walk that was owed after
+module 10.
+
+**The two skipped acts, by name, each with the reason it states itself:**
+
+| act | its stated reason |
+|---|---|
+| `forms-out-of-cells.live.spec.ts` › «/screening-matches — the cell is one named button, and the form is a panel» | «no actionable row on /screening-matches for this actor — nothing to measure» |
+| `walk-2-repairs.live.spec.ts` › «row 30 — a date box shows its value from the first character» | «no date box on this screen» |
+
+Neither is one of this module's acts: all fourteen of them (eight items, six picture checks) ran
+and passed. ⚠️ Both skips are data-state skips of older acts and are recorded, not repaired, here.
+
 ## What is not built, by name — 2026-12-27
 
 - **Sharing the commission** — part 2, waits for module 9.
