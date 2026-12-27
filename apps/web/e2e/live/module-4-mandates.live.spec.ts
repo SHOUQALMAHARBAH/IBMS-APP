@@ -518,6 +518,10 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await page.goto('/');
     await settleLive(page);
     // Reached from the menu, not typed.
+    await page
+      .getByRole('navigation')
+      .getByRole('button', { name: 'العملاء', exact: true })
+      .click();
     await page.locator('nav a[href="/mandates"]').first().click();
     const list = page.locator('[data-pipeline="mandates"]');
     await expect(list.locator('tbody tr').first()).toBeVisible({
