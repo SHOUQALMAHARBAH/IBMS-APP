@@ -25,7 +25,6 @@ const RAW_COLUMNS = ['grantingRoleNames', 'multipleGrantingRoles', 'actedAt'];
 const LISTS: readonly string[] = [
   '/needs-assessments',
   '/kyc-records',
-  '/recommendations',
   '/policies',
   '/claims',
   '/commission/entries',
@@ -40,6 +39,10 @@ const LISTS: readonly string[] = [
 ];
 
 const NESTED: readonly { parents: string; child: (id: string) => string }[] = [
+  {
+    parents: '/customers',
+    child: (id) => `/recommendations?customerId=${id}`,
+  },
   { parents: '/policies', child: (id) => `/policies/${id}/endorsements` },
   {
     parents: '/vendors',
@@ -88,16 +91,17 @@ test.describe('live — every list that carries a combined-duty act', () => {
         Authorization: `Bearer ${await liveAccessToken('manager', LIVE_ORG_SLUG_C)}`,
       },
     });
+    const findings: string[] = [];
+    /* A route that refuses is a finding too, and the rest are still read. */
     const read = async (path: string): Promise<Json> => {
       const res = await api.get(path);
-      expect(
-        res.ok(),
+      if (res.ok()) return (await res.json()) as Json;
+      findings.push(
         `GET ${path} answered ${res.status()}: ${(await res.text()).slice(0, 200)}`,
-      ).toBe(true);
-      return (await res.json()) as Json;
+      );
+      return null;
     };
 
-    const findings: string[] = [];
     const carrying: string[] = [];
     const check = async (path: string): Promise<void> => {
       const raw = new Set<string>();
@@ -120,7 +124,7 @@ test.describe('live — every list that carries a combined-duty act', () => {
     }
 
     console.log(`lists carrying an act: ${carrying.join(' · ')}`);
-    expect(findings, 'a list sends the database row instead of the view').toEqual([]);
+    expect(findings, 'a list refused, or sends the database row instead of the view').toEqual([]);
     /* ⛔ Non-vacuity: an office with no such act would pass every line above. */
     expect(
       carrying.length,
