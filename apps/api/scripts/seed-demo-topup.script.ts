@@ -43,6 +43,7 @@ import {
   declareCombinedMode,
   ensureOfficeC,
   ensureOfficeCActors,
+  leaveClaimsInEveryStateForOfficeC,
   leaveWalkableStatesForOfficeC,
 } from './seed-demo-office-c';
 import { haltedChainSchedule } from './demo-chain-plan';
@@ -893,6 +894,16 @@ it(
       console.log(
         `- ${ORG_C_SLUG}: KYC file left waiting ${walkable.kycAwaiting} · complaint moved to ` +
           `RESOLVED ${walkable.complaintResolved} (0 means this office already had one)`,
+      );
+
+      const claims = await leaveClaimsInEveryStateForOfficeC(
+        app,
+        officeCActors,
+        tally,
+      );
+      console.log(
+        `- ${ORG_C_SLUG}: claims added — reported ${claims.REPORTED} · sent ${claims.SENT_TO_COMPANY} · ` +
+          `decided ${claims.COMPANY_DECIDED} · closed ${claims.CLOSED} (0 means it already had one)`,
       );
 
       console.log('');

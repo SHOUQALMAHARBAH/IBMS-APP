@@ -12,6 +12,8 @@ import {
   enrolMfa,
   ensureRoleMirroringDefaultOffice,
   loginActor,
+  isoDateDaysAgo,
+  money,
   patchAs,
   postAs,
   type Actor,
@@ -438,6 +440,108 @@ export async function leaveWalkableStatesForOfficeC(
   }
 
   return out;
+}
+
+/** The four states of a claim (module 10) office C's walk opens, one claim each. */
+const CLAIM_STATES_TO_LEAVE = [
+  'REPORTED',
+  'SENT_TO_COMPANY',
+  'COMPANY_DECIDED',
+  'CLOSED',
+] as const;
+
+/**
+ * MODULE 10 IN OFFICE C — a reported claim, one sent to its company, one the company decided and
+ * the customer was not yet told of, and one closed.
+ *
+ * ⚠️ STATED, NOT DRAWN. The pipeline raises a claim on a policy with probability 0.4 and office C
+ * has three policies, so what it leaves is luck: this step counts each state and fills the ones
+ * that are empty. ⛔ Through the claim routes, in their order — a claim is never put in a state by
+ * a column write, so its history and its dates are the ones the product wrote.
+ *
+ * ⚠️ IDEMPOTENT BY READ: a state the office already holds is left alone.
+ */
+export async function leaveClaimsInEveryStateForOfficeC(
+  app: INestApplication<App>,
+  actors: Partial<Record<ActorKey, Actor>>,
+  tally: Tally,
+): Promise<Record<(typeof CLAIM_STATES_TO_LEAVE)[number], number>> {
+  const made = {
+    REPORTED: 0,
+    SENT_TO_COMPANY: 0,
+    COMPANY_DECIDED: 0,
+    CLOSED: 0,
+  };
+  const manager = actors.manager;
+  if (!manager) return made;
+
+  const policies = (
+    await rawPrisma.policy.findMany({
+      where: {
+        organizationId: ORG_C_ID,
+        status: { in: ['ISSUED', 'VERIFIED', 'DELIVERED', 'ACTIVE'] },
+        inceptionDate: { not: null },
+      },
+      select: { id: true, inceptionDate: true },
+      orderBy: { inceptionDate: 'asc' },
+    })
+  ).filter(
+    (p): p is { id: string; inceptionDate: Date } =>
+      p.inceptionDate !== null &&
+      Date.now() - p.inceptionDate.getTime() > 5 * 86_400_000,
+  );
+  if (policies.length === 0) {
+    tally.errors.push(
+      '[officeCClaims] office C holds no policy in force for more than five days, so no claim can ' +
+        'be raised in it and its claims screens stay empty.',
+    );
+    return made;
+  }
+
+  for (const [i, state] of CLAIM_STATES_TO_LEAVE.entries()) {
+    const already = await rawPrisma.claim.count({
+      where: { organizationId: ORG_C_ID, status: state },
+    });
+    if (already > 0) continue;
+
+    const policy = policies[i % policies.length];
+    const done = await attempt(tally, 'officeCClaim', async () => {
+      const act = (path: string, body: object) =>
+        postAs<{ id: string }>(app, manager.token, path, body);
+      const claim = await act('/claims', {
+        policyId: policy.id,
+        lossDate: isoDateDaysAgo(4),
+        causeOfLoss: 'ضرر مياه بسبب انفجار ماسورة.',
+        lossLocation: 'عمّان',
+        estimatedLoss: money(1800 + i * 450),
+      });
+      if (state === 'REPORTED') return true;
+      await act(`/claims/${claim.id}/sent`, {
+        sentOn: isoDateDaysAgo(3),
+        insurerClaimReference: `INS-REF-C-${i + 1}`,
+      });
+      if (state === 'SENT_TO_COMPANY') return true;
+      await act(`/claims/${claim.id}/papers-complete`, {
+        completeOn: isoDateDaysAgo(2),
+      });
+      await act(`/claims/${claim.id}/company-decisions`, {
+        decision: 'APPROVED',
+        decidedOn: isoDateDaysAgo(1),
+        approvedAmount: money(1500),
+      });
+      if (state === 'COMPANY_DECIDED') return true;
+      await act(`/claims/${claim.id}/customer-notices`, {
+        toldAt: new Date().toISOString(),
+        channel: 'PHONE',
+        whatWasTold:
+          'أُبلغ بموافقة الشركة على المطالبة وبالمبلغ الموافَق عليه.',
+      });
+      await act(`/claims/${claim.id}/closure`, {});
+      return true;
+    });
+    if (done) made[state] = 1;
+  }
+  return made;
 }
 
 /** Every demo office's actor addresses, for the MFA release and its post-condition.
