@@ -281,6 +281,10 @@ export class SessionService {
     return Date.now() - session.lastStepUpAt.getTime() <= maxAgeMs;
   }
 
+  findSession(sessionId: string) {
+    return this.sessions.findById(sessionId);
+  }
+
   findSessionByRefreshTokenId(refreshTokenId: string) {
     return this.sessions.findByRefreshTokenId(refreshTokenId);
   }

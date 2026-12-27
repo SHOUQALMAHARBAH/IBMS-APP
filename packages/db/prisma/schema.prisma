@@ -1212,10 +1212,17 @@ model RefreshToken {
   userAgent         String?
   ipAddress         String?
 
-  session UserSession?
+  /// The session this token renews. Two tabs renewing at the same moment each receive a token of
+  /// their own, so a session can hold more than one live token for a short while and
+  /// `UserSession.refreshTokenId` (one token) can no longer be the way back to it.
+  sessionId    String?
+  ownerSession UserSession? @relation("SessionRefreshTokens", fields: [sessionId], references: [id])
+
+  session UserSession? @relation("SessionLatestRefreshToken")
 
   @@index([userId])
   @@index([organizationId])
+  @@index([sessionId])
 }
 
 /// Part 10.1 / Part 8.3 — the live-session anchor idle-timeout enforcement
@@ -1232,7 +1239,8 @@ model UserSession {
   userId            String
   user              User          @relation(fields: [userId], references: [id])
   refreshTokenId    String?       @unique
-  refreshToken      RefreshToken? @relation(fields: [refreshTokenId], references: [id])
+  refreshToken      RefreshToken? @relation("SessionLatestRefreshToken", fields: [refreshTokenId], references: [id])
+  refreshTokens     RefreshToken[] @relation("SessionRefreshTokens")
   createdAt         DateTime      @default(now())
   lastActivityAt    DateTime      @default(now())
   lastStepUpAt      DateTime? // Part 10.1 — forced re-auth before sensitive actions

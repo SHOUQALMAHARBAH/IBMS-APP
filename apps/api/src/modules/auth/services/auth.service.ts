@@ -54,6 +54,10 @@ import {
 
 import { organizationMayBeEntered } from '../../provider/organization-standing.config';
 import { OrganizationNotActiveException } from '../auth.exceptions';
+import {
+  CONCURRENT_RENEWAL_SECONDS,
+  isConcurrentRenewal,
+} from '../concurrent-renewal.config';
 /** Part II §4.3.1 — the purpose token that reaches the mandatory password
  * change and nothing else. */
 const ONBOARDING_PURPOSE = 'onboarding';
@@ -534,7 +538,10 @@ export class AuthService {
     if (!refreshingUser) throw new UnauthorizedException('Invalid session');
     this.orgContext.adopt(refreshingUser.organizationId);
 
-    if (stored.revokedAt) {
+    if (
+      stored.revokedAt &&
+      !isConcurrentRenewal(stored, meta.userAgent, Date.now())
+    ) {
       // A rotated-out refresh token was presented again — replay/theft
       // indicator. Kill every session for this user, not just this one.
       await this.sessions.revokeAllForUser(stored.userId, 'admin_revoked');
@@ -547,7 +554,12 @@ export class AuthService {
       throw new UnauthorizedException('Session expired — please log in again');
     }
 
-    const session = await this.sessions.findSessionByRefreshTokenId(stored.id);
+    const sessionId =
+      stored.sessionId ??
+      (await this.sessions.findSessionByRefreshTokenId(stored.id))?.id;
+    const session = sessionId
+      ? await this.sessions.findSession(sessionId)
+      : null;
     if (!session) throw new UnauthorizedException('Invalid session');
 
     // Re-runs idle-timeout / access-window / revoked checks against the
@@ -565,9 +577,16 @@ export class AuthService {
       expiresAt: refreshTokenExpiresAt,
       userAgent: meta.userAgent,
       ipAddress: meta.ipAddress,
+      sessionId: session.id,
     });
-    await this.refreshTokens.revoke(stored.id, newStored.id);
-    await this.sessions.linkRefreshToken(session.id, newStored.id);
+    const rotated = await this.refreshTokens.rotateOut(stored.id, newStored.id);
+    if (rotated) {
+      await this.sessions.linkRefreshToken(session.id, newStored.id);
+      await this.refreshTokens.revokeSiblingsIssuedBefore(
+        session.id,
+        new Date(Date.now() - CONCURRENT_RENEWAL_SECONDS * 1000),
+      );
+    }
 
     const accessToken = this.tokens.signAccessToken(
       // The refreshed token carries the SESSION's Organization, not one the
@@ -1126,6 +1145,7 @@ export class AuthService {
       userAgent: meta.userAgent,
       ipAddress: meta.ipAddress,
     });
+    await this.refreshTokens.attachToSession(storedRefreshToken.id, session.id);
     const accessToken = this.tokens.signAccessToken(
       { sub: user.id, sid: session.id, org: user.organizationId },
       config.accessTokenTtlMinutes,
