@@ -188,6 +188,8 @@ export interface LogRfqCommunicationInput {
 }
 
 export interface CreateRfqInput {
+  /** Module 4 — why this act goes on without a mandate; the server records it. */
+  mandateReason?: string;
   opportunityId: string;
   insuranceLine: string;
   insurerIds: string[];

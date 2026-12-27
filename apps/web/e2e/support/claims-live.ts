@@ -1,3 +1,4 @@
+import { giveMandateReason } from './mandate-reason';
 import {
   expect,
   request as playwrightRequest,
@@ -99,6 +100,7 @@ export async function doAct(
   const panel = page.getByTestId('claim-act-panel');
   await expect(panel).toBeVisible();
   await fill(panel);
+  await giveMandateReason(page, panel);
   await panel.getByTestId('claim-act-save').click();
   // The error is read only AFTER the panel failed to close: asking a closed panel for its error
   // text waits for an element that will never exist.

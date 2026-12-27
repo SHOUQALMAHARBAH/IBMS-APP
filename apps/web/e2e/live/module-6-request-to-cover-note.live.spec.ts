@@ -1,3 +1,4 @@
+import { giveMandateReason } from '../support/mandate-reason';
 import {
   expect,
   request as playwrightRequest,
@@ -244,6 +245,7 @@ test.describe('live — module 6: one request for quotes, from three companies t
       await tick(company[2].name).check();
       await expect(question).toBeHidden({ timeout: 20_000 });
 
+      await giveMandateReason(page);
       await page.getByRole('button', { name: 'إنشاء طلب عرض الأسعار' }).click();
       await page.waitForURL(/\/rfqs\/[0-9a-f-]{36}$/, { timeout: 30_000 });
       rfqId = page.url().split('/').pop()!;
@@ -484,6 +486,7 @@ test.describe('live — module 6: one request for quotes, from three companies t
       const until = dateBox(coverage, 'quote-valid-until');
       await until.fill(validUntil ?? '');
       await until.blur();
+      await giveMandateReason(page, pane);
       await pane.getByRole('button', { name: 'تسجيل العرض' }).click();
     };
 

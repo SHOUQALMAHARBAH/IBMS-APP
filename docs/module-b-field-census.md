@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 610 |
-| distinct fields | 432 |
-| decided `pick-list ✓` (done) | 144 |
+| text controls on screens | 618 |
+| distinct fields | 437 |
+| decided `pick-list ✓` (done) | 146 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 286 |
+| decided `free text` | 289 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -39,6 +39,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `bcpRtoHours` | free text | /bcp-dr-plans | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `bcpScenario` | pick-list ✓ | /bcp-dr-plans | already a pick-list, fed from data |
 | `body` | free text | /rfqs/[id] | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
+| `bodyAr` | free text | components/mandate/MandateTextPane | the office's own mandate text, edited in versions exactly as its consent text is |
 | `brResolutionNoteAria` | free text | components/finance/ReconciliationControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `branchLineId` | pick-list ✓ | /regulatory-compliance · components/supporting-operations/CbjApprovalPanel | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -118,6 +119,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `declaredActsFilterArticle` | pick-list ✓ | /declared-acts | already a pick-list, fed from data |
 | `declaredValue` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
 | `description` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
+| `digits` | free text | /customer-page | the last four characters of the customer's own identity number, asked on the page he opens. Offering them would answer the question that opens the page |
 | `disclosureText` | free text | components/recommendation/RecommendationSection | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `doc-file-name` | free text | components/customer/CustomerOnboardingWizard | the file's own name and where it is stored — a reference to one document, which is the opposite of a value drawn from a vocabulary |
 | `doc-storage-ref` | free text | components/customer/CustomerOnboardingWizard | the file's own name and where it is stored — a reference to one document, which is the opposite of a value drawn from a vocabulary |
@@ -216,6 +218,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `kbColCategory` | pick-list ✓ | /knowledge-base | already a pick-list, fed from data |
 | `kbTitleAr` | free text | /knowledge-base | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `kbTitleEn` | free text | /knowledge-base | a person's or a company's own name — the thing a register exists to record, and no list contains it |
+| `kind` | pick-list ✓ | components/mandate/MandateForms | already a pick-list, fed from data |
 | `lead-consent-text-version` | free text | components/lead/LeadIntakeForm | the version of the consent text that was SHOWN to this lead — decision 189 makes every edit a new immutable version, so the value is the office's own publication history rather than a register anybody maintains. ⚠️ It is written by the screen, not chosen by the reader |
 | `lead-full-name` | free text | components/lead/LeadIntakeForm | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `leadsColSource` | pick-list ✓ | /leads | already a pick-list, fed from data |
@@ -305,6 +308,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m3OwnerAddress` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `m3SeniorManagement` | free text | components/customer/CustomerFileInputs | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `m4CorrectionRequest` | pick-list ✓ | components/customer/CorrectionRequestField | already a pick-list, fed from data |
+| `m4ReasonLabel` | free text | components/mandate/MandateReasonField | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `m6AppReference` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
 | `m6AppRespKind` | pick-list ✓ | components/module6/ApplicationStanding | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m6AppRespNote` | free text | components/module6/ApplicationStanding | a note in the employee's own words about what the company said. Free by nature. |
@@ -339,6 +343,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `opPiInsurerLabel` | free text | /operational-pi-risk | 7l — FREE TEXT, and the earlier decision here («`Insurer` is a register it keeps, so the name is a lookup») was wrong about WHICH set. 🔴 A professional-indemnity policy insures the BROKER, where `Insurer` is the register of companies the office PLACES BUSINESS WITH — the two overlap and are not the same, so a picker over that register would refuse the office's own PI insurer whenever it is not one of its markets. ⛔ And `ProfessionalIndemnityPolicy` carries no `insurerId` to resolve against: the column is a NAME because the company may be anyone |
 | `opRiskDescriptionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opRiskTypeLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
+| `opportunityId` | pick-list ✓ | components/mandate/MandateForms | already a pick-list, fed from data |
 | `orgUnitNameAr` | free text | /settings/org-units | an ORGANISATION UNIT'S name, in each language. ⛔ The office invents its own structure — that is what the screen is for — so there is no list to choose from. ⚠️ Both halves appear here because walk 2 row 51 corrected which of the two is mandatory (decision 151/3: the Arabic), and giving the panel its refusal is what gave both boxes a `name`. |
 | `orgUnitNameEn` | free text | /settings/org-units | an ORGANISATION UNIT'S name, in each language. ⛔ The office invents its own structure — that is what the screen is for — so there is no list to choose from. ⚠️ Both halves appear here because walk 2 row 51 corrected which of the two is mandatory (decision 151/3: the Arabic), and giving the panel its refusal is what gave both boxes a `name`. |
 | `passportNumber` | free text | components/customer/CustomerFilePanels | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -351,7 +356,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `piInsurerName` | pick-list ✓ | /provider-register-office | already a pick-list, fed from data |
 | `pnTextArLabel` | free text | /privacy-notices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `pnTextEnLabel` | free text | /privacy-notices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `pnTouchpointLabel` | pick-list ✓ | /privacy-notices | already a pick-list, fed from data |
+| `pnTouchpointLabel` | pick-list ✓ | /privacy-notices · components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
 | `policiesSearchLabel` | free text | /policies | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `policy-search` | free text | components/ui/Field | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `policyDocFileNamePlaceholder` | free text | components/policy/PolicySection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |

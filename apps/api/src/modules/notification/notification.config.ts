@@ -171,6 +171,8 @@ export const NOTIFICATION_KINDS = [
   'gate_reply_received',
   // MODULE 3 item 11: refused rows of a customer import that nobody corrected or dropped yet.
   'import_rows_refused',
+  // MODULE 4 item 7: a mandate link closed after five wrong answers, its request still waiting.
+  'mandate_link_closed',
   /*
    * MODULE 15 ITEM 13 — an employee sent a suspicion report and the notification officer has not
    * decided it. A standing count that clears when each report is decided.
@@ -214,6 +216,13 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'import_rows_refused',
     permission: 'customer-import.correct',
     href: '/settings/customer-import',
+    severity: 'action',
+  },
+  {
+    // Module 4 item 7 — it clears when a new link is sent, or the request is answered or cancelled.
+    kind: 'mandate_link_closed',
+    permission: 'mandate.request',
+    href: '/mandates',
     severity: 'action',
   },
   /*

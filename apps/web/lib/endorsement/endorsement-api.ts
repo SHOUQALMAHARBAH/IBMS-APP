@@ -105,6 +105,8 @@ export interface RequestEndorsementInput {
   changeType: EndorsementChangeType;
   premiumAmount: string;
   effectiveFrom: string;
+  /** Module 4 — why this act goes on without a mandate; the server records it. */
+  mandateReason?: string;
   targetCoverage?: {
     limits: Record<string, unknown>;
     sumsInsured: Record<string, unknown>;
@@ -117,6 +119,8 @@ export interface RequestCancellationInput {
   reason: string;
   basis: CancellationBasis;
   effectiveFrom: string;
+  /** Module 4 — why this act goes on without a mandate; the server records it. */
+  mandateReason?: string;
 }
 
 export function listEndorsementsForPolicy(

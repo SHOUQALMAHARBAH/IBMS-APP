@@ -2280,7 +2280,10 @@ Field-level encryption, TLS enforcement, and key management live in
 - **A customer's mandate (module 4) is asked for by a link to the customer's own page**, `/customer-page#<token>`.
   Without a connected mailbox nothing is sent; `ENABLE_DEV_RESET_TOKEN=true` outside production returns the
   link in the answer of `POST /mandates` (`devLink`), which is how a walk opens the page. The link's life is
-  the office's own row `SLA-MANDATE-LINK-EXPIRY` on the durations screen.
+  the office's own row `SLA-MANDATE-LINK-EXPIRY` on the durations screen. The office reads it on
+  «التفويض» in the customer's file, `/mandates`, and the text tabs of `/consent-text`; the demo seeder and the
+  top-up both leave papers, waiting requests and one withdrawal (`seed-demo-mandates.ts`), and never an answer
+  given in the customer's place. `scripts/live-e2e.sh` exports `APP_BASE_URL` so the link opens on its own web server.
 - **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
   `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
   codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never

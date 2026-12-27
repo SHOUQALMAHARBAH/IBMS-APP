@@ -519,7 +519,12 @@ export function getClaimFile(claimId: string): Promise<ClaimFile> {
 
 export function sendClaimToCompany(
   claimId: string,
-  input: { sentOn: string; insurerClaimReference?: string },
+  input: {
+    sentOn: string;
+    insurerClaimReference?: string;
+    /** Module 4 — why it goes on after the mandate was withdrawn. */
+    mandateReason?: string;
+  },
 ): Promise<Claim> {
   return apiPost(`/claims/${encodeURIComponent(claimId)}/sent`, input);
 }
@@ -565,6 +570,8 @@ export function downloadClaimPaper(
 }
 
 export interface RecordClaimDecisionInput {
+  /** Module 4 — why the money is followed without a collection mandate. */
+  mandateReason?: string;
   decision: ClaimDecisionKind;
   decidedOn: string;
   approvedAmount?: string;
@@ -586,6 +593,7 @@ export function recordClaimDecision(
   form.append('decidedOn', input.decidedOn);
   if (input.approvedAmount) form.append('approvedAmount', input.approvedAmount);
   if (input.companyReason) form.append('companyReason', input.companyReason);
+  if (input.mandateReason) form.append('mandateReason', input.mandateReason);
   if (input.correctsDecisionId)
     form.append('correctsDecisionId', input.correctsDecisionId);
   if (input.correctionReason)

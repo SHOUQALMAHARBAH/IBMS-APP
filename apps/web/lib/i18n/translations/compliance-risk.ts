@@ -998,7 +998,7 @@ export const COMPLIANCE_RISK = {
      */
     atChooseCustomerLabel: 'اختر العميل',
     atChooseRecordLabel: 'اختر السجل',
-    atChooseRecordNone: '— لم يُختَر سجل —',
+    atChooseRecordNone: 'اختر',
     /*
      * ── ROW 1 OF MESSAGE 73 — THE IDENTIFIER BOX IS GONE, AND THESE TWO REPLACE IT. ──
      *
@@ -1950,7 +1950,7 @@ export const COMPLIANCE_RISK = {
     atEntityIdLabel: 'Entity id',
     atChooseCustomerLabel: 'Choose the customer',
     atChooseRecordLabel: 'Choose the record',
-    atChooseRecordNone: '— no record chosen —',
+    atChooseRecordNone: 'Choose',
     atRecordFromLink: 'This record came from the link you opened.',
     atRecordFromLinkClear: 'Choose another record',
     atEntityTypeAny: 'Any type',

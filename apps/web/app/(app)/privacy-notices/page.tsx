@@ -18,12 +18,15 @@ import {
   ErrorState,
   Field,
   Form,
+  PageHeader,
   Select,
+  Tabs,
   TextArea,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { hasAnyPermission } from '../../../lib/auth/permissions';
+import { PrivacyNoticeDeliveryPane } from '../../../components/pdpl/PrivacyNoticeDeliveryPane';
+import { hasAnyPermission, hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -39,6 +42,12 @@ export default function PrivacyNoticesPage() {
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
   const canManage = hasAnyPermission(user, ROLES);
+  // Module 4 item 15 — telling the customers is its own code and its own tab.
+  const canNotify = hasPermission(user, 'privacy-notice.notify');
+  const canRead = hasPermission(user, 'privacy-notice.read');
+  const [chosenTab, setChosenTab] = useState<'notices' | 'tell'>('notices');
+  const tab =
+    canNotify && (chosenTab === 'tell' || !canRead) ? 'tell' : 'notices';
 
   const [rows, setRows] = useState<PrivacyNotice[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -69,11 +78,11 @@ export default function PrivacyNoticesPage() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
   useEffect(() => {
-    if (!user) return;
+    if (!user || tab !== 'notices') return;
     void (async () => {
       await load();
     })();
-  }, [user, load, t]);
+  }, [user, tab, load, t]);
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -107,6 +116,29 @@ export default function PrivacyNoticesPage() {
   }
 
   if (isLoading || !user) return null;
+
+  const strip = canNotify ? (
+    <Tabs
+      tabs={[
+        ...(canRead
+          ? [{ key: 'notices', label: t('pnHeading'), count: null }]
+          : []),
+        { key: 'tell', label: t('m4PnTab'), count: null },
+      ]}
+      active={tab}
+      onSelect={(key) => setChosenTab(key === 'tell' ? 'tell' : 'notices')}
+      label={t('pnHeading')}
+    />
+  ) : null;
+
+  if (tab === 'tell')
+    return (
+      <main style={pageStackStyle}>
+        <PageHeader title={t('pnHeading')} description={t('pnIntro')} />
+        {strip}
+        <PrivacyNoticeDeliveryPane />
+      </main>
+    );
 
   return (
     <main style={pageStackStyle}>
@@ -150,7 +182,12 @@ export default function PrivacyNoticesPage() {
             </Button>
           ) : null
         }
-        above={actionError ? <ErrorState title={actionError} /> : null}
+        above={
+          <>
+            {strip}
+            {actionError ? <ErrorState title={actionError} /> : null}
+          </>
+        }
         list={{
           testId: 'privacy-notices',
           /* ⛔ NO STAGES: a published notice version is a fact with a date, not a position in a

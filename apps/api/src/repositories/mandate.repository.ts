@@ -588,20 +588,6 @@ export class MandateRepository {
     });
   }
 
-  /** Links closed by wrong answers whose request is still waiting, with no newer link open. */
-  countClosedByWrongAnswers(ownerUserId: string | null): Promise<number> {
-    return this.prisma.client.mandate.count({
-      where: {
-        ...(ownerUserId === null ? {} : { customer: { ownerUserId } }),
-        events: { none: {} },
-        links: {
-          some: { closeReason: 'WRONG_ATTEMPTS' },
-          none: { closedAt: null },
-        },
-      },
-    });
-  }
-
   // ─── The warnings ────────────────────────────────────────────────────────────────────────
 
   mandatesForStanding(customerId: string) {

@@ -75,6 +75,7 @@ import {
   type KycQueueRecord,
 } from '../../../../lib/kyc/kyc-api';
 import { KycStage } from '../../../../components/customer/KycStage';
+import { MandatePane } from '../../../../components/mandate/MandatePane';
 import { CustomerKycAmlPane } from '../../../../components/module15/CustomerKycAmlPane';
 import {
   KYC_AWAITING_DECISION,
@@ -214,6 +215,8 @@ const PANE_KEYS = [
    * two PDPL panes after six commercial ones on the screen whose statutory questions they answer.
    */
   'consents',
+  // Module 4 — what lets the office act for him, beside what he agreed to.
+  'mandates',
   'dsr',
   /*
    * MODULE 15 — «اعرف عميلك وفحص العقوبات»: the screening rows of the customer's file, what he
@@ -515,6 +518,7 @@ export default function CustomerProfilePage() {
   const canReadDisability =
     customer?.customerType === 'INDIVIDUAL' &&
     hasPermission(user, 'customer.disability.manage');
+  const canReadMandates = hasPermission(user, 'mandate.read');
   const canReadPolicies = hasPermission(user, 'policy.read');
   const canReadClaims = hasPermission(user, 'claim.read');
   const canReadInvoices = hasPermission(user, 'client-accounting.read');
@@ -544,6 +548,9 @@ export default function CustomerProfilePage() {
      */
     ...(canReadConsents
       ? [{ key: 'consents', label: t('consHeading'), count: null }]
+      : []),
+    ...(canReadMandates
+      ? [{ key: 'mandates', label: t('m4Tab'), count: null }]
       : []),
     ...(canReadDsrs
       ? [{ key: 'dsr', label: t('dsrHeading'), count: null }]
@@ -1226,6 +1233,10 @@ export default function CustomerProfilePage() {
                 customerId={customer.id}
                 canManage={canReadConsents}
               />
+            ) : null}
+
+            {pane === 'mandates' && canReadMandates ? (
+              <MandatePane customerId={customer.id} />
             ) : null}
 
             {pane === 'dsr' && canReadDsrs ? (

@@ -79,6 +79,7 @@ import {
   type Tally,
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
+import { seedDemoMandates } from './seed-demo-mandates';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1031,6 +1032,10 @@ it(
             `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'} · ` +
             `consent text ${texts.consentVersions} version(s) on file · ` +
             `${texts.notices} privacy notice(s)`,
+        );
+        // After the sample texts: the changed notice is a second version of one of them.
+        console.log(
+          `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
         );
       }
 

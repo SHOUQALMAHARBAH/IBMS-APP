@@ -1,5 +1,6 @@
 'use client';
 
+import { MandateReasonField } from '../mandate/MandateReasonField';
 import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
@@ -251,6 +252,8 @@ export function PolicySection({
 
   const [policyNumber, setPolicyNumber] = useState('');
   const [issuedPremium, setIssuedPremium] = useState('');
+  // Module 4 item 5 — asked only when no mandate covers this policy's line.
+  const [mandateReason, setMandateReason] = useState('');
   /*
    * 🔴 WALK 2 ROW 34 — EMPTY, AND IN ROWS.
    *
@@ -659,12 +662,14 @@ export function PolicySection({
               labels={{
                 policyNumber: t('policyPolicyNumberLabel'),
                 issuedPremium: t('policyIssuedPremiumLabel'),
+                mandateReason: t('m4ReasonLabel'),
               }}
               onValidSubmit={() =>
                 void run(() =>
                   recordPolicyIssuance(policy.id, {
                     policyNumber: policyNumber.trim(),
                     issuedPremium: issuedPremium.trim(),
+                    mandateReason: mandateReason.trim() || undefined,
                     schedule: issuanceSchedulePayload(issuance),
                     documents: issuanceDocs.filter(
                       (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
@@ -743,6 +748,12 @@ export function PolicySection({
                   )}
                 </p>
               ) : null}
+              <MandateReasonField
+                operation="ISSUE_POLICY"
+                subjectId={policy.id}
+                value={mandateReason}
+                onChange={setMandateReason}
+              />
               <Button
                 type="submit"
                 disabled={busy || issuanceBlocked !== null}

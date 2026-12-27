@@ -107,6 +107,37 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("app", "(customer)", "customer-page", "page.tsx"): {
+        "stage.lines": (
+            VOCABULARY,
+            "MODULE 4 — the page's own dictionary sentences after an answer, chosen on the web. "
+            "Nothing the api composed.",
+        ),
+        "mandate.lines": (
+            VOCABULARY,
+            "MODULE 4 item 8 — the Arabic names of the insurance lines a mandate covers, out of "
+            "the managed catalogue.",
+        ),
+    },
+    os.path.join("components", "pdpl", "PrivacyNoticeDeliveryPane.tsx"): {
+        "outcome.lines": (
+            VOCABULARY,
+            "MODULE 4 item 15 — how many were told and how many were not, in the screen's own "
+            "dictionary sentences.",
+        ),
+    },
+    os.path.join("components", "mandate", "MandatePane.tsx"): {
+        "held.warnings": (
+            VOCABULARY,
+            "MODULE 4 — ROWS handed whole to a component that words each from its enum fields; "
+            "no string is printed.",
+        ),
+        "held.mandates": (
+            VOCABULARY,
+            "MODULE 4 — ROWS handed whole to a component that words each from its enum fields; "
+            "no string is printed.",
+        ),
+    },
     os.path.join("components", "module6", "RfqLineFormPanel.tsx"): {
         "field.options": (
             VOCABULARY,

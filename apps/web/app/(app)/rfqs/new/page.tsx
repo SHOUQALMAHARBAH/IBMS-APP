@@ -27,6 +27,7 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import {
   ErrorState,
+  Form,
   PageHeader,
   SkeletonList,
 } from '../../../../components/ui';
@@ -49,6 +50,7 @@ import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../../lib/i18n/field-error';
 import Link from 'next/link';
 import { Select } from '../../../../components/ui/Select';
+import { MandateReasonField } from '../../../../components/mandate/MandateReasonField';
 
 function NewRfqForm({ opportunityId }: { opportunityId: string }) {
   const router = useRouter();
@@ -73,6 +75,8 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
    * the server reads the office's row and each company's agreement.
    */
   const [threshold, setThreshold] = useState('');
+  // Module 4 item 5 — asked only when no mandate covers the line chosen above.
+  const [mandateReason, setMandateReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -191,8 +195,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
     });
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -201,6 +204,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         opportunityId,
         insuranceLine: insuranceLine.trim(),
         insurerIds: [...selected],
+        mandateReason: mandateReason.trim() || undefined,
         followUpThresholdDays: Number.isFinite(parsedThreshold)
           ? parsedThreshold
           : undefined,
@@ -260,7 +264,14 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
     insuranceLine.trim().length >= 2 && selected.size > 0 && !submitting;
 
   return (
-    <form onSubmit={(e) => void submit(e)} style={{ marginTop: '1rem' }}>
+    <Form
+      labels={{
+        followUpThresholdDays: t('rfqNewThresholdLabel'),
+        mandateReason: t('m4ReasonLabel'),
+      }}
+      onValidSubmit={() => void submit()}
+      style={{ marginTop: '1rem' }}
+    >
       <label
         htmlFor="insuranceLine"
         style={{ display: 'block', fontWeight: 600 }}
@@ -403,6 +414,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
       <div style={cardMetaStyle}>{t('rfqNewThresholdHint')}</div>
       <input
         id="threshold"
+        name="followUpThresholdDays"
         type="number"
         min={1}
         max={90}
@@ -412,6 +424,13 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
       />
 
       <div style={{ marginTop: '1.5rem' }}>
+        <MandateReasonField
+          operation="REQUEST_QUOTES"
+          subjectId={line === '' ? null : opportunityId}
+          insuranceLine={line}
+          value={mandateReason}
+          onChange={setMandateReason}
+        />
         <button type="submit" disabled={!canSubmit} style={buttonStyle}>
           {submitting ? t('rfqNewCreatingButton') : t('rfqNewCreateButton')}
         </button>
@@ -420,7 +439,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
       {submitError ? (
         <ErrorState title={submitError} />
       ) : null}
-    </form>
+    </Form>
   );
 }
 

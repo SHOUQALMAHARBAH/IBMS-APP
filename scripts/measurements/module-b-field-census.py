@@ -421,6 +421,15 @@ _free(
     "ubo-national-id",
 )
 _free(
+    "the office's own mandate text, edited in versions exactly as its consent text is",
+    "bodyAr",
+)
+_free(
+    "the last four characters of the customer's own identity number, asked on the page he opens. "
+    "Offering them would answer the question that opens the page",
+    "digits",
+)
+_free(
     "why this office is being invited onto the platform, in the provider's own words, read by a "
     "person before the invitation is sent. ⛔ A list of reasons would turn an account of a "
     "decision into a tick box",
@@ -489,6 +498,7 @@ _free(
     "legalValuesNote", "officeValuesNote", "slapCreateDescription",
     "incDataCategoriesLabel", "legalValuesInstrument", "slapCreateSourceDocument",
     "slapCreateSourceReference", "slapCreateSourceSection", "officeValuesReference",
+    "m4ReasonLabel",
 )
 
 # ── a search box is not a field ────────────────────────────────────────────────────────────

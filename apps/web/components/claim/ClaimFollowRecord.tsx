@@ -1,5 +1,6 @@
 'use client';
 
+import { MandateReasonField } from '../mandate/MandateReasonField';
 import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
 import { FileChoice } from '../ui/FileChoice';
 import { useState, type ReactNode } from 'react';
@@ -241,6 +242,7 @@ export function ClaimFollowRecord({
         await sendClaimToCompany(id, {
           sentOn: value('sentOn'),
           insurerClaimReference: value('reference').trim() || undefined,
+          mandateReason: value('mandateReason').trim() || undefined,
         });
       } else if (panel === 'asked') {
         await recordClaimPapersAsked(id, {
@@ -264,6 +266,7 @@ export function ClaimFollowRecord({
                 ? undefined
                 : value('approvedAmount').trim() || undefined,
             companyReason: value('companyReason').trim() || undefined,
+            mandateReason: value('mandateReason').trim() || undefined,
             ...(panel === 'correct' && decision
               ? {
                   correctsDecisionId: decision.id,
@@ -1230,7 +1233,19 @@ export function ClaimFollowRecord({
     title: t('m10PaperTitle'),
     requiredPaperId: t('m10PaperFor'),
     file: panel === 'upload' ? t('m10PaperFile') : t('m10DecisionPaper'),
+    mandateReason: t('m4ReasonLabel'),
   };
+
+  // Module 4 items 3 and 4 — sending asks when the mandate was withdrawn; an approval asks when no
+  // signed collection mandate lets the office follow the money. A refusal brings no money.
+  const mandateOperation =
+    panel === 'send'
+      ? 'SEND_CLAIM'
+      : (panel === 'decision' || panel === 'correct') &&
+          value('decision') !== '' &&
+          value('decision') !== 'REFUSED'
+        ? 'CLAIM_APPROVED'
+        : null;
 
   const panelBody: ReactNode =
     panel === 'send' ? (
@@ -1494,6 +1509,14 @@ export function ClaimFollowRecord({
               </p>
             ) : null}
             {panelBody}
+            {mandateOperation ? (
+              <MandateReasonField
+                operation={mandateOperation}
+                subjectId={claim.id}
+                value={value('mandateReason')}
+                onChange={set('mandateReason')}
+              />
+            ) : null}
             <div>
               <Button
                 type="submit"

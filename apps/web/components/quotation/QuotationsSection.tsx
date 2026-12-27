@@ -1,5 +1,6 @@
 'use client';
 
+import { MandateReasonField } from '../mandate/MandateReasonField';
 import {
   coverageDraftFrom,
   coverageInput,
@@ -198,6 +199,8 @@ export function QuotationsSection({
   // null = the capture form (a new insurer); a quotation id = revise that chain.
   const [mode, setMode] = useState<'capture' | { reviseId: string }>('capture');
   const [captureInsurerId, setCaptureInsurerId] = useState<string>('');
+  // Module 4 item 5 — asked only when no mandate covers this request's line.
+  const [mandateReason, setMandateReason] = useState('');
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   /*
@@ -268,6 +271,7 @@ export function QuotationsSection({
       exclusions: t('quoteExclusionsLabel'),
       conditions: t('quoteConditionsLabel'),
       negotiationNotes: t('quoteNegotiationNotesLabel'),
+      mandateReason: t('m4ReasonLabel'),
     }),
     [t],
   );
@@ -333,6 +337,7 @@ export function QuotationsSection({
         await captureQuotation({
           rfqId,
           insurerId: captureInsurerId,
+          mandateReason: mandateReason.trim() || undefined,
           ...toTermsInput(form),
           ...coverageInput(coverage),
         });
@@ -1012,6 +1017,15 @@ export function QuotationsSection({
             </div>
           )}
 
+          {mode === 'capture' ? (
+            <MandateReasonField
+              operation="RECORD_QUOTATION"
+              subjectId={rfqId}
+              value={mandateReason}
+              onChange={setMandateReason}
+              error={fieldErrorsByName.mandateReason}
+            />
+          ) : null}
         </ActForm>
       ) : null}
     </section>

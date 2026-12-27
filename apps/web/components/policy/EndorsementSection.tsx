@@ -42,6 +42,7 @@ import { actionErrorText } from '../../lib/i18n/action-error';
 import { type FormErrors, useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { ActForm, DateInput } from '../../components/ui';
 import { Select } from '../ui/Select';
+import { MandateReasonField } from '../mandate/MandateReasonField';
 
 interface Props {
   opportunityId: string;
@@ -172,10 +173,12 @@ export function EndorsementSection({
     premiumAmount: t('endorsementPremiumUnsigned'),
     effectiveFrom: t('endorsementEffectiveFromInputLabel'),
     changeType: t('endorsementChangeTypeLabel'),
+    mandateReason: t('m4ReasonLabel'),
   });
   const cancelErrors = useFieldErrors({
     reason: t('endorsementCancellationReasonLabel'),
     basis: t('endorsementCancellationBasisLabel'),
+    mandateReason: t('m4ReasonLabel'),
     effectiveFrom: t('endorsementCoverCeases'),
   });
 
@@ -188,6 +191,9 @@ export function EndorsementSection({
   const [cancelReason, setCancelReason] = useState('');
   const [cancelBasis, setCancelBasis] = useState<CancellationBasis>('pro_rata');
   const [cancelDate, setCancelDate] = useState('');
+  // Module 4 item 3 — asked only while the customer has withdrawn his mandate.
+  const [mandateReason, setMandateReason] = useState('');
+  const [cancelMandateReason, setCancelMandateReason] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -451,6 +457,7 @@ export function EndorsementSection({
           labels={{
             premiumAmount: t('endorsementPremiumUnsigned'),
             effectiveFrom: t('endorsementEffectiveFromInputLabel'),
+            mandateReason: t('m4ReasonLabel'),
           }}
           serverError={endErrors.fieldError}
           onValidSubmit={() =>
@@ -461,6 +468,7 @@ export function EndorsementSection({
                   changeType,
                   premiumAmount: premiumAmount.trim(),
                   effectiveFrom,
+                  mandateReason: mandateReason.trim() || undefined,
                 }),
               endErrors,
             )
@@ -539,6 +547,12 @@ export function EndorsementSection({
               {t('endorsementEffectiveFromHint')}
             </Hint>
           </div>
+          <MandateReasonField
+            operation="REQUEST_ENDORSEMENT"
+            subjectId={policy.id}
+            value={mandateReason}
+            onChange={setMandateReason}
+          />
         </ActForm>
       ) : null}
       {canRaise ? (
@@ -547,6 +561,7 @@ export function EndorsementSection({
           labels={{
             reason: t('endorsementCancellationReasonLabel'),
             effectiveFrom: t('endorsementCoverCeases'),
+            mandateReason: t('m4ReasonLabel'),
           }}
           serverError={cancelErrors.fieldError}
           onValidSubmit={() =>
@@ -556,6 +571,7 @@ export function EndorsementSection({
                   reason: cancelReason.trim(),
                   basis: cancelBasis,
                   effectiveFrom: cancelDate,
+                  mandateReason: cancelMandateReason.trim() || undefined,
                 }),
               cancelErrors,
             )
@@ -635,6 +651,12 @@ export function EndorsementSection({
               ) : null}
               <Hint id="cancel-date-hint">{t('endorsementCoverCeasesHint')}</Hint>
             </div>
+            <MandateReasonField
+              operation="REQUEST_ENDORSEMENT"
+              subjectId={policy.id}
+              value={cancelMandateReason}
+              onChange={setCancelMandateReason}
+            />
           </div>
         </ActForm>
       ) : null}

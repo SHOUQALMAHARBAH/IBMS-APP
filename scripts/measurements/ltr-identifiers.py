@@ -75,7 +75,7 @@ BUDGET = 0
 # on `packages/db/prisma/seed-data/legal-values.ts` before the first draft of this guard wrapped it.
 PROSE_NAMES = {"sourceReference"}
 COUNT_NUMBERS = re.compile(
-    r"^(?:version|line|page|sequence|step|row|round|attempt|instalment|installment)Number$",
+    r"^(?:version|textVersion|line|page|sequence|step|row|round|attempt|instalment|installment)Number$",
     re.I,
 )
 IDENTIFIER_NAME = re.compile(
@@ -334,6 +334,7 @@ def self_test() -> int:
         ("{row.policyNumber ? (", False, "a condition draws nothing"),
         ("{entry.companyPhone !== null && (", False, "a comparison draws nothing"),
         ("<Td>{row.versionNumber}</Td>", False, "a version number is a count"),
+        ("<Td>{row.textVersionNumber}</Td>", False, "a text's version number is a count"),
         ("<Td>{row.customerName}</Td>", False, "a name is not an identifier"),
         ("email: draft.email.trim(),", False, "a payload being built"),
     ]

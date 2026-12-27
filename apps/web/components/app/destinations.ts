@@ -266,6 +266,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navCustomers',
         permissions: ['customer.read'],
       },
+      // Module 4 — who has not answered a mandate yet, and whose mandate is about to end.
+      {
+        href: '/mandates',
+        icon: 'mandate',
+        labelKey: 'navMandates',
+        permissions: ['mandate.read'],
+      },
       // EITHER code, because the screen serves two audiences and already says so: `crm/page.tsx`
       // deliberately tolerates a 403 on the 360° view — "a role that holds `interaction.log` but not
       // `customer.360-view.read` still logs interactions here". Gated on the read alone, the nav hid the
@@ -642,7 +649,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          * must be able to read the text being consented to; `consent-text.publish` now reaches it
          * because whoever may WRITE the text must be able to open the screen that writes it.
          */
-        permissions: ['consent.manage', 'consent-text.publish'],
+        permissions: [
+          'consent.manage',
+          'consent-text.publish',
+          // Module 4 — the mandate text is a tab beside the consent text.
+          'mandate-text.publish',
+        ],
       },
       { href: '/dsr', icon: 'person-question', labelKey: 'navDsr', permissions: ['dsr.log'] },
       {
@@ -693,7 +705,8 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/privacy-notices',
         icon: 'notice',
         labelKey: 'navNotices',
-        permissions: ['privacy-notice.read'],
+        // Module 4 item 15 — whoever tells the customers does it from a tab of this screen.
+        permissions: ['privacy-notice.read', 'privacy-notice.notify'],
       },
       {
         href: '/ropa-entries',

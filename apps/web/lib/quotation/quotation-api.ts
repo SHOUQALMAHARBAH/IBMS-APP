@@ -113,6 +113,8 @@ export interface QuotationTermsInput {
 }
 
 export interface CaptureQuotationInput extends QuotationTermsInput {
+  /** Module 4 — why this act goes on without a mandate; the server records it. */
+  mandateReason?: string;
   rfqId: string;
   insurerId: string;
 }

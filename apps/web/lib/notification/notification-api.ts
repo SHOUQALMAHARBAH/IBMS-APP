@@ -47,6 +47,8 @@ export const NOTIFICATION_KINDS = [
   'gate_reply_received',
   /* MODULE 3 ITEM 11 — refused import rows nobody corrected or dropped yet. */
   'import_rows_refused',
+  /* MODULE 4 ITEM 7 — a mandate link closed after five wrong answers. */
+  'mandate_link_closed',
   /* MODULE 15 ITEM 13 — suspicion reports awaiting the notification officer's decision. A number
    * and a link, to a holder of `suspicion.manage` only: it names no customer and no word of a
    * report (AML Instructions 2/2016 art. 16/ج). */
@@ -185,6 +187,7 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   gate_request_new: 'notifGateRequestNew',
   gate_reply_received: 'notifGateReplyReceived',
   import_rows_refused: 'notifImportRowsRefused',
+  mandate_link_closed: 'm4NotifLinkClosed',
   // MODULE 15 ITEM 13 — a count of undecided suspicion reports, for the notification officer.
   suspicion_report_new: 'notifSuspicionReportNew',
 };
