@@ -19,9 +19,8 @@ import {
 import { liveStackReason, settleLive, signInLive } from '../support/live';
 
 const LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
-const TAG = Array.from(randomBytes(7), (b) => LETTERS[b % LETTERS.length]).join(
-  '',
-);
+// The digits make this run's identity numbers its own, as the letters do its names.
+const TAG = `${Array.from(randomBytes(5), (b) => LETTERS[b % LETTERS.length]).join('')} ${String(Date.now()).slice(-7)}`;
 const HOLD = mkdtempSync(path.join(tmpdir(), 'ibms-import-'));
 const BROKEN = path.join(HOLD, 'عملاء المكتب.xlsx');
 const REFUSED = path.join(HOLD, 'refused.xlsx');
