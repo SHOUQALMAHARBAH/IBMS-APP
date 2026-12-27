@@ -265,10 +265,11 @@ for (const size of [
           await pressCreate(`${href} tab ${i + 1}`, pressed);
         }
       }
+      // Measured 2026-12-27: 107 at 1440 and 104 at 390; the figure moves with the demo records.
       expect(
         opened,
         `the walk opened almost no list, so it proves nothing: ${seenAt.join(' · ')}`,
-      ).toBeGreaterThan(100);
+      ).toBeGreaterThan(80);
       expect(faults, faults.join('\n')).toEqual([]);
       console.log(
         `${size.name}: ${visited.size} screens, ${opened} lists opened`,
