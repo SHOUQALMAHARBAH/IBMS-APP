@@ -57,7 +57,7 @@ export function MandateTextPane({
       const answer = await getMandateTexts();
       setTexts(answer.texts);
       setDraft(
-        answer.texts.find((text) => text.kind === kind)?.inForce.bodyAr ?? '',
+        answer.texts.find((text) => text.kind === kind)?.series[0].bodyAr ?? '',
       );
       setLoadError(null);
     } catch (err) {
@@ -80,8 +80,7 @@ export function MandateTextPane({
   if (text === undefined)
     return <SkeletonList rows={4} label={t('commonLoading')} />;
 
-  const { inForce } = text;
-  const older = text.series.filter((version) => version.id !== inForce.id);
+  const [inForce, ...older] = text.series;
 
   async function publish() {
     setBusy(true);

@@ -23,7 +23,10 @@ import {
   signInLive,
 } from '../support/live';
 import { A_PDF, apiFor, getJson } from '../support/broker-relations-live';
-import { expectAbsentWithin, shellPiecesOutsideWindow } from '../support/anchored';
+import {
+  expectAbsentWithin,
+  shellPiecesOutsideWindow,
+} from '../support/anchored';
 import { openDropdown } from '../support/pick';
 
 const OUT = path.resolve(__dirname, '../../../../docs/screens/module-04');
@@ -36,10 +39,13 @@ async function shoot(page: Page, name: string): Promise<void> {
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
-    // A side panel slides in: it is measured once it has stopped.
-    await expect
-      .poll(() => shellPiecesOutsideWindow(page), { message: `${name} at ${width}` })
-      .toEqual([]);
+    // A side panel slides in: it is measured once it has stopped. The customer's page has no shell.
+    if (new URL(page.url()).pathname !== '/customer-page')
+      await expect
+        .poll(() => shellPiecesOutsideWindow(page), {
+          message: `${name} at ${width}`,
+        })
+        .toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -54,9 +60,7 @@ async function shoot(page: Page, name: string): Promise<void> {
         type: 'jpeg',
         quality: 60,
         fullPage: true,
-        ...(tall > 3200
-          ? { clip: { x: 0, y: 0, width, height: 3200 } }
-          : {}),
+        ...(tall > 3200 ? { clip: { x: 0, y: 0, width, height: 3200 } } : {}),
       });
     }
   }
@@ -188,7 +192,8 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
 
     // ── the customer ──────────────────────────────────────────────────────────────────────
     const phone = await customersPhone(browser, link);
-    const calls: { url: string; authorization: boolean; cookie: boolean }[] = [];
+    const calls: { url: string; authorization: boolean; cookie: boolean }[] =
+      [];
     phone.on('request', (request) => {
       if (request.url().includes('/customer-page/')) {
         const headers = request.headers();
@@ -212,7 +217,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await giveDigits(phone, customer.digits);
     await expect(own.getByTestId('customer-page-text')).toBeVisible();
     await expect(own).toContainText('سلمى');
-    await expect(own.getByTestId('customer-page-lines').locator('li')).toHaveCount(2);
+    await expect(
+      own.getByTestId('customer-page-lines').locator('li'),
+    ).toHaveCount(2);
     await expect(own.getByTestId('customer-page-text')).not.toContainText(
       /حصري|وحيد/,
     );
@@ -303,7 +310,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     );
     await phone.context().close();
     await openPane(page, customer.id);
-    await expect(file.locator('[data-mandate-state="WITHDRAWN"]')).toHaveCount(1);
+    await expect(file.locator('[data-mandate-state="WITHDRAWN"]')).toHaveCount(
+      1,
+    );
 
     // Recorded by an employee, with the note left empty: there is no condition.
     phone = await customersPhone(browser, await askForMandate(page, 1));
@@ -314,14 +323,15 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await openPane(page, customer.id);
     await file.getByTestId('mandate-withdraw').click();
     await page.getByTestId('mandate-withdraw-panel-save').click();
-    await expect(file.locator('[data-mandate-state="WITHDRAWN"]')).toHaveCount(2);
+    await expect(file.locator('[data-mandate-state="WITHDRAWN"]')).toHaveCount(
+      2,
+    );
     await shoot(page, '10-file-withdrawn');
 
     // Work without a mandate: a demo opportunity whose customer has none for the line.
-    const ready = await getJson<{ items: { id: string; customerId?: string }[] }>(
-      'placement',
-      '/opportunities?readyForRfq=true&pageSize=50',
-    );
+    const ready = await getJson<{
+      items: { id: string; customerId?: string }[];
+    }>('placement', '/opportunities?readyForRfq=true&pageSize=50');
     let opportunityId = '';
     let line = '';
     for (const candidate of [...ready.body.items].reverse()) {
@@ -342,13 +352,17 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
       }
       if (opportunityId) break;
     }
-    expect(opportunityId, 'no opportunity ready without a mandate').not.toBe('');
+    expect(opportunityId, 'no opportunity ready without a mandate').not.toBe(
+      '',
+    );
 
     await signInLive(page, 'placement');
     await page.goto(`/rfqs/new?opportunityId=${opportunityId}`);
     await settleLive(page);
     await page.locator('#insuranceLine').selectOption(line);
-    await expect(page.getByTestId('mandate-gap')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('mandate-gap')).toBeVisible({
+      timeout: 20_000,
+    });
     const companies = page.locator('fieldset input[type="checkbox"]');
     for (let i = 0; i < 3; i += 1) await companies.nth(i).check();
     const create = page.getByRole('button', { name: 'إنشاء طلب عرض الأسعار' });
@@ -405,7 +419,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await file.getByTestId('mandate-ask').click();
     const panel = page.getByTestId('mandate-request-panel');
     await panel.getByTestId('mandate-text-to-show').locator('summary').click();
-    await expect(panel.getByTestId('mandate-text-to-show')).toContainText(stamp);
+    await expect(panel.getByTestId('mandate-text-to-show')).toContainText(
+      stamp,
+    );
   });
 
   test('items 4 · 13 — a collection mandate is a signed paper and never a link; a paper is marked «ورقي» and opened again', async ({
@@ -458,7 +474,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     const phone = await customersPhone(browser, link);
     for (const left of ['4', '3', '2', '1']) {
       await giveDigits(phone, wrongFor(customer.digits));
-      await expect(phone.getByTestId('customer-page-refusal')).toContainText(left);
+      await expect(phone.getByTestId('customer-page-refusal')).toContainText(
+        left,
+      );
     }
     await giveDigits(phone, wrongFor(customer.digits));
     await expect(phone.getByTestId('customer-page-closed')).toBeVisible();
@@ -471,7 +489,8 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
       '/notifications',
     );
     expect(
-      bell.body.items.find((item) => item.kind === 'mandate_link_closed')?.count,
+      bell.body.items.find((item) => item.kind === 'mandate_link_closed')
+        ?.count,
     ).toBeGreaterThanOrEqual(1);
     await page.goto('/mandates');
     const listed = page
@@ -484,7 +503,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await shoot(page, '16-mandates-waiting');
     await listed.getByRole('link').first().click();
     await expect(file.getByTestId('mandate-standing')).toBeVisible();
-    await expect(file.locator('[data-mandate-link="WRONG_ATTEMPTS"]')).toBeVisible();
+    await expect(
+      file.locator('[data-mandate-link="WRONG_ATTEMPTS"]'),
+    ).toBeVisible();
     await file.getByTestId('mandate-resend').click();
     await expect(file.getByTestId('mandate-dev-link')).toBeVisible();
     await expect(file.locator('[data-mandate-link="OPEN"]')).toBeVisible();
@@ -499,7 +520,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     // Reached from the menu, not typed.
     await page.locator('nav a[href="/mandates"]').first().click();
     const list = page.locator('[data-pipeline="mandates"]');
-    await expect(list.locator('tbody tr').first()).toBeVisible({ timeout: 20_000 });
+    await expect(list.locator('tbody tr').first()).toBeVisible({
+      timeout: 20_000,
+    });
     await page.getByRole('button', { name: 'تنتهي خلال 30 يوماً' }).click();
     await expect(list.locator('tbody tr').first()).toContainText('سارٍ');
     await shoot(page, '17-mandates-ending');
@@ -515,7 +538,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await page.locator('[data-tab="tell"]').click();
     const told = page.getByTestId('notice-delivery');
     await expect(told.getByTestId('notice-not-told')).toBeVisible();
-    await expect(told.getByTestId('notice-customers').locator('li').first()).toBeVisible();
+    await expect(
+      told.getByTestId('notice-customers').locator('li').first(),
+    ).toBeVisible();
     // No mailbox, so nothing is sent and the screen says why.
     await expect(told.getByTestId('notice-mailbox-off')).toContainText(
       'بريد المكتب غير متصل',

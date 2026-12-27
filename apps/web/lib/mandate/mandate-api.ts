@@ -225,7 +225,7 @@ export interface MandateTextVersion {
 export interface MandateTexts {
   texts: {
     kind: MandateTextKind;
-    inForce: MandateTextVersion;
+    /** Newest first, so the one in force is the first; never empty. */
     series: MandateTextVersion[];
   }[];
 }

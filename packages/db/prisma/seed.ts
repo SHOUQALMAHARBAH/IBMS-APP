@@ -1200,9 +1200,15 @@ async function ensureSlaPolicies(): Promise<void> {
   }
 
   const existing = new Set(
-    (await prisma.slaPolicy.findMany({ select: { policyCode: true } })).map(
-      (p) => p.policyCode,
-    ),
+    (
+      await prisma.slaPolicy.findMany({
+        // THIS office's rows: a code another office already holds must not hide it from this one.
+        // Without the filter a migration that gave the registered offices a new duration left the
+        // seeded office with none, and its first mandate was refused for having no period.
+        where: { organizationId: DEFAULT_ORGANIZATION_ID },
+        select: { policyCode: true },
+      })
+    ).map((p) => p.policyCode),
   );
 
   let created = 0;

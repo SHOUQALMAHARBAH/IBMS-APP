@@ -55,6 +55,18 @@ describe('the default durations: registration and the backfill migration agree',
     }
   });
 
+  it('the seeded office is given a new duration even where another office holds its code already', () => {
+    const seed = readFileSync(
+      join(__dirname, '../../../../../packages/db/prisma/seed.ts'),
+      'utf8',
+    );
+    const at = seed.indexOf('prisma.slaPolicy.findMany(');
+    expect(at).toBeGreaterThan(-1);
+    expect(seed.slice(at, at + 600)).toContain(
+      'where: { organizationId: DEFAULT_ORGANIZATION_ID }',
+    );
+  });
+
   it('every row a registration writes is in the migration, value for value', () => {
     for (const r of rows) {
       const line = `  (${q(r.policyCode)}, ${q(r.policyName)}, ${q(r.processType)}, ${q(r.description)}, ${r.durationValue}, ${q(r.durationUnit)}, ${q(r.calendarOwner)}, ${q(r.calendarType)}, ${q(r.sourceType)}, ${q(r.sourceReference)}, ${q(r.sourceDocument)}, ${q(r.sourceSection)})`;
