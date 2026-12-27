@@ -669,6 +669,9 @@ const hintStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
   color: 'var(--ink-secondary)',
 };
+/** With nothing to say the live region takes no room: the column's gap above an empty line lifted
+ * this box four pixels over its neighbours in a row of filters. */
+const silentStatusStyle: CSSProperties = { ...hintStyle, position: 'absolute' };
 /** The hint under the box: it wraps inside the box's own width and adds no gap of its own. */
 const belowHintStyle: CSSProperties = {
   ...hintStyle,
@@ -1311,7 +1314,7 @@ export function EntitySearch({
         id={`${listId}-busy`}
         role="status"
         aria-live="polite"
-        style={hintStyle}
+        style={showBusy || showNoMatches ? hintStyle : silentStatusStyle}
         data-entity-search-status={kind}
       >
         {showBusy
