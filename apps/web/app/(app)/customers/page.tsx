@@ -108,7 +108,11 @@ export default function CustomersPage() {
    * screen» would have begun handing out the ability to import an office's entire back-book. ⛔ An
    * access-scope change, which decision 195 ruling 6 says to stop for.
    */
-  const canImportCustomers = canReachHref(user, '/settings/customer-import');
+  // The import's screen is also open to whoever only corrects its rows (module 3); that reader registers
+  // customers by hand and is not told that an import is where they come from.
+  const canImportCustomers =
+    canReachHref(user, '/settings/customer-import') &&
+    !hasPermission(user, 'customer.create');
 
   const loadCustomers = useCallback(
     async (

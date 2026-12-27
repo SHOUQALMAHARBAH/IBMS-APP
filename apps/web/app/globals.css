@@ -952,6 +952,22 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 }
 
 /*
+ * AND A RECORD'S ACT GOES UNDER ITS NAME ON A PHONE — module 3, met on the import's report: the
+ * head is three tracks, and at 390 the third one was drawn outside the window.
+ */
+@media (max-width: 720px) {
+  [data-record-head] {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+  }
+  [data-record-head-actions] {
+    grid-column: 1 / -1;
+  }
+  [data-record-head-actions]:empty {
+    display: none !important;
+  }
+}
+
+/*
  * 🔴 ON A PHONE A LIST'S ROW IS A CARD — decision 229, picture 3.
  *
  * A pipeline table of eight columns at 390px showed two of them and scrolled sideways for the

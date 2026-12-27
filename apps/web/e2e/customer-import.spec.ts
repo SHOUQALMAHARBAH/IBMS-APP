@@ -181,7 +181,7 @@ test.describe('the list of imported files', () => {
     await answer(page, '/batches?*', { message: 'boom' }, 500);
     await page.goto('/settings/customer-import');
     await expect(page.locator('main')).toContainText(
-      'تعذّر تحميل الملفات المستوردة',
+      'حدث خطأ ما — حاول مرة أخرى',
     );
     await expect(page.locator('main')).not.toContainText('boom');
   });
@@ -236,15 +236,22 @@ test.describe('the report of one file', () => {
       );
       await expect(page.locator('[data-import-row]')).toHaveCount(25);
       expect(await shellPiecesOutsideWindow(page)).toEqual([]);
-      const outside = await page.locator('main').evaluate(
-        (main) =>
-          Array.from(main.querySelectorAll('*'))
-            .map((el) => el.getBoundingClientRect())
-            .filter((b) => b.width > 1)
-            .filter((b) => b.left < -1 || b.right > window.innerWidth + 1)
-            .length,
+      const outside = await page.locator('main').evaluate((main) =>
+        Array.from(main.querySelectorAll('*'))
+          .filter((el) => {
+            // The strip of tabs scrolls inside its own box.
+            if (el.closest('[role="tablist"]')) return false;
+            const b = el.getBoundingClientRect();
+            return (
+              b.width > 1 && (b.left < -1 || b.right > window.innerWidth + 1)
+            );
+          })
+          .map(
+            (el) =>
+              `${el.tagName} ${el.className} ${el.textContent?.slice(0, 30)}`,
+          ),
       );
-      expect(outside).toBe(0);
+      expect(outside).toEqual([]);
       const { violations } = await new AxeBuilder({ page })
         .include('main')
         .analyze();
@@ -308,7 +315,7 @@ test.describe('the report of one file', () => {
     );
     await page.reload();
     await expect(page.locator('main')).toContainText(
-      'تعذّر تحميل تقرير الاستيراد',
+      'حدث خطأ ما — حاول مرة أخرى',
     );
   });
 

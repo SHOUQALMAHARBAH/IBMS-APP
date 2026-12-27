@@ -245,8 +245,13 @@ test.describe('live — module 3, the import', () => {
     test.setTimeout(240_000);
     await signInLive(page, 'officeAdmin');
     await uploadThroughTheScreen(page, REFUSED);
+    // One lands: the row that shared a national number with another row of the FIRST file is alone in
+    // this one, and a national number is not compared with the book (question 1 of the module's paper).
     await expect(page.getByTestId('import-headline')).toHaveText(
-      'دخل 0 من 33، ورُفض 33.',
+      'دخل 1 من 33، ورُفض 32.',
+    );
+    await expectAbsentWithin(page.locator('[data-import-group]'), (s) =>
+      s.locator('[data-import-row]').filter({ hasText: 'نور' }),
     );
     await expect(rowNamed(page, 'دانا')).toContainText(
       'البريد الإلكتروني غير صحيح.',

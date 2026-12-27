@@ -413,7 +413,7 @@ export default function CustomerImportReportPage() {
                     data-import-row={row.lineNumber}
                   >
                     <div style={importRowTextStyle}>
-                      <h3 style={importRowNameStyle}>
+                      <h2 style={importRowNameStyle}>
                         {row.customer?.mayOpen && canOpenCustomer ? (
                           <Link href={`/customers/${row.customer.id}`}>
                             <bdi>{nameOf(row)}</bdi>
@@ -421,7 +421,7 @@ export default function CustomerImportReportPage() {
                         ) : (
                           <bdi>{nameOf(row)}</bdi>
                         )}
-                      </h3>
+                      </h2>
                       {row.sheet ? (
                         <p style={importQuietStyle}>
                           {t('m3ImpRowAt', {
