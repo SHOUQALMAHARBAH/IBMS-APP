@@ -151,6 +151,31 @@ the same spec asserts that no piece of a screen is outside its window.
 - Legal holds and disposal batches showed the category's code; they show its name.
 - A sentence about the sanctions lists named an API address; it names the screen.
 
+## The full live walk, once — 2026-12-27
+
+On commit `056cea53`, a database built from nothing, one worker, 1.2 hours: **224 acts · 220 passed ·
+1 failed · 3 skipped · 0 not run · 0 flaky**.
+
+**Failed, by name:** `module-3-import.live.spec.ts` «one row open in two windows is corrected once, and
+a session that ended loses nothing already saved». The fault was the act's: it opened the account menu
+by a person's name typed by hand, and the seed had drawn another name. It opens the menu itself now,
+and the file was run again alone: 7 of 7.
+
+**Skipped, by name, each with the reason it states itself:**
+
+| act | its reason |
+|---|---|
+| `forms-out-of-cells` › «/screening-matches — the cell is one named button, and the form is a panel» | no actionable row for this actor |
+| `walk-2-repairs` › «row 30 — a date box shows its value from the first character» | no date box on this screen |
+| `module-10-claims-items` › «decision 229 — the list’s wording, the longest wait first, and one name for a claim…» | the demo holds fewer than two late claims |
+
+The first two were skipped in module 13's walk as well. The third depends on what the seed draws. None
+is an act of this module, and none was weakened here.
+
+**After the walk, one shared style changed** (the sliding path is held inside its page, because CI found
+it widening the claims list at 390). The shell, sign-in, permissions and the seed were not touched, so
+the walk was not repeated; the whole fixture suite was: 1621 passed, 0 failed, 19 skipped as on `main`.
+
 ## Known, and left as it is — 2026-12-27
 
 - A «اعرف عميلك» file that compliance rejected cannot be opened again from any screen (question 25).
