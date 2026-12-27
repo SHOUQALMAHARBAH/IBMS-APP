@@ -101,6 +101,7 @@ export interface MandateWarning {
 }
 
 export interface CustomerMandates {
+  customerName: string;
   mandates: Mandate[];
   warnings: MandateWarning[];
   requests: { id: string; createdAt: string; lines: MandateLineRef[] }[];

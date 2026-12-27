@@ -11,8 +11,8 @@ Demo office A, on a database built by `scripts/walk-and-live.sh` (from-empty + s
 | who | what this module gives him |
 |---|---|
 | `demo.sales` | asks for a mandate from the customer's file, sends its link again, cancels it, stores a signed paper, records a withdrawal, writes the reason for work without one |
-| `demo.claims` | the same; and is asked for the reason when a claim is sent |
-| `demo.placement` | reads mandates; is asked for the reason on a request for quotes and a quotation |
+| `demo.claims` | the same, ⚠️ from `/mandates` and not from the customer's file, which this role may not open: «+ طلب تفويض» asks whose mandate and opens it. He is asked for the reason when a claim is sent |
+| `demo.placement` | reads mandates, from `/mandates` the same way; is asked for the reason on a request for quotes and a quotation |
 | `demo.compliance` | reads mandates, records a withdrawal, writes the two mandate texts, tells customers of a changed privacy notice |
 | `demo.dpo` | tells customers of a changed privacy notice |
 | `demo.manager` | reads mandates |
@@ -60,6 +60,7 @@ Clicks are counted from the home page. The live acts are in
 | 14 | SMS is a channel and is off | — (no provider) | the file: «الرسائل النصية غير مفعّلة.» | 3 | — | «items 1 · 6 …» | ready for the walk |
 | 15 | the customers not yet told of a changed privacy notice | `GET /privacy-notice-deliveries` · `GET …/:noticeId/customers` · `POST …/:noticeId/send` | `/privacy-notices` › «إبلاغ العملاء» | 3 | `privacy-notice.notify` | «item 15». ⚠️ The act proves the list and the refusal without a mailbox; the sending itself is proved by the api file above | ready for the walk |
 | — | the list of mandates waiting or ending | `GET /mandates` | `/mandates` | 2 | `mandate.read` | «the list of mandates» | ready for the walk |
+| — | 🔴 a claims employee holds the code to ask and may not open the customer's file, so he had no screen to ask from; the same tab stands on its own now | `GET /mandates/customers/:customerId` | `/mandates` › «+ طلب تفويض» › `/mandates?customer=` | 3 | `mandate.request` · `mandate.read` · `customer.read` | «a claims employee may not open the customer’s file …» | ready for the walk |
 | — | without its codes nothing is offered | all of the above | — | — | — | «without its codes …» | ready for the walk |
 
 ### Left from module 3 — 2026-12-27

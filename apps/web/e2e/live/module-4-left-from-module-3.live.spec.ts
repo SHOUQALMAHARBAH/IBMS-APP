@@ -134,9 +134,13 @@ test.describe('live — left from module 3', () => {
     await page.locator('#cust-phone').fill('+962790000045');
     await page.locator('#cust-email').fill('nine@example.test');
     await page.locator('#cust-national-id').fill('991234567');
-    await page.getByTestId('wizard-next').click();
+    // Said the moment the box is left, and the file is not opened with it.
+    await page.locator('#cust-national-id').blur();
     await expect(page.locator('form')).toContainText('عشرة أرقام');
-    await expect(page.locator('#cust-national-id')).toBeVisible();
+    await expect(page.locator('#cust-national-id')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
   });
 
   test('item 6 — the same national number a second time is refused by the name of the customer who holds it', async ({
@@ -216,7 +220,7 @@ test.describe('live — left from module 3', () => {
         customerId: id,
         type: 'CORRECTION',
         requestText: 'رقم هاتفي في ملفي قديم، أرجو تصحيحه',
-        intakeChannel: 'EMAIL',
+        intakeChannel: 'WEBSITE_FORM',
       },
     });
     expect(asked.status(), await asked.text()).toBe(201);

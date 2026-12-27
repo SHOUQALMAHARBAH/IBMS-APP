@@ -111,6 +111,7 @@ const WARNING: MandateWarning = {
 };
 
 const HELD: CustomerMandates = {
+  customerName: 'سامر العلي',
   mandates: [],
   warnings: [],
   requests: [
@@ -276,7 +277,7 @@ for (const width of WIDTHS) {
       await expect(list).toContainText(ar('m4LinkShortWrong'));
       await expect(
         list.locator('tbody tr').nth(1).getByRole('link').first(),
-      ).toHaveAttribute('href', '/customers/cust-1?pane=mandates');
+      ).toHaveAttribute('href', '/mandates?customer=cust-1');
       await expectInsideWindow(page, 'mandates, two hundred rows');
       await page.getByRole('button', { name: ar('commonNext') }).click();
       await expect.poll(() => asked).toContain('WAITING:1');
@@ -286,6 +287,18 @@ for (const width of WIDTHS) {
         .first()
         .click();
       await expect(page.locator('main')).toContainText(ar('m4EmptyEnding'));
+
+      // Not his to open the file: the same tab opens without it, under the customer's name.
+      await page.route(`${API}/mandates/customers/cust-1`, json(HELD));
+      await page.goto('/mandates?customer=cust-1');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        HELD.customerName,
+      );
+      await expect(page.getByTestId('mandate-standing')).toBeVisible();
+      await expect(page.getByTestId('mandate-ask')).toHaveCount(0);
+      await expectInsideWindow(page, 'one customer’s mandates');
+      await page.getByTestId('mandates-back').click();
+      await expect(list.locator('tbody tr')).toHaveCount(25);
 
       await page.route(`${API}/mandates?**`, FAULT);
       await page.goto('/mandates');

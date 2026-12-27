@@ -90,7 +90,14 @@ const OUTCOME: Readonly<Record<MandateSendResult['outcome'], TranslationKey>> =
     SEND_FAILED: 'm4OutcomeFailed',
   };
 
-export function MandatePane({ customerId }: { customerId: string }) {
+export function MandatePane({
+  customerId,
+  onName,
+}: {
+  customerId: string;
+  /** The customer's name once it is known, for a screen that is not his file. */
+  onName?: (name: string) => void;
+}) {
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const canAsk = hasPermission(user, 'mandate.request');
@@ -109,12 +116,14 @@ export function MandatePane({ customerId }: { customerId: string }) {
 
   const load = useCallback(async () => {
     try {
-      setHeld(await getCustomerMandates(customerId));
+      const next = await getCustomerMandates(customerId);
+      setHeld(next);
+      onName?.(next.customerName);
       setLoadError(null);
     } catch (err) {
       setLoadError(actionErrorText(err, t, 'm4LoadError'));
     }
-  }, [customerId, t]);
+  }, [customerId, onName, t]);
 
   useEffect(() => {
     void (async () => {

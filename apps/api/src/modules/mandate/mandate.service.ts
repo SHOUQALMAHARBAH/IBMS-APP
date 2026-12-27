@@ -104,6 +104,8 @@ export class MandateService {
     const now = new Date();
     const rows = await this.rows.forCustomer(customerId);
     return {
+      /** Named here: a reader of mandates may not hold the customer's file itself. */
+      customerName: customer.legalName,
       mandates: rows.map((row) => mandateView(row, now)),
       warnings: await this.warnings.ofCustomer(customerId),
       requests: (await this.rows.customerRequests(customerId)).map((row) => ({

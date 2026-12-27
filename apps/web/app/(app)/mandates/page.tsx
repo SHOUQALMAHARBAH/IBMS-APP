@@ -1,10 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ListPage } from '../../../components/templates';
-import { Badge, ErrorState } from '../../../components/ui';
+import {
+  ActForm,
+  Badge,
+  Button,
+  ErrorState,
+  PageHeader,
+  SidePanel,
+} from '../../../components/ui';
+import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { MandatePane } from '../../../components/mandate/MandatePane';
 import { lineNames } from '../../../components/mandate/MandateForms';
 import { ApiError } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -27,6 +37,10 @@ import {
 /**
  * MODULE 4 — the mandates that need somebody: waiting for the customer, or about to end. A row opens
  * the customer's file on its «التفويض» tab, where every act on a mandate is.
+ *
+ * 🔴 A CLAIMS EMPLOYEE HOLDS `mandate.request` AND NOT THE CUSTOMER'S FILE, so for him that tab is a
+ * refusal and he had no screen to ask from. `?customer=` is the same tab without the file round it,
+ * and it is where the list and the button at the top lead whoever may not open files.
  */
 const VIEWS: readonly {
   key: MandateView;
@@ -47,10 +61,49 @@ function linkWord(mandate: Mandate): TranslationKey | null {
   return mandate.link.sent ? 'm4LinkShortSent' : 'm4LinkShortNotSent';
 }
 
+/** One customer's mandates, for a reader who may not open the customer's file. */
+function OneCustomer({ customerId }: { customerId: string }) {
+  const router = useRouter();
+  const { t } = useLanguage();
+  const [name, setName] = useState<string | null>(null);
+  return (
+    <main style={pageStackStyle}>
+      <PageHeader
+        title={name ?? t('navMandates')}
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => router.push('/mandates')}
+            data-testid="mandates-back"
+          >
+            {t('m4BackToList')}
+          </Button>
+        }
+      />
+      <MandatePane key={customerId} customerId={customerId} onName={setName} />
+    </main>
+  );
+}
+
 export default function MandatesPage() {
+  return (
+    <Suspense fallback={null}>
+      <Mandates />
+    </Suspense>
+  );
+}
+
+function Mandates() {
+  const router = useRouter();
+  const customerId = useSearchParams().get('customer');
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const canRead = hasPermission(user, 'mandate.read');
+  const canAsk = hasPermission(user, 'mandate.request');
+  const canSearch = hasPermission(user, 'customer.read');
+  const canOpenFile = hasPermission(user, 'customer.360-view.read');
+  const [choosing, setChoosing] = useState(false);
+  const [chosenCustomer, setChosenCustomer] = useState('');
 
   const [view, setView] = useState<MandateView>('WAITING');
   const [page, setPage] = useState(0);
@@ -62,7 +115,7 @@ export default function MandatesPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    if (!canRead) return;
+    if (!canRead || customerId !== null) return;
     setBusy(true);
     try {
       setList({ view, data: await listMandates(view, page) });
@@ -76,7 +129,7 @@ export default function MandatesPage() {
     } finally {
       setBusy(false);
     }
-  }, [canRead, view, page, t]);
+  }, [canRead, customerId, view, page, t]);
 
   useEffect(() => {
     void (async () => {
@@ -94,6 +147,12 @@ export default function MandatesPage() {
       </main>
     );
 
+  if (customerId !== null) return <OneCustomer customerId={customerId} />;
+
+  const mandatesOf = (id: string) =>
+    canOpenFile
+      ? `/customers/${id}?pane=mandates`
+      : `/mandates?customer=${encodeURIComponent(id)}`;
   const shown = list?.view === view ? list.data : null;
   const chosen = VIEWS.find((option) => option.key === view) ?? VIEWS[0];
 
@@ -102,7 +161,20 @@ export default function MandatesPage() {
       <ListPage
         title={t('navMandates')}
         description={t('m4ListIntro')}
-        createAction={null}
+        createAction={
+          canSearch ? (
+            <Button
+              variant={canAsk ? 'primary' : 'secondary'}
+              onClick={() => {
+                setChosenCustomer('');
+                setChoosing(true);
+              }}
+              data-testid="mandates-choose-customer"
+            >
+              {t(canAsk ? 'm4OpenAsk' : 'm4OpenOther')}
+            </Button>
+          ) : null
+        }
         list={{
           testId: 'mandates',
           stages: VIEWS.map((option) => ({
@@ -130,7 +202,7 @@ export default function MandatesPage() {
               return {
                 id: mandate.id,
                 name: mandate.customer.name,
-                href: `/customers/${mandate.customer.id}?pane=mandates`,
+                href: mandatesOf(mandate.customer.id),
                 cells: [
                   <Badge key="state" tone={MANDATE_STATE_TONE[mandate.state]}>
                     {t(MANDATE_STATE_LABEL[mandate.state])}
@@ -169,6 +241,28 @@ export default function MandatesPage() {
           },
         }}
       />
+      <SidePanel
+        open={choosing}
+        heading={t('m4OpenHeading')}
+        closeLabel={t('commonClose')}
+        onClose={() => setChoosing(false)}
+        testId="mandates-choose-panel"
+      >
+        <ActForm
+          labels={{ customerId: t('m4OpenCustomer') }}
+          onValidSubmit={() => router.push(mandatesOf(chosenCustomer))}
+          submitLabel={t('m4OpenGo')}
+        >
+          <EntitySearch
+            kind="customer"
+            name="customerId"
+            value={chosenCustomer}
+            onChange={setChosenCustomer}
+            label={t('m4OpenCustomer')}
+            required
+          />
+        </ActForm>
+      </SidePanel>
     </main>
   );
 }

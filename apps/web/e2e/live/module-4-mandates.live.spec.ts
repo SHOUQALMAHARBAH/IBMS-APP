@@ -393,7 +393,8 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
       rfq.body.opportunity?.customerId ??
       '';
     expect(customerId, JSON.stringify(rfq.body).slice(0, 400)).not.toBe('');
-    await openPane(page, customerId);
+    // The placement officer may not open the customer's file: the same tab stands without it.
+    await page.goto(`/mandates?customer=${customerId}`);
     await expect(file.getByTestId('mandate-warnings')).toContainText(reason);
     await shoot(page, '12-file-warnings');
   });
@@ -466,6 +467,40 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await rows.first().getByTestId('mandate-open-paper').click();
     expect((await download).suggestedFilename()).toContain('.pdf');
     await shoot(page, '15-file-papers');
+  });
+
+  test('a claims employee may not open the customer’s file, and asks for the mandate from the list', async ({
+    page,
+  }) => {
+    const customer = await makeCustomer('العبادي');
+    await signInLive(page, 'claims');
+    await page.goto('/mandates');
+    await settleLive(page);
+    await page.getByTestId('mandates-choose-customer').click();
+    const choose = page.getByTestId('mandates-choose-panel');
+    // Nothing chosen: refused under its box.
+    await choose.getByRole('button', { name: 'افتح تفويضاته' }).click();
+    await expect(choose).toContainText('أدخل العميل.');
+    await choose
+      .locator('[data-entity-search-term="customer"]')
+      .fill(customer.name);
+    await choose
+      .locator('[data-entity-search-option], [role="option"]')
+      .first()
+      .click();
+    await shoot(page, '19-choose-customer');
+    await choose.getByRole('button', { name: 'افتح تفويضاته' }).click();
+    await page.waitForURL(new RegExp(`/mandates\\?customer=${customer.id}`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      customer.name,
+    );
+    await expect(pane(page).getByTestId('mandate-standing')).toBeVisible();
+    expect(await askForMandate(page, 1)).toContain('/customer-page#');
+    await shoot(page, '20-one-customer');
+    await page.getByTestId('mandates-back').click();
+    await expect(
+      page.locator('[data-pipeline="mandates"] tbody tr').first(),
+    ).toBeVisible();
   });
 
   test('item 7 — five wrong answers close the link, the office is told, and a new link is sent from the file', async ({

@@ -131,7 +131,7 @@ export const MODULE4 = {
     m4GapLine: 'تفويض العميل لا يشمل هذا الفرع.',
     m4GapCollection: 'لا تفويض موقّعاً من العميل لتحصيل مبلغ المطالبة.',
     navMandates: 'التفويضات',
-    m4ListIntro: 'من لم يجب بعد، ومن يقترب تفويضه من نهايته. افتح ملف العميل لتطلب أو تعدّل.',
+    m4ListIntro: 'من لم يجب بعد، ومن يقترب تفويضه من نهايته. افتح تفويضات العميل لتطلب أو تعدّل.',
     m4ViewWaiting: 'بانتظار العميل',
     m4ViewEnding: 'تنتهي خلال 30 يوماً',
     m4ViewAll: 'كل التفويضات',
@@ -200,6 +200,12 @@ export const MODULE4 = {
     m4PnRowWaiting: 'لم يُبلَّغ بعد',
     m4NotifLinkClosed: 'روابط تفويض أُغلقت بعد خمس إجابات خاطئة',
     m4HomeActLinkClosed: 'أرسل رابطاً جديداً',
+    m4OpenAsk: '+ طلب تفويض',
+    m4OpenOther: 'تفويضات عميل آخر',
+    m4OpenHeading: 'تفويضات أيّ عميل؟',
+    m4OpenGo: 'افتح تفويضاته',
+    m4OpenCustomer: 'العميل',
+    m4BackToList: '→ كل التفويضات',
     // AR-END
   },
   EN: {
@@ -328,7 +334,7 @@ export const MODULE4 = {
     m4GapLine: 'The customer\'s mandate does not cover this line.',
     m4GapCollection: 'The customer has not signed a mandate to collect the claim\'s money.',
     navMandates: 'Mandates',
-    m4ListIntro: 'Who has not answered yet, and whose mandate is about to end. Open the customer\'s file to ask or change.',
+    m4ListIntro: 'Who has not answered yet, and whose mandate is about to end. Open the customer\'s mandates to ask or change.',
     m4ViewWaiting: 'Waiting',
     m4ViewEnding: 'Ending within 30 days',
     m4ViewAll: 'All mandates',
@@ -397,6 +403,12 @@ export const MODULE4 = {
     m4PnRowWaiting: 'Not told yet',
     m4NotifLinkClosed: 'Mandate links closed after five wrong answers',
     m4HomeActLinkClosed: 'Send a new link',
+    m4OpenAsk: '+ Request a mandate',
+    m4OpenOther: 'Another customer\'s mandates',
+    m4OpenHeading: 'Whose mandates?',
+    m4OpenGo: 'Open the mandates',
+    m4OpenCustomer: 'Customer',
+    m4BackToList: '← All mandates',
     // EN-END
   },
 } as const;
