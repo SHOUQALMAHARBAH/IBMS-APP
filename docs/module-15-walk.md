@@ -116,6 +116,11 @@ not run a second time.
 and on the customer's file» — its own stated reason: «the demo holds fewer than two late
 claims».
 
+**After the rebase onto module 3** (the other engineer's work, merged while this walk ran), the
+walk database was rebuilt from nothing again and the acts of both modules were run together —
+module 15's fifteen, the suspended-licence act, and module 3's customer-file, disability,
+find-by-name and import acts: **31 acts, 31 passed.** The full walk was not run again.
+
 The two acts skipped in every earlier walk both ran: `forms-out-of-cells` › «/screening-matches»
 passed, and «row 30» is the second failure above.
 
