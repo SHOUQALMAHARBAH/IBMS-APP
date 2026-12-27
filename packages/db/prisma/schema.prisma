@@ -747,6 +747,15 @@ model Organization {
   legalValueNotices                   OfficeLegalValueNotice[]
   /// 🔴 OWNER DECISION 189 — this office's own consent text, one row per published version.
   consentTextVersions                 ConsentTextVersion[]
+
+  // MODULE 13
+  brokerArrivals              BrokerArrival[]
+  policiesHeldElsewhere       PolicyHeldThroughAnotherBroker[]
+  customerDepartures          CustomerDeparture[]
+  soleBrokerAppointments      SoleBrokerAppointment[]
+  brokerRelationLines         BrokerRelationLine[]
+  coBrokerageAgreements       CoBrokerageAgreement[]
+  licenseWindDownArrangements LicenseWindDownArrangement[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -2218,6 +2227,13 @@ model Customer {
   legacyImportCollisions      LegacyImportIssue[]            @relation("LegacyImportCollision")
   duplicateNameWarnings       DuplicateNameWarning[]         @relation("DuplicateNameWarningCreated")
 
+  // MODULE 13
+  brokerArrivals         BrokerArrival[]
+  policiesHeldElsewhere  PolicyHeldThroughAnotherBroker[]
+  departures             CustomerDeparture[]
+  soleBrokerAppointments SoleBrokerAppointment[]
+  coBrokerageAgreements  CoBrokerageAgreement[]
+
   @@index([legalName])
   @@index([status])
   @@index([organizationId])
@@ -2988,6 +3004,9 @@ model Opportunity {
   /// exist, so «بدي اسندها عند الفرص» had nothing to address.
   communicationLogs CommunicationLog[]
 
+  // MODULE 13 item 2 — the held-elsewhere policy this renewal opportunity was raised for.
+  heldElsewherePolicy PolicyHeldThroughAnotherBroker?
+
   // "At most one live Opportunity per InsuranceProgram" is enforced by a
   // partial UNIQUE index (insuranceProgramId WHERE status <> 'CLOSED_LOST')
   // that Prisma can't express here — see migration
@@ -3738,6 +3757,9 @@ model Policy {
   serviceRequests         ServiceRequest[]
   renewalCase             RenewalCase?
   documents               Document[]              @relation("PolicyDocuments")
+
+  // MODULE 13 item 6
+  windDownArrangements LicenseWindDownArrangement[]
 
   @@unique([organizationId, policyNumber])
   @@index([customerId])
@@ -7522,6 +7544,10 @@ model InsuranceLine {
   commissionAgreements       CommissionAgreement[]
   insurerLicensedLines       InsurerLicensedLine[]
 
+  // MODULE 13
+  policiesHeldElsewhere PolicyHeldThroughAnotherBroker[]
+  brokerRelationLines   BrokerRelationLine[]
+
   @@index([category, displayOrder])
 }
 
@@ -8009,6 +8035,10 @@ model OfficeInsuranceLine {
   commissionAgreements       CommissionAgreement[]
   officeFormTemplates        OfficeInsurerFormTemplate[]
 
+  // MODULE 13
+  policiesHeldElsewhere PolicyHeldThroughAnotherBroker[]
+  brokerRelationLines   BrokerRelationLine[]
+
   /// Once per office, per script.
   @@unique([organizationId, canonicalEn])
   @@unique([organizationId, canonicalAr])
@@ -8402,6 +8432,11 @@ model Insurer {
   paymentChannels      PaymentChannel[]
   performanceScores    InsurerPerformanceScore[]
 
+  // MODULE 13
+  brokerArrivals        BrokerArrival[]
+  policiesHeldElsewhere PolicyHeldThroughAnotherBroker[]
+  coBrokerageAgreements CoBrokerageAgreement[]
+
   /// One relationship row per office per real insurer. Without this an office
   /// could hold two divergent sets of commercial terms for the same company.
   @@unique([organizationId, insurerMasterId])
@@ -8637,6 +8672,15 @@ enum DocumentCategory {
   /// MODULE 10 item 11 — a MEDICAL paper of a claim. Its file is served only to a holder of
   /// `claim.medical-document.read`, which is why it cannot share a category with the rest.
   CLAIM_MEDICAL_PAPER
+  /// MODULE 13 — a paper of a customer's move between brokers (the customer's signed
+  /// authorization, the paper of leaving, the sole-broker appointment letter). Served only from
+  /// the module's own routes.
+  BROKER_RELATIONSHIP_PAPER
+  /// MODULE 13 item 8 — evidence of a co-brokerage agreement's four conditions.
+  CO_BROKERAGE_PAPER
+  /// MODULE 13 item 6 — the customer's written consent to who follows a contract after the
+  /// office's licence was suspended or cancelled (art. 22/ي).
+  LICENSE_WIND_DOWN_CONSENT
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -8711,6 +8755,15 @@ model Document {
   insurerFormSourceFor          OfficeInsurerFormTemplate[] @relation("OfficeInsurerFormSource")
   insurerAgreementSignedCopyFor InsurerAgreement[]          @relation("InsurerAgreementSignedCopy")
   coverNoteFileFor              CoverNote[]                 @relation("CoverNoteFile")
+
+  // MODULE 13
+  brokerArrivalAuthorizations  BrokerArrival[]              @relation("BrokerArrivalAuthorization")
+  customerDeparturePapers      CustomerDeparture[]          @relation("CustomerDeparturePaper")
+  soleBrokerAppointmentLetters SoleBrokerAppointment[]      @relation("SoleBrokerAppointmentLetter")
+  coBrokerageCustomerConsents  CoBrokerageAgreement[]       @relation("CoBrokerageCustomerConsent")
+  coBrokerageInsurerConsents   CoBrokerageAgreement[]       @relation("CoBrokerageInsurerConsent")
+  coBrokerageAgreementPapers   CoBrokerageAgreement[]       @relation("CoBrokerageAgreementPaper")
+  licenseWindDownConsents      LicenseWindDownArrangement[] @relation("LicenseWindDownConsent")
 
   @@index([policyId])
   @@index([customerId])
@@ -10885,4 +10938,217 @@ model InsuranceApplicationCorrection {
 
   @@index([organizationId])
   @@index([applicationId, createdAt])
+}
+
+// ============================================================================
+// MODULE 13 — CUSTOMERS MOVING BETWEEN BROKERS, AND CO-BROKERAGE (part 1)
+// ============================================================================
+//
+// Owner decision 224/1: no data moves between two offices inside the system. Every table here
+// is an ordinary tenant table of ONE office, under the same forced policy as every other; no
+// row names another office of this system, and the other broker is free text the office typed.
+// ⛔ Nothing here touches `CrossBorderTransferRecord`, which is about data leaving the Kingdom.
+
+enum BrokerArrivalCompanyAnswer {
+  NOT_YET
+  ACCEPTED
+  REFUSED
+}
+
+/// Item 1 — a customer arrives from another broker. The CUSTOMER tells the company himself, with
+/// a written authorization he signed; this row records that paper and the company's answer.
+/// ⛔ There is no column for a letter from this office: the signed file is required, and the api
+/// refuses any other kind of authorization by name.
+model BrokerArrival {
+  id                      String                     @id @default(uuid())
+  organizationId          String                     @default(dbgenerated())
+  organization            Organization               @relation(fields: [organizationId], references: [id])
+  customerId              String
+  customer                Customer                   @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId               String
+  insurer                 Insurer                    @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  authorizationSignedOn   DateTime                   @db.Date
+  authorizationDocumentId String
+  authorizationDocument   Document                   @relation("BrokerArrivalAuthorization", fields: [authorizationDocumentId], references: [id], onDelete: Restrict)
+  customerToldCompanyOn   DateTime?                  @db.Date
+  companyAnswer           BrokerArrivalCompanyAnswer @default(NOT_YET)
+  companyAnsweredOn       DateTime?                  @db.Date
+  companyAnswerNote       String?
+  recordedByUserId        String
+  recordedAt              DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+
+  lines        BrokerRelationLine[]
+  heldPolicies PolicyHeldThroughAnotherBroker[]
+
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+/// Item 2 — a policy in force that the customer holds THROUGH ANOTHER BROKER. It is not a
+/// `Policy`: it has no premium, no opportunity and no commission, so it can enter none of this
+/// office's figures. Before it ends, a renewal opportunity is raised for the customer.
+model PolicyHeldThroughAnotherBroker {
+  id                    String               @id @default(uuid())
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  customerId            String
+  customer              Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  arrivalId             String?
+  arrival               BrokerArrival?       @relation(fields: [arrivalId], references: [id], onDelete: Restrict)
+  insurerId             String
+  insurer               Insurer              @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?       @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+  /// The number printed on the policy, as the customer's paper shows it. Optional.
+  policyNumber          String?
+  endsOn                DateTime             @db.Date
+  /// The renewal opportunity raised before the end date. One per row, set once.
+  renewalOpportunityId  String?              @unique
+  renewalOpportunity    Opportunity?         @relation(fields: [renewalOpportunityId], references: [id], onDelete: Restrict)
+  renewalRaisedAt       DateTime?
+  recordedByUserId      String
+  recordedAt            DateTime             @default(now())
+
+  @@index([organizationId])
+  @@index([customerId])
+  @@index([endsOn])
+}
+
+/// Item 5 — the customer left for another broker, on some lines. Written once, never edited or
+/// deleted. Policies in force stay served until they end; renewal reminders for these lines stop.
+model CustomerDeparture {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  customerId       String
+  customer         Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  leftOn           DateTime     @db.Date
+  documentId       String?
+  document         Document?    @relation("CustomerDeparturePaper", fields: [documentId], references: [id], onDelete: Restrict)
+  note             String?
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  lines BrokerRelationLine[]
+
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+/// Item 7 — the sole-broker appointment letter (BOR): signed by the customer, naming lines and
+/// dates, uploaded and linked to his file. Stored, never generated. Written once.
+model SoleBrokerAppointment {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  customerId       String
+  customer         Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  signedOn         DateTime     @db.Date
+  validFrom        DateTime     @db.Date
+  validTo          DateTime?    @db.Date
+  documentId       String
+  document         Document     @relation("SoleBrokerAppointmentLetter", fields: [documentId], references: [id], onDelete: Restrict)
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  lines BrokerRelationLine[]
+
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+/// One line of insurance named by an arrival, a departure or an appointment letter. Exactly one
+/// parent and exactly one of the two line references (both CHECKs).
+model BrokerRelationLine {
+  id                    String                 @id @default(uuid())
+  organizationId        String                 @default(dbgenerated())
+  organization          Organization           @relation(fields: [organizationId], references: [id])
+  arrivalId             String?
+  arrival               BrokerArrival?         @relation(fields: [arrivalId], references: [id], onDelete: Restrict)
+  departureId           String?
+  departure             CustomerDeparture?     @relation(fields: [departureId], references: [id], onDelete: Restrict)
+  appointmentId         String?
+  appointment           SoleBrokerAppointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?         @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine?   @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([arrivalId])
+  @@index([departureId])
+  @@index([appointmentId])
+}
+
+/// Item 8 — a co-brokerage agreement (art. 16/ط): one per case, four conditions, each with its
+/// evidence or a written reason it is missing (CHECKs). The split is STORED and computed by
+/// nothing until part 2 of the module.
+model CoBrokerageAgreement {
+  id                           String       @id @default(uuid())
+  organizationId               String       @default(dbgenerated())
+  organization                 Organization @relation(fields: [organizationId], references: [id])
+  customerId                   String
+  customer                     Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId                    String
+  insurer                      Insurer      @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  /// What the case is, in the office's words.
+  subject                      String
+  // Condition 1 — the other broker is licensed.
+  otherBrokerName              String
+  otherBrokerLicenseNumber     String?
+  otherBrokerLicenseExpiresOn  DateTime?    @db.Date
+  licenseMissingReason         String?
+  // Condition 2 — the customer's written consent.
+  customerConsentDocumentId    String?
+  customerConsentDocument      Document?    @relation("CoBrokerageCustomerConsent", fields: [customerConsentDocumentId], references: [id], onDelete: Restrict)
+  customerConsentMissingReason String?
+  // Condition 3 — the insurer's consent.
+  insurerConsentDocumentId     String?
+  insurerConsentDocument       Document?    @relation("CoBrokerageInsurerConsent", fields: [insurerConsentDocumentId], references: [id], onDelete: Restrict)
+  insurerConsentMissingReason  String?
+  // Condition 4 — the signed agreement, with duties and split.
+  agreementDocumentId          String?
+  agreementDocument            Document?    @relation("CoBrokerageAgreementPaper", fields: [agreementDocumentId], references: [id], onDelete: Restrict)
+  agreementMissingReason       String?
+  duties                       String?
+  /// Stored only. ⛔ Read by no computation until part 2 (after module 9).
+  ourSharePercent              Decimal?     @db.Decimal(5, 2)
+  otherSharePercent            Decimal?     @db.Decimal(5, 2)
+  recordedByUserId             String
+  recordedAt                   DateTime     @default(now())
+  updatedAt                    DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+enum LicenseWindDownArrangementKind {
+  OTHER_LICENSED_BROKER
+  INSURER
+}
+
+/// Item 6 — who follows a contract after the office's licence was suspended or cancelled
+/// (art. 22/ي). One row per recording; the latest row of a policy is the arrangement in force.
+/// Written once, never edited or deleted. It warns and records, and blocks nothing.
+model LicenseWindDownArrangement {
+  id                        String                         @id @default(uuid())
+  organizationId            String                         @default(dbgenerated())
+  organization              Organization                   @relation(fields: [organizationId], references: [id])
+  policyId                  String
+  policy                    Policy                         @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  kind                      LicenseWindDownArrangementKind
+  otherBrokerName           String?
+  otherBrokerLicenseNumber  String?
+  customerConsentDocumentId String?
+  customerConsentDocument   Document?                      @relation("LicenseWindDownConsent", fields: [customerConsentDocumentId], references: [id], onDelete: Restrict)
+  insurerToldOn             DateTime?                      @db.Date
+  note                      String?
+  recordedByUserId          String
+  recordedAt                DateTime                       @default(now())
+
+  @@index([organizationId])
+  @@index([policyId, recordedAt])
 }

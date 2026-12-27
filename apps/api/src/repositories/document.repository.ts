@@ -397,6 +397,11 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     // `claim.medical-document.read` for a medical one. `document.read` is neither set.
     'CLAIM_PAPER',
     'CLAIM_MEDICAL_PAPER',
+    // MODULE 13 — the papers of a customer's move between brokers, of a co-brokerage agreement
+    // and of a licence wind-down are read through their own routes, each under its own code.
+    'BROKER_RELATIONSHIP_PAPER',
+    'CO_BROKERAGE_PAPER',
+    'LICENSE_WIND_DOWN_CONSENT',
   ]);
 
 /**
@@ -425,7 +430,10 @@ export async function storeUploadedFile(
       | 'INSURER_AGREEMENT_SIGNED_COPY'
       | 'COVER_NOTE'
       | 'CLAIM_PAPER'
-      | 'CLAIM_MEDICAL_PAPER';
+      | 'CLAIM_MEDICAL_PAPER'
+      | 'BROKER_RELATIONSHIP_PAPER'
+      | 'CO_BROKERAGE_PAPER'
+      | 'LICENSE_WIND_DOWN_CONSENT';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;

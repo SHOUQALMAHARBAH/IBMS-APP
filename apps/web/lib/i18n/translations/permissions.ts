@@ -251,6 +251,19 @@ export const PERMISSIONS = {
       'يقرأ حاملُها مذكراتِ التغطية: التغطيةَ المؤقتة التي تصدرها الشركة قبل الوثيقة، برقمها وساعةِ بدئها وانتهائها والعرضِ الذي تتبعه وملفِّها المختوم. ولا تسمح بتسجيل مذكرة.',
     'perm:cover-note.manage':
       'يسجّل حاملُها مذكرةَ التغطية التي أصدرتها الشركة للعرض الذي قبله العميل: يرفع ملفَّها المختوم ويُدخل ساعةَ بدئها وانتهائها. والمذكرةُ المسجَّلة لا تُعدَّل ولا تُحذف.',
+    // MODULE 13 (2026-12-27) — the engineer's words, §٦٢.
+    'perm:broker-move.read':
+      'يرى حاملُها سجلّات العملاء الذين قدموا من وسيط آخر أو غادروا إليه: تفويضَ العميل الموقَّع، ووثائقَه عند وسيط آخر، وورقةَ المغادرة، وكتبَ تعيين الوسيط الوحيد، ويفتح ملفّاتها. ولا تسمح بتسجيل أيٍّ منها.',
+    'perm:broker-move.manage':
+      'يسجّل حاملُها قدومَ عميل من وسيط آخر بالتفويض الذي وقّعه العميل، ووثيقةً له عند وسيط آخر، ومغادرةَ عميل، ويرفع كتاب تعيين الوسيط الوحيد. وكتابٌ من المكتب نفسه لا يُقبَل أبداً بديلاً عن تفويض العميل.',
+    'perm:co-brokerage.read':
+      'يرى حاملُها اتفاقيات الوساطة المشتركة مع وسيط مرخَّص آخر: الشروطَ الأربعة، ودليلَ كل شرط أو السببَ المكتوب لنقصه، وتقسيمَ العمولة المسجَّل. ولا تسمح بتسجيل اتفاقية أو تعديلها.',
+    'perm:co-brokerage.manage':
+      'يسجّل حاملُها اتفاقية وساطة مشتركة مع وسيط مرخَّص آخر ويكمل شروطها الأربعة: ترخيص الوسيط الآخر، وموافقة العميل الخطية، وموافقة شركة التأمين، والاتفاقية الموقَّعة. والتقسيم يُحفَظ كما كُتب ولا يُحسَب منه شيء.',
+    'perm:license.wind-down.read':
+      'يرى حاملُها العقود التي يواصل المكتب خدمتها بعد وقف ترخيصه أو إلغائه، والأيامَ الباقية لكل عقد، ومن رُتِّب ليتابعه. ولا تسمح بتسجيل ترتيب.',
+    'perm:license.wind-down.manage':
+      'يسجّل حاملُها، لعقدٍ يُخدَم بعد وقف الترخيص أو إلغائه، من يتابعه: وسيط مرخَّص آخر أو شركة التأمين، مع موافقة العميل الخطية وتاريخ إبلاغ الشركة. وهي تنبّه وتسجّل ولا تمنع شيئاً.',
     'perm:claim.decision.record':
       'يسجّل حاملُها قرارَ شركة التأمين على المطالبة كما وصل: موافقة أو موافقة جزئية أو رفض، بتاريخه والمبلغِ الموافَق عليه وسببِ الشركة وورقتِها. والقرارُ المصحَّح يُسجَّل قراراً جديداً ويبقى الأول محفوظاً. ولا تسمح بتسجيل تبليغ العميل.',
     'perm:claim.customer.inform':
@@ -600,6 +613,18 @@ export const PERMISSIONS = {
       "The holder reads cover notes: the temporary cover a company issues before the policy, with its number, the hour it starts and ends, the quotation it belongs to and its stamped file. It does not allow recording a cover note.",
     'perm:cover-note.manage':
       "The holder records a cover note the company issued for the quotation the customer accepted: uploads its stamped file and enters the hour it starts and ends. A recorded cover note is not edited or deleted.",
+    'perm:broker-move.read':
+      "The holder sees the records of customers who arrived from another broker or left for one: the customer's signed authorization, the policies he holds through another broker, the paper of leaving and the sole-broker appointment letters, and opens their files. It does not permit recording any of them.",
+    'perm:broker-move.manage':
+      "The holder records that a customer arrived from another broker with the authorization the customer signed, records a policy he holds through another broker, records that a customer left, and uploads a sole-broker appointment letter. A letter from the office itself is never accepted in place of the customer's authorization.",
+    'perm:co-brokerage.read':
+      'The holder sees the co-brokerage agreements with another licensed broker: the four conditions, the evidence of each or the written reason it is missing, and the recorded split. It does not permit recording or changing an agreement.',
+    'perm:co-brokerage.manage':
+      "The holder records a co-brokerage agreement with another licensed broker and completes its four conditions: the other broker's licence, the customer's written consent, the insurance company's consent and the signed agreement. The split is stored as written and nothing is computed from it.",
+    'perm:license.wind-down.read':
+      'The holder sees the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement.',
+    'perm:license.wind-down.manage':
+      "The holder records, for a contract served after the licence was suspended or cancelled, who follows it: another licensed broker or the insurance company, with the customer's written consent and the date the company was told. It warns and records and blocks nothing.",
     'perm:claim.decision.record':
       "The holder records the insurance company's decision on a claim as it arrived: approved, partly approved or refused, with its date, the amount approved, the company's reason and its paper. A corrected decision is a new one and the first stays. It does not permit recording that the customer was told.",
     'perm:claim.customer.inform':

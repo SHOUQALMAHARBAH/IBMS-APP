@@ -387,7 +387,12 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # FORCEd and its policy in the migration that creates it; the floor beside this (0) held.
 # 169 -> 170 ON 2026-12-27 (MODULE 13 PART 0): `ClaimReopening` — owner decision 231, the
 # reopening of a closed claim with the closure it undid; RLS ENABLEd and FORCEd in its migration.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 170   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 170 -> 177 ON 2026-12-27 (MODULE 13): `BrokerArrival`, `PolicyHeldThroughAnotherBroker`,
+# `CustomerDeparture`, `SoleBrokerAppointment`, `BrokerRelationLine`, `CoBrokerageAgreement` and
+# `LicenseWindDownArrangement` — a customer arriving from or leaving to another broker, the
+# appointment letter, co-brokerage, and the contracts served after the licence stops. Each is
+# created with RLS ENABLEd and FORCEd and its one policy in the migration that creates it.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 177   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

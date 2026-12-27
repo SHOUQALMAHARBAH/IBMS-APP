@@ -124,6 +124,12 @@ const API_SRC = path.join(__dirname, '..');
  * against this list should read the grid for `claim.document` and `claim.decision.record` first.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
+  // Module 13 (2026-12-27) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list holds
+  // no multer entry since 2.5.0, so no accepted advisory rests on what is reachable. Each of the
+  // three takes ONE file per request; a co-brokerage case's three papers are three requests.
+  'modules/broker-relations/broker-move.controller.ts',
+  'modules/broker-relations/co-brokerage.controller.ts',
+  'modules/broker-relations/license-wind-down.controller.ts',
   'modules/claim/claim-follow.controller.ts',
   'modules/customer/legacy-import.controller.ts',
   'modules/insurer/insurer-agreement.controller.ts',

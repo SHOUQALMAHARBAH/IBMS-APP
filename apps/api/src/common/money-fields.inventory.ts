@@ -146,6 +146,10 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   'ComparisonMatrixRow.serviceScore',
   'ConflictOfInterestDisclosure.commissionDifferencePercent',
   'Recommendation.coiCommissionDiffPercent',
+  // Module 13 item 8 — the split a co-brokerage agreement RECORDS. Two percentages, stored and
+  // computed by nothing until commission sharing is built (part 2, after module 9).
+  'CoBrokerageAgreement.ourSharePercent',
+  'CoBrokerageAgreement.otherSharePercent',
   'CommissionAgreement.ratePercent',
   'CommissionAgreement.vatRatePercent',
   'CommissionLedgerEntry.vatRatePercent',

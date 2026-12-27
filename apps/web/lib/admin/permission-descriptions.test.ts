@@ -345,6 +345,18 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'claim.medical-document.read',
   'claim.reassign',
   'claim.required-papers.manage',
+  /*
+   * MODULE 13 (2026-12-27) — six codes for customers moving between brokers, co-brokerage and
+   * the contracts served after the licence stops, all the engineer's, so the balance becomes
+   * 235 reviewed + 33 awaiting = 268 codes. Register rows in
+   * `docs/arabic-written-by-engineer.md` §٦٢.
+   */
+  'broker-move.manage',
+  'broker-move.read',
+  'co-brokerage.manage',
+  'co-brokerage.read',
+  'license.wind-down.manage',
+  'license.wind-down.read',
 ];
 
 describe('whose Arabic is it — provenance, because the text cannot say', () => {

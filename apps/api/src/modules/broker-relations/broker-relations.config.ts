@@ -1,0 +1,96 @@
+/**
+ * MODULE 13 part 1 — customers moving between brokers, co-brokerage, and the contracts served
+ * after a licence is suspended or cancelled.
+ *
+ * Owner decision 224/1: no data moves between two offices inside the system. Nothing in this
+ * module reads or writes another office's rows, and the other broker is text this office typed.
+ */
+
+export const BROKER_MOVE_READ = 'broker-move.read';
+export const BROKER_MOVE_MANAGE = 'broker-move.manage';
+export const CO_BROKERAGE_READ = 'co-brokerage.read';
+export const CO_BROKERAGE_MANAGE = 'co-brokerage.manage';
+export const LICENSE_WIND_DOWN_READ = 'license.wind-down.read';
+export const LICENSE_WIND_DOWN_MANAGE = 'license.wind-down.manage';
+
+/**
+ * The ONE kind of authorization an arrival accepts: a written authorization the customer signed,
+ * with which he tells the company himself. ⛔ A letter from the new office is never accepted —
+ * accepting it would let any office move another office's customers by writing a letter.
+ */
+export const ARRIVAL_AUTHORIZATION_KIND = 'CUSTOMER_SIGNED_AUTHORIZATION';
+
+/** A written reason is ten characters at least — the floor every written reason here has. */
+export const WRITTEN_REASON_MIN = 10;
+
+/** How long before its end a policy held through another broker raises a renewal opportunity. */
+export const HELD_POLICY_RENEWAL_LEAD_DAYS = 90;
+
+/** The legal-values row of art. 22/ي: six months at most. */
+export const WIND_DOWN_MAX_MONTHS_CODE =
+  'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS';
+
+export function isoDay(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}
+
+/** Midnight UTC of the day `value` falls on. */
+export function startOfDay(value: Date): Date {
+  return new Date(
+    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
+  );
+}
+
+export function addMonths(value: Date, months: number): Date {
+  const out = new Date(value);
+  out.setUTCMonth(out.getUTCMonth() + months);
+  return out;
+}
+
+export function daysBetween(from: Date, to: Date): number {
+  return Math.round(
+    (startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000,
+  );
+}
+
+/**
+ * Art. 22/ي — a contract made before the licence was suspended or cancelled is served until it
+ * ends, or for the legal maximum from the act's date, WHICHEVER IS FIRST.
+ */
+export function windDownServiceEnd(input: {
+  since: Date;
+  maxMonths: number;
+  policyEndsOn: Date | null;
+}): { servedUntil: Date; endsBy: 'POLICY_END' | 'LEGAL_MAXIMUM' } {
+  const legal = addMonths(startOfDay(input.since), input.maxMonths);
+  if (input.policyEndsOn !== null && input.policyEndsOn < legal) {
+    return {
+      servedUntil: startOfDay(input.policyEndsOn),
+      endsBy: 'POLICY_END',
+    };
+  }
+  return { servedUntil: legal, endsBy: 'LEGAL_MAXIMUM' };
+}
+
+/**
+ * Item 5 — when the relationship with a customer who left ENDS, which is when the retention
+ * clock starts: not at the leaving note, but when the last policy the office goes on serving
+ * for him ends. While he still holds a policy on a line he did not leave, it has not ended.
+ */
+export function relationshipEnd(input: {
+  leftOn: Date;
+  servedPolicyEnds: (Date | null)[];
+  remainingPolicies: number;
+}):
+  | { state: 'CONTINUES' }
+  | { state: 'UNKNOWN_POLICY_END' }
+  | { state: 'ENDS'; on: Date } {
+  if (input.remainingPolicies > 0) return { state: 'CONTINUES' };
+  if (input.servedPolicyEnds.some((end) => end === null))
+    return { state: 'UNKNOWN_POLICY_END' };
+  const latest = input.servedPolicyEnds.reduce<Date>(
+    (acc, end) => (end !== null && end > acc ? end : acc),
+    startOfDay(input.leftOn),
+  );
+  return { state: 'ENDS', on: startOfDay(latest) };
+}

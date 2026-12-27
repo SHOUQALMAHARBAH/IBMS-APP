@@ -422,6 +422,56 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: null,
       routes: ['POST /claims/:id/customer-notices'],
     },
+    // Module 13 — customers moving between brokers, co-brokerage, and the contracts served
+    // after the licence stops.
+    'broker-move.read': {
+      screen: '/broker-moves',
+      routes: ['GET /broker-moves', 'GET /broker-moves/papers/:documentId'],
+    },
+    'broker-move.manage': {
+      screen: '/broker-moves',
+      routes: [
+        'GET /broker-moves',
+        'GET /broker-moves/papers/:documentId',
+        'POST /broker-moves/arrivals',
+        'PATCH /broker-moves/arrivals/:id/company',
+        'POST /broker-moves/held-policies',
+        'POST /broker-moves/departures',
+        'POST /broker-moves/appointments',
+      ],
+    },
+    'co-brokerage.read': {
+      screen: '/co-brokerage',
+      routes: [
+        'GET /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/:documentId',
+      ],
+    },
+    'co-brokerage.manage': {
+      screen: '/co-brokerage',
+      routes: [
+        'GET /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/:documentId',
+        'POST /co-brokerage-agreements/papers',
+        'POST /co-brokerage-agreements',
+        'PATCH /co-brokerage-agreements/:id',
+      ],
+    },
+    'license.wind-down.read': {
+      screen: '/license-wind-down',
+      routes: [
+        'GET /license-wind-down',
+        'GET /license-wind-down/papers/:documentId',
+      ],
+    },
+    'license.wind-down.manage': {
+      screen: '/license-wind-down',
+      routes: [
+        'GET /license-wind-down',
+        'GET /license-wind-down/papers/:documentId',
+        'POST /license-wind-down/:policyId/arrangements',
+      ],
+    },
     'claim.reassign': {
       screen: '/settings/claims',
       routes: [

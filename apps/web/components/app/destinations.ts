@@ -337,6 +337,23 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'claim.reassign',
         ],
       },
+      /*
+       * MODULE 13 — a customer arriving from another broker or leaving for one, and the
+       * co-brokerage agreements (CBJ Instructions 9/2026 art. 16/ط). Each screen opens on either
+       * of its two codes; the manage code alone shows the create button.
+       */
+      {
+        href: '/broker-moves',
+        icon: 'users',
+        labelKey: 'navBrokerMoves',
+        permissions: ['broker-move.read', 'broker-move.manage'],
+      },
+      {
+        href: '/co-brokerage',
+        icon: 'file',
+        labelKey: 'navCoBrokerage',
+        permissions: ['co-brokerage.read', 'co-brokerage.manage'],
+      },
       {
         href: '/renewal-cases',
         icon: 'renew',
@@ -739,6 +756,17 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'license.manage',
           'license-renewal.declare',
         ],
+      },
+      /*
+       * MODULE 13 item 6 — the contracts served after the office's licence is suspended or
+       * cancelled (CBJ Instructions 9/2026 art. 22/ي). Beside the licence screen because that is
+       * where the reader learns the licence stopped.
+       */
+      {
+        href: '/license-wind-down',
+        icon: 'certificate',
+        labelKey: 'navLicenseWindDown',
+        permissions: ['license.wind-down.read', 'license.wind-down.manage'],
       },
       /*
        * 🔴 OWNER DECISION 138 — «أرقام يقرّرها مكتبك», the office's own half of the legal-values

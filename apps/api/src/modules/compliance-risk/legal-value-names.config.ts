@@ -121,6 +121,9 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
     'مهلةُ ردِّ الشركةِ على طلبِ التأمينِ قبل اعتبارِه مقبولاً',
   // Module 10 item 10 — the engineer's names (decision 191), registered in
   // `docs/arabic-written-by-engineer.md` §٦٠. The vehicle-claim periods, shown as reference.
+  // Module 13 item 6 — the engineer's name (decision 191), registered in §٦٢.
+  LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS:
+    'أقصى مدّةٍ لخدمةِ العقودِ القائمةِ بعد وقفِ الترخيصِ أو إلغائه',
   MOTOR_CLAIM_INSPECTION_WORKING_DAYS: 'مهلةُ الكشفِ الحسّي على المركبة',
   MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS:
     'مهلةُ إعلامِ المتضرّرِ بالأوراقِ الناقصة',

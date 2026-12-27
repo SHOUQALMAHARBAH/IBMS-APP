@@ -565,6 +565,9 @@ export default function CustomerProfilePage() {
   const canOpenCrossSell = hasPermission(user, 'cross-sell.read');
   const canOpenUpSell = canOpenCrossSell;
   const canOpenCrm = hasPermission(user, 'customer.360-view.read');
+  const canOpenBrokerMoves =
+    hasPermission(user, 'broker-move.read') ||
+    hasPermission(user, 'broker-move.manage');
   // Part 10.2. Revealing a national ID is its own permission as of the
   // office-scoped RBAC work — held by Compliance, not by everyone who can open
   // the file. Without this check the button renders for every reader and 403s on
@@ -1350,6 +1353,25 @@ export default function CustomerProfilePage() {
                     </p>
                   )}
                 </Card>
+                {/*
+                  MODULE 13 — the customer's relationship with brokers: his arrival from another
+                  broker, the policies he still holds through one, his leaving, and the
+                  appointment letter. ⛔ Shown only to a holder of one of its two codes: a reader
+                  without them is not offered a card whose only button he cannot use.
+                */}
+                {canOpenBrokerMoves ? (
+                  <Card title={t('m13FileCardHeading')}>
+                    <p style={cardIntroStyle}>{t('m13FileCardIntro')}</p>
+                    <Button
+                      data-testid="customer-broker-moves"
+                      onClick={() =>
+                        router.push(`/broker-moves?customerId=${customer.id}`)
+                      }
+                    >
+                      {t('m13FileCardOpen')}
+                    </Button>
+                  </Card>
+                ) : null}
               </div>
             ) : null}
           </RecordPage>
