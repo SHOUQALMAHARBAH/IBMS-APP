@@ -1,8 +1,19 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type Page,
+} from '@playwright/test';
+import {
+  LIVE_API_URL,
+  liveAccessToken,
+  liveStackReason,
+  settleLive,
+  signInLive,
+} from '../support/live';
 import { anchoredCount } from '../support/anchored';
 
 /**
@@ -27,15 +38,48 @@ import { anchoredCount } from '../support/anchored';
 const SAMPLES = join(__dirname, '../../../../docs/samples/word-forms');
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
+/**
+ * A company that WRITES a line — a form is for a line, so a company with none has nothing to pick.
+ *
+ * ⚠️ This opened «the first company in the list», and module 19's act registers a company with no
+ * lines whose name can sort first: the whole file then waited three minutes on an empty list. It
+ * passed alone and failed in the full walk.
+ */
+let withLines: string | undefined;
+async function insurerWithLines(): Promise<string> {
+  if (withLines) return withLines;
+  const api = await playwrightRequest.newContext({
+    baseURL: LIVE_API_URL,
+    extraHTTPHeaders: {
+      Authorization: `Bearer ${await liveAccessToken('officeAdmin')}`,
+    },
+  });
+  try {
+    const res = await api.get('/insurers');
+    expect(res.ok(), `GET /insurers answered ${res.status()}`).toBe(true);
+    const body = (await res.json()) as
+      | { id: string; linesOffered: unknown[] }[]
+      | { items: { id: string; linesOffered: unknown[] }[] };
+    const rows = Array.isArray(body) ? body : body.items;
+    const found = rows.find((row) => row.linesOffered.length > 0);
+    expect(found, 'no company writes any line').toBeDefined();
+    withLines = found!.id;
+    return withLines;
+  } finally {
+    await api.dispose();
+  }
+}
+
 async function openFormsPanel(page: Page) {
+  const insurerId = await insurerWithLines();
   await page.goto('/insurers');
   await settleLive(page);
-  const firstInsurer = page.locator('a[href^="/insurers/"]').first();
+  const insurer = page.locator(`a[href="/insurers/${insurerId}"]`).first();
   await expect(
-    firstInsurer,
-    'the insurers list shows no company — the walk database is not seeded',
+    insurer,
+    'the insurers list does not show the company the api listed',
   ).toBeVisible({ timeout: 20_000 });
-  await firstInsurer.click();
+  await insurer.click();
   await settleLive(page);
   await page.locator('[data-record-tabs] [data-tab="forms"]').click();
   const pane = page.locator('[data-testid="insurer-form-templates"]');
