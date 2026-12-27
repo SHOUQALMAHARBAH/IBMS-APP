@@ -13,6 +13,7 @@ import { DashboardPage, dashCardGrid } from '../../../components/templates';
 import { Fragment, type CSSProperties, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { providerHealthSentence } from '../../../lib/screening/provider-health-sentence';
+import { SCREENING_FAILURE_KEY } from '../../../lib/screening/screening-failure-sentence';
 import { CASE_STATUS_KEY } from '../../../components/screening/ScreeningCasePanel';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
@@ -434,7 +435,9 @@ export default function ScreeningHealthPage() {
               </span>
             </div>
             {health.thresholdProblems.length > 0 ? (
-              <ErrorState title={health.thresholdProblems.join("; ")} />
+              <div title={health.thresholdProblems.join('; ')}>
+                <ErrorState title={t('shThresholdsInvalid')} />
+              </div>
             ) : null}
           </Card>
         </>
@@ -524,7 +527,11 @@ export default function ScreeningHealthPage() {
                         )}
                       </Td>
                       {/* The reason names the remedy, never the customer. */}
-                      <Td>{row_.failureReason ?? "—"}</Td>
+                      <Td>
+                        <span title={row_.failureReason ?? undefined}>
+                          {t(SCREENING_FAILURE_KEY[row_.failureKind ?? 'PROVIDER_FAILED'])}
+                        </span>
+                      </Td>
                     </Tr>
                   ))}
                 </tbody>
@@ -609,7 +616,9 @@ export default function ScreeningHealthPage() {
               </p>
             )}
             {overview.holds.configurationProblems.length > 0 ? (
-              <ErrorState title={overview.holds.configurationProblems.join(" ")} />
+              <div title={overview.holds.configurationProblems.join(' ')}>
+                <ErrorState title={t('shHoldSettingsInvalid')} />
+              </div>
             ) : null}
           </Card>
 
@@ -641,8 +650,8 @@ export default function ScreeningHealthPage() {
                       <Td>
                         <span style={statusStyle(d.status)}>{t(ENUM_LABEL.DatasetVersionStatus[d.status])}</span>
                         {d.rejectionReason ? (
-                          <div style={{ fontSize: "0.75rem", color: 'var(--ink-secondary)' }}>
-                            {d.rejectionReason}
+                          <div title={d.rejectionReason} style={{ fontSize: "0.75rem", color: 'var(--ink-secondary)' }}>
+                            {t('shGenerationRefused')}
                           </div>
                         ) : null}
                         {d.rollbackReason ? (
@@ -716,12 +725,13 @@ export default function ScreeningHealthPage() {
                         {t(ENUM_LABEL.WatchlistSyncRunStatus[r.status])}
                         {r.errorMessage ? (
                           <div
+                            title={r.errorMessage}
                             style={{
                               fontSize: "0.75rem",
                               color: "var(--danger-ink)",
                             }}
                           >
-                            {r.errorMessage}
+                            {t('shSyncDidNotFinish')}
                           </div>
                         ) : null}
                       </Td>

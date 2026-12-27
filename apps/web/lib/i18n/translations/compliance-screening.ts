@@ -544,6 +544,19 @@ export const COMPLIANCE_SCREENING = {
     shLastSuccessfulSync: 'آخر مزامنة ناجحة',
     shNever: 'لا يوجد',
     shSyncHistory: 'سجل المزامنة',
+    /*
+     * WHAT HAPPENED, SAID BY THE SCREEN. Five places on `/screening-health` and one on
+     * `/watchlist-sync` printed the api's own English («The local sanctions cache is empty …»,
+     * «fetch failed»); decision 214 answer 18 is that the server sends facts and the screen
+     * writes the sentence. The technical text stays on the cell's `title` for support.
+     */
+    shFailNameNotComparable: 'لا يحتوي الاسم حروفاً يمكن مقارنتها. صحّح الاسم ثم أعد الفحص.',
+    shFailProvider: 'لم يُكمل المزوّد الفحص. أعد المحاولة، وإن تكرّر ذلك فأبلغ مسؤول النظام.',
+    shSyncDidNotFinish: 'لم تكتمل المزامنة، ولم تتغيّر القائمة المعتمدة في الفحص.',
+    shSyncAlreadyRunning: 'تجري مزامنة هذه القائمة الآن.',
+    shGenerationRefused: 'رُفضت هذه النسخة لأن عدد سجلاتها أقل من المتوقع، ولم تُستعمل في الفحص.',
+    shThresholdsInvalid: 'حدود المطابقة المضبوطة غير مرتّبة، فاستُعملت الحدود الافتراضية. أبلغ مسؤول النظام.',
+    shHoldSettingsInvalid: 'في إعدادات حجز الملفات قيمة غير صالحة ولم تُستعمل. أبلغ مسؤول النظام.',
     shNoSyncHasRunYet: 'لم تُشغَّل أي مزامنة بعد.',
     shSource2: 'المصدر',
     shStatus3: 'الحالة',
@@ -975,6 +988,13 @@ export const COMPLIANCE_SCREENING = {
     shLastSuccessfulSync: 'Last successful sync',
     shNever: 'never',
     shSyncHistory: 'Sync history',
+    shFailNameNotComparable: 'The name has no letters that can be compared. Correct the name, then screen again.',
+    shFailProvider: 'The provider did not finish the check. Try again, and tell the system administrator if it keeps happening.',
+    shSyncDidNotFinish: 'The sync did not finish, and the list screening uses has not changed.',
+    shSyncAlreadyRunning: 'This list is being synced now.',
+    shGenerationRefused: 'This version was refused because it holds fewer records than expected. Screening did not use it.',
+    shThresholdsInvalid: 'The configured matching thresholds are out of order, so the default ones are used. Tell the system administrator.',
+    shHoldSettingsInvalid: 'A file-hold setting has an invalid value and was not used. Tell the system administrator.',
     shNoSyncHasRunYet: 'No sync has run yet.',
     shSource2: 'Source',
     shStatus3: 'Status',

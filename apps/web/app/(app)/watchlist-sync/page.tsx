@@ -86,16 +86,21 @@ export default function WatchlistSyncPage() {
       setMessage(
         outcomes
           .map((o) => {
-            const head = `${t(ENUM_LABEL.WatchlistSource[o.source])}: ${t(
+            const source = t(ENUM_LABEL.WatchlistSource[o.source]);
+            if (o.status === 'skipped') {
+              return `${source}: ${t('shSyncAlreadyRunning')}`;
+            }
+            const head = `${source}: ${t(
               ENUM_LABEL.WatchlistSyncRunStatus[o.status],
             )}`;
             const count =
               o.recordCount !== undefined
                 ? ` (${tPlural('wlsRecordsSynced', o.recordCount)})`
                 : '';
-            // The provider's own error text, never translated - it is
-            // evidence, and rewording it would make it disagree with the log.
-            const error = o.errorMessage ? ` — ${o.errorMessage}` : '';
+            // The technical text is evidence and it is in the log and on the run's own row in
+            // `/screening-health`; an Arabic reader is told what it means for the list.
+            const error =
+              o.status === 'failed' ? ` — ${t('shSyncDidNotFinish')}` : '';
             return `${head}${count}${error}`;
           })
           .join(' · '),

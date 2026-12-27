@@ -18,6 +18,10 @@ import {
   readScreeningConfig,
   type ScreeningProviderConfig,
 } from './screening-provider.config';
+import {
+  LIST_NEVER_REFRESHED_REASON,
+  NAME_NOT_COMPARABLE_REASON,
+} from './screening-failure-kind';
 import { capability, cautions, describes } from './screening-provider.types';
 import type { CapabilityState } from './screening-provider.types';
 
@@ -99,8 +103,7 @@ export class BuiltInWatchlistProvider implements ScreeningProvider {
           ...base,
           outcome: 'UNABLE_TO_SCREEN',
           candidates: [],
-          failureReason:
-            'The local sanctions cache is empty — the watchlist sync has never completed. Run POST /watchlist-sync/run.',
+          failureReason: LIST_NEVER_REFRESHED_REASON,
           durationMs: Date.now() - startedAt,
         };
       }
@@ -112,8 +115,7 @@ export class BuiltInWatchlistProvider implements ScreeningProvider {
           ...base,
           outcome: 'UNABLE_TO_SCREEN',
           candidates: [],
-          failureReason:
-            'The subject name contains no screenable characters, so no comparison could be made.',
+          failureReason: NAME_NOT_COMPARABLE_REASON,
           durationMs: Date.now() - startedAt,
         };
       }

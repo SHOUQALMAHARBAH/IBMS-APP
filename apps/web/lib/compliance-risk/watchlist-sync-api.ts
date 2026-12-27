@@ -13,7 +13,8 @@ export type WatchlistSyncRunStatus = 'running' | 'succeeded' | 'failed';
 
 export interface WatchlistSyncOutcome {
   source: WatchlistSource;
-  status: 'succeeded' | 'failed';
+  /** `skipped`: another sync of the same list was already running. */
+  status: 'succeeded' | 'failed' | 'skipped';
   recordCount?: number;
   errorMessage?: string;
 }

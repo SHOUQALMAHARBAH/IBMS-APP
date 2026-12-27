@@ -397,6 +397,7 @@ test("populated: reports the unresolved rate rather than leaving it to be comput
             correlationId: "scr-1",
             outcome: "SCREENING_FAILED",
             failureReason: "timed out after 10000ms",
+            failureKind: "PROVIDER_FAILED",
             providerName: "Commercial provider",
             startedAt: "2026-09-10T10:00:00.000Z",
             durationMs: 10000,
@@ -419,7 +420,11 @@ test("populated: reports the unresolved rate rather than leaving it to be comput
   ).toBeVisible();
 
   // The failure names the remedy, not the customer.
-  await expect(page.getByTestId("ops-failures")).toContainText("timed out");
+  const failures = page.getByTestId("ops-failures");
+  await expect(failures).toContainText("The provider did not finish the check.");
+  // The technical text is kept for support, on the cell, and is not what the reader is handed.
+  await expect(failures).not.toContainText("timed out");
+  await expect(failures.getByTitle("timed out after 10000ms")).toHaveCount(1);
 });
 
 test("populated: shows which list generation is live and which was refused", async ({
@@ -470,7 +475,7 @@ test("populated: shows which list generation is live and which was refused", asy
   await expect(
     datasets.locator('[data-dataset-status="REJECTED"]'),
   ).toHaveCount(1);
-  await expect(datasets).toContainText("below the floor");
+  await expect(datasets).toContainText("fewer records than expected");
 });
 
 test("populated: shows held files and who is working the queue", async ({
