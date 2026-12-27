@@ -229,12 +229,14 @@ export function WorkQueue({
                 {row.about}
               </span>
               <span style={queueBody}>
-                <strong style={queueWhat}>{row.what}</strong>
+                <strong style={queueWhat} data-queue-what={row.id}>
+                  {row.what}
+                </strong>
                 {row.ageLabel ? (
                   <span style={queueAbout}>{row.ageLabel}</span>
                 ) : null}
               </span>
-              <span style={queueAge}>
+              <span style={queueAge} data-queue-age={row.id}>
                 {/*
                   🔴 THE ELAPSED FIGURE IS THE FIGURE NOW, NOT A CAPTION UNDER A STRIP. It was
                   `--text-xs` in the same muted ink as everything else on the row, so «٦ أيام

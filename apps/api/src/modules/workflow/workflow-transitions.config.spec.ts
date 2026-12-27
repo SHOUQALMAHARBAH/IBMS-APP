@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ClaimStatus } from '@ibms/db';
 import {
+  CLAIM_REOPENS_TO,
   allowedNextStatuses,
   isWorkflowTransitionAllowed,
   WORKFLOW_TRANSITIONS,
@@ -156,6 +157,10 @@ describe('isWorkflowTransitionAllowed', () => {
       ['COMPANY_DECIDED', 'CLOSED'],
       ['CUSTOMER_TOLD', 'COMPANY_DECIDED'],
       ['CUSTOMER_TOLD', 'CLOSED'],
+      // Decision 231 — a closed claim is opened again, to where its follow-up had reached.
+      ['CLOSED', 'COMPANY_DECIDED'],
+      ['CLOSED', 'SENT_TO_COMPANY'],
+      ['CLOSED', 'REPORTED'],
     ];
     const RETIRED: readonly ClaimStatus[] = [
       'NOTIFIED',
@@ -198,8 +203,16 @@ describe('isWorkflowTransitionAllowed', () => {
       ).toBe(false);
     });
 
-    it('CLOSED is terminal', () => {
-      expect(WORKFLOW_TRANSITIONS.Claim.CLOSED).toEqual([]);
+    it('CLOSED leads only BACK — to where a reopening returns a claim (decision 231) — and to nothing else', () => {
+      expect(WORKFLOW_TRANSITIONS.Claim.CLOSED).toEqual([
+        'COMPANY_DECIDED',
+        'SENT_TO_COMPANY',
+        'REPORTED',
+      ]);
+      expect(WORKFLOW_TRANSITIONS.Claim.CLOSED).toEqual([...CLAIM_REOPENS_TO]);
+      expect(
+        isWorkflowTransitionAllowed('Claim', 'CLOSED', 'CUSTOMER_TOLD'),
+      ).toBe(false);
     });
 
     it.each(RETIRED)(

@@ -3160,13 +3160,18 @@ test("a claim reported from the opportunity opens at its own record, where sendi
   );
 });
 
-test("runs the follow-up sweep from the pane, and the claim it finds late says so", async ({
+/*
+ * MODULE 13 PART 0 ITEM 5. This test pressed «Run follow-up sweep» and read the mark it left.
+ * The button is gone: the alert the sweep raises left every screen with decision 229 answer 12,
+ * so it started work nobody could then see. Replaced by the absence, asserted inside the pane
+ * that is asserted visible first; the nightly sweep is still covered by the api's own specs.
+ */
+test("the opportunity's claims pane offers no «run the sweep» button, and never calls the sweep route", async ({
   page,
 }) => {
   await mockAuth(page, ["CLAIMS_OFFICER"]);
   const steps: string[] = [];
   await mockRfqApi(page, {
-    opportunityStatus: "PLACEMENT",
     seedIssuedPolicy: true,
     seedSentClaim: true,
     onClaimFollowUp: (b) => {
@@ -3177,17 +3182,13 @@ test("runs the follow-up sweep from the pane, and the claim it finds late says s
   await page.goto("/opportunities/opp-1");
   await openOpportunityPane(page, "claims");
   const pane = page.getByTestId("opportunity-pane-claims");
-  const row = pane.locator('[data-policy-claim="claim-1"]');
-  await expect(row).toContainText("Sent to the company");
-
-  // not late yet
-  await expectAbsentWithin(row, (r) => r.getByText("Not answered in time"));
-
-  // run the sweep — the claim waiting on the company past its period is marked
-  await page.getByRole("button", { name: "Run follow-up sweep" }).click();
-  await expect(row.getByText("Not answered in time")).toBeVisible();
-
-  expect(steps).toEqual(["sweep"]);
+  await expect(pane.locator('[data-policy-claim="claim-1"]')).toContainText(
+    "Sent to the company",
+  );
+  await expectAbsentWithin(pane, (p) =>
+    p.getByRole("button", { name: "Run follow-up sweep" }),
+  );
+  expect(steps).toEqual([]);
 });
 
 test("the opportunity's claims pane carries no claim work of its own — every claim in it is a link to its record", async ({
@@ -3248,16 +3249,14 @@ test("the opportunity's claims pane carries no claim work of its own — every c
     "Second-approve settlement",
     "Confirm payment & close claim",
     "Resolve",
+    "Run follow-up sweep",
   ]) {
     await expectAbsentWithin(pane, (p) =>
       p.getByRole("button", { name, exact: true }),
     );
   }
-  // What the pane DOES offer: reporting a claim, and the sweep.
+  // What the pane DOES offer: reporting a claim.
   await expect(pane.getByRole("button", { name: "Notify claim" })).toBeVisible();
-  await expect(
-    pane.getByRole("button", { name: "Run follow-up sweep" }),
-  ).toBeVisible();
 });
 
 

@@ -97,6 +97,8 @@ DB_FLOORS = {
     # the owner transfer above: free text a person writes to explain an act, stored verbatim on a
     # row nothing rewrites. `CLAIM_REASON_MIN_LENGTH` IS `DECLARATION_REASON_MIN_LENGTH`, not a copy.
     ("ClaimResponsibleChange", "reason"),
+    # DECISION 231, 2026-12-27 — why a closed claim was opened again. The same shape again.
+    ("ClaimReopening", "reason"),
 }
 
 #: Length floors in SQL that are deliberately NOT the declaration floor, because they govern a

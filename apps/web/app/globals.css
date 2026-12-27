@@ -1463,6 +1463,34 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   border-color: var(--border-default);
 }
 
+/*
+ * MODULE 13 PART 0 ITEM 3 — ON A PHONE THE DAY HOME CUT ITS OWN SENTENCES («مطالبات لم يتم الر…»).
+ * Four tracks in 390px left the subject a sliver and the two-line clamp did the rest. Below
+ * 720px the card is count + subject, the subject wraps in full, and the bar and the act go
+ * UNDER the words. `!important` because the desktop layout is an inline style.
+ */
+@media (max-width: 720px) {
+  [data-queue-row] {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: start !important;
+  }
+  [data-queue-row] [data-queue-what] {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere;
+  }
+  [data-queue-row] [data-queue-age],
+  [data-queue-row] [data-queue-act] {
+    grid-column: 1 / -1;
+    justify-self: start;
+    justify-items: start !important;
+  }
+  [data-queue-row] [data-queue-age]:empty {
+    display: none !important;
+  }
+}
+
 .ws-btn-primary {
   --btn-fill: var(--brand-600);
   --btn-border: var(--brand-600);

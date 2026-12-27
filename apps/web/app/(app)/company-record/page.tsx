@@ -1,6 +1,6 @@
 'use client';
 
-import { ErrorState, Table, Td, Th, Tr } from '../../../components/ui';
+import { Ltr, ErrorState, Table, Td, Th, Tr } from '../../../components/ui';
 import { organisationInitials } from '../../../lib/i18n/initials';
 import { RecordPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -105,12 +105,25 @@ export default function CompanyRecordPage() {
   const named = (row: NamedRow | null) =>
     row ? (language === 'AR' ? (row.nameAr ?? row.nameEn) : row.nameEn) : null;
 
-  const field = (labelKey: Parameters<typeof t>[0], value: string | null) => (
+  const field = (
+    labelKey: Parameters<typeof t>[0],
+    value: string | null,
+    /** A phone, an e-mail, an address on the web: read left to right in an Arabic line. */
+    ltr = false,
+  ) => (
     <div style={rowStyle} key={String(labelKey)}>
       <span style={labelStyle}>{t(labelKey)}</span>
       {/* An em dash would say "there is no such thing"; this says nobody has entered it, which is a
           different fact and the only one of the two that is actionable. */}
-      <span>{value ?? t('companyNotRecorded')}</span>
+      <span>
+        {value === null ? (
+          t('companyNotRecorded')
+        ) : ltr ? (
+          <Ltr>{value}</Ltr>
+        ) : (
+          value
+        )}
+      </span>
     </div>
   );
 
@@ -324,11 +337,11 @@ export default function CompanyRecordPage() {
             {field('companyCountry', named(record.identity.country))}
             {field('companyCity', named(record.identity.city))}
             {field('companyAddress', record.identity.address)}
-            {field('companyPhone', record.identity.phone)}
-            {field('companyEmail', record.identity.email)}
-            {field('companyWebsite', record.identity.website)}
-            {field('companyQuotationEmail', record.identity.quotationEmail)}
-            {field('companyClaimsEmail', record.identity.claimsEmail)}
+            {field('companyPhone', record.identity.phone, true)}
+            {field('companyEmail', record.identity.email, true)}
+            {field('companyWebsite', record.identity.website, true)}
+            {field('companyQuotationEmail', record.identity.quotationEmail, true)}
+            {field('companyClaimsEmail', record.identity.claimsEmail, true)}
             {field(
               'companyIntegrationMethod',
               record.identity.integrationMethod,

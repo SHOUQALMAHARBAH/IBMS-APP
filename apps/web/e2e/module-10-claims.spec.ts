@@ -988,9 +988,10 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId("claim-next-step")).toHaveAttribute("data-claim-next", "NONE");
       await expect(page.getByTestId("claim-next-step")).toContainText(ar("m10NextNone"));
       const followActs = await expectEveryActIsPressableOrSaysWhy(follow);
-      expect(Object.keys(followActs).sort()).toEqual(["correct", "reassign", "tell"]);
-      for (const reason of Object.values(followActs)) {
-        expect(reason).toBe(ar("m10WhyClosed"));
+      // Decision 231 — the ONE act a closed claim takes is the one that opens it again.
+      expect(Object.keys(followActs).sort()).toEqual(["correct", "reassign", "reopen", "tell"]);
+      for (const [kind, reason] of Object.entries(followActs)) {
+        expect(reason, kind).toBe(kind === "reopen" ? null : ar("m10WhyClosed"));
       }
 
       const papers = await openRecordTab(page, "papers");

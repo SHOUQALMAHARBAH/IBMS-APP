@@ -200,6 +200,12 @@ def main():
     unknown_method = []
     dead_only_method = []
     for method, path, controller in routes:
+        # A route closed by a ruling has no button ON PURPOSE. The sibling asserts each one in both
+        # directions (it exists; no web code addresses it), so it is not «a verb nobody calls»
+        # here — `POST /claims/follow-up-sweep` read as one the day its button was removed,
+        # because `GET /claims/:id` shares its shape (module 13 part 0 item 5).
+        if (method, path) in base.CLOSED_BY_A_RULING:
+            continue
         matched_paths = [w for w in path_only if base.segments_match(w, path)]
         if not matched_paths:
             continue  # the first pass already reports this one

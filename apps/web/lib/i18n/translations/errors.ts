@@ -1126,6 +1126,12 @@ export const ERRORS = {
       'إغلاق المطالبة بلا تبليغ العميل يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimDocumentRouteReplaced:
       'أوراق المطالبة تُرفَع من تبويب «الأوراق» في سجلّ المطالبة. الأوراق المسجَّلة سابقاً باقية ومقروءة.',
+    drClaimNoticeChannelNotApproved:
+      'الواتساب غير معتمد وسيلةً لتبليغ العميل. اختر وسيلة أخرى.',
+    drClaimReopenNotClosed:
+      'هذه المطالبة ليست مغلقة، فلا شيء يُعاد فتحه.',
+    drClaimReopenNeedsReason:
+      'إعادة فتح المطالبة تحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimClosureNeedsReason:
       'إغلاق المطالبة قبل قرار الشركة يحتاج سبباً مكتوباً من عشرة أحرف على الأقل.',
     drClaimAlreadySentToCompany:
@@ -2335,6 +2341,12 @@ export const ERRORS = {
       'Closing a claim without telling the customer needs a written reason of at least ten characters.',
     drClaimDocumentRouteReplaced:
       'A claim’s papers are uploaded from the «papers» tab of the claim record. Papers filed before stay readable.',
+    drClaimNoticeChannelNotApproved:
+      'WhatsApp is not an approved means of telling a customer. Choose another means.',
+    drClaimReopenNotClosed:
+      'This claim is not closed, so there is nothing to open again.',
+    drClaimReopenNeedsReason:
+      'Opening a closed claim again needs a written reason of at least ten characters.',
     drClaimClosureNeedsReason:
       'Closing a claim before the company has decided needs a written reason of at least ten characters.',
     drClaimAlreadySentToCompany:

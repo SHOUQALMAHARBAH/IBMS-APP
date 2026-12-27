@@ -67,6 +67,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'claim.decision.record',
       'claim.discard',
       'claim.document',
+      'claim.medical-document.read',
       'claim.notify',
       'claim.read',
       'claim.reassign',
@@ -453,7 +454,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/opportunities': {
     labelKey: 'navOpportunitiesMarket',
     codes: [
-      'claim.followup.manage',
       'claim.notify',
       'client-decision.capture',
       'commission-override.approve',

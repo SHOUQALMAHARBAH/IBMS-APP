@@ -24,6 +24,7 @@ import {
   ReassignClaimDto,
   RecordClaimAdjusterDto,
   RecordCompanyDecisionDto,
+  ReopenClaimDto,
   SendClaimToCompanyDto,
   TellClaimCustomerDto,
   UploadClaimPaperDto,
@@ -165,6 +166,17 @@ export class ClaimFollowController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.follow.tellCustomer(id, dto, user);
+  }
+
+  /** Decision 231 — on the code that closes: whoever may close may open again, with a reason. */
+  @RequirePermissions('claim.close')
+  @Post(':id/reopening')
+  reopen(
+    @Param('id') id: string,
+    @Body() dto: ReopenClaimDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.follow.reopen(id, dto, user);
   }
 
   @RequirePermissions('claim.reassign')

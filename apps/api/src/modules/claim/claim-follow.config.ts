@@ -106,6 +106,19 @@ export const CLAIM_NOTICE_CHANNELS = [
   'LETTER',
 ] as const satisfies readonly ClaimNoticeChannel[];
 
+/**
+ * WhatsApp is not an approved means of telling a customer (owner decision 132, and
+ * «قرارات ٩ تشرين الأول» رقم ٤٤: «الواتساب غير معتمد»). The enum value stays so a notice
+ * recorded before this refusal stays readable; it is offered nowhere and refused by name.
+ */
+export const CLAIM_NOTICE_CHANNELS_NOT_APPROVED: readonly ClaimNoticeChannel[] =
+  ['WHATSAPP'];
+
+export const CLAIM_NOTICE_CHANNELS_OFFERED: readonly ClaimNoticeChannel[] =
+  CLAIM_NOTICE_CHANNELS.filter(
+    (c) => !CLAIM_NOTICE_CHANNELS_NOT_APPROVED.includes(c),
+  );
+
 /** Reasons are sentences, not a tick: the same floor a transfer reason has (decision 188/1). */
 export const CLAIM_REASON_MIN_LENGTH = DECLARATION_REASON_MIN_LENGTH;
 

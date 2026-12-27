@@ -295,6 +295,10 @@ export default function ClaimDetailPage() {
                   user,
                   'claim.required-papers.manage',
                 ),
+                canOpenMedical: hasPermission(
+                  user,
+                  'claim.medical-document.read',
+                ),
               }}
               onChanged={load}
             />

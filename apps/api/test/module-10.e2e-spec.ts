@@ -1532,7 +1532,8 @@ describe('item 6 — the customer is told, and the stamp says who, when, how and
     const toldAt = `${iso(3)}T08:15:00.000Z`;
     const full = {
       toldAt,
-      channel: 'WHATSAPP',
+      // Not WhatsApp: it is refused as a means of telling a customer (module 13 part 0 item 1).
+      channel: 'TEXT_MESSAGE',
       whatWasTold: 'The company approved six thousand dinars.',
     };
     const before = await footprint(id);
@@ -1576,7 +1577,7 @@ describe('item 6 — the customer is told, and the stamp says who, when, how and
       decisionId: told.follow.decisionInForce!.id,
       toldByUserId: clm2.userId,
       toldAt,
-      channel: 'WHATSAPP',
+      channel: 'TEXT_MESSAGE',
       whatWasTold: 'The company approved six thousand dinars.',
     });
     const row = await prisma.claimCustomerNotice.findFirstOrThrow({
@@ -1585,7 +1586,7 @@ describe('item 6 — the customer is told, and the stamp says who, when, how and
     expect(row).toMatchObject({
       toldByUserId: clm2.userId,
       recordedByUserId: clm.userId,
-      channel: 'WHATSAPP',
+      channel: 'TEXT_MESSAGE',
       whatWasTold: 'The company approved six thousand dinars.',
     });
     expect(row.toldAt.toISOString()).toBe(toldAt);
@@ -3127,6 +3128,314 @@ describe('decision 229 — the answers that changed what was built', () => {
         )
       ).body as { id: string; claimNumber: string | null }[];
       expect(found.find((f) => f.id === claim.id)?.claimNumber).toBe(ref);
+    });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// MODULE 13 PART 0 — what was left in module 10, one test per item on the api's side.
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+describe('module 13 part 0 — what was left in module 10', () => {
+  let policy: PlantedPolicy;
+
+  interface ReopenedBody extends ClaimBody {
+    follow: ClaimBody['follow'] & {
+      reopenings: {
+        reason: string;
+        closedReason: string | null;
+        closedWithoutTellingCustomer: boolean;
+        reopenedByName: string | null;
+      }[];
+    };
+  }
+
+  beforeAll(async () => {
+    policy = await plantPolicy(insurerPlain, 'Property All Risks', 'M13P0');
+  });
+
+  async function decided(): Promise<string> {
+    const id = await sentClaim(policy);
+    await decide(id, {
+      decision: 'REFUSED',
+      decidedOn: iso(40),
+      companyReason: 'The loss is outside the cover of the policy.',
+    }).expect(201);
+    return id;
+  }
+
+  describe('item 1 — WhatsApp is not a way of telling the customer', () => {
+    it('⛔ is refused by name with nothing written, while an old WhatsApp notice stays readable on the claim', async () => {
+      const id = await decided();
+      const before = await footprint(id);
+      const refused = await post(`/claims/${id}/customer-notices`, clm, {
+        toldAt: new Date(Date.now() - 60_000).toISOString(),
+        channel: 'WHATSAPP',
+        whatWasTold: 'The customer was told what the company decided.',
+      });
+      expect(refused.status).toBe(422);
+      expect(codeOf(refused)).toBe('CLAIM_NOTICE_CHANNEL_NOT_APPROVED');
+      expect(await footprint(id)).toEqual(before);
+
+      // A notice recorded before the refusal existed: the enum value stays and the row is read.
+      const inForce = (await view(id)).follow.decisionInForce!;
+      await prisma.claimCustomerNotice.create({
+        data: {
+          claimId: id,
+          decisionId: inForce.id,
+          toldByUserId: clm.userId,
+          toldAt: new Date(Date.now() - 3_600_000),
+          channel: 'WHATSAPP',
+          whatWasTold: `${FIXTURE} — told over WhatsApp before it was refused.`,
+          recordedByUserId: clm.userId,
+        },
+      });
+      const notices = (await view(id)).follow.notices;
+      expect(notices.map((n) => n.channel)).toEqual(['WHATSAPP']);
+
+      // Every other means is still accepted.
+      await post(`/claims/${id}/customer-notices`, clm, {
+        toldAt: new Date(Date.now() - 60_000).toISOString(),
+        channel: 'TEXT_MESSAGE',
+        whatWasTold: 'The customer was told what the company decided.',
+      }).expect(201);
+    });
+  });
+
+  describe('item 2 — a closed claim is opened again with a written reason (decision 231)', () => {
+    const REOPEN =
+      'The company wrote again after the customer objected and now pays.';
+
+    it('returns to «company decided»; the new decision corrects the old one, the customer is told again, and the closure, its reason and the reopening all stay', async () => {
+      const id = await decided();
+      await tell(id, new Date(Date.now() - 39 * DAY_MS).toISOString()).expect(
+        201,
+      );
+      await post(`/claims/${id}/closure`, clm, {}).expect(201);
+      const firstDecision = (await view(id)).follow.decisionInForce!;
+
+      // A closed claim takes no second answer — the fault this item exists for.
+      const stuck = await decide(id, {
+        decision: 'APPROVED',
+        decidedOn: iso(1),
+        approvedAmount: '700.000',
+        correctionReason: REOPEN,
+      });
+      expect(codeOf(stuck)).toBe('CLAIM_CLOSED_TAKES_NO_CHANGE');
+
+      const reopened = (
+        await post(`/claims/${id}/reopening`, clm, { reason: REOPEN }).expect(
+          201,
+        )
+      ).body as ReopenedBody;
+      expect(reopened.status).toBe('COMPANY_DECIDED');
+      expect(reopened.follow.reopenings).toHaveLength(1);
+      expect(reopened.follow.reopenings[0]).toMatchObject({
+        reason: REOPEN,
+        closedReason: null,
+        closedWithoutTellingCustomer: false,
+      });
+      expect(reopened.follow.reopenings[0].reopenedByName).not.toBeNull();
+      expect(reopened.statusHistory.map((h) => h.toStatus).slice(-3)).toEqual([
+        'CUSTOMER_TOLD',
+        'CLOSED',
+        'COMPANY_DECIDED',
+      ]);
+      // The first telling is still there, and it is no longer of the decision about to change.
+      expect(reopened.follow.notices).toHaveLength(1);
+
+      // The new decision CORRECTS the old one: without a reason it is refused, with one it stands.
+      const bare = await decide(id, {
+        decision: 'APPROVED',
+        decidedOn: iso(1),
+        approvedAmount: '700.000',
+      });
+      expect(codeOf(bare)).toBe('CLAIM_DECISION_CORRECTION_NEEDS_REASON');
+      const corrected = (
+        await decide(id, {
+          decision: 'APPROVED',
+          decidedOn: iso(1),
+          approvedAmount: '700.000',
+          correctionReason: REOPEN,
+        }).expect(201)
+      ).body as ClaimBody;
+      expect(corrected.follow.decisions).toHaveLength(2);
+      expect(corrected.follow.decisionInForce).toMatchObject({
+        decision: 'APPROVED',
+        correctsDecisionId: firstDecision.id,
+      });
+      expect(corrected.follow.customerToldOfDecisionInForce).toBe(false);
+
+      // The customer is told AGAIN, and the claim closes again.
+      const told = (
+        await tell(id, new Date(Date.now() - 60_000).toISOString()).expect(201)
+      ).body as ClaimBody;
+      expect(told.status).toBe('CUSTOMER_TOLD');
+      expect(told.follow.notices).toHaveLength(2);
+      const closedAgain = (
+        await post(`/claims/${id}/closure`, clm, {}).expect(201)
+      ).body as ReopenedBody;
+      expect(closedAgain.status).toBe('CLOSED');
+      expect(closedAgain.follow.reopenings).toHaveLength(1);
+      expect(
+        closedAgain.statusHistory.filter((h) => h.toStatus === 'CLOSED'),
+      ).toHaveLength(2);
+    });
+
+    it('a claim closed WITHOUT telling the customer keeps that fact and its reason on the reopening row, and no longer reads so on the open claim', async () => {
+      const id = await decided();
+      const CLOSED_BECAUSE =
+        'Called three times over two weeks; the number is out of service.';
+      await post(`/claims/${id}/closure`, clm, {
+        reason: CLOSED_BECAUSE,
+        customerNotReached: true,
+      }).expect(201);
+      const reopened = (
+        await post(`/claims/${id}/reopening`, clm, { reason: REOPEN }).expect(
+          201,
+        )
+      ).body as ReopenedBody;
+      expect(reopened.status).toBe('COMPANY_DECIDED');
+      expect(reopened.follow.closedWithoutTellingCustomer).toBe(false);
+      expect(reopened.follow.closedReason).toBeNull();
+      expect(reopened.follow.reopenings[0]).toMatchObject({
+        reason: REOPEN,
+        closedReason: CLOSED_BECAUSE,
+        closedWithoutTellingCustomer: true,
+      });
+    });
+
+    it('a claim closed before the company decided returns to where its follow-up had reached', async () => {
+      const id = await sentClaim(policy);
+      await post(`/claims/${id}/closure`, clm, {
+        reason: 'The customer withdrew the claim in writing.',
+      }).expect(201);
+      const reopened = (
+        await post(`/claims/${id}/reopening`, clm, { reason: REOPEN }).expect(
+          201,
+        )
+      ).body as ReopenedBody;
+      expect(reopened.status).toBe('SENT_TO_COMPANY');
+      expect(reopened.follow.reopenings[0].closedReason).toBe(
+        'The customer withdrew the claim in writing.',
+      );
+    });
+
+    it('⛔ refused by name: a claim that is not closed, a reason under ten characters, and a reader without the closing code — and nothing moves', async () => {
+      const open = await decided();
+      const openBefore = await footprint(open);
+      const notClosed = await post(`/claims/${open}/reopening`, clm, {
+        reason: REOPEN,
+      });
+      expect(notClosed.status).toBe(422);
+      expect(codeOf(notClosed)).toBe('CLAIM_REOPEN_NOT_CLOSED');
+      expect(await footprint(open)).toEqual(openBefore);
+
+      const id = await sentClaim(policy);
+      await post(`/claims/${id}/closure`, clm, {
+        reason: 'The customer withdrew the claim in writing.',
+      }).expect(201);
+      const before = await footprint(id);
+      for (const reason of [undefined, '', '   ', 'too short', '123456789']) {
+        const res = await post(`/claims/${id}/reopening`, clm, { reason });
+        expect(res.status).toBe(422);
+        expect(codeOf(res)).toBe('CLAIM_REOPEN_NEEDS_REASON');
+      }
+      // The boundary: exactly ten characters is a reason. Asserted on a second closed claim so
+      // the first keeps proving «nothing moved».
+      await post(`/claims/${id}/reopening`, reader, { reason: REOPEN }).expect(
+        403,
+      );
+      expect(await footprint(id)).toEqual(before);
+      expect(
+        await prisma.claimReopening.count({ where: { claimId: id } }),
+      ).toBe(0);
+      await post(`/claims/${id}/reopening`, clm, {
+        reason: '1234567890',
+      }).expect(201);
+    });
+
+    it('the reopening row is a record: the database refuses to edit or delete it', async () => {
+      const id = await sentClaim(policy);
+      await post(`/claims/${id}/closure`, clm, {
+        reason: 'The customer withdrew the claim in writing.',
+      }).expect(201);
+      await post(`/claims/${id}/reopening`, clm, { reason: REOPEN }).expect(
+        201,
+      );
+      const row = await prisma.claimReopening.findFirstOrThrow({
+        where: { claimId: id },
+      });
+      await expect(
+        prisma.claimReopening.update({
+          where: { id: row.id },
+          data: { reason: 'rewritten after the fact' },
+        }),
+      ).rejects.toThrow(/never edited and never deleted/);
+      await expect(
+        prisma.claimReopening.delete({ where: { id: row.id } }),
+      ).rejects.toThrow(/never edited and never deleted/);
+    });
+  });
+
+  describe('item 4 — the company’s decision paper is audited, and a medical one needs the medical code', () => {
+    const readsOf = (decisionId: string, userId: string) =>
+      prisma.auditLogEntry.count({
+        where: {
+          userId,
+          entityType: 'ClaimCompanyDecision',
+          entityId: decisionId,
+          action: 'READ',
+        },
+      });
+    const decideWithPaper = (id: string, bytes: Buffer, medical: boolean) => {
+      const req = request(server())
+        .post(`/claims/${id}/company-decisions`)
+        .set(bearer(clm))
+        .field('decision', 'APPROVED')
+        .field('decidedOn', iso(1))
+        .field('approvedAmount', '450.000');
+      if (medical) req.field('paperIsMedical', 'true');
+      return req.attach('file', bytes, `${FIXTURE}-decision.pdf`);
+    };
+
+    it('opening an ordinary decision paper writes a READ row under the reader’s name', async () => {
+      const id = await sentClaim(policy);
+      const bytes = pdf('ordinary decision paper');
+      const body = (await decideWithPaper(id, bytes, false).expect(201))
+        .body as ClaimBody;
+      const decisionId = body.follow.decisionInForce!.id;
+      expect(await readsOf(decisionId, reader.userId)).toBe(0);
+      const opened = await download(
+        `/claims/${id}/company-decisions/${decisionId}/paper`,
+        reader,
+      ).expect(200);
+      expect(sha256(opened.body as Buffer)).toBe(sha256(bytes));
+      expect(await readsOf(decisionId, reader.userId)).toBe(1);
+      expect(await readsOf(decisionId, clm.userId)).toBe(0);
+    });
+
+    it('⛔ one marked medical when uploaded is refused to a reader without claim.medical-document.read — no bytes, no READ row — and opened by a holder', async () => {
+      const id = await sentClaim(policy);
+      const bytes = pdf('medical decision paper');
+      const body = (await decideWithPaper(id, bytes, true).expect(201))
+        .body as ClaimBody;
+      const decision = body.follow.decisionInForce as DecisionView & {
+        paperIsMedical: boolean;
+      };
+      expect(decision.paperIsMedical).toBe(true);
+      const refused = await get(
+        `/claims/${id}/company-decisions/${decision.id}/paper`,
+        reader,
+      );
+      expect(refused.status).toBe(403);
+      expect(codeOf(refused)).toBe('CLAIM_MEDICAL_PAPER_NEEDS_ITS_CODE');
+      expect(await readsOf(decision.id, reader.userId)).toBe(0);
+      const opened = await download(
+        `/claims/${id}/company-decisions/${decision.id}/paper`,
+        clm,
+      ).expect(200);
+      expect(sha256(opened.body as Buffer)).toBe(sha256(bytes));
+      expect(await readsOf(decision.id, clm.userId)).toBe(1);
     });
   });
 });

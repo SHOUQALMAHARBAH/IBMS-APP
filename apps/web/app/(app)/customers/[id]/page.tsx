@@ -23,6 +23,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  Ltr,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import {
@@ -145,7 +146,15 @@ function ProfileField({
     <div data-field={fieldKey}>
       <div style={profileFieldLabelStyle}>{label}</div>
       <div style={profileFieldValueStyle}>
-        <bdi>{revealed ?? value ?? '—'}</bdi>
+        {/* A phone, an e-mail and a national number read left to right in an Arabic line
+            (module 13 part 0 item 6) — a masked one too, whose dots sit where digits were. */}
+        {fieldKey === 'contactPhone' ||
+        fieldKey === 'contactEmail' ||
+        fieldKey === 'nationalId' ? (
+          <Ltr>{revealed ?? value ?? '—'}</Ltr>
+        ) : (
+          <bdi>{revealed ?? value ?? '—'}</bdi>
+        )}
         {onReveal && !revealed ? (
           <Button
             variant="secondary"

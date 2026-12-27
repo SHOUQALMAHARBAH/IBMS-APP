@@ -12,6 +12,7 @@ import {
   Th,
   Tr,
   Form,
+  Ltr,
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -531,7 +532,9 @@ export default function RegulatoryCompliancePage() {
                 <tbody>
                   <Tr>
                     <Td>{t('rcLicenseNumberLabel')}</Td>
-                    <Td>{license.licenseNumber}</Td>
+                    <Td>
+                      <Ltr>{license.licenseNumber}</Ltr>
+                    </Td>
                   </Tr>
                   {/*
                     THE DERIVED STANDING, where a STORED FLAG used to be — and the old row was the
@@ -1161,7 +1164,7 @@ export default function RegulatoryCompliancePage() {
                       {terms.map((term) => (
                         <Tr key={term.id}>
                           <Td>
-                            {term.licenseNumber}
+                            <Ltr>{term.licenseNumber}</Ltr>
                             {term.id === license.id
                               ? ` (${t('rcCurrentTerm')})`
                               : ''}

@@ -223,6 +223,19 @@ export const MODULE10 = {
     m10CloseUnreachedHint:
       'مطلوب (10 أحرف على الأقل): ما الذي جُرِّب للوصول إليه.',
     m10ClosedUntoldLine: 'أُغلقت هذه المطالبة بلا تبليغ العميل.',
+    m10ActReopen: 'أعد فتح المطالبة',
+    m10ReopenWhen:
+      'إذا وصل ردّ جديد من الشركة بعد الإغلاق، أعد فتح المطالبة بسبب مكتوب.',
+    m10ReopenNote:
+      'ترجع المطالبة إلى «قرّرت الشركة». سجِّل قرار الشركة الجديد تصحيحاً للقرار السابق، ثم بلِّغ العميل من جديد. الإغلاق وسببه يبقيان في السجل.',
+    m10ReopenReason: 'سبب إعادة الفتح',
+    m10ReopenReasonHint: 'عشرة أحرف على الأقل.',
+    m10SecReopenings: 'إعادة الفتح',
+    m10ReopenedLine: 'أعاد فتحها {بواسطة} في {الوقت}. السبب: {السبب}',
+    m10ReopenedWasClosedUntold:
+      'كانت مغلقة بلا تبليغ العميل. سبب الإغلاق: {السبب}',
+    m10ReopenedWasClosedWith: 'سبب الإغلاق السابق: {السبب}',
+    m10ReopenedWasClosedPlain: 'كانت مغلقة بعد تبليغ العميل.',
     m10StateClosedUntold: 'أُغلقت بلا تبليغ العميل',
     m10ContactPhone: 'هاتف العميل',
     m10ContactEmail: 'بريد العميل الإلكتروني',
@@ -494,6 +507,19 @@ export const MODULE10 = {
     m10CloseUnreachedHint:
       'Required (at least 10 characters): what was tried to reach him.',
     m10ClosedUntoldLine: 'This claim was closed without telling the customer.',
+    m10ActReopen: 'Reopen the claim',
+    m10ReopenWhen:
+      'If the company answers again after the claim was closed, reopen it with a written reason.',
+    m10ReopenNote:
+      'The claim returns to «the company decided». Record the company’s new decision as a correction of the earlier one, then tell the customer again. The closure and its reason stay in the history.',
+    m10ReopenReason: 'Reason for reopening',
+    m10ReopenReasonHint: 'At least ten characters.',
+    m10SecReopenings: 'Reopenings',
+    m10ReopenedLine: 'Reopened by {بواسطة} on {الوقت}. Reason: {السبب}',
+    m10ReopenedWasClosedUntold:
+      'It had been closed without telling the customer. Closing reason: {السبب}',
+    m10ReopenedWasClosedWith: 'Earlier closing reason: {السبب}',
+    m10ReopenedWasClosedPlain: 'It had been closed after the customer was told.',
     m10StateClosedUntold: 'Closed without telling the customer',
     m10ContactPhone: 'Customer’s phone',
     m10ContactEmail: 'Customer’s e-mail',

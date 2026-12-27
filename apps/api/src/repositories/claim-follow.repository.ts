@@ -147,11 +147,17 @@ export class ClaimFollowRepository {
       correctionReason: string | null;
       recordedByUserId: string;
       paper: StoredPaperInput | null;
+      paperIsMedical: boolean;
     },
   ) {
     const document = input.paper
       ? await storeUploadedFile(tx, {
-          category: 'CLAIM_PAPER',
+          category: input.paperIsMedical
+            ? 'CLAIM_MEDICAL_PAPER'
+            : 'CLAIM_PAPER',
+          classification: input.paperIsMedical
+            ? 'HIGHLY_CONFIDENTIAL'
+            : 'CONFIDENTIAL',
           fileName: input.paper.fileName,
           contentType: input.paper.contentType,
           bytes: input.paper.bytes,
@@ -191,8 +197,30 @@ export class ClaimFollowRepository {
   findDecision(id: string) {
     return this.prisma.client.claimCompanyDecision.findUnique({
       where: { id },
-      include: { correctedBy: { select: { id: true } } },
+      include: {
+        correctedBy: { select: { id: true } },
+        document: {
+          select: { fileName: true, category: true, classification: true },
+        },
+      },
     });
+  }
+
+  // ─── Reopening (decision 231) ────────────────────────────────────────────────────────────
+
+  /** The reopening row, written in the transaction that moves the claim out of «closed». */
+  createReopening(
+    tx: TenantTransactionClient,
+    input: {
+      claimId: string;
+      reason: string;
+      closedReason: string | null;
+      closedWithoutTellingCustomer: boolean;
+      returnedToStatus: ClaimStatus;
+      reopenedByUserId: string;
+    },
+  ) {
+    return tx.claimReopening.create({ data: input });
   }
 
   // ─── Telling the customer ────────────────────────────────────────────────────────────────

@@ -81,6 +81,11 @@ CLOSED_BY_A_RULING = {
     # button, so a button that comes back fails here by name.
     ('POST', 'claims/*/follow-up-alerts/*/resolve'):
         'decision 229 answer 12 — the alert and «حلّ» are off the screens; the rows are history',
+    # NOT closed — live, and offered nowhere BY THE RULING (module 13 part 0 item 5: «شغِّل الكنس»
+    # is removed from a policy's claim section). The nightly job runs the same sweep and the api's
+    # own tests drive this route; a button that comes back fails here by name.
+    ('POST', 'claims/follow-up-sweep'):
+        'module 13 part 0 item 5 — «شغِّل الكنس» is off the screens; the nightly job runs the sweep',
 }
 
 TEMPLATE = re.compile(r'\$\{[^{}]*\}')
@@ -376,6 +381,31 @@ def _addresses(candidates, path):
     return any(segments_match(c, path) for c in candidates)
 
 
+def _addresses_a_closed_route(candidates, path):
+    """Does web code address THIS closed route — not merely a sibling under the same stem?
+
+    ADDED 2026-12-27 (module 13 part 0 item 5). `POST /claims/follow-up-sweep` lost its button
+    and its client helper, and `_addresses` still answered «addressed»: the web's `claims/*`
+    — an id in a template — wildcard-matches a two-segment route whose second segment is a WORD.
+    For the general figure that looseness is deliberate (the discard client's leading segment is
+    a variable). For a route declared CLOSED it makes the declaration unprovable either way, so
+    here a web wildcard stands only for an api PARAMETER, never for an api literal.
+
+    ⚠️ What this cannot see is stated rather than hidden: a client that builds a closed route's
+    literal segment from a variable would pass. No closed route is addressed that way today.
+    """
+    if path in candidates:
+        return True
+    want = path.split('/')
+    for c in candidates:
+        have = c.split('/')
+        if len(have) != len(want):
+            continue
+        if all(h == w or (h != '*' and w == '*') for h, w in zip(have, want)):
+            return True
+    return False
+
+
 # `unreached` KEEPS ITS MEANING: no web code addresses the route at all, whether or not anything
 # calls that code. Measured against every shape this matcher can see, live or dead, so the figure
 # below is comparable with every earlier run and the budget does not move for a reclassification.
@@ -423,6 +453,9 @@ dead_only = [
     if (verb, path) not in NOT_WEB_CALLABLE
     and _addresses(DEAD_ONLY_PATHS, path)
     and not _addresses(paths, path)
+    # A route closed by a ruling has no button ON PURPOSE; it is asserted below in both
+    # directions and is not «a client written with no control».
+    and (verb, path) not in CLOSED_BY_A_RULING
 ]
 
 print('')
@@ -749,7 +782,7 @@ if '--check' in sys.argv:
             print('unreachable-routes: FAILED — CLOSED_BY_A_RULING names %s /%s, which is not a '
                   'route any more. Remove the entry.' % (verb, path))
             _fail = True
-        elif _addresses(addressed, path):
+        elif _addresses_a_closed_route(addressed, path):
             print('unreachable-routes: FAILED — CLOSED_BY_A_RULING names %s /%s (%s) and web code '
                   'addresses that path. A closed route has no button; remove one or the other.'
                   % (verb, path, why))

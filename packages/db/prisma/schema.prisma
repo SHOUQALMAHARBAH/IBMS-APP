@@ -232,6 +232,7 @@ model Organization {
   claimCompanyDecisions          ClaimCompanyDecision[]
   claimCustomerNotices           ClaimCustomerNotice[]
   claimResponsibleChanges        ClaimResponsibleChange[]
+  claimReopenings                ClaimReopening[]
   claimPapersEvents              ClaimPapersEvent[]
   claimRequiredPapers            ClaimRequiredPaper[]
   /// 🔴 OWNER DECISION 188 RULING 3 — «راكد» on a claim needs a limit the OFFICE owns, «ولا يُخترَع
@@ -4177,6 +4178,7 @@ model Claim {
   companyDecisions   ClaimCompanyDecision[]
   customerNotices    ClaimCustomerNotice[]
   responsibleChanges ClaimResponsibleChange[]
+  reopenings         ClaimReopening[]
   papersEvents       ClaimPapersEvent[]
   documents          ClaimDocument[]
   statusHistory      ClaimStatusHistory[]
@@ -4266,6 +4268,27 @@ model ClaimResponsibleChange {
 
   @@index([organizationId])
   @@index([claimId, changedAt])
+}
+
+/// Decision 231 — a closed claim opened again with a written reason. The row keeps the closure
+/// it undid (its reason, whether the customer had been told, the state it was closed from) so
+/// the closure, its reason and the reopening all stay readable. Written once, never edited.
+model ClaimReopening {
+  id                           String       @id @default(uuid())
+  organizationId               String       @default(dbgenerated())
+  organization                 Organization @relation(fields: [organizationId], references: [id])
+  claimId                      String
+  claim                        Claim        @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  reason                       String
+  /// The closure this row undid, copied at the moment of reopening.
+  closedReason                 String?
+  closedWithoutTellingCustomer Boolean      @default(false)
+  returnedToStatus             ClaimStatus
+  reopenedByUserId             String
+  reopenedAt                   DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([claimId, reopenedAt])
 }
 
 /// MODULE 10 item 9 — the company asked for papers, or held them complete, on a day. Written
@@ -4359,6 +4382,9 @@ model ClaimStatusHistory {
   /// A claim returns to «sent to the company» when the papers it was asked for are complete, and
   /// to «company decided» when a decision is corrected after the customer was told. Every other
   /// state, old or new, is still entered once.
+  /// DECISION 231 — and since a closed claim can be opened again, ALL SIX light states are
+  /// excepted now (`20270125100100`): a claim is closed a second time after its reopening. The
+  /// eight older words are still entered once.
   @@index([claimId, toStatus])
   @@index([organizationId])
 }

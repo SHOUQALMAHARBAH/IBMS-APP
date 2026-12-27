@@ -14,7 +14,10 @@ import {
   subtractMoney,
 } from '../../common/money.util';
 import { isFollowUpDue } from '../../common/follow-up.util';
-import { WORKFLOW_TRANSITIONS } from '../workflow/workflow-transitions.config';
+import {
+  CLAIM_REOPENS_TO,
+  WORKFLOW_TRANSITIONS,
+} from '../workflow/workflow-transitions.config';
 import { PIPELINE_PAGE_SIZE } from '../../common/pagination';
 
 /**
@@ -901,8 +904,11 @@ export const CLAIM_TERMINAL_STATUSES = Object.entries(
 )
   .filter(
     ([status, next]) =>
-      next.length === 0 &&
-      (LIGHT_CLAIM_STATES as readonly string[]).includes(status),
+      // Decision 231 — a reopening is a way BACK, not a way forward: a status whose only edges
+      // are reopenings is still finished.
+      next.every((to) =>
+        (CLAIM_REOPENS_TO as readonly ClaimStatus[]).includes(to),
+      ) && (LIGHT_CLAIM_STATES as readonly string[]).includes(status),
   )
   .map(([status]) => status as ClaimStatus);
 
