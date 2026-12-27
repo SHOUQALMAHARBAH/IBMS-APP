@@ -43,6 +43,7 @@ import {
   summaryFigureValueStyle,
   summaryGridStyle,
 } from './risk-profile.styles';
+import { paneActionsStyle } from '../customer/customer.styles';
 
 // Module scope has no translator, so this maps to label KEYS and each
 // consumer resolves them.
@@ -164,7 +165,7 @@ export function RiskSurvey({
       <Card title={t('rsAssetSurvey')}>
         <p>{t('rsSurveyIntro')}</p>
         {canEdit ? (
-          <div>
+          <div style={paneActionsStyle}>
             <Button
               variant="primary"
               data-testid="asset-new"
@@ -358,6 +359,7 @@ function AssetPanel({
         busyLabel={t('commonSaving')}
         busy={busy}
         serverError={errors.fieldError}
+        variant="primary"
         submitTestId="asset-save"
       >
         <FormGrid>

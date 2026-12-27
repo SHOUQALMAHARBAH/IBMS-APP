@@ -283,6 +283,7 @@ export const MODULE3 = {
     m3KycSend: 'أرسل الملف إلى الامتثال',
     m3KycSendError: 'لم يُرسَل الملف. جرّب مرة أخرى.',
     m3KycNotSent: 'لم يُرسَل إلى الامتثال بعد. يرسله الموظف المسؤول عن العميل.',
+    m3NoticeVersion: 'الإصدار {version}، نُشر في {date}',
     // AR-END
   },
   EN: {
@@ -580,6 +581,7 @@ export const MODULE3 = {
     m3KycSend: 'Send the file to compliance',
     m3KycSendError: 'The file was not sent. Try again.',
     m3KycNotSent: 'Not sent to compliance yet. The customer’s responsible employee sends it.',
+    m3NoticeVersion: 'Version {version}, published {date}',
     // EN-END
   },
 } as const;

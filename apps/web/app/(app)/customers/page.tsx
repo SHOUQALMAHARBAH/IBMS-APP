@@ -330,6 +330,7 @@ export default function CustomersPage() {
               onValidSubmit={onSearchSubmit}
             >
               <FilterBar
+                columns="repeat(4, minmax(0, 1fr))"
                 actions={
                   <>
                     <Button type="submit" variant="primary">

@@ -44,7 +44,6 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../../lib/i18n/permission-refusal';
 
 const PAGE_SIZE = 25;
-const READERS = ['customer.bulk-import', 'customer-import.correct'] as const;
 
 export default function CustomerImportPage() {
   const { user } = useAuth();
@@ -132,6 +131,7 @@ export default function CustomerImportPage() {
                 {t('m3ImpTemplate')}
               </Button>
               <Button
+                variant="primary"
                 onClick={() => {
                   setFile(null);
                   setPanelError(null);
@@ -213,6 +213,7 @@ export default function CustomerImportPage() {
           submitLabel={t('m3ImpSubmit')}
           busyLabel={t('commonWorking')}
           busy={busy}
+          variant="primary"
           submitTestId="import-submit"
         >
           <div style={importStackStyle}>

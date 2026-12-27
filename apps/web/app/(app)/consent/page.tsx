@@ -23,6 +23,8 @@ import {
   Field,
   FilterBar,
   Form,
+  FormCell,
+  FormGrid,
   Select,
 } from '../../../components/ui';
 import { twoActsRowStyle } from '../../../components/ui/design-system.styles';
@@ -507,79 +509,89 @@ export default function ConsentPage() {
                 }}
                 onValidSubmit={() => void submit('grant')}
               >
-                <Field label={t('consDataSubjectKindLabel')} name="ownerKind">
-                  {(fp) => (
-                    <Select
-                      {...fp}
-                      name="ownerKind"
-                      value={ownerKind}
-                      onChange={(e) => {
-                        setOwnerKind(
-                          e.target.value as 'customer' | 'insuredPerson' | 'lead',
-                        );
-                        setOwnerId('');
-                      }}
-                    >
-                      <option value="customer">{t('consKindCustomer')}</option>
-                      <option value="insuredPerson">
-                        {t('consKindInsuredPerson')}
-                      </option>
-                      <option value="lead">{t('consKindLead')}</option>
-                    </Select>
-                  )}
-                </Field>
-                {/* Decision 232 ruling 2: each kind of person is found by name. The key remounts the
-                    box, so a name chosen for one kind never stays when the kind changes. */}
-                <EntitySearch
-                  key={ownerKind}
-                  kind={ownerKind}
-                  name="ownerId"
-                  value={ownerId}
-                  onChange={setOwnerId}
-                  label={
-                    ownerKind === 'customer'
-                      ? t('consCustomerIdLabel')
-                      : ownerKind === 'insuredPerson'
-                        ? t('consInsuredPersonIdLabel')
-                        : t('consLeadIdLabel')
-                  }
-                  required
-                />
-                <Field label={t('consPurposeLabel')} name="purpose">
-                  {/* The cast below is this codebase's own convention for a `<select>` whose
-                      options are GENERATED from the union — `NewSlaPolicyForm` does the same — and
-                      it is sound because the option set IS the union: every value the handler can
-                      receive came from `CONSENT_PURPOSES`. */}
-                  {(fp) => (
-                    <Select
-                      {...fp}
-                      name="purpose"
-                      value={purpose}
-                      onChange={(e) => setPurpose(e.target.value as ConsentPurpose)}
-                    >
-                      {CONSENT_PURPOSES.map((p) => (
-                        <option key={p} value={p}>
-                          {t(ENUM_LABEL.ConsentPurpose[p])}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                <Field label={t('consDecisionLabel')} name="decision">
-                  {(fp) => (
-                    <Select
-                      {...fp}
-                      name="decision"
-                      value={decision}
-                      onChange={(e) =>
-                        setDecision(e.target.value as 'grant' | 'decline')
+                <FormGrid>
+                  <FormCell span={12}>
+                    <Field label={t('consDataSubjectKindLabel')} name="ownerKind">
+                      {(fp) => (
+                        <Select
+                          {...fp}
+                          name="ownerKind"
+                          value={ownerKind}
+                          onChange={(e) => {
+                            setOwnerKind(
+                              e.target.value as 'customer' | 'insuredPerson' | 'lead',
+                            );
+                            setOwnerId('');
+                          }}
+                        >
+                          <option value="customer">{t('consKindCustomer')}</option>
+                          <option value="insuredPerson">
+                            {t('consKindInsuredPerson')}
+                          </option>
+                          <option value="lead">{t('consKindLead')}</option>
+                        </Select>
+                      )}
+                    </Field>
+                  </FormCell>
+                    {/* Decision 232 ruling 2: each kind of person is found by name. The key remounts the
+                        box, so a name chosen for one kind never stays when the kind changes. */}
+                  <FormCell span={12}>
+                    <EntitySearch
+                      key={ownerKind}
+                      kind={ownerKind}
+                      name="ownerId"
+                      value={ownerId}
+                      onChange={setOwnerId}
+                      label={
+                        ownerKind === 'customer'
+                          ? t('consCustomerIdLabel')
+                          : ownerKind === 'insuredPerson'
+                            ? t('consInsuredPersonIdLabel')
+                            : t('consLeadIdLabel')
                       }
-                    >
-                      <option value="grant">{t('consGrant')}</option>
-                      <option value="decline">{t('consDecline')}</option>
-                    </Select>
-                  )}
-                </Field>
+                      required
+                    />
+                  </FormCell>
+                  <FormCell span={12}>
+                    <Field label={t('consPurposeLabel')} name="purpose">
+                      {/* The cast below is this codebase's own convention for a `<select>` whose
+                          options are GENERATED from the union — `NewSlaPolicyForm` does the same — and
+                          it is sound because the option set IS the union: every value the handler can
+                          receive came from `CONSENT_PURPOSES`. */}
+                      {(fp) => (
+                        <Select
+                          {...fp}
+                          name="purpose"
+                          value={purpose}
+                          onChange={(e) => setPurpose(e.target.value as ConsentPurpose)}
+                        >
+                          {CONSENT_PURPOSES.map((p) => (
+                            <option key={p} value={p}>
+                              {t(ENUM_LABEL.ConsentPurpose[p])}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Field>
+                  </FormCell>
+                  <FormCell span={12}>
+                    <Field label={t('consDecisionLabel')} name="decision">
+                      {(fp) => (
+                        <Select
+                          {...fp}
+                          name="decision"
+                          value={decision}
+                          onChange={(e) =>
+                            setDecision(e.target.value as 'grant' | 'decline')
+                          }
+                        >
+                          <option value="grant">{t('consGrant')}</option>
+                          <option value="decline">{t('consDecline')}</option>
+                        </Select>
+                      )}
+                    </Field>
+                  </FormCell>
+                </FormGrid>
                 {/*
                   🔴 OWNER DECISION 189 RULING 1 — THE HAND-TYPED VERSION INPUT IS GONE.
 

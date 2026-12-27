@@ -33,6 +33,7 @@ import {
 import {
   cardIntroStyle,
   customerConsentWarningStyle,
+  paneActionsStyle,
   repeatableRowStyle,
   customerBackButtonStyle,
 } from '../../../../components/customer/customer.styles';
@@ -1130,7 +1131,7 @@ export default function CustomerProfilePage() {
                  * re-screens. It renders nothing at all on a corporate customer, which is why the
                  * type is passed rather than the condition being written here — the component owns
                  * that decision, and a second copy of it is a second answer. */}
-                <div style={{ marginTop: '1.25rem' }}>
+                <div style={paneActionsStyle}>
                   <CustomerIdentifierCorrection
                     customerId={customer.id}
                     customerType={customer.customerType}

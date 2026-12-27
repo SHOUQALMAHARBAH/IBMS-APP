@@ -98,24 +98,32 @@ function paged<T>(items: T[]) {
   return { items, total: items.length, page: 0, pageSize: 50 };
 }
 
+/** The list is asked for with its filters in the address, so the page and nothing below it is matched. */
+const CUSTOMER_LIST = /^http:\/\/localhost:4000\/customers(\?.*)?$/;
+
 test("four-state screenshots: /customers (item #6 search, item #3 bidi)", async ({
   page,
 }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"], "AR");
 
+  await page.route("http://localhost:4000/customers/form-lists", (route) =>
+    route.fulfill({ status: 200, json: { countries: [], legalForms: [] } }),
+  );
+
   // loading
   const g = gate(paged([CUSTOMER_AR]));
-  await page.route("http://localhost:4000/customers", g.route);
+  await page.route(CUSTOMER_LIST, g.route);
   await page.goto("/customers");
-  await expect(page.getByText("جارٍ التحميل…")).toBeVisible();
+  // The list's own; the two country filters say the same while their lists arrive.
+  await expect(page.locator("main span", { hasText: "جارٍ التحميل…" })).toBeVisible();
   await capture(page, "customers", "loading");
   g.resolve();
   await expect(page.getByText("شركة الأفق للتأمين")).toBeVisible();
   await capture(page, "customers", "populated");
-  await page.unroute("http://localhost:4000/customers");
+  await page.unroute(CUSTOMER_LIST);
 
   // empty
-  await page.route("http://localhost:4000/customers", (route) =>
+  await page.route(CUSTOMER_LIST, (route) =>
     route.fulfill({ status: 200, json: paged([]) }),
   );
   await page.goto(page.url());
@@ -126,10 +134,10 @@ test("four-state screenshots: /customers (item #6 search, item #3 bidi)", async 
      and a label change reaches fixtures in files named after something else. Recorded again. */
   await expect(page.getByText("لا يوجد عملاء مسندون إليك")).toBeVisible();
   await capture(page, "customers", "empty");
-  await page.unroute("http://localhost:4000/customers");
+  await page.unroute(CUSTOMER_LIST);
 
   // error
-  await page.route("http://localhost:4000/customers", (route) =>
+  await page.route(CUSTOMER_LIST, (route) =>
     route.fulfill({
       status: 403,
       json: { message: "You do not hold a permission required to perform this action" },

@@ -64,7 +64,6 @@ import {
 import type { TranslationKey } from '../../../../../lib/i18n/translations';
 
 const PAGE_SIZE = 25;
-const READERS = ['customer.bulk-import', 'customer-import.correct'] as const;
 
 const GROUP: Readonly<
   Record<

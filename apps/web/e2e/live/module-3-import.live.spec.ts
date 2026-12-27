@@ -47,6 +47,7 @@ async function uploadThroughTheScreen(page: Page, file: string): Promise<void> {
 test.describe.configure({ mode: 'serial' });
 test.describe('live — module 3, the import', () => {
   let report = '';
+  let second = '';
 
   test.beforeAll(async () => {
     const reason = await liveStackReason();
@@ -303,13 +304,63 @@ test.describe('live — module 3, the import', () => {
     await uploadThroughTheScreen(page, REFUSED);
     await expect(page.locator('[data-import-row]').first()).toBeVisible();
     expect(await shellPiecesOutsideWindow(page)).toEqual([]);
-    const url = page.url();
+    second = page.url();
     await signInLive(page, 'sales');
     await openImports(page);
     expect(await shellPiecesOutsideWindow(page)).toEqual([]);
-    await page.goto(url);
+    await page.goto(second);
     await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
     await expect(page.locator('[data-import-wrong]')).toBeVisible();
     expect(await shellPiecesOutsideWindow(page)).toEqual([]);
+  });
+
+  test('one row open in two windows is corrected once, and a session that ended loses nothing already saved', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(240_000);
+    await signInLive(page, 'sales');
+    await page.goto(second);
+    const panel = page.getByTestId('import-correct-panel');
+    await rowNamed(page, 'وليد').getByTestId('import-correct').click();
+    await panel.getByTestId('import-cell-currentAddress').fill('عمّان، ماركا');
+
+    const other = await context.newPage();
+    await other.goto(second);
+    await settleLive(other);
+    const otherPanel = other.getByTestId('import-correct-panel');
+    await rowNamed(other, 'وليد').getByTestId('import-correct').click();
+    await otherPanel
+      .getByTestId('import-cell-currentAddress')
+      .fill('إربد، الحصن');
+    await otherPanel.getByTestId('import-correct-submit').click();
+    await expect(otherPanel).toBeHidden({ timeout: 30_000 });
+
+    // The slower window is told, in the panel, that the row was decided; it writes nothing.
+    await panel.getByTestId('import-correct-submit').click();
+    await expect(panel.getByRole('alert')).toContainText(
+      'هذا الصفّ صُحّح أو استُبعد قبل لحظات.',
+    );
+
+    // The session ends in one window while the other has a correction open.
+    await page.reload();
+    await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
+    await panel.getByTestId('import-cell-contactEmail').fill('late@example.com');
+    await other.locator('summary', { hasText: 'سامي' }).click();
+    await other.getByRole('button', { name: 'تسجيل الخروج' }).click();
+    await other.waitForURL(/\/login/);
+    await panel.getByTestId('import-correct-submit').click();
+    await page.waitForURL(/\/login/, { timeout: 30_000 });
+
+    // Back in: the first correction stands and the late one was never written.
+    await signInLive(page, 'sales');
+    await page.goto(second);
+    await expectAbsentWithin(page.locator('[data-import-group]'), (s) =>
+      s.locator('[data-import-row]').filter({ hasText: 'وليد' }),
+    );
+    await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
+    await expect(
+      panel.getByTestId('import-cell-contactEmail'),
+    ).not.toHaveValue('late@example.com');
   });
 });

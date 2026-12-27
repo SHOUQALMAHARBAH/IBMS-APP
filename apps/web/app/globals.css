@@ -951,6 +951,28 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   }
 }
 
+/* A LONG PATH ON A PHONE SLIDES, as the tabs under it do: ten stages in 340 pixels cut every
+   name letter by letter. A path of five or fewer keeps the window. */
+@media (max-width: 720px) {
+  [data-stepper]:has(> li:nth-child(6)) {
+    overflow-x: auto;
+    padding-block: var(--space-2) !important;
+  }
+  [data-stepper]:has(> li:nth-child(6)) > li {
+    min-width: 5.5rem !important;
+  }
+}
+
+/* A panel's act stands apart from its last box. */
+[data-side-panel-content] form > [data-act-submit] {
+  margin-block-start: var(--space-4);
+}
+
+/* A country among filters has no field of its own under it. */
+[data-filter-bar] [data-country-field] {
+  margin-bottom: 0 !important;
+}
+
 /* A ROW OF FILTERS IS A COLUMN ON A PHONE — six tracks at 390 drew the last three outside the card. */
 @media (max-width: 720px) {
   [data-filter-bar] {

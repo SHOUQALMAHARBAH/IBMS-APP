@@ -4949,3 +4949,4 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m3KycSend` | أرسل الملف إلى الامتثال |
 | `m3KycSendError` | لم يُرسَل الملف. جرّب مرة أخرى. |
 | `m3KycNotSent` | لم يُرسَل إلى الامتثال بعد. يرسله الموظف المسؤول عن العميل. |
+| `m3NoticeVersion` | الإصدار {version}، نُشر في {date} |

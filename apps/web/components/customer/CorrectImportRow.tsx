@@ -147,6 +147,7 @@ export function CorrectImportRow({
           submitLabel={t('m3ImpCorrectSubmit')}
           busyLabel={t('commonWorking')}
           busy={busy}
+          variant="primary"
           submitTestId="import-correct-submit"
         >
           <div style={importStackStyle}>

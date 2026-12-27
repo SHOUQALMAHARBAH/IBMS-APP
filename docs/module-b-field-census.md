@@ -13,10 +13,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | figure | count |
 |---|---|
 | text controls on screens | 547 |
-| distinct fields | 386 |
+| distinct fields | 388 |
 | decided `pick-list ✓` (done) | 107 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 277 |
+| decided `free text` | 279 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -347,6 +347,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `quoteLiabilityLimitLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `quoteNegotiationNotesLabel` | free text | components/quotation/QuotationsSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rdNoticeHoldLabel` | pick-list ✓ | /retention-disposal | already a pick-list, fed from data |
+| `rdReasonAria` | free text | /retention-disposal | a legal hold's own scope and reason, in the words of the person who places it — which case, which investigation. ⚠️ They were raw boxes until module 3 made them `Field`s, which is when this census first saw them; what a hold is ABOUT (a category, a person) is chosen by name. |
+| `rdScopeAria` | free text | /retention-disposal | a legal hold's own scope and reason, in the words of the person who places it — which case, which investigation. ⚠️ They were raw boxes until module 3 made them `Field`s, which is when this census first saw them; what a hold is ABOUT (a category, a person) is chosen by name. |
 | `reason` | free text | /provider-offices · /sla-dashboard · components/compliance-risk/WatchlistGenerations · components/insurer/InsurerAgreementPane … | why this office is being invited onto the platform, in the provider's own words, read by a person before the invitation is sent. ⛔ A list of reasons would turn an account of a decision into a tick box |
 | `rec-rationale` | free text | components/recommendation/RecommendationSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `recFactorNoteLabel` | free text | components/recommendation/RecommendationSection | 7k's optional NOTE beside each factor's reason (167/12). ⛔ Free by design, and it is also the fallback: with no list the reason cannot be picked, and a drafting form that takes nothing at all is worse than one that takes the broker's sentence |

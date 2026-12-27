@@ -86,7 +86,8 @@ export const questionBlockStyle: CSSProperties = {
 };
 
 export const questionLegendStyle: CSSProperties = {
-  padding: 0,
+  // A legend sits ON its fieldset's top edge, above the fieldset's own padding.
+  padding: 'var(--space-3) 0 0',
   fontWeight: 600,
 };
 

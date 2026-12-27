@@ -212,6 +212,7 @@ function CustomerFileEditPanel({
         busyLabel={t('commonWorking')}
         busy={busy}
         serverError={errors.fieldError}
+        variant="primary"
         submitTestId="customer-file-save"
       >
         <FileDetailsFields
@@ -390,6 +391,7 @@ function OwnerPanel({
         busyLabel={t('commonWorking')}
         busy={busy}
         serverError={errors.fieldError}
+        variant="primary"
         submitTestId="owner-save"
       >
         <FormGrid>

@@ -340,6 +340,7 @@ function RecordPanel({
         busyLabel={t('commonWorking')}
         busy={busy}
         serverError={errors.fieldError}
+        variant="primary"
         submitTestId="disability-save"
       >
         <FormGrid>
@@ -466,6 +467,7 @@ function UploadPanel({
         busyLabel={t('commonWorking')}
         busy={busy}
         serverError={errors.fieldError}
+        variant="primary"
         submitTestId="disability-upload-save"
       >
         {needsReason ? (

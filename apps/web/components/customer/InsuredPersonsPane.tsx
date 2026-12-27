@@ -40,6 +40,7 @@ import {
   CountryField,
   useCustomerFormLists,
 } from './CustomerFileInputs';
+import { paneActionsStyle } from './customer.styles';
 
 const ROLE_LABEL: Readonly<Record<InsuredPersonRole, TranslationKey>> = {
   employee_group_medical: 'm3InsuredRoleEmployee',
@@ -87,7 +88,7 @@ export function InsuredPersonsPane({
       <Card title={t('m3InsuredTab')}>
         <p>{t('m3InsuredIntro')}</p>
         {canAdd ? (
-          <div>
+          <div style={paneActionsStyle}>
             <Button
               data-testid="insured-new"
               onClick={() => {
@@ -234,6 +235,7 @@ function NewInsuredPersonPanel({
         busyLabel={t('commonWorking')}
         busy={busy}
         serverError={errors.fieldError}
+        variant="primary"
         submitTestId="insured-save"
       >
         <FormGrid>

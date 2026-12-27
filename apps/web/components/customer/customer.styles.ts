@@ -188,6 +188,11 @@ export const fileActionRowStyle: CSSProperties = {
   marginTop: 'var(--space-2)',
 };
 
+/** An act between a pane's intro and what it adds to. */
+export const paneActionsStyle: CSSProperties = {
+  margin: 'var(--space-2) 0 var(--space-4)',
+};
+
 /** The completeness note sits above the record's cards. */
 export const fileNoteStyle: CSSProperties = {
   marginBottom: 'var(--space-4)',

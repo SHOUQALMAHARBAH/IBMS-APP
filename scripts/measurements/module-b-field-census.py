@@ -899,6 +899,13 @@ _free(
     "m19SetHours",
 )
 _free(
+    "a legal hold's own scope and reason, in the words of the person who places it — which case, "
+    "which investigation. ⚠️ They were raw boxes until module 3 made them `Field`s, which is when "
+    "this census first saw them; what a hold is ABOUT (a category, a person) is chosen by name.",
+    "rdScopeAria",
+    "rdReasonAria",
+)
+_free(
     "the office's own written reason for unlinking an insurer record from a registered company "
     "(module 19 part 1, what was left). At least ten characters; free by nature — it is kept in "
     "the audit row beside the act and no list of reasons exists.",
