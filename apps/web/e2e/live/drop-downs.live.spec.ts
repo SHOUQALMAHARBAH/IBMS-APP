@@ -4,8 +4,8 @@
  * when its list opens.
  *
  * The one account of office C (decision 220) is walked over every entry of its menu, over the first
- * record of each list, and over the panel each «+» button opens. Every box it meets is opened and
- * closed. ⛔ The real api; no request is intercepted.
+ * record of each list, and over the panel or the form the head of each screen opens. Every box it
+ * meets is opened and closed. ⛔ The real api; no request is intercepted.
  *
  * With `DROPDOWN_WALK_PICTURES=<folder>` the first open list of each screen is photographed.
  */
@@ -46,6 +46,14 @@ async function drawn(page: Page): Promise<void> {
   );
   await settleLive(page);
 }
+
+/** Their head's button starts a job or hands over a file: it opens no form, so it is not pressed. */
+const HEAD_ACT_RUNS_A_JOB = new Set([
+  '/watchlist-sync',
+  '/renewal-cases',
+  '/internal-controls',
+  '/settings/customer-import',
+]);
 
 /** Open and close every box on the page in one pass, and say in words what is wrong with each. */
 async function faultsOfEveryBox(
@@ -185,6 +193,41 @@ for (const size of [
           }
         }
       };
+      /**
+       * Press the act the screen's own head offers, once per wording, and look at what it opened:
+       * a panel, or a form on its own page — whose steps are walked too. Then come back.
+       */
+      const pressCreate = async (where: string, pressed: Set<string>) => {
+        const at = where.split(' ')[0];
+        if (HEAD_ACT_RUNS_A_JOB.has(at)) return;
+        const create = page
+          .locator('main [data-page-actions] button')
+          .filter({ visible: true })
+          .first();
+        if (!(await create.isVisible()) || !(await create.isEnabled())) return;
+        const wording = (await create.textContent()) ?? '';
+        if (pressed.has(wording)) return;
+        pressed.add(wording);
+        const tab = page.locator('main [role="tab"][aria-selected="true"]');
+        const tabName = (await tab.first().isVisible())
+          ? await tab.first().getAttribute('data-tab')
+          : null;
+        await create.click();
+        await drawn(page);
+        await look(`${where} +`);
+        const next = page.getByTestId('wizard-next');
+        for (let step = 2; step < 8 && (await next.isVisible()); step += 1) {
+          await next.click();
+          await drawn(page);
+          await look(`${where} + step ${step}`);
+        }
+        await page.goto(at);
+        await drawn(page);
+        if (tabName !== null) {
+          await page.locator(`main [data-tab="${tabName}"]`).first().click();
+          await drawn(page);
+        }
+      };
       const queue = [...screens];
       const visited = new Set<string>();
       while (queue.length > 0) {
@@ -208,7 +251,9 @@ for (const size of [
             href,
           );
         if (record && !visited.has(record)) queue.push(record);
-        // The panes of a record or of a settings screen.
+        const pressed = new Set<string>();
+        await pressCreate(href, pressed);
+        // The panes of a record or of a settings screen, each with the act its own head offers.
         const tabs = page.locator('main [role="tab"]');
         const panes = await page
           .locator('main')
@@ -217,17 +262,7 @@ for (const size of [
           await tabs.nth(i).click();
           await drawn(page);
           await look(`${href} tab ${i + 1}`);
-        }
-        // The panel its «+» button opens.
-        const create = page
-          .locator('main button')
-          .filter({ hasText: /^\s*\+/ })
-          .filter({ visible: true })
-          .first();
-        if ((await create.isVisible()) && (await create.isEnabled())) {
-          await create.click();
-          await drawn(page);
-          await look(`${href} +`);
+          await pressCreate(`${href} tab ${i + 1}`, pressed);
         }
       }
       expect(
