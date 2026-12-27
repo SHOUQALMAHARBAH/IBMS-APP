@@ -465,7 +465,10 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/mandates': {
     labelKey: 'navMandates',
     codes: [
+      'customer.360-view.read',
+      'customer.read',
       'mandate.read',
+      'mandate.request',
     ],
   },
   '/needs-assessments': {

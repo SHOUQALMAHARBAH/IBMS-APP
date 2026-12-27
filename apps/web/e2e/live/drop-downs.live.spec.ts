@@ -153,12 +153,25 @@ for (const size of [
           s.locator('select:not([data-dropdown-native])'),
         );
         if (PICTURES && seen.opened > 0) {
-          const first = page
-            .locator('[data-dropdown-face], [data-pick-open]')
-            .filter({ visible: true })
-            .first();
-          if (await first.isEnabled()) {
-            await first.click();
+          // A box nothing covers: under an open panel the page's own boxes cannot be pressed.
+          const open = await page.evaluate(() => {
+            for (const face of document.querySelectorAll<HTMLButtonElement>(
+              '[data-dropdown-face], [data-pick-open]',
+            )) {
+              if (face.disabled || !face.checkVisibility()) continue;
+              face.scrollIntoView({ block: 'center' });
+              const at = face.getBoundingClientRect();
+              const top = document.elementFromPoint(
+                at.left + at.width / 2,
+                at.top + at.height / 2,
+              );
+              if (!top || !face.contains(top)) continue;
+              face.click();
+              return true;
+            }
+            return false;
+          });
+          if (open) {
             await page.screenshot({
               path: path.join(
                 PICTURES,
@@ -167,7 +180,8 @@ for (const size of [
               type: 'jpeg',
               quality: 55,
             });
-            await first.click();
+            // The open list's search stands where the closed box was; Escape closes the list alone.
+            await page.keyboard.press('Escape');
           }
         }
       };
