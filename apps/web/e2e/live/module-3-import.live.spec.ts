@@ -386,7 +386,13 @@ test.describe('live — module 3, the import', () => {
     await other.getByRole('button', { name: 'تسجيل الخروج' }).click();
     await other.waitForURL(/\/login/);
     await panel.getByTestId('import-correct-submit').click();
-    await page.waitForURL(/\/login/, { timeout: 30_000 });
+    // Said in the panel, with what was typed still there: not a jump to another page.
+    await expect(panel.locator('[data-side-panel-error]')).toContainText(
+      'انتهت جلستك. ادخل مرة أخرى.',
+    );
+    await expect(panel.getByTestId('import-cell-contactEmail')).toHaveValue(
+      'late@example.com',
+    );
 
     // Back in: the first correction stands and the late one was never written.
     await signInLive(page, 'sales');
