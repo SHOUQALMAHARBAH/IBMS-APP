@@ -258,6 +258,30 @@ describe('KycService', () => {
       expect(call.data?.submittedAt).toBeInstanceOf(Date);
       expect(result.status).toBe('SUBMITTED');
     });
+
+    it('lets the responsible employee submit a file somebody else opened, and makes them its maker', async () => {
+      // An imported customer's file is opened by whoever brought the Excel file in.
+      const { service, mocks } = makeDeps();
+      mocks.findById.mockResolvedValue({
+        id: 'kyc-1',
+        customerId: 'cus-1',
+        createdByUserId: 'importer-1',
+        status: 'DRAFT',
+      });
+      mocks.findCustomerById.mockResolvedValue({
+        id: 'cus-1',
+        customerType: 'CORPORATE',
+        ownerUserId: 'sales-1',
+      });
+
+      await service.submit('kyc-1', 'sales-1');
+
+      const [[call]] = mocks.transition.mock.calls as [
+        [{ data?: { createdByUserId?: string } }],
+      ];
+      // Left on the importer, the approval would be compared with a person who prepared nothing.
+      expect(call.data?.createdByUserId).toBe('sales-1');
+    });
   });
 
   describe('runScreening', () => {

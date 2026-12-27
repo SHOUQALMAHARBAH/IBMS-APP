@@ -191,9 +191,12 @@ export class LegacyImportService {
   /** The batch as one audit row, beside the one each customer writes. Counts and never a name. */
   private async record(
     userId: string,
-    batch: { id: string } & Record<string, unknown>,
+    batch: { id: string; actorUserId: string } & Record<string, unknown>,
   ): Promise<void> {
-    const { id, actorUserId: _actor, ...counts } = batch;
+    const { id, ...facts } = batch;
+    // Who did it is the audit row's own column.
+    const counts: Record<string, unknown> = { ...facts };
+    delete counts.actorUserId;
     try {
       await this.audit.record({
         userId,

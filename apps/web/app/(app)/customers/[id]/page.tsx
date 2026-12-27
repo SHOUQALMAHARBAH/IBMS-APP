@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
-import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -74,10 +73,7 @@ import {
   listKycRecords,
   type KycQueueRecord,
 } from '../../../../lib/kyc/kyc-api';
-import {
-  KYC_AWAITING_DECISION,
-  KYC_STATUS_LABEL_KEY,
-} from '../../../../lib/kyc/kyc-status-labels';
+import { KycStage } from '../../../../components/customer/KycStage';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
 import {
@@ -265,6 +261,7 @@ export default function CustomerProfilePage() {
   );
   const [revealError, setRevealError] = useState<string | null>(null);
   const [kyc, setKyc] = useState<KycQueueRecord | null>(null);
+  const [kycReads, setKycReads] = useState(0);
   /*
    * THE FILE — owner decisions 182 and 183: the responsible employee's name, the journey, the
    * counted tabs and the ONE next step.
@@ -405,7 +402,7 @@ export default function CustomerProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [user, canReadKyc, params.id]);
+  }, [user, canReadKyc, params.id, kycReads]);
 
   async function handleReveal(field: RevealableField) {
     setRevealError(null);
@@ -783,34 +780,11 @@ export default function CustomerProfilePage() {
               why. A reader seeing the first and not the second is the state the defect describes —
               including the officer who has just pressed "submit for review" and is sent here. */}
                 {canReadKyc ? (
-                  <p
-                    data-kyc-stage={kyc?.status ?? 'none'}
-                    style={cardIntroStyle}
-                  >
-                    {kyc ? (
-                      <>
-                        {t('customerKycStageLine', {
-                          stage: t(KYC_STATUS_LABEL_KEY[kyc.status]),
-                        })}
-                        {KYC_AWAITING_DECISION.includes(kyc.status) ? (
-                          <>
-                            {' '}
-                            <Link
-                              href="/customers/kyc-queue"
-                              data-kyc-queue-link=""
-                            >
-                              {t('customerKycStageQueueLink')}
-                            </Link>
-                          </>
-                        ) : null}
-                      </>
-                    ) : (
-                      /* No file at all is a real state, not an error: a customer imported from a back-book
-                   has none until somebody opens one. Saying so beats rendering nothing, which is the
-                   whole complaint. */
-                      t('customerKycStageNone')
-                    )}
-                  </p>
+                  <KycStage
+                    customer={customer}
+                    kyc={kyc}
+                    onChanged={() => setKycReads((n) => n + 1)}
+                  />
                 ) : null}
 
                 {/*

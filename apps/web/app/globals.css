@@ -951,6 +951,13 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   }
 }
 
+/* A ROW OF FILTERS IS A COLUMN ON A PHONE — six tracks at 390 drew the last three outside the card. */
+@media (max-width: 720px) {
+  [data-filter-bar] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 /*
  * AND A RECORD'S ACT GOES UNDER ITS NAME ON A PHONE — module 3, met on the import's report: the
  * head is three tracks, and at 390 the third one was drawn outside the window.

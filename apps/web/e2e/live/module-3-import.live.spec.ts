@@ -23,7 +23,7 @@ const LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const TAG = `${Array.from(randomBytes(5), (b) => LETTERS[b % LETTERS.length]).join('')} ${String(Date.now()).slice(-7)}`;
 const HOLD = mkdtempSync(path.join(tmpdir(), 'ibms-import-'));
 const BROKEN = path.join(HOLD, 'عملاء المكتب.xlsx');
-const REFUSED = path.join(HOLD, 'refused.xlsx');
+const REFUSED = path.join(HOLD, 'الصفوف المرفوضة.xlsx');
 
 const rowNamed = (page: Page, name: string): Locator =>
   page.locator('[data-import-row]').filter({ hasText: name });
@@ -233,6 +233,13 @@ test.describe('live — module 3, the import', () => {
     await page.waitForURL(/\/customers\/[0-9a-f-]{36}/);
     await expect(page.locator('main')).toContainText('مصر');
     await expect(page.locator('main')).toContainText('مكان الولادة');
+    // Her «اعرف عميلك» file waits for her responsible employee, who sends it.
+    await page.getByTestId('kyc-send').click();
+    await expect(page.locator('[data-kyc-stage]')).toHaveAttribute(
+      'data-kyc-stage',
+      'SUBMITTED',
+      { timeout: 20_000 },
+    );
     await page.getByRole('tab', { name: 'الإعاقة' }).click();
     await expect(page.getByTestId('disability-facts')).toContainText(
       'لم يُسأل',

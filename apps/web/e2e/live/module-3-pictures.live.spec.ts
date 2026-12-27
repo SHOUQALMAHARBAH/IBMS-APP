@@ -117,7 +117,7 @@ async function customers(): Promise<Shown> {
   const company = await made(api, '/customers', {
     customerType: 'CORPORATE',
     legalName: `شركة ${FAMILY} للتجارة`,
-    commercialRegistrationNumber: `REG-${String(Date.now()).slice(-8)}`,
+    registrationNumber: `REG-${String(Date.now()).slice(-8)}`,
     registeredAddress: 'عمّان، العبدلي',
     natureOfBusiness: 'تجارة عامة',
     contactPhone: '+962790000072',

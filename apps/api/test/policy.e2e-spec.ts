@@ -1643,6 +1643,43 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
     }
   });
 
+  it('refuses a policy for an IMPORTED customer whose file is incomplete, naming what is missing, and only for an imported one (owner decision 208)', async () => {
+    const app = await boot();
+    const plc = await makeUser(
+      app,
+      'pol-imported',
+      'PLACEMENT_TECHNICAL_OFFICER',
+    );
+    const { opportunityId, customerId } = await acceptedOpportunity(
+      app,
+      plc.accessToken,
+      plc.userId,
+      'imported',
+    );
+    const place = () =>
+      request(app.getHttpServer())
+        .post('/policies')
+        .set(bearer(plc.accessToken))
+        .send({ opportunityId, inceptionDate: '2026-10-01' });
+
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: { source: 'LEGACY_IMPORT' },
+    });
+    const refused = await place().expect(422);
+    const body = refused.body as { code: string; params: { missing: string } };
+    expect(body.code).toBe('POLICY_IMPORTED_FILE_INCOMPLETE');
+    expect(body.params.missing.split('\n')).toContain('nationality');
+    expect(await prisma.policy.count({ where: { customerId } })).toBe(0);
+
+    // The same file on a customer the office registered itself is not what this rule is about.
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: { source: 'PLATFORM' },
+    });
+    await place().expect(201);
+  });
+
   it('blocks new business (place) once the broker license has lapsed, and restores it before finishing (backlog Part C #51)', async () => {
     const app = await boot();
     const compliance = await makeUser(

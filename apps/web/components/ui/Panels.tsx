@@ -71,6 +71,7 @@ export function FilterBar({
   return (
     <div
       {...dataAttributes}
+      data-filter-bar=""
       style={{
         display: 'grid',
         gridTemplateColumns: columns ?? 'repeat(auto-fit, minmax(11rem, 1fr))',

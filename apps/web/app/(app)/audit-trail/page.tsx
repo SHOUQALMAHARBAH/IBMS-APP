@@ -351,6 +351,8 @@ function AuditLogTable({
                       the office's documents, so the history is opened from the entry itself and
                       nobody copies an identifier. */}
                   {r.entityType === 'Document' && onDocumentHistory ? (
+                    <>
+                    {' '}
                     <Button
                       size="sm"
                       data-document-history={r.entityId}
@@ -358,6 +360,7 @@ function AuditLogTable({
                     >
                       {t('atDocumentHistoryHeading')}
                     </Button>
+                    </>
                   ) : null}
                 </Td>
                 <Td data-audit-actor={r.userId}>

@@ -142,10 +142,26 @@ export class KycService {
     actorUserId: string,
   ): Promise<KycRecordWithAct> {
     const kyc = await this.kycRecords.findById(id);
-    if (!kyc || kyc.createdByUserId !== actorUserId) {
+    if (!kyc || !(await this.prepares(kyc, actorUserId))) {
       throw new NotFoundException('KYCRecord not found');
     }
     return kyc;
+  }
+
+  /**
+   * Whose file it is to prepare: whoever opened it, or the customer's responsible employee.
+   *
+   * Module 3: an IMPORTED customer's file is opened by whoever brought the Excel file in, who is not the
+   * person who works with the customer and does not hold `kyc.capture`. Read on the opener alone, no one
+   * could ever submit it and the customer stayed in DRAFT for good.
+   */
+  private async prepares(
+    kyc: KycRecordWithAct,
+    userId: string,
+  ): Promise<boolean> {
+    if (kyc.createdByUserId === userId) return true;
+    const customer = await this.customers.findById(kyc.customerId);
+    return customer?.ownerUserId === userId;
   }
 
   /** Find-or-404, shared by every method below that needs the full row —
@@ -195,9 +211,8 @@ export class KycService {
    *
    * ## THE BLAST RADIUS IS THIS ROUTE AND NOTHING ELSE
    *
-   * Measured: `kyc.submit` has exactly ONE caller (its own controller route), and
-   * `legacy-import.service.ts` contains no transition at all — so the bulk importer does not reach
-   * this and `customer.bulk-import` is unaffected.
+   * `kyc.submit` has exactly ONE caller, its own controller route. The import submits nothing: an
+   * imported customer's file is submitted from the customer's own page by its responsible employee.
    */
   async submit(id: string, actorUserId: string): Promise<KycRecordWithAct> {
     const kyc = await this.findOwnedKyc(id, actorUserId);
@@ -227,7 +242,9 @@ export class KycService {
       entityId: id,
       toStatus: 'SUBMITTED',
       actorUserId,
-      data: { submittedAt: new Date() },
+      // Whoever submits is the maker the approval is compared with. Left on the person who only
+      // opened the file, one employee could submit it and then approve it alone.
+      data: { submittedAt: new Date(), createdByUserId: actorUserId },
     });
     return this.mustFind(id);
   }
@@ -681,7 +698,7 @@ export class KycService {
     const kyc = await this.kycRecords.findById(id);
     if (!kyc) throw new NotFoundException('KYCRecord not found');
     if (this.isCrossOwner(actor)) return kyc;
-    if (kyc.createdByUserId === actor.id) return kyc;
+    if (await this.prepares(kyc, actor.id)) return kyc;
     throw new NotFoundException('KYCRecord not found');
   }
 

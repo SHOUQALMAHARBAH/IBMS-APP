@@ -445,6 +445,41 @@ describe('correcting a refused row on screen', () => {
     expect(seen.customer?.mayOpen).toBe(false);
   });
 
+  it('has its «اعرف عميلك» file sent by the responsible employee, who then is its maker', async () => {
+    const email = (
+      await prisma.user.findUniqueOrThrow({ where: { id: corrector.id } })
+    ).email;
+    const id = await importRows([
+      person('ميرفت', { responsibleEmployee: email }),
+    ]);
+    const [row] = await rowsOf(id, 'INCOMPLETE');
+    const customerId = row.customer!.id;
+    const kyc = await prisma.kYCRecord.findFirstOrThrow({
+      where: { customerId },
+    });
+    expect(kyc).toMatchObject({
+      status: 'DRAFT',
+      createdByUserId: importer.id,
+    });
+
+    // Without a birth date and a nationality it is refused by name, and stays where it was.
+    const refused = await call<{ code: string }>(
+      'post',
+      `/kyc-records/${kyc.id}/submit`,
+      corrector,
+      422,
+    );
+    expect(refused.code).toBe('KYC_INDIVIDUAL_NEEDS_IDENTIFIERS');
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: { dateOfBirth: new Date('1990-02-03'), nationality: 'JO' },
+    });
+    await call('post', `/kyc-records/${kyc.id}/submit`, corrector, 201);
+    expect(
+      await prisma.kYCRecord.findUniqueOrThrow({ where: { id: kyc.id } }),
+    ).toMatchObject({ status: 'SUBMITTED', createdByUserId: corrector.id });
+  });
+
   it('leaves a corrected row with the importer, and listed, when the employee it names is not here', async () => {
     const { id, rowId } = await refusedRow(
       person('غيث', { contactEmail: 'خطأ', responsibleEmployee: 'لا أحد' }),

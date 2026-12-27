@@ -404,14 +404,14 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
   ).toBeVisible();
   /*
    * 🔴 AND THIS TABLE'S CATEGORY COLUMN SHOWS A CATEGORY TOO. `lh-1` points at `rsi-1`, whose
-   * record category is `AuditLogEntry`; `lh-2` points at nothing and keeps its dash. ⚠️ The cell
+   * record category is `AuditLogEntry`, in words; `lh-2` points at nothing and keeps its dash. ⚠️ The cell
    * DIRECTLY BELOW this one was repaired in batch six item 2 and this one was not — same table,
    * same pass, same defect — and nothing failed because `legalHold` holds zero rows on the owner's
    * database, so it had never rendered for a reader.
    */
   await expect(
     page.getByTestId('retention-holds-table').getByRole('cell', {
-      name: 'AuditLogEntry',
+      name: 'Audit log entry',
       exact: true,
     }),
   ).toBeVisible();
@@ -445,7 +445,7 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
    */
   await expect(
     page.getByTestId('retention-batches-table').getByRole('cell', {
-      name: 'AuditLogEntry',
+      name: 'Audit log entry',
       exact: true,
     }),
   ).toBeVisible();

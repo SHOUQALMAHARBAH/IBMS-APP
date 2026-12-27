@@ -308,6 +308,9 @@ export function KycQueue({
                 <div style={{ marginBottom: "0.4rem" }}>
                   <WorkflowHistoryLink entityType="KYCRecord" entityId={item.id} />
                 </div>
+                {item.status === "DRAFT" ? (
+                  <span data-kyc-not-sent="">{t("m3KycNotSent")}</span>
+                ) : null}
                 {item.status === "SUBMITTED" ? (
                   <button
                     type="button"

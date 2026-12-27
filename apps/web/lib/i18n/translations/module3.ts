@@ -280,6 +280,9 @@ export const MODULE3 = {
     m3ImpCorrectSubmit: 'صحّح وأدخِل',
     m3ImpCorrectDone: 'صُحّح صف «{name}» ودخل.',
     m3ImpCorrectAct: 'تصحيح صف مرفوض على الشاشة',
+    m3KycSend: 'أرسل الملف إلى الامتثال',
+    m3KycSendError: 'لم يُرسَل الملف. جرّب مرة أخرى.',
+    m3KycNotSent: 'لم يُرسَل إلى الامتثال بعد. يرسله الموظف المسؤول عن العميل.',
     // AR-END
   },
   EN: {
@@ -574,6 +577,9 @@ export const MODULE3 = {
     m3ImpCorrectSubmit: 'Correct and bring in',
     m3ImpCorrectDone: 'The row of «{name}» was corrected and landed.',
     m3ImpCorrectAct: 'correct a refused row on screen',
+    m3KycSend: 'Send the file to compliance',
+    m3KycSendError: 'The file was not sent. Try again.',
+    m3KycNotSent: 'Not sent to compliance yet. The customer’s responsible employee sends it.',
     // EN-END
   },
 } as const;
