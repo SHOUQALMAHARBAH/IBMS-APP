@@ -68,7 +68,7 @@ import {
   RequestMandatePanel,
   SignedMandatePanel,
 } from './MandateForms';
-import { mandateTextStyle } from './mandate.styles';
+import { mandateDevLinkStyle, mandateTextStyle } from './mandate.styles';
 
 type Panel =
   | { kind: 'request'; replaces: Mandate | null }
@@ -229,7 +229,11 @@ export function MandatePane({ customerId }: { customerId: string }) {
               {outcome.text}
               {outcome.devLink ? (
                 <p style={cfLineStyle}>
-                  <a href={outcome.devLink} data-testid="mandate-dev-link">
+                  <a
+                    href={outcome.devLink}
+                    style={mandateDevLinkStyle}
+                    data-testid="mandate-dev-link"
+                  >
                     {t('m4DevLink')}
                   </a>
                 </p>

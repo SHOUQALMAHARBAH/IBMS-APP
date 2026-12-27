@@ -300,7 +300,10 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
       'لا شرط على السحب ولا رسوم',
     );
     await shoot(phone, '09-customer-page-withdrawal');
-    await phone.getByTestId('customer-page-withdraw').first().click();
+    await phone
+      .getByTestId('customer-page')
+      .getByRole('button', { name: 'اسحب التفويض' })
+      .click();
     await phone
       .getByRole('dialog')
       .getByRole('button', { name: 'اسحب التفويض' })
@@ -446,8 +449,10 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
       await page.keyboard.press('Escape');
       // Without the paper it is refused.
       await panel.getByTestId('mandate-paper-save').click();
-      await expect(panel).toBeVisible();
+      const missing = panel.getByText('أدخل الورقة الموقّعة.');
+      await expect(missing).toBeVisible();
       await panel.locator('input[type="file"]').setInputFiles(A_PDF);
+      await expect(missing).toBeHidden();
       if (kind === 'mandate-collection')
         await shoot(page, '14-collection-paper-panel');
       await panel.getByTestId('mandate-paper-save').click();

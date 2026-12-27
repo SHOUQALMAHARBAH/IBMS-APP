@@ -11,6 +11,13 @@ export const mandateTextStyle: CSSProperties = {
   borderRadius: 'var(--radius-md, 8px)',
 };
 
+/** The office writes at the width its customer reads. */
+export const mandateTextFormStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3, 0.75rem)',
+  maxWidth: '48rem',
+};
+
 /** The customer's page: one column that a phone reads without zooming or scrolling sideways. */
 export const customerPageShellStyle: CSSProperties = {
   minHeight: '100dvh',
@@ -47,6 +54,16 @@ export const customerPageAnswersStyle: CSSProperties = {
   gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))',
   gap: 'var(--space-3, 0.75rem)',
 };
+/** The one box of the page stands apart from the button under it. */
+export const customerPageBoxStyle: CSSProperties = {
+  marginBottom: 'var(--space-3)',
+};
+
+export const mandateDevLinkStyle: CSSProperties = {
+  color: 'inherit',
+  textDecoration: 'underline',
+};
+
 /** Four characters, spaced so that they can be checked against a card in the other hand. */
 export const customerPageDigitsStyle: CSSProperties = {
   maxWidth: '10rem',

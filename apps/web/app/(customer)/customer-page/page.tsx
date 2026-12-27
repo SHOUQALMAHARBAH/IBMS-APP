@@ -7,7 +7,7 @@
  * the address after `#`, which a browser never sends to a server; it goes to the api in a body.
  *
  * ⛔ Before the four characters are right it knows the office's name and nothing else, because that is
- * all the api answered with.
+ * all the api answered with. ⛔ And it carries no mark of this system: the customer knows the office.
  */
 import {
   useCallback,
@@ -19,7 +19,6 @@ import {
 
 import {
   ActForm,
-  BrandLockup,
   Button,
   ConfirmButton,
   Field,
@@ -29,6 +28,7 @@ import {
 } from '../../../components/ui';
 import {
   customerPageAnswersStyle,
+  customerPageBoxStyle,
   customerPageCardStyle,
   customerPageDigitsStyle,
   customerPageHeadingStyle,
@@ -77,7 +77,6 @@ function Shell({ children }: { children: ReactNode }) {
     <main style={customerPageShellStyle}>
       <div style={customerPageCardStyle} data-testid="customer-page">
         {children}
-        <BrandLockup />
       </div>
     </main>
   );
@@ -208,29 +207,31 @@ function Opened({ link }: { link: string }) {
           variant="primary"
           submitTestId="customer-page-continue"
         >
-          <Field
-            label={labels.digits}
-            name="digits"
-            required
-            hint={t('m4CpAskDigitsHint')}
-          >
-            {(fp) => (
-              <TextInput
-                {...fp}
-                name="digits"
-                required
-                dir="ltr"
-                autoComplete="off"
-                autoCapitalize="characters"
-                maxLength={4}
-                minLength={4}
-                style={customerPageDigitsStyle}
-                value={digits}
-                onChange={(e) => setDigits(e.target.value)}
-                data-testid="customer-page-digits"
-              />
-            )}
-          </Field>
+          <div style={customerPageBoxStyle}>
+            <Field
+              label={labels.digits}
+              name="digits"
+              required
+              hint={t('m4CpAskDigitsHint')}
+            >
+              {(fp) => (
+                <TextInput
+                  {...fp}
+                  name="digits"
+                  required
+                  dir="ltr"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  maxLength={4}
+                  minLength={4}
+                  style={customerPageDigitsStyle}
+                  value={digits}
+                  onChange={(e) => setDigits(e.target.value)}
+                  data-testid="customer-page-digits"
+                />
+              )}
+            </Field>
+          </div>
         </ActForm>
       </Shell>
     );

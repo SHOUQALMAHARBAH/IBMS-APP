@@ -222,8 +222,9 @@ export default function ConsentTextPage() {
   return (
     <main style={pageStackStyle}>
       <SettingsPage
-        title={t('consentTextHeading')}
-        description={t('consentTextIntro')}
+        // A reader who writes only the mandate's text is not told about a text he cannot open.
+        title={t(canReadConsent ? 'consentTextHeading' : 'm4TextTab')}
+        description={onConsent ? t('consentTextIntro') : t('m4TextIntro')}
         /*
          * ⛔ NO CREATE CONTROL IN THE HEADER. Publishing a new version is the EDITOR's own
          * submit -- a form whose three bilingual sections must all be filled before it is legal
@@ -241,7 +242,7 @@ export default function ConsentTextPage() {
         tabs={tabs}
         activeTab={tab}
         onSelectTab={(key) => setTab(key)}
-        tabStripLabel={t('consentTextHeading')}
+        tabStripLabel={t(canReadConsent ? 'consentTextHeading' : 'm4TextTab')}
       >
 
         {tab === 'mandate' || tab === 'collection' ? (

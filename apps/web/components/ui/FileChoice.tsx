@@ -8,6 +8,7 @@ import {
   visuallyHiddenFileInput,
 } from '../customer/customer-import.styles';
 import { Button } from './Button';
+import { useClearFieldError } from './form-errors';
 
 /**
  * CHOOSING A FILE, IN THE READER'S LANGUAGE.
@@ -43,6 +44,7 @@ export function FileChoice({
 }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLInputElement | null>(null);
+  const clearError = useClearFieldError();
   return (
     <div style={importFileRowStyle}>
       <input
@@ -52,7 +54,10 @@ export function FileChoice({
         type="file"
         accept={accept}
         required={required}
-        onChange={(e) => onChoose(e.target.files?.[0] ?? null)}
+        onChange={(e) => {
+          clearError(name);
+          onChoose(e.target.files?.[0] ?? null);
+        }}
         data-testid={testId}
         style={visuallyHiddenFileInput}
         tabIndex={-1}

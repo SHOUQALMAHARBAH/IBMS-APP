@@ -28,12 +28,11 @@ import {
   TextArea,
 } from '../ui';
 import {
-  cfFormStyle,
   cfLineStyle,
   cfQuietStyle,
   cfTightStackStyle,
 } from '../claim/claim-follow.styles';
-import { mandateTextStyle } from './mandate.styles';
+import { mandateTextFormStyle, mandateTextStyle } from './mandate.styles';
 
 export function MandateTextPane({
   kind,
@@ -99,7 +98,6 @@ export function MandateTextPane({
 
   return (
     <div style={cfTightStackStyle} data-mandate-text={kind}>
-      <p style={cfQuietStyle}>{t('m4TextIntro')}</p>
       <p style={cfLineStyle} data-testid="mandate-text-in-force">
         {inForce.publishedByNameShown === null
           ? t('m4TextInForceDefault', { رقم: inForce.versionNumber })
@@ -123,7 +121,7 @@ export function MandateTextPane({
           ) : null}
           <ActForm
             labels={labels}
-            style={cfFormStyle}
+            style={mandateTextFormStyle}
             onValidSubmit={publish}
             submitLabel={t('m4TextPublish')}
             busyLabel={t('commonWorking')}
