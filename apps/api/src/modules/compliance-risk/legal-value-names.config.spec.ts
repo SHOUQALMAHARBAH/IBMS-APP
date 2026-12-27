@@ -81,7 +81,7 @@ const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD',
   'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD',
   'MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD',
-  // MODULE 13 item 6 — art. 22/ي's six months; registered in §٦٢.
+  // MODULE 13 item 6 — art. 22/ي's six months; registered in §٦٣.
   'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS',
 ];
 

@@ -381,7 +381,7 @@ export const PERMISSION_FAMILY_NAMES_BY_ENGINEER: Readonly<
   'insurer-agreement': 'اتفاقية شركة التأمين',
   'insurance-application': 'طلب التأمين',
   'cover-note': 'مذكرة التغطية',
-  // MODULE 13 (2026-12-27) — three more, each the heading of its own screen; register §٦٢.
+  // MODULE 13 (2026-12-27) — three more, each the heading of its own screen; register §٦٣.
   'broker-move': 'تنقّل العملاء بين الوسطاء',
   'co-brokerage': 'الوساطة المشتركة',
   'license.wind-down': 'العقود بعد وقف الترخيص',
@@ -479,7 +479,7 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'claim.required-papers.manage': 'يعدّل قائمة الأوراق المطلوبة للمطالبة',
   'claim.adjuster.record': 'يسجّل مسوّي الخسائر على المطالبة',
   // MODULE 13 (2026-12-27) — six codes for customers moving between brokers, co-brokerage and
-  // the contracts served after the licence stops; the engineer's words, §٦٢.
+  // the contracts served after the licence stops; the engineer's words, §٦٣.
   'broker-move.read': 'يقرأ سجلّات تنقّل العملاء بين الوسطاء',
   'broker-move.manage': 'يسجّل قدوم عميل من وسيط آخر أو مغادرته',
   'co-brokerage.read': 'يقرأ اتفاقيات الوساطة المشتركة',

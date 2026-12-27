@@ -349,7 +349,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
    * MODULE 13 (2026-12-27) — six codes for customers moving between brokers, co-brokerage and
    * the contracts served after the licence stops, all the engineer's, so the balance becomes
    * 235 reviewed + 33 awaiting = 268 codes. Register rows in
-   * `docs/arabic-written-by-engineer.md` §٦٢.
+   * `docs/arabic-written-by-engineer.md` §٦٣.
    */
   'broker-move.manage',
   'broker-move.read',

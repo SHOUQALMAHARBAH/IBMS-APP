@@ -2,7 +2,7 @@
 // art. 16/ط) and the contracts served after the office's licence stops (art. 22/ي).
 //
 // ⚠️ EVERY ARABIC STRING HERE WAS WRITTEN BY THE ENGINEER and is registered in
-// `docs/arabic-written-by-engineer.md` §٦٢ for the owner to read and change. No sentence here
+// `docs/arabic-written-by-engineer.md` §٦٣ for the owner to read and change. No sentence here
 // quotes an article: each says in the office's own words what the screen does. The refusal
 // sentences are NOT here — they are in the errors file, keyed by their codes.
 export const MODULE13 = {
