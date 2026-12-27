@@ -215,6 +215,12 @@ for (const size of [
         await create.click();
         await drawn(page);
         await look(`${where} +`);
+        // A saved draft reopens on the step it was left at; its first step is one press away.
+        const firstStep = page.locator('main [data-step]').first();
+        if (await firstStep.isVisible()) {
+          await firstStep.click();
+          await drawn(page);
+        }
         const next = page.getByTestId('wizard-next');
         for (let step = 2; step < 8 && (await next.isVisible()); step += 1) {
           await next.click();
