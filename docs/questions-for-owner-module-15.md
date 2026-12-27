@@ -27,3 +27,6 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 21 | The report form is a side panel on `/suspicion-reports`, not its own page. | **A panel** (decision 195/2). |
 | 22 | Should the yearly-assessment alert also show on the day home, and to whom? | **Not built**; it shows on `/aml-program`. |
 | 23 | `POST /kyc-records/:id/schedule-review` is called by nothing. Remove it? | **Left**; the review route writes the next date. |
+| 24 | Module 3 and module 15 each worded the KYC hold reasons in Arabic in the same week. Which wording stays on the queue? | **Module 15's is drawn** — it carries the figures the api sends (how many matches, how old the screening is) and has a sentence for a condition the screen does not know. Module 3's ten sentences are kept in the dictionary and in the Arabic register, drawn nowhere; its sentence for a mis-set hold configuration IS drawn. |
+| 25 | A new beneficial owner HOLDS the file until a person screens it again; it is not screened again automatically. | **As built before this module** (Part B §12). The brief names the name, the birth date and the nationality only. |
+| 26 | The api's smoke check in CI waits 120 seconds instead of 30. | **Yes** — it waits for the compiler, and `main` was at second 27 of 30. |
