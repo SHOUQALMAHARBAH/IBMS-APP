@@ -1,3 +1,4 @@
+import { openDropdown } from './support/pick';
 import {
   expect,
   test,
@@ -1386,14 +1387,12 @@ for (const width of WIDTHS) {
       );
       expect(sent).toHaveLength(0);
 
-      await panel
-        .getByTestId('pep-who')
-        .locator('[data-pick-option="isFirstDegreeRelative"]')
-        .click();
-      await panel
-        .getByTestId('pep-where')
-        .locator('[data-pick-option="inJordan"]')
-        .click();
+      const who = await openDropdown(panel.getByTestId('pep-who'));
+      await who.locator('[data-pick-option="isFirstDegreeRelative"]').click();
+      await page.keyboard.press('Escape');
+      const where = await openDropdown(panel.getByTestId('pep-where'));
+      await where.locator('[data-pick-option="inJordan"]').click();
+      await page.keyboard.press('Escape');
       await panel.getByTestId('pep-position').fill('وزير سابق');
       await panel.getByTestId('pep-save').click();
       await expect(panel.locator('[data-side-panel-error]')).toHaveText(

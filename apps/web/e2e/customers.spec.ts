@@ -2071,7 +2071,7 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
 
   // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the nationality:
   // module 3 puts it before the identity number because it decides which number is asked for.
-  await expect(nationalityControl.locator(":focus")).toHaveCount(1);
+  await expect(nationalityControl).toBeFocused();
 
   await expectNone(page.getByText("ISO country code", { exact: false }), natError);
   await expectNone(page.getByText("nationality", { exact: false }), natError);

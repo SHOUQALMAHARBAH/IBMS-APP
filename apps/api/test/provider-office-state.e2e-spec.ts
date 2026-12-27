@@ -783,6 +783,11 @@ describe('Provider dashboard — the provider-only boundary', () => {
      * So the set is named rather than counted. A THIRD member still fails, which is the property
      * worth keeping; what no longer fails is correcting a label to match what it does.
      *
+     * MODULE 4 ADDS THE THIRD, `customer-link`. The customer who opens his link is signed in to
+     * nothing and its address names no office, so the office can only be read from the token: one
+     * lookup by the token's hash, on `MandateLink` alone, and the rest runs inside that office.
+     * `module-4-mandates.e2e-spec.ts` proves that office A's token reads and writes nothing of B.
+     *
      * The third instance in this module of the same class — a quantity asserted where a set was
      * meant. See `docs/deferred-register.md` § standing rules.
      */
@@ -803,7 +808,7 @@ describe('Provider dashboard — the provider-only boundary', () => {
     expect(
       [...reasons].sort(),
       '`UnscopedReason` names a reason this guard does not know. Each one is a path that runs tenant-scoped queries with filtering OFF, so an unrecognised member is a cross-office channel the view enumeration above cannot see. Adding one is a deliberate decision: argue for it, then name it here.',
-    ).toEqual(['auth-bootstrap', 'subdomain-resolution']);
+    ).toEqual(['auth-bootstrap', 'subdomain-resolution', 'customer-link']);
   }, 300_000);
 
   it('THE ROLE-SAVE PATH REFUSES A PLATFORM CODE FOR A BROKERAGE OFFICE — the flag hides it, the server refuses it', async () => {
