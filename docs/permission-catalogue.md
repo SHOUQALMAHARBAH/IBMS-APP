@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **268 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **270 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -140,13 +140,14 @@
 | `sanctions-pep.screen` | The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers | COMPLIANCE_OFFICER |
 | `workflow-history.read` | Read workflow-state transition history for a record | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
 
-## customer — العملاء  (3)
+## customer — العملاء  (5)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `customer-import.correct` | Correct or drop a refused row of a customer import on screen; a corrected row becomes a customer. Needs customer.create or customer.update beside it | SALES_RELATIONSHIP_OFFICER |
 | `customer.all-owners.read` | See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design) | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `customer.bulk-import` | Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `customer.disability.manage` | Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file | SALES_RELATIONSHIP_OFFICER |
 | `customer.national-id.reveal` | Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read) | COMPLIANCE_OFFICER |
 
 ## customer-service — خدمة العملاء  (8)
@@ -351,8 +352,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **268** codes, **14** modules.
-- **13** held by no seeded role; **109** held by exactly one.
+- **270** codes, **14** modules.
+- **13** held by no seeded role; **111** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.
