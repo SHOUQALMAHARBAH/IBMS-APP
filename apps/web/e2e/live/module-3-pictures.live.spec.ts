@@ -263,6 +263,9 @@ for (const size of WIDTHS) {
         await page.waitForURL(/customer-import\/[0-9a-f-]{36}/, {
           timeout: 90_000,
         });
+        await expect(page.getByTestId('import-headline')).toBeVisible({
+          timeout: 120_000,
+        });
         batchUrl = page.url();
         await page.goto('/settings/customer-import');
       }

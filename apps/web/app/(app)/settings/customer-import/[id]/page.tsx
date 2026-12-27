@@ -64,6 +64,8 @@ import {
 import type { TranslationKey } from '../../../../../lib/i18n/translations';
 
 const PAGE_SIZE = 25;
+/** How often the report is read again while its file is still going in. */
+const POLL_MS = 2000;
 
 const GROUP: Readonly<
   Record<
@@ -190,6 +192,28 @@ export default function CustomerImportReportPage() {
     })();
   }, [loadRows]);
 
+  // The file goes in on the server while this page is open; both lists follow it until it ends.
+  const running = report?.state === 'RUNNING';
+  useEffect(() => {
+    if (!running) return;
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const again = () => {
+      timer = setTimeout(() => {
+        void (async () => {
+          await loadReport();
+          await loadRows();
+          if (!gone) again();
+        })();
+      }, POLL_MS);
+    };
+    again();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [running, loadReport, loadRows]);
+
   if (!user) return null;
   if (!canRead) {
     return (
@@ -296,6 +320,8 @@ export default function CustomerImportReportPage() {
   };
 
   const { about, none } = GROUP[group];
+  const read = report.imported + report.refused;
+  const allRead = read === report.totalDataRows;
 
   return (
     <main style={pageStackStyle}>
@@ -304,17 +330,21 @@ export default function CustomerImportReportPage() {
         monogram={n(report.totalDataRows)}
         name={report.fileName}
         status={
-          report.waiting > 0
-            ? {
-                label: t('m3ImpWaiting', { count: n(report.waiting) }),
-                tone: 'warning',
-              }
-            : {
-                label: t(
-                  report.refused === 0 ? 'm3ImpAllIn' : 'm3ImpNoneWaiting',
-                ),
-                tone: 'success',
-              }
+          report.state === 'RUNNING'
+            ? { label: t('m3ImpRunning'), tone: 'info' }
+            : report.state === 'STOPPED'
+              ? { label: t('m3ImpStopped'), tone: 'danger' }
+              : report.waiting > 0
+                ? {
+                    label: t('m3ImpWaiting', { count: n(report.waiting) }),
+                    tone: 'warning',
+                  }
+                : {
+                    label: t(
+                      report.refused === 0 ? 'm3ImpAllIn' : 'm3ImpNoneWaiting',
+                    ),
+                    tone: 'success',
+                  }
         }
         facts={[
           { label: t('m3ImpBy'), value: report.importedBy ?? '—' },
@@ -325,7 +355,7 @@ export default function CustomerImportReportPage() {
           { label: t('m3ImpPoliciesRead'), value: n(report.policiesRead) },
         ]}
         primaryAction={
-          report.waiting > 0 ? (
+          report.waiting > 0 && !running ? (
             <Button
               variant={canCorrect ? 'secondary' : 'primary'}
               onClick={() => void takeRefused()}
@@ -340,14 +370,40 @@ export default function CustomerImportReportPage() {
         journey={[]}
         journeyLabels={null}
         alerts={
-          <Note tone={report.refused > 0 ? 'warning' : 'info'} role="status">
-            <p style={importHeadlineStyle} data-testid="import-headline">
-              {t('m3ImpHeadline', {
-                imported: n(report.imported),
-                total: n(report.totalDataRows),
-                refused: n(report.refused),
-              })}
-            </p>
+          <Note
+            tone={
+              report.state === 'STOPPED' || report.refused > 0
+                ? 'warning'
+                : 'info'
+            }
+            role="status"
+          >
+            {report.state === 'RUNNING' ? (
+              <p style={importHeadlineStyle} data-testid="import-progress">
+                {t(allRead ? 'm3ImpChecking' : 'm3ImpReading', {
+                  read: n(read),
+                  total: n(report.totalDataRows),
+                  screened: n(report.screened),
+                })}
+              </p>
+            ) : (
+              <p style={importHeadlineStyle} data-testid="import-headline">
+                {t('m3ImpHeadline', {
+                  imported: n(report.imported),
+                  total: n(report.totalDataRows),
+                  refused: n(report.refused),
+                })}
+              </p>
+            )}
+            {report.state === 'FINISHED' ? null : (
+              <p style={importLineStyle}>
+                {t(
+                  report.state === 'RUNNING'
+                    ? 'm3ImpRunningNote'
+                    : 'm3ImpStoppedNote',
+                )}
+              </p>
+            )}
             {report.refused > 0 ? (
               <p style={importLineStyle} data-testid="import-after">
                 {t('m3ImpAfter', {
@@ -394,7 +450,7 @@ export default function CustomerImportReportPage() {
           ) : rows === null ? (
             <SkeletonList rows={4} label={t('commonLoading')} />
           ) : (rows.items ?? []).length === 0 ? (
-            <EmptyState title={t(none)} />
+            <EmptyState title={t(running ? 'm3ImpRunning' : none)} />
           ) : (
             <>
               <Pagination

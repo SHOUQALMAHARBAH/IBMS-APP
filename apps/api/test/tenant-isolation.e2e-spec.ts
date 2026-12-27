@@ -1800,9 +1800,10 @@ describe('Part V — a bulk import cannot write into another office (item 11)', 
       org: ORG_B_ID,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(await landedIn(spoofed)).toEqual([
-      { organizationId: TEST_ORGANIZATION_ID },
-    ]);
+    // The row goes in after the upload is answered.
+    await expect
+      .poll(() => landedIn(spoofed), { timeout: 20_000 })
+      .toEqual([{ organizationId: TEST_ORGANIZATION_ID }]);
   });
 
   it('refuses a file with a column naming organizationId, and writes nothing', async () => {

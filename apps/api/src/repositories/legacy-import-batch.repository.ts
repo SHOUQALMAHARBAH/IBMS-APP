@@ -20,6 +20,25 @@ export interface CreateImportIssueInput {
   collidedWithCustomerId?: string;
 }
 
+/** What an import has done so far. */
+export interface ImportCounts {
+  imported: number;
+  refused: number;
+  screened: number;
+  needsReview: number;
+  incomplete: number;
+  needsEmployee: number;
+}
+
+export const NOTHING_READ_YET: Readonly<ImportCounts> = {
+  imported: 0,
+  refused: 0,
+  screened: 0,
+  needsReview: 0,
+  incomplete: 0,
+  needsEmployee: 0,
+};
+
 /** A refused row that still waits for somebody. A row refused before the Excel template kept no cells,
  * so there is nothing in it to correct and it is not counted. */
 export const OPEN_REFUSED_ROW = {
@@ -60,24 +79,37 @@ export function importGroupWhere(
 export class LegacyImportBatchRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The batch and its rows in ONE write: a report with half its lines would read as a smaller fault. */
-  create(input: {
+  /** Written before the first row is read, so the report can be opened while the file goes in. */
+  start(input: {
     id: string;
     actorUserId: string;
     fileName: string;
     totalDataRows: number;
-    imported: number;
-    refused: number;
-    screened: number;
-    needsReview: number;
-    incomplete: number;
-    needsEmployee: number;
     policiesRead: number;
-    issues: readonly CreateImportIssueInput[];
   }): Promise<{ id: string }> {
-    const { issues, ...batch } = input;
     return this.prisma.client.legacyImportBatch.create({
-      data: { ...batch, issues: { create: [...issues] } },
+      data: { ...input, ...NOTHING_READ_YET },
+      select: { id: true },
+    });
+  }
+
+  /** The counts and the rows behind them in ONE write: a refused row is never counted and unnamed. */
+  async progress(
+    id: string,
+    counts: ImportCounts,
+    issues: readonly CreateImportIssueInput[],
+    ended?: 'FINISHED' | 'STOPPED',
+  ): Promise<void> {
+    const at = new Date();
+    await this.prisma.client.legacyImportBatch.update({
+      where: { id },
+      data: {
+        ...counts,
+        lastProgressAt: at,
+        ...(ended === 'FINISHED' ? { finishedAt: at } : {}),
+        ...(ended === 'STOPPED' ? { stoppedAt: at } : {}),
+        issues: { create: [...issues] },
+      },
       select: { id: true },
     });
   }

@@ -39,6 +39,7 @@ import {
 } from './import-row.config';
 import {
   detailOf,
+  employeeIssues,
   ImportRowsService,
   latestToday,
   refusedKind,
@@ -71,9 +72,12 @@ export interface ImportBatchView {
   /** Refused rows still waiting for somebody. */
   waiting: number;
   policiesRead: number;
+  state: 'RUNNING' | 'FINISHED' | 'STOPPED';
 }
 
 export interface ImportBatchReport extends ImportBatchView {
+  /** Customers whose names were checked against the sanctions lists so far. */
+  screened: number;
   corrected: number;
   returned: number;
   dropped: number;
@@ -199,6 +203,7 @@ export class ImportReportService {
     ]);
     return {
       ...view(batch, names, waiting),
+      screened: batch.screened,
       corrected,
       returned,
       dropped,
@@ -411,7 +416,10 @@ export class ImportReportService {
 
     await this.batches.linkLanded(id, outcome.customerId, outcome.rowName);
     const owed = await this.rows.afterLanding([outcome], actor.id);
-    await this.batches.addRows(row.batchId, owed.issues);
+    await this.batches.addRows(row.batchId, [
+      ...employeeIssues(outcome),
+      ...owed.issues,
+    ]);
     if (input.differentPerson && row.sheet === 'INDIVIDUALS') {
       await this.nameWarnings.record({
         actorUserId: actor.id,
@@ -563,7 +571,23 @@ function view(
     refused: batch.refused,
     waiting,
     policiesRead: batch.policiesRead,
+    state: stateOf(batch),
   };
+}
+
+/** An import writes its progress every few rows. This long without a word, and the server that was
+ * reading the file is gone. */
+const SILENT_FOR_MS = 3 * 60_000;
+
+export function stateOf(
+  batch: Pick<Batch, 'finishedAt' | 'stoppedAt' | 'lastProgressAt'>,
+  now = Date.now(),
+): ImportBatchView['state'] {
+  if (batch.finishedAt) return 'FINISHED';
+  if (batch.stoppedAt) return 'STOPPED';
+  return now - batch.lastProgressAt.getTime() > SILENT_FOR_MS
+    ? 'STOPPED'
+    : 'RUNNING';
 }
 
 function titleOf(sheet: ImportSheet): { ar: string; en: string } {

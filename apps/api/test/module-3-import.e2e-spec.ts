@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -12,6 +12,7 @@ import {
   reasonText,
   type ImportReason,
 } from '../src/modules/customer/import/import-row.config';
+import { ImportRowsService } from '../src/modules/customer/import/import-rows.service';
 import { readImportWorkbook } from '../src/modules/customer/import/import-workbook.reader';
 import {
   buildImportWorkbook,
@@ -120,8 +121,16 @@ async function upload<T = { id: string }>(
 }
 
 const at = (id: string) => `/imports/customers/batches/${id}`;
+/** The rows go in after the upload is answered; the report says when the last one is in. */
+const ended = async (id: string) => {
+  for (let i = 0; i < 300; i++) {
+    if ((await report(id)).state !== 'RUNNING') return id;
+    await new Promise((done) => setTimeout(done, 200));
+  }
+  throw new Error(`import ${id} is still running after a minute`);
+};
 const importRows = async (rows: RowForFile[]) =>
-  (await upload(buildImportWorkbook(lists, rows), importer)).id;
+  ended((await upload(buildImportWorkbook(lists, rows), importer)).id);
 const report = (id: string) =>
   call<ImportBatchReport>('get', at(id), importer, 200);
 const rowsOf = async (id: string, group: string, actor = importer) =>
@@ -577,6 +586,75 @@ describe('correcting a refused row on screen', () => {
       'IMPORT_CORRECTION_NEEDS_CUSTOMER_PERMISSION',
     );
     await call('post', `/imports/customers/rows/${rowId}/drop`, half, 403);
+  });
+});
+
+describe('an import that is still going, or stopped before its end', () => {
+  const people = (n: number, word: string) =>
+    Array.from({ length: n }, (_, i) =>
+      person(`${word}${i}`, i % 2 ? { contactEmail: 'خطأ' } : {}),
+    );
+
+  it('answers the upload before the rows are in, and the report counts as they go', async () => {
+    const { id } = await upload(
+      buildImportWorkbook(lists, people(60, 'سائر')),
+      importer,
+    );
+    const seen = await report(id);
+    expect(seen).toMatchObject({ state: 'RUNNING', totalDataRows: 60 });
+    expect(seen.imported + seen.refused).toBeLessThan(60);
+    await ended(id);
+    expect(await report(id)).toMatchObject({
+      state: 'FINISHED',
+      imported: 30,
+      refused: 30,
+      screened: 30,
+      incomplete: 30,
+    });
+    expect(await rowsOf(id, 'REFUSED')).toHaveLength(30);
+  });
+
+  it('a fault in the middle keeps what was read, says it stopped, and the same file finishes the work', async () => {
+    const rows = people(10, 'منقطع');
+    const landing = app.get(ImportRowsService);
+    const land = landing.land.bind(landing) as ImportRowsService['land'];
+    let read = 0;
+    const fault = vi.spyOn(landing, 'land').mockImplementation((...asked) => {
+      read += 1;
+      if (read === 5) throw new Error('the database went away');
+      return land(...asked);
+    });
+    const file = buildImportWorkbook(lists, rows);
+    const id = await ended((await upload(file, importer)).id);
+    fault.mockRestore();
+    expect(await report(id)).toMatchObject({
+      state: 'STOPPED',
+      totalDataRows: 10,
+      imported: 2,
+      refused: 2,
+    });
+    expect(await rowsOf(id, 'REFUSED')).toHaveLength(2);
+
+    const again = await ended((await upload(file, importer)).id);
+    expect(await report(again)).toMatchObject({
+      state: 'FINISHED',
+      imported: 3,
+      refused: 7,
+    });
+  });
+
+  it('a server that went away is not «running» for ever', async () => {
+    const id = await importRows(people(1, 'صامت'));
+    await prisma.legacyImportBatch.update({
+      where: { id },
+      data: { finishedAt: null, lastProgressAt: new Date() },
+    });
+    expect((await report(id)).state).toBe('RUNNING');
+    await prisma.legacyImportBatch.update({
+      where: { id },
+      data: { lastProgressAt: new Date(Date.now() - 4 * 60_000) },
+    });
+    expect((await report(id)).state).toBe('STOPPED');
   });
 });
 

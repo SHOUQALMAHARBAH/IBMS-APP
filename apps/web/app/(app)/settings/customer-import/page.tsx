@@ -166,7 +166,15 @@ export default function CustomerImportPage() {
                 n(batch.refused),
               ],
               stage:
-                batch.waiting > 0 ? (
+                batch.state !== 'FINISHED' ? (
+                  <Badge tone={batch.state === 'RUNNING' ? 'info' : 'danger'}>
+                    {t(
+                      batch.state === 'RUNNING'
+                        ? 'm3ImpRunning'
+                        : 'm3ImpStopped',
+                    )}
+                  </Badge>
+                ) : batch.waiting > 0 ? (
                   <Badge tone="warning">
                     {t('m3ImpWaiting', { count: n(batch.waiting) })}
                   </Badge>

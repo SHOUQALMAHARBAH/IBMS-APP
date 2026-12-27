@@ -26,9 +26,11 @@ const BATCH = {
   refused: 193,
   waiting: 193,
   policiesRead: 4,
+  state: 'FINISHED',
 };
 const REPORT = {
   ...BATCH,
+  screened: 7,
   corrected: 0,
   returned: 0,
   dropped: 0,
@@ -258,6 +260,60 @@ test.describe('the report of one file', () => {
       expect(violations.map((v) => v.id)).toEqual([]);
     });
   }
+
+  test('while the file goes in the report counts, and follows it to its end by itself', async ({
+    page,
+  }) => {
+    await signIn(page, IMPORTER);
+    await mockReport(page, {}, []);
+    const answers = [
+      { state: 'RUNNING', imported: 5, refused: 20, screened: 0 },
+      { state: 'RUNNING', imported: 7, refused: 193, screened: 3 },
+      { state: 'FINISHED' },
+    ];
+    let asked = 0;
+    // The page may read the report twice as it opens; the count starts once it is drawn.
+    let drawn = false;
+    await page.route(`${API}/batches/batch-1`, (route) =>
+      route.fulfill({
+        json: {
+          ...REPORT,
+          ...answers[drawn ? Math.min(++asked, 2) : 0],
+        },
+      }),
+    );
+    await page.goto('/settings/customer-import/batch-1');
+    const progress = page.getByTestId('import-progress');
+    await expect(progress).toHaveText('قُرئ 25 من 200، والاستيراد مستمرّ.');
+    await expect(page.locator('main')).toContainText('يمكنك مغادرة هذه الشاشة');
+    // Half a file of refused rows is not offered as «the refused rows».
+    await expectAbsentWithin(page.locator('main'), (s) =>
+      s.getByTestId('import-download-refused'),
+    );
+    drawn = true;
+    await expect(progress).toContainText('وفُحص منهم 3');
+    await expect(page.getByTestId('import-headline')).toHaveText(
+      'دخل 7 من 200، ورُفض 193.',
+    );
+    await expect(page.getByTestId('import-download-refused')).toBeVisible();
+  });
+
+  test('an import that stopped says so, keeps its numbers, and says what to do', async ({
+    page,
+  }) => {
+    await signIn(page, IMPORTER);
+    await mockReport(page, { state: 'STOPPED', imported: 4, refused: 6 });
+    await answer(page, '/batches?*', paged([{ ...BATCH, state: 'STOPPED' }]));
+    await page.goto('/settings/customer-import/batch-1');
+    await expect(page.getByTestId('import-headline')).toHaveText(
+      'دخل 4 من 200، ورُفض 6.',
+    );
+    await expect(page.locator('main')).toContainText('استورد الملف نفسه');
+    await page.goto('/settings/customer-import');
+    await expect(page.locator('[data-pipeline-row="batch-1"]')).toContainText(
+      'توقّف قبل أن ينتهي',
+    );
+  });
 
   test('every section says it is empty in its own words', async ({ page }) => {
     await signIn(page, IMPORTER);

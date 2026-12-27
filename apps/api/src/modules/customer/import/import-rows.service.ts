@@ -200,15 +200,15 @@ export class ImportRowsService {
   async afterLanding(
     landed: readonly LandedOutcome[],
     actorUserId: string,
+    onLooked: (looked: number, screened: number) => Promise<void> = () =>
+      Promise.resolve(),
   ): Promise<{ issues: CreateImportIssueInput[]; screened: number }> {
     const issues: CreateImportIssueInput[] = [];
+    let looked = 0;
     let screened = 0;
     const byCustomer = new Map<string, LandedOutcome>();
     for (const row of landed) {
       if (!byCustomer.has(row.customerId)) byCustomer.set(row.customerId, row);
-      if (row.employee) {
-        issues.push(issueOf(row, 'NEEDS_RESPONSIBLE_EMPLOYEE', [row.employee]));
-      }
     }
     for (const row of byCustomer.values()) {
       if (!row.kycRecordId) continue;
@@ -217,6 +217,8 @@ export class ImportRowsService {
       if (run.reason) {
         issues.push(issueOf(row, 'IMPORTED_NEEDS_REVIEW', [run.reason]));
       }
+      looked += 1;
+      await onLooked(looked, screened);
     }
     const ids = [...byCustomer.keys()];
     const size = 200;
@@ -232,6 +234,13 @@ export class ImportRowsService {
     }
     return { issues, screened };
   }
+}
+
+/** A row that landed on the importer because nobody here answers to the employee it names. */
+export function employeeIssues(row: LandedOutcome): CreateImportIssueInput[] {
+  return row.employee
+    ? [issueOf(row, 'NEEDS_RESPONSIBLE_EMPLOYEE', [row.employee])]
+    : [];
 }
 
 export function refusedKind(

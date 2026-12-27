@@ -10243,6 +10243,11 @@ model LegacyImportBatch {
   needsEmployee  Int                 @default(0)
   /// Rows read from the policies sheet. ⛔ They create nothing until module 7 (decision 213/2).
   policiesRead   Int                 @default(0)
+  /// The rows are read after the upload is accepted. Empty: still running, or stopped before its end.
+  finishedAt     DateTime?
+  /// A fault ended it. When the server went away nobody writes this, and `lastProgressAt` tells.
+  stoppedAt      DateTime?
+  lastProgressAt DateTime            @default(now())
   issues         LegacyImportIssue[]
 
   @@index([organizationId, startedAt(sort: Desc)])

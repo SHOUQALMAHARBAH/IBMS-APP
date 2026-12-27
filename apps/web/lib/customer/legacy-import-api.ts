@@ -43,9 +43,12 @@ export interface ImportBatchView {
   refused: number;
   waiting: number;
   policiesRead: number;
+  /** The rows go in after the upload is accepted. STOPPED: it ended before its last row. */
+  state: 'RUNNING' | 'FINISHED' | 'STOPPED';
 }
 
 export interface ImportBatchReport extends ImportBatchView {
+  screened: number;
   corrected: number;
   returned: number;
   dropped: number;

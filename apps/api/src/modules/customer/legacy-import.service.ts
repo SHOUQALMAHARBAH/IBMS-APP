@@ -8,7 +8,9 @@ import { refusal } from '../../common/domain-refusal-codes';
 import { uploadedName } from '../../common/content-disposition.util';
 import {
   LegacyImportBatchRepository,
+  NOTHING_READ_YET,
   type CreateImportIssueInput,
+  type ImportCounts,
 } from '../../repositories/legacy-import-batch.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -17,6 +19,7 @@ import { EncryptionService } from '../security/encryption.service';
 import { ImportListsService } from './import/import-lists.service';
 import { checkRow, rowNameOf } from './import/import-row.config';
 import {
+  employeeIssues,
   ImportRowsService,
   issueOf,
   latestToday,
@@ -65,11 +68,23 @@ export class LegacyImportService {
     file: { originalname: string; buffer: Buffer },
     actor: AuthenticatedUser,
   ): Promise<{ id: string }> {
+    // What is wrong with the FILE is answered here, while the person still has the panel open.
     const rows = this.read(file.buffer);
     const { lists, staff } = await this.lists.load();
-    const batchId = randomUUID();
-    const context: LandingContext = {
-      batchId,
+    const id = randomUUID();
+    const policiesRead = rows.filter((r) => r.sheet === 'POLICIES').length;
+    const started = {
+      id,
+      actorUserId: actor.id,
+      fileName: uploadedName(file.originalname),
+      totalDataRows: rows.length - policiesRead,
+      policiesRead,
+    };
+    await this.batches.start(started);
+    // ⚠️ NOT AWAITED: five thousand rows take minutes, and a browser stops waiting before that. The
+    // report the id opens says how far it is. The request's own office and roles stay with the work.
+    void this.readRows(rows, started, {
+      batchId: id,
       organizationId: actor.organizationId,
       actorUserId: actor.id,
       importerUserId: actor.id,
@@ -77,84 +92,118 @@ export class LegacyImportService {
       staff,
       today: latestToday(),
       nationalNumbers: new Map(),
+    });
+    return { id };
+  }
+
+  /** Every row of an accepted file. It never throws: nobody is waiting for it, so the report is told. */
+  private async readRows(
+    rows: readonly ImportedRow[],
+    started: { id: string; actorUserId: string } & Record<string, unknown>,
+    context: LandingContext,
+  ): Promise<void> {
+    const counts: ImportCounts = { ...NOTHING_READ_YET };
+    let unsaved: CreateImportIssueInput[] = [];
+    const save = async (ended?: 'FINISHED') => {
+      await this.batches.progress(started.id, counts, unsaved, ended);
+      unsaved = [];
     };
-
-    const issues: CreateImportIssueInput[] = [];
-    const landed: LandedOutcome[] = [];
-    let policiesRead = 0;
-    let refused = 0;
-
-    // The reader's order is the order of the sheets: every company is in before its owners are read.
-    for (const row of rows) {
-      const { sheet, line, cells } = row;
-      const rowName = rowNameOf(sheet, cells);
-      if (sheet === 'POLICIES') {
-        policiesRead += 1;
-        const { reasons } = checkRow({
-          sheet,
-          cells,
-          lists,
-          today: context.today,
-          startsAsExample: row.startsAsExample,
-        });
-        if (reasons.length > 0) {
-          issues.push(issueOf({ sheet, line, rowName }, 'BAD_DATA', reasons));
-        }
-        continue;
+    try {
+      const landed: LandedOutcome[] = [];
+      let read = 0;
+      // The reader's order is the order of the sheets: every company is in before its owners are read.
+      for (const row of rows) {
+        unsaved.push(...(await this.readRow(row, context, counts, landed)));
+        read += 1;
+        if (read % SAVE_EVERY === 0) await save();
       }
-      const outcome = await this.rows.land(
-        { ...row, sheet } satisfies RowToLand,
-        context,
-      );
-      if (outcome.landed) {
-        landed.push(outcome);
-        continue;
-      }
-      refused += 1;
-      const issue = issueOf(
-        { sheet, line, rowName },
-        refusedKind(outcome.reasons),
-        outcome.reasons,
-      );
-      const { rowDataEnc } = await encryptEntityFields(
-        this.encryption,
-        'LegacyImportIssue',
-        { rowDataEnc: JSON.stringify(cells) },
-        {
-          userId: actor.id,
-          entityType: 'LegacyImportIssue',
-          entityId: issue.id,
+      await save();
+
+      const owed = await this.rows.afterLanding(
+        landed,
+        context.actorUserId,
+        async (looked, screened) => {
+          if (looked % SAVE_EVERY !== 0) return;
+          counts.screened = screened;
+          await save();
         },
       );
-      issues.push({
+      const count = (kind: CreateImportIssueInput['kind']) =>
+        owed.issues.filter((issue) => issue.kind === kind).length;
+      counts.screened = owed.screened;
+      counts.needsReview = count('IMPORTED_NEEDS_REVIEW');
+      counts.incomplete = count('INCOMPLETE_FILE');
+      unsaved.push(...owed.issues);
+      await this.closeReturnedRows(rows, started.id, context.actorUserId);
+      await save('FINISHED');
+    } catch (err) {
+      this.logger.error(
+        `Import ${started.id} stopped before its end (${(err as Error).message})`,
+        (err as Error).stack,
+      );
+      await this.batches
+        .progress(started.id, counts, unsaved, 'STOPPED')
+        // Nothing left to tell it with; the report calls it stopped once its progress is old.
+        .catch(() => undefined);
+    }
+    await this.record(context.actorUserId, { ...started, ...counts });
+  }
+
+  /** One row: in the book, or in the report with its cells sealed. */
+  private async readRow(
+    row: ImportedRow,
+    context: LandingContext,
+    counts: ImportCounts,
+    landed: LandedOutcome[],
+  ): Promise<CreateImportIssueInput[]> {
+    const { sheet, line, cells } = row;
+    const rowName = rowNameOf(sheet, cells);
+    if (sheet === 'POLICIES') {
+      const { reasons } = checkRow({
+        sheet,
+        cells,
+        lists: context.lists,
+        today: context.today,
+        startsAsExample: row.startsAsExample,
+      });
+      return reasons.length > 0
+        ? [issueOf({ sheet, line, rowName }, 'BAD_DATA', reasons)]
+        : [];
+    }
+    const outcome = await this.rows.land(
+      { ...row, sheet } satisfies RowToLand,
+      context,
+    );
+    if (outcome.landed) {
+      landed.push(outcome);
+      counts.imported += 1;
+      const owed = employeeIssues(outcome);
+      counts.needsEmployee += owed.length;
+      return owed;
+    }
+    const issue = issueOf(
+      { sheet, line, rowName },
+      refusedKind(outcome.reasons),
+      outcome.reasons,
+    );
+    const { rowDataEnc } = await encryptEntityFields(
+      this.encryption,
+      'LegacyImportIssue',
+      { rowDataEnc: JSON.stringify(cells) },
+      {
+        userId: context.actorUserId,
+        entityType: 'LegacyImportIssue',
+        entityId: issue.id,
+      },
+    );
+    counts.refused += 1;
+    return [
+      {
         ...issue,
         rowDataEnc,
         collidedWithCustomerId: outcome.collidedWithCustomerId,
-      });
-    }
-
-    const owed = await this.rows.afterLanding(landed, actor.id);
-    issues.push(...owed.issues);
-    const count = (kind: CreateImportIssueInput['kind']) =>
-      owed.issues.filter((issue) => issue.kind === kind).length;
-
-    const batch = {
-      id: batchId,
-      actorUserId: actor.id,
-      fileName: uploadedName(file.originalname),
-      totalDataRows: landed.length + refused,
-      imported: landed.length,
-      refused,
-      screened: owed.screened,
-      needsReview: count('IMPORTED_NEEDS_REVIEW'),
-      incomplete: count('INCOMPLETE_FILE'),
-      needsEmployee: count('NEEDS_RESPONSIBLE_EMPLOYEE'),
-      policiesRead,
-    };
-    await this.batches.create({ ...batch, issues });
-    await this.closeReturnedRows(rows, batchId, actor.id);
-    await this.record(actor.id, batch);
-    return { id: batchId };
+      },
+    ];
   }
 
   private read(buffer: Buffer): ImportedRow[] {
@@ -212,6 +261,9 @@ export class LegacyImportService {
     }
   }
 }
+
+/** How many rows are read, or customers screened, between two writes of the report. */
+const SAVE_EVERY = 25;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

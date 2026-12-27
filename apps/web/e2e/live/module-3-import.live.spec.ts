@@ -23,6 +23,7 @@ const LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const TAG = `${Array.from(randomBytes(5), (b) => LETTERS[b % LETTERS.length]).join('')} ${String(Date.now()).slice(-7)}`;
 const HOLD = mkdtempSync(path.join(tmpdir(), 'ibms-import-'));
 const BROKEN = path.join(HOLD, 'عملاء المكتب.xlsx');
+const LONG = path.join(HOLD, 'ملف طويل.xlsx');
 const REFUSED = path.join(HOLD, 'الصفوف المرفوضة.xlsx');
 
 const rowNamed = (page: Page, name: string): Locator =>
@@ -41,7 +42,14 @@ async function uploadThroughTheScreen(page: Page, file: string): Promise<void> {
   const panel = page.getByTestId('import-panel');
   await panel.getByTestId('import-file').setInputFiles(file);
   await panel.getByTestId('import-submit').click();
+  await fileIsIn(page);
+}
+/** The report opens at once and follows its file; the two numbers are its last word. */
+async function fileIsIn(page: Page): Promise<void> {
   await page.waitForURL(/customer-import\/[0-9a-f-]{36}/, { timeout: 90_000 });
+  await expect(page.getByTestId('import-headline')).toBeVisible({
+    timeout: 120_000,
+  });
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -92,9 +100,7 @@ test.describe('live — module 3, the import', () => {
     await expect(panel.getByRole('alert').first()).toContainText('إكسل');
     await panel.getByTestId('import-file').setInputFiles(BROKEN);
     await panel.getByTestId('import-submit').click();
-    await page.waitForURL(/customer-import\/[0-9a-f-]{36}/, {
-      timeout: 90_000,
-    });
+    await fileIsIn(page);
     report = page.url();
 
     await expect(page.getByTestId('import-headline')).toHaveText(
@@ -284,6 +290,37 @@ test.describe('live — module 3, the import', () => {
     );
   });
 
+  test('🔴 six hundred rows: the report counts while they go in, and leaving the screen stops nothing', async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    execFileSync(
+      'npx',
+      ['tsx', 'test/utils/write-long-import-file.ts', TAG, '600', LONG],
+      { cwd: path.resolve(__dirname, '../../../api') },
+    );
+    await signInLive(page, 'officeAdmin');
+    await openImports(page);
+    await page.getByTestId('import-new').click();
+    const panel = page.getByTestId('import-panel');
+    await panel.getByTestId('import-file').setInputFiles(LONG);
+    await panel.getByTestId('import-submit').click();
+    await page.waitForURL(/customer-import\/[0-9a-f-]{36}/, {
+      timeout: 90_000,
+    });
+    await expect(page.getByTestId('import-progress')).toContainText('من 600');
+    const url = page.url();
+    await page.getByRole('link', { name: 'العملاء', exact: true }).first().click();
+    await page.waitForURL(/\/customers$/);
+    await settleLive(page);
+    await page.goto(url);
+    await expect(page.getByTestId('import-headline')).toHaveText(
+      'دخل 1 من 600، ورُفض 599.',
+      { timeout: 240_000 },
+    );
+    await expect(page.locator('[data-import-row]')).toHaveCount(25);
+  });
+
   test('a reader with neither code meets the refusal in words, and no menu entry', async ({
     page,
   }) => {
@@ -338,7 +375,7 @@ test.describe('live — module 3, the import', () => {
 
     // The slower window is told, in the panel, that the row was decided; it writes nothing.
     await panel.getByTestId('import-correct-submit').click();
-    await expect(panel.getByRole('alert')).toContainText(
+    await expect(panel.locator('[data-side-panel-error]')).toContainText(
       'هذا الصفّ صُحّح أو استُبعد قبل لحظات.',
     );
 

@@ -284,6 +284,12 @@ export const MODULE3 = {
     m3KycSendError: 'لم يُرسَل الملف. جرّب مرة أخرى.',
     m3KycNotSent: 'لم يُرسَل إلى الامتثال بعد. يرسله الموظف المسؤول عن العميل.',
     m3NoticeVersion: 'الإصدار {version}، نُشر في {date}',
+    m3ImpRunning: 'جارٍ الاستيراد',
+    m3ImpStopped: 'توقّف قبل أن ينتهي',
+    m3ImpReading: 'قُرئ {read} من {total}، والاستيراد مستمرّ.',
+    m3ImpChecking: 'قُرئ الملف كله ({total}). يجري الآن فحص العملاء على قوائم العقوبات، وفُحص منهم {screened}.',
+    m3ImpRunningNote: 'يمكنك مغادرة هذه الشاشة، والاستيراد يكمل وحده. التقرير يبقى في قائمة الملفات المستوردة.',
+    m3ImpStoppedNote: 'لم تُقرأ بقية الملف. استورد الملف نفسه مرة أخرى: من دخل يُرفض لأنه مسجَّل، ويدخل الباقي.',
     // AR-END
   },
   EN: {
@@ -582,6 +588,12 @@ export const MODULE3 = {
     m3KycSendError: 'The file was not sent. Try again.',
     m3KycNotSent: 'Not sent to compliance yet. The customer’s responsible employee sends it.',
     m3NoticeVersion: 'Version {version}, published {date}',
+    m3ImpRunning: 'Importing',
+    m3ImpStopped: 'Stopped before its end',
+    m3ImpReading: '{read} of {total} read; the import is going on.',
+    m3ImpChecking: 'The whole file is read ({total}). Customers are now being checked against the sanctions lists; {screened} are done.',
+    m3ImpRunningNote: 'You may leave this screen; the import goes on by itself. The report stays in the list of imported files.',
+    m3ImpStoppedNote: 'The rest of the file was not read. Import the same file again: whoever landed is refused as already recorded, and the rest lands.',
     // EN-END
   },
 } as const;
