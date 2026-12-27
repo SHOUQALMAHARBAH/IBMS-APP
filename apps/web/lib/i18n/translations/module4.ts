@@ -206,6 +206,7 @@ export const MODULE4 = {
     m4OpenGo: 'افتح تفويضاته',
     m4OpenCustomer: 'العميل',
     m4BackToList: '→ كل التفويضات',
+    m4CpStillInForce: 'ما زال لديك عند هذا المكتب تفويض آخر سارٍ يشمل: {الفروع}. لسحبه افتح رابط السحب الذي وصلك معه، أو اطلب ذلك من المكتب.',
     // AR-END
   },
   EN: {
@@ -409,6 +410,7 @@ export const MODULE4 = {
     m4OpenGo: 'Open the mandates',
     m4OpenCustomer: 'Customer',
     m4BackToList: '← All mandates',
+    m4CpStillInForce: 'You still have another mandate in force with this office, covering: {الفروع}. To withdraw it, open the withdrawal link that came with it, or ask the office.',
     // EN-END
   },
 } as const;

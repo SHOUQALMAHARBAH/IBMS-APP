@@ -700,7 +700,22 @@ export class MandateRepository {
     );
   }
 
-  /** The first warning of an act stands; the same act is not written twice. */
+  /** `entityId` is the record the warning hangs on, so only an act on that very record matches. */
+  async hasWrittenReason(
+    operation: MandateWarnedOperation,
+    entityId: string,
+  ): Promise<boolean> {
+    const row = await this.prisma.client.mandateWarning.findFirst({
+      where: { operation, entityId, reason: { not: null } },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  /**
+   * The first warning of an act stands; the same act is not written twice. A reason that arrives with
+   * the second time is kept when the first came without one.
+   */
   async createWarning(input: {
     customerId: string;
     operation: MandateWarnedOperation;
@@ -712,7 +727,7 @@ export class MandateRepository {
     recordedByNameShown: string;
     reason: string | null;
   }): Promise<void> {
-    await this.prisma.client.mandateWarning.createMany({
+    const { count } = await this.prisma.client.mandateWarning.createMany({
       data: [
         {
           ...input,
@@ -723,6 +738,20 @@ export class MandateRepository {
       ],
       skipDuplicates: true,
     });
+    if (count === 0 && input.reason !== null) {
+      await this.prisma.client.mandateWarning.updateMany({
+        where: {
+          operation: input.operation,
+          entityId: input.entityId,
+          reason: null,
+        },
+        data: {
+          reason: input.reason,
+          reasonByNameShown: input.recordedByNameShown,
+          reasonAt: new Date(),
+        },
+      });
+    }
   }
 
   findWarning(id: string) {

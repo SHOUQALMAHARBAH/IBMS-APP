@@ -729,6 +729,37 @@ for (const width of WIDTHS) {
         answer: 'DISAGREE',
       });
 
+      // Taking back one mandate while another stands: what still stands is said.
+      await page.route(
+        `${API}/customer-page/view`,
+        json({
+          purpose: 'WITHDRAW',
+          officeName: 'مكتب النور',
+          customerName: LONG_NAME,
+          text: TEXT,
+          lines: ['التأمين الطبي'],
+          startsOn: day(0),
+          endsOn: null,
+        }),
+      );
+      await page.route(
+        `${API}/customer-page/withdrawal`,
+        json({ withdrawn: true, stillInForce: ['تأمين المركبات'] }),
+      );
+      await page.goto('/customer-page#link-to-take-back');
+      await digits.fill('5678');
+      await next();
+      const takeBack = ar('m4CpWithdraw');
+      await own.getByRole('button', { name: takeBack }).click();
+      await page
+        .getByTestId('customer-page-withdraw')
+        .getByRole('button', { name: takeBack })
+        .click();
+      await expect(own.getByTestId('customer-page-done')).toContainText(
+        ar('m4CpStillInForce', { الفروع: 'تأمين المركبات' }),
+      );
+      await expectInsideWindow(page, 'customer page, taken back');
+
       await page.route(`${API}/customer-page/open`, json({}, 410));
       await page.goto('/customer-page#another-link');
       await expect(own.getByTestId('customer-page-closed')).toHaveText(

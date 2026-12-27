@@ -17,7 +17,9 @@ export function identityFieldOf(customer: {
   | { kind: 'PLAIN'; value: string }
   | null {
   if (customer.customerType === 'CORPORATE') {
-    return customer.registrationNumber
+    // The one number of the three with no floor on its length: too short, it can prove nothing.
+    return customer.registrationNumber &&
+      identityTail(customer.registrationNumber) !== null
       ? { kind: 'PLAIN', value: customer.registrationNumber }
       : null;
   }

@@ -65,6 +65,9 @@ const onHashChange = (listener: () => void) => {
 };
 const linkInAddress = () => window.location.hash.slice(1);
 
+const inWords = (names: string[], language: string) =>
+  new Intl.ListFormat(language === 'AR' ? 'ar' : 'en').format(names);
+
 export default function CustomerPage() {
   // `null` is the server's answer: it never sees the part of the address after `#`.
   const link = useSyncExternalStore(onHashChange, linkInAddress, () => null);
@@ -264,7 +267,16 @@ function Opened({ link }: { link: string }) {
     during(async () => {
       const result = await withdrawFromCustomerPage(link, stage.digits);
       if (!result.ok) return refuse(result.failure);
-      setStage({ at: 'done', lines: [t('m4CpWithdrawnDone', office)] });
+      const still = result.value.stillInForce ?? [];
+      setStage({
+        at: 'done',
+        lines: [
+          t('m4CpWithdrawnDone', office),
+          ...(still.length > 0
+            ? [t('m4CpStillInForce', { الفروع: inWords(still, language) })]
+            : []),
+        ],
+      });
     });
 
   return (

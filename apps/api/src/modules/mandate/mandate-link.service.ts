@@ -95,6 +95,7 @@ export class MandateLinkService {
           to,
           language: 'AR',
           actorUserId: input.actorUserId,
+          customerId: input.customer.id,
           template:
             input.link.row.purpose === 'CONFIRM'
               ? {

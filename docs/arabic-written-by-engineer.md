@@ -5735,3 +5735,4 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m4OpenGo` | افتح تفويضاته |
 | `m4OpenCustomer` | العميل |
 | `m4BackToList` | → كل التفويضات |
+| `m4CpStillInForce` | ما زال لديك عند هذا المكتب تفويض آخر سارٍ يشمل: {الفروع}. لسحبه افتح رابط السحب الذي وصلك معه، أو اطلب ذلك من المكتب. |

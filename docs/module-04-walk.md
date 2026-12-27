@@ -103,4 +103,23 @@ every screen at 1440 and 390: ready for the walk.
 ⚠️ **Known and left:** two people pressing the send act in the same second write ONE row for a
 customer and may e-mail him twice.
 
+⚠️ **Known and left:** while the api's first start is still filling the national numbers' fingerprints
+of an office's old customers (seconds), a new customer may be given a number an old one already holds;
+the old record is then marked as sharing it, as for the pairs that existed before.
+
+## What an independent review found before the merge — 2026-12-27
+
+Each is repaired and tested in `apps/api/test/module-4-mandates.e2e-spec.ts` or
+`module-4-leftovers.e2e-spec.ts`.
+
+| what | now |
+|---|---|
+| 🔴 every message to a customer wrote his e-mail address in clear into the audit trail, which nobody can correct or erase | the row names the customer's record and not the address |
+| a customer who gave two mandates and took one back read «سُحب تفويضك» while the other stood | the page says which lines the other still covers |
+| one national number that could not be read stopped the fingerprints of the rest of the office | it is counted and passed over |
+| the reason written while correcting a company's decision was dropped without a word | it is kept when none was written; when one was, it is not asked again |
+| a registration number under four characters was sent a link nobody could open | refused before sending, with its reason |
+| a fault of the system spent one of the customer's five attempts | given back |
+| the database would have accepted «أوافق» after «لا أوافق» | refused by the database too |
+
 **QUESTIONS, EACH WITH THE DEFAULT BUILT:** `docs/questions-for-owner-module-04.md`.

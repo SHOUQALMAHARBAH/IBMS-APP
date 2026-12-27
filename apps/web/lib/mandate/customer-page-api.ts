@@ -83,4 +83,7 @@ export const answerCustomerPage = (
   });
 
 export const withdrawFromCustomerPage = (token: string, digits: string) =>
-  request<{ withdrawn: true }>('/customer-page/withdrawal', { token, digits });
+  request<{ withdrawn: true; stillInForce?: string[] }>(
+    '/customer-page/withdrawal',
+    { token, digits },
+  );

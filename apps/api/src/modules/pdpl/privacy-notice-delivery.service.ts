@@ -174,6 +174,7 @@ export class PrivacyNoticeDeliveryService {
         to,
         language: 'AR',
         actorUserId,
+        customerId: customer.id,
         template: {
           kind: 'privacy_notice_change',
           params: { customerName: customer.legalName, officeName, noticeText },

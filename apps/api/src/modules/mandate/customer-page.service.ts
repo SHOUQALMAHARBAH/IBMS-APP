@@ -151,8 +151,26 @@ export class CustomerPageService {
       if (open.link.purpose !== 'WITHDRAW') throw this.notUsable();
       await this.prove(open, digits);
       await this.act(open, 'WITHDRAWN_BY_CUSTOMER');
-      return { withdrawn: true, officeName: open.officeName };
+      return {
+        withdrawn: true,
+        officeName: open.officeName,
+        // He may have given more than one: what is still in force is said, never left to be assumed.
+        stillInForce: await this.linesStillInForce(open),
+      };
     });
+  }
+
+  private async linesStillInForce(open: OpenLink): Promise<string[]> {
+    const { mandate } = open.link;
+    const now = new Date();
+    const others = (await this.rows.forCustomer(mandate.customer.id)).filter(
+      (other) =>
+        other.id !== open.link.mandateId &&
+        mandateState(other, now) === 'IN_FORCE',
+    );
+    return [
+      ...new Set(others.flatMap((o) => o.lines.map((line) => line.nameShown))),
+    ];
   }
 
   private async act(
@@ -212,7 +230,14 @@ export class CustomerPageService {
     if (!(await this.rows.spendAttempt(link.id, MAX_WRONG_ATTEMPTS))) {
       throw this.notUsable();
     }
-    const tail = await this.tailOf(link, systemUserId);
+    let tail: string | null;
+    try {
+      tail = await this.tailOf(link, systemUserId);
+    } catch (error) {
+      // A fault of ours is not a wrong answer of his.
+      await this.rows.returnAttempt(link.id);
+      throw error;
+    }
     if (tail !== null && sameTail(digits, tail)) {
       await this.rows.returnAttempt(link.id);
       return;

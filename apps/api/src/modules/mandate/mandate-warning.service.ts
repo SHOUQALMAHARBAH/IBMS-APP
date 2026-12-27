@@ -79,7 +79,11 @@ export class MandateWarningService {
       throw new NotFoundException('Not found');
     }
     return {
-      gap: await this.gapFor(query.operation, subject),
+      // The reason of an act on this very record is asked for once: a corrected decision of the
+      // company is the same claim, and a written reason is never changed.
+      gap: (await this.rows.hasWrittenReason(query.operation, query.subjectId))
+        ? null
+        : await this.gapFor(query.operation, subject),
       lineName: subject.lineName,
     };
   }

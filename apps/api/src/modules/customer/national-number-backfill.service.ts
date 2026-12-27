@@ -47,9 +47,10 @@ export class NationalNumberBackfillService implements OnApplicationBootstrap {
   async fillOffice(
     systemUserId: string,
     organizationId: string,
-  ): Promise<{ filled: number; sharedBefore: number }> {
+  ): Promise<{ filled: number; sharedBefore: number; unreadable: number }> {
     let filled = 0;
     let sharedBefore = 0;
+    let unreadable = 0;
     let after: string | undefined;
     for (;;) {
       const page = await this.customers.findWithoutNationalNumberKey(
@@ -57,43 +58,54 @@ export class NationalNumberBackfillService implements OnApplicationBootstrap {
         after,
       );
       for (const row of page) {
-        const number = await this.encryption.decrypt(
-          'pii',
-          row.nationalIdEnc!,
-          {
-            userId: systemUserId,
-            entityType: 'Customer',
-            entityId: row.id,
-            field: 'nationalIdEnc',
-          },
-        );
-        const holder = await this.customers.findByNationalNumber({
-          nationalNumberKeys: this.documentKeys.nationalNumberForLookup(number),
-          exceptCustomerId: row.id,
-        });
-        await this.customers.setNationalNumberKey(
-          row.id,
-          this.documentKeys.nationalNumberForStorage(number),
-          holder !== null,
-        );
-        filled += 1;
-        if (holder) sharedBefore += 1;
+        try {
+          const number = await this.encryption.decrypt(
+            'pii',
+            row.nationalIdEnc!,
+            {
+              userId: systemUserId,
+              entityType: 'Customer',
+              entityId: row.id,
+              field: 'nationalIdEnc',
+            },
+          );
+          const holder = await this.customers.findByNationalNumber({
+            nationalNumberKeys:
+              this.documentKeys.nationalNumberForLookup(number),
+            exceptCustomerId: row.id,
+          });
+          await this.customers.setNationalNumberKey(
+            row.id,
+            this.documentKeys.nationalNumberForStorage(number),
+            holder !== null,
+          );
+          filled += 1;
+          if (holder) sharedBefore += 1;
+        } catch (error) {
+          // ⛔ One row that cannot be read never leaves the rest of the office without a fingerprint.
+          unreadable += 1;
+          this.logger.error(
+            `National number fingerprint: customer ${row.id} could not be read (${(error as Error).name})`,
+          );
+        }
       }
       if (page.length < PAGE) break;
       after = page[page.length - 1].id;
     }
     if (filled > 0) {
       this.logger.log(
-        `National number fingerprint: ${filled} customer(s) filled, ${sharedBefore} already shared a number with another and were left as they are (organization ${organizationId})`,
+        `National number fingerprint: ${filled} customer(s) filled, ${sharedBefore} already shared a number with another and were left as they are, ${unreadable} could not be read (organization ${organizationId})`,
       );
       await this.audit.record({
         userId: systemUserId,
         action: 'UPDATE',
         entityType: 'Organization',
         entityId: organizationId,
-        afterValue: { nationalNumberFingerprint: { filled, sharedBefore } },
+        afterValue: {
+          nationalNumberFingerprint: { filled, sharedBefore, unreadable },
+        },
       });
     }
-    return { filled, sharedBefore };
+    return { filled, sharedBefore, unreadable };
   }
 }

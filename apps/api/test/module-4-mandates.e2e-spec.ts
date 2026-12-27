@@ -355,6 +355,16 @@ describe('items 1, 6 and 8 — asked by e-mail, answered by the customer', () =>
     ]);
     expect(planted.error).not.toBeNull();
     expect((await file(id)).mandates[0].state).toBe('AWAITING_CUSTOMER');
+    // Nor after he said no, when the link is an answered one.
+    await page('answer', {
+      token: asked.token,
+      digits: '4567',
+      answer: 'DISAGREE',
+    }).expect(200);
+    const after = await asAppRole(OFFICE_A, [
+      `INSERT INTO "MandateEvent" ("id","mandateId","kind","at") VALUES (gen_random_uuid()::text,'${asked.id}','CONFIRMED_BY_CUSTOMER',now())`,
+    ]);
+    expect(after.error).toContain('already answered');
   });
 
   it('a mandate for one request names a request of this customer, and nobody else’s', async () => {
@@ -544,6 +554,31 @@ describe('item 7 — what the page gives away', () => {
     await page('view', { token: asked.token, digits: '1234' }).expect(422);
     await page('view', { token: asked.token, digits: '6549' }).expect(200);
   });
+
+  it('a fault of ours spends none of his five attempts', async () => {
+    const id = await customer(a, {
+      customerType: 'INDIVIDUAL',
+      registrationNumber: null,
+      nationalIdEnc: 'cannot be read',
+    });
+    const asked = await ask(id);
+    await page('view', { token: asked.token, digits: '6549' }).expect(500);
+    const link = await rawPrisma.mandateLink.findFirstOrThrow({
+      where: { mandateId: asked.id },
+    });
+    expect([link.wrongAttempts, link.closedAt]).toEqual([0, null]);
+  });
+
+  it('a number too short to prove anything is said before the link is sent, not after', async () => {
+    const id = await customer(a, { registrationNumber: '812' });
+    expect((await file(id)).missing).toEqual(['IDENTITY']);
+    const refused = await post('/mandates', a, {
+      customerId: id,
+      kind: 'GENERAL',
+      lineIds: [motor],
+    }).expect(422);
+    expect(codeOf(refused)).toBe('MANDATE_CUSTOMER_HAS_NO_IDENTITY');
+  });
 });
 
 describe('item 9 — the token of one office reads and writes nothing of another', () => {
@@ -651,6 +686,23 @@ describe('item 3 — withdrawal, with no condition', () => {
         { kind: 'WITHDRAWN_BY_CUSTOMER', byName: null },
       ],
     });
+  });
+
+  it('who gave two and takes back one is told what the other still covers', async () => {
+    const id = await customer(a);
+    const first = await agreed(id);
+    const second = await agreed(id, { lineIds: [motor, medical] });
+    const one = await page('withdrawal', {
+      token: second.withdrawalToken,
+      digits: '4567',
+    }).expect(200);
+    const still = (one.body as { stillInForce: string[] }).stillInForce;
+    expect(still).toHaveLength(1);
+    const two = await page('withdrawal', {
+      token: first.withdrawalToken,
+      digits: '4567',
+    }).expect(200);
+    expect(two.body).toMatchObject({ withdrawn: true, stillInForce: [] });
   });
 
   it('recorded by an employee without a note, once', async () => {
@@ -919,9 +971,21 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
         decision: 'APPROVED',
         decidedOn: new Date().toISOString().slice(0, 10),
         approvedAmount: '80.000',
+      }),
+    );
+    // No reason came with it, so the corrected decision asks again and what is written is kept.
+    expect(await standing('CLAIM_APPROVED', claim.id)).toBe('NEVER_GIVEN');
+    done(
+      await post(`/claims/${claim.id}/company-decisions`, a, {
+        decision: 'APPROVED',
+        decidedOn: new Date().toISOString().slice(0, 10),
+        approvedAmount: '90.000',
+        correctionReason: 'الشركة صحّحت مبلغ القرار',
         mandateReason: REASON,
       }),
     );
+    // And once it is written nobody is asked for it a second time on the same claim.
+    expect(await standing('CLAIM_APPROVED', claim.id)).toBeNull();
     expect(
       (await file(chain.customerId)).warnings
         .map((w) => [w.operation, w.gap, w.reason])
@@ -977,6 +1041,27 @@ describe('item 15 — telling customers of a changed privacy notice', () => {
       a,
     ).expect(200);
     expect(again.body).toMatchObject({ sent: 0, next: null });
+  });
+
+  it('⛔ no customer’s address stands in the audit trail, which nobody can correct or erase', async () => {
+    const rows = await rawPrisma.auditLogEntry.findMany({
+      where: {
+        entityType: 'OutboundEmail',
+        userId: { in: [a.userId, aOther.userId] },
+      },
+      select: { afterValue: true },
+    });
+    const kinds = new Set(
+      rows.map((r) => (r.afterValue as { template: string }).template),
+    );
+    expect([...kinds].sort()).toEqual([
+      'mandate_request',
+      'privacy_notice_change',
+    ]);
+    for (const { afterValue } of rows) {
+      expect(afterValue).toHaveProperty('toCustomerId');
+      expect(JSON.stringify(afterValue)).not.toMatch(/c\d+@example\.test/);
+    }
   });
 });
 

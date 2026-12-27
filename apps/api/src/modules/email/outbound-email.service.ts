@@ -18,6 +18,11 @@ export interface SendNotificationInput {
    * password reset this is the account the message is about — the send happens
    * on their behalf, and the audit trail should say so. */
   actorUserId: string;
+  /**
+   * The customer the message is addressed to. ⛔ His address is stored encrypted and the audit trail
+   * can never be corrected or erased, so the row then names the customer and not the address.
+   */
+  customerId?: string;
 }
 
 /**
@@ -102,7 +107,9 @@ export class OutboundEmailService {
       entityType: 'OutboundEmail',
       entityId: correlationId,
       afterValue: {
-        to: input.to,
+        ...(input.customerId === undefined
+          ? { to: input.to }
+          : { toCustomerId: input.customerId }),
         template: input.template.kind,
         language: input.language,
         outcome: result.outcome,

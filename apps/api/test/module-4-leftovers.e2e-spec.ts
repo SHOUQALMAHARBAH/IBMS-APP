@@ -213,7 +213,11 @@ describe('question 1 — one customer of the office per national number', () => 
     const done = await fill();
     expect(done.sharedBefore).toBe(1);
     expect(done.filled).toBeGreaterThanOrEqual(2);
-    expect(await fill()).toEqual({ filled: 0, sharedBefore: 0 });
+    expect(await fill()).toEqual({
+      filled: 0,
+      sharedBefore: 0,
+      unreadable: 0,
+    });
     const rows = await prisma.customer.findMany({
       where: { id: { in: [a.id, b.id] } },
     });
@@ -228,6 +232,21 @@ describe('question 1 — one customer of the office per national number', () => 
     });
     expect(JSON.stringify(entry)).toContain('sharedBefore');
     expect(JSON.stringify(entry)).not.toContain(number);
+    // One row that cannot be read is counted, and the office's others are still filled.
+    const [first, last] = [a.id, b.id].sort();
+    await prisma.customer.update({
+      where: { id: first },
+      data: { nationalIdEnc: 'cannot be read', nationalIdKey: null },
+    });
+    await prisma.customer.update({
+      where: { id: last },
+      data: { nationalIdKey: null, nationalNumberSharedBefore: false },
+    });
+    expect(await fill()).toEqual({
+      filled: 1,
+      sharedBefore: 0,
+      unreadable: 1,
+    });
     // A third one is still refused.
     await call(
       'post',
