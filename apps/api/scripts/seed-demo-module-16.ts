@@ -402,24 +402,26 @@ export async function seedDemoModule16(
     if (!role) throw new Error('no role to give the sample employee');
     const name = personName();
     // An office's account belongs to a department and a branch; his are the first of each, and an
-    // office that has no branch yet is given its main one.
-    if (
-      (await rawPrisma.branch.count({
-        where: { organizationId: orgId, deactivatedAt: null },
-      })) === 0
-    ) {
+    // office that has none yet is given one.
+    const where = { organizationId: orgId, deactivatedAt: null };
+    if ((await rawPrisma.branch.count({ where })) === 0) {
       await postAs(app, admin.token, '/admin/branches', {
         nameAr: 'الفرع الرئيسي',
       });
     }
+    if ((await rawPrisma.department.count({ where })) === 0) {
+      await postAs(app, admin.token, '/admin/departments', {
+        nameAr: 'خدمة العملاء',
+      });
+    }
     const [department, branch] = await Promise.all([
       rawPrisma.department.findFirstOrThrow({
-        where: { organizationId: orgId, deactivatedAt: null },
+        where,
         select: { id: true },
         orderBy: { id: 'asc' },
       }),
       rawPrisma.branch.findFirstOrThrow({
-        where: { organizationId: orgId, deactivatedAt: null },
+        where,
         select: { id: true },
         orderBy: { id: 'asc' },
       }),
@@ -428,8 +430,9 @@ export async function seedDemoModule16(
       departmentId: department.id,
       branchId: branch.id,
       email: demoLeaverEmail(orgSlug),
-      // Nobody signs in as this person, so the value is random and is kept nowhere.
-      password: randomBytes(24).toString('base64url'),
+      // Nobody signs in as this person, so the value is random and is kept nowhere. The ending is
+      // there because a random value has no symbol in it now and then, and the policy asks for one.
+      password: `${randomBytes(24).toString('base64url')}aA1!`,
       roleIds: [role.id],
       languagePreference: 'AR',
       employee: {

@@ -109,7 +109,7 @@ are named by their first words; the file is in the column. `E` is
 | 12 | inside or outside; contacts, contract, the notice to the Unit; what is missing | `GET` · `POST /data-protection-officers` · `PATCH /data-protection-officers/:id` · `POST /data-protection-officers/:id/ending` · `POST /data-protection-officers/papers` · `GET /data-protection-officers/:id/papers/:documentId` | `/office-staff` › «مسؤول حماية البيانات»; `/regulatory-compliance` | 3 | `dpo-officer.read` · `.manage` | «items 12 and 13 —» in `O` | `ready for the walk` |
 | 13 | the five conditions, each with its evidence | `POST /data-protection-officers/:id/conditions` | the same tab | 3 | `dpo-officer.manage` | the same act | `ready for the walk` |
 | 14 | the officer who is also the manager keeps the yellow warning and its written reason | `PATCH /duty-segregation/dpo-designation`, unchanged; it now writes a register row too | `/settings/duty-segregation` · `/declared-acts` | 3 | `duty-segregation.mode.declare` | «item 14 —» in `O`; the row in the register: `conflict-of-interest.e2e-spec.ts` | `ready for the walk` |
-| 15 | a leaver's open work, one act, one record; an administrator always remains | `GET /employees/:id/leaving` · `POST /employees/:id/leaving/hand-over` | `/employees/:id` › «ترك العمل» | 4 | `employee.hand-over` | «item 15 —» in `E`; the last administrator: `module-16.e2e-spec.ts` | `open` |
+| 15 | a leaver's open work, one act, one record; an administrator always remains | `GET /employees/:id/leaving` · `POST /employees/:id/leaving/hand-over` | `/employees/:id` › «ترك العمل» | 4 | `employee.hand-over` | «item 15 —» in `E`; the last administrator: `module-16.e2e-spec.ts` | `ready for the walk` |
 
 ### Left from module 12 (decision 236)
 
@@ -121,7 +121,7 @@ are named by their first words; the file is in the column. `E` is
 | L4 | `training.record` renamed | the role screen, `/training` | «left 4 and 5 —» in `O` | `ready for the walk` |
 | L5 | `kyc.review.schedule` removed with its grants | migration `20270130100000_module_16_left_review_schedule_code_removed` | the same act | `ready for the walk` |
 | L6 | the main act is the main button | `/complaints`, `/service-requests` | «left 6 —» in `O` | `ready for the walk` |
-| L7 | the full walk | below | — | `open` |
+| L7 | the full walk | below | — | `ready for the walk` |
 
 ### The four checks asked of every module from 28 December 2026
 
@@ -147,7 +147,8 @@ are named by their first words; the file is in the column. `E` is
 | reading that tab | customers' names were read with no line in the audit trail | written each time, with counts and no name |
 | a vacancy saved by two presses at once | both were stored | one lock; the second is refused by name |
 | one person in both insurance types | the declared route also took a line that needed no declaration, and two lines added at once were both silent | refused by name; one lock |
-| the demo data | the leaver had an account and no work in his name, and offices A and B had received no training course since module 12: three seeding steps failed and only `seed-demo-report.json` said so | the right route, the right token, and a main branch for an office without one |
+| the demo data | the leaver had an account and no work in his name, and offices A and B had received no training course since module 12: three seeding steps failed and only `seed-demo-report.json` said so | the right route, the right token, and a branch and a department for an office without them |
+| the demo leaver's account | his random password had no symbol in it now and then, and the office's policy asks for one: the account was sometimes not made | a fixed ending; the seed's report names no failed step but the KYC approvals, which wait for the lists |
 | `/regulatory-compliance`, seen on its picture | eight boxes were drawn as the browser draws them, thin and square beside the product's own | the shared `TextInput`; the whole of the screen's fixture files pass |
 | the hand-over form, sent empty | it named the missing reason and said nothing of the missing colleague until the next press | both are said on one press; `module-16-employee.spec.ts` |
 | every form with a required date | the date was the one box whose star was missing | `DateField` draws it |
@@ -155,16 +156,33 @@ are named by their first words; the file is in the column. `E` is
 
 ## The full live walk — 2026-12-28
 
-Four parts, one worker, on two databases built from nothing. The second was built because the first
-seed had left out demo data (see above) and because the engineer stopped part 3 by mistake at its
-twentieth act; part 3 was started again from its first act.
+One worker, four parts, 337 acts. `main` did not move while it ran, so nothing was rebased after it.
 
 | Part | Acts | Passed | Failed | Skipped | Not run |
 |---|---|---|---|---|---|
 | 1 | 69 | 69 | 0 | 0 | 0 |
 | 2 | 138 | 133 | 2 | 1 | 2 |
-| 3 | 79 | — | — | — | not finished yet |
-| 4 | — | — | — | — | not started yet |
+| 3 | 79 | 78 | 1 | 0 | 0 |
+| 4 | 51 | 51 | 0 | 0 | 0 |
+| **all** | **337** | **331** | **3** | **1** | **2** |
+
+The six that did not pass, and each one run again after its repair. All six pass.
+
+| Act | Why it did not pass | Run again |
+|---|---|---|
+| `module-10-claims-items` › «item 4 — the three retired codes …» | failed: it asserted that the codes are shown; since decision 236 no office is shown a permission that does nothing | passed, second database |
+| `module-16-employee` › «item 15 — what is open in a leaver's name …» | failed twice: first the seed had given the leaver no work; then the form, sent empty, named one of its two empty boxes | passed, third database |
+| `module-4-mandates` › «a claims employee may not open the customer's file …» | failed: the act took the first of two customers of one name, both made by the same file | passed, third database |
+| `module-10-claims-items` › «items 9 and 10 — a motor claim …» | skipped: «the demo holds no claim on another line» | passed, second database |
+| `module-10-claims-items` › «an employee with no claim code …» | not run: it follows item 4 in its file | passed, second database |
+| `module-16-employee` › «without the codes …» | not run: it follows item 15 in its file | passed, third database |
+
+⚠️ The walk did not stand on one database. Parts 1 and 2 ran on the first; the seed then left out
+demo data that two acts needed, so a second was built for parts 3 and 4 and for the acts of modules
+10, 12 and 16 again; a third was built for the last three acts. Part 3 was begun twice: the engineer
+stopped it by mistake at its twentieth act, and it was started again from its first. Between the
+parts these changed: the hand-over form, the boxes of `/regulatory-compliance`, the demo seed and
+two live acts.
 
 ## Routes and buttons (decision 226 item 2) — 2026-12-28
 
