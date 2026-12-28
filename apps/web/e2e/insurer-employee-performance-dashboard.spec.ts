@@ -157,7 +157,8 @@ test("applying the Insurer ID filter sends it only to the insurer-performance re
   );
   const insurer = page.locator('[data-entity-search-term="insurer"]');
   await insurer.fill("Jor");
-  await expect(page.locator('[data-entity-search-list="insurer"]')).toBeVisible();
+  // The list opens before its answer arrives, and Enter picks nothing until it has.
+  await expect(page.locator('[data-entity-search-option="ins-1"]')).toBeVisible();
   await insurer.press("Enter");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByText("شركة الأردن للتأمين").filter({ visible: true }).first()).toBeVisible();
