@@ -10,7 +10,7 @@ import {
   updateRopaEntry,
   type RopaEntry,
 } from '../../../lib/pdpl/ropa-entry-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -84,7 +84,7 @@ export default function RopaEntriesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'ropaRefusalAct', 'ropa.manage')
           : actionErrorText(err, t, 'ropaLoadError'),
       );

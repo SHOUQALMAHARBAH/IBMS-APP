@@ -356,7 +356,8 @@ def self_test():
 # The box the owner's walk names («ولسا بده معرفات») is gone, and an id arriving from a link is
 # ANNOUNCED rather than printed. The DOWN direction demanded this figure by name, which is the
 # half that stops the ratchet becoming a ceiling.
-RENDERED_IDENTIFIER_BUDGET = 3
+# 3 -> 0, module 7 item 17: records with a number are shown by it and the rest by their day.
+RENDERED_IDENTIFIER_BUDGET = 0
 
 # The floor is the smaller of the two guards and the one that has fired for real. Four separate
 # measurements in this repository have reported a clean nothing because their matcher stopped

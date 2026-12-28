@@ -93,7 +93,7 @@ DECLARED = {
     "apps/web/components/app/NotificationBell.tsx|#fff": 1,
     # A modal scrim. It darkens whatever is behind it and must NOT follow the theme: a scrim that
     # lightens in dark mode stops being a scrim.
-    "apps/web/components/auth/IdleLockOverlay.tsx|rgba(": 1,
+    "apps/web/components/auth/identity-form.styles.ts|rgba(": 1,
     # The sign-in panel's two decorative glows: `--brand-600` and the amber at ALPHA inside a
     # radial gradient. A plain `var()` cannot express a token at an alpha, and the amber's own rule
     # (1.99:1 on white — never text, never a ground) is what makes it safe as a glow and unsafe as
@@ -109,7 +109,7 @@ DECLARED = {
     # already records the reason: there is no token for "a sixth of the surface above me".
     "apps/web/components/ui/BrandPitch.tsx|rgba(": 2,
     # THE TWO SCRIMS — `ConfirmDialog`'s backdrop and `SidePanel`'s (message 65 §2). The same
-    # reason `IdleLockOverlay`'s is declared three entries up: a scrim darkens whatever is behind
+    # reason `identity-form.styles.ts`'s is declared three entries up: a scrim darkens whatever is behind
     # it, so it must NOT follow the theme — one that lightens in dark mode stops being a scrim.
     #
     # ⚠️ AND IT IS NOT THE `opacity`-AS-MUTING DEFECT EITHER, which `check:opacity-muting`

@@ -60,8 +60,7 @@ function makeDeps(initial: BrokerLicense[] = []) {
       issuedAt: Date | null;
       expiresAt: Date;
       certificate: {
-        fileName: string;
-        storageRef: string;
+        paperId: string;
         uploadedByUserId: string;
       };
     }) => {
@@ -177,8 +176,7 @@ const CREATE_DTO: CreateBrokerLicenseDto = {
   scopeOfAuthorization: 'General insurance brokerage',
   issuedAt: '2026-01-01',
   expiresAt: '2028-12-31',
-  certificateFileName: 'cbj-licence-2026.pdf',
-  certificateStorageRef: 'licences/cbj-licence-2026.pdf',
+  certificatePaperId: 'paper-1',
 };
 
 describe('BrokerLicenseService — a series of terms (Module 0 item c)', () => {
@@ -192,7 +190,7 @@ describe('BrokerLicenseService — a series of terms (Module 0 item c)', () => {
       expect(view.certificateDocumentId).toBeTruthy();
       // The certificate is attributed to the actor, not to nobody.
       expect(mocks.createTerm.mock.calls[0]?.[0].certificate).toMatchObject({
-        fileName: 'cbj-licence-2026.pdf',
+        paperId: 'paper-1',
         uploadedByUserId: 'compliance-1',
       });
       expect(mocks.record).toHaveBeenCalledWith(

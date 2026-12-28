@@ -79,8 +79,9 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 221 -> 232 on 2026-12-29 (module 12): its eleven new codes carry the catalogue's own English.
 // 232 -> 231 on 2026-12-28: `training.record` has its own words in both languages (decision 236).
 // 231 -> 241 the same day (module 16): its ten new codes carry the catalogue's own English.
-// 241 -> 247 the same day (module 11): its six new codes carry the catalogue's own English.
-const CARRIED_ENGLISH_BUDGET = 247;
+// 241 -> 243 (module 7): `invoice.cancel` and `opening-balance.record`, the same way.
+// 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
+const CARRIED_ENGLISH_BUDGET = 249;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -389,7 +390,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'mandate.request',
   'mandate.withdraw',
   'privacy-notice.notify',
-  // MODULE 11 (2026-12-31) — six codes for records and data protection. Register §٦٩.
+  // MODULE 11 (2026-12-31) — six codes for records and data protection. Register §٧٠.
   'backup-deletion.request',
   'backup-deletion.approve',
   'dpia-assessment.read',
@@ -417,6 +418,8 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'complaint.mechanism.manage',
   'insurer-violation.manage',
   'insurer-violation.read',
+  'invoice.cancel', // MODULE 7, register §٦٩
+  'opening-balance.record', // MODULE 7, register §٦٩
   'regulator-correspondence.read',
   'regulator-correspondence.record',
   'regulator-submission.manage',

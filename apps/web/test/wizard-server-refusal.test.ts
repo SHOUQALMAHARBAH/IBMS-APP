@@ -83,7 +83,11 @@ describe('a wizard that is refused by the server', () => {
      */
     expect(source).toContain('new MutationObserver(sweep)');
     expect(source).toContain("attributeFilter: ['aria-invalid']");
-    expect(source).toMatch(/marked\.length > 0 && !marked\.includes\(current\) \? marked\[0\]/);
+    expect(source).toMatch(
+      /marked\.length > 0 &&\s*!marked\.includes\(current\) &&[^;]*\? marked\[0\]/,
+    );
+    // And not away from the step the browser's own refusal has just opened.
+    expect(source).toContain("querySelector(':invalid')");
   });
 
   it('⛔ does not drag a reader off a step they are already correcting', () => {

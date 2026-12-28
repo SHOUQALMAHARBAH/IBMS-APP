@@ -493,8 +493,9 @@ const DECIDED: {
       'since 2026-11-06 that `quotation.capture` and `quotation.negotiate` are granted to ' +
       '[PLACEMENT] alone, so no seeded role can tell the two codes apart and the any-of neither ' +
       'adds nor removes anybody TODAY. An office that defines a role holding one and not the ' +
-      'other is what the any-of is for, and this set is what will move when it does.',
-    roles: ['PLACEMENT_TECHNICAL_OFFICER'],
+      'other is what the any-of is for, and this set is what will move when it does. ' +
+      'Module 7 item 8 (2026-12-28) adds `receipt.record`: a customer may pay in another currency.',
+    roles: ['FINANCE_COLLECTIONS_OFFICER', 'PLACEMENT_TECHNICAL_OFFICER'],
   },
   {
     route: 'GET /policies/search',

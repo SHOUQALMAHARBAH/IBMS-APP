@@ -11,7 +11,7 @@ import {
   listFeedback,
   type Feedback,
 } from '../../../lib/customer-service/feedback-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -78,7 +78,7 @@ export default function FeedbackPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'fbRefusalAct', 'feedback.log')
           : actionErrorText(err, t, 'fbLoadError'),
       );

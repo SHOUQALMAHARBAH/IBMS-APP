@@ -571,7 +571,7 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await expect(list.locator('tbody tr').first()).toBeVisible({
       timeout: 20_000,
     });
-    await page.getByRole('button', { name: 'تنتهي خلال 30 يوماً' }).click();
+    await page.getByRole('button', { name: 'تقترب من الانتهاء' }).click();
     await expect(list.locator('tbody tr').first()).toContainText('سارٍ');
     await shoot(page, '17-mandates-ending');
     await page.getByRole('button', { name: 'كل التفويضات' }).click();

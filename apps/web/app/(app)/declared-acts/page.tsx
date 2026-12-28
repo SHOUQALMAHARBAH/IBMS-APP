@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
   DECLARED_ACT_SITE_KEY,
@@ -100,7 +100,7 @@ export default function DeclaredActsPage() {
       } catch (err) {
         setView(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(
                 t,
                 'declaredActsRefusalAct',

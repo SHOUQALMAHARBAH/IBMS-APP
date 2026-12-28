@@ -1,3 +1,4 @@
+import { PEOPLE_ONLY } from '../common/org-context/system-account';
 import { Injectable } from '@nestjs/common';
 import type {
   ClaimCompanyDecisionKind,
@@ -142,6 +143,7 @@ export class ClaimFollowRepository {
       decision: ClaimCompanyDecisionKind;
       decidedOn: Date;
       approvedAmount: Prisma.Decimal | null;
+      moneyThroughOffice: boolean | null;
       companyReason: string | null;
       correctsDecisionId: string | null;
       correctionReason: string | null;
@@ -170,6 +172,7 @@ export class ClaimFollowRepository {
         decision: input.decision,
         decidedOn: input.decidedOn,
         approvedAmount: input.approvedAmount,
+        moneyThroughOffice: input.moneyThroughOffice,
         companyReason: input.companyReason,
         correctsDecisionId: input.correctsDecisionId,
         correctionReason: input.correctionReason,
@@ -299,7 +302,7 @@ export class ClaimFollowRepository {
   /** Who a claim may be passed to: the office's active users, by name. */
   activeUsers(): Promise<{ id: string; fullName: string }[]> {
     return this.prisma.client.user.findMany({
-      where: { isActive: true },
+      where: { ...PEOPLE_ONLY, isActive: true },
       select: { id: true, fullName: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
       take: 500,

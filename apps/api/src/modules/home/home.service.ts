@@ -331,7 +331,7 @@ export class HomeService {
       case 'reconciliation_exception_open':
         return this.repo.countOpenReconciliationExceptions();
       case 'premium_collected_not_remitted':
-        return this.repo.countReceiptsNotRemitted();
+        return this.repo.countInstalmentsNotRemitted();
       case 'rfq_awaiting_insurer':
         return this.repo.countMyUnansweredInsurers(owner);
       case 'quotation_awaiting_comparison':

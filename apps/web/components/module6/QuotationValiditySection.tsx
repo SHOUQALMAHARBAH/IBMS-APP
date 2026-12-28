@@ -2,7 +2,7 @@
 
 import { nullableLegalDisplayName } from '../../lib/i18n/names';
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -68,7 +68,7 @@ export function QuotationValiditySection({
       setRows(await listQuotationValidity(opportunityId));
       setLoadError(null);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
+      if (isPermissionRefused(err)) {
         setRows([]);
         return;
       }

@@ -16,7 +16,7 @@ import {
   type DocumentRecord,
   type PolicyFileClassificationSummary,
 } from '../../../lib/supporting-operations/document-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
   Button,
@@ -37,6 +37,8 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionMayBeMissing, permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { PaperUpload } from '../../../components/paper/PaperUpload';
+import type { UploadedPaper } from '../../../lib/paper/paper-api';
 import { NotifyClaimPanel } from '../../../components/claim/NotifyClaimPanel';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 
@@ -52,8 +54,7 @@ export default function DocumentsPage() {
 
   const [versioningId, setVersioningId] = useState<string | null>(null);
   const [versionClassification, setVersionClassification] = useState<DataClassification>('CONFIDENTIAL');
-  const [versionFileName, setVersionFileName] = useState('');
-  const [versionStorageRef, setVersionStorageRef] = useState('');
+  const [versionPaper, setVersionPaper] = useState<UploadedPaper | null>(null);
 
   const [summaryPolicyId, setSummaryPolicyId] = useState('');
   const [summary, setSummary] = useState<PolicyFileClassificationSummary | null>(null);
@@ -99,7 +100,7 @@ export default function DocumentsPage() {
     } catch (err) {
       setDocuments(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'docRefusalAct', 'document.read')
           : actionErrorText(err, t, 'docLoadError'),
       );
@@ -135,17 +136,16 @@ export default function DocumentsPage() {
   function startVersion(doc: DocumentRecord) {
     setVersioningId(doc.id);
     setVersionClassification(doc.classification);
-    setVersionFileName('');
-    setVersionStorageRef('');
+    setVersionPaper(null);
   }
 
   async function submitVersion(id: string) {
+    if (versionPaper === null) return;
     setActionError(null);
     try {
       await createDocumentVersion(id, {
         classification: versionClassification,
-        fileName: versionFileName,
-        storageRef: versionStorageRef,
+        paperId: versionPaper.id,
       });
       setVersioningId(null);
       await load(policyId);
@@ -385,35 +385,20 @@ export default function DocumentsPage() {
             ) : versioningId === null ? null : (
                 <Form
                   labels={{
-                    fileName: t('docFileName'),
-                    storageRef: t('docStorageReference'),
+                    paperId: t('m7PaperFile'),
                     classification: t('docColClassification'),
                   }}
                   onValidSubmit={() => void submitVersion(versioningId)}
                   data-testid="document-version-form"
                 >
-                  <Field label={t('docFileName')} name="fileName">
-                    {(fp) => (
-                      <TextInput
-                        {...fp}
-                        name="fileName"
-                        value={versionFileName}
-                        onChange={(e) => setVersionFileName(e.target.value)}
-                        required
-                      />
-                    )}
-                  </Field>
-                  <Field label={t('docStorageReference')} name="storageRef">
-                    {(fp) => (
-                      <TextInput
-                        {...fp}
-                        name="storageRef"
-                        value={versionStorageRef}
-                        onChange={(e) => setVersionStorageRef(e.target.value)}
-                        required
-                      />
-                    )}
-                  </Field>
+                  <PaperUpload
+                    label={t('m7PaperFile')}
+                    name="paperId"
+                    required
+                    value={versionPaper}
+                    onChange={setVersionPaper}
+                    testId="document-version-paper"
+                  />
                   <Field label={t('docColClassification')} name="classification">
                     {(fp) => (
                       <Select

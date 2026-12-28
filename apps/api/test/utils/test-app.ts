@@ -197,6 +197,9 @@ export async function createTestApp(
       exceptionFactory: validationExceptionFactory,
     }),
   );
-  await app.init();
+  // ⚠️ ONE SERVER, OPEN UNTIL THE SPEC CLOSES IT. Given a server that is not listening, supertest opens
+  // it for one request and closes it after: with several requests in flight, the first to end resets
+  // the others (measured: 174 of 3,600). «Two employees at once» then failed by the clock.
+  await app.listen(0, '127.0.0.1');
   return app;
 }

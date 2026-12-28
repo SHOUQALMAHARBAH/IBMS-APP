@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import { RecordNamesRepository } from '../../repositories/record-names.repository';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -71,6 +72,7 @@ export class InternalControlsService {
     /** Item 1 — decision 48's resolver, the one place that answers "who did this". */
     private readonly users: UserRepository,
     private readonly audit: AuditService,
+    private readonly names: RecordNamesRepository,
   ) {}
 
   async runSelfApprovalAudit(
@@ -97,6 +99,7 @@ export class InternalControlsService {
       pairResults,
       new Date(),
       userNames,
+      await this.names.namesFor(pairResults.flatMap((r) => r.violations)),
     );
     await this.recordOutcome(actorUserId, report);
     return report;

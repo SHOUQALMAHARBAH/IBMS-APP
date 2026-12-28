@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **293 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **305 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -108,7 +108,7 @@
 | `up-sell.detect` | Run an on-demand under-insurance scan for a customer | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `up-sell.read` | List/read up-sell recommendations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
 
-## compliance-risk — الالتزام والمخاطر  (43)
+## compliance-risk — الالتزام والمخاطر  (48)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -124,7 +124,10 @@
 | `compliance-calendar.manage` | Manage the regulatory compliance calendar | COMPLIANCE_OFFICER |
 | `conflict-of-interest.register.read` | Read the conflict-of-interest disclosure register — the conflicts this office's people have declared about themselves | BRANCH_DEPARTMENT_MANAGER |
 | `declared-act.article-15-d.declare` | Declare that a quote request is going to fewer than three insurance companies with none of art. 15/d's five exemptions applying — writing the reason, ticking the acknowledgement, and recording the act against the request. SEPARATE from the permission to send a quote request, deliberately: whoever may act is not thereby able to admit a breach on the office's behalf. It does not permit editing or deleting a declaration once made, which no permission does | _(no seeded role)_ |
+| `declared-act.staff-vacancy.declare` | Go on with an act of the office while the manager's or a practitioner's post is vacant with no matching substitute, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register. | BRANCH_DEPARTMENT_MANAGER, PLACEMENT_TECHNICAL_OFFICER, POLICY_CHECKING_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `document-history.read` | Read document version/workflow history | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
+| `dpo-officer.manage` | Record the data-protection officer, inside or outside, with the contract, the notice to the Unit and the conditions, and end the record. An outside officer is a name and papers, not an account. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `dpo-officer.read` | See the office's data-protection officer, inside or outside: contacts, contract, the notice to the Unit, the conditions with the evidence for each, and which papers are missing. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `duty-segregation.mode.declare` | Declare whether this office separates the two halves of a maker/checker pair, with a recorded reason | OFFICE_ADMINISTRATOR |
 | `incident.classification.co-sign` | Co-sign a Material incident classification as Senior Management — the independent second actor, never the one who classified it | EXECUTIVE_MANAGEMENT |
 | `incident.classify` | Classify an incident as Material or Non-Material (the DPO half of the pair; the co-sign is a separate permission) | DATA_PROTECTION_OFFICER |
@@ -143,6 +146,8 @@
 | `license.manage` | Manage the broker's regulatory license record | COMPLIANCE_OFFICER |
 | `license.wind-down.manage` | Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing | COMPLIANCE_OFFICER |
 | `license.wind-down.read` | See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `office-vacancy.manage` | Record a vacant post: which, since when, why and who covers it, and then the notice to the Central Bank, the extension and the filling, each with its paper. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `office-vacancy.read` | See the office's vacant posts with their time limits and who covers each, and how many approved employees the office has against what is asked. It does not permit recording a vacancy. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `pi-policy.manage` | Manage the broker's own Professional Indemnity policy record | COMPLIANCE_OFFICER |
 | `regulator-correspondence.read` | Read the register of correspondence with the Central Bank and open each letter. Every reading is recorded in the audit trail. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `regulator-correspondence.record` | File a letter received from or sent to the Central Bank: its date, reference, subject and paper. The holder is told only that it was filed; reading the register is a separate code. | COMPLIANCE_OFFICER |
@@ -184,7 +189,7 @@
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `sla-dashboard.view` | Monitor the SLA dashboard across modules | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## finance — المالية  (17)
+## finance — المالية  (19)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -197,7 +202,9 @@
 | `commission.reconcile` | Reconcile a commission ledger entry against the insurer statement and mark it paid | FINANCE_COLLECTIONS_OFFICER |
 | `financial-report.view` | View financial reporting/dashboards | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `insurer-accounting.read` | View insurer accounts-payable/remittance obligations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
+| `invoice.cancel` | Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `invoice.create` | Raise a premium invoice | FINANCE_COLLECTIONS_OFFICER |
+| `opening-balance.record` | Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report. | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.create` | Add a payment channel to the approved list for a customer or insurer | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.deactivate` | Disable an approved payment channel so no further money is sent to it | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.read` | List the approved payment channels for a customer or insurer, as needed when recording a receipt or a remittance | FINANCE_COLLECTIONS_OFFICER |
@@ -348,21 +355,26 @@
 | `sla.policy.update` | Correct an SLA policy's duration, calendar or escalation stages | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `sla.timer.pause` | Pause and resume a running SLA clock, with a recorded reason | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 
-## supporting-operations — العمليات المساندة  (18)
+## supporting-operations — العمليات المساندة  (23)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `bcp-dr.manage` | Manage Business Continuity / Disaster Recovery plans | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `declared-act.two-types.declare` | Add to an employee's approval a line of the other insurance type, so that one person works in both life and general insurance, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `deprovisioning.execute` | Execute the access de-provisioning checklist on an employment-status change | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `document.create` | Upload a document and add a new version of one | CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `document.delete-override` | Logged privileged override to delete a document (deletion is disabled by default) | DATA_PROTECTION_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `document.read` | View the document register, a document, and the classification summary | CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `dpa.approve` | Give High-tier DPO approval on a Data Processing Agreement | DATA_PROTECTION_OFFICER |
 | `employee.create` | Create an employee (HR) record | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `employee.fitness.manage` | Record an employee's regulated capacity, residence and full-time work, qualifications, experience, exam and yearly declaration with their papers, and withdraw a mistaken entry with a written reason. The system gives no verdict of fitness; the Central Bank approves. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
+| `employee.fitness.read` | See, on an employee's file, the qualifications, experience, exam and yearly declaration recorded, the steps of the article that apply and what the file still lacks, and open the papers. It does not permit recording anything. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
+| `employee.hand-over` | See everything open in an employee's name — customers, requests, claims and complaints — and hand all of it to a colleague with a written reason, closing the account in the same step if wanted. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `employee.national-id.reveal` | Reveal an employee's unmasked national ID with a written justification (Part 10.2 Highly Confidential; every reveal is an audited sensitive read) | COMPLIANCE_OFFICER |
 | `employee.read` | View employee records and their licensing/training history | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `employee.update` | Correct an existing employee record | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `information-asset.manage` | Manage the ISO 27001 information asset inventory | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `job-title.manage` | Write the office's own list of job titles: add one, reword it, stop using it and bring it back. It does not change anyone's regulated capacity. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `kb.publish` | Publish a knowledge-base article | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `training.read` | See the training register: every employee's courses with their hours, and how many hours each still owes for the calendar year. It does not permit recording a course. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `training.record` | Record a training course for an employee — professional (the fifteen hours a year), anti-money-laundering or security awareness — with its dates, hours, provider and certificate | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
@@ -375,8 +387,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **293** codes, **14** modules.
-- **13** held by no seeded role; **122** held by exactly one.
+- **305** codes, **14** modules.
+- **13** held by no seeded role; **123** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

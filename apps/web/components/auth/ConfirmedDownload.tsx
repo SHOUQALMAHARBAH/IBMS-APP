@@ -8,7 +8,7 @@ import { Button } from '../ui';
 
 /**
  * A file that is handed over only to somebody who proved who he is a short while ago. The question
- * itself belongs to the app shell (`IdentityWindow`); here is only the button and what went wrong.
+ * itself belongs to the app shell (`StepUpHost`); here is only the button and what went wrong.
  */
 interface Wanted {
   fetchFile: () => Promise<Blob>;

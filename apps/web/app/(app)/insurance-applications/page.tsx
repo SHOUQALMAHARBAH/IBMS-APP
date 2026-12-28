@@ -4,7 +4,7 @@ import { LtrOr } from '../../../components/ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -58,7 +58,7 @@ export default function InsuranceApplicationsPage() {
     } catch (err) {
       setApplications([]);
       setAppError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm6AppRefusalAct', 'insurance-application.read')
           : actionErrorText(err, t, 'm6AppLoadError'),
       );
@@ -69,7 +69,7 @@ export default function InsuranceApplicationsPage() {
     } catch (err) {
       setNotes([]);
       setNoteError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm6AppRefusalAct', 'cover-note.read')
           : actionErrorText(err, t, 'm6CnLoadError'),
       );

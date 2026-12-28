@@ -415,8 +415,17 @@ async function sentClaim(
   return claim.id;
 }
 
+/** An approval says how the money reaches the customer; the body may say otherwise, or say nothing. */
 function decide(claimId: string, body: object, as: Actor = clm) {
-  return post(`/claims/${claimId}/company-decisions`, as, body);
+  const { decision } = body as { decision?: string };
+  const route =
+    decision === undefined || decision === 'REFUSED'
+      ? {}
+      : { moneyThroughOffice: 'false' };
+  return post(`/claims/${claimId}/company-decisions`, as, {
+    ...route,
+    ...body,
+  });
 }
 
 function tell(claimId: string, toldAt: string) {
@@ -1242,6 +1251,16 @@ describe('item 5 — the company’s decision, as it arrived', () => {
         'CLAIM_DECISION_NEEDS_AMOUNT',
         { decision: 'APPROVED', decidedOn: iso(5), approvedAmount: '0.000' },
       ],
+      // and says how the money reaches the customer (decision 225/3)
+      [
+        'CLAIM_DECISION_NEEDS_MONEY_ROUTE',
+        {
+          decision: 'APPROVED',
+          decidedOn: iso(5),
+          approvedAmount: '100.000',
+          moneyThroughOffice: undefined,
+        },
+      ],
       [
         'CLAIM_DECISION_NEEDS_AMOUNT',
         {
@@ -1326,6 +1345,7 @@ describe('item 5 — the company’s decision, as it arrived', () => {
       .post(`/claims/${id}/company-decisions`)
       .set(bearer(clm))
       .field('decision', 'APPROVED')
+      .field('moneyThroughOffice', 'false')
       .field('decidedOn', iso(10))
       .field('approvedAmount', '5000.000')
       .attach('file', paper, 'company-decision.pdf')
@@ -1379,6 +1399,7 @@ describe('item 5 — the company’s decision, as it arrived', () => {
       .post(`/claims/${id}/company-decisions`)
       .set(bearer(clm))
       .field('decision', 'APPROVED')
+      .field('moneyThroughOffice', 'false')
       .field('decidedOn', iso(10))
       .field('approvedAmount', '5000.000')
       .attach('file', Buffer.from('PK\u0003\u0004 not a pdf'), 'paper.pdf');
@@ -3400,6 +3421,7 @@ describe('module 13 part 0 — what was left in module 10', () => {
         .post(`/claims/${id}/company-decisions`)
         .set(bearer(clm))
         .field('decision', 'APPROVED')
+        .field('moneyThroughOffice', 'false')
         .field('decidedOn', iso(1))
         .field('approvedAmount', '450.000');
       if (medical) req.field('paperIsMedical', 'true');

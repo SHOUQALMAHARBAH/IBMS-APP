@@ -104,17 +104,23 @@ test.describe('live — module 3, disability', () => {
       .getByTestId('disability-answer')
       .selectOption({ label: 'لديه إعاقة' });
     await record.getByTestId('disability-save').click();
-    await expect(record).toContainText('أدخل نوع الإعاقة، واحد أو أكثر.');
+    await expect(record).toContainText(
+      'اختر نوع الإعاقة، واحد أو أكثر من القائمة.',
+    );
     // Two kinds for one person (decision 234, question 7).
     const kinds = await openDropdown(record.getByTestId('disability-kinds'));
     await kinds.getByRole('option', { name: 'حركية' }).click();
     await kinds.getByRole('option', { name: 'بصرية' }).click();
     await page.keyboard.press('Escape');
     await record.getByTestId('disability-save').click();
-    await expect(record).toContainText('أدخل دائمة أو مؤقتة.');
-    await record
-      .getByTestId('disability-duration')
-      .selectOption({ label: 'دائمة' });
+    await expect(record).toContainText(
+      'اختر حركية: دائمة أو مؤقتة من القائمة.',
+    );
+    // A duration for each kind (decision 236, م٤ / ١٧).
+    for (const box of await record
+      .locator('[data-testid^="disability-duration-"]')
+      .all())
+      await box.selectOption({ label: 'دائمة' });
     await record.getByTestId('disability-save').click();
     await expect(record).toBeHidden({ timeout: 20_000 });
     await expect(facts).toContainText('حركية');

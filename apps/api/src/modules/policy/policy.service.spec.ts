@@ -25,6 +25,7 @@ import { withDerivedPermissions } from '../../../test/fixtures/authenticated-use
 import type { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import type { UserRepository } from '../../repositories/user.repository';
 import { instrumentLegalValues } from '../compliance-risk/legal-figures.double';
+import type { PolicyContractService } from './policy-contract.service';
 import { BranchStampService } from '../../common/branch-stamp.service';
 
 function placement(overrides?: Partial<AuthenticatedUser>): AuthenticatedUser {
@@ -66,8 +67,11 @@ const PLACE_DTO: PlacePolicyDto = {
   inceptionDate: '2026-10-01',
 };
 
+const SINCE = new Date('2026-10-01T00:00:00Z');
+
 const ISSUANCE_DTO = {
   policyNumber: 'POL-2026-001',
+  expiryDate: '2027-10-01',
   issuedPremium: '119000.000',
   schedule: {
     limits: { buildings: '5000000' },
@@ -77,8 +81,7 @@ const ISSUANCE_DTO = {
     {
       category: 'POLICY',
       classification: 'CONFIDENTIAL',
-      fileName: 'wording.pdf',
-      storageRef: 's3://bucket/wording.pdf',
+      paperId: 'paper-1',
     },
   ],
 } as unknown as RecordPolicyIssuanceDto;
@@ -147,8 +150,8 @@ function makeDeps(opts: Opts = {}) {
     policyNumber: null as string | null,
     issuedPremium: null as Prisma.Decimal | null,
     schedules: (opts.scheduleOpen
-      ? [{ id: 'sch-0', effectiveTo: null }]
-      : []) as { id: string; effectiveTo: Date | null }[],
+      ? [{ id: 'sch-0', effectiveFrom: SINCE, effectiveTo: null }]
+      : []) as { id: string; effectiveFrom: Date; effectiveTo: Date | null }[],
   };
 
   const policyRow = () => ({
@@ -227,7 +230,9 @@ function makeDeps(opts: Opts = {}) {
           sourceEndorsementId: null,
           createdAt: new Date(),
         };
-        state.schedules = [{ id: 'sch-1', effectiveTo: null }];
+        state.schedules = [
+          { id: 'sch-1', effectiveFrom: SINCE, effectiveTo: null },
+        ];
         return Promise.resolve({
           schedule: s,
           documents: docs.map((d, i) => ({
@@ -467,6 +472,14 @@ function makeDeps(opts: Opts = {}) {
       {
         forActor: () => Promise.resolve(null),
       } as unknown as BranchStampService,
+      // Module 7 — what a contract contains and what it resembles is `policy-issuance-rules.e2e-spec.ts`.
+      {
+        read: () => Promise.resolve({ content: {}, parties: [] }),
+        prepare: () => Promise.resolve({ declarations: [] }),
+        view: () => Promise.resolve({ content: null, parties: [] }),
+        exactDuplicate: (number: string) =>
+          new ConflictException(`${number} is an exact duplicate`),
+      } as unknown as PolicyContractService,
     ),
     state,
     mocks: {
@@ -901,6 +914,21 @@ describe('PolicyService', () => {
       ).rejects.toThrow(UnprocessableEntityException);
     });
 
+    it.each([
+      ['a zero premium', { issuedPremium: '0.000' }, 'POLICY_PREMIUM_ZERO'],
+      ['no last day', { expiryDate: undefined }, 'POLICY_PERIOD_REQUIRED'],
+    ])('refuses %s before anything moves', async (_name, change, code) => {
+      const { service, mocks } = makeDeps();
+      await expect(
+        service.recordIssuance(
+          'pol-1',
+          { ...ISSUANCE_DTO, ...change },
+          placement(),
+        ),
+      ).rejects.toMatchObject({ response: { code } });
+      expect(mocks.transition).not.toHaveBeenCalled();
+    });
+
     it('422 when limits is an empty object', async () => {
       const { service } = makeDeps();
       await expect(
@@ -1080,8 +1108,7 @@ describe('PolicyService', () => {
             {
               category: 'INVOICE',
               classification: 'CONFIDENTIAL',
-              fileName: 'invoice.pdf',
-              storageRef: 's3://bucket/invoice.pdf',
+              paperId: 'paper-1',
             },
           ],
         },
@@ -1300,7 +1327,7 @@ describe('PolicyService', () => {
        * `GET /policies/:id` is the only read `/policies/[id]` makes.
        */
       expect(Object.keys(detail).sort()).toEqual(
-        [...Object.keys(plain), 'acceptedCoverage'].sort(),
+        [...Object.keys(plain), 'acceptedCoverage', 'contract'].sort(),
       );
 
       // And the identity fields really are the same record, which is what makes the key comparison

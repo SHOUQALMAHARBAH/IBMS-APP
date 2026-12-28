@@ -7,6 +7,7 @@ import {
   type BaseTheme,
 } from "./fixtures/base-style";
 import { pickByName } from './support/pick';
+import { choosePaper, mockPapers } from './support/paper';
 
 const ME_BASE = {
   id: "user-1",
@@ -310,7 +311,7 @@ test("shows a friendly message when the user lacks read permission", async ({ pa
   await page.route("http://localhost:4000/customers", (route) =>
     route.fulfill({
       status: 403,
-      json: { message: "You do not hold a permission required to perform this action" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "You do not hold a permission required to perform this action" },
     }),
   );
 
@@ -824,7 +825,7 @@ test("the onboarding wizard walks an individual customer through profile -> docu
  * Only `dateOfBirth` is left blank: one missing field proves the gate, where omitting both could
  * pass on a form that checks only nationality.
  */
-test("the wizard LEAVES the profile step with a required field empty, and creates nothing on the way", async ({
+test("the wizard stays on the profile step while a required field is empty, says which, and creates nothing", async ({
   page,
 }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
@@ -909,24 +910,8 @@ test("the wizard LEAVES the profile step with a required field empty, and create
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 
   /*
-   * ═══════════════════════════════════════════════════════════════════════════════════════════
-   * 🔴 THIS TEST IS INVERTED, WITH ITS CLAIM INTACT — ITS SUBJECT LEFT THE PRODUCT IN MESSAGE 74.
-   *
-   * It used to assert that the wizard REFUSES to leave the profile step with the date of birth
-   * empty, proven by the browser focusing the first invalid control. That refusal was the browser's
-   * own native constraint validation — and it is exactly what the owner's walk complains about
-   * twice over: «و لسا بتطلع رسالة please fill out this field. لما ما اعبي اي خانة», and
-   * «ما بيسمحلي بهاي الحركة الا تأكون مخلصة الي قبل و هذا الشي مش منيح».
-   *
-   * ⟶ Message 70 row 1 orders FREE navigation, so the step must now be leavable half-filled. The
-   *   refusal did not disappear: it moved to the last button, where `CreateCustomerDto` names the
-   *   field in her Arabic — which `decision 172`'s and `decision 176`'s own tests below already
-   *   cover, and which is a better refusal than a browser popup in English.
-   *
-   * ⛔ SO IT IS NOT DELETED, AND NOT LOOSENED. The thing that MUST stay true is the half this test
-   *   was really protecting: walking forward does not create anything. That is now asserted
-   *   directly — `createCalls` stays 0 across the whole walk — which is a STRONGER statement than
-   *   the old one, because the old one could only observe that one click made no request.
+   * Three versions of one sentence of hers: the browser once refused this step in English; messages
+   * 70 and 74 opened every step; walk 3, part 2, row 3 checks the step again, in our own words.
    */
   let createCalls = 0;
   page.on("request", (r) => {
@@ -937,21 +922,16 @@ test("the wizard LEAVES the profile step with a required field empty, and create
   // The date of birth is deliberately NOT filled — that is the whole point.
   await expect(page.getByLabel("Date of birth")).toHaveValue("");
 
-  await walkToReview(page);
-
-  // Reached the last step with a required field empty, and nothing was created on the way.
+  await page.getByTestId("wizard-next").click();
+  await expect(
+    page.locator('[data-field-error="cust-date-of-birth-error"]'),
+  ).toHaveText("Date of birth is required.");
+  await expect(page.locator('nav [data-step="profile"]')).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
   expect(createCalls).toBe(0);
-  await expect(page.getByTestId("wizard-finish")).toBeVisible();
-
-  /*
-   * ⚠️ AND THE BROWSER'S ENGLISH IS GONE, WHICH IS THE OTHER HALF OF HER SENTENCE. A native
-   * validation bubble is not in the DOM, so it cannot be asserted directly — what CAN be asserted
-   * is the condition that produces it: the form carries `noValidate`, so the browser raises
-   * nothing. Read off the element rather than off the source, because a source check would pass on
-   * a file that never rendered.
-   */
-  await page.getByTestId("wizard-previous").click();
-  await page.getByTestId("wizard-previous").click();
+  // The refusal is ours: the browser is told to raise nothing.
   await expect(page.locator("form[novalidate]")).toHaveCount(1);
 });
 
@@ -1898,7 +1878,7 @@ test("decision 172 — a refused field on the onboarding wizard shows her senten
   await page.getByRole("button", { name: "فرد" }).click();
   await page.getByLabel("الاسم الأول").fill("أحمد");
   await page.getByLabel("اسم العائلة").fill("الزعبي");
-  await page.getByLabel("الرقم الوطني").fill("12");
+  await page.getByLabel("الرقم الوطني").fill("9861012345");
   /*
    * ⚠️ THEY WERE FILLED BECAUSE THE BROWSER USED TO REFUSE THE SUBMIT SILENTLY — the first version
    * of these tests left them empty and failed with no error on the page at all, which reads exactly
@@ -2004,7 +1984,7 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
   await page.getByRole("button", { name: "فرد" }).click();
   await page.getByLabel("الاسم الأول").fill("أحمد");
   await page.getByLabel("اسم العائلة").fill("الزعبي");
-  await page.getByLabel("الرقم الوطني").fill("12");
+  await page.getByLabel("الرقم الوطني").fill("9861012345");
   /*
    * ⚠️ THEY WERE FILLED BECAUSE THE BROWSER USED TO REFUSE THE SUBMIT SILENTLY — the first version
    * of these tests left them empty and failed with no error on the page at all, which reads exactly
@@ -2137,6 +2117,7 @@ test("the wizard goes forward, back, jumps a step, survives a reload, and create
    * THE DRAFT, KEPT IN THE FIXTURE. The PUT's body becomes what the next GET answers — which makes
    * the reload below a real test of the save rather than of the stub.
    */
+  await mockCountries(page);
   let stored: Record<string, unknown> | null = null;
   let puts = 0;
   await page.route(
@@ -2165,6 +2146,9 @@ test("the wizard goes forward, back, jumps a step, survives a reload, and create
   await page.getByRole("button", { name: "Corporate" }).click();
   await page.getByLabel("Legal (registered) name").fill("Al-Noor Trading LLC");
   await page.getByLabel("Commercial registration number").fill("CR-99001");
+  await pickByName(page.getByTestId("cust-nationality-picker"), "Jordan");
+  await page.locator("#cust-address").fill("Amman, Abdali");
+  await page.locator("#cust-nature").fill("Trading");
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ops@alnoor.test");
   await page.getByTestId("wizard-next").click();
@@ -2237,8 +2221,9 @@ test("the wizard goes forward, back, jumps a step, survives a reload, and create
    * screen and is gone after a reload, so it gets its own round trip.
    */
   await page.locator('nav [data-step="documents"]').click();
-  await page.getByLabel("File name / reference").fill("trade-licence.pdf");
-  await page.getByLabel("Storage reference").fill("ref-99");
+  await mockPapers(page);
+  await choosePaper(page, "wizard-paper", "trade-licence.pdf");
+  await expect(page.getByTestId("wizard-paper-name")).toHaveText("trade-licence.pdf");
   await page.getByRole("button", { name: "Attach document" }).click();
   await expect(page.getByText("trade-licence.pdf")).toBeVisible();
 

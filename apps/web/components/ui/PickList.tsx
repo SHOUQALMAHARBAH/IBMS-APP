@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useId, useRef, useState } from 'react';
 
+import { announceEdited } from '../../lib/i18n/edited-field';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { DataAttributes } from './data-attributes';
 import { pickSummary } from './design-system.styles';
@@ -76,7 +77,6 @@ export interface PickListProps extends DataAttributes {
   /** Names the list for a screen reader. */
   label: string;
   searchLabel?: string;
-  searchPlaceholder?: string;
   /** Shown when the search matches nothing. From the dictionary. */
   noMatchesLabel?: string;
   /**
@@ -139,6 +139,7 @@ export function PickList({
 
   function pick(value: string) {
     if (name) form?.clear(name);
+    announceEdited(box.current);
     if (!multiple) {
       onChange([value]);
       return;
@@ -198,6 +199,7 @@ export function PickList({
           onFocus={() => box.current?.focus()}
           tabIndex={-1}
           aria-hidden="true"
+          data-chosen-from-list=""
           style={dropdownNative}
         />
       ) : null}

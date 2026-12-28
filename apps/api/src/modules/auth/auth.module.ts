@@ -14,7 +14,6 @@ import { SecurityConfigService } from './services/security-config.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { MfaRequiredGuard } from './guards/mfa-required.guard';
-import { StepUpGuard } from './guards/step-up.guard';
 import { UserRepository } from '../../repositories/user.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { RefreshTokenRepository } from '../../repositories/refresh-token.repository';
@@ -57,7 +56,7 @@ import { OrganizationModule } from '../organization/organization.module';
     PasswordResetTokenRepository,
     SecurityConfigRepository,
     // Global guard chain — order matters: authenticate, then MFA-policy
-    // gate, then step-up freshness. Each is a no-op when its route has no
+    // gate. Each is a no-op when its route has no
     // matching decorator (see each guard's canActivate).
     //
     // There is no role guard. Phase 2 removed `RolesGuard` and
@@ -73,7 +72,7 @@ import { OrganizationModule } from '../organization/organization.module';
     // otherwise entitled to do.
     { provide: APP_GUARD, useClass: TenantMatchGuard },
     { provide: APP_GUARD, useClass: MfaRequiredGuard },
-    { provide: APP_GUARD, useClass: StepUpGuard },
+    // The step-up gate is registered in RbacModule, after the permission gate.
   ],
   exports: [
     SessionService,

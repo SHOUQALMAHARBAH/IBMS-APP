@@ -21,6 +21,7 @@ import {
   IsCountryCode,
   IsDateOfBirth,
   isForeignNationality,
+  IsNationalNumber,
   IsNationality,
   MAX_SENIOR_MANAGERS,
   PASSPORT_LENGTH,
@@ -126,7 +127,7 @@ export class CustomerFileDetailsDto {
   @IsOptional()
   @Transform(trimmedOrUndefined)
   @IsString()
-  @Length(5, 40)
+  @IsNationalNumber()
   nationalId?: string;
 
   /** Only where the record holds none. */
@@ -165,7 +166,7 @@ export class UpdateUboDto {
   @IsOptional()
   @Transform(trimmedOrUndefined)
   @IsString()
-  @Length(5, 40)
+  @IsNationalNumber()
   nationalId?: string;
 
   @IsOptional()
@@ -208,7 +209,7 @@ export class CreateInsuredPersonDto {
   )
   @Transform(trimmedOrUndefined)
   @IsString()
-  @Length(5, 40)
+  @IsNationalNumber()
   nationalId?: string;
 
   @IsOptional()

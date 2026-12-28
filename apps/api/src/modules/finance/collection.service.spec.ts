@@ -28,14 +28,44 @@ const actor: AuthenticatedUser = withDerivedPermissions({
   sessionId: 's-1',
 });
 
-type ReceiptFixture = InvoiceWithCycle['receipts'][number];
+type InstalmentFixture = InvoiceWithCycle['instalments'][number];
+type RemittanceFixture = Omit<
+  NonNullable<InstalmentFixture['remittance']>,
+  'instalmentId' | 'moneyMovement'
+>;
+/** A receipt, and what went to the insurer on its instalment. */
+type ReceiptFixture = InvoiceWithCycle['receipts'][number] & {
+  remittance?: RemittanceFixture;
+};
 
 function invoiceFixture(over?: {
   status?: string;
   policyId?: string | null;
   receipts?: ReceiptFixture[];
+  instalments?: InstalmentFixture[];
 }): InvoiceWithCycle {
+  const receipts = over?.receipts ?? [];
+  const status = over?.status ?? 'INVOICED';
+  const paid = receipts.reduce((sum, r) => sum.plus(r.amount), d('0'));
+  const remittance = receipts.find((r) => r.remittance)?.remittance ?? null;
+  const at = new Date('2026-09-22T00:00:00.000Z');
   return {
+    splitReason: null,
+    openingBalance: null,
+    // One instalment for the whole invoice, unless a test says otherwise.
+    instalments: over?.instalments ?? [
+      instalmentFixture({
+        collectedAt: paid.equals('129750.000') ? at : null,
+        reconciledAt:
+          status === 'RECONCILED' || status === 'REMITTED' ? at : null,
+        remittedAt: remittance?.remittedAt ?? null,
+        remittance: remittance && {
+          ...remittance,
+          instalmentId: 'inst-1',
+          moneyMovement: null,
+        },
+      }),
+    ],
     id: 'inv-1',
     organizationId: 'org-1',
     policyId: over?.policyId === undefined ? 'pol-1' : over.policyId,
@@ -44,27 +74,85 @@ function invoiceFixture(over?: {
     premiumAmount: d('120000.000'),
     taxAmount: d('9600.000'),
     feesAmount: d('150.000'),
-    commissionDeducted: d('14400.000'),
-    totalAmount: d('115350.000'),
+    commissionAmount: d('14400.000'),
+    numberSeries: 'GENERAL',
+    numberYear: 2026,
+    numberInSeries: 14,
+    totalBeforeGrossCorrection: null,
+    commissionBeforeGrossCorrection: null,
+    grossCorrectedAt: null,
+    cancelledAt: null,
+    cancelReason: null,
+    cancelledByUserId: null,
+    cancelledBy: null,
+    totalAmount: d('129750.000'),
     currency: 'JOD',
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
-    status: (over?.status ?? 'INVOICED') as InvoiceWithCycle['status'],
+    status: status as InvoiceWithCycle['status'],
     createdAt: new Date('2026-09-16T00:00:00.000Z'),
-    receipts: over?.receipts ?? [],
+    receipts,
   };
 }
+
+function instalmentFixture(
+  over?: Partial<InstalmentFixture>,
+): InstalmentFixture {
+  return {
+    id: 'inst-1',
+    organizationId: 'org-1',
+    invoiceId: 'inv-1',
+    sequence: 1,
+    amount: d('129750.000'),
+    premiumAmount: d('120000.000'),
+    dueDate: new Date('2026-10-01T00:00:00.000Z'),
+    collectedAt: null,
+    reconciledAt: null,
+    remittedAt: null,
+    createdAt: new Date('2026-09-16T00:00:00.000Z'),
+    remittance: null,
+    ...over,
+  };
+}
+
+/** The whole premium, already sent. */
+const SENT: RemittanceFixture = {
+  id: 'rem-1',
+  organizationId: 'org-1',
+  receiptId: 'rcpt-1',
+  insurerId: 'ins-1',
+  amount: d('120000.000'),
+  paymentChannelId: null,
+  remittedAt: new Date('2026-09-25T00:00:00.000Z'),
+};
+
+const MOVEMENT = {
+  id: 'mov-1',
+  kind: 'RECEIPT',
+  fromSide: 'CUSTOMER',
+  toSide: 'TRUST_ACCOUNT',
+  amount: d('129750.000'),
+  currency: 'JOD',
+  amountInJod: d('129750.000'),
+  exchangeRate: null,
+  rateDate: null,
+  rateSource: null,
+  customerId: 'cust-1',
+  insurerId: 'ins-1',
+  occurredAt: new Date('2026-09-20T00:00:00.000Z'),
+};
 
 function receiptFixture(over?: Partial<ReceiptFixture>): ReceiptFixture {
   return {
     id: 'rcpt-1',
     organizationId: 'org-1',
     invoiceId: 'inv-1',
-    amount: d('115350.000'),
+    instalmentId: 'inst-1',
+    amount: d('129750.000'),
     method: 'bank_transfer',
     reference: null,
     paymentChannelId: null,
     receivedAt: new Date('2026-09-20T00:00:00.000Z'),
-    remittance: null,
+    moneyMovement: null,
     ...over,
   };
 }
@@ -96,37 +184,28 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
     findById: vi.fn(() =>
       Promise.resolve(sequence[Math.min(i++, sequence.length - 1)]),
     ),
-    recordReceiptWithLedger: vi.fn().mockResolvedValue({
+    recordReceipt: vi.fn().mockResolvedValue({
       outcome: 'recorded',
       receipt: receiptFixture(),
-      ledgerEntry: {
-        id: 'led-in-1',
-        customerId: 'cust-1',
-        amount: d('115350.000'),
-        direction: 'in',
-        reference: 'invoice:inv-1',
-        recordedAt: new Date(),
-      },
-      collectedAfter: d('115350.000'),
-      fullyCollected: true,
+      movement: MOVEMENT,
+      allCollected: true,
     }),
-    recordRemittanceWithLedger: vi.fn().mockResolvedValue({
+    reconcileInstalment: vi
+      .fn()
+      .mockResolvedValue({ changed: true, allReconciled: true }),
+    currencyIsOffered: vi.fn().mockResolvedValue(true),
+    recordRemittance: vi.fn().mockResolvedValue({
+      outcome: 'recorded',
+      allRemitted: true,
       remittance: {
         id: 'rem-1',
         receiptId: 'rcpt-1',
         insurerId: 'ins-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         paymentChannelId: null,
         remittedAt: new Date('2026-09-25T00:00:00.000Z'),
       },
-      ledgerEntry: {
-        id: 'led-out-1',
-        customerId: 'cust-1',
-        amount: d('105600.000'),
-        direction: 'out',
-        reference: 'invoice:inv-1',
-        recordedAt: new Date(),
-      },
+      movement: MOVEMENT,
     }),
   };
   const policies = {
@@ -150,29 +229,35 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
 }
 
 describe('CollectionService.recordReceipt (Process 32)', () => {
-  it('drives INVOICED -> COLLECTED, records the receipt + an "in" ledger entry, and audits', async () => {
+  it('drives INVOICED -> COLLECTED, records the receipt + its movement of money, and audits', async () => {
     const deps = makeDeps([
       invoiceFixture({ status: 'INVOICED' }),
       invoiceFixture({ status: 'COLLECTED', receipts: [receiptFixture()] }),
     ]);
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '115350.000', method: 'bank_transfer', reference: 'REF-AUTO' },
+      { amount: '129750.000', method: 'bank_transfer', reference: 'REF-AUTO' },
       actor,
     );
     expect(deps.workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({ entityType: 'Invoice', toStatus: 'COLLECTED' }),
     );
-    expect(deps.invoices.recordReceiptWithLedger).toHaveBeenCalledWith(
-      expect.objectContaining({ ledgerReference: 'invoice:inv-1' }),
+    expect(deps.invoices.recordReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instalmentId: 'inst-1',
+        customerId: 'cust-1',
+        insurerId: 'ins-1',
+        policyId: 'pol-1',
+        recordedByUserId: 'fin-1',
+      }),
     );
     const actions = deps.audit.record.mock.calls.map(
       (c) => (c[0] as { entityType: string }).entityType,
     );
     expect(actions).toContain('Receipt');
-    expect(actions).toContain('ClientFundsLedgerEntry');
+    expect(actions).toContain('MoneyMovement');
     expect(view.status).toBe('COLLECTED');
-    expect(view.receipt?.amount).toBe('115350.000');
+    expect(view.receipt?.amount).toBe('129750.000');
   });
 
   it('records a PART payment without transitioning — the invoice stays INVOICED until it is whole', async () => {
@@ -183,19 +268,11 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         receipts: [receiptFixture({ amount: d('100000.000') })],
       }),
     ]);
-    deps.invoices.recordReceiptWithLedger.mockResolvedValueOnce({
+    deps.invoices.recordReceipt.mockResolvedValueOnce({
       outcome: 'recorded',
       receipt: receiptFixture({ amount: d('100000.000') }),
-      ledgerEntry: {
-        id: 'led-in-1',
-        customerId: 'cust-1',
-        amount: d('100000.000'),
-        direction: 'in',
-        reference: 'invoice:inv-1',
-        recordedAt: new Date(),
-      },
-      collectedAfter: d('100000.000'),
-      fullyCollected: false,
+      movement: MOVEMENT,
+      allCollected: false,
     });
 
     const view = await deps.service.recordReceipt(
@@ -204,7 +281,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
       actor,
     );
 
-    expect(deps.invoices.recordReceiptWithLedger).toHaveBeenCalledTimes(1);
+    expect(deps.invoices.recordReceipt).toHaveBeenCalledTimes(1);
     // The money is booked, but the cycle has not moved on — which is what
     // keeps the invoice on the #33 ageing report for its remaining balance
     // and off the #34 insurer-payables report.
@@ -219,10 +296,10 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         receipts: [receiptFixture({ amount: d('100000.000') })],
       }),
     ]);
-    deps.invoices.recordReceiptWithLedger.mockResolvedValueOnce({
-      outcome: 'exceeds_total',
+    deps.invoices.recordReceipt.mockResolvedValueOnce({
+      outcome: 'exceeds_instalment',
       collectedBefore: d('100000.000'),
-      totalAmount: d('115350.000'),
+      instalmentAmount: d('129750.000'),
     });
     await expect(
       deps.service.recordReceipt(
@@ -245,10 +322,10 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         actor,
       ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(deps.invoices.recordReceiptWithLedger).not.toHaveBeenCalled();
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
   });
 
-  it('resumes when the reference-collision race fires at the write (P2002)', async () => {
+  it('resumes when the reference-collision race fires at the write ', async () => {
     // The retry this reference exists to make safe raced itself: the winner's
     // row committed between our idempotency read and our write.
     const deps = makeDeps([
@@ -258,16 +335,13 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         receipts: [receiptFixture({ reference: 'BANK-REF-9' })],
       }),
     ]);
-    deps.invoices.recordReceiptWithLedger.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('unique', {
-        code: 'P2002',
-        clientVersion: 'x',
-      }),
-    );
+    deps.invoices.recordReceipt.mockResolvedValueOnce({
+      outcome: 'reference_taken',
+    });
     const view = await deps.service.recordReceipt(
       'inv-1',
       {
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'BANK-REF-9',
       },
@@ -287,16 +361,13 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         ],
       }),
     ]);
-    deps.invoices.recordReceiptWithLedger.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('unique', {
-        code: 'P2002',
-        clientVersion: 'x',
-      }),
-    );
+    deps.invoices.recordReceipt.mockResolvedValueOnce({
+      outcome: 'reference_taken',
+    });
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '115350.000', reference: 'BANK-REF-9' },
+        { amount: '129750.000', reference: 'BANK-REF-9' },
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -311,7 +382,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         actor,
       ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(deps.invoices.recordReceiptWithLedger).not.toHaveBeenCalled();
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
   });
 
   it('422s when the invoice is already past collection', async () => {
@@ -319,7 +390,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '115350.000', reference: 'REF-AUTO' },
+        { amount: '129750.000', reference: 'REF-AUTO' },
         actor,
       ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
@@ -335,7 +406,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     const view = await deps.service.recordReceipt(
       'inv-1',
       {
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'BANK-REF-9',
       },
@@ -343,7 +414,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     );
     expect(view.status).toBe('COLLECTED');
     expect(deps.workflow.transition).not.toHaveBeenCalled();
-    expect(deps.invoices.recordReceiptWithLedger).not.toHaveBeenCalled();
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
   });
 
   it('409s when the same payment reference comes back with different figures', async () => {
@@ -358,11 +429,11 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '115350.000', reference: 'BANK-REF-9' },
+        { amount: '129750.000', reference: 'BANK-REF-9' },
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(deps.invoices.recordReceiptWithLedger).not.toHaveBeenCalled();
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
   });
 
   it('treats an unreferenced repeat as a genuine second instalment, not a retry', async () => {
@@ -375,30 +446,22 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         status: 'COLLECTED',
         receipts: [
           receiptFixture({ amount: d('50000.000') }),
-          receiptFixture({ id: 'rcpt-2', amount: d('65350.000') }),
+          receiptFixture({ id: 'rcpt-2', amount: d('79750.000') }),
         ],
       }),
     ]);
-    deps.invoices.recordReceiptWithLedger.mockResolvedValueOnce({
+    deps.invoices.recordReceipt.mockResolvedValueOnce({
       outcome: 'recorded',
-      receipt: receiptFixture({ id: 'rcpt-2', amount: d('65350.000') }),
-      ledgerEntry: {
-        id: 'led-in-2',
-        customerId: 'cust-1',
-        amount: d('65350.000'),
-        direction: 'in',
-        reference: 'invoice:inv-1',
-        recordedAt: new Date(),
-      },
-      collectedAfter: d('115350.000'),
-      fullyCollected: true,
+      receipt: receiptFixture({ id: 'rcpt-2', amount: d('79750.000') }),
+      movement: MOVEMENT,
+      allCollected: true,
     });
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '65350.000', reference: 'REF-AUTO' },
+      { amount: '79750.000', reference: 'REF-AUTO' },
       actor,
     );
-    expect(deps.invoices.recordReceiptWithLedger).toHaveBeenCalledTimes(1);
+    expect(deps.invoices.recordReceipt).toHaveBeenCalledTimes(1);
     // The instalment that completes the invoice is the one that moves it on.
     expect(deps.workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({ toStatus: 'COLLECTED' }),
@@ -416,12 +479,12 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     ]);
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '115350.000', method: 'bank_transfer', reference: 'REF-AUTO' },
+      { amount: '129750.000', method: 'bank_transfer', reference: 'REF-AUTO' },
       actor,
     );
     // Already COLLECTED — nothing to transition.
     expect(deps.workflow.transition).not.toHaveBeenCalled();
-    expect(deps.invoices.recordReceiptWithLedger).toHaveBeenCalledTimes(1);
+    expect(deps.invoices.recordReceipt).toHaveBeenCalledTimes(1);
     expect(view.status).toBe('COLLECTED');
   });
 
@@ -446,7 +509,7 @@ describe('CollectionService.reconcile (Process 32)', () => {
       invoiceFixture({ status: 'COLLECTED', receipts: [receiptFixture()] }),
       invoiceFixture({ status: 'RECONCILED', receipts: [receiptFixture()] }),
     ]);
-    const view = await deps.service.reconcile('inv-1', actor);
+    const view = await deps.service.reconcile('inv-1', {}, actor);
     expect(deps.workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({ toStatus: 'RECONCILED' }),
     );
@@ -468,7 +531,7 @@ describe('CollectionService.reconcile (Process 32)', () => {
       invoiceFixture({ status: 'RECONCILED', receipts: [receiptFixture()] }),
     ]);
 
-    const view = await deps.service.reconcile('inv-1', actor);
+    const view = await deps.service.reconcile('inv-1', {}, actor);
 
     expect(deps.workflow.transition).toHaveBeenNthCalledWith(
       1,
@@ -491,7 +554,7 @@ describe('CollectionService.reconcile (Process 32)', () => {
         receipts: [receiptFixture({ amount: d('1000.000') })],
       }),
     ]);
-    await expect(deps.service.reconcile('inv-1', actor)).rejects.toThrow(
+    await expect(deps.service.reconcile('inv-1', {}, actor)).rejects.toThrow(
       /is INVOICED/,
     );
     expect(deps.workflow.transition).not.toHaveBeenCalled();
@@ -501,16 +564,16 @@ describe('CollectionService.reconcile (Process 32)', () => {
     const deps = makeDeps([
       invoiceFixture({ status: 'RECONCILED', receipts: [receiptFixture()] }),
     ]);
-    const view = await deps.service.reconcile('inv-1', actor);
+    const view = await deps.service.reconcile('inv-1', {}, actor);
     expect(view.status).toBe('RECONCILED');
     expect(deps.workflow.transition).not.toHaveBeenCalled();
   });
 
   it('422s when the invoice has not been collected', async () => {
     const deps = makeDeps([invoiceFixture({ status: 'INVOICED' })]);
-    await expect(deps.service.reconcile('inv-1', actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      deps.service.reconcile('inv-1', {}, actor),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
   it('422s a variance rather than writing it off', async () => {
@@ -520,18 +583,21 @@ describe('CollectionService.reconcile (Process 32)', () => {
         receipts: [receiptFixture({ amount: d('100000.000') })],
       }),
     ]);
-    await expect(deps.service.reconcile('inv-1', actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      deps.service.reconcile('inv-1', {}, actor),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(deps.workflow.transition).not.toHaveBeenCalled();
   });
 });
 
 describe('CollectionService.recordRemittance (Process 32)', () => {
-  it('computes premium - commission, drives RECONCILED -> REMITTED, and books an "out" ledger entry', async () => {
+  it('sends the whole premium, drives RECONCILED -> REMITTED, and writes its movement', async () => {
     const deps = makeDeps([
       invoiceFixture({ status: 'RECONCILED', receipts: [receiptFixture()] }),
-      invoiceFixture({ status: 'REMITTED', receipts: [receiptFixture()] }),
+      invoiceFixture({
+        status: 'RECONCILED',
+        receipts: [receiptFixture({ remittance: SENT })],
+      }),
       invoiceFixture({
         status: 'REMITTED',
         receipts: [
@@ -541,7 +607,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: null,
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -550,16 +616,15 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
       }),
     ]);
     const view = await deps.service.recordRemittance('inv-1', {}, actor);
-    const remitCalls = deps.invoices.recordRemittanceWithLedger.mock
+    const remitCalls = deps.invoices.recordRemittance.mock
       .calls as unknown as Array<
-      [{ insurerId: string; amount: Prisma.Decimal; ledgerReference: string }]
+      [{ insurerId: string; moved: { amount: Prisma.Decimal } }]
     >;
     const arg = remitCalls[0][0];
     expect(arg.insurerId).toBe('ins-1');
-    expect(arg.ledgerReference).toBe('invoice:inv-1');
-    expect(arg.amount.toFixed(3)).toBe('105600.000'); // 120000 - 14400
+    expect(arg.moved.amount.toFixed(3)).toBe('120000.000'); // the whole premium
     expect(view.status).toBe('REMITTED');
-    expect(view.remittance?.amount).toBe('105600.000');
+    expect(view.remittance?.amount).toBe('120000.000');
   });
 
   it('422s a non-policy invoice — no insurer to remit to', async () => {
@@ -579,6 +644,9 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
     const deps = makeDeps([
       invoiceFixture({ status: 'COLLECTED', receipts: [receiptFixture()] }),
     ]);
+    deps.invoices.recordRemittance.mockResolvedValueOnce({
+      outcome: 'not_reconciled',
+    });
     await expect(
       deps.service.recordRemittance('inv-1', {}, actor),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
@@ -595,7 +663,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: null,
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -606,7 +674,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
     const view = await deps.service.recordRemittance('inv-1', {}, actor);
     expect(view.status).toBe('REMITTED');
     expect(deps.workflow.transition).not.toHaveBeenCalled();
-    expect(deps.invoices.recordRemittanceWithLedger).not.toHaveBeenCalled();
+    expect(deps.invoices.recordRemittance).not.toHaveBeenCalled();
   });
 
   it('409s when a stored remittance disagrees on the figures', async () => {
@@ -645,7 +713,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: null,
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -655,11 +723,11 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
     ]);
     const view = await deps.service.recordRemittance('inv-1', {}, actor);
     expect(deps.workflow.transition).not.toHaveBeenCalled();
-    expect(deps.invoices.recordRemittanceWithLedger).toHaveBeenCalledTimes(1);
+    expect(deps.invoices.recordRemittance).toHaveBeenCalledTimes(1);
     expect(view.status).toBe('REMITTED');
   });
 
-  it('a lost P2002 race on the Remittance.receiptId UNIQUE resumes (figures are deterministic)', async () => {
+  it('a lost race on the same instalment resumes (figures are deterministic)', async () => {
     const withRemittance = invoiceFixture({
       status: 'REMITTED',
       receipts: [
@@ -669,7 +737,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
             organizationId: 'org-1',
             receiptId: 'rcpt-1',
             insurerId: 'ins-1',
-            amount: d('105600.000'),
+            amount: d('120000.000'),
             paymentChannelId: null,
             remittedAt: new Date('2026-09-25T00:00:00.000Z'),
           },
@@ -678,18 +746,138 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
     });
     const deps = makeDeps([
       invoiceFixture({ status: 'RECONCILED', receipts: [receiptFixture()] }),
-      invoiceFixture({ status: 'REMITTED', receipts: [receiptFixture()] }),
       withRemittance,
     ]);
-    deps.invoices.recordRemittanceWithLedger.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('unique', {
-        code: 'P2002',
-        clientVersion: 'x',
-      }),
-    );
+    deps.invoices.recordRemittance.mockResolvedValueOnce({
+      outcome: 'already_sent',
+    });
     const view = await deps.service.recordRemittance('inv-1', {}, actor);
     expect(view.status).toBe('REMITTED');
-    expect(view.remittance?.amount).toBe('105600.000');
+    expect(view.remittance?.amount).toBe('120000.000');
+  });
+});
+
+describe('CollectionService in instalments (module 7 items 5 to 8)', () => {
+  const first = (over?: Partial<InstalmentFixture>) =>
+    instalmentFixture({
+      amount: d('60000.000'),
+      premiumAmount: d('55000.000'),
+      ...over,
+    });
+  const second = instalmentFixture({
+    id: 'inst-2',
+    sequence: 2,
+    amount: d('69750.000'),
+    premiumAmount: d('65000.000'),
+  });
+  const paid = new Date('2026-09-22T00:00:00.000Z');
+
+  it('asks which instalment rather than guessing the next', async () => {
+    const deps = makeDeps([invoiceFixture({ instalments: [first(), second] })]);
+    const receipt = { amount: '60000.000', reference: 'R-1' };
+    await expect(
+      deps.service.recordReceipt('inv-1', receipt, actor),
+    ).rejects.toMatchObject({ response: { code: 'INSTALMENT_NEEDED' } });
+    await expect(
+      deps.service.recordReceipt(
+        'inv-1',
+        { ...receipt, instalmentId: 'of-another-invoice' },
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'INSTALMENT_NOT_ON_THIS_INVOICE' },
+    });
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
+  });
+
+  it('sends the first instalment to the insurer while the invoice is still INVOICED', async () => {
+    const open = invoiceFixture({
+      receipts: [receiptFixture({ amount: d('60000.000') })],
+      instalments: [first({ collectedAt: paid, reconciledAt: paid }), second],
+    });
+    const deps = makeDeps([open]);
+    deps.invoices.recordRemittance.mockResolvedValueOnce({
+      outcome: 'recorded',
+      allRemitted: false,
+      remittance: { ...SENT, amount: d('55000.000') },
+      movement: MOVEMENT,
+    });
+    await deps.service.recordRemittance(
+      'inv-1',
+      { instalmentId: 'inst-1' },
+      actor,
+    );
+    const sent = deps.invoices.recordRemittance.mock.calls[0]?.[0] as {
+      instalmentId: string;
+      moved: { amount: Prisma.Decimal };
+    };
+    expect(sent.instalmentId).toBe('inst-1');
+    expect(sent.moved.amount.toFixed(3)).toBe('55000.000');
+    expect(deps.workflow.transition).not.toHaveBeenCalled();
+  });
+
+  it('a foreign payment keeps its currency, rate, day and source, and credits dinars', async () => {
+    const deps = makeDeps([invoiceFixture()]);
+    await deps.service.recordReceipt(
+      'inv-1',
+      {
+        amount: '1000.000',
+        currency: 'USD',
+        exchangeRate: '0.709',
+        rateDate: '2026-09-20',
+        rateSource: 'البنك المركزي الأردني',
+        reference: 'R-USD',
+      },
+      actor,
+    );
+    const written = deps.invoices.recordReceipt.mock.calls[0]?.[0] as {
+      amount: Prisma.Decimal;
+      moved: Record<string, unknown> & {
+        amount: Prisma.Decimal;
+        exchangeRate: Prisma.Decimal;
+      };
+    };
+    expect(written.amount.toFixed(3)).toBe('709.000');
+    expect(written.moved.amount.toFixed(3)).toBe('1000.000');
+    expect(written.moved.exchangeRate.toString()).toBe('0.709');
+    expect(written.moved).toMatchObject({
+      currency: 'USD',
+      rateDate: new Date('2026-09-20T00:00:00.000Z'),
+      rateSource: 'البنك المركزي الأردني',
+    });
+  });
+
+  it('refuses a foreign payment without its rate, and a rate on dinars', async () => {
+    const deps = makeDeps([invoiceFixture()]);
+    const base = { amount: '10.000', reference: 'R-2' };
+    await expect(
+      deps.service.recordReceipt('inv-1', { ...base, currency: 'USD' }, actor),
+    ).rejects.toMatchObject({
+      response: { code: 'FOREIGN_PAYMENT_NEEDS_ITS_RATE' },
+    });
+    await expect(
+      deps.service.recordReceipt(
+        'inv-1',
+        { ...base, exchangeRate: '0.709' },
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DINAR_HAS_NO_EXCHANGE_RATE' },
+    });
+    await expect(
+      deps.service.recordReceipt(
+        'inv-1',
+        {
+          ...base,
+          currency: 'USD',
+          exchangeRate: '0.709',
+          rateDate: '2999-01-01',
+          rateSource: 'x',
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ response: { code: 'RATE_DAY_NOT_VALID' } });
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
   });
 });
 
@@ -704,23 +892,18 @@ describe('CollectionService — Process 38 payment channels', () => {
       }),
     ]);
     deps.channels.findById.mockResolvedValue(channelFixture());
-    deps.invoices.recordReceiptWithLedger.mockResolvedValueOnce({
+    deps.invoices.recordReceipt.mockResolvedValueOnce({
+      outcome: 'recorded',
+      allCollected: true,
       receipt: receiptFixture({ paymentChannelId: 'pc-1' }),
-      ledgerEntry: {
-        id: 'led-in-1',
-        customerId: 'cust-1',
-        amount: d('115350.000'),
-        direction: 'in',
-        reference: 'invoice:inv-1',
-        recordedAt: new Date(),
-      },
+      movement: MOVEMENT,
     });
     await deps.service.recordReceipt(
       'inv-1',
-      { amount: '115350.000', paymentChannelId: 'pc-1', reference: 'REF-AUTO' },
+      { amount: '129750.000', paymentChannelId: 'pc-1', reference: 'REF-AUTO' },
       actor,
     );
-    const arg = deps.invoices.recordReceiptWithLedger.mock.calls[0]?.[0] as {
+    const arg = deps.invoices.recordReceipt.mock.calls[0]?.[0] as {
       paymentChannelId: string | null;
       method: string | null;
     };
@@ -737,7 +920,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
         },
@@ -767,14 +950,14 @@ describe('CollectionService — Process 38 payment channels', () => {
     const v = await deps.service.recordReceipt(
       'inv-1',
       {
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: 'pc-1',
         reference: 'BANK-REF-9',
       },
       actor,
     );
     expect(v.status).toBe('COLLECTED'); // resumed, not 422
-    expect(deps.invoices.recordReceiptWithLedger).not.toHaveBeenCalled();
+    expect(deps.invoices.recordReceipt).not.toHaveBeenCalled();
   });
 
   it('422s a receipt whose channel currency differs from the invoice currency', async () => {
@@ -786,7 +969,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
         },
@@ -804,7 +987,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
         },
@@ -820,7 +1003,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           method: 'cheque',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
@@ -837,7 +1020,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-x',
           reference: 'REF-AUTO',
         },
@@ -859,7 +1042,7 @@ describe('CollectionService — Process 38 payment channels', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: 'pc-ins',
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -875,30 +1058,25 @@ describe('CollectionService — Process 38 payment channels', () => {
         insurerId: 'ins-1',
       }),
     );
-    deps.invoices.recordRemittanceWithLedger.mockResolvedValueOnce({
+    deps.invoices.recordRemittance.mockResolvedValueOnce({
+      outcome: 'recorded',
+      allRemitted: true,
       remittance: {
         id: 'rem-1',
         receiptId: 'rcpt-1',
         insurerId: 'ins-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         paymentChannelId: 'pc-ins',
         remittedAt: new Date('2026-09-25T00:00:00.000Z'),
       },
-      ledgerEntry: {
-        id: 'led-out-1',
-        customerId: 'cust-1',
-        amount: d('105600.000'),
-        direction: 'out',
-        reference: 'invoice:inv-1',
-        recordedAt: new Date(),
-      },
+      movement: MOVEMENT,
     });
     await deps.service.recordRemittance(
       'inv-1',
       { paymentChannelId: 'pc-ins' },
       actor,
     );
-    const arg = deps.invoices.recordRemittanceWithLedger.mock.calls[0]?.[0] as {
+    const arg = deps.invoices.recordRemittance.mock.calls[0]?.[0] as {
       paymentChannelId: string | null;
     };
     expect(arg.paymentChannelId).toBe('pc-ins');
@@ -925,7 +1103,7 @@ describe('CollectionService — Process 38 payment channels', () => {
     expect(deps.workflow.transition).not.toHaveBeenCalled();
   });
 
-  it('409s when a remittance landed concurrently with a different channel (finishRemittance)', async () => {
+  it('409s when a remittance landed concurrently with a different channel ', async () => {
     // transition succeeds, but on reload a remittance with a DIFFERENT channel
     // is already present (a concurrent caller won the race).
     const landed = receiptFixture({
@@ -934,7 +1112,7 @@ describe('CollectionService — Process 38 payment channels', () => {
         organizationId: 'org-1',
         receiptId: 'rcpt-1',
         insurerId: 'ins-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         paymentChannelId: 'pc-other',
         remittedAt: new Date('2026-09-25T00:00:00.000Z'),
       },
@@ -951,6 +1129,9 @@ describe('CollectionService — Process 38 payment channels', () => {
         insurerId: 'ins-1',
       }),
     );
+    deps.invoices.recordRemittance.mockResolvedValueOnce({
+      outcome: 'already_sent',
+    });
     await expect(
       deps.service.recordRemittance(
         'inv-1',
@@ -958,6 +1139,5 @@ describe('CollectionService — Process 38 payment channels', () => {
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(deps.invoices.recordRemittanceWithLedger).not.toHaveBeenCalled();
   });
 });

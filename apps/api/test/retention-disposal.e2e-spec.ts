@@ -116,6 +116,7 @@ async function makeCommissionFreePolicy(ownerUserId: string): Promise<{
   });
   const policy = await prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: opportunity.id,
       customerId: customer.id,
       insurerId: insurer.id,
@@ -594,7 +595,8 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
      * Added 2026-11-06 (module 0-c batch 6b).
      *
      * `POST /disposal-batches/:id/dpo-approve` carries `@RequireStepUp()` now, and `StepUpGuard`
-     * runs BEFORE `PermissionsGuard` (`rbac.module.ts:64`). Both refuse with **403**. So the
+     * ran BEFORE `PermissionsGuard`. (Since module 7 the step-up guard runs AFTER `PermissionsGuard`; the text is what was true then.)
+     * Both refuse with **403**. So the
      * manager's refusal below — which this test exists to attribute to "no
      * `retention.dispose.approve` permission at all" — would have become the step-up's refusal, and
      * the assertion would have passed with the permission check deleted.

@@ -8,6 +8,7 @@ import { Prisma } from '@ibms/db';
 import { DocumentService } from './document.service';
 import type { DocumentRepository } from '../../repositories/document.repository';
 import type { PolicyRepository } from '../../repositories/policy.repository';
+import type { PaperService } from '../paper/paper.service';
 import type { AuditService } from '../audit/audit.service';
 
 function baseDocument(over: Record<string, unknown> = {}) {
@@ -69,6 +70,7 @@ function makeService(
     docs as unknown as DocumentRepository,
     policies as unknown as PolicyRepository,
     audit as unknown as AuditService,
+    {} as unknown as PaperService,
   );
   return { service, docs, policies, audit };
 }
@@ -80,8 +82,7 @@ describe('DocumentService.createVersion', () => {
       'doc-1',
       {
         classification: 'HIGHLY_CONFIDENTIAL',
-        fileName: 'schedule-v2.pdf',
-        storageRef: 'obj://v2',
+        paperId: 'paper-2',
       },
       'actor-1',
     );
@@ -90,8 +91,7 @@ describe('DocumentService.createVersion', () => {
       customerId: null,
       category: 'POLICY',
       classification: 'HIGHLY_CONFIDENTIAL',
-      fileName: 'schedule-v2.pdf',
-      storageRef: 'obj://v2',
+      paperId: 'paper-2',
       versionNumber: 2,
       previousVersionId: 'doc-1',
       uploadedByUserId: 'actor-1',
@@ -109,7 +109,7 @@ describe('DocumentService.createVersion', () => {
     await expect(
       service.createVersion(
         'nope',
-        { classification: 'PUBLIC', fileName: 'x', storageRef: 'y' },
+        { classification: 'PUBLIC', paperId: 'paper-2' },
         'actor-1',
       ),
     ).rejects.toThrow(NotFoundException);
@@ -122,7 +122,7 @@ describe('DocumentService.createVersion', () => {
     await expect(
       service.createVersion(
         'doc-1',
-        { classification: 'PUBLIC', fileName: 'x', storageRef: 'y' },
+        { classification: 'PUBLIC', paperId: 'paper-2' },
         'actor-1',
       ),
     ).rejects.toThrow(UnprocessableEntityException);
@@ -139,7 +139,7 @@ describe('DocumentService.createVersion', () => {
     await expect(
       service.createVersion(
         'doc-1',
-        { classification: 'PUBLIC', fileName: 'x', storageRef: 'y' },
+        { classification: 'PUBLIC', paperId: 'paper-2' },
         'actor-1',
       ),
     ).rejects.toThrow(ConflictException);

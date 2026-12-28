@@ -13,7 +13,7 @@ import {
   listServiceRequests,
   type ServiceRequest,
 } from '../../../lib/customer-service/service-request-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
   Button,
@@ -119,7 +119,7 @@ export default function ServiceRequestsPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'srRefusalAct', 'service-request.manage')
           : actionErrorText(err, t, 'srLoadError'),
       );

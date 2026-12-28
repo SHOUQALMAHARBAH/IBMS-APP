@@ -155,9 +155,11 @@ describe('Cross-Selling (e2e) — backlog Part C #8', () => {
     );
     const opportunity = await prisma.opportunity.create({
       data: { customerId },
+      include: { customer: { select: { ownerUserId: true } } },
     });
     await prisma.policy.create({
       data: {
+        placedByUserId: opportunity.customer.ownerUserId,
         opportunityId: opportunity.id,
         customerId,
         insurerId: insurer.id,

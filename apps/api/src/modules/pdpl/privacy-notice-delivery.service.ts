@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -8,12 +9,17 @@ import { refusal } from '../../common/domain-refusal-codes';
 import { PIPELINE_PAGE_SIZE, pageWindow } from '../../common/pagination';
 import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
-import { PrivacyNoticeDeliveryRepository } from '../../repositories/privacy-notice-delivery.repository';
+import {
+  DELIVERY_CLAIM_LIVES_MS,
+  PrivacyNoticeDeliveryRepository,
+} from '../../repositories/privacy-notice-delivery.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { registerDay } from '../customer-service/complaint-register.config';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { EncryptionService } from '../security/encryption.service';
+import type { RecordToldDto } from './dto/privacy-notice-delivery.dto';
 
 export interface ChangedNoticeView {
   id: string;
@@ -32,7 +38,8 @@ const BATCH = 25;
  * MODULE 4 item 15 — telling customers that the office changed how it handles their data.
  *
  * The notice in force at a touchpoint once it has REPLACED another is a change; the first one is not.
- * A row is written only after the message has left, so nobody is ever listed as told who was not.
+ * A row is CLAIMED before the message leaves and reads as told only once it has: two employees pressing
+ * together send one message, and nobody is listed as told who was not (module 7, left from module 4).
  */
 @Injectable()
 export class PrivacyNoticeDeliveryService {
@@ -72,13 +79,18 @@ export class PrivacyNoticeDeliveryService {
       window.take,
     );
     return {
-      items: rows.map((row) => ({
-        id: row.id,
-        name: row.legalName,
-        hasEmail: row.contactEmailEnc !== null,
-        toldAt: row.privacyNoticeDeliveries[0]?.sentAt.toISOString() ?? null,
-        toldByName: row.privacyNoticeDeliveries[0]?.sentByNameShown ?? null,
-      })),
+      items: rows.map((row) => {
+        const delivery = row.privacyNoticeDeliveries.at(0);
+        return {
+          id: row.id,
+          name: row.legalName,
+          hasEmail: row.contactEmailEnc !== null,
+          delivery: delivery === undefined ? 'NONE' : standing(delivery),
+          toldAt: delivery?.sentAt?.toISOString() ?? null,
+          toldBy: delivery?.channel ?? null,
+          toldByName: delivery?.sentByNameShown ?? null,
+        };
+      }),
       total,
       page: window.page,
       pageSize: window.take,
@@ -111,29 +123,35 @@ export class PrivacyNoticeDeliveryService {
     let failed = 0;
     let stopped = false;
     let last: string | null = null;
+    const by = {
+      sentByUserId: actor.id,
+      sentByNameShown: names.get(actor.id) ?? actor.email,
+    };
     for (const customer of customers) {
+      last = customer.id;
+      const claimed = await this.rows.claim({
+        privacyNoticeId: noticeId,
+        customerId: customer.id,
+        ...by,
+      });
+      if (!claimed) continue;
       const outcome = await this.tell(
         customer,
         officeName,
         notice.textAr,
         actor.id,
       );
+      await this.rows.settle(
+        noticeId,
+        customer.id,
+        outcome === 'SENT' ? 'TOLD' : 'FAILED',
+      );
       if (outcome === 'NOT_CONFIGURED' || outcome === 'CREDENTIAL_REJECTED') {
         stopped = true;
         break;
       }
-      last = customer.id;
-      if (outcome !== 'SENT') {
-        failed += 1;
-        continue;
-      }
-      await this.rows.recordSent({
-        privacyNoticeId: noticeId,
-        customerId: customer.id,
-        sentByUserId: actor.id,
-        sentByNameShown: names.get(actor.id) ?? actor.email,
-      });
-      sent += 1;
+      if (outcome === 'SENT') sent += 1;
+      else failed += 1;
     }
     if (sent + failed > 0) {
       await this.audit.record({
@@ -151,6 +169,57 @@ export class PrivacyNoticeDeliveryService {
       stopped,
       next: !stopped && customers.length === BATCH ? last : null,
     };
+  }
+
+  /** He was told by a call, a meeting or a letter: how, when, and who recorded it. */
+  async recordTold(
+    noticeId: string,
+    customerId: string,
+    dto: RecordToldDto,
+    actor: AuthenticatedUser,
+  ) {
+    const notice = await this.change(noticeId);
+    if ((await this.rows.findCustomer(customerId)) === null) {
+      throw new NotFoundException('Customer not found');
+    }
+    const toldAt = new Date(`${dto.toldOn}T00:00:00.000Z`);
+    if (
+      Number.isNaN(toldAt.getTime()) ||
+      toldAt < registerDay(notice.publishedAt) ||
+      toldAt > registerDay(new Date())
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PRIVACY_NOTICE_TOLD_DAY_NOT_POSSIBLE',
+          'The day must be between the day this notice was published and today.',
+        ),
+      );
+    }
+    const names = await this.users.displayNamesForUserIds([actor.id]);
+    const recorded = await this.rows.recordTold({
+      privacyNoticeId: noticeId,
+      customerId,
+      channel: dto.channel,
+      toldAt,
+      sentByUserId: actor.id,
+      sentByNameShown: names.get(actor.id) ?? actor.email,
+    });
+    if (!recorded) {
+      throw new ConflictException(
+        refusal(
+          'PRIVACY_NOTICE_CUSTOMER_ALREADY_TOLD',
+          'This customer is already recorded as told of this notice, or is being sent it now.',
+        ),
+      );
+    }
+    await this.audit.record({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'PrivacyNoticeDelivery',
+      entityId: noticeId,
+      afterValue: { customerId, channel: dto.channel, toldOn: dto.toldOn },
+    });
+    return { customerId, toldAt: toldAt.toISOString() };
   }
 
   private async tell(
@@ -202,4 +271,15 @@ export class PrivacyNoticeDeliveryService {
     }
     return notice;
   }
+}
+
+/** Where one customer stands. ⚠️ A claim nobody answered is its own state: it may have arrived. */
+function standing(delivery: {
+  state: 'SENDING' | 'FAILED' | 'TOLD';
+  claimedAt: Date;
+}): 'SENDING' | 'INTERRUPTED' | 'FAILED' | 'TOLD' {
+  if (delivery.state !== 'SENDING') return delivery.state;
+  return Date.now() - delivery.claimedAt.getTime() > DELIVERY_CLAIM_LIVES_MS
+    ? 'INTERRUPTED'
+    : 'SENDING';
 }

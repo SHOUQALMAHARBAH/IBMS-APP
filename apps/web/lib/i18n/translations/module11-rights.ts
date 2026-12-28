@@ -1,7 +1,7 @@
 // MODULE 11 — data-subject requests, longer keeping by consent, and the export of the office’s own data.
 //
 // ⚠️ EVERY ARABIC STRING HERE WAS WRITTEN BY THE ENGINEER (owner decisions 180 and 191) and is
-// registered for the owner to read and change in `docs/arabic-written-by-engineer.md` §٦٩, except
+// registered for the owner to read and change in `docs/arabic-written-by-engineer.md` §٧٠, except
 // what a comment names as quoted.
 export const MODULE11_RIGHTS = {
   AR: {
@@ -50,14 +50,6 @@ export const MODULE11_RIGHTS = {
     drTypeRestriction: 'إخفاء بياناته',
     drTypeWithdrawal: 'سحب موافقة',
     drPurposeLongerKeeping: 'حفظ البيانات مدّة أطول',
-    drConfirmHeading: 'أكّد أنك أنت',
-    drConfirmIntro:
-      'مضى وقت على دخولك، وهذا الطلب يحتاج تأكيداً قبل أن يكتمل. أدخل كلمة مرورك ورمز تطبيق المصادقة.',
-    drConfirmSubmit: 'أكّد وأكمل',
-    drConfirmNotGiven:
-      'لم يكتمل الطلب لأن التأكيد لم يُدخَل. أعد المحاولة وأكّد أنك أنت.',
-    drConfirmError:
-      'لم يُقبل التأكيد. تحقّق من كلمة المرور والرمز، ثم حاول من جديد.',
     drDownloadError: 'تعذّر تنزيل الملف. حاول من جديد بعد قليل.',
     drDsrOpen: 'افتح الطلب',
     drDsrBack: 'كل الطلبات',
@@ -290,14 +282,6 @@ export const MODULE11_RIGHTS = {
     drTypeRestriction: 'Hiding his data',
     drTypeWithdrawal: 'Withdrawing a consent',
     drPurposeLongerKeeping: 'Keeping the data longer',
-    drConfirmHeading: 'Confirm it is you',
-    drConfirmIntro:
-      'You signed in a while ago and this request needs a confirmation before it goes on. Enter your password and your authenticator code.',
-    drConfirmSubmit: 'Confirm and go on',
-    drConfirmNotGiven:
-      'The request did not go on because the confirmation was not given. Try again and confirm it is you.',
-    drConfirmError:
-      'The confirmation was not accepted. Check the password and the code, then try again.',
     drDownloadError: 'The file could not be downloaded. Try again in a moment.',
     drDsrOpen: 'Open the request',
     drDsrBack: 'All requests',

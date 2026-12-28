@@ -104,6 +104,7 @@ export const CUSTOMER_SEARCH_CODES = [
   'customer.read',
   'dsr.log',
   'consent.manage',
+  'opening-balance.record',
 ] as const;
 
 /**
@@ -128,6 +129,7 @@ export const INSURER_SEARCH_CODES = [
   'dashboard.policy.view',
   'dashboard.sales.view',
   'insurer-performance.view',
+  'opening-balance.record',
 ] as const;
 
 /**

@@ -13,7 +13,7 @@ import {
   useCustomerFormLists,
 } from '../../../components/customer/CustomerFileInputs';
 import { KYC_STATUS_LABEL_KEY } from '../../../lib/kyc/kyc-status-labels';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Badge,
   Button,
@@ -140,7 +140,7 @@ export default function CustomersPage() {
         setLoadError(null);
       } catch (err) {
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'customersRefusalAct', 'customer.read')
             : actionErrorText(err, t, 'commonTryAgain'),
         );

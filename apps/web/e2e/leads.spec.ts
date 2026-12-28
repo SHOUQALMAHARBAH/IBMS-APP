@@ -162,7 +162,7 @@ async function mockPipeline(page: Page, mock: PipelineMock = {}) {
     if (listStatus !== 200) {
       return route.fulfill({
         status: listStatus,
-        json: { message: "You do not hold a permission required to perform this action" },
+        json: { code: 'PERMISSION_IS_NOT_HELD', message: "You do not hold a permission required to perform this action" },
       });
     }
     // The stage the strip asked for decides which rows come back, the way the server's own

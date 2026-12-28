@@ -23,6 +23,7 @@ import {
   signInNewOfficeAdminLive,
 } from '../support/live';
 import { fillDay, officeDay, throughTheRail } from '../support/module-16-live';
+import { identityPanel, proveIdentity } from '../support/module-11-identity';
 
 /**
  * MODULE 11 items 12 and 13 — A CUSTOMER'S RIGHTS OVER HIS DATA, AND THE OFFICE'S COPY OF ITS OWN, on
@@ -44,7 +45,11 @@ async function atBothWidths(page: Page, name: string): Promise<void> {
     await page.setViewportSize({ width, height });
     // A panel and a tab's underline move for 320 ms.
     await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== 'running'),
+      document
+        .getAnimations()
+        // One that never ends is a mark that pulses, not a panel on its way in.
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .every((a) => a.playState !== 'running'),
     );
     await expect
       .poll(() => shellPiecesOutsideWindow(page), {
@@ -388,16 +393,12 @@ test.describe('live — module 11: his rights over his data, and the office’s 
       .locator('[data-copy-part="CONTENTS"]')
       .getByRole('button')
       .click();
-    const proofForm = page.getByTestId('confirm-identity-form');
+    const proofForm = identityPanel(page);
     await expect(proofForm).toBeVisible({ timeout: 30_000 });
     await atBothWidths(page, 'second-proof');
     const proof = await office.secondProof();
-    await proofForm
-      .getByTestId('confirm-identity-password')
-      .fill(proof.password);
-    await proofForm.getByTestId('confirm-identity-code').fill(proof.code);
     const saved = page.waitForEvent('download', { timeout: 60_000 });
-    await proofForm.getByTestId('confirm-identity-submit').click();
+    await proveIdentity(page, proof);
     const bytes = readFileSync(await (await saved).path());
     expect(bytes.length).toBeGreaterThan(100);
     await expect(proofForm).toBeHidden();

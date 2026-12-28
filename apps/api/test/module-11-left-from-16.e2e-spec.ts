@@ -602,7 +602,12 @@ describe('item 2 — two customers of one name', () => {
 
   it('his number finds him, a single digit included', async () => {
     const all = await rawPrisma.customer.findMany({
-      where: { organizationId: A, customerNumber: { lt: 10 } },
+      where: {
+        organizationId: A,
+        customerNumber: { lt: 10 },
+        blockedOn: null,
+        identityErasedAt: null,
+      },
       select: { id: true, customerNumber: true },
       take: 1,
     });

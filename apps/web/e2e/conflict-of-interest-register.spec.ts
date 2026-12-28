@@ -70,7 +70,7 @@ async function mockSecurityPage(
     route.fulfill({ status: 200, json: [] }),
   );
   await page.route('**/security/encryption-keys', (route) =>
-    route.fulfill({ status: 403, json: { message: 'no' } }),
+    route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', message: 'no' } }),
   );
 
   const entries = opts.entries ?? [];

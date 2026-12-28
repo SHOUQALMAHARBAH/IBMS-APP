@@ -44,6 +44,7 @@ function makeService(
       currency: 'JOD',
       rows: [],
       totals: AGEING_TOTALS,
+      openingBalances: { rows: [], totals: AGEING_TOTALS },
     }),
   };
   const insurerAccounting = {

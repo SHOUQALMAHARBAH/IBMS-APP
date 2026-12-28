@@ -7,7 +7,7 @@ import {
   getExecutiveDashboard,
   type ExecutiveDashboardSummary,
 } from '../../../../lib/management-reporting/executive-dashboard-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 /* 🔴 MESSAGE 77 PART 3, ROW 42 — the five charts. Every primitive already existed; this board
    was the one that used none of them. */
 import {
@@ -38,6 +38,7 @@ import {
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { OpeningBalanceLine } from '../../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
   formatLossRatio,
@@ -160,7 +161,7 @@ export default function ExecutiveDashboardPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'execRefusalAct', 'dashboard.executive.view')
           : actionErrorText(err, t, 'execCouldNotLoadTheExecutive'),
       );
@@ -455,6 +456,12 @@ export default function ExecutiveDashboardPage() {
                 />
                 <div data-exec-figure="receivablesOutstandingJod">
                   {clause('receivablesOutstandingJod')}
+                  <OpeningBalanceLine
+                    amount={
+                      summary?.financial?.receivables?.openingBalances?.totals
+                        .outstandingTotal
+                    }
+                  />
                 </div>
                 <div data-exec-figure="payablesOutstandingJod">
                   {clause('payablesOutstandingJod')}

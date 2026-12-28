@@ -126,7 +126,13 @@ async function mockRegister(
     seen.push(new URL(route.request().url()).search);
     const status = options.status ?? 200;
     if (status !== 200) {
-      return route.fulfill({ status, json: { message: "no" } });
+      return route.fulfill({
+        status,
+        json: {
+          ...(status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}),
+          message: "no",
+        },
+      });
     }
     const rows = options.rows ?? [row()];
     return route.fulfill({

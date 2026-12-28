@@ -79,6 +79,7 @@ import { BcpDrPlanModule } from './modules/supporting-operations/bcp-dr-plan.mod
 import { KnowledgeBaseArticleModule } from './modules/supporting-operations/knowledge-base-article.module';
 import { InsurerMasterModule } from './modules/insurer/insurer-master.module';
 import { InsurerModule } from './modules/insurer/insurer.module';
+import { PaperModule } from './modules/paper/paper.module';
 import { MandateModule } from './modules/mandate/mandate.module';
 import { EmailModule } from './modules/email/email.module';
 import { ScheduledJobsGuard } from './common/scheduled-jobs.guard';
@@ -287,9 +288,9 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // Finance, totalAmount computed server-side; one per policy via a partial
     // UNIQUE). #32 drives it through the cycle INVOICED -> COLLECTED ->
     // RECONCILED -> REMITTED via the workflow engine — recording the client's
-    // receipt, reconciling the collected funds, remitting the net premium
+    // receipt, reconciling the collected funds, remitting the premium
     // (premium - commission) to the insurer, and booking a
-    // ClientFundsLedgerEntry at each money movement (Part 7.3). Depends on
+    // a MoneyMovement with its two sides (module 7) (Part 7.3). Depends on
     // PolicyModule (the policy + insurer) / RecommendationModule (the placed
     // commission rate).
     FinanceModule,
@@ -487,6 +488,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     EmailModule,
     OrganizationModule,
     // MODULE 4 — the mandate, its text, and the customer's own page.
+    PaperModule,
     MandateModule,
   ],
   controllers: [AppController],

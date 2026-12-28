@@ -23,6 +23,7 @@ const BASE_DATA: PolicyScheduleSummaryData = {
   policyNumber: 'POL-2026-001',
   insuranceLine: 'Property All Risks',
   insuranceLineAr: null,
+  productReference: null,
   inceptionDate: new Date('2026-10-01T00:00:00Z'),
   expiryDate: new Date('2027-10-01T00:00:00Z'),
   requestedPremium: { toString: () => '120000' },
@@ -81,6 +82,15 @@ describe('buildPolicyScheduleSummaryHtml', () => {
    * ⛔ And the id left `PolicyScheduleSummaryData` entirely, so this is STRUCTURAL rather than
    * disciplinary: the renderer does not HAVE an internal id and cannot print one.
    */
+  it("prints the product's reference number when the office wrote one (module 7 item 14)", () => {
+    const html = buildPolicyScheduleSummaryHtml(
+      { ...BASE_DATA, productReference: 'PR-7' },
+      'AR',
+    );
+    expect(html).toContain('الرقم المرجعي للمنتج');
+    expect(html).toContain('PR-7');
+  });
+
   it('⛔ prints NO internal reference, in either language (decision 155 ruling 3)', () => {
     for (const lang of ['EN', 'AR'] as const) {
       const html = buildPolicyScheduleSummaryHtml(BASE_DATA, lang);

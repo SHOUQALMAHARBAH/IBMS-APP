@@ -28,6 +28,8 @@ export interface ReceivablesAgeingReport {
     invoiceCount: number;
     customerCount: number;
   };
+  /** Module 7 item 16 — in none of the figures above. */
+  openingBalances?: { totals: { outstandingTotal: string } };
 }
 
 export interface InsurerPayableRow {

@@ -8,7 +8,6 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { AppNav } from '../../components/app/AppNav';
 import { AppNavbar } from '../../components/app/AppNavbar';
 import { RecordTrailProvider } from '../../components/app/record-trail';
-import { IdentityWindow } from '../../components/auth/IdentityWindow';
 import { VacancyWindow } from '../../components/staff/VacancyWindow';
 import {
   contentStyle,
@@ -99,8 +98,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </div>
       {/* MODULE 16 item 10 — one window for every act the api stops while a post is vacant. */}
       <VacancyWindow />
-      {/* One window for every act or file that asks again who is asking. */}
-      <IdentityWindow />
     </div>
     </RecordTrailProvider>
   );

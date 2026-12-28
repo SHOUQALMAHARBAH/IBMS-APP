@@ -1,13 +1,19 @@
 'use client';
 
-import { MandateReasonField } from '../mandate/MandateReasonField';
 import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
+import {
+  DocumentRowsEditor,
+  documentRowLabels,
+  emptyDocRow,
+  filedPapers,
+  type DocumentRow,
+} from './DocumentRowsEditor';
+import { IssuanceForm } from './IssuanceForm';
 import { PolicyCheckingBlock } from './PolicyCheckingBlock';
 import { PolicyCheckResult } from './PolicyCheckResult';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
-import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 import {
   acknowledgePolicyReceipt,
   attachPolicyDocuments,
@@ -16,24 +22,10 @@ import {
   listPoliciesForOpportunity,
   placePolicy,
   recordPolicyDelivery,
-  recordPolicyIssuance,
-  DATA_CLASSIFICATION_OPTIONS,
   DELIVERY_METHOD_OPTIONS,
-  DOCUMENT_CATEGORY_OPTIONS,
-  type DataClassification,
   type DeliveryMethod,
-  type DocumentCategory,
   type Policy,
-  type PolicyDocumentInput,
 } from '../../lib/policy/policy-api';
-import {
-  emptyIssuanceForm,
-  issuanceBlockedReason,
-  issuanceSchedulePayload,
-  type IssuanceFigureGroup,
-  type IssuanceListGroup,
-  type PolicyIssuanceForm,
-} from '../../lib/policy/policy-issuance-form';
 import type { OpportunityWithContext } from '../../lib/opportunity/opportunity-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
@@ -51,19 +43,13 @@ import {
   ActForm,
   Button,
   DateInput,
-  Field,
-  Form,
-  TextInput,
 } from '../../components/ui';
-import {
-  checkBlockedReasonStyle,
-  checkGroupHeadingStyle,
-  checkGroupStyle,
-  checkRowStyle,
-  checkRowValueStyle,
-  issuanceRowNameStyle,
-} from './policy-check.styles';
 import { Select } from '../ui/Select';
+import { PaperOpen } from '../paper/PaperOpen';
+import { isFileStored } from '../../lib/paper/paper-api';
+import { downloadStoredDocument } from '../../lib/supporting-operations/document-api';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -73,24 +59,6 @@ const DELIVERY_METHOD_LABEL_KEY: Record<DeliveryMethod, TranslationKey> = {
   portal: 'policyDeliveryMethodPortal',
   courier: 'policyDeliveryMethodCourier',
   in_person: 'policyDeliveryMethodInPerson',
-};
-
-/**
- * 🔴 WALK 2 ROW 34 — THE FOUR DIMENSIONS, UNDER THE WORDS THE CHECKING SCREEN USES.
- *
- * The issuance form had its own four keys and two of them ended «(JSON)». These are
- * `PolicyCheckingBlock`'s `GROUP_LABEL_KEY` targets one level down — the group headings rather
- * than the «المطلوبة» variants, because nothing is being requested here: the insurer has issued
- * and this is the transcription. ⛔ One vocabulary across the two screens that compare.
- */
-const ISSUANCE_GROUP_LABEL_KEY: Record<
-  IssuanceFigureGroup | IssuanceListGroup,
-  TranslationKey
-> = {
-  limits: 'policyQcGroupLimits',
-  sumsInsured: 'policyQcGroupSums',
-  namedPerils: 'policyQcGroupPerils',
-  extensions: 'policyQcGroupExtensions',
 };
 
 interface Props {
@@ -108,132 +76,6 @@ interface Props {
  * routing shouldn't hide a real placed policy). */
 const POLICY_ELIGIBLE_STATES = new Set(['PLACEMENT']);
 
-function emptyDocRow(): PolicyDocumentInput {
-  return { category: 'POLICY', classification: 'CONFIDENTIAL', fileName: '', storageRef: '' };
-}
-
-/*
- * 🔴 WALK 2 ROW 34 — `parseJsonObject` AND `splitList` ARE GONE WITH THE BOXES THEY SERVED.
- *
- * The issuance form took four free-text boxes, two of them raw JSON typed by hand against keys
- * the officer could not see. See `lib/policy/policy-issuance-form.ts` for what the defaults cost
- * on a real policy and why the rows start empty.
- *
- * ⚠️ `splitList` IS NOT REPLACED EITHER, and the checking form already recorded why: it split on
- * an ASCII comma only, so «حريق، سرقة» written with the Arabic comma U+060C arrived as ONE peril
- * named «حريق، سرقة». ⟶ One input per item, so no separator is parsed at all.
- */
-
-/**
- * Field name → the reader's own label, for every row this editor is drawing.
- *
- * ⚠️ IT REUSES THE SHIPPED `aria-label`, which already numbers the row («اسم الملف ٢»), so the
- * sentence under the box names the box the reader is looking at and ⛔ no Arabic is written here.
- */
-export function documentRowLabels(
-  rows: readonly PolicyDocumentInput[],
-  t: ReturnType<typeof useLanguage>['t'],
-): Record<string, string> {
-  return Object.fromEntries(
-    rows.flatMap((_, i) => [
-      [`docFileName${i}`, t('policyDocFileNameAria', { n: i + 1 })],
-      [`docStorageRef${i}`, t('policyDocStorageRefAria', { n: i + 1 })],
-    ]),
-  );
-}
-
-function DocumentRowsEditor({
-  rows,
-  setRows,
-  required = false,
-}: {
-  rows: PolicyDocumentInput[];
-  setRows: (rows: PolicyDocumentInput[]) => void;
-  /**
-   * Whether every row drawn must be filled in.
-   *
-   * ⛔ FALSE BY DEFAULT, AND THAT IS NOT TIMIDITY — the issuance form mounts this editor for
-   * documents that are genuinely optional at issuance, and a blanket `required` would refuse to
-   * issue a policy with no file attached. The ATTACH act is the one whose whole purpose is a
-   * document, so it is the one that asks.
-   */
-  required?: boolean;
-}) {
-  const { t } = useLanguage();
-  function update(i: number, patch: Partial<PolicyDocumentInput>) {
-    setRows(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  }
-  return (
-    <div>
-      {rows.map((row, i) => (
-        <div
-          key={i}
-          style={{
-            display: 'flex',
-            gap: '0.4rem',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            margin: '0.3rem 0',
-          }}
-        >
-          <Select
-            aria-label={t('policyDocCategoryAria', { n: i + 1 })}
-            value={row.category}
-            onChange={(e) => update(i, { category: e.target.value as DocumentCategory })}
-          >
-            {DOCUMENT_CATEGORY_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {t(ENUM_LABEL.DocumentCategory[c])}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label={t('policyDocClassificationAria', { n: i + 1 })}
-            value={row.classification}
-            onChange={(e) =>
-              update(i, { classification: e.target.value as DataClassification })
-            }
-          >
-            {DATA_CLASSIFICATION_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {t(ENUM_LABEL.DataClassification[c])}
-              </option>
-            ))}
-          </Select>
-          <input
-            aria-label={t('policyDocFileNameAria', { n: i + 1 })}
-            placeholder={t('policyDocFileNamePlaceholder')}
-            name={required ? `docFileName${i}` : undefined}
-            required={required}
-            value={row.fileName}
-            onChange={(e) => update(i, { fileName: e.target.value })}
-          />
-          <input
-            aria-label={t('policyDocStorageRefAria', { n: i + 1 })}
-            placeholder={t('policyDocStorageRefPlaceholder')}
-            name={required ? `docStorageRef${i}` : undefined}
-            required={required}
-            value={row.storageRef}
-            onChange={(e) => update(i, { storageRef: e.target.value })}
-          />
-          <button
-            type="button"
-            style={{ ...buttonStyle, width: 'auto' }}
-            onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
-          >
-            {t('policyRemoveDocRowButton')}
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        style={{ ...buttonStyle, width: 'auto' }}
-        onClick={() => setRows([...rows, emptyDocRow()])}
-      >{t('policyAddDocumentButton')}</button>
-    </div>
-  );
-}
-
 export function PolicySection({
   opportunity,
   isPlacement,
@@ -246,34 +88,17 @@ export function PolicySection({
   const [policy, setPolicy] = useState<Policy | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const screening = useScreeningWarningGate();
+  const { user } = useAuth();
+  const canOpenPapers = hasPermission(user, 'document.read');
+  // The code the issuing route asks for; placing a policy is another one.
+  const canIssue = hasPermission(user, 'policy.issue');
   const [busy, setBusy] = useState(false);
 
   const [inceptionDate, setInceptionDate] = useState('');
   const [expiryDate, setExpiryDate] = useState('');
 
-  const [policyNumber, setPolicyNumber] = useState('');
-  const [issuedPremium, setIssuedPremium] = useState('');
-  // Module 4 item 5 — asked only when no mandate covers this policy's line.
-  const [mandateReason, setMandateReason] = useState('');
-  /*
-   * 🔴 WALK 2 ROW 34 — EMPTY, AND IN ROWS.
-   *
-   * These four were two raw-JSON boxes and two comma-separated ones, shipping
-   * `{"buildings": "5000000.000"}`, `{"total": "5000000.000"}` and `fire, flood, theft` as their
-   * defaults — labelled «الحدود (JSON)» and «المبالغ المؤمَّن عليها (JSON)» on an Arabic screen.
-   * They were SAVED onto the policy the coordinator issued on 24 December, and the checking
-   * officer's comparison then reported three differences that were nobody's mistake.
-   *
-   * `lib/policy/policy-issuance-form.ts` carries the measurement and the argument for why there is
-   * nothing here to prefill FROM.
-   */
-  const [issuance, setIssuance] = useState<PolicyIssuanceForm>(emptyIssuanceForm);
-  const [issuanceDocs, setIssuanceDocs] = useState<PolicyDocumentInput[]>([
-    emptyDocRow(),
-  ]);
-
-  const [attachDocs, setAttachDocs] = useState<PolicyDocumentInput[]>([emptyDocRow()]);
+  const [issuing, setIssuing] = useState(false);
+  const [attachDocs, setAttachDocs] = useState<DocumentRow[]>([emptyDocRow()]);
 
   // Process 20 — the checker's transcription of the Requested Coverage.
 
@@ -362,134 +187,6 @@ export function PolicySection({
     }
   }
 
-  /*
-   * 🔴 WALK 2 ROW 34 — ONE GROUP OF ROWS, TWICE: `limits` AND `sumsInsured`.
-   *
-   * ⚠️ THE NAME IS AN INPUT HERE AND A `<label>` ON THE CHECKING FORM, which is the one asymmetry
-   * between the two screens and the reason they are not one component. `PolicyCheckingBlock`
-   * DERIVES its keys from the issued schedule precisely so a key cannot be mistyped against it —
-   * and this form is what CREATES that schedule, so the officer transcribes the insurer's own item
-   * names. `lib/policy/policy-issuance-form.ts` carries the argument.
-   *
-   * ⛔ BOTH WORDS ARE SHIPPED: `policyQcGroupLimits` / `policyQcGroupSums` head the group on the
-   * checking screen, and `policyQcColIssued` («الصادر») is that screen's own column heading for
-   * the figure the insurer issued — which is exactly the figure being recorded here.
-   */
-  const setFigure = (
-    group: IssuanceFigureGroup,
-    index: number,
-    patch: { name?: string; value?: string },
-  ): void =>
-    setIssuance((prev) => ({
-      ...prev,
-      [group]: prev[group].map((row, i) => (i === index ? { ...row, ...patch } : row)),
-    }));
-
-  const addFigureRow = (group: IssuanceFigureGroup): void =>
-    setIssuance((prev) => ({ ...prev, [group]: [...prev[group], { name: '', value: '' }] }));
-
-  const removeFigureRow = (group: IssuanceFigureGroup, index: number): void =>
-    setIssuance((prev) => ({
-      ...prev,
-      [group]: prev[group].filter((_, i) => i !== index),
-    }));
-
-  const setListItem = (group: IssuanceListGroup, index: number, value: string): void =>
-    setIssuance((prev) => ({
-      ...prev,
-      [group]: prev[group].map((row, i) => (i === index ? { value } : row)),
-    }));
-
-  const addListRow = (group: IssuanceListGroup): void =>
-    setIssuance((prev) => ({ ...prev, [group]: [...prev[group], { value: '' }] }));
-
-  const removeListRow = (group: IssuanceListGroup, index: number): void =>
-    setIssuance((prev) => ({
-      ...prev,
-      [group]: prev[group].filter((_, i) => i !== index),
-    }));
-
-  const issuanceFigureGroup = (group: IssuanceFigureGroup) => (
-    <div style={checkGroupStyle} data-issuance-group={group}>
-      <p style={checkGroupHeadingStyle}>{t(ISSUANCE_GROUP_LABEL_KEY[group])}</p>
-      {issuance[group].map((row, index) => (
-        <div key={index} style={checkRowStyle}>
-          <TextInput
-            id={`iss-${group}-name-${index}`}
-            aria-label={t(ISSUANCE_GROUP_LABEL_KEY[group])}
-            style={issuanceRowNameStyle}
-            value={row.name}
-            onChange={(e) => setFigure(group, index, { name: e.target.value })}
-          />
-          <TextInput
-            id={`iss-${group}-value-${index}`}
-            aria-label={t('policyQcColIssued')}
-            inputMode="decimal"
-            style={checkRowValueStyle}
-            value={row.value}
-            onChange={(e) => setFigure(group, index, { value: e.target.value })}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => removeFigureRow(group, index)}
-          >
-            {t('policyQcRemoveItem')}
-          </Button>
-        </div>
-      ))}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        data-issuance-add={group}
-        onClick={() => addFigureRow(group)}
-      >
-        {t('policyQcAddItem')}
-      </Button>
-    </div>
-  );
-
-  const issuanceListGroup = (group: IssuanceListGroup) => (
-    <div style={checkGroupStyle} data-issuance-group={group}>
-      <p style={checkGroupHeadingStyle}>{t(ISSUANCE_GROUP_LABEL_KEY[group])}</p>
-      {issuance[group].map((row, index) => (
-        <div key={index} style={checkRowStyle}>
-          {/*
-            ONE INPUT PER ITEM, so no separator is parsed at all. The box this replaces split on
-            an ASCII comma only — so «حريق، سرقة» written with the Arabic comma U+060C arrived as
-            ONE peril, which the check then reported as missing from the policy.
-          */}
-          <TextInput
-            id={`iss-${group}-${index}`}
-            aria-label={t(ISSUANCE_GROUP_LABEL_KEY[group])}
-            style={checkRowValueStyle}
-            value={row.value}
-            onChange={(e) => setListItem(group, index, e.target.value)}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => removeListRow(group, index)}
-          >
-            {t('policyQcRemoveItem')}
-          </Button>
-        </div>
-      ))}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        data-issuance-add={group}
-        onClick={() => addListRow(group)}
-      >
-        {t('policyQcAddItem')}
-      </Button>
-    </div>
-  );
-
   if (policy === undefined) {
     return (
       <section>
@@ -503,17 +200,6 @@ export function PolicySection({
   if (policy === null && !POLICY_ELIGIBLE_STATES.has(opportunity.status)) {
     return null;
   }
-
-  /*
-   * ⚠️ A REASON, NOT A BOOLEAN. It was `limits !== null && sumsInsured !== null` — a JSON parse
-   * result — so a missing closing brace produced a dead button and nothing to read, which is the
-   * defect message 60 §1 item 3 removed from the CHECKING form and left standing here.
-   *
-   * ⛔ AND THE POLICY NUMBER AND PREMIUM ARE NO LONGER IN IT: both are `required` controls inside
-   * the `Form`, so an empty one earns «{الخانة} مطلوبة.» under its own box with focus on it
-   * (walk 2 row 14). A `disabled` button cannot say which of two boxes is empty.
-   */
-  const issuanceBlocked = issuanceBlockedReason(issuance);
 
   return (
     <section>
@@ -645,144 +331,14 @@ export function PolicySection({
             })}
           </p>
 
-          {policy.status === 'PLACEMENT_CONFIRMED' && isPlacement && !policy.discard ? (
-            /*
-             * 🔴 WALK 2 ROW 34 — THE ISSUANCE FORM, IN ROWS, STARTING EMPTY.
-             *
-             * It was four free-text boxes under labels reading «الحدود (JSON)» and
-             * «المبالغ المؤمَّن عليها (JSON)», prefilled with `buildings 5000000`,
-             * `total 5000000` and `fire, flood, theft`. ALL THREE WERE SAVED onto
-             * `POL-A-2026-WALK2`, and the checking officer then read three differences that were
-             * nobody's mistake.
-             *
-             * ⚠️ AND THE LABELS ARE THE ONES THE CHECKING SCREEN ALREADY USES —
-             * `policyQcGroupLimits` «الحدود», `policyQcGroupSums`, `policyQcGroupPerils`,
-             * `policyQcGroupExtensions`. ⛔ No Arabic is written and the two `(JSON)` keys lose
-             * their only caller, so the two screens now name the same four dimensions identically.
-             */
-            <Form
-              labels={{
-                policyNumber: t('policyPolicyNumberLabel'),
-                issuedPremium: t('policyIssuedPremiumLabel'),
-                mandateReason: t('m4ReasonLabel'),
-              }}
-              onValidSubmit={() =>
-                /*
-                 * Module 12 leftovers (decision 235/3) — the form is complete; BEFORE it is
-                 * sent the customer's screening is asked. Nothing wrong: sent as always.
-                 * Something wrong: the panel says what and takes the written reason, and the
-                 * issuance goes with it. It never blocks.
-                 */
-                void screening.ask(policy.customerId, (screeningWarningReason) => {
-                  void run(() =>
-                    recordPolicyIssuance(policy.id, {
-                      policyNumber: policyNumber.trim(),
-                      issuedPremium: issuedPremium.trim(),
-                      mandateReason: mandateReason.trim() || undefined,
-                      schedule: issuanceSchedulePayload(issuance),
-                      documents: issuanceDocs.filter(
-                        (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
-                      ),
-                      ...(screeningWarningReason ? { screeningWarningReason } : {}),
-                    }),
-                  );
-                })
-              }
-              data-policy-issuance-form="true"
+          {policy.status === 'PLACEMENT_CONFIRMED' && canIssue && !policy.discard ? (
+            <Button
+              variant="primary"
+              onClick={() => setIssuing(true)}
+              data-testid="policy-issue-open"
             >
-              <strong>{t('policyRecordIssuanceHeading')}</strong>
-              {/*
-                🔴 WALK 2 ROW 14 — THE BUTTON WORKS AND EACH MISSING BOX SAYS SO.
-                `required` on both, so `Form` renders «{الخانة} مطلوبة.» under the box that
-                is empty and moves focus to the first — the staff registration form's pattern, which
-                the owner named as the correct one.
-              */}
-              <Field
-                name="policyNumber"
-                label={t('policyPolicyNumberLabel')}
-                required
-              >
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="policyNumber"
-                    required
-                    minLength={2}
-                    value={policyNumber}
-                    onChange={(e) => setPolicyNumber(e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field
-                name="issuedPremium"
-                label={t('policyIssuedPremiumLabel')}
-                required
-              >
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="issuedPremium"
-                    required
-                    inputMode="decimal"
-                    /* ⛔ NO NUMERIC PLACEHOLDER — walk pattern ن٥. Grey text in the box reads as
-                       the VALUE, not as a hint. `check:numeric-placeholders` holds this at zero. */
-                    value={issuedPremium}
-                    onChange={(e) => setIssuedPremium(e.target.value)}
-                  />
-                )}
-              </Field>
-
-              {issuanceFigureGroup('limits')}
-              {issuanceFigureGroup('sumsInsured')}
-              {issuanceListGroup('namedPerils')}
-              {issuanceListGroup('extensions')}
-
-              <p style={{ fontWeight: 600, marginTop: '0.6rem' }}>{t('policyIssuedDocumentsHeading')}</p>
-              <DocumentRowsEditor rows={issuanceDocs} setRows={setIssuanceDocs} />
-              {/*
-                ⚠️ WHY THE SUBMIT CAN STILL BE BLOCKED, SAID OUT LOUD. The two reasons left are
-                properties of the ROWS rather than of a control — a mandatory group with nothing in
-                it, and two rows sharing one name, which the payload would silently collapse to one
-                — so the browser cannot express either and `Form` has no sentence for them.
-                `aria-describedby` ties the reason to the button, so it reaches a screen reader.
-              */}
-              {issuanceBlocked ? (
-                <p
-                  id="pol-issuance-blocked"
-                  style={checkBlockedReasonStyle}
-                  data-issuance-blocked={issuanceBlocked}
-                >
-                  {t(
-                    issuanceBlocked === 'duplicateName'
-                      ? 'policyIssuanceDuplicateItem'
-                      : 'policyQcBlockedBlankRow',
-                  )}
-                </p>
-              ) : null}
-              <MandateReasonField
-                operation="ISSUE_POLICY"
-                subjectId={policy.id}
-                value={mandateReason}
-                onChange={setMandateReason}
-              />
-              <Button
-                type="submit"
-                disabled={busy || issuanceBlocked !== null}
-                disabledReason={
-                  issuanceBlocked === null
-                    ? undefined
-                    : t(
-                        issuanceBlocked === 'duplicateName'
-                          ? 'policyIssuanceDuplicateItem'
-                          : 'policyQcBlockedBlankRow',
-                      )
-                }
-                aria-describedby={issuanceBlocked ? 'pol-issuance-blocked' : undefined}
-                data-policy-issue-submit=""
-              >
-                {busy ? t('policyIssuingButton') : t('policyIssueButton')}
-              </Button>
-            </Form>
+              {t('policyIssueButton')}
+            </Button>
           ) : null}
 
           {policy.schedules.length > 0 ? (
@@ -867,7 +423,14 @@ export function PolicySection({
               <ul style={{ margin: '0.3rem 0' }}>
                 {policy.documents.map((d) => (
                   <li key={d.id} style={{ fontSize: '0.9rem' }}>
-                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · {d.fileName} (v{d.versionNumber})
+                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · <bdi>{d.fileName}</bdi> (v{d.versionNumber}){' '}
+                    {canOpenPapers || !isFileStored(d) ? (
+                      <PaperOpen
+                        doc={d}
+                        fetchPaper={() => downloadStoredDocument(d.id)}
+                        testId={`policy-paper-open-${d.id}`}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -880,7 +443,7 @@ export function PolicySection({
               labels={documentRowLabels(attachDocs, t)}
               onValidSubmit={() =>
                 void run(async () => {
-                  await attachPolicyDocuments(policy.id, attachDocs);
+                  await attachPolicyDocuments(policy.id, filedPapers(attachDocs));
                   setAttachDocs([emptyDocRow()]);
                 })
               }
@@ -1054,7 +617,17 @@ export function PolicySection({
           ) : null}
         </div>
       )}
-      {screening.panel}
+      {policy ? (
+        <IssuanceForm
+          policy={policy}
+          open={issuing}
+          onClose={() => setIssuing(false)}
+          onIssued={async () => {
+            setIssuing(false);
+            await load();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

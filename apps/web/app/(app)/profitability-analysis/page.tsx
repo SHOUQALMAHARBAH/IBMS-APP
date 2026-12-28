@@ -9,7 +9,7 @@ import {
   type ProfitabilityAnalysisSummary,
   type ProfitabilityBreakdownRow,
 } from '../../../lib/management-reporting/profitability-analysis-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Card,
   EmptyState,
@@ -237,7 +237,7 @@ export default function ProfitabilityAnalysisPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'praRefusalAct', 'profitability-analysis.view')
           : actionErrorText(err, t, 'praLoadError'),
       );

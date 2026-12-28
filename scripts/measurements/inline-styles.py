@@ -353,8 +353,13 @@ SITE = re.compile(r"style=\{\{")
 # 492 -> 491 on 2026-12-27, module 4: the days box of a new request for quotes is a `TextInput`.
 # 491 -> 488 on 2026-12-28, module 12: the KYC queue's two browser-drawn boxes became side
 # panels (decision 235 row 7) and their three styles went with them.
-# 487 -> 482 on 2026-12-28, module 11: the continuity plans' and the leaver's forms take shared styles.
-SCREEN_BUDGET = 482
+# 488 -> 475 on 2026-12-28, module 7: the finance section's forms and the typed storage-reference
+# boxes went, and the idle lock and the step-up share one identity form with named styles.
+# 475 -> 467, module 7 part 3: the issuance and endorsement forms left `PolicySection` for components
+# of their own whose styles are tokens in `contract.styles.ts`.
+# 466 -> 465 the same day, with module 16 beside it.
+# lower again with module 11 beside it: the continuity plans' and the leaver's forms take shared styles.
+SCREEN_BUDGET = 460
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

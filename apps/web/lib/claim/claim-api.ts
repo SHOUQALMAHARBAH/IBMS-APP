@@ -380,6 +380,8 @@ export interface ClaimDecision {
   decision: ClaimDecisionKind;
   decidedOn: string;
   approvedAmount: string | null;
+  /** How the approved money is paid; null on a refusal and on a decision older than the question. */
+  moneyThroughOffice?: boolean | null;
   companyReason: string | null;
   hasPaper: boolean;
   paperFileName: string | null;
@@ -576,6 +578,7 @@ export interface RecordClaimDecisionInput {
   decision: ClaimDecisionKind;
   decidedOn: string;
   approvedAmount?: string;
+  moneyThroughOffice?: boolean;
   companyReason?: string;
   correctsDecisionId?: string;
   correctionReason?: string;
@@ -593,6 +596,8 @@ export function recordClaimDecision(
   form.append('decision', input.decision);
   form.append('decidedOn', input.decidedOn);
   if (input.approvedAmount) form.append('approvedAmount', input.approvedAmount);
+  if (input.moneyThroughOffice !== undefined)
+    form.append('moneyThroughOffice', String(input.moneyThroughOffice));
   if (input.companyReason) form.append('companyReason', input.companyReason);
   if (input.mandateReason) form.append('mandateReason', input.mandateReason);
   if (input.correctsDecisionId)

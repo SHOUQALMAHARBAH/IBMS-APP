@@ -15,7 +15,11 @@ import {
 } from '../../../lib/insurer/insurance-line-api';
 import { STRUCTURE_LABEL_KEY } from '../../../lib/insurer/insurer-api';
 import { filterActionStyle } from '../../../components/ui/design-system.styles';
-import { ApiError, isMfaEnrolmentError } from '../../../lib/auth/api-client';
+import {
+  ApiError,
+  isMfaEnrolmentError,
+  isPermissionRefused,
+} from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -138,7 +142,7 @@ export default function InsurerDirectoryPage() {
         setLoadError(
           isMfaEnrolmentError(err)
             ? t('insMfaRequired')
-            : err instanceof ApiError && err.status === 403
+            : isPermissionRefused(err)
               ? permissionRefusal(t, 'insDirRefusalAct', 'insurer.directory.read')
             : actionErrorText(err, t, 'insDirLoadError'),
         );

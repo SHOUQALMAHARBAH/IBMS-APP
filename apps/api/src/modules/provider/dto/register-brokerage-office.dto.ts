@@ -146,16 +146,8 @@ export class RegisterBrokerageOfficeDto {
 
   /** #46 — the certificate, mandatory. `certificateDocumentId` is NOT NULL on `BrokerLicense`: a
    *  term recorded with no certificate behind it records a claim rather than a fact. */
-  @IsString()
-  @Length(1, 400)
-  certificateFileName!: string;
-
-  /** #46, second half. NOTE, so the requirement is not read as more than it is: this application has
-   *  no object storage, so this names a location nothing can fetch. What it buys is that the
-   *  certificate is FILED AND ATTRIBUTED, not that the bytes are retrievable. */
-  @IsString()
-  @Length(1, 500)
-  certificateStorageRef!: string;
+  @IsUUID()
+  certificatePaperId!: string;
 
   /** #47 — conditionally mandatory on the sheet, and the condition is "a renewal has been filed".
    *  Optional at registration: a brand-new office has filed none. */
@@ -218,32 +210,18 @@ export class RegisterBrokerageOfficeDto {
    * instead is that the registration pack is derived as INCOMPLETE and the marker names what is
    * missing, in words that state what we hold and never a finding about the office.
    *
-   * Do not reason from `certificateFileName` above, which IS required: that one is required because
+   * Do not reason from `certificatePaperId` above, which IS required: that one is required because
    * `BrokerLicense.certificateDocumentId` is NOT NULL, which was discovered rather than chosen.
    */
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @IsString()
-  @Length(1, 400)
-  premisesTenureFileName?: string;
+  @IsUUID()
+  premisesTenurePaperId?: string;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @IsString()
-  @Length(1, 500)
-  premisesTenureStorageRef?: string;
-
-  @IsOptional()
-  @Transform(emptyStringToUndefined)
-  @IsString()
-  @Length(1, 400)
-  associationMembershipFileName?: string;
-
-  @IsOptional()
-  @Transform(emptyStringToUndefined)
-  @IsString()
-  @Length(1, 500)
-  associationMembershipStorageRef?: string;
+  @IsUUID()
+  associationMembershipPaperId?: string;
 
   // ------------------------------------------------------------------- key people (#24-#27)
 

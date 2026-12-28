@@ -106,6 +106,10 @@ DB_FLOORS = {
     # officer. Free text a person writes to account for an act (the report), stored verbatim on a
     # row nothing rewrites; one idea of «written», so one number.
     ("SuspicionReport", "description"),
+    # MODULE 7, 2026-12-28 — why an old debt was entered (item 16), and why a policy was issued with
+    # content missing or beside a similar one (items 9 and 13). The same written declaration.
+    ("OpeningBalance", "reason"),
+    ("PolicyIssuanceDeclaration", "reason"),
     # MODULE 11, 2026-12-28 — why a customer whose file was blocked is taken back into daily work, and
     # why a backup is asked to be deleted. Both are a person's written reason for an act, kept on a row
     # nothing rewrites.

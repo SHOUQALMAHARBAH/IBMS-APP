@@ -216,6 +216,8 @@ test.describe('live — module 11: what was left from module 16', () => {
     const request = await send<{ id: string }>('sales', '/dsr', {
       customerId: one.id,
       type: 'ACCESS',
+      intakeChannel: 'IN_PERSON',
+      requestText: 'يطلب نسخة من بياناته',
     });
     requestId = request.id;
     await send('dpo', `/dsr/${requestId}/assign`, {

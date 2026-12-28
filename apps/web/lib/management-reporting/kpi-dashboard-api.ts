@@ -22,6 +22,8 @@ export interface KpiDashboardSummary {
   };
   finance: {
     outstandingInvoicedJod: string;
+    /** Module 7 item 16 — not in the figure above. */
+    openingBalancesJod?: string;
     invoicesByStatus: Record<string, number>;
     commissionThisMonthJod: string;
   };

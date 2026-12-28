@@ -62,6 +62,9 @@ function makeService(
   const repo = {
     customerExists: vi.fn().mockResolvedValue(true),
     insuredPersonExists: vi.fn().mockResolvedValue(true),
+    insuredPersonNames: vi
+      .fn()
+      .mockResolvedValue(new Map([['ip-1', 'هدى المثال']])),
     userExists: vi.fn().mockResolvedValue(true),
     create: vi.fn().mockResolvedValue(row()),
     findById: vi.fn().mockResolvedValue(row()),
@@ -1113,6 +1116,21 @@ describe('DsrService reads (M04) — audited (sensitive)', () => {
         isSensitiveDataAccess: true,
       }),
     );
+  });
+
+  it('list() names an insured person, never by an id (module 7 item 17)', async () => {
+    const { service } = makeService({
+      repo: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            row({ customerId: null, insuredPersonId: 'ip-1' }),
+            row({ customerId: 'cust-1', insuredPersonId: null }),
+          ]),
+      },
+    });
+    const views = await service.list({}, 'u-dpo');
+    expect(views.map((v) => v.insuredPersonName)).toEqual(['هدى المثال', null]);
   });
 
   it('list() writes a READ audit row and passes filters through', async () => {

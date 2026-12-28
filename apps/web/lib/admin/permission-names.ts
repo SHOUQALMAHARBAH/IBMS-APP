@@ -521,6 +521,8 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurer-violation.read': 'يقرأ سجلّ مخالفات شركات التأمين',
   'insurer-violation.manage': 'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
   'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
+  'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٩
+  'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٩
   'regulator-correspondence.read': 'يقرأ مراسلات البنك المركزي',
   'audit.daily-report.read': 'يقرأ تقرير ما فعله الموظفون في اليوم السابق',
   // MODULE 16 (2026-12-30) — ten codes; the engineer's words, register §٦٨.
@@ -534,7 +536,7 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'dpo-officer.read': 'يقرأ ملف مسؤول حماية البيانات',
   'dpo-officer.manage': 'يسجّل مسؤول حماية البيانات وأوراقه',
   'employee.hand-over': 'يسلّم أعمال موظف يترك العمل',
-  // MODULE 11 (2026-12-31) — six codes; the engineer's words, register §٦٩.
+  // MODULE 11 (2026-12-31) — six codes; the engineer's words, register §٧٠.
   'backup-deletion.request': 'يطلب حذف نسخة احتياطية',
   'backup-deletion.approve': 'يوافق على حذف نسخة احتياطية أو يرفضه',
   'dpia-assessment.read': 'يقرأ تقييمات أثر حماية البيانات',

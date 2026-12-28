@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import {
+  RecordNamesRepository,
+  UNNAMED_RECORD,
+  type RecordName,
+} from '../../repositories/record-names.repository';
 import { AuditService } from '../audit/audit.service';
 import { SlaDashboardRepository } from '../../repositories/sla-dashboard.repository';
 import {
@@ -45,6 +50,7 @@ export class SlaDashboardService {
   constructor(
     private readonly repo: SlaDashboardRepository,
     private readonly audit: AuditService,
+    private readonly names: RecordNamesRepository,
   ) {}
 
   async summary(actorUserId: string): Promise<SlaDashboardSummary> {
@@ -72,7 +78,7 @@ export class SlaDashboardService {
   async timers(
     query: SlaDashboardTimersQuery,
     actorUserId: string,
-  ): Promise<SlaTimerRow[]> {
+  ): Promise<(SlaTimerRow & { recordName: RecordName })[]> {
     const timers = await this.repo.loadTimers({
       entityType: query.entityType,
       workflowNamePrefix: query.workflowName,
@@ -99,7 +105,11 @@ export class SlaDashboardService {
       sensitive: hasSensitiveEntityType(timers),
     });
 
-    return rows;
+    const names = await this.names.namesFor(rows);
+    return rows.map((row) => ({
+      ...row,
+      recordName: names.get(row.entityId) ?? UNNAMED_RECORD,
+    }));
   }
 
   private warnIfTruncated(loaded: number, view: string): void {

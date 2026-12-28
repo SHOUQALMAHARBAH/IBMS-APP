@@ -41,8 +41,8 @@ import { prisma as rawPrisma } from '@ibms/db';
  *   or its expiry, ⛔ not `Claim.lossDate`, ⛔ not a status, an amount or a workflow stamp. The
  *   overdue ageing buckets stay empty and the top-up keeps reporting that they do.
  *
- * ⚠️ WHAT MOVES IS `createdAt` AND ITS TWO SIBLINGS — bookkeeping timestamps with a database
- * default and no api guard over them. Moving one is not writing around a rule; it is the
+ * ⚠️ WHAT MOVES IS `createdAt` — a bookkeeping timestamp with a database
+ * default and no api guard over it. Moving one is not writing around a rule; it is the
  * difference between a demo office that opened this afternoon and one that has been trading for a
  * year, which is owner decision 195 ruling 3's «كأن موظفين حقيقيين يعملون».
  *
@@ -55,8 +55,7 @@ import { prisma as rawPrisma } from '@ibms/db';
  *     Opportunity.createdAt  ←  its policy's inception, 30–60 days BEFORE
  *     Invoice.createdAt      ←  its policy's inception (an invoice is raised when cover starts)
  *     Claim.createdAt        ←  its own lossDate, 0–6 days AFTER (a loss is notified after it)
- *     Receipt.receivedAt     ←  its invoice's createdAt, 1–45 days after, never after now
- *     Remittance.remittedAt  ←  its receipt, 1–15 days after, never after now
+ *     Receipt.receivedAt and Remittance.remittedAt are given when they are recorded (`moneyDay` below)
  *
  * ## ⚠️ IDEMPOTENT BY COMPARISON, NOT BY A FLAG
  *
@@ -80,6 +79,25 @@ function shift(from: Date, days: number): Date {
   return new Date(from.getTime() + days * DAY_MS);
 }
 
+/**
+ * MODULE 7 — A RECEIPT AND A REMITTANCE CARRY THEIR DATE WHEN THEY ARE RECORDED, through the product's
+ * own route (`receivedAt`, `remittedAt`). This file moved them afterwards; the movement of money each one
+ * writes is never changed, so the two would have disagreed.
+ *
+ * A day after `from`, between `min` and `max` days, never after now.
+ */
+export function moneyDay(
+  from: Date,
+  seed: string,
+  min: number,
+  max: number,
+): string {
+  return noLaterThanNow(
+    shift(from, spread(seed, min, max)),
+    new Date(),
+  ).toISOString();
+}
+
 /** Never into the future: a row created tomorrow is a worse lie than a row created today. */
 function noLaterThanNow(when: Date, now: Date): Date {
   return when.getTime() > now.getTime() ? now : when;
@@ -89,8 +107,6 @@ export interface TrendDateReach {
   opportunities: number;
   invoices: number;
   claims: number;
-  receipts: number;
-  remittances: number;
   monthsCovered: number;
 }
 
@@ -108,8 +124,6 @@ export async function spreadTrendDates(
     opportunities: 0,
     invoices: 0,
     claims: 0,
-    receipts: 0,
-    remittances: 0,
     monthsCovered: 0,
   };
 
@@ -188,62 +202,6 @@ export async function spreadTrendDates(
       data: { createdAt: want },
     });
     reach.claims += moved.count;
-  }
-
-  /* ---- 4. receipts, from the invoice they settle ------------------------------------------- */
-  const receipts = await rawPrisma.receipt.findMany({
-    where: { organizationId },
-    select: { id: true, invoiceId: true, receivedAt: true },
-  });
-  const invoiceCreatedAt = new Map(
-    (
-      await rawPrisma.invoice.findMany({
-        where: { organizationId },
-        select: { id: true, createdAt: true },
-      })
-    ).map((i) => [i.id, i.createdAt]),
-  );
-
-  for (const receipt of receipts) {
-    const raised = invoiceCreatedAt.get(receipt.invoiceId);
-    if (!raised) continue;
-    const want = noLaterThanNow(
-      shift(raised, spread(`rcp:${receipt.id}`, 1, 45)),
-      now,
-    );
-    const moved = await rawPrisma.receipt.updateMany({
-      where: { id: receipt.id, receivedAt: { gt: want } },
-      data: { receivedAt: want },
-    });
-    reach.receipts += moved.count;
-  }
-
-  /* ---- 5. remittances, from the receipt they forward --------------------------------------- */
-  const remittances = await rawPrisma.remittance.findMany({
-    where: { organizationId },
-    select: { id: true, receiptId: true, remittedAt: true },
-  });
-  const receivedAt = new Map(
-    (
-      await rawPrisma.receipt.findMany({
-        where: { organizationId },
-        select: { id: true, receivedAt: true },
-      })
-    ).map((r) => [r.id, r.receivedAt]),
-  );
-
-  for (const remittance of remittances) {
-    const collected = receivedAt.get(remittance.receiptId);
-    if (!collected) continue;
-    const want = noLaterThanNow(
-      shift(collected, spread(`rem:${remittance.id}`, 1, 15)),
-      now,
-    );
-    const moved = await rawPrisma.remittance.updateMany({
-      where: { id: remittance.id, remittedAt: { gt: want } },
-      data: { remittedAt: want },
-    });
-    reach.remittances += moved.count;
   }
 
   /*

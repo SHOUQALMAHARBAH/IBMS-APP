@@ -30,7 +30,7 @@ import {
   type AuditLogEntry,
   type DocumentHistory,
 } from '../../../lib/audit-trail/audit-trail-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -170,7 +170,7 @@ function messageFor(
    */
   t: Parameters<typeof refusalSentence>[1],
 ): string {
-  return err instanceof ApiError && err.status === 403
+  return isPermissionRefused(err)
     ? noPermission
     : /*
        * OWNER DECISION 172. `fallback` is a RESOLVED STRING rather than a key, so this cannot go

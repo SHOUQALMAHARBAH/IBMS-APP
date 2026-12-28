@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -63,7 +63,7 @@ export default function DsrRequestPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'drDsrRefusalAct', 'dsr.handle')
           : actionErrorText(err, t, 'drDsrLoadError'),
       );

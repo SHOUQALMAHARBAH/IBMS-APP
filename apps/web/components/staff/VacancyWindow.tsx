@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ApiError,
+  ApiError, isPermissionRefused,
   registerDeclarationAsker,
   type ActNeedingDeclaration,
 } from '../../lib/auth/api-client';
@@ -110,7 +110,7 @@ function DeclarationDialog({
   const [error, setError] = useState<string | null>(null);
 
   const refused = (err: unknown): string | null =>
-    err instanceof ApiError && err.status === 403
+    isPermissionRefused(err)
       ? t('m16oWinForbidden', { الصلاحية: permissionNameAr(DECLARE_CODE) })
       : null;
 

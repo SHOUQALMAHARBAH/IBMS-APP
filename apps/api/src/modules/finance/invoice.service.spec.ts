@@ -7,7 +7,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InvoiceService } from './invoice.service';
-import { OPEN_INVOICE_STATUSES } from '../../repositories/invoice.repository';
+import {
+  OPEN_INVOICE_STATUSES,
+  parseInvoiceNumber,
+} from '../../repositories/invoice.repository';
 import {
   NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
   type InvoiceListRowView,
@@ -16,6 +19,7 @@ import type { InvoiceRepository } from '../../repositories/invoice.repository';
 import type { PolicyRepository } from '../../repositories/policy.repository';
 import type { RecommendationRepository } from '../../repositories/recommendation.repository';
 import type { CommissionRepository } from '../../repositories/commission.repository';
+import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
@@ -49,11 +53,13 @@ function makeDeps(over?: {
   policy?: unknown;
   rate?: Prisma.Decimal | null;
   existing?: unknown;
+  line?: string;
 }) {
   const invoices = {
     findNewBusinessPremiumInvoice: vi
       .fn()
       .mockResolvedValue(over?.existing ?? null),
+    lineCodeOfPolicy: vi.fn().mockResolvedValue(over?.line ?? null),
     create: vi.fn((row: Record<string, unknown>) =>
       Promise.resolve({
         id: 'inv-1',
@@ -63,6 +69,7 @@ function makeDeps(over?: {
       }),
     ),
     findById: vi.fn(),
+    findByIdWithNames: vi.fn(),
     findManyByPolicyId: vi.fn().mockResolvedValue([]),
     findManyByCustomerId: vi.fn().mockResolvedValue([]),
     /* DECISION 167/13 — the book-wide branch. Resolves an EMPTY page by default, so a test that
@@ -89,15 +96,38 @@ function makeDeps(over?: {
     findEffectiveAgreement: vi.fn().mockResolvedValue(null), // Fall back to quoted rate
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  const workflow = { transition: vi.fn().mockResolvedValue({}) };
   const service = new InvoiceService(
     invoices as unknown as InvoiceRepository,
     policies as unknown as PolicyRepository,
     recommendations as unknown as RecommendationRepository,
     commissions as unknown as CommissionRepository,
     audit as unknown as AuditService,
+    workflow as unknown as WorkflowTransitionService,
   );
-  return { service, invoices, policies, recommendations, commissions, audit };
+  return {
+    service,
+    invoices,
+    policies,
+    recommendations,
+    commissions,
+    audit,
+    workflow,
+  };
 }
+
+/** The whole of the invoice below, due on one day. */
+const oneInstalment = (day: string) => ({
+  id: 'inst-1',
+  sequence: 1,
+  amount: d('1185.000'),
+  premiumAmount: d('1000.000'),
+  dueDate: new Date(`${day}T00:00:00.000Z`),
+  collectedAt: null,
+  reconciledAt: null,
+  remittedAt: null,
+  remittance: null,
+});
 
 const dto = () => ({
   policyId: 'pol-1',
@@ -116,11 +146,9 @@ describe('InvoiceService.create (Process 31)', () => {
     expect(row.customerId).toBe('cust-1'); // from the policy, never the DTO
     expect(row.invoiceType).toBe('new_business_premium');
     expect((row.premiumAmount as Prisma.Decimal).toFixed(3)).toBe('1000.000');
-    expect((row.commissionDeducted as Prisma.Decimal).toFixed(3)).toBe(
-      '125.000',
-    ); // 1000 * 12.5%
-    expect((row.totalAmount as Prisma.Decimal).toFixed(3)).toBe('1060.000'); // 1000 + 160 + 25 - 125
-    expect(view.totalAmount).toBe('1060.000');
+    expect((row.commissionAmount as Prisma.Decimal).toFixed(3)).toBe('125.000'); // 1000 * 12.5%
+    expect((row.totalAmount as Prisma.Decimal).toFixed(3)).toBe('1185.000'); // 1000 + 160 + 25
+    expect(view.totalAmount).toBe('1185.000');
     expect(view.status).toBe('INVOICED');
 
     const auditArg = audit.record.mock.calls[0]?.[0] as {
@@ -131,7 +159,7 @@ describe('InvoiceService.create (Process 31)', () => {
     expect(auditArg.action).toBe('CREATE');
     expect(auditArg.entityType).toBe('Invoice');
     expect(auditArg.afterValue).toMatchObject({
-      totalAmount: '1060.000',
+      totalAmount: '1185.000',
       commissionRatePercent: '12.50',
     });
   });
@@ -203,12 +231,13 @@ describe('InvoiceService.create (Process 31)', () => {
       premiumAmount: d('1000.000'),
       taxAmount: d('160.000'),
       feesAmount: d('25.000'),
-      commissionDeducted: d('125.000'),
-      totalAmount: d('1060.000'),
+      commissionAmount: d('125.000'),
+      totalAmount: d('1185.000'),
       currency: 'JOD',
       dueDate: new Date(`${isoDaysAhead(30)}T00:00:00.000Z`),
       status: 'INVOICED',
       createdAt: new Date('2026-09-02T10:00:00.000Z'),
+      instalments: [oneInstalment(isoDaysAhead(30))],
     };
     const { service, invoices } = makeDeps({ existing });
     const view = await service.create(dto(), actor);
@@ -226,12 +255,13 @@ describe('InvoiceService.create (Process 31)', () => {
       premiumAmount: d('1000.000'),
       taxAmount: d('160.000'),
       feesAmount: d('25.000'),
-      commissionDeducted: d('125.000'),
-      totalAmount: d('1060.000'),
+      commissionAmount: d('125.000'),
+      totalAmount: d('1185.000'),
       currency: 'JOD',
       dueDate: new Date(`${pastDue}T00:00:00.000Z`),
       status: 'INVOICED',
       createdAt: new Date('2026-09-02T10:00:00.000Z'),
+      instalments: [oneInstalment(pastDue)],
     };
     const { service, invoices } = makeDeps({ existing });
     const view = await service.create({ ...dto(), dueDate: pastDue }, actor);
@@ -248,8 +278,8 @@ describe('InvoiceService.create (Process 31)', () => {
       premiumAmount: d('1000.000'),
       taxAmount: d('160.000'),
       feesAmount: d('99.000'), // different
-      commissionDeducted: d('125.000'),
-      totalAmount: d('1134.000'),
+      commissionAmount: d('125.000'),
+      totalAmount: d('1259.000'),
       currency: 'JOD',
       dueDate: new Date(`${isoDaysAhead(30)}T00:00:00.000Z`),
       status: 'INVOICED',
@@ -281,6 +311,157 @@ describe('InvoiceService.create (Process 31)', () => {
       id: 'inv-1',
     });
   });
+});
+
+describe('InvoiceService.create in instalments (module 7 items 5 and 6)', () => {
+  const inThree = () => ({
+    ...dto(),
+    dueDate: undefined,
+    instalments: [
+      { amount: '395.000', dueDate: isoDaysAhead(10) },
+      { amount: '395.000', dueDate: isoDaysAhead(40) },
+      { amount: '395.000', dueDate: isoDaysAhead(70) },
+    ],
+  });
+  const written = (invoices: { create: { mock: { calls: unknown[][] } } }) =>
+    invoices.create.mock.calls[0][0] as {
+      dueDate: Date;
+      splitReason: string | null;
+      instalments: { premiumAmount: Prisma.Decimal }[];
+    };
+
+  it('writes each part with its share of the premium, and the invoice is due with the first', async () => {
+    const { service, invoices } = makeDeps();
+    await service.create(inThree(), actor);
+    const row = written(invoices);
+    expect(row.instalments.map((n) => n.premiumAmount.toFixed(3))).toEqual([
+      '333.333',
+      '333.333',
+      '333.334',
+    ]);
+    expect(row.dueDate.toISOString().slice(0, 10)).toBe(isoDaysAhead(10));
+  });
+
+  it('refuses parts that do not come to the invoice, by one fils', async () => {
+    const { service, invoices } = makeDeps();
+    const plan = inThree();
+    plan.instalments[2].amount = '395.001';
+    await expect(service.create(plan, actor)).rejects.toMatchObject({
+      response: { code: 'INSTALMENTS_DO_NOT_ADD_UP' },
+    });
+    expect(invoices.create).not.toHaveBeenCalled();
+  });
+
+  it('compulsory motor insurance in parts needs a reason, and then goes through', async () => {
+    const { service, invoices } = makeDeps({ line: 'MOTOR_TPL_COMPULSORY' });
+    await expect(service.create(inThree(), actor)).rejects.toMatchObject({
+      response: { code: 'COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON' },
+    });
+    // Paid at once it asks nothing.
+    await service.create(dto(), actor);
+    invoices.create.mockClear();
+    await service.create(
+      { ...inThree(), splitReason: 'اتفق المكتب مع العميل على ثلاث دفعات' },
+      actor,
+    );
+    expect(written(invoices).splitReason).toBe(
+      'اتفق المكتب مع العميل على ثلاث دفعات',
+    );
+  });
+
+  it('a reason sent on another line is not kept', async () => {
+    const { service, invoices } = makeDeps({ line: 'FIRE' });
+    await service.create(
+      { ...inThree(), splitReason: 'سبب لا يحتاجه هذا الفرع' },
+      actor,
+    );
+    expect(written(invoices).splitReason).toBeNull();
+  });
+});
+
+describe('InvoiceService.cancel (module 7 item 4)', () => {
+  const invoiced = {
+    id: 'inv-1',
+    policyId: 'pol-1',
+    customerId: 'cust-1',
+    invoiceType: 'new_business_premium',
+    premiumAmount: d('1000'),
+    taxAmount: d('0'),
+    feesAmount: d('0'),
+    commissionAmount: d('125'),
+    totalAmount: d('1000'),
+    currency: 'JOD',
+    dueDate: new Date('2026-10-01T00:00:00.000Z'),
+    status: 'INVOICED',
+    createdAt: new Date('2026-09-02T10:00:00.000Z'),
+    receipts: [] as unknown[],
+  };
+  const reason = { reason: 'صدرت على وثيقة أخرى بالخطأ' };
+
+  it('goes through the workflow with who, when and why', async () => {
+    const { service, invoices, workflow } = makeDeps();
+    invoices.findById.mockResolvedValue(invoiced);
+    invoices.findByIdWithNames.mockResolvedValue({
+      ...invoiced,
+      customer: { legalName: 'x' },
+      policy: null,
+    });
+    await service.cancel('inv-1', reason, actor);
+    expect(workflow.transition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityType: 'Invoice',
+        entityId: 'inv-1',
+        toStatus: 'CANCELLED',
+        data: expect.objectContaining({
+          cancelledByUserId: 'fin-1',
+          cancelReason: reason.reason,
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('refuses one that has money on it, and one already cancelled', async () => {
+    const { service, invoices, workflow } = makeDeps();
+    invoices.findById.mockResolvedValue({
+      ...invoiced,
+      receipts: [
+        {
+          id: 'r',
+          amount: d('10'),
+          method: null,
+          paymentChannelId: null,
+          receivedAt: new Date(),
+          remittance: null,
+        },
+      ],
+    });
+    await expect(service.cancel('inv-1', reason, actor)).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    invoices.findById.mockResolvedValue({ ...invoiced, status: 'CANCELLED' });
+    await expect(service.cancel('inv-1', reason, actor)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(workflow.transition).not.toHaveBeenCalled();
+  });
+});
+
+describe('the invoice number in a search box (module 7 item 4)', () => {
+  it.each([
+    ['عام 2026/14', { series: 'GENERAL', year: 2026, sequence: 14 }],
+    ['حياة 2026/3', { series: 'LIFE', year: 2026, sequence: 3 }],
+    ['Life 2026 / 3', { series: 'LIFE', year: 2026, sequence: 3 }],
+    ['2026/14', { series: null, year: 2026, sequence: 14 }],
+  ])('%s is read', (text, expected) => {
+    expect(parseInvoiceNumber(text)).toEqual(expected);
+  });
+
+  it.each(['POL-2026-14', 'ناصر', 'P 2026/14', '2026/'])(
+    '%s is not a number of the series',
+    (text) => {
+      expect(parseInvoiceNumber(text)).toBeNull();
+    },
+  );
 });
 
 describe('InvoiceService.list (Process 31)', () => {
@@ -324,8 +505,8 @@ describe('InvoiceService.list (Process 31)', () => {
         premiumAmount: d('1000'),
         taxAmount: d('0'),
         feesAmount: d('0'),
-        commissionDeducted: d('125'),
-        totalAmount: d('875'),
+        commissionAmount: d('125'),
+        totalAmount: d('1000'),
         currency: 'JOD',
         dueDate: new Date('2026-10-01T00:00:00.000Z'),
         status: 'INVOICED',
@@ -339,7 +520,7 @@ describe('InvoiceService.list (Process 31)', () => {
      */
     const page = await deps.service.list({ policyId: 'pol-1' });
     expect(page.items).toHaveLength(1);
-    expect(page.items[0]?.totalAmount).toBe('875.000');
+    expect(page.items[0]?.totalAmount).toBe('1000.000');
     expect(page.total).toBe(1);
     expect(deps.invoices.findManyByCustomerId).not.toHaveBeenCalled();
   });
@@ -368,7 +549,7 @@ describe('InvoiceService.list — decision 167/13', () => {
     premiumAmount: d('1000.000'),
     taxAmount: d('0.000'),
     feesAmount: d('0.000'),
-    commissionDeducted: d('100.000'),
+    commissionAmount: d('100.000'),
     totalAmount: d('1000.000'),
     currency: 'JOD',
     dueDate: new Date('2026-12-31T00:00:00.000Z'),
@@ -466,7 +647,7 @@ describe('InvoiceService.list — decision 167/13', () => {
     // AND THE DERIVED MONEY IS STILL THERE — the list row EXTENDS `InvoiceView` rather than
     // replacing it, so no figure is re-derived for the table.
     expect(row.outstandingAmount).toBe('1000.000');
-    expect(row.netRemittance).toBe('900.000');
+    expect(row.premiumToInsurer).toBe('1000.000');
   });
 
   it('an invoice with NO policy names no policy number and no insurer, rather than guessing', async () => {
@@ -510,7 +691,7 @@ describe('InvoiceService.list — decision 167/13', () => {
     ).toBeUndefined();
   });
 
-  it('⛔ and OPEN_INVOICE_STATUSES is every status but REMITTED', () => {
+  it('⛔ and OPEN_INVOICE_STATUSES is every status but REMITTED and CANCELLED', () => {
     /*
      * The set is a REPOSITORY fact so the query and a screen cannot disagree about what «open»
      * means. Asserted against the Prisma enum itself rather than against a written-out list, so a
@@ -521,7 +702,7 @@ describe('InvoiceService.list — decision 167/13', () => {
      */
     expect([...OPEN_INVOICE_STATUSES].sort()).toEqual(
       Object.values(InvoiceStatus)
-        .filter((status) => status !== 'REMITTED')
+        .filter((status) => status !== 'REMITTED' && status !== 'CANCELLED')
         .sort(),
     );
   });

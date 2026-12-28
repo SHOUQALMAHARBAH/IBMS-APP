@@ -165,6 +165,7 @@ const POLICY: Policy = {
       namedPerils: ["fire", "flood"],
       extensions: [],
       sourceEndorsementId: null,
+      inForceToday: true,
       createdAt: "2026-09-08T00:00:00.000Z",
     },
   ],

@@ -374,7 +374,7 @@ test("the queue shows a friendly message when the caller lacks claim.read", asyn
   await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({
       status: 403,
-      json: { message: "forbidden" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "forbidden" },
     }),
   );
   await page.goto("/claims");

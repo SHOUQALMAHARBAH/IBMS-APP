@@ -22,8 +22,9 @@ import {
   getFinancialReportSummary,
   type FinancialReportSummary,
 } from '../../../lib/finance/financial-report-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { OpeningBalanceLine } from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { groupLabelDisplayName, insurerDisplayName } from '../../../lib/i18n/names';
 import { formatMoney } from '../../../lib/i18n/format';
@@ -76,7 +77,7 @@ export default function FinancialReportPage() {
     } catch (err) {
       setData(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'frRefusalAct', 'financial-report.view')
           : actionErrorText(err, t, 'frLoadError'),
       );
@@ -193,6 +194,9 @@ export default function FinancialReportPage() {
                     ),
                   })}
                 </p>
+                <OpeningBalanceLine
+                  amount={data.openingBalances?.outstandingTotal}
+                />
               </Card>
 
               <Card title={t('frInsurerPayables')}>

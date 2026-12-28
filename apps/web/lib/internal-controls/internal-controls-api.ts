@@ -3,12 +3,15 @@
 // registry-driven scan across every maker/checker pair in the schema for a
 // self-approval violation. `internal-controls.view`.
 
+import type { RecordName } from '../audit-trail/record-name';
 import { apiGet } from '../auth/api-client';
 
 export interface SelfApprovalViolation {
   entityType: string;
   pairLabel: string;
   entityId: string;
+  /** Its own number or its day; what the screen shows in the place of the id. */
+  recordName?: RecordName;
   makerField: string;
   checkerField: string;
   userId: string;

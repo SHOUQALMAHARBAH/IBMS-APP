@@ -7,7 +7,7 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { listInsurers, type Insurer } from '../../../lib/insurer/insurer-api';
 import { listSuspendedAgreementInsurerIds } from '../../../lib/insurer/insurer-agreement-api';
 import { Badge } from '../../../components/ui';
-import { ApiError, isMfaEnrolmentError } from '../../../lib/auth/api-client';
+import { isMfaEnrolmentError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -108,7 +108,7 @@ export default function InsurersPage() {
         setLoadError(
           isMfaEnrolmentError(err)
             ? t('insMfaRequired')
-            : err instanceof ApiError && err.status === 403
+            : isPermissionRefused(err)
               ? permissionRefusal(t, 'insListRefusalAct', 'insurer.read')
             : actionErrorText(err, t, 'insListLoadError'),
         );

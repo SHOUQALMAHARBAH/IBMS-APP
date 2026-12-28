@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate, formatDateTime } from '../../../lib/i18n/format';
@@ -138,7 +138,7 @@ export default function SuspicionReportsPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm15pSrRefusalAct', 'suspicion.manage')
           : actionErrorText(err, t, 'm15pLoadError'),
       );

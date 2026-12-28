@@ -648,7 +648,7 @@ test("surfaces a permission failure rather than an empty queue", async ({
     route.fulfill({ status: 200, json: { pending: 0, watchlistReady: true } }),
   );
   await page.route("**/screening/matches?*", (route) =>
-    route.fulfill({ status: 403, json: { message: "Forbidden" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "Forbidden" } }),
   );
 
   await page.goto("/screening-matches");

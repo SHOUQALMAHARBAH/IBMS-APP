@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { pickEntity } from "./support/pick-entity";
 import { anchoredCount, expectAbsentWithin, expectNone } from "./support/anchored";
+import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 
 const ME_BASE = {
   id: "user-1",
@@ -70,12 +71,25 @@ test("looks up a policy's documents and shows the create-version form", async ({
   await expect(page.getByRole("cell", { name: "wording.pdf" })).toBeVisible();
   await page.getByRole("button", { name: "New version" }).click();
   await expect(page.getByRole("heading", { name: "Record a new version" })).toBeVisible();
+
+  // WALK 3, PART 2, ROW 1 — the version is a file, and this old row says it holds none.
+  await expect(page.locator(`[data-paper-not-stored="${DOC.id}"]`)).toBeVisible();
+  await mockPapers(page);
+  let sent: unknown = null;
+  await page.route(`http://localhost:4000/documents/${DOC.id}/versions`, (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: DOC });
+  });
+  await choosePaper(page, "document-version-paper", "endorsed.pdf");
+  await expect(page.getByTestId("document-version-paper-name")).toHaveText("endorsed.pdf");
+  await page.getByRole("button", { name: "Save version" }).click();
+  await expect.poll(() => sent).toMatchObject({ paperId: STORED_PAPER_ID });
 });
 
 test("a user without the permission sees a friendly message", async ({ page }) => {
   await mockAuth(page, ["POLICY_CHECKING_OFFICER"]);
   await page.route("http://localhost:4000/documents?policyId=policy-1", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
 
   await page.goto("/documents");

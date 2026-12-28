@@ -263,7 +263,7 @@ test('shows a friendly message when the user lacks the permission', async ({
 }) => {
   await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
   await page.route(LIST_URL, (route) =>
-    route.fulfill({ status: 403, json: { message: 'Forbidden' } }),
+    route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', message: 'Forbidden' } }),
   );
 
   await page.goto('/policies');

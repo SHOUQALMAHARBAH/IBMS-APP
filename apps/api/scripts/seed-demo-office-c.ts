@@ -1,3 +1,4 @@
+import { ensureSystemAccount } from './system-account';
 import { OPEN_FILE } from './demo-open-file';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
@@ -209,6 +210,7 @@ export async function ensureOfficeC(tally: Tally): Promise<void> {
         brokerKind: 'CORPORATE',
       },
     });
+    await ensureSystemAccount(ORG_C_ID);
     bump(tally, 'created', 'officeC');
     return;
   }
@@ -536,6 +538,7 @@ export async function leaveClaimsInEveryStateForOfficeC(
         decision: 'APPROVED',
         decidedOn: isoDateDaysAgo(1),
         approvedAmount: money(1500),
+        moneyThroughOffice: false,
       });
       if (state === 'COMPANY_DECIDED') return true;
       await act(`/claims/${claim.id}/customer-notices`, {

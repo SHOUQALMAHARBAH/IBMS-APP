@@ -16,6 +16,7 @@
 import { Button } from '../ui/Button';
 import { ConfirmButton } from '../ui/ConfirmDialog';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { isFileStored } from '../../lib/paper/paper-api';
 import type { DocumentRecord } from '../../lib/supporting-operations/document-api';
 import { docActionStackStyle } from './document.styles';
 
@@ -30,8 +31,7 @@ import { docActionStackStyle } from './document.styles';
  * deletion controls are withheld from it — ⛔ no route may delete a stored certificate
  * (criterion 5), so a control that proposes to is a control whose press can only fail.
  */
-export const isStoredHere = (doc: DocumentRecord): boolean =>
-  doc.storageRef.startsWith('db:documentContent/');
+export const isStoredHere = isFileStored;
 
 export function DocumentRowActions({
   doc,
@@ -72,7 +72,9 @@ export function DocumentRowActions({
         >
           {t('docDownloadStoredButton')}
         </Button>
-      ) : null}
+      ) : (
+        <span data-paper-not-stored={doc.id}>{t('m7PaperNotStored')}</span>
+      )}
       {/* ⚠️ IT HIDES WHILE ITS OWN FORM IS OPEN, which is the shipped behaviour and still right:
           the form is in the row panel now, so a second press would re-open the panel it is already
           in. */}

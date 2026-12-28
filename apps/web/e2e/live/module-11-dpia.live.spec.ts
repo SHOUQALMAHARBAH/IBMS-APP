@@ -52,7 +52,11 @@ async function shoot(page: Page, name: string, width: number): Promise<void> {
   await settleLive(page);
   // A panel and a tab's underline move for 320 ms.
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== 'running'),
+    document
+      .getAnimations()
+      // One that never ends is a mark that pulses, not a panel on its way in.
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+      .every((a) => a.playState !== 'running'),
   );
   const [overflow, tall] = await page.evaluate(() => [
     document.documentElement.scrollWidth - window.innerWidth,

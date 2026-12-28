@@ -306,8 +306,9 @@ say "asserting the structure"
 #   Bank is given — demo offices only.
 #   ⚠️ 294 → 293 ON 2026-12-28 (MODULE 16): `kyc.review.schedule` opened nothing and is removed.
 #   ⚠️ 293 → 303 THE SAME DAY (MODULE 16): ten codes for the staff module, demo offices only.
-#   ⚠️ 303 → 309 ON 2026-12-28 (MODULE 11): six codes, demo offices only.
-check "permission codes seeded" 309 \
+#   ⚠️ 303 → 305 THE SAME DAY (MODULE 7): `invoice.cancel` and `opening-balance.record`, demo offices only.
+#   ⚠️ 305 → 311 THE SAME DAY (MODULE 11): six codes, demo offices only.
+check "permission codes seeded" 311 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -416,12 +417,16 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 201 -> 211 ON 2026-12-28 (MODULE 16): ten tenant tables — job titles, four of an employee's file
 # (qualifications, experience, exams, yearly declarations), vacancies and their lines, the
 # data-protection officer and his conditions, and the hand-over record.
-# 211 -> 227 ON 2026-12-28 (MODULE 11): sixteen tenant tables — the encrypted texts of the history, a
+# 211 -> 214 ON 2026-12-28 (MODULE 7): `InvoiceNumberCounter`, `InvoiceInstalment` and
+# `MoneyMovement`, each ENABLEd and FORCEd with one policy.
+# 214 -> 218 the same day, part 3: `PolicyContractContent`, `PolicyParty`,
+# `PolicyIssuanceDeclaration` and `OpeningBalance`.
+# 218 -> 234 the same day (MODULE 11): sixteen tenant tables — the encrypted texts of the history, a
 # customer who came back, the records a disposal batch names, deletion notices, loose co-brokerage
 # papers, replaced medical reports, erased ids, backup deletions, the impact assessment with its
 # risks, measures and signatures, breach notices, the office's own export and its parts, and the
 # outcome of a data-subject request.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 227   "$(psql_scratch "$TENANT_TABLES_SQL")"
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 234   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

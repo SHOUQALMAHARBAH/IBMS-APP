@@ -565,7 +565,7 @@ test("surfaces a permission failure rather than an empty list", async ({
 }) => {
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await page.route("**/sla/policies*", (route) =>
-    route.fulfill({ status: 403, json: { message: "Forbidden" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "Forbidden" } }),
   );
 
   await page.goto("/sla-policies");

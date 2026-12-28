@@ -17,6 +17,8 @@ import type { WorkflowTransitionService } from '../workflow/workflow-transition.
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
 import { licensedOffice } from '../compliance-risk/license-gate.double';
+import type { PolicyContractService } from '../policy/policy-contract.service';
+import type { UserRepository } from '../../repositories/user.repository';
 import { BranchStampService } from '../../common/branch-stamp.service';
 
 const DAY = 86_400_000;
@@ -367,6 +369,12 @@ function makeDeps(opts: DepsOpts = {}) {
       {
         forActor: () => Promise.resolve(null),
       } as unknown as BranchStampService,
+      {
+        beneficiaryNeedsNotice: () => Promise.resolve(false),
+      } as unknown as PolicyContractService,
+      {
+        displayNamesForUserIds: () => Promise.resolve(new Map()),
+      } as unknown as UserRepository,
     ),
     endo,
     policyState,

@@ -234,7 +234,10 @@ test.describe('live — module 11: the life of a record', () => {
     await signInLive(officerPage, 'dpo');
     await openRetention(officerPage, 'batches');
     await officerPage.getByTestId(`dpo-approve-${batch!.id}-trigger`).click();
-    await officerPage.getByTestId(`dpo-approve-${batch!.id}-confirm`).click();
+    await officerPage
+      .getByTestId(`dpo-approve-${batch!.id}`)
+      .locator('[data-confirm="true"]')
+      .click();
     await expect(
       officerPage.getByTestId(`batch-waiting-${batch!.id}`),
     ).toBeVisible({ timeout: 30_000 });

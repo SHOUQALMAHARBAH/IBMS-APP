@@ -111,7 +111,10 @@ async function customers(): Promise<Shown> {
   await made(
     api,
     `/customers/${person}/disability`,
-    { answer: 'RECORDED', kinds: ['MOBILITY'], duration: 'PERMANENT' },
+    {
+      answer: 'RECORDED',
+      kinds: [{ kind: 'MOBILITY', duration: 'PERMANENT' }],
+    },
     'put',
   );
   const survey = await made(api, '/risk-profiles', {

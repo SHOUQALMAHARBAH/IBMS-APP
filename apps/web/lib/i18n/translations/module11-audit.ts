@@ -1,7 +1,7 @@
 // MODULE 11 — the audit screen: whose record a row is, what changed in it, and what stood there.
 //
 // ⚠️ EVERY ARABIC STRING HERE WAS WRITTEN BY THE ENGINEER (owner decisions 180 and 191) and is
-// registered for the owner to read and change in `docs/arabic-written-by-engineer.md` §٦٩.
+// registered for the owner to read and change in `docs/arabic-written-by-engineer.md` §٧٠.
 export const MODULE11_AUDIT = {
   AR: {
     // ── the screen ──
@@ -175,6 +175,8 @@ export const MODULE11_AUDIT = {
     m11aKindQuotation: 'عرض سعر',
     m11aKindQuotationLetter: 'كتاب إلى شركة التأمين',
     m11aKindQuotationValidityConfirmation: 'تأكيد سريان عرض',
+    m11aKindInvoiceInstalment: 'دفعة من فاتورة',
+    m11aKindMoneyMovement: 'حركة مال',
     m11aKindReceipt: 'سند قبض',
     m11aKindReconciliationException: 'فرق في التسوية',
     m11aKindRecordDeletionNotice: 'إشعار بحذف قريب',
@@ -566,6 +568,9 @@ export const MODULE11_AUDIT = {
     m11aFieldDataProcessingAgreementState: 'حالة اتفاقية المعالجة',
     m11aFieldReportSeen: 'اطُّلع على التقرير',
     m11aFieldEvent: 'الحدث',
+    m11aFieldDeclared: 'ما أُفصِح عنه',
+    m11aFieldFiled: 'ضُمّت إلى سجل',
+    m11aFieldUploaded: 'رُفعت',
     m11aFieldReceiptAcknowledgedAt: 'تاريخ تأكيد الاستلام',
     m11aFieldNoFloorNoticeShown: 'التنبيه الذي ظهر',
     m11aFieldNoFloorReason: 'سبب عدم وجود حد أدنى',
@@ -825,6 +830,8 @@ export const MODULE11_AUDIT = {
     m11aKindQuotation: 'Quotation',
     m11aKindQuotationLetter: 'Letter to the insurer',
     m11aKindQuotationValidityConfirmation: 'Quotation validity confirmation',
+    m11aKindInvoiceInstalment: 'Invoice instalment',
+    m11aKindMoneyMovement: 'Money movement',
     m11aKindReceipt: 'Receipt',
     m11aKindReconciliationException: 'Reconciliation difference',
     m11aKindRecordDeletionNotice: 'Notice of a coming deletion',
@@ -1217,6 +1224,9 @@ export const MODULE11_AUDIT = {
     m11aFieldDataProcessingAgreementState: 'State of the processing agreement',
     m11aFieldReportSeen: 'Report seen',
     m11aFieldEvent: 'Event',
+    m11aFieldDeclared: 'What was declared',
+    m11aFieldFiled: 'Filed in a record',
+    m11aFieldUploaded: 'Uploaded',
     m11aFieldReceiptAcknowledgedAt: 'Receipt confirmed on',
     m11aFieldNoFloorNoticeShown: 'Notice shown',
     m11aFieldNoFloorReason: 'Why there is no floor',

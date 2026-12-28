@@ -5,7 +5,7 @@ import {
   apiPost,
   apiPostFormData,
   registerDeclarationAsker,
-  registerIdentityAsker,
+  registerStepUp,
 } from './api-client';
 
 /*
@@ -132,7 +132,8 @@ describe('an act stopped because the proof of who is asking is old', () => {
 
   it('asks once, repeats the same request, and answers it', async () => {
     const asker = vi.fn().mockResolvedValue(true);
-    unregister = registerIdentityAsker(asker);
+    registerStepUp(asker);
+    unregister = () => registerStepUp(null);
     fetchMock
       .mockResolvedValueOnce(old())
       .mockResolvedValueOnce(json(200, { id: 'done' }));
@@ -144,7 +145,8 @@ describe('an act stopped because the proof of who is asking is old', () => {
   });
 
   it('turned back: the refusal is the screen’s, and nothing is sent again', async () => {
-    unregister = registerIdentityAsker(() => Promise.resolve(false));
+    registerStepUp(() => Promise.resolve(false));
+    unregister = () => registerStepUp(null);
     fetchMock.mockResolvedValueOnce(old());
     await expect(apiPost('/x', {})).rejects.toMatchObject({
       status: 403,
@@ -155,7 +157,8 @@ describe('an act stopped because the proof of who is asking is old', () => {
 
   it('a missing permission is not a missing proof', async () => {
     const asker = vi.fn().mockResolvedValue(true);
-    unregister = registerIdentityAsker(asker);
+    registerStepUp(asker);
+    unregister = () => registerStepUp(null);
     fetchMock.mockResolvedValueOnce(json(403, { code: 'FORBIDDEN' }));
     await expect(apiPost('/x', {})).rejects.toMatchObject({ status: 403 });
     expect(asker).not.toHaveBeenCalled();

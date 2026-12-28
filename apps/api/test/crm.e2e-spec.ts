@@ -164,9 +164,11 @@ describe('Relationship Management / CRM (e2e) — backlog Part C #10', () => {
     );
     const opportunity = await prisma.opportunity.create({
       data: { customerId },
+      include: { customer: { select: { ownerUserId: true } } },
     });
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: opportunity.customer.ownerUserId,
         opportunityId: opportunity.id,
         customerId,
         insurerId: insurer.id,

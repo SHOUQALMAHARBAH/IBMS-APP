@@ -266,6 +266,8 @@ export function ClaimFollowRecord({
               kind === 'REFUSED'
                 ? undefined
                 : value('approvedAmount').trim() || undefined,
+            moneyThroughOffice:
+              kind === 'REFUSED' ? undefined : value('moneyRoute') === 'office',
             companyReason: value('companyReason').trim() || undefined,
             mandateReason: value('mandateReason').trim() || undefined,
             ...(panel === 'correct' && decision
@@ -430,6 +432,11 @@ export function ClaimFollowRecord({
           })}
         </p>
       ) : null}
+      {d.moneyThroughOffice == null ? null : (
+        <p style={cfLineStyle} data-claim-money-route={d.moneyThroughOffice ? 'office' : 'customer'}>
+          {t(d.moneyThroughOffice ? 'm7MoneyThroughOffice' : 'm7MoneyToCustomer')}
+        </p>
+      )}
       {d.companyReason ? (
         <p style={cfLineStyle}>
           {t('m10DecisionReasonLine', { السبب: d.companyReason })}
@@ -458,6 +465,12 @@ export function ClaimFollowRecord({
           decision: decision.decision,
           decidedOn: decision.decidedOn.split('T')[0],
           approvedAmount: decision.approvedAmount ?? '',
+          moneyRoute:
+            decision.moneyThroughOffice == null
+              ? ''
+              : decision.moneyThroughOffice
+                ? 'office'
+                : 'customer',
           /*
            * ⛔ THE COMPANY'S REASON IS NOT CARRIED OVER. A correction is a NEW decision,
            * and its reason is the reason for THAT one: a refusal corrected to an approval
@@ -1228,6 +1241,7 @@ export function ClaimFollowRecord({
     decision: t('m10DecisionKind'),
     decidedOn: t('m10DecidedOn'),
     approvedAmount: t('m10ApprovedAmount'),
+    moneyRoute: t('m7MoneyRoute'),
     companyReason: t('m10CompanyReason'),
     correctionReason: t('m10CorrectionReason'),
     toldAt: t('m10ToldAt'),
@@ -1251,13 +1265,14 @@ export function ClaimFollowRecord({
   };
 
   // Module 4 items 3 and 4 — sending asks when the mandate was withdrawn; an approval asks when no
-  // signed collection mandate lets the office follow the money. A refusal brings no money.
+  // signed collection mandate lets the money pass through the office (decision 225/3). A refusal
+  // brings no money, and money the company pays to the customer needs no mandate.
   const mandateOperation =
     panel === 'send'
       ? 'SEND_CLAIM'
       : (panel === 'decision' || panel === 'correct') &&
-          value('decision') !== '' &&
-          value('decision') !== 'REFUSED'
+          value('decision') !== 'REFUSED' &&
+          value('moneyRoute') === 'office'
         ? 'CLAIM_APPROVED'
         : null;
 
@@ -1315,6 +1330,23 @@ export function ClaimFollowRecord({
                 onChange={(e) => set('approvedAmount')(e.target.value)}
                 data-testid="claim-field-approvedAmount"
               />
+            )}
+          </Field>
+        )}
+        {kind === 'REFUSED' ? null : (
+          <Field label={t('m7MoneyRoute')} name="moneyRoute" required>
+            {(props) => (
+              <Select
+                {...props}
+                name="moneyRoute"
+                required
+                value={value('moneyRoute')}
+                onChange={(e) => set('moneyRoute')(e.target.value)}
+                data-testid="claim-field-moneyRoute"
+              >
+                <option value="customer">{t('m7MoneyToCustomer')}</option>
+                <option value="office">{t('m7MoneyThroughOffice')}</option>
+              </Select>
             )}
           </Field>
         )}

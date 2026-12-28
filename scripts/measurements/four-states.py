@@ -81,7 +81,15 @@ EMPTY = re.compile(
     r"|t\(['\"]\w*No[A-Z]\w*['\"]\)|\bempty:\s"
 )
 # Any state whose name ends in Error/Failed — `/audit-trail` has three and none is called `loadError`.
-ERROR = re.compile(r'\b\w*(?:[Ee]rror|[Ff]ailed)\b\s*\?|\{\s*\w*(?:[Ee]rror|[Ff]ailed)\s*\}')
+# ⚠️ AND `loadError` HANDED TO `ListPage` COUNTS, WHILE AN IMPORT DOES NOT (2026-12-28). Thirteen
+# list screens passed here on `import { ApiError } from …` — `{ …Error }` is what the second half
+# matches — and failed the day the refusal test stopped needing that import. All thirteen do hand
+# the template its `loadError` slot, so the slot is read, and imports are removed before reading.
+ERROR = re.compile(
+    r'\b\w*(?:[Ee]rror|[Ff]ailed)\b\s*\?|\{\s*\w*(?:[Ee]rror|[Ff]ailed)\s*\}'
+    r'|^\s*loadError(?:,|:\s*\w+)', re.M
+)
+IMPORT_STATEMENT = re.compile(r"^import\b[^;]*;", re.M)
 REFUSAL = re.compile(r'permissionRefusal(?:AnyOf|AllOf)?\(')
 FORM = re.compile(r'<form\b')
 # `<Table>` COUNTS TOO — see the note in `typed-identifier-inputs.py`. Rule 1 compares where
@@ -194,7 +202,7 @@ def probe(page_src, child_src):
     return {
         'loading': bool(LOADING.search(both)),
         'empty': bool(EMPTY.search(both)),
-        'error': bool(ERROR.search(both)),
+        'error': bool(ERROR.search(IMPORT_STATEMENT.sub('', both))),
         'refusal': bool(REFUSAL.search(both)),
         # Rule 1 is about the PAGE's own layout, so offsets come from the page file alone.
         'forms': [page_src[:m.start()].count('\n') + 1 for m in FORM.finditer(page_src)],

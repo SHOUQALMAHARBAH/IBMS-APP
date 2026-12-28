@@ -1,9 +1,4 @@
 import {
-  COVERAGE_EXTENSIONS,
-  NAMED_PERILS,
-  SUM_INSURED_KINDS,
-} from '../quotation/coverage-terms.config';
-import {
   ConflictException,
   Injectable,
   Logger,
@@ -33,6 +28,7 @@ import {
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
+import { PaperService } from '../paper/paper.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { canReadAllPolicyOwners } from '../../common/rbac-visibility.util';
@@ -75,6 +71,21 @@ import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { UserRepository } from '../../repositories/user.repository';
 import { BranchStampService } from '../../common/branch-stamp.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import {
+  PolicyContractService,
+  type IssuanceCheckView,
+  type IssuanceFacts,
+  type IssuanceListsView,
+  type PolicyContractView,
+} from './policy-contract.service';
+import {
+  extensionWord,
+  perilWord,
+  scheduleInWords,
+  scheduleInForce,
+  sumInsuredWord,
+} from './policy-content.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 interface PolicyScheduleView {
   id: string;
@@ -85,6 +96,8 @@ interface PolicyScheduleView {
   namedPerils: string[];
   extensions: string[];
   sourceEndorsementId: string | null;
+  /** Module 7 item 11 — art. 8: these are the terms that count today. */
+  inForceToday: boolean;
   createdAt: Date;
 }
 
@@ -275,6 +288,8 @@ export interface AcceptedCoverageView {
  */
 export type PolicyDetailView = PolicyView & {
   acceptedCoverage: AcceptedCoverageView | null;
+  /** Module 7 items 9, 10, 13 and 14. */
+  contract: PolicyContractView;
 };
 
 const P2002 = 'P2002';
@@ -485,7 +500,9 @@ export class PolicyService {
      * where it was, so the only thing a spec has to get right is the new one.
      */
     private readonly branchStamp: BranchStampService,
+    private readonly contracts: PolicyContractService,
     @Optional() private readonly screeningGate?: ScreeningOperationGateService,
+    @Optional() private readonly papers?: PaperService,
   ) {}
 
   /** Placement / Manager / Executive work the whole book; a Policy Checking
@@ -675,6 +692,7 @@ export class PolicyService {
     policy: PolicyWithContext,
     checkerNames: Map<string, string>,
   ): PolicyView {
+    const inForce = scheduleInForce(policy.schedules, todayInJordan());
     return {
       id: policy.id,
       discard: discardView(policy),
@@ -722,6 +740,7 @@ export class PolicyService {
         namedPerils: s.namedPerils,
         extensions: s.extensions,
         sourceEndorsementId: s.sourceEndorsementId,
+        inForceToday: s.id === inForce?.id,
         createdAt: s.createdAt,
       })),
       documents: policy.documents.map((d) => ({
@@ -962,36 +981,45 @@ export class PolicyService {
     return this.present(await this.loadVisible(created.id, actor));
   }
 
-  async recordIssuance(
-    id: string,
+  /**
+   * What must be true of a policy before it is issued, read the same way by the check the screen asks for
+   * first and by the issuance itself.
+   */
+  private issuanceFacts(
+    policy: PolicyWithContext,
     dto: RecordPolicyIssuanceDto,
-    actor: AuthenticatedUser,
-  ): Promise<PolicyView> {
-    const policy = await this.loadVisible(id, actor);
-
+  ): IssuanceFacts {
     const issuedPremium = quantizeMoney(dto.issuedPremium);
     if (issuedPremium.isNegative()) {
       throw new UnprocessableEntityException(
         refusal('POLICY_PREMIUM_NEGATIVE', 'issuedPremium cannot be negative.'),
       );
     }
-
-    const inceptionOverride = dto.inceptionDate
+    // Decision 126 and «قرارات ٩ تشرين الأول» رقم ٥ — ⛔ and no permission goes round it.
+    if (issuedPremium.isZero()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'POLICY_PREMIUM_ZERO',
+          'A policy is not issued with a zero premium.',
+        ),
+      );
+    }
+    const inceptionDate = dto.inceptionDate
       ? parseCalendarDate(dto.inceptionDate, 'inceptionDate')
-      : null;
-    const expiryOverride = dto.expiryDate
+      : policy.inceptionDate;
+    const expiryDate = dto.expiryDate
       ? parseCalendarDate(dto.expiryDate, 'expiryDate')
-      : null;
-    // The effective policy period after this call: an override wins, else the
-    // value placement already stored. Both ends are checked so an inception
-    // override alone can't be pushed past the stored expiry (and vice versa).
-    const effectiveInception = inceptionOverride ?? policy.inceptionDate;
-    const effectiveExpiry = expiryOverride ?? policy.expiryDate;
-    if (
-      effectiveExpiry &&
-      effectiveInception &&
-      effectiveExpiry.getTime() <= effectiveInception.getTime()
-    ) {
+      : policy.expiryDate;
+    // Item 9 — without a last day a policy never comes up for renewal.
+    if (!inceptionDate || !expiryDate) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'POLICY_PERIOD_REQUIRED',
+          'A policy is issued with its first and its last day.',
+        ),
+      );
+    }
+    if (expiryDate.getTime() <= inceptionDate.getTime()) {
       throw new UnprocessableEntityException(
         refusal(
           'POLICY_EXPIRY_BEFORE_INCEPTION',
@@ -999,6 +1027,51 @@ export class PolicyService {
         ),
       );
     }
+    return {
+      policyNumber: dto.policyNumber,
+      issuedPremium,
+      inceptionDate,
+      expiryDate,
+    };
+  }
+
+  /** Decision 219 — «الرقم المرجعي للمنتج» for a policy's papers. Null where the office wrote none. */
+  productReferenceOf(policy: PolicyWithContext): Promise<string | null> {
+    return this.contracts.productReferenceOf(policy);
+  }
+
+  /** What the contract still lacks and which policies it resembles — before anything is written. */
+  async checkIssuance(
+    id: string,
+    dto: RecordPolicyIssuanceDto,
+    actor: AuthenticatedUser,
+  ): Promise<IssuanceCheckView> {
+    const policy = await this.loadVisible(id, actor);
+    const facts = this.issuanceFacts(policy, dto);
+    return this.contracts.check(
+      policy,
+      facts,
+      await this.contracts.read(policy, dto.content, dto.parties),
+      actor,
+    );
+  }
+
+  /** The lists the issued side is chosen from, which are the quotation's own (item 14). */
+  async issuanceLists(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<IssuanceListsView> {
+    return this.contracts.lists(await this.loadVisible(id, actor));
+  }
+
+  async recordIssuance(
+    id: string,
+    dto: RecordPolicyIssuanceDto,
+    actor: AuthenticatedUser,
+  ): Promise<PolicyView> {
+    const policy = await this.loadVisible(id, actor);
+    const facts = this.issuanceFacts(policy, dto);
+    const { issuedPremium } = facts;
 
     const limits = assertCoverageFigures(
       dto.schedule.limits,
@@ -1010,15 +1083,30 @@ export class PolicyService {
     );
     const scheduleEffectiveFrom = dto.schedule.effectiveFrom
       ? parseCalendarDate(dto.schedule.effectiveFrom, 'schedule.effectiveFrom')
-      : (effectiveInception ?? new Date());
+      : facts.inceptionDate;
+    const coverage = scheduleInWords({ ...dto.schedule, sumsInsured });
+
+    // Before the status moves: a policy that lacks something, or resembles another, says why first.
+    const contract = await this.contracts.prepare(
+      policy,
+      facts,
+      await this.contracts.read(policy, dto.content, dto.parties),
+      { missing: dto.missingContentReason, similar: dto.similarPolicyReason },
+      actor,
+    );
 
     const documentInputs: PolicyDocumentInput[] = dto.documents.map((d) => ({
       category: d.category,
       classification: d.classification,
-      fileName: d.fileName,
-      storageRef: d.storageRef,
+      paperId: d.paperId,
       uploadedByUserId: actor.id,
     }));
+
+    // Before the status moves: an issued policy whose paper is then refused is half an issuance.
+    await this.papers?.assertUnfiled(
+      documentInputs.map((d) => d.paperId),
+      actor.id,
+    );
 
     const hasOpenSchedule = policy.schedules.some(
       (s) => s.effectiveTo === null,
@@ -1031,12 +1119,9 @@ export class PolicyService {
       // updateMany is the race gate — a concurrent issuance matches 0 rows
       // and gets a ConflictException (mapped to 409).
       const data: Record<string, unknown> = {
-        policyNumber: dto.policyNumber,
-        issuedPremium,
+        ...facts,
         issuedByUserId: actor.id,
       };
-      if (inceptionOverride) data.inceptionDate = inceptionOverride;
-      if (expiryOverride) data.expiryDate = expiryOverride;
       try {
         await this.workflow.transition({
           entityType: 'Policy',
@@ -1046,10 +1131,9 @@ export class PolicyService {
           data,
         });
       } catch (err) {
+        // `Policy_exact_duplicate` — the same policy issued twice at the same moment.
         if (isUniqueViolation(err)) {
-          throw new ConflictException(
-            `Policy number "${dto.policyNumber}" is already in use by another policy.`,
-          );
+          throw this.contracts.exactDuplicate(dto.policyNumber);
         }
         throw err;
       }
@@ -1091,11 +1175,10 @@ export class PolicyService {
         {
           effectiveFrom: scheduleEffectiveFrom,
           limits,
-          sumsInsured,
-          namedPerils: dto.schedule.namedPerils ?? [],
-          extensions: dto.schedule.extensions ?? [],
+          ...coverage,
         },
         documentInputs,
+        contract,
       );
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -1125,6 +1208,7 @@ export class PolicyService {
           issuedByUserId: actor.id,
           scheduleEffectiveFrom,
           documentCount: documentInputs.length,
+          declarations: contract.declarations,
         }),
       });
     }
@@ -1169,8 +1253,7 @@ export class PolicyService {
     const inputs: PolicyDocumentInput[] = dto.documents.map((d) => ({
       category: d.category,
       classification: d.classification,
-      fileName: d.fileName,
-      storageRef: d.storageRef,
+      paperId: d.paperId,
       uploadedByUserId: actor.id,
     }));
     const created = await this.policies.attachDocuments(id, inputs);
@@ -1204,7 +1287,16 @@ export class PolicyService {
       );
     }
 
-    if (scopes.length === 0) {
+    if (query.customerId) {
+      await this.assertCustomerVisible(query.customerId, actor);
+    }
+    const narrowed =
+      query.status !== undefined ||
+      query.search !== undefined ||
+      query.gap !== undefined ||
+      query.page !== undefined;
+
+    if (scopes.length === 0 || (query.customerId && narrowed)) {
       // The book-wide list: the Policy Checking Officer's work surface, and
       // the only route to a policy for a caller with no customer in hand.
       //
@@ -1217,8 +1309,10 @@ export class PolicyService {
       // the `DpoWorkspaceService` defect.
       const filter = {
         ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+        customerId: query.customerId,
         status: query.status,
         search: query.search,
+        gap: query.gap,
       };
       const window = pageWindow(query.page, query.pageSize);
       const [rows, total] = await Promise.all([
@@ -1244,7 +1338,6 @@ export class PolicyService {
       return wholeSet(row ? await this.presentMany([row]) : []);
     }
 
-    await this.assertCustomerVisible(query.customerId as string, actor);
     const rows = await this.policies.findManyByCustomerId(
       query.customerId as string,
     );
@@ -1277,14 +1370,16 @@ export class PolicyService {
     actor: AuthenticatedUser,
   ): Promise<PolicyDetailView> {
     const policy = await this.loadVisible(id, actor);
-    const [view, accepted] = await Promise.all([
+    const [view, accepted, contract] = await Promise.all([
       this.present(policy),
       this.recommendations.findAcceptedCoverageForOpportunity(
         policy.opportunityId,
       ),
+      this.contracts.view(id, actor),
     ]);
     return {
       ...view,
+      contract,
       acceptedCoverage:
         accepted === null
           ? null
@@ -1340,17 +1435,11 @@ export class PolicyService {
   }
 }
 
-const WORD_OF = (list: readonly { code: string; nameAr: string }[]) => {
-  const byCode = new Map(list.map((term) => [term.code, term.nameAr]));
-  return (code: string): string => byCode.get(code) ?? code;
-};
-
 function quotedCoverageInWords(accepted: {
   quotedSumsInsured?: Prisma.JsonValue;
   quotedNamedPerils?: string[];
   quotedExtensions?: string[];
 }): AcceptedCoverageView['quoted'] {
-  const kind = WORD_OF(SUM_INSURED_KINDS);
   const sums = Array.isArray(accepted.quotedSumsInsured)
     ? accepted.quotedSumsInsured
     : [];
@@ -1360,12 +1449,10 @@ function quotedCoverageInWords(accepted: {
         return [];
       const { code, amount } = row as { code?: unknown; amount?: unknown };
       return typeof code === 'string' && typeof amount === 'string'
-        ? [{ name: kind(code), amount }]
+        ? [{ name: sumInsuredWord(code), amount }]
         : [];
     }),
-    namedPerils: (accepted.quotedNamedPerils ?? []).map(WORD_OF(NAMED_PERILS)),
-    extensions: (accepted.quotedExtensions ?? []).map(
-      WORD_OF(COVERAGE_EXTENSIONS),
-    ),
+    namedPerils: (accepted.quotedNamedPerils ?? []).map(perilWord),
+    extensions: (accepted.quotedExtensions ?? []).map(extensionWord),
   };
 }

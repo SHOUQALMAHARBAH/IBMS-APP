@@ -13,6 +13,7 @@ import {
   shot,
   signIn,
 } from './support/module-11-rights';
+import { proveIdentity } from './support/module-11-identity';
 
 /*
  * MODULE 11 item 13 — THE STATES GATE FOR `/settings/office-copy`: loading, nothing yet with its next
@@ -189,11 +190,8 @@ for (const width of [1440, 390] as const) {
       await fits(page, 'a copy that is ready');
       await shot(page, 'office-copy-ready', width);
       await page.getByTestId('office-copy-download-x-2').click();
-      const proof = page.getByTestId('confirm-identity-form');
-      await proof.getByTestId('confirm-identity-password').fill('a password');
-      await proof.getByTestId('confirm-identity-code').fill('123456');
       const saved = page.waitForEvent('download');
-      await proof.getByTestId('confirm-identity-submit').click();
+      await proveIdentity(page, { password: 'a password', code: '123456' });
       expect((await saved).suggestedFilename()).toBe('02-البيانات.zip');
       expect(file.taken).toBe(1);
     });

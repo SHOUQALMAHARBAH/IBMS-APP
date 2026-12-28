@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,8 @@ import {
   nativeFieldErrors,
   type FieldLabels,
 } from '../../lib/i18n/field-error';
+import { onEditedField, withoutFields } from '../../lib/i18n/edited-field';
+import { bringIntoView } from './bring-into-view';
 import { Note } from './Panels';
 import { orphanListStyle } from './form.styles';
 import { formInteractiveFieldsetStyle } from './design-system.styles';
@@ -158,7 +161,7 @@ export function Form({
    * must not re-render the form it is mounting into.
    */
   const claimed = useRef<Set<string>>(new Set());
-  /** The sentences no `Field` will show. Computed at submit, when the set is complete. */
+  /** The fields no `Field` will show a sentence for. Computed at submit, when the set is complete. */
   const [orphans, setOrphans] = useState<readonly string[]>([]);
 
   const clear = useCallback((name: string) => {
@@ -169,6 +172,15 @@ export function Form({
       return next;
     });
   }, []);
+
+  /* A corrected box loses its sentence at once — walk 3, part 2, row 5. */
+  useEffect(() => {
+    const form = ref.current;
+    if (!form || Object.keys(errors).length === 0) return;
+    return onEditedField(form, errors, (fields) => {
+      setErrors(withoutFields(errors, fields));
+    });
+  }, [errors]);
 
   const register = useCallback((name: string) => {
     claimed.current.add(name);
@@ -225,9 +237,7 @@ export function Form({
        * `Field` that is going to mount has mounted, and the reader has just pressed submit.
        */
       setOrphans(
-        Object.entries(next)
-          .filter(([name]) => !claimed.current.has(name))
-          .map(([, sentence]) => sentence),
+        Object.keys(next).filter((name) => !claimed.current.has(name)),
       );
       /*
        * ⚠️ THE FOCUS MOVE IS DEFERRED BY A FRAME, and it has to be: `focusFirstInvalidField` keys
@@ -236,7 +246,9 @@ export function Form({
        * no-op that reads as "focus management does not work".
        */
       requestAnimationFrame(() => {
-        focusFirstInvalidField(form);
+        // Nothing marked: the sentences are above the form, so they are what is brought to him.
+        if (!focusFirstInvalidField(form))
+          bringIntoView(form.querySelector('[data-form-orphan-errors]'));
       });
       return;
     }
@@ -279,6 +291,7 @@ export function Form({
   );
 
   const summary = fieldSummaryLine(errors, t);
+  const unshown = orphans.filter((name) => name in errors);
 
   return (
     <FormErrors.Provider value={value}>
@@ -318,11 +331,6 @@ export function Form({
         method="post"
         noValidate
         onSubmit={submit}
-        // A sentence about an empty box leaves when the box is filled, not at the next press.
-        onInput={(event) => {
-          const box = event.target as Partial<HTMLInputElement>;
-          if (box.name && box.validity?.valid) clear(box.name);
-        }}
         style={style}
         {...dataAttributes}
       >
@@ -375,11 +383,16 @@ export function Form({
           create. ⛔ Empty when every failing field has its own `Field`, so no screen shows the
           same sentence twice (decision 153 ruling 1).
         */}
-        {orphans.length > 0 ? (
-          <Note tone="warning" role="alert" data-form-orphan-errors="">
+        {unshown.length > 0 ? (
+          <Note
+            tone="warning"
+            role="alert"
+            tabIndex={-1}
+            data-form-orphan-errors=""
+          >
             <ul style={orphanListStyle}>
-              {orphans.map((sentence) => (
-                <li key={sentence}>{sentence}</li>
+              {unshown.map((name) => (
+                <li key={name}>{errors[name]}</li>
               ))}
             </ul>
           </Note>

@@ -382,6 +382,10 @@ export const PERMISSIONS = {
       'يسجّل حاملُها مدير الإخطار ونائبه — الاسم والتواريخ وعدم ممانعة البنك المركزي والإشعار المرسَل عند تغيير أيٍّ منهما — وتقييم مخاطر غسل الأموال السنوي مع ملفّه واعتماده وتاريخ تقديمه.',
     'perm:suspicion.manage':
       'يقرأ حاملُها بلاغات الاشتباه التي يرسلها الموظفون إلى مدير الإخطار، ويبتّ في كلٍّ منها: إخطار الوحدة أو الحفظ بسببٍ مبرَّر، ويسجّل متى وكيف أُخطرت الوحدة. لا يظهر شيء من هذه البلاغات في أي مكان آخر. موضوعةٌ لمدير الإخطار ونائبه.',
+    'perm:invoice.cancel':
+      'يلغي حاملُها فاتورةً لم يُحصَّل منها شيء، بسببٍ مكتوب. تبقى الفاتورة ورقمها في السجلّ، ويمكن بعدها إصدار فاتورة جديدة للوثيقة نفسها.',
+    'perm:opening-balance.record':
+      'يُدخل حاملُها ديون العملاء التي كانت على المكتب قبل أن يبدأ العمل على النظام، بتاريخ استحقاقها الماضي وبسببٍ مكتوب. تظهر منفصلةً عن الأعمال الجديدة في كل تقرير.',
     'perm:complaint.mechanism.manage':
       'يكتب حاملُها جهة اتصال الشكاوى الخاصة بالمكتب: الاسم والهاتف والبريد الإلكتروني والعنوان. وهي ما يُعطى للعميل في إشعار استلام الشكوى وفي الصفحة المطبوعة التي تشرح له كيف يشتكي.',
     'perm:training.read':
@@ -988,6 +992,10 @@ export const PERMISSIONS = {
       "Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date.",
     'perm:suspicion.manage':
       'Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.',
+    'perm:invoice.cancel':
+      'Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.',
+    'perm:opening-balance.record':
+      'Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.',
     'perm:complaint.mechanism.manage':
       "Write the office's own complaints contact — the name, phone, e-mail and address a customer is given on the complaint acknowledgement and on the printed page that explains how to complain.",
     'perm:training.read':

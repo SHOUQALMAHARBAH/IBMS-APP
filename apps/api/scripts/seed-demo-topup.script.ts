@@ -47,6 +47,7 @@ import {
   leaveClaimsInEveryStateForOfficeC,
   leaveWalkableStatesForOfficeC,
 } from './seed-demo-office-c';
+import { ensureSystemAccount } from './system-account';
 import { seedOfficeD } from './seed-demo-office-d';
 import { ORG_D_SLUG } from './demo-office-d-identity';
 import { haltedChainSchedule } from './demo-chain-plan';
@@ -85,6 +86,7 @@ import {
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
 import { seedDemoMandates } from './seed-demo-mandates';
+import { seedDemoOpeningBalances } from './seed-demo-opening-balances';
 import {
   handOverOneServiceRequest,
   seedDemoModule12,
@@ -802,6 +804,13 @@ it(
         '=== PART 0 — owner decision 220: the third demo office, on the combined mode ===',
       );
       await ensureOfficeC(tally);
+      // Every brokerage office, so one an earlier run created without it has it from now on.
+      for (const { id } of await rawPrisma.organization.findMany({
+        where: { type: 'BROKERAGE_OFFICE' },
+        select: { id: true },
+      })) {
+        await ensureSystemAccount(id);
+      }
       await ensureOfficeAdministrator(ORG_C_ID);
       await ensureQuoteResponsePeriod(ORG_C_ID);
       await ensureDefaultDurations(ORG_C_ID);
@@ -1046,6 +1055,9 @@ it(
         console.log(
           `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
         );
+        console.log(
+          `- ${orgSlug}: ${await seedDemoOpeningBalances(app, orgId, actors, tally)} opening balance(s)`,
+        );
         // Modules 11, 12 and 16 reach a database seeded before them through here. Each leaves an
         // office that already has its rows alone.
         await seedDemoModule12(app, orgId, actors, tally);
@@ -1235,8 +1247,7 @@ it(
         const trend = await spreadTrendDates(orgId);
         console.log(
           `  dates spread for the boards: ${trend.opportunities} opportunity(ies), ` +
-            `${trend.invoices} invoice(s), ${trend.claims} claim(s), ${trend.receipts} receipt(s), ` +
-            `${trend.remittances} remittance(s)`,
+            `${trend.invoices} invoice(s), ${trend.claims} claim(s)`,
         );
         console.log(
           `  claims now fall in ${trend.monthsCovered} distinct month(s) — a trend needs more than one`,

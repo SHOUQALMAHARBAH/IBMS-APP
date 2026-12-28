@@ -41,7 +41,7 @@ import {
   type LegalHold,
   type RetentionScheduleItem,
 } from '../../../lib/pdpl/retention-disposal-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 // TEN, imported rather than written again. The api holds this figure in exactly one place
 // (`common/declaration-reason.ts`) and the owner's instruction was that two minimums for one
@@ -492,7 +492,7 @@ function RetentionDisposal() {
           (canSeeHolds ? 1 : 0) +
           (canRetrieve ? 2 : 0) +
           (canSeeNotices ? 1 : 0) &&
-      failures.every((f) => f.error instanceof ApiError && f.error.status === 403);
+      failures.every((f) => isPermissionRefused(f.error));
     setLoadError(
       failures.length === 0
         ? null

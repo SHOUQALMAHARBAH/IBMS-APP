@@ -267,8 +267,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 156 → 155 on 2026-12-27 (module 13 part 0 item 5): «شغِّل الكنس» is removed from a policy's
 # claim section — the control went away rather than being re-styled.
 # 153 -> 152 on 2026-12-27, module 3: the CSV importer's screen was replaced.
-# 150 -> 144 on 2026-12-28, module 11: raw controls on the screens it rewrote became `Button`.
-SCREEN_BUDGET = 144
+# 151 -> 144 on 2026-12-28, module 7: the finance section, the papers and the wizard's first step
+# use the primitives.
+# 144 -> 142, module 7 part 3: the same two forms, on the primitive `Button`.
+# 142 -> 141 the same day, with module 16 beside it.
+# lower again with module 11 beside it: raw controls on the screens it rewrote became `Button`.
+SCREEN_BUDGET = 135
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
@@ -280,7 +284,9 @@ SCREEN_BUDGET = 144
 # improvised» is a primitive rather than a bigger screen budget. ⟶ The shape moved into
 # `components/ui/`, where the next of the ~36 untemplated routes can use the same one.
 # 13 -> 14 on 2026-12-27: `Select.tsx`, the closed box the owner asked every drop-down to be.
-UI_BUDGET = 14
+# 14 -> 15 on 2026-12-28 (walk 3 row 7): `Tabs.tsx` draws a second control, the group button that
+# replaces nineteen tabs in one sliding row on a phone. It is a declared site already.
+UI_BUDGET = 15
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.

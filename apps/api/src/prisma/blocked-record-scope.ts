@@ -68,6 +68,7 @@ export const LISTED_WHILE_BLOCKED: Readonly<Record<string, string>> = {
   DuplicateNameWarning: 'a decision of whoever created the file',
   LegacyImportIssue: 'a row of an imported file, deleted on its own clock',
   LegalHold: 'a court’s order stands whatever became of the file',
+  MoneyMovement: 'money: the books keep every movement',
   PaymentChannel: 'money: the books keep every channel',
   RecordHistoryText: 'read through the audit trail',
   ReplacedMedicalReport: 'deleted on its own clock',

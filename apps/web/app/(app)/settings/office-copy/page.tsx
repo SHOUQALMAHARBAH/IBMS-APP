@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -74,7 +74,7 @@ export default function OfficeCopyPage() {
     } catch (err) {
       setView(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'drOcRefusalAct', 'office-data.export')
           : actionErrorText(err, t, 'drOcLoadError'),
       );

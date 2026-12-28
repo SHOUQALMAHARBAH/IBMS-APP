@@ -32,6 +32,7 @@ import {
 } from '../../../lib/insurer/insurer-master-api';
 import { legalDisplayName } from '../../../lib/i18n/names';
 import { Select } from '../../../components/ui/Select';
+import { PaperUpload } from '../../../components/paper/PaperUpload';
 
 /**
  * MODULE 0-ب ITEM (d) — THE REGISTRATION SCREEN, SECTIONED BY THE DICTIONARY'S OWN GROUPS.
@@ -122,12 +123,12 @@ const EMPTY: Form = {
   licensingAuthorityId: '',
   licenseIssuedAt: '',
   licenseExpiresAt: '',
-  certificateFileName: '',
-  certificateStorageRef: '',
-  premisesTenureFileName: '',
-  premisesTenureStorageRef: '',
-  associationMembershipFileName: '',
-  associationMembershipStorageRef: '',
+  certificatePaperId: '',
+  certificatePaperName: '',
+  premisesTenurePaperId: '',
+  premisesTenurePaperName: '',
+  associationMembershipPaperId: '',
+  associationMembershipPaperName: '',
   countryId: '',
   cityId: '',
   address: '',
@@ -199,7 +200,9 @@ export default function RegisterBrokerageOfficePage() {
               licenseNumber: t('regOfficeLicenseNo'),
               licenseIssuedAt: t('regOfficeLicenseIssuedAt'),
               licenseExpiresAt: t('regOfficeLicenseExpiresAt'),
-              certificateFileName: t('regOfficeCertificateFileName'),
+              certificatePaperId: t('m7PaperCertificate'),
+              premisesTenurePaperId: t('m7PaperPremises'),
+              associationMembershipPaperId: t('m7PaperAssociation'),
               address: t('regOfficeAddress'),
               phone: t('regOfficePhone'),
               email: t('regOfficeEmail'),
@@ -405,6 +408,27 @@ export default function RegisterBrokerageOfficePage() {
     );
   };
 
+  /** A paper of the registration. The form keeps its id and its name, like every other box. */
+  const paper = (key: string, label: string, required = false) => (
+    <PaperUpload
+      key={key}
+      label={label}
+      name={`${key}Id`}
+      required={required}
+      value={
+        form[`${key}Id`]
+          ? { id: form[`${key}Id`], fileName: form[`${key}Name`] }
+          : null
+      }
+      onChange={(chosen) => {
+        set(`${key}Id`)(chosen?.id ?? '');
+        set(`${key}Name`)(chosen?.fileName ?? '');
+      }}
+      error={errors.fieldError(`${key}Id`)}
+      testId={`provider-${key}`}
+    />
+  );
+
   const picker = (
     key: string,
     label: string,
@@ -463,17 +487,10 @@ export default function RegisterBrokerageOfficePage() {
         licensingAuthorityId: form.licensingAuthorityId,
         licenseIssuedAt: form.licenseIssuedAt,
         licenseExpiresAt: form.licenseExpiresAt,
-        certificateFileName: form.certificateFileName.trim(),
-        certificateStorageRef: form.certificateStorageRef.trim(),
+        certificatePaperId: form.certificatePaperId,
         licensedLineIds: selectedLines,
-        premisesTenureFileName: optional('premisesTenureFileName'),
-        premisesTenureStorageRef: optional('premisesTenureStorageRef'),
-        associationMembershipFileName: optional(
-          'associationMembershipFileName',
-        ),
-        associationMembershipStorageRef: optional(
-          'associationMembershipStorageRef',
-        ),
+        premisesTenurePaperId: optional('premisesTenurePaperId'),
+        associationMembershipPaperId: optional('associationMembershipPaperId'),
         countryId: form.countryId,
         cityId: form.cityId,
         address: form.address.trim(),
@@ -801,16 +818,7 @@ export default function RegisterBrokerageOfficePage() {
                   type: 'date',
                   required: true,
                 })}
-                {text('certificateFileName', t('regOfficeCertificateFileName'), {
-                  required: true,
-                })}
-                {text(
-                  'certificateStorageRef',
-                  t('regOfficeCertificateStorageRef'),
-                  {
-                    required: true,
-                  },
-                )}
+                {paper('certificatePaper', t('m7PaperCertificate'), true)}
               </div>
 
               <fieldset>
@@ -1025,22 +1033,8 @@ export default function RegisterBrokerageOfficePage() {
                 {t('regOfficePackNote')}
               </p>
               <div style={fieldRow}>
-                {text(
-                  'premisesTenureFileName',
-                  t('regOfficePremisesTenureFileName'),
-                )}
-                {text(
-                  'premisesTenureStorageRef',
-                  t('regOfficePremisesTenureStorageRef'),
-                )}
-                {text(
-                  'associationMembershipFileName',
-                  t('regOfficeAssociationFileName'),
-                )}
-                {text(
-                  'associationMembershipStorageRef',
-                  t('regOfficeAssociationStorageRef'),
-                )}
+                {paper('premisesTenurePaper', t('m7PaperPremises'))}
+                {paper('associationMembershipPaper', t('m7PaperAssociation'))}
               </div>
             </fieldset>
             ),

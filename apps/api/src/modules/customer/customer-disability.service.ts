@@ -25,6 +25,7 @@ import {
 } from '../record-life/record-deletion.service';
 import { CustomerService } from './customer.service';
 import {
+  allPermanent,
   openedPayload,
   REPORT_CORRECTION_REASON_MIN,
   reportRequest,
@@ -48,7 +49,6 @@ export interface CustomerDisabilityView extends DisabilityPayload {
 const NEVER_ASKED: DisabilityPayload = {
   answer: 'NOT_ASKED',
   kinds: [],
-  duration: null,
 };
 
 /**
@@ -96,11 +96,11 @@ export class CustomerDisabilityService {
         ),
       );
     }
-    if (isDisability && !dto.duration) {
+    if (isDisability && kinds.some((entry) => entry.duration === undefined)) {
       throw new UnprocessableEntityException(
         refusal(
           'DISABILITY_DURATION_MISSING',
-          'State whether the disability is permanent or temporary.',
+          'State for each kind whether it is permanent or temporary.',
         ),
       );
     }
@@ -116,8 +116,9 @@ export class CustomerDisabilityService {
       'pii',
       JSON.stringify({
         answer: dto.answer,
-        kinds: isDisability ? kinds : [],
-        duration: isDisability ? dto.duration : null,
+        kinds: isDisability
+          ? kinds.map(({ kind, duration }) => ({ kind, duration }))
+          : [],
       }),
       this.key(id, actor, 'payloadEnc'),
     );
@@ -159,7 +160,7 @@ export class CustomerDisabilityService {
     actor: AuthenticatedUser,
   ): Promise<CustomerDisabilityView> {
     const { row, payload } = await this.withDisability(customerId, actor);
-    if (row.reportSeenAt !== null && payload.duration === 'PERMANENT') {
+    if (row.reportSeenAt !== null && allPermanent(payload)) {
       throw new ConflictException(
         refusal(
           'DISABILITY_REPORT_ALREADY_SEEN',
@@ -194,7 +195,7 @@ export class CustomerDisabilityService {
     // A first copy of a report already seen on paper is the same report, not a second request.
     if (
       row.reportDocumentId !== null &&
-      payload.duration === 'PERMANENT' &&
+      allPermanent(payload) &&
       reason.length < REPORT_CORRECTION_REASON_MIN
     ) {
       throw new UnprocessableEntityException(
@@ -316,7 +317,7 @@ export class CustomerDisabilityService {
     await this.person(customerId, actor);
     const row = await this.disabilities.find(customerId);
     const payload = await this.open(row, actor);
-    if (row === null || payload.duration === null) {
+    if (row === null || payload.kinds.length === 0) {
       throw new UnprocessableEntityException(
         refusal(
           'DISABILITY_NOT_RECORDED',

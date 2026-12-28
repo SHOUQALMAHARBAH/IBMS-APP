@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useRouter } from 'next/navigation';
 import { useIdleTimer } from '../../lib/auth/use-idle-timer';
 import { logout, stepUp, type MeResponse } from '../../lib/auth/auth-api';
 import { ApiError } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { Button, CodeInput, Field, Form, TextInput } from '../ui';
+import { IdentityForm } from './IdentityForm';
 
 /**
  * Every refusal that means THIS SESSION IS OVER, so the only way forward is the sign-in screen.
@@ -81,10 +81,6 @@ interface IdleLockOverlayProps {
 export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
   const { t } = useLanguage();
   const router = useRouter();
-  const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleHardLogout = useCallback(() => {
     logout()
@@ -103,30 +99,13 @@ export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
     onHardLogout: handleHardLogout,
   });
 
-  /*
-   * ⚠️ The two field names in the reader's own words, so decision 172 #3's «{الخانة} مطلوبة.»
-   * names the field rather than its form `name`. A locked screen is the worst possible place to
-   * meet an untranslated identifier.
-   */
-  const labels = useMemo(
-    () => ({
-      password: t('authPasswordLabel'),
-      code: t('authMfaCodeLabel'),
-    }),
-    [t],
-  );
-
   if (!isLocked) return null;
 
-  async function handleUnlock(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+  async function handleUnlock(input: { password: string; code?: string }) {
     try {
-      await stepUp({ password, code: user.mfaEnabled ? code : undefined });
-      setPassword('');
-      setCode('');
+      await stepUp(input);
       unlock();
+      return null;
     } catch (err) {
       /*
        * 🔴 THE SESSION REALLY BEING OVER IS NOT A WRONG CODE, AND IT IS NOT A DEAD END EITHER.
@@ -139,81 +118,24 @@ export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
        * screen, which is the way forward.
        */
       if (err instanceof ApiError && SESSION_IS_OVER.has(err.code ?? '')) {
-        setError(t('errSessionExpired'));
         handleHardLogout();
-        return;
+        return t('errSessionExpired');
       }
-      setError(actionErrorText(err, t, 'authUnlockError'));
-    } finally {
-      setIsSubmitting(false);
+      return actionErrorText(err, t, 'authUnlockError');
     }
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('authSessionLocked')} style={overlayStyle}>
-      <div style={cardStyle}>
-        <h2 style={{ marginTop: 0 }}>{t('authSessionLocked')}</h2>
-        <p style={{ color: 'var(--ink-secondary)' }}>{t('authIdlePrompt')}</p>
-        <Form labels={labels} onValidSubmit={(e) => void handleUnlock(e)} data-unlock-form="">
-          <Field label={t('authPasswordLabel')} name="password" required>
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                name="password"
-                type="password"
-                autoFocus
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            )}
-          </Field>
-          {user.mfaEnabled ? (
-            <Field label={t('authMfaCodeLabel')} name="code" required>
-              {(fieldProps) => (
-                <CodeInput
-                  {...fieldProps}
-                  name="code"
-                  required
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              )}
-            </Field>
-          ) : null}
-          {error ? (
-            <p role="alert" style={{ color: 'var(--danger-ink)', fontSize: 'var(--text-sm)' }}>
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
-            {isSubmitting ? t('authUnlocking') : t('authUnlockButton')}
-          </Button>
-          <Button variant="ghost" onClick={handleHardLogout}>
-            {t('authSignOutInstead')}
-          </Button>
-        </Form>
-      </div>
-    </div>
+    <IdentityForm
+      hook="unlock"
+      title={t('authSessionLocked')}
+      intro={t('authIdlePrompt')}
+      withCode={user.mfaEnabled}
+      submitLabel={t('authUnlockButton')}
+      busyLabel={t('authUnlocking')}
+      leaveLabel={t('authSignOutInstead')}
+      onLeave={handleHardLogout}
+      onSubmit={handleUnlock}
+    />
   );
 }
-
-const overlayStyle: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0, 0, 0, 0.6)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 9999,
-};
-
-const cardStyle: CSSProperties = {
-  background: 'var(--surface-card)',
-  color: 'var(--ink-primary)',
-  padding: 'var(--space-5)',
-  borderRadius: 'var(--radius-lg)',
-  width: '22rem',
-  maxWidth: '90vw',
-  boxShadow: 'var(--shadow-lg)',
-};

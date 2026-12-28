@@ -10,7 +10,7 @@ import {
   type KycRecord,
 } from '../../../../lib/kyc/kyc-api';
 import { kycNeedsWorkFilterStyle } from '../../../../components/customer/customer.styles';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { ErrorState } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { KycQueue } from '../../../../components/customer/KycQueue';
@@ -85,7 +85,7 @@ export default function KycQueuePage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'kycQueueRefusalAct', [
               'kyc.capture',
               'kyc.approve',

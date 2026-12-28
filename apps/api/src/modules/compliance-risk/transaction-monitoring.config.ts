@@ -146,7 +146,13 @@ export function countRecentByCustomer(
 
 export interface ReceiptForSweep {
   id: string;
-  invoice: { id: string; customerId: string; premiumAmount: Prisma.Decimal };
+  invoice: {
+    id: string;
+    customerId: string;
+    premiumAmount: Prisma.Decimal;
+    /** The first receipt on the invoice. */
+    receipts: { id: string }[];
+  };
   paymentChannel: { ownerType: string; customerId: string | null } | null;
 }
 
@@ -166,7 +172,12 @@ export function detectReceiptPatterns(
 ): DetectedAlertCandidate[] {
   const candidates: DetectedAlertCandidate[] = [];
 
-  if (isLargePremiumPayment(receipt.invoice.premiumAmount)) {
+  // The whole premium is judged, so that small parts of a large one do not pass unseen — and once, on the
+  // first receipt: twelve monthly instalments are one large premium, not twelve.
+  if (
+    receipt.invoice.receipts[0]?.id === receipt.id &&
+    isLargePremiumPayment(receipt.invoice.premiumAmount)
+  ) {
     candidates.push({
       patternType: 'large_premium_payment',
       customerId: receipt.invoice.customerId,

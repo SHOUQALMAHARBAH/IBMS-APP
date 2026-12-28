@@ -169,7 +169,7 @@ test.describe('/data-transfers — the register an inspection reads', () => {
   }) => {
     await mockAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
     await page.route('http://localhost:4000/data-transfers**', (route) =>
-      route.fulfill({ status: 403, json: { message: 'no' } }),
+      route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', message: 'no' } }),
     );
     await page.goto('/data-transfers');
     await expect(

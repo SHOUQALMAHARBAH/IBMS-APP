@@ -903,7 +903,10 @@ export function formCell(span: number): CSSProperties {
 }
 
 export const formSection: CSSProperties = {
-  gridColumn: 'span 12',
+  // The columns the form HAS: «span 12» in a panel's one-column form invents eleven more, and their
+  // gaps push the boxes past a phone's edge.
+  gridColumn: '1 / -1',
+  minWidth: 0,
   display: 'grid',
   gap: 'var(--space-3)',
 };

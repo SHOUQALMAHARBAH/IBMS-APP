@@ -122,7 +122,6 @@ export function CountryField({
         <PickList
           label={label}
           searchLabel={t('commonSearch')}
-          searchPlaceholder={t('commonSearch')}
           noMatchesLabel={t('commonNoMatches')}
           options={[
             ...(emptyLabel !== undefined

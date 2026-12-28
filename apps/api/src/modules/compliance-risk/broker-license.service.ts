@@ -484,8 +484,7 @@ export class BrokerLicenseService {
         issuedAt,
         expiresAt,
         certificate: {
-          fileName: dto.certificateFileName,
-          storageRef: dto.certificateStorageRef,
+          paperId: dto.certificatePaperId,
           uploadedByUserId: actorUserId,
         },
       });

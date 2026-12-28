@@ -42,7 +42,7 @@ import { KeyValue, Note } from '../ui/Panels';
 import { SidePanel } from '../ui/SidePanel';
 import { Table, Td, Th, Tr } from '../ui/Table';
 import { quietLineStyle } from '../ui/design-system.styles';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate } from '../../lib/i18n/format';
 import { lineDisplayName } from '../../lib/i18n/names';
@@ -213,7 +213,7 @@ export function InsurerAgreementPane({
     } catch (err) {
       setRecord(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'insAgrRefusalAct', [
               'insurer-agreement.read',
               'insurer-agreement.manage',

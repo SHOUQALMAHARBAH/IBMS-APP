@@ -288,6 +288,7 @@ describe('Policy Dashboard (e2e) — backlog Part E / Process #64', () => {
     const in45Days = new Date(Date.now() + 45 * 24 * 60 * 60 * 1000);
     await prisma.policy.create({
       data: {
+        placedByUserId: manager.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

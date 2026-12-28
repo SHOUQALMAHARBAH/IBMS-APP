@@ -144,6 +144,7 @@ describe('Customer Requests (e2e) — backlog Part C #41', () => {
     });
     const otherPolicy = await prisma.policy.create({
       data: {
+        placedByUserId: sales.userId,
         opportunityId: opp.id,
         customerId: otherCustomer.id,
         insurerId: insurer.id,

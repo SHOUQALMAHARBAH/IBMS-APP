@@ -216,7 +216,7 @@ async function mockRegister(
       return route.fulfill({
         status: opts.scheduleStatus,
         json: {
-          message:
+          code: 'PERMISSION_IS_NOT_HELD', message:
             'You do not hold a permission required to perform this action',
         },
       });
@@ -292,6 +292,7 @@ async function mockRegister(
     { basis: 'OTHER' },
   ];
   const REFUSED = {
+    code: 'PERMISSION_IS_NOT_HELD',
     message: 'You do not hold a permission required to perform this action',
   };
   await page.route('http://localhost:4000/legal-holds**', (route) =>

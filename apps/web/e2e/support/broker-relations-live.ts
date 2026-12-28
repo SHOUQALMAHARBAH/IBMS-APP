@@ -45,7 +45,11 @@ export async function apiFor(actor: LiveActor): Promise<APIRequestContext> {
   }
   return playwrightRequest.newContext({
     baseURL: LIVE_API_URL,
-    extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    // A kept socket the api has just closed answers the next call with ECONNRESET.
+    extraHTTPHeaders: {
+      Authorization: `Bearer ${token}`,
+      Connection: 'close',
+    },
   });
 }
 

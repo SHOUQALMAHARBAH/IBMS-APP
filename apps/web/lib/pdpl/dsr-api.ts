@@ -53,6 +53,8 @@ export interface DataSubjectRequest {
   id: string;
   customerId: string | null;
   insuredPersonId: string | null;
+  /** Sent by the list alone. */
+  insuredPersonName?: string | null;
   type: DsrType;
   status: DsrStatus;
   receivedAt: string;

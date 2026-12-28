@@ -24,6 +24,7 @@ export const COPIED_AREAS = {
     'OrganizationCapitalSplit',
     'OfficeRegulatorySetting',
     'OfficeCounter',
+    'InvoiceNumberCounter',
     'OfficeInsuranceLine',
     'OfficeLegalValueNotice',
     'LegalValue',
@@ -150,6 +151,9 @@ export const COPIED_AREAS = {
   POLICIES: [
     'Policy',
     'PolicySchedule',
+    'PolicyContractContent',
+    'PolicyParty',
+    'PolicyIssuanceDeclaration',
     'PolicyChecking',
     'CoverNote',
     'DeliveryRecord',
@@ -178,6 +182,8 @@ export const COPIED_AREAS = {
   MONEY: [
     'PremiumTransaction',
     'Invoice',
+    'InvoiceInstalment',
+    'OpeningBalance',
     'Receipt',
     'Remittance',
     'Refund',
@@ -186,6 +192,7 @@ export const COPIED_AREAS = {
     'CommissionReversal',
     'ReconciliationException',
     'ClientFundsLedgerEntry',
+    'MoneyMovement',
   ],
   COMPLAINTS: [
     'Complaint',

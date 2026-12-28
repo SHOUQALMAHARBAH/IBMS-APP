@@ -11,7 +11,7 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   fetchOwnRecord,
   type CompanyRecord,
@@ -40,8 +40,8 @@ import {
  *
  * Decision 88's rule four, written for the office registration pack and applying here unchanged. A
  * company licensed by the Central Bank already filed its certificate with the regulator, so our not
- * holding a copy is OUR gap. And "recorded" means the document's name, location and filer are
- * recorded — never that the file can be fetched, because this product has no object storage.
+ * holding a copy is OUR gap. And "recorded" means there is a row for it: a certificate filed before
+ * papers were uploaded (walk 3, part 2) has a typed reference and no file.
  */
 
 const rowStyle: CSSProperties = {
@@ -86,7 +86,7 @@ export default function CompanyRecordPage() {
     } catch (err) {
       setRecord(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? t('companyRecordRefusal')
           : t('companyRecordLoadError'),
       );

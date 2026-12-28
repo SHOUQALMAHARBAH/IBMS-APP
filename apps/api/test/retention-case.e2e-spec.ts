@@ -138,6 +138,7 @@ describe('Customer Retention (e2e) — backlog Part C #46', () => {
       });
       const policy = await prisma.policy.create({
         data: {
+          placedByUserId: sales.userId,
           opportunityId: opp.id,
           customerId: customer.id,
           insurerId: insurer.id,

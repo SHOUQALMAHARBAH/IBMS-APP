@@ -44,7 +44,13 @@ export interface TransactionMonitoringAlertScope {
  * (`transaction-monitoring.config.ts`) need. */
 export interface ReceiptForSweep {
   id: string;
-  invoice: { id: string; customerId: string; premiumAmount: Prisma.Decimal };
+  invoice: {
+    id: string;
+    customerId: string;
+    premiumAmount: Prisma.Decimal;
+    /** The first receipt on the invoice: the premium is judged once, not once an instalment. */
+    receipts: { id: string }[];
+  };
   paymentChannel: { ownerType: string; customerId: string | null } | null;
 }
 
@@ -175,7 +181,16 @@ export class TransactionMonitoringAlertRepository {
       select: {
         id: true,
         invoice: {
-          select: { id: true, customerId: true, premiumAmount: true },
+          select: {
+            id: true,
+            customerId: true,
+            premiumAmount: true,
+            receipts: {
+              select: { id: true },
+              orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
+              take: 1,
+            },
+          },
         },
         paymentChannel: { select: { ownerType: true, customerId: true } },
       },

@@ -9,7 +9,7 @@ import {
   listPaymentChannels,
   type PaymentChannel,
 } from '../../../lib/finance/payment-channel-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -122,7 +122,7 @@ export default function PaymentChannelsPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'pcRefusalAct', 'payment-channel.read')
           : actionErrorText(err, t, 'pcLoadError'),
       );

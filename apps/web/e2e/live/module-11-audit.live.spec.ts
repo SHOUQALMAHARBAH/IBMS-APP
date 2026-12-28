@@ -59,8 +59,9 @@ test.describe('live — module 11: the audit trail without names', () => {
     browser,
   }) => {
     test.setTimeout(300_000);
+    // Asked as the employee who will correct it: he opens the files he is responsible for, and no other.
     const { status, body } = await getJson<{ items: Corporate[] }>(
-      'manager',
+      'sales',
       '/customers',
     );
     expect(status, 'GET /customers').toBe(200);

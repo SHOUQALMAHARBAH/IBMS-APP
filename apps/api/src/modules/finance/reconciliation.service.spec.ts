@@ -13,25 +13,32 @@ import type { AuditService } from '../audit/audit.service';
 
 const d = (v: string) => new Prisma.Decimal(v);
 
+const instalment = (id: string, premium: string) => ({
+  id,
+  premiumAmount: d(premium),
+});
+
 /** An invoice as InvoiceRepository.findById returns it (only the fields the
- * service reads). premium 120000, commission 14400 -> broker record 105600. */
+ * service reads). premium 120000 -> broker record 120000, whatever the commission is. */
 const invoiceRow = (over: Record<string, unknown> = {}) => ({
   id: 'inv-1',
   policyId: 'pol-1',
   customerId: 'cust-1',
   premiumAmount: d('120000.000'),
-  commissionDeducted: d('14400.000'),
+  commissionAmount: d('14400.000'),
   currency: 'JOD',
   status: 'RECONCILED',
   receipts: [],
+  instalments: [instalment('inst-1', '120000.000')],
   ...over,
 });
 
 const exceptionRow = (over: Record<string, unknown> = {}) => ({
   id: 're-1',
   invoiceId: 'inv-1',
-  insurerStatementAmount: d('110600.000'),
-  brokerRecordAmount: d('105600.000'),
+  instalmentId: null,
+  insurerStatementAmount: d('125000.000'),
+  brokerRecordAmount: d('120000.000'),
   varianceAmount: d('5000.000'),
   status: 'open',
   raisedByUserId: 'fin-1',
@@ -77,7 +84,7 @@ describe('ReconciliationService.detect (Process 39)', () => {
   it('a matching line reconciles silently — no exception', async () => {
     const { service, exceptions, workflow } = makeService();
     const r = await service.detect(
-      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '105600.000' }] },
+      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '120000.000' }] },
       'fin-1',
     );
     expect(r.reconciled).toBe(1);
@@ -93,14 +100,14 @@ describe('ReconciliationService.detect (Process 39)', () => {
   it('a non-zero variance ALWAYS raises an exception (exact amount) + drives the invoice to EXCEPTION_RAISED', async () => {
     const { service, exceptions, workflow, audit } = makeService();
     const r = await service.detect(
-      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '110600.000' }] },
+      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '125000.000' }] },
       'fin-1',
     );
     expect(r.exceptionsRaised).toBe(1);
     expect(r.results[0]).toMatchObject({
       outcome: 'exception_raised',
       exceptionId: 're-1',
-      varianceAmount: '5000.000', // 110600 - 105600
+      varianceAmount: '5000.000', // 125000 - 120000
     });
     const arg = exceptions.createException.mock.calls[0]?.[0] as {
       varianceAmount: Prisma.Decimal;
@@ -129,7 +136,7 @@ describe('ReconciliationService.detect (Process 39)', () => {
         createException: vi.fn().mockResolvedValue(
           exceptionRow({
             insurerStatementAmount: d('100600.000'),
-            varianceAmount: d('-5000.000'),
+            varianceAmount: d('-19400.000'),
           }),
         ),
       },
@@ -142,7 +149,7 @@ describe('ReconciliationService.detect (Process 39)', () => {
     const arg = exceptions.createException.mock.calls[0]?.[0] as {
       varianceAmount: Prisma.Decimal;
     };
-    expect(arg.varianceAmount.toFixed(3)).toBe('-5000.000');
+    expect(arg.varianceAmount.toFixed(3)).toBe('-19400.000');
   });
 
   it('records the exception but does NOT transition a REMITTED invoice', async () => {
@@ -152,7 +159,7 @@ describe('ReconciliationService.detect (Process 39)', () => {
       },
     });
     const r = await service.detect(
-      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '110600.000' }] },
+      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '125000.000' }] },
       'fin-1',
     );
     expect(r.results[0]?.outcome).toBe('exception_raised');
@@ -166,7 +173,7 @@ describe('ReconciliationService.detect (Process 39)', () => {
       },
     });
     const r = await service.detect(
-      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '110600.000' }] },
+      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '125000.000' }] },
       'fin-1',
     );
     expect(r.results[0]?.outcome).toBe('exception_exists');
@@ -185,11 +192,11 @@ describe('ReconciliationService.detect (Process 39)', () => {
       },
     });
     const r = await service.detect(
-      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '110600.000' }] },
+      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '125000.000' }] },
       'fin-1',
     );
     expect(r.results[0]?.outcome).toBe('conflicting_exception');
-    // the fresh 110600 - 105600, NOT the standing row's -104601
+    // the fresh 125000 - 120000, NOT the standing row's -104601
     expect(r.results[0]?.varianceAmount).toBe('5000.000');
   });
 
@@ -207,12 +214,53 @@ describe('ReconciliationService.detect (Process 39)', () => {
       },
     });
     const r = await service.detect(
-      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '110600.000' }] },
+      { lines: [{ invoiceId: 'inv-1', insurerStatementAmount: '125000.000' }] },
       'fin-1',
     );
     expect(r.results[0]?.outcome).toBe('exception_exists');
     expect(workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({ toStatus: 'EXCEPTION_RAISED' }),
+    );
+  });
+
+  it('an invoice in several instalments is matched on the one the line names (module 7 item 5)', async () => {
+    const two = invoiceRow({
+      status: 'INVOICED',
+      instalments: [
+        instalment('inst-1', '60000.000'),
+        instalment('inst-2', '60000.000'),
+      ],
+    });
+    const { service, exceptions } = makeService({
+      invoices: { findById: vi.fn().mockResolvedValue(two) },
+    });
+    const line = { invoiceId: 'inv-1', insurerStatementAmount: '60000.000' };
+    const run = await service.detect(
+      {
+        lines: [
+          line,
+          { ...line, instalmentId: 'inst-1' },
+          {
+            ...line,
+            instalmentId: 'inst-2',
+            insurerStatementAmount: '59000.000',
+          },
+          { ...line, instalmentId: 'inst-9' },
+        ],
+      },
+      'fin-1',
+    );
+    expect(run.results.map((r) => r.outcome)).toEqual([
+      'instalment_required',
+      'reconciled',
+      'exception_raised',
+      'instalment_not_found',
+    ]);
+    expect(exceptions.createException).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instalmentId: 'inst-2',
+        brokerRecordAmount: d('60000.000'),
+      }),
     );
   });
 

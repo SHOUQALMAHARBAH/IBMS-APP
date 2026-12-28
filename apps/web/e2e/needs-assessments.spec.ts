@@ -185,7 +185,7 @@ test('shows a friendly message when the user lacks read permission', async ({
   await page.route('http://localhost:4000/needs-assessments', (route) =>
     route.fulfill({
       status: 403,
-      json: {
+      json: {code: 'PERMISSION_IS_NOT_HELD',
         message: 'You do not hold a permission required to perform this action',
       },
     }),

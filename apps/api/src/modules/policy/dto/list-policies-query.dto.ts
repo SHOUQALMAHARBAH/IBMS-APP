@@ -10,6 +10,10 @@ import { Transform } from 'class-transformer';
 import { PolicyStatus } from '@ibms/db';
 import { emptyStringToUndefined } from '../../../common/dto.util';
 
+/** Rows from before module 7 asked for them: issued with no end date, or with nobody named as placing it. */
+export const POLICY_GAPS = ['NO_EXPIRY', 'NO_PLACER'] as const;
+export type PolicyGap = (typeof POLICY_GAPS)[number];
+
 /**
  * `GET /policies` answers three different questions, and which one it is
  * depends on the scope given:
@@ -22,7 +26,8 @@ import { emptyStringToUndefined } from '../../../common/dto.util';
  * Supplying BOTH is still refused: they are two different questions and
  * answering one silently would be worse than refusing.
  *
- * `status`/`search` apply to the book-wide list. They are shaped exactly like
+ * `status`/`search`/`gap` narrow the book-wide list, and one customer's when he is named with them.
+ * They are shaped exactly like
  * `ListCustomersQueryDto`'s — same `emptyStringToUndefined` transform, same
  * `Length(1, 200)` — so the two list screens behave identically rather than
  * each inventing its own filtering semantics.
@@ -50,6 +55,11 @@ export class ListPoliciesQueryDto {
   @IsString()
   @Length(1, 200)
   search?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(POLICY_GAPS)
+  gap?: PolicyGap;
 
   /** Applies to the book-wide list only. The two scoped branches are bounded by
    *  construction and return everything they have. 0-based; out-of-range values

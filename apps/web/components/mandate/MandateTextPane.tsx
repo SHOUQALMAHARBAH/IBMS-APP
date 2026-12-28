@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -61,7 +61,7 @@ export function MandateTextPane({
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm4TextRefusalAct', 'mandate-text.publish')
           : actionErrorText(err, t, 'm4LoadError'),
       );
@@ -107,6 +107,11 @@ export function MandateTextPane({
               التاريخ: formatDate(inForce.publishedAt, language),
             })}
       </p>
+      {kind === 'CLAIMS_COLLECTION' ? (
+        <p style={cfQuietStyle} data-testid="mandate-text-law-line">
+          {t('m7CollectionTextLaw')}
+        </p>
+      ) : null}
       {published !== null ? (
         <Note tone="info" role="status" data-testid="mandate-text-published">
           {t('m4TextPublished', { رقم: published })}

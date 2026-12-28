@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { InvoiceController } from './invoice.controller';
+import { OpeningBalanceController } from './opening-balance.controller';
+import { OpeningBalanceService } from './opening-balance.service';
 import { InvoiceService } from './invoice.service';
 import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
@@ -18,6 +20,7 @@ import { RefundController } from './refund.controller';
 import { RefundService } from './refund.service';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
 import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
 import { ReconciliationRepository } from '../../repositories/reconciliation.repository';
 import { FinancialReportRepository } from '../../repositories/financial-report.repository';
@@ -37,10 +40,10 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
  * cycle `INVOICED → COLLECTED → RECONCILED → REMITTED` — recording the
  * client's receipt, reconciling the collected funds, and remitting the net
  * premium (`premium − commission`) to the insurer, booking a
- * `ClientFundsLedgerEntry` at each money movement (Part 7.3).
+ * `MoneyMovement` at each money movement (Part 7.3).
  *
  *   - AuditModule          -> AuditService (CREATE Invoice / Receipt /
- *     Remittance / ClientFundsLedgerEntry rows)
+ *     Remittance / MoneyMovement rows)
  *   - PolicyModule         -> PolicyRepository (the policy — issued premium,
  *     customer, currency, opportunity, insurer for the remittance)
  *   - RecommendationModule -> RecommendationRepository (the placed quotation's
@@ -119,6 +122,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ReconciliationController,
     FinancialReportController,
     RefundController,
+    OpeningBalanceController,
   ],
   providers: [
     /* Item 1 — `PaymentChannelService` resolves an insurer owner's NAME through
@@ -137,6 +141,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ReconciliationService,
     FinancialReportService,
     RefundService,
+    OpeningBalanceService,
     InvoiceRepository,
     RetentionArchiveRepository,
     // RefundService reads the Refund + its Endorsement/Policy context and
@@ -145,6 +150,8 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     // dependency — EndorsementModule already imports CommissionModule.
     EndorsementRepository,
     PaymentChannelRepository,
+    // The invoice paper asks the ACTOR's office whether it prints its commission (221/1).
+    OrganizationRepository,
     ReconciliationRepository,
     FinancialReportRepository,
     ProfitabilityPolicyRepository,

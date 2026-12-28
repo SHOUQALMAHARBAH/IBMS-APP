@@ -1,3 +1,5 @@
+import type { InvoiceNumberView } from '../finance/finance.config';
+
 import type { HomeWorkKind } from './home.config';
 
 /**
@@ -55,6 +57,8 @@ export interface HomeWorkRecord {
   title: string;
   /** A second line where the record has one — never a sentence, never a narrative. */
   subtitle?: string;
+  /** An invoice's own number. The screen words the series (عام / حياة) in the reader's language. */
+  invoiceNumber?: InvoiceNumberView | null;
   /** The record's own page. ⛔ Always a route that exists; the screen gates itself. */
   href: string;
 }

@@ -310,7 +310,7 @@ test("SCREEN 3 of 4 — the policy's electronic file shows an insurer licence ce
   await openOpportunityPane(page, "policy");
   // The FILE first: it anchors the assertion to a line that is really on screen, so a blank
   // category fails as a missing word rather than as a missing section.
-  const file = page.getByText("insurer-licence.pdf");
+  const file = page.getByRole("listitem").filter({ hasText: "insurer-licence.pdf" });
   await expect(file).toBeVisible();
   await expect(file).toContainText(INSURER_LICENCE);
 });

@@ -632,6 +632,45 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
         slaTimerId: timer.id,
       },
     });
+    // Module 7: who the contract names, what it says of him, and an old balance that is settled.
+    await rawPrisma.policyParty.create({
+      data: {
+        organizationId: A,
+        policyId: hisPolicy,
+        role: 'INSURED',
+        fullName: NAME,
+        address: `بيت ${NAME}`,
+        effectiveFrom: yearsAgo(6),
+      },
+    });
+    await rawPrisma.policyContractContent.create({
+      data: {
+        organizationId: A,
+        policyId: hisPolicy,
+        subjectMatter: `حياة ${NAME}`,
+        natureOfRisks: `سفر ${NAME}`,
+        otherData: `يتصل بـ${NAME}`,
+        recordedByUserId: manager.userId,
+      },
+    });
+    await rawPrisma.invoice.create({
+      data: {
+        organizationId: A,
+        customerId: victim,
+        invoiceType: 'opening_balance',
+        status: 'RECONCILED',
+        premiumAmount: '40.000',
+        totalAmount: '40.000',
+        dueDate: yearsAgo(6),
+        openingBalance: {
+          create: {
+            organizationId: A,
+            reason: `رصيد قديم على ${NAME}`,
+            recordedByUserId: manager.userId,
+          },
+        },
+      },
+    });
     // Item 7: the certificate hangs on his policy, and its bytes say his name.
     const certificate = Buffer.from(`شهادة تأمين باسم ${NAME}`, 'utf8');
     certificateId = (

@@ -239,7 +239,7 @@ test.describe('/company-gate — the requests that arrived at an insurance compa
     await page.route('http://localhost:4000/company-gate/requests', (route) =>
       route.fulfill({
         status: 403,
-        json: { statusCode: 403, message: 'Forbidden' },
+        json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403, message: 'Forbidden' },
       }),
     );
     await page.goto('/company-gate');
@@ -415,7 +415,7 @@ test.describe('/rfq-gate-replies — what came back to the employee who sent the
     await page.route('http://localhost:4000/rfq-gate/attention', (route) =>
       route.fulfill({
         status: 403,
-        json: { statusCode: 403, message: 'Forbidden' },
+        json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403, message: 'Forbidden' },
       }),
     );
     await page.goto('/rfq-gate-replies');

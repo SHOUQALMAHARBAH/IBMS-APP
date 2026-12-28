@@ -11,7 +11,7 @@ import {
   listCrossBorderTransfers,
   type CrossBorderTransferRecord,
 } from '../../../lib/pdpl/cross-border-transfer-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -73,7 +73,7 @@ export default function CrossBorderTransfersPage() {
     } catch (err) {
       setRecords(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'cbtRefusalAct', 'cross-border-transfer.approve')
           : actionErrorText(err, t, 'cbtLoadError'),
       );

@@ -8,7 +8,7 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { SettingsPage } from '../../../components/templates';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { formatDate } from '../../../lib/i18n/format';
@@ -121,7 +121,7 @@ export default function ConsentTextPage() {
     } catch (err) {
       setView(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'consentTextRefusalAct', 'consent.manage')
           : actionErrorText(err, t, 'consentTextLoadError'),
       );

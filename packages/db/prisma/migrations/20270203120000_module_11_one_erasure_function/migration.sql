@@ -116,6 +116,10 @@ INSERT INTO "erasure_private"."reach" ("step", "tbl", "fk", "parent") VALUES
   (90,  'ReconciliationException',        'invoiceId',        'Invoice'),
   (91,  'CommissionLedgerEntry',          'policyId',         'Policy'),
   (92,  'InsurerViolationReport',         'policyId',         'Policy'),
+  (93,  'PolicyContractContent',          'policyId',         'Policy'),
+  (94,  'PolicyParty',                    'policyId',         'Policy'),
+  (95,  'PolicyIssuanceDeclaration',      'policyId',         'Policy'),
+  (96,  'OpeningBalance',                 'invoiceId',        'Invoice'),
   (100, 'ClaimCompanyDecision',           'claimId',          'Claim'),
   (101, 'ClaimCustomerNotice',            'claimId',          'Claim'),
   (102, 'ClaimResponsibleChange',         'claimId',          'Claim'),
@@ -236,6 +240,12 @@ INSERT INTO "erasure_private"."identity_column" ("tbl", "col", "mode") VALUES
   ('ConflictOfInterestDisclosure', 'disclosureText', 'TEXT'),
   ('PolicyChecking', 'discrepancyDetail', 'TEXT'), ('DeliveryRecord', 'recipient', 'TEXT'),
   ('Endorsement', 'discardedReason', 'TEXT'), ('Cancellation', 'reason', 'TEXT'),
+  ('Endorsement', 'newBeneficiaries', 'JSON'),
+  ('Invoice', 'cancelReason', 'TEXT'), ('Invoice', 'splitReason', 'TEXT'),
+  ('PolicyContractContent', 'subjectMatter', 'TEXT'), ('PolicyContractContent', 'natureOfRisks', 'TEXT'),
+  ('PolicyContractContent', 'otherData', 'TEXT'),
+  ('PolicyParty', 'fullName', 'NAME'), ('PolicyParty', 'address', 'NULL'),
+  ('PolicyIssuanceDeclaration', 'reason', 'TEXT'), ('OpeningBalance', 'reason', 'TEXT'),
   ('Refund', 'reason', 'TEXT'), ('LicenseWindDownArrangement', 'note', 'TEXT'),
   ('RenewalRecommendation', 'rationale', 'TEXT'),
   ('ReconciliationException', 'resolutionNote', 'TEXT'),
@@ -316,7 +326,9 @@ BEGIN
       JOIN pg_proc p ON p.oid = t.tgfoid
      WHERE NOT t.tgisinternal AND (t.tgtype & 2) > 0 AND (t.tgtype & 16) > 0
        AND c.relname <> 'AuditLogEntry'
-       AND p.proname <> 'transaction_branch_stamp_is_frozen'
+       -- These hold one column that is not his: a branch, who placed it, a number, a category.
+       AND p.proname NOT IN ('transaction_branch_stamp_is_frozen', 'policy_says_who_placed_it',
+                             'invoice_number_is_kept', 'refuse_unfiling_a_document')
        AND (c.relname IN (SELECT "tbl" FROM "erasure_private"."identity_column") OR c.relname = 'DocumentContent')
   LOOP
     IF f.prosrc !~ '\mBEGIN\M' OR f.prosecdef OR f.proconfig IS NOT NULL THEN
@@ -376,7 +388,9 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
     UNION SELECT co."customerId" FROM "Complaint" co WHERE co."organizationId" = p_org AND co."closedAt" IS NULL
     UNION SELECT s."customerId" FROM "ServiceRequest" s WHERE s."organizationId" = p_org AND s."closedAt" IS NULL
     -- Money still to come in, or taken and not yet passed to the company, or owed back to him.
-    UNION SELECT i."customerId" FROM "Invoice" i WHERE i."organizationId" = p_org AND i."status" <> 'REMITTED'
+    UNION SELECT i."customerId" FROM "Invoice" i WHERE i."organizationId" = p_org AND i."status" NOT IN ('REMITTED', 'CANCELLED')
+       -- An opening balance names no company, so it is never passed on: it is finished once reconciled.
+       AND NOT (i."invoiceType" = 'opening_balance' AND i."status" = 'RECONCILED')
     UNION SELECT p."customerId" FROM "Refund" f JOIN "Endorsement" e ON e."id" = f."endorsementId" JOIN "Policy" p ON p."id" = e."policyId"
      WHERE f."organizationId" = p_org AND f."paidAt" IS NULL
     UNION SELECT p."customerId" FROM "CommissionLedgerEntry" e JOIN "Policy" p ON p."id" = e."policyId"

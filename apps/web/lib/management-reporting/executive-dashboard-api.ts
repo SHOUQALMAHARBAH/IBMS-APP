@@ -72,7 +72,13 @@ export interface ExecutiveDashboardSummary {
     /** Keyed by bucket; each row a count and a value. Walk finding M5's own chart. */
     ageing: Record<string, { count: number; valueJod: string }>;
   };
-  financial: { receivables: { totals: { invoiceCount: number } } };
+  financial: {
+    receivables: {
+      totals: { invoiceCount: number };
+      /** Module 7 item 16 — in no headline. */
+      openingBalances?: { totals: { outstandingTotal: string } };
+    };
+  };
   compliance: { kyc: { byStatus: Record<string, number> } };
   /**
    * 🔴 THE TWELVE-MONTH TREND — message 77 part 3, row 42, and the first time series in this

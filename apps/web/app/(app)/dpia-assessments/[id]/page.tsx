@@ -7,7 +7,7 @@ import {
   hasAnyPermission,
   hasPermission,
 } from '../../../../lib/auth/permissions';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { formatDate, formatNumber } from '../../../../lib/i18n/format';
@@ -134,7 +134,7 @@ export default function DpiaAssessmentPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm11dDpiaRefusalAct', 'dpia-assessment.read')
           : actionErrorText(err, t, 'm11dDpiaRecordLoadError'),
       );

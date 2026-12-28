@@ -11,7 +11,7 @@ import {
   type NeedsAssessment,
 } from '../../../../lib/needs-assessment/needs-assessment-api';
 import { assembleInsuranceProgram } from '../../../../lib/insurance-program/insurance-program-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { buttonStyle, errorStyle } from '../../../../components/auth/auth-form.styles';
 import {
   Button,
@@ -46,7 +46,7 @@ function AssembleFlow() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('iprognNotFound')
           : actionErrorText(err, t, 'iprognLoadError'),
       );

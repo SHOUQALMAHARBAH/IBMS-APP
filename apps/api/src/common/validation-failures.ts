@@ -169,6 +169,47 @@ function argsFor(
   return undefined;
 }
 
+/** A list's rules: an empty one was not chosen, where an empty box was not filled. */
+const CHOICE_RULES = new Set([
+  'isIn',
+  'isEnum',
+  'isUuid',
+  'isNationality',
+  'isCountryCode',
+]);
+
+/** Rules about more than this one box, or about a box nothing is written in. */
+const NOT_ABOUT_EMPTINESS = new Set([
+  'isArray',
+  'arrayMinSize',
+  'arrayNotEmpty',
+  'isBoolean',
+  'isObject',
+  'equals',
+  'isNotCbjApproval',
+  'customerTypeFieldCoherence',
+  'assetFieldCoherence',
+]);
+
+/**
+ * WHAT AN EMPTY BOX IS TOLD — walk 3, part 2, row 4. Every rule on a field fails when it is empty,
+ * and the first one spoke: «الاسم الأول لا تزيد على 150 حرفاً» about a name nobody had typed. An
+ * empty value has one fault, whatever else its rules measure.
+ */
+function emptinessRule(error: ValidationError): string | null {
+  const value: unknown = error.value;
+  const empty =
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim() === '');
+  const rules = Object.keys(error.constraints ?? {});
+  if (!empty || rules.length === 0) return null;
+  if (rules.some((rule) => NOT_ABOUT_EMPTINESS.has(rule))) return null;
+  return rules.some((rule) => CHOICE_RULES.has(rule))
+    ? 'isChosen'
+    : 'isNotEmpty';
+}
+
 /**
  * Flatten the pipe's nested errors into one failure per (field, rule).
  *
@@ -186,7 +227,10 @@ export function fieldFailures(
   for (const error of errors) {
     const field = prefix ? `${prefix}.${error.property}` : error.property;
 
-    for (const rule of Object.keys(error.constraints ?? {})) {
+    const empty = emptinessRule(error);
+    if (empty) out.push({ field, rule: empty });
+
+    for (const rule of empty ? [] : Object.keys(error.constraints ?? {})) {
       // `whitelistValidation` is `forbidNonWhitelisted`'s own constraint name.
       const normalised =
         rule === 'whitelistValidation' ? UNKNOWN_PROPERTY_RULE : rule;

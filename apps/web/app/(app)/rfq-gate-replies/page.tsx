@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDateTime } from '../../../lib/i18n/format';
@@ -40,7 +40,7 @@ export default function GateRepliesPage() {
     } catch (err) {
       setRows([]);
       setError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm19RepliesRefusalAct', 'rfq.read')
           : actionErrorText(err, t, 'm19RepliesLoadError'),
       );

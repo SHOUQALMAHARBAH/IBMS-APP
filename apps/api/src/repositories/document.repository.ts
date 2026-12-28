@@ -3,14 +3,14 @@ import { Injectable } from '@nestjs/common';
 import type { DataClassification, Document, DocumentCategory } from '@ibms/db';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { PrismaService } from '../prisma/prisma.service';
+import { filePaper } from '../modules/paper/file-paper';
 
 export interface CreateDocumentVersionInput {
   policyId: string | null;
   customerId: string | null;
   category: DocumentCategory;
   classification: DataClassification;
-  fileName: string;
-  storageRef: string;
+  paperId: string;
   versionNumber: number;
   previousVersionId: string;
   uploadedByUserId: string;
@@ -343,7 +343,7 @@ export class DocumentRepository {
   }
 
   createVersion(input: CreateDocumentVersionInput): Promise<Document> {
-    return this.prisma.client.document.create({ data: input });
+    return this.prisma.client.$transaction((tx) => filePaper(tx, input));
   }
 
   /** Status-conditional: only flips a row that is still locked, so a
@@ -429,6 +429,10 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'EMPLOYEE_FILE_PAPER',
     'REGULATORY_RECORD_PAPER',
     'REGULATOR_CORRESPONDENCE',
+    // Uploaded and named by no act yet: it belongs to nobody's file, so it is on no list.
+    'UNFILED_PAPER',
+    // A customer's identity card is opened by whoever may read that customer, never by `document.read`.
+    'CUSTOMER_PAPER',
     // Module 11 — a copy of the whole office, opened only by whoever may take one.
     'OFFICE_DATA_EXPORT',
   ]);
@@ -472,6 +476,10 @@ export async function storeUploadedFile(
       | 'EMPLOYEE_FILE_PAPER'
       | 'REGULATORY_RECORD_PAPER'
       | 'REGULATOR_CORRESPONDENCE'
+      | 'BROKER_LICENSE_CERTIFICATE'
+      | 'INSURER_LICENSE_CERTIFICATE'
+      | 'OTHER'
+      | 'UNFILED_PAPER'
       | 'OFFICE_DATA_EXPORT';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';

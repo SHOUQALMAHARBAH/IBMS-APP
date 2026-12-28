@@ -1,10 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { refusal } from '../../common/domain-refusal-codes';
+import { commissionIsPrintedForCustomer } from '../document-generation/commission-on-customer-paper.config';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { DocumentTemplateRepository } from '../../repositories/document-template.repository';
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import type { DocumentLanguage } from '../document-generation/document-html.util';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { invoiceNumberOf } from './finance.config';
 import { buildInvoiceHtml } from './invoice-document.template';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
@@ -38,11 +47,13 @@ export class InvoiceDocumentService {
     private readonly policies: PolicyRepository,
     private readonly templates: DocumentTemplateRepository,
     private readonly pdfRenderer: PdfRendererService,
+    private readonly organizations: OrganizationRepository,
   ) {}
 
   async generate(
     invoiceId: string,
     requestedLanguage: DocumentLanguage | undefined,
+    actor: AuthenticatedUser,
   ): Promise<GeneratedDocument> {
     // `client-accounting.read` (the same permission `InvoiceController.get()`
     // uses) is a flat, book-wide Finance permission — Invoice has NO
@@ -55,6 +66,14 @@ export class InvoiceDocumentService {
     const invoice = await this.invoices.findById(invoiceId);
     if (!invoice) {
       throw new NotFoundException(`Invoice ${invoiceId} not found.`);
+    }
+    if (invoice.openingBalance) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'OPENING_BALANCE_HAS_NO_INVOICE_PAPER',
+          'An opening balance was billed before this system; it has no invoice paper here.',
+        ),
+      );
     }
     const customer = await this.customers.findById(invoice.customerId);
     if (!customer) {
@@ -86,6 +105,8 @@ export class InvoiceDocumentService {
       ? resolveInsurerNamePair(policy.insurer)
       : null;
 
+    const office = await this.organizations.findById(actor.organizationId);
+    const number = invoiceNumberOf(invoice);
     const html = buildInvoiceHtml(
       {
         customerLegalName: customer.legalName,
@@ -110,11 +131,27 @@ export class InvoiceDocumentService {
         feesAmount: invoice.feesAmount,
         totalAmount: invoice.totalAmount,
         currency: invoice.currency,
+        invoiceNumber: number,
+        // ⛔ A missing office prints nothing: a failed lookup is not a decision to print it.
+        commissionAmount:
+          office !== null && commissionIsPrintedForCustomer(office)
+            ? invoice.commissionAmount
+            : null,
+        cancelledAt: invoice.cancelledAt,
         receipts: invoice.receipts.map((receipt) => ({
           amount: receipt.amount,
           method: receipt.method,
           receivedAt: receipt.receivedAt,
+          // Module 7 item 8 — a payment in another currency prints as the customer handed it over.
+          paidIn: receipt.moneyMovement?.exchangeRate
+            ? {
+                amount: receipt.moneyMovement.amount,
+                currency: receipt.moneyMovement.currency,
+                exchangeRate: receipt.moneyMovement.exchangeRate,
+              }
+            : null,
         })),
+        instalments: invoice.instalments,
         bodyEn: template?.bodyEn ?? FALLBACK_BODY_EN,
         bodyAr: template?.bodyAr ?? FALLBACK_BODY_AR,
       },
@@ -124,7 +161,9 @@ export class InvoiceDocumentService {
     const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
     return {
       buffer,
-      fileName: `invoice-${invoice.id}.pdf`,
+      fileName: number
+        ? `invoice-${number.series.toLowerCase()}-${number.year}-${number.sequence}.pdf`
+        : `invoice-${invoice.id}.pdf`,
     };
   }
 }

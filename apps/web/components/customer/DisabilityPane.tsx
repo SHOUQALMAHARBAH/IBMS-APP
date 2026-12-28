@@ -132,7 +132,10 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
   if (held === null)
     return <SkeletonList rows={3} label={t('commonLoading')} />;
 
-  const hasDisability = held.duration !== null;
+  const hasDisability = held.kinds.length > 0;
+  const allPermanent = held.kinds.every(
+    (entry) => entry.duration === 'PERMANENT',
+  );
   const reportSentence: Record<
     CustomerDisability['reportRequest'],
     TranslationKey | null
@@ -156,15 +159,18 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
                 term: t('m3DisabilityField'),
                 value:
                   held.kinds.length > 0
-                    ? held.kinds.map((k) => t(KIND_LABEL[k])).join('، ')
+                    ? held.kinds
+                        .map((entry) =>
+                          t('m7DisabilityKindAndDuration', {
+                            النوع: t(KIND_LABEL[entry.kind]),
+                            المدة: t(DURATION_LABEL[entry.duration]),
+                          }),
+                        )
+                        .join('، ')
                     : t(ANSWER_LABEL[held.answer]),
               },
-              ...(held.duration
+              ...(hasDisability
                 ? [
-                    {
-                      term: t('m3DisabilityDuration'),
-                      value: t(DURATION_LABEL[held.duration]),
-                    },
                     {
                       term: t('m3ReportSeen'),
                       value: held.reportSeenAt
@@ -215,8 +221,7 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
                   : 'm3DisabilityChange',
               )}
             </Button>
-            {hasDisability &&
-            (held.reportSeenAt === null || held.duration === 'TEMPORARY') ? (
+            {hasDisability && (held.reportSeenAt === null || !allPermanent) ? (
               <Button
                 data-testid="disability-seen"
                 disabled={busy}
@@ -280,9 +285,7 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
           replacesAfterDays={
             held.reportStoredAt === null ? null : held.replacedReportDays
           }
-          needsReason={
-            held.reportStoredAt !== null && held.duration === 'PERMANENT'
-          }
+          needsReason={held.reportStoredAt !== null && allPermanent}
           onClose={() => setPanel(null)}
           onSaved={(next) => saved(next, 'm3ReportSaved')}
         />
@@ -290,6 +293,8 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
     </div>
   );
 }
+
+const durationField = (kind: DisabilityKind) => `duration-${kind}`;
 
 function RecordPanel({
   customerId,
@@ -304,15 +309,24 @@ function RecordPanel({
 }) {
   const { t } = useLanguage();
   const [answer, setAnswer] = useState<DisabilityAnswer>(held.answer);
-  const [kinds, setKinds] = useState<DisabilityKind[]>(held.kinds);
-  const [duration, setDuration] = useState<DisabilityDuration | ''>(
-    held.duration ?? '',
+  const [kinds, setKinds] = useState<DisabilityKind[]>(
+    held.kinds.map((entry) => entry.kind),
+  );
+  const [durations, setDurations] = useState<
+    Partial<Record<DisabilityKind, DisabilityDuration>>
+  >(
+    Object.fromEntries(held.kinds.map((entry) => [entry.kind, entry.duration])),
   );
   const [busy, setBusy] = useState(false);
   const labels = {
     answer: t('m3DisabilityField'),
     kinds: t('m4DisabilityKinds'),
-    duration: t('m3DisabilityDuration'),
+    ...Object.fromEntries(
+      KINDS.map((code) => [
+        durationField(code),
+        t('m7DisabilityDurationOf', { النوع: t(KIND_LABEL[code]) }),
+      ]),
+    ),
   };
   const errors = useFieldErrors(labels);
   const isDisability = answer === 'RECORDED';
@@ -327,8 +341,12 @@ function RecordPanel({
       onSaved(
         await recordDisability(customerId, {
           answer,
-          kinds: isDisability ? kinds : undefined,
-          duration: isDisability && duration !== '' ? duration : undefined,
+          kinds: isDisability
+            ? kinds.flatMap((kind) => {
+                const duration = durations[kind];
+                return duration ? [{ kind, duration }] : [];
+              })
+            : undefined,
           openedAt: held.updatedAt ?? undefined,
         }),
       );
@@ -413,36 +431,46 @@ function RecordPanel({
               </Field>
             </FormCell>
           ) : null}
-          {isDisability ? (
-            <FormCell span={6}>
-              <Field
-                label={labels.duration}
-                name="duration"
-                required
-                error={errors.fieldError('duration')}
-              >
-                {(fp) => (
-                  <Select
-                    {...fp}
-                    name="duration"
+          {isDisability
+            ? kinds.map((kind) => (
+                <FormCell key={kind} span={6}>
+                  <Field
+                    label={t('m7DisabilityDurationOf', {
+                      النوع: t(KIND_LABEL[kind]),
+                    })}
+                    name={durationField(kind)}
                     required
-                    value={duration}
-                    onChange={(e) =>
-                      setDuration(e.target.value as DisabilityDuration | '')
-                    }
-                    data-testid="disability-duration"
+                    error={errors.fieldError(durationField(kind))}
                   >
-                    <option value="">{t('m3NoChoice')}</option>
-                    {DURATIONS.map((code) => (
-                      <option key={code} value={code}>
-                        {t(DURATION_LABEL[code])}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-            </FormCell>
-          ) : null}
+                    {(fp) => (
+                      <Select
+                        {...fp}
+                        name={durationField(kind)}
+                        required
+                        value={durations[kind] ?? ''}
+                        onChange={(e) =>
+                          setDurations({
+                            ...durations,
+                            [kind]:
+                              e.target.value === ''
+                                ? undefined
+                                : (e.target.value as DisabilityDuration),
+                          })
+                        }
+                        data-testid={`disability-duration-${kind}`}
+                      >
+                        <option value="">{t('m3NoChoice')}</option>
+                        {DURATIONS.map((code) => (
+                          <option key={code} value={code}>
+                            {t(DURATION_LABEL[code])}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                </FormCell>
+              ))
+            : null}
         </FormGrid>
         {dropsReport ? (
           <Note tone="warning" data-testid="disability-drops-report">

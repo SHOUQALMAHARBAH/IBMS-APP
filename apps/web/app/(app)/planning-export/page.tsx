@@ -9,7 +9,7 @@ import {
   type PlanningExportBreakdownRow,
   type PlanningExportSummary,
 } from '../../../lib/management-reporting/planning-export-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -142,7 +142,7 @@ export default function PlanningExportPage() {
     } catch (err) {
       setSummary(null);
       setError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'pexRefusalAct', 'planning-export.generate')
           : actionErrorText(err, t, 'pexExportError'),
       );
@@ -289,8 +289,14 @@ export default function PlanningExportPage() {
               )}
             </Card>
           </>
-        ) : error ? null : (
+        ) : error ? null : isGenerating ? (
           <SkeletonList rows={4} label={t('pexLoading')} />
+        ) : (
+          <EmptyState
+            title={t('m7PexNothingYet')}
+            description={t('m7PexPressToMake')}
+            data-pex-empty=""
+          />
         )}
       </DashboardPage>
     </main>

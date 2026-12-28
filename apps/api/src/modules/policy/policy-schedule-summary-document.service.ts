@@ -8,6 +8,8 @@ import { buildPolicyScheduleSummaryHtml } from './policy-schedule-summary.templa
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { scheduleInForce } from './policy-content.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { refusal } from '../../common/domain-refusal-codes';
 
 const POLICY_SCHEDULE_SUMMARY_TEMPLATE_TYPE = 'policy_schedule_summary';
@@ -61,7 +63,8 @@ export class PolicyScheduleSummaryDocumentService {
     // schedule to summarize until Process 19 issuance records the first
     // one (`schedules` ordered `effectiveFrom desc` — see
     // `PolicyRepository`'s own `POLICY_INCLUDE`).
-    const schedule = policy.schedules[0];
+    // Art. 8 — an endorsement dated ahead is already written and does not count yet.
+    const schedule = scheduleInForce(policy.schedules, todayInJordan());
     if (!schedule) {
       throw new UnprocessableEntityException(
         refusal(
@@ -100,6 +103,7 @@ export class PolicyScheduleSummaryDocumentService {
         insuranceLine: policy.insuranceLine,
         // The catalogue join `POLICY_INCLUDE` already selects — no query changed here.
         insuranceLineAr: insuranceLineNameAr(policy),
+        productReference: await this.policies.productReferenceOf(policy),
         inceptionDate: policy.inceptionDate,
         expiryDate: policy.expiryDate,
         requestedPremium: policy.requestedPremium,

@@ -231,7 +231,11 @@ const SERVER_ERROR = {
 };
 const FORBIDDEN = {
   status: 403,
-  json: { statusCode: 403, message: 'Forbidden resource' },
+  json: {
+    statusCode: 403,
+    code: 'PERMISSION_IS_NOT_HELD',
+    message: 'Forbidden resource',
+  },
 };
 const pdf = () => ({
   name: 'كتاب.pdf',
@@ -454,7 +458,7 @@ for (const width of WIDTHS) {
       const panel = page.getByTestId('os-vacancy-panel');
       await panel.getByTestId('os-vacancy-save').click();
       await expect(panel).toContainText(
-        ar('errRequired', { الخانة: ar('m16oFieldPost') }),
+        ar('errChooseFromList', { الخانة: ar('m16oFieldPost') }),
       );
       expect(sent, 'nothing is sent while a box is missing').toBeNull();
 

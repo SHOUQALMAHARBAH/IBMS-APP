@@ -17,7 +17,7 @@ import {
   type ConsolidatedSurvey,
   type RiskProfile,
 } from '../../../lib/risk-profile/risk-profile-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -135,7 +135,7 @@ function RiskProfilesForCustomer({ customerId }: { customerId: string }) {
       setConsolidated(values.consolidated as ConsolidatedSurvey);
 
     const refused = failures.find(
-      (f) => f.error instanceof ApiError && f.error.status === 403,
+      (f) => isPermissionRefused(f.error),
     );
     const missing = failures.find(
       (f) => f.error instanceof ApiError && f.error.status === 404,

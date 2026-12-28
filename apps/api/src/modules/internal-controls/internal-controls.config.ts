@@ -42,6 +42,10 @@ export {
   MAKER_CHECKER_REGISTRY,
   type MakerCheckerPair,
 } from '../../common/maker-checker-pairs.config';
+import {
+  UNNAMED_RECORD,
+  type RecordName,
+} from '../../repositories/record-names.repository';
 import type {
   MakerCheckerConstraint,
   MakerCheckerPair,
@@ -273,6 +277,8 @@ export interface InternalControlsAuditReportByPair {
  */
 export type SelfApprovalViolationView = SelfApprovalViolation & {
   userName: string | null;
+  /** Module 7 item 17 — the record's own number or its day, in the place of its id. */
+  recordName: RecordName;
 };
 
 export interface InternalControlsAuditReport {
@@ -292,6 +298,7 @@ export function buildInternalControlsReport(
    * why this is a THIRD parameter rather than a field on the classifier's own output. REQUIRED, so
    * the compiler names every call site. */
   userNames: Map<string, string>,
+  recordNames: Map<string, RecordName>,
 ): InternalControlsAuditReport {
   // A pair whose act was closed for good (239/23) is listed only by an office that has records of it.
   const listed = pairResults.filter((r) => !r.retired || r.rowsChecked > 0);
@@ -303,6 +310,7 @@ export function buildInternalControlsReport(
       r.violations.map((v) => ({
         ...v,
         userName: userNames.get(v.userId) ?? null,
+        recordName: recordNames.get(v.entityId) ?? UNNAMED_RECORD,
       })),
     ),
     byPair: listed.map((r) => ({

@@ -283,6 +283,8 @@ ANNEXES: dict[str, int] = {
     "decision-146-ratified-strings.md": 146,
     "decision-150-ratified-strings.md": 150,
     "decision-151-ratified-strings.md": 151,
+    # Two engineers each wrote down their part of one ruling: this one holds the four checks only.
+    "decision-237-four-situations-the-engineer-proves-in-every-module.md": 237,
 }
 
 # A DECISION PAPER THAT STATES ITS RULINGS ONLY AS A TABLE -- 2026-11-17, THE FIRST OF 79.

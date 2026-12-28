@@ -17,6 +17,8 @@ import type {
   UltimateBeneficialOwner,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { filePaper } from '../modules/paper/file-paper';
+import { SERVED_BY_THEIR_OWN_ROUTES } from './document.repository';
 import { expandSearchTerms } from '../common/name-transliteration.config';
 
 export interface CreateCustomerInput {
@@ -142,8 +144,7 @@ export interface CreateCustomerDocumentInput {
   customerId: string;
   category: DocumentCategory;
   classification: DataClassification;
-  fileName: string;
-  storageRef: string;
+  paperId: string;
   uploadedByUserId: string;
 }
 
@@ -948,7 +949,25 @@ export class CustomerRepository {
   }
 
   createDocument(input: CreateCustomerDocumentInput): Promise<Document> {
-    return this.prisma.client.document.create({ data: input });
+    return this.prisma.client.$transaction((tx) => filePaper(tx, input));
+  }
+
+  /** One paper of this customer. The medical report is his too, and is never served from here. */
+  findCustomerDocument(
+    customerId: string,
+    documentId: string,
+  ): Promise<Document | null> {
+    return this.prisma.client.document.findFirst({
+      where: {
+        id: documentId,
+        customerId,
+        OR: [
+          { category: 'CUSTOMER_PAPER' },
+          // A row from before papers were uploaded: a typed reference with no file behind it.
+          { NOT: { category: { in: [...SERVED_BY_THEIR_OWN_ROUTES] } } },
+        ],
+      },
+    });
   }
 
   findDocumentsByCustomerId(customerId: string): Promise<Document[]> {

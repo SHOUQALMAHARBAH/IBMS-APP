@@ -19,7 +19,7 @@ import {
 } from '../../lib/audit-trail/audit-trail-api';
 import { auditFieldWord, auditValueWord } from '../../lib/audit-trail/audit-words';
 import { auditTypeWordKey } from '../../lib/audit-trail/record-entity-types';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { refusalSentence } from '../../lib/i18n/field-error';
 import {
@@ -195,7 +195,7 @@ function Entry({ id }: { id: string }) {
   }, [id, attempt]);
 
   if (error !== null) {
-    const refused = error instanceof ApiError && error.status === 403;
+    const refused = isPermissionRefused(error);
     return (
       <ErrorState
         title={

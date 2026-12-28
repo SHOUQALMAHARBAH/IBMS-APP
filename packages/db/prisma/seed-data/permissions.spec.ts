@@ -287,6 +287,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "insurer-agreement.read",
       "insurer-violation.manage", // MODULE 12
       "insurer-violation.read", // MODULE 12
+      "invoice.cancel", // MODULE 7
       "job-title.manage", // MODULE 16
       "legal-value.declare",
       "legal-value.read",
@@ -319,6 +320,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "office-data.export", // MODULE 11
       "office-vacancy.manage", // MODULE 16
       "office-vacancy.read", // MODULE 16
+      "opening-balance.record", // MODULE 7
       "privacy-notice.notify",
       "provider.legal-value.declare",
       "provider.organization.deactivate",

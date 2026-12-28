@@ -128,7 +128,7 @@ export const SLA_ENTITY_LABEL = {
   LegacyImportIssue: 'slaProcRefusedImportRow',
   RecordDeletionNotice: 'slaProcDeletionNoticeLead',
   ReplacedMedicalReport: 'slaProcReplacedReport',
-  StaffApproval: 'm16oColApproval',
+  Employee: 'empHeading',
 
   // --- the nine batch eight reported as wordless.
   AccessDeprovisioningChecklist: 'empdDeprovisioningHeading',

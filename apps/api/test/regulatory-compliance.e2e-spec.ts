@@ -6,6 +6,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { uploadPaper } from './paper-fixture';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 const FAR_FUTURE = '2099-01-01';
@@ -159,10 +160,14 @@ describe('Regulatory Compliance (e2e) — backlog Part C #51', () => {
       .expect(403);
 
     const RUN = Date.now().toString(36);
-    const certificate = {
-      certificateFileName: 'cbj-licence-' + RUN + '.pdf',
-      certificateStorageRef: 'licences/cbj-licence-' + RUN + '.pdf',
-    };
+    // One paper is filed once, so each term is sent its own.
+    const certificate = async () => ({
+      certificatePaperId: await uploadPaper(
+        app,
+        compliance.accessToken,
+        'cbj-licence-' + RUN + '.pdf',
+      ),
+    });
 
     /*
      * EXPIRIES ARE DERIVED FROM WHAT ALREADY EXISTS, not pinned.
@@ -194,7 +199,7 @@ describe('Regulatory Compliance (e2e) — backlog Part C #51', () => {
       .send({
         licenseNumber: 'CBJ-' + RUN + '-X',
         expiresAt: expiryIn(1),
-        ...certificate,
+        ...(await certificate()),
       })
       .expect(409);
 
@@ -219,7 +224,7 @@ describe('Regulatory Compliance (e2e) — backlog Part C #51', () => {
           scopeOfAuthorization: 'General insurance brokerage',
           issuedAt: '2026-01-01',
           expiresAt: expiryIn(1),
-          ...certificate,
+          ...(await certificate()),
         })
         .expect(201);
       const renewedBody = renewed.body as BrokerLicenseBody;
@@ -374,7 +379,7 @@ describe('Regulatory Compliance (e2e) — backlog Part C #51', () => {
       .send({
         licenseNumber: 'CBJ-' + RUN + '-RESTORE',
         expiresAt: expiryIn(3),
-        ...certificate,
+        ...(await certificate()),
       });
     if (restored.status !== 201) {
       throw new Error(

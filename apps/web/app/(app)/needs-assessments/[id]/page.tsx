@@ -22,7 +22,7 @@ import {
 } from '../../../../lib/insurance-program/insurance-program-api';
 import { NeedsAssessmentForm } from '../../../../components/needs-assessment/NeedsAssessmentForm';
 import { NeedsAssessmentReviewPanel } from '../../../../components/needs-assessment/NeedsAssessmentReviewPanel';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { buttonStyle } from '../../../../components/auth/auth-form.styles';
 import { ErrorState, type BadgeTone } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
@@ -155,7 +155,7 @@ export default function NeedsAssessmentDetailPage() {
     if (assessmentFailure) {
       const err = assessmentFailure.error;
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('nadNotFound')
           : actionErrorText(err, t, 'nadLoadError'),
       );

@@ -1,21 +1,17 @@
 'use client';
 
-import { type CSSProperties, useState } from 'react';
-import { ActForm } from '../ui/ActForm';
+import type { CSSProperties } from 'react';
 import {
-  recordReceipt,
   recordRemittance,
   reconcileInvoice,
-  RECEIPT_METHOD_OPTIONS,
   type Invoice,
 } from '../../lib/finance/invoice-api';
 import { Button } from '../ui/Button';
-import { RECEIPT_METHOD_LABEL_KEY } from '../../lib/finance/invoice-status';
+import { waitingFor } from '../../lib/finance/instalments';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { formatMoney } from '../../lib/i18n/format';
-import { buttonStyle } from '../auth/auth-form.styles';
-import { Select } from '../ui/Select';
+import { ReceiptForm } from './ReceiptForm';
 
 /**
  * 🔴 THE COLLECTION CYCLE'S THREE CONTROLS, IN ONE PLACE — DECISION 167/13.
@@ -55,11 +51,10 @@ import { Select } from '../ui/Select';
  *   action only to holders of its own code») and the UX directive's rule that a control a role
  *   cannot use does not exist on their screen.
  *
- * ## The status fork is the server's, not a preference
+ * ## The fork is the server's, not a preference
  *
- * `INVOICED` → a receipt · `COLLECTED` → reconcile · `RECONCILED` → remit. Each matches what
- * `CollectionService` accepts at that status and 422s outside it, so no control here can be pressed
- * into a refusal.
+ * `stepOf` says what each instalment waits for — a receipt, then reconciling, then going to the insurer —
+ * and each is what `CollectionService` accepts there.
  */
 export function InvoiceCollectionControls({
   invoice,
@@ -135,11 +130,16 @@ export function InvoiceCollectionControls({
   remitLabelKey: TranslationKey;
 }) {
   const { t, language } = useLanguage();
-  const [receiptMethod, setReceiptMethod] = useState<string>(
-    RECEIPT_METHOD_OPTIONS[0],
-  );
-  const [instalmentAmount, setInstalmentAmount] = useState('');
-  const [paymentReference, setPaymentReference] = useState('');
+  const inParts = invoice.instalments.length > 1;
+  const owed = waitingFor(invoice, 'receipt');
+  // A table cell offers the first instalment that waits; the invoice's own page offers them all.
+  const upTo = receiptForm === 'inline' ? undefined : 1;
+  const toReconcile = waitingFor(invoice, 'reconcile').slice(0, upTo);
+  const toRemit = waitingFor(invoice, 'remittance').slice(0, upTo);
+  const named = (label: string, sequence: number) =>
+    inParts
+      ? t('m7InsActOn', { الفعل: label, الرقم: String(sequence) })
+      : label;
 
   return (
     /*
@@ -156,9 +156,7 @@ export function InvoiceCollectionControls({
      * ever on screen at once so no single one of them can be tuned against the others.
      */
     <div style={controlStackStyle} data-invoice-controls={invoice.id}>
-      {canRecordReceipt &&
-      invoice.status === 'INVOICED' &&
-      receiptForm !== 'inline' ? (
+      {canRecordReceipt && owed.length > 0 && receiptForm !== 'inline' ? (
         /* ⟶ THE CELL'S WHOLE CONTRIBUTION — walk finding F4. */
         <Button
           variant="secondary"
@@ -170,160 +168,78 @@ export function InvoiceCollectionControls({
           {t('invRecordReceiptButton')}
         </Button>
       ) : null}
-      {canRecordReceipt &&
-      invoice.status === 'INVOICED' &&
-      receiptForm === 'inline' ? (
-        /*
-         * 🔴 WALK 2 ROW 14 — AND BOTH BOXES ALREADY CARRIED `required`.
-         *
-         * `instalmentAmount` and `paymentReference` are both `required` with `aria-required`, and
-         * there was no FORM around them — so nothing read either one and the raw `<button>` carried
-         * the emptiness instead, painting no inert shape. Its own comment said «a blank amount
-         * cannot reach the server, because the button is disabled until one is typed», which is
-         * true of the REQUEST and silent about the reader.
-         *
-         * ⟶ `ActForm`: the button works and the empty box earns «{الخانة} مطلوبة.» with focus on
-         *   it. The request is still never sent blank — by the constraint rather than by the
-         *   button.
-         */
-        <ActForm
-          labels={{
-            amount: t('financeInstalmentAmountLabel'),
-            reference: t('financePaymentReferenceLabel'),
-          }}
-          onValidSubmit={() =>
-            void run(async () => {
-              const result = await recordReceipt(invoice.id, {
-                amount: instalmentAmount.trim(),
-                method: receiptMethod,
-                // Mandatory: it is the idempotency key. Without it a double-click books the
-                // client's payment twice.
-                reference: paymentReference.trim(),
-              });
-              setInstalmentAmount('');
-              setPaymentReference('');
-              await onDone();
-              return result;
-              /*
-               * ⚠️ THE SENTENCE DOES NOT SAY «paid in full». A partial receipt is a legitimate
-               * and common act here — the walk's own F3 names one — and the invoice's status
-               * after it is the row's business, not this toast's.
-               */
-            }, t('financeCreateError'), t('finReceiptRecordedToast'))
-          }
-          submitLabel={t(receiptLabelKey)}
+      {canRecordReceipt && owed.length > 0 && receiptForm === 'inline' ? (
+        <ReceiptForm
+          invoice={invoice}
+          owed={owed}
           busy={busy}
-          style={{
-            display: 'grid',
-            gap: 'var(--space-2)',
-            maxWidth: '22rem',
-          }}
-          data-collection-form={invoice.id}
-          submitTestId={`record-receipt-${invoice.id}`}
-          /* ⛔ THE SHIPPED HOOK, KEPT. Four specs name `data-record-receipt` — three fixture and
-             one live — and it belonged to the raw button this conversion removed. */
-          submitAttributes={{ 'data-record-receipt': invoice.id }}
-        >
-          <label>
-            {t('financeReceivedViaLabel')}
-            <Select
-              value={receiptMethod}
-              onChange={(e) => setReceiptMethod(e.target.value)}
-              style={{ width: '100%' }}
-            >
-              {RECEIPT_METHOD_OPTIONS.map((m) => (
-                <option key={m} value={m}>
-                  {t(RECEIPT_METHOD_LABEL_KEY[m])}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            {t('financeInstalmentAmountLabel')}
-            <input
-              name="amount"
-              value={instalmentAmount}
-              onChange={(e) => setInstalmentAmount(e.target.value)}
-              inputMode="decimal"
-              required
-              aria-required="true"
-              style={{ width: '100%' }}
-            />
-            {/*
-              🔴 THE BALANCE MOVED OUT OF THE BOX — WALK PATTERN ن٥ AND FINDING F3.
-              
-              It was `placeholder={invoice.outstandingAmount}`, with the reasoning that it is
-              «INFORMATION rather than a default: with the field required, a blank cannot be
-              submitted». The second half was true and the first was not: grey text INSIDE the box
-              reads as the value, and this one is the REAL figure — which makes it the most
-              convincing of the twelve, not the least. The coordinator read exactly that: «رقم
-              رمادي يساوي المستحقّ يبدو معبّأً وهو مثال».
-              
-              ⟶ Beside the field, not inside it. It still tells the officer what is owed, and it
-                can no longer be mistaken for what they typed.
-            */}
-            <span data-outstanding={invoice.id}>
-              {t('financeOutstandingLabel')} {invoice.outstandingAmount}
-            </span>
-          </label>
-          <label>
-            {t('financePaymentReferenceLabel')}
-            <input
-              name="reference"
-              value={paymentReference}
-              onChange={(e) => setPaymentReference(e.target.value)}
-              required
-              aria-required="true"
-              style={{ width: '100%' }}
-            />
-          </label>
-        </ActForm>
+          run={run}
+          onDone={onDone}
+          submitLabel={t(receiptLabelKey)}
+        />
       ) : null}
 
-      {canRecordReceipt && invoice.status === 'COLLECTED' ? (
-        <button
-          type="button"
-          data-reconcile={invoice.id}
-          onClick={() =>
-            void run(async () => {
-              const result = await reconcileInvoice(invoice.id);
-              await onDone();
-              return result;
-            }, t('financeCreateError'))
-          }
-          disabled={busy}
-          style={buttonStyle}
-        >
-          {t(reconcileLabelKey)}
-        </button>
-      ) : null}
+      {canRecordReceipt
+        ? toReconcile.map((instalment) => (
+            <Button
+              key={instalment.id}
+              variant={receiptForm === 'inline' ? 'primary' : 'secondary'}
+              size="sm"
+              disabled={busy}
+              data-reconcile={invoice.id}
+              data-instalment={String(instalment.sequence)}
+              onClick={() =>
+                void run(async () => {
+                  const result = await reconcileInvoice(
+                    invoice.id,
+                    instalment.id,
+                  );
+                  await onDone();
+                  return result;
+                }, t('financeCreateError'))
+              }
+            >
+              {named(t(reconcileLabelKey), instalment.sequence)}
+            </Button>
+          ))
+        : null}
 
       {/* ⛔ `canRecordRemittance`, NOT `canRecordReceipt` — the route requires `remittance.record`
           and `FinanceSection` gated this on the receipt code, so it was a button that could only
           403 for a holder of one and not the other. See the header. */}
-      {canRecordRemittance && invoice.status === 'RECONCILED' ? (
-        <button
-          type="button"
-          data-record-remittance={invoice.id}
-          onClick={() =>
-            void run(async () => {
-              const result = await recordRemittance(invoice.id);
-              await onDone();
-              return result;
-            }, t('financeCreateError'))
-          }
-          disabled={busy}
-          style={buttonStyle}
-        >
-          {t(remitLabelKey, {
-            amount: formatMoney(
-              invoice.netRemittance,
-              language,
-              invoice.currency,
-            ),
-          })}
-        </button>
-      ) : null}
+      {canRecordRemittance
+        ? toRemit.map((instalment) => (
+            <Button
+              key={instalment.id}
+              variant={receiptForm === 'inline' ? 'primary' : 'secondary'}
+              size="sm"
+              disabled={busy}
+              data-record-remittance={invoice.id}
+              data-instalment={String(instalment.sequence)}
+              onClick={() =>
+                void run(async () => {
+                  const result = await recordRemittance(
+                    invoice.id,
+                    instalment.id,
+                  );
+                  await onDone();
+                  return result;
+                }, t('financeCreateError'))
+              }
+            >
+              {named(
+                t(remitLabelKey, {
+                  amount: formatMoney(
+                    instalment.premiumAmount,
+                    language,
+                    invoice.currency,
+                  ),
+                }),
+                instalment.sequence,
+              )}
+            </Button>
+          ))
+        : null}
     </div>
   );
 }

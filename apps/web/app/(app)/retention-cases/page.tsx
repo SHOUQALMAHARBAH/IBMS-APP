@@ -13,7 +13,7 @@ import {
   runRetentionSweep,
   type RetentionCase,
 } from '../../../lib/customer-service/retention-case-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -71,7 +71,7 @@ export default function RetentionCasesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'retRefusalAct', 'retention-case.manage')
           : actionErrorText(err, t, 'retLoadError'),
       );

@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
+import { attachmentDisposition } from '../../common/content-disposition.util';
 import { DocumentService } from './document.service';
 import { CreateDocumentVersionDto } from './dto/create-document-version.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
@@ -98,13 +99,16 @@ export class DocumentController {
   @Get(':id/content')
   async content(
     @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const stored = await this.documents.content(id);
+    const stored = await this.documents.content(id, user.id);
     response.set({
       'Content-Type': stored.contentType,
       'Content-Length': String(stored.byteSize),
-      'Content-Disposition': `attachment; filename="${stored.fileName}"`,
+      'Content-Disposition': attachmentDisposition(stored.fileName),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
       'X-Content-Sha256': stored.sha256,
     });
     return new StreamableFile(stored.bytes);

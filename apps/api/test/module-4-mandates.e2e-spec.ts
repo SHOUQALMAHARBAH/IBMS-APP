@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { rawPrisma } from './tenant-prisma';
+import { ISSUANCE_RULES } from './issuance-fixture';
 import { createTestApp } from './utils/test-app';
 import {
   type Actor,
@@ -67,6 +70,8 @@ let motor = '';
 let medical = '';
 const outbox: OutboundMessage[] = [];
 let connected = false;
+/** How many of the next messages the mailbox refuses. */
+let refuseNext = 0;
 
 const codeOf = (res: { body: unknown }) => (res.body as { code?: string }).code;
 const get = (path: string, as: Actor) =>
@@ -258,6 +263,10 @@ beforeAll(async () => {
       integration: answer.integration,
       provider: {
         send: (message: OutboundMessage) => {
+          if (refuseNext > 0) {
+            refuseNext -= 1;
+            return Promise.resolve({ outcome: 'SEND_FAILED' as const });
+          }
           outbox.push(message);
           return Promise.resolve({ outcome: 'SENT' as const });
         },
@@ -676,6 +685,108 @@ describe('item 2 — the text, in versions', () => {
   });
 });
 
+describe('left for module 7 (owner decision 236)', () => {
+  /** Migration 1's own statement, read from its file: the text a real office is given. */
+  const publishApproved = () => {
+    const sql = readFileSync(
+      join(
+        __dirname,
+        '../../../packages/db/prisma/migrations/20270130100000_module_7_left_from_module_4/migration.sql',
+      ),
+      'utf8',
+    );
+    const from = sql.indexOf('INSERT INTO "MandateTextVersion"');
+    return rawPrisma.$executeRawUnsafe(sql.slice(from, sql.indexOf(';', from)));
+  };
+  const series = (organizationId: string) =>
+    rawPrisma.mandateTextVersion.findMany({
+      where: { organizationId, kind: 'CLAIMS_COLLECTION' },
+      orderBy: { versionNumber: 'asc' },
+      select: { versionNumber: true, bodyAr: true, publishedByUserId: true },
+    });
+
+  it('the approved collection text is a new version for an office that wrote none, and never over one that did', async () => {
+    const DAYS = 'وأن يسلّمها لي خلال ثلاثة أيام عمل من استلامها.';
+    expect(DEFAULT_MANDATE_TEXT.CLAIMS_COLLECTION.split('\n\n')[0]).toContain(
+      DAYS,
+    );
+    expect(DEFAULT_MANDATE_TEXT.CLAIMS_COLLECTION.split(DAYS)).toHaveLength(2);
+    // Both offices stood on the old shipped text; then B wrote its own.
+    const old = 'النصّ السابق';
+    const start = (await series(OFFICE_A)).length;
+    for (const organizationId of [OFFICE_A, OFFICE_B]) {
+      await rawPrisma.mandateTextVersion.create({
+        data: {
+          organizationId,
+          kind: 'CLAIMS_COLLECTION',
+          versionNumber: (await series(organizationId)).length + 1,
+          bodyAr: old,
+        },
+      });
+    }
+    // ⛔ The office changes any word, the three days included, and nothing stops it.
+    const own = `نصّ مكتبنا: يسلّمها لي خلال عشرة أيام عمل. ${RUN}`;
+    await post('/mandate-text/versions', b, {
+      kind: 'CLAIMS_COLLECTION',
+      bodyAr: own,
+    }).expect(201);
+    await publishApproved();
+    await publishApproved();
+    const [first, second, ...more] = (await series(OFFICE_A)).slice(start);
+    expect(first.bodyAr).toBe(old);
+    expect(second.publishedByUserId).toBeNull();
+    // A third row is the statement running twice in this test; its text is the same.
+    for (const row of [second, ...more])
+      expect(row.bodyAr).toBe(DEFAULT_MANDATE_TEXT.CLAIMS_COLLECTION);
+    expect((await series(OFFICE_B)).slice(-2).map((row) => row.bodyAr)).toEqual(
+      [old, own],
+    );
+    // Whoever changes nothing works on ours.
+    const read = await get('/mandate-text', a).expect(200);
+    const texts = (
+      read.body as { texts: { kind: string; series: { bodyAr: string }[] }[] }
+    ).texts;
+    expect(
+      texts.find((text) => text.kind === 'CLAIMS_COLLECTION')!.series[0].bodyAr,
+    ).toBe(DEFAULT_MANDATE_TEXT.CLAIMS_COLLECTION);
+  });
+
+  it('«about to end» follows the office’s own figure, and a figure switched off does not close the list', async () => {
+    const id = await customer(a);
+    const day = (n: number) =>
+      new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    await agreed(id, { startsOn: day(0), endsOn: day(45) });
+    const ending = async () =>
+      (await get('/mandates?view=ENDING', a).expect(200)).body as {
+        items: { customer: { id: string } }[];
+        endingBy: string | null;
+      };
+    const mine = async () =>
+      (await ending()).items.filter((m) => m.customer.id === id).length;
+    expect(await mine()).toBe(0);
+    const figure = {
+      where: {
+        organizationId: OFFICE_A,
+        processType: 'mandate_ending_soon',
+      },
+    };
+    await rawPrisma.slaPolicy.updateMany({
+      ...figure,
+      data: { durationValue: 60 },
+    });
+    expect(await mine()).toBe(1);
+    await rawPrisma.slaPolicy.updateMany({
+      ...figure,
+      data: { status: 'INACTIVE' },
+    });
+    expect(await ending()).toMatchObject({ items: [], endingBy: null });
+    await rawPrisma.slaPolicy.updateMany({
+      ...figure,
+      data: { status: 'ACTIVE', durationValue: 30 },
+    });
+  });
+});
+
 describe('item 3 — withdrawal, with no condition', () => {
   it('by the customer, from the link that came with his agreement', async () => {
     const id = await customer(a);
@@ -924,6 +1035,7 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
         issuedPremium: '1000.000',
         schedule: { limits: { a: 1 }, sumsInsured: { b: 1 } },
         documents: [],
+        ...ISSUANCE_RULES,
         mandateReason: REASON,
       }),
     );
@@ -982,7 +1094,22 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
       await post(`/claims/${claim.id}/company-decisions`, a, {
         decision: 'APPROVED',
         decidedOn: new Date().toISOString().slice(0, 10),
+        approvedAmount: '75.000',
+        moneyThroughOffice: false,
+        // Even a reason somebody sends is not a missing mandate: the company pays the customer.
+        mandateReason: REASON,
+      }),
+    );
+    expect(
+      (await file(chain.customerId)).warnings.map((w) => w.operation),
+    ).not.toContain('CLAIM_APPROVED');
+    done(
+      await post(`/claims/${claim.id}/company-decisions`, a, {
+        decision: 'APPROVED',
+        decidedOn: new Date().toISOString().slice(0, 10),
         approvedAmount: '80.000',
+        moneyThroughOffice: true,
+        correctionReason: 'المبلغ يصل عن طريق المكتب',
       }),
     );
     // No reason came with it, so the corrected decision asks again and what is written is kept.
@@ -992,6 +1119,7 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
         decision: 'APPROVED',
         decidedOn: new Date().toISOString().slice(0, 10),
         approvedAmount: '90.000',
+        moneyThroughOffice: true,
         correctionReason: 'الشركة صحّحت مبلغ القرار',
         mandateReason: REASON,
       }),
@@ -1053,6 +1181,127 @@ describe('item 15 — telling customers of a changed privacy notice', () => {
       a,
     ).expect(200);
     expect(again.body).toMatchObject({ sent: 0, next: null });
+  });
+
+  it('two employees pressing at once: each customer is sent one message, and a failure is sent again', async () => {
+    const publish = (text: string) =>
+      post('/privacy-notices', a, {
+        touchpoint: 'renewal_cross_sell',
+        textAr: text,
+        textEn: text,
+      }).expect(201);
+    await publish(`إشعار تجديد ${RUN}`);
+    await publish(`إشعار تجديد جديد ${RUN}`);
+    const overview = async () =>
+      (
+        (await get('/privacy-notice-deliveries', a).expect(200)).body as {
+          notices: { id: string; touchpoint: string; notTold: number }[];
+        }
+      ).notices.find((n) => n.touchpoint === 'renewal_cross_sell')!;
+    const { id } = await overview();
+    const all = async () => {
+      let after: string | null = null;
+      let failed = 0;
+      do {
+        const res = await post(
+          `/privacy-notice-deliveries/${id}/send`,
+          a,
+          after === null ? {} : { after },
+        ).expect(200);
+        const body = res.body as { failed: number; next: string | null };
+        failed += body.failed;
+        after = body.next;
+      } while (after !== null);
+      return failed;
+    };
+    const before = outbox.length;
+    refuseNext = 1;
+    const failed = (await Promise.all([all(), all(), all()])).reduce(
+      (x, y) => x + y,
+    );
+    expect(failed).toBe(1);
+    await all();
+    const sentTo = outbox.slice(before).map((message) => message.to);
+    expect(sentTo.length).toBeGreaterThan(10);
+    expect(new Set(sentTo).size).toBe(sentTo.length);
+  });
+
+  it('a customer with no e-mail is recorded as told another way: how, when and by whom, once', async () => {
+    const id = await customer(a, { contactEmailEnc: null });
+    const { notices } = (await get('/privacy-notice-deliveries', a).expect(200))
+      .body as { notices: { id: string; touchpoint: string }[] };
+    const notice = notices.find(
+      (n) => n.touchpoint === 'renewal_cross_sell',
+    )!.id;
+    const url = `/privacy-notice-deliveries/${notice}/customers/${id}/told`;
+    const today = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Amman',
+    });
+    // ⛔ WhatsApp is not an approved way of telling a customer (decision 132).
+    await post(url, a, { channel: 'WHATSAPP', toldOn: today }).expect(400);
+    for (const toldOn of ['2020-01-01', '2099-01-01'])
+      expect(
+        codeOf(await post(url, a, { channel: 'PHONE', toldOn }).expect(422)),
+      ).toBe('PRIVACY_NOTICE_TOLD_DAY_NOT_POSSIBLE');
+    await post(url, b, { channel: 'PHONE', toldOn: today }).expect(404);
+    const [one, two] = await Promise.all([
+      post(url, a, { channel: 'PHONE', toldOn: today }),
+      post(url, a, { channel: 'LETTER', toldOn: today }),
+    ]);
+    expect([one.status, two.status].sort()).toEqual([201, 409]);
+    const told = (
+      await get(
+        `/privacy-notice-deliveries/${notice}/customers?view=TOLD&page=0`,
+        a,
+      ).expect(200)
+    ).body as {
+      items: { id: string; toldBy: string; toldByName: string | null }[];
+    };
+    const row = await rawPrisma.privacyNoticeDelivery.findFirstOrThrow({
+      where: { privacyNoticeId: notice, customerId: id },
+    });
+    expect(row).toMatchObject({ state: 'TOLD', sentByUserId: a.userId });
+    expect(row.sentAt!.toISOString().slice(0, 10)).toBe(today);
+    expect(told.items.length).toBeGreaterThan(0);
+  });
+
+  it('⛔ a claim nobody answered is not sent a second time, and it says so', async () => {
+    const id = await customer(a);
+    const { notices } = (await get('/privacy-notice-deliveries', a).expect(200))
+      .body as { notices: { id: string; touchpoint: string }[] };
+    const notice = notices.find(
+      (n) => n.touchpoint === 'renewal_cross_sell',
+    )!.id;
+    await rawPrisma.privacyNoticeDelivery.create({
+      data: {
+        organizationId: OFFICE_A,
+        privacyNoticeId: notice,
+        customerId: id,
+        channel: 'EMAIL',
+        state: 'SENDING',
+        claimedAt: new Date(Date.now() - 3_600_000),
+        sentByUserId: a.userId,
+        sentByNameShown: 'x',
+      },
+    });
+    const before = outbox.length;
+    await post(`/privacy-notice-deliveries/${notice}/send`, a).expect(200);
+    expect(outbox).toHaveLength(before);
+    const list = (
+      await get(
+        `/privacy-notice-deliveries/${notice}/customers?view=NOT_TOLD&page=0`,
+        a,
+      ).expect(200)
+    ).body as { items: { id: string; delivery: string }[] };
+    expect(list.items.find((row) => row.id === id)?.delivery).toBe(
+      'INTERRUPTED',
+    );
+    await post(`/privacy-notice-deliveries/${notice}/customers/${id}/told`, a, {
+      channel: 'IN_PERSON',
+      toldOn: new Date().toLocaleDateString('en-CA', {
+        timeZone: 'Asia/Amman',
+      }),
+    }).expect(201);
   });
 
   it('⛔ no customer’s address stands in the audit trail, which nobody can correct or erase', async () => {

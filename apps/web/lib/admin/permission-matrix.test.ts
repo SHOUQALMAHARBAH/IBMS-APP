@@ -252,8 +252,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        283 → 294 with module 12's eleven. */
     // 294 → 293 — module 16 removed `kyc.review.schedule` (owner decision 236).
     // 293 → 303 — module 16’s ten codes.
-    // 303 → 309 — module 11’s six codes.
-    expect(PERMISSION_CATALOGUE.length).toBe(309);
+    // 303 → 305 — module 7’s two.
+    // 305 → 311 — module 11’s six.
+    expect(PERMISSION_CATALOGUE.length).toBe(311);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -402,9 +403,11 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * (`aml.program.read` / `.manage`) are a family's row.
        * 194 → 199 with module 4's five, each one act; 199 → 204 with five of module 12's eleven.
        * 204 → 203 ON 2026-12-28: `kyc.review.schedule` removed (owner decision 236).
-       * 203 → 207 the same day with four of module 16's ten; 207 → 211 with four of module 11's six.
+       * 203 → 207 the same day with four of module 16's ten.
+       * 207 → 209 with module 7's two.
+       * 209 → 213 with four of module 11's six.
        */
-      211,
+      213,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

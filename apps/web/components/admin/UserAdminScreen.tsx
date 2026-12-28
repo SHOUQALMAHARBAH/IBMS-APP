@@ -19,7 +19,7 @@ import {
   type OrgUnit,
   type RoleCatalogueEntry,
 } from '../../lib/admin/user-admin-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import Link from 'next/link';
 import { errorStyle } from '../auth/auth-form.styles';
 import {
@@ -275,7 +275,7 @@ export function UserAdminScreen({
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'usrRefusalAct', 'user.manage')
           : actionErrorText(err, t, 'usrCouldNotLoadUsersTry'),
       );

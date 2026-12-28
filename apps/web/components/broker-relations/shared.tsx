@@ -109,7 +109,6 @@ export function LinesField({
         multiple
         label={label}
         searchLabel={t('m13LinesSearch')}
-        searchPlaceholder={t('m13LinesSearch')}
         noMatchesLabel={t('commonNoMatches')}
         options={lines.map((line) => ({
           value: line.id,

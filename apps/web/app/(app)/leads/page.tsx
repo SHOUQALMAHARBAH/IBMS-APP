@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useAuth } from '../../../lib/auth/auth-context';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -151,7 +151,7 @@ export default function LeadsPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'leadsRefusalAct', 'lead.list.read')
           : actionErrorText(err, t, 'commonTryAgain'),
       );
@@ -222,7 +222,7 @@ export default function LeadsPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'leadsExcludeAct', 'lead.transition')
           : actionErrorText(err, t, 'leadsUpdateError'),
       );

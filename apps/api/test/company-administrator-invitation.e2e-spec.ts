@@ -15,6 +15,7 @@ import {
   rawPrisma,
 } from './tenant-prisma';
 import { INSURANCE_COMPANY_ADMINISTRATOR_GRANTS } from '../src/modules/provider/insurance-company-administrator-grants';
+import { deleteDocumentsOf, uploadPaper } from './paper-fixture';
 
 /**
  * MODULE 0-ب ITEM (f), COMPANY HALF — over real HTTP.
@@ -115,7 +116,7 @@ async function deleteCompany(organizationId: string) {
     where: { id: organizationId },
     data: { insurerLicenseCertificateDocumentId: null },
   });
-  await rawPrisma.document.deleteMany({ where: { organizationId } });
+  await deleteDocumentsOf(organizationId);
   // Branch and Department now BLOCK this delete — see `deleteOrganizationCascade`.
   await deleteOrganizationCascade(organizationId);
 }
@@ -230,8 +231,7 @@ async function registerCompany(): Promise<Registered> {
       integrationMethod: 'EMAIL',
       bankId,
       iban: 'JO94CBJO0010000000000131000302',
-      certificateFileName: 'licence.pdf',
-      certificateStorageRef: 'co/licence.pdf',
+      certificatePaperId: await uploadPaper(app, operator.accessToken),
       licensedLineIds: lineIds,
     })
     .expect(201);

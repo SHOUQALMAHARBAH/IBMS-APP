@@ -270,14 +270,12 @@ export interface OpenedForCopy {
 function disabilityWords(payload: DisabilityPayload | null): string {
   if (payload === null || payload.answer === 'NOT_ASKED') return 'لم يُسأل';
   if (payload.answer === 'NONE') return 'سُئل، ولا إعاقة';
-  const kinds = payload.kinds.map((k) => DISABILITY_KIND[k]).join('، ');
-  const duration =
-    payload.duration === 'PERMANENT'
-      ? 'دائمة'
-      : payload.duration === 'TEMPORARY'
-        ? 'مؤقتة'
-        : '';
-  return [kinds, duration].filter((part) => part !== '').join(' — ');
+  return payload.kinds
+    .map(
+      ({ kind, duration }) =>
+        `${DISABILITY_KIND[kind]} — ${duration === 'PERMANENT' ? 'دائمة' : 'مؤقتة'}`,
+    )
+    .join('، ');
 }
 
 /** One stored answer, in the words of the question's own choices. */

@@ -406,8 +406,10 @@ test('on a phone the names of the customer’s path stand beside each other, nev
 
 const DISABILITY = {
   answer: 'RECORDED',
-  kinds: ['VISUAL', 'HEARING'],
-  duration: 'PERMANENT',
+  kinds: [
+    { kind: 'VISUAL', duration: 'PERMANENT' },
+    { kind: 'HEARING', duration: 'PERMANENT' },
+  ],
   updatedAt: '2026-12-20T09:00:00.000Z',
   reportSeenByName: 'سناء الحموري المسؤولة عن ملفات العملاء في الفرع الرئيسي',
   reportSeenAt: '2026-12-20T09:00:00.000Z',
@@ -424,7 +426,7 @@ async function mockDisability(page: Page, held: object, saveStatus = 200) {
     sent.push(route.request().postDataJSON() as Record<string, unknown>);
     return route.fulfill(
       saveStatus === 200
-        ? { status: 200, json: { ...DISABILITY, duration: 'TEMPORARY' } }
+        ? { status: 200, json: DISABILITY }
         : {
             status: saveStatus,
             json: {
@@ -445,8 +447,7 @@ test('item 5 — the answer is changed on the version that was opened, and a ref
   const sent = await mockDisability(page, DISABILITY, 409);
   await page.goto('/customers/cust-1?pane=disability');
   const pane = page.getByTestId('customer-pane-disability');
-  await expect(pane).toContainText('بصرية');
-  await expect(pane).toContainText('سمعية');
+  await expect(pane).toContainText('بصرية (دائمة)، سمعية (دائمة)');
   await expect(pane).toContainText('فلا يُطلب من العميل تقرير ثانٍ');
   // Seen already and permanent: there is nothing to press again, and no file to open.
   await expectAbsentWithin(pane, (s) => s.getByTestId('disability-seen'));
@@ -454,17 +455,21 @@ test('item 5 — the answer is changed on the version that was opened, and a ref
 
   await pane.getByTestId('disability-edit').click();
   const panel = page.getByTestId('disability-panel');
-  await panel.getByTestId('disability-duration').selectOption('TEMPORARY');
+  await panel
+    .getByTestId('disability-duration-HEARING')
+    .selectOption('TEMPORARY');
   await panel.getByTestId('disability-save').click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toEqual({
     answer: 'RECORDED',
-    kinds: ['VISUAL', 'HEARING'],
-    duration: 'TEMPORARY',
+    kinds: [
+      { kind: 'VISUAL', duration: 'PERMANENT' },
+      { kind: 'HEARING', duration: 'TEMPORARY' },
+    ],
     openedAt: DISABILITY.updatedAt,
   });
   await expect(panel).toBeVisible();
-  await expect(panel.getByTestId('disability-duration')).toHaveValue(
+  await expect(panel.getByTestId('disability-duration-HEARING')).toHaveValue(
     'TEMPORARY',
   );
   // Choosing «no disability» says what it does to the report before it is saved.

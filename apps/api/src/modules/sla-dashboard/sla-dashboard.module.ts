@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { SlaDashboardController } from './sla-dashboard.controller';
 import { SlaDashboardService } from './sla-dashboard.service';
 import { SlaDashboardRepository } from '../../repositories/sla-dashboard.repository';
+import { RecordNamesRepository } from '../../repositories/record-names.repository';
 import { AuditModule } from '../audit/audit.module';
 
 /**
@@ -25,6 +26,10 @@ import { AuditModule } from '../audit/audit.module';
 @Module({
   imports: [AuditModule],
   controllers: [SlaDashboardController],
-  providers: [SlaDashboardService, SlaDashboardRepository],
+  providers: [
+    SlaDashboardService,
+    SlaDashboardRepository,
+    RecordNamesRepository,
+  ],
 })
 export class SlaDashboardModule {}

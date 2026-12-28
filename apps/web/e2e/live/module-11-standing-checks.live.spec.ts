@@ -22,6 +22,7 @@ import { getJson } from '../support/broker-relations-live';
 import { openTab } from '../support/claims-live';
 import { officeDay, throughTheRail } from '../support/module-16-live';
 import { reveal, revealAndFill } from '../support/wizard';
+import { identityPanel, proveIdentity } from '../support/module-11-identity';
 
 /**
  * MODULE 11 — THE FOUR STANDING CHECKS (OWNER DECISION 237):
@@ -298,15 +299,12 @@ test.describe('live — module 11: the four standing checks', () => {
       .toBeGreaterThan(65_000);
     await card.locator('[data-testid$="-trigger"]').click();
     await page
-      .locator('[data-testid^="dpo-approve-"][data-testid$="-confirm"]')
+      .getByRole('dialog')
+      .locator('[data-confirm="true"]')
       .click();
     // The session is old: he is asked who he is, and the same approval goes on.
-    const proof = page.getByTestId('confirm-identity-form');
-    await expect(proof).toBeVisible({ timeout: 30_000 });
-    const secret = await office.secondProof();
-    await proof.getByTestId('confirm-identity-password').fill(secret.password);
-    await proof.getByTestId('confirm-identity-code').fill(secret.code);
-    await proof.getByTestId('confirm-identity-submit').click();
+    await expect(identityPanel(page)).toBeVisible({ timeout: 30_000 });
+    await proveIdentity(page, await office.secondProof());
     await expect(card.locator('[data-testid^="batch-waiting-"]')).toBeVisible({
       timeout: 30_000,
     });

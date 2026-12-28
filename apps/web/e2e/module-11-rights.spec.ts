@@ -12,6 +12,11 @@ import {
   shot,
   signIn,
 } from './support/module-11-rights';
+import {
+  identityPanel,
+  pressConfirmIdentity,
+  proveIdentity,
+} from './support/module-11-identity';
 
 /*
  * MODULE 11 item 12 and the longer keeping — the states of a data-subject request opened on its own
@@ -78,20 +83,18 @@ for (const width of [1440, 390] as const) {
       await shot(page, 'dsr-copy', width);
 
       await page.getByTestId('dsr-copy-download').click();
-      const proof = page.getByTestId('confirm-identity-form');
+      const proof = identityPanel(page);
       await expect(proof).toBeVisible();
       await fits(page, 'the second proof');
       await shot(page, 'dsr-copy-second-proof', width);
       // An empty press names both boxes and asks nothing.
-      await proof.getByTestId('confirm-identity-submit').click();
+      await pressConfirmIdentity(page);
       await expect(
         proof.getByText(ar('errRequired', { الخانة: ar('authPasswordLabel') })),
       ).toBeVisible();
       expect(file.asked).toEqual([]);
-      await proof.getByTestId('confirm-identity-password').fill('a password');
-      await proof.getByTestId('confirm-identity-code').fill('123456');
       const saved = page.waitForEvent('download');
-      await proof.getByTestId('confirm-identity-submit').click();
+      await proveIdentity(page, { password: 'a password', code: '123456' });
       expect((await saved).suggestedFilename()).toBe(
         'نسخة-بيانات-العميل-41.xlsx',
       );

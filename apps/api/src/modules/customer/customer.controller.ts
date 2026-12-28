@@ -9,8 +9,12 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
+import { attachmentDisposition } from '../../common/content-disposition.util';
 import { CustomerService } from './customer.service';
 import { RecordFileService } from './record-file.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -346,5 +350,24 @@ export class CustomerController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.customers.listDocuments(id, user);
+  }
+
+  @RequirePermissions('customer.360-view.read')
+  @Get(':id/documents/:documentId/content')
+  async openDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const paper = await this.customers.openDocument(id, documentId, user);
+    response.set({
+      'Content-Type': paper.contentType,
+      'Content-Length': String(paper.byteSize),
+      'Content-Disposition': attachmentDisposition(paper.fileName),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(paper.bytes);
   }
 }

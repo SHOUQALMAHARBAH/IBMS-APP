@@ -108,6 +108,7 @@ const TIMERS = [
     id: "t-esc",
     entityType: "Complaint",
     entityId: "cmp-1",
+    recordName: { reference: "2026/14", at: "2026-08-01T00:00:00.000Z" },
     workflowName: "complaint_resolution",
     baseWorkflowName: "complaint_resolution",
     label: "Customer complaint resolution",
@@ -165,6 +166,7 @@ const TIMERS = [
     id: "t-paused",
     entityType: "DataSubjectRequest",
     entityId: "dsr-9",
+    recordName: { reference: null, at: "2026-08-15T09:00:00.000Z" },
     workflowName: "dsr_access_deletion",
     baseWorkflowName: "dsr_access_deletion",
     label: "Data subject request",
@@ -191,13 +193,13 @@ const TIMERS = [
 async function mockDashboard(page: Page, opts: { status?: number } = {}) {
   await page.route("http://localhost:4000/sla-dashboard/summary**", (route) => {
     if (opts.status && opts.status !== 200) {
-      return route.fulfill({ status: opts.status, json: { message: "no" } });
+      return route.fulfill({ status: opts.status, json: { message: "no", ...(opts.status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}) } });
     }
     return route.fulfill({ status: 200, json: SUMMARY });
   });
   await page.route("http://localhost:4000/sla-dashboard/timers**", (route) => {
     if (opts.status && opts.status !== 200) {
-      return route.fulfill({ status: opts.status, json: { message: "no" } });
+      return route.fulfill({ status: opts.status, json: { message: "no", ...(opts.status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}) } });
     }
     return route.fulfill({ status: 200, json: TIMERS });
   });
@@ -234,8 +236,11 @@ test("renders the summary stats, the by-workflow table and the timer list", asyn
    * stored string beside the number and satisfy a type-word-only check.
    */
   await expect(
-    page.getByRole("cell", { name: /Complaints number cmp-1/ }),
+    page.getByRole("cell", { name: /Complaints: .*2026\/14/ }),
   ).toBeVisible();
+  // Module 7 item 17: a record with no number of its own is known by its day, never by its id.
+  await expect(page.getByRole("cell", { name: / of 15\/0?8\/2026/ })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("dsr-9");
   await expect(
     page.getByRole("cell", { name: "Complaint", exact: true }),
   ).toHaveCount(0);
@@ -329,7 +334,7 @@ test("a paused clock reads as paused, shows its stated basis, and offers resume"
 
   // The row says PAUSED. It is past its original deadline, and reporting it as
   // breached is exactly what this screen used to do.
-  const row = page.getByRole("row", { name: /dsr-9/ });
+  const row = page.getByRole("row", { name: / of 15\/0?8\/2026/ });
   await expect(row).toContainText("Paused");
   await expect(row).not.toContainText("Breached");
 
@@ -380,7 +385,7 @@ test("a reader without sla.timer.pause gets no pause control and is told why", a
   await page.goto("/sla-dashboard");
   // Anchor first: the timer list rendered for this reader.
   await expect(
-    page.getByRole("cell", { name: "dsr-9", exact: false }),
+    page.getByRole("cell", { name: / of 15\/0?8\/2026/ }),
   ).toBeVisible();
   await expect(page.getByTestId("sla-pause-t-br")).toHaveCount(0);
   await expect(page.getByTestId("sla-resume-t-paused")).toHaveCount(0);

@@ -38,6 +38,7 @@ import {
  * a listing, which is the whole reason this screen can name an invoice without an id.
  */
 import type { InvoiceListRow } from '../../lib/finance/invoice-api';
+import { quietLineStyle } from './invoice.styles';
 import { reconActionStackStyle } from './reconciliation.styles';
 
 export function StatementEntryForm({
@@ -54,7 +55,7 @@ export function StatementEntryForm({
   onInsurerId: (id: string | null) => void;
   openInvoices: readonly InvoiceListRow[] | null;
   amounts: Record<string, string>;
-  onAmount: (invoiceId: string, value: string) => void;
+  onAmount: (instalmentId: string, value: string) => void;
   filledCount: number;
   busy: boolean;
   onSubmit: () => void;
@@ -91,39 +92,48 @@ export function StatementEntryForm({
             <Tr>
               <Th>{t('invColPolicy')}</Th>
               <Th>{t('invColCustomer')}</Th>
-              <Th numeric>{t('invColTotal')}</Th>
+              <Th numeric>{t('m7InvPremiumToInsurer')}</Th>
               <Th numeric>{t('brColStatement')}</Th>
             </Tr>
           </thead>
           <tbody>
-            {openInvoices.map((invoice) => (
-              <Tr key={invoice.id}>
-                {/* ⛔ NO INVOICE ID, TYPED OR SHOWN — the whole of this item. The row is
-                    identified by what is on the paper in the officer's hand. */}
-                <Td>
-                  <LtrOr
-                    data-recon-policy={invoice.id}
-                    value={invoice.policyNumber}
-                    fallback={t('commonEmptyField')}
-                  />
-                </Td>
-                <Td>
-                  <bdi>{invoice.customerLegalName}</bdi>
-                </Td>
-                <Td numeric>
-                  {formatMoney(invoice.totalAmount, language, invoice.currency)}
-                </Td>
-                <Td numeric>
-                  <TextInput
-                    value={amounts[invoice.id] ?? ''}
-                    onChange={(e) => onAmount(invoice.id, e.target.value)}
-                    inputMode="decimal"
-                    data-recon-amount={invoice.id}
-                    aria-label={t('brColStatement')}
-                  />
-                </Td>
-              </Tr>
-            ))}
+            {/* Module 7 item 5 — the insurer is paid instalment by instalment, so its statement is read
+                against each one, and against the premium inside it: that is what the office sends. */}
+            {openInvoices.flatMap((invoice) =>
+              invoice.instalments.map((n) => (
+                <Tr key={n.id}>
+                  {/* ⛔ NO INVOICE ID, TYPED OR SHOWN: the row is named by what is on the paper in the
+                      officer's hand. */}
+                  <Td>
+                    <LtrOr
+                      data-recon-policy={invoice.id}
+                      value={invoice.policyNumber}
+                      fallback={t('commonEmptyField')}
+                    />
+                    {invoice.instalments.length > 1 ? (
+                      <div style={quietLineStyle}>
+                        {t('m7InsOne', { الرقم: String(n.sequence) })}
+                      </div>
+                    ) : null}
+                  </Td>
+                  <Td>
+                    <bdi>{invoice.customerLegalName}</bdi>
+                  </Td>
+                  <Td numeric>
+                    {formatMoney(n.premiumAmount, language, invoice.currency)}
+                  </Td>
+                  <Td numeric>
+                    <TextInput
+                      value={amounts[n.id] ?? ''}
+                      onChange={(e) => onAmount(n.id, e.target.value)}
+                      inputMode="decimal"
+                      data-recon-amount={n.id}
+                      aria-label={t('brColStatement')}
+                    />
+                  </Td>
+                </Tr>
+              )),
+            )}
           </tbody>
         </Table>
       )}

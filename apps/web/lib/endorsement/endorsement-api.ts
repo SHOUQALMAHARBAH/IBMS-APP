@@ -55,6 +55,9 @@ export interface Endorsement {
   changeType: string;
   status: EndorsementStatus;
   premiumAdjustment: string;
+  /** The day its terms begin (module 7 item 11). */
+  effectiveFrom?: string | null;
+  newBeneficiaries?: { fullName: string; address: string | null }[];
   requestedByUserId: string;
   submittedToInsurerAt: string | null;
   insurerConfirmedAt: string | null;
@@ -86,6 +89,8 @@ export interface Endorsement {
     reason: string;
     raisedByUserId: string;
     approvedByUserId: string | null;
+    /** The approver's name, or null when nobody approved it or the account is gone. */
+    approvedByName?: string | null;
     approvalThresholdMatrixLevel: string | null;
     paidAt: string | null;
     needsApproval: boolean;
@@ -107,6 +112,10 @@ export interface RequestEndorsementInput {
   effectiveFrom: string;
   /** Module 4 — why this act goes on without a mandate; the server records it. */
   mandateReason?: string;
+  /** Module 7 item 10 — only on `change_beneficiary`. */
+  newBeneficiaries?: { fullName: string; address?: string }[];
+  /** The customer's written notice, uploaded first. */
+  noticePaperId?: string;
   targetCoverage?: {
     limits: Record<string, unknown>;
     sumsInsured: Record<string, unknown>;

@@ -42,12 +42,15 @@ export function tabButton(active: boolean): CSSProperties {
     font: 'inherit',
     fontSize: 'var(--text-base)',
     color: active ? 'var(--ink-brand)' : 'var(--ink-secondary)',
-    fontWeight: (active ? 'var(--weight-bold)' : 'var(--weight-regular)') as CSSProperties['fontWeight'],
+    fontWeight: (active
+      ? 'var(--weight-bold)'
+      : 'var(--weight-regular)') as CSSProperties['fontWeight'],
     cursor: 'pointer',
     whiteSpace: 'nowrap',
     // The design system's touch floor. Every control in these templates clears it.
     minHeight: '2.75rem',
-    transition: 'color var(--transition-open), border-color var(--transition-open)',
+    transition:
+      'color var(--transition-open), border-color var(--transition-open)',
   };
 }
 
@@ -62,3 +65,44 @@ export const tabCount: CSSProperties = {
   fontSize: 'var(--text-xs)',
   fontVariantNumeric: 'tabular-nums',
 };
+
+/* ---------------------------------------------------------------------------------------
+ * A strip in groups — the customer's file, whose nineteen tabs ran off one scrolling line.
+ *
+ * Wide: every group beside the next, its name over its tabs, wrapping; nothing scrolls. On a phone
+ * `globals.css` shows the row of groups and the tabs of one group, so any tab is two presses away.
+ * ------------------------------------------------------------------------------------- */
+export const tabGroups: CSSProperties = {
+  borderBottom: '1px solid var(--border-default)',
+  minWidth: 0,
+};
+
+export const tabGroup: CSSProperties = { minWidth: 0 };
+
+export const tabGroupTabs: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  columnGap: 'var(--space-1)',
+};
+
+export const tabGroupName: CSSProperties = {
+  display: 'block',
+  paddingInline: 'var(--space-3)',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 700,
+  color: 'var(--ink-secondary)',
+};
+
+export function tabGroupButton(shown: boolean): CSSProperties {
+  return {
+    border: `1px solid ${shown ? 'var(--brand-600)' : 'var(--border-default)'}`,
+    borderRadius: 'var(--radius-full)',
+    background: shown ? 'var(--surface-sunken)' : 'var(--surface-card)',
+    color: shown ? 'var(--ink-brand)' : 'var(--ink-secondary)',
+    padding: 'var(--space-2) var(--space-3)',
+    font: 'inherit',
+    fontSize: 'var(--text-sm)',
+    minHeight: '2.75rem',
+    cursor: 'pointer',
+  };
+}

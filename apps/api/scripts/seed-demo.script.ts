@@ -15,6 +15,7 @@
  * Run it with `npm run seed:demo -w api` and a `DEMO_PASSWORD` in the environment. It writes to
  * the DEV database through the real HTTP API, never to `.env.test`.
  */
+import { ensureSystemAccount } from './system-account';
 import { raiseDemoHeldPolicyRenewals } from './seed-demo-broker-relations';
 import { it } from 'vitest';
 import * as fs from 'node:fs';
@@ -100,6 +101,7 @@ it(
       // one — the same reason every other step here is idempotent.
       for (const orgId of [ORG_A_ID, ORG_B_ID]) {
         await ensureOfficeAdministrator(orgId);
+        await ensureSystemAccount(orgId);
         // Module 5: office B's quote-response period, mirrored from office A's (a no-op for A).
         await ensureQuoteResponsePeriod(orgId);
         await ensureDefaultDurations(orgId);

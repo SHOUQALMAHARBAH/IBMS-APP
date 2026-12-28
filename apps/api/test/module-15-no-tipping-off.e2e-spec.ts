@@ -18,6 +18,7 @@ import {
   standUpOffice,
   userIn,
 } from './utils/gate-fixture';
+import { paidAtOnce } from './utils/instalments';
 
 /**
  * MODULE 15 ITEM 14 — NO TIPPING OFF (AML Instructions 2/2016 art. 16/ج), PROVED SURFACE BY SURFACE.
@@ -862,6 +863,12 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
         premiumAmount: '1000.000',
         totalAmount: '1000.000',
         dueDate: new Date(Date.now() + 30 * 86_400_000),
+        ...paidAtOnce({
+          organizationId: OFFICE_A,
+          premiumAmount: '1000.000',
+          totalAmount: '1000.000',
+          dueDate: new Date(Date.now() + 30 * 86_400_000),
+        }),
       },
     });
     invoiceId = invoice.id;

@@ -14,7 +14,7 @@ import {
   listInternalAuditFindings,
   type InternalAuditFinding,
 } from '../../../lib/compliance-risk/internal-audit-finding-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { Button, ErrorState } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
@@ -68,7 +68,7 @@ export default function InternalAuditFindingsPage() {
     } catch (err) {
       setFindings(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'iafRefusalAct', ['internal-audit.record', 'internal-audit.close'])
           : actionErrorText(err, t, 'iafLoadError'),
       );

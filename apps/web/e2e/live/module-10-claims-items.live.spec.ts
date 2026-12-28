@@ -194,6 +194,7 @@ test.describe('live — module 10, one act per item', () => {
     // The company wrote again: a correction, with its reason. Two rows now, the first marked.
     await doAct(page, 'correct', async (p) => {
       await p.getByTestId('claim-field-decision').selectOption('APPROVED');
+      await p.getByTestId('claim-field-moneyRoute').selectOption('customer');
       await p
         .locator(
           '[data-testid="claim-field-decidedOn"] input[data-date-order], input[data-testid="claim-field-decidedOn"]',
@@ -501,6 +502,7 @@ test.describe('live — module 10, one act per item', () => {
     const id = await aSentMotorClaim(page, `تعذّر الوصول إلى العميل ${stamp}`);
     await doAct(page, 'decision', async (p) => {
       await p.getByTestId('claim-field-decision').selectOption('APPROVED');
+      await p.getByTestId('claim-field-moneyRoute').selectOption('customer');
       await p
         .locator(
           '[data-testid="claim-field-decidedOn"] input[data-date-order], input[data-testid="claim-field-decidedOn"]',

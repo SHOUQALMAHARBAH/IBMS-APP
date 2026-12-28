@@ -49,6 +49,7 @@ import {
   type MaskedEmployee,
 } from './employee.config';
 import { EmployeeCbjApprovalService } from './employee-cbj-approval.service';
+import { SYSTEM_ACCOUNT_EMAIL } from '../../common/org-context/system-account';
 import { refusal } from '../../common/domain-refusal-codes';
 import { whileAnotherAdministratorRemains } from '../../common/last-administrator';
 import { UserRepository } from '../../repositories/user.repository';
@@ -169,6 +170,14 @@ export class EmployeeService {
     if (dto.userId) {
       const user = await this.employees.findUserById(dto.userId);
       if (!user) throw new NotFoundException('User not found');
+      if (user.email === SYSTEM_ACCOUNT_EMAIL) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'SYSTEM_ACCOUNT_IS_NOT_A_PERSON',
+            "The office's system account runs automatic jobs. It is not a person.",
+          ),
+        );
+      }
       if (user.employeeId) {
         throw new ConflictException(
           'This user account is already linked to another employee record',

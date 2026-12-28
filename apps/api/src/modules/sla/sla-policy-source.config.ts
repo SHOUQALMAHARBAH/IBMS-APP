@@ -225,6 +225,15 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'How long the link that asks a customer to confirm a mandate works. An office default (owner decision 218 answer 1): not a legal period, and editable by the office.',
   },
+  /** Module 7, left from module 4 — when a mandate is about to end. The office's own figure. */
+  mandate_ending_soon: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long before its end a mandate is listed as about to end. An office default (owner decision 236): not a legal period, and editable by the office.',
+  },
   erasure_cancellation_window: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

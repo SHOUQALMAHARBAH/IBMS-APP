@@ -474,6 +474,15 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
       'Owner decision 218 answer 1: the link that asks a customer to confirm a mandate works for 7 days, an office default editable by the office, not a legal period. See docs/questions-for-owner-module-04.md',
   },
   {
+    workflowName: 'mandate_ending_soon',
+    label: 'A mandate is about to end',
+    entityType: 'Mandate',
+    duration: { value: 30, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 236 (module 4, question 10): a mandate is listed as about to end 30 days before its end, an office default editable by the office, not a legal period.',
+  },
+  {
     workflowName: 'erasure_cancellation_window',
     label: 'Wait between an approved erasure and its running',
     entityType: 'DisposalBatchItem',
@@ -521,7 +530,7 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
   {
     workflowName: 'staff_approval_expiry_alert',
     label: 'Alert before a staff approval or certificate ends',
-    entityType: 'StaffApproval',
+    entityType: 'Employee',
     duration: { value: 60, unit: 'calendarDays' },
     escalationStages: [],
     citation:

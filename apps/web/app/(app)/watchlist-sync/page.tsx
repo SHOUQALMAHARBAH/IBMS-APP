@@ -12,7 +12,7 @@ import {
 } from '../../../lib/compliance-risk/watchlist-sync-api';
 import { WatchlistGenerations } from '../../../components/compliance-risk/WatchlistGenerations';
 import { ActionStatus } from '../../../components/ui';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
 } from '../../../components/ui';
@@ -44,7 +44,7 @@ export default function WatchlistSyncPage() {
     } catch (err) {
       setRuns(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'wsRefusalAct', 'sanctions.screen')
           : actionErrorText(err, t, 'wsLoadError'),
       );
