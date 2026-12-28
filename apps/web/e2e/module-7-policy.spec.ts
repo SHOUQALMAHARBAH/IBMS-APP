@@ -194,6 +194,11 @@ test('a placed policy is issued from its own page, by the code the route asks fo
   // The coverage row is a list, a figure and a button: together they once pushed the form off a phone.
   const figure = panel.locator('#iss-sumsInsured-value-0');
   await expect(figure).toBeVisible();
+  // A sum of seven digits is read whole: one that is cut reads as a smaller one.
+  await figure.fill('1250000.000');
+  expect(
+    await figure.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
   // Both edges read in one moment, because the panel slides in.
   const gaps = await panel.evaluate((el) => {
     const edge = el.getBoundingClientRect();

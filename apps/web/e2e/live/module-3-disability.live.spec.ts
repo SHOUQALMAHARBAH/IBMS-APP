@@ -113,7 +113,9 @@ test.describe('live — module 3, disability', () => {
     await kinds.getByRole('option', { name: 'بصرية' }).click();
     await page.keyboard.press('Escape');
     await record.getByTestId('disability-save').click();
-    await expect(record).toContainText('أدخل دائمة أو مؤقتة.');
+    await expect(record).toContainText(
+      'اختر حركية: دائمة أو مؤقتة من القائمة.',
+    );
     // A duration for each kind (decision 236, م٤ / ١٧).
     for (const box of await record
       .locator('[data-testid^="disability-duration-"]')

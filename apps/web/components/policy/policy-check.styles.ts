@@ -60,9 +60,10 @@ export const checkRowKeyStyle: CSSProperties = {
 
 export const checkRowValueStyle: CSSProperties = {
   // An input has a width of its own; without this one the row pushes a phone's panel off the screen.
-  inlineSize: '6rem',
-  flex: '1 1 6rem',
-  minInlineSize: '5rem',
+  // Wide enough to show a seven-digit sum whole: a figure that is cut reads as a smaller one.
+  inlineSize: '8.5rem',
+  flex: '1 1 8.5rem',
+  minInlineSize: '8.5rem',
 };
 
 /** Says what the agreed coverage left unsaid, and why the check cannot run yet. */

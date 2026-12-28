@@ -8,7 +8,7 @@ import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { ActForm, Field, SidePanel, TextArea, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
 import { EntitySearch } from '../ui/EntitySearch';
-import { quietLineStyle } from './invoice.styles';
+import { financeFormStyle, quietLineStyle } from './invoice.styles';
 
 /** Entering an old debt (module 7 item 16): who, how much, since when, and where it comes from. */
 export function OpeningBalancePanel({
@@ -74,6 +74,7 @@ export function OpeningBalancePanel({
         busyLabel={t('m7ObSaving')}
         busy={busy}
         variant="primary"
+        style={financeFormStyle}
         submitTestId="opening-balance-save"
       >
         <EntitySearch
