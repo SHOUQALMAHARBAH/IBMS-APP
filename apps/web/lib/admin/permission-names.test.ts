@@ -333,8 +333,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278.
      * 43 → 48 with module 4's five; 278 → 283.
      * 48 → 59 with module 12's eleven; 283 → 294.
-     * 59 → 69 with module 16’s ten; 294 → 293 → 303. */
-    ).toHaveLength(69);
+     * 59 → 69 with module 16’s ten; 294 → 293 → 303.
+     * 69 → 75 with module 11’s six; 303 → 309. */
+    ).toHaveLength(75);
     expect(
       CODES.filter(
         (c) =>
@@ -442,6 +443,8 @@ describe('the two names awaiting her ruling', () => {
       'aml.program.read', // MODULE 15
       // MODULE 13 (2026-12-27) — two of six; see the other four below in their sorted places.
       'audit.daily-report.read', // MODULE 12
+      'backup-deletion.approve', // MODULE 11
+      'backup-deletion.request', // MODULE 11
       'broker-move.manage',
       'broker-move.read',
       'brokerage-statement.manage', // MODULE 12
@@ -468,6 +471,9 @@ describe('the two names awaiting her ruling', () => {
       'data-transfer.read',
       'declared-act.staff-vacancy.declare', // MODULE 16
       'declared-act.two-types.declare', // MODULE 16
+      'dpia-assessment.manage', // MODULE 11
+      'dpia-assessment.read', // MODULE 11
+      'dpia-assessment.sign', // MODULE 11
       'dpo-officer.manage', // MODULE 16
       'dpo-officer.read', // MODULE 16
       'employee.fitness.manage', // MODULE 16
@@ -494,6 +500,7 @@ describe('the two names awaiting her ruling', () => {
       'mandate.read',
       'mandate.request',
       'mandate.withdraw',
+      'office-data.export', // MODULE 11
       'office-vacancy.manage', // MODULE 16
       'office-vacancy.read', // MODULE 16
       'privacy-notice.notify',

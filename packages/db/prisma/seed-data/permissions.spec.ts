@@ -169,6 +169,8 @@ describe("permission grid — every code is independent and traceable", () => {
       "aml.program.manage",
       "aml.program.read",
       "audit.daily-report.read", // MODULE 12
+      "backup-deletion.approve", // MODULE 11
+      "backup-deletion.request", // MODULE 11
       "broker-move.manage",
       "broker-move.read",
       "brokerage-statement.manage", // MODULE 12
@@ -249,6 +251,9 @@ describe("permission grid — every code is independent and traceable", () => {
       "declared-act.article-15-d.declare",
       "declared-act.staff-vacancy.declare", // MODULE 16
       "declared-act.two-types.declare", // MODULE 16
+      "dpia-assessment.manage", // MODULE 11
+      "dpia-assessment.read", // MODULE 11
+      "dpia-assessment.sign", // MODULE 11
       "dpo-officer.manage", // MODULE 16
       "dpo-officer.read", // MODULE 16
       "employee.fitness.manage", // MODULE 16
@@ -311,6 +316,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.read",
       "mandate.request",
       "mandate.withdraw",
+      "office-data.export", // MODULE 11
       "office-vacancy.manage", // MODULE 16
       "office-vacancy.read", // MODULE 16
       "privacy-notice.notify",

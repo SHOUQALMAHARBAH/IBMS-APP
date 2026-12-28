@@ -1984,7 +1984,8 @@ file's hash at that moment and any later edit to it drifts.
   the system opens: `npm run db:erasures:reapply` reads the list of erased record ids kept outside
   the database (`ERASURE_LEDGER_PATH`, no identity in it) and erases each one again. The nightly
   job writes that list. Without the variable there is no list and the command refuses to say it
-  succeeded. See `docs/go-live-list.md`.
+  succeeded. `npm run db:test:erasures:reapply` runs it on the test database. See
+  `docs/go-live-list.md`.
 
 ## CI
 

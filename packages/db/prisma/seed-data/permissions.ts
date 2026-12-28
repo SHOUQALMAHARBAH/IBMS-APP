@@ -1911,6 +1911,54 @@ const complianceRisk: PermissionSeed[] = [
     roles: [COMPLIANCE, MANAGER],
   },
   {
+    code: "backup-deletion.request",
+    module: "admin",
+    description:
+      "Ask for a backup to be deleted: which one, its date and the reason. Nothing is deleted before the office manager approves.",
+    introducedAt: "2026-12-31",
+    roles: [ADMIN, DPO],
+  },
+  {
+    code: "backup-deletion.approve",
+    module: "admin",
+    description:
+      "Read the requests to delete a backup and approve or refuse each with a written reason. The deletion itself is done where the system is hosted.",
+    introducedAt: "2026-12-31",
+    roles: [MANAGER],
+  },
+  {
+    code: "dpia-assessment.read",
+    module: "pdpl",
+    description:
+      "Open the data-protection impact assessments on the official form, with their risks, measures and signatures, and print them. It does not allow filling anything in.",
+    introducedAt: "2026-12-31",
+    roles: [COMPLIANCE, DPO, MANAGER],
+  },
+  {
+    code: "dpia-assessment.manage",
+    module: "pdpl",
+    description:
+      "Create a data-protection impact assessment, fill in the official form with its risks and measures, and close it for signature, after which its text no longer changes.",
+    introducedAt: "2026-12-31",
+    roles: [COMPLIANCE, DPO],
+  },
+  {
+    code: "dpia-assessment.sign",
+    module: "pdpl",
+    description:
+      "Sign one row of the assessment's sign-off table with one's name, job and date. A person signs two rows only in an office that declared combined duties, and the assessment says so.",
+    introducedAt: "2026-12-31",
+    roles: [COMPLIANCE, DPO, MANAGER],
+  },
+  {
+    code: "office-data.export",
+    module: "admin",
+    description:
+      "Ask for a full copy of the office's own data in the format the office chose, download it while it is available, and change the format and the period. Every request and every download is recorded.",
+    introducedAt: "2026-12-31",
+    roles: [MANAGER],
+  },
+  {
     code: "employee.hand-over",
     module: "supporting-operations",
     description:

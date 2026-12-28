@@ -422,6 +422,18 @@ export const PERMISSIONS = {
       'يرى حاملُها مسؤول حماية البيانات في المكتب، من الداخل أو من الخارج: بيانات الاتصال والعقد وإشعار الوحدة والشروط ودليل كل شرط، وما ينقص من أوراقه.',
     'perm:dpo-officer.manage':
       'يسجّل حاملُها مسؤول حماية البيانات، من الداخل أو من الخارج، مع عقده وإشعار الوحدة وشروطه، وينهي تسجيله. والمسؤول من الخارج اسمٌ وأوراق لا حساب في النظام.',
+    'perm:backup-deletion.request':
+      'يكتب حاملُها طلباً بحذف نسخة احتياطية: أيّ نسخة وتاريخها والسبب. ولا يُحذف شيء حتى يوافق مدير المكتب.',
+    'perm:backup-deletion.approve':
+      'يقرأ حاملُها طلبات حذف النسخ الاحتياطية، ويوافق على كل طلب أو يرفضه بسبب مكتوب. والحذف نفسه يُنفَّذ في مكان الاستضافة.',
+    'perm:dpia-assessment.read':
+      'يفتح حاملُها نماذج تقييم أثر حماية البيانات بنصّها الرسمي، مع مخاطرها وتدابيرها وتواقيعها، ويطبعها. ولا تسمح بتعبئة شيء.',
+    'perm:dpia-assessment.manage':
+      'ينشئ حاملُها تقييم أثر حماية البيانات ويعبّئ نموذجه الرسمي ومخاطره وتدابيره، ثم يغلقه للتوقيع فلا يتغيّر نصّه.',
+    'perm:dpia-assessment.sign':
+      'يوقّع حاملُها سطراً من جدول توثيق التقييم باسمه ووظيفته وتاريخه. ولا يوقّع الشخص سطرين إلا في مكتب أقرّ دمج المهام، ويُكتب ذلك على التقييم.',
+    'perm:office-data.export':
+      'يطلب حاملُها نسخة كاملة من بيانات المكتب بالصيغة التي اختارها المكتب، وينزّلها ضمن مدّتها، ويغيّر الصيغة والمدّة. كل طلب وكل تنزيل يُسجَّل.',
     'perm:employee.hand-over':
       'يرى حاملُها كل ما هو مفتوح باسم موظف — عملاءه وطلباته ومطالباته وشكاواه — ويسلّمه كلَّه إلى زميل بسبب مكتوب، ويغلق حسابه في الخطوة نفسها إن شاء.',
     'perm:license.wind-down.read':
@@ -1016,6 +1028,18 @@ export const PERMISSIONS = {
       "See the office's data-protection officer, inside or outside: contacts, contract, the notice to the Unit, the conditions with the evidence for each, and which papers are missing.",
     'perm:dpo-officer.manage':
       'Record the data-protection officer, inside or outside, with the contract, the notice to the Unit and the conditions, and end the record. An outside officer is a name and papers, not an account.',
+    'perm:backup-deletion.request':
+      'Ask for a backup to be deleted: which one, its date and the reason. Nothing is deleted before the office manager approves.',
+    'perm:backup-deletion.approve':
+      'Read the requests to delete a backup and approve or refuse each with a written reason. The deletion itself is done where the system is hosted.',
+    'perm:dpia-assessment.read':
+      'Open the data-protection impact assessments on the official form, with their risks, measures and signatures, and print them. It does not allow filling anything in.',
+    'perm:dpia-assessment.manage':
+      'Create a data-protection impact assessment, fill in the official form with its risks and measures, and close it for signature, after which its text no longer changes.',
+    'perm:dpia-assessment.sign':
+      "Sign one row of the assessment's sign-off table with one's name, job and date. A person signs two rows only in an office that declared combined duties, and the assessment says so.",
+    'perm:office-data.export':
+      "Ask for a full copy of the office's own data in the format the office chose, download it while it is available, and change the format and the period. Every request and every download is recorded.",
     'perm:employee.hand-over':
       "See everything open in an employee's name — customers, requests, claims and complaints — and hand all of it to a colleague with a written reason, closing the account in the same step if wanted.",
     'perm:license.wind-down.read':
