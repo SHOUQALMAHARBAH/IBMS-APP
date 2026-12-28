@@ -105,6 +105,7 @@ export const ENUMS = {
     datasetStatusRejected: 'مرفوضة',
     // DisposalBatchStatus
     rdStatusClosed: 'مغلقة',
+    docCategoryEmployeeFilePaper: 'ورقة من ملف موظف',
     // DocumentCategory
     //
     // 🔴 OWNER DECISION 148 — THE THREE BELOW CLOSED A DEFECT, NOT A GAP IN A NEW FEATURE.
@@ -458,6 +459,7 @@ export const ENUMS = {
     datasetStatusRejected: 'Rejected',
     // DisposalBatchStatus
     rdStatusClosed: 'Closed',
+    docCategoryEmployeeFilePaper: 'Employee file paper',
     // DocumentCategory
     /* The Arabic is HERS (decision 148) and is what the tests pin; these are our mirrors.
      * «شهادة الترخيص» already ships, and «الوسيط» / «شركة التأمين» are her additions that tell

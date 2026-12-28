@@ -148,6 +148,7 @@ export const RFQ = {
     rfqDetailLoadError: 'تعذر تحميل طلب عرض الأسعار هذا — حاول مرة أخرى.',
     rfqDetailCommsLoadError: 'تعذر تحميل سجل المراسلات — حاول مرة أخرى.',
     rfqDetailHeading: 'طلب عرض أسعار — {line}',
+    rfqResponsible: 'الموظف المسؤول: {name}',
     rfqFollowUpThresholdOne: 'صدر بتاريخ {date} · حد المتابعة {count} يوم عمل',
     rfqFollowUpThresholdOther:
       'صدر بتاريخ {date} · حد المتابعة {count} أيام عمل',
@@ -644,6 +645,7 @@ export const RFQ = {
     rfqDetailCommsLoadError:
       'Could not load the correspondence log — try again.',
     rfqDetailHeading: 'RFQ — {line}',
+    rfqResponsible: 'Responsible employee: {name}',
     rfqFollowUpThresholdOne:
       'Issued {date} · follow-up threshold {count} business day',
     rfqFollowUpThresholdOther:

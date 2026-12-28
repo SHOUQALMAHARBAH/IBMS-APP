@@ -23,7 +23,6 @@ import {
   assessStaffing,
   branchCountByType,
   breachesNaturalPersonOneTypeRule,
-  requiredApprovedStaff,
   typesInScope,
   type StaffingAssessment,
 } from './broker-license-scope.config';
@@ -171,53 +170,11 @@ export class BrokerLicenseScopeService {
     }
 
     /*
-     * ITEM (f) — THE MINIMUM APPROVED STAFF, decided the same way and in the same place as art. 3/a:
-     * against the scope the branch WOULD produce, before the write.
-     *
-     * ## THE REFUSAL IS THE BOTH-TYPES CASE ONLY, AND THAT IS THE BRIEF'S OWN WORDING
-     *
-     * "One approved person for one type, two for both; REFUSE TO GRANT BOTH TYPES otherwise." The
-     * refusal clause attaches to both types, and the first version of this code generalised it to
-     * "any branch that raises the requirement" — which MEASURED BADLY: db-test's only office records
-     * 0 CURRENT approvals with no termination date, so the generalised form refused a brand-new
-     * office its FIRST branch, and the branch is the only thing that could ever justify the person.
-     * A gate whose precondition is unreachable is IMPROVEMENTS § 1.62, shipped once here already.
-     *
-     * So the ONE-TYPE requirement is REPORTED, never refused: `staffing` on the view carries both
-     * numbers and the screen says the office is short. The both-types case is refused, because that
-     * is what the instruction says to refuse.
-     *
-     * `requiredBefore < 2` is what keeps this from becoming a trap: once an office legitimately
-     * holds both types, adding a THIRD branch inside a type it already has must not be refused
-     * because a CBJ suspension later dropped the count — that would lock the office out of
-     * correcting its own branch list, and the correction is not what caused the shortfall.
-     *
-     * ONLY `CURRENT` approvals count, and only people who have not left: `countCurrentApprovals`
-     * holds both halves, so an office cannot satisfy a staffing minimum with somebody the CBJ has
-     * stood down or somebody who has resigned.
+     * ITEM (f) — THE MINIMUM APPROVED STAFF IS DECLARED, NEVER A REFUSAL (module 16 item 11, on
+     * decision 126 and the correction of 10 November). The licence is the Central Bank's to give;
+     * what the office records is what it holds. `staffing` on the answer carries both numbers and
+     * the staff screen says how many people are missing.
      */
-    const staffing = assessStaffing(
-      [...existing, { category }],
-      await this.approvals.countCurrentApprovals(),
-    );
-    const requiredBefore = requiredApprovedStaff(existing);
-    if (
-      staffing.requiredApprovedStaff === 2 &&
-      requiredBefore < 2 &&
-      !staffing.meetsRequirement
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'BROKER_BOTH_TYPES_NEED_TWO_APPROVED',
-          `Adding a ${category} branch would make this office licensed for BOTH insurance types, ` +
-            'which requires at least 2 CBJ-approved people. This office currently records ' +
-            `${staffing.currentApprovedStaff}. Record the CBJ approval on each approved person first ` +
-            '— their employee record carries the status, the CBJ approval date and the approved ' +
-            'branches.',
-        ),
-      );
-    }
-
     let created: { id: string };
     try {
       created = await this.scope.addLine({

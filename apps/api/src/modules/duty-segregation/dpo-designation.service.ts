@@ -181,6 +181,7 @@ export class DpoDesignationService {
       name,
       toStore,
       actor.id,
+      (await this.users.displayNameForUserId(actor.id)) ?? actor.email,
     );
     return this.get(actor);
   }

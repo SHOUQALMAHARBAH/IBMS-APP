@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **289 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **293 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -64,7 +64,7 @@
 | `claim.settle.second-approve` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## commercial-front-office — المكتب الأمامي التجاري  (40)
+## commercial-front-office — المكتب الأمامي التجاري  (39)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -86,7 +86,6 @@
 | `kyc.approve` | Approve a KYC file and activate the Customer (maker/checker: capturer != approver) | COMPLIANCE_OFFICER |
 | `kyc.capture` | Capture KYC data and supporting documents | SALES_RELATIONSHIP_OFFICER |
 | `kyc.edd.trigger` | Trigger the enhanced due-diligence path on a high-risk result | COMPLIANCE_OFFICER |
-| `kyc.review.schedule` | Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open | COMPLIANCE_OFFICER |
 | `lead.all-owners.read` | See leads and prospects owned by another Sales/Relationship Officer — the org-wide pipeline view, not one's own | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 | `lead.create` | Create a Lead | SALES_RELATIONSHIP_OFFICER |
 | `lead.list.read` | List/filter leads | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
@@ -157,7 +156,7 @@
 | `watchlist.national.import` | Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list. | COMPLIANCE_OFFICER |
 | `workflow-history.read` | Read workflow-state transition history for a record | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
 
-## customer — العملاء  (5)
+## customer — العملاء  (9)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -166,6 +165,10 @@
 | `customer.bulk-import` | Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `customer.disability.manage` | Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file | SALES_RELATIONSHIP_OFFICER |
 | `customer.national-id.reveal` | Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read) | COMPLIANCE_OFFICER |
+| `mandate-text.publish` | Write this office's own mandate text and its claims-collection text. Every save is a new version, and mandates already given keep the text the customer saw | COMPLIANCE_OFFICER |
+| `mandate.read` | Read a customer's mandates: what was agreed, its text, lines and dates, its history, the signed paper, and the acts done without one | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `mandate.request` | Ask a customer for a mandate by e-mail, send its link again or cancel the request, store a mandate the customer signed on paper, and write the reason for an act done without one. It never confirms a mandate for the customer | CLAIMS_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `mandate.withdraw` | Record that a customer withdrew a mandate. There is no condition and no fee, and the withdrawal is not undone | CLAIMS_OFFICER, COMPLIANCE_OFFICER, SALES_RELATIONSHIP_OFFICER |
 
 ## customer-service — خدمة العملاء  (9)
 
@@ -297,7 +300,7 @@
 | `profitability-analysis.view` | View profitability analysis (commission income vs. cost-to-serve) | EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER |
 | `sales-target.manage` | Set and revise sales targets per employee/team | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 
-## pdpl — حماية البيانات الشخصية  (22)
+## pdpl — حماية البيانات الشخصية  (23)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -313,6 +316,7 @@
 | `dsr.handle` | Work a DSR as its assigned DPO handler | DATA_PROTECTION_OFFICER |
 | `dsr.log` | Log a Data Subject Request the same business day it is received | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, FINANCE_COLLECTIONS_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `legal-hold.manage` | Place/review a Legal Hold | DATA_PROTECTION_OFFICER |
+| `privacy-notice.notify` | See which customers have not yet been told of a changed privacy notice, and send it to them from the office's own mailbox. It does not permit writing or publishing a notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.publish` | Publish a version-controlled bilingual privacy notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.read` | Read the privacy notice applicable to a touchpoint (read-only; publishing is a separate permission) | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `retention-schedule.confirm` | Confirm a retention period as Legal Counsel, stamping the date AND the actor. The CHECKER half: refused for whoever set the period, unless the office has declared merged duties — in which case the declaration is recorded against the row | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
@@ -361,7 +365,7 @@
 | `information-asset.manage` | Manage the ISO 27001 information asset inventory | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `kb.publish` | Publish a knowledge-base article | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `training.read` | See the training register: every employee's courses with their hours, and how many hours each still owes for the calendar year. It does not permit recording a course. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
-| `training.record` | Record security-awareness training completion | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `training.record` | Record a training course for an employee — professional (the fifteen hours a year), anti-money-laundering or security awareness — with its dates, hours, provider and certificate | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.create` | Register a vendor | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.deactivate` | Terminate a vendor and revoke its access | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.read` | View the vendor register, a vendor's record, and its data-share readiness | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
@@ -371,7 +375,7 @@
 
 ## Measured, so the numbers are checkable
 
-- **289** codes, **14** modules.
+- **293** codes, **14** modules.
 - **13** held by no seeded role; **122** held by exactly one.
 - **0** have no stored English description.
 

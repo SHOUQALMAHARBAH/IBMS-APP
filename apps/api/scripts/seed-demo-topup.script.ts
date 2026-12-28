@@ -80,6 +80,8 @@ import {
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
 import { seedDemoMandates } from './seed-demo-mandates';
+import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoModule16 } from './seed-demo-module-16';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1035,6 +1037,10 @@ it(
         console.log(
           `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
         );
+        // Modules 12 and 16 reach a database seeded before them through here. Each leaves an
+        // office that already has its rows alone.
+        await seedDemoModule12(app, orgId, actors, tally);
+        await seedDemoModule16(app, orgId, orgSlug, actors, tally);
       }
 
       console.log('');

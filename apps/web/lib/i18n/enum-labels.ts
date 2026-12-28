@@ -223,6 +223,8 @@ export const ENUM_LABEL = {
     TRAINING_CERTIFICATE: 'docCategoryTrainingCertificate',
     REGULATORY_RECORD_PAPER: 'docCategoryRegulatoryRecordPaper',
     REGULATOR_CORRESPONDENCE: 'docCategoryRegulatorCorrespondence',
+    /* MODULE 16 — certificates and evidence on an employee's file, opened through its own routes. */
+    EMPLOYEE_FILE_PAPER: 'docCategoryEmployeeFilePaper',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

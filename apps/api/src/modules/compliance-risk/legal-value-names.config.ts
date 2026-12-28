@@ -133,6 +133,37 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   LICENSED_LINE_IDLE_MONTHS: 'المدّةُ التي لا يُمارَس فيها فرعُ تأمينٍ مرخَّص',
   MIN_INSURERS_PER_YEAR:
     'أقلُّ عددٍ من شركاتِ التأمينِ يتعامل معها الوسيطُ في السنةِ بلا بيانِ أسباب',
+  // Module 16 — the engineer's names (decision 191), registered in §٦٨.
+  VACANCY_CBJ_NOTICE_MAX_DAYS:
+    'أقصى مدّةٍ لإعلامِ البنكِ المركزيِّ بشغورِ مركز',
+  VACANCY_FILL_MAX_DAYS:
+    'أقصى مدّةٍ لملءِ مركزِ المديرِ أو القائمِ بأعمالِ الوساطة',
+  VACANCY_EXTENSION_MAX_DAYS: 'أقصى تمديدٍ لمهلةِ ملءِ المركزِ الشاغر',
+  FITNESS_MANAGER_TECHNICAL_YEARS_DEGREE:
+    'سنواتُ العملِ الفنّيِّ المطلوبةُ من المديرِ أو الوسيطِ الطبيعيِّ مع بكالوريوس أو شهادةٍ مهنيّة',
+  FITNESS_MANAGER_DEPUTY_YEARS_DEGREE:
+    'سنواتُ منصبِ نائبِ المديرِ العامِّ أو مديرِ الدائرةِ الفنّيةِ المطلوبةُ من المديرِ مع بكالوريوس أو شهادةٍ مهنيّة',
+  FITNESS_MANAGER_TECHNICAL_YEARS_POSTGRADUATE:
+    'سنواتُ العملِ الفنّيِّ المطلوبةُ من المديرِ أو الوسيطِ الطبيعيِّ مع ماجستير أو دكتوراه',
+  FITNESS_MANAGER_TECHNICAL_YEARS_SECONDARY:
+    'سنواتُ العملِ الفنّيِّ المطلوبةُ من المديرِ أو الوسيطِ الطبيعيِّ مع الثانويةِ العامّة',
+  FITNESS_MANAGER_DEPUTY_YEARS_SECONDARY:
+    'سنواتُ منصبِ نائبِ المديرِ العامِّ أو مديرِ الدائرةِ الفنّيةِ المطلوبةُ من المديرِ مع الثانويةِ العامّة',
+  FITNESS_PRACTITIONER_TECHNICAL_YEARS_DEGREE:
+    'سنواتُ العملِ الفنّيِّ المطلوبةُ من القائمِ بأعمالِ الوساطةِ مع بكالوريوس أو شهادةٍ مهنيّة',
+  FITNESS_PRACTITIONER_TECHNICAL_YEARS_POSTGRADUATE:
+    'سنواتُ العملِ الفنّيِّ المطلوبةُ من القائمِ بأعمالِ الوساطةِ مع ماجستير أو دكتوراه',
+  FITNESS_PRACTITIONER_TECHNICAL_YEARS_SECONDARY:
+    'سنواتُ العملِ الفنّيِّ المطلوبةُ من القائمِ بأعمالِ الوساطةِ مع الثانويةِ العامّة',
+  FITNESS_INTERRUPTION_YEARS:
+    'مدّةُ الانقطاعِ عن أعمالِ التأمينِ التي تُطلَب بعدها دوراتٌ متخصّصة',
+  FITNESS_RETRAINING_HOURS_MIN: 'أقلُّ ساعاتِ الدوراتِ المتخصّصةِ بعد الانقطاع',
+  EXAM_RETAKES_MAX: 'عددُ مرّاتِ إعادةِ الامتحانِ المسموحة',
+  EXAM_RETAKE_WINDOW_MONTHS: 'مهلةُ إعادةِ الامتحانِ من تاريخِ تقديمِ الطلب',
+  EXAM_REAPPLY_WAIT_MONTHS:
+    'مدّةُ الانتظارِ قبل طلبٍ جديدٍ بعد عدمِ اجتيازِ الامتحان',
+  EXAM_REAPPLY_COURSE_HOURS_MIN:
+    'أقلُّ ساعاتِ الدوراتِ المطلوبةِ مع الطلبِ الجديد',
   // Module 15 item 9 — the engineer's names (decision 191), registered in §٦٥.
   AML_CDD_TRIGGER_CASES_COUNT:
     'عددُ الحالاتِ التي تُتَّخذ فيها إجراءاتُ العنايةِ الواجبةِ بشأنِ العميل',

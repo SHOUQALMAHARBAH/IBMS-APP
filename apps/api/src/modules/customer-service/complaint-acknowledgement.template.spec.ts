@@ -18,8 +18,13 @@ const BASE_DATA: ComplaintAcknowledgementData = {
   bodyEn: 'Thank you for contacting us.',
   bodyAr: 'شكراً لتواصلكم معنا.',
   serial: null,
-  mechanismAr: complaintMechanism('مكتب', EMPTY_COMPLAINTS_CONTACT, 'ar'),
-  mechanismEn: complaintMechanism('Office', EMPTY_COMPLAINTS_CONTACT, 'en'),
+  mechanismAr: complaintMechanism('مكتب', EMPTY_COMPLAINTS_CONTACT, 'ar', null),
+  mechanismEn: complaintMechanism(
+    'Office',
+    EMPTY_COMPLAINTS_CONTACT,
+    'en',
+    null,
+  ),
 };
 
 describe('buildComplaintAcknowledgementHtml', () => {
@@ -121,6 +126,7 @@ describe('buildComplaintAcknowledgementHtml', () => {
           'مكتب',
           { name: 'ريم', phone: '0790000000', email: null, address: null },
           'ar',
+          null,
         ),
       },
       'AR',
@@ -129,5 +135,30 @@ describe('buildComplaintAcknowledgementHtml', () => {
     expect(html).toContain('الهاتف: 0790000000');
     expect(html).not.toContain('لم يُدخِل المكتب');
     expect(html).not.toContain('البريد الإلكتروني');
+  });
+
+  it('decision 236 — the Central Bank’s contact is printed as written, and nothing stands there while it is empty', () => {
+    const bankLines = (text: string | null) =>
+      complaintMechanism('مكتب', EMPTY_COMPLAINTS_CONTACT, 'ar', text).levels[2]
+        .lines;
+    expect(bankLines(null)).toHaveLength(1);
+    expect(bankLines('  ')).toHaveLength(1);
+    expect(bankLines('سطر أول\nسطر ثانٍ').slice(1)).toEqual([
+      'سطر أول',
+      'سطر ثانٍ',
+    ]);
+    const html = buildComplaintAcknowledgementHtml(
+      {
+        ...BASE_DATA,
+        mechanismAr: complaintMechanism(
+          'مكتب',
+          EMPTY_COMPLAINTS_CONTACT,
+          'ar',
+          'نص تجريبي <للفحص>',
+        ),
+      },
+      'AR',
+    );
+    expect(html).toContain('نص تجريبي &lt;للفحص&gt;');
   });
 });

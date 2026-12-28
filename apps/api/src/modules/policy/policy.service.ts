@@ -790,6 +790,13 @@ export class PolicyService {
         );
         return sent?.recommendedQuotation.rfq ?? null;
       },
+      undefined,
+      undefined,
+      {
+        entity: 'Opportunity',
+        entityId: dto.opportunityId,
+        actorUserId: actor.id,
+      },
     );
 
     const opportunity = await this.loadVisibleOpportunity(

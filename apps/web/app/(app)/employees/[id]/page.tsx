@@ -13,7 +13,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   completeDeprovisioningChecklist,
@@ -72,6 +72,8 @@ import {
   loadIndependently,
   namedFailures,
 } from '../../../../lib/load-independently';
+import { FitnessTab } from '../../../../components/employee/FitnessTab';
+import { LeavingTab } from '../../../../components/employee/LeavingTab';
 import { CbjApprovalPanel } from '../../../../components/supporting-operations/CbjApprovalPanel';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -148,7 +150,11 @@ export default function EmployeeDetailPage() {
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const [loginMessage, setLoginMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState('identity');
+  /* MODULE 16 — a link names the tab it means (`?tab=leaving`); an unknown one opens the first. */
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get('tab') ?? 'identity');
+  /** The one refusal whose way forward is another tab of this very file. */
+  const [workStillOpen, setWorkStillOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -312,12 +318,16 @@ export default function EmployeeDetailPage() {
       | 'knowledgeTransferDone',
   ) {
     setActionError(null);
+    setWorkStillOpen(false);
     try {
       await updateDeprovisioningChecklist(employeeId, { [field]: true });
       await load();
     } catch (err) {
       setActionError(
         actionErrorText(err, t, 'empdChecklistUpdateError'),
+      );
+      setWorkStillOpen(
+        err instanceof ApiError && err.code === 'LEAVING_WORK_STILL_OPEN',
       );
     }
   }
@@ -362,6 +372,7 @@ export default function EmployeeDetailPage() {
    *
    * ⛔ `count: null` on three; the training tab carries its own length, being the one collection.
    */
+  const canHandOver = hasPermission(user, 'employee.hand-over');
   const tabs = [
     { key: 'identity', label: t('empdIdentityTab'), count: null },
     { key: 'login', label: t('empdLoginHeading'), count: null },
@@ -370,6 +381,13 @@ export default function EmployeeDetailPage() {
       label: t('empdTrainingHeading'),
       count: employee?.trainings.length ?? null,
     },
+    /* MODULE 16 — two tabs, each only for who may read it (decision 182 ruling 6). */
+    ...(hasPermission(user, 'employee.fitness.read')
+      ? [{ key: 'fitness', label: t('m16eFitTab'), count: null }]
+      : []),
+    ...(canHandOver
+      ? [{ key: 'leaving', label: t('m16eLvTab'), count: null }]
+      : []),
     ...(employee?.deprovisioningChecklist
       ? [
           {
@@ -381,6 +399,14 @@ export default function EmployeeDetailPage() {
       : []),
   ];
   const activeTab = tabs.some((item) => item.key === tab) ? tab : tabs[0].key;
+
+  /* On a phone the strip slides: a tab opened by a link is brought into it, never left outside. */
+  useEffect(() => {
+    if (!employee) return;
+    document
+      .querySelector(`[role="tab"][data-tab="${activeTab}"]`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeTab, employee]);
 
   if (isLoading || !user) return null;
 
@@ -398,7 +424,26 @@ export default function EmployeeDetailPage() {
         </p>
       ) : null}
       {loadError ? <ErrorState title={loadError} /> : null}
-      {actionError ? <ErrorState title={actionError} /> : null}
+      {actionError ? (
+        <ErrorState
+          title={actionError}
+          action={
+            workStillOpen && canHandOver ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setActionError(null);
+                  setTab('leaving');
+                }}
+                data-testid="open-leaving-tab"
+              >
+                {t('m16eLvGoTo')}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : null}
 
       {employee ? (
         /*
@@ -543,6 +588,20 @@ export default function EmployeeDetailPage() {
               />
             ) : null}
             </div>
+          ) : null}
+
+          {activeTab === 'fitness' ? (
+            <FitnessTab
+              employeeId={employee.id}
+              onOpenApproval={() => setTab('identity')}
+            />
+          ) : null}
+
+          {activeTab === 'leaving' ? (
+            <LeavingTab
+              employeeId={employee.id}
+              onChanged={() => void load()}
+            />
           ) : null}
 
           {activeTab === 'login' ? (
@@ -855,12 +914,12 @@ export default function EmployeeDetailPage() {
               </ul>
               {employee.deprovisioningChecklist.completedAt ? (
                 <p>
-                  Completed{' '}
-                  {formatDateTime(
-                    employee.deprovisioningChecklist.completedAt,
-                    language,
-                  )}
-                  .
+                  {t('m16eChecklistCompleted', {
+                    التاريخ: formatDateTime(
+                      employee.deprovisioningChecklist.completedAt,
+                      language,
+                    ),
+                  })}
                 </p>
               ) : (
                 <button type="button" onClick={onCompleteChecklist}>

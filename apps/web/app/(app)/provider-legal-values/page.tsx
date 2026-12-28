@@ -31,6 +31,7 @@ import {
   TextInput,
   Form,
 } from '../../../components/ui';
+import { CentralBankContactCard } from '../../../components/customer-service/CentralBankContactCard';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
 import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
@@ -402,6 +403,8 @@ export default function ProviderLegalValuesPage() {
             {!loadError && rows === null ? (
               <Spinner label={t('legalValuesHeading')} />
             ) : null}
+            {/* Owner decision 236 (M12/4) — the provider's one box for the complaints page. */}
+            {canDeclare ? <CentralBankContactCard /> : null}
           </>
         }
         list={{

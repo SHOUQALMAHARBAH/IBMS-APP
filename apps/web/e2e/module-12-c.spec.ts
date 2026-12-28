@@ -594,6 +594,13 @@ for (const width of WIDTHS) {
       await expectAbsentWithin(tab, (t) => t.getByTestId('rr-year-end-save'));
       await expectInsideWindow(page, 'submissions, five lines');
 
+      // Decision 236, left from module 12 item 6: a year is module 4's one closed box.
+      await expect(
+        page
+          .locator('[data-dropdown]')
+          .filter({ has: page.getByTestId('rr-submissions-year') })
+          .locator('[data-dropdown-face]'),
+      ).toBeVisible();
       await page.getByTestId('rr-submissions-year').selectOption('2024');
       await expect(page.getByTestId('rr-submissions-year')).toHaveValue('2024');
       expect(asked).toEqual([null, '2024']);
@@ -677,6 +684,9 @@ for (const width of WIDTHS) {
       );
 
       // Nothing chosen: the boxes are asked for and nothing is sent.
+      await expect(block.getByTestId('rr-year-end-save')).toHaveClass(
+        /\bws-btn-primary\b/,
+      );
       await block.getByTestId('rr-year-end-save').click();
       await expect(block.locator('[data-field-error]').first()).toBeVisible();
       expect(puts).toEqual([]);

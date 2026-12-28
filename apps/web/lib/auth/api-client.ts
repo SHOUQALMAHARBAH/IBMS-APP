@@ -166,6 +166,72 @@ async function fetchWithRetry(
   init: RequestInit,
   options: { skipAuthRetry?: boolean },
 ): Promise<Response> {
+  try {
+    return await fetchOnce(path, init, options);
+  } catch (err) {
+    // The act stopped for a declaration: the shell asks for it, and the SAME request goes again.
+    // Once — a second refusal of the retried request is the caller's to show.
+    if (await declaredAndMayRetry(err)) return fetchOnce(path, init, options);
+    throw err;
+  }
+}
+
+/**
+ * MODULE 16 item 10 — AN ACT STOPPED BECAUSE A POST IS VACANT (CBJ Instructions 9/2026 art. 22/د).
+ *
+ * Six acts of the office, on a dozen screens, can answer 409 `VACANCY_ACT_NEEDS_DECLARATION`. The
+ * window that takes the written reason is one, in the app shell, and it is asked from HERE — the
+ * one chokepoint of every request — so no screen knows about it: the screen that pressed «issue»
+ * receives the answer of its own request, a moment later than usual.
+ *
+ * The asker resolves `true` when the declaration was recorded, `false` when the reader turned back
+ * or may not declare; then the original refusal reaches the screen, which words it.
+ */
+export interface ActNeedingDeclaration {
+  act: string;
+  entity: string;
+  entityId: string;
+}
+type DeclarationAsker = (subject: ActNeedingDeclaration) => Promise<boolean>;
+
+let askForDeclaration: DeclarationAsker | null = null;
+
+/** Mounted once by the shell. Returns the function that takes it down again. */
+export function registerDeclarationAsker(asker: DeclarationAsker): () => void {
+  askForDeclaration = asker;
+  return () => {
+    if (askForDeclaration === asker) askForDeclaration = null;
+  };
+}
+
+async function declaredAndMayRetry(err: unknown): Promise<boolean> {
+  if (
+    askForDeclaration === null ||
+    !(err instanceof ApiError) ||
+    err.status !== 409 ||
+    err.code !== 'VACANCY_ACT_NEEDS_DECLARATION'
+  ) {
+    return false;
+  }
+  const params = err.details?.params as
+    | Partial<Record<keyof ActNeedingDeclaration, unknown>>
+    | undefined;
+  const { act, entity, entityId } = params ?? {};
+  if (
+    typeof act !== 'string' ||
+    typeof entity !== 'string' ||
+    typeof entityId !== 'string'
+  ) {
+    return false;
+  }
+  return askForDeclaration({ act, entity, entityId });
+}
+
+async function fetchOnce(
+  path: string,
+  init: RequestInit,
+  options: { skipAuthRetry?: boolean },
+): Promise<Response> {
   let res = await rawFetch(path, init);
 
   if (

@@ -247,6 +247,13 @@ describe("permission grid — every code is independent and traceable", () => {
       "customer.pep.declare",
       "data-transfer.read",
       "declared-act.article-15-d.declare",
+      "declared-act.staff-vacancy.declare", // MODULE 16
+      "declared-act.two-types.declare", // MODULE 16
+      "dpo-officer.manage", // MODULE 16
+      "dpo-officer.read", // MODULE 16
+      "employee.fitness.manage", // MODULE 16
+      "employee.fitness.read", // MODULE 16
+      "employee.hand-over", // MODULE 16
       /*
        * 🔴 SEVEN ON 2026-12-24 — MODULE 19 PART 1, THE INSURER'S PORTAL, AND THEY ARE A COMPANY'S.
        *
@@ -275,6 +282,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "insurer-agreement.read",
       "insurer-violation.manage", // MODULE 12
       "insurer-violation.read", // MODULE 12
+      "job-title.manage", // MODULE 16
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",
@@ -303,6 +311,8 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.read",
       "mandate.request",
       "mandate.withdraw",
+      "office-vacancy.manage", // MODULE 16
+      "office-vacancy.read", // MODULE 16
       "privacy-notice.notify",
       "provider.legal-value.declare",
       "provider.organization.deactivate",
@@ -339,7 +349,7 @@ describe("permission grid — every code is independent and traceable", () => {
         "permission, give it `introducedAt: \"YYYY-MM-DD\"` — the day it ships — so every " +
         "office's administrator is told it exists. OWNER DECISION 131: we grant it to nobody, " +
         "so the mark and the notification are the whole of how anyone learns it is there.",
-    ).toBe(230);
+    ).toBe(229); // 230 → 229: `kyc.review.schedule` removed (owner decision 236)
 
     // Every date is a real one, and in the ISO form the seed parses. `new Date("soon")` is
     // `Invalid Date`, which Prisma writes as NULL — a typo would silently un-mark the code.

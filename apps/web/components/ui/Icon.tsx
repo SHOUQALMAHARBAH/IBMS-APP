@@ -233,12 +233,28 @@ const PATHS = {
       <path d="M8 14h3M8 17h6" />
     </>
   ),
+  /** The office's job titles — a name plate on a desk. */
+  'name-plate': (
+    <>
+      <path d="M3 7h18v8H3z" />
+      <path d="M7 11h6M16 11h1" />
+      <path d="M6 15l-2 4h16l-2-4" />
+    </>
+  ),
   /** Training — a graduate's cap. */
   mortarboard: (
     <>
       <path d="m2 9 10-5 10 5-10 5z" />
       <path d="M6 11.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4.5" />
       <path d="M22 9v6" />
+    </>
+  ),
+  /** The office's posts: a chair at a desk, with nobody in it. */
+  'empty-chair': (
+    <>
+      <path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.7L16.8 12H7.2l-.7-7.3A1.5 1.5 0 0 1 8 3Z" />
+      <path d="M5 15.5h14" />
+      <path d="M12 15.5V19M8 21l4-2 4 2" />
     </>
   ),
   /** Contracts served until they end, after the licence stops — time that is running out. */

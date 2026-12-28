@@ -291,6 +291,24 @@ describe('the instrument own figures are readable by an office', () => {
       'INSURER_RENEWAL_NOTICE_MIN_DAYS',
       'LICENSED_LINE_IDLE_MONTHS',
       'MIN_INSURERS_PER_YEAR',
+      // MODULE 16 — seventeen more of the same instrument, read the same way.
+      'VACANCY_CBJ_NOTICE_MAX_DAYS',
+      'VACANCY_FILL_MAX_DAYS',
+      'VACANCY_EXTENSION_MAX_DAYS',
+      'FITNESS_MANAGER_TECHNICAL_YEARS_DEGREE',
+      'FITNESS_MANAGER_DEPUTY_YEARS_DEGREE',
+      'FITNESS_MANAGER_TECHNICAL_YEARS_POSTGRADUATE',
+      'FITNESS_MANAGER_TECHNICAL_YEARS_SECONDARY',
+      'FITNESS_MANAGER_DEPUTY_YEARS_SECONDARY',
+      'FITNESS_PRACTITIONER_TECHNICAL_YEARS_DEGREE',
+      'FITNESS_PRACTITIONER_TECHNICAL_YEARS_POSTGRADUATE',
+      'FITNESS_PRACTITIONER_TECHNICAL_YEARS_SECONDARY',
+      'FITNESS_INTERRUPTION_YEARS',
+      'FITNESS_RETRAINING_HOURS_MIN',
+      'EXAM_RETAKES_MAX',
+      'EXAM_RETAKE_WINDOW_MONTHS',
+      'EXAM_REAPPLY_WAIT_MONTHS',
+      'EXAM_REAPPLY_COURSE_HOURS_MIN',
     ];
 
     // Every provider row names its instrument, and carries its article — the CHECK guarantees
@@ -331,7 +349,9 @@ describe('the instrument own figures are readable by an office', () => {
         expect(reference, row.code).toContain('فتُركت فارغة ولم تُخمَّن');
       } else if (MODULE_12_CODES.includes(row.code)) {
         expect(row.sourcePrintedPage, row.code).toBeNull();
-        expect(row.sourceArticle, row.code).toMatch(/^المادة (١٥|١٨|١٩|٢١)\//);
+        expect(row.sourceArticle, row.code).toMatch(
+          /^المادة (٦|٧|٩|١٥|١٨|١٩|٢١|٢٢)\//,
+        );
         expect(reference, row.code).toContain('فتُركت فارغة ولم تُخمَّن');
       } else {
         expect(typeof row.sourcePrintedPage, row.code).toBe('number');

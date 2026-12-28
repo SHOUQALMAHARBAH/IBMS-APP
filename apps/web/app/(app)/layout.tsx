@@ -8,6 +8,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { AppNav } from '../../components/app/AppNav';
 import { AppNavbar } from '../../components/app/AppNavbar';
 import { RecordTrailProvider } from '../../components/app/record-trail';
+import { VacancyWindow } from '../../components/staff/VacancyWindow';
 import {
   contentStyle,
   mfaBannerBodyStyle,
@@ -95,6 +96,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </div>
+      {/* MODULE 16 item 10 — one window for every act the api stops while a post is vacant. */}
+      <VacancyWindow />
     </div>
     </RecordTrailProvider>
   );

@@ -1,3 +1,4 @@
+import { opensNothing } from '../codes-that-open-nothing.config';
 import { isCodeOfAnInsuranceCompany } from '../company-permission-set';
 import {
   Body,
@@ -247,13 +248,17 @@ export class RbacController {
      */
     const organization = await this.organizations.findById(user.organizationId);
     const isCompany = organization?.type === 'INSURANCE_COMPANY';
-    return rows
-      .filter((row) =>
-        isCompany
-          ? isCodeOfAnInsuranceCompany(row)
-          : row.scope !== 'INSURANCE_COMPANY',
-      )
-      .map((row) => ({ ...row, isNew: marks.has(row.code) }));
+    return (
+      rows
+        // OWNER DECISION 236 — a permission that opens nothing is not offered on the role screen.
+        .filter((row) => !opensNothing(row.code))
+        .filter((row) =>
+          isCompany
+            ? isCodeOfAnInsuranceCompany(row)
+            : row.scope !== 'INSURANCE_COMPANY',
+        )
+        .map((row) => ({ ...row, isNew: marks.has(row.code) }))
+    );
   }
 
   /**

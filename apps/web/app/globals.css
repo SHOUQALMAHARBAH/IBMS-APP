@@ -1059,10 +1059,21 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     overflow-wrap: anywhere !important;
   }
 
+  /* The totals line's cells are numeric, so left to right; on a card the line is Arabic. */
+  [data-pipeline-table] > tbody > tr > td[data-numeric] {
+    direction: inherit !important;
+    unicode-bidi: normal !important;
+  }
+
   [data-pipeline-table] > tbody > tr > td[data-cell-label]:not([data-cell-label=''])::before {
     content: attr(data-cell-label) ': ';
     color: var(--ink-muted);
     font-size: var(--text-sm);
+    /* The label is Arabic and stands in the SAME line as the value, and Arabic before a figure
+       re-orders it: «2026-12-27» was drawn «27-12-2026» and «12%» as «%12» — on the phone only,
+       since at 1440 the word is in a heading of its own. Isolated, the label is one neutral mark
+       and every value keeps the order it has on a wide screen. `check:phone-tables`. */
+    unicode-bidi: isolate;
   }
 }
 

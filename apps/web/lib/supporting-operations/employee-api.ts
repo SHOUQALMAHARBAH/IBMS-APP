@@ -91,7 +91,22 @@ export interface CbjApprovalBranch {
   nameEn: string;
   nameAr: string;
   code: string | null;
+  /** MODULE 16 item 5 — the days and the paper of this line's own approval. */
+  approvedOn?: string | null;
+  expiresOn?: string | null;
+  expiry?: 'NONE' | 'VALID' | 'ENDING' | 'ENDED';
+  documentId?: string | null;
 }
+
+export interface CbjApprovalBranchDays {
+  approvedOn?: string;
+  expiresOn?: string;
+  documentId?: string;
+}
+
+export type CbjApprovalBranchLine =
+  | { insuranceLineId: string; officeInsuranceLineId?: undefined }
+  | { insuranceLineId?: undefined; officeInsuranceLineId: string };
 
 export interface CbjApproval {
   status: CbjApprovalStatus | null;
@@ -99,6 +114,12 @@ export interface CbjApproval {
   approvalDate: string | null;
   types: ('GENERAL' | 'LIFE')[];
   branches: CbjApprovalBranch[];
+  /** MODULE 16 item 6 — one person for life and general: the article, and the act if declared. */
+  twoTypes?: {
+    articleText: string;
+    acknowledgementText: string;
+    declared: { at: string; byName: string | null; reason: string } | null;
+  };
   countsTowardMinimumStaff: boolean;
 }
 
@@ -124,6 +145,8 @@ export interface PersonInput {
   grandfatherNameEn?: string;
   familyNameEn?: string;
   nationalId: string;
+  /** MODULE 16 item 1 — chosen from the office's list; the server then writes the title's words. */
+  jobTitleId?: string;
   position?: string;
   hireDate: string;
   licensedRole?: string;
@@ -179,6 +202,7 @@ export function createEmployee(
 export function updateEmployee(
   id: string,
   patch: {
+    jobTitleId?: string;
     position?: string;
     licensedRole?: string;
     confidentialityAgreementSignedAt?: string;
@@ -226,10 +250,33 @@ export function setCbjApproval(
 
 export function addCbjApprovalBranch(
   employeeId: string,
-  body: { insuranceLineId?: string; officeInsuranceLineId?: string },
+  body: CbjApprovalBranchLine & CbjApprovalBranchDays,
 ): Promise<CbjApproval> {
   return apiPost<CbjApproval>(
     `/employees/${employeeId}/cbj-approval/branches`,
+    body,
+  );
+}
+
+/** The same line where the person then holds BOTH types: the article read, a reason, a tick. */
+export function declareCbjApprovalBranch(
+  employeeId: string,
+  body: CbjApprovalBranchLine &
+    CbjApprovalBranchDays & { reason: string; acknowledged: boolean },
+): Promise<CbjApproval> {
+  return apiPost<CbjApproval>(
+    `/employees/${employeeId}/cbj-approval/branches/declared`,
+    body,
+  );
+}
+
+export function updateCbjApprovalBranch(
+  employeeId: string,
+  branchId: string,
+  body: CbjApprovalBranchDays,
+): Promise<CbjApproval> {
+  return apiPatch<CbjApproval>(
+    `/employees/${employeeId}/cbj-approval/branches/${branchId}`,
     body,
   );
 }

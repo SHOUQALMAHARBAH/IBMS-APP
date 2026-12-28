@@ -1,5 +1,6 @@
 'use client';
 
+import { StaffDeclarations } from '../../../components/staff/StaffDeclarations';
 import { CapitalSplitSection } from '../../../components/module6/CapitalSplitSection';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
@@ -521,6 +522,11 @@ export default function RegulatoryCompliancePage() {
       >
         {tab === 'licence' ? (
           <>
+          {/* MODULE 16 — the staff shortfall and the officer's missing papers, each to its reader. */}
+          <StaffDeclarations
+            readStaff={hasPermission(user, 'office-vacancy.read')}
+            readOfficer={hasPermission(user, 'dpo-officer.read')}
+          />
           {licenseLoadError ? <ErrorState title={licenseLoadError} /> : null}
           {licenseLoaded && !license ? (
             <p role="alert" style={errorStyle}>

@@ -1899,7 +1899,13 @@ describe('item 7 — the employee responsible for a claim', () => {
       reason,
     });
     expect(res.status).toBeLessThan(300);
-    expect(res.body).toEqual({ moved: 2, remaining: 0 });
+    // Module 16 («left from module 12» item 3): his open customer requests move with them.
+    expect(res.body).toEqual({
+      moved: 2,
+      remaining: 0,
+      requestsMoved: 0,
+      requestsRemaining: 0,
+    });
     expect(await responsibleOf(open1)).toBe(clm2.userId);
     expect(await responsibleOf(open2)).toBe(clm2.userId);
     expect(await responsibleOf(closed)).toBe(leaving.userId);

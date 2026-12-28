@@ -363,11 +363,16 @@ export class EndorsementService {
       currentLicenseNumber: null,
     };
     if (dto.type === 'POSITIVE') {
-      stamp = await this.licenseGate.assertMayPractise('INCREASE_COVER', () =>
-        // Art. 21/b/5 — LAZY, so it costs no extra query unless the office has a partial
-        // suspension. `loadVisiblePolicy` returns a narrow projection that does not carry
-        // the line, so this reads the branch directly rather than widening it.
-        this.policies.findInsuranceBranch(policyId),
+      stamp = await this.licenseGate.assertMayPractise(
+        'INCREASE_COVER',
+        () =>
+          // Art. 21/b/5 — LAZY, so it costs no extra query unless the office has a partial
+          // suspension. `loadVisiblePolicy` returns a narrow projection that does not carry
+          // the line, so this reads the branch directly rather than widening it.
+          this.policies.findInsuranceBranch(policyId),
+        undefined,
+        undefined,
+        { entity: 'Policy', entityId: policyId, actorUserId: actor.id },
       );
     }
     const policy = await this.loadVisiblePolicy(policyId, actor);
@@ -904,10 +909,15 @@ export class EndorsementService {
      * on existing business.
      */
     if (e.type === 'POSITIVE') {
-      await this.licenseGate.assertMayPractise('INCREASE_COVER', () =>
-        // Art. 21/b/5 — the policy this endorsement sits on carries the line. LAZY, so it costs
-        // no extra query unless the office has a partial suspension.
-        this.policies.findInsuranceBranch(e.policyId),
+      await this.licenseGate.assertMayPractise(
+        'INCREASE_COVER',
+        () =>
+          // Art. 21/b/5 — the policy this endorsement sits on carries the line. LAZY, so it costs
+          // no extra query unless the office has a partial suspension.
+          this.policies.findInsuranceBranch(e.policyId),
+        undefined,
+        undefined,
+        { entity: 'Endorsement', entityId: e.id, actorUserId: actor.id },
       );
     }
     if (e.status === 'REFUND_APPROVAL_PENDING') {

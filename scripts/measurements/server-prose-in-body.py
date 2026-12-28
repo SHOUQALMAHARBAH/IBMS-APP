@@ -125,6 +125,22 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "shown to the customer as the mandate's own text is.",
         ),
     },
+    os.path.join("components", "employee", "FitnessTab.tsx"): {
+        "view.gaps": (
+            VOCABULARY,
+            "MODULE 16 items 2-7 - codes, each worded by `GAP` in `fitness-words.ts`.",
+        ),
+    },
+    os.path.join("components", "employee", "FitnessLadder.tsx"): {
+        "ladder.specialLines.asked": (
+            VOCABULARY,
+            "MODULE 16 item 3 - the Arabic names of insurance lines, out of the managed catalogue.",
+        ),
+        "ladder.specialLines.options": (
+            VOCABULARY,
+            "MODULE 16 item 3 - the instrument's own Arabic clauses, quoted and never reworded.",
+        ),
+    },
     os.path.join("components", "pdpl", "PrivacyNoticeDeliveryPane.tsx"): {
         "outcome.lines": (
             VOCABULARY,

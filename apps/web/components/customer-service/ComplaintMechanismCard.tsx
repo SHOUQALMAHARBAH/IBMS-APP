@@ -282,6 +282,7 @@ export function ComplaintMechanismCard() {
             <div data-act-submit>
               <Button
                 type="submit"
+                variant="primary"
                 loading={saving}
                 data-testid="complaint-contact-save"
               >

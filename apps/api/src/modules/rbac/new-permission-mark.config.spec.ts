@@ -465,6 +465,16 @@ describe('decision 131 — what the notification says a code controls', () => {
         'privacy-notice-deliveries',
         ['pdpl', 'privacy-notice-delivery.controller.ts'],
       ],
+      // MODULE 16 (2026-12-28) — staff: fitness, vacancies, the officer, leaving.
+      ['job-titles', ['staff', 'job-title.controller.ts']],
+      ['employees', ['staff', 'employee-fitness.controller.ts']],
+      ['employees', ['staff', 'employee-leaving.controller.ts']],
+      ['employees', ['supporting-operations', 'employee.controller.ts']],
+      [
+        'office-staff,office-vacancies',
+        ['staff', 'office-staff.controller.ts'],
+      ],
+      ['data-protection-officers', ['staff', 'dpo-officer.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];

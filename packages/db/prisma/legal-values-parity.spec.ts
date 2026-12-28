@@ -137,6 +137,25 @@ describe("legal values — the catalogue's own invariants", () => {
      * Bank presentation about an instrument this repository does not hold. They are ALSO the only
      * rows with no article, in both directions, and each says in Arabic that the text is not held.
      */
+    const MODULE_16: Record<string, [string, string]> = {
+      VACANCY_CBJ_NOTICE_MAX_DAYS: ["المادة ٢٢/ج", "14"],
+      VACANCY_FILL_MAX_DAYS: ["المادة ٢٢/ج", "60"],
+      VACANCY_EXTENSION_MAX_DAYS: ["المادة ٢٢/ج", "30"],
+      FITNESS_MANAGER_TECHNICAL_YEARS_DEGREE: ["المادة ٦/أ/١", "7"],
+      FITNESS_MANAGER_DEPUTY_YEARS_DEGREE: ["المادة ٦/أ/١", "2"],
+      FITNESS_MANAGER_TECHNICAL_YEARS_POSTGRADUATE: ["المادة ٦/أ/٢", "5"],
+      FITNESS_MANAGER_TECHNICAL_YEARS_SECONDARY: ["المادة ٦/أ/٣", "10"],
+      FITNESS_MANAGER_DEPUTY_YEARS_SECONDARY: ["المادة ٦/أ/٣", "5"],
+      FITNESS_PRACTITIONER_TECHNICAL_YEARS_DEGREE: ["المادة ٧/أ/١", "3"],
+      FITNESS_PRACTITIONER_TECHNICAL_YEARS_POSTGRADUATE: ["المادة ٧/أ/٢", "1"],
+      FITNESS_PRACTITIONER_TECHNICAL_YEARS_SECONDARY: ["المادة ٧/أ/٣", "6"],
+      FITNESS_INTERRUPTION_YEARS: ["المادة ٦/ج و٧/ج", "2"],
+      FITNESS_RETRAINING_HOURS_MIN: ["المادة ٦/ج و٧/ج", "15"],
+      EXAM_RETAKES_MAX: ["المادة ٩/ج", "2"],
+      EXAM_RETAKE_WINDOW_MONTHS: ["المادة ٩/ج", "6"],
+      EXAM_REAPPLY_WAIT_MONTHS: ["المادة ٩/ج", "12"],
+      EXAM_REAPPLY_COURSE_HOURS_MIN: ["المادة ٩/ج", "15"],
+    };
     const AML = [
       "AML_CDD_TRIGGER_CASES_COUNT",
       "AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD",
@@ -169,6 +188,8 @@ describe("legal values — the catalogue's own invariants", () => {
         "INSURER_RENEWAL_NOTICE_MIN_DAYS",
         "LICENSED_LINE_IDLE_MONTHS",
         "MIN_INSURERS_PER_YEAR",
+        // 18 → 35 (MODULE 16): the staff figures of the same instrument, read the same way.
+        ...Object.keys(MODULE_16),
       ].sort(),
     );
     const articleless = PROVIDER_LEGAL_VALUES.filter((v) => !v.article).map((v) => v.code);
@@ -226,7 +247,10 @@ describe("legal values — the catalogue's own invariants", () => {
       LICENSED_LINE_IDLE_MONTHS: ["المادة ٢١/أ/١٠", "12"],
       MIN_INSURERS_PER_YEAR: ["المادة ١٥/م", "3"],
     };
-    for (const [code, [article, value]] of Object.entries(MODULE_12)) {
+    for (const [code, [article, value]] of Object.entries({
+      ...MODULE_12,
+      ...MODULE_16,
+    })) {
       const entry = figure(code);
       expect(entry.article, code).toContain(article);
       expect(entry.value, code).toBe(value);
@@ -240,6 +264,7 @@ describe("legal values — the catalogue's own invariants", () => {
         !MOTOR.includes(c) &&
         !AML.includes(c) &&
         !(c in MODULE_12) &&
+        !(c in MODULE_16) &&
         c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
     )) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;

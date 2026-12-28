@@ -665,6 +665,11 @@ export default function RfqDetailPage() {
             be a head FACT — it renders a `<p>`, and a fact's value lands inside a `<span><bdi>`.
           */}
                 <IssuedFromBranch branch={rfq.issuedFromBranch} />
+                {rfq.responsibleName ? (
+                  <div style={cardMetaStyle} data-testid="rfq-responsible">
+                    {t('rfqResponsible', { name: rfq.responsibleName })}
+                  </div>
+                ) : null}
                 {rfq.requestNumber ? (
                   <div style={cardMetaStyle} data-testid="rfq-request-number">
                     {t('m6RequestNumber', {

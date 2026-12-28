@@ -357,6 +357,24 @@ function noSelect(): void {
   return undefined;
 }
 
+/** An Arabic letter, or a mark the date format has already placed: either says its own direction. */
+const HAS_ITS_OWN_DIRECTION = /[\u0600-\u06FF\u200E\u200F\u2066-\u2069]/;
+
+/**
+ * A cell handed over as a bare string with nothing Arabic in it — a reference, a percentage, an
+ * amount below zero — reads left to right on every list, at every width. A cell that is already an
+ * element is the caller's, and the caller has said how it reads.
+ */
+function drawnCell(cell: ReactNode): ReactNode {
+  return typeof cell === 'string' &&
+    /\d/.test(cell) &&
+    !HAS_ITS_OWN_DIRECTION.test(cell) ? (
+    <Ltr>{cell}</Ltr>
+  ) : (
+    cell
+  );
+}
+
 export function Pipeline({
   stages,
   selected,
@@ -557,7 +575,7 @@ export function Pipeline({
                          */}
                         {row.meta === undefined ? null : (
                           <span style={pipelineRowMeta} data-pipeline-meta={row.id}>
-                            <bdi>{row.meta}</bdi>
+                            <bdi>{drawnCell(row.meta)}</bdi>
                           </span>
                         )}
                       </Td>
@@ -572,7 +590,7 @@ export function Pipeline({
                           key={`${row.id}-${String(i)}`}
                           data-cell-label={columns[i] ?? ''}
                         >
-                          {cell}
+                          {drawnCell(cell)}
                         </Td>
                       ))}
                       {labels.stage === undefined ? null : (
@@ -604,7 +622,11 @@ export function Pipeline({
                   <Tr variant="total" data-pipeline-totals="">
                     <Td>{totals.label}</Td>
                     {totals.cells.map((cell, i) => (
-                      <Td key={`totals-${String(i)}`} numeric>
+                      <Td
+                        key={`totals-${String(i)}`}
+                        numeric
+                        data-cell-label={cell === '' ? '' : (columns[i] ?? '')}
+                      >
                         {cell}
                       </Td>
                     ))}

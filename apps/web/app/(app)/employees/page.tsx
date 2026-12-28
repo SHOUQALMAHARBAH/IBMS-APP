@@ -32,6 +32,10 @@ import {
   Select,
   TextInput,
 } from '../../../components/ui';
+import {
+  JobTitleField,
+  useJobTitles,
+} from '../../../components/employee/JobTitleField';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -127,6 +131,8 @@ export default function EmployeesPage() {
   const [familyNameEn, setFamilyNameEn] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [position, setPosition] = useState('');
+  /** MODULE 16 item 1 — chosen from the office's list; the server writes the title's words. */
+  const [jobTitleId, setJobTitleId] = useState('');
   const [hireDate, setHireDate] = useState('');
   const [licensedRole, setLicensedRole] = useState('');
 
@@ -152,6 +158,9 @@ export default function EmployeesPage() {
   const canRevealNationalId = hasPermission(
     user,
     'employee.national-id.reveal',
+  );
+  const jobTitles = useJobTitles(
+    panelOpen && hasPermission(user, 'employee.create'),
   );
   const canReadOrgUnits =
     hasPermission(user, 'department.read') && hasPermission(user, 'branch.read');
@@ -237,7 +246,8 @@ export default function EmployeesPage() {
       grandfatherNameEn: grandfatherNameEn || undefined,
       familyNameEn: familyNameEn || undefined,
       nationalId,
-      position: position || undefined,
+      jobTitleId: jobTitleId || undefined,
+      position: jobTitleId ? undefined : position || undefined,
       hireDate,
       licensedRole: licensedRole || undefined,
     };
@@ -254,6 +264,7 @@ export default function EmployeesPage() {
     setFamilyNameEn('');
     setNationalId('');
     setPosition('');
+    setJobTitleId('');
     setHireDate('');
     setLicensedRole('');
     setEmail('');
@@ -464,6 +475,7 @@ export default function EmployeesPage() {
                   grandfatherName: t('empGrandfatherName'),
                   familyName: t('empFamilyName'),
                   nationalId: t('empNationalId'),
+                  jobTitleId: t('m16eTitleField'),
                   position: t('empPosition'),
                   hireDate: t('empHireDate'),
                   licensedRole: t('empLicensedRole'),
@@ -550,16 +562,20 @@ export default function EmployeesPage() {
                       />
                     )}
                   </Field>
-                  <Field label={t('empPosition')} name="position">
-                    {(p) => (
-                      <TextInput
-                        {...p}
-                        name="position"
-                        value={position}
-                        onChange={(e) => setPosition(e.target.value)}
-                      />
+                  <JobTitleField
+                    label={t(
+                      jobTitles.titles?.some((title) => !title.retired)
+                        ? 'm16eTitleField'
+                        : 'empPosition',
                     )}
-                  </Field>
+                    titles={jobTitles.titles}
+                    failed={jobTitles.failed}
+                    titleId={jobTitleId}
+                    onTitle={setJobTitleId}
+                    position={position}
+                    onPosition={setPosition}
+                    testId="employee-job-title"
+                  />
                   <Field label={t('empHireDate')} name="hireDate">
                     {(p) => (
                       <DateInput

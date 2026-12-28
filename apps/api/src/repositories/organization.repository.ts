@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { DutySegregationMode, Organization } from '@ibms/db';
+import { ARTICLE_15_D } from '../modules/compliance-risk/declared-act.config';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -199,25 +200,50 @@ export class OrganizationRepository {
     dataProtectionOfficerName: string | null,
     declaration: { noticeShown: string; person: string; reason: string } | null,
     acknowledgedByUserId: string,
+    acknowledgedByName: string,
   ): Promise<Organization> {
-    return this.prisma.client.organization.update({
-      where: { id },
-      data: {
-        dataProtectionOfficerName,
-        ...(declaration
-          ? {
-              dpoManagerCombinedNoticeShown: declaration.noticeShown,
-              dpoManagerCombinedAcknowledgedPerson: declaration.person,
-              dpoManagerCombinedAcknowledgedAt: new Date(),
-              dpoManagerCombinedAcknowledgedByUserId: acknowledgedByUserId,
-              // OWNER DECISION 167/2 — FIVE OR NONE, enforced by
-              // `Organization_dpo_manager_combined_declaration_complete`. Writing four of them
-              // would be refused by the database rather than silently storing a reasonless
-              // declaration, which is why the constraint is an IFF rather than a per-column rule.
-              dpoManagerCombinedReason: declaration.reason,
-            }
-          : {}),
-      },
+    return this.prisma.client.$transaction(async (tx) => {
+      const office = await tx.organization.update({
+        where: { id },
+        data: {
+          dataProtectionOfficerName,
+          ...(declaration
+            ? {
+                dpoManagerCombinedNoticeShown: declaration.noticeShown,
+                dpoManagerCombinedAcknowledgedPerson: declaration.person,
+                dpoManagerCombinedAcknowledgedAt: new Date(),
+                dpoManagerCombinedAcknowledgedByUserId: acknowledgedByUserId,
+                // OWNER DECISION 167/2 — FIVE OR NONE, enforced by
+                // `Organization_dpo_manager_combined_declaration_complete`. Writing four of them
+                // would be refused by the database rather than silently storing a reasonless
+                // declaration, which is why the constraint is an IFF rather than a per-column rule.
+                dpoManagerCombinedReason: declaration.reason,
+              }
+            : {}),
+        },
+      });
+      // MODULE 16 (decision 130/4) — the same declaration on the register of declared acts, in the
+      // same commit, so an inspection reads one place. The rows written before module 16 were
+      // carried there by its migration.
+      if (declaration) {
+        await tx.declaredAct.create({
+          data: {
+            site: 'OFFICE_MANAGER_HOLDS_DATA_PROTECTION',
+            articleRef: 'dpo',
+            articleTextShown: declaration.noticeShown,
+            acknowledgementTextShown: declaration.noticeShown,
+            responsibilitySentence: ARTICLE_15_D.responsibilitySentence,
+            reason: declaration.reason,
+            permissionCode: 'duty-segregation.mode.declare',
+            entity: 'Organization',
+            entityId: id,
+            transactionRef: id,
+            actorUserId: acknowledgedByUserId,
+            actorNameShown: acknowledgedByName,
+          },
+        });
+      }
+      return office;
     });
   }
 }

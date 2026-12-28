@@ -182,6 +182,13 @@ describe('a refusal sentence and the api agree about its slots (message 68 §2)'
     ).toEqual([]);
   });
 
+  /*
+   * MODULE 16 item 10 — the one refusal whose params are not words: they name the act and the
+   * record, and `VacancyWindow` asks the api about that record with them. The reader sees the
+   * window; the sentence is what is left when he turns back.
+   */
+  const PARAMS_ARE_FOR_THE_SHELL = new Set(['VACANCY_ACT_NEEDS_DECLARATION']);
+
   it('a sentence with NO slot is passed no params, so nothing is silently discarded', () => {
     const wasted: string[] = [];
     for (const site of SITES) {
@@ -191,7 +198,11 @@ describe('a refusal sentence and the api agree about its slots (message 68 §2)'
         ];
       if (key === undefined) continue;
       const ar = lookupOptional('AR', key) as string;
-      if (slots(ar).size === 0 && site.hasParams) {
+      if (
+        slots(ar).size === 0 &&
+        site.hasParams &&
+        !PARAMS_ARE_FOR_THE_SHELL.has(site.code)
+      ) {
         wasted.push(`${site.code} at ${site.file.replace(REPO, '')}`);
       }
     }

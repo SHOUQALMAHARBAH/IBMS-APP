@@ -7,6 +7,9 @@ import { EmployeeCbjApprovalRepository } from '../../repositories/employee-cbj-a
 import { BrokerLicenseScopeRepository } from '../../repositories/broker-license-scope.repository';
 import { DepartmentRepository } from '../../repositories/department.repository';
 import { BranchRepository } from '../../repositories/branch.repository';
+import { DeclaredActRepository } from '../../repositories/declared-act.repository';
+import { EmployeeLeavingRepository } from '../../repositories/employee-leaving.repository';
+import { StaffRepository } from '../../repositories/staff.repository';
 import { AuditModule } from '../audit/audit.module';
 import { SecurityModule } from '../security/security.module';
 import { SlaModule } from '../sla/sla.module';
@@ -50,6 +53,10 @@ import { AuthModule } from '../auth/auth.module';
     EmployeeCbjApprovalService,
     EmployeeCbjApprovalRepository,
     BrokerLicenseScopeRepository,
+    // MODULE 16 — the office's job titles, the leaver's open work, and the declaration of art. 3/أ/1.
+    StaffRepository,
+    EmployeeLeavingRepository,
+    DeclaredActRepository,
   ],
 })
 export class EmployeeModule {}

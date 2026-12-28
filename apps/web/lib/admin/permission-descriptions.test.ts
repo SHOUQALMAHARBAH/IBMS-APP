@@ -77,7 +77,9 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // English, as every new code does until its English is reviewed. ⚠️ And it did not FALL by two
 // with the renamed codes: their English was already rewritten, so they were never counted.
 // 221 -> 232 on 2026-12-29 (module 12): its eleven new codes carry the catalogue's own English.
-const CARRIED_ENGLISH_BUDGET = 232;
+// 232 -> 231 on 2026-12-28: `training.record` has its own words in both languages (decision 236).
+// 231 -> 241 the same day (module 16): its ten new codes carry the catalogue's own English.
+const CARRIED_ENGLISH_BUDGET = 241;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -140,7 +142,9 @@ const CARRIED_ENGLISH_BUDGET = 232;
  * NOT have moved. The balance (235 + 3 = 238) is what makes the choice visible rather than a
  * matter of trust.
  */
-const OWNER_REVIEWED_COUNT = 235;
+/* 235 -> 234 ON 2026-12-28 — `kyc.review.schedule` opened nothing and left the catalogue (owner
+   decision 236), and its line went with it. */
+const OWNER_REVIEWED_COUNT = 234;
 
 /**
  * The four lines an agent wrote. Each is a placeholder in HER register, not a reviewed line.
@@ -384,6 +388,17 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'mandate.request',
   'mandate.withdraw',
   'privacy-notice.notify',
+  // MODULE 16 (2026-12-30) — ten codes for the staff module. Register §٦٨.
+  'declared-act.two-types.declare',
+  'declared-act.staff-vacancy.declare',
+  'dpo-officer.manage',
+  'dpo-officer.read',
+  'employee.fitness.manage',
+  'employee.fitness.read',
+  'employee.hand-over',
+  'job-title.manage',
+  'office-vacancy.manage',
+  'office-vacancy.read',
   /*
    * MODULE 12 (2026-12-29) — eleven codes for complaints and what the Central Bank is given,
    * all the engineer's: 235 reviewed + 59 awaiting = 294 codes. Register §٦٧.

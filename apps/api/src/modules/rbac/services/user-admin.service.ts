@@ -37,6 +37,7 @@ import {
   type GrantedRole,
   type SegregationSignal,
 } from '../checker-roles.config';
+import { whileAnotherAdministratorRemains } from '../../../common/last-administrator';
 import { refusal } from '../../../common/domain-refusal-codes';
 import { OrganizationRepository } from '../../../repositories/organization.repository';
 import { OrgContextService } from '../../../common/org-context/org-context.service';
@@ -745,27 +746,8 @@ export class UserAdminService {
     // Deactivation removes a whole USER, so the survivors are every holder other
     // than this one, whatever roles they hold it through.
     const changed = !isActive
-      ? await this.users.withCapabilityLocked(
-          USER_ADMIN_PERMISSION,
-          async () => {
-            const holders = await this.users.findActiveHoldersOfPermission(
-              USER_ADMIN_PERMISSION,
-            );
-            if (holders.some((h) => h.userId === userId)) {
-              const remaining = new Set(
-                holders.filter((h) => h.userId !== userId).map((h) => h.userId),
-              );
-              if (remaining.size === 0) {
-                throw new UnprocessableEntityException(
-                  refusal(
-                    'LAST_ACTIVE_USER_ADMINISTRATOR',
-                    'Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first.',
-                  ),
-                );
-              }
-            }
-            return this.users.setActive(userId, isActive);
-          },
+      ? await whileAnotherAdministratorRemains(this.users, userId, () =>
+          this.users.setActive(userId, isActive),
         )
       : await this.users.setActive(userId, isActive);
     if (changed === 0) {

@@ -216,6 +216,10 @@ test.describe('items 1 and 2 — the register and the three levels', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
     });
+    // Decision 236, left from module 12 item 6: the main act is the main button.
+    await expect(panel.getByTestId('complaint-level-submit')).toHaveClass(
+      /\bws-btn-primary\b/,
+    );
     await panel.getByTestId('complaint-level-submit').click();
 
     await expect.poll(() => sent).not.toBeNull();
@@ -622,6 +626,10 @@ test.describe('item 5 — a service request has a responsible employee', () => {
 
     // No reason: the form names the box and nothing is sent.
     await panel.getByTestId('sr-handover-to').selectOption('u-mgr');
+    // Decision 236, left from module 12 item 6: the main act is the main button.
+    await expect(panel.getByTestId('sr-handover-submit')).toHaveClass(
+      /\bws-btn-primary\b/,
+    );
     await panel.getByTestId('sr-handover-submit').click();
     await expect(panel.getByText('أدخل سبب النقل.')).toBeVisible();
     expect(body).toBeNull();

@@ -1,3 +1,4 @@
+import { ServiceRequestRepository } from '../../repositories/service-request.repository';
 import { EncryptionService } from '../security/encryption.service';
 import { decryptEntityFields } from '../security/encrypted-fields';
 import {
@@ -158,6 +159,7 @@ export class ClaimFollowService {
     private readonly legalValues: LegalValueService,
     private readonly lossRatio: LossRatioService,
     private readonly encryption: EncryptionService,
+    private readonly requests: ServiceRequestRepository,
   ) {}
 
   // ─── Shared refusals ─────────────────────────────────────────────────────────────────────
@@ -1051,7 +1053,12 @@ export class ClaimFollowService {
   async handOver(
     dto: HandOverClaimsDto,
     actor: AuthenticatedUser,
-  ): Promise<{ moved: number; remaining: number }> {
+  ): Promise<{
+    moved: number;
+    remaining: number;
+    requestsMoved: number;
+    requestsRemaining: number;
+  }> {
     if (!dto.fromUserId) {
       throw new UnprocessableEntityException(
         refusal(
@@ -1091,9 +1098,33 @@ export class ClaimFollowService {
         });
       }
     }
+    // Decision 236 (م١٢ / ٩) — «تُسلَّم طلبات عملائه المفتوحة مع مطالباته»: the same act, each
+    // request keeping its own row of who passed it, to whom and why.
+    let requestsMoved = 0;
+    for (const { id } of await this.requests.openIdsOf(dto.fromUserId)) {
+      const { count } = await this.requests.recordAssignment({
+        id,
+        fromUserId: dto.fromUserId,
+        toUserId,
+        reason,
+        actorUserId: actor.id,
+      });
+      if (count === 0) continue;
+      requestsMoved += 1;
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'UPDATE',
+        entityType: 'ServiceRequest',
+        entityId: id,
+        beforeValue: { assignedToUserId: dto.fromUserId },
+        afterValue: { assignedToUserId: toUserId },
+      });
+    }
     return {
       moved,
       remaining: await this.follow.countOpenClaimsOf(dto.fromUserId),
+      requestsMoved,
+      requestsRemaining: (await this.requests.openIdsOf(dto.fromUserId)).length,
     };
   }
 
@@ -1107,9 +1138,43 @@ export class ClaimFollowService {
     return users.map((u, i) => ({ ...u, openClaims: counts[i] }));
   }
 
-  /** Everyone holding an open claim, inactive employees FIRST: theirs are the ones to pass on. */
-  openClaimHolders() {
-    return this.follow.openClaimHolders();
+  /** Everyone holding an open claim or customer request, inactive employees FIRST: theirs are the ones to pass on. */
+  async openClaimHolders(): Promise<
+    {
+      id: string;
+      fullName: string;
+      isActive: boolean;
+      openClaims: number;
+      openRequests: number;
+    }[]
+  > {
+    const [claims, requests] = await Promise.all([
+      this.follow.openClaimHolders(),
+      this.requests.openHolders(),
+    ]);
+    const people = new Map<
+      string,
+      {
+        id: string;
+        fullName: string;
+        isActive: boolean;
+        openClaims: number;
+        openRequests: number;
+      }
+    >(claims.map((c) => [c.id, { ...c, openRequests: 0 }]));
+    for (const { openRequests, ...person } of requests) {
+      people.set(person.id, {
+        ...person,
+        openClaims: people.get(person.id)?.openClaims ?? 0,
+        openRequests,
+      });
+    }
+    return [...people.values()].sort(
+      (a, b) =>
+        Number(a.isActive) - Number(b.isActive) ||
+        a.fullName.localeCompare(b.fullName, 'ar') ||
+        a.id.localeCompare(b.id),
+    );
   }
 
   // ─── The loss adjuster — a light record ──────────────────────────────────────────────────

@@ -60,6 +60,11 @@ const DECISION_232 = join(
   'docs',
   'decision-232-the-filters-corrected-and-five-for-the-customer-list.md',
 );
+const DECISION_236 = join(
+  REPO,
+  'docs',
+  'decision-236-the-mandate-texts-and-the-answers-for-modules-4-and-12.md',
+);
 const DECISION_156 = join(
   REPO,
   'docs',
@@ -148,19 +153,29 @@ function sliceSingleNames(): Map<string, string> {
       .replace('البرنامج التأميني للعميل', 'ملف العميل'),
   );
 
+  /* OWNER DECISION 236 (M12/15) — the training code's name; and (M12/30) a code that opens nothing
+     leaves the catalogue, so annex 144's row for it names a code nobody holds any more. */
+  const training = readFileSync(DECISION_236, 'utf8').match(
+    /«(يسجّل دورة تدريبية لموظف)»/,
+  );
+  if (!training) throw new Error('decision 236 does not name the training code');
+  out.set('training.record', training[1]);
+  if (!out.delete('kyc.review.schedule'))
+    throw new Error('annex 144 no longer has the row decision 236 retires');
+
   return out;
 }
 
 const CODES = PERMISSION_CATALOGUE.map((entry) => entry.code);
 
 describe('owner decision 127 — the permission names are hers, byte for byte', () => {
-  it('ships exactly 21 family names and 176 single names: 197', () => {
+  it('ships exactly 21 family names and 175 single names: 196', () => {
     expect(Object.keys(PERMISSION_FAMILY_NAMES)).toHaveLength(21);
-    expect(Object.keys(PERMISSION_NAMES)).toHaveLength(176);
+    expect(Object.keys(PERMISSION_NAMES)).toHaveLength(175);
     expect(
       Object.keys(PERMISSION_FAMILY_NAMES).length +
         Object.keys(PERMISSION_NAMES).length,
-    ).toBe(197);
+    ).toBe(196);
   });
 
   it('no Arabic sentence says «برنامج تأميني» (decision 232 ruling 4)', () => {
@@ -192,9 +207,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     );
   });
 
-  it('every one of the 176 single names is hers, byte for byte', () => {
+  it('every one of the 175 single names is hers, byte for byte', () => {
     const sliced = sliceSingleNames();
-    expect(sliced.size).toBe(176);
+    expect(sliced.size).toBe(175);
     for (const [code, name] of sliced) {
       expect(
         PERMISSION_NAMES[code],
@@ -278,7 +293,7 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * moves rather than the awaiting one — which is the distinction this pair of counts exists
      * to make visible.
      */
-    expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(176);
+    expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(175);
     /*
      * 2 → 3 with owner decision 168's `provider.organization.deactivate`.
      *
@@ -317,8 +332,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
     /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278.
      * 43 → 48 with module 4's five; 278 → 283.
-     * 48 → 59 with module 12's eleven; 283 → 294. */
-    ).toHaveLength(59);
+     * 48 → 59 with module 12's eleven; 283 → 294.
+     * 59 → 69 with module 16’s ten; 294 → 293 → 303. */
+    ).toHaveLength(69);
     expect(
       CODES.filter(
         (c) =>
@@ -450,6 +466,13 @@ describe('the two names awaiting her ruling', () => {
       'customer.disability.manage',
       'customer.pep.declare', // MODULE 15
       'data-transfer.read',
+      'declared-act.staff-vacancy.declare', // MODULE 16
+      'declared-act.two-types.declare', // MODULE 16
+      'dpo-officer.manage', // MODULE 16
+      'dpo-officer.read', // MODULE 16
+      'employee.fitness.manage', // MODULE 16
+      'employee.fitness.read', // MODULE 16
+      'employee.hand-over', // MODULE 16
       // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
       'gate.application.handle',
       'gate.figures.read',
@@ -464,12 +487,15 @@ describe('the two names awaiting her ruling', () => {
       'insurer-agreement.read',
       'insurer-violation.manage', // MODULE 12
       'insurer-violation.read', // MODULE 12
+      'job-title.manage', // MODULE 16
       'license.wind-down.manage',
       'license.wind-down.read',
       'mandate-text.publish',
       'mandate.read',
       'mandate.request',
       'mandate.withdraw',
+      'office-vacancy.manage', // MODULE 16
+      'office-vacancy.read', // MODULE 16
       'privacy-notice.notify',
       'provider.legal-value.declare',
       'provider.organization.deactivate',

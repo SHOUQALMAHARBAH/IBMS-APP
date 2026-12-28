@@ -836,6 +836,17 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navDailyActivityReport',
         permissions: ['audit.daily-report.read'],
       },
+      /*
+       * MODULE 16 — the office's staff against what the instructions ask, its vacant posts and
+       * their terms, what is about to end, and the data-protection officer. Two families of
+       * codes and either opens the screen, on its own tabs only.
+       */
+      {
+        href: '/office-staff',
+        icon: 'empty-chair',
+        labelKey: 'navOfficeStaff',
+        permissions: ['office-vacancy.read', 'dpo-officer.read'],
+      },
       {
         href: '/regulatory-compliance',
         icon: 'certificate',
@@ -1256,6 +1267,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         // cannot use rendered read-only. Gating on `insurer.read` instead would put
         // the link in front of six roles that can change nothing here.
         permissions: ['insurance-line.create', 'insurance-line.update'],
+      },
+      {
+        href: '/settings/job-titles',
+        icon: 'name-plate',
+        labelKey: 'navJobTitles',
+        permissions: ['job-title.manage'],
       },
       {
         href: '/settings/org-units',

@@ -115,6 +115,41 @@ export class ServiceRequestRepository {
     });
   }
 
+  /** MODULE 16 — one employee's open requests, to pass on with his claims. */
+  openIdsOf(userId: string): Promise<{ id: string }[]> {
+    return this.prisma.client.serviceRequest.findMany({
+      where: {
+        assignedToUserId: userId,
+        status: { in: ['open', 'in_progress'] },
+      },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /** Who holds open requests today, and how many each. */
+  async openHolders(): Promise<
+    { id: string; fullName: string; isActive: boolean; openRequests: number }[]
+  > {
+    const groups = await this.prisma.client.serviceRequest.groupBy({
+      by: ['assignedToUserId'],
+      where: {
+        assignedToUserId: { not: null },
+        status: { in: ['open', 'in_progress'] },
+      },
+      _count: { _all: true },
+    });
+    const count = new Map(
+      groups.map((g) => [g.assignedToUserId ?? '', g._count._all] as const),
+    );
+    if (count.size === 0) return [];
+    const users = await this.prisma.client.user.findMany({
+      where: { id: { in: [...count.keys()] } },
+      select: { id: true, fullName: true, isActive: true },
+    });
+    return users.map((u) => ({ ...u, openRequests: count.get(u.id) ?? 0 }));
+  }
+
   /** Set / change the assignee while the request is still open or in progress. */
   /**
    * MODULE 12 item 5 — the responsible employee moves, and the move is written with it.

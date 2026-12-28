@@ -289,7 +289,7 @@ export function SubmissionsTab({ canManage }: { canManage: boolean }) {
           </Field>
           <Button
             type="submit"
-            variant="secondary"
+            variant="primary"
             loading={yearEndBusy}
             data-testid="rr-year-end-save"
           >

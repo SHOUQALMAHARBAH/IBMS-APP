@@ -121,6 +121,7 @@ function makeService(
       countNewForCompany: vi.fn().mockResolvedValue(0),
       countAttentionForSender: vi.fn().mockResolvedValue(0),
     } as unknown as InsurerGateRepository,
+    { actsAfterTheTerm: vi.fn().mockResolvedValue(0) } as never,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

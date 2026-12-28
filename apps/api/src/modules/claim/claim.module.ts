@@ -39,6 +39,8 @@ import { ClaimFollowService } from './claim-follow.service';
 import { ClaimFollowRepository } from '../../repositories/claim-follow.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 
+import { ServiceRequestRepository } from '../../repositories/service-request.repository';
+
 @Module({
   imports: [
     MandateWarningModule,
@@ -57,6 +59,7 @@ import { DocumentRepository } from '../../repositories/document.repository';
     ClaimController,
   ],
   providers: [
+    ServiceRequestRepository,
     ClaimService,
     ClaimRepository,
     // MODULE 10 — following a claim: the company's decision, the stamp of telling the customer,

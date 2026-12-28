@@ -12,6 +12,8 @@ import {
   type InsuranceBranchRef,
 } from './license-standing.config';
 import { LegalValueService } from './legal-value.service';
+import { StaffVacancyGateService } from '../staff/staff-vacancy-gate.service';
+import type { StaffActSubject } from '../staff/staff-act.config';
 
 /**
  * MAY THIS OFFICE PRACTISE — ONE ANSWER, AND THE GATE USES IT.
@@ -149,6 +151,8 @@ export class LicenseGateService {
     private readonly acts: RegulatoryActionRepository,
     /** OWNER DECISION 123 — art. 11's 45 days and art. 14/c's two years are `LegalValue` rows. */
     private readonly legalValues: LegalValueService,
+    /** Absent only where a spec builds the gate by hand; Nest always supplies it. */
+    private readonly vacancies?: StaffVacancyGateService,
   ) {}
 
   /**
@@ -426,6 +430,28 @@ export class LicenseGateService {
     act: LicenceGatedAct,
     branch: InsuranceBranchSource,
     now: Date = new Date(),
+    branchOfIssue?: string | null | (() => Promise<string | null>),
+    /**
+     * MODULE 16 item 10 — WHICH RECORD THE ACT IS DONE ON, AND BY WHOM (art. 22/د).
+     *
+     * Asked only after the licence has answered: while a manager's or a practitioner's post is
+     * vacant with no matching substitute, the act stops once for a written declaration and then
+     * goes on. A declaration needs a record to be about, so every caller names one
+     * (`license-gate.inventory.spec.ts` reads each call site).
+     */
+    subject?: StaffActSubject,
+  ): Promise<IssuanceStamp> {
+    const stamp = await this.licenceStamp(act, branch, now, branchOfIssue);
+    if (subject !== undefined && this.vacancies !== undefined) {
+      await this.vacancies.assertDeclared(act, subject, now);
+    }
+    return stamp;
+  }
+
+  private async licenceStamp(
+    act: LicenceGatedAct,
+    branch: InsuranceBranchSource,
+    now: Date,
     /**
      * 🔴 ART. 21/b/6 — WHICH GEOGRAPHIC BRANCH THIS ACT WAS ISSUED FROM. Message 74 row 9b.
      *

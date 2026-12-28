@@ -425,6 +425,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     // Bank ONLY by a holder of `regulator-correspondence.read` (item 13). `document.read` is
     // none of those sets.
     'TRAINING_CERTIFICATE',
+    // Module 16 — opened from the employee's own file, under its own codes.
+    'EMPLOYEE_FILE_PAPER',
     'REGULATORY_RECORD_PAPER',
     'REGULATOR_CORRESPONDENCE',
   ]);
@@ -465,6 +467,7 @@ export async function storeUploadedFile(
       | 'SUSPICION_UNIT_FORM'
       | 'SIGNED_MANDATE'
       | 'TRAINING_CERTIFICATE'
+      | 'EMPLOYEE_FILE_PAPER'
       | 'REGULATORY_RECORD_PAPER'
       | 'REGULATOR_CORRESPONDENCE';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */

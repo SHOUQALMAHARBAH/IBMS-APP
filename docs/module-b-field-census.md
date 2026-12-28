@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 658 |
-| distinct fields | 475 |
+| text controls on screens | 660 |
+| distinct fields | 477 |
 | decided `pick-list ✓` (done) | 158 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 315 |
+| decided `free text` | 317 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -291,6 +291,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m12cYear` | pick-list ✓ | components/regulatory-returns/shared | already a pick-list, fed from data |
 | `m12cYearEndDay` | pick-list ✓ | components/regulatory-returns/SubmissionsTab | already a pick-list, fed from data |
 | `m12cYearEndMonth` | pick-list ✓ | components/regulatory-returns/SubmissionsTab | already a pick-list, fed from data |
+| `m12lCbContactSource` | free text | components/customer-service/CentralBankContactCard | the Central Bank's complaints contact as the provider reads it from the Bank's own publication, and where it was read (owner decision 236, M12/4): no paper this repository holds states it. |
+| `m12lCbContactText` | free text | components/customer-service/CentralBankContactCard | the Central Bank's complaints contact as the provider reads it from the Bank's own publication, and where it was read (owner decision 236, M12/4): no paper this repository holds states it. |
 | `m12lNoOwnerReasonLabel` | free text | components/customer/NoBeneficialOwnerReason | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `m12lOpWarnReasonLabel` | free text | components/module15/ScreeningWarningGate | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `m13CoSubject` | free text | /co-brokerage | what a co-brokerage CASE is about and each broker's duties in it, as the two offices word them — prose by nature. |

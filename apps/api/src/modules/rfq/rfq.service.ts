@@ -41,6 +41,7 @@ import {
   OPPORTUNITY_NOT_OPEN_FOR_RFQ,
   RFQ_QUOTE_RESPONSE_SLA_WORKFLOW,
 } from './rfq.config';
+import { UserRepository } from '../../repositories/user.repository';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateRfqDto } from './dto/create-rfq.dto';
@@ -326,6 +327,8 @@ export class RfqService {
      * and exports it), because what is needed is one row, not the timer machinery.
      */
     private readonly slaPolicies: SlaPolicyRepository,
+    /* MODULE 16 item 15 — the responsible employee's NAME on the record. LAST, as above. */
+    private readonly users: UserRepository,
   ) {}
 
   /**
@@ -872,6 +875,13 @@ export class RfqService {
           dto.insuranceLine,
         );
       },
+      undefined,
+      undefined,
+      {
+        entity: 'Opportunity',
+        entityId: dto.opportunityId,
+        actorUserId: actor.id,
+      },
     );
     const opportunity = await this.assertOpportunityVisible(
       dto.opportunityId,
@@ -1132,7 +1142,13 @@ export class RfqService {
      * adding one.
      */
     const visible = await this.findVisibleRfq(rfqId, actor);
-    await this.licenseGate.assertMayPractise('REQUEST_QUOTES', visible.rfq);
+    await this.licenseGate.assertMayPractise(
+      'REQUEST_QUOTES',
+      visible.rfq,
+      undefined,
+      undefined,
+      { entity: 'RFQ', entityId: rfqId, actorUserId: actor.id },
+    );
     const { opportunityStatus } = visible;
     this.assertOpportunityInMarketPhase(opportunityStatus);
 
@@ -1578,6 +1594,7 @@ export class RfqService {
   ): Promise<
     RfqForWire & {
       opportunity: { customerId: string };
+      responsibleName: string | null;
       article15DExemption:
         | (RfqArticle15DExemption & {
             lacksEvidence: boolean;
@@ -1625,9 +1642,16 @@ export class RfqService {
       this.article15D.findExemptionForRfq(rfq.id),
       this.article15D.findAlertsForRfq(rfq.id),
     ]);
+    /* MODULE 16 item 15 — whoever the request was handed to, else whoever issued it. */
+    const responsibleUserId = rfq.responsibleUserId ?? rfq.issuedByUserId;
+    const names = await this.users.displayNamesForUserIds([responsibleUserId]);
     return {
       ...rfqForWire(rfq),
       opportunity: { customerId: opportunityCustomerId },
+      responsibleName:
+        responsibleUserId === null
+          ? null
+          : (names.get(responsibleUserId) ?? null),
       /*
        * 🔴 OWNER DECISION 139 ruling 2 — THE MARK «بلا إثبات», DERIVED HERE AND SENT.
        *
