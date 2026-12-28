@@ -50,7 +50,7 @@ interface InvoiceBody {
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
-  commissionDeducted: string;
+  commissionAmount: string;
   totalAmount: string;
   currency: string;
   dueDate: string;
@@ -423,10 +423,10 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(inv.invoiceType).toBe('new_business_premium');
     expect(inv.customerId).toBe(customerId);
     expect(inv.premiumAmount).toBe('120000.000'); // carried from issuedPremium
-    expect(inv.commissionDeducted).toBe('14400.000'); // 120000 * 12%
+    expect(inv.commissionAmount).toBe('14400.000'); // 120000 * 12%
     expect(inv.taxAmount).toBe('9600.000');
     expect(inv.feesAmount).toBe('150.000');
-    expect(inv.totalAmount).toBe('115350.000'); // 120000 + 9600 + 150 - 14400
+    expect(inv.totalAmount).toBe('129750.000'); // 120000 + 9600 + 150
     expect(inv.currency).toBe('JOD');
     expect(inv.status).toBe('INVOICED');
 
@@ -459,7 +459,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       },
     });
     expect(auditRows).toHaveLength(1);
-    expect(JSON.stringify(auditRows[0]?.afterValue)).toContain('115350.000');
+    expect(JSON.stringify(auditRows[0]?.afterValue)).toContain('129750.000');
 
     /*
      * 🔴 CORRECTED IN BOTH DIRECTIONS, NOT DELETED — DECISION 167/13.
@@ -624,7 +624,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'E2E-REF-549',
       })
@@ -729,15 +729,15 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       })
       .expect(201);
     const invoiceId = (raised.body as InvoiceBody).id;
-    // total = 120000 + 9600 + 150 - 14400
-    expect((raised.body as InvoiceBody).totalAmount).toBe('115350.000');
+    // total = 120000 + 9600 + 150
+    expect((raised.body as InvoiceBody).totalAmount).toBe('129750.000');
 
     // the placer (no finance perm) cannot drive any cycle step
     for (const path of ['receipt', 'reconcile', 'remittance']) {
       await request(app.getHttpServer())
         .post(`/invoices/${invoiceId}/${path}`)
         .set(bearer(plc.accessToken))
-        .send(path === 'reconcile' ? undefined : { amount: '115350.000' })
+        .send(path === 'reconcile' ? undefined : { amount: '129750.000' })
         .expect(403);
     }
 
@@ -767,7 +767,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .expect(201);
     expect((partial.body as InvoiceBody).status).toBe('INVOICED');
     expect((partial.body as InvoiceBody).collectedAmount).toBe('100000.000');
-    expect((partial.body as InvoiceBody).outstandingAmount).toBe('15350.000');
+    expect((partial.body as InvoiceBody).outstandingAmount).toBe('29750.000');
     expect((partial.body as InvoiceBody).fullyCollected).toBe(false);
 
     // An OVER payment is still a 422 — never a silent write-off. 15,350 is
@@ -776,7 +776,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '20000.000',
+        amount: '30000.000',
         method: 'bank_transfer',
         reference: 'E2E-REF-691',
       })
@@ -789,13 +789,13 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '15350.000',
+        amount: '29750.000',
         method: 'bank_transfer',
         reference: 'BANK-REF-FINAL',
       })
       .expect(201);
     expect((collected.body as InvoiceBody).status).toBe('COLLECTED');
-    expect((collected.body as InvoiceBody).collectedAmount).toBe('115350.000');
+    expect((collected.body as InvoiceBody).collectedAmount).toBe('129750.000');
     expect((collected.body as InvoiceBody).outstandingAmount).toBe('0.000');
     expect((collected.body as InvoiceBody).fullyCollected).toBe(true);
     expect((collected.body as InvoiceBody).receipts).toHaveLength(2);
@@ -819,7 +819,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '15350.000',
+        amount: '29750.000',
         method: 'bank_transfer',
         reference: 'BANK-REF-FINAL',
       })
@@ -856,8 +856,8 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .expect(201);
     expect((remitted.body as InvoiceBody).status).toBe('REMITTED');
     expect((remitted.body as InvoiceBody).remittance?.amount).toBe(
-      '105600.000',
-    ); // 120000 - 14400
+      '120000.000',
+    ); // the whole premium
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
@@ -890,13 +890,13 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(ledger[0]?.direction).toBe('in');
     expect(ledger[0]?.amount.toString()).toBe('100000');
     expect(ledger[1]?.direction).toBe('in');
-    expect(ledger[1]?.amount.toString()).toBe('15350');
+    expect(ledger[1]?.amount.toString()).toBe('29750');
     // The two instalments sum to the invoiced total, nothing double-booked.
     expect(
       Number(ledger[0]?.amount ?? 0) + Number(ledger[1]?.amount ?? 0),
-    ).toBe(115350);
+    ).toBe(129750);
     expect(ledger[2]?.direction).toBe('out');
-    expect(ledger[2]?.amount.toString()).toBe('105600');
+    expect(ledger[2]?.amount.toString()).toBe('120000');
   });
 
   it('serves the client accounts-receivable / ageing report — outstanding while unpaid, bucketed by dueDate vs asOf, gone once collected (Part C #33)', async () => {
@@ -951,17 +951,17 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(curBody.rows).toHaveLength(1);
     expect(curBody.rows[0]).toMatchObject({
       customerId,
-      current: '115350.000',
+      current: '129750.000',
       d1_30: '0.000',
       d31_60: '0.000',
       d61_90: '0.000',
       d90_plus: '0.000',
-      outstandingTotal: '115350.000',
+      outstandingTotal: '129750.000',
       invoiceCount: 1,
     });
     expect(curBody.rows[0]?.oldestDaysOverdue).toBeLessThanOrEqual(0);
     expect(curBody.totals).toMatchObject({
-      outstandingTotal: '115350.000',
+      outstandingTotal: '129750.000',
       invoiceCount: 1,
       customerCount: 1,
     });
@@ -986,10 +986,10 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(agedRow).toMatchObject({
       current: '0.000',
       d1_30: '0.000',
-      d31_60: '115350.000',
+      d31_60: '129750.000',
       d61_90: '0.000',
       d90_plus: '0.000',
-      outstandingTotal: '115350.000',
+      outstandingTotal: '129750.000',
     });
     expect(agedRow?.oldestDaysOverdue).toBeGreaterThanOrEqual(44);
     expect(agedRow?.oldestDaysOverdue).toBeLessThanOrEqual(46);
@@ -999,7 +999,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'E2E-REF-906',
       })
@@ -1084,7 +1084,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'E2E-REF-987',
       })
@@ -1099,7 +1099,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(owedBody.rows).toHaveLength(1);
     expect(owedBody.rows[0]).toMatchObject({
       insurerId,
-      outstandingAmount: '105600.000', // 120000 premium - 14400 commission
+      outstandingAmount: '120000.000', // the whole premium
       outstandingCount: 1,
       remittedAmount: '0.000',
       remittedCount: 0,
@@ -1107,7 +1107,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(owedBody.rows[0]?.oldestDaysOutstanding).toBeGreaterThanOrEqual(0);
     expect(owedBody.rows[0]?.oldestDaysOutstanding).toBeLessThanOrEqual(1);
     expect(owedBody.totals).toMatchObject({
-      outstandingAmount: '105600.000',
+      outstandingAmount: '120000.000',
       outstandingCount: 1,
       remittedAmount: '0.000',
       remittedCount: 0,
@@ -1145,12 +1145,12 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       outstandingCount: 0,
       oldestCollectedAt: null,
       oldestDaysOutstanding: -1,
-      remittedAmount: '105600.000',
+      remittedAmount: '120000.000',
       remittedCount: 1,
     });
     expect(remittedBody.totals).toMatchObject({
       outstandingAmount: '0.000',
-      remittedAmount: '105600.000',
+      remittedAmount: '120000.000',
       remittedCount: 1,
       insurerCount: 1,
     });
@@ -1234,7 +1234,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
         .post(`/invoices/${(raised.body as InvoiceBody).id}/receipt`)
         .set(bearer(fin.accessToken))
         .send({
-          amount: '115350.000',
+          amount: '129750.000',
           method: 'bank_transfer',
           reference: `E2E-LOCAL-${rand}`,
         })
@@ -1254,7 +1254,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(localBody.rows[0]).toMatchObject({
       insurerId: local.id,
       insurerName: local.name,
-      outstandingAmount: '105600.000',
+      outstandingAmount: '120000.000',
       outstandingCount: 1,
     });
 
@@ -1414,7 +1414,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: deadChanId,
         reference: 'E2E-REF-1193',
       })
@@ -1424,7 +1424,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: insChanId,
         reference: 'E2E-REF-1199',
       })
@@ -1460,7 +1460,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: usdChanId,
         reference: 'E2E-REF-USD-1',
       })
@@ -1475,7 +1475,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'cheque',
         paymentChannelId: custChanId,
         reference: 'E2E-REF-1205',
@@ -1487,7 +1487,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: custChanId,
         reference: 'BANK-REF-1',
       })
@@ -1506,14 +1506,14 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '115350.000', reference: 'BANK-REF-1' })
+      .send({ amount: '129750.000', reference: 'BANK-REF-1' })
       .expect(409);
     // byte-identical re-post on the same reference -> idempotent resume
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
       .send({
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: custChanId,
         reference: 'BANK-REF-1',
       })
@@ -1634,13 +1634,13 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       })
       .expect(201);
     const invoiceId = (raised.body as InvoiceBody).id;
-    // broker record for reconciliation = premium − commission = 120000 − 14400
-    const BROKER_RECORD = '105600.000';
+    // broker record for reconciliation = the whole premium
+    const BROKER_RECORD = '120000.000';
 
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '115350.000', reference: 'E2E-REF-1330' })
+      .send({ amount: '129750.000', reference: 'E2E-REF-1330' })
       .expect(201);
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/reconcile`)
@@ -1671,7 +1671,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post('/reconciliation-exceptions/detect')
       .set(bearer(fin.accessToken))
       .send({
-        lines: [{ invoiceId, insurerStatementAmount: '110600.000' }], // +5000
+        lines: [{ invoiceId, insurerStatementAmount: '125000.000' }], // +5000
       })
       .expect(201);
     const dBody = detected.body as {
@@ -1699,7 +1699,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     const reDetect = await request(app.getHttpServer())
       .post('/reconciliation-exceptions/detect')
       .set(bearer(fin.accessToken))
-      .send({ lines: [{ invoiceId, insurerStatementAmount: '110600.000' }] })
+      .send({ lines: [{ invoiceId, insurerStatementAmount: '125000.000' }] })
       .expect(201);
     expect(
       (reDetect.body as { results: { outcome: string }[] }).results[0]?.outcome,
@@ -1821,7 +1821,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '115350.000', reference: 'E2E-REF-1508' })
+      .send({ amount: '129750.000', reference: 'E2E-REF-1508' })
       .expect(201);
 
     /*
@@ -1901,9 +1901,9 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
 
     expect(body.currency).toBe('JOD');
     // this invoice was collected → it is NOT in AR; it IS owed to the insurer
-    // (premium − commission = 105600), nothing remitted yet
+    // (the whole premium, 120000), nothing remitted yet
     const insurerRow = body.payables;
-    expect(Number(insurerRow.outstandingAmount) >= 105600).toBe(true);
+    expect(Number(insurerRow.outstandingAmount) >= 120000).toBe(true);
     // the commission roll-up sees this settled entry
     const cRow = body.commission.byInsurer.find(
       (r) => r.insurerId === policy.insurerId,

@@ -1,6 +1,6 @@
 // Process 34 — Insurer Accounting (backlog Part C #34, Domain D). Reads apps/api's
 // GET /insurer-accounting/payables: the accounts-payable / remittance-obligations
-// report per insurer (net premium collected but not yet remitted, plus remitted
+// report per insurer (premium collected but not yet remitted, plus remitted
 // to date), computed on the fly from Invoice / Receipt / Remittance.
 // `insurer-accounting.read`.
 

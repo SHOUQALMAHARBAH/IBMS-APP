@@ -113,7 +113,7 @@ export const FINANCE = {
      */
     insacSinceCollected: 'منذ التحصيل في {التاريخ}',
     iaIntro:
-      'ما يترتّب على الوسيط لكل شركة تأمين — صافي القسط (القسط ناقص العمولة) الذي حُصِّل من العميل ولم يُورَّد بعد — إلى جانب المبلغ المورَّد حتى تاريخه. والصفوف مرتّبة من الأسوأ أولاً (الالتزام الأقدم غير المورَّد أولاً).',
+      'ما يترتّب على الوسيط لكل شركة تأمين — القسط كاملاً الذي حُصِّل من العميل ولم يُورَّد بعد — إلى جانب المبلغ المورَّد حتى تاريخه. والصفوف مرتّبة من الأسوأ أولاً (الالتزام الأقدم غير المورَّد أولاً).',
     iaAsOf: 'تاريخ الرصيد',
     iaColInsurer: 'شركة التأمين',
     iaColOutstanding: 'المستحق',
@@ -208,7 +208,7 @@ export const FINANCE = {
     // ---- Bank reconciliation (#39) ---------------------------------------
     brHeading: 'التسوية البنكية',
     brIntro:
-      'مقارنة كشف شركة التأمين بسجل الوسيط (صافي القسط = القسط ناقص العمولة). وكل فرق غير صفري يفتح حالة عدم تطابق بالمبلغ الدقيق — ولا يُشطب أبداً. تُدرَس كل حالة وتُغلق بتفسير مكتوب، ولا يُعدَّل الرقم إطلاقاً.',
+      'مقارنة كشف شركة التأمين بسجل الوسيط (القسط كاملاً). وكل فرق غير صفري يفتح حالة عدم تطابق بالمبلغ الدقيق — ولا يُشطب أبداً. تُدرَس كل حالة وتُغلق بتفسير مكتوب، ولا يُعدَّل الرقم إطلاقاً.',
     brStatementLinesLabel: 'سطور كشف الحساب',
     brStatementLinesHintBefore: 'سطور كشف الحساب — سطر واحد لكل',
     brStatementLinesHintAfter: '',
@@ -342,7 +342,7 @@ export const FINANCE = {
 
     insacSinceCollected: 'since collected on {التاريخ}',
     iaIntro:
-      'What the broker owes each insurer — the net premium (premium less commission) that has been collected from the client but not yet remitted — alongside the amount remitted to date. Rows are ordered worst-first (the oldest unremitted obligation first).',
+      'What the broker owes each insurer — the whole premium that has been collected from the client but not yet remitted — alongside the amount remitted to date. Rows are ordered worst-first (the oldest unremitted obligation first).',
     iaAsOf: 'As of date',
     iaColInsurer: 'Insurer',
     iaColOutstanding: 'Outstanding',
@@ -415,7 +415,7 @@ export const FINANCE = {
 
     brHeading: 'Bank reconciliation',
     brIntro:
-      "Compare an insurer's statement against the broker's record (net premium = premium − commission). Every non-zero variance raises an exception with the exact amount — it is never written off. Investigate and close each one with a written explanation; the figure is never adjusted.",
+      "Compare an insurer's statement against the broker's record (the whole premium). Every non-zero variance raises an exception with the exact amount — it is never written off. Investigate and close each one with a written explanation; the figure is never adjusted.",
     brStatementLinesLabel: 'Statement lines',
     brStatementLinesHintBefore: 'Statement lines — one',
     brStatementLinesHintAfter: 'per line',

@@ -36,7 +36,7 @@ import {
 const d = (v: string) => new Prisma.Decimal(v);
 
 describe('computeInvoiceFigures (Process 31)', () => {
-  it('derives commission from the rate and totals premium + tax + fees - commission', () => {
+  it('derives commission from the rate and totals premium + tax + fees, the commission beside it', () => {
     const f = computeInvoiceFigures({
       premiumAmount: '1000.000',
       commissionRatePercent: '12.5',
@@ -44,22 +44,22 @@ describe('computeInvoiceFigures (Process 31)', () => {
       feesAmount: '25.000',
     });
     expect(f.premiumAmount.toFixed(3)).toBe('1000.000');
-    expect(f.commissionDeducted.toFixed(3)).toBe('125.000'); // 1000 * 12.5%
+    expect(f.commissionAmount.toFixed(3)).toBe('125.000'); // 1000 * 12.5%
     expect(f.taxAmount.toFixed(3)).toBe('160.000');
     expect(f.feesAmount.toFixed(3)).toBe('25.000');
-    // 1000 + 160 + 25 - 125
-    expect(f.totalAmount.toFixed(3)).toBe('1060.000');
+    // 1000 + 160 + 25 — ⛔ the commission is not in it
+    expect(f.totalAmount.toFixed(3)).toBe('1185.000');
   });
 
-  it('defaults fees / tax to zero contributions and still nets the commission', () => {
+  it('defaults fees / tax to zero contributions and still does not net the commission', () => {
     const f = computeInvoiceFigures({
       premiumAmount: '2500.500',
       commissionRatePercent: '15',
       taxAmount: '0',
       feesAmount: '0',
     });
-    expect(f.commissionDeducted.toFixed(3)).toBe('375.075'); // 2500.5 * 15%
-    expect(f.totalAmount.toFixed(3)).toBe('2125.425'); // 2500.5 - 375.075
+    expect(f.commissionAmount.toFixed(3)).toBe('375.075'); // 2500.5 * 15%
+    expect(f.totalAmount.toFixed(3)).toBe('2500.500');
   });
 
   it('quantizes the commission half-up at the third decimal place', () => {
@@ -70,8 +70,8 @@ describe('computeInvoiceFigures (Process 31)', () => {
       taxAmount: '0',
       feesAmount: '0',
     });
-    expect(f.commissionDeducted.toFixed(3)).toBe('41.667');
-    expect(f.totalAmount.toFixed(3)).toBe('291.668'); // 333.335 - 41.667
+    expect(f.commissionAmount.toFixed(3)).toBe('41.667');
+    expect(f.totalAmount.toFixed(3)).toBe('333.335');
   });
 
   it('a zero commission rate leaves the total gross', () => {
@@ -81,7 +81,7 @@ describe('computeInvoiceFigures (Process 31)', () => {
       taxAmount: '50.000',
       feesAmount: '10.000',
     });
-    expect(f.commissionDeducted.toFixed(3)).toBe('0.000');
+    expect(f.commissionAmount.toFixed(3)).toBe('0.000');
     expect(f.totalAmount.toFixed(3)).toBe('960.000');
   });
 });
@@ -91,8 +91,8 @@ describe('invoiceFiguresMatch', () => {
     premiumAmount: d('1000.000'),
     taxAmount: d('160.000'),
     feesAmount: d('25.000'),
-    commissionDeducted: d('125.000'),
-    totalAmount: d('1060.000'),
+    commissionAmount: d('125.000'),
+    totalAmount: d('1185.000'),
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
   };
 
@@ -134,12 +134,20 @@ describe('deriveInvoiceView', () => {
     premiumAmount: d('1000'),
     taxAmount: d('160'),
     feesAmount: d('25'),
-    commissionDeducted: d('125'),
-    totalAmount: d('1060'),
+    commissionAmount: d('125'),
+    totalAmount: d('1185'),
     currency: 'JOD',
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
     status: 'INVOICED',
     createdAt: new Date('2026-09-02T10:00:00.000Z'),
+    numberSeries: 'GENERAL',
+    numberYear: 2026,
+    numberInSeries: 14,
+    totalBeforeGrossCorrection: null,
+    commissionBeforeGrossCorrection: null,
+    grossCorrectedAt: null,
+    cancelledAt: null,
+    cancelReason: null,
   };
 
   it('renders every money field as a fixed 3dp string and the dates as ISO; no receipt / remittance yet', () => {
@@ -152,17 +160,20 @@ describe('deriveInvoiceView', () => {
       premiumAmount: '1000.000',
       taxAmount: '160.000',
       feesAmount: '25.000',
-      commissionDeducted: '125.000',
-      totalAmount: '1060.000',
+      commissionAmount: '125.000',
+      totalAmount: '1185.000',
       currency: 'JOD',
       dueDate: '2026-10-01T00:00:00.000Z',
       status: 'INVOICED',
       createdAt: '2026-09-02T10:00:00.000Z',
-      netRemittance: '875.000', // 1000 premium − 125 commission
+      invoiceNumber: { series: 'GENERAL', year: 2026, sequence: 14 },
+      premiumToInsurer: '1000.000', // the whole premium
+      grossCorrection: null,
+      cancellation: null,
       receipts: [],
       receipt: null,
       collectedAmount: '0.000',
-      outstandingAmount: '1060.000',
+      outstandingAmount: '1185.000',
       fullyCollected: false,
       remittance: null,
     });
@@ -175,13 +186,13 @@ describe('deriveInvoiceView', () => {
       receipts: [
         {
           id: 'rcpt-1',
-          amount: d('1060'),
+          amount: d('1185'),
           method: 'bank_transfer',
           paymentChannelId: 'pc-cust-1',
           receivedAt: new Date('2026-10-03T09:00:00.000Z'),
           remittance: {
             id: 'rem-1',
-            amount: d('875'),
+            amount: d('1000'),
             insurerId: 'ins-1',
             paymentChannelId: 'pc-ins-1',
             remittedAt: new Date('2026-10-05T12:00:00.000Z'),
@@ -191,14 +202,14 @@ describe('deriveInvoiceView', () => {
     });
     expect(v.receipt).toEqual({
       id: 'rcpt-1',
-      amount: '1060.000',
+      amount: '1185.000',
       method: 'bank_transfer',
       paymentChannelId: 'pc-cust-1',
       receivedAt: '2026-10-03T09:00:00.000Z',
     });
     expect(v.remittance).toEqual({
       id: 'rem-1',
-      amount: '875.000',
+      amount: '1000.000',
       insurerId: 'ins-1',
       paymentChannelId: 'pc-ins-1',
       remittedAt: '2026-10-05T12:00:00.000Z',
@@ -212,7 +223,7 @@ describe('deriveInvoiceView', () => {
       receipts: [
         {
           id: 'rcpt-1',
-          amount: d('1060'),
+          amount: d('1185'),
           method: null,
           paymentChannelId: null,
           receivedAt: new Date('2026-10-03T09:00:00.000Z'),
@@ -226,23 +237,13 @@ describe('deriveInvoiceView', () => {
   });
 });
 
-describe('computeRemittanceAmount (Process 32)', () => {
-  it('is premium minus commission', () => {
-    expect(computeRemittanceAmount('120000.000', '14400.000').toFixed(3)).toBe(
-      '105600.000',
-    );
+describe('computeRemittanceAmount (Process 32, gross since module 7)', () => {
+  it('is the whole premium', () => {
+    expect(computeRemittanceAmount('120000.000').toFixed(3)).toBe('120000.000');
   });
 
-  it('quantizes to fils and is scale-insensitive on the inputs', () => {
-    expect(computeRemittanceAmount(d('1000'), d('125.0')).toFixed(3)).toBe(
-      '875.000',
-    );
-  });
-
-  it('is exactly zero when commission equals the premium', () => {
-    expect(computeRemittanceAmount('1000.000', '1000.000').toFixed(3)).toBe(
-      '0.000',
-    );
+  it('quantizes to fils and is scale-insensitive on the input', () => {
+    expect(computeRemittanceAmount(d('1000')).toFixed(3)).toBe('1000.000');
   });
 });
 
@@ -453,11 +454,7 @@ describe('buildInsurerPayables (Process 34)', () => {
     over: Partial<InsurerObligationRow> &
       Pick<
         InsurerObligationRow,
-        | 'invoiceId'
-        | 'insurerId'
-        | 'premiumAmount'
-        | 'commissionDeducted'
-        | 'collectedAt'
+        'invoiceId' | 'insurerId' | 'premiumAmount' | 'collectedAt'
       >,
   ): InsurerObligationRow => ({
     insurerName: `Insurer ${over.insurerId}`,
@@ -477,7 +474,7 @@ describe('buildInsurerPayables (Process 34)', () => {
     ...over,
   });
 
-  it('groups by insurer, derives the net owed (premium - commission), and pools both sides', () => {
+  it('groups by insurer, owes the whole premium, and pools both sides', () => {
     const report = buildInsurerPayables({
       asOf,
       obligations: [
@@ -485,14 +482,12 @@ describe('buildInsurerPayables (Process 34)', () => {
           invoiceId: 'a1',
           insurerId: 'A',
           premiumAmount: '100000.000',
-          commissionDeducted: '12000.000',
           collectedAt: collected(-40),
         }),
         obl({
           invoiceId: 'a2',
           insurerId: 'A',
           premiumAmount: '50000.000',
-          commissionDeducted: '6000.000',
           collectedAt: collected(-5),
         }),
       ],
@@ -519,7 +514,7 @@ describe('buildInsurerPayables (Process 34)', () => {
 
     expect(report.rows[0]).toMatchObject({
       insurerId: 'A',
-      outstandingAmount: '132000.000', // 88000 + 44000
+      outstandingAmount: '150000.000', // 100000 + 50000
       outstandingCount: 2,
       oldestCollectedAt: collected(-40).toISOString(),
       oldestDaysOutstanding: 40,
@@ -537,7 +532,7 @@ describe('buildInsurerPayables (Process 34)', () => {
     });
 
     expect(report.totals).toEqual({
-      outstandingAmount: '132000.000',
+      outstandingAmount: '150000.000',
       outstandingCount: 2,
       remittedAmount: '40000.000',
       remittedCount: 2,
@@ -545,21 +540,20 @@ describe('buildInsurerPayables (Process 34)', () => {
     });
   });
 
-  it('computes the net owed through money.util (quantized), never re-typed', () => {
+  it('computes what is owed through money.util (quantized), never re-typed', () => {
     const report = buildInsurerPayables({
       asOf,
       obligations: [
         obl({
           invoiceId: 'x',
           insurerId: 'X',
-          premiumAmount: '1000.000',
-          commissionDeducted: '125.5',
+          premiumAmount: '1000.5',
           collectedAt: collected(-1),
         }),
       ],
       remittances: [],
     });
-    expect(report.rows[0]?.outstandingAmount).toBe('874.500'); // 1000 - 125.5
+    expect(report.rows[0]?.outstandingAmount).toBe('1000.500');
   });
 
   it('breaks an equal-age tie by amount owed, then by insurer name', () => {
@@ -571,21 +565,18 @@ describe('buildInsurerPayables (Process 34)', () => {
           invoiceId: 'z',
           insurerId: 'Z',
           premiumAmount: '1000.000',
-          commissionDeducted: '0.000',
           collectedAt: collected(-10),
         }),
         obl({
           invoiceId: 'x',
           insurerId: 'X',
           premiumAmount: '1000.000',
-          commissionDeducted: '0.000',
           collectedAt: collected(-10),
         }),
         obl({
           invoiceId: 'd',
           insurerId: 'D',
           premiumAmount: '3000.000',
-          commissionDeducted: '0.000',
           collectedAt: collected(-10),
         }),
       ],
@@ -635,7 +626,6 @@ describe('buildInsurerPayables (Process 34)', () => {
           invoiceId: 'inv-1',
           insurerId: 'ins-1',
           premiumAmount: d('1000.000'),
-          commissionDeducted: d('100.000'),
           collectedAt: collected(-10),
         }),
       ],
@@ -664,14 +654,12 @@ describe('buildInsurerPayables (Process 34)', () => {
         invoiceId: 'inv-1',
         insurerId: 'ins-1',
         premiumAmount: d('1000.000'),
-        commissionDeducted: d('100.000'),
         collectedAt: collected(-10),
       }),
       obl({
         invoiceId: 'inv-2',
         insurerId: 'ins-2',
         premiumAmount: d('5000.000'),
-        commissionDeducted: d('250.000'),
         collectedAt: collected(-40),
       }),
     ];
@@ -718,8 +706,8 @@ describe('invoiceAuditSnapshot', () => {
       premiumAmount: d('1000'),
       taxAmount: d('160'),
       feesAmount: d('25'),
-      commissionDeducted: d('125'),
-      totalAmount: d('1060'),
+      commissionAmount: d('125'),
+      totalAmount: d('1185'),
       commissionRatePercent: '12.50',
       currency: 'JOD',
       dueDate: new Date('2026-10-01T00:00:00.000Z'),
@@ -729,8 +717,8 @@ describe('invoiceAuditSnapshot', () => {
       invoiceId: 'inv-1',
       policyId: 'pol-1',
       premiumAmount: '1000.000',
-      commissionDeducted: '125.000',
-      totalAmount: '1060.000',
+      commissionAmount: '125.000',
+      totalAmount: '1185.000',
       commissionRatePercent: '12.50',
       dueDate: '2026-10-01T00:00:00.000Z',
       status: 'INVOICED',

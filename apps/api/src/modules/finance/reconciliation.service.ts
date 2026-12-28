@@ -77,7 +77,7 @@ export interface DetectReconciliationResult {
  * `ReconciliationException` rows through their investigate / resolve path.
  *
  *   - `detect` compares each statement line's `insurerStatementAmount` against
- *     the broker's record (`premiumAmount − commissionDeducted`) and raises a
+ *     the broker's record (the whole premium) and raises a
  *     `ReconciliationException` for every non-zero variance (never silently
  *     written off — `money-decimal-jod.md`), driving the parent `Invoice`
  *     `COLLECTED|RECONCILED → EXCEPTION_RAISED` through the workflow engine
@@ -166,10 +166,7 @@ export class ReconciliationService {
     }
 
     const statementAmount = quantizeMoney(line.insurerStatementAmount);
-    const brokerRecordAmount = computeRemittanceAmount(
-      invoice.premiumAmount,
-      invoice.commissionDeducted,
-    );
+    const brokerRecordAmount = computeRemittanceAmount(invoice.premiumAmount);
     const varianceAmount = computeVariance(statementAmount, brokerRecordAmount);
     // Always report THIS run's freshly computed variance (fils-exact), even on
     // a conflict — an operator re-running detect with a corrected statement

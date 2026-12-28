@@ -44,8 +44,18 @@ function invoiceFixture(over?: {
     premiumAmount: d('120000.000'),
     taxAmount: d('9600.000'),
     feesAmount: d('150.000'),
-    commissionDeducted: d('14400.000'),
-    totalAmount: d('115350.000'),
+    commissionAmount: d('14400.000'),
+    numberSeries: 'GENERAL',
+    numberYear: 2026,
+    numberInSeries: 14,
+    totalBeforeGrossCorrection: null,
+    commissionBeforeGrossCorrection: null,
+    grossCorrectedAt: null,
+    cancelledAt: null,
+    cancelReason: null,
+    cancelledByUserId: null,
+    cancelledBy: null,
+    totalAmount: d('129750.000'),
     currency: 'JOD',
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
     status: (over?.status ?? 'INVOICED') as InvoiceWithCycle['status'],
@@ -59,7 +69,7 @@ function receiptFixture(over?: Partial<ReceiptFixture>): ReceiptFixture {
     id: 'rcpt-1',
     organizationId: 'org-1',
     invoiceId: 'inv-1',
-    amount: d('115350.000'),
+    amount: d('129750.000'),
     method: 'bank_transfer',
     reference: null,
     paymentChannelId: null,
@@ -102,12 +112,12 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
       ledgerEntry: {
         id: 'led-in-1',
         customerId: 'cust-1',
-        amount: d('115350.000'),
+        amount: d('129750.000'),
         direction: 'in',
         reference: 'invoice:inv-1',
         recordedAt: new Date(),
       },
-      collectedAfter: d('115350.000'),
+      collectedAfter: d('129750.000'),
       fullyCollected: true,
     }),
     recordRemittanceWithLedger: vi.fn().mockResolvedValue({
@@ -115,14 +125,14 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
         id: 'rem-1',
         receiptId: 'rcpt-1',
         insurerId: 'ins-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         paymentChannelId: null,
         remittedAt: new Date('2026-09-25T00:00:00.000Z'),
       },
       ledgerEntry: {
         id: 'led-out-1',
         customerId: 'cust-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         direction: 'out',
         reference: 'invoice:inv-1',
         recordedAt: new Date(),
@@ -157,7 +167,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     ]);
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '115350.000', method: 'bank_transfer', reference: 'REF-AUTO' },
+      { amount: '129750.000', method: 'bank_transfer', reference: 'REF-AUTO' },
       actor,
     );
     expect(deps.workflow.transition).toHaveBeenCalledWith(
@@ -172,7 +182,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     expect(actions).toContain('Receipt');
     expect(actions).toContain('ClientFundsLedgerEntry');
     expect(view.status).toBe('COLLECTED');
-    expect(view.receipt?.amount).toBe('115350.000');
+    expect(view.receipt?.amount).toBe('129750.000');
   });
 
   it('records a PART payment without transitioning — the invoice stays INVOICED until it is whole', async () => {
@@ -222,7 +232,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     deps.invoices.recordReceiptWithLedger.mockResolvedValueOnce({
       outcome: 'exceeds_total',
       collectedBefore: d('100000.000'),
-      totalAmount: d('115350.000'),
+      totalAmount: d('129750.000'),
     });
     await expect(
       deps.service.recordReceipt(
@@ -267,7 +277,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     const view = await deps.service.recordReceipt(
       'inv-1',
       {
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'BANK-REF-9',
       },
@@ -296,7 +306,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '115350.000', reference: 'BANK-REF-9' },
+        { amount: '129750.000', reference: 'BANK-REF-9' },
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -319,7 +329,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '115350.000', reference: 'REF-AUTO' },
+        { amount: '129750.000', reference: 'REF-AUTO' },
         actor,
       ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
@@ -335,7 +345,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     const view = await deps.service.recordReceipt(
       'inv-1',
       {
-        amount: '115350.000',
+        amount: '129750.000',
         method: 'bank_transfer',
         reference: 'BANK-REF-9',
       },
@@ -358,7 +368,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '115350.000', reference: 'BANK-REF-9' },
+        { amount: '129750.000', reference: 'BANK-REF-9' },
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -375,27 +385,27 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
         status: 'COLLECTED',
         receipts: [
           receiptFixture({ amount: d('50000.000') }),
-          receiptFixture({ id: 'rcpt-2', amount: d('65350.000') }),
+          receiptFixture({ id: 'rcpt-2', amount: d('79750.000') }),
         ],
       }),
     ]);
     deps.invoices.recordReceiptWithLedger.mockResolvedValueOnce({
       outcome: 'recorded',
-      receipt: receiptFixture({ id: 'rcpt-2', amount: d('65350.000') }),
+      receipt: receiptFixture({ id: 'rcpt-2', amount: d('79750.000') }),
       ledgerEntry: {
         id: 'led-in-2',
         customerId: 'cust-1',
-        amount: d('65350.000'),
+        amount: d('79750.000'),
         direction: 'in',
         reference: 'invoice:inv-1',
         recordedAt: new Date(),
       },
-      collectedAfter: d('115350.000'),
+      collectedAfter: d('129750.000'),
       fullyCollected: true,
     });
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '65350.000', reference: 'REF-AUTO' },
+      { amount: '79750.000', reference: 'REF-AUTO' },
       actor,
     );
     expect(deps.invoices.recordReceiptWithLedger).toHaveBeenCalledTimes(1);
@@ -416,7 +426,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     ]);
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '115350.000', method: 'bank_transfer', reference: 'REF-AUTO' },
+      { amount: '129750.000', method: 'bank_transfer', reference: 'REF-AUTO' },
       actor,
     );
     // Already COLLECTED — nothing to transition.
@@ -541,7 +551,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: null,
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -557,9 +567,9 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
     const arg = remitCalls[0][0];
     expect(arg.insurerId).toBe('ins-1');
     expect(arg.ledgerReference).toBe('invoice:inv-1');
-    expect(arg.amount.toFixed(3)).toBe('105600.000'); // 120000 - 14400
+    expect(arg.amount.toFixed(3)).toBe('120000.000'); // the whole premium
     expect(view.status).toBe('REMITTED');
-    expect(view.remittance?.amount).toBe('105600.000');
+    expect(view.remittance?.amount).toBe('120000.000');
   });
 
   it('422s a non-policy invoice — no insurer to remit to', async () => {
@@ -595,7 +605,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: null,
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -645,7 +655,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: null,
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -669,7 +679,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
             organizationId: 'org-1',
             receiptId: 'rcpt-1',
             insurerId: 'ins-1',
-            amount: d('105600.000'),
+            amount: d('120000.000'),
             paymentChannelId: null,
             remittedAt: new Date('2026-09-25T00:00:00.000Z'),
           },
@@ -689,7 +699,7 @@ describe('CollectionService.recordRemittance (Process 32)', () => {
     );
     const view = await deps.service.recordRemittance('inv-1', {}, actor);
     expect(view.status).toBe('REMITTED');
-    expect(view.remittance?.amount).toBe('105600.000');
+    expect(view.remittance?.amount).toBe('120000.000');
   });
 });
 
@@ -709,7 +719,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       ledgerEntry: {
         id: 'led-in-1',
         customerId: 'cust-1',
-        amount: d('115350.000'),
+        amount: d('129750.000'),
         direction: 'in',
         reference: 'invoice:inv-1',
         recordedAt: new Date(),
@@ -717,7 +727,7 @@ describe('CollectionService — Process 38 payment channels', () => {
     });
     await deps.service.recordReceipt(
       'inv-1',
-      { amount: '115350.000', paymentChannelId: 'pc-1', reference: 'REF-AUTO' },
+      { amount: '129750.000', paymentChannelId: 'pc-1', reference: 'REF-AUTO' },
       actor,
     );
     const arg = deps.invoices.recordReceiptWithLedger.mock.calls[0]?.[0] as {
@@ -737,7 +747,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
         },
@@ -767,7 +777,7 @@ describe('CollectionService — Process 38 payment channels', () => {
     const v = await deps.service.recordReceipt(
       'inv-1',
       {
-        amount: '115350.000',
+        amount: '129750.000',
         paymentChannelId: 'pc-1',
         reference: 'BANK-REF-9',
       },
@@ -786,7 +796,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
         },
@@ -804,7 +814,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
         },
@@ -820,7 +830,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           method: 'cheque',
           paymentChannelId: 'pc-1',
           reference: 'REF-AUTO',
@@ -837,7 +847,7 @@ describe('CollectionService — Process 38 payment channels', () => {
       deps.service.recordReceipt(
         'inv-1',
         {
-          amount: '115350.000',
+          amount: '129750.000',
           paymentChannelId: 'pc-x',
           reference: 'REF-AUTO',
         },
@@ -859,7 +869,7 @@ describe('CollectionService — Process 38 payment channels', () => {
               organizationId: 'org-1',
               receiptId: 'rcpt-1',
               insurerId: 'ins-1',
-              amount: d('105600.000'),
+              amount: d('120000.000'),
               paymentChannelId: 'pc-ins',
               remittedAt: new Date('2026-09-25T00:00:00.000Z'),
             },
@@ -880,14 +890,14 @@ describe('CollectionService — Process 38 payment channels', () => {
         id: 'rem-1',
         receiptId: 'rcpt-1',
         insurerId: 'ins-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         paymentChannelId: 'pc-ins',
         remittedAt: new Date('2026-09-25T00:00:00.000Z'),
       },
       ledgerEntry: {
         id: 'led-out-1',
         customerId: 'cust-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         direction: 'out',
         reference: 'invoice:inv-1',
         recordedAt: new Date(),
@@ -934,7 +944,7 @@ describe('CollectionService — Process 38 payment channels', () => {
         organizationId: 'org-1',
         receiptId: 'rcpt-1',
         insurerId: 'ins-1',
-        amount: d('105600.000'),
+        amount: d('120000.000'),
         paymentChannelId: 'pc-other',
         remittedAt: new Date('2026-09-25T00:00:00.000Z'),
       },

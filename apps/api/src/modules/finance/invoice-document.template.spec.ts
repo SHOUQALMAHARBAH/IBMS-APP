@@ -31,8 +31,11 @@ const BASE_DATA: InvoiceDocumentData = {
   premiumAmount: { toString: () => '120000' },
   taxAmount: { toString: () => '9600' },
   feesAmount: { toString: () => '150' },
-  totalAmount: { toString: () => '115350' },
+  totalAmount: { toString: () => '129750' },
   currency: 'JOD',
+  invoiceNumber: { series: 'GENERAL', year: 2026, sequence: 14 },
+  commissionAmount: null,
+  cancelledAt: null,
   receipts: [],
   bodyEn: 'This is your invoice for the insurance premium below.',
   bodyAr: 'هذه فاتورتكم لقسط التأمين المبيّن أدناه.',
@@ -63,6 +66,32 @@ describe('buildInvoiceHtml', () => {
     expect(html).toContain('dir="rtl"');
     expect(html).toContain('dir="ltr"');
     expect(html.indexOf('dir="rtl"')).toBeLessThan(html.indexOf('dir="ltr"'));
+  });
+
+  it('prints the invoice number, in the language of the paper (module 7 item 4)', () => {
+    expect(buildInvoiceHtml(BASE_DATA, 'AR')).toContain('عام 2026/14');
+    expect(buildInvoiceHtml(BASE_DATA, 'EN')).toContain('General 2026/14');
+  });
+
+  it('prints the commission only when it is given one, and the total does not move', () => {
+    const without = buildInvoiceHtml(BASE_DATA, 'AR');
+    const withIt = buildInvoiceHtml(
+      { ...BASE_DATA, commissionAmount: { toString: () => '14400' } },
+      'AR',
+    );
+    expect(without).not.toContain('عمولة');
+    expect(withIt).toContain('عمولة المكتب من شركة التأمين');
+    expect(withIt).toContain('14,400.000');
+    for (const html of [without, withIt]) expect(html).toContain('129,750.000');
+  });
+
+  it('says a cancelled invoice is cancelled, and never that it is owed', () => {
+    const html = buildInvoiceHtml(
+      { ...BASE_DATA, cancelledAt: new Date('2026-12-28T00:00:00Z') },
+      'AR',
+    );
+    expect(html).toContain('ملغاة');
+    expect(html).not.toContain('مستحقة');
   });
 
   /*
@@ -100,7 +129,7 @@ describe('buildInvoiceHtml', () => {
     expect(html).toContain('JOD 120,000.000'); // premium
     expect(html).toContain('JOD 9,600.000'); // tax
     expect(html).toContain('JOD 150.000'); // fees
-    expect(html).toContain('JOD 115,350.000'); // total due
+    expect(html).toContain('JOD 129,750.000'); // total due
   });
 
   it('never renders the raw internal Invoice.status enum — only a client-facing Outstanding/Paid label derived from the receipt', () => {
@@ -147,7 +176,7 @@ describe('buildInvoiceHtml', () => {
         ...BASE_DATA,
         receipts: [
           {
-            amount: { toString: () => '115350' },
+            amount: { toString: () => '129750' },
             method: 'bank_transfer',
             receivedAt: new Date('2026-09-15T00:00:00Z'),
           },
@@ -156,12 +185,12 @@ describe('buildInvoiceHtml', () => {
       'EN',
     );
     expect(html).toContain('Payment Received');
-    expect(html).toContain('JOD 115,350.000');
+    expect(html).toContain('JOD 129,750.000');
     // DECISION 155 RULING 3 — the method in WORDS. This asserted the raw `bank_transfer`
     // token, which is what the paper used to print at a customer.
     expect(html).toContain('Bank transfer');
     expect(html).not.toContain('bank_transfer');
-    // Still "Paid" — this instalment settles the whole 115,350 total, so the sum-based test and
+    // Still "Paid" — this instalment settles the whole 129,750 total, so the sum-based test and
     // the old existence test agree here. The two tests below are where they disagree.
     expect(html).toContain('Paid');
     expect(html).not.toContain('Outstanding');
@@ -171,7 +200,7 @@ describe('buildInvoiceHtml', () => {
    * ROW 22 — added 2026-11-06 (module 0-c batch 6). These two are the behaviour change.
    *
    * `clientStatus` was `data.receipt ? 'Paid' : 'Outstanding'` — an EXISTENCE test over the first
-   * instalment. On an invoice of 115,350 settled by a single 100 payment it printed "Paid", on the
+   * instalment. On an invoice of 129,750 settled by a single 100 payment it printed "Paid", on the
    * client's own bill. It is a SUM against `totalAmount` now.
    */
   it('a PART-paid invoice is Outstanding, not Paid — the client is not told a balance is settled', () => {
@@ -201,7 +230,7 @@ describe('buildInvoiceHtml', () => {
         ...BASE_DATA,
         receipts: [
           {
-            amount: { toString: () => '15350' },
+            amount: { toString: () => '29750' },
             method: 'cash',
             receivedAt: new Date('2026-09-15T00:00:00Z'),
           },
@@ -215,13 +244,13 @@ describe('buildInvoiceHtml', () => {
       'EN',
     );
     // Both instalments, both methods — the second was invisible before.
-    expect(html).toContain('JOD 15,350.000');
+    expect(html).toContain('JOD 29,750.000');
     expect(html).toContain('JOD 100,000.000');
     // DECISION 155 RULING 3 — both methods in WORDS, not as stored tokens.
     expect(html).toContain('Cash');
     expect(html).toContain('Bank transfer');
     expect(html).not.toContain('bank_transfer');
-    // 15,350 + 100,000 = 115,350 = the total, so this one IS settled. The old code would have
+    // 15,350 + 100,000 = 129,750 = the total, so this one IS settled. The old code would have
     // called it settled on the strength of the 15,350 alone, which is the same answer reached by
     // luck rather than by arithmetic.
     expect(html).toContain('Paid');
@@ -344,7 +373,7 @@ describe('decision 155 ruling 3 — the receipt method in words', () => {
         ...BASE_DATA,
         receipts: [
           {
-            amount: { toString: () => '115350' },
+            amount: { toString: () => '129750' },
             method,
             receivedAt: new Date('2026-04-02T00:00:00Z'),
           },
@@ -399,7 +428,7 @@ describe('decision 155 ruling 3 — the receipt method in words', () => {
         ...BASE_DATA,
         receipts: [
           {
-            amount: { toString: () => '115350' },
+            amount: { toString: () => '129750' },
             method: null,
             receivedAt: new Date('2026-04-02T00:00:00Z'),
           },

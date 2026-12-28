@@ -225,8 +225,8 @@ describe('Financial Dashboard (e2e) — backlog Part E / Process #64', () => {
       },
     });
 
-    // Payables — outstanding obligation: collected but not remitted, net
-    // 2000 - 200 = 1800. A distinct invoiceType: the partial UNIQUE index
+    // Payables — outstanding obligation: collected but not remitted:
+    // the whole 2000, whatever the commission is. A distinct invoiceType: the partial UNIQUE index
     // allows only one new_business_premium invoice per policy.
     const obligationInvoice = await prisma.invoice.create({
       data: {
@@ -234,7 +234,7 @@ describe('Financial Dashboard (e2e) — backlog Part E / Process #64', () => {
         customerId: customer.id,
         invoiceType: 'endorsement_adjustment',
         premiumAmount: '2000.000',
-        commissionDeducted: '200.000',
+        commissionAmount: '200.000',
         totalAmount: '2000.000',
         dueDate: daysAgo(5),
       },
@@ -314,7 +314,7 @@ describe('Financial Dashboard (e2e) — backlog Part E / Process #64', () => {
     expect(res.receivables.totals.invoiceCount).toBe(1);
     expect(res.receivables.totals.outstandingTotal).toBe('1000.000');
     expect(res.payables.totals.outstandingCount).toBe(1);
-    expect(res.payables.totals.outstandingAmount).toBe('1800.000');
+    expect(res.payables.totals.outstandingAmount).toBe('2000.000');
     expect(res.payables.totals.remittedAmount).toBe('900.000');
     expect(res.commission.earned).toBe('300.000');
     expect(res.commission.paid).toBe('100.000');

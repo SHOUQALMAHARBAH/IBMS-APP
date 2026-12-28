@@ -758,7 +758,7 @@ _free(
     "iafRemediationActionLabel", "nadReviewReasonLabel", "opClaimsHistoryLabel",
     "opMitigationActionLabel", "quoteNegotiationNotesLabel", "rec-coi", "rec-rationale",
     "retrieve-note", "reveal-reason", "rfqCommBodyLabel", "rfqCommSubjectLabel",
-    "smCaseEscalateReason", "smCaseNotePlaceholder", "srOutcomeNoteLabel",
+    "m7InvCancelReason", "smCaseEscalateReason", "smCaseNotePlaceholder", "srOutcomeNoteLabel",
     "dsrTextPlaceholder", "nanPriorClaims", "rpPriorClaimsField", "rpAssetDescription",
 )
 

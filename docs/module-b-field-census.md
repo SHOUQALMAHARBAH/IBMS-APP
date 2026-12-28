@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 658 |
-| distinct fields | 475 |
+| text controls on screens | 660 |
+| distinct fields | 476 |
 | decided `pick-list ✓` (done) | 158 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 315 |
+| decided `free text` | 316 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -55,6 +55,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `cdDecisionLabel` | pick-list ✓ | components/client-decision/ClientDecisionSection | already a pick-list, fed from data |
 | `cdEvidenceTypeLabel` | pick-list ✓ | components/client-decision/ClientDecisionSection | already a pick-list, fed from data |
 | `cdNotesLabel` | free text | components/client-decision/ClientDecisionSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `channel` | pick-list ✓ | components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
 | `claGroupBy` | pick-list ✓ | /claims-analytics | already a pick-list, fed from data |
 | `claimCauseCategoryLabel` | pick-list ✓ | components/claim/NotifyClaimForm | 7g — the reporting CATEGORY beside the narrative, read from `GET /reference-data/loss-causes`. ⚠️ OPTIONAL where the narrative is required, which is the right way round: a required category would turn a reporting convenience into a reason a loss cannot be notified at all |
 | `claimLocationLabel` | free text | components/claim/NotifyClaimForm | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
@@ -138,7 +139,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dsrRetentionRefPlaceholder` | free text | components/pdpl/DsrRowActions | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `dsrTextPlaceholder` | free text | components/pdpl/DsrRowActions | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrTypeLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
-| `duration` | pick-list ✓ | components/customer/DisabilityPane | already a pick-list, fed from data |
 | `dutyModeReasonLabel` | free text | components/admin/DutySegregationScreen | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `email` | free text | /forgot-password · /provider-offices · /signup | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `emailMailboxLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -362,6 +362,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m6CovExtensions` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
 | `m6CovPerils` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
 | `m6OvdLabel` | free text | components/module6/QuotationValidityDaysSection | a whole number of days the OFFICE decides — how long a quotation stands when the company gave no date (decision 218 ruling 4). Any number from 1 to 365; empty means the office has stated none, and then nothing is assumed. |
+| `m7InvCancelReason` | free text | /invoices/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `mitigationAction` | free text | /operational-pi-risk | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nanExistingProfile` | pick-list ✓ | /needs-assessments/new | already a pick-list, fed from data |

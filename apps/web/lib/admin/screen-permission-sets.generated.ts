@@ -439,6 +439,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navInvoices',
     codes: [
       'client-accounting.read',
+      'customer.360-view.read',
+      'invoice.cancel',
+      'policy.read',
       'receipt.record',
       'remittance.record',
     ],

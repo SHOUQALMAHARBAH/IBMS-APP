@@ -317,8 +317,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
     /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278.
      * 43 → 48 with module 4's five; 278 → 283.
-     * 48 → 59 with module 12's eleven; 283 → 294. */
-    ).toHaveLength(59);
+     * 48 → 59 with module 12's eleven; 283 → 294.
+     * 59 → 61 with module 7's two; 294 → 296. */
+    ).toHaveLength(61);
     expect(
       CODES.filter(
         (c) =>
@@ -464,12 +465,14 @@ describe('the two names awaiting her ruling', () => {
       'insurer-agreement.read',
       'insurer-violation.manage', // MODULE 12
       'insurer-violation.read', // MODULE 12
+      'invoice.cancel', // MODULE 7
       'license.wind-down.manage',
       'license.wind-down.read',
       'mandate-text.publish',
       'mandate.read',
       'mandate.request',
       'mandate.withdraw',
+      'opening-balance.record', // MODULE 7
       'privacy-notice.notify',
       'provider.legal-value.declare',
       'provider.organization.deactivate',

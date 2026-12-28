@@ -275,6 +275,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "insurer-agreement.read",
       "insurer-violation.manage", // MODULE 12
       "insurer-violation.read", // MODULE 12
+      "invoice.cancel", // MODULE 7
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",
@@ -303,6 +304,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.read",
       "mandate.request",
       "mandate.withdraw",
+      "opening-balance.record", // MODULE 7
       "privacy-notice.notify",
       "provider.legal-value.declare",
       "provider.organization.deactivate",

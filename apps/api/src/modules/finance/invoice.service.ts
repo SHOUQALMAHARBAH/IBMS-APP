@@ -20,7 +20,9 @@ import {
   formatMoney,
   quantizeMoney,
 } from '../../common/money.util';
+import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { MAX_COMMISSION_RATE_PERCENT } from '../quotation/quotation.config';
+import type { CancelInvoiceDto } from './dto/cancel-invoice.dto';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto';
 import type { ListInvoicesQueryDto } from './dto/list-invoices-query.dto';
 import {
@@ -117,7 +119,7 @@ function assertDueDateInWindow(parsed: Date, raw: string): void {
  * new-business premium `Invoice` against an issued policy: premium carried
  * from `Policy.issuedPremium`, commission auto-derived from the placed
  * quotation's rate, tax + fees supplied by Finance, `totalAmount` =
- * `premium + tax + fees - commissionDeducted` computed server-side.
+ * `premium + tax + fees` computed server-side — GROSS (module 7).
  *
  * Book-wide: `invoice.create` / `client-accounting.read` are Finance / cross-
  * book reporting permissions — there is no per-owner visibility filter (same
@@ -140,6 +142,7 @@ export class InvoiceService {
     private readonly recommendations: RecommendationRepository,
     private readonly commissions: CommissionRepository,
     private readonly audit: AuditService,
+    private readonly workflow: WorkflowTransitionService,
   ) {}
 
   async create(
@@ -251,11 +254,8 @@ export class InvoiceService {
         ),
       );
     }
-    // Billing-time backstop on the commission rate — the quotation-capture
-    // validator (quotation.config.ts) is the primary 0..100 guard; this
-    // re-checks it at the point the rate becomes a client-billed figure, and
-    // is what actually guarantees `totalAmount >= 0` (premium + tax + fees −
-    // premium × rate% ≥ tax + fees ≥ 0 iff rate ≤ 100).
+    // Backstop on the commission rate — the quotation-capture validator (quotation.config.ts) is the
+    // primary 0..100 guard. ⛔ The rate decides nothing about the total: it is kept beside it.
     if (
       commissionRatePercent.lessThan(0) ||
       commissionRatePercent.greaterThan(MAX_COMMISSION_RATE_PERCENT)
@@ -267,15 +267,6 @@ export class InvoiceService {
         ),
       );
     }
-    if (figures.totalAmount.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'INVOICE_TOTAL_WOULD_BE_NEGATIVE',
-          `The invoice total would be negative (${formatMoney(figures.totalAmount)}) — check the commission rate and the figures.`,
-        ),
-      );
-    }
-
     const dueDate = dueDateInstant;
 
     let invoice: Invoice;
@@ -287,7 +278,7 @@ export class InvoiceService {
         premiumAmount: figures.premiumAmount,
         taxAmount: figures.taxAmount,
         feesAmount: figures.feesAmount,
-        commissionDeducted: figures.commissionDeducted,
+        commissionAmount: figures.commissionAmount,
         totalAmount: figures.totalAmount,
         currency: policy.currency,
         dueDate,
@@ -314,7 +305,7 @@ export class InvoiceService {
         premiumAmount: invoice.premiumAmount,
         taxAmount: invoice.taxAmount,
         feesAmount: invoice.feesAmount,
-        commissionDeducted: invoice.commissionDeducted,
+        commissionAmount: invoice.commissionAmount,
         totalAmount: invoice.totalAmount,
         commissionRatePercent: commissionRatePercent.toFixed(2),
         currency: invoice.currency,
@@ -326,12 +317,63 @@ export class InvoiceService {
     return deriveInvoiceView(invoice);
   }
 
-  async get(id: string): Promise<InvoiceView> {
+  /**
+   * Module 7 item 4 — an invoice raised by mistake is CANCELLED, never deleted: it keeps its number,
+   * so the series has no gap, and it says who, when and why. ⛔ Only while nothing was collected on
+   * it; once money moved, what undoes it is a movement of its own.
+   */
+  async cancel(
+    id: string,
+    dto: CancelInvoiceDto,
+    actor: AuthenticatedUser,
+  ): Promise<InvoiceListRowView> {
     const invoice = await this.invoices.findById(id);
     if (!invoice) {
       throw new NotFoundException(`Invoice ${id} not found.`);
     }
-    return deriveInvoiceView(invoice);
+    if (invoice.status === 'CANCELLED') {
+      throw new ConflictException(
+        refusal('INVOICE_IS_CANCELLED', `Invoice ${id} is already cancelled.`),
+      );
+    }
+    if (invoice.status !== 'INVOICED' || invoice.receipts.length > 0) {
+      throw this.hasMoney(id);
+    }
+    await this.workflow.transition({
+      entityType: 'Invoice',
+      entityId: id,
+      toStatus: 'CANCELLED',
+      actorUserId: actor.id,
+      data: {
+        cancelledAt: new Date(),
+        cancelledByUserId: actor.id,
+        cancelReason: dto.reason,
+      },
+      // A receipt that landed between the read above and this write refuses the cancellation.
+      inTransaction: async (tx) => {
+        if ((await tx.receipt.count({ where: { invoiceId: id } })) > 0) {
+          throw this.hasMoney(id);
+        }
+      },
+    });
+    return this.get(id);
+  }
+
+  private hasMoney(id: string): UnprocessableEntityException {
+    return new UnprocessableEntityException(
+      refusal(
+        'INVOICE_HAS_MONEY_ON_IT',
+        `Invoice ${id} already has money collected on it, so it is not cancelled.`,
+      ),
+    );
+  }
+
+  async get(id: string): Promise<InvoiceListRowView> {
+    const invoice = await this.invoices.findByIdWithNames(id);
+    if (!invoice) {
+      throw new NotFoundException(`Invoice ${id} not found.`);
+    }
+    return deriveInvoiceListRowView(invoice);
   }
 
   /**
@@ -381,10 +423,15 @@ export class InvoiceService {
        * does exactly this, and its own comment records why: a caller that has to ask which shape it
        * got is a caller that will get it wrong somewhere.
        */
-      const rows = query.policyId
-        ? await this.invoices.findManyByPolicyId(query.policyId)
-        : await this.invoices.findManyByCustomerId(query.customerId as string);
-      return wholeSet(rows.map(deriveInvoiceView));
+      if (query.policyId) {
+        const rows = await this.invoices.findManyByPolicyId(query.policyId);
+        return wholeSet(rows.map(deriveInvoiceView));
+      }
+      const rows = await this.invoices.findManyByCustomerId(
+        query.customerId as string,
+        { openOnly: false, search: query.search },
+      );
+      return wholeSet(rows.map(deriveInvoiceListRowView));
     }
 
     /*
@@ -398,7 +445,8 @@ export class InvoiceService {
     const window = pageWindow(query.page, query.pageSize);
     const { rows, total } = await this.invoices.findPageWithNames({
       insurerId: query.insurerId,
-      openOnly: query.open !== 'false',
+      openOnly: query.correctedWithMoney !== 'true' && query.open !== 'false',
+      correctedWithMoneyOnly: query.correctedWithMoney === 'true',
       search: query.search,
       skip: window.skip,
       take: window.take,

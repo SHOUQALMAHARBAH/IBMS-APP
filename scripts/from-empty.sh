@@ -304,7 +304,8 @@ say "asserting the structure"
 #      offices only.
 #   ⚠️ 283 → 294 ON 2026-12-28 (MODULE 12): eleven codes for complaints and what the Central
 #   Bank is given — demo offices only.
-check "permission codes seeded" 294 \
+#   ⚠️ 294 → 296 ON 2026-12-28 (MODULE 7): `invoice.cancel` and `opening-balance.record`, demo offices only.
+check "permission codes seeded" 296 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the

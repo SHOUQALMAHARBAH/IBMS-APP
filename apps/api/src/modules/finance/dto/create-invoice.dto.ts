@@ -9,9 +9,9 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * Process 31 — raise a premium invoice against a policy.
  *
  * The customer, the `premiumAmount` (carried from `Policy.issuedPremium`) and
- * the `commissionDeducted` (`premium x` the placed commission rate) are all
+ * the `commissionAmount` (`premium x` the placed commission rate, kept beside the total) are all
  * server-derived — never accepted here. `totalAmount` is computed
- * (`premium + tax + fees - commissionDeducted`). The only inputs are the
+ * (`premium + tax + fees`, gross). The only inputs are the
  * policy, the applicable tax, the broker fees, and the due date.
  */
 export class CreateInvoiceDto {

@@ -588,6 +588,7 @@ model Organization {
   interactions                        Interaction[]
   internalAuditFindings               InternalAuditFinding[]
   invoices                            Invoice[]
+  invoiceNumberCounters               InvoiceNumberCounter[]
   knowledgeBaseArticles               KnowledgeBaseArticle[]
   kyCRecords                          KYCRecord[]
   leads                               Lead[]
@@ -1166,6 +1167,7 @@ model User {
   consentsCaptured                  ConsentRecord[]                   @relation("ConsentCapturedBy")
   consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
   customerOnboardingDrafts          CustomerOnboardingDraft[]         @relation("CustomerOnboardingDraftAuthor")
+  invoicesCancelled                 Invoice[]                         @relation("InvoiceCancelledBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -4681,6 +4683,14 @@ enum InvoiceStatus {
   REMITTED
   EXCEPTION_RAISED
   EXCEPTION_RESOLVED
+  /// Module 7 (owner decision 225/2) — cancelled before anything was collected. The row and its number stay.
+  CANCELLED
+}
+
+/// Module 7 (owner decision 225/2) — one series of invoice numbers per office, per type and per year.
+enum InvoiceSeries {
+  GENERAL
+  LIFE
 }
 
 /// Part 4.1 core entity ("PremiumTransaction / Invoice / Receipt") / Part
@@ -4707,11 +4717,10 @@ model PremiumTransaction {
   @@index([organizationId])
 }
 
-/// Process 31 — premium + tax + fees, net of commission, with due dates.
-/// `totalAmount` is ALWAYS `premiumAmount + taxAmount + feesAmount -
-/// commissionDeducted`, computed server-side (never an input) — see
-/// finance.config.ts `computeInvoiceFigures` and
-/// ibms-brain/meta/context/finance-lifecycle.md.
+/// Process 31 — premium + tax + fees, with due dates. GROSS, NEVER NET (module 7, owner decision 225).
+/// `totalAmount` is ALWAYS `premiumAmount + taxAmount + feesAmount`, computed server-side (never an
+/// input) and refused by the CHECK `Invoice_total_is_gross` otherwise. The commission is a fact beside
+/// it: it is printed only where the office opened that switch, and it is never subtracted from anything.
 ///
 /// "At most one new-business premium invoice per policy" is a real DB
 /// invariant — the partial UNIQUE index
@@ -4724,34 +4733,67 @@ model PremiumTransaction {
 /// renewal premium invoices carry a different `invoiceType` and are
 /// unconstrained.
 model Invoice {
-  id                 String        @id @default(uuid())
+  id               String        @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId     String        @default(dbgenerated())
-  organization       Organization  @relation(fields: [organizationId], references: [id])
-  policyId           String?
-  policy             Policy?       @relation(fields: [policyId], references: [id])
-  customerId         String
-  customer           Customer      @relation(fields: [customerId], references: [id])
+  organizationId   String        @default(dbgenerated())
+  organization     Organization  @relation(fields: [organizationId], references: [id])
+  policyId         String?
+  policy           Policy?       @relation(fields: [policyId], references: [id])
+  customerId       String
+  customer         Customer      @relation(fields: [customerId], references: [id])
   /// new_business_premium (Process 31) | endorsement_adjustment | renewal_premium
-  invoiceType        String        @default("new_business_premium")
-  premiumAmount      Decimal       @db.Decimal(18, 3)
-  taxAmount          Decimal       @default(0) @db.Decimal(18, 3)
-  feesAmount         Decimal       @default(0) @db.Decimal(18, 3)
-  commissionDeducted Decimal       @default(0) @db.Decimal(18, 3)
-  totalAmount        Decimal       @db.Decimal(18, 3)
-  currency           String        @default("JOD")
-  dueDate            DateTime
-  status             InvoiceStatus @default(INVOICED)
-  createdAt          DateTime      @default(now())
+  invoiceType      String        @default("new_business_premium")
+  premiumAmount    Decimal       @db.Decimal(18, 3)
+  taxAmount        Decimal       @default(0) @db.Decimal(18, 3)
+  feesAmount       Decimal       @default(0) @db.Decimal(18, 3)
+  /// The commission this policy earns the office, kept beside the figures and never inside them.
+  commissionAmount Decimal       @default(0) @db.Decimal(18, 3)
+  totalAmount      Decimal       @db.Decimal(18, 3)
+  currency         String        @default("JOD")
+  dueDate          DateTime
+  status           InvoiceStatus @default(INVOICED)
+  createdAt        DateTime      @default(now())
+
+  /// Module 7 item 2 — an invoice raised while the commission was still subtracted. The three are set
+  /// together by the migration and by nothing else; null means it was gross from its first day.
+  totalBeforeGrossCorrection      Decimal?  @db.Decimal(18, 3)
+  commissionBeforeGrossCorrection Decimal?  @db.Decimal(18, 3)
+  grossCorrectedAt                DateTime?
+
+  /// Module 7 item 4 — given by the trigger `Invoice_takes_its_number` inside the transaction that
+  /// writes the row, and never changed after (`Invoice_number_is_kept`). ⛔ Never sent by the api.
+  /// Null only on an opening balance, which takes no number out of the series.
+  numberSeries   InvoiceSeries?
+  numberYear     Int?
+  numberInSeries Int?
+
+  cancelledAt       DateTime?
+  cancelledByUserId String?
+  cancelledBy       User?     @relation("InvoiceCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict)
+  cancelReason      String?
 
   receipts                 Receipt[]
   reconciliationExceptions ReconciliationException[]
 
+  @@unique([organizationId, numberSeries, numberYear, numberInSeries], map: "Invoice_organizationId_numberSeries_numberYear_numberInSeri_key")
   @@index([customerId])
   @@index([status])
   @@index([policyId])
   @@index([organizationId])
+}
+
+/// Module 7 (owner decision 225/2) — the last number given in one office's series for one year. Written
+/// by the trigger `invoice_takes_its_number` and by nothing else; it only goes up.
+model InvoiceNumberCounter {
+  id             String        @id @default(uuid())
+  organizationId String        @default(dbgenerated())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  series         InvoiceSeries
+  year           Int
+  lastNumber     Int
+
+  @@unique([organizationId, series, year])
 }
 
 /// Process 32 — Invoice -> Collection -> Receipt -> Reconciliation ->

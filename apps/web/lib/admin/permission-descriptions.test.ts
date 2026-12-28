@@ -77,7 +77,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // English, as every new code does until its English is reviewed. ⚠️ And it did not FALL by two
 // with the renamed codes: their English was already rewritten, so they were never counted.
 // 221 -> 232 on 2026-12-29 (module 12): its eleven new codes carry the catalogue's own English.
-const CARRIED_ENGLISH_BUDGET = 232;
+// 232 -> 234 (module 7): `invoice.cancel` and `opening-balance.record`, the same way.
+const CARRIED_ENGLISH_BUDGET = 234;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -394,6 +395,8 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'complaint.mechanism.manage',
   'insurer-violation.manage',
   'insurer-violation.read',
+  'invoice.cancel', // MODULE 7, register §٦٨
+  'opening-balance.record', // MODULE 7, register §٦٨
   'regulator-correspondence.read',
   'regulator-correspondence.record',
   'regulator-submission.manage',

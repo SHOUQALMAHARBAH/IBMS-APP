@@ -310,12 +310,14 @@ export const WORKFLOW_TRANSITIONS: {
   // silently written off" — modeled as an explicit exception branch off
   // either COLLECTED or RECONCILED, resolved back into the main line.
   Invoice: {
-    INVOICED: ['COLLECTED'],
+    // CANCELLED only while nothing was collected — `InvoiceService.cancel` re-asserts it in the write.
+    INVOICED: ['COLLECTED', 'CANCELLED'],
     COLLECTED: ['RECONCILED', 'EXCEPTION_RAISED'],
     RECONCILED: ['REMITTED', 'EXCEPTION_RAISED'],
     EXCEPTION_RAISED: ['EXCEPTION_RESOLVED'],
     EXCEPTION_RESOLVED: ['RECONCILED', 'REMITTED'],
     REMITTED: [],
+    CANCELLED: [],
   },
 
   // ibms-brain/meta/lex/workflow-state-transitions.md: "DSR: Received ->

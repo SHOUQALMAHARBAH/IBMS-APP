@@ -256,7 +256,6 @@ async function main(): Promise<void> {
       insurerName: string;
       insurerNameAr: string | null;
       premiumAmount: Prisma.Decimal;
-      commissionDeducted: Prisma.Decimal;
       collectedAt: Date;
     }[]
   >(Prisma.sql`
@@ -268,7 +267,6 @@ async function main(): Promise<void> {
       CASE WHEN im.id IS NOT NULL THEN im."legalNameAr"
            ELSE ins."legalNameAr" END AS "insurerNameAr",
       i."premiumAmount",
-      i."commissionDeducted",
       MAX(r."receivedAt") AS "collectedAt"
     FROM "Invoice" i
     JOIN "Policy" p ON p.id = i."policyId"

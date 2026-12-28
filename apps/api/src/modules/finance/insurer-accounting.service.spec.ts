@@ -26,7 +26,6 @@ function makeService(
 const obligation = (
   insurerId: string,
   premium: string,
-  commission: string,
   collectedAt: Date,
 ): InsurerObligationRow => ({
   invoiceId: `inv-${insurerId}-${collectedAt.getTime()}`,
@@ -34,7 +33,6 @@ const obligation = (
   insurerName: `Insurer ${insurerId}`,
   insurerNameAr: `شركة ${insurerId}`,
   premiumAmount: new Prisma.Decimal(premium),
-  commissionDeducted: new Prisma.Decimal(commission),
   collectedAt,
 });
 
@@ -105,14 +103,7 @@ describe('InsurerAccountingService.payables (Process 34)', () => {
   it('builds the payables report from the loaded obligation + remittance rows', async () => {
     const midnight = Date.UTC(2026, 8, 3);
     const { service } = makeService(
-      [
-        obligation(
-          'acme',
-          '100000.000',
-          '12000.000',
-          new Date(midnight - 12 * DAY_MS),
-        ),
-      ],
+      [obligation('acme', '100000.000', new Date(midnight - 12 * DAY_MS))],
       [
         remittance('acme', '44000.000', new Date(midnight - 30 * DAY_MS)),
         remittance('beta', '5000.000', new Date(midnight - 3 * DAY_MS)),
@@ -126,7 +117,7 @@ describe('InsurerAccountingService.payables (Process 34)', () => {
     expect(report.rows.map((r) => r.insurerId)).toEqual(['acme', 'beta']);
     expect(report.rows[0]).toMatchObject({
       insurerId: 'acme',
-      outstandingAmount: '88000.000', // 100000 - 12000
+      outstandingAmount: '100000.000',
       outstandingCount: 1,
       oldestDaysOutstanding: 12,
       remittedAmount: '44000.000',
@@ -138,7 +129,7 @@ describe('InsurerAccountingService.payables (Process 34)', () => {
       remittedAmount: '5000.000',
     });
     expect(report.totals).toMatchObject({
-      outstandingAmount: '88000.000',
+      outstandingAmount: '100000.000',
       outstandingCount: 1,
       remittedAmount: '49000.000',
       remittedCount: 2,

@@ -12,7 +12,15 @@ export type InvoiceStatus =
   | "RECONCILED"
   | "REMITTED"
   | "EXCEPTION_RAISED"
-  | "EXCEPTION_RESOLVED";
+  | "EXCEPTION_RESOLVED"
+  | "CANCELLED";
+
+/** Module 7 — one series per office, per type and per year. */
+export interface InvoiceNumber {
+  series: "GENERAL" | "LIFE";
+  year: number;
+  sequence: number;
+}
 
 export const RECEIPT_METHOD_OPTIONS = [
   "bank_transfer",
@@ -44,14 +52,24 @@ export interface Invoice {
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
-  commissionDeducted: string;
+  /** Beside the figures, never inside the total. */
+  commissionAmount: string;
   totalAmount: string;
   currency: string;
   dueDate: string;
   status: InvoiceStatus;
   createdAt: string;
-  /** premium − commission — the net owed to the insurer, computed server-side. */
-  netRemittance: string;
+  /** Null only on an opening balance, which takes no number out of the series. */
+  invoiceNumber: InvoiceNumber | null;
+  /** The whole premium — what goes to the insurer. */
+  premiumToInsurer: string;
+  /** Raised while the commission was still subtracted; null when it was gross from its first day. */
+  grossCorrection: {
+    totalBefore: string;
+    commissionBefore: string;
+    correctedAt: string;
+  } | null;
+  cancellation: { at: string; byName: string | null; reason: string } | null;
   /** Process 32 — every instalment recorded against this invoice, oldest
    * first. An invoice may be settled in parts. */
   receipts: InvoiceReceipt[];
@@ -117,17 +135,24 @@ export interface PaginatedInvoices<T> {
 export function listInvoices(
   params: {
     insurerId?: string;
+    customerId?: string;
     search?: string;
     page?: number;
+    pageSize?: number;
     includeSettled?: boolean;
+    /** Only those corrected from net to gross that had money on them. */
+    correctedWithMoney?: boolean;
   } = {},
 ): Promise<PaginatedInvoices<InvoiceListRow>> {
   const qs = new URLSearchParams();
   if (params.insurerId) qs.set('insurerId', params.insurerId);
+  if (params.customerId) qs.set('customerId', params.customerId);
+  if (params.correctedWithMoney) qs.set('correctedWithMoney', 'true');
   if (params.search) qs.set('search', params.search);
   // Sent only past the first page, for the reason `listPolicies` records: the common request keeps
   // the URL it has always had.
   if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
   if (params.includeSettled) qs.set('open', 'false');
   const suffix = qs.toString();
   return apiGet(`/invoices${suffix ? `?${suffix}` : ''}`);
@@ -208,7 +233,7 @@ export function reconcileInvoice(invoiceId: string): Promise<Invoice> {
   return apiPost(`/invoices/${invoiceId}/reconcile`);
 }
 
-/** Process 32 — remit the net premium to the insurer. Drives
+/** Process 32 — remit the whole premium to the insurer. Drives
  * `RECONCILED → REMITTED`. */
 export function recordRemittance(invoiceId: string): Promise<Invoice> {
   return apiPost(`/invoices/${invoiceId}/remittance`, {});
@@ -224,4 +249,14 @@ export function downloadInvoiceDocument(
 ): Promise<Blob> {
   const qs = language ? `?language=${language}` : "";
   return apiFetchBlob(`/invoices/${encodeURIComponent(id)}/document${qs}`);
+}
+
+/** `GET /invoices/:id` — one invoice with the names its own page prints. */
+export async function getInvoice(id: string): Promise<InvoiceListRow> {
+  return apiGet<InvoiceListRow>(`/invoices/${id}`);
+}
+
+/** `POST /invoices/:id/cancellation` — it keeps its number; an invoice with money on it is refused. */
+export async function cancelInvoice(id: string, reason: string): Promise<InvoiceListRow> {
+  return apiPost<InvoiceListRow>(`/invoices/${id}/cancellation`, { reason });
 }

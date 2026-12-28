@@ -1,5 +1,5 @@
 import { Prisma } from '@ibms/db';
-import type { InvoiceStatus } from '@ibms/db';
+import type { InvoiceSeries, InvoiceStatus } from '@ibms/db';
 import {
   addMoney,
   applyPercentage,
@@ -28,7 +28,7 @@ import type { ProfitabilityPolicyRow } from '../../repositories/profitability-po
  *    .commissionRatePercent`); a policy whose quotation captured no rate
  *    cannot be billed net of commission (422);
  *  - tax and fees are the only Finance inputs;
- *  - `totalAmount` is ALWAYS `premium + tax + fees - commissionDeducted`,
+ *  - `totalAmount` is ALWAYS `premium + tax + fees `,
  *    computed here — the DTO does not accept it.
  */
 
@@ -362,17 +362,24 @@ export function paymentChannelAuditSnapshot(input: {
 }
 
 /**
- * Process 32 — the net premium the broker owes the insurer for a fully-
- * collected invoice: the issued premium less the broker's commission. #31
- * bounds `commissionDeducted <= premiumAmount`, so this is `>= 0`. Tax and
- * fees stay with the broker (passed to the tax authority / retained as fee
- * income — out of scope for #32). All through `money.util.ts`.
+ * Process 32 — what goes to the insurer once the customer has paid: THE WHOLE PREMIUM (module 7,
+ * owner decision 225, and ruling 1 of 9 October). It was the premium less the commission until
+ * 28 December 2026.
+ *
+ * 🔴 GROSS, NEVER NET. Premium 1,000 and commission 120 are two movements: a thousand goes to the
+ * company, and a hundred and twenty comes from it to the office on a day of its own. 880 is a figure
+ * nobody paid and nobody received, and it is what made the insurer's statement and this product
+ * disagree on every policy.
+ *
+ * ⛔ IT TAKES ONE ARGUMENT, and `gross-never-net.spec.ts` refuses the commission in all four places
+ * that read it: the invoice, the remittance, the insurer accounts and the reconciliation.
+ *
+ * Tax and fees stay out of it, as they always did — who passes them on is a question for the owner.
  */
 export function computeRemittanceAmount(
   premiumAmount: Prisma.Decimal | string,
-  commissionDeducted: Prisma.Decimal | string,
 ): Prisma.Decimal {
-  return subtractMoney(premiumAmount, commissionDeducted);
+  return quantizeMoney(premiumAmount);
 }
 
 export interface InvoiceFigureInputs {
@@ -391,22 +398,15 @@ export interface InvoiceFigures {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionDeducted: Prisma.Decimal;
+  /** Beside the figures, never inside them. */
+  commissionAmount: Prisma.Decimal;
   totalAmount: Prisma.Decimal;
 }
 
 /**
- * Composes the five stored figures. `commissionDeducted` is quantized
- * (`premium x rate%`) and `totalAmount` is derived from the ALREADY-quantized
- * components (`premium + tax + fees - commissionDeducted`), so
- * `premium + tax + fees - commissionDeducted === totalAmount` holds exactly on
- * the persisted 3dp values — the figures cannot silently disagree.
- *
- * This function is PURE and does not validate: `totalAmount` can come out
- * negative if `commissionRatePercent > 100` (commission exceeds premium). The
- * `InvoiceService.create` new-invoice path bounds the rate to `0..100`
- * (`MAX_COMMISSION_RATE_PERCENT`) and re-asserts `totalAmount >= 0` before the
- * write — that is what guarantees a non-negative client bill, not this helper.
+ * Composes the five stored figures: `totalAmount = premium + tax + fees`, exactly, on the persisted
+ * 3dp values. The commission (`premium x rate%`) is worked out as it always was — ⛔ its computation is
+ * locked until module 9 — and is not part of the total.
  */
 export function computeInvoiceFigures(
   input: InvoiceFigureInputs,
@@ -414,21 +414,54 @@ export function computeInvoiceFigures(
   const premiumAmount = quantizeMoney(input.premiumAmount);
   const taxAmount = quantizeMoney(input.taxAmount);
   const feesAmount = quantizeMoney(input.feesAmount);
-  const commissionDeducted = applyPercentage(
-    premiumAmount,
-    input.commissionRatePercent,
-  );
-  const totalAmount = subtractMoney(
-    addMoney(premiumAmount, taxAmount, feesAmount),
-    commissionDeducted,
-  );
   return {
     premiumAmount,
     taxAmount,
     feesAmount,
-    commissionDeducted,
-    totalAmount,
+    commissionAmount: applyPercentage(
+      premiumAmount,
+      input.commissionRatePercent,
+    ),
+    totalAmount: addMoney(premiumAmount, taxAmount, feesAmount),
   };
+}
+
+/** The number on an invoice as the wire carries it; the screen and the paper word it. */
+export interface InvoiceNumberView {
+  series: InvoiceSeries;
+  year: number;
+  sequence: number;
+}
+
+export interface InvoiceNumberColumns {
+  numberSeries: InvoiceSeries | null;
+  numberYear: number | null;
+  numberInSeries: number | null;
+}
+
+/** Null only on an opening balance, which takes no number out of the series. */
+export function invoiceNumberOf(
+  row: InvoiceNumberColumns,
+): InvoiceNumberView | null {
+  return row.numberSeries && row.numberYear && row.numberInSeries
+    ? {
+        series: row.numberSeries,
+        year: row.numberYear,
+        sequence: row.numberInSeries,
+      }
+    : null;
+}
+
+/** «عام 2026/14» — for a paper, a file name's sentence or a line of the day home. */
+export function printedInvoiceNumber(
+  number: InvoiceNumberView,
+  language: 'ar' | 'en' = 'ar',
+): string {
+  const series =
+    language === 'ar'
+      ? { GENERAL: 'عام', LIFE: 'حياة' }[number.series]
+      : { GENERAL: 'General', LIFE: 'Life' }[number.series];
+  return `${series} ${number.year}/${number.sequence}`;
 }
 
 /** True when both invoices carry byte-identical money figures + due date —
@@ -438,7 +471,7 @@ export function invoiceFiguresMatch(
     premiumAmount: Prisma.Decimal;
     taxAmount: Prisma.Decimal;
     feesAmount: Prisma.Decimal;
-    commissionDeducted: Prisma.Decimal;
+    commissionAmount: Prisma.Decimal;
     totalAmount: Prisma.Decimal;
     dueDate: Date;
   },
@@ -448,7 +481,7 @@ export function invoiceFiguresMatch(
     compareMoney(a.premiumAmount, b.premiumAmount) === 0 &&
     compareMoney(a.taxAmount, b.taxAmount) === 0 &&
     compareMoney(a.feesAmount, b.feesAmount) === 0 &&
-    compareMoney(a.commissionDeducted, b.commissionDeducted) === 0 &&
+    compareMoney(a.commissionAmount, b.commissionAmount) === 0 &&
     compareMoney(a.totalAmount, b.totalAmount) === 0 &&
     a.dueDate.getTime() === b.dueDate.getTime()
   );
@@ -482,15 +515,26 @@ export interface InvoiceView {
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
-  commissionDeducted: string;
+  commissionAmount: string;
   totalAmount: string;
   currency: string;
   dueDate: string;
   status: InvoiceStatus;
   createdAt: string;
-  /** Process 32 — `premiumAmount − commissionDeducted`, the net premium the
-   * broker owes the insurer. Computed here so the UI never does money math. */
-  netRemittance: string;
+  /** Module 7 item 4 — null only on an opening balance. */
+  invoiceNumber: InvoiceNumberView | null;
+  /** Process 32 — what goes to the insurer: the whole premium. Computed here so the UI never does
+   * money math. */
+  premiumToInsurer: string;
+  /** Module 7 item 2 — an invoice raised while the commission was still subtracted: what it said
+   * then, and the day it was recomputed. Null when it was gross from its first day. */
+  grossCorrection: {
+    totalBefore: string;
+    commissionBefore: string;
+    correctedAt: string;
+  } | null;
+  /** Module 7 item 4 — who cancelled it, when and why. */
+  cancellation: { at: string; byName: string | null; reason: string } | null;
   /** Process 32 — every instalment receipt against this invoice, oldest
    * first. An invoice may be settled in parts. */
   receipts: InvoiceReceiptView[];
@@ -526,7 +570,7 @@ export interface InvoiceReceiptRow {
   } | null;
 }
 
-export interface InvoiceRow {
+export interface InvoiceRow extends InvoiceNumberColumns {
   id: string;
   policyId: string | null;
   customerId: string;
@@ -534,12 +578,19 @@ export interface InvoiceRow {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionDeducted: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal;
   totalAmount: Prisma.Decimal;
   currency: string;
   dueDate: Date;
   status: InvoiceStatus;
   createdAt: Date;
+  totalBeforeGrossCorrection: Prisma.Decimal | null;
+  commissionBeforeGrossCorrection: Prisma.Decimal | null;
+  grossCorrectedAt: Date | null;
+  cancelledAt: Date | null;
+  cancelReason: string | null;
+  /** The person's name, on a with-cycle read. */
+  cancelledBy?: { fullName: string } | null;
   /** Present on a with-cycle read (#32); absent on a bare `Invoice` fetch. */
   receipts?: InvoiceReceiptRow[];
 }
@@ -569,7 +620,7 @@ export interface InvoiceListRow extends InvoiceRow {
  *
  * `InvoiceView` and the three display fields below, which is why this EXTENDS rather than replaces:
  * every figure a finance officer acts on is already derived there (`collectedAmount`,
- * `outstandingAmount`, `netRemittance`, `fullyCollected`), and re-deriving any of them here would
+ * `outstandingAmount`, `premiumToInsurer`, `fullyCollected`), and re-deriving any of them here would
  * be a second answer to a money question.
  *
  * ⛔ THE THREE ARE DISPLAY ONLY AND NOTHING READS THEM TO DECIDE ANYTHING. They exist because the
@@ -647,15 +698,32 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     premiumAmount: formatMoney(row.premiumAmount),
     taxAmount: formatMoney(row.taxAmount),
     feesAmount: formatMoney(row.feesAmount),
-    commissionDeducted: formatMoney(row.commissionDeducted),
+    commissionAmount: formatMoney(row.commissionAmount),
     totalAmount: formatMoney(row.totalAmount),
     currency: row.currency,
     dueDate: row.dueDate.toISOString(),
     status: row.status,
     createdAt: row.createdAt.toISOString(),
-    netRemittance: formatMoney(
-      computeRemittanceAmount(row.premiumAmount, row.commissionDeducted),
-    ),
+    invoiceNumber: invoiceNumberOf(row),
+    premiumToInsurer: formatMoney(computeRemittanceAmount(row.premiumAmount)),
+    grossCorrection:
+      row.grossCorrectedAt &&
+      row.totalBeforeGrossCorrection &&
+      row.commissionBeforeGrossCorrection
+        ? {
+            totalBefore: formatMoney(row.totalBeforeGrossCorrection),
+            commissionBefore: formatMoney(row.commissionBeforeGrossCorrection),
+            correctedAt: row.grossCorrectedAt.toISOString(),
+          }
+        : null,
+    cancellation:
+      row.cancelledAt && row.cancelReason
+        ? {
+            at: row.cancelledAt.toISOString(),
+            byName: row.cancelledBy?.fullName ?? null,
+            reason: row.cancelReason,
+          }
+        : null,
     receipts: receipts.map((r) => ({
       id: r.id,
       amount: formatMoney(r.amount),
@@ -703,7 +771,7 @@ export function invoiceAuditSnapshot(input: {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionDeducted: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal;
   totalAmount: Prisma.Decimal;
   commissionRatePercent: string;
   currency: string;
@@ -718,7 +786,7 @@ export function invoiceAuditSnapshot(input: {
     premiumAmount: formatMoney(input.premiumAmount),
     taxAmount: formatMoney(input.taxAmount),
     feesAmount: formatMoney(input.feesAmount),
-    commissionDeducted: formatMoney(input.commissionDeducted),
+    commissionAmount: formatMoney(input.commissionAmount),
     totalAmount: formatMoney(input.totalAmount),
     commissionRatePercent: input.commissionRatePercent,
     currency: input.currency,
@@ -1052,7 +1120,7 @@ export function buildReceivablesAgeing(input: {
  * `RECONCILED → REMITTED` hop). So an **outstanding** obligation is a
  * collected-but-not-yet-remitted invoice — the broker is holding the client's
  * money that belongs to the insurer (Part 7.3). The amount owed per invoice is
- * `premiumAmount − commissionDeducted` — exactly #32's `computeRemittanceAmount`
+ * the whole premium — exactly #32's `computeRemittanceAmount`
  * / the eventual `Remittance.amount` (tax + fees stay with the broker). The
  * **remitted** side is straight from the `Remittance` rows. All money through
  * `money.util.ts`.
@@ -1078,10 +1146,8 @@ export interface InsurerObligationRow {
   /** The insurer's Arabic name, or null — contents §أ row ١١. From `resolveInsurerNamePair`, so
    *  it comes from the SAME chosen source as `insurerName` beside it. */
   insurerNameAr: string | null;
-  /** carried from the policy's premium / commission — the net owed is derived
-   * here (`premiumAmount − commissionDeducted`), never re-typed. */
+  /** What is owed to the insurer is the whole premium — ⛔ the commission is not read here. */
   premiumAmount: Prisma.Decimal | string;
-  commissionDeducted: Prisma.Decimal | string;
   /** `Receipt.receivedAt` — when the broker received the client's money and the
    * obligation to the insurer arose. */
   collectedAt: Date;
@@ -1106,7 +1172,7 @@ export interface InsurerPayableRow {
   /** The insurer's Arabic name, or null — contents §أ row ١١. From `resolveInsurerNamePair`, so
    *  it comes from the SAME chosen source as `insurerName` beside it. */
   insurerNameAr: string | null;
-  /** Σ (`premiumAmount − commissionDeducted`) over this insurer's
+  /** Σ premium over this insurer's
    * collected-but-unremitted invoices — what the broker currently owes it. */
   outstandingAmount: string;
   outstandingCount: number;
@@ -1160,7 +1226,7 @@ interface InsurerPayableAcc {
 /**
  * Process 34 — the accounts-payable / remittance-obligations report, grouped by
  * insurer. `outstandingAmount` pools each collected-but-unremitted invoice's
- * `premiumAmount − commissionDeducted` (`computeRemittanceAmount`);
+ * premium (`computeRemittanceAmount`);
  * `remittedAmount` pools the `Remittance.amount`s already paid. Both through
  * `sumMoney` — never an averaged or re-derived figure. Rows worst-first:
  * largest days-outstanding, then largest amount owed, then insurer name (fixed
@@ -1198,9 +1264,7 @@ export function buildInsurerPayables(input: {
 
   for (const o of input.obligations) {
     const acc = accFor(o.insurerId, o.insurerName, o.insurerNameAr);
-    acc.outstanding.push(
-      computeRemittanceAmount(o.premiumAmount, o.commissionDeducted),
-    );
+    acc.outstanding.push(computeRemittanceAmount(o.premiumAmount));
     acc.outstandingCount += 1;
     const days = daysOverdue(o.collectedAt, input.asOf);
     acc.oldestCollectedMs =
@@ -1241,7 +1305,7 @@ export function buildInsurerPayables(input: {
     );
 
   const allOutstanding = input.obligations.map((o) =>
-    computeRemittanceAmount(o.premiumAmount, o.commissionDeducted),
+    computeRemittanceAmount(o.premiumAmount),
   );
   const allRemitted = input.remittances.map((r) => quantizeMoney(r.amount));
 

@@ -1,4 +1,5 @@
 import { compareMoney, sumMoney } from '../../common/money.util';
+import { printedInvoiceNumber, type InvoiceNumberView } from './finance.config';
 import {
   DOCUMENT_BASE_CSS,
   escapeHtml,
@@ -15,11 +16,12 @@ import {
  *
  * **Content scope — a flagged decision, confirmed with the user via
  * `AskUserQuestion` before building**: `FinanceSection.tsx`'s existing
- * "Billing" block shows `commissionDeducted` / `netRemittance` /
+ * "Billing" block shows the commission and
  * `remittance` (the insurer leg) to Finance staff on screen, but this
- * document deliberately EXCLUDES all three — they are internal
+ * document deliberately EXCLUDES the remittance — it is internal
  * broker-insurer economics, not part of what the client is being billed
- * for. Mirrors the recommendation-report document's own "internal
+ * for. The commission prints as its own line under the total ONLY where the office opened that
+ * switch (owner decision 221/1), and ⛔ is never deducted from anything (module 7). Mirrors the recommendation-report document's own "internal
  * governance metadata stays internal" precedent. The client's OWN
  * collection `Receipt` (their own payment, not the insurer's remittance)
  * IS shown when one exists — that is the client's own payment history,
@@ -62,6 +64,12 @@ export interface InvoiceDocumentData {
   feesAmount: { toString(): string };
   totalAmount: { toString(): string };
   currency: string;
+  /** «عام 2026/14»; null only where the row takes no number out of the series. */
+  invoiceNumber: InvoiceNumberView | null;
+  /** The commission, only where the office prints it on its customers' papers; null otherwise. */
+  commissionAmount: { toString(): string } | null;
+  /** When it was cancelled; the paper says so in its status row. */
+  cancelledAt: Date | null;
   /**
    * EVERY instalment, not one. Changed 2026-11-06 (module 0-c batch 6).
    *
@@ -132,8 +140,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
   // `EXCEPTION_RAISED`/`EXCEPTION_RESOLVED`) describes the BROKER's own
   // internal collection/settlement progress with the insurer — the same
   // class of internal-economics detail this file's own header comment
-  // already excludes (`commissionDeducted`/`netRemittance`/
-  // `remittance`). A client only needs to know whether THEIR payment is
+  // already excludes (the remittance). A client only needs to know whether THEIR payment is
   // outstanding or received — derived from `data.receipt` (their own
   // collection receipt), never from the raw workflow enum.
   // PAID means SETTLED, not "something was received". The two words are the ones that already
@@ -142,13 +149,17 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
   // which is true (a balance is outstanding) where "Paid" was false.
   const amountPaid = sumMoney(data.receipts.map((r) => r.amount.toString()));
   const settled = compareMoney(amountPaid, data.totalAmount.toString()) >= 0;
-  const clientStatus = settled
+  const clientStatus = data.cancelledAt
     ? lang === 'ar'
-      ? 'مدفوعة'
-      : 'Paid'
-    : lang === 'ar'
-      ? 'مستحقة'
-      : 'Outstanding';
+      ? 'ملغاة — لا يُدفع شيء عليها'
+      : 'Cancelled — nothing is payable on it'
+    : settled
+      ? lang === 'ar'
+        ? 'مدفوعة'
+        : 'Paid'
+      : lang === 'ar'
+        ? 'مستحقة'
+        : 'Outstanding';
 
   /*
    * THE INSURER AND THE LINE IN THE READER'S LANGUAGE — decision 153 §U2.
@@ -167,9 +178,19 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       ? null
       : preferLanguage(data.insuranceLine, data.insuranceLineAr, lang);
 
+  const numberRow: [string, string][] = data.invoiceNumber
+    ? [
+        [
+          lang === 'ar' ? 'رقم الفاتورة' : 'Invoice Number',
+          escapeHtml(printedInvoiceNumber(data.invoiceNumber, lang)),
+        ],
+      ]
+    : [];
+
   const metaRows: [string, string][] =
     lang === 'ar'
       ? [
+          ...numberRow,
           ['العميل', escapeHtml(data.customerLegalName)],
           ['رقم الوثيقة', escapeHtml(data.policyNumber ?? '—')],
           // 🔴 «خط التأمين» -> «فرع التأمين», decision 150 ruling 5, as on the certificate.
@@ -180,6 +201,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
           ['الحالة', clientStatus],
         ]
       : [
+          ...numberRow,
           ['Customer', escapeHtml(data.customerLegalName)],
           ['Policy Number', escapeHtml(data.policyNumber ?? '—')],
           ['Insurance Line', escapeHtml(line ?? '—')],
@@ -268,6 +290,15 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       <table>
         ${lineRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
       </table>
+      ${
+        data.commissionAmount
+          ? `<p class="meta">${escapeHtml(
+              lang === 'ar'
+                ? 'عمولة المكتب من شركة التأمين، وهي داخل القسط ولا تُضاف إليه:'
+                : "The office's commission from the insurer, included in the premium and not added to it:",
+            )} ${formatDocumentMoney(data.commissionAmount, lang, data.currency)}</p>`
+          : ''
+      }
       ${receiptSection}
     </section>
   `;

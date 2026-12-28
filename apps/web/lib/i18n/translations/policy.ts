@@ -337,7 +337,6 @@ export const POLICY = {
     financePremiumLabel: 'القسط',
     financeTaxLabel: 'الضريبة',
     financeFeesLabel: 'الرسوم',
-    financeCommissionDeductedLabel: 'خصم العمولة',
     financeTotalLabel: 'المجموع المستحق',
     financeStatusLabel: 'الحالة',
     financeCollectedLabel: 'المُحصَّل',
@@ -355,7 +354,6 @@ export const POLICY = {
     financeReconcileButton: 'تسوية الأموال المستلمة',
     financeRemitButton: 'تحويل {amount} إلى المؤمِّن',
     financeMethodLabel: 'الطريقة',
-    financeNoInvoiceMessage: 'لا توجد فاتورة قسط بعد. القسط المراد إصداره فاتورة: {amount} (يتم خصم العمولة تلقائياً من سعر العرض المُحدَّد).',
     financeCreateError: 'تعذر إتمام هذا الإجراء — حاول مرة أخرى.',
     /*
      * 🔴 WALK FINDING F3 — «ولا رسالة نجاح بعد القبض».
@@ -745,7 +743,6 @@ export const POLICY = {
     financePremiumLabel: 'Premium',
     financeTaxLabel: 'Tax',
     financeFeesLabel: 'Fees',
-    financeCommissionDeductedLabel: 'Less commission',
     financeTotalLabel: 'Total due',
     financeStatusLabel: 'Status',
     financeCollectedLabel: 'Collected',
@@ -763,7 +760,6 @@ export const POLICY = {
     financeReconcileButton: 'Reconcile collected funds',
     financeRemitButton: 'Remit {amount} to insurer',
     financeMethodLabel: 'Method',
-    financeNoInvoiceMessage: 'No premium invoice yet. Premium to bill: {amount} (commission is netted automatically from the placed quotation rate).',
     financeCreateError: 'That action could not be completed — try again.',
     finReceiptRecordedToast: 'The payment is recorded.',
 

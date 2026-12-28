@@ -1411,7 +1411,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `COLLECTED_DOES_NOT_RECONCILE` (`drCollectedDoesNotReconcile`) | Collected {} does not reconcile to the invoiced {} — raise the variance through Process 39, never write it off here. | **«المحصَّل لا يطابق المفوتَر. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.»** |
 | `INVOICE_HAS_NO_POLICY_TO_REMIT` (`drInvoiceNoPolicyToRemit`) | Invoice {} is not tied to a policy — there is no insurer to remit to. | **«هذه الفاتورة غير مرتبطة بوثيقة، فلا شركة تأمين تُورَّد إليها. اقرأ الفاتورة.»** |
 | `INVOICE_POLICY_NOT_FOUND` (`drInvoicePolicyNotFound`) | Invoice {}: its policy {} was not found. | **«وثيقة هذه الفاتورة غير موجودة. راجع مسؤول النظام في مكتبك.»** |
-| `REMITTANCE_WOULD_BE_NEGATIVE` (`drRemittanceWouldBeNegative`) | The net remittance would be negative ({}) — check the commission. | **«صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.»** |
+| ~~`REMITTANCE_WOULD_BE_NEGATIVE`~~ (حُذفت في مديول ٧: العمولة لا تُخصم، فلا يقع هذا الرفض) | The net remittance would be negative ({}) — check the commission. | **«صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.»** |
 | `REMITTANCE_NEEDS_A_COLLECTION` (`drRemittanceNeedsCollection`) | Invoice {} has no recorded collection — collect and reconcile it before remitting. | **«لا تحصيل مسجَّلاً على هذه الفاتورة. حصّلها وسوِّها قبل التوريد.»** |
 | `REMITTANCE_NEEDS_RECONCILIATION` (`drRemittanceNeedsReconcile`) | Invoice {} is {}; a remittance follows reconciliation (RECONCILED). | **«يأتي التوريد بعد التسوية. سوِّ الفاتورة أولاً.»** |
 | `INVOICE_DUE_DATE_IS_NOT_A_DAY` (`drInvoiceDueDateNotADay`) | dueDate {} is not a valid calendar date. | **«تاريخ الاستحقاق ليس يوماً موجوداً. اختره من منتقي التاريخ.»** |
@@ -1424,7 +1424,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `INVOICE_TAX_ABOVE_PREMIUM` (`drInvoiceTaxAbovePremium`) | taxAmount ({}) exceeds the premium ({}) — check the figure. | **«الضريبة أكبر من القسط. راجع الرقم.»** |
 | `INVOICE_FEES_ABOVE_PREMIUM` (`drInvoiceFeesAbovePremium`) | feesAmount ({}) exceeds the premium ({}) — check the figure. | **«الرسوم أكبر من القسط. راجع الرقم.»** |
 | `INVOICE_PLACED_RATE_OUT_OF_RANGE` (`drInvoicePlacedRateOutOfRange`) | The placed commission rate ({}%) is outside 0..{} — the invoice cannot be composed. | **«نسبة العمولة المسجَّلة على التغطية خارج المدى المسموح، فلا تُركَّب الفاتورة. صحّح النسبة على العرض أو على الاتفاق.»** |
-| `INVOICE_TOTAL_WOULD_BE_NEGATIVE` (`drInvoiceTotalNegative`) | The invoice total would be negative ({}) — check the commission rate and the figures. | **«مجموع الفاتورة يصير بالسالب. راجع نسبة العمولة والأرقام.»** |
+| ~~`INVOICE_TOTAL_WOULD_BE_NEGATIVE`~~ (حُذفت في مديول ٧: العمولة لا تُخصم، فلا يقع هذا الرفض) | The invoice total would be negative ({}) — check the commission rate and the figures. | **«مجموع الفاتورة يصير بالسالب. راجع نسبة العمولة والأرقام.»** |
 | `INVOICE_FILTER_POLICY_OR_CUSTOMER` (`drInvoiceFilterPolicyOrCustomer`) | Give policyId or customerId, not both — they are two different questions and answering one silently would be worse than refusing. | **«صفِّ الفواتير بالوثيقة أو بالعميل، لا بالاثنين — هما سؤالان مختلفان. أزل أحد المرشِّحين.»** |
 | `CHANNEL_CUSTOMER_SIDE_ONLY` (`drChannelCustomerSideOnly`) | A customer channel needs exactly a customerId (no insurerId). | **«قناة العميل تحمل العميل وحده ولا تحمل شركة تأمين. اختر العميل، وامسح الشركة.»** |
 | `CHANNEL_INSURER_SIDE_ONLY` (`drChannelInsurerSideOnly`) | An insurer channel needs exactly an insurerId (no customerId). | **«قناة الشركة تحمل شركة التأمين وحدها ولا تحمل عميلاً. اختر الشركة، وامسح العميل.»** |
@@ -6310,3 +6310,38 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7ChannelInPerson` | لقاء مباشر |
 | `m7ChannelText` | رسالة نصية |
 | `m7ChannelLetter` | رسالة ورقية |
+| الصلاحية `invoice.cancel` | يلغي فاتورة لم يُحصَّل منها شيء |
+| وصف الصلاحية `invoice.cancel` | يلغي حاملُها فاتورةً لم يُحصَّل منها شيء، بسببٍ مكتوب. تبقى الفاتورة ورقمها في السجلّ، ويمكن بعدها إصدار فاتورة جديدة للوثيقة نفسها. |
+| الصلاحية `opening-balance.record` | يُدخل الأرصدة الافتتاحية |
+| وصف الصلاحية `opening-balance.record` | يُدخل حاملُها ديون العملاء التي كانت على المكتب قبل أن يبدأ العمل على النظام، بتاريخ استحقاقها الماضي وبسببٍ مكتوب. تظهر منفصلةً عن الأعمال الجديدة في كل تقرير. |
+| `INVOICE_IS_CANCELLED` (`drInvoiceIsCancelled`) | هذه الفاتورة ملغاة، فلا يُسجَّل عليها قبض ولا تُلغى مرة ثانية. افتح الفاتورة التي حلّت محلّها. |
+| `INVOICE_HAS_MONEY_ON_IT` (`drInvoiceHasMoneyOnIt`) | قُبض مبلغ على هذه الفاتورة، فلا تُلغى. ما دُفع يُعاد إلى العميل بحركة ردّ مستقلة. |
+| `m7InvColNumber` | رقم الفاتورة |
+| `m7InvSeriesGeneral` | عام {الرقم} |
+| `m7InvSeriesLife` | حياة {الرقم} |
+| `m7InvNoNumber` | بلا رقم |
+| `m7InvStatusCancelled` | ملغاة |
+| `m7InvCorrectedBanner` | {العدد} من الفواتير كان مجموعها ناقصاً بمقدار العمولة، ودُفع عليها مال قبل أن يُصحَّح. راجع الفرق في كل واحدة، فالنظام لا يغلقه وحده. |
+| `m7InvCorrectedShow` | اعرضها |
+| `m7InvCorrectedBack` | → كل الفواتير |
+| `m7InvCorrectedLine` | كان المجموع {القديم}، وصار {الجديد} في {التاريخ}. دُفع {المدفوع}، وبقي {الباقي}. |
+| `m7InvCorrectedRemitted` | وُرِّد إلى الشركة {المورَّد} من {القسط}. الفرق {الفرق}. |
+| `m7InvCommission` | عمولة المكتب (لا تُخصم من الفاتورة) |
+| `m7InvRemittedOn` | {المبلغ} في {التاريخ} |
+| `m7InvNoneYet` | لا توجد فاتورة قسط بعد. القسط المراد إصداره فاتورة: {amount}، يُضاف إليه ما تكتبه من ضريبة ورسوم. عمولة المكتب لا تُخصم منه. |
+| `m7InvTitle` | فاتورة {الرقم} |
+| `m7InvLoadError` | تعذّر فتح الفاتورة — حاول مرة أخرى. |
+| `m7InvNotFound` | هذه الفاتورة غير موجودة في مكتبك. |
+| `m7InvPremium` | القسط |
+| `m7InvTax` | الضريبة |
+| `m7InvFees` | الرسوم |
+| `m7InvPremiumToInsurer` | ما يُورَّد لشركة التأمين |
+| `m7InvFiguresTitle` | مبالغ الفاتورة |
+| `m7InvCorrectionTitle` | صُحِّح مجموع هذه الفاتورة |
+| `m7InvCancelledTitle` | هذه الفاتورة ملغاة |
+| `m7InvCancelledLine` | ألغاها {الموظف} في {التاريخ}. السبب: {السبب} |
+| `m7InvCancelButton` | ألغِ الفاتورة |
+| `m7InvCancelIntro` | تبقى الفاتورة في السجل برقمها، ولا يُعطى رقمها لغيرها. وتستطيع بعدها إصدار فاتورة جديدة للوثيقة نفسها. |
+| `m7InvCancelReason` | سبب الإلغاء |
+| `m7InvCancelledToast` | أُلغيت الفاتورة وبقي رقمها. |
+| `m7InvUnknownPerson` | موظف لم يعد في المكتب |

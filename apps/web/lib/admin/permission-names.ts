@@ -522,6 +522,8 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurer-violation.read': 'يقرأ سجلّ مخالفات شركات التأمين',
   'insurer-violation.manage': 'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
   'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
+  'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٨
+  'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٨
   'regulator-correspondence.read': 'يقرأ مراسلات البنك المركزي',
   'audit.daily-report.read': 'يقرأ تقرير ما فعله الموظفون في اليوم السابق',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.

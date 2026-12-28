@@ -232,6 +232,15 @@ export class CollectionService {
       return deriveInvoiceView(invoice);
     }
 
+    if (invoice.status === 'CANCELLED') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INVOICE_IS_CANCELLED',
+          `Invoice ${invoiceId} is cancelled — no receipt is recorded on it.`,
+        ),
+      );
+    }
+
     if (invoice.status !== 'INVOICED' && invoice.status !== 'COLLECTED') {
       throw new UnprocessableEntityException(
         refusal(
@@ -308,6 +317,15 @@ export class CollectionService {
         );
       }
       throw err;
+    }
+
+    if (written.outcome === 'cancelled') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INVOICE_IS_CANCELLED',
+          `Invoice ${invoiceId} is cancelled — no receipt is recorded on it.`,
+        ),
+      );
     }
 
     if (written.outcome === 'exceeds_total') {
@@ -514,18 +532,8 @@ export class CollectionService {
       );
     }
     const insurerId = policy.insurerId;
-    const amount = computeRemittanceAmount(
-      invoice.premiumAmount,
-      invoice.commissionDeducted,
-    );
-    if (amount.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'REMITTANCE_WOULD_BE_NEGATIVE',
-          `The net remittance would be negative (${formatMoney(amount)}) — check the commission.`,
-        ),
-      );
-    }
+    // The whole premium. ⛔ The commission is not read here (module 7, `gross-never-net.spec.ts`).
+    const amount = computeRemittanceAmount(invoice.premiumAmount);
 
     // The Remittance hangs off ONE receipt (`Remittance.receiptId @unique` is
     // what keeps it to one per invoice). With instalments an invoice can have

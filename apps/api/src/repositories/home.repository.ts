@@ -1,3 +1,7 @@
+import {
+  invoiceNumberOf,
+  type InvoiceNumberColumns,
+} from '../modules/finance/finance.config';
 import { Injectable } from '@nestjs/common';
 import { claimNumberOrReference } from '../modules/claim/claim.config';
 import type {
@@ -73,6 +77,11 @@ const DSR_OPEN_STATUSES = Object.entries(
  * ⛔ Nothing here writes, and every query runs through `tenantScopeExtension`, so «in this
  * office» is the tenant scope the whole api has rather than a clause anybody had to remember.
  */
+interface OutstandingInvoiceRecordRow extends InvoiceNumberColumns {
+  id: string;
+  customerLegalName: string;
+}
+
 /**
  * The opportunity statuses nothing can move out of — DERIVED from the transition map.
  *
@@ -416,6 +425,7 @@ export class HomeRepository {
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
         WHERE i."dueDate" < ${todayUtcMidnight}
+          AND i.status <> 'CANCELLED'
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
       ) AS overdue
@@ -464,6 +474,7 @@ export class HomeRepository {
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
         WHERE i."dueDate" >= ${todayUtcMidnight}
+          AND i.status <> 'CANCELLED'
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
       ) AS awaiting
@@ -967,34 +978,38 @@ export class HomeRepository {
     );
     const rows =
       kind === 'collection_overdue'
-        ? await this.prisma.client.$queryRaw<
-            { id: string; invoiceNumber: string | null }[]
-          >`
-            SELECT i.id, i."invoiceNumber"
+        ? await this.prisma.client.$queryRaw<OutstandingInvoiceRecordRow[]>`
+            SELECT i.id, c."legalName" AS "customerLegalName",
+                   i."numberSeries", i."numberYear", i."numberInSeries"
             FROM "Invoice" i
+            JOIN "Customer" c ON c.id = i."customerId"
             LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
             WHERE i."dueDate" < ${todayUtcMidnight}
-            GROUP BY i.id
+              AND i.status <> 'CANCELLED'
+            GROUP BY i.id, c.id
             HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
             ORDER BY MIN(i."dueDate") ASC
             LIMIT ${take}
           `
-        : await this.prisma.client.$queryRaw<
-            { id: string; invoiceNumber: string | null }[]
-          >`
-            SELECT i.id, i."invoiceNumber"
+        : await this.prisma.client.$queryRaw<OutstandingInvoiceRecordRow[]>`
+            SELECT i.id, c."legalName" AS "customerLegalName",
+                   i."numberSeries", i."numberYear", i."numberInSeries"
             FROM "Invoice" i
+            JOIN "Customer" c ON c.id = i."customerId"
             LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
             WHERE i."dueDate" >= ${todayUtcMidnight}
-            GROUP BY i.id
+              AND i.status <> 'CANCELLED'
+            GROUP BY i.id, c.id
             HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
             ORDER BY MIN(i."dueDate") ASC
             LIMIT ${take}
           `;
     return rows.map((row) => ({
       id: row.id,
-      title: row.invoiceNumber ?? row.id,
-      href: '/invoices',
+      // An opening balance has no number of the series, so it is named by its customer.
+      title: row.customerLegalName,
+      invoiceNumber: invoiceNumberOf(row),
+      href: `/invoices/${row.id}`,
     }));
   }
 

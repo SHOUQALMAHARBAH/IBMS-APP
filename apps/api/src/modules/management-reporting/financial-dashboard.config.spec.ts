@@ -34,7 +34,6 @@ describe('buildFinancialDashboardSummary', () => {
         insurerName: 'National Insurance',
         insurerNameAr: 'شركة التأمين الوطنية',
         premiumAmount: d('2000.000'),
-        commissionDeducted: d('200.000'),
         collectedAt: new Date('2026-08-20T00:00:00.000Z'),
       },
     ];

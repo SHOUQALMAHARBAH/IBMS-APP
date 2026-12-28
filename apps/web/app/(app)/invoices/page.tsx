@@ -2,6 +2,7 @@
 
 import { Ltr, LtrOr } from '../../../components/ui/Ltr';
 import {
+  Button,
   ErrorState,
   Field,
   FilterBar,
@@ -21,6 +22,8 @@ import {
   listInvoices,
   type InvoiceListRow,
 } from '../../../lib/finance/invoice-api';
+import { invoiceNumberText } from '../../../lib/finance/invoice-number';
+import { correctedBannerStyle } from '../../../components/finance/invoice.styles';
 import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
 import { InvoiceCollectionControls } from '../../../components/finance/InvoiceCollectionControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -97,6 +100,9 @@ export default function InvoicesPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
   const [search, setSearch] = useState('');
+  const [correctedOnly, setCorrectedOnly] = useState(false);
+  /* Invoices raised while the commission was still subtracted that had money on them. */
+  const [correctedCount, setCorrectedCount] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
@@ -123,6 +129,7 @@ export default function InvoicesPage() {
           ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
           search: search || undefined,
           page: pageIndex,
+          ...(correctedOnly ? { correctedWithMoney: true, includeSettled: true } : {}),
         }),
       );
       setLoadError(null);
@@ -150,7 +157,7 @@ export default function InvoicesPage() {
           : (refusalSentence(err, t) ?? t('commonTryAgain')),
       );
     }
-  }, [search, pageIndex, t]);
+  }, [search, pageIndex, correctedOnly, urlCustomerId, t]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -170,6 +177,22 @@ export default function InvoicesPage() {
       await load();
     })();
   }, [user, canRead, load]);
+
+  useEffect(() => {
+    if (!user || !canRead) return;
+    void (async () => {
+      try {
+        const corrected = await listInvoices({
+          correctedWithMoney: true,
+          includeSettled: true,
+          pageSize: 1,
+        });
+        setCorrectedCount(corrected.total ?? 0);
+      } catch {
+        /* The list says its own refusal; this line only stays away. */
+      }
+    })();
+  }, [user, canRead]);
 
   /** The caller-owned runner the shared controls take. Mirrors `FinanceSection.runStep` so the two
    *  screens behave identically on a failure, and re-reads so the row shows what changed. */
@@ -305,9 +328,29 @@ export default function InvoicesPage() {
          * places at once.
          */
         above={
-          actionError && collectingInvoice === null ? (
-            <ErrorState title={actionError} />
-          ) : null
+          <>
+            {actionError && collectingInvoice === null ? (
+              <ErrorState title={actionError} />
+            ) : null}
+            {correctedCount > 0 ? (
+              <div style={correctedBannerStyle} data-corrected-invoices>
+                <span>
+                  {t('m7InvCorrectedBanner', { العدد: String(correctedCount) })}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-corrected-toggle
+                  onClick={() => {
+                    setCorrectedOnly((on) => !on);
+                    setPageIndex(0);
+                  }}
+                >
+                  {t(correctedOnly ? 'm7InvCorrectedBack' : 'm7InvCorrectedShow')}
+                </Button>
+              </div>
+            ) : null}
+          </>
         }
         createAction={null}
         list={{
@@ -316,6 +359,7 @@ export default function InvoicesPage() {
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            t('m7InvColNumber'),
             t('invColPolicy'),
             t('invColInsurer'),
             t('invColTotal'),
@@ -338,7 +382,11 @@ export default function InvoicesPage() {
                    * be two attributes meaning one thing, free to disagree.
                    */
                   name: invoice.customerLegalName,
+                  href: `/invoices/${invoice.id}`,
                   cells: [
+                    <bdi data-invoice-number={invoice.id} key="number">
+                      {invoiceNumberText(invoice.invoiceNumber, t)}
+                    </bdi>,
                     /* ⛔ AN ABSENCE, NEVER THE UUID. A policy has no number until the insurer
                        issues one, and an invoice may carry no policy at all. */
                     <LtrOr

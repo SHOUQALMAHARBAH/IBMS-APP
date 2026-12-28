@@ -18,6 +18,7 @@ import { RefundController } from './refund.controller';
 import { RefundService } from './refund.service';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
 import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
 import { ReconciliationRepository } from '../../repositories/reconciliation.repository';
 import { FinancialReportRepository } from '../../repositories/financial-report.repository';
@@ -145,6 +146,8 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     // dependency — EndorsementModule already imports CommissionModule.
     EndorsementRepository,
     PaymentChannelRepository,
+    // The invoice paper asks the ACTOR's office whether it prints its commission (221/1).
+    OrganizationRepository,
     ReconciliationRepository,
     FinancialReportRepository,
     ProfitabilityPolicyRepository,

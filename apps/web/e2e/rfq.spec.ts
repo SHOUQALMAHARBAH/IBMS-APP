@@ -1196,19 +1196,22 @@ async function mockRfqApi(
         premiumAmount: PREMIUM.toFixed(3),
         taxAmount: tax.toFixed(3),
         feesAmount: fees.toFixed(3),
-        commissionDeducted: COMMISSION.toFixed(3),
-        totalAmount: (PREMIUM + tax + fees - COMMISSION).toFixed(3),
+        commissionAmount: COMMISSION.toFixed(3),
+        totalAmount: (PREMIUM + tax + fees).toFixed(3),
         currency: "JOD",
         dueDate: `${b.dueDate}T00:00:00.000Z`,
         status: "INVOICED",
         createdAt: "2026-09-16T00:00:00.000Z",
-        netRemittance: (PREMIUM - COMMISSION).toFixed(3),
+        invoiceNumber: { series: "GENERAL", year: 2026, sequence: 14 },
+        premiumToInsurer: PREMIUM.toFixed(3),
+        grossCorrection: null,
+        cancellation: null,
         // Process 32 — an invoice may be settled in instalments, so the view
         // carries the running totals alongside the receipt list.
         receipts: [],
         receipt: null,
         collectedAmount: "0.000",
-        outstandingAmount: (PREMIUM + tax + fees - COMMISSION).toFixed(3),
+        outstandingAmount: (PREMIUM + tax + fees).toFixed(3),
         fullyCollected: false,
         remittance: null,
       };
@@ -2775,11 +2778,11 @@ test("raises a premium invoice from the Billing block — commission netted, tot
   await page.getByRole("button", { name: "Issue invoice" }).click();
 
   await expect.poll(() => created?.taxAmount).toBe("9600.000");
-  await expect(page.getByText("−JOD 14,400.000")).toBeVisible();
+  await expect(page.getByText("JOD 14,400.000")).toBeVisible();
   // the "Total due" figure — exact so it isn't confused with the "Record
-  // receipt of JOD 115,350.000" collection button #32 adds
+  // receipt of JOD 129,750.000" collection button #32 adds
   await expect(
-    page.getByText("JOD 115,350.000", { exact: true }),
+    page.getByText("JOD 129,750.000", { exact: true }),
   ).toBeVisible();
   await expect(page.getByTestId("invoice-status")).toHaveText("Invoiced");
 
@@ -2788,7 +2791,7 @@ test("raises a premium invoice from the Billing block — commission netted, tot
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download invoice (PDF)" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("invoice-inv-1.pdf");
+  expect(download.suggestedFilename()).toBe("invoice-general-2026-14.pdf");
 });
 
 test("a non-Finance user sees no raise-invoice control on the Billing block", async ({
@@ -2882,12 +2885,12 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   await expect(recordCollection).toBeEnabled();
   await page
     .getByLabel("Instalment amount")
-    .fill("15,350.000".replace(",", ""));
+    .fill("29,750.000".replace(",", ""));
   await expect(recordCollection).toBeEnabled();
 
   await recordCollection.click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Invoiced");
-  await expect(page.getByText("JOD 15,350.000")).toBeVisible();
+  await expect(page.getByText("JOD 29,750.000")).toBeVisible();
   // The remaining balance is shown while the invoice is part-paid.
   /* ⚠️ `exact: true` — walk pattern ن٥ put a SECOND «Outstanding balance» on this screen when
      the figure moved OUT of the receipt field's placeholder and became a line beside it. That
@@ -2923,7 +2926,7 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   // invoiced total, so the figure legitimately appears TWICE ("Total due" and
   // "Collected"). Asserting the count says exactly that, where a bare
   // `toBeVisible()` would trip Playwright's strict mode on the ambiguity.
-  await expect(page.getByText("JOD 115,350.000")).toHaveCount(2);
+  await expect(page.getByText("JOD 129,750.000")).toHaveCount(2);
   await expect(
     page.getByText("Outstanding balance", { exact: true }),
   ).toBeHidden();
@@ -2932,13 +2935,13 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   await page.getByRole("button", { name: "Reconcile collected funds" }).click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Reconciled");
 
-  // 3. remit the net premium (120000 - 14400)
+  // 3. remit the whole premium
   await page
-    .getByRole("button", { name: /Remit JOD 105,600.000 to insurer/ })
+    .getByRole("button", { name: /Remit JOD 120,000.000 to insurer/ })
     .click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Remitted");
   await expect(page.getByText("Remitted to insurer")).toBeVisible();
-  await expect(page.getByText(/JOD 105,600.000 on/)).toBeVisible();
+  await expect(page.getByText(/JOD 120,000.000.* on/)).toBeVisible();
 
   expect(steps).toEqual(["receipt", "receipt", "reconcile", "remittance"]);
 });

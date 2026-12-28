@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **289 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **296 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -157,7 +157,7 @@
 | `watchlist.national.import` | Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list. | COMPLIANCE_OFFICER |
 | `workflow-history.read` | Read workflow-state transition history for a record | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
 
-## customer — العملاء  (5)
+## customer — العملاء  (9)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -166,6 +166,10 @@
 | `customer.bulk-import` | Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `customer.disability.manage` | Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file | SALES_RELATIONSHIP_OFFICER |
 | `customer.national-id.reveal` | Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read) | COMPLIANCE_OFFICER |
+| `mandate-text.publish` | Write this office's own mandate text and its claims-collection text. Every save is a new version, and mandates already given keep the text the customer saw | COMPLIANCE_OFFICER |
+| `mandate.read` | Read a customer's mandates: what was agreed, its text, lines and dates, its history, the signed paper, and the acts done without one | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `mandate.request` | Ask a customer for a mandate by e-mail, send its link again or cancel the request, store a mandate the customer signed on paper, and write the reason for an act done without one. It never confirms a mandate for the customer | CLAIMS_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `mandate.withdraw` | Record that a customer withdrew a mandate. There is no condition and no fee, and the withdrawal is not undone | CLAIMS_OFFICER, COMPLIANCE_OFFICER, SALES_RELATIONSHIP_OFFICER |
 
 ## customer-service — خدمة العملاء  (9)
 
@@ -181,7 +185,7 @@
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `sla-dashboard.view` | Monitor the SLA dashboard across modules | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## finance — المالية  (17)
+## finance — المالية  (19)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -194,7 +198,9 @@
 | `commission.reconcile` | Reconcile a commission ledger entry against the insurer statement and mark it paid | FINANCE_COLLECTIONS_OFFICER |
 | `financial-report.view` | View financial reporting/dashboards | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `insurer-accounting.read` | View insurer accounts-payable/remittance obligations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
+| `invoice.cancel` | Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `invoice.create` | Raise a premium invoice | FINANCE_COLLECTIONS_OFFICER |
+| `opening-balance.record` | Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report. | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.create` | Add a payment channel to the approved list for a customer or insurer | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.deactivate` | Disable an approved payment channel so no further money is sent to it | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.read` | List the approved payment channels for a customer or insurer, as needed when recording a receipt or a remittance | FINANCE_COLLECTIONS_OFFICER |
@@ -297,7 +303,7 @@
 | `profitability-analysis.view` | View profitability analysis (commission income vs. cost-to-serve) | EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER |
 | `sales-target.manage` | Set and revise sales targets per employee/team | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 
-## pdpl — حماية البيانات الشخصية  (22)
+## pdpl — حماية البيانات الشخصية  (23)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -313,6 +319,7 @@
 | `dsr.handle` | Work a DSR as its assigned DPO handler | DATA_PROTECTION_OFFICER |
 | `dsr.log` | Log a Data Subject Request the same business day it is received | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, FINANCE_COLLECTIONS_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `legal-hold.manage` | Place/review a Legal Hold | DATA_PROTECTION_OFFICER |
+| `privacy-notice.notify` | See which customers have not yet been told of a changed privacy notice, and send it to them from the office's own mailbox. It does not permit writing or publishing a notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.publish` | Publish a version-controlled bilingual privacy notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.read` | Read the privacy notice applicable to a touchpoint (read-only; publishing is a separate permission) | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `retention-schedule.confirm` | Confirm a retention period as Legal Counsel, stamping the date AND the actor. The CHECKER half: refused for whoever set the period, unless the office has declared merged duties — in which case the declaration is recorded against the row | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
@@ -371,8 +378,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **289** codes, **14** modules.
-- **13** held by no seeded role; **122** held by exactly one.
+- **296** codes, **14** modules.
+- **13** held by no seeded role; **124** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

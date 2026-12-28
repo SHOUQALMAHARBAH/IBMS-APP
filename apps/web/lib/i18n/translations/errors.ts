@@ -710,6 +710,8 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drInvoiceIsCancelled: 'هذه الفاتورة ملغاة، فلا يُسجَّل عليها قبض ولا تُلغى مرة ثانية. افتح الفاتورة التي حلّت محلّها.',
+    drInvoiceHasMoneyOnIt: 'قُبض مبلغ على هذه الفاتورة، فلا تُلغى. ما دُفع يُعاد إلى العميل بحركة ردّ مستقلة.',
     drPrivacyAlreadyTold: 'هذا العميل مسجَّل أنه أُبلِغ بهذا الإشعار، أو يُرسَل إليه الآن. أعد فتح القائمة.',
     drPrivacyToldDay: 'يوم الإبلاغ يكون بين يوم نشر الإشعار واليوم.',
     drCustomerLinkNotUsable:
@@ -1110,8 +1112,6 @@ export const ERRORS = {
     drInvoiceTaxAbovePremium: 'الضريبة أكبر من القسط. راجع الرقم.',
     drInvoiceTaxNegative:
       'الضريبة لا تكون بالسالب. اكتبها صفراً إن لم تكن على هذه الفاتورة ضريبة.',
-    drInvoiceTotalNegative:
-      'مجموع الفاتورة يصير بالسالب. راجع نسبة العمولة والأرقام.',
     drIssuingOfficeUnreadable:
       'لم يُقرَأ المكتب المُصدِر، فلا تُنتَج شهادة تسمّيه. راجع مسؤول النظام في مكتبك.',
     drKycDecisionNotFromThisState:
@@ -1538,8 +1538,6 @@ export const ERRORS = {
       'لا تحصيل مسجَّلاً على هذه الفاتورة. حصّلها وسوِّها قبل التوريد.',
     drRemittanceNeedsReconcile:
       'يأتي التوريد بعد التسوية. سوِّ الفاتورة أولاً.',
-    drRemittanceWouldBeNegative:
-      'صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.',
     drRenameIsEmpty:
       'أعِد التسمية باسم عربي أو باسم إنجليزي أو بكليهما. حفظٌ بلا اسم يقول «تمّ» ولا يغيّر شيئاً.',
     drRenewalCaseIsClosed:
@@ -2152,6 +2150,8 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drInvoiceIsCancelled: 'This invoice is cancelled, so no receipt is recorded on it and it is not cancelled again. Open the invoice that replaced it.',
+    drInvoiceHasMoneyOnIt: 'Money has been received on this invoice, so it is not cancelled. What was paid goes back to the customer as a refund of its own.',
     drPrivacyAlreadyTold: 'This customer is already recorded as told of this notice, or is being sent it now. Open the list again.',
     drPrivacyToldDay: 'The day must be between the day the notice was published and today.',
     drCustomerLinkNotUsable:
@@ -2575,8 +2575,6 @@ export const ERRORS = {
       'The tax amount is larger than the premium. Check the figure.',
     drInvoiceTaxNegative:
       'The tax amount cannot be negative. Enter zero if this invoice carries none.',
-    drInvoiceTotalNegative:
-      'The invoice total would be negative. Check the commission rate and the figures.',
     drIssuingOfficeUnreadable:
       'The issuing office could not be read, so a certificate naming it cannot be produced. Ask whoever administers the system in your office.',
     drKycDecisionNotFromThisState:
@@ -2991,8 +2989,6 @@ export const ERRORS = {
       'No collection is recorded on this invoice. Collect and reconcile it before remitting.',
     drRemittanceNeedsReconcile:
       'A remittance follows reconciliation. Reconcile the invoice first.',
-    drRemittanceWouldBeNegative:
-      "The net remittance would be negative. Check this policy's commission.",
     drRenameIsEmpty:
       'Rename with an Arabic name, an English name, or both. Saving with neither reports success and changes nothing.',
     drRenewalCaseIsClosed:

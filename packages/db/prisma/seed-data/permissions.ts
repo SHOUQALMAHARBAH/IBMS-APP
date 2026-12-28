@@ -1840,6 +1840,24 @@ const complianceRisk: PermissionSeed[] = [
     introducedAt: "2026-12-29",
     roles: [MANAGER],
   },
+  // MODULE 7 — demo offices only: no role in any real office and none in the new-office template.
+  {
+    code: "invoice.cancel",
+    module: "finance",
+    description:
+      "Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.",
+    introducedAt: "2026-12-29",
+    roles: [FINANCE, MANAGER],
+  },
+  // MODULE 7 — demo offices only: no role in any real office and none in the new-office template.
+  {
+    code: "opening-balance.record",
+    module: "finance",
+    description:
+      "Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.",
+    introducedAt: "2026-12-29",
+    roles: [FINANCE],
+  },
   {
     code: "license.manage",
     module: "compliance-risk",

@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 601 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 604 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -83,6 +83,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'insurer.read',
     'interaction.log',
     'internal-audit.close',
+    'invoice.cancel',
     'kb.publish',
     'kpi-dashboard.view',
     'lead.all-owners.read',
@@ -392,7 +393,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'insurer-accounting.read',
     'insurer-agreement.read',
     'interaction.log',
+    'invoice.cancel',
     'invoice.create',
+    'opening-balance.record',
     'payment-channel.create',
     'payment-channel.deactivate',
     'payment-channel.read',
@@ -660,7 +663,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 294 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 296 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -825,7 +828,9 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'commission.reconcile', module: 'finance', description: "Reconcile a commission ledger entry against the insurer statement and mark it paid", scope: 'OFFICE' },
   { code: 'financial-report.view', module: 'finance', description: "View financial reporting/dashboards", scope: 'OFFICE' },
   { code: 'insurer-accounting.read', module: 'finance', description: "View insurer accounts-payable/remittance obligations", scope: 'OFFICE' },
+  { code: 'invoice.cancel', module: 'finance', description: "Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.", scope: 'OFFICE' },
   { code: 'invoice.create', module: 'finance', description: "Raise a premium invoice", scope: 'OFFICE' },
+  { code: 'opening-balance.record', module: 'finance', description: "Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.", scope: 'OFFICE' },
   { code: 'payment-channel.create', module: 'finance', description: "Add a payment channel to the approved list for a customer or insurer", scope: 'OFFICE' },
   { code: 'payment-channel.deactivate', module: 'finance', description: "Disable an approved payment channel so no further money is sent to it", scope: 'OFFICE' },
   { code: 'payment-channel.read', module: 'finance', description: "List the approved payment channels for a customer or insurer, as needed when recording a receipt or a remittance", scope: 'OFFICE' },

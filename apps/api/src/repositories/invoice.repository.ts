@@ -3,6 +3,7 @@ import { Prisma } from '@ibms/db';
 import type {
   ClientFundsLedgerEntry,
   Invoice,
+  InvoiceSeries,
   Receipt,
   Remittance,
 } from '@ibms/db';
@@ -36,7 +37,7 @@ export interface CreateInvoiceRow {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionDeducted: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal;
   totalAmount: Prisma.Decimal;
   currency: string;
   dueDate: Date;
@@ -45,6 +46,7 @@ export interface CreateInvoiceRow {
 /** Process 32 — an `Invoice` with its collection cycle (the receipt + its
  * remittance), the shape every cycle read / write returns. */
 const INVOICE_CYCLE_INCLUDE = {
+  cancelledBy: { select: { fullName: true } },
   receipts: {
     orderBy: { receivedAt: 'asc' },
     include: { remittance: true },
@@ -73,6 +75,7 @@ export type InvoiceWithCycle = Prisma.InvoiceGetPayload<{
  * because decision 150 ruled on insurer and line names specifically.
  */
 const INVOICE_LIST_INCLUDE = {
+  cancelledBy: { select: { fullName: true } },
   receipts: {
     orderBy: { receivedAt: 'asc' },
     include: { remittance: true },
@@ -105,6 +108,8 @@ export type InvoiceWithNames = Prisma.InvoiceGetPayload<{
 export interface InvoiceListFilter {
   insurerId?: string;
   openOnly: boolean;
+  /** Module 7 item 2 — corrected from net to gross while money was already on it. */
+  correctedWithMoneyOnly?: boolean;
   search?: string;
   skip: number;
   take: number;
@@ -124,7 +129,11 @@ export interface InvoiceListFilter {
 export function buildInvoiceListWhere(
   filter: InvoiceListFilter,
 ): Prisma.InvoiceWhereInput {
+  const number = filter.search ? parseInvoiceNumber(filter.search) : null;
   return {
+    ...(filter.correctedWithMoneyOnly
+      ? { grossCorrectedAt: { not: null }, receipts: { some: {} } }
+      : {}),
     ...(filter.openOnly ? { status: { in: [...OPEN_INVOICE_STATUSES] } } : {}),
     /*
      * THE INSURER GOES THROUGH THE POLICY. `Invoice` has no insurer column, so this is a nested
@@ -132,11 +141,20 @@ export function buildInvoiceListWhere(
      * correct: such an invoice has no insurer to remit to.
      */
     ...(filter.insurerId ? { policy: { insurerId: filter.insurerId } } : {}),
-    /* `search` matches the policy number and the customer's legal name. ⛔ Not the invoice id: a
+    /* `search` matches the invoice number, the policy number and the customer's legal name. ⛔ Not the invoice id: a
        uuid is not something anybody types from a piece of paper. */
     ...(filter.search
       ? {
           OR: [
+            ...(number
+              ? [
+                  {
+                    numberYear: number.year,
+                    numberInSeries: number.sequence,
+                    ...(number.series ? { numberSeries: number.series } : {}),
+                  },
+                ]
+              : []),
             {
               policy: {
                 policyNumber: {
@@ -159,6 +177,28 @@ export function buildInvoiceListWhere(
   };
 }
 
+/** «عام 2026/14», «Life 2026/3» or the bare «2026/14», which answers for both series. */
+export function parseInvoiceNumber(
+  text: string,
+): { series: InvoiceSeries | null; year: number; sequence: number } | null {
+  const match = /^\s*(\D*?)\s*(\d{4})\s*\/\s*(\d{1,9})\s*$/.exec(text);
+  if (!match) return null;
+  const series: Record<string, InvoiceSeries> = {
+    عام: 'GENERAL',
+    general: 'GENERAL',
+    حياة: 'LIFE',
+    life: 'LIFE',
+  };
+  const word = match[1].toLowerCase();
+  if (word && !series[word]) return null;
+  return {
+    series: word ? series[word] : null,
+    year: Number(match[2]),
+    sequence: Number(match[3]),
+  };
+}
+
+/** ⛔ `CANCELLED` is not open: nothing is left to collect or remit on it. */
 export const OPEN_INVOICE_STATUSES = [
   'INVOICED',
   'COLLECTED',
@@ -203,6 +243,14 @@ export class InvoiceRepository {
     });
   }
 
+  /** One invoice with the names its own page prints. */
+  findByIdWithNames(id: string): Promise<InvoiceWithNames | null> {
+    return this.prisma.client.invoice.findUnique({
+      where: { id },
+      include: INVOICE_LIST_INCLUDE,
+    });
+  }
+
   /** The one new-business premium invoice for a policy (or null) — the
    * write-once / idempotency check in `InvoiceService.create`. Mirrors the
    * partial UNIQUE index `Invoice_one_new_business_premium_per_policy`. */
@@ -211,6 +259,7 @@ export class InvoiceRepository {
       where: {
         policyId,
         invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+        status: { not: 'CANCELLED' },
       },
     });
   }
@@ -223,10 +272,17 @@ export class InvoiceRepository {
     });
   }
 
-  findManyByCustomerId(customerId: string): Promise<InvoiceWithCycle[]> {
+  /** Named rows, because `/invoices?customerId=` draws the same table as the whole list. */
+  findManyByCustomerId(
+    customerId: string,
+    filter: Omit<InvoiceListFilter, 'skip' | 'take'>,
+  ): Promise<InvoiceWithNames[]> {
     return this.prisma.client.invoice.findMany({
-      where: { customerId },
-      include: INVOICE_CYCLE_INCLUDE,
+      where: {
+        customerId,
+        ...buildInvoiceListWhere({ ...filter, skip: 0, take: 0 }),
+      },
+      include: INVOICE_LIST_INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -349,6 +405,8 @@ export class InvoiceRepository {
     // caller value is ever interpolated into the statement text.
     const conditions: Prisma.Sql[] = [
       Prisma.sql`i."createdAt" < ${scope.asOfExclusiveUpper}`,
+      // Cancelled by then is owed by nobody; cancelled later was still owed at that date.
+      Prisma.sql`(i."cancelledAt" IS NULL OR i."cancelledAt" >= ${scope.asOfExclusiveUpper})`,
     ];
     if (scope.customerId) {
       conditions.push(Prisma.sql`i."customerId" = ${scope.customerId}`);
@@ -486,7 +544,6 @@ export class InvoiceRepository {
         insurerName: string;
         insurerNameAr: string | null;
         premiumAmount: Prisma.Decimal;
-        commissionDeducted: Prisma.Decimal;
         collectedAt: Date;
       }[]
     >(Prisma.sql`
@@ -515,7 +572,6 @@ export class InvoiceRepository {
         CASE WHEN im.id IS NOT NULL THEN im."legalNameAr"
              ELSE ins."legalNameAr" END AS "insurerNameAr",
         i."premiumAmount",
-        i."commissionDeducted",
         -- The instalment that COMPLETED collection starts the clock: the
         -- broker owes nothing onward until the premium is whole.
         MAX(r."receivedAt") AS "collectedAt"
@@ -558,7 +614,6 @@ export class InvoiceRepository {
       insurerName: r.insurerName,
       insurerNameAr: r.insurerNameAr,
       premiumAmount: r.premiumAmount,
-      commissionDeducted: r.commissionDeducted,
       collectedAt: r.collectedAt,
     }));
   }
@@ -667,6 +722,7 @@ export class InvoiceRepository {
         collectedBefore: Prisma.Decimal;
         totalAmount: Prisma.Decimal;
       }
+    | { outcome: 'cancelled' }
   > {
     return this.prisma.client.$transaction(async (tx) => {
       // Serialise concurrent instalments against this invoice. Postgres holds
@@ -675,8 +731,12 @@ export class InvoiceRepository {
 
       const invoice = await tx.invoice.findUniqueOrThrow({
         where: { id: input.invoiceId },
-        select: { totalAmount: true },
+        select: { totalAmount: true, status: true },
       });
+      // Read under the lock: a cancellation that committed first wins, and no money lands on it.
+      if (invoice.status === 'CANCELLED') {
+        return { outcome: 'cancelled' as const };
+      }
       const priorReceipts = await tx.receipt.findMany({
         where: { invoiceId: input.invoiceId },
         select: { amount: true },

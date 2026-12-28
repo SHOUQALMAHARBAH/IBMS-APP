@@ -317,7 +317,7 @@ export function InvoiceCollectionControls({
         >
           {t(remitLabelKey, {
             amount: formatMoney(
-              invoice.netRemittance,
+              invoice.premiumToInsurer,
               language,
               invoice.currency,
             ),

@@ -1,5 +1,6 @@
 'use client';
 
+import { invoiceNumberText } from '../../lib/finance/invoice-number';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -555,7 +556,15 @@ export default function HomePage() {
                   );
                   setWorkRecords((current) => ({
                     ...current,
-                    [kind]: records,
+                    [kind]: records.map((record) =>
+                      record.invoiceNumber
+                        ? {
+                            ...record,
+                            title: invoiceNumberText(record.invoiceNumber, t),
+                            subtitle: record.title,
+                          }
+                        : record,
+                    ),
                   }));
                 } catch {
                   /* See the state's own note: the row keeps its count and its act. */

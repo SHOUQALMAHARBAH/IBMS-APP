@@ -21,6 +21,10 @@ import { useLanguage } from "../../lib/i18n/language-context";
 import { EmptyState } from "../ui";
 import { InvoiceCollectionControls } from '../finance/InvoiceCollectionControls';
 import { formatDate, formatMoney } from "../../lib/i18n/format";
+import {
+  invoiceDocumentFileName,
+  invoiceNumberText,
+} from '../../lib/finance/invoice-number';
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
 import { actionErrorText } from "../../lib/i18n/action-error";
 import { refusalSentence } from "../../lib/i18n/field-error";
@@ -121,7 +125,8 @@ export function FinanceSection({
     return <EmptyState title={t('financeNoIssuedPremiumYet')} />;
   }
 
-  const invoice = invoices[0] ?? null;
+  /* A cancelled invoice stays on record; the policy's current one is the one still alive. */
+  const invoice = invoices.find((i) => i.status !== "CANCELLED") ?? null;
 
   // Part F item #7 — the customer's own languagePreference decides the
   // document's language server-side; no picker here for a first pass. The
@@ -133,7 +138,7 @@ export function FinanceSection({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `invoice-${id}.pdf`;
+      a.download = invoiceDocumentFileName(invoice?.invoiceNumber);
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -175,6 +180,12 @@ export function FinanceSection({
       {invoice ? (
         <div style={quoteChainCardStyle}>
           <div style={quoteFieldStyle}>
+            <span>{t("m7InvColNumber")}</span>
+            <strong data-testid="invoice-number">
+              {invoiceNumberText(invoice.invoiceNumber, t)}
+            </strong>
+          </div>
+          <div style={quoteFieldStyle}>
             <span>{t("financePremiumLabel")}</span>
             <strong>
               {formatMoney(invoice.premiumAmount, language, invoice.currency)}
@@ -193,11 +204,10 @@ export function FinanceSection({
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financeCommissionDeductedLabel")}</span>
+            <span>{t("m7InvCommission")}</span>
             <strong>
-              −
               {formatMoney(
-                invoice.commissionDeducted,
+                invoice.commissionAmount,
                 language,
                 invoice.currency,
               )}
@@ -267,14 +277,23 @@ export function FinanceSection({
             <div style={quoteFieldStyle}>
               <span>{t("financeRemittedLabel")}</span>
               <strong>
-                {formatMoney(
-                  invoice.remittance.amount,
-                  language,
-                  invoice.currency,
-                )}
                 {invoice.remittance.remittedAt
-                  ? ` on ${formatDate(invoice.remittance.remittedAt, language)}`
-                  : ""}
+                  ? t("m7InvRemittedOn", {
+                      المبلغ: formatMoney(
+                        invoice.remittance.amount,
+                        language,
+                        invoice.currency,
+                      ),
+                      التاريخ: formatDate(
+                        invoice.remittance.remittedAt,
+                        language,
+                      ),
+                    })
+                  : formatMoney(
+                      invoice.remittance.amount,
+                      language,
+                      invoice.currency,
+                    )}
               </strong>
             </div>
           ) : null}
@@ -288,7 +307,7 @@ export function FinanceSection({
         </div>
       ) : (
         <p style={{ color: "var(--ink-muted)" }}>
-          {t("financeNoInvoiceMessage", {
+          {t("m7InvNoneYet", {
             amount: formatMoney(
               policy.issuedPremium,
               language,
