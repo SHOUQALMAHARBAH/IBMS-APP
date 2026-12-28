@@ -257,6 +257,7 @@ export const MODULE7 = {
     m7IipIssued: 'صدرت الفاتورة {الرقم}.',
     m7IipNone: 'لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها.',
     m7ObStatusOwed: 'لم يُقبَض بعد',
+    m7IipFailed: 'تعذّر تحميل الوثائق التي تنتظر فاتورة.',
     // AR-END
   },
   EN: {
@@ -510,6 +511,7 @@ export const MODULE7 = {
     m7IipIssued: 'Invoice {الرقم} was issued.',
     m7IipNone: 'No policy waits for an invoice. A policy appears here once its issuing is recorded.',
     m7ObStatusOwed: 'Not collected yet',
+    m7IipFailed: 'The policies waiting for an invoice could not be loaded.',
     // EN-END
   },
 } as const;

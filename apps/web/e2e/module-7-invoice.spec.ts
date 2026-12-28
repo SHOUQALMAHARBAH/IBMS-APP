@@ -1,5 +1,7 @@
 import { paidAtOnce } from './support/instalments';
 import { expect, test, type Page } from '@playwright/test';
+import { expectNone } from './support/anchored';
+import { openDropdown } from './support/pick';
 import { mockSignedIn } from './support/signed-in';
 
 /** MODULE 7 PART 1 — the invoice's number, its gross figures, its cancelling and the corrected list. */
@@ -170,4 +172,80 @@ test('an invoice that is not in this office says so', async ({ page }) => {
   await expect(
     page.getByText('هذه الفاتورة غير موجودة في مكتبك.'),
   ).toBeVisible();
+});
+
+const WAITING = Array.from({ length: 200 }, (_, i) => ({
+  id: `pol-${i}`,
+  policyNumber: `POL-2026-${1000 + i}`,
+  issuedPremium: '1000.000',
+  currency: 'JOD',
+  insuranceLine: 'Property All Risks',
+  insuranceLineAr: 'تأمين جميع أخطار الممتلكات',
+  customerLegalName: `شركة الوثيقة رقم ${i} للتجارة العامة والمقاولات`,
+  insurerName: 'Jordan Insurance Co',
+  insurerNameAr: 'وادي رم التعاونية',
+}));
+
+test('finance issues an invoice from the list: the waiting policy, then the invoice, then its number', async ({
+  page,
+}) => {
+  let asked = 0;
+  let sent: Record<string, unknown> | null = null;
+  await open(page, [...READ, 'invoice.create'], '/login');
+  await page.route(`${API}/invoices/policies-to-invoice`, (route) => {
+    asked += 1;
+    return asked === 1
+      ? route.fulfill({ status: 500, json: { statusCode: 500 } })
+      : route.fulfill({ json: { items: WAITING, total: 200 } });
+  });
+  await page.route(`${API}/invoices`, (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: invoice() });
+  });
+  await page.goto('/invoices');
+  await page.getByTestId('invoice-new').click();
+  const panel = page.getByTestId('invoice-issue-panel');
+  // A list that could not be read is never told as «none waits».
+  await expect(panel).toContainText('تعذّر تحميل الوثائق');
+  await panel.getByRole('button', { name: 'حاول مرة أخرى' }).click();
+
+  const list = await openDropdown(panel.getByTestId('invoice-issue-policy'));
+  await panel.locator('[data-pick-search]').fill('رقم 173 ');
+  await list.locator('[data-pick-option="pol-173"]').click();
+  await expect(panel.getByTestId('invoice-issue-premium')).toContainText(
+    '1,000.000',
+  );
+  // Tried wrong first: no due date.
+  await panel.getByTestId('finance-issue-invoice').click();
+  await expect(panel.locator('[name="dueDate"]').first()).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  expect(sent).toBeNull();
+  await panel.locator('[name="dueDate"]').first().fill('2027-01-31');
+  await panel.getByTestId('finance-issue-invoice').click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId('invoice-act-toast')).toContainText('2026/14');
+  expect(sent).toMatchObject({ policyId: 'pol-173' });
+});
+
+test('with no policy waiting the panel says so, and without the code there is no button', async ({
+  page,
+}) => {
+  await open(page, [...READ, 'invoice.create'], '/login');
+  await page.route(`${API}/invoices/policies-to-invoice`, (route) =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
+  await page.goto('/invoices');
+  await page.getByTestId('invoice-new').click();
+  await expect(page.getByTestId('invoice-issue-panel')).toContainText(
+    'لا وثيقة تنتظر فاتورة.',
+  );
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await open(page, READ, '/invoices');
+  await expectNone(
+    page.getByTestId('invoice-new'),
+    page.locator('[data-invoice-number="inv-1"]'),
+  );
 });

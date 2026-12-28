@@ -58,17 +58,17 @@ are named by their first words. **M** = `module-7-policy-and-money.live.spec.ts`
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 1 | gross, never net | `POST /invoices` · `POST /invoices/:id/remittance` · `GET /insurer-accounting/payables` · `GET /reconciliation-exceptions` | the policy's page, `/invoices`, `/insurer-accounting`, `/bank-reconciliation` | 3 | `invoice.create` · `remittance.record` | M «items 1 · 3 · 4 · 5 · 6 —», «items 5 · 7 · 8 —» | `ready for the walk` |
+| 1 | gross, never net | `POST /invoices` · `POST /invoices/:id/remittance` · `GET /insurer-accounting/payables` · `GET /reconciliation-exceptions` | `/invoices` › «+ فاتورة جديدة» (finance), the opportunity's page › «المالية» for whoever opens it, `/insurer-accounting`, `/bank-reconciliation` | 3 | `invoice.create` · `remittance.record` | M «items 1 · 3 · 4 · 5 · 6 —», «items 5 · 7 · 8 —» | `ready for the walk` |
 | 2 | old invoices recomputed, their old figures kept, those with money listed | the migration; `GET /invoices?correctedWithMoney=` | `/invoices` › the note and its filter | 2 | `client-accounting.read` | the api test: a database built from nothing has no old invoice | `ready for the walk` |
 | 3 | the commission prints only where the switch is on, and is never deducted | `GET /invoices/:id/document` | `/invoices/[id]` › download | 4 | `client-accounting.read` | M «items 1 · 3 · 4 · 5 · 6 —» | `ready for the walk` |
-| 4 | the invoice's number; cancelling keeps it | `POST /invoices` · `POST /invoices/:id/cancellation` | `/invoices/[id]` | 4 | `invoice.create` · `invoice.cancel` | M «item 4 —» | `ready for the walk` |
+| 4 | the invoice's number; cancelling keeps it | `POST /invoices` · `POST /invoices/:id/cancellation` | `/invoices` › «+ فاتورة جديدة»; `/invoices/[id]` | 4 | `invoice.create` · `invoice.cancel` | M «item 4 —» | `ready for the walk` |
 
 ### Part 2 — instalments
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 5 | the line is the instalment, with its three dates | `POST /invoices/:id/receipt` · `…/reconcile` · `…/remittance` | the policy's page, `/invoices`, `/invoices/[id]` | 3 | `receipt.record` · `remittance.record` | M «items 5 · 7 · 8 —» | `ready for the walk` |
-| 6 | the parts come to the invoice to the fils; compulsory motor in parts takes a reason | `POST /invoices` | the policy's page | 3 | `invoice.create` | M «items 1 · 3 · 4 · 5 · 6 —» | `ready for the walk` |
+| 5 | the line is the instalment, with its three dates | `POST /invoices/:id/receipt` · `…/reconcile` · `…/remittance` | `/invoices`, `/invoices/[id]` | 3 | `receipt.record` · `remittance.record` | M «items 5 · 7 · 8 —» | `ready for the walk` |
+| 6 | the parts come to the invoice to the fils; compulsory motor in parts takes a reason | `POST /invoices` · `GET /invoices/policies-to-invoice` | `/invoices` › «+ فاتورة جديدة» | 3 | `invoice.create` | M «items 1 · 3 · 4 · 5 · 6 —» | `ready for the walk` |
 | 7 | every movement has two sides | `GET /invoices/:id` | `/invoices/[id]` › the movements | 4 | `client-accounting.read` | M «items 5 · 7 · 8 —»; the database's refusal in the api test | `ready for the walk` |
 | 8 | a payment in another currency | `POST /invoices/:id/receipt` | the receipt panel | 4 | `receipt.record` | M «items 5 · 7 · 8 —» | `ready for the walk` |
 
@@ -76,12 +76,12 @@ are named by their first words. **M** = `module-7-policy-and-money.live.spec.ts`
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 9 | art. 7 as fields; what is missing is listed and declared; the end date is required | `POST /policies/:id/issuance/check` · `POST /policies/:id/issuance` | the policy's page › «أصدر» | 4 | `policy.issue` | M «items 9 · 10 · 14 —» | `ready for the walk` |
-| 10 | three persons, none filled from another; a life beneficiary by an endorsement with the notice | `POST /policies/:id/issuance` · `POST /policies/:id/endorsements` | the same panel; the endorsement panel | 4 | `policy.issue` · `endorsement.create` | M «items 9 · 10 · 14 —»; the life notice in the api test | `ready for the walk` |
-| 11 | the terms in force today and what they were | `GET /policies/:id` · `POST /endorsements/:id/apply` | the policy's page › «العقد» | 4 | `policy.read` · `endorsement.apply` | M «item 11 —» | `ready for the walk` |
+| 9 | art. 7 as fields; what is missing is listed and declared; the end date is required | `POST /policies/:id/issuance/check` · `POST /policies/:id/issuance` | the policy's page › «تسجيل الإصدار» | 4 | `policy.issue` | M «items 9 · 10 · 14 —» | `ready for the walk` |
+| 10 | three persons, none filled from another; a life beneficiary by an endorsement with the notice | `POST /policies/:id/issuance` · `POST /policies/:id/endorsements` | the same panel; the policy's page › «الملحقات» › the endorsement panel | 4 | `policy.issue` · `endorsement.create` | M «items 9 · 10 · 14 —»; the life notice in the api test | `ready for the walk` |
+| 11 | the terms in force today and what they were | `GET /policies/:id` · `POST /endorsements/:id/apply` | the policy's page › «المعلومات الأساسية» | 4 | `policy.read` · `endorsement.apply` | M «item 11 —» | `ready for the walk` |
 | 12 | zero premium refused | `POST /policies/:id/issuance` · `POST /quotations` | the issuance panel; the quotation panel | 4 | `policy.issue` · `quotation.capture` | M «item 12 —» | `ready for the walk` |
 | 13 | an exact copy refused, a similar one with a reason | `POST /policies/:id/issuance/check` | the issuance panel | 4 | `policy.issue` | M «item 13 —» | `ready for the walk` |
-| 14 | the issued side is chosen from the quotation's lists; the cover note linked | `GET /policies/:id/issuance-lists` | the issuance panel; «العقد» | 4 | `policy.issue` | M «items 9 · 10 · 14 —» | `ready for the walk` |
+| 14 | the issued side is chosen from the quotation's lists; the cover note linked | `GET /policies/:id/issuance-lists` | the issuance panel; the policy's page › «محتوى العقد وأشخاصه» | 4 | `policy.issue` | M «items 9 · 10 · 14 —» | `ready for the walk` |
 | 15 | who placed the policy is required; old rows listed | `GET /policies?gap=` | `/policies` | 2 | `policy.read` | M «item 15 —» | `ready for the walk` |
 | 16 | opening balance | `POST /opening-balances` | `/invoices` › «رصيد افتتاحي»; `/client-accounting` | 3 | `opening-balance.record` | M «item 16 —» | `ready for the walk` |
 | 17 | no raw identifier on a screen | `GET /sla-dashboard/timers` · `GET /internal-controls/self-approval-audit` | `/sla-dashboard`, `/internal-controls` | 2 | `sla.policy.read` · `internal-controls.view` | M «item 17 —» | `ready for the walk` |
@@ -124,10 +124,33 @@ them and both its budgets are unchanged. The differences between the two sets, e
 | `GET /policies/:id/issuance-lists` | read when the issuance or the endorsement panel opens |
 | `GET /customers/:id/documents/:documentId/content` | the open button on each paper of the customer's file |
 | `GET /invoices/:id/document` | the download on `/invoices/[id]` |
+| `GET /invoices/policies-to-invoice` | read when `/invoices` opens for a holder of `invoice.create`; the list inside «+ فاتورة جديدة» |
 
 Routes that existed before this module and still have no caller (measured 2026-12-28, unchanged by
 it): ten routes on six controllers and four client helpers nothing calls (`/pi-policy/current`,
 `/employee-performance/*/latest`, `/insurer-performance/*/latest`, `/screening/providers/config`).
+
+## What the live acts and the pictures found — 2026-12-28
+
+Every api test and every fixture was green when these were met. Each is repaired, with a test.
+
+| found by | what | what was done |
+|---|---|---|
+| live act, items 1–6 | 🔴 the finance role is the only one that issues invoices, and no screen let it: the form stood in the opportunity's page, which it may not open. The same on `main` before this module | the act begins in `/invoices` |
+| live act, items 9–14 | 🔴 a placed policy opened from the policies list could not be issued from its page, and where the button existed it was shown by `policy.create` while the route asks `policy.issue` | the button is on the policy's page, by the route's own code |
+| live act, item 11 | the policy's page showed the terms and led nowhere to change them | a link to its endorsements |
+| live act, item 16 | an old debt that names no insurer offered to send its money to one | not offered |
+| picture, 390 | the issuance form was wider than a phone: its coverage row did not narrow, and every form section in a side panel asked for twelve columns of a form that has one | both; the second is in the shared form, so every panel is mended |
+| picture, 390 | the live acts' own «no sideways scroll» looked at the page and not inside the panel | the picture step now measures the panel |
+| picture, 1440 | a money column's heading stood at the other edge from its figures, on eleven tables | the shared table |
+| picture | an old debt read «صدرت الفاتورة», though no invoice was issued for it | «لم يُقبَض بعد» |
+| picture | the act of the invoice and receipt forms was a quiet button; limits were written 80000.000 | the main button; 80,000.000 |
+| test | a list of waiting policies that failed to load would have said that none waits | it says it could not be loaded, with a way to ask again |
+
+**Found and left, because it belongs to module 8:** only the finance role holds
+`refund.disburse`, and the button that pays a refund is on the opportunity's page, which finance may
+not open. So with the seeded roles nobody can pay a refund on a screen; the branch manager can
+approve one. The same on `main` before this module, and recorded for module 8.
 
 ## What was NOT built, and why — 2026-12-28
 

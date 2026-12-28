@@ -259,26 +259,23 @@ export async function fillIssuance(
 const OUT = path.resolve(__dirname, '../../../../docs/screens/module-07');
 
 /** Nothing runs off the side at either width; the picture itself only under `MODULE_07_PICTURES=1`. */
-/** What the open panel, or the page when none is open, draws outside the window. A box that scrolls
- * sideways on purpose keeps what is inside it. */
-async function contentOutsideWindow(page: Page): Promise<string[]> {
+/** What the open panel, or the page when none is open, draws past its own edge. A table, a strip of
+ * tabs and a stage path slide sideways on purpose. */
+async function contentPastTheEdge(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const width = window.innerWidth;
     const root =
       document.querySelector('[role="dialog"]') ??
       document.querySelector('main');
-    const scrolls = (el: Element | null): boolean => {
-      for (let at = el; at && at !== root; at = at.parentElement)
-        if (/auto|scroll/.test(getComputedStyle(at).overflowX)) return true;
-      return false;
-    };
+    if (!root) return ['nothing is drawn'];
+    const edge = root.getBoundingClientRect();
     const out: string[] = [];
     root
-      ?.querySelectorAll('input, button, select, textarea, a, p, h1, h2, h3')
+      .querySelectorAll('input, button, select, textarea, a, p, h1, h2, h3')
       .forEach((el) => {
+        if (el.closest('table, [role="tablist"], [data-stepper]')) return;
         const box = el.getBoundingClientRect();
         if (box.width < 2 || box.height < 2) return;
-        if ((box.left < -1 || box.right > width + 1) && !scrolls(el))
+        if (box.left < edge.left + 8 || box.right > edge.right - 8)
           out.push(
             `${el.tagName.toLowerCase()} «${(el.getAttribute('name') ?? el.textContent ?? '').trim().slice(0, 30)}» ${Math.round(box.left)}..${Math.round(box.right)}`,
           );
@@ -318,8 +315,8 @@ export async function shoot(page: Page, name: string): Promise<void> {
       })
       .toEqual([]);
     await expect
-      .poll(() => contentOutsideWindow(page), {
-        message: `${name} at ${width}: drawn outside the window`,
+      .poll(() => contentPastTheEdge(page), {
+        message: `${name} at ${width}: drawn past the edge`,
       })
       .toEqual([]);
     if (process.env.MODULE_07_PICTURES !== '1') continue;

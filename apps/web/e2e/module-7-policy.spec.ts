@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { PolicyContract } from '../lib/policy/policy-api';
 import { expectNone, shellPiecesOutsideWindow } from './support/anchored';
 import { paidAtOnce } from './support/instalments';
+import { NO_CONTRACT, PROPERTY_LISTS } from './support/issuance';
 import { pickEntity } from './support/pick-entity';
 import { mockSignedIn } from './support/signed-in';
 
@@ -94,8 +95,12 @@ const contract: PolicyContract = {
   },
 };
 
-async function openPolicy(page: Page) {
-  await mockSignedIn(page, ['policy.read']);
+async function openPolicy(
+  page: Page,
+  codes: string[] = [],
+  over: Record<string, unknown> = {},
+) {
+  await mockSignedIn(page, ['policy.read', ...codes]);
   await page.route(`${API}/policies/pol-1`, (route) =>
     route.fulfill({
       json: {
@@ -137,6 +142,7 @@ async function openPolicy(page: Page) {
         ],
         contract,
         documents: [],
+        discard: null,
         acceptedCoverage: null,
         checking: null,
         delivery: null,
@@ -145,6 +151,7 @@ async function openPolicy(page: Page) {
         deliveryComplete: false,
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
+        ...over,
       },
     }),
   );
@@ -157,12 +164,66 @@ test('item 11 — the terms that count today stand first, and an endorsement dat
   await openPolicy(page);
   const terms = page.getByTestId('policy-terms');
   await expect(terms.locator('[data-policy-terms="today"]')).toContainText(
-    '80000.000',
+    '80,000.000',
   );
   const others = terms.locator('[data-policy-terms="other"]');
   await expect(others).toHaveCount(2);
-  await expect(others.first()).toContainText('95000.000');
-  await expect(others.last()).toContainText('50000.000');
+  await expect(others.first()).toContainText('95,000.000');
+  await expect(others.last()).toContainText('50,000.000');
+});
+
+const PLACED = {
+  policyNumber: null,
+  status: 'PLACEMENT_CONFIRMED',
+  issuedPremium: null,
+  schedules: [],
+  contract: NO_CONTRACT,
+  issuanceComplete: false,
+};
+
+test('a placed policy is issued from its own page, by the code the route asks for', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId('policy-issue-open').click();
+  const panel = page.getByTestId('policy-issuance-panel');
+  // The coverage row is a list, a figure and a button: together they once pushed the form off a phone.
+  const figure = panel.locator('#iss-sumsInsured-value-0');
+  await expect(figure).toBeVisible();
+  // Both edges read in one moment, because the panel slides in.
+  const gaps = await panel.evaluate((el) => {
+    const edge = el.getBoundingClientRect();
+    const box = el
+      .querySelector('[name="policyNumber"]')!
+      .getBoundingClientRect();
+    return [box.left - edge.left, edge.right - box.right].map(Math.round);
+  });
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
+});
+
+test('the page offers no issuing to a reader without that code, nor for a policy already issued', async ({
+  page,
+}) => {
+  await openPolicy(page, ['policy.create'], PLACED);
+  const details = page.getByTestId('policy-details');
+  await expectNone(page.getByTestId('policy-issue-open'), details);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await openPolicy(page, ['policy.issue']);
+  await expectNone(page.getByTestId('policy-issue-open'), details);
+});
+
+test('an issued policy leads to its endorsements, for whoever may raise one', async ({
+  page,
+}) => {
+  await openPolicy(page, ['endorsement.create', 'opportunity.read']);
+  await expect(page.getByTestId('policy-endorsements-link')).toHaveAttribute(
+    'href',
+    '/opportunities/opp-1?pane=endorsements',
+  );
 });
 
 test('items 9, 10, 13, 14 — the contract, its persons, what it was issued without and its cover note', async ({
@@ -278,9 +339,7 @@ test('item 16 — an old debt is entered with its day and its reason, and is nam
     'رصيد افتتاحي',
   );
   await page.getByTestId('invoices-opening-only').click();
-  await expect
-    .poll(() => state.asked.at(-1))
-    .toContain('openingBalances=true');
+  await expect.poll(() => state.asked.at(-1)).toContain('openingBalances=true');
 
   await page.getByTestId('opening-balance-new').click();
   const panel = page.getByTestId('opening-balance-panel');
@@ -303,12 +362,14 @@ test('item 16 — an old debt is entered with its day and its reason, and is nam
     .getByTestId('opening-balance-reason')
     .fill('دين قديم من دفاتر المكتب');
   await panel.getByTestId('opening-balance-save').click();
-  await expect.poll(() => state.sent).toMatchObject({
-    customerId: 'cust-1',
-    amount: '750.000',
-    dueDate: '2025-04-01',
-    reason: 'دين قديم من دفاتر المكتب',
-  });
+  await expect
+    .poll(() => state.sent)
+    .toMatchObject({
+      customerId: 'cust-1',
+      amount: '750.000',
+      dueDate: '2025-04-01',
+      reason: 'دين قديم من دفاتر المكتب',
+    });
   await expect(panel).toBeHidden();
 });
 

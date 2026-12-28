@@ -5,6 +5,7 @@ import {
   MONEY_SIDE_LABEL,
   MOVEMENT_KIND_LABEL,
 } from '../../lib/finance/instalments';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { Card } from '../ui/Card';
@@ -102,9 +103,13 @@ export function InvoiceMoneyCards({ invoice }: { invoice: Invoice }) {
                           : money(m.amountInJod)}
                       </strong>
                       {m.exchangeRate !== null && m.rateDate !== null ? (
-                        <span style={quietLineStyle} data-movement-rate>
+                        <span
+                          style={quietLineStyle}
+                          dir={language === 'AR' ? 'rtl' : 'ltr'}
+                          data-movement-rate
+                        >
                           {t('m7MovRate', {
-                            المبلغ: money(m.amount, m.currency),
+                            المبلغ: ltrIsolate(money(m.amount, m.currency)),
                             السعر: m.exchangeRate,
                             التاريخ: formatDate(m.rateDate, language),
                             المصدر: m.rateSource ?? '',

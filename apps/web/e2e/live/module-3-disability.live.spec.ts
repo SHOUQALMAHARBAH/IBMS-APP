@@ -104,7 +104,9 @@ test.describe('live — module 3, disability', () => {
       .getByTestId('disability-answer')
       .selectOption({ label: 'لديه إعاقة' });
     await record.getByTestId('disability-save').click();
-    await expect(record).toContainText('أدخل نوع الإعاقة، واحد أو أكثر.');
+    await expect(record).toContainText(
+      'اختر نوع الإعاقة، واحد أو أكثر من القائمة.',
+    );
     // Two kinds for one person (decision 234, question 7).
     const kinds = await openDropdown(record.getByTestId('disability-kinds'));
     await kinds.getByRole('option', { name: 'حركية' }).click();

@@ -22,7 +22,10 @@ export const invoiceSectionStyle: CSSProperties = {
 export const financeFormStyle: CSSProperties = {
   display: 'grid',
   gap: 'var(--space-3)',
+  // Fills a side panel, and does not stretch across a page.
   width: '100%',
+  maxWidth: '32rem',
+  gridTemplateColumns: 'minmax(0, 1fr)',
 };
 
 /** Two boxes of one instalment side by side, one under the other on a phone. */

@@ -1283,6 +1283,14 @@ _free(
 )
 
 _free(
+    "module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor "
+    "policy is paid in parts; the number of parts is chosen from a list.",
+    "financeFeesAmountLabel",
+    "financeTaxAmountLabel",
+    "m7InsSplitReason",
+)
+
+_free(
     "who a customer is, as his own identity card or commercial register says it: his four names, "
     "the company's number, address, business and tax number, and the e-mail he gives.",
     "givenName",

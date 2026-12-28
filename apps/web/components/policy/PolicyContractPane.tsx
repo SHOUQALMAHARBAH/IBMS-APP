@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
-import { LOCALE_BY_LANGUAGE, formatDate } from '../../lib/i18n/format';
+import { formatCoverTerm, formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type {
   PolicyContract,
@@ -12,11 +12,7 @@ import type {
   PolicySchedule,
 } from '../../lib/policy/policy-api';
 import { KeyValue, Ltr, Note } from '../ui';
-import {
-  contentWord,
-  LOSS_PERIOD,
-  PARTY_ROLE_LABEL,
-} from './ContractFields';
+import { contentWord, LOSS_PERIOD, PARTY_ROLE_LABEL } from './ContractFields';
 import {
   contractBlockStyle,
   contractCardStyle,
@@ -46,18 +42,9 @@ export function PolicyTerms({ schedules }: { schedules: PolicySchedule[] }) {
   const at = ordered.findIndex((s) => s.inForceToday);
   if (at < 0) return null;
 
-  /** A sum is grouped as every other sum is; an office's own words stay as they were typed. */
-  const figure = (value: unknown) => {
-    const text = String(value);
-    return /^\d+(\.\d{1,3})?$/.test(text)
-      ? Number(text).toLocaleString(LOCALE_BY_LANGUAGE[language], {
-          minimumFractionDigits: text.includes('.') ? 3 : 0,
-        })
-      : text;
-  };
   const figures = (values: Record<string, unknown>) =>
     Object.entries(values)
-      .map(([name, value]) => `${name}: ${figure(value)}`)
+      .map(([name, value]) => `${name}: ${formatCoverTerm(value, language)}`)
       .join('، ') || '—';
 
   const card = (schedule: PolicySchedule) => (
@@ -85,7 +72,10 @@ export function PolicyTerms({ schedules }: { schedules: PolicySchedule[] }) {
       <KeyValue
         rows={[
           { term: t('policyQcGroupLimits'), value: figures(schedule.limits) },
-          { term: t('policyQcGroupSums'), value: figures(schedule.sumsInsured) },
+          {
+            term: t('policyQcGroupSums'),
+            value: figures(schedule.sumsInsured),
+          },
           {
             term: t('policyQcGroupPerils'),
             value: schedule.namedPerils.join('، ') || '—',
@@ -197,10 +187,22 @@ export function PolicyContractPane({ contract }: { contract: PolicyContract }) {
         ) : (
           <KeyValue
             rows={[
-              { term: t('m7ContentSubject'), value: content.subjectMatter ?? none },
-              { term: t('m7ContentRisks'), value: content.natureOfRisks ?? none },
-              { term: t('m7ContentInsurerAddress'), value: content.insurerAddress ?? none },
-              { term: t('m7ContentConcluded'), value: day(content.concludedOn) },
+              {
+                term: t('m7ContentSubject'),
+                value: content.subjectMatter ?? none,
+              },
+              {
+                term: t('m7ContentRisks'),
+                value: content.natureOfRisks ?? none,
+              },
+              {
+                term: t('m7ContentInsurerAddress'),
+                value: content.insurerAddress ?? none,
+              },
+              {
+                term: t('m7ContentConcluded'),
+                value: day(content.concludedOn),
+              },
               {
                 term: t('m7ContentTime'),
                 value: content.inceptionTime ? (
@@ -211,15 +213,22 @@ export function PolicyContractPane({ contract }: { contract: PolicyContract }) {
               },
               {
                 term: t('m7ContentPeriod'),
-                value: content.lossReportingPeriod && content.lossReportingUnit
-                  ? tPlural(
-                      LOSS_PERIOD[content.lossReportingUnit],
-                      content.lossReportingPeriod,
-                    )
-                  : none,
+                value:
+                  content.lossReportingPeriod && content.lossReportingUnit
+                    ? tPlural(
+                        LOSS_PERIOD[content.lossReportingUnit],
+                        content.lossReportingPeriod,
+                      )
+                    : none,
               },
-              { term: t('m7ContentInsurerSigned'), value: day(content.insurerSignedOn) },
-              { term: t('m7ContentInsuredSigned'), value: day(content.insuredSignedOn) },
+              {
+                term: t('m7ContentInsurerSigned'),
+                value: day(content.insurerSignedOn),
+              },
+              {
+                term: t('m7ContentInsuredSigned'),
+                value: day(content.insuredSignedOn),
+              },
               ...(content.otherData
                 ? [{ term: t('m7ContentOther'), value: content.otherData }]
                 : []),

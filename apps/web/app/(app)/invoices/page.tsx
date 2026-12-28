@@ -117,7 +117,8 @@ export default function InvoicesPage() {
   /* Invoices raised while the commission was still subtracted that had money on them. */
   const [correctedCount, setCorrectedCount] = useState(0);
   /* Issued policies with no invoice yet. Finance opens neither the policies nor the opportunities. */
-  const [waiting, setWaiting] = useState<PolicyToInvoice[]>([]);
+  const [waiting, setWaiting] = useState<PolicyToInvoice[] | null>(null);
+  const [waitingFailed, setWaitingFailed] = useState(false);
   const [waitingTotal, setWaitingTotal] = useState(0);
   const [issuing, setIssuing] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
@@ -215,12 +216,14 @@ export default function InvoicesPage() {
   }, [user, canRead]);
 
   const loadWaiting = useCallback(async () => {
+    setWaitingFailed(false);
     try {
       const found = await listPoliciesToInvoice();
       setWaiting(found.items);
       setWaitingTotal(found.total);
     } catch {
-      /* The list says its own refusal; this line only stays away. */
+      // Said inside the panel, where «none waits» would otherwise be claimed without having asked.
+      setWaitingFailed(true);
     }
   }, []);
 
@@ -577,6 +580,8 @@ export default function InvoicesPage() {
       {issuing ? (
         <InvoiceIssuePanel
           waiting={waiting}
+          failed={waitingFailed}
+          onRetry={() => void loadWaiting()}
           onClose={() => setIssuing(false)}
           onIssued={async (invoice) => {
             setIssuing(false);

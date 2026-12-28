@@ -75,7 +75,7 @@ export function Th({
 }: {
   colSpan?: number;
   children?: ReactNode;
-  /** Right-aligns in LTR and left-aligns in RTL, via logical `end`. */
+  /** Over its figures: a numeric cell is left-to-right in both languages, so its end is the right. */
   numeric?: boolean;
   style?: CSSProperties;
 } & DataAttributes) {
@@ -86,7 +86,7 @@ export function Th({
       scope="col"
       style={{
         padding: 'var(--space-3) var(--space-4)',
-        textAlign: numeric ? 'end' : 'start',
+        textAlign: numeric ? 'right' : 'start',
         fontSize: 'var(--text-xs)',
         fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
         textTransform: 'uppercase',

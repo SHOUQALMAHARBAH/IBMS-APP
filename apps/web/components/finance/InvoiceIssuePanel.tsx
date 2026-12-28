@@ -7,7 +7,14 @@ import { formatMoney } from '../../lib/i18n/format';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
-import { EmptyState, Field, SidePanel } from '../ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Field,
+  SidePanel,
+  Skeleton,
+} from '../ui';
 import { PickList } from '../ui/PickList';
 import { InvoiceIssueForm } from './InvoiceIssueForm';
 import { invoiceSectionStyle, quietLineStyle } from './invoice.styles';
@@ -15,17 +22,22 @@ import { invoiceSectionStyle, quietLineStyle } from './invoice.styles';
 /** Issuing an invoice from the invoices list: the policy that waits for it, then the invoice. */
 export function InvoiceIssuePanel({
   waiting,
+  failed,
+  onRetry,
   onClose,
   onIssued,
 }: {
-  waiting: readonly PolicyToInvoice[];
+  /** `null` until the api has answered. */
+  waiting: readonly PolicyToInvoice[] | null;
+  failed: boolean;
+  onRetry: () => void;
   onClose: () => void;
   onIssued: (invoice: Invoice) => Promise<void> | void;
 }) {
   const { language, t } = useLanguage();
   const [policyId, setPolicyId] = useState('');
   const [refused, setRefused] = useState<string | null>(null);
-  const policy = waiting.find((row) => row.id === policyId) ?? null;
+  const policy = waiting?.find((row) => row.id === policyId) ?? null;
 
   return (
     <SidePanel
@@ -36,7 +48,18 @@ export function InvoiceIssuePanel({
       error={refused}
       testId="invoice-issue-panel"
     >
-      {waiting.length === 0 ? (
+      {failed ? (
+        <ErrorState
+          title={t('m7IipFailed')}
+          action={
+            <Button size="sm" onClick={onRetry}>
+              {t('m12cRetry')}
+            </Button>
+          }
+        />
+      ) : waiting === null ? (
+        <Skeleton height="8rem" />
+      ) : waiting.length === 0 ? (
         <EmptyState title={t('m7IipNone')} />
       ) : (
         <div style={invoiceSectionStyle}>

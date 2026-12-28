@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react';
 
 export const contractStackStyle: CSSProperties = {
   display: 'grid',
+  // A box wider than the panel is narrowed; without this the whole form takes its width.
+  gridTemplateColumns: 'minmax(0, 1fr)',
   gap: 'var(--space-5)',
 };
 

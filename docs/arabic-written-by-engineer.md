@@ -6577,3 +6577,4 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7IipIssued` | صدرت الفاتورة {الرقم}. |
 | `m7IipNone` | لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها. |
 | `m7ObStatusOwed` | لم يُقبَض بعد |
+| `m7IipFailed` | تعذّر تحميل الوثائق التي تنتظر فاتورة. |

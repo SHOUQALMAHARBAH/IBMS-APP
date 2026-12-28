@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 674 |
-| distinct fields | 493 |
-| decided `pick-list ✓` (done) | 166 |
+| text controls on screens | 675 |
+| distinct fields | 497 |
+| decided `pick-list ✓` (done) | 168 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 325 |
+| decided `free text` | 327 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -167,10 +167,12 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `fbCommentsLabel` | free text | /feedback | what the customer actually said — the whole content of a feedback record, and the one field on that screen no list could contain |
 | `fbContextLabel` | pick-list ✓ | /feedback | already a pick-list, fed from data |
 | `fbScoreLabel` | free text | /feedback | a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more furniture than the field is worth, and the bound is already enforced by the api |
+| `financeFeesAmountLabel` | free text | components/finance/InvoiceIssueForm | module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor policy is paid in parts; the number of parts is chosen from a list. |
 | `financeInstalmentAmountLabel` | free text | components/finance/ReceiptForm | a figure copied from the bank's own advice of this one payment: the amount of an instalment, the payment's reference, and the day's exchange rate. A closed set of any of them would be this product inventing the figure. |
 | `financeMethodLabel` | pick-list ✓ | components/policy/PolicySection | already a pick-list, fed from data |
 | `financePaymentReferenceLabel` | free text | components/finance/ReceiptForm | a figure copied from the bank's own advice of this one payment: the amount of an instalment, the payment's reference, and the day's exchange rate. A closed set of any of them would be this product inventing the figure. |
 | `financeReceivedViaLabel` | pick-list ✓ | components/finance/ReceiptForm | already a pick-list, fed from data |
+| `financeTaxAmountLabel` | free text | components/finance/InvoiceIssueForm | module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor policy is paid in parts; the number of parts is chosen from a list. |
 | `fleetVehicleCount` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
 | `followUpThresholdDays` | free text | /rfqs/new | after how many working days a company that has not answered a request for quotes is chased — a number the employee may type for this request; empty takes the company's own figure from its agreement (decision 211). |
 | `fullName` | free text | /provider-offices · /signup · components/customer/InsuredPersonsPane | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
@@ -368,6 +370,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7ContentRisks` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentSubject` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentTime` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7IipPolicy` | pick-list ✓ | components/finance/InvoiceIssuePanel | already a pick-list, fed from data |
+| `m7InsCount` | pick-list ✓ | components/finance/InvoiceIssueForm | already a pick-list, fed from data |
+| `m7InsSplitReason` | free text | components/finance/InvoiceIssueForm | module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor policy is paid in parts; the number of parts is chosen from a list. |
 | `m7InsWhich` | pick-list ✓ | components/finance/ReceiptForm | already a pick-list, fed from data |
 | `m7InvCancelReason` | free text | /invoices/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `m7IssueSumKind` | pick-list ✓ | components/policy/CoverageRows | already a pick-list, fed from data |
@@ -487,7 +492,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `slapCreateWorkflowState` | pick-list ✓ | components/sla/NewSlaPolicyForm | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
 | `spPeriodOptionalLabel` | free text | /sales-performance | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `spTargetNewProspects` | free text | /sales-performance | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `splitReason` | free text | components/policy/FinanceSection | the written reason for paying compulsory motor insurance in parts, in the writer's own words. |
 | `srDetailLabel` | free text | /service-requests | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `srOutcomeNoteLabel` | free text | components/customer-service/ServiceRequestActions | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `srTypeLabel` | pick-list ✓ | /service-requests | already a pick-list, fed from data |

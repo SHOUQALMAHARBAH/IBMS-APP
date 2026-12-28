@@ -63,6 +63,17 @@ export function formatMoney(
     : `${currency} ${value}`;
 }
 
+/** A term of a policy's cover: a sum is grouped as every other sum is, and the office's own words
+ *  stay as they were typed. No currency, because the term's name beside it carries the meaning. */
+export function formatCoverTerm(value: unknown, language: Language): string {
+  const text = String(value);
+  return /^\d+(\.\d{1,3})?$/.test(text)
+    ? Number(text).toLocaleString(LOCALE_BY_LANGUAGE[language], {
+        minimumFractionDigits: text.includes('.') ? 3 : 0,
+      })
+    : text;
+}
+
 /**
  * A plain number, grouped for the locale.
  *
