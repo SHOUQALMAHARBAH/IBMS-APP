@@ -136,6 +136,8 @@ export function JobTitleField({
             name="position"
             dir="auto"
             maxLength={200}
+            // Until the list answers nobody can say whether this is a written box or a chosen one.
+            disabled={titles === null}
             value={position}
             onChange={(e) => onPosition(e.target.value)}
             data-testid={testId}

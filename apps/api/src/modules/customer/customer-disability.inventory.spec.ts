@@ -40,6 +40,8 @@ const MAY_NAME_IT = [
   'prisma/blocked-record-scope.ts',
   'repositories/customer-disability.repository.ts',
   'repositories/record-deletion.repository.ts',
+  // The day a report was replaced, which is how that record is named on a screen, and nothing else of it.
+  'repositories/record-names.repository.ts',
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -232,6 +232,8 @@ test.describe('live — module 11: what was left from module 16', () => {
     await signInLive(page, 'manager');
     await openEmployee(page, 'identity');
     await page.getByTestId('correct-employee-open').click();
+    // The office's list takes the place of the written box when it arrives.
+    await expect(page.locator('[data-job-title-written]')).toBeHidden();
     await page
       .getByTestId('correct-position')
       .selectOption({ label: 'بلا مسمّى' });

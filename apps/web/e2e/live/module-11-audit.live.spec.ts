@@ -100,17 +100,17 @@ test.describe('live — module 11: the audit trail without names', () => {
     await atBothWidths(auditor, 'audit-log');
 
     // His newest act that changed an address: the one just done.
-    const row = table
-      .locator('tr')
-      .filter({ hasText: 'العنوان' })
-      .first();
+    const row = table.locator('tr').filter({ hasText: 'العنوان' }).first();
     await row.locator('[data-audit-open]').click();
     const entry = auditor.getByTestId('audit-entry');
     await expect(entry).toContainText(`العميل رقم ${String(customerNumber)}`);
     await expect(
       entry.locator('[data-audit-change="registeredAddress"]'),
     ).toContainText(ADDRESS);
-    await expect(entry).toContainText(REASON);
+    // The reason itself stands on the correction's own record; the log says that one was written.
+    await expect(
+      entry.locator('[data-audit-change="hasReason"]'),
+    ).toContainText('نعم');
     await atBothWidths(auditor, 'audit-entry');
     await auditor.close();
   });
