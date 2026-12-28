@@ -27,6 +27,15 @@ describe('module 4, left from module 3, item 2 — a date inside an Arabic sente
     expect(isolateDates('شهر 2026-12 فقط')).toBe('شهر \u20662026-12\u2069 فقط');
     expect(isolateDates('الرقم 12026-12-0077')).toBe('الرقم 12026-12-0077');
   });
+  it('🔴 digits inside a record’s own reference are not a date, so nothing is put inside it', () => {
+    for (const id of [
+      'b80a3738-83ca-4e30-9b1c-5663deff6924',
+      '1a2b3c4d-2026-4e30-9b1c-5663deff6924',
+      'a1b22026-12-0077',
+    ]) {
+      expect(isolateDates(`السجل ${id}`)).toBe(`السجل ${id}`);
+    }
+  });
   it('🔴 a key the dictionary does not know answers nothing, and throws nothing', () => {
     expect(() => translate('AR', 'noSuchKeyAnywhere' as TranslationKey)).not.toThrow();
   });

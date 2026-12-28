@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { LiveActor } from './live';
 import { settleLive } from './live';
+import { openDropdown } from './pick';
 import { A_PDF, apiFor, fillDate, getJson } from './broker-relations-live';
 
 /**
@@ -101,6 +102,7 @@ export async function recordCourseInPanel(
   course: CourseToRecord,
 ): Promise<void> {
   const people = panel.getByTestId('training-field-person');
+  await openDropdown(people);
   await people.locator('[data-pick-search]').fill(course.fullName);
   await people.locator(`[data-pick-option="${course.employeeId}"]`).click();
   await panel.getByTestId('training-field-kind').selectOption(course.kind);

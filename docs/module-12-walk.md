@@ -100,22 +100,27 @@ Each of these passed every earlier test; each is repaired and has a test.
 | «سجّله … في» drew a scrambled date and time | `/regulator-returns`, three tabs | the time is drawn in the sentence's own direction, to the minute |
 | a panel's button touched the card above it, the hand-over's history touched its button, and the queue's two buttons were stretched across the cell | `/complaints`, `/service-requests`, `/customers/kyc-queue` | spaced and sized |
 
-## The full live walk, run once — 2026-12-27
+## The full live walk — 2026-12-28
 
-Database built from nothing, one worker, after the last rebase (`main` = `aec4254d`), on commit
-`7b877b61`: **291 acts · 289 passed · 2 failed · 0 skipped · 0 not run**, an hour and a half.
+Database built from nothing, one worker, after the last rebase (`main` = `8211c405`, module 4
+included), on commit `774e26f9`: **306 acts · 299 finished · 3 failed · 7 not run**.
 
-Both failures are one picture act of this module, at its two widths: it looked for a complaint that
-went up a level and the demo data held none. The seed dated that move by the UTC day, and the
-database was built after midnight in Jordan, so the move was a day before the complaint. The seed
-writes Jordan's day now.
+⚠️ **The run did not end by itself.** The machine's limit on a background run stopped it while act
+300 was open, so the list reporter never printed its closing count. The 299 are the acts that ended
+before that; 3 of them are reported as failures and no other. How many were skipped by their own
+stated reason is printed only in the closing count, so it is NOT known for this run.
 
-After the walk the source changed in two ways: that seed, and the refusals of the four new screens,
-which carry their permission codes as literals (the words on screen are the same).
+| failure | what it was |
+|---|---|
+| `arabic-ui` › «M14 — /sla-dashboard prints no Latin name» | 🔴 **a defect in the product, already on `main` since module 4.** `isolateDates` took the digits `3738-83` inside a record's reference (`b80a3738-83ca-…`) for a year and a month and put two invisible marks INSIDE the reference, so whoever copied it copied a broken one. It shows only when a random reference happens to hold that shape. Digits touching a letter are left alone now; the unit test fails on the old code |
+| `module-12-training-letters-daily` › item 6 and item 7 | the test: its shared helper typed in the employee list without opening it, and every drop-down is closed until pressed since module 4 |
 
-The two failures and this module's other live files, on a second database built from nothing with
-the repaired seed: **28 of 28**. ⚠️ That database was built after three in the morning in Jordan, when
-the UTC day and Jordan's agree, so it does not repeat the hour the fault needs.
+The three failures and the seven acts that had not run, with the rest of their files, on a second
+database built from nothing with both repairs: **26 of 26**.
+
+An earlier full walk, on 2026-12-27 before the rebase onto module 4 (commit `7b877b61`): 291 acts,
+289 passed, 2 failed — one picture act at its two widths, because the seed dated a complaint's move
+by the UTC day. The seed writes Jordan's day now.
 
 ## Routes and buttons (decision 226 item 2) — 2026-12-27
 

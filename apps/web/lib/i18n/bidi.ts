@@ -21,7 +21,8 @@ export function ltrIsolateOrNull(value: string | null | undefined): string | nul
 }
 
 /** Every year-first date inside a sentence, so an Arabic line does not re-order its three parts. One
- * already isolated is left as it is. */
+ * already isolated is left as it is, and so are digits inside a longer reference (`b80a3738-83ca-…`):
+ * a mark put there would be copied with the reference and break it. */
 export function isolateDates(text: string): string {
-  return text.replace(/(?<![\d\u2066-])\d{4}-\d{2}(?:-\d{2})?(?![\d-])/g, ltrIsolate);
+  return text.replace(/(?<![\dA-Za-z\u2066-])\d{4}-\d{2}(?:-\d{2})?(?![\dA-Za-z-])/g, ltrIsolate);
 }
