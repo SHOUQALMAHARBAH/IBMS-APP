@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
 import { ltrIsolate } from '../../lib/i18n/bidi';
@@ -211,13 +211,21 @@ function Rows({ opened }: { opened: Opened }) {
   const [list, setList] = useState<NineRecordRowPage | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
+  // Only the newest question may answer: an earlier one can arrive after it.
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    const mine = (asked.current += 1);
     try {
-      setList(
-        await listNineRecordRows({ ...opened, page, pageSize: PAGE_SIZE }),
-      );
+      const answer = await listNineRecordRows({
+        ...opened,
+        page,
+        pageSize: PAGE_SIZE,
+      });
+      if (mine !== asked.current) return;
+      setList(answer);
       setFailed(null);
     } catch (err) {
+      if (mine !== asked.current) return;
       setFailed(actionErrorText(err, t, 'm11rRowsLoadError'));
     }
   }, [opened, page, t]);

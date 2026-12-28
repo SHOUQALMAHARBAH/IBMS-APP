@@ -382,6 +382,8 @@ export async function leaveWalkableStatesForOfficeC(
       where: {
         organizationId: ORG_C_ID,
         kycRecords: { none: {} },
+        // Whoever opens the file is the one answerable for the customer: anybody else's is a 404.
+        ownerUserId: manager.id,
         ...OPEN_FILE,
       },
       select: { id: true },

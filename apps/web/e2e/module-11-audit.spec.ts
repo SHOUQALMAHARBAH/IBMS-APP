@@ -453,6 +453,27 @@ for (const width of WIDTHS) {
       ).toContainText(ar('m11aErased'));
     });
 
+    test('a row about the customer himself is named by the number people read, and opens his file', async ({
+      page,
+    }) => {
+      await signIn(page, [LOG]);
+      await mockLog(page, [
+        row(1, {
+          entityType: 'Customer',
+          entityId: 'e7fc059d-0000-4000-8000-000000000001',
+          customer: customer({ customerNumber: 246 }),
+        }),
+      ]);
+      await page.goto('/audit-trail');
+      await browse(page);
+      const link = page.locator('[data-audit-record-link]');
+      await expect(link).toHaveText(/ \u2066?246\u2069?$/);
+      await expect(link).toHaveAttribute(
+        'href',
+        '/customers/e7fc059d-0000-4000-8000-000000000001',
+      );
+    });
+
     test('an entry that will not open says so, and the second try works; a refusal offers none', async ({
       page,
     }) => {

@@ -371,7 +371,13 @@ function AuditLogTable({
                           ? typeWord
                           : t('atEntityRef', {
                               type: typeWord,
-                              ref: r.entityId,
+                              // A customer has a number people read (owner decision 240).
+                              ref:
+                                r.entityType === 'Customer' && r.customer
+                                  ? ltrIsolate(
+                                      String(r.customer.customerNumber),
+                                    )
+                                  : r.entityId,
                             });
                       return href === null ? (
                         label

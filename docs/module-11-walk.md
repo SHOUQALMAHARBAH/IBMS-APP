@@ -171,7 +171,26 @@ Measured by acting through every write route with planted texts: 64 texts on 34 
 Every text by its place: `docs/module-11-audit-texts-moved.md`. Every append-only table, column by column:
 `docs/module-11-append-only-identity.md`.
 
-<!-- FOUND -->
+## What was found on the way, and repaired — 2026-12-28
+
+By an independent review, by using the running system, by its pictures and by CI. Each has a test.
+
+| # | what was wrong | how it was found |
+|---|---|---|
+| F1 | a court hold on a category stopped nobody's erasure | the review |
+| F2 | a temporary table of a session could have stood for the approval the function reads | the review |
+| F3 | the day a file fell due, and a count by table, would have told of a suspicion report | the review |
+| F4 | a former customer who still owed a premium was blocked, and his payment could not be recorded | the review |
+| F5 | half a line in the list of erased ids stopped every other erasure after a restore | the review |
+| F6 | whoever signed in a while ago could not approve an erasure or a refund | a live act |
+| F7 | eight side panels stayed open and empty after a save | a live act |
+| F8 | fourteen steps of the demo seed had failed in silence | item L7 itself |
+| F9 | on the blocked files the whole list arrived after the search and covered its result; the same shape stood on the impact assessments and on the rows of the nine records | a picture |
+| F10 | the audit screen named a customer's row by the system's identifier; it says his number now | a picture |
+| F11 | a restored copy of a database gave back the right to make temporary tables; the command that applies the erasures again takes it back | the merge with module 7 |
+| F12 | a title typed before the office's list had arrived was lost | a live act |
+| F13 | a paper sent by itself (module 7) and never filed was refused by the guard of ownerless documents | the merge with module 7 |
+
 <!-- FULL WALK -->
 ## Every new route and the screen that reaches it — 2026-12-28
 

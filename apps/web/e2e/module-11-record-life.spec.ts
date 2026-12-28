@@ -310,7 +310,9 @@ for (const width of WIDTHS) {
         .getByRole('button', { name: ar('pagingNext') })
         .click();
       await page
-        .getByRole('checkbox', { name: ar('m11ChooseCustomer', { الرقم: ltrIsolate('26') }) })
+        .getByRole('checkbox', {
+          name: ar('m11ChooseCustomer', { الرقم: ltrIsolate('26') }),
+        })
         .check();
       await nominate.click();
       const dialog = page.getByTestId('nominate-for-erasure');
@@ -448,6 +450,50 @@ for (const width of WIDTHS) {
       await page.getByTestId('blocked-search').fill('99');
       await expect(list).toContainText(ar('m11BlockedNoMatch'));
       await fits(page, 'blocked, empty');
+    });
+
+    test('blocked files — the whole list arriving late does not cover what was searched for', async ({
+      page,
+    }) => {
+      await signIn(page, ['retention.archive.retrieve']);
+      await mockDisposal(page);
+      let letGo = () => {};
+      const late = new Promise<void>((resolve) => {
+        letGo = resolve;
+      });
+      let answeredLate = false;
+      await page.route(`${API}/blocked-records**`, async (route) => {
+        const searched = new URL(route.request().url()).searchParams.get(
+          'search',
+        );
+        if (searched) {
+          await route.fulfill({ status: 200, json: blockedPage([blocked(4)]) });
+          return;
+        }
+        await late;
+        await route.fulfill({
+          status: 200,
+          json: blockedPage([blocked(1), blocked(2), blocked(4)]),
+        });
+        answeredLate = true;
+      });
+      await page.goto('/retention-disposal?tab=blocked');
+      await page.getByTestId('blocked-search').fill('4');
+      await expect(page.locator('[data-blocked]')).toHaveCount(1);
+      const whole = page.waitForResponse(
+        (r) =>
+          r.url().includes('/blocked-records') && !/search=4/.test(r.url()),
+      );
+      letGo();
+      await whole;
+      await expect.poll(() => answeredLate).toBe(true);
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+      );
+      await expect(page.locator('[data-blocked]')).toHaveCount(1);
     });
 
     test('blocked files — a list of two hundred, one opened with a basis and a reason, one who came back', async ({

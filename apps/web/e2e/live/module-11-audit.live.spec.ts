@@ -37,6 +37,10 @@ async function atBothWidths(page: Page, name: string): Promise<void> {
         message: `«${name}» at ${String(width)}: a piece of the shell is outside`,
       })
       .toEqual([]);
+    // A side panel slides in: the picture is taken once it has stopped.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== 'running'),
+    );
     if (process.env.MODULE_11_PICTURES === '1') {
       await page.screenshot({
         path: path.join(OUT, `live-${name}-${String(width)}.jpg`),

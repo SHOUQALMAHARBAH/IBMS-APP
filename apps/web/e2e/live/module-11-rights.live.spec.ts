@@ -68,6 +68,10 @@ async function atBothWidths(page: Page, name: string): Promise<void> {
       `«${name}» at ${String(width)} is wider than its window`,
     ).toBeLessThanOrEqual(1);
     if (process.env.MODULE_11_PICTURES !== '1') continue;
+    // A side panel slides in: the picture is taken once it has stopped.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== 'running'),
+    );
     await page.screenshot({
       path: path.join(OUT, `live-${name}-${String(width)}.jpg`),
       type: 'jpeg',

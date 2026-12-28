@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasAnyPermission, hasPermission } from '../../../lib/auth/permissions';
@@ -69,19 +69,23 @@ export default function DpiaAssessmentsPage() {
   const [panelError, setPanelError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
+  // Only the newest question may answer: an earlier one can arrive after it.
+  const asked = useRef(0);
   const load = useCallback(async () => {
     if (!canRead) return;
+    const mine = (asked.current += 1);
     setBusy(true);
     try {
-      setShown(
-        await listDpiaAssessments({
-          stage: stage ?? undefined,
-          search: search || undefined,
-          page,
-        }),
-      );
+      const answer = await listDpiaAssessments({
+        stage: stage ?? undefined,
+        search: search || undefined,
+        page,
+      });
+      if (mine !== asked.current) return;
+      setShown(answer);
       setLoadError(null);
     } catch (err) {
+      if (mine !== asked.current) return;
       setShown(null);
       setLoadError(
         isPermissionRefused(err)
@@ -89,7 +93,7 @@ export default function DpiaAssessmentsPage() {
           : actionErrorText(err, t, 'm11dDpiaLoadError'),
       );
     } finally {
-      setBusy(false);
+      if (mine === asked.current) setBusy(false);
     }
   }, [canRead, stage, search, page, t]);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth/auth-context';
 import { ltrIsolate } from '../../lib/i18n/bidi';
@@ -78,11 +78,21 @@ export function BlockedRecordsPanel() {
   const { busy, error, setError, run } = useAct('rdActionError');
   const opensFiles = canReachHref(user, '/customers');
 
+  // Only the newest question may answer: an earlier one can arrive after it.
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    const mine = (asked.current += 1);
     try {
-      setList(await listBlockedRecords({ page, pageSize: PAGE_SIZE, search }));
+      const answer = await listBlockedRecords({
+        page,
+        pageSize: PAGE_SIZE,
+        search,
+      });
+      if (mine !== asked.current) return;
+      setList(answer);
       setFailed(null);
     } catch (err) {
+      if (mine !== asked.current) return;
       setList(null);
       setFailed(actionErrorText(err, t, 'm11BlockedLoadError'));
     }
