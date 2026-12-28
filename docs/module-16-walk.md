@@ -148,6 +148,7 @@ are named by their first words; the file is in the column. `E` is
 | a vacancy saved by two presses at once | both were stored | one lock; the second is refused by name |
 | one person in both insurance types | the declared route also took a line that needed no declaration, and two lines added at once were both silent | refused by name; one lock |
 | the demo data | the leaver had an account and no work in his name, and offices A and B had received no training course since module 12: three seeding steps failed and only `seed-demo-report.json` said so | the right route, the right token, and a main branch for an office without one |
+| `/regulatory-compliance`, seen on its picture | eight boxes were drawn as the browser draws them, thin and square beside the product's own | the shared `TextInput`; the whole of the screen's fixture files pass |
 | every form with a required date | the date was the one box whose star was missing | `DateField` draws it |
 | `/employees/:id` | two shapes of date on one page | one shape |
 
