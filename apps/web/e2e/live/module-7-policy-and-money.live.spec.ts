@@ -11,9 +11,11 @@ import {
   aPolicyToIssue,
   ask,
   fillIssuance,
+  putInForce,
   read,
   send,
   shoot,
+  throughTheScreeningWarning,
   type LiveCompany,
   type PlacedPolicy,
 } from '../support/module-7-live';
@@ -144,13 +146,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
       .getByTestId('issuance-missingContentReason')
       .fill('الشركة أرسلت الوثيقة قبل العقد الكامل');
     await check.getByRole('button', { name: 'أصدر الوثيقة' }).click();
-    // The customer's screening asks for its own reason where the lists were never brought in (235/1).
-    const screening = page.getByTestId('screening-warning-reason');
-    if (await screening.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await screening.fill('القوائم غير محدَّثة على جهاز المشية');
-      await page.getByTestId('screening-warning-continue').click();
-    }
-    await expect(panel).toBeHidden({ timeout: 40_000 });
+    await throughTheScreeningWarning(page, panel);
 
     // Leave and come back: what was typed is there, in words.
     await page.goto('/');
@@ -181,11 +177,9 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     });
     await giveMandateReason(page, panel);
     await panel.locator('[data-policy-issue-submit]').click();
-    await expect(panel.locator('[name="issuedPremium"]')).toHaveAttribute(
-      'aria-invalid',
-      'true',
-      { timeout: 20_000 },
-    );
+    await expect(panel).toContainText('لا تُصدَر وثيقة بقسط صفر.', {
+      timeout: 20_000,
+    });
     const zero = await ask(
       'placement',
       `/policies/${second.policyId}/issuance`,
@@ -240,12 +234,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
       .getByTestId('issuance-missingContentReason')
       .fill('الشركة أرسلت الوثيقة قبل العقد الكامل');
     await page.getByRole('button', { name: 'أصدر الوثيقة' }).click();
-    const screening = page.getByTestId('screening-warning-reason');
-    if (await screening.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await screening.fill('القوائم غير محدَّثة على جهاز المشية');
-      await page.getByTestId('screening-warning-continue').click();
-    }
-    await expect(panel).toBeHidden({ timeout: 40_000 });
+    await throughTheScreeningWarning(page, panel);
     await expect
       .poll(
         async () =>
@@ -261,6 +250,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     test.setTimeout(180_000);
     await signInLive(page, 'placement');
     await openPolicy(page, first.policyId);
+    await putInForce(first.policyId);
     await page.getByTestId('policy-endorsements-link').click();
     await page.getByTestId('endorsement-open').click();
     const panel = page.getByTestId('endorsement-panel');
@@ -281,9 +271,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
       `/policies/${first.policyId}/endorsements`,
     );
     await send('placement', `/endorsements/${row.id}/advance`, {});
-    await send('placement', `/endorsements/${row.id}/advance`, {
-      insurerConfirmationRef: `M7-${STAMP}`,
-    });
+    await send('placement', `/endorsements/${row.id}/advance`, {});
     await send('placement', `/endorsements/${row.id}/calculate-adjustment`, {});
     await send('placement', `/endorsements/${row.id}/apply`, {
       screeningWarningReason: 'القوائم غير محدَّثة على جهاز المشية',

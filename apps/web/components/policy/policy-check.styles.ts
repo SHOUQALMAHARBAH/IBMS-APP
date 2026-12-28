@@ -53,14 +53,16 @@ export const checkRowStyle: CSSProperties = {
  */
 export const checkRowKeyStyle: CSSProperties = {
   inlineSize: '12rem',
-  flex: 'none',
+  flex: '0 1 12rem',
   fontSize: 'var(--text-sm)',
   overflowWrap: 'anywhere',
 };
 
 export const checkRowValueStyle: CSSProperties = {
-  flex: '1 1 auto',
-  minInlineSize: '6rem',
+  // An input has a width of its own; without this one the row pushes a phone's panel off the screen.
+  inlineSize: '6rem',
+  flex: '1 1 6rem',
+  minInlineSize: '5rem',
 };
 
 /** Says what the agreed coverage left unsaid, and why the check cannot run yet. */
@@ -106,6 +108,6 @@ export const checkResultNoneStyle: CSSProperties = {
  */
 export const issuanceRowNameStyle: CSSProperties = {
   inlineSize: '12rem',
-  flex: 'none',
+  flex: '0 1 12rem',
   minInlineSize: '6rem',
 };

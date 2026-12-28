@@ -259,6 +259,34 @@ export async function fillIssuance(
 const OUT = path.resolve(__dirname, '../../../../docs/screens/module-07');
 
 /** Nothing runs off the side at either width; the picture itself only under `MODULE_07_PICTURES=1`. */
+/** What the open panel, or the page when none is open, draws outside the window. A box that scrolls
+ * sideways on purpose keeps what is inside it. */
+async function contentOutsideWindow(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const width = window.innerWidth;
+    const root =
+      document.querySelector('[role="dialog"]') ??
+      document.querySelector('main');
+    const scrolls = (el: Element | null): boolean => {
+      for (let at = el; at && at !== root; at = at.parentElement)
+        if (/auto|scroll/.test(getComputedStyle(at).overflowX)) return true;
+      return false;
+    };
+    const out: string[] = [];
+    root
+      ?.querySelectorAll('input, button, select, textarea, a, p, h1, h2, h3')
+      .forEach((el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2) return;
+        if ((box.left < -1 || box.right > width + 1) && !scrolls(el))
+          out.push(
+            `${el.tagName.toLowerCase()} «${(el.getAttribute('name') ?? el.textContent ?? '').trim().slice(0, 30)}» ${Math.round(box.left)}..${Math.round(box.right)}`,
+          );
+      });
+    return out.slice(0, 5);
+  });
+}
+
 export async function shoot(page: Page, name: string): Promise<void> {
   const before = page.viewportSize();
   for (const [width, height] of [
@@ -269,6 +297,11 @@ export async function shoot(page: Page, name: string): Promise<void> {
     await expect
       .poll(() => shellPiecesOutsideWindow(page), {
         message: `${name} at ${width}`,
+      })
+      .toEqual([]);
+    await expect
+      .poll(() => contentOutsideWindow(page), {
+        message: `${name} at ${width}: drawn outside the window`,
       })
       .toEqual([]);
     if (process.env.MODULE_07_PICTURES !== '1') continue;
@@ -287,4 +320,50 @@ export async function shoot(page: Page, name: string): Promise<void> {
     });
   }
   if (before) await page.setViewportSize(before);
+}
+
+/** The customer's screening asks for its own reason where the lists were never brought in (235/1). */
+export async function throughTheScreeningWarning(
+  page: Page,
+  panel: Locator,
+): Promise<void> {
+  const reason = page.getByTestId('screening-warning-reason');
+  await expect
+    .poll(
+      async () => (await reason.isVisible()) || !(await panel.isVisible()),
+      { timeout: 40_000 },
+    )
+    .toBe(true);
+  if (await reason.isVisible()) {
+    await reason.fill('القوائم غير محدَّثة على جهاز المشية');
+    await page.getByTestId('screening-warning-continue').click();
+  }
+  await expect(panel).toBeHidden({ timeout: 40_000 });
+}
+
+/** From the company's paper to a policy in force: checked by another, delivered, and received. */
+export async function putInForce(policyId: string): Promise<void> {
+  const [terms] = (
+    await read<{
+      schedules: {
+        limits: Record<string, unknown>;
+        sumsInsured: Record<string, unknown>;
+        namedPerils: string[];
+        extensions: string[];
+      }[];
+    }>('policyCheck', `/policies/${policyId}`)
+  ).schedules;
+  await send('policyCheck', `/policies/${policyId}/checking`, {
+    requestedCoverage: {
+      limits: terms.limits,
+      sumsInsured: terms.sumsInsured,
+      namedPerils: terms.namedPerils,
+      extensions: terms.extensions,
+    },
+  });
+  await send('sales', `/policies/${policyId}/delivery`, {
+    method: 'email',
+    recipient: 'm7.receipt@example.test',
+  });
+  await send('sales', `/policies/${policyId}/delivery/acknowledge-receipt`, {});
 }
