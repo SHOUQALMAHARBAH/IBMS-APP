@@ -442,6 +442,11 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navInvoices',
     codes: [
       'client-accounting.read',
+      'customer.360-view.read',
+      'invoice.cancel',
+      'invoice.create',
+      'opening-balance.record',
+      'policy.read',
       'receipt.record',
       'remittance.record',
     ],
@@ -563,8 +568,11 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navPolicies',
     codes: [
       'claim.notify',
+      'endorsement.create',
+      'opportunity.read',
       'policy.all-owners.read',
       'policy.check',
+      'policy.issue',
       'policy.read',
     ],
   },

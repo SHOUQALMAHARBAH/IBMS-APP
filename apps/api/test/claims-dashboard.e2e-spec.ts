@@ -261,6 +261,7 @@ describe('Claims Dashboard (e2e) — backlog Part E / Process #64', () => {
       .set(bearer(claims.accessToken))
       .send({
         decision: 'APPROVED',
+        moneyThroughOffice: false,
         decidedOn: daysAgo(150).toISOString().slice(0, 10),
         approvedAmount: '20000.000',
       })
@@ -419,6 +420,7 @@ describe('Claims Dashboard (e2e) — backlog Part E / Process #64', () => {
     });
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: claims.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

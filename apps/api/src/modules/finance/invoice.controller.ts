@@ -12,8 +12,10 @@ import { ApiTags } from '@nestjs/swagger';
 import { InvoiceService } from './invoice.service';
 import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
+import { CancelInvoiceDto } from './dto/cancel-invoice.dto';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { ListInvoicesQueryDto } from './dto/list-invoices-query.dto';
+import { ReconcileInstalmentDto } from './dto/reconcile-instalment.dto';
 import { RecordReceiptDto } from './dto/record-receipt.dto';
 import { RecordRemittanceDto } from './dto/record-remittance.dto';
 import { DocumentLanguageQueryDto } from '../document-generation/dto/document-language-query.dto';
@@ -26,7 +28,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * D). Raise a premium invoice against an issued policy (#31), then drive it
  * through the collection cycle: record the client's receipt
  * (`INVOICED → COLLECTED`), reconcile the collected funds to the invoice
- * (`COLLECTED → RECONCILED`), and remit the net premium to the insurer
+ * (`COLLECTED → RECONCILED`), and remit the premium to the insurer
  * (`RECONCILED → REMITTED`) — #32.
  *
  * Reads are gated on `client-accounting.read` (the same Finance / cross-book
@@ -54,6 +56,17 @@ export class InvoiceController {
     return this.invoices.create(dto, user);
   }
 
+  /** Module 7 — cancel an invoice nothing was collected on. It keeps its number. */
+  @RequirePermissions('invoice.cancel')
+  @Post(':id/cancellation')
+  cancel(
+    @Param('id') id: string,
+    @Body() dto: CancelInvoiceDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.invoices.cancel(id, dto, user);
+  }
+
   /** Process 32 — record the client's collection receipt for the full
    * invoiced total. Drives `Invoice INVOICED → COLLECTED` and books an `in`
    * client-funds ledger entry. */
@@ -67,17 +80,20 @@ export class InvoiceController {
     return this.collection.recordReceipt(id, dto, user);
   }
 
-  /** Process 32 — confirm the collected funds reconcile to the invoiced
-   * total. Drives `Invoice COLLECTED → RECONCILED`. */
+  /** Process 32 — confirm that what was collected on an instalment is its amount. The invoice is
+   * RECONCILED once every one of them is. */
   @RequirePermissions('receipt.record')
   @Post(':id/reconcile')
-  reconcile(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.collection.reconcile(id, user);
+  reconcile(
+    @Param('id') id: string,
+    @Body() dto: ReconcileInstalmentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.collection.reconcile(id, dto ?? {}, user);
   }
 
-  /** Process 32 — remit the net premium (`premium − commission`) to the
-   * insurer. Drives `Invoice RECONCILED → REMITTED` and books an `out`
-   * client-funds ledger entry. */
+  /** Process 32 — remit an instalment's whole premium to the insurer (gross — module 7), with its
+   * movement of money. The invoice is REMITTED once every instalment was sent. */
   @RequirePermissions('remittance.record')
   @Post(':id/remittance')
   recordRemittance(
@@ -92,6 +108,13 @@ export class InvoiceController {
   @Get()
   list(@Query() query: ListInvoicesQueryDto) {
     return this.invoices.list(query);
+  }
+
+  /** Module 7 — finance reads neither the policies nor the opportunities, so it is shown here. */
+  @RequirePermissions('invoice.create')
+  @Get('policies-to-invoice')
+  policiesToInvoice() {
+    return this.invoices.policiesToInvoice();
   }
 
   @RequirePermissions('client-accounting.read')
@@ -113,10 +136,12 @@ export class InvoiceController {
   async document(
     @Param('id') id: string,
     @Query() query: DocumentLanguageQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<StreamableFile> {
     const { buffer, fileName } = await this.invoiceDocuments.generate(
       id,
       query.language,
+      user,
     );
     return new StreamableFile(buffer, {
       disposition: `attachment; filename="${fileName}"`,

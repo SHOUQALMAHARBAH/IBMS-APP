@@ -84,7 +84,7 @@ test("renders the information asset list with the create form", async ({ page })
 test("a user without the permission sees a friendly message", async ({ page }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.route("http://localhost:4000/information-assets", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
 
   await page.goto("/information-assets");

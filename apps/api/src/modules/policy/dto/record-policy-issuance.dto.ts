@@ -20,7 +20,9 @@ import {
   trimmedOrUndefined,
 } from '../../../common/dto.util';
 import { SCREENING_WARNING_REASON_MIN_LENGTH } from '../../../common/dto/screening-warning-reason.dto';
+import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
 import { PolicyDocumentInputDto } from './policy-document-input.dto';
+import { PolicyContractContentDto, PolicyPartyDto } from './policy-content.dto';
 
 /** The opening coverage schedule (Part 3.4) — the requested/issued limits,
  * sums insured, named perils and extensions in force from `effectiveFrom`.
@@ -96,6 +98,35 @@ export class RecordPolicyIssuanceDto {
   @ArrayMaxSize(50)
   @Type(() => PolicyDocumentInputDto)
   documents!: PolicyDocumentInputDto[];
+
+  /** MODULE 7 ITEM 9 — art. 7. What is left out is what the declaration below names. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PolicyContractContentDto)
+  content?: PolicyContractContentDto;
+
+  /** MODULE 7 ITEM 10 — the insured, the insured life, the beneficiary. */
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMaxSize(200)
+  @Type(() => PolicyPartyDto)
+  parties?: PolicyPartyDto[];
+
+  /** Why the policy is issued although something of art. 7 is missing. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(DECLARATION_REASON_MIN_LENGTH, 2000)
+  missingContentReason?: string;
+
+  /** Why it is issued although another policy resembles it. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(DECLARATION_REASON_MIN_LENGTH, 2000)
+  similarPolicyReason?: string;
 
   /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
   @IsOptional()

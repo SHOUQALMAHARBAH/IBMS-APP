@@ -35,6 +35,7 @@ import {
 } from '../../../lib/load-independently';
 import { ApiError } from '../../../lib/auth/api-client';
 import { Select } from '../../../components/ui/Select';
+import { PaperUpload } from '../../../components/paper/PaperUpload';
 
 /**
  * 🔴 OWNER DECISION 167/3 + 179 ROW 2 — THE COMPANY IS ALREADY IN THE DIRECTORY.
@@ -115,8 +116,8 @@ const EMPTY: FormValues = {
   insurerLicenseIssuedAt: '',
   licensingAuthorityId: '',
   businessModelId: '',
-  certificateFileName: '',
-  certificateStorageRef: '',
+  certificatePaperId: '',
+  certificatePaperName: '',
   countryId: '',
   cityId: '',
   address: '',
@@ -172,8 +173,7 @@ export default function RegisterInsuranceCompanyPage() {
       insurerLicenseNumber: t('regInsLicenseNo'),
       insurerLicenseExpiresAt: t('regInsLicenseExpiry'),
       insurerLicenseIssuedAt: t('regInsLicenseIssued'),
-      certificateFileName: t('regInsCertificateFileName'),
-      certificateStorageRef: t('regInsCertificateStorageRef'),
+      certificatePaperId: t('m7PaperCertificate'),
       address: t('regOfficeAddress'),
       phone: t('regOfficePhone'),
       email: t('regOfficeEmail'),
@@ -345,6 +345,27 @@ export default function RegisterInsuranceCompanyPage() {
    * ⚠️ AND `SelectedValueDescription` STAYS EXACTLY WHERE IT WAS — under the control the value was
    * chosen in, which is where the owner's own reason for those lines puts it.
    */
+  /** A paper of the registration. The form keeps its id and its name, like every other box. */
+  const paper = (key: string, label: string, required = false) => (
+    <PaperUpload
+      key={key}
+      label={label}
+      name={`${key}Id`}
+      required={required}
+      value={
+        form[`${key}Id`]
+          ? { id: form[`${key}Id`], fileName: form[`${key}Name`] }
+          : null
+      }
+      onChange={(chosen) => {
+        set(`${key}Id`)(chosen?.id ?? '');
+        set(`${key}Name`)(chosen?.fileName ?? '');
+      }}
+      error={errors.fieldError(`${key}Id`)}
+      testId={`provider-${key}`}
+    />
+  );
+
   const picker = (key: string, label: string, rows: ReferenceRow[]) => (
     <div key={key} style={{ display: 'block' }}>
       <span style={{ display: 'block', fontSize: '0.9rem' }}>{label}</span>
@@ -398,8 +419,7 @@ export default function RegisterInsuranceCompanyPage() {
         licensingAuthorityId: form.licensingAuthorityId,
         businessModelId: form.businessModelId,
         licensedLineIds: selectedLines,
-        certificateFileName: form.certificateFileName.trim(),
-        certificateStorageRef: form.certificateStorageRef.trim(),
+        certificatePaperId: form.certificatePaperId,
         countryId: form.countryId,
         cityId: form.cityId,
         address: form.address.trim(),
@@ -620,12 +640,7 @@ export default function RegisterInsuranceCompanyPage() {
                   t('regInsBusinessModel'),
                   reference?.businessModels ?? [],
                 )}
-                {text('certificateFileName', t('regInsCertificateFileName'), {
-                  required: true,
-                })}
-                {text('certificateStorageRef', t('regInsCertificateStorageRef'), {
-                  required: true,
-                })}
+                {paper('certificatePaper', t('m7PaperCertificate'), true)}
               </div>
 
               <fieldset>

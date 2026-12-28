@@ -314,6 +314,7 @@ describe('buildInternalControlsReport', () => {
       pairResults,
       now,
       new Map([['user-1', 'سامر عبدالله الحوراني']]),
+      new Map(),
     );
     expect(report.generatedAt).toBe(now.toISOString());
     expect(report.pairsScanned).toBe(2);
@@ -370,16 +371,28 @@ describe('buildInternalControlsReport', () => {
       pairResults,
       now,
       new Map([['user-1', 'سامر عبدالله الحوراني']]),
+      new Map([
+        [
+          pairResults[0].violations[0].entityId,
+          { reference: 'JI-77', at: null },
+        ],
+      ]),
     );
+    expect(named.violations[0].recordName.reference).toBe('JI-77');
     expect(named.violations[0].userName).toBe('سامر عبدالله الحوراني');
 
-    const unnamed = buildInternalControlsReport(pairResults, now, new Map());
+    const unnamed = buildInternalControlsReport(
+      pairResults,
+      now,
+      new Map(),
+      new Map(),
+    );
     expect(unnamed.violations[0].userName).toBeNull();
     expect(unnamed.violations[0].userName).not.toBe('user-1');
   });
 
   it('reports zero pairs/rows/violations for an empty scan', () => {
-    const report = buildInternalControlsReport([], now, new Map());
+    const report = buildInternalControlsReport([], now, new Map(), new Map());
     expect(report).toEqual({
       generatedAt: now.toISOString(),
       pairsScanned: 0,

@@ -1,4 +1,8 @@
-import { Matches } from 'class-validator';
+import {
+  Matches,
+  registerDecorator,
+  type ValidationArguments,
+} from 'class-validator';
 import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
 import { HOME_NATIONALITY } from '../customer-completeness.config';
 
@@ -36,8 +40,24 @@ export function isNationalityCode(value: string): boolean {
   return NATIONALITY_PATTERN.test(value);
 }
 
+/** The rule has its own name: it is chosen from a list, so an empty one is told to choose. */
+function isTwoLetterCode(name: string, message: string) {
+  return function (object: object, propertyName: string): void {
+    registerDecorator({
+      name,
+      target: object.constructor,
+      propertyName,
+      options: { message },
+      validator: {
+        validate: (value: unknown) =>
+          typeof value === 'string' && isNationalityCode(value),
+      },
+    });
+  };
+}
+
 export function IsNationality() {
-  return Matches(NATIONALITY_PATTERN, { message: NATIONALITY_MESSAGE });
+  return isTwoLetterCode('isNationality', NATIONALITY_MESSAGE);
 }
 
 /**
@@ -70,10 +90,10 @@ export function IsDateOfBirth() {
 
 /** A COUNTRY code, the same vocabulary as a nationality and the same CHECK in the database. */
 export function IsCountryCode() {
-  return Matches(NATIONALITY_PATTERN, {
-    message:
-      'country must be an ISO 3166-1 alpha-2 country code in upper case (e.g. JO)',
-  });
+  return isTwoLetterCode(
+    'isCountryCode',
+    'country must be an ISO 3166-1 alpha-2 country code in upper case (e.g. JO)',
+  );
 }
 
 /** The shortest and longest passport number accepted, one home for every form that takes one. */
@@ -100,4 +120,56 @@ export function isForeignNationality(nationality: unknown): boolean {
     isNationalityCode(nationality) &&
     nationality !== HOME_NATIONALITY
   );
+}
+
+/**
+ * A national number as a form gives it — walk 3, part 2, row 4. A Jordanian's is ten digits, and
+ * the service says so in its own sentence (`assertTenDigits`), so no length is spoken of here. A
+ * foreign one keeps the 5 to 40 characters of a passport; one whose nationality this body does not
+ * carry is told ten digits when it is too short to be either.
+ */
+export function IsNationalNumber() {
+  const [shortest, longest] = PASSPORT_LENGTH;
+  const rule = (
+    name: string,
+    constraints: readonly number[],
+    accepts: (number: string, nationality: unknown) => boolean,
+    message: string,
+  ) => {
+    return function (object: object, propertyName: string): void {
+      registerDecorator({
+        name,
+        target: object.constructor,
+        propertyName,
+        constraints: [...constraints],
+        validator: {
+          validate: (value: unknown, args: ValidationArguments) =>
+            typeof value !== 'string' ||
+            accepts(
+              value,
+              (args.object as { nationality?: unknown }).nationality,
+            ),
+          defaultMessage: (args: ValidationArguments) =>
+            `${args.property} ${message}`,
+        },
+      });
+    };
+  };
+  return function (object: object, propertyName: string): void {
+    rule(
+      'isNationalNumber',
+      [NATIONAL_NUMBER_LENGTH],
+      (value, nationality) =>
+        nationality !== undefined || value.length >= shortest,
+      `must be ${NATIONAL_NUMBER_LENGTH} digits`,
+    )(object, propertyName);
+    rule(
+      'isLength',
+      PASSPORT_LENGTH,
+      (value, nationality) =>
+        value.length <= longest &&
+        (value.length >= shortest || !isForeignNationality(nationality)),
+      `must be ${shortest} to ${longest} characters`,
+    )(object, propertyName);
+  };
 }

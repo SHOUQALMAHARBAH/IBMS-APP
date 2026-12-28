@@ -41,17 +41,16 @@ import type {
 } from './dto/mandate.dto';
 import { identityFieldOf } from './customer-identity';
 import {
-  MANDATE_ENDING_WITHIN_DAYS,
+  MANDATE_ENDING_SOON_WORKFLOW,
   canBeWithdrawn,
   mandateState,
   officeDay,
   textKindOf,
 } from './mandate.config';
+import { SlaTimerService } from '../sla/sla-timer.service';
 import { MandateLinkService, type LinkSent } from './mandate-link.service';
 import { MandateTextService } from './mandate-text.service';
 import { MandateWarningService } from './mandate-warning.service';
-
-const DAY_MS = 86_400_000;
 
 function isoDay(value: Date): string {
   return value.toISOString().slice(0, 10);
@@ -72,6 +71,7 @@ export class MandateService {
     private readonly documents: DocumentRepository,
     private readonly users: UserRepository,
     private readonly audit: AuditService,
+    private readonly durations: SlaTimerService,
   ) {}
 
   // ─── Reading ─────────────────────────────────────────────────────────────────────────────
@@ -82,17 +82,19 @@ export class MandateService {
   ): Promise<
     Paginated<ReturnType<typeof mandateView>> & {
       counts: Record<MandateListView, number>;
+      endingBy: string | null;
     }
   > {
     const now = new Date();
     const today = officeDay(now);
     const window = pageWindow(query.page, PIPELINE_PAGE_SIZE);
     const view = query.view ?? 'WAITING';
+    const endingBy = await this.endingBy(now);
     const { rows, counts } = await this.rows.page({
       view,
       ownerUserId: canReadAllCustomerOwners(actor) ? null : actor.id,
       today,
-      endingBy: new Date(today.getTime() + MANDATE_ENDING_WITHIN_DAYS * DAY_MS),
+      endingBy,
       skip: window.skip,
       take: window.take,
     });
@@ -102,7 +104,23 @@ export class MandateService {
       counts,
       page: window.page,
       pageSize: window.take,
+      /** «about to end» means up to this day; `null` while the office has stopped that duration. */
+      endingBy: endingBy?.toISOString().slice(0, 10) ?? null,
     };
+  }
+
+  /** The office's own figure, from its durations table (owner decision 236). ⚠️ Counted from this
+   * instant, not from midnight: a duration written this morning was not in force at midnight. */
+  private async endingBy(now: Date): Promise<Date | null> {
+    try {
+      return officeDay(
+        await this.durations.computeDueAt(MANDATE_ENDING_SOON_WORKFLOW, now),
+      );
+    } catch (error) {
+      // The list itself never waits for a duration somebody switched off.
+      if (error instanceof UnprocessableEntityException) return null;
+      throw error;
+    }
   }
 
   /** Everything the customer's file shows under «التفويض». */

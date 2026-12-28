@@ -16,7 +16,7 @@ import {
   type InsuranceProgramWithContext,
 } from '../../../../lib/insurance-program/insurance-program-api';
 import { createOpportunity } from '../../../../lib/opportunity/opportunity-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   buttonStyle,
 } from '../../../../components/auth/auth-form.styles';
@@ -82,7 +82,7 @@ export default function InsuranceProgramDetailPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('iprogdNotFound')
           : actionErrorText(err, t, 'iprogdLoadError'),
       );

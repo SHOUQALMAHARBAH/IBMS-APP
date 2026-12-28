@@ -18,7 +18,7 @@ import {
   type Communication,
   type MarketingConsentStatus,
 } from '../../../lib/customer-service/communication-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ErrorState,
@@ -174,7 +174,7 @@ export default function CommunicationsPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'commRefusalAct', 'communication.send')
           : actionErrorText(err, t, 'commLoadError'),
       );

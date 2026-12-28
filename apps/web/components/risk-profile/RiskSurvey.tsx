@@ -12,7 +12,7 @@ import {
   type AssetType,
   type RiskProfileWithSurvey,
 } from '../../lib/risk-profile/risk-profile-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -92,7 +92,7 @@ export function RiskSurvey({
       onLoaded?.(result);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('rsNotFound')
           : actionErrorText(err, t, 'rsLoadError'),
       );

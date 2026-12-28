@@ -85,7 +85,7 @@ test('row 1 — the onboarding wizard resumes a saved draft, with a clickable st
         documents: [
           {
             fileName: 'السجل التجاري.pdf',
-            storageRef: 'ref-cr-99001',
+            paperId: '7a1f0c0d-0000-4000-8000-000000000001',
             classification: 'CONFIDENTIAL',
           },
         ],

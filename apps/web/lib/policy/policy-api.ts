@@ -7,6 +7,7 @@ import type { Paginated } from '../api/paginated';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
 import type { DiscardBlock } from '../discard/discard-api';
+import type { CoverageTermLists } from '../rfq/module-6-api';
 
 export type PolicyStatus =
   | 'PLACEMENT_CONFIRMED'
@@ -47,12 +48,16 @@ export type DataClassification = (typeof DATA_CLASSIFICATION_OPTIONS)[number];
 export interface PolicyDocumentInput {
   category: DocumentCategory;
   classification: DataClassification;
-  fileName: string;
-  storageRef: string;
+  /** The answer of `uploadPaper`. */
+  paperId: string;
 }
 
-export interface PolicyDocument extends PolicyDocumentInput {
+export interface PolicyDocument {
   id: string;
+  category: DocumentCategory;
+  classification: DataClassification;
+  fileName: string;
+  storageRef: string;
   versionNumber: number;
   previousVersionId: string | null;
   uploadedByUserId: string;
@@ -68,6 +73,8 @@ export interface PolicySchedule {
   namedPerils: string[];
   extensions: string[];
   sourceEndorsementId: string | null;
+  /** Module 7 item 11 — these are the terms that count today. */
+  inForceToday: boolean;
   createdAt: string;
 }
 
@@ -235,7 +242,112 @@ export interface AcceptedCoverage {
  * meant to prevent: it has never been sent by any route.
  */
 export interface PolicyDetail extends Policy {
+  contract: PolicyContract;
   acceptedCoverage: AcceptedCoverage | null;
+}
+
+export const CONTRACT_CONTENT_KEYS = [
+  'INSURER_ADDRESS',
+  'INSURED_NAME',
+  'INSURED_ADDRESS',
+  'BENEFICIARY_ADDRESS',
+  'SUBJECT_MATTER',
+  'NATURE_OF_RISKS',
+  'CONCLUDED_ON',
+  'INCEPTION_TIME',
+  'LOSS_REPORTING_PERIOD',
+  'INSURER_SIGNATURE',
+  'INSURED_SIGNATURE',
+] as const;
+export type ContractContentKey = (typeof CONTRACT_CONTENT_KEYS)[number];
+
+export type LossReportingUnit = 'HOURS' | 'DAYS' | 'WORKING_DAYS';
+export type PolicyPartyRole = 'INSURED' | 'LIFE_INSURED' | 'BENEFICIARY';
+
+/** Art. 7 of the contracts law — module 7 item 9. A box left empty is not sent. */
+export interface ContractContentInput {
+  insurerAddress?: string;
+  subjectMatter?: string;
+  natureOfRisks?: string;
+  concludedOn?: string;
+  inceptionTime?: string;
+  lossReportingPeriod?: number;
+  lossReportingUnit?: LossReportingUnit;
+  insurerSignedOn?: string;
+  insuredSignedOn?: string;
+  otherData?: string;
+}
+
+export interface PolicyPersonInput {
+  role: PolicyPartyRole;
+  fullName: string;
+  address?: string;
+}
+
+/** A policy that resembles this one. The id, number and customer are null where the reader may not open it. */
+export interface ResemblingPolicy {
+  id: string | null;
+  policyNumber: string | null;
+  customerName: string | null;
+  insurer: { id: string; name: string; nameAr: string | null } | null;
+  insuranceLine: string;
+  insuranceLineAr: string | null;
+  inceptionDate: string | null;
+  expiryDate: string | null;
+  status: PolicyStatus;
+}
+
+export interface IssuanceCheck {
+  missing: ContractContentKey[];
+  similar: ResemblingPolicy[];
+  exactDuplicate: ResemblingPolicy | null;
+}
+
+export interface IssuanceLists {
+  coverageTerms: CoverageTermLists;
+  mayHaveAnInsuredLife: boolean;
+  beneficiaryNeedsNotice: boolean;
+}
+
+export interface PolicyParty {
+  id: string;
+  role: PolicyPartyRole;
+  fullName: string;
+  address: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  sourceEndorsementId: string | null;
+  inForceToday: boolean;
+}
+
+export interface PolicyContract {
+  content: {
+    insurerAddress: string | null;
+    subjectMatter: string | null;
+    natureOfRisks: string | null;
+    concludedOn: string | null;
+    inceptionTime: string | null;
+    lossReportingPeriod: number | null;
+    lossReportingUnit: LossReportingUnit | null;
+    insurerSignedOn: string | null;
+    insuredSignedOn: string | null;
+    otherData: string | null;
+  } | null;
+  parties: PolicyParty[];
+  declarations: {
+    kind: 'MISSING_CONTENT' | 'SIMILAR_POLICY';
+    missing: ContractContentKey[];
+    others: { id: string | null; policyNumber: string | null }[];
+    reason: string;
+    declaredByName: string | null;
+    createdAt: string;
+  }[];
+  coverNote: {
+    id: string;
+    coverNoteNumber: string | null;
+    issuedAt: string;
+    expiresAt: string;
+  } | null;
 }
 
 export interface RequestedCoverageInput {
@@ -266,6 +378,11 @@ export interface RecordPolicyIssuanceInput {
     extensions?: string[];
   };
   documents: PolicyDocumentInput[];
+  /** Module 7 items 9, 10 and 13. */
+  content?: ContractContentInput;
+  parties?: PolicyPersonInput[];
+  missingContentReason?: string;
+  similarPolicyReason?: string;
   /**
    * Module 12 leftovers (decision 235/3) — what the employee wrote when he was shown that this
    * customer's screening is not valid and went on. Sent only then.
@@ -292,12 +409,23 @@ export async function listPoliciesForOpportunity(
  * own for anyone else. The filtering happens in the query, so the page window
  * narrows matching rows rather than rows scanned.
  */
+/** Rows from before module 7 asked for them. */
+export type PolicyGap = 'NO_EXPIRY' | 'NO_PLACER';
+
 export function listPolicies(
-  params: { status?: PolicyStatus; search?: string; page?: number } = {},
+  params: {
+    customerId?: string;
+    status?: PolicyStatus;
+    search?: string;
+    gap?: PolicyGap;
+    page?: number;
+  } = {},
 ): Promise<Paginated<Policy>> {
   const qs = new URLSearchParams();
+  if (params.customerId) qs.set('customerId', params.customerId);
   if (params.status) qs.set('status', params.status);
   if (params.search) qs.set('search', params.search);
+  if (params.gap) qs.set('gap', params.gap);
   // Sent only past the first page, so the common request keeps the URL it has
   // always had and the server's own default decides the size.
   if (params.page) qs.set('page', String(params.page));
@@ -329,6 +457,18 @@ export function recordPolicyIssuance(
   input: RecordPolicyIssuanceInput,
 ): Promise<Policy> {
   return apiPost(`/policies/${encodeURIComponent(id)}/issuance`, input);
+}
+
+/** Module 7 — what the policy lacks and which others it resembles. Writes nothing. */
+export function checkPolicyIssuance(
+  id: string,
+  input: RecordPolicyIssuanceInput,
+): Promise<IssuanceCheck> {
+  return apiPost(`/policies/${encodeURIComponent(id)}/issuance/check`, input);
+}
+
+export function getIssuanceLists(id: string): Promise<IssuanceLists> {
+  return apiGet(`/policies/${encodeURIComponent(id)}/issuance-lists`);
 }
 
 export function attachPolicyDocuments(

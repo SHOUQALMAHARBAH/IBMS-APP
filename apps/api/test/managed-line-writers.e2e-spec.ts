@@ -463,6 +463,7 @@ describe('the rate table and the policy chain agree about what a line can BE', (
         });
         await tx.policy.create({
           data: {
+            placedByUserId: placement.userId,
             opportunityId,
             customerId: opp.customerId,
             // Named explicitly: `rawPrisma` is the OWNER client and does not stamp the tenant

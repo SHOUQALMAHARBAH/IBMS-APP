@@ -331,7 +331,7 @@ test.describe('the company reads its own registry record', () => {
     await page.route('http://localhost:4000/company/registry-record', (route) =>
       route.fulfill({
         status: 403,
-        json: {
+        json: {code: 'PERMISSION_IS_NOT_HELD',
           statusCode: 403,
           message:
             'This screen shows an insurance company its own registry record, and your organization is a BROKERAGE_OFFICE. A brokerage office sees its own licence and scope at /regulatory-compliance; the platform provider sees every office at /provider/offices.',

@@ -38,11 +38,16 @@ export class KpiDashboardRepository {
       groupBy(args: {
         by: ['status'];
         _count: { _all: true };
+        where?: Prisma.InvoiceWhereInput;
       }): Promise<Array<{ status: string; _count: { _all: number } }>>;
     };
     const rows = await delegate.groupBy({
       by: ['status'],
       _count: { _all: true },
+      // Old debts are said apart, under the table (module 7 item 16).
+      ...(model === 'invoice'
+        ? { where: { openingBalance: { is: null } } }
+        : {}),
     });
     return rows.map((r) => ({ status: r.status, count: r._count._all }));
   }
@@ -80,15 +85,27 @@ export class KpiDashboardRepository {
     return result._sum.issuedPremium;
   }
 
-  /** Sum of `Invoice.totalAmount` for invoices still awaiting client
-   * payment (`status = 'INVOICED'`) — the same "outstanding" definition
-   * #33's accounts-receivable ageing report uses. */
-  async sumOutstandingInvoiced(): Promise<Prisma.Decimal | null> {
-    const result = await this.prisma.client.invoice.aggregate({
-      where: { status: 'INVOICED' },
-      _sum: { totalAmount: true },
-    });
-    return result._sum.totalAmount;
+  /** What customers still owe: each instalment less what was received on it, so this is the total of
+   * the receivables report (`module-7-instalments.e2e-spec.ts` compares the two). Opening balances are
+   * asked for apart (module 7 item 16): they are not business this office wrote on the system. */
+  async sumOutstandingInvoiced(
+    openingBalances = false,
+  ): Promise<Prisma.Decimal | null> {
+    const [row] = await this.prisma.client.$queryRaw<
+      { owed: Prisma.Decimal | null }[]
+    >`
+      SELECT SUM(n.amount - x.received) AS owed
+        FROM "InvoiceInstalment" n
+        JOIN "Invoice" i ON i.id = n."invoiceId"
+        CROSS JOIN LATERAL (
+          SELECT COALESCE(SUM(r.amount), 0) AS received
+            FROM "Receipt" r WHERE r."instalmentId" = n.id
+        ) x
+       WHERE i."cancelledAt" IS NULL
+         AND x.received < n.amount
+         AND EXISTS (SELECT 1 FROM "OpeningBalance" ob WHERE ob."invoiceId" = i.id) = ${openingBalances}
+    `;
+    return row?.owed ?? null;
   }
 
   /** Sum of `CommissionLedgerEntry.amount` logged on or after `since`. */

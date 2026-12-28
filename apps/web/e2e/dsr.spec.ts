@@ -83,10 +83,19 @@ const DSRS = [
   },
 ];
 
+/** A request about a person covered by a policy who is nobody's customer. */
+const FOR_INSURED_PERSON = {
+  ...DSRS[0],
+  id: "dsr-3",
+  customerId: null,
+  insuredPersonId: "33333333-3333-3333-3333-333333333333",
+  insuredPersonName: "هدى المثال",
+};
+
 async function mockDsrs(page: Page, opts: { status?: number } = {}) {
   await page.route("http://localhost:4000/dsr**", (route) => {
     if (opts.status && opts.status !== 200) {
-      return route.fulfill({ status: opts.status, json: { message: "no" } });
+      return route.fulfill({ status: opts.status, json: { message: "no", ...(opts.status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}) } });
     }
     // `**` also matches `/dsr/dsr-1` and `/dsr/dsr-1/sla/pause`, so this default has to
     // step aside for the clock routes or it answers them with the LIST — which renders as
@@ -120,6 +129,16 @@ async function mockClock(
   });
   return calls;
 }
+
+test("a request about an insured person names the person, never an id", async ({ page }) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await page.route("http://localhost:4000/dsr**", (route) =>
+    route.fulfill({ json: [FOR_INSURED_PERSON] }),
+  );
+  await page.goto("/dsr");
+  await expect(page.locator("main")).toContainText("هدى المثال (insured person)");
+  await expect(page.locator("main")).not.toContainText("33333333");
+});
 
 test("lists Data Subject Requests with SLA state and the log form", async ({
   page,
@@ -266,7 +285,7 @@ test("the DPO still cannot open the deadlines dashboard", async ({ page }) => {
   await mockClock(page, { open: 4, paused: 0, pauseReason: null, pausedAt: null });
   // The dashboard's own reads answer 403 for this role, which is what the API does.
   await page.route("http://localhost:4000/sla-dashboard/**", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
 
   // Anchor: the role really can work the request, so the refusal below is about the

@@ -121,7 +121,8 @@ LINE = re.compile(r"(?<![:'\"\\])//[^\n]*")
 QUOTED = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"")
 
 T_CALL = re.compile(r"(?<![\w$.])t\($")
-ISOLATE_CALL = re.compile(r"\bltrIsolate(?:OrNull)?\($")
+# `invoiceNumberText` words the series and isolates the figure itself (lib/finance/invoice-number.ts).
+ISOLATE_CALL = re.compile(r"\b(?:ltrIsolate(?:OrNull)?|invoiceNumberText)\($")
 LTR_OPEN = re.compile(r"<Ltr\b[^>]*>")
 LTR_CLOSE = "</Ltr>"
 
@@ -334,6 +335,7 @@ def self_test() -> int:
         ("<Ltr>\n  {row.policyNumber}\n</Ltr>", False, "wrapped in Ltr over three lines"),
         ("name: ltrIsolate(policy.policyNumber ?? t('policiesNoNumberYet')),", False, "isolated in a string slot"),
         ("{t('x', { الرقم: ltrIsolate(entry.referenceNumber) })}", False, "isolated inside t()"),
+        ("{invoiceNumberText(invoice.invoiceNumber, t)}", False, "worded by the helper that isolates it"),
         ("value={draft.email}", False, "a value in a box"),
         ("href={`mailto:${entry.companyEmail}`}", False, "an address in an href"),
         ("{row.policyNumber ? (", False, "a condition draws nothing"),

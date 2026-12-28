@@ -1792,3 +1792,32 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
  * so the selector it was written for was already inert — found by looking for the attribute's
  * readers rather than by trusting the rule's own comment.
  */
+
+/* A RECORD'S TABS IN GROUPS — the customer's file. Wide: every group in sight, side by side. */
+[data-tab-group-row] {
+  display: none;
+}
+[data-tab-group-list] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* On a phone: the row of groups, and the tabs of the one on show. */
+@media (max-width: 720px) {
+  [data-tab-group-row] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-block-end: var(--space-2);
+  }
+  [data-tab-group]:not([data-tab-group-shown]),
+  [data-tab-group-name] {
+    display: none !important;
+  }
+}
+
+/* The mandate text's box takes the whole width; its button keeps its own. */
+[data-mandate-text] form [data-act-submit] {
+  justify-self: start;
+}

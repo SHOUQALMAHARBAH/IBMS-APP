@@ -11,6 +11,7 @@
 // starts a new office with `OFFICE_ADMINISTRATOR` and nothing else, so a reader whose office has
 // granted their role nothing gets four empty arrays and the screen's own empty state speaks.
 
+import type { InvoiceNumber } from '../finance/invoice-api';
 import { apiGet } from '../auth/api-client';
 import type { NotificationItem } from '../notification/notification-api';
 
@@ -116,6 +117,8 @@ export interface HomeWorkRecord {
   id: string;
   title: string;
   subtitle?: string;
+  /** An invoice's own number; the screen words its series. */
+  invoiceNumber?: InvoiceNumber | null;
   href: string;
 }
 

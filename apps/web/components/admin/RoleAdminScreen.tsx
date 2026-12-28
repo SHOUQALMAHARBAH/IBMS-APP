@@ -12,7 +12,6 @@ import {
 } from '../ui';
 import {
   type CSSProperties,
-  type FormEvent,
   useCallback,
   useEffect,
   useState,
@@ -23,14 +22,13 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { SidePanel } from '../ui';
 import { hasPermission } from '../../lib/auth/permissions';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { PermissionMatrix } from '../admin/PermissionMatrix';
 import { ScreenGrants } from '../admin/ScreenGrants';
 import { RoleCreateForm } from './RoleCreateForm';
 import { permissionDisplayName } from '../../lib/admin/permission-names';
 import { dutyRowName } from '../../lib/admin/duty-segregation-rows';
 import { matrixNameStyle } from '../admin/admin.styles';
-import { stepUp } from '../../lib/auth/auth-api';
 import {
   deleteRole,
   getRoleWithGrants,
@@ -58,7 +56,6 @@ import {
 } from '../../lib/insurer/insurance-line-api';
 import { grantsWithNoNavRoute } from '../../lib/admin/grant-reachability';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { Form } from '../../components/ui';
 import { Select } from '../ui/Select';
 
 /** Worst first: the row that says nobody can complete an operation is why the list exists. */
@@ -229,19 +226,6 @@ export function RoleAdminScreen({
    * extraction: the four fields and the grant set live in `RoleCreateForm`, which the users pane
    * renders too. A copy left behind would be a second place a field could be added to one of. */
 
-  /**
-   * The step-up challenge, held as pending work rather than run inline.
-   *
-   * Only ONE operation needs it — the two MFA security attributes — because only
-   * that one can WEAKEN a control. The endpoint carries `@RequireStepUp()` and is
-   * its first consumer anywhere in the app, so this is also the first screen that
-   * has had to satisfy that gate.
-   */
-  const [stepUpPending, setStepUpPending] = useState<
-    null | (() => Promise<void>)
-  >(null);
-  const [stepUpPassword, setStepUpPassword] = useState('');
-  const [stepUpCode, setStepUpCode] = useState('');
 
   /**
    * How a role is named on screen — the same ordering `settings/users` uses.
@@ -269,7 +253,7 @@ export function RoleAdminScreen({
     } catch (err) {
       setRoles(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'roleRefusalAct', 'role.read')
           : actionErrorText(err, t, 'roleCouldNotLoad'),
       );
@@ -358,7 +342,7 @@ export function RoleAdminScreen({
       } catch (err) {
         setReadiness(null);
         setReadinessError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'dutySegRefusalAct', 'role.read')
             : t('dutySegLoadError'),
         );
@@ -616,46 +600,19 @@ export function RoleAdminScreen({
     }
   }
 
-  /** The one operation behind a step-up challenge. See `stepUpPending`. */
-  function onSaveSecurityAttributes() {
+  /** The api asks for the password again here; `StepUpHost` answers it on every screen alike. */
+  async function onSaveSecurityAttributes() {
     if (!editing) return;
-    const roleId = editing.id;
-    const attributes = {
-      requiresMfaAlways: mfaAlways,
-      requiresHardwareToken: hardwareToken,
-    };
-    setStepUpPending(() => async () => {
-      await setRoleSecurityAttributes(roleId, attributes);
-      await load();
-    });
-  }
-
-  async function onConfirmStepUp(e: FormEvent) {
-    e.preventDefault();
-    if (!stepUpPending) return;
     setBusy(true);
     setActionError(null);
     try {
-      await stepUp({
-        password: stepUpPassword,
-        code: stepUpCode || undefined,
+      await setRoleSecurityAttributes(editing.id, {
+        requiresMfaAlways: mfaAlways,
+        requiresHardwareToken: hardwareToken,
       });
-      await stepUpPending();
-      setStepUpPending(null);
-      setStepUpPassword('');
-      setStepUpCode('');
+      await load();
     } catch (err) {
-      setActionError(
-        /*
-         * OWNER DECISION 172, and ⛔ THE 401 BRANCH IS PRESERVED DELIBERATELY. A 401 here is the
-         * step-up itself being refused — a wrong authenticator code — not a session that ended, so
-         * `refusalSentence`'s #34 «انتهت جلستك. ادخل مرة أخرى.» would tell the reader to sign in
-         * again when they are already signed in and simply mistyped six digits.
-         */
-        err instanceof ApiError && err.status === 401
-          ? t('roleStepUpFailed')
-          : actionErrorText(err, t, 'roleStepUpFailed'),
-      );
+      setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
     } finally {
       setBusy(false);
     }
@@ -1157,39 +1114,6 @@ export function RoleAdminScreen({
               ))}
             </tbody>
           </Table>
-        </section>
-      ) : null}
-
-      {stepUpPending ? (
-        <section style={sectionStyle} data-step-up="">
-          <h2>{t('roleStepUpHeading')}</h2>
-          <p>{t('roleStepUpIntro')}</p>
-          <Form
-            labels={{  }}
-            onValidSubmit={onConfirmStepUp} style={formStyle}>
-            <label style={labelStyle}>
-              {t('roleStepUpPassword')}
-              <input
-                type="password"
-                value={stepUpPassword}
-                onChange={(e) => setStepUpPassword(e.target.value)}
-                required
-              />
-            </label>
-            <label style={labelStyle}>
-              {t('roleStepUpCode')}
-              <input
-                value={stepUpCode}
-                onChange={(e) => setStepUpCode(e.target.value)}
-              />
-            </label>
-            <button type="submit" disabled={busy}>
-              {t('roleStepUpConfirm')}
-            </button>
-            <button type="button" onClick={() => setStepUpPending(null)}>
-              {t('roleStepUpCancel')}
-            </button>
-          </Form>
         </section>
       ) : null}
 

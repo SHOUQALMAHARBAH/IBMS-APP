@@ -11,7 +11,7 @@ import { StatutoryDeadlinePlaces } from '../../../components/sla/StatutoryDeadli
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { Button, ErrorState, Note, Tabs } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -104,7 +104,7 @@ export default function SlaPoliciesPage() {
       } catch (err) {
         setRows(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'slapRefusalAct', 'sla.policy.read')
             : actionErrorText(err, t, 'slapCouldNotLoadSlaPolicies'),
         );

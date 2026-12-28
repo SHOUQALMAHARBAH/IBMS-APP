@@ -42,6 +42,7 @@ import {
 import { whileAnotherAdministratorRemains } from '../../../common/last-administrator';
 import { refusal } from '../../../common/domain-refusal-codes';
 import { OrganizationRepository } from '../../../repositories/organization.repository';
+import { SYSTEM_ACCOUNT_EMAIL } from '../../../common/org-context/system-account';
 import { OrgContextService } from '../../../common/org-context/org-context.service';
 import { DepartmentRepository } from '../../../repositories/department.repository';
 import { BranchRepository } from '../../../repositories/branch.repository';
@@ -587,13 +588,27 @@ export class UserAdminService {
     };
   }
 
+  /** The account an administrator acts on. The office's system account is nobody's to manage. */
+  private async personOrRefuse(userId: string): Promise<User> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new NotFoundException(`User ${userId} not found.`);
+    if (user.email === SYSTEM_ACCOUNT_EMAIL) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SYSTEM_ACCOUNT_IS_NOT_A_PERSON',
+          "The office's system account runs automatic jobs. It is not a person.",
+        ),
+      );
+    }
+    return user;
+  }
+
   async grantRole(
     userId: string,
     roleId: string,
     actorUserId: string,
   ): Promise<{ userId: string; roles: { id: string; name: string }[] }> {
-    const user = await this.users.findById(userId);
-    if (!user) throw new NotFoundException(`User ${userId} not found.`);
+    await this.personOrRefuse(userId);
 
     // By ID. The lookup is tenant-scoped, so another office's role id resolves
     // to nothing and gets the same answer an id that never existed gets —
@@ -639,8 +654,7 @@ export class UserAdminService {
     roleId: string,
     actorUserId: string,
   ): Promise<{ userId: string; roles: { id: string; name: string }[] }> {
-    const user = await this.users.findById(userId);
-    if (!user) throw new NotFoundException(`User ${userId} not found.`);
+    await this.personOrRefuse(userId);
 
     const role = await this.users.findRoleById(roleId);
     if (!role) {
@@ -725,8 +739,7 @@ export class UserAdminService {
     isActive: boolean,
     actorUserId: string,
   ): Promise<{ userId: string; isActive: boolean }> {
-    const user = await this.users.findById(userId);
-    if (!user) throw new NotFoundException(`User ${userId} not found.`);
+    await this.personOrRefuse(userId);
 
     if (!isActive && userId === actorUserId) {
       throw new UnprocessableEntityException(
@@ -815,8 +828,7 @@ export class UserAdminService {
     credentialsRemoved: number;
     sessionsEnded: number;
   }> {
-    const user = await this.users.findById(userId);
-    if (!user) throw new NotFoundException(`User ${userId} not found.`);
+    const user = await this.personOrRefuse(userId);
 
     /*
      * ⛔ NOT YOUR OWN ACCOUNT. A holder who locked themselves out cannot be the one to unlock

@@ -169,6 +169,7 @@ async function makePolicyChain(ownerUserId: string): Promise<{
   });
   const policy = await prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: opportunity.id,
       customerId: customer.id,
       insurerId: insurer.id,

@@ -238,8 +238,6 @@ export const OPERATIONS = {
     docDeleteError: 'تعذّر حذف المستند.',
     docClassificationSummaryIntro:
       'أعلى تصنيف موجود عبر الملف الإلكتروني للوثيقة — لا يُحتسب كمتوسط أبداً.',
-    docStorageReference: 'مرجع التخزين',
-    docFileName: 'اسم الملف',
     docVersionHeading: 'تسجيل إصدار جديد',
     docUnlockButton: 'إلغاء القفل للحذف',
     docNewVersionButton: 'إصدار جديد',
@@ -1216,12 +1214,7 @@ export const OPERATIONS = {
       'كلتا الخصّيتين مشدّدتان تلقائياً. تخفيف أيّ منهما يُضعف ضابطاً أمنياً، لذلك يُطلب منك تأكيد هويتك أولاً ويُسجَّل التغيير.',
     roleMfaSave: 'حفظ خصائص الأمان',
     roleStepUpHeading: 'تأكيد الهوية',
-    roleStepUpIntro:
-      'أدخل كلمة مرورك (ورمز المصادقة إن كان مطلوباً) لتأكيد هذا التغيير.',
-    roleStepUpPassword: 'كلمة المرور',
-    roleStepUpCode: 'رمز المصادقة (اختياري)',
     roleStepUpConfirm: 'تأكيد ومتابعة',
-    roleStepUpCancel: 'إلغاء',
     roleStepUpFailed: 'تعذّر تأكيد الهوية — تحقّق من كلمة المرور والرمز.',
   },
   EN: {
@@ -1381,8 +1374,6 @@ export const OPERATIONS = {
     docDeleteError: 'Could not delete the document.',
     docClassificationSummaryIntro:
       "The highest classification present across a policy's electronic file — never averaged.",
-    docStorageReference: 'Storage reference',
-    docFileName: 'File name',
     docVersionHeading: 'Record a new version',
     docUnlockButton: 'Unlock for deletion',
     docNewVersionButton: 'New version',
@@ -2021,12 +2012,7 @@ export const OPERATIONS = {
       'Both are strict by default. Relaxing either weakens a security control, so you are asked to confirm your identity first and the change is recorded.',
     roleMfaSave: 'Save security attributes',
     roleStepUpHeading: 'Confirm your identity',
-    roleStepUpIntro:
-      'Enter your password (and an authentication code if one is required) to confirm this change.',
-    roleStepUpPassword: 'Password',
-    roleStepUpCode: 'Authentication code (optional)',
     roleStepUpConfirm: 'Confirm and continue',
-    roleStepUpCancel: 'Cancel',
     roleStepUpFailed:
       'Could not confirm your identity — check your password and code.',
   },

@@ -9,33 +9,45 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
+import type { TranslationKey } from '../../lib/i18n/translations';
+import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import {
   listChangedNotices,
   listNoticeCustomers,
+  recordToldAnotherWay,
   sendNoticeToCustomers,
+  TOLD_CHANNELS,
   type ChangedNotice,
   type NoticeCustomer,
+  type ToldChannel,
   type ToldView,
 } from '../../lib/pdpl/privacy-notice-delivery-api';
 import {
+  ActForm,
+  Button,
   Card,
   ConfirmButton,
+  DateField,
   EmptyState,
   ErrorState,
   Field,
+  FormCell,
+  FormGrid,
   Note,
   Select,
+  SidePanel,
   SkeletonList,
   Tabs,
   Tile,
   Tiles,
 } from '../ui';
+import { todayForDateInput } from '../ui/Field';
 import { Pagination } from '../ui/Pagination';
 import {
   cfLineStyle,
@@ -46,6 +58,14 @@ import {
   cfStackStyle,
   cfTightStackStyle,
 } from '../claim/claim-follow.styles';
+
+const CHANNEL_LABEL: Record<'EMAIL' | ToldChannel, TranslationKey> = {
+  EMAIL: 'm7ChannelEmail',
+  PHONE: 'm7ChannelPhone',
+  IN_PERSON: 'm7ChannelInPerson',
+  TEXT_MESSAGE: 'm7ChannelText',
+  LETTER: 'm7ChannelLetter',
+};
 
 export function PrivacyNoticeDeliveryPane() {
   const { t, language } = useLanguage();
@@ -69,7 +89,7 @@ export function PrivacyNoticeDeliveryPane() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm4PnRefusalAct', 'privacy-notice.notify')
           : actionErrorText(err, t, 'pnLoadError'),
       );
@@ -234,12 +254,30 @@ export function PrivacyNoticeDeliveryPane() {
           ) : null}
         </div>
       </Card>
-      <NoticeCustomers key={`${notice.id}-${round}`} notice={notice} />
+      <NoticeCustomers
+        key={`${notice.id}-${round}`}
+        notice={notice}
+        onRecorded={load}
+      />
     </div>
   );
 }
 
-function NoticeCustomers({ notice }: { notice: ChangedNotice }) {
+/** Where one customer stands, in a sentence. */
+function rowWord(customer: NoticeCustomer): TranslationKey {
+  if (customer.delivery === 'SENDING') return 'm7PnRowSending';
+  if (customer.delivery === 'INTERRUPTED') return 'm7PnRowInterrupted';
+  if (customer.delivery === 'FAILED') return 'm7PnRowFailed';
+  return customer.hasEmail ? 'm4PnRowWaiting' : 'm4PnRowNoEmail';
+}
+
+function NoticeCustomers({
+  notice,
+  onRecorded,
+}: {
+  notice: ChangedNotice;
+  onRecorded: () => Promise<void>;
+}) {
   const { t, language } = useLanguage();
   const [view, setView] = useState<ToldView>('NOT_TOLD');
   const [page, setPage] = useState(0);
@@ -250,6 +288,9 @@ function NoticeCustomers({ notice }: { notice: ChangedNotice }) {
     pageSize: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [telling, setTelling] = useState<NoticeCustomer | null>(null);
+  const [recorded, setRecorded] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -266,7 +307,7 @@ function NoticeCustomers({ notice }: { notice: ChangedNotice }) {
     return () => {
       cancelled = true;
     };
-  }, [notice.id, view, page, t]);
+  }, [notice.id, view, page, round, t]);
 
   const shown = list?.view === view ? list : null;
   return (
@@ -283,6 +324,11 @@ function NoticeCustomers({ notice }: { notice: ChangedNotice }) {
         }}
         label={t('m4PnHeading')}
       />
+      {recorded !== null ? (
+        <Note tone="info" role="status" data-testid="notice-told-recorded">
+          {t('m7PnRecorded', { العميل: recorded })}
+        </Note>
+      ) : null}
       {error ? (
         <ErrorState title={error} />
       ) : shown === null ? (
@@ -298,14 +344,26 @@ function NoticeCustomers({ notice }: { notice: ChangedNotice }) {
                   <bdi>{customer.name}</bdi>
                 </span>
                 <span style={cfQuietStyle}>
-                  {customer.toldAt
-                    ? t('m4PnToldOn', {
+                  {customer.toldAt && customer.toldBy
+                    ? t('m7PnToldRow', {
                         التاريخ: formatDate(customer.toldAt, language),
+                        الطريقة: t(CHANNEL_LABEL[customer.toldBy]),
+                        الاسم: customer.toldByName ?? '',
                       })
-                    : t(
-                        customer.hasEmail ? 'm4PnRowWaiting' : 'm4PnRowNoEmail',
-                      )}
+                    : t(rowWord(customer))}
                 </span>
+                {view === 'NOT_TOLD' && customer.delivery !== 'SENDING' ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setRecorded(null);
+                      setTelling(customer);
+                    }}
+                    data-testid={`notice-told-else-${customer.id}`}
+                  >
+                    {t('m7PnToldElse')}
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -317,6 +375,118 @@ function NoticeCustomers({ notice }: { notice: ChangedNotice }) {
           />
         </>
       )}
+      {telling ? (
+        <ToldAnotherWay
+          notice={notice}
+          customer={telling}
+          onClose={() => setTelling(null)}
+          onSaved={() => {
+            setRecorded(telling.name);
+            setTelling(null);
+            setRound((n) => n + 1);
+            void onRecorded();
+          }}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function ToldAnotherWay({
+  notice,
+  customer,
+  onClose,
+  onSaved,
+}: {
+  notice: ChangedNotice;
+  customer: NoticeCustomer;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useLanguage();
+  const [channel, setChannel] = useState<ToldChannel | ''>('');
+  const [toldOn, setToldOn] = useState(todayForDateInput());
+  const [busy, setBusy] = useState(false);
+  const labels = { channel: t('m7PnHow'), toldOn: t('m7PnWhen') };
+  const errors = useFieldErrors(labels);
+
+  async function save() {
+    if (channel === '') return;
+    setBusy(true);
+    errors.clear();
+    try {
+      await recordToldAnotherWay(notice.id, customer.id, { channel, toldOn });
+      onSaved();
+    } catch (err) {
+      errors.capture(err, 'pnActionError');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SidePanel
+      open
+      heading={t('m7PnToldElsePanel', { العميل: customer.name })}
+      closeLabel={t('commonClose')}
+      onClose={onClose}
+      error={errors.banner}
+      testId="notice-told-else-panel"
+    >
+      <p style={cfQuietStyle}>{t('m7PnToldElseIntro')}</p>
+      <ActForm
+        labels={labels}
+        onValidSubmit={save}
+        submitLabel={t('m7PnRecordSave')}
+        busyLabel={t('commonWorking')}
+        busy={busy}
+        serverError={errors.fieldError}
+        variant="primary"
+        submitTestId="notice-told-else-save"
+      >
+        <FormGrid>
+          <FormCell span={12}>
+            <Field
+              label={labels.channel}
+              name="channel"
+              required
+              error={errors.fieldError('channel')}
+            >
+              {(fp) => (
+                <Select
+                  {...fp}
+                  name="channel"
+                  required
+                  value={channel}
+                  onChange={(e) =>
+                    setChannel(e.target.value as ToldChannel | '')
+                  }
+                  data-testid="notice-told-else-how"
+                >
+                  <option value="">{t('m3NoChoice')}</option>
+                  {TOLD_CHANNELS.map((code) => (
+                    <option key={code} value={code}>
+                      {t(CHANNEL_LABEL[code])}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </FormCell>
+          <FormCell span={12}>
+            <DateField
+              label={labels.toldOn}
+              name="toldOn"
+              required
+              max={todayForDateInput()}
+              value={toldOn}
+              onChange={setToldOn}
+              error={errors.fieldError('toldOn')}
+              testId="notice-told-else-when"
+            />
+          </FormCell>
+        </FormGrid>
+      </ActForm>
+    </SidePanel>
   );
 }

@@ -41,6 +41,7 @@ import {
 } from '../../common/rbac-visibility.util';
 import { composeFullName } from '../../common/person-name.util';
 import { pageWindow, type Paginated } from '../../common/pagination';
+import { PaperService, type OpenedPaper } from '../paper/paper.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateCustomerDto } from './dto/create-customer.dto';
 import type { UpdateCustomerContactDto } from './dto/update-customer-contact.dto';
@@ -246,6 +247,7 @@ export class CustomerService {
     private readonly countries: CountryRepository,
     /** Module 3 — the passport's keyed fingerprint. */
     private readonly documentKeys: IdentityDocumentKeyService,
+    private readonly papers: PaperService,
   ) {}
 
   /**
@@ -1797,10 +1799,9 @@ export class CustomerService {
 
     const document = await this.customers.createDocument({
       customerId,
-      category: 'APPLICATION_PROPOSAL',
+      category: 'CUSTOMER_PAPER',
       classification: dto.classification,
-      fileName: dto.fileName,
-      storageRef: dto.storageRef,
+      paperId: dto.paperId,
       uploadedByUserId: actor.id,
     });
 
@@ -1814,7 +1815,7 @@ export class CustomerService {
           customerId,
           category: document.category,
           classification: document.classification,
-          fileName: document.fileName,
+          // ⛔ Not the file's name: it may name the person, and this trail is never corrected.
         },
       });
     } catch {
@@ -1830,6 +1831,28 @@ export class CustomerService {
   ): Promise<Document[]> {
     await this.findOwnedOrVisible(customerId, actor);
     return this.customers.findDocumentsByCustomerId(customerId);
+  }
+
+  /** The paper itself, for whoever reads this customer's file. */
+  async openDocument(
+    customerId: string,
+    documentId: string,
+    actor: AuthenticatedUser,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    await this.findOwnedOrVisible(customerId, actor);
+    const document = await this.customers.findCustomerDocument(
+      customerId,
+      documentId,
+    );
+    const opened = document
+      ? await this.papers.open(document.id, actor.id)
+      : null;
+    if (document === null || opened === null) {
+      throw new NotFoundException(
+        `Customer ${customerId} has no stored file ${documentId}.`,
+      );
+    }
+    return { ...opened, fileName: document.fileName };
   }
 }
 

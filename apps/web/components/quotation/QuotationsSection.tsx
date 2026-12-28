@@ -214,7 +214,10 @@ export function QuotationsSection({
     Record<string, string>
   >({});
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
-  useFocusFirstFieldError(fieldErrorsByName);
+  useFocusFirstFieldError(fieldErrorsByName, (left) => {
+    setFieldErrorsByName(left);
+    setFormError(fieldSummaryLine(left, t));
+  });
   const [busy, setBusy] = useState(false);
   /*
    * 🔴 MODULE 6 ITEM 8 (owner decision 175) — the coverage picks, kept BESIDE the term form

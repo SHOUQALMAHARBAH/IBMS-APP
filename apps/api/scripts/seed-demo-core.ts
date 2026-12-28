@@ -35,6 +35,8 @@ import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
 import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoOpeningBalances } from './seed-demo-opening-balances';
+import { moneyDay } from './seed-demo-trend-dates';
 import { seedDemoModule16 } from './seed-demo-module-16';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
@@ -2336,6 +2338,12 @@ export const DEMO_LICENCE_NUMBER: Record<string, string> = {
   'office-d': 'تجريبي/004',
 };
 
+/** The certificate every demo licence term is filed with. It says what it is inside. */
+const DEMO_LICENCE_CERTIFICATE = Buffer.from(
+  '%PDF-1.4\n% ورقة تجريبية (وهمية) — ليست شهادة ترخيص حقيقية\n%%EOF\n',
+  'utf8',
+);
+
 /** Table ك's third row — the scope text, on both demo offices. */
 export const DEMO_LICENCE_SCOPE = 'وساطة تأمين عامّة (بيانات تجريبية)';
 
@@ -2406,6 +2414,17 @@ export async function ensureBrokerLicenseTermForOffice(
 
   const year = new Date().getUTCFullYear();
   try {
+    const certificate = await request(app.getHttpServer())
+      .post('/papers')
+      .set('Authorization', `Bearer ${complianceToken}`)
+      .attach('file', DEMO_LICENCE_CERTIFICATE, {
+        filename: `not-a-real-cbj-document--demo-seed-${orgSlug}.pdf`,
+        contentType: 'application/pdf',
+      });
+    if (certificate.status !== 201)
+      throw new Error(
+        `the certificate was not stored (${certificate.status}): ${JSON.stringify(certificate.body)}`,
+      );
     await postAs(app, complianceToken, '/broker-license', {
       licenseNumber:
         DEMO_LICENCE_NUMBER[orgSlug] ??
@@ -2413,8 +2432,7 @@ export async function ensureBrokerLicenseTermForOffice(
       scopeOfAuthorization: DEMO_LICENCE_SCOPE,
       issuedAt: new Date(Date.UTC(year, 0, 1)).toISOString(),
       expiresAt: new Date(Date.UTC(year + 2, 11, 31)).toISOString(),
-      certificateFileName: `not-a-real-cbj-document--demo-seed-${orgSlug}.pdf`,
-      certificateStorageRef: `demo-seed/${orgSlug}/licence-certificate`,
+      certificatePaperId: (certificate.body as { id: string }).id,
     });
     bump(tally, 'created', 'brokerLicenseTerm');
   } catch (err) {
@@ -3226,6 +3244,43 @@ export function buildCoverageFigures(): {
       'الإجمالي السنوي': money(amount * 2),
     },
     sumsInsured: { الإجمالي: money(amount) },
+  };
+}
+
+/**
+ * MODULE 7 ITEMS 9 AND 10 — art. 7 as an employee types it from the paper. One policy in four arrived
+ * without its signatures and says so, so the screen shows a declaration beside complete contracts.
+ */
+function demoContract(
+  customerLabel: string,
+  inceptionDaysAgo: number,
+): Record<string, unknown> {
+  const unsigned = nextSeq() % 4 === 0;
+  const signedOn = isoDateDaysAgo(inceptionDaysAgo + 2);
+  return {
+    content: {
+      insurerAddress: 'عمّان، شارع الملكة نور (عنوان تجريبي)',
+      subjectMatter: 'كما هو مبيَّن في جدول الوثيقة (بيان تجريبي)',
+      natureOfRisks: 'الأخطار المذكورة في شروط الوثيقة (بيان تجريبي)',
+      concludedOn: signedOn,
+      inceptionTime: '12:00',
+      lossReportingPeriod: 7,
+      lossReportingUnit: 'DAYS',
+      ...(unsigned
+        ? {}
+        : { insurerSignedOn: signedOn, insuredSignedOn: signedOn }),
+    },
+    parties: customerLabel.trim()
+      ? [
+          {
+            role: 'INSURED',
+            fullName: customerLabel.trim(),
+            address: 'عمّان (عنوان تجريبي)',
+          },
+        ]
+      : [],
+    missingContentReason: 'النسخة وصلت من الشركة قبل استكمالها، وسنطلب الباقي',
+    similarPolicyReason: 'غطاء إضافي طلبه العميل نفسه',
   };
 }
 
@@ -4123,6 +4178,7 @@ export async function runFullPipeline(
        */
       schedule: { limits: coverage.limits, sumsInsured: coverage.sumsInsured },
       documents: [],
+      ...demoContract(customerLabel, inceptionDaysAgo),
     }),
   );
   if (!issued) return undefined;
@@ -4213,10 +4269,16 @@ export async function runFullPipeline(
  * gets the same spread every time and the first bucket fills within a day of the demo being
  * seeded.
  *
- * ⛔ And the old invoices an office carries in (the opening balance) are NOT seeded here: her
- * sentence sends them to module 7, which is a different mechanism from raising an invoice.
+ * ⛔ And the old invoices an office carries in (the opening balance) are NOT seeded here: they are
+ * `seed-demo-opening-balances.ts`, a different mechanism from raising an invoice (module 7).
  */
 const DEMO_DUE_IN_DAYS = [1, 3, 5, 7, 30] as const;
+
+export interface SeededInvoice {
+  id: string;
+  policyId: string;
+  instalments: { id: string; amount: string }[];
+}
 
 export async function maybeInvoicePolicy(
   app: INestApplication<App>,
@@ -4226,25 +4288,39 @@ export async function maybeInvoicePolicy(
   tally: Tally,
   /** Which of `DEMO_DUE_IN_DAYS` this invoice takes. The caller cycles it; see decision 198. */
   dueIndex = 0,
-): Promise<{ id: string; totalAmount: string } | undefined> {
+): Promise<SeededInvoice | undefined> {
   // taxAmount and feesAmount must both be `<= premiumAmount` (server-enforced
   // against Policy.issuedPremium) — keep both as small fractions of the
   // premium rather than an unrelated fixed range, so this never 422s on a
   // small policy.
+  const tax = Math.max(1, Math.round(premium * 0.16));
+  const fees = Math.max(1, Math.round(premium * 0.02));
+  const firstDue = DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length];
+  /*
+   * Module 7 item 5 — every fourth invoice is paid in three parts, so the screens show an invoice whose
+   * first part was collected and sent while the others are still to come. Whole fils, and the last part
+   * takes what the division left.
+   */
+  const fils = Math.round((premium + tax + fees) * 1000);
+  const third = Math.floor(fils / 3);
+  const when =
+    dueIndex % 4 === 3
+      ? {
+          instalments: [third, third, fils - 2 * third].map((part, i) => ({
+            amount: money(part / 1000),
+            dueDate: isoDateDaysFromNow(firstDue + i * 30),
+          })),
+          // Kept only where the line is compulsory motor (item 6); not stored on any other.
+          splitReason: 'اتفق المكتب مع العميل على ثلاث دفعات (بيانات تجريبية)',
+        }
+      : { dueDate: isoDateDaysFromNow(firstDue) };
   return attempt(tally, 'invoice', () =>
-    postAs<{ id: string; totalAmount: string }>(
-      app,
-      actors.finance.token,
-      '/invoices',
-      {
-        policyId,
-        taxAmount: money(Math.max(1, Math.round(premium * 0.16))),
-        feesAmount: money(Math.max(1, Math.round(premium * 0.02))),
-        dueDate: isoDateDaysFromNow(
-          DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length],
-        ),
-      },
-    ),
+    postAs<SeededInvoice>(app, actors.finance.token, '/invoices', {
+      policyId,
+      taxAmount: money(tax),
+      feesAmount: money(fees),
+      ...when,
+    }),
   );
 }
 
@@ -4266,9 +4342,8 @@ export async function maybeInvoicePolicy(
  * ⛔ Nothing about how commission is computed is touched by either.
  *
  * Through `POST /invoices/:id/receipt`, the product's own route, as the FINANCE actor, who is the
- * only seeded role holding `receipt.record`. The full invoiced total in one instalment, so the
- * invoice reaches `COLLECTED` and `reconcile` can take it to `RECONCILED`: a part payment is a
- * different demonstration and this one is about the figure being non-zero.
+ * only seeded role holding `receipt.record`. The first instalment whole — for most invoices that is all
+ * of it, and the invoice reaches `RECONCILED`.
  *
  * `reference` is MANDATORY and doubles as the endpoint's idempotency key, so it carries the
  * invoice id — a re-run cannot book the same money twice.
@@ -4276,24 +4351,52 @@ export async function maybeInvoicePolicy(
 export async function collectInvoice(
   app: INestApplication<App>,
   actors: Actors,
-  invoice: { id: string; totalAmount: string },
+  invoice: SeededInvoice,
   tally: Tally,
 ): Promise<boolean> {
+  const policy = await rawPrisma.policy.findUnique({
+    where: { id: invoice.policyId },
+    select: { inceptionDate: true },
+  });
+  const [first, second] = invoice.instalments;
+  const at = `/invoices/${invoice.id}`;
   const receipt = await attempt(tally, 'receipt', () =>
-    postAs(app, actors.finance.token, `/invoices/${invoice.id}/receipt`, {
-      amount: invoice.totalAmount,
+    postAs(app, actors.finance.token, `${at}/receipt`, {
+      instalmentId: first.id,
+      amount: first.amount,
       method: pick(['bank_transfer', 'cheque', 'card']),
-      receivedAt: isoDateDaysAgo(randomInt(1, 20)),
+      receivedAt: moneyDay(
+        policy?.inceptionDate ?? new Date(),
+        `rcp:${invoice.id}`,
+        1,
+        45,
+      ),
       reference: `DEMO-RCPT-${invoice.id}`,
     }),
   );
   if (!receipt) return false;
-  // INVOICED -> COLLECTED -> RECONCILED. The second step is what the finance screens call
-  // settled, and leaving it out would show money received against an invoice that still reads
-  // as outstanding.
+  // Collected -> reconciled. The second step is what the finance screens call settled, and leaving it
+  // out would show money received against an instalment that still waits to be matched.
   await attempt(tally, 'invoiceReconciled', () =>
-    postAs(app, actors.finance.token, `/invoices/${invoice.id}/reconcile`, {}),
+    postAs(app, actors.finance.token, `${at}/reconcile`, {
+      instalmentId: first.id,
+    }),
   );
+  if (second && Number(second.amount) > 100) {
+    // Module 7 item 8 — a part payment in dollars, with the rate it was taken at. Demo figures.
+    await attempt(tally, 'receiptInDollars', () =>
+      postAs(app, actors.finance.token, `${at}/receipt`, {
+        instalmentId: second.id,
+        amount: '100.000',
+        currency: 'USD',
+        exchangeRate: '0.709',
+        rateDate: isoDateDaysAgo(1).slice(0, 10),
+        rateSource: 'سعر تجريبي للعرض',
+        method: 'bank_transfer',
+        reference: `DEMO-USD-${invoice.id}`,
+      }),
+    );
+  }
   return true;
 }
 
@@ -5048,7 +5151,8 @@ export async function driveIssuedPolicies(
        * `/collections` exists to show what has NOT been collected. Two thirds puts a real figure
        * on the commission-income tiles and leaves a real figure on the ageing one.
        */
-      if (invoice && Math.random() < 0.65) {
+      // One paid in parts is always collected on, so its first part shows money in and money sent.
+      if (invoice && (invoice.instalments.length > 1 || Math.random() < 0.65)) {
         if (await collectInvoice(app, actors, invoice, tally)) {
           receiptsRecorded += 1;
         }
@@ -5380,7 +5484,7 @@ export async function seedOrganization(
       pipelineTargets[i].id,
       tally,
       undefined,
-      '',
+      pipelineTargets[i].legalName,
       /*
        * 🔴 MESSAGE 69 — EVERY THIRD POLICY EXPIRES INSIDE THE RENEWAL WINDOW.
        *
@@ -5537,6 +5641,7 @@ export async function seedOrganization(
   // and the insurers written above. Its own file.
   console.log('- complaints, training, and what the Central Bank is given...');
   await seedDemoModule12(app, orgId, actors, tally);
+  await seedDemoOpeningBalances(app, orgId, actors, tally);
   // MODULE 16 — staff: job titles, the employees' files, vacancies, the data-protection officer
   // and an employee about to leave. LAST: it reads the approved people and the licensed lines
   // written above. Its own file.

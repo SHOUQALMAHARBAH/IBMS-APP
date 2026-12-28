@@ -167,8 +167,9 @@ describe('Strategic Planning Inputs (e2e) — backlog Part C #65', () => {
     /*
      * ROW 68 — STEP UP FIRST, OR THIS ASSERTION PROVES NOTHING. Added 2026-11-06 (batch 6b).
      *
-     * `POST /planning-export` carries `@RequireStepUp()` now, and `StepUpGuard` runs BEFORE
-     * `PermissionsGuard` — stated in `rbac.module.ts:64`, where `PermissionsGuard` is registered
+     * `POST /planning-export` carries `@RequireStepUp()` now, and `StepUpGuard` ran BEFORE
+     * `PermissionsGuard`. (Since module 7 the step-up guard runs AFTER `PermissionsGuard`; the text is what was true then.)
+     * It was stated in `rbac.module.ts`, where `PermissionsGuard` is registered
      * after the auth guards. Both refuse with **403**. So a user who lacks the permission AND has
      * not re-authenticated is refused by the STEP-UP, and this test would pass with the permission
      * check deleted.
@@ -248,6 +249,7 @@ describe('Strategic Planning Inputs (e2e) — backlog Part C #65', () => {
     });
     await prisma.policy.create({
       data: {
+        placedByUserId: exec.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

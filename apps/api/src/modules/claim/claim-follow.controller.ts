@@ -148,8 +148,8 @@ export class ClaimFollowController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     const saved = await this.follow.recordDecision(id, dto, file, user);
-    // The office is about to handle the claim's money only when the company approved some of it.
-    if (dto.decision !== 'REFUSED') {
+    // The mandate matters only when the money passes through the office (decision 225/3).
+    if (dto.decision !== 'REFUSED' && dto.moneyThroughOffice === true) {
       await this.mandates.recordAct(
         'CLAIM_APPROVED',
         saved.id,

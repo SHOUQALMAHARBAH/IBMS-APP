@@ -184,7 +184,14 @@ async function mockLegalValues(
     }
     if (path === "/legal-values/instrument") {
       const status = options.instrumentStatus ?? 200;
-      if (status !== 200) return route.fulfill({ status, json: { message: "no" } });
+      if (status !== 200)
+        return route.fulfill({
+          status,
+          json: {
+            ...(status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}),
+            message: "no",
+          },
+        });
       return route.fulfill({
         status,
         json: options.instrument ?? [instrumentRow()],
@@ -192,7 +199,14 @@ async function mockLegalValues(
     }
     if (path === "/legal-values") {
       const status = options.inForceStatus ?? 200;
-      if (status !== 200) return route.fulfill({ status, json: { message: "no" } });
+      if (status !== 200)
+        return route.fulfill({
+          status,
+          json: {
+            ...(status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}),
+            message: "no",
+          },
+        });
       return route.fulfill({ status, json: options.inForce ?? [] });
     }
     // An exact-path handler must still ANSWER an unexpected path, or the screen hangs and the

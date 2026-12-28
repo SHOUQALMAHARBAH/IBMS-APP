@@ -119,6 +119,8 @@ export interface MandateList {
   total: number;
   /** How many stand behind each of the three views, whichever one is open. */
   counts: Record<MandateView, number>;
+  /** «About to end» means up to this day, by the office's own figure; `null` when it is switched off. */
+  endingBy: string | null;
   page: number;
   pageSize: number;
 }

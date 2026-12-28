@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  contractPayload,
+  EMPTY_CONTRACT,
+  EMPTY_PERSON,
   emptyIssuanceForm,
   issuanceBlockedReason,
   issuanceSchedulePayload,
+  personsPayload,
   type PolicyIssuanceForm,
 } from '../lib/policy/policy-issuance-form';
 
@@ -21,8 +25,8 @@ import {
 function filled(): PolicyIssuanceForm {
   return {
     limits: [{ name: 'لكل حادث', value: '5000.000' }],
-    sumsInsured: [{ name: 'الإجمالي', value: '250000.000' }],
-    namedPerils: [{ value: 'حريق' }],
+    sumsInsured: [{ name: 'BUILDINGS', value: '250000.000' }],
+    namedPerils: ['FIRE'],
     extensions: [],
   };
 }
@@ -93,30 +97,37 @@ describe('the policy issuance form', () => {
     });
   });
 
-  it('trims every name and figure, and drops an empty list item', () => {
-    const payload = issuanceSchedulePayload({
-      limits: [{ name: '  لكل حادث ', value: ' 5000.000 ' }],
-      sumsInsured: [{ name: 'الإجمالي', value: '250000.000' }],
-      namedPerils: [{ value: ' حريق ' }, { value: '   ' }],
-      extensions: [{ value: 'سرقة' }],
-    });
-
-    expect(payload.limits).toEqual({ 'لكل حادث': '5000.000' });
-    expect(payload.namedPerils).toEqual(['حريق']);
-    expect(payload.extensions).toEqual(['سرقة']);
-  });
-
-  it('⚠️ keeps an Arabic comma inside one item instead of splitting on it', () => {
-    /*
-     * The box this replaces split on an ASCII comma only, so «حريق، سرقة» written with U+060C
-     * arrived as ONE peril of that name — and the check reported it missing from the policy. One
-     * input per item means no separator is parsed at all, so a reader who types a comma inside a
-     * name keeps it and can see that they did.
-     */
+  it('trims every name and figure, and sends the picks as they are', () => {
     const payload = issuanceSchedulePayload({
       ...filled(),
-      namedPerils: [{ value: 'حريق، سرقة' }],
+      limits: [{ name: '  لكل حادث ', value: ' 5000.000 ' }],
+      extensions: ['DEBRIS_REMOVAL'],
     });
-    expect(payload.namedPerils).toEqual(['حريق، سرقة']);
+    expect(payload.limits).toEqual({ 'لكل حادث': '5000.000' });
+    expect(payload.sumsInsured).toEqual({ BUILDINGS: '250000.000' });
+    expect(payload.namedPerils).toEqual(['FIRE']);
+    expect(payload.extensions).toEqual(['DEBRIS_REMOVAL']);
+  });
+});
+
+describe('the contract and its people (module 7 items 9 and 10)', () => {
+  it('sends nothing for a box left empty, and no unit without its number', () => {
+    expect(
+      JSON.parse(JSON.stringify(contractPayload(EMPTY_CONTRACT))),
+    ).toEqual({});
+    expect(
+      contractPayload({ ...EMPTY_CONTRACT, lossReportingPeriod: ' 7 ' }),
+    ).toMatchObject({ lossReportingPeriod: 7, lossReportingUnit: 'DAYS' });
+  });
+
+  it('one person filled never fills another', () => {
+    const one = { fullName: ' سمر ', address: '' };
+    expect(
+      personsPayload({
+        insured: one,
+        lifeInsured: [],
+        beneficiaries: [{ ...EMPTY_PERSON }],
+      }),
+    ).toEqual([{ role: 'INSURED', fullName: 'سمر', address: undefined }]);
   });
 });

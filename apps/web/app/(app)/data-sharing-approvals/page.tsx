@@ -19,7 +19,7 @@ import {
   type DataSharingApproval,
   type DataSharingChannel,
 } from '../../../lib/pdpl/data-sharing-approval-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { Button, ErrorState } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import {
@@ -71,7 +71,7 @@ export default function DataSharingApprovalsPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'dsaRefusalAct', ['data-sharing.request', 'data-sharing.approve'])
           : actionErrorText(err, t, 'dsaLoadError'),
       );

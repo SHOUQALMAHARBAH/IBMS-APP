@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusalAnyOf } from '../../lib/i18n/permission-refusal';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import {
   declareDutySegregationMode,
   getDutySegregationMode,
@@ -96,7 +96,7 @@ export function DutySegregationScreen() {
         // `anyOf`, because the READ genuinely accepts either code: this is the one place `PermissionsGuard`'s
         // OR semantics are what you want, and telling a Compliance Officer they need the DECLARE permission
         // would send them to ask for the control this screen deliberately withholds from them.
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'dutyModeRefusalAct', [
               'duty-segregation.mode.declare',
               'internal-controls.view',

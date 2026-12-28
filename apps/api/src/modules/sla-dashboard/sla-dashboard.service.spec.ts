@@ -6,6 +6,7 @@ import {
   type SlaTimerLike,
 } from './sla-dashboard.config';
 import type { SlaDashboardRepository } from '../../repositories/sla-dashboard.repository';
+import type { RecordNamesRepository } from '../../repositories/record-names.repository';
 import type { AuditService } from '../audit/audit.service';
 
 const NOW_MS = Date.now();
@@ -34,6 +35,13 @@ function makeService(rows: SlaTimerLike[] = []) {
   const service = new SlaDashboardService(
     repo as unknown as SlaDashboardRepository,
     audit as unknown as AuditService,
+    {
+      namesFor: vi
+        .fn()
+        .mockResolvedValue(
+          new Map([['ent-1', { reference: '2026/14', at: null }]]),
+        ),
+    } as unknown as RecordNamesRepository,
   );
   return { service, repo, audit };
 }

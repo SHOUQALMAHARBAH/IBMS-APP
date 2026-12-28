@@ -9,7 +9,7 @@ import {
   type PortfolioAnalysisSummary,
   type PortfolioBreakdownRow,
 } from '../../../lib/management-reporting/portfolio-analysis-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Card,
   EmptyState,
@@ -208,7 +208,7 @@ export default function PortfolioAnalysisPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'paRefusalAct', 'portfolio-analysis.view')
           : actionErrorText(err, t, 'paLoadError'),
       );

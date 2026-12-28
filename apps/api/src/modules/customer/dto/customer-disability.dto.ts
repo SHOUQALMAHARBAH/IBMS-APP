@@ -7,7 +7,9 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import {
   DISABILITY_ANSWERS,
   DISABILITY_DURATIONS,
@@ -17,6 +19,16 @@ import {
   type DisabilityType,
 } from '../customer-disability.config';
 
+export class DisabilityKindDto {
+  @IsIn(DISABILITY_TYPES)
+  kind: DisabilityType;
+
+  /** Required for each kind; the service says so in words. */
+  @IsOptional()
+  @IsIn(DISABILITY_DURATIONS)
+  duration?: DisabilityDuration;
+}
+
 export class RecordDisabilityDto {
   @IsIn(DISABILITY_ANSWERS)
   answer: DisabilityAnswer;
@@ -24,15 +36,11 @@ export class RecordDisabilityDto {
   /** One or more with `RECORDED`, and none otherwise; the service says which. */
   @IsOptional()
   @IsArray()
-  @ArrayUnique()
+  @ArrayUnique((entry: DisabilityKindDto) => entry?.kind)
   @ArrayMaxSize(DISABILITY_TYPES.length)
-  @IsIn(DISABILITY_TYPES, { each: true })
-  kinds?: DisabilityType[];
-
-  /** Required with a disability and meaningless without one; the service says which. */
-  @IsOptional()
-  @IsIn(DISABILITY_DURATIONS)
-  duration?: DisabilityDuration;
+  @ValidateNested({ each: true })
+  @Type(() => DisabilityKindDto)
+  kinds?: DisabilityKindDto[];
 
   /** The `updatedAt` the form was opened on; absent when nothing had been recorded. */
   @IsOptional()

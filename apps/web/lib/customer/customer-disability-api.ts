@@ -18,10 +18,15 @@ export type DisabilityKind =
   | 'OTHER';
 export type DisabilityDuration = 'PERMANENT' | 'TEMPORARY';
 
+export interface DisabilityKindRecord {
+  kind: DisabilityKind;
+  duration: DisabilityDuration;
+}
+
 export interface CustomerDisability {
   answer: DisabilityAnswer;
-  kinds: DisabilityKind[];
-  duration: DisabilityDuration | null;
+  /** Each with its own duration (owner decision 236). */
+  kinds: DisabilityKindRecord[];
   updatedAt: string | null;
   reportSeenByName: string | null;
   reportSeenAt: string | null;
@@ -38,8 +43,7 @@ export function recordDisability(
   customerId: string,
   input: {
     answer: DisabilityAnswer;
-    kinds?: DisabilityKind[];
-    duration?: DisabilityDuration;
+    kinds?: DisabilityKindRecord[];
     openedAt?: string;
   },
 ): Promise<CustomerDisability> {

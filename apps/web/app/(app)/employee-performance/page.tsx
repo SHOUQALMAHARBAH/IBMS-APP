@@ -8,7 +8,7 @@ import {
   listEmployeePerformance,
   type EmployeePerformanceRecord,
 } from '../../../lib/management-reporting/employee-performance-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -93,7 +93,7 @@ export default function EmployeePerformancePage() {
     } catch (err) {
       setHistory(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'epRefusalAct', 'employee-performance.view')
           : actionErrorText(err, t, 'epLoadError'),
       );

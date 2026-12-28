@@ -18,7 +18,7 @@ import {
   runTransactionMonitoringSweep,
   type TransactionMonitoringAlert,
 } from '../../../lib/compliance-risk/transaction-monitoring-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { ActionStatus, Button } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
@@ -62,7 +62,7 @@ export default function TransactionMonitoringPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'tmRefusalAct', 'aml.alert.open')
           : actionErrorText(err, t, 'tmLoadError'),
       );

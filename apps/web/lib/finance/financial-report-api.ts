@@ -74,6 +74,8 @@ export interface FinancialReportSummary {
   asOf: string;
   currency: string;
   receivables: FinancialReportReceivables;
+  /** Module 7 item 16 — in none of the figures above. */
+  openingBalances?: FinancialReportReceivables;
   payables: FinancialReportPayables;
   commission: CommissionRollup;
   profitability: ProfitabilitySection;

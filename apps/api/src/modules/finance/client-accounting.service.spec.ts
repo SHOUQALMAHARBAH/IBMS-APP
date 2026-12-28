@@ -29,6 +29,7 @@ const outstanding = (
   outstandingAmount: new Prisma.Decimal(totalAmount),
   currency: 'JOD',
   dueDate,
+  isOpeningBalance: false,
 });
 
 describe('ClientAccountingService.receivablesAgeing (Process 33)', () => {

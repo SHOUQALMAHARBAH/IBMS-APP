@@ -8,7 +8,7 @@ import {
   listInsurerPerformance,
   type InsurerPerformanceScore,
 } from '../../../lib/management-reporting/insurer-performance-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -93,7 +93,7 @@ export default function InsurerPerformancePage() {
     } catch (err) {
       setHistory(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'ipRefusalAct', 'insurer-performance.view')
           : actionErrorText(err, t, 'ipLoadError'),
       );

@@ -632,7 +632,7 @@ for (const width of WIDTHS) {
       let asked = 0;
       await page.route(REPORTS, (route) => {
         asked += 1;
-        return route.fulfill({ status: 403, json: { statusCode: 403 } });
+        return route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 } });
       });
       await page.goto('/suspicion-reports');
       const screen = page.getByTestId('suspicion-reports');

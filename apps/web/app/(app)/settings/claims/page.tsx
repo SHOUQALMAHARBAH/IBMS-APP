@@ -7,7 +7,7 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { permissionNameAr } from '../../../../lib/admin/permission-names';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   loadIndependently,
   namedFailures,
@@ -111,7 +111,7 @@ export default function ClaimSettingsPage() {
      it, not «something went wrong». Each refusal is written WHOLE at its own site, with its codes
      as literals — `screen-copy.test.ts` reads every refusal call and cannot follow a variable. */
   const refused = (err: unknown): boolean =>
-    err instanceof ApiError && err.status === 403;
+    isPermissionRefused(err);
 
   // ─── required papers ──────────────────────────────────────────────────────────────────────
   const [groups, setGroups] = useState<ClaimRequiredPaperGroup[] | null>(null);

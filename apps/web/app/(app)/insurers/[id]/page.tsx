@@ -20,7 +20,11 @@ import {
   listInsuranceLines,
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
-import { ApiError, isMfaEnrolmentError } from '../../../../lib/auth/api-client';
+import {
+  ApiError,
+  isMfaEnrolmentError,
+  isPermissionRefused,
+} from '../../../../lib/auth/api-client';
 import { Button, ErrorState, SkeletonList } from '../../../../components/ui';
 import {
   pageStackStyle,
@@ -171,7 +175,7 @@ export default function InsurerDetailPage() {
           ? t('insDetailNotFound')
           : isMfaEnrolmentError(err)
             ? t('insMfaRequired')
-            : err instanceof ApiError && err.status === 403
+            : isPermissionRefused(err)
               ? permissionRefusal(t, 'insListRefusalAct', 'insurer.read')
               : t('insListLoadError'),
       );

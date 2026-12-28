@@ -248,6 +248,7 @@ describe('Insurer Performance (e2e) — backlog Part C #60', () => {
     // Claims service: one clean claim (no follow-up alert) on an A policy.
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: manager.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurerA.id,

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
@@ -80,7 +80,7 @@ export default function JobTitlesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm16eJtRefusalAct', 'job-title.manage')
           : actionErrorText(err, t, 'm16eJtLoadError'),
       );

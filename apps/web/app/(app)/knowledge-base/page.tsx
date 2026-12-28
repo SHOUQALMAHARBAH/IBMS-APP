@@ -13,7 +13,7 @@ import {
   type KbCategory,
   type KnowledgeBaseArticle,
 } from '../../../lib/supporting-operations/knowledge-base-article-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Badge,
   Button,
@@ -107,7 +107,7 @@ export default function KnowledgeBasePage() {
     } catch (err) {
       setArticles(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'kbRefusalAct', 'kb.publish')
           : actionErrorText(err, t, 'kbLoadError'),
       );

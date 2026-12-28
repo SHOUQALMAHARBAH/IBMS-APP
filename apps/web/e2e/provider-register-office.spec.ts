@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { anchoredCount } from './support/anchored';
 import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
+import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 
 /**
  * 🔴 THE SUBMIT IS ON THE WIZARD'S LAST STEP — ROW 31.
@@ -211,8 +212,6 @@ async function fillValidForm(page: Page) {
     licenseNumber: 'CBJ-L-1',
     licenseIssuedAt: '2026-03-01',
     licenseExpiresAt: '2028-12-31',
-    certificateFileName: 'cbj-licence.pdf',
-    certificateStorageRef: 'store/cbj-licence.pdf',
     address: 'Amman',
     phone: '+962790000000',
     email: 'office@example.test',
@@ -251,6 +250,13 @@ async function fillValidForm(page: Page) {
   const line = page.locator('[data-line="MOTOR_COMPREHENSIVE"]');
   await reveal(page, line);
   await line.check();
+  const paper = page.getByTestId('provider-certificatePaper-choose');
+  await reveal(page, paper);
+  await mockPapers(page);
+  await choosePaper(page, 'provider-certificatePaper', 'cbj-licence.pdf');
+  await expect(page.getByTestId('provider-certificatePaper-name')).toHaveText(
+    'cbj-licence.pdf',
+  );
 }
 
 test.describe('registering a brokerage office', () => {
@@ -345,6 +351,23 @@ test.describe('registering a brokerage office', () => {
     ).toContainText('لا يترتّب');
   });
 
+  test('an empty form sent from the last step comes back to the first step that holds an empty box', async ({
+    page,
+  }) => {
+    await page.goto('/provider-register-office');
+    const submit = page.getByRole('button', { name: 'Register office' });
+    await reveal(page, submit);
+    const wizard = page.locator('[data-wizard-at]').first();
+    await expect(wizard).not.toHaveAttribute('data-wizard-at', '0');
+    await submit.click();
+    // The certificate, on the second step, is the only box that marks itself.
+    await expect(
+      page.locator('[data-wizard-step="1"] [aria-invalid="true"]'),
+    ).toHaveCount(1);
+    await expect(wizard).toHaveAttribute('data-wizard-at', '0');
+    await expect(page.locator('[data-field="code"]')).toBeVisible();
+  });
+
   test('STATES the three things nobody enters, rather than omitting them', async ({
     page,
   }) => {
@@ -386,13 +409,22 @@ test.describe('registering a brokerage office', () => {
   test('registers, and reports the administrator grants and the DERIVED types', async ({
     page,
   }) => {
+    let sent: Record<string, unknown> = {};
     await page.route(
       'http://localhost:4000/provider/brokerage-offices',
-      (route) => route.fulfill({ status: 201, json: registeredBody() }),
+      (route) => {
+        sent = route.request().postDataJSON() as Record<string, unknown>;
+        return route.fulfill({ status: 201, json: registeredBody() });
+      },
     );
     await page.goto('/provider-register-office');
     await fillValidForm(page);
     await revealSubmit(page, 'Register office');
+    // The file went to the store first; the registration names it, and types no reference.
+    await expect
+      .poll(() => sent)
+      .toMatchObject({ certificatePaperId: STORED_PAPER_ID });
+    expect(JSON.stringify(sent)).not.toContain('torageRef');
 
     await expect(page.getByTestId('administrator-grants')).toContainText('45');
     await expect(page.getByTestId('administrator-grants')).toContainText(
@@ -681,11 +713,8 @@ test.describe('decision 88 — the registration pack marker', () => {
     /*
      * AND IT DOES NOT OVERCLAIM. Decision 88 rule 4 forbids the marker making a finding about the
      * OFFICE; this is its mirror, and it is the owner's standing rule that what the system SAYS
-     * stays accurate. This product has NO OBJECT STORAGE anywhere, so `storageRef` names a location
-     * nothing can fetch — the same limitation `broker-license-term.dto.ts` already states about the
-     * licence certificate. "Both documents are held in the system" was therefore a claim this
-     * system cannot support, about itself. It says RECORDED, and the scope note says what that
-     * means.
+     * stays accurate. An office registered before papers were uploaded (walk 3, part 2) has a typed
+     * reference and no file, so the sentence that is true of every office is RECORDED, not held.
      */
     await expect(complete).toContainText('recorded in the system');
     await expect(complete).not.toContainText('held in the system');

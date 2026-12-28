@@ -4,6 +4,7 @@
 // per-workflow / per-entity-type / per-escalation-target breakdown of live
 // timer state, plus a filterable per-timer drill-down. `sla-dashboard.view`.
 
+import type { RecordName } from '../audit-trail/record-name';
 import { apiGet } from '../auth/api-client';
 import type { TranslationKey } from '../i18n/translations';
 import { slaUnitWord } from './sla-process-names';
@@ -84,6 +85,8 @@ export interface SlaTimerRow {
   id: string;
   entityType: string;
   entityId: string;
+  /** Its own number or its day; what the screen shows in the place of the id. */
+  recordName?: RecordName;
   workflowName: string;
   baseWorkflowName: string;
   label: string;

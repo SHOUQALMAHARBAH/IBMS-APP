@@ -33,7 +33,6 @@ export function InsurerLinesPick({
         multiple
         label={t('insLinesLabel')}
         searchLabel={t('commonSearch')}
-        searchPlaceholder={t('commonSearch')}
         noMatchesLabel={t('commonNoMatches')}
         options={lines.map((line) => ({
           value: line.id,

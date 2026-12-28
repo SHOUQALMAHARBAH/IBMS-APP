@@ -2,6 +2,7 @@
 
 import { useAuth } from '../../lib/auth/auth-context';
 import { IdleLockOverlay } from './IdleLockOverlay';
+import { StepUpHost } from './StepUpHost';
 
 /**
  * Renders the idle-lock overlay from inside `LanguageProvider`.
@@ -18,5 +19,10 @@ import { IdleLockOverlay } from './IdleLockOverlay';
  */
 export function IdleLockOverlayHost() {
   const { user, clearUser } = useAuth();
-  return user ? <IdleLockOverlay user={user} onLockedOut={clearUser} /> : null;
+  return (
+    <>
+      <StepUpHost />
+      {user ? <IdleLockOverlay user={user} onLockedOut={clearUser} /> : null}
+    </>
+  );
 }

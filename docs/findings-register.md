@@ -5963,6 +5963,8 @@ by blast radius.
 
 ### 3.1 `P0` — Two sources of truth for commission
 
+> **✅ CORRECTED 2026-12-28 (decision 225).** The commission is no longer subtracted from an invoice or a remittance: the customer is billed premium + tax + fees and the insurer is owed the whole premium. The text below is what was true when it was written.
+
 - `Invoice.commissionDeducted` (#31/#32) is derived from the **placed
   quotation's** `commissionRatePercent`.
 - `CommissionLedgerEntry.amount` (#35/#36/#40) is derived from the **governed

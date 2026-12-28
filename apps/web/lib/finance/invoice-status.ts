@@ -2,7 +2,7 @@ import type { TranslationKey } from '../i18n/translations';
 import type { InvoiceStatus, ReceiptMethod } from './invoice-api';
 
 /**
- * The six invoice states, each with its label key. ONE map, because two screens now render it.
+ * The invoice states, each with its label key. ONE map, because two screens now render it.
  *
  * It lived privately inside `components/policy/FinanceSection.tsx`, whose own comment records
  * why it was written: *the invoice status rendered as the raw enum token (`INVOICED`)*. **The
@@ -13,7 +13,7 @@ import type { InvoiceStatus, ReceiptMethod } from './invoice-api';
  *
  * ⛔ PROMOTED, NEVER COPIED, for the reason `lib/opportunity/opportunity-status.ts` states.
  *
- * A TOTAL `Record`: a seventh member without a label is a compile error rather than a token on
+ * A TOTAL `Record`: a new member without a label is a compile error rather than a token on
  * screen.
  */
 export const INVOICE_STATUS_LABEL_KEY: Record<InvoiceStatus, TranslationKey> = {
@@ -23,7 +23,18 @@ export const INVOICE_STATUS_LABEL_KEY: Record<InvoiceStatus, TranslationKey> = {
   REMITTED: 'financeInvoiceStatusRemitted',
   EXCEPTION_RAISED: 'financeInvoiceStatusExceptionRaised',
   EXCEPTION_RESOLVED: 'financeInvoiceStatusExceptionResolved',
+  CANCELLED: 'm7InvStatusCancelled',
 };
+
+/** An opening balance never had an invoice issued for it, so its first state is worded as the debt it is. */
+export function invoiceStatusKey(invoice: {
+  status: InvoiceStatus;
+  openingBalance?: object | null;
+}): TranslationKey {
+  return invoice.openingBalance && invoice.status === 'INVOICED'
+    ? 'm7ObStatusOwed'
+    : INVOICE_STATUS_LABEL_KEY[invoice.status];
+}
 
 /**
  * 🔴 THE RECEIPT METHOD's four words — PROMOTED here with decision 167/13, not copied.

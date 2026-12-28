@@ -15,7 +15,7 @@ import {
   type DataClassification,
   type InformationAsset,
 } from '../../../lib/supporting-operations/information-asset-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Badge,
   Button,
@@ -122,7 +122,7 @@ export default function InformationAssetsPage() {
     } catch (err) {
       setAssets(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'iassetRefusalAct', 'information-asset.manage')
           : actionErrorText(err, t, 'iassetLoadError'),
       );

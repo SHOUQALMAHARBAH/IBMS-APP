@@ -179,6 +179,7 @@ describe('Profitability Analysis (e2e) — backlog Part C #63', () => {
     });
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: exec.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

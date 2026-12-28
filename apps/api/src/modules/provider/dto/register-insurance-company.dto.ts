@@ -157,13 +157,8 @@ export class RegisterInsuranceCompanyDto {
 
   /** #38 — the licence certificate. Its own `DocumentCategory` value, never the broker's: the two
    *  licences are different instruments under art. 82 of Law No. 12 of 2021. */
-  @IsString()
-  @Length(1, 400)
-  certificateFileName!: string;
-
-  @IsString()
-  @Length(1, 500)
-  certificateStorageRef!: string;
+  @IsUUID()
+  certificatePaperId!: string;
 
   // -------------------------------------------------------------- address and contact (#17-#24)
 

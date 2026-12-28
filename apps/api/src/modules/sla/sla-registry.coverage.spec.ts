@@ -60,6 +60,8 @@ const ESCALATED_ELSEWHERE: Record<string, string> = {
   // by `RfqService.create` onto the request's own column and the alert is the scheduler's.
   // Module 4: read once by `MandateLinkService` onto the link's own `expiresAt`; nothing is timed.
   mandate_link_expiry: 'MandateLink.expiresAt',
+  // Module 7: read by `MandateService.list` to choose which mandates it lists; nothing is timed.
+  mandate_ending_soon: 'the «about to end» view of GET /mandates',
   rfq_quote_response:
     'RFQInsurer.followUpAlertedAt + RfqFollowUpScheduler (Process 11)',
 };

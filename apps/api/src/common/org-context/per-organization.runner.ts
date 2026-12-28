@@ -2,22 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { OrgContextService } from './org-context.service';
+import { SYSTEM_ACCOUNT_EMAIL } from './system-account';
 
-/**
- * Kept in sync with `packages/db/prisma/seed.ts`'s `SYSTEM_ACCOUNT_EMAIL`.
- * Every Organization gets its own row under this address — the account is
- * tenant-scoped like any other `User`, so "the system account" is really
- * "this office's system account".
- */
-export const SYSTEM_ACCOUNT_EMAIL = 'system@ibms.internal';
-
-/** The office's own service account: it holds no role and cannot sign in. */
-export const SYSTEM_ACCOUNT = {
-  fullName: 'حساب النظام (المهام التلقائية)',
-  email: SYSTEM_ACCOUNT_EMAIL,
-  passwordHash: 'disabled-service-account-no-password-login',
-  isActive: false,
-} as const;
+export {
+  PEOPLE_ONLY,
+  SYSTEM_ACCOUNT,
+  SYSTEM_ACCOUNT_EMAIL,
+} from './system-account';
 
 /**
  * Multi-tenancy Phase 2 (step 7) — how background work runs once tenant
@@ -74,6 +65,9 @@ export class PerOrganizationRunner {
             SYSTEM_ACCOUNT_EMAIL,
           );
           if (!systemUser) {
+            // The provider and an insurance company have no nightly work of their own, so nothing
+            // is missing there. A brokerage office without one is a fault.
+            if (organization.type !== 'BROKERAGE_OFFICE') return;
             logger.error(
               `${jobName} skipped for organization ${organization.id} (${organization.legalName}) — ` +
                 `no system service account "${SYSTEM_ACCOUNT_EMAIL}" in that organization (has npm run db:seed been run?)`,

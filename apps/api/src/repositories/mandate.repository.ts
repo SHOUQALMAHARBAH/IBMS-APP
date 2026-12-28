@@ -248,7 +248,8 @@ export class MandateRepository {
     view: MandateListView;
     ownerUserId: string | null;
     today: Date;
-    endingBy: Date;
+    /** `null`: nothing is «about to end». */
+    endingBy: Date | null;
     skip: number;
     take: number;
   }): Promise<{
@@ -263,7 +264,10 @@ export class MandateRepository {
       WAITING: { ...owned, events: { none: {} } },
       ENDING: {
         ...owned,
-        endsOn: { gte: input.today, lte: input.endingBy },
+        endsOn:
+          input.endingBy === null
+            ? { in: [] }
+            : { gte: input.today, lte: input.endingBy },
         events: {
           some: {
             kind: {

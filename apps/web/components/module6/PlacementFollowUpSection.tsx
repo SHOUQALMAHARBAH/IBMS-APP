@@ -4,7 +4,7 @@ import { Ltr } from '../ui/Ltr';
 import { FileChoice } from '../ui/FileChoice';
 import { nullableLegalDisplayName } from '../../lib/i18n/names';
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { saveBlob } from '../../lib/download-blob';
@@ -107,7 +107,7 @@ export function PlacementFollowUpSection({
       if (canReadCover) setCoverNotes(await listCoverNotes(opportunityId));
       setLoadError(null);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) return;
+      if (isPermissionRefused(err)) return;
       setLoadError(actionErrorText(err, t, 'm6FollowUpLoadError'));
     }
   }, [opportunityId, canReadApp, canReadCover, t]);

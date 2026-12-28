@@ -100,6 +100,8 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
   /* #3 — required. */
   isDefined: { key: 'errRequired', needsLabel: true },
   isNotEmpty: { key: 'errRequired', needsLabel: true },
+  /* Empty, and the box is a list: nothing is typed into it. */
+  isChosen: { key: 'errChooseFromList', needsLabel: true },
 
   /* #5 / #6 / #7 — text length. `isLength` chooses between them on its arity, below. */
   minLength: {
@@ -151,6 +153,14 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
   /* #17 — a format with no sentence of its own: telephone, national ID, IBAN. */
   matches: { key: 'errFormat', needsLabel: true },
   isNationality: { key: 'errFormat', needsLabel: true },
+  isCountryCode: { key: 'errFormat', needsLabel: true },
+
+  /* #16 — a Jordanian's national number is ten digits (owner decision 234). */
+  isNationalNumber: {
+    key: 'errExactDigits',
+    params: [{ token: 'العدد', from: 0 }],
+    needsLabel: true,
+  },
 
   /* #18 — email. */
   isEmail: { key: 'errEmail', needsLabel: false },
@@ -490,6 +500,9 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
     case 'SESSION_IDLE_TIMEOUT':
     case 'ACCESS_WINDOW_EXPIRED':
       return t('errSessionExpired');
+    // The act asked for the password again and the reader closed the panel.
+    case 'STEP_UP_REQUIRED':
+      return t('m7StepUpDeclined');
     default:
       break;
   }
@@ -658,7 +671,13 @@ function ruleForValidity(
   const v = el.validity;
   if (v.valid) return null;
 
-  if (v.valueMissing) return { rule: 'isNotEmpty' };
+  if (v.valueMissing)
+    return {
+      rule:
+        el instanceof HTMLSelectElement || 'chosenFromList' in el.dataset
+          ? 'isChosen'
+          : 'isNotEmpty',
+    };
 
   const minLength = 'minLength' in el ? el.minLength : -1;
   const maxLength = 'maxLength' in el ? el.maxLength : -1;

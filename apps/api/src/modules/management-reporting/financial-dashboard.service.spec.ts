@@ -122,6 +122,7 @@ describe('FinancialDashboardService.summary', () => {
             outstandingAmount: '500.000',
             currency: 'JOD',
             dueDate: new Date('2026-08-01T00:00:00.000Z'),
+            isOpeningBalance: false,
           },
         ]),
         loadInsurerObligations: vi.fn().mockResolvedValue([]),

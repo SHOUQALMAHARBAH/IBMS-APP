@@ -469,6 +469,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
         WHERE i."organizationId"::text = ${TEST_ORGANIZATION_ID}
+        AND i."status" <> 'CANCELLED'
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
       ) AS x
@@ -481,6 +482,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
         WHERE i."organizationId"::text = ${TEST_ORGANIZATION_ID}
+          AND i."status" <> 'CANCELLED'
           AND i."dueDate" < ${todayUtcMidnight}
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
@@ -492,6 +494,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
         FROM "Invoice" i
         LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
         WHERE i."organizationId"::text = ${TEST_ORGANIZATION_ID}
+          AND i."status" <> 'CANCELLED'
           AND i."dueDate" >= ${todayUtcMidnight}
         GROUP BY i.id
         HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"

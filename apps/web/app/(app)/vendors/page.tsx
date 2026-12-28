@@ -13,7 +13,7 @@ import {
   type Vendor,
   type VendorType,
 } from '../../../lib/supporting-operations/vendor-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Badge,
   Button,
@@ -114,7 +114,7 @@ export default function VendorsPage() {
       } catch (err) {
         setVendors(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'venRefusalAct', 'vendor.read')
             : actionErrorText(err, t, 'venLoadError'),
         );

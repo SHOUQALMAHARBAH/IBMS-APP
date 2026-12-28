@@ -219,6 +219,9 @@ export const ENUM_LABEL = {
     AML_RISK_ASSESSMENT: 'docCategoryAmlRiskAssessment',
     SUSPICION_UNIT_FORM: 'docCategorySuspicionUnitForm',
     SIGNED_MANDATE: 'docCategorySignedMandate',
+    /* A paper uploaded and not yet named by an act. No list shows one; the map is TOTAL. */
+    UNFILED_PAPER: 'docCategoryUnfiledPaper',
+    CUSTOMER_PAPER: 'docCategoryCustomerPaper',
     /* MODULE 12 — three kinds of paper, each read through its own record's routes. */
     TRAINING_CERTIFICATE: 'docCategoryTrainingCertificate',
     REGULATORY_RECORD_PAPER: 'docCategoryRegulatoryRecordPaper',

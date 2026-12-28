@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef, type InputHTMLAttributes } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   importFileNameStyle,
@@ -32,6 +32,9 @@ export function FileChoice({
   required = false,
   file,
   onChoose,
+  chosenName,
+  forgetAfterChoosing = false,
+  waiting = '',
   testId,
 }: {
   control?: InputHTMLAttributes<HTMLInputElement>;
@@ -40,11 +43,18 @@ export function FileChoice({
   required?: boolean;
   file: File | null;
   onChoose: (file: File | null) => void;
+  /** Drawn in place of the chosen file's name, by a caller that uploads the file at once. */
+  chosenName?: string;
+  /** Empties the native input after each choice, so choosing the same file again is a choice. */
+  forgetAfterChoosing?: boolean;
+  /** Why the form cannot be sent yet, as the sentence under this box. Empty when nothing holds it. */
+  waiting?: string;
   testId: string;
 }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLInputElement | null>(null);
   const clearError = useClearFieldError();
+  useEffect(() => ref.current?.setCustomValidity(waiting), [waiting]);
   return (
     <div style={importFileRowStyle}>
       <input
@@ -57,6 +67,7 @@ export function FileChoice({
         onChange={(e) => {
           clearError(name);
           onChoose(e.target.files?.[0] ?? null);
+          if (forgetAfterChoosing) e.target.value = '';
         }}
         data-testid={testId}
         style={visuallyHiddenFileInput}
@@ -71,7 +82,11 @@ export function FileChoice({
         {t('impFileChoose')}
       </Button>
       <span style={importFileNameStyle} data-testid={`${testId}-name`}>
-        {file === null ? t('impFileNone') : <bdi>{file.name}</bdi>}
+        {(file?.name ?? chosenName) ? (
+          <bdi>{file?.name ?? chosenName}</bdi>
+        ) : (
+          t('impFileNone')
+        )}
       </span>
     </div>
   );

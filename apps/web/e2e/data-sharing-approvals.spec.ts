@@ -82,7 +82,7 @@ test("a user without the permission sees the translated 403 message", async ({ p
   await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
     route.fulfill({
       status: 403,
-      json: { message: "You do not hold a permission required to perform this action" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "You do not hold a permission required to perform this action" },
     }),
   );
 

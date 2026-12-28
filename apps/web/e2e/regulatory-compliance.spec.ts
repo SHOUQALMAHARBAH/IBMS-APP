@@ -237,7 +237,12 @@ async function mockRegulatoryCompliance(
     if (opts.licenseStatus && opts.licenseStatus !== 200) {
       return route.fulfill({
         status: opts.licenseStatus,
-        json: { message: 'no' },
+        json: {
+          ...(opts.licenseStatus === 403
+            ? { code: 'PERMISSION_IS_NOT_HELD' }
+            : {}),
+          message: 'no',
+        },
       });
     }
     return route.fulfill({
@@ -249,7 +254,12 @@ async function mockRegulatoryCompliance(
     if (opts.calendarStatus && opts.calendarStatus !== 200) {
       return route.fulfill({
         status: opts.calendarStatus,
-        json: { message: 'no' },
+        json: {
+          ...(opts.calendarStatus === 403
+            ? { code: 'PERMISSION_IS_NOT_HELD' }
+            : {}),
+          message: 'no',
+        },
       });
     }
     return route.fulfill({ status: 200, json: CALENDAR_ITEMS });
@@ -451,7 +461,7 @@ test('an office with NO licence term is told so, and told that new business is b
 
   // The form is still offered — this is a screen for fixing the problem, not only reporting it.
   await expect(
-    page.getByLabel('Certificate file name', { exact: true }),
+    page.getByTestId('license-certificate-paper-choose'),
   ).toBeVisible();
 });
 

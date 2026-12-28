@@ -6,7 +6,7 @@ import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { getProspect, type Prospect } from '../../../../lib/prospect/prospect-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { ErrorState } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
@@ -48,7 +48,7 @@ export default function ProspectProfilePage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('prosdNotFound')
           : actionErrorText(err, t, 'prosdLoadError'),
       );

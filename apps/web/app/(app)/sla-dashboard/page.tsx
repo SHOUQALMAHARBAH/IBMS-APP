@@ -22,6 +22,7 @@ import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+import { recordNameText } from '../../../lib/audit-trail/record-name';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { formatDate } from '../../../lib/i18n/format';
@@ -41,7 +42,7 @@ import {
   SLA_PAUSE_REASON_MIN_LENGTH,
 } from '../../../lib/sla/sla-timer-api';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { slaEntityLabel } from '../../../lib/audit-trail/record-entity-types';
@@ -150,7 +151,7 @@ export default function SlaDashboardPage() {
   // over `tr`, which changes when the language does.
   const messageFor = useCallback(
     (err: unknown, fallback: string) =>
-      err instanceof ApiError && err.status === 403
+      isPermissionRefused(err)
         ? permissionRefusal(tr, 'slaDashRefusalAct', 'sla-dashboard.view')
         // OWNER DECISION 172 — `fallback` is a resolved string, so `refusalSentence` directly.
         : (refusalSentence(err, tr) ?? fallback),
@@ -537,31 +538,15 @@ export default function SlaDashboardPage() {
                           resolves is the narrower change.
                       */}
                       <Td>{slaProcessName(r.baseWorkflowName, tr)}</Td>
-                      {/*
-                        * OWNER DECISION 53 — the tracked workflow's type in Arabic plus its
-                        * number. Sixteen SLA-tracked entity types, closed by the registry's own
-                        * inventory spec, so decision 49's test says NAME; all sixteen derived.
-                        *
-                        * The id stays for the same reason as on `/internal-controls`: an SLA
-                        * timer's subject has no readable handle, so the number is the honest
-                        * answer to WHICH record rather than an approximation of a name.
-                        */}
                       <Td>
-                        {slaEntityLabel(r.entityType) ? (
-                          tr('atEntityRef', {
-                            type: tr(slaEntityLabel(r.entityType)!),
-                            ref: r.entityId,
-                          })
-                        ) : (
-                          <span
-                            title={tr('atEntityTypeUnlabelled')}
-                            style={{
-                              fontFamily: 'var(--font-mono, monospace)',
-                              color: 'var(--ink-secondary)',
-                            }}
-                          >
-                            {r.entityType} · {r.entityId}
-                          </span>
+                        {recordNameText(
+                          tr(
+                            slaEntityLabel(r.entityType) ??
+                              'atEntityTypeUnlabelled',
+                          ),
+                          r.recordName,
+                          tr,
+                          language,
                         )}
                       </Td>
                       <Td>

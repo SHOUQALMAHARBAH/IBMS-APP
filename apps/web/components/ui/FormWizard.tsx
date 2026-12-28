@@ -210,9 +210,16 @@ export function FormWizard({
        * step: a reader correcting step 1 while step 5 is also marked must not be dragged back
        * and forth. ⛔ A FUNCTIONAL UPDATE, because the observer's closure is from mount and
        * `clamped` has moved since.
+       *
+       * ⛔ And not away from a step that still holds a box the browser refuses. `onInvalid` has just
+       * brought him to it, and a box may say its sentence above the form and carry no mark.
        */
       setAt((current) =>
-        marked.length > 0 && !marked.includes(current) ? marked[0] : current,
+        marked.length > 0 &&
+        !marked.includes(current) &&
+        !panels[current]?.querySelector(':invalid')
+          ? marked[0]
+          : current,
       );
     };
 

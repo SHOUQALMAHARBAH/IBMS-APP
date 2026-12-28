@@ -356,7 +356,6 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
             <PickList
               label={t('m12cColInsurer')}
               searchLabel={t('m12cInsurerSearch')}
-              searchPlaceholder={t('m12cInsurerSearch')}
               noMatchesLabel={t('commonNoMatches')}
               // The api resolves each company's name (office-local or from the registry) and
               // sends the pair; nothing here reads an insurer row's own name column.

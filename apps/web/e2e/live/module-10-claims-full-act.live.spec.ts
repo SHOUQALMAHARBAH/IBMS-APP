@@ -122,6 +122,9 @@ test.describe('live — module 10: a claim from its report to its closure', () =
       await dateBox(panel, 'claim-field-decidedOn').fill(day(-2));
       await panel.getByTestId('claim-field-approvedAmount').fill('2750.500');
       await panel
+        .getByTestId('claim-field-moneyRoute')
+        .selectOption('customer');
+      await panel
         .getByTestId('claim-field-companyReason')
         .fill('خُصم التحمّل ونسبة الاستهلاك بحسب شروط الوثيقة');
     });
@@ -135,15 +138,13 @@ test.describe('live — module 10: a claim from its report to its closure', () =
     // No stamp, no closure — the button is there, disabled, and says why.
     const close = page.locator('[data-claim-act="close"]').first();
     await expect(close.getByTestId('claim-act-close')).toBeDisabled();
-    await expect(close.locator('[data-claim-act-reason="close"]')).toContainText(
-      'تبليغ العميل',
-    );
+    await expect(
+      close.locator('[data-claim-act-reason="close"]'),
+    ).toContainText('تبليغ العميل');
 
     // ── the customer is told, with its time, channel and words ──────────────────────────────
     await doAct(page, 'tell', async (panel) => {
-      await panel
-        .getByTestId('claim-field-toldAt')
-        .fill(`${day(-1)}T10:30`);
+      await panel.getByTestId('claim-field-toldAt').fill(`${day(-1)}T10:30`);
       await panel.getByTestId('claim-field-channel').selectOption('PHONE');
       await panel
         .getByTestId('claim-field-whatWasTold')

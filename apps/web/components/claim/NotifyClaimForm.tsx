@@ -144,7 +144,10 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
    */
   const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
-  useFocusFirstFieldError(fieldErrorsByName);
+  useFocusFirstFieldError(fieldErrorsByName, (left) => {
+    setFieldErrorsByName(left);
+    setFormError(fieldSummaryLine(left, t));
+  });
 
   /*
    * «{الخانة}» IS THIS FORM'S OWN WORD FOR THE FIELD — her ruling in as many words. ⛔ Not a central

@@ -507,7 +507,10 @@ export class InsurerRepository {
         where: { insurerId, status: { in: ['SENT', 'VIEWED'] } },
       }),
       this.prisma.client.invoice.count({
-        where: { policy: { insurerId }, status: { not: 'REMITTED' } },
+        where: {
+          OR: [{ policy: { insurerId } }, { openingBalance: { insurerId } }],
+          status: { notIn: ['REMITTED', 'CANCELLED'] },
+        },
       }),
     ]);
     return {

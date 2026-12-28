@@ -157,12 +157,15 @@ test("applying the Insurer ID filter sends it only to the insurer-performance re
   );
   const insurer = page.locator('[data-entity-search-term="insurer"]');
   await insurer.fill("Jor");
-  await expect(page.locator('[data-entity-search-list="insurer"]')).toBeVisible();
+  // The list opens before its answer arrives, and Enter picks nothing until it has.
+  await expect(page.locator('[data-entity-search-option="ins-1"]')).toBeVisible();
   await insurer.press("Enter");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByText("شركة الأردن للتأمين").filter({ visible: true }).first()).toBeVisible();
 
-  expect(lastInsurerPerformanceUrl).toContain("insurerId=ins-1");
+  // The name above is on the screen before the filter is applied too, so it is no sign that the
+  // request has left; the request itself is waited for.
+  await expect.poll(() => lastInsurerPerformanceUrl).toContain("insurerId=ins-1");
   expect(lastEmployeePerformanceUrl).not.toContain("insurerId");
 });
 
@@ -171,13 +174,13 @@ test("a user without either permission sees the underlying error message", async
   await page.route("http://localhost:4000/insurer-performance**", (route) =>
     route.fulfill({
       status: 403,
-      json: { message: "You do not hold a permission required to perform this action" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "You do not hold a permission required to perform this action" },
     }),
   );
   await page.route("http://localhost:4000/employee-performance**", (route) =>
     route.fulfill({
       status: 403,
-      json: { message: "You do not hold a permission required to perform this action" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "You do not hold a permission required to perform this action" },
     }),
   );
 

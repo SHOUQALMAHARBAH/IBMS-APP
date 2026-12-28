@@ -218,6 +218,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     'privacy-notice.notify': {
       screen: '/privacy-notices',
       routes: [
+        'POST /privacy-notice-deliveries/:noticeId/customers/:customerId/told',
         'GET /privacy-notice-deliveries',
         'GET /privacy-notice-deliveries/:noticeId/customers',
         'POST /privacy-notice-deliveries/:noticeId/send',
@@ -643,6 +644,14 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     'audit.daily-report.read': {
       screen: '/daily-activity-report',
       routes: ['GET /daily-activity-report'],
+    },
+    'opening-balance.record': {
+      screen: null,
+      routes: ['GET /insurers/search', 'POST /opening-balances'],
+    },
+    'invoice.cancel': {
+      screen: null,
+      routes: ['POST /invoices/:id/cancellation'],
     },
     // MODULE 16 — staff: the employee's file, vacancies, the data-protection officer, leaving.
     'job-title.manage': {

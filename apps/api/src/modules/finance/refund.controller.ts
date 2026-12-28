@@ -22,8 +22,8 @@ export class RefundController {
   constructor(private readonly refunds: RefundService) {}
 
   /**
-   * Execute the refund payment: stamp `paidAt` and book the `out`
-   * `ClientFundsLedgerEntry` in one transaction. Refuses an unapproved
+   * Execute the refund payment: stamp `paidAt` and write the money that
+   * moved in one transaction. Refuses an unapproved
    * at/above-threshold refund (maker/checker) and one whose endorsement was
    * never APPLIED. See `RefundService.disburse`. */
   @RequirePermissions('refund.disburse')

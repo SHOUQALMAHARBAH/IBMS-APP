@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { uploadPaper } from './paper-fixture';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -111,6 +112,7 @@ async function makePolicy(ownerUserId: string) {
   });
   return prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: opp.id,
       customerId: customer.id,
       insurerId: insurer.id,
@@ -160,8 +162,7 @@ describe('Document Management (e2e) — backlog Part C #70', () => {
       .set(bearer(outsider.accessToken))
       .send({
         classification: 'CONFIDENTIAL',
-        fileName: 'x.pdf',
-        storageRef: 'y',
+        paperId: '00000000-0000-4000-8000-000000000000',
       })
       .expect(403);
 
@@ -193,8 +194,11 @@ describe('Document Management (e2e) — backlog Part C #70', () => {
             {
               category: 'POLICY',
               classification: 'CONFIDENTIAL',
-              fileName: 'wording-v1.pdf',
-              storageRef: 's3://ibms/doc-e2e/wording-v1.pdf',
+              paperId: await uploadPaper(
+                app,
+                placement.accessToken,
+                'wording-v1.pdf',
+              ),
             },
           ],
         })
@@ -208,8 +212,11 @@ describe('Document Management (e2e) — backlog Part C #70', () => {
         .set(bearer(placement.accessToken))
         .send({
           classification: 'HIGHLY_CONFIDENTIAL',
-          fileName: 'wording-v2.pdf',
-          storageRef: 's3://ibms/doc-e2e/wording-v2.pdf',
+          paperId: await uploadPaper(
+            app,
+            placement.accessToken,
+            'wording-v2.pdf',
+          ),
         })
         .expect(201)
     ).body as DocumentBody;
@@ -223,8 +230,7 @@ describe('Document Management (e2e) — backlog Part C #70', () => {
       .set(bearer(placement.accessToken))
       .send({
         classification: 'CONFIDENTIAL',
-        fileName: 'x.pdf',
-        storageRef: 'y',
+        paperId: '00000000-0000-4000-8000-000000000000',
       })
       .expect(422);
   });
@@ -314,8 +320,11 @@ describe('Document Management (e2e) — backlog Part C #70', () => {
       .set(bearer(placement.accessToken))
       .send({
         classification: 'CONFIDENTIAL',
-        fileName: 'wording-v2.pdf',
-        storageRef: 's3://ibms/doc-e2e/chain-v2.pdf',
+        paperId: await uploadPaper(
+          app,
+          placement.accessToken,
+          'wording-v2.pdf',
+        ),
       })
       .expect(201);
 

@@ -1,4 +1,4 @@
-import { IsOptional, IsString, Length } from 'class-validator';
+import { IsOptional, IsString, Length, IsUUID } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined } from '../../../common/dto.util';
 
@@ -36,20 +36,8 @@ export class BrokerLicenseTermDto {
   @IsString()
   expiresAt!: string;
 
-  /** The certificate's file name as filed. Required — a term is the broker's evidence that it may
-   *  practise, and one recorded with no certificate behind it records a claim, not a fact. */
-  @IsString()
-  @Length(1, 400)
-  certificateFileName!: string;
-
-  /** Where the certificate is filed. Required for the same reason.
-   *
-   *  NOTE, so the requirement is not read as more than it is: this application has no object
-   *  storage anywhere (pre-existing and documented), so this names a location nothing can currently
-   *  fetch. What the requirement buys today is that the certificate is FILED AND ATTRIBUTED — a
-   *  `Document` row with a name, a category, a classification and an uploader — not that the bytes
-   *  are retrievable. */
-  @IsString()
-  @Length(1, 500)
-  certificateStorageRef!: string;
+  /** The certificate itself: the answer of `POST /papers`. Required — a term is the broker's
+   *  evidence that it may practise, and one with no certificate behind it is a claim, not a fact. */
+  @IsUUID()
+  certificatePaperId!: string;
 }

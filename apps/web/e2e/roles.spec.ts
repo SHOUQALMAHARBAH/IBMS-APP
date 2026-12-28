@@ -459,6 +459,13 @@ test('the MFA attributes are editable, and only after a step-up challenge', asyn
   await page.route(
     `http://localhost:4000/rbac/roles/${CUSTOM_ROLE.id}/security-attributes`,
     async (route) => {
+      // What the api answers a session whose last confirmation is older than the office's limit.
+      if (stepUpBody === null) {
+        return route.fulfill({
+          status: 403,
+          json: { code: 'STEP_UP_REQUIRED', message: 'x' },
+        });
+      }
       attributes = route.request().postDataJSON();
       return route.fulfill({
         status: 200,
@@ -476,10 +483,12 @@ test('the MFA attributes are editable, and only after a step-up challenge', asyn
   // Relax the strict default, then save: the challenge appears BEFORE the write.
   await page.getByLabel('Always require MFA').uncheck();
   await page.getByRole('button', { name: 'Save security attributes' }).click();
-  await expect(page.locator('[data-step-up]')).toHaveCount(1);
+  await expect(page.locator('[data-identity="step-up"]')).toHaveCount(1);
   expect(attributes, 'nothing may be written before the challenge').toBeNull();
 
   await page.getByLabel('Password').fill('Correct-Horse-Battery-Staple-9');
+  // This account has an authenticator, so its code is asked for too.
+  await page.getByLabel('Authentication code').fill('123456');
   await page.getByRole('button', { name: 'Confirm and continue' }).click();
 
   await expect.poll(() => attributes).not.toBeNull();
@@ -491,7 +500,7 @@ test('the MFA attributes are editable, and only after a step-up challenge', asyn
     requiresHardwareToken: true,
   });
   // The challenge closes on success.
-  await expect(page.locator('[data-step-up]')).toHaveCount(0);
+  await expect(page.locator('[data-identity="step-up"]')).toHaveCount(0);
 });
 
 test('the last-administrator refusal shows her sentence - the reason is lost', async ({

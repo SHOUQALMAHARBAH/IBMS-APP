@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { getClaimFile, type ClaimFile } from '../../../../lib/claim/claim-api';
 import { ErrorState, SkeletonList } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
@@ -80,7 +80,7 @@ export default function ClaimDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 404
           ? t('claimsDetailNotFound')
-          : err instanceof ApiError && err.status === 403
+          : isPermissionRefused(err)
             ? permissionRefusal(t, 'm10RecordRefusalAct', 'claim.read')
             : actionErrorText(err, t, 'claimsDetailLoadError'),
       );

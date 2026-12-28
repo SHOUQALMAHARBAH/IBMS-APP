@@ -347,7 +347,7 @@ test("⛔ a NULL conversion rate draws no ring and no zero", async ({ page }) =>
 test("shows a friendly message when the caller lacks dashboard.executive.view", async ({
   page,
 }) => {
-  await mockExec(page, { message: "forbidden" }, 403, ["SALES_RELATIONSHIP_OFFICER"]);
+  await mockExec(page, { code: "PERMISSION_IS_NOT_HELD", message: "forbidden" }, 403, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.goto("/dashboards/executive");
   await expect(page.locator('main [role="alert"]')).toContainText(
     "dashboard.executive.view",

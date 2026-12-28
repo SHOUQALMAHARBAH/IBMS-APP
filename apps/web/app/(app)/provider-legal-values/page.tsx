@@ -6,7 +6,7 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import {
@@ -175,7 +175,7 @@ export default function ProviderLegalValuesPage() {
          * any-of: all three routes carry `provider.legal-value.declare`, this read included, and
          * the controller states why a write code gates a read here.
          */
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(
               t,
               'legalValuesRefusalAct',

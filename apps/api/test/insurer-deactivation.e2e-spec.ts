@@ -7,6 +7,7 @@ import { createTestApp } from './utils/test-app';
 import { grantInsurerConsent } from './utils/insurer-consent';
 import { makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { paidAtOnce } from './utils/instalments';
 
 /**
  * Insurer management, commit 5 — `Insurer.isActive` starts meaning something.
@@ -236,6 +237,7 @@ async function outstandingObligations(
   // own, needing nothing further from the insurer.
   const policy = await prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: opportunity.id,
       customerId: customer.id,
       insurerId,
@@ -257,6 +259,11 @@ async function outstandingObligations(
       totalAmount: '12000.000',
       dueDate: new Date('2026-12-31T00:00:00.000Z'),
       status: 'INVOICED',
+      ...paidAtOnce({
+        premiumAmount: '12000.000',
+        totalAmount: '12000.000',
+        dueDate: new Date('2026-12-31T00:00:00.000Z'),
+      }),
     },
   });
   // And one the INSURER still owes an action on. DISCREPANCY deliberately: it is the
@@ -283,6 +290,7 @@ async function outstandingObligations(
   });
   const inIssuance = await prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: secondOpportunity.id,
       customerId: customer.id,
       insurerId,
@@ -835,6 +843,7 @@ describe('deactivating is an ACT, with a reason and a record of what was outstan
     });
     await prisma.policy.create({
       data: {
+        placedByUserId: admin.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

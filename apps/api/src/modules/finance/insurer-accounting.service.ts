@@ -24,7 +24,7 @@ export interface InsurerPayablesQuery {
  * An **outstanding** obligation is an invoice whose premium the broker has
  * collected (#32's `Receipt`) but not yet remitted to the insurer (no #32
  * `Remittance`) — the broker is holding the insurer's share of client money
- * (Part 7.3). The amount owed is `premiumAmount − commissionDeducted`, exactly
+ * (Part 7.3). The amount owed is the whole premium, exactly
  * #32's `Remittance.amount`. The **remitted** side is straight from the
  * `Remittance` rows. `asOf` (default today) makes both sides point-in-time
  * correct: a `Receipt` counts as collected when `receivedAt < asOf+1d`, a

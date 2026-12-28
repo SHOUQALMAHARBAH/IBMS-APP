@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -25,6 +26,7 @@ import {
 import { removeSecondOffice } from './utils/second-office';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { SLA_POLICY_SOURCES } from '../src/modules/sla/sla-policy-source.config';
+import { deleteDocumentsOf, uploadPaper } from './paper-fixture';
 
 /**
  * MODULE 0-ب ITEM (d) — REGISTERING A BROKERAGE OFFICE, over real HTTP.
@@ -76,6 +78,9 @@ const RUN = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 let seq = 0;
 const unique = (prefix: string) => `${prefix}${RUN}${seq++}`;
 
+/** Stands for a paper: `register` uploads one and sends its id. */
+const UPLOADED_BY_REGISTER = 'uploaded-by-register';
+
 function validOffice(over: Record<string, unknown> = {}) {
   return {
     code: unique('OFF'),
@@ -92,8 +97,7 @@ function validOffice(over: Record<string, unknown> = {}) {
     licensingAuthorityId,
     licenseIssuedAt: '2026-03-01',
     licenseExpiresAt: '2028-12-31',
-    certificateFileName: 'cbj-licence.pdf',
-    certificateStorageRef: 'not-a-real-store/cbj-licence.pdf',
+    certificatePaperId: UPLOADED_BY_REGISTER,
     licensedLineIds: generalLineIds.slice(0, 2),
     countryId,
     cityId,
@@ -174,15 +178,12 @@ async function deleteOffice(organizationId: string) {
 
   const licenses = await rawPrisma.brokerLicense.findMany({
     where: { organizationId },
-    select: { id: true, certificateDocumentId: true },
+    select: { id: true },
   });
   await rawPrisma.brokerLicenseScopeLine.deleteMany({
     where: { brokerLicenseId: { in: licenses.map((l) => l.id) } },
   });
   await rawPrisma.brokerLicense.deleteMany({ where: { organizationId } });
-  await rawPrisma.document.deleteMany({
-    where: { id: { in: licenses.map((l) => l.certificateDocumentId) } },
-  });
   /*
    * THE REGISTRATION PACK'S POINTERS SIT ON THE PARENT, so they have to be released before their
    * documents can go. `Document_organizationId_fkey` is RESTRICT, so a document left behind makes the
@@ -200,13 +201,12 @@ async function deleteOffice(organizationId: string) {
     },
   });
   /*
-   * THIS LINE IS WHAT GUARANTEES IT, not the by-id delete above — do not tidy it away as redundant.
-   * The by-id delete remembers a pointer; this one clears the state, which is the only form that can
-   * repair a run killed between nulling a pointer and deleting its document. The sibling company
+   * IT CLEARS THE STATE, NOT A POINTER IT REMEMBERS, which is the only form that can repair a run
+   * killed between nulling a pointer and deleting its document. The sibling company
    * spec had exactly the pointer-remembering shape and left five undeletable organizations in
    * db-test, after which every later run's entry sweep failed on the first of them.
    */
-  await rawPrisma.document.deleteMany({ where: { organizationId } });
+  await deleteDocumentsOf(organizationId);
   await rawPrisma.professionalIndemnityPolicy.deleteMany({
     where: { organizationId },
   });
@@ -312,7 +312,11 @@ interface ErrorBody {
 }
 
 /** Registers and records the id for teardown, so a test cannot forget. */
-async function register(body: Record<string, unknown>) {
+async function register(fields: Record<string, unknown>) {
+  const body = { ...fields };
+  for (const [name, value] of Object.entries(body))
+    if (value === UPLOADED_BY_REGISTER)
+      body[name] = await uploadPaper(app, operator.accessToken, `${name}.pdf`);
   const response = await request(app.getHttpServer())
     .post('/provider/brokerage-offices')
     .set(...bearerHeader(operator.accessToken))
@@ -464,14 +468,14 @@ describe('the four refusals', () => {
   });
 
   it('REFUSAL 2 — saving without the licence certificate', async () => {
-    const { certificateFileName, ...withoutCertificate } = validOffice();
-    expect(certificateFileName).toBeTruthy();
+    const { certificatePaperId, ...withoutCertificate } = validOffice();
+    expect(certificatePaperId).toBeTruthy();
 
     const response = await register(withoutCertificate);
     expect(response.status).toBe(400);
     // Named, because a 400 from this route could be any of thirty fields.
     expect(JSON.stringify((response.body as ErrorBody).message)).toContain(
-      'certificateFileName',
+      'certificatePaperId',
     );
   });
 
@@ -657,7 +661,7 @@ describe('the boundary — who may register an office', () => {
     const response = await request(app.getHttpServer())
       .post('/provider/brokerage-offices')
       .set(...bearerHeader(user.accessToken))
-      .send(validOffice());
+      .send(validOffice({ certificatePaperId: randomUUID() }));
 
     // 403 and not 401: the caller is authenticated and past the permission guard. The ROUTE is what
     // refuses, which is the whole claim.
@@ -1025,8 +1029,7 @@ describe('decision 88 — the two art. 10/a documents do NOT block a save', () =
   it('registers with ONE, and the pack names the REMAINING one alone', async () => {
     const response = await register(
       validOffice({
-        premisesTenureFileName: 'lease.pdf',
-        premisesTenureStorageRef: 'not-a-real-store/lease.pdf',
+        premisesTenurePaperId: UPLOADED_BY_REGISTER,
       }),
     );
     expect(response.status).toBe(201);
@@ -1046,10 +1049,8 @@ describe('decision 88 — the two art. 10/a documents do NOT block a save', () =
   it('registers with BOTH, and the pack is complete — the non-empty negative case', async () => {
     const response = await register(
       validOffice({
-        premisesTenureFileName: 'lease.pdf',
-        premisesTenureStorageRef: 'not-a-real-store/lease.pdf',
-        associationMembershipFileName: 'association.pdf',
-        associationMembershipStorageRef: 'not-a-real-store/association.pdf',
+        premisesTenurePaperId: UPLOADED_BY_REGISTER,
+        associationMembershipPaperId: UPLOADED_BY_REGISTER,
       }),
     );
     expect(response.status).toBe(201);

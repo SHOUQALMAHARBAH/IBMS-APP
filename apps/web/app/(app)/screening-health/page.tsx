@@ -17,7 +17,7 @@ import { SCREENING_FAILURE_KEY } from '../../../lib/screening/screening-failure-
 import { CASE_STATUS_KEY } from '../../../components/screening/ScreeningCasePanel';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
-import { ApiError } from "../../../lib/auth/api-client";
+import { isPermissionRefused } from "../../../lib/auth/api-client";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
 import { useLanguage } from "../../../lib/i18n/language-context";
@@ -99,7 +99,7 @@ export default function ScreeningHealthPage() {
     setHealth((values.health as ScreeningHealth | undefined) ?? null);
     setOverview((values.overview as ScreeningOverview | undefined) ?? null);
     const refused = failures.find(
-      (f) => f.error instanceof ApiError && f.error.status === 403,
+      (f) => isPermissionRefused(f.error),
     );
     setLoadError(
       failures.length === 0

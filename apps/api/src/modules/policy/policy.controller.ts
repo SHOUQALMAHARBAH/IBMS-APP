@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Header,
   Param,
   Post,
@@ -138,6 +139,28 @@ export class PolicyController {
     return new StreamableFile(buffer, {
       disposition: `attachment; filename="${fileName}"`,
     });
+  }
+
+  /** Module 7 items 9 and 13 — what is missing and what it resembles, before it is issued. Writes nothing. */
+  @RequirePermissions('policy.issue')
+  @HttpCode(200)
+  @Post(':id/issuance/check')
+  checkIssuance(
+    @Param('id') id: string,
+    @Body() dto: RecordPolicyIssuanceDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.checkIssuance(id, dto, user);
+  }
+
+  /** Module 7 item 14 — the lists the issued cover is chosen from: the quotation's own, for this line. */
+  @RequirePermissions('policy.issue', 'policy.check', 'endorsement.create')
+  @Get(':id/issuance-lists')
+  issuanceLists(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.issuanceLists(id, user);
   }
 
   /** Record the insurer-issued policy: number, issued premium, opening

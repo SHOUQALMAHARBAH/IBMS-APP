@@ -9,7 +9,7 @@ import {
   type OpportunityListRow,
   type OpportunityStatus,
 } from '../../../lib/opportunity/opportunity-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Field,
@@ -172,7 +172,7 @@ function OpportunitiesForCustomer({ customerId }: { customerId: string }) {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'oppListRefusalAct', 'opportunity.read')
           : err instanceof ApiError && err.status === 404
             ? t('oppCustomerNotFound')
@@ -248,7 +248,7 @@ function AllOpportunities() {
       } catch (err) {
         setOpportunities(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'oppListRefusalAct', 'opportunity.read')
             : actionErrorText(err, t, 'oppListLoadError'),
         );

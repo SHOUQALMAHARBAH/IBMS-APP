@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { listAllRfqs, listRfqs, type RfqListRow } from '../../../lib/rfq/rfq-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Field,
@@ -159,7 +159,7 @@ function RfqsForParent({
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'rfqListRefusalAct', 'rfq.read')
           : err instanceof ApiError && err.status === 404
             ? t('rfqListParentNotFound')
@@ -232,7 +232,7 @@ function AllRfqs() {
       } catch (err) {
         setRfqs(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'rfqListRefusalAct', 'rfq.read')
             : actionErrorText(err, t, 'rfqListLoadError'),
         );

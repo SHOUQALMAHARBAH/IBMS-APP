@@ -115,16 +115,8 @@ export class FinancialReportService {
     return {
       asOf,
       currency: 'JOD',
-      receivables: {
-        outstandingTotal: ageing.totals.outstandingTotal,
-        current: ageing.totals.current,
-        d1_30: ageing.totals.d1_30,
-        d31_60: ageing.totals.d31_60,
-        d61_90: ageing.totals.d61_90,
-        d90_plus: ageing.totals.d90_plus,
-        invoiceCount: ageing.totals.invoiceCount,
-        customerCount: ageing.totals.customerCount,
-      },
+      receivables: ageing.totals,
+      openingBalances: ageing.openingBalances.totals,
       payables: {
         outstandingAmount: payables.totals.outstandingAmount,
         outstandingCount: payables.totals.outstandingCount,

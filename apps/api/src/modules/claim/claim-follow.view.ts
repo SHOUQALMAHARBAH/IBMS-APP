@@ -24,6 +24,8 @@ export interface ClaimDecisionView {
   decision: ClaimCompanyDecisionKind;
   decidedOn: string;
   approvedAmount: string | null;
+  /** Null: a refusal, or recorded before the question was asked. */
+  moneyThroughOffice: boolean | null;
   companyReason: string | null;
   hasPaper: boolean;
   paperFileName: string | null;
@@ -124,6 +126,7 @@ export function claimFollowFacts(
     decidedOn: day(d.decidedOn) as string,
     approvedAmount:
       d.approvedAmount === null ? null : formatMoney(d.approvedAmount),
+    moneyThroughOffice: d.moneyThroughOffice,
     companyReason: d.companyReason,
     hasPaper: d.documentId !== null,
     paperFileName: d.document?.fileName ?? null,

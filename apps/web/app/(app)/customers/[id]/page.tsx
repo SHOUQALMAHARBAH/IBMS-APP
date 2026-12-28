@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { CustomerPapersPane } from '../../../../components/customer/CustomerPapersPane';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -16,7 +17,7 @@ import {
 } from '../../../../lib/customer/customer-api';
 import { CustomerContactCorrection } from '../../../../components/customer/CustomerContactCorrection';
 import { CustomerIdentifierCorrection } from '../../../../components/customer/CustomerIdentifierCorrection';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -33,6 +34,7 @@ import {
 import {
   cardIntroStyle,
   customerConsentWarningStyle,
+  identityPaneStyle,
   paneActionsStyle,
   repeatableRowStyle,
   customerBackButtonStyle,
@@ -249,6 +251,29 @@ const PANE_KEYS = [
 
 type PaneKey = (typeof PANE_KEYS)[number];
 
+/** The part of the file each pane is drawn under. */
+const PANE_GROUP: Record<PaneKey, TranslationKey> = {
+  identity: 'm7GroupFacts',
+  insured: 'm7GroupFacts',
+  disability: 'm7GroupFacts',
+  documents: 'm7GroupFacts',
+  kyc: 'm7GroupCompliance',
+  consents: 'm7GroupCompliance',
+  mandates: 'm7GroupCompliance',
+  dsr: 'm7GroupCompliance',
+  assessment: 'm7GroupNeeds',
+  survey: 'm7GroupNeeds',
+  program: 'm7GroupNeeds',
+  market: 'm7GroupNeeds',
+  crosssell: 'm7GroupNeeds',
+  upsell: 'm7GroupNeeds',
+  policies: 'm7GroupMoney',
+  claims: 'm7GroupMoney',
+  invoices: 'm7GroupMoney',
+  complaints: 'm7GroupFollow',
+  activity: 'm7GroupFollow',
+};
+
 /**
  * ⚠️ A STABLE EMPTY ARRAY, because `useJourneySteps` is a hook and cannot be called conditionally
  * while the file is still loading.
@@ -332,7 +357,7 @@ export default function CustomerProfilePage() {
       setDocuments(await listCustomerDocuments(params.id));
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('customerProfileNotFound')
           : actionErrorText(err, t, 'commonTryAgain'),
       );
@@ -540,7 +565,11 @@ export default function CustomerProfilePage() {
      before that guard, so a read placed with the others below it is a use-before-declaration —
      `tsc` said so by name. */
 
-  const paneTabs = [
+  /* The tabs in their five groups, each group's own tabs in the order they are listed here. */
+  const groupedTabs = (tabs: { key: string; label: string; count: null }[]) =>
+    tabs.map((tab) => ({ ...tab, group: t(PANE_GROUP[tab.key as PaneKey]) }));
+
+  const paneTabs = groupedTabs([
     { key: 'identity', label: t('custIdentityTab'), count: null },
     ...(canReadInsured
       ? [{ key: 'insured', label: t('m3InsuredTab'), count: null }]
@@ -601,7 +630,7 @@ export default function CustomerProfilePage() {
     { key: 'crosssell', label: t('customerCrossSellHeading'), count: null },
     { key: 'upsell', label: t('customerUpSellHeading'), count: null },
     { key: 'activity', label: t('customerCrmHeading'), count: null },
-  ];
+  ]);
   /* A pane this reader is not offered — an old link, a company, a code they do not hold — opens the
      file on its identity pane. It used to open the file on nothing at all. */
   const pane: PaneKey = paneTabs.some((tab) => tab.key === chosenPane)
@@ -866,55 +895,10 @@ export default function CustomerProfilePage() {
             activeTab={pane}
             onSelectTab={(key) => setPane(key as PaneKey)}
             tabStripLabel={customer.legalName}
+            tabGroupsLabel={t('m7GroupsLabel')}
           >
             {pane === 'identity' ? (
-              <div data-testid="customer-pane-identity">
-                {/*
-                THE API'S COUNTED LINKS — owner decision 182 ruling 4's
-                «تبويبات بأعداد تعرض السجلات نفسها», kept EXACTLY as they shipped, hooks and all.
-                ⛔ They are not the pane strip above: every one addresses another route
-                (`/opportunities?customerId=`, `/consent?customerId=`), each gated per permission
-                by the api, where the strip switches panes of THIS record.
-
-                ✅ AND THEY WORK NOW — owner decision 197 ruling 1. They were DEAD (measured
-                2026-12-12: nothing read `activeTab`, so pressing one recoloured a button), which
-                is walk §3 finding 3 on the first screen of the demo: «لما اضغط عليها ما بصير شي».
-
-                SIX OF THE SEVEN ADDRESS ANOTHER ROUTE and are LINKS now, including the `consents`
-                tab — which is the half of her «consents and DSRs become tabs here» that can be
-                answered without building a second, ungated path to rows `/consent` gates
-                (decision 182 ruling 6). The SEVENTH, `activity`, is the one whose href is this
-                page, and it opens this record's own activity pane.
-              */}
-                {file ? (
-                  <CountedTabs
-                    tabs={file.tabs}
-                    active={activeTab}
-                    currentPath={`/customers/${customer.id}`}
-                    label={customer.legalName}
-                    onSelect={(kind) => {
-                      setActiveTab(kind);
-                      /*
-                       * ⚠️ THE MAP IS EXPLICIT AND NOT A CAST. A `FileTabKind` and a `PaneKey`
-                       * are two vocabularies that happen to share the word «activity», and
-                       * casting one to the other would silently open nothing the day a tab is
-                       * added whose kind is not a pane here.
-                       */
-                      if (kind === 'activity') setPane('activity');
-                    }}
-                  />
-                ) : null}
-                <CustomerFileCompleteness customer={customer} onSaved={load} />
-                <ConsentCaptureWidget
-                  customerId={customer.id}
-                  purpose="KYC_AML"
-                  label={t('customerConsentLabel')}
-                />
-                <PrivacyNoticeDisplay
-                  touchpoint="onboarding_kyc"
-                  canRead={hasPermission(user, 'privacy-notice.read')}
-                />
-
+              <div data-testid="customer-pane-identity" style={identityPaneStyle}>
                 {/* THE RECORD'S OWN FACTS. A plain `Card` and deliberately no title: the block
               is identified by what is in it, and inventing a heading here would be an
               Arabic word nobody chose. It had no surface at all until this pass — two
@@ -1147,10 +1131,12 @@ export default function CustomerProfilePage() {
                   </div>
                 </Card>
 
+                <CustomerFileCompleteness customer={customer} onSaved={load} />
+
                 {/* Correcting the three contact fields. Placed directly under the profile
                  * it edits, and it reloads through the same `load` the page already uses,
                  * because a correction changes the MASKED values shown above. */}
-                <div style={{ marginTop: '1.25rem' }}>
+                <div>
                   <CustomerContactCorrection
                     customerId={customer.id}
                     onCorrected={load}
@@ -1211,6 +1197,51 @@ export default function CustomerProfilePage() {
                     ))}
                   </Card>
                 ) : null}
+
+                {/*
+                THE API'S COUNTED LINKS — owner decision 182 ruling 4's
+                «تبويبات بأعداد تعرض السجلات نفسها», kept EXACTLY as they shipped, hooks and all.
+                ⛔ They are not the pane strip above: every one addresses another route
+                (`/opportunities?customerId=`, `/consent?customerId=`), each gated per permission
+                by the api, where the strip switches panes of THIS record.
+
+                ✅ AND THEY WORK NOW — owner decision 197 ruling 1. They were DEAD (measured
+                2026-12-12: nothing read `activeTab`, so pressing one recoloured a button), which
+                is walk §3 finding 3 on the first screen of the demo: «لما اضغط عليها ما بصير شي».
+
+                SIX OF THE SEVEN ADDRESS ANOTHER ROUTE and are LINKS now, including the `consents`
+                tab — which is the half of her «consents and DSRs become tabs here» that can be
+                answered without building a second, ungated path to rows `/consent` gates
+                (decision 182 ruling 6). The SEVENTH, `activity`, is the one whose href is this
+                page, and it opens this record's own activity pane.
+              */}
+                {file ? (
+                  <CountedTabs
+                    tabs={file.tabs}
+                    active={activeTab}
+                    currentPath={`/customers/${customer.id}`}
+                    label={customer.legalName}
+                    onSelect={(kind) => {
+                      setActiveTab(kind);
+                      /*
+                       * ⚠️ THE MAP IS EXPLICIT AND NOT A CAST. A `FileTabKind` and a `PaneKey`
+                       * are two vocabularies that happen to share the word «activity», and
+                       * casting one to the other would silently open nothing the day a tab is
+                       * added whose kind is not a pane here.
+                       */
+                      if (kind === 'activity') setPane('activity');
+                    }}
+                  />
+                ) : null}
+                <ConsentCaptureWidget
+                  customerId={customer.id}
+                  purpose="KYC_AML"
+                  label={t('customerConsentLabel')}
+                />
+                <PrivacyNoticeDisplay
+                  touchpoint="onboarding_kyc"
+                  canRead={hasPermission(user, 'privacy-notice.read')}
+                />
               </div>
             ) : null}
 
@@ -1226,19 +1257,14 @@ export default function CustomerProfilePage() {
             ) : null}
 
             {pane === 'documents' ? (
-              <div data-testid="customer-pane-documents">
-                <Card title={t('customerDocumentsHeading')}>
-                  {documents.length === 0 ? (
-                    <EmptyState title={t('customerDocumentsNone')} />
-                  ) : null}
-                  {documents.map((d) => (
-                    <div key={d.id} style={repeatableRowStyle}>
-                      <strong>{d.fileName}</strong> —{' '}
-                      {t(ENUM_LABEL.DocumentClassification[d.classification])}
-                    </div>
-                  ))}
-                </Card>
-              </div>
+              <CustomerPapersPane
+                customerId={customer.id}
+                documents={documents}
+                canAdd={hasPermission(user, 'kyc.capture')}
+                onAdded={async () =>
+                  setDocuments(await listCustomerDocuments(customer.id))
+                }
+              />
             ) : null}
 
             {/*

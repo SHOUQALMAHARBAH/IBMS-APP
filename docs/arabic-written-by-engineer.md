@@ -1403,16 +1403,16 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `CHANNEL_DERIVES_THE_METHOD` (`drChannelDerivesMethod`) | method "{}" conflicts with payment channel {} ({}) — omit method, it is derived from the channel. | **«وسيلة الدفع تُشتَقّ من القناة، والوسيلة التي اخترتها تخالف قناتها. أزل الوسيلة واترك القناة تحدّدها.»** |
 | `CHANNEL_NOT_THIS_INSURERS` (`drChannelNotThisInsurers`) | Payment channel {} does not belong to this policy's insurer. | **«قناة الدفع التي اخترتها ليست من قنوات شركة تأمين هذه الوثيقة. اختر من قنواتها.»** |
 | `COLLECTION_NEEDS_AN_INVOICED_INVOICE` (`drCollectionNeedsInvoiced`) | Invoice {} is {}; a collection receipt is recorded while it is INVOICED. | **«يُسجَّل سند التحصيل على فاتورة مُصدَرة لم تُحصَّل بعد. اقرأ حالة الفاتورة عليها.»** |
-| `INVOICE_ALREADY_COLLECTED_IN_FULL` (`drInvoiceAlreadyCollected`) | Invoice {} is already collected in full ({} of {}). An over payment is a variance — record it through Process 39, not here. | **«هذه الفاتورة محصَّلة بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.»** |
+| `INVOICE_ALREADY_COLLECTED_IN_FULL` (`drInvoiceAlreadyCollected`) | Invoice {} is already collected in full ({} of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ محصَّل بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.»** |
 | `COLLECTION_AMOUNT_NOT_POSITIVE` (`drCollectionAmountNotPositive`) | amount ({}) must be greater than zero. | **«المبلغ المحصَّل يكون أكبر من صفر. اكتب المبلغ كما وصل.»** |
-| `COLLECTION_WOULD_OVERPAY` (`drCollectionWouldOverpay`) | amount ({}) would take the collected total to more than the invoiced total ({} already collected of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ يرفع المحصَّل فوق قيمة الفاتورة. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.»** |
+| `COLLECTION_WOULD_OVERPAY` (`drCollectionWouldOverpay`) | amount ({}) would take the collected total to more than the invoiced total ({} already collected of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ يرفع المحصَّل فوق المستحقّ. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.»** |
 | `RECONCILE_NEEDS_A_COLLECTED_INVOICE` (`drReconcileNeedsCollected`) | Invoice {} is {}; reconciliation follows a recorded collection (COLLECTED). | **«تأتي التسوية بعد تحصيل مسجَّل. سجّل التحصيل أولاً.»** |
 | `COLLECTED_DOES_NOT_RECONCILE` (`drCollectedDoesNotReconcile`) | Collected {} does not reconcile to the invoiced {} — raise the variance through Process 39, never write it off here. | **«المحصَّل لا يطابق المفوتَر. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.»** |
 | `INVOICE_HAS_NO_POLICY_TO_REMIT` (`drInvoiceNoPolicyToRemit`) | Invoice {} is not tied to a policy — there is no insurer to remit to. | **«هذه الفاتورة غير مرتبطة بوثيقة، فلا شركة تأمين تُورَّد إليها. اقرأ الفاتورة.»** |
 | `INVOICE_POLICY_NOT_FOUND` (`drInvoicePolicyNotFound`) | Invoice {}: its policy {} was not found. | **«وثيقة هذه الفاتورة غير موجودة. راجع مسؤول النظام في مكتبك.»** |
-| `REMITTANCE_WOULD_BE_NEGATIVE` (`drRemittanceWouldBeNegative`) | The net remittance would be negative ({}) — check the commission. | **«صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.»** |
-| `REMITTANCE_NEEDS_A_COLLECTION` (`drRemittanceNeedsCollection`) | Invoice {} has no recorded collection — collect and reconcile it before remitting. | **«لا تحصيل مسجَّلاً على هذه الفاتورة. حصّلها وسوِّها قبل التوريد.»** |
-| `REMITTANCE_NEEDS_RECONCILIATION` (`drRemittanceNeedsReconcile`) | Invoice {} is {}; a remittance follows reconciliation (RECONCILED). | **«يأتي التوريد بعد التسوية. سوِّ الفاتورة أولاً.»** |
+| ~~`REMITTANCE_WOULD_BE_NEGATIVE`~~ (حُذفت في مديول ٧: العمولة لا تُخصم، فلا يقع هذا الرفض) | The net remittance would be negative ({}) — check the commission. | **«صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.»** |
+| `REMITTANCE_NEEDS_A_COLLECTION` (`drRemittanceNeedsCollection`) | Invoice {} has no recorded collection — collect and reconcile it before remitting. | **«لا تحصيل مسجَّلاً هنا بعد. سجّل التحصيل وسوِّه قبل التوريد.»** |
+| `REMITTANCE_NEEDS_RECONCILIATION` (`drRemittanceNeedsReconcile`) | Invoice {} is {}; a remittance follows reconciliation (RECONCILED). | **«يأتي التوريد بعد التسوية. سوِّ المحصَّل أولاً.»** |
 | `INVOICE_DUE_DATE_IS_NOT_A_DAY` (`drInvoiceDueDateNotADay`) | dueDate {} is not a valid calendar date. | **«تاريخ الاستحقاق ليس يوماً موجوداً. اختره من منتقي التاريخ.»** |
 | `INVOICE_DUE_DATE_IN_THE_PAST` (`drInvoiceDueDateInPast`) | dueDate {} is in the past — an invoice is due today or later. | **«تاريخ الاستحقاق في الماضي، والفاتورة تُستحقّ اليوم أو بعده. اختر تاريخاً لاحقاً.»** |
 | `INVOICE_DUE_DATE_TOO_FAR_AHEAD` (`drInvoiceDueDateTooFar`) | dueDate {} is more than {} days ahead — check the date. | **«تاريخ الاستحقاق أبعد من {الأعلى} يوماً. راجع التاريخ.»** |
@@ -1423,7 +1423,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `INVOICE_TAX_ABOVE_PREMIUM` (`drInvoiceTaxAbovePremium`) | taxAmount ({}) exceeds the premium ({}) — check the figure. | **«الضريبة أكبر من القسط. راجع الرقم.»** |
 | `INVOICE_FEES_ABOVE_PREMIUM` (`drInvoiceFeesAbovePremium`) | feesAmount ({}) exceeds the premium ({}) — check the figure. | **«الرسوم أكبر من القسط. راجع الرقم.»** |
 | `INVOICE_PLACED_RATE_OUT_OF_RANGE` (`drInvoicePlacedRateOutOfRange`) | The placed commission rate ({}%) is outside 0..{} — the invoice cannot be composed. | **«نسبة العمولة المسجَّلة على التغطية خارج المدى المسموح، فلا تُركَّب الفاتورة. صحّح النسبة على العرض أو على الاتفاق.»** |
-| `INVOICE_TOTAL_WOULD_BE_NEGATIVE` (`drInvoiceTotalNegative`) | The invoice total would be negative ({}) — check the commission rate and the figures. | **«مجموع الفاتورة يصير بالسالب. راجع نسبة العمولة والأرقام.»** |
+| ~~`INVOICE_TOTAL_WOULD_BE_NEGATIVE`~~ (حُذفت في مديول ٧: العمولة لا تُخصم، فلا يقع هذا الرفض) | The invoice total would be negative ({}) — check the commission rate and the figures. | **«مجموع الفاتورة يصير بالسالب. راجع نسبة العمولة والأرقام.»** |
 | `INVOICE_FILTER_POLICY_OR_CUSTOMER` (`drInvoiceFilterPolicyOrCustomer`) | Give policyId or customerId, not both — they are two different questions and answering one silently would be worse than refusing. | **«صفِّ الفواتير بالوثيقة أو بالعميل، لا بالاثنين — هما سؤالان مختلفان. أزل أحد المرشِّحين.»** |
 | `CHANNEL_CUSTOMER_SIDE_ONLY` (`drChannelCustomerSideOnly`) | A customer channel needs exactly a customerId (no insurerId). | **«قناة العميل تحمل العميل وحده ولا تحمل شركة تأمين. اختر العميل، وامسح الشركة.»** |
 | `CHANNEL_INSURER_SIDE_ONLY` (`drChannelInsurerSideOnly`) | An insurer channel needs exactly an insurerId (no customerId). | **«قناة الشركة تحمل شركة التأمين وحدها ولا تحمل عميلاً. اختر الشركة، وامسح العميل.»** |
@@ -7017,3 +7017,308 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `smThirdListToo` | والقائمة الثالثة هي القائمة الوطنية الأردنية، كما استوردها المكتب. |
 | `dcmpCategoryNone` | بلا تصنيف |
 | `m10NextRecordNewDecision` | فُتحت المطالبة من جديد. سجّل قرار الشركة الجديد كما وصل، ثم بلّغ العميل به. |
+
+## ٦٩. مديول ٧ — الإصدار والفاتورة وما بقي من مديول ٤ (٢٨ كانون الأول ٢٠٢٦)
+
+كتبها المهندس بتفويض القرارين ١٨٠ و١٩١. لا جملة منها تقول إن العمولة تُخصم من فاتورة أو توريد.
+
+| الموضع | الجملة |
+|---|---|
+| `PRIVACY_NOTICE_CUSTOMER_ALREADY_TOLD` (`drPrivacyAlreadyTold`) | هذا العميل مسجَّل أنه أُبلِغ بهذا الإشعار، أو يُرسَل إليه الآن. أعد فتح القائمة. |
+| `PRIVACY_NOTICE_TOLD_DAY_NOT_POSSIBLE` (`drPrivacyToldDay`) | يوم الإبلاغ يكون بين يوم نشر الإشعار واليوم. |
+| `slaProcMandateEndingSoon` | التفويض يقترب من الانتهاء |
+| `m7EndingUntil` | التفويضات التي تنتهي حتى {التاريخ}. المدة من جدول المدد في الإعدادات. |
+| `m7EndingNoFigure` | مدة «التفويض يقترب من الانتهاء» موقوفة في جدول المدد، فلا يظهر شيء هنا. |
+| `m7CollectionTextLaw` | للعلم: المادة 15/ي/2 من التعليمات تحدّد ثلاثة أيام عمل لتسليم المبلغ للعميل. النصّ نصّ مكتبك، وتحفظ ما تكتبه. |
+| `m7DisabilityKindAndDuration` | {النوع} ({المدة}) |
+| `m7DisabilityDurationOf` | {النوع}: دائمة أو مؤقتة |
+| `m7PnToldElse` | سجّل أنه أُبلِغ بطريقة أخرى |
+| `m7PnToldElsePanel` | إبلاغ {العميل} بطريقة أخرى |
+| `m7PnToldElseIntro` | يُسجَّل باسمك أنك أبلغت العميل بإشعار الخصوصية الجديد، ولا يُرسَل إليه بعدها. |
+| `m7PnHow` | كيف أُبلِغ |
+| `m7PnWhen` | يوم الإبلاغ |
+| `m7PnRecordSave` | سجّل الإبلاغ |
+| `m7PnRecorded` | سُجِّل إبلاغ {العميل}. |
+| `m7PnToldRow` | أُبلِغ في {التاريخ} ({الطريقة})، سجّله {الاسم} |
+| `m7PnRowSending` | يُرسَل إليه الآن |
+| `m7PnRowInterrupted` | انقطع الإرسال ولا يُعرَف إن وصله، فأبلغه بطريقة أخرى وسجّلها |
+| `m7PnRowFailed` | لم يصله البريد. أعد الإرسال أو أبلغه بطريقة أخرى |
+| `m7ChannelEmail` | بالبريد الإلكتروني |
+| `m7ChannelPhone` | مكالمة هاتفية |
+| `m7ChannelInPerson` | لقاء مباشر |
+| `m7ChannelText` | رسالة نصية |
+| `m7ChannelLetter` | رسالة ورقية |
+| الصلاحية `invoice.cancel` | يلغي فاتورة لم يُحصَّل منها شيء |
+| وصف الصلاحية `invoice.cancel` | يلغي حاملُها فاتورةً لم يُحصَّل منها شيء، بسببٍ مكتوب. تبقى الفاتورة ورقمها في السجلّ، ويمكن بعدها إصدار فاتورة جديدة للوثيقة نفسها. |
+| الصلاحية `opening-balance.record` | يُدخل الأرصدة الافتتاحية |
+| وصف الصلاحية `opening-balance.record` | يُدخل حاملُها ديون العملاء التي كانت على المكتب قبل أن يبدأ العمل على النظام، بتاريخ استحقاقها الماضي وبسببٍ مكتوب. تظهر منفصلةً عن الأعمال الجديدة في كل تقرير. |
+| `INVOICE_IS_CANCELLED` (`drInvoiceIsCancelled`) | هذه الفاتورة ملغاة، فلا يُسجَّل عليها قبض ولا تُلغى مرة ثانية. افتح الفاتورة التي حلّت محلّها. |
+| `INVOICE_HAS_MONEY_ON_IT` (`drInvoiceHasMoneyOnIt`) | قُبض مبلغ على هذه الفاتورة، فلا تُلغى. ما دُفع يُعاد إلى العميل بحركة ردّ مستقلة. |
+| `m7InvColNumber` | رقم الفاتورة |
+| `m7InvSeriesGeneral` | عام {الرقم} |
+| `m7InvSeriesLife` | حياة {الرقم} |
+| `m7InvNoNumber` | بلا رقم |
+| `m7InvStatusCancelled` | ملغاة |
+| `m7InvCorrectedBanner` | {العدد} من الفواتير كان مجموعها ناقصاً بمقدار العمولة، ودُفع عليها مال قبل أن يُصحَّح. راجع الفرق في كل واحدة، فالنظام لا يغلقه وحده. |
+| `m7InvCorrectedShow` | اعرضها |
+| `m7InvCorrectedBack` | → كل الفواتير |
+| `m7InvCorrectedLine` | كان المجموع {القديم}، وصار {الجديد} في {التاريخ}. دُفع {المدفوع}، وبقي {الباقي}. |
+| `m7InvCorrectedRemitted` | وُرِّد إلى الشركة {المورَّد} من {القسط}. الفرق {الفرق}. |
+| `m7InvCommission` | عمولة المكتب (لا تُخصم من الفاتورة) |
+| `m7InvRemittedOn` | {المبلغ} في {التاريخ} |
+| `m7InvNoneYet` | لا توجد فاتورة قسط بعد. القسط المراد إصداره فاتورة: {amount}، يُضاف إليه ما تكتبه من ضريبة ورسوم. عمولة المكتب لا تُخصم منه. |
+| `m7InvTitle` | فاتورة {الرقم} |
+| `m7InvLoadError` | تعذّر فتح الفاتورة — حاول مرة أخرى. |
+| `m7InvNotFound` | هذه الفاتورة غير موجودة في مكتبك. |
+| `m7InvPremium` | القسط |
+| `m7InvTax` | الضريبة |
+| `m7InvFees` | الرسوم |
+| `m7InvPremiumToInsurer` | ما يُورَّد لشركة التأمين |
+| `m7InvFiguresTitle` | مبالغ الفاتورة |
+| `m7InvCorrectionTitle` | صُحِّح مجموع هذه الفاتورة |
+| `m7InvCancelledTitle` | هذه الفاتورة ملغاة |
+| `m7InvCancelledLine` | ألغاها {الموظف} في {التاريخ}. السبب: {السبب} |
+| `m7InvCancelButton` | ألغِ الفاتورة |
+| `m7InvCancelIntro` | تبقى الفاتورة في السجل برقمها، ولا يُعطى رقمها لغيرها. وتستطيع بعدها إصدار فاتورة جديدة للوثيقة نفسها. |
+| `m7InvCancelReason` | سبب الإلغاء |
+| `m7InvCancelledToast` | أُلغيت الفاتورة وبقي رقمها. |
+| `m7InvUnknownPerson` | موظف لم يعد في المكتب |
+| `INSTALMENT_NEEDED` (`drInstalmentNeeded`) | هذه الفاتورة تُدفع على دفعات. اختر الدفعة التي تسجّل عليها. |
+| `INSTALMENT_NOT_ON_THIS_INVOICE` (`drInstalmentNotOnInvoice`) | هذه الدفعة ليست من دفعات هذه الفاتورة. أعد فتح الفاتورة واختر الدفعة منها. |
+| `INSTALMENT_AMOUNT_NOT_POSITIVE` (`drInstalmentAmountNotPositive`) | لكل دفعة مبلغ أكبر من صفر. اكتب مبلغ الدفعة أو احذفها. |
+| `INSTALMENTS_DO_NOT_ADD_UP` (`drInstalmentsDoNotAddUp`) | مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل الدفعات حتى يتساويا بالفلس. |
+| `INSTALMENT_DATES_NOT_IN_ORDER` (`drInstalmentDatesNotInOrder`) | كل دفعة تستحق بعد التي قبلها. رتّب تواريخ الدفعات. |
+| `COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON` (`drCompulsoryMotorSplit`) | التأمين الإلزامي للمركبات يُدفع مرة واحدة. إن قسمته على دفعات فاكتب السبب، {الأدنى} أحرف على الأقل. |
+| `DINAR_HAS_NO_EXCHANGE_RATE` (`drDinarHasNoRate`) | المبلغ المقبوض بالدينار لا سعر صرف له. امسح السعر وتاريخه ومصدره، أو اختر العملة التي دُفع بها. |
+| `FOREIGN_PAYMENT_NEEDS_ITS_RATE` (`drForeignPaymentNeedsRate`) | المبلغ المقبوض بعملة غير الدينار يحتاج سعر الصرف وتاريخه ومصدره. أكمل الثلاثة. |
+| `RATE_DAY_NOT_VALID` (`drRateDayNotValid`) | تاريخ سعر الصرف يومٌ مضى أو اليوم. صحّح التاريخ. |
+| `PAYMENT_IN_THE_INVOICE_CURRENCY` (`drPaymentInInvoiceCurrency`) | هذه الفاتورة ليست بالدينار، فتُدفع بعملتها. اختر عملة الفاتورة. |
+| `PAYMENT_CURRENCY_NOT_OFFERED` (`drPaymentCurrencyNotOffered`) | هذه العملة ليست في قائمة العملات. اختر عملة من القائمة. |
+| `RECEIPT_REFERENCE_TAKEN` (`drReceiptReferenceTaken`) | سُجّل على هذه الدفعة سند قبض بالرقم المرجعي نفسه وبمبلغ أو طريقة مختلفة. راجع السند المسجَّل، أو اكتب الرقم المرجعي للسند الجديد. |
+| `REMITTANCE_WAITS_FOR_THE_DIFFERENCE` (`drRemittanceWaitsForDifference`) | على هذه الدفعة فرقٌ مفتوح مع كشف شركة التأمين. أغلق الفرق من شاشة التسوية ثم سجّل التوريد. |
+| `m7InsTitle` | الدفعات |
+| `m7InsOne` | الدفعة {الرقم} |
+| `m7InsWhich` | على أي دفعة؟ |
+| `m7InsChoice` | الدفعة {الرقم}: المتبقي {المبلغ}، تستحق {التاريخ} |
+| `m7InsActOn` | {الفعل}، الدفعة {الرقم} |
+| `m7InsColAmount` | المبلغ |
+| `m7InsColPremium` | منه لشركة التأمين |
+| `m7InsColDue` | تستحق في |
+| `m7InsColCollected` | قُبضت في |
+| `m7InsColRemitted` | وُرِّدت في |
+| `m7InsNotCollected` | لم تُقبض بعد |
+| `m7InsPartly` | قُبض منها {المبلغ} |
+| `m7InsNotRemitted` | لم تُورَّد بعد |
+| `m7InsCount` | عدد الدفعات |
+| `m7InsCountOne` | دفعة واحدة |
+| `m7InsCountMany` | {العدد} دفعات |
+| `m7InsCountManyFromEleven` | {العدد} دفعة |
+| `m7InsAmountOf` | مبلغ الدفعة {الرقم} |
+| `m7InsDueOf` | تاريخ استحقاق الدفعة {الرقم} |
+| `m7InsAddsUp` | مجموع الدفعات {المبلغ}، وهو مبلغ الفاتورة. |
+| `m7InsOff` | مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل مبلغ دفعة حتى يتطابقا. |
+| `m7InsNoAmount` | اكتب مبلغ كل دفعة بالأرقام. |
+| `m7InsSplitWarning` | تأمين المركبات الإلزامي لا يُقسَّم على دفعات، ونصّ التعليمات التي تقول ذلك ليس محفوظاً في النظام. اكتب السبب لتُكمل، ويبقى على الفاتورة. |
+| `m7InsSplitReason` | سبب تقسيم التأمين الإلزامي على دفعات |
+| `m7PayOther` | الدفع بعملة أخرى |
+| `m7PayDinar` | الدفع بالدينار |
+| `m7PayCurrency` | عملة الدفع |
+| `m7PayRate` | سعر الصرف: كم ديناراً للوحدة الواحدة |
+| `m7PayRateDay` | تاريخ السعر |
+| `m7PayRateSource` | مصدر السعر |
+| `m7PayInDinars` | يساوي {المبلغ} |
+| `m7PayCurrenciesFailed` | تعذّر تحميل العملات — حاول مرة أخرى. |
+| `m7PayReceivedOn` | تاريخ القبض |
+| `m7MovTitle` | حركة المال |
+| `m7MovEmpty` | لا حركة مال على هذه الفاتورة بعد. |
+| `m7MovWhat` | الحركة |
+| `m7MovFrom` | من |
+| `m7MovTo` | إلى |
+| `m7MovWhen` | التاريخ |
+| `m7MovBy` | سجّلها |
+| `m7MovReceipt` | قبض |
+| `m7MovRemittance` | توريد |
+| `m7MovRefund` | ردّ مبلغ |
+| `m7SideCustomer` | العميل |
+| `m7SideInsurer` | شركة التأمين |
+| `m7SideTrust` | حساب الأمانة |
+| `m7SideOffice` | المكتب |
+| `m7MovRate` | {المبلغ} بسعر {السعر} يوم {التاريخ}، المصدر: {المصدر} |
+| `m7StepUpIntro` | هذا الفعل يحتاج كلمة مرورك من جديد، لأن آخر تأكيد مضى عليه وقت. ما كتبته في الشاشة باقٍ كما هو، ويكمل الفعل وحده بعد التأكيد. |
+| `m7StepUpDeclined` | لم يُنفَّذ شيء، لأنك لم تؤكّد كلمة مرورك. اضغط الزر من جديد وأكّدها. |
+| `SYSTEM_ACCOUNT_IS_NOT_A_PERSON` (`m7SystemAccountIsNotAPerson`) | هذا حساب النظام للمهام التلقائية وليس موظفاً. لا يُعطى دوراً ولا يُشغَّل ولا يُربط بأحد. |
+| `m7MoneyRoute` | كيف يصل المبلغ إلى العميل؟ |
+| `m7MoneyToCustomer` | الشركة تدفع للعميل مباشرة |
+| `m7MoneyThroughOffice` | عن طريق المكتب، بتفويض من العميل |
+| `m7PexNothingYet` | لم يُنشأ تصدير بعد. |
+| `m7PexPressToMake` | اختر فترة السوق إن أردت، ثم اضغط «إنشاء التصدير» لتظهر الأرقام هنا. |
+| `m7GroupFacts` | البيانات |
+| `m7GroupCompliance` | الامتثال والموافقات |
+| `m7GroupNeeds` | الاحتياجات والعروض |
+| `m7GroupMoney` | الوثائق والمطالبات |
+| `m7GroupFollow` | المتابعة |
+| `m7GroupsLabel` | أقسام الملف |
+| `PAPER_NOT_UPLOADED_OR_ALREADY_FILED` (`drPaperNotUploadedOrFiled`) | هذه الورقة غير مرفوعة، أو أُرفقت من قبل. اخترها وارفعها مرة أخرى. |
+| `m7PaperFile` | الورقة نفسها |
+| `m7PaperUploading` | جارٍ رفع الورقة… |
+| `m7PaperUploadError` | تعذّر رفع الورقة. حاول مرة أخرى. |
+| `m7PaperHint` | ملف PDF أو صورة، حتى 2 ميغابايت. الصورة الأكبر يصغّرها النظام. |
+| `m7PaperOpen` | فتح الورقة |
+| `m7PaperOpenError` | تعذّر فتح الورقة. حاول مرة أخرى. |
+| `m7PaperNotStored` | لا ملف محفوظ لهذه الورقة، بل مرجع مكتوب باليد قبل أن يصير الرفع ممكناً. |
+| `m7PaperDraftLost` | لا ملف خلف هذا السطر. أزله وارفع الورقة، فلن يُرفق بملف العميل. |
+| `m7PaperCertificate` | شهادة الترخيص |
+| `m7PaperPremises` | عقد الإيجار أو سند الملكية |
+| `m7PaperAssociation` | إثبات الانتساب إلى الجمعية |
+| `m7PaperOfRow` | الورقة {n} |
+| `m7PaperAdd` | إضافة ورقة |
+| `m7PaperAddSubmit` | إرفاق الورقة بالملف |
+| `docCategoryUnfiledPaper` | ورقة مرفوعة لم تُحفظ مع سجل |
+| `m7WizardChooseKindFirst` | اختر «فرد» أو «شركة» أولاً. |
+| `m7WizardKindPersonHint` | له رقم وطني، أو جواز سفر لغير الأردني. |
+| `m7WizardKindCompanyHint` | لها رقم سجل تجاري ومالكون. |
+| `m7WizardOwnerNotAdded` | كتبت بيانات مالك ولم تُضِفه. اضغط «إضافة مالك» أو أفرغ الخانات، ثم تابع. |
+| `m7WizardPaperNotAttached` | رفعت ملفاً ولم تُرفِقه. اضغط «إرفاق مستند» أو أزل الملف، ثم تابع. |
+| `LOSS_REPORTING_PERIOD_NEEDS_ITS_UNIT` (`drLossPeriodNeedsUnit`) | اكتب مدة التبليغ عن الخسارة ووحدتها معاً: الرقم، ثم ساعات أو أيام أو أيام عمل. |
+| `POLICY_LIFE_INSURED_ONLY_FOR_PERSONS` (`drLifeInsuredPersonsOnly`) | المؤمَّن عليه يُسجَّل في تأمين الأشخاص فقط. احذفه من هذه الوثيقة. |
+| `POLICY_MISSING_CONTENT_NEEDS_REASON` (`drPolicyMissingContent`) | ينقص الوثيقة {العدد} من بيانات العقد. أكملها، أو اكتب سبب الإصدار من دونها ({الأدنى} أحرف على الأقل). |
+| `POLICY_SIMILAR_NEEDS_REASON` (`drPolicySimilar`) | توجد وثائق مشابهة لهذه الوثيقة ({العدد}). راجعها، ثم اكتب سبب الإصدار ({الأدنى} أحرف على الأقل). |
+| `POLICY_EXACT_DUPLICATE` (`drPolicyExactDuplicate`) | هذه الوثيقة مسجَّلة من قبل بكل بياناتها: العميل والشركة والفرع والرقم والتاريخان والقسط. لا تُصدَر مرتين. |
+| `POLICY_PREMIUM_ZERO` (`drPolicyPremiumZero`) | لا تُصدَر وثيقة بقسط صفر. أدخل القسط كما في وثيقة الشركة. |
+| `POLICY_PERIOD_REQUIRED` (`drPolicyPeriodRequired`) | أدخل تاريخ بداية الوثيقة وتاريخ نهايتها. من دون تاريخ النهاية لا تظهر الوثيقة للتجديد. |
+| `BENEFICIARY_CHANGE_IS_ITS_OWN_ENDORSEMENT` (`drBeneficiaryOwnEndorsement`) | يتغيّر المستفيد بملحق نوعه «تغيير المستفيد» فقط. اختر هذا النوع، أو احذف أسماء المستفيدين. |
+| `BENEFICIARY_CHANGE_NEEDS_THE_NEW_ONE` (`drBeneficiaryNeedsNew`) | اكتب اسم المستفيد الجديد. |
+| `LIFE_BENEFICIARY_CHANGE_NEEDS_NOTICE` (`drLifeBeneficiaryNotice`) | تغيير المستفيد في تأمين الحياة يحتاج إشعاراً خطياً. ارفع الإشعار أولاً. |
+| `OPENING_BALANCE_DUE_DATE_NOT_PAST` (`drOpeningDueNotPast`) | الرصيد الافتتاحي لدين قديم، فتاريخ استحقاقه قبل اليوم. الدين الجديد يُسجَّل بفاتورة. |
+| `OPENING_BALANCE_AMOUNT_ZERO` (`drOpeningAmountZero`) | أدخل مبلغاً أكبر من صفر. |
+| `OPENING_BALANCE_ALREADY_RECORDED` (`drOpeningAlreadyRecorded`) | هذا الرصيد مسجَّل من قبل: العميل نفسه والمبلغ والتاريخ والرقم القديم. لا يُسجَّل مرتين. |
+| `OPENING_BALANCE_HAS_NO_INVOICE_PAPER` (`drOpeningNoPaper`) | الرصيد الافتتاحي ليس فاتورة صدرت من النظام، فلا ورقة له هنا. استعمل ورقته القديمة. |
+| `m7IssueTerms` | الرقم والقسط والمدة |
+| `m7IssueFrom` | تبدأ التغطية في |
+| `m7IssueTo` | تنتهي التغطية في |
+| `m7IssueToHint` | من دون هذا التاريخ لا تصل الوثيقة إلى التجديد. |
+| `m7IssueCoverage` | التغطية |
+| `m7IssueCoverageHint` | المبالغ والأخطار والتوسعات من القوائم نفسها التي اختير منها العرض، ليقارن التدقيق الشيء بمثله. |
+| `m7IssueListsError` | تعذّر تحميل قوائم التغطية. |
+| `m7IssueSumKind` | نوع المبلغ |
+| `m7ContentHeading` | ما يتضمّنه العقد |
+| `m7ContentHint` | اكتب ما هو مكتوب في الوثيقة. ما ينقص يظهر لك قبل الإصدار، وتكتب سببه. |
+| `m7ContentInsurerAddress` | عنوان شركة التأمين |
+| `m7ContentSubject` | محل التأمين |
+| `m7ContentSubjectHint` | الشيء أو المال أو الشخص أو المصلحة المؤمَّن عليها. |
+| `m7ContentRisks` | طبيعة المخاطر |
+| `m7ContentConcluded` | تاريخ إبرام العقد |
+| `m7ContentTime` | ساعة بدء التغطية |
+| `m7ContentPeriod` | مدة التبليغ عن الحادث |
+| `m7ContentPeriodUnit` | وحدة المدة |
+| `m7UnitHours` | ساعة |
+| `m7UnitDays` | يوم |
+| `m7UnitWorkingDays` | يوم عمل |
+| `m7ContentInsurerSigned` | تاريخ توقيع الشركة |
+| `m7ContentInsuredSigned` | تاريخ توقيع المؤمَّن له |
+| `m7ContentOther` | بيانات أخرى في الوثيقة (اختياري) |
+| `m7PartiesHeading` | أشخاص العقد |
+| `m7PartiesHint` | اكتب كل شخص وحده. النظام لا يملأ شخصاً من شخص آخر. |
+| `m7PartyInsured` | المؤمَّن له |
+| `m7PartyInsuredWhat` | من تعاقد باسمه مع الشركة. |
+| `m7PartyLife` | المؤمَّن عليه |
+| `m7PartyLifeWhat` | الشخص الذي يقوم التأمين على حياته أو صحته. في التأمين على الأشخاص فقط. |
+| `m7PartyBeneficiary` | المستفيد |
+| `m7PartyBeneficiaryWhat` | من تؤول إليه الحقوق في العقد، إن وُجد. |
+| `m7PartyName` | اسم {الشخص} |
+| `m7PartyAddress` | عنوان {الشخص} |
+| `m7PartyAdd` | أضف: {الشخص} |
+| `m7PartyRemove` | أزل: {الشخص} |
+| `m7PartyUseCustomer` | اكتب اسم العميل هنا |
+| `m7IssueCheckHeading` | قبل أن تُصدر الوثيقة |
+| `m7IssueCheckMissing` | ينقص الوثيقة |
+| `m7IssueCheckMissingReason` | لماذا تُصدر الوثيقة مع هذا النقص؟ |
+| `m7IssueCheckSimilar` | وثائق تشبه هذه الوثيقة |
+| `m7IssueCheckSimilarReason` | لماذا تُصدر هذه الوثيقة مع وجود ما يشبهها؟ |
+| `m7IssueCheckReasonHint` | عشرة أحرف على الأقل. يبقى السبب على الوثيقة باسمك. |
+| `m7IssueCheckExact` | هذه الوثيقة مسجَّلة من قبل |
+| `m7IssueCheckExactWhat` | العميل والشركة والفرع والرقم والمدة والقسط كلها مطابقة. لا تُسجَّل مرتين. ارجع وصحّح ما كتبت، أو افتح الوثيقة المسجَّلة. |
+| `m7IssueCheckHidden` | وثيقة لعميل ليس من عملائك |
+| `m7IssueCheckGoOn` | أصدر الوثيقة |
+| `m7IssueCheckBack` | ارجع إلى النموذج |
+| `m7ContractHeading` | محتوى العقد وأشخاصه |
+| `m7ContractNone` | لم يُسجَّل محتوى هذا العقد عند إصداره. |
+| `m7ContractNotRecorded` | غير مسجَّل |
+| `m7PeriodHours` | ساعة واحدة / ساعتان / {count} ساعات / {count} ساعة |
+| `m7PeriodDays` | يوم واحد / يومان / {count} أيام / {count} يوماً / {count} يوم |
+| `m7PeriodWorkingDays` | يوم عمل واحد / يوما عمل / {count} أيام عمل / {count} يوم عمل |
+| `m7PartyFrom` | منذ {التاريخ} |
+| `m7PartyUntil` | من {من} إلى {إلى} |
+| `m7PartyByEndorsement` | بملحق |
+| `m7PartyBefore` | قبل ذلك |
+| `m7DeclaredMissing` | صدرت مع نقص |
+| `m7DeclaredSimilar` | صدرت مع وجود ما يشبهها |
+| `m7DeclaredBy` | {الاسم}، {التاريخ} |
+| `m7CoverNote` | مذكرة التغطية |
+| `m7CoverNoteLine` | {الرقم}، من {من} إلى {إلى} |
+| `m7TermsToday` | الشروط السارية اليوم |
+| `m7TermsBefore` | ما كانت عليه |
+| `m7TermsLater` | ما ستصير إليه |
+| `m7TermsOriginal` | كما صدرت الوثيقة |
+| `m7TermsByEndorsement` | بعد ملحق |
+| `m7PolicyGapLabel` | ما ينقصها |
+| `m7PolicyGapAny` | كل الوثائق |
+| `m7PolicyGapExpiry` | صدرت بلا تاريخ انتهاء |
+| `m7PolicyGapPlacer` | لا يُعرف من سجّلها |
+| `m7EndCoverage` | التغطية بعد الملحق |
+| `m7EndCoverageHint` | هذه هي التغطية السارية الآن. غيّر ما غيّره الملحق واترك الباقي كما هو. |
+| `m7EndCoverageAdd` | غيّر التغطية في هذا الملحق |
+| `m7EndCoverageDrop` | اترك التغطية كما هي |
+| `m7EndBeneficiaries` | المستفيد بعد الملحق |
+| `m7EndBeneficiariesHint` | من تكتبه هنا يحلّ محل المستفيد المسجَّل من تاريخ سريان الملحق. |
+| `m7EndNotice` | الإشعار الخطي من العميل |
+| `m7EndNoticeHint` | تغيير المستفيد في التأمين على الحياة يحتاج إشعاراً خطياً. |
+| `m7EndReturnPremium` | القسط المرتجع |
+| `m7EndNoName` | موظف لم يعد اسمه متاحاً |
+| `m7EndFrom` | يسري من {التاريخ} |
+| `m7EndNewBeneficiary` | المستفيد يصبح {الأسماء} |
+| `m7ObHeading` | الأرصدة الافتتاحية |
+| `m7ObNew` | + رصيد افتتاحي |
+| `m7ObPanel` | رصيد افتتاحي جديد |
+| `m7ObIntro` | دين على العميل من قبل أن يبدأ المكتب العمل على النظام. يظهر وحده في كل تقرير، ولا يدخل في أرقام العمل الجديد. |
+| `m7ObCustomer` | العميل |
+| `m7ObAmount` | المبلغ الباقي (دينار) |
+| `m7ObDue` | تاريخ الاستحقاق |
+| `m7ObDueHint` | قبل اليوم. الدين الجديد يُسجَّل بفاتورة. |
+| `m7ObInsurer` | شركة التأمين |
+| `m7ObInsurerHint` | اتركها فارغة إذا كان المبلغ للمكتب. إذا اخترتها، يُورَّد المبلغ إليها بعد قبضه. |
+| `m7ObOldRef` | الرقم على أوراقكم القديمة |
+| `m7ObReason` | السبب |
+| `m7ObReasonHint` | من أين هذا الدين؟ 10 أحرف على الأقل. |
+| `m7ObSave` | احفظ الرصيد |
+| `m7ObSaving` | جارٍ الحفظ… |
+| `m7ObSaved` | سُجِّل الرصيد الافتتاحي. |
+| `m7ObFailed` | لم يُسجَّل الرصيد. حاول مرة أخرى. |
+| `m7ObOnly` | اعرض الأرصدة الافتتاحية فقط |
+| `m7ObAll` | اعرض كل الفواتير |
+| `m7ObName` | رصيد افتتاحي |
+| `m7ObNameRef` | رصيد افتتاحي {الرقم} |
+| `m7ObRecordedBy` | سجّله {الموظف}. السبب: {السبب} |
+| `m7ObNoInsurer` | لا تُورَّد إلى شركة، لأن الرصيد لا يسمّي شركة. |
+| `m7ObApart` | وفوق ذلك أرصدة افتتاحية لم تُقبَض بعد: {المبلغ}. لا تدخل في هذه الأرقام. |
+| `m7ObColCount` | العدد |
+| `m7ObTotal` | المجموع |
+| `m7RecordNamed` | {type}: {ref} |
+| `m7RecordOfDate` | {type} بتاريخ {ref} |
+| `m7RecordGone` | {type} لم يعد موجوداً |
+| `m7DsrForPerson` | {الاسم} (مؤمَّن عليه) |
+| `m7IipNew` | + فاتورة جديدة |
+| `m7IipHeading` | إصدار فاتورة |
+| `m7IipPolicy` | الوثيقة |
+| `m7IipPremium` | القسط الذي تُصدر به الفاتورة: {المبلغ}، يُضاف إليه ما تكتبه من ضريبة ورسوم. |
+| `m7IipWaiting` | وثائق صدرت وليس لها فاتورة بعد: {العدد}. |
+| `m7IipIssued` | صدرت الفاتورة {الرقم}. |
+| `m7IipNone` | لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها. |
+| `m7ObStatusOwed` | لم يُقبَض بعد |
+| `m7IipFailed` | تعذّر تحميل الوثائق التي تنتظر فاتورة. |
+| `REMITTANCE_NEEDS_THE_WHOLE_COLLECTION` (`m7DrRemittanceNeedsWhole`) | لم يُقبَض من العميل كامل مبلغ هذه الدفعة بعد. سجّل ما تبقّى منها أولاً، ثم سجّل إرسالها إلى الشركة. |
+| `CLAIM_DECISION_NEEDS_MONEY_ROUTE` (`m7DrClaimNeedsMoneyRoute`) | حدّد كيف يصل المبلغ إلى العميل: عبر المكتب، أم من الشركة إليه مباشرة. |
+| `docCategoryCustomerPaper` | ورقة من ملف العميل |
+| `m7PaperStillUploading` | ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه. |
+| `m7PaperFailedWaits` | لم يُرفَع الملف. اختره مرة أخرى، أو أكمل بلا ملف. |
+| `m7PaperGoOnWithout` | أكمل بلا ملف |

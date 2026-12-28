@@ -1,3 +1,4 @@
+import { ensureSystemAccount } from './system-account';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -66,7 +67,10 @@ export async function ensureOfficeD(tally: Tally): Promise<void> {
     where: { id: ORG_D_ID },
     select: { id: true },
   });
-  if (existing) return;
+  if (existing) {
+    await ensureSystemAccount(ORG_D_ID);
+    return;
+  }
   await rawPrisma.organization.create({
     data: {
       id: ORG_D_ID,
@@ -77,6 +81,7 @@ export async function ensureOfficeD(tally: Tally): Promise<void> {
       brokerKind: 'CORPORATE',
     },
   });
+  await ensureSystemAccount(ORG_D_ID);
   bump(tally, 'created', 'officeD');
 }
 

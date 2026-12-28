@@ -9,6 +9,8 @@ import { ensureDefaultOrgUnits } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { OrgContextService } from '../../common/org-context/org-context.service';
+import { PaperService } from '../paper/paper.service';
+import { storeUploadedFile } from '../../repositories/document.repository';
 import { AuditService } from '../audit/audit.service';
 import { bestDirectoryMatch } from './insurance-company-directory-match.config';
 import { EncryptionService } from '../security/encryption.service';
@@ -71,6 +73,7 @@ export class InsuranceCompanyRegistrationService {
     private readonly orgContext: OrgContextService,
     private readonly audit: AuditService,
     private readonly encryption: EncryptionService,
+    private readonly papers: PaperService,
   ) {}
 
   async registerInsuranceCompany(
@@ -118,6 +121,12 @@ export class InsuranceCompanyRegistrationService {
       entityId: organizationId,
       field: 'ibanEnc',
     });
+
+    // Read as the provider, where it was uploaded; written below into the new organization.
+    const certificatePaper = await this.papers.sealed(
+      dto.certificatePaperId,
+      actor.id,
+    );
 
     const result = await this.orgContext.runAs(organizationId, () =>
       this.prisma.client.$transaction(async (tx) => {
@@ -227,15 +236,10 @@ export class InsuranceCompanyRegistrationService {
          */
         await ensureDefaultOrgUnits(tx, organization.id);
 
-        const certificate = await tx.document.create({
-          data: {
-            fileName: dto.certificateFileName,
-            storageRef: dto.certificateStorageRef,
-            category: 'INSURER_LICENSE_CERTIFICATE',
-            classification: 'CONFIDENTIAL',
-            uploadedByUserId: actor.id,
-          },
-          select: { id: true },
+        const certificate = await storeUploadedFile(tx, {
+          ...certificatePaper,
+          category: 'INSURER_LICENSE_CERTIFICATE',
+          uploadedByUserId: actor.id,
         });
 
         await tx.organization.update({
@@ -303,6 +307,12 @@ export class InsuranceCompanyRegistrationService {
           licensedCategories: [...new Set(lines.map((l) => l.category))].sort(),
         };
       }),
+    );
+
+    await this.papers.keepCopy(
+      certificatePaper.id,
+      'INSURER_LICENSE_CERTIFICATE',
+      actor.id,
     );
 
     await this.audit.record({

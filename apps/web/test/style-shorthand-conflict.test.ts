@@ -80,6 +80,8 @@ const SHORTHANDS: Record<string, readonly string[]> = {
     'marginBlock',
   ],
   flex: ['flexGrow', 'flexShrink', 'flexBasis'],
+  gap: ['rowGap', 'columnGap'],
+  overflow: ['overflowX', 'overflowY'],
   transition: ['transitionProperty', 'transitionDuration', 'transitionTimingFunction'],
 };
 

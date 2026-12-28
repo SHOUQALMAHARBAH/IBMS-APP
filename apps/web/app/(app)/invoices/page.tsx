@@ -2,6 +2,7 @@
 
 import { Ltr, LtrOr } from '../../../components/ui/Ltr';
 import {
+  Button,
   ErrorState,
   Field,
   FilterBar,
@@ -16,12 +17,25 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   listInvoices,
   type InvoiceListRow,
+  listPoliciesToInvoice,
+  type PolicyToInvoice,
 } from '../../../lib/finance/invoice-api';
-import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
+import {
+  invoiceNameText,
+  invoiceNumberText,
+} from '../../../lib/finance/invoice-number';
+import {
+  correctedBannerStyle,
+  listActionsStyle,
+  quietLineStyle,
+} from '../../../components/finance/invoice.styles';
+import { InvoiceIssuePanel } from '../../../components/finance/InvoiceIssuePanel';
+import { invoiceStatusKey } from '../../../lib/finance/invoice-status';
+import { OpeningBalancePanel } from '../../../components/finance/OpeningBalancePanel';
 import { InvoiceCollectionControls } from '../../../components/finance/InvoiceCollectionControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -97,10 +111,22 @@ export default function InvoicesPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
   const [search, setSearch] = useState('');
+  const [correctedOnly, setCorrectedOnly] = useState(false);
+  const [openingOnly, setOpeningOnly] = useState(false);
+  const [recordingOld, setRecordingOld] = useState(false);
+  /* Invoices raised while the commission was still subtracted that had money on them. */
+  const [correctedCount, setCorrectedCount] = useState(0);
+  /* Issued policies with no invoice yet. Finance opens neither the policies nor the opportunities. */
+  const [waiting, setWaiting] = useState<PolicyToInvoice[] | null>(null);
+  const [waitingFailed, setWaitingFailed] = useState(false);
+  const [waitingTotal, setWaitingTotal] = useState(0);
+  const [issuing, setIssuing] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
+  const canIssue = !!user && hasPermission(user, 'invoice.create');
+  const canRecordOpening = !!user && hasPermission(user, 'opening-balance.record');
   const canRecordRemittance =
     !!user && hasPermission(user, 'remittance.record');
 
@@ -123,6 +149,8 @@ export default function InvoicesPage() {
           ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
           search: search || undefined,
           page: pageIndex,
+          ...(correctedOnly ? { correctedWithMoney: true, includeSettled: true } : {}),
+          ...(openingOnly ? { openingBalances: true } : {}),
         }),
       );
       setLoadError(null);
@@ -145,12 +173,12 @@ export default function InvoicesPage() {
        * network failure, and #32 for the rest — is that function's.
        */
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'invRefusalAct', 'client-accounting.read')
           : (refusalSentence(err, t) ?? t('commonTryAgain')),
       );
     }
-  }, [search, pageIndex, t]);
+  }, [search, pageIndex, correctedOnly, openingOnly, urlCustomerId, t]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -170,6 +198,41 @@ export default function InvoicesPage() {
       await load();
     })();
   }, [user, canRead, load]);
+
+  useEffect(() => {
+    if (!user || !canRead) return;
+    void (async () => {
+      try {
+        const corrected = await listInvoices({
+          correctedWithMoney: true,
+          includeSettled: true,
+          pageSize: 1,
+        });
+        setCorrectedCount(corrected.total ?? 0);
+      } catch {
+        /* The list says its own refusal; this line only stays away. */
+      }
+    })();
+  }, [user, canRead]);
+
+  const loadWaiting = useCallback(async () => {
+    setWaitingFailed(false);
+    try {
+      const found = await listPoliciesToInvoice();
+      setWaiting(found.items);
+      setWaitingTotal(found.total);
+    } catch {
+      // Said inside the panel, where «none waits» would otherwise be claimed without having asked.
+      setWaitingFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user || !canRead || !canIssue) return;
+    void (async () => {
+      await loadWaiting();
+    })();
+  }, [user, canRead, canIssue, loadWaiting]);
 
   /** The caller-owned runner the shared controls take. Mirrors `FinanceSection.runStep` so the two
    *  screens behave identically on a failure, and re-reads so the row shows what changed. */
@@ -287,10 +350,6 @@ export default function InvoicesPage() {
         * on the row itself, not a position in a pipeline this screen walks — and a strip over it
         * would promise a filter this api does not take.
         *
-        * ⛔ AND NO CREATE BUTTON, which is a measurement rather than an omission: an invoice is
-        * written by premium billing against a policy, so there is no «+ new invoice» act here to
-        * name. `createAction={null}` says that, where a disabled button would say «you may not» to
-        * a reader who simply starts elsewhere.
         */}
       <ListPage
         title={t('invHeading')}
@@ -305,17 +364,66 @@ export default function InvoicesPage() {
          * places at once.
          */
         above={
-          actionError && collectingInvoice === null ? (
-            <ErrorState title={actionError} />
+          <>
+            {actionError && collectingInvoice === null ? (
+              <ErrorState title={actionError} />
+            ) : null}
+            {waitingTotal > 0 ? (
+              <p style={quietLineStyle} data-testid="policies-to-invoice">
+                {t('m7IipWaiting', { العدد: String(waitingTotal) })}
+              </p>
+            ) : null}
+            {correctedCount > 0 ? (
+              <div style={correctedBannerStyle} data-corrected-invoices>
+                <span>
+                  {t('m7InvCorrectedBanner', { العدد: String(correctedCount) })}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-corrected-toggle
+                  onClick={() => {
+                    setCorrectedOnly((on) => !on);
+                    setOpeningOnly(false);
+                    setPageIndex(0);
+                  }}
+                >
+                  {t(correctedOnly ? 'm7InvCorrectedBack' : 'm7InvCorrectedShow')}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        }
+        createAction={
+          canIssue || canRecordOpening ? (
+            <div style={listActionsStyle}>
+              {canRecordOpening ? (
+                <Button
+                  onClick={() => setRecordingOld(true)}
+                  data-testid="opening-balance-new"
+                >
+                  {t('m7ObNew')}
+                </Button>
+              ) : null}
+              {canIssue ? (
+                <Button
+                  variant="primary"
+                  onClick={() => setIssuing(true)}
+                  data-testid="invoice-new"
+                >
+                  {t('m7IipNew')}
+                </Button>
+              ) : null}
+            </div>
           ) : null
         }
-        createAction={null}
         list={{
           testId: 'invoices',
           stages: [],
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            t('m7InvColNumber'),
             t('invColPolicy'),
             t('invColInsurer'),
             t('invColTotal'),
@@ -338,7 +446,11 @@ export default function InvoicesPage() {
                    * be two attributes meaning one thing, free to disagree.
                    */
                   name: invoice.customerLegalName,
+                  href: `/invoices/${invoice.id}`,
                   cells: [
+                    <bdi data-invoice-number={invoice.id} key="number">
+                      {invoiceNameText(invoice, t)}
+                    </bdi>,
                     /* ⛔ AN ABSENCE, NEVER THE UUID. A policy has no number until the insurer
                        issues one, and an invoice may carry no policy at all. */
                     <LtrOr
@@ -360,16 +472,17 @@ export default function InvoicesPage() {
                     </bdi>,
                     formatMoney(invoice.totalAmount, language, invoice.currency),
                     formatMoney(invoice.collectedAmount, language, invoice.currency),
-                    invoice.remittance === null
+                    // What went to the insurer so far; an invoice in parts sends each on its own.
+                    Number(invoice.remittedAmount) === 0
                       ? t('commonEmptyField')
                       : formatMoney(
-                          invoice.remittance.amount,
+                          invoice.remittedAmount,
                           language,
                           invoice.currency,
                         ),
                     formatDate(invoice.dueDate, language),
                     <span data-invoice-status={invoice.id} key="status">
-                      {t(INVOICE_STATUS_LABEL_KEY[invoice.status])}
+                      {t(invoiceStatusKey(invoice))}
                     </span>,
                   ],
                   /*
@@ -426,6 +539,18 @@ export default function InvoicesPage() {
                   />
                 )}
               </Field>
+              <Button
+                variant="ghost"
+                aria-pressed={openingOnly}
+                onClick={() => {
+                  setOpeningOnly((on) => !on);
+                  setCorrectedOnly(false);
+                  setPageIndex(0);
+                }}
+                data-testid="invoices-opening-only"
+              >
+                {t(openingOnly ? 'm7ObAll' : 'm7ObOnly')}
+              </Button>
             </FilterBar>
           ),
           labels: {
@@ -451,6 +576,37 @@ export default function InvoicesPage() {
         onDismiss={() => setToast(null)}
         testId="invoice-act-toast"
       />
+
+      {issuing ? (
+        <InvoiceIssuePanel
+          waiting={waiting}
+          failed={waitingFailed}
+          onRetry={() => void loadWaiting()}
+          onClose={() => setIssuing(false)}
+          onIssued={async (invoice) => {
+            setIssuing(false);
+            setToast(
+              t('m7IipIssued', {
+                الرقم: invoiceNumberText(invoice.invoiceNumber, t),
+              }),
+            );
+            setToastToken((n) => n + 1);
+            await load();
+            await loadWaiting();
+          }}
+        />
+      ) : null}
+      {recordingOld ? (
+        <OpeningBalancePanel
+          onClose={() => setRecordingOld(false)}
+          onSaved={async () => {
+            setRecordingOld(false);
+            setToast(t('m7ObSaved'));
+            setToastToken((n) => n + 1);
+            await load();
+          }}
+        />
+      ) : null}
 
       {/*
         THE RECEIPT FORM, OUT OF THE CELL — walk finding F4, pattern ن٣.

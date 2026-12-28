@@ -41,6 +41,7 @@ import type { TranslationKey } from '../../lib/i18n/translations';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { lineDisplayName } from '../../lib/i18n/names';
+import { invoiceNameText } from '../../lib/finance/invoice-number';
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
 import {
   listPoliciesForCustomer,
@@ -304,6 +305,7 @@ export function CustomerInvoicesPane({ customerId }: { customerId: string }) {
       <Table>
         <thead>
           <tr>
+            <Th>{t('m7InvColNumber')}</Th>
             <Th>{t('invColTotal')}</Th>
             <Th>{t('invColDue')}</Th>
             <Th>{t('invColStatus')}</Th>
@@ -313,6 +315,7 @@ export function CustomerInvoicesPane({ customerId }: { customerId: string }) {
         <tbody>
           {(rows ?? []).map((r) => (
             <tr key={r.id}>
+              <Td>{invoiceNameText(r, t)}</Td>
               <Td>{formatMoney(r.totalAmount, language, r.currency)}</Td>
               <Td>{formatDate(r.dueDate, language)}</Td>
               <Td>{t(INVOICE_STATUS_LABEL_KEY[r.status])}</Td>

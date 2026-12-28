@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { stdSerializers, type TransportTargetOptions } from 'pino';
 import type { Params } from 'nestjs-pino';
+import { withoutQuotedRows } from './quoted-rows';
 
 /**
  * Builds the nestjs-pino (pino + pino-http) configuration for the API's
@@ -117,7 +118,7 @@ export function loggedUrl(url: string | undefined): string | undefined {
  * the recipient — is cut out. A record's id is hexadecimal and hyphenated, so it is left alone.
  */
 export function scrubbed(text: string): string {
-  return text
+  return withoutQuotedRows(text)
     .replace(
       // Bounded, so a long token with no «@» in it costs nothing on the request's thread.
       /(?<![^\s<>"'(),;:=]{64})[^\s<>"'(),;:=@]{1,64}@[^\s<>"'(),;:=@]{1,255}/g,
@@ -270,8 +271,10 @@ export function buildLoggerParams(env: Env = process.env): Params {
             first instanceof Error
               ? first
               : (first as { err?: unknown } | null | undefined)?.err;
-          if (safe.length === 1 && error instanceof Error) {
-            safe.push(scrubbed(error.message));
+          // ⚠️ `undefined` IS NOT A SENTENCE: Nest's own logger passes one beside the error, and a test on
+          // the number of arguments let the error's message through uncut, name included.
+          if (safe[1] === undefined && error instanceof Error) {
+            safe[1] = scrubbed(error.message);
           }
           method.apply(this, safe);
         },

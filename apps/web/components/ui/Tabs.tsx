@@ -1,6 +1,16 @@
 'use client';
 
-import { tabButton, tabCount, tabStrip } from './tabs.styles';
+import { useState } from 'react';
+import {
+  tabButton,
+  tabCount,
+  tabGroup,
+  tabGroupButton,
+  tabGroupName,
+  tabGroups,
+  tabGroupTabs,
+  tabStrip,
+} from './tabs.styles';
 import type { DataAttributes } from './data-attributes';
 
 /*
@@ -66,6 +76,11 @@ export interface TabItem {
    * nothing.
    */
   count: number | null;
+  /**
+   * The part of the record this tab belongs to. A strip whose tabs name one is drawn in groups —
+   * every tab in sight on a wide screen, and one group at a time on a phone.
+   */
+  group?: string;
 }
 
 export interface TabsProps extends DataAttributes {
@@ -74,30 +89,87 @@ export interface TabsProps extends DataAttributes {
   onSelect: (key: string) => void;
   /** Names the strip for a screen reader — «ملف العميل», «إعدادات المستخدمين والأدوار». */
   label: string;
+  /** Names the row of groups a phone shows. Needed only where the tabs have groups. */
+  groupsLabel?: string;
 }
 
-export function Tabs({ tabs, active, onSelect, label, ...dataAttributes }: TabsProps) {
+export function Tabs({
+  tabs,
+  active,
+  onSelect,
+  label,
+  groupsLabel,
+  ...dataAttributes
+}: TabsProps) {
+  const [opened, setOpened] = useState<string | null>(null);
   if (tabs.length === 0) return null;
+
+  const button = (tab: TabItem) => {
+    const selected = tab.key === active;
+    return (
+      <button
+        key={tab.key}
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        onClick={() => {
+          setOpened(null);
+          onSelect(tab.key);
+        }}
+        style={tabButton(selected)}
+        data-tab={tab.key}
+        data-tab-count={tab.count === null ? undefined : String(tab.count)}
+      >
+        {tab.label}
+        {tab.count === null ? null : <span style={tabCount}>{tab.count}</span>}
+      </button>
+    );
+  };
+
+  const groups = [...new Set(tabs.flatMap((tab) => tab.group ?? []))];
+  if (groups.length === 0) {
+    return (
+      <div role="tablist" aria-label={label} style={tabStrip} {...dataAttributes}>
+        {tabs.map(button)}
+      </div>
+    );
+  }
+
+  // The group on show on a phone: the one just pressed, else the one the open tab is in.
+  const shown = opened ?? tabs.find((tab) => tab.key === active)?.group ?? groups[0];
   return (
-    <div role="tablist" aria-label={label} style={tabStrip} {...dataAttributes}>
-      {tabs.map((tab) => {
-        const selected = tab.key === active;
-        return (
+    <div style={tabGroups} data-tab-groups="" {...dataAttributes}>
+      <div role="group" aria-label={groupsLabel ?? label} data-tab-group-row="">
+        {groups.map((group) => (
           <button
-            key={tab.key}
+            key={group}
             type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onSelect(tab.key)}
-            style={tabButton(selected)}
-            data-tab={tab.key}
-            data-tab-count={tab.count === null ? undefined : String(tab.count)}
+            aria-pressed={group === shown}
+            onClick={() => setOpened(group)}
+            style={tabGroupButton(group === shown)}
+            data-tab-group-open={group}
           >
-            {tab.label}
-            {tab.count === null ? null : <span style={tabCount}>{tab.count}</span>}
+            {group}
           </button>
-        );
-      })}
+        ))}
+      </div>
+      <div role="tablist" aria-label={label} data-tab-group-list="">
+        {groups.map((group) => (
+          <div
+            key={group}
+            style={tabGroup}
+            data-tab-group={group}
+            data-tab-group-shown={group === shown ? '' : undefined}
+          >
+            <span style={tabGroupName} data-tab-group-name="">
+              {group}
+            </span>
+            <div style={tabGroupTabs}>
+              {tabs.filter((tab) => tab.group === group).map(button)}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

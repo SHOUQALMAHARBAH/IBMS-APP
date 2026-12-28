@@ -136,6 +136,7 @@ describe('detectReceiptPatterns (Process 48)', () => {
       id: 'invoice-1',
       customerId: 'cust-1',
       premiumAmount: new Prisma.Decimal('5000.000'),
+      receipts: [{ id: 'receipt-1' }],
     },
     paymentChannel: null,
   };
@@ -161,6 +162,18 @@ describe('detectReceiptPatterns (Process 48)', () => {
     });
   });
 
+  it('judges a large premium once, on the first receipt, whatever number of instalments it is paid in', () => {
+    const invoice = {
+      ...baseReceipt.invoice,
+      premiumAmount: new Prisma.Decimal('20000.000'),
+    };
+    const twelve = Array.from({ length: 12 }, (_, i) => `receipt-${i + 1}`);
+    const alerts = twelve.flatMap((id) =>
+      detectReceiptPatterns({ ...baseReceipt, id, invoice }),
+    );
+    expect(alerts.map((c) => c.sourceEntityId)).toEqual(['receipt-1']);
+  });
+
   it('flags third_party_payment_source alone when only the channel disagrees', () => {
     const candidates = detectReceiptPatterns({
       ...baseReceipt,
@@ -177,6 +190,7 @@ describe('detectReceiptPatterns (Process 48)', () => {
         id: 'invoice-2',
         customerId: 'cust-1',
         premiumAmount: new Prisma.Decimal('99999.000'),
+        receipts: [{ id: 'receipt-2' }],
       },
       paymentChannel: { ownerType: 'customer', customerId: 'cust-2' },
     });

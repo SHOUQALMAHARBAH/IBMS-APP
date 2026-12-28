@@ -19,7 +19,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -115,7 +115,7 @@ function loadFailure(
   t: ReturnType<typeof useLanguage>['t'],
   refusal: string,
 ): string {
-  return err instanceof ApiError && err.status === 403
+  return isPermissionRefused(err)
     ? refusal
     : actionErrorText(err, t, 'm15LoadError');
 }

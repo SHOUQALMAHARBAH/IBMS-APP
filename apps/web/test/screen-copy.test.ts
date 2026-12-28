@@ -237,7 +237,9 @@ describe('every screen speaks both languages (rule 6)', () => {
    population, and an empty one is a cell no gate and no reader has ever seen.
 
    The ratchet demanded this figure BY NAME, for the twelfth batch running. */
-const RENDERED_IDENTIFIER_BUDGET = 3;
+/* 3 -> 0 in module 7, item 17: the two reports name a record by its own number or its day, and the
+   data-subject list by the insured person's name. */
+const RENDERED_IDENTIFIER_BUDGET = 0;
 
 describe('no identifier reaches a reader (rule 2)', () => {
   it('does not render more identifiers than the recorded budget', () => {

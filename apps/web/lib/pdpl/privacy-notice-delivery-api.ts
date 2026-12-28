@@ -18,8 +18,32 @@ export interface NoticeCustomer {
   id: string;
   name: string;
   hasEmail: boolean;
+  /** SENDING is being sent this minute; INTERRUPTED was, and nobody knows whether it arrived. */
+  delivery: 'NONE' | 'SENDING' | 'INTERRUPTED' | 'FAILED' | 'TOLD';
   toldAt: string | null;
+  toldBy: 'EMAIL' | ToldChannel | null;
   toldByName: string | null;
+}
+
+/** ⛔ No WhatsApp: it is not an approved way of telling a customer (owner decision 132). */
+export const TOLD_CHANNELS = [
+  'PHONE',
+  'IN_PERSON',
+  'TEXT_MESSAGE',
+  'LETTER',
+] as const;
+export type ToldChannel = (typeof TOLD_CHANNELS)[number];
+
+/** He was told by a call, a meeting or a letter. */
+export function recordToldAnotherWay(
+  noticeId: string,
+  customerId: string,
+  input: { channel: ToldChannel; toldOn: string },
+): Promise<{ customerId: string; toldAt: string }> {
+  return apiPost(
+    `/privacy-notice-deliveries/${encodeURIComponent(noticeId)}/customers/${encodeURIComponent(customerId)}/told`,
+    input,
+  );
 }
 
 export type ToldView = 'NOT_TOLD' | 'TOLD';

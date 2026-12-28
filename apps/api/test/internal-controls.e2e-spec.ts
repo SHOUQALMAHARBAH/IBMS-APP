@@ -9,6 +9,7 @@ import {
   rawPrisma,
   TEST_ORGANIZATION_ID,
 } from './tenant-prisma';
+import { ISSUANCE_EXPIRY, ISSUANCE_RULES } from './issuance-fixture';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
@@ -268,6 +269,8 @@ async function issuedPolicyWithDistinctIssuer(
       issuedPremium: '120000.000',
       schedule: ISSUED_SCHEDULE,
       documents: [],
+      expiryDate: ISSUANCE_EXPIRY,
+      ...ISSUANCE_RULES,
     })
     .expect(201);
   return policyId;

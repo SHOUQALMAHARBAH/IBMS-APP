@@ -345,6 +345,15 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "cheaper and does not go quietly wrong.",
         ),
     },
+    # Codes, each worded by `contentWord` (module 7 item 9).
+    os.path.join("components", "policy", "IssuanceCheckStep.tsx"): {
+        "check.missing": VOCABULARY,
+    },
+    # The line's own list words, stored on the schedule as the office chose them.
+    os.path.join("components", "policy", "PolicyContractPane.tsx"): {
+        "schedule.namedPerils": VOCABULARY,
+        "schedule.extensions": VOCABULARY,
+    },
     os.path.join("components", "policy", "PolicySection.tsx"): {
         "s.namedPerils": (
             VOCABULARY,

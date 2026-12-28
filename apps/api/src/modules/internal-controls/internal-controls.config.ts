@@ -42,6 +42,10 @@ export {
   MAKER_CHECKER_REGISTRY,
   type MakerCheckerPair,
 } from '../../common/maker-checker-pairs.config';
+import {
+  UNNAMED_RECORD,
+  type RecordName,
+} from '../../repositories/record-names.repository';
 import type {
   MakerCheckerConstraint,
   MakerCheckerPair,
@@ -270,6 +274,8 @@ export interface InternalControlsAuditReportByPair {
  */
 export type SelfApprovalViolationView = SelfApprovalViolation & {
   userName: string | null;
+  /** Module 7 item 17 — the record's own number or its day, in the place of its id. */
+  recordName: RecordName;
 };
 
 export interface InternalControlsAuditReport {
@@ -289,6 +295,7 @@ export function buildInternalControlsReport(
    * why this is a THIRD parameter rather than a field on the classifier's own output. REQUIRED, so
    * the compiler names every call site. */
   userNames: Map<string, string>,
+  recordNames: Map<string, RecordName>,
 ): InternalControlsAuditReport {
   return {
     generatedAt: now.toISOString(),
@@ -298,6 +305,7 @@ export function buildInternalControlsReport(
       r.violations.map((v) => ({
         ...v,
         userName: userNames.get(v.userId) ?? null,
+        recordName: recordNames.get(v.entityId) ?? UNNAMED_RECORD,
       })),
     ),
     byPair: pairResults.map((r) => ({

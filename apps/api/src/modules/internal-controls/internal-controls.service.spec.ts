@@ -2,6 +2,7 @@ import { describe, expect, it, vi, type Mock } from 'vitest';
 import { InternalControlsService } from './internal-controls.service';
 import { MAKER_CHECKER_REGISTRY } from './internal-controls.config';
 import type { PrismaService } from '../../prisma/prisma.service';
+import type { RecordNamesRepository } from '../../repositories/record-names.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { UserRepository } from '../../repositories/user.repository';
 
@@ -49,6 +50,9 @@ function makeService(
     prisma,
     users as unknown as UserRepository,
     audit as unknown as AuditService,
+    {
+      namesFor: vi.fn().mockResolvedValue(new Map()),
+    } as unknown as RecordNamesRepository,
   );
   return { service, audit, client, users };
 }

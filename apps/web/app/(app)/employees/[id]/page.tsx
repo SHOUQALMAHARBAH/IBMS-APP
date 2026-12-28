@@ -33,7 +33,7 @@ import {
   type OrgUnit,
   type RoleCatalogueEntry,
 } from '../../../../lib/admin/user-admin-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { CorrectEmployeeRecord } from '../../../../components/supporting-operations/CorrectEmployeeRecord';
 import Link from 'next/link';
 import {
@@ -167,7 +167,7 @@ export default function EmployeeDetailPage() {
     } catch (err) {
       setEmployee(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'empdRefusalAct', 'employee.read')
           : actionErrorText(err, t, 'empdLoadError'),
       );

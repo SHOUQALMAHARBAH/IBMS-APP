@@ -1,4 +1,4 @@
-import { IsIn, IsString, Length } from 'class-validator';
+import { IsIn, IsUUID } from 'class-validator';
 import { DataClassification } from '@ibms/db';
 import { DATA_CLASSIFICATIONS } from '../document.config';
 
@@ -15,11 +15,7 @@ export class CreateDocumentVersionDto {
   })
   classification!: DataClassification;
 
-  @IsString()
-  @Length(1, 300)
-  fileName!: string;
-
-  @IsString()
-  @Length(1, 500)
-  storageRef!: string;
+  /** The answer of `POST /papers`, where the file itself was sent. */
+  @IsUUID()
+  paperId!: string;
 }

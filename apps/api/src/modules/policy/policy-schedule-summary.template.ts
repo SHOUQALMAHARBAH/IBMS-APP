@@ -62,6 +62,8 @@ export interface PolicyScheduleSummaryData {
   /** The line's Arabic name from the catalogue join the policy already carries, or
    *  null where none is known — `insurance-line-names.ts` is the one resolver. */
   insuranceLineAr: string | null;
+  /** Decision 219 — «الرقم المرجعي للمنتج». Printed when the office wrote one, and left out otherwise. */
+  productReference: string | null;
   inceptionDate: Date | null;
   expiryDate: Date | null;
   requestedPremium: { toString(): string };
@@ -112,6 +114,13 @@ function listCell(values: string[]): string {
   return values.length === 0
     ? '—'
     : values.map((v) => escapeHtml(v)).join(', ');
+}
+
+function productReferenceRow(
+  label: string,
+  value: string | null,
+): [string, string][] {
+  return value ? [[label, escapeHtml(value)]] : [];
 }
 
 function renderSection(
@@ -180,6 +189,7 @@ function renderSection(
           // This label is hard-coded in the api templates rather than in the dictionary, which
           // is why it was not in her nineteen-string table.
           ['فرع التأمين', escapeHtml(line)],
+          ...productReferenceRow('الرقم المرجعي للمنتج', data.productReference),
           [
             'تاريخ السريان',
             data.inceptionDate
@@ -202,6 +212,7 @@ function renderSection(
           ['Insurer', escapeHtml(insurer)],
           ['Policy Number', escapeHtml(data.policyNumber ?? '—')],
           ['Insurance Line', escapeHtml(line)],
+          ...productReferenceRow('Product Reference', data.productReference),
           [
             'Inception',
             data.inceptionDate

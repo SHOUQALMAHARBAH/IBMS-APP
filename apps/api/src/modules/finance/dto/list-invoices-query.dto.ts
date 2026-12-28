@@ -87,6 +87,18 @@ export class ListInvoicesQueryDto {
   @IsIn(['true', 'false'])
   open?: string;
 
+  /** «true» — only invoices corrected from net to gross that already had money on them (module 7). */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(['true', 'false'])
+  correctedWithMoney?: string;
+
+  /** «true» — only opening balances (module 7 item 16), whatever state they are in. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(['true', 'false'])
+  openingBalances?: string;
+
   /** `emptyStringToUndefined` matters here: an empty search box must mean "no filter" (show
    *  everything), not "search for an empty string". Shaped exactly like
    *  `ListPoliciesQueryDto.search`. */

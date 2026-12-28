@@ -187,16 +187,13 @@ export interface RegisterBrokerageOfficeInput {
   licensingAuthorityId: string;
   licenseIssuedAt: string;
   licenseExpiresAt: string;
-  certificateFileName: string;
-  certificateStorageRef: string;
+  certificatePaperId: string;
   renewalRequestedAt?: string;
   licensedLineIds: string[];
   /** DECISION 88 — art. 10/a/2 and art. 10/a/3. OPTIONAL: absence does not block the save, it makes
    *  the derived registration pack incomplete. */
-  premisesTenureFileName?: string;
-  premisesTenureStorageRef?: string;
-  associationMembershipFileName?: string;
-  associationMembershipStorageRef?: string;
+  premisesTenurePaperId?: string;
+  associationMembershipPaperId?: string;
   countryId: string;
   cityId: string;
   address: string;
@@ -294,8 +291,7 @@ export interface RegisterInsuranceCompanyInput {
   licensingAuthorityId: string;
   businessModelId: string;
   licensedLineIds: string[];
-  certificateFileName: string;
-  certificateStorageRef: string;
+  certificatePaperId: string;
   countryId: string;
   cityId: string;
   address: string;

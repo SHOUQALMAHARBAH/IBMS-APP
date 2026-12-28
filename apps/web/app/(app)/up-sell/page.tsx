@@ -13,7 +13,7 @@ import {
   type UpSellDetectionResult,
   type UpSellRecommendation,
 } from '../../../lib/up-sell/up-sell-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -145,7 +145,7 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'upsRefusalAct', 'up-sell.read')
           : err instanceof ApiError && err.status === 404
             ? t('upsCustomerNotFound')
@@ -168,7 +168,7 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
       await load();
     } catch (err) {
       setScanError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'upsDetectRefusalAct', 'up-sell.detect')
           : actionErrorText(err, t, 'upsScanError'),
       );

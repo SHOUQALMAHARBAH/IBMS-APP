@@ -13,6 +13,7 @@ import { EndorsementRepository } from '../../repositories/endorsement.repository
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { formatMoney, quantizeMoney } from '../../common/money.util';
 import { refundNeedsApproval } from '../endorsement/endorsement.config';
+import { moneyMovementAuditSnapshot } from './finance.config';
 import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RefundDisbursementView {
@@ -20,7 +21,7 @@ export interface RefundDisbursementView {
   endorsementId: string;
   amount: string;
   paidAt: string;
-  clientFundsLedgerEntryId: string;
+  moneyMovementId: string;
 }
 
 /**
@@ -45,9 +46,9 @@ export interface RefundDisbursementView {
  *     endorsement never reached APPLIED describes a premium adjustment that
  *     was never made to the policy — paying it would return premium the
  *     client is still being charged.
- *  3. **The stamp and the ledger movement are one transaction**, with the
+ *  3. **The stamp and the movement of money are one transaction**, with the
  *     stamp status-conditional on `paidAt: null` — the same shape the `in`
- *     side (`recordReceiptWithLedger`) already uses.
+ *     side (`InvoiceRepository.recordReceipt`) already uses.
  */
 @Injectable()
 export class RefundService {
@@ -106,7 +107,9 @@ export class RefundService {
       // against an approval state that changed after the check above.
       approvedByUserId: refund.approvedByUserId,
       paidAt,
-      ledgerReference: `refund:${refundId}`,
+      insurerId: endorsement.policy.insurerId,
+      policyId: endorsement.policyId,
+      recordedByUserId: actor.id,
     });
     if (!result) {
       // 0 rows — a concurrent disbursement stamped paidAt first. Deterministic
@@ -146,21 +149,15 @@ export class RefundService {
         approvedByUserId: refund.approvedByUserId,
         approvalThresholdMatrixLevel: refund.approvalThresholdMatrixLevel,
         paidAt: paidAt.toISOString(),
-        clientFundsLedgerEntryId: result.ledgerEntry.id,
+        moneyMovementId: result.movement.id,
       },
     });
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
-      entityType: 'ClientFundsLedgerEntry',
-      entityId: result.ledgerEntry.id,
-      afterValue: {
-        entryId: result.ledgerEntry.id,
-        customerId: result.ledgerEntry.customerId,
-        amount: formatMoney(result.ledgerEntry.amount),
-        direction: result.ledgerEntry.direction,
-        reference: result.ledgerEntry.reference,
-      },
+      entityType: 'MoneyMovement',
+      entityId: result.movement.id,
+      afterValue: moneyMovementAuditSnapshot(result.movement),
     });
 
     return {
@@ -168,7 +165,7 @@ export class RefundService {
       endorsementId: refund.endorsementId,
       amount: formatMoney(amount),
       paidAt: paidAt.toISOString(),
-      clientFundsLedgerEntryId: result.ledgerEntry.id,
+      moneyMovementId: result.movement.id,
     };
   }
 

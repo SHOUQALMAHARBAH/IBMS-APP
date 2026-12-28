@@ -15,7 +15,7 @@ import {
   type ReconciliationException,
 } from '../../../lib/finance/reconciliation-api';
 import { formatMoney } from '../../../lib/i18n/format';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { ActionStatus, Button, SidePanel } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import {
@@ -26,6 +26,7 @@ import {
 } from '../../../components/finance/ReconciliationControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
+import { differenceName } from '../../../lib/finance/invoice-number';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import {
   listInvoices,
@@ -91,7 +92,7 @@ export default function BankReconciliationPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'brRefusalAct', 'reconciliation-exception.investigate')
           : actionErrorText(err, t, 'brLoadError'),
       );
@@ -143,16 +144,16 @@ export default function BankReconciliationPage() {
    * every non-zero difference opens an exception that is never written off. So a blank row is not
    * submitted at all, and the button is disabled while none is filled.
    */
-  function filledLines(): {
-    invoiceId: string;
-    insurerStatementAmount: string;
-  }[] {
-    return Object.entries(amounts)
-      .filter(([, amount]) => amount.trim().length > 0)
-      .map(([invoiceId, amount]) => ({
-        invoiceId,
-        insurerStatementAmount: amount.trim(),
-      }));
+  function filledLines() {
+    return (openInvoices ?? []).flatMap((invoice) =>
+      invoice.instalments
+        .filter((n) => (amounts[n.id] ?? '').trim().length > 0)
+        .map((n) => ({
+          invoiceId: invoice.id,
+          instalmentId: n.id,
+          insurerStatementAmount: amounts[n.id].trim(),
+        })),
+    );
   }
 
   useEffect(() => {
@@ -277,22 +278,8 @@ export default function BankReconciliationPage() {
               ? null
               : rows.map((r) => ({
                   id: r.id,
-                  /*
-                    🔴 THE WALK'S OWN FINDING — this printed `r.invoiceId`, a bare uuid, unlinked
-                    and with nothing beside it. Nothing in the product resolves one for a reader.
-
-                    ⟶ It names the POLICY. ⚠️ AND THE LOOKUP WAS THE SECOND DEFECT, FOUND ON WALK 2
-                      (row 20): it searched `openInvoices`, the OPEN list this screen loads to
-                      DETECT against — and an exception is raised on an invoice the statement
-                      covers, which is normally one already collected and so not in that list. So
-                      «—» was not the rare case the paragraph below describes; it was every row.
-
-                    ⟶ `GET /reconciliation-exceptions` resolves both names now, from the
-                      exception's own invoice. ⛔ The fallback stays and is now what its own
-                      sentence always claimed to be: the genuinely absent case.
-                  */
-                  name: r.policyNumber ?? t('brNoPolicyOnThisDifference'),
-                  ltr: Boolean(r.policyNumber),
+                  /* The invoice the difference is on, by its number, and which instalment of it. */
+                  name: differenceName(r, t),
                   cells: [
                     /* 🔴 WALK 2 ROW 20 — «ولا اسم عميل». */
                     <bdi key="customer" data-recon-customer={r.customerLegalName ?? ''}>
@@ -357,8 +344,8 @@ export default function BankReconciliationPage() {
                 }}
                 openInvoices={openInvoices}
                 amounts={amounts}
-                onAmount={(invoiceId, value) =>
-                  setAmounts((prev) => ({ ...prev, [invoiceId]: value }))
+                onAmount={(instalmentId, value) =>
+                  setAmounts((prev) => ({ ...prev, [instalmentId]: value }))
                 }
                 filledCount={filledLines().length}
                 busy={busy}

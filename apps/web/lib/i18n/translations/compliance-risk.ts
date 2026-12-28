@@ -361,8 +361,6 @@ export const COMPLIANCE_RISK = {
     rcColRenewalFiled: 'تاريخ تقديم طلب التجديد',
     rcNotFiled: 'لم يُقدَّم',
     rcCurrentTerm: 'المدة الحالية',
-    rcCertificateFileName: 'اسم ملف الشهادة',
-    rcCertificateStorageRef: 'مرجع تخزين الشهادة',
     rcRecordRenewalButton: 'تسجيل تقديم طلب التجديد',
     rcRenewalAlreadyFiled:
       'سُجِّل طلب التجديد لهذه المدة، ولا يمكن تغيير تاريخه.',
@@ -1591,8 +1589,6 @@ export const COMPLIANCE_RISK = {
     rcColRenewalFiled: 'Renewal filed',
     rcNotFiled: 'Not filed',
     rcCurrentTerm: 'Current term',
-    rcCertificateFileName: 'Certificate file name',
-    rcCertificateStorageRef: 'Certificate storage reference',
     rcRecordRenewalButton: 'Record renewal application',
     rcRenewalAlreadyFiled:
       'A renewal application is already recorded for this term; its filing date cannot be changed.',

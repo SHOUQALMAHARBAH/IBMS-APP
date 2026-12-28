@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { OrgContextService } from '../src/common/org-context/org-context.service';
+import { EncryptionService } from '../src/modules/security/encryption.service';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
@@ -25,8 +27,7 @@ const png = (size: number) =>
 
 interface View {
   answer: string;
-  kinds: string[];
-  duration: string | null;
+  kinds: { kind: string; duration: string }[];
   updatedAt: string | null;
   reportSeenByName: string | null;
   reportSeenAt: string | null;
@@ -124,10 +125,13 @@ async function customer(over: object = {}): Promise<string> {
 
 const at = (id: string) => `/customers/${id}/disability`;
 
-const payload = (answer: string | string[]) =>
+const payload = (answer: string | string[], duration?: string) =>
   answer === 'NONE' || answer === 'NOT_ASKED'
     ? { answer }
-    : { answer: 'RECORDED', kinds: [answer].flat() };
+    : {
+        answer: 'RECORDED',
+        kinds: [answer].flat().map((kind) => ({ kind, duration })),
+      };
 
 /** Records one kind, several, or an answer that names none, on the row as it stands. */
 async function record(
@@ -137,8 +141,7 @@ async function record(
 ): Promise<View> {
   const now = await call('get', at(id), sales, 200);
   return call('put', at(id), sales, 200, {
-    ...payload(answer),
-    duration,
+    ...payload(answer, duration),
     openedAt: now.updatedAt ?? undefined,
   });
 }
@@ -162,7 +165,6 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     expect(await call('get', at(id), sales, 200)).toEqual({
       answer: 'NOT_ASKED',
       kinds: [],
-      duration: null,
       updatedAt: null,
       reportSeenByName: null,
       reportSeenAt: null,
@@ -187,15 +189,16 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     const unnamed = await call('put', at(id), sales, 422, {
       answer: 'RECORDED',
       kinds: [],
-      duration: 'PERMANENT',
     });
     expect(unnamed.code).toBe('DISABILITY_KIND_MISSING');
     expect(missing.code).toBe('DISABILITY_DURATION_MISSING');
     const saved = await record(id, ['MOBILITY', 'HEARING'], 'PERMANENT');
     expect(saved).toMatchObject({
       answer: 'RECORDED',
-      kinds: ['MOBILITY', 'HEARING'],
-      duration: 'PERMANENT',
+      kinds: [
+        { kind: 'MOBILITY', duration: 'PERMANENT' },
+        { kind: 'HEARING', duration: 'PERMANENT' },
+      ],
       reportRequest: 'ASK',
     });
     expect(await call('get', `/customers/${id}`, compliance, 200)).toEqual(
@@ -314,6 +317,58 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     expect(replaced.reportStoredAt).not.toBeNull();
   });
 
+  it('keeps a duration for each kind, and a row sealed before that keeps the one it has', async () => {
+    const id = await customer();
+    const body = {
+      answer: 'RECORDED',
+      kinds: [
+        { kind: 'MOBILITY', duration: 'PERMANENT' },
+        { kind: 'HEARING', duration: 'TEMPORARY' },
+      ],
+    };
+    const twice = await call('put', at(id), sales, 400, {
+      ...body,
+      kinds: [body.kinds[0], body.kinds[0]],
+    });
+    expect(JSON.stringify(twice)).toContain('kinds');
+    expect((await call('put', at(id), sales, 200, body)).kinds).toEqual(
+      body.kinds,
+    );
+    expect((await call('get', at(id), sales, 200)).kinds).toEqual(body.kinds);
+    // One of the two is temporary, so a newer report may be asked for.
+    await call('post', `${at(id)}/report-seen`, sales, 201);
+    expect((await call('get', at(id), sales, 200)).reportRequest).toBe(
+      'MAY_ASK_AGAIN',
+    );
+    const row = await prisma.customerDisability.findUniqueOrThrow({
+      where: { customerId: id },
+    });
+    const old = await app.get(OrgContextService).runAs(row.organizationId, () =>
+      app.get(EncryptionService).encrypt(
+        'pii',
+        JSON.stringify({
+          answer: 'RECORDED',
+          kinds: ['VISUAL', 'HEARING'],
+          duration: 'PERMANENT',
+        }),
+        {
+          userId: salesId,
+          entityType: 'CustomerDisability',
+          entityId: row.id,
+          field: 'payloadEnc',
+        },
+      ),
+    );
+    await prisma.customerDisability.update({
+      where: { id: row.id },
+      data: { payloadEnc: old },
+    });
+    expect((await call('get', at(id), sales, 200)).kinds).toEqual([
+      { kind: 'VISUAL', duration: 'PERMANENT' },
+      { kind: 'HEARING', duration: 'PERMANENT' },
+    ]);
+  });
+
   it('takes a newer report for a temporary disability', async () => {
     const id = await customer();
     await record(id, 'PSYCHOLOGICAL', 'TEMPORARY');
@@ -349,7 +404,7 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     const none = await record(id, 'NONE');
     expect(none).toMatchObject({
       answer: 'NONE',
-      duration: null,
+      kinds: [],
       reportStoredAt: null,
       reportRequest: 'NONE',
     });
@@ -363,8 +418,7 @@ describe('module 3 item 5 — a disability and its medical report', () => {
     expect(
       (
         await call('put', at(id), sales, 409, {
-          ...payload('VISUAL'),
-          duration: 'TEMPORARY',
+          ...payload('VISUAL', 'TEMPORARY'),
           openedAt: opened,
         })
       ).code,
@@ -376,7 +430,7 @@ describe('module 3 item 5 — a disability and its medical report', () => {
         request(app.getHttpServer())
           .put(at(fresh))
           .set({ Authorization: `Bearer ${sales}` })
-          .send({ ...payload(answer), duration: 'PERMANENT' }),
+          .send(payload(answer, 'PERMANENT')),
       ),
     );
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);

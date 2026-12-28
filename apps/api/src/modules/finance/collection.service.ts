@@ -6,12 +6,13 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
-import type { ClientFundsLedgerEntry, PaymentChannel, Receipt } from '@ibms/db';
+import type { PaymentChannel } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
   InvoiceRepository,
   type InvoiceWithCycle,
+  type MovementParties,
 } from '../../repositories/invoice.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
@@ -20,49 +21,44 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   compareMoney,
   formatMoney,
-  quantizeMoney,
+  MONEY_CURRENCY,
   sumMoney,
 } from '../../common/money.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
 import type { RecordReceiptDto } from './dto/record-receipt.dto';
 import type { RecordRemittanceDto } from './dto/record-remittance.dto';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
-  clientFundsLedgerAuditSnapshot,
   computeRemittanceAmount,
   deriveInvoiceView,
+  moneyMovementAuditSnapshot,
   receiptAuditSnapshot,
   remittanceAuditSnapshot,
   type InvoiceView,
 } from './finance.config';
+import { movedInDinars, movedMoney, type MovedMoney } from './instalments';
 
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
-  );
-}
+/** One instalment of an invoice as the cycle reads it. */
+type Instalment = InvoiceWithCycle['instalments'][number];
 
 /**
- * Process 32 — Collection (backlog Part C #32, Domain D). Drives one invoice
- * through the collection cycle:
+ * Process 32 — Collection (backlog Part C #32, Domain D). Money comes in and goes on one INSTALMENT at
+ * a time (module 7 item 5), and the invoice follows the last of them:
  *
- *   INVOICED --(receipt)--> COLLECTED --(reconcile)--> RECONCILED
- *          --(remittance)--> REMITTED
+ *   INVOICED --(every instalment collected)--> COLLECTED --(every one reconciled)--> RECONCILED
+ *          --(every one remitted)--> REMITTED
  *
- * Every `Invoice` status move goes through `WorkflowTransitionService.transition`
- * (the status-conditional `updateMany` is the race gate); the `Receipt` /
- * `Remittance` / `ClientFundsLedgerEntry` artefacts are written AFTER the
- * transition commits (the #24 register pattern), each in one `$transaction`
- * with its client-money ledger row.
+ * So the first of six instalments is collected, reconciled and sent to the insurer while the invoice is
+ * still INVOICED: the insurer is owed what was collected, not what is still to come.
  *
- * #32 supports PARTIAL payment: an invoice may carry several instalment
- * receipts, and only the one that completes it walks the invoice on to
- * COLLECTED. (This paragraph previously said the opposite — "a single
- * full-payment receipt per invoice" — which is the invariant migration
- * 20260909160000 deliberately replaced.) An OVER payment is still a 422
- * pointing at Process 39, never a silent write-off (`money-decimal-jod.md`).
- * Two receipts can never be booked for one payment because `reference` is
- * mandatory and uniquely constrained per invoice.
+ * Every `Invoice` status move goes through `WorkflowTransitionService.transition`. The money is written
+ * FIRST, in one `$transaction` with its movement and under the invoice's row lock, and the status
+ * follows it; a status move that did not apply is applied by the next act on the invoice.
+ *
+ * An OVER payment is a 422 pointing at Process 39, never a silent write-off (`money-decimal-jod.md`).
+ * Two receipts can never be booked for one payment because `reference` is mandatory and taken once on
+ * an instalment.
  *
  * No maker/checker — recording a receipt / remittance is single-actor Finance
  * work (`roles-and-segregation-of-duties.md` lists both as Finance/Collections
@@ -114,11 +110,12 @@ export class CollectionService {
   }
 
   /** Process 38 — a supplied channel must be `active`, owned by the invoice's
-   * customer, in the invoice currency, and not contradict an explicit caller
+   * customer, in the currency that was paid, and not contradict an explicit caller
    * `method`. Called only when a NEW receipt is about to be written. */
   private assertReceiptChannelUsable(
     channel: PaymentChannel,
     invoice: InvoiceWithCycle,
+    paidIn: string,
     callerMethod: string | null,
   ): void {
     if (
@@ -140,11 +137,11 @@ export class CollectionService {
         ),
       );
     }
-    if (channel.currency !== invoice.currency) {
+    if (channel.currency !== paidIn) {
       throw new UnprocessableEntityException(
         refusal(
           'CHANNEL_SIDE_DOES_NOT_MATCH_INVOICE',
-          `Payment channel ${channel.id} is a ${channel.currency} channel; this invoice is ${invoice.currency}.`,
+          `Payment channel ${channel.id} is a ${channel.currency} channel; this payment is in ${paidIn}.`,
         ),
       );
     }
@@ -191,7 +188,99 @@ export class CollectionService {
     }
   }
 
-  // --- 1. Collection / Receipt (INVOICED -> COLLECTED) --------------------
+  /**
+   * Module 7 item 5 — which instalment an act is about. An invoice with one needs no choice; with
+   * several the caller names it, because guessing «the next one» would let a pressed-twice button take
+   * the next instalment for the same payment.
+   */
+  private instalmentFor(
+    invoice: InvoiceWithCycle,
+    instalmentId: string | undefined,
+  ): Instalment {
+    const chosen = instalmentId
+      ? invoice.instalments.find((n) => n.id === instalmentId)
+      : invoice.instalments.length === 1
+        ? invoice.instalments[0]
+        : undefined;
+    if (!chosen) {
+      throw new UnprocessableEntityException(
+        instalmentId
+          ? refusal(
+              'INSTALMENT_NOT_ON_THIS_INVOICE',
+              `Instalment ${instalmentId} is not on invoice ${invoice.id}.`,
+            )
+          : refusal(
+              'INSTALMENT_NEEDED',
+              `Invoice ${invoice.id} is paid in ${invoice.instalments.length} instalments — say which one.`,
+            ),
+      );
+    }
+    return chosen;
+  }
+
+  private collectedOn(
+    invoice: InvoiceWithCycle,
+    instalment: Instalment,
+  ): Prisma.Decimal {
+    return sumMoney(
+      invoice.receipts
+        .filter((r) => r.instalmentId === instalment.id)
+        .map((r) => r.amount),
+    );
+  }
+
+  /** What moved, checked against the invoice: a dinar invoice takes any currency the installation
+   * offers, at that day's rate; an invoice in another currency is paid in its own. */
+  private async movedOn(
+    invoice: InvoiceWithCycle,
+    dto: RecordReceiptDto,
+  ): Promise<{ moved: MovedMoney; credited: Prisma.Decimal }> {
+    const currency = dto.currency ?? invoice.currency;
+    const moved = movedMoney({
+      amount: dto.amount,
+      currency,
+      exchangeRate: dto.exchangeRate,
+      rateDate: dto.rateDate ? this.rateDay(dto.rateDate) : undefined,
+      rateSource: dto.rateSource,
+    });
+    if (currency === invoice.currency) return { moved, credited: moved.amount };
+    if (invoice.currency !== MONEY_CURRENCY) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PAYMENT_IN_THE_INVOICE_CURRENCY',
+          `Invoice ${invoice.id} is in ${invoice.currency}; it is paid in ${invoice.currency}.`,
+        ),
+      );
+    }
+    if (!(await this.invoices.currencyIsOffered(currency))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PAYMENT_CURRENCY_NOT_OFFERED',
+          `${currency} is not on the list of currencies.`,
+        ),
+      );
+    }
+    return { moved, credited: moved.amountInJod };
+  }
+
+  private rateDay(day: string): Date {
+    const parsed = new Date(`${day}T00:00:00.000Z`);
+    // The office's own day, so a rate taken just after midnight in Jordan is not «tomorrow».
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getTime() > todayInJordan().getTime()
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RATE_DAY_NOT_VALID',
+          `rateDate ${day} is not a day that has come.`,
+        ),
+      );
+    }
+    return parsed;
+  }
+
+  // --- 1. Collection ------------------------------------------------------
 
   async recordReceipt(
     invoiceId: string,
@@ -199,7 +288,8 @@ export class CollectionService {
     actor: AuthenticatedUser,
   ): Promise<InvoiceView> {
     const invoice = await this.loadInvoice(invoiceId);
-    const amount = quantizeMoney(dto.amount);
+    const instalment = this.instalmentFor(invoice, dto.instalmentId);
+    const { moved, credited } = await this.movedOn(invoice, dto);
     // Load-only (404 on an unknown id) — the usability checks come after the
     // idempotent resume, so a retry after the channel was disabled still resumes.
     const channel = await this.loadChannel(dto.paymentChannelId);
@@ -210,28 +300,26 @@ export class CollectionService {
       ? parseHistoricalInstant(dto.receivedAt, 'receivedAt')
       : new Date();
 
-    // Idempotent retry. With instalments allowed, figures alone can no longer
-    // tell a retry from a genuine second payment of the same amount, so the
-    // client's payment `reference` is the key (partial UNIQUE per invoice).
-    // It is MANDATORY precisely so this branch always applies: when it was
-    // optional, a cash instalment had no duplicate protection whatsoever and a
-    // double-submit booked the client's money twice.
-    const already = invoice.receipts.find((r) => r.reference === reference);
-    if (already) {
-      const same =
-        compareMoney(already.amount, amount) === 0 &&
+    // Idempotent retry: the client's payment `reference` is the key, once on an instalment. It is
+    // MANDATORY precisely so this branch always applies: when it was optional, a cash instalment had no
+    // duplicate protection whatsoever and a double-submit booked the client's money twice.
+    const landedAs = (now: InvoiceWithCycle): 'same' | 'other' | null => {
+      const already = now.receipts.find(
+        (r) => r.instalmentId === instalment.id && r.reference === reference,
+      );
+      if (!already) return null;
+      return compareMoney(already.amount, credited) === 0 &&
+        (already.moneyMovement?.currency ?? now.currency) === moved.currency &&
         (already.method ?? null) === method &&
-        (already.paymentChannelId ?? null) === paymentChannelId;
-      if (!same) {
-        throw new ConflictException(
-          `Invoice ${invoiceId} already has a receipt with reference "${reference}" for ${formatMoney(
-            already.amount,
-          )}. A receipt is recorded once — a correction is not yet supported.`,
-        );
-      }
-      return deriveInvoiceView(invoice);
-    }
+        (already.paymentChannelId ?? null) === paymentChannelId
+        ? 'same'
+        : 'other';
+    };
+    const already = landedAs(invoice);
+    if (already === 'same') return deriveInvoiceView(invoice);
+    if (already === 'other') throw this.referenceTaken(invoiceId, reference);
 
+    if (invoice.status === 'CANCELLED') throw this.isCancelled(invoiceId);
     if (invoice.status !== 'INVOICED' && invoice.status !== 'COLLECTED') {
       throw new UnprocessableEntityException(
         refusal(
@@ -241,131 +329,73 @@ export class CollectionService {
       );
     }
 
-    const collectedSoFar = sumMoney(invoice.receipts.map((r) => r.amount));
-    if (compareMoney(collectedSoFar, invoice.totalAmount) >= 0) {
+    const collectedSoFar = this.collectedOn(invoice, instalment);
+    if (compareMoney(collectedSoFar, instalment.amount) >= 0) {
       throw new UnprocessableEntityException(
         refusal(
           'INVOICE_ALREADY_COLLECTED_IN_FULL',
-          `Invoice ${invoiceId} is already collected in full (${formatMoney(
+          `Instalment ${instalment.sequence} of invoice ${invoiceId} is already collected in full (${formatMoney(
             collectedSoFar,
-          )} of ${formatMoney(invoice.totalAmount)}). An over payment is a variance — record it through Process 39, not here.`,
+          )} of ${formatMoney(instalment.amount)}). An over payment is a variance — record it through Process 39, not here.`,
         ),
       );
     }
 
-    if (compareMoney(amount, '0') <= 0) {
+    if (compareMoney(credited, '0') <= 0) {
       throw new UnprocessableEntityException(
         refusal(
           'COLLECTION_AMOUNT_NOT_POSITIVE',
-          `amount (${formatMoney(amount)}) must be greater than zero.`,
+          `amount (${formatMoney(moved.amount)}) must be greater than zero.`,
         ),
       );
     }
 
     // A NEW receipt — the supplied channel must be usable now.
     if (channel) {
-      this.assertReceiptChannelUsable(channel, invoice, dto.method ?? null);
-    }
-
-    // The write itself re-derives the running total under a row lock on the
-    // parent Invoice and refuses an overshoot there, so this pre-check is a
-    // friendly early 422, not the gate (race-safe-invariants.md — the gate is
-    // the serialised write).
-    let written: Awaited<
-      ReturnType<InvoiceRepository['recordReceiptWithLedger']>
-    >;
-    try {
-      written = await this.invoices.recordReceiptWithLedger({
-        invoiceId: invoice.id,
-        customerId: invoice.customerId,
-        amount,
-        method,
-        reference,
-        paymentChannelId,
-        receivedAt,
-        ledgerReference: `invoice:${invoice.id}`,
-      });
-    } catch (err) {
-      // `Receipt_invoiceId_reference_key` fired — the retry this reference
-      // exists to make safe raced itself, and the winner's row committed
-      // between our idempotency read above and this write. Resolve it exactly
-      // as the read would have: byte-identical is an idempotent resume,
-      // anything else is a 409. This is the "the write re-asserts the
-      // condition" half of race-safe-invariants.md.
-      if (isUniqueViolation(err)) {
-        const now = await this.loadInvoice(invoice.id);
-        const landed = now.receipts.find((r) => r.reference === reference);
-        if (
-          landed &&
-          compareMoney(landed.amount, amount) === 0 &&
-          (landed.method ?? null) === method &&
-          (landed.paymentChannelId ?? null) === paymentChannelId
-        ) {
-          return deriveInvoiceView(now);
-        }
-        throw new ConflictException(
-          `Invoice ${invoice.id} already has a receipt with reference "${reference}" (created concurrently with different figures).`,
-        );
-      }
-      throw err;
-    }
-
-    if (written.outcome === 'exceeds_total') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'COLLECTION_WOULD_OVERPAY',
-          `amount (${formatMoney(amount)}) would take the collected total to more than the invoiced total (${formatMoney(
-            written.collectedBefore,
-          )} already collected of ${formatMoney(
-            written.totalAmount,
-          )}). An over payment is a variance — record it through Process 39, not here.`,
-        ),
+      this.assertReceiptChannelUsable(
+        channel,
+        invoice,
+        moved.currency,
+        dto.method ?? null,
       );
     }
 
-    await this.auditReceipt(
-      invoice,
-      written.receipt,
-      written.ledgerEntry,
-      actor,
-    );
+    // The write re-derives the instalment's running total, and looks for the reference again, under a
+    // row lock on the parent Invoice; the checks above are friendly early answers, not the gate.
+    const written = await this.invoices.recordReceipt({
+      invoiceId: invoice.id,
+      instalmentId: instalment.id,
+      ...(await this.partiesOf(invoice, actor)),
+      amount: credited,
+      moved,
+      method,
+      reference,
+      paymentChannelId,
+      receivedAt,
+    });
 
-    // Only the instalment that COMPLETES the invoice moves it on. A part
-    // payment leaves it INVOICED, which is what keeps it on the #33 ageing
-    // report (for its remaining balance) and off the #34 payables report.
-    if (written.fullyCollected && invoice.status === 'INVOICED') {
-      try {
-        await this.workflow.transition({
-          entityType: 'Invoice',
-          entityId: invoiceId,
-          toStatus: 'COLLECTED',
-          actorUserId: actor.id,
-        });
-      } catch (err) {
-        // The receipt and its ledger row have committed — they are the
-        // authoritative money record, so this must not throw. A concurrent
-        // final instalment may have already walked the invoice to COLLECTED.
-        // If instead nothing did, `reconcile()` re-derives the collected total
-        // and applies the missed transition itself — see its self-heal branch,
-        // which exists because this swallow used to strand a fully-paid
-        // invoice with no way forward at all.
-        this.logger.warn(
-          `Invoice ${invoiceId}: receipt ${written.receipt.id} committed but the INVOICED -> COLLECTED transition did not apply: ${(err as Error).message}`,
-        );
+    switch (written.outcome) {
+      case 'cancelled':
+        throw this.isCancelled(invoiceId);
+      case 'reference_taken': {
+        const now = await this.loadInvoice(invoice.id);
+        if (landedAs(now) === 'same') return deriveInvoiceView(now);
+        throw this.referenceTaken(invoiceId, reference);
       }
+      case 'exceeds_instalment':
+        throw new UnprocessableEntityException(
+          refusal(
+            'COLLECTION_WOULD_OVERPAY',
+            `amount (${formatMoney(credited)}) would take instalment ${instalment.sequence} above its ${formatMoney(
+              written.instalmentAmount,
+            )} (${formatMoney(written.collectedBefore)} already collected). An over payment is a variance — record it through Process 39, not here.`,
+          ),
+        );
+      case 'recorded':
+        break;
     }
 
-    return deriveInvoiceView(await this.loadInvoice(invoiceId));
-  }
-
-  /** Best-effort audit of a committed instalment: the receipt and its
-   * client-funds movement, money as fixed 3dp strings, no free text. */
-  private async auditReceipt(
-    invoice: InvoiceWithCycle,
-    receipt: Receipt,
-    ledgerEntry: ClientFundsLedgerEntry,
-    actor: AuthenticatedUser,
-  ): Promise<void> {
+    const { receipt, movement } = written;
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
@@ -374,6 +404,7 @@ export class CollectionService {
       afterValue: receiptAuditSnapshot({
         receiptId: receipt.id,
         invoiceId: invoice.id,
+        instalmentId: instalment.id,
         customerId: invoice.customerId,
         amount: receipt.amount,
         method: receipt.method,
@@ -384,128 +415,124 @@ export class CollectionService {
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
-      entityType: 'ClientFundsLedgerEntry',
-      entityId: ledgerEntry.id,
-      afterValue: clientFundsLedgerAuditSnapshot({
-        entryId: ledgerEntry.id,
-        customerId: ledgerEntry.customerId,
-        amount: ledgerEntry.amount,
-        direction: ledgerEntry.direction,
-        reference: ledgerEntry.reference,
-      }),
+      entityType: 'MoneyMovement',
+      entityId: movement.id,
+      afterValue: moneyMovementAuditSnapshot(movement),
     });
+
+    // Only the receipt that COMPLETES the last instalment moves the invoice on.
+    if (written.allCollected && invoice.status === 'INVOICED') {
+      await this.follow(invoiceId, 'COLLECTED', actor);
+    }
+    return deriveInvoiceView(await this.loadInvoice(invoiceId));
   }
 
-  // --- 2. Reconciliation (COLLECTED -> RECONCILED) -----------------------
+  // --- 2. Reconciliation --------------------------------------------------
 
   async reconcile(
     invoiceId: string,
+    dto: { instalmentId?: string },
     actor: AuthenticatedUser,
   ): Promise<InvoiceView> {
     let invoice = await this.loadInvoice(invoiceId);
+    const instalment = this.instalmentFor(invoice, dto.instalmentId);
+
+    // SELF-HEAL. The money is written first and the status follows; if the move did not apply then, the
+    // invoice is moved here, on the one safe condition — every instalment is collected in full. Without
+    // this a fully paid invoice whose INVOICED -> COLLECTED move threw could never go on.
+    if (
+      invoice.status === 'INVOICED' &&
+      invoice.instalments.every((n) => n.collectedAt !== null)
+    ) {
+      this.logger.warn(
+        `Invoice ${invoiceId}: every instalment is collected and it is still INVOICED — applying the move that did not commit with the last receipt.`,
+      );
+      await this.follow(invoiceId, 'COLLECTED', actor);
+      invoice = await this.loadInvoice(invoiceId);
+    }
 
     if (invoice.status === 'RECONCILED' || invoice.status === 'REMITTED') {
       return deriveInvoiceView(invoice); // idempotent
     }
+    if (invoice.status === 'CANCELLED') throw this.isCancelled(invoiceId);
 
-    // SELF-HEAL a fully-collected invoice stranded at INVOICED.
-    //
-    // `recordReceipt` writes the receipt and its client-money ledger row
-    // FIRST, then transitions, and deliberately swallows a transition failure
-    // because the money record is already committed and authoritative. That
-    // left a real trap: an invoice whose final instalment landed but whose
-    // INVOICED -> COLLECTED transition threw could never move again.
-    // `recordReceipt` refuses it ("already collected in full") and this method
-    // used to refuse it too, one line below — and no other caller in the
-    // codebase transitions an Invoice to COLLECTED (verified by grep). The
-    // client's money was banked and the invoice could never be reconciled or
-    // remitted to the insurer, short of editing the database by hand, while
-    // sitting on the #33 ageing report as a receivable that would never clear.
-    //
-    // The comment in `recordReceipt` claimed this method already healed that.
-    // It did not: the status gate below rejected INVOICED before any figure
-    // was re-derived. Now it genuinely does, and only on the one safe
-    // condition — the receipts sum EXACTLY to the invoiced total, which is the
-    // same test `fullyCollected` applies under the row lock.
-    if (invoice.status === 'INVOICED') {
-      const collectedSoFar = sumMoney(invoice.receipts.map((r) => r.amount));
-      if (compareMoney(collectedSoFar, invoice.totalAmount) === 0) {
-        this.logger.warn(
-          `Invoice ${invoiceId}: fully collected but still INVOICED — applying the INVOICED -> COLLECTED transition that did not commit when the final instalment was recorded.`,
+    if (instalment.reconciledAt === null) {
+      if (
+        instalment.collectedAt === null ||
+        (invoice.status !== 'INVOICED' && invoice.status !== 'COLLECTED')
+      ) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'RECONCILE_NEEDS_A_COLLECTED_INVOICE',
+            `Invoice ${invoiceId} is ${invoice.status}, instalment ${instalment.sequence}: reconciliation follows a recorded collection.`,
+          ),
         );
-        await this.workflow.transition({
-          entityType: 'Invoice',
-          entityId: invoiceId,
-          toStatus: 'COLLECTED',
-          actorUserId: actor.id,
-        });
-        invoice = await this.loadInvoice(invoiceId);
+      }
+      // Re-derive the collected total from the live receipt rows (never a stored
+      // snapshot — the #16 "re-check the gate at the decision point" rule).
+      const collected = this.collectedOn(invoice, instalment);
+      if (compareMoney(collected, instalment.amount) !== 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'COLLECTED_DOES_NOT_RECONCILE',
+            `Collected ${formatMoney(collected)} does not reconcile to the ${formatMoney(
+              instalment.amount,
+            )} of instalment ${instalment.sequence} — raise the variance through Process 39, never write it off here.`,
+          ),
+        );
       }
     }
 
-    if (invoice.status !== 'COLLECTED') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'RECONCILE_NEEDS_A_COLLECTED_INVOICE',
-          `Invoice ${invoiceId} is ${invoice.status}; reconciliation follows a recorded collection (COLLECTED).`,
-        ),
-      );
-    }
-
-    // Re-derive the collected total from the live receipt rows (never a stored
-    // snapshot — the #16 "re-check the gate at the decision point" rule).
-    const collected = sumMoney(invoice.receipts.map((r) => r.amount));
-    if (compareMoney(collected, invoice.totalAmount) !== 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'COLLECTED_DOES_NOT_RECONCILE',
-          `Collected ${formatMoney(collected)} does not reconcile to the invoiced ${formatMoney(
-            invoice.totalAmount,
-          )} — raise the variance through Process 39, never write it off here.`,
-        ),
-      );
-    }
-
-    try {
-      await this.workflow.transition({
-        entityType: 'Invoice',
-        entityId: invoiceId,
-        toStatus: 'RECONCILED',
-        actorUserId: actor.id,
+    const at = new Date();
+    const done = await this.invoices.reconcileInstalment({
+      invoiceId,
+      instalmentId: instalment.id,
+      at,
+    });
+    if (done.changed) {
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'UPDATE',
+        entityType: 'InvoiceInstalment',
+        entityId: instalment.id,
+        afterValue: {
+          invoiceId,
+          instalmentId: instalment.id,
+          sequence: instalment.sequence,
+          amount: formatMoney(instalment.amount),
+          reconciledAt: at.toISOString(),
+        },
       });
-    } catch (err) {
-      invoice = await this.loadInvoice(invoiceId);
-      if (invoice.status === 'RECONCILED' || invoice.status === 'REMITTED') {
-        return deriveInvoiceView(invoice);
-      }
-      throw err;
     }
-
+    if (done.allReconciled && invoice.status === 'COLLECTED') {
+      await this.follow(invoiceId, 'RECONCILED', actor);
+    }
     return deriveInvoiceView(await this.loadInvoice(invoiceId));
   }
 
-  // --- 3. Remittance (RECONCILED -> REMITTED) --------------------------
+  // --- 3. Remittance ------------------------------------------------------
 
   async recordRemittance(
     invoiceId: string,
     dto: RecordRemittanceDto,
     actor: AuthenticatedUser,
   ): Promise<InvoiceView> {
-    let invoice = await this.loadInvoice(invoiceId);
+    const invoice = await this.loadInvoice(invoiceId);
+    const instalment = this.instalmentFor(invoice, dto.instalmentId);
     const remittedAt = dto.remittedAt
       ? parseHistoricalInstant(dto.remittedAt, 'remittedAt')
       : new Date();
 
-    if (invoice.policyId == null) {
+    if (invoice.policyId == null && !invoice.openingBalance?.insurerId) {
       throw new UnprocessableEntityException(
         refusal(
           'INVOICE_HAS_NO_POLICY_TO_REMIT',
-          `Invoice ${invoiceId} is not tied to a policy — there is no insurer to remit to.`,
+          `Invoice ${invoiceId} names neither a policy nor a company — there is no insurer to remit to.`,
         ),
       );
     }
-    const policy = await this.policies.findById(invoice.policyId);
-    if (!policy) {
+    const { insurerId, ...parties } = await this.partiesOf(invoice, actor);
+    if (!insurerId) {
       throw new UnprocessableEntityException(
         refusal(
           'INVOICE_POLICY_NOT_FOUND',
@@ -513,36 +540,12 @@ export class CollectionService {
         ),
       );
     }
-    const insurerId = policy.insurerId;
-    const amount = computeRemittanceAmount(
-      invoice.premiumAmount,
-      invoice.commissionDeducted,
-    );
-    if (amount.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'REMITTANCE_WOULD_BE_NEGATIVE',
-          `The net remittance would be negative (${formatMoney(amount)}) — check the commission.`,
-        ),
-      );
+    if (!invoice.receipts.some((r) => r.instalmentId === instalment.id)) {
+      throw this.nothingCollected(invoiceId, instalment);
     }
-
-    // The Remittance hangs off ONE receipt (`Remittance.receiptId @unique` is
-    // what keeps it to one per invoice). With instalments an invoice can have
-    // several, so the anchor is fixed deliberately at the FIRST one
-    // (`receipts` arrives ordered `receivedAt asc`) — arbitrary but stable, so
-    // a retry always resolves to the same row. Reaching here at all means the
-    // invoice is RECONCILED, which `reconcile()` only grants once the
-    // instalments sum to the invoiced total.
-    const receipt = invoice.receipts[0];
-    if (!receipt) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'REMITTANCE_NEEDS_A_COLLECTION',
-          `Invoice ${invoiceId} has no recorded collection — collect and reconcile it before remitting.`,
-        ),
-      );
-    }
+    // The whole premium of the instalment. ⛔ No other figure is read here (module 7,
+    // `gross-never-net.spec.ts`).
+    const amount = computeRemittanceAmount(instalment.premiumAmount);
 
     // Load-only (404 on an unknown id) — after the "no collection" 422 so an
     // unknown channel on a not-yet-collected invoice gets the more useful
@@ -550,176 +553,192 @@ export class CollectionService {
     const channel = await this.loadChannel(dto.paymentChannelId);
     const paymentChannelId = channel?.id ?? null;
 
-    if (receipt.remittance) {
-      // Amount + insurer are derived; the channel is a caller input. A re-post
-      // with the same channel (or none) is an idempotent no-op; a different
-      // stored figure / insurer / channel is a 409, not a silent resume.
-      const same =
-        compareMoney(receipt.remittance.amount, amount) === 0 &&
-        receipt.remittance.insurerId === insurerId &&
-        (receipt.remittance.paymentChannelId ?? null) === paymentChannelId;
-      if (!same) {
-        throw new ConflictException(
-          `Invoice ${invoiceId} already has a remittance recorded with different figures.`,
-        );
-      }
-      return deriveInvoiceView(invoice);
-    }
+    // Amount + insurer are derived; the channel is a caller input. A re-post with the same channel (or
+    // none) is a no-op; a different stored figure / insurer / channel is a 409, not a silent resume.
+    const landedAs = (now: InvoiceWithCycle): 'same' | 'other' | null => {
+      const landed = now.instalments.find(
+        (n) => n.id === instalment.id,
+      )?.remittance;
+      if (!landed) return null;
+      return compareMoney(landed.amount, amount) === 0 &&
+        landed.insurerId === insurerId &&
+        (landed.paymentChannelId ?? null) === paymentChannelId
+        ? 'same'
+        : 'other';
+    };
+    const already = landedAs(invoice);
+    if (already === 'other') throw this.sentDifferently(invoiceId);
+    if (already === 'same') return this.afterRemittance(invoice, actor);
 
     // A NEW remittance — the supplied channel must be usable now.
     if (channel) {
       this.assertRemittanceChannelUsable(channel, insurerId, invoice.currency);
     }
-
-    if (invoice.status === 'RECONCILED') {
-      try {
-        await this.workflow.transition({
-          entityType: 'Invoice',
-          entityId: invoiceId,
-          toStatus: 'REMITTED',
-          actorUserId: actor.id,
-        });
-      } catch (err) {
-        invoice = await this.loadInvoice(invoiceId);
-        if (invoice.status !== 'REMITTED') throw err;
-        return this.finishRemittance(
-          invoice,
-          receipt.id,
-          insurerId,
-          amount,
-          paymentChannelId,
-          remittedAt,
-          actor,
-        );
-      }
-      invoice = await this.loadInvoice(invoiceId);
-      return this.finishRemittance(
-        invoice,
-        receipt.id,
-        insurerId,
-        amount,
-        paymentChannelId,
-        remittedAt,
-        actor,
+    if (invoice.currency !== MONEY_CURRENCY) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'FOREIGN_PAYMENT_NEEDS_ITS_RATE',
+          `Invoice ${invoiceId} is in ${invoice.currency}; what goes to the insurer is recorded in dinars today.`,
+        ),
       );
     }
 
-    if (invoice.status === 'REMITTED') {
-      this.logger.warn(
-        `Invoice ${invoiceId}: resuming a partially-completed remittance (status REMITTED, no remittance row).`,
-      );
-      return this.finishRemittance(
-        invoice,
-        receipt.id,
-        insurerId,
-        amount,
-        paymentChannelId,
-        remittedAt,
-        actor,
-      );
-    }
-
-    throw new UnprocessableEntityException(
-      refusal(
-        'REMITTANCE_NEEDS_RECONCILIATION',
-        `Invoice ${invoiceId} is ${invoice.status}; a remittance follows reconciliation (RECONCILED).`,
-      ),
-    );
-  }
-
-  private async finishRemittance(
-    invoice: InvoiceWithCycle,
-    receiptId: string,
-    insurerId: string,
-    amount: Prisma.Decimal,
-    paymentChannelId: string | null,
-    remittedAt: Date,
-    actor: AuthenticatedUser,
-  ): Promise<InvoiceView> {
-    const landed = invoice.receipts[0]?.remittance;
-    if (landed) {
-      // A concurrent caller wrote the remittance between our transition and
-      // here. Byte-identical (amount + insurer + channel) is an idempotent
-      // resume; anything else is a 409 — mirroring `finishReceipt` (the
-      // channel is a caller input, so this is no longer an unconditional
-      // "deterministic resume").
-      const same =
-        compareMoney(landed.amount, amount) === 0 &&
-        landed.insurerId === insurerId &&
-        (landed.paymentChannelId ?? null) === paymentChannelId;
-      if (!same) {
-        throw new ConflictException(
-          `Invoice ${invoice.id} already has a remittance (created concurrently with different figures).`,
+    const written = await this.invoices.recordRemittance({
+      invoiceId,
+      instalmentId: instalment.id,
+      insurerId,
+      ...parties,
+      moved: movedInDinars(amount),
+      paymentChannelId,
+      remittedAt,
+    });
+    switch (written.outcome) {
+      case 'cancelled':
+        throw this.isCancelled(invoiceId);
+      case 'no_receipt':
+        throw this.nothingCollected(invoiceId, instalment);
+      case 'not_collected_in_full':
+        throw new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_NEEDS_THE_WHOLE_COLLECTION',
+            `Invoice ${invoiceId}, instalment ${instalment.sequence}: what was received does not cover it yet.`,
+          ),
         );
-      }
-      return deriveInvoiceView(invoice);
-    }
-
-    let created: Awaited<
-      ReturnType<InvoiceRepository['recordRemittanceWithLedger']>
-    >;
-    try {
-      created = await this.invoices.recordRemittanceWithLedger({
-        receiptId,
-        customerId: invoice.customerId,
-        insurerId,
-        amount,
-        paymentChannelId,
-        remittedAt,
-        ledgerReference: `invoice:${invoice.id}`,
-      });
-    } catch (err) {
-      if (isUniqueViolation(err)) {
-        // `Remittance.receiptId @unique` fired — a concurrent caller's
-        // remittance committed first. Amount + insurer are deterministic; the
-        // channel is a caller input, so resume only when it also matches.
-        const now = await this.loadInvoice(invoice.id);
-        const landed = now.receipts[0]?.remittance;
-        if (
-          landed &&
-          compareMoney(landed.amount, amount) === 0 &&
-          landed.insurerId === insurerId &&
-          (landed.paymentChannelId ?? null) === paymentChannelId
-        ) {
-          return deriveInvoiceView(now);
-        }
-        throw new ConflictException(
-          `Invoice ${invoice.id} already has a remittance with different figures (created concurrently).`,
+      case 'not_reconciled':
+        throw new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_NEEDS_RECONCILIATION',
+            `Invoice ${invoiceId} is ${invoice.status}, instalment ${instalment.sequence}: a remittance follows reconciliation.`,
+          ),
         );
+      case 'has_an_open_difference':
+        throw new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_WAITS_FOR_THE_DIFFERENCE',
+            `Invoice ${invoiceId}, instalment ${instalment.sequence}: a difference with the insurer's statement is still open.`,
+          ),
+        );
+      case 'already_sent': {
+        const now = await this.loadInvoice(invoiceId);
+        if (landedAs(now) === 'same') return this.afterRemittance(now, actor);
+        throw this.sentDifferently(invoiceId);
       }
-      throw err;
+      case 'recorded':
+        break;
     }
 
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
       entityType: 'Remittance',
-      entityId: created.remittance.id,
+      entityId: written.remittance.id,
       afterValue: remittanceAuditSnapshot({
-        remittanceId: created.remittance.id,
-        receiptId,
-        invoiceId: invoice.id,
+        remittanceId: written.remittance.id,
+        receiptId: written.remittance.receiptId,
+        invoiceId,
+        instalmentId: instalment.id,
         insurerId,
-        amount: created.remittance.amount,
-        paymentChannelId: created.remittance.paymentChannelId,
-        remittedAt: created.remittance.remittedAt,
+        amount: written.remittance.amount,
+        paymentChannelId: written.remittance.paymentChannelId,
+        remittedAt: written.remittance.remittedAt,
       }),
     });
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
-      entityType: 'ClientFundsLedgerEntry',
-      entityId: created.ledgerEntry.id,
-      afterValue: clientFundsLedgerAuditSnapshot({
-        entryId: created.ledgerEntry.id,
-        customerId: created.ledgerEntry.customerId,
-        amount: created.ledgerEntry.amount,
-        direction: created.ledgerEntry.direction,
-        reference: created.ledgerEntry.reference,
-      }),
+      entityType: 'MoneyMovement',
+      entityId: written.movement.id,
+      afterValue: moneyMovementAuditSnapshot(written.movement),
     });
+    return this.afterRemittance(await this.loadInvoice(invoiceId), actor);
+  }
 
+  /** The invoice is REMITTED once every instalment was sent. Asked on a repeat too, so a move that did
+   * not apply the first time applies then. */
+  private async afterRemittance(
+    invoice: InvoiceWithCycle,
+    actor: AuthenticatedUser,
+  ): Promise<InvoiceView> {
+    if (
+      invoice.status !== 'RECONCILED' ||
+      invoice.instalments.some((n) => !n.remittance)
+    ) {
+      return deriveInvoiceView(invoice);
+    }
+    await this.follow(invoice.id, 'REMITTED', actor);
     return deriveInvoiceView(await this.loadInvoice(invoice.id));
+  }
+
+  /** The status follows the money. ⚠️ It never throws: the money has committed and is the record, and
+   * somebody else may have moved the invoice first. */
+  private async follow(
+    invoiceId: string,
+    toStatus: 'COLLECTED' | 'RECONCILED' | 'REMITTED',
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    try {
+      await this.workflow.transition({
+        entityType: 'Invoice',
+        entityId: invoiceId,
+        toStatus,
+        actorUserId: actor.id,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Invoice ${invoiceId}: its money is recorded and the move to ${toStatus} did not apply: ${(err as Error).message}`,
+      );
+    }
+  }
+
+  /** Whose money it is. The insurer is null on an opening balance that names none. */
+  private async partiesOf(
+    invoice: InvoiceWithCycle,
+    actor: AuthenticatedUser,
+  ): Promise<MovementParties> {
+    const policy = invoice.policyId
+      ? await this.policies.findById(invoice.policyId)
+      : null;
+    return {
+      customerId: invoice.customerId,
+      insurerId: policy?.insurerId ?? invoice.openingBalance?.insurerId ?? null,
+      policyId: invoice.policyId,
+      recordedByUserId: actor.id,
+    };
+  }
+
+  // --- refusals worded once -------------------------------------------------
+
+  private isCancelled(invoiceId: string): UnprocessableEntityException {
+    return new UnprocessableEntityException(
+      refusal(
+        'INVOICE_IS_CANCELLED',
+        `Invoice ${invoiceId} is cancelled — no money is recorded on it.`,
+      ),
+    );
+  }
+
+  private referenceTaken(invoiceId: string, reference: string) {
+    return new ConflictException(
+      refusal(
+        'RECEIPT_REFERENCE_TAKEN',
+        `Invoice ${invoiceId} already has a receipt with reference "${reference}" and different figures. A receipt is recorded once.`,
+      ),
+    );
+  }
+
+  private sentDifferently(invoiceId: string) {
+    return new ConflictException(
+      `Invoice ${invoiceId} already has a remittance recorded with different figures.`,
+    );
+  }
+
+  private nothingCollected(invoiceId: string, instalment: Instalment) {
+    return new UnprocessableEntityException(
+      refusal(
+        'REMITTANCE_NEEDS_A_COLLECTION',
+        `Invoice ${invoiceId}, instalment ${instalment.sequence}, has no recorded collection — collect and reconcile it before remitting.`,
+      ),
+    );
   }
 
   // --- helpers ----------------------------------------------------------

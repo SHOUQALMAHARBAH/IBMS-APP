@@ -387,7 +387,7 @@ test("a caller without user.manage sees the list read-only, not a 403 page", asy
   await page.route("http://localhost:4000/admin/users**", (route) =>
     route.fulfill({
       status: 403,
-      json: { statusCode: 403, message: "forbidden" },
+      json: { code: "PERMISSION_IS_NOT_HELD", statusCode: 403, message: "forbidden" },
     }),
   );
 

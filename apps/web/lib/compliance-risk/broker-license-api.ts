@@ -183,8 +183,7 @@ export interface CreateOrRenewBrokerLicenseInput {
   issuedAt?: string;
   expiresAt: string;
   /** Required. The API refuses a term with no certificate, and so does the column behind it. */
-  certificateFileName: string;
-  certificateStorageRef: string;
+  certificatePaperId: string;
 }
 
 export function getBrokerLicense(): Promise<BrokerLicenseSeries> {

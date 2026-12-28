@@ -10,7 +10,7 @@ import {
   listPoliciesForOpportunity,
   type Policy,
 } from '../../lib/policy/policy-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { permissionRefusalAllOf } from '../../lib/i18n/permission-refusal';
 import { errorStyle } from '../auth/auth-form.styles';
 import { sectionIntroStyle } from './policy-section.styles';
@@ -70,7 +70,7 @@ export function ClaimSection({ opportunityId, canNotify }: Props) {
        * nobody there can fix.
        */
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAllOf(t, 'claimSectionRefusalAct', [
               'policy.read',
               'claim.read',

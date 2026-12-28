@@ -1,14 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import type {
   Cancellation,
-  ClientFundsLedgerEntry,
   Endorsement,
   EndorsementType,
+  MoneyMovement,
   Prisma,
   Refund,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { quantizeMoney } from '../common/money.util';
+import { movedInDinars } from '../modules/finance/instalments';
+import { filePaper } from '../modules/paper/file-paper';
+import type { PolicyBeneficiary } from './policy.repository';
 
 const ENDORSEMENT_INCLUDE = {
   cancellation: true,
@@ -21,6 +24,7 @@ const ENDORSEMENT_INCLUDE = {
     select: {
       id: true,
       customerId: true,
+      insurerId: true,
       status: true,
       // The parent Opportunity — used to read the placed quotation's
       // commission rate for the auto-tied CommissionReversal.
@@ -54,6 +58,9 @@ export interface CreateEndorsementInput {
   effectiveFrom: Date;
   requestedByUserId: string;
   targetCoverage: Prisma.InputJsonValue | null;
+  /** Module 7 item 10 — written as `PolicyParty` rows when the endorsement is applied. */
+  newBeneficiaries?: PolicyBeneficiary[] | null;
+  noticePaperId?: string | null;
   /** 🔴 OWNER DECISION 128 — the term the office was past the expiry of when a COVER-INCREASING
    *  endorsement was raised, or null. Always null on a NEGATIVE one: reducing cover is work on
    *  existing business and continues in all three states, so it is not an issuance act and
@@ -94,8 +101,19 @@ export class EndorsementRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   create(input: CreateEndorsementInput): Promise<Endorsement> {
-    return this.prisma.client.endorsement.create({
-      data: this.toColumns(input),
+    return this.prisma.client.$transaction(async (tx) => {
+      const notice = input.noticePaperId
+        ? await filePaper(tx, {
+            paperId: input.noticePaperId,
+            uploadedByUserId: input.requestedByUserId,
+            category: 'ENDORSEMENT',
+            classification: 'CONFIDENTIAL',
+            policyId: input.policyId,
+          })
+        : null;
+      return tx.endorsement.create({
+        data: { ...this.toColumns(input), noticeDocumentId: notice?.id },
+      });
     });
   }
 
@@ -110,6 +128,9 @@ export class EndorsementRepository {
       effectiveFrom: input.effectiveFrom,
       requestedByUserId: input.requestedByUserId,
       targetCoverage: input.targetCoverage ?? undefined,
+      newBeneficiaries: input.newBeneficiaries
+        ? input.newBeneficiaries.map((person) => ({ ...person }))
+        : undefined,
       /*
        * 🔴 OWNER DECISION 124 — the branch stamp, named here because this writes an explicit field
        * list. One place for both create paths (`create` and `createCancellationEndorsement`), which
@@ -308,16 +329,14 @@ export class EndorsementRepository {
     return this.prisma.client.refund.findUniqueOrThrow({ where: { id } });
   }
 
-  /** Stamp `Refund.paidAt` AND book the matching `out`
-   * `ClientFundsLedgerEntry` in ONE `$transaction`, so a disbursement can
-   * never exist without its client-money movement (the same guarantee
-   * `InvoiceRepository.recordReceiptWithLedger` gives the `in` side — Part
-   * 7.3 client-money segregation).
+  /** Stamp `Refund.paidAt` AND write the money that moved — from the trust account to the customer —
+   * in ONE `$transaction`, so a disbursement can never exist without its movement (the same guarantee
+   * `InvoiceRepository.recordReceipt` gives what comes in — Part 7.3 client-money segregation).
    *
    * The stamp is a status-conditional `updateMany` on `paidAt: null`
    * (`race-safe-invariants.md`) — two concurrent disbursements cannot both
    * pay out, the loser matches 0 rows and the transaction is abandoned
-   * before the ledger row is written. */
+   * before the movement is written. */
   async recordRefundDisbursement(input: {
     refundId: string;
     customerId: string;
@@ -326,8 +345,10 @@ export class EndorsementRepository {
      * approval threshold and no approval was required. */
     approvedByUserId: string | null;
     paidAt: Date;
-    ledgerReference: string;
-  }): Promise<{ refund: Refund; ledgerEntry: ClientFundsLedgerEntry } | null> {
+    insurerId: string;
+    policyId: string;
+    recordedByUserId: string;
+  }): Promise<{ refund: Refund; movement: MoneyMovement } | null> {
     return this.prisma.client.$transaction(async (tx) => {
       // Re-assert EVERY field the caller validated, not just `paidAt`
       // (`race-safe-invariants.md` § Rule). `RefundService.disburse` checked
@@ -348,18 +369,24 @@ export class EndorsementRepository {
       });
       if (count === 0) return null;
 
-      const ledgerEntry = await tx.clientFundsLedgerEntry.create({
+      const movement = await tx.moneyMovement.create({
         data: {
+          kind: 'REFUND',
+          fromSide: 'TRUST_ACCOUNT',
+          toSide: 'CUSTOMER',
+          ...movedInDinars(input.amount),
           customerId: input.customerId,
-          amount: input.amount,
-          direction: 'out',
-          reference: input.ledgerReference,
+          insurerId: input.insurerId,
+          policyId: input.policyId,
+          refundId: input.refundId,
+          occurredAt: input.paidAt,
+          recordedByUserId: input.recordedByUserId,
         },
       });
       const refund = await tx.refund.findUniqueOrThrow({
         where: { id: input.refundId },
       });
-      return { refund, ledgerEntry };
+      return { refund, movement };
     });
   }
   /**

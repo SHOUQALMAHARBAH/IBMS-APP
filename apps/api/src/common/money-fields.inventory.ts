@@ -89,10 +89,17 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'Invoice.premiumAmount',
   'Invoice.taxAmount',
   'Invoice.feesAmount',
-  'Invoice.commissionDeducted',
+  'Invoice.commissionAmount',
+  'Invoice.commissionBeforeGrossCorrection',
+  'Invoice.totalBeforeGrossCorrection',
   'Invoice.totalAmount',
   'Receipt.amount',
   'Remittance.amount',
+  // Module 7 — an instalment and the premium inside it; a movement as it moved and in dinars.
+  'InvoiceInstalment.amount',
+  'InvoiceInstalment.premiumAmount',
+  'MoneyMovement.amount',
+  'MoneyMovement.amountInJod',
   'CommissionLedgerEntry.amount',
   'CommissionLedgerEntry.vatAmount',
   'CommissionLedgerEntry.overrideAmount',
@@ -142,6 +149,9 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
  * (`@db.Decimal(7, 4)`, Claims ÷ Premium — a ratio, not an amount).
  */
 export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
+  // Module 7 item 8 — dinars for one unit of the currency that was paid. Decimal(18, 6): a rate, not
+  // an amount; what it produces is quantized to fils in `finance/instalments.ts`.
+  'MoneyMovement.exchangeRate',
   // Module 12 item 7 — a course's HOURS (art. 15/ل counts fifteen a year); two decimals so a
   // half-day course is recorded as it was given. Not an amount of money.
   'TrainingCourse.hours',

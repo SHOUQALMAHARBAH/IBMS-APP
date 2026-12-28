@@ -47,7 +47,7 @@ import {
   recordComplianceSubmission,
   type ComplianceCalendarItem,
 } from '../../../lib/compliance-risk/compliance-calendar-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   licenceSubHeadingStyle,
   suspensionStateHeadingStyle,
@@ -62,6 +62,8 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { Button } from '../../../components/ui/Button';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { Select } from '../../../components/ui/Select';
+import { PaperUpload } from '../../../components/paper/PaperUpload';
+import type { UploadedPaper } from '../../../lib/paper/paper-api';
 
 /**
  * The six derived states, as a TOTAL map over the union.
@@ -287,8 +289,8 @@ export default function RegulatoryCompliancePage() {
   // Deliberately NOT pre-filled from the current term, unlike the fields below it: every term has
   // its OWN certificate, so carrying the previous one's file name forward would assert that the new
   // term is evidenced by the old document.
-  const [certificateFileName, setCertificateFileName] = useState('');
-  const [certificateStorageRef, setCertificateStorageRef] = useState('');
+  const [certificatePaper, setCertificatePaper] =
+    useState<UploadedPaper | null>(null);
   const [renewalRequestedAt, setRenewalRequestedAt] = useState('');
   /** OWNER DECISION 128 conditions 2 — the filing proof and the Central Bank's reference. */
   const [renewalProofDocumentId, setRenewalProofDocumentId] = useState('');
@@ -342,7 +344,7 @@ export default function RegulatoryCompliancePage() {
       // told apart from a broken page, and this is the state that BLOCKS new business, so it has to
       // be rendered rather than reported as a load failure.
       setLicenseLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'rcRefusalAct', 'license.manage')
           : actionErrorText(err, t, 'rcLicenseLoadError'),
       );
@@ -374,7 +376,7 @@ export default function RegulatoryCompliancePage() {
     } catch (err) {
       setItems(null);
       setItemsLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(
               t,
               'rcCalendarRefusalAct',
@@ -437,14 +439,14 @@ export default function RegulatoryCompliancePage() {
 
   async function submitLicense(ev: React.FormEvent) {
     ev.preventDefault();
+    if (certificatePaper === null) return;
     await run(async () => {
       const payload = {
         licenseNumber,
         scopeOfAuthorization: scopeOfAuthorization.trim() || undefined,
         issuedAt: issuedAt || undefined,
         expiresAt,
-        certificateFileName: certificateFileName.trim(),
-        certificateStorageRef: certificateStorageRef.trim(),
+        certificatePaperId: certificatePaper.id,
       };
       if (license) {
         await renewBrokerLicense(payload);
@@ -452,8 +454,7 @@ export default function RegulatoryCompliancePage() {
         await createBrokerLicense(payload);
       }
       // Cleared so the next term cannot be recorded against the certificate just filed.
-      setCertificateFileName('');
-      setCertificateStorageRef('');
+      setCertificatePaper(null);
     });
   }
 
@@ -1207,7 +1208,7 @@ export default function RegulatoryCompliancePage() {
 
           {canManage ? (
             <Form
-              labels={{  }}
+              labels={{ certificatePaperId: t('m7PaperCertificate') }}
               onValidSubmit={submitLicense} style={formStyle}>
               <label style={labelStyle}>
                 {t('rcLicenseNumber')}
@@ -1217,22 +1218,14 @@ export default function RegulatoryCompliancePage() {
                   required
                 />
               </label>
-              <label style={labelStyle}>
-                {t('rcCertificateFileName')}
-                <TextInput
-                  value={certificateFileName}
-                  onChange={(e) => setCertificateFileName(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={labelStyle}>
-                {t('rcCertificateStorageRef')}
-                <TextInput
-                  value={certificateStorageRef}
-                  onChange={(e) => setCertificateStorageRef(e.target.value)}
-                  required
-                />
-              </label>
+              <PaperUpload
+                label={t('m7PaperCertificate')}
+                name="certificatePaperId"
+                required
+                value={certificatePaper}
+                onChange={setCertificatePaper}
+                testId="license-certificate-paper"
+              />
               <label style={labelStyle}>
                 {t('rcScopeOfAuth')}
                 <TextInput

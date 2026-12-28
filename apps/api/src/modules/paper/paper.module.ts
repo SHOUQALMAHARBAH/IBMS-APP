@@ -1,0 +1,15 @@
+import { Global, Module } from '@nestjs/common';
+import { DocumentRepository } from '../../repositories/document.repository';
+import { SecurityModule } from '../security/security.module';
+import { PaperController } from './paper.controller';
+import { PaperService } from './paper.service';
+
+/** Global: a customer, a policy, a document version, a licence and two registrations file papers. */
+@Global()
+@Module({
+  imports: [SecurityModule],
+  controllers: [PaperController],
+  providers: [PaperService, DocumentRepository],
+  exports: [PaperService],
+})
+export class PaperModule {}

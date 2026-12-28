@@ -46,6 +46,8 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   'rfq_quote_response',
   // Module 4 — how long the link sent to a customer works. The office's own, editable.
   'mandate_link_expiry',
+  // Module 7 (left from module 4) — how long before its end a mandate is listed as about to end.
+  'mandate_ending_soon',
 ].sort();
 
 describe('SLA_REGISTRY', () => {
@@ -75,6 +77,7 @@ describe('SLA_REGISTRY', () => {
     const READ_AS_A_FIGURE_NEVER_TIMED = [
       'rfq_quote_response',
       'mandate_link_expiry',
+      'mandate_ending_soon',
     ];
     for (const entry of SLA_REGISTRY) {
       expect(entry.citation.length).toBeGreaterThan(0);
@@ -123,6 +126,7 @@ describe('SLA_REGISTRY', () => {
     const OWNER_DECIDED: Record<string, RegExp> = {
       rfq_quote_response: /Owner decision 211 answer 5/,
       mandate_link_expiry: /Owner decision 218 answer 1/,
+      mandate_ending_soon: /Owner decision 236/,
     };
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
       if (OWNER_DECIDED[workflowName]) {

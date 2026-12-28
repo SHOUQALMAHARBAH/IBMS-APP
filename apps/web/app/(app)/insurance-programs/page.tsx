@@ -9,7 +9,7 @@ import {
   listInsurancePrograms,
   type InsuranceProgramListRow,
 } from '../../../lib/insurance-program/insurance-program-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Field,
@@ -140,7 +140,7 @@ function ProgramsForCustomer({ customerId }: { customerId: string }) {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'iprogRefusalAct', 'program.read')
           : err instanceof ApiError && err.status === 404
             ? t('iprogCustomerNotFound')
@@ -211,7 +211,7 @@ function AllPrograms() {
       } catch (err) {
         setPrograms(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'iprogRefusalAct', 'program.read')
             : actionErrorText(err, t, 'iprogLoadError'),
         );

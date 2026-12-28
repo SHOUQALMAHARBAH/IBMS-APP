@@ -1,0 +1,404 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Form,
+  KeyValue,
+  SidePanel,
+  TextArea,
+  Toast,
+} from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
+import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { Ltr } from '../../../../components/ui/Ltr';
+import { InvoiceMoneyCards } from '../../../../components/finance/InvoiceMoneyCards';
+import { InvoiceCollectionControls } from '../../../../components/finance/InvoiceCollectionControls';
+import {
+  correctedBannerStyle,
+  invoiceSectionStyle,
+} from '../../../../components/finance/invoice.styles';
+import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { ApiError } from '../../../../lib/auth/api-client';
+import { useAuth } from '../../../../lib/auth/auth-context';
+import { hasPermission } from '../../../../lib/auth/permissions';
+import {
+  cancelInvoice,
+  downloadInvoiceDocument,
+  getInvoice,
+  type InvoiceListRow,
+} from '../../../../lib/finance/invoice-api';
+import {
+  invoiceDocumentFileName,
+  invoiceNameText,
+} from '../../../../lib/finance/invoice-number';
+import { invoiceStatusKey } from '../../../../lib/finance/invoice-status';
+import { formatDate, formatMoney } from '../../../../lib/i18n/format';
+import { refusalSentence } from '../../../../lib/i18n/field-error';
+import { useLanguage } from '../../../../lib/i18n/language-context';
+import { insurerDisplayName } from '../../../../lib/i18n/names';
+import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+
+/**
+ * MODULE 7 — ONE INVOICE. Its number, its gross figures, what was paid on it and what went to the
+ * insurer. An invoice is cancelled here, never deleted, and it keeps its number.
+ */
+export default function InvoicePage() {
+  const router = useRouter();
+  const { id } = useParams<{ id: string }>();
+  const { user, isLoading } = useAuth();
+  const { t, language } = useLanguage();
+
+  const [invoice, setInvoice] = useState<InvoiceListRow | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
+
+  const canRead = !!user && hasPermission(user, 'client-accounting.read');
+  const canCancel = !!user && hasPermission(user, 'invoice.cancel');
+  const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
+  const canRecordRemittance = !!user && hasPermission(user, 'remittance.record');
+
+  const load = useCallback(async () => {
+    try {
+      setInvoice(await getInvoice(id));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(
+        err instanceof ApiError && err.status === 404
+          ? t('m7InvNotFound')
+          : (refusalSentence(err, t) ?? t('m7InvLoadError')),
+      );
+    }
+  }, [id, t]);
+
+  useEffect(() => {
+    if (!isLoading && !user) router.push('/login');
+  }, [isLoading, user, router]);
+
+  useEffect(() => {
+    if (!user || !canRead) return;
+    void (async () => {
+      await load();
+    })();
+  }, [user, canRead, load]);
+
+  async function run(
+    step: () => Promise<unknown>,
+    failMsg: string,
+    okMsg?: string,
+  ) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await step();
+      if (okMsg) {
+        setToast(okMsg);
+        setToastToken((n) => n + 1);
+      }
+    } catch (err) {
+      setActionError(refusalSentence(err, t) ?? failMsg);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function download() {
+    const blob = await downloadInvoiceDocument(id);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = invoiceDocumentFileName(invoice?.invoiceNumber ?? null);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  if (isLoading || !user) return null;
+
+  if (!canRead) {
+    return (
+      <main style={pageStackStyle}>
+        <p role="alert">
+          {permissionRefusal(t, 'invRefusalAct', 'client-accounting.read')}
+        </p>
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main style={pageStackStyle}>
+        <ErrorState title={loadError} />
+      </main>
+    );
+  }
+
+  if (invoice === null) {
+    return (
+      <main style={pageStackStyle}>
+        <p role="status">{t('commonLoading')}</p>
+      </main>
+    );
+  }
+
+  const money = (amount: string) => formatMoney(amount, language, invoice.currency);
+  const cancellable =
+    canCancel && invoice.status === 'INVOICED' && invoice.receipts.length === 0;
+  const insurer =
+    invoice.insurerName === null
+      ? null
+      : insurerDisplayName(
+          { name: invoice.insurerName, nameAr: invoice.insurerNameAr },
+          language,
+        );
+
+  return (
+    <main style={pageStackStyle}>
+      <RecordPage
+        monogram={t('invHeading').slice(0, 2)}
+        name={
+          invoice.openingBalance
+            ? invoiceNameText(invoice, t)
+            : t('m7InvTitle', { الرقم: invoiceNameText(invoice, t) })
+        }
+        status={{
+          label: t(invoiceStatusKey(invoice)),
+          tone:
+            invoice.status === 'REMITTED'
+              ? 'success'
+              : invoice.status === 'EXCEPTION_RAISED'
+                ? 'warning'
+                : 'neutral',
+        }}
+        facts={[
+          {
+            label: t('invColCustomer'),
+            value: hasPermission(user, 'customer.360-view.read') ? (
+              <a href={`/customers/${invoice.customerId}`}>
+                <bdi>{invoice.customerLegalName}</bdi>
+              </a>
+            ) : (
+              <bdi>{invoice.customerLegalName}</bdi>
+            ),
+          },
+          ...(invoice.policyId && invoice.policyNumber
+            ? [
+                {
+                  label: t('invColPolicy'),
+                  value: hasPermission(user, 'policy.read') ? (
+                    <a href={`/policies/${invoice.policyId}`}>
+                      <Ltr>{invoice.policyNumber}</Ltr>
+                    </a>
+                  ) : (
+                    <Ltr>{invoice.policyNumber}</Ltr>
+                  ),
+                },
+              ]
+            : []),
+          ...(insurer
+            ? [{ label: t('invColInsurer'), value: <bdi>{insurer}</bdi> }]
+            : []),
+          { label: t('invColDue'), value: formatDate(invoice.dueDate, language) },
+        ]}
+        /* An old debt was billed on the office's own paper; the system has none to print. */
+        primaryAction={
+          invoice.openingBalance ? null : <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void run(download, t('polFinInvoiceError'))}
+            data-testid="invoice-download"
+          >
+            {t('policyDownloadInvoiceButton')}
+          </Button>
+        }
+        moreActions={
+          cancellable ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setActionError(null);
+                setCancelling(true);
+              }}
+              data-testid="invoice-cancel-open"
+            >
+              {t('m7InvCancelButton')}
+            </Button>
+          ) : null
+        }
+        journey={[]}
+        journeyLabels={null}
+        alerts={
+          <>
+            {actionError && !cancelling ? <ErrorState title={actionError} /> : null}
+            {invoice.cancellation ? (
+              <div style={correctedBannerStyle} data-testid="invoice-cancelled">
+                <strong>{t('m7InvCancelledTitle')}</strong>
+                <span>
+                  {t('m7InvCancelledLine', {
+                    الموظف: invoice.cancellation.byName ?? t('m7InvUnknownPerson'),
+                    التاريخ: formatDate(invoice.cancellation.at, language),
+                    السبب: invoice.cancellation.reason,
+                  })}
+                </span>
+              </div>
+            ) : null}
+            {invoice.openingBalance ? (
+              <div style={correctedBannerStyle} data-testid="invoice-opening-balance">
+                <strong>{t('m7ObName')}</strong>
+                <span>
+                  {t('m7ObRecordedBy', {
+                    الموظف:
+                      invoice.openingBalance.recordedByName ??
+                      t('m7InvUnknownPerson'),
+                    السبب: invoice.openingBalance.reason,
+                  })}
+                </span>
+                {invoice.insurerId === null ? (
+                  <span>{t('m7ObNoInsurer')}</span>
+                ) : null}
+              </div>
+            ) : null}
+            {invoice.grossCorrection ? (
+              <div style={correctedBannerStyle} data-testid="invoice-corrected">
+                <strong>{t('m7InvCorrectionTitle')}</strong>
+                <span>
+                  {t('m7InvCorrectedLine', {
+                    القديم: money(invoice.grossCorrection.totalBefore),
+                    الجديد: money(invoice.totalAmount),
+                    التاريخ: formatDate(
+                      invoice.grossCorrection.correctedAt,
+                      language,
+                    ),
+                    المدفوع: money(invoice.collectedAmount),
+                    الباقي: money(invoice.outstandingAmount),
+                  })}
+                </span>
+                {invoice.remittance &&
+                Number(invoice.remittance.amount) !==
+                  Number(invoice.premiumToInsurer) ? (
+                  <span data-testid="invoice-remitted-short">
+                    {t('m7InvCorrectedRemitted', {
+                      المورَّد: money(invoice.remittance.amount),
+                      القسط: money(invoice.premiumToInsurer),
+                      الفرق: money(
+                        (
+                          Number(invoice.premiumToInsurer) -
+                          Number(invoice.remittance.amount)
+                        ).toFixed(3),
+                      ),
+                    })}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        }
+        tabs={[]}
+        activeTab={null}
+        onSelectTab={() => undefined}
+        tabStripLabel={t('invHeading')}
+        data-testid="invoice-record"
+      >
+        <div style={invoiceSectionStyle}>
+          <Card title={t('m7InvFiguresTitle')}>
+            <KeyValue
+              rows={[
+                { term: t('m7InvPremium'), value: money(invoice.premiumAmount) },
+                { term: t('m7InvTax'), value: money(invoice.taxAmount) },
+                { term: t('m7InvFees'), value: money(invoice.feesAmount) },
+                {
+                  term: t('invColTotal'),
+                  value: (
+                    <strong data-testid="invoice-total">
+                      {money(invoice.totalAmount)}
+                    </strong>
+                  ),
+                },
+                { term: t('invColCollected'), value: money(invoice.collectedAmount) },
+                {
+                  term: t('m7InvPremiumToInsurer'),
+                  value: money(invoice.premiumToInsurer),
+                },
+                {
+                  term: t('m7InvCommission'),
+                  value: money(invoice.commissionAmount),
+                },
+              ]}
+            />
+          </Card>
+          <InvoiceMoneyCards invoice={invoice} />
+          <InvoiceCollectionControls
+            invoice={invoice}
+            canRecordReceipt={canRecordReceipt}
+            canRecordRemittance={canRecordRemittance}
+            onDone={load}
+            busy={busy}
+            run={run}
+            receiptForm="inline"
+            receiptLabelKey="invRecordReceiptButton"
+            reconcileLabelKey="financeReconcileButton"
+            remitLabelKey="invRecordRemittanceButton"
+          />
+          <WorkflowHistoryLink entityType="Invoice" entityId={invoice.id} />
+        </div>
+      </RecordPage>
+      <SidePanel
+        open={cancelling}
+        onClose={() => setCancelling(false)}
+        heading={t('m7InvCancelButton')}
+        closeLabel={t('commonClose')}
+        error={actionError}
+        testId="invoice-cancel-panel"
+      >
+        <p>{t('m7InvCancelIntro')}</p>
+        <Form
+          labels={{ reason: t('m7InvCancelReason') }}
+          onValidSubmit={() =>
+            void run(
+              async () => {
+                setInvoice(await cancelInvoice(invoice.id, cancelReason.trim()));
+                setCancelling(false);
+                setCancelReason('');
+              },
+              t('commonTryAgain'),
+              t('m7InvCancelledToast'),
+            )
+          }
+        >
+          <Field label={t('m7InvCancelReason')} name="reason">
+            {(fieldProps) => (
+              <TextArea
+                {...fieldProps}
+                name="reason"
+                required
+                minLength={10}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                data-testid="invoice-cancel-reason"
+              />
+            )}
+          </Field>
+          <Button type="submit" disabled={busy} data-testid="invoice-cancel-submit">
+            {t('m7InvCancelButton')}
+          </Button>
+        </Form>
+      </SidePanel>
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="invoice-act-toast"
+      />
+    </main>
+  );
+}

@@ -146,7 +146,7 @@ const SERVER_ERROR = {
 };
 const FORBIDDEN = {
   status: 403,
-  json: { statusCode: 403, message: 'Forbidden resource' },
+  json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403, message: 'Forbidden resource' },
 };
 const refusal = (
   code: string,

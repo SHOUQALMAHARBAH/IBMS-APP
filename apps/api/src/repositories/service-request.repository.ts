@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, ServiceRequest } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
-import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
+import { PEOPLE_ONLY } from '../common/org-context/system-account';
 
 const WITH_SLA = {
   include: {
@@ -195,7 +195,7 @@ export class ServiceRequestRepository {
   > {
     const [users, open] = await Promise.all([
       this.prisma.client.user.findMany({
-        where: { isActive: true, email: { not: SYSTEM_ACCOUNT_EMAIL } },
+        where: { ...PEOPLE_ONLY, isActive: true },
         select: { id: true, fullName: true },
         orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
         take: 500,
@@ -219,7 +219,7 @@ export class ServiceRequestRepository {
 
   async userIsActive(userId: string): Promise<boolean> {
     const n = await this.prisma.client.user.count({
-      where: { id: userId, isActive: true },
+      where: { ...PEOPLE_ONLY, id: userId, isActive: true },
     });
     return n > 0;
   }

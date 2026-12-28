@@ -7,10 +7,12 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
-import type { Invoice } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
-import { InvoiceRepository } from '../../repositories/invoice.repository';
+import {
+  InvoiceRepository,
+  type InvoiceWithCycle,
+} from '../../repositories/invoice.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { RecommendationRepository } from '../../repositories/recommendation.repository';
 import { CommissionRepository } from '../../repositories/commission.repository';
@@ -20,7 +22,9 @@ import {
   formatMoney,
   quantizeMoney,
 } from '../../common/money.util';
+import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { MAX_COMMISSION_RATE_PERCENT } from '../quotation/quotation.config';
+import type { CancelInvoiceDto } from './dto/cancel-invoice.dto';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto';
 import type { ListInvoicesQueryDto } from './dto/list-invoices-query.dto';
 import {
@@ -33,9 +37,18 @@ import {
   NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
   type InvoiceListRowView,
   type InvoiceView,
+  derivePolicyToInvoiceView,
+  POLICIES_TO_INVOICE_LIMIT,
+  type PolicyToInvoiceView,
 } from './finance.config';
 import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
+import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import { refusal } from '../../common/domain-refusal-codes';
+import {
+  COMPULSORY_MOTOR_LINE_CODE,
+  planInstalments,
+  sameSchedule,
+} from './instalments';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -80,13 +93,16 @@ function parseDueDateInstant(dueDate: string): Date {
  * in 1–7 days (`DEMO_DUE_IN_DAYS`), so the first ageing bucket fills within days of a seed and
  * the rest follow on their own. ⛔ Do not relax this bound to make a column populate sooner.
  *
- * ⚠️ AND THE ONE LEGITIMATE PAST-DUE CASE IS DEFERRED TO MODULE 7, NOT TO THIS GUARD: a real
- * office joining the system has receivables that were already overdue when it arrived (an opening
- * balance). Decision 198 records that as its own act with its own permission code, its own stated
- * reason per row and its own audit entry — ⛔ never as an exception carved out here, which would
- * make «the date is in the past» mean two different things on one route.
- * See `docs/deferred-register.md` § Module 7. */
-function assertDueDateInWindow(parsed: Date, raw: string): void {
+ * ⚠️ AND THE ONE LEGITIMATE PAST-DUE CASE HAS ITS OWN ROUTE, NOT AN EXCEPTION HERE: the debts an
+ * office arrives with are `POST /opening-balances` (`OpeningBalanceService`), with their own
+ * permission code, reason and audit entry — ⛔ never carved out here, which would make «the date is
+ * in the past» mean two different things on one route. */
+function assertDueDateInWindow(
+  parsed: Date,
+  raw: string,
+  /** The part before it: a plan of 24 months is longer than a year, and each part is not. */
+  after?: Date,
+): void {
   const now = new Date();
   const todayUtc = Date.UTC(
     now.getUTCFullYear(),
@@ -101,7 +117,8 @@ function assertDueDateInWindow(parsed: Date, raw: string): void {
       ),
     );
   }
-  if (parsed.getTime() > todayUtc + INVOICE_MAX_DUE_DAYS_AHEAD * DAY_MS) {
+  const from = Math.max(todayUtc, after?.getTime() ?? todayUtc);
+  if (parsed.getTime() > from + INVOICE_MAX_DUE_DAYS_AHEAD * DAY_MS) {
     throw new UnprocessableEntityException(
       refusal(
         'INVOICE_DUE_DATE_TOO_FAR_AHEAD',
@@ -117,7 +134,7 @@ function assertDueDateInWindow(parsed: Date, raw: string): void {
  * new-business premium `Invoice` against an issued policy: premium carried
  * from `Policy.issuedPremium`, commission auto-derived from the placed
  * quotation's rate, tax + fees supplied by Finance, `totalAmount` =
- * `premium + tax + fees - commissionDeducted` computed server-side.
+ * `premium + tax + fees` computed server-side — GROSS (module 7).
  *
  * Book-wide: `invoice.create` / `client-accounting.read` are Finance / cross-
  * book reporting permissions — there is no per-owner visibility filter (same
@@ -140,6 +157,7 @@ export class InvoiceService {
     private readonly recommendations: RecommendationRepository,
     private readonly commissions: CommissionRepository,
     private readonly audit: AuditService,
+    private readonly workflow: WorkflowTransitionService,
   ) {}
 
   async create(
@@ -191,7 +209,6 @@ export class InvoiceService {
       );
     }
 
-    const dueDateInstant = parseDueDateInstant(dto.dueDate);
     const taxAmount = quantizeMoney(dto.taxAmount);
     const feesAmount = quantizeMoney(dto.feesAmount ?? '0');
     const figures = computeInvoiceFigures({
@@ -200,6 +217,24 @@ export class InvoiceService {
       taxAmount,
       feesAmount,
     });
+
+    // Module 7 item 5 — when each part is due. Paid at once, it is one instalment for the whole of it.
+    const instalments = planInstalments({
+      totalAmount: figures.totalAmount,
+      premiumAmount: figures.premiumAmount,
+      rows: dto.instalments
+        ? dto.instalments.map((n) => ({
+            amount: n.amount,
+            dueDate: parseDueDateInstant(n.dueDate),
+          }))
+        : [
+            {
+              amount: figures.totalAmount,
+              dueDate: parseDueDateInstant(dto.dueDate ?? ''),
+            },
+          ],
+    });
+    const dueDate = instalments[0].dueDate;
 
     // Write-once: at most one new-business premium invoice per policy (the
     // partial UNIQUE index is the race backstop). A byte-identical re-post
@@ -212,7 +247,8 @@ export class InvoiceService {
     );
     if (existing) {
       if (
-        !invoiceFiguresMatch(existing, { ...figures, dueDate: dueDateInstant })
+        !invoiceFiguresMatch(existing, { ...figures, dueDate }) ||
+        !sameSchedule(existing.instalments, instalments)
       ) {
         throw new ConflictException(
           `A premium invoice already exists for policy ${dto.policyId} (total ${formatMoney(
@@ -224,7 +260,13 @@ export class InvoiceService {
     }
 
     // --- new-invoice path: enforce every input bound here -------------------
-    assertDueDateInWindow(dueDateInstant, dto.dueDate);
+    instalments.forEach((n, i) =>
+      assertDueDateInWindow(
+        n.dueDate,
+        n.dueDate.toISOString().slice(0, 10),
+        instalments[i - 1]?.dueDate,
+      ),
+    );
     if (taxAmount.lessThan(0)) {
       throw new UnprocessableEntityException(
         refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
@@ -251,11 +293,8 @@ export class InvoiceService {
         ),
       );
     }
-    // Billing-time backstop on the commission rate — the quotation-capture
-    // validator (quotation.config.ts) is the primary 0..100 guard; this
-    // re-checks it at the point the rate becomes a client-billed figure, and
-    // is what actually guarantees `totalAmount >= 0` (premium + tax + fees −
-    // premium × rate% ≥ tax + fees ≥ 0 iff rate ≤ 100).
+    // Backstop on the commission rate — the quotation-capture validator (quotation.config.ts) is the
+    // primary 0..100 guard. ⛔ The rate decides nothing about the total: it is kept beside it.
     if (
       commissionRatePercent.lessThan(0) ||
       commissionRatePercent.greaterThan(MAX_COMMISSION_RATE_PERCENT)
@@ -267,18 +306,13 @@ export class InvoiceService {
         ),
       );
     }
-    if (figures.totalAmount.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'INVOICE_TOTAL_WOULD_BE_NEGATIVE',
-          `The invoice total would be negative (${formatMoney(figures.totalAmount)}) — check the commission rate and the figures.`,
-        ),
-      );
-    }
+    const splitReason = await this.reasonForSplit(
+      dto.policyId,
+      instalments.length,
+      dto.splitReason,
+    );
 
-    const dueDate = dueDateInstant;
-
-    let invoice: Invoice;
+    let invoice: InvoiceWithCycle;
     try {
       invoice = await this.invoices.create({
         policyId: dto.policyId,
@@ -287,10 +321,12 @@ export class InvoiceService {
         premiumAmount: figures.premiumAmount,
         taxAmount: figures.taxAmount,
         feesAmount: figures.feesAmount,
-        commissionDeducted: figures.commissionDeducted,
+        commissionAmount: figures.commissionAmount,
         totalAmount: figures.totalAmount,
         currency: policy.currency,
         dueDate,
+        splitReason,
+        instalments,
       });
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -314,24 +350,102 @@ export class InvoiceService {
         premiumAmount: invoice.premiumAmount,
         taxAmount: invoice.taxAmount,
         feesAmount: invoice.feesAmount,
-        commissionDeducted: invoice.commissionDeducted,
+        commissionAmount: invoice.commissionAmount,
         totalAmount: invoice.totalAmount,
         commissionRatePercent: commissionRatePercent.toFixed(2),
         currency: invoice.currency,
         dueDate: invoice.dueDate,
         status: invoice.status,
+        instalments: invoice.instalments,
+        splitReason: invoice.splitReason,
       }),
     });
 
     return deriveInvoiceView(invoice);
   }
 
-  async get(id: string): Promise<InvoiceView> {
+  /**
+   * Module 7 item 6 — compulsory motor insurance is paid at once. ⚠️ A warning with a reason and not a
+   * refusal: the instrument that says so is not held, so the office decides and its reason stays on the
+   * invoice. On any other line a reason sent along is not kept.
+   */
+  private async reasonForSplit(
+    policyId: string,
+    parts: number,
+    reason: string | undefined,
+  ): Promise<string | null> {
+    if (parts < 2) return null;
+    const line = await this.invoices.lineCodeOfPolicy(policyId);
+    if (line !== COMPULSORY_MOTOR_LINE_CODE) return null;
+    if (!reason || reason.length < DECLARATION_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON',
+          `Compulsory motor insurance is paid at once; paying it in ${parts} parts needs a written reason of at least ${DECLARATION_REASON_MIN_LENGTH} characters.`,
+          { الأدنى: DECLARATION_REASON_MIN_LENGTH },
+        ),
+      );
+    }
+    return reason;
+  }
+
+  /**
+   * Module 7 item 4 — an invoice raised by mistake is CANCELLED, never deleted: it keeps its number,
+   * so the series has no gap, and it says who, when and why. ⛔ Only while nothing was collected on
+   * it; once money moved, what undoes it is a movement of its own.
+   */
+  async cancel(
+    id: string,
+    dto: CancelInvoiceDto,
+    actor: AuthenticatedUser,
+  ): Promise<InvoiceListRowView> {
     const invoice = await this.invoices.findById(id);
     if (!invoice) {
       throw new NotFoundException(`Invoice ${id} not found.`);
     }
-    return deriveInvoiceView(invoice);
+    if (invoice.status === 'CANCELLED') {
+      throw new ConflictException(
+        refusal('INVOICE_IS_CANCELLED', `Invoice ${id} is already cancelled.`),
+      );
+    }
+    if (invoice.status !== 'INVOICED' || invoice.receipts.length > 0) {
+      throw this.hasMoney(id);
+    }
+    await this.workflow.transition({
+      entityType: 'Invoice',
+      entityId: id,
+      toStatus: 'CANCELLED',
+      actorUserId: actor.id,
+      data: {
+        cancelledAt: new Date(),
+        cancelledByUserId: actor.id,
+        cancelReason: dto.reason,
+      },
+      // A receipt that landed between the read above and this write refuses the cancellation.
+      inTransaction: async (tx) => {
+        if ((await tx.receipt.count({ where: { invoiceId: id } })) > 0) {
+          throw this.hasMoney(id);
+        }
+      },
+    });
+    return this.get(id);
+  }
+
+  private hasMoney(id: string): UnprocessableEntityException {
+    return new UnprocessableEntityException(
+      refusal(
+        'INVOICE_HAS_MONEY_ON_IT',
+        `Invoice ${id} already has money collected on it, so it is not cancelled.`,
+      ),
+    );
+  }
+
+  async get(id: string): Promise<InvoiceListRowView> {
+    const invoice = await this.invoices.findByIdWithNames(id);
+    if (!invoice) {
+      throw new NotFoundException(`Invoice ${id} not found.`);
+    }
+    return deriveInvoiceListRowView(invoice);
   }
 
   /**
@@ -381,10 +495,20 @@ export class InvoiceService {
        * does exactly this, and its own comment records why: a caller that has to ask which shape it
        * got is a caller that will get it wrong somewhere.
        */
-      const rows = query.policyId
-        ? await this.invoices.findManyByPolicyId(query.policyId)
-        : await this.invoices.findManyByCustomerId(query.customerId as string);
-      return wholeSet(rows.map(deriveInvoiceView));
+      if (query.policyId) {
+        const rows = await this.invoices.findManyByPolicyId(query.policyId);
+        return wholeSet(rows.map(deriveInvoiceView));
+      }
+      const rows = await this.invoices.findManyByCustomerId(
+        query.customerId as string,
+        {
+          openOnly: false,
+          search: query.search,
+          openingBalancesOnly: query.openingBalances === 'true',
+          correctedWithMoneyOnly: query.correctedWithMoney === 'true',
+        },
+      );
+      return wholeSet(rows.map(deriveInvoiceListRowView));
     }
 
     /*
@@ -398,7 +522,12 @@ export class InvoiceService {
     const window = pageWindow(query.page, query.pageSize);
     const { rows, total } = await this.invoices.findPageWithNames({
       insurerId: query.insurerId,
-      openOnly: query.open !== 'false',
+      openOnly:
+        query.correctedWithMoney !== 'true' &&
+        query.openingBalances !== 'true' &&
+        query.open !== 'false',
+      openingBalancesOnly: query.openingBalances === 'true',
+      correctedWithMoneyOnly: query.correctedWithMoney === 'true',
       search: query.search,
       skip: window.skip,
       take: window.take,
@@ -409,6 +538,17 @@ export class InvoiceService {
       page: window.page,
       pageSize: window.pageSize,
     };
+  }
+
+  /** Module 7 — the policies that wait for an invoice, for whoever issues invoices. */
+  async policiesToInvoice(): Promise<{
+    items: PolicyToInvoiceView[];
+    total: number;
+  }> {
+    const { rows, total } = await this.invoices.findPoliciesToInvoice(
+      POLICIES_TO_INVOICE_LIMIT,
+    );
+    return { items: rows.map(derivePolicyToInvoiceView), total };
   }
 
   /** Resolve the commission rate for an invoice: prefer the governed

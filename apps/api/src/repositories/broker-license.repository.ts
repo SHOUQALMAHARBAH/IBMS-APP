@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { BrokerLicense, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { filePaper } from '../modules/paper/file-paper';
 
 /**
  * 🔴 OWNER DECISION 128 — a term AS THE DERIVATION NEEDS IT: the row, plus whether anyone has
@@ -26,8 +27,7 @@ export interface CreateBrokerLicenseTermInput {
   expiresAt: Date;
   /** The certificate, filed in the same transaction as the term it belongs to. */
   certificate: {
-    fileName: string;
-    storageRef: string;
+    paperId: string;
     uploadedByUserId: string;
   };
 }
@@ -112,15 +112,11 @@ export class BrokerLicenseRepository {
    */
   createTerm(input: CreateBrokerLicenseTermInput): Promise<BrokerLicense> {
     return this.prisma.client.$transaction(async (tx) => {
-      const certificate = await tx.document.create({
-        data: {
-          category: 'BROKER_LICENSE_CERTIFICATE',
-          // The licence certificate is the broker's own regulatory record, not customer data.
-          classification: 'INTERNAL',
-          fileName: input.certificate.fileName,
-          storageRef: input.certificate.storageRef,
-          uploadedByUserId: input.certificate.uploadedByUserId,
-        },
+      const certificate = await filePaper(tx, {
+        ...input.certificate,
+        category: 'BROKER_LICENSE_CERTIFICATE',
+        // The licence certificate is the broker's own regulatory record, not customer data.
+        classification: 'INTERNAL',
       });
 
       return tx.brokerLicense.create({

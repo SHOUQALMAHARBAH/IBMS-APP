@@ -8,7 +8,7 @@ import {
   listNeedsAssessments,
   type NeedsAssessment,
 } from '../../../lib/needs-assessment/needs-assessment-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { Button } from '../../../components/ui';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { ListPage } from '../../../components/templates';
@@ -43,7 +43,7 @@ export default function NeedsAssessmentsPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'naRefusalAct', 'needs-assessment.read')
           : actionErrorText(err, t, 'naLoadError'),
       );

@@ -62,13 +62,13 @@ function repo() {
     countOverdueCollections: vi.fn().mockResolvedValue(0),
     /*
      * 🔴 WALK FINDINGS P1 AND F1 — four more sources, each a DISTINCT value for the reason stated
-     * above, and `countReceiptsNotRemitted` deliberately 0 so the omit-an-empty-source rule is
+     * above, and `countInstalmentsNotRemitted` deliberately 0 so the omit-an-empty-source rule is
      * exercised by the newest row too.
      */
     countOpportunitiesAwaitingRfq: vi.fn().mockResolvedValue(13),
     countInvoicesAwaitingCollection: vi.fn().mockResolvedValue(14),
     countOpenReconciliationExceptions: vi.fn().mockResolvedValue(15),
-    countReceiptsNotRemitted: vi.fn().mockResolvedValue(0),
+    countInstalmentsNotRemitted: vi.fn().mockResolvedValue(0),
     countOpenOpportunities: vi.fn().mockResolvedValue(11),
     countRfqsAwaitingReply: vi.fn().mockResolvedValue(5),
     countActiveCustomers: vi.fn().mockResolvedValue(42),

@@ -56,6 +56,16 @@ export class DsrRepository {
       .then((n) => n > 0);
   }
 
+  /** Module 7 item 17 — whose request it is, for the list. */
+  async insuredPersonNames(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.client.insuredPerson.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, fullName: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.fullName]));
+  }
+
   insuredPersonExists(insuredPersonId: string): Promise<boolean> {
     return this.prisma.client.insuredPerson
       .count({ where: { id: insuredPersonId } })
