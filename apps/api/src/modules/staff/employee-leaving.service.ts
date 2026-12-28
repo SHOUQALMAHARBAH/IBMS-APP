@@ -8,6 +8,7 @@ import { refusal } from '../../common/domain-refusal-codes';
 import { whileAnotherAdministratorRemains } from '../../common/last-administrator';
 import {
   EmployeeLeavingRepository,
+  HAND_OVER_TIMEOUT_MS,
   OPEN_WORK_KINDS,
   OPEN_WORK_READ_LIMIT,
 } from '../../repositories/employee-leaving.repository';
@@ -16,6 +17,18 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/services/session.service';
 import type { HandOverDto } from './dto/staff.dto';
 import { safeAudit } from './staff-shared';
+
+/** How many of each kind moved. The row keeps the ids; the screen says a number. */
+function movedCounts(moved: unknown): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries((moved ?? {}) as Record<string, unknown>).map(
+      ([kind, ids]) => [
+        kind,
+        Array.isArray(ids) ? ids.length : Number(ids) || 0,
+      ],
+    ),
+  );
+}
 
 /**
  * MODULE 16 item 15 — an employee leaves: everything open in his name is listed, passes to one
@@ -38,7 +51,27 @@ export class EmployeeLeavingService {
     return employee;
   }
 
-  async view(employeeId: string) {
+  /** Names of customers from seven registers at once: each reading is written down, with counts only. */
+  async view(employeeId: string, actorUserId: string) {
+    const view = await this.read(employeeId);
+    if (view.work !== null) {
+      await safeAudit(this.audit, this.logger, {
+        userId: actorUserId,
+        action: 'READ',
+        entityType: 'Employee',
+        entityId: employeeId,
+        afterValue: {
+          openWork: Object.fromEntries(
+            OPEN_WORK_KINDS.map((kind) => [kind, view.work[kind].length]),
+          ),
+        },
+        isSensitiveDataAccess: view.total > 0,
+      });
+    }
+    return view;
+  }
+
+  private async read(employeeId: string) {
     const employee = await this.find(employeeId);
     const account = employee.user;
     if (account === null) {
@@ -47,13 +80,15 @@ export class EmployeeLeavingService {
         fullName: employee.fullName,
         account: null,
         work: null,
+        elsewhere: null,
         total: 0,
         recipients: [],
         history: [],
       };
     }
-    const [work, recipients, history] = await Promise.all([
+    const [work, elsewhere, recipients, history] = await Promise.all([
       this.repo.openWork(account.id),
+      this.repo.workElsewhere(account.id),
       this.repo.recipients(account.id),
       this.repo.history(account.id),
     ]);
@@ -62,13 +97,15 @@ export class EmployeeLeavingService {
       fullName: employee.fullName,
       account: { id: account.id, isActive: account.isActive },
       work,
+      elsewhere,
       total: OPEN_WORK_KINDS.reduce((sum, kind) => sum + work[kind].length, 0),
       recipients,
       history: history.map((h) => ({
         id: h.id,
         toName: h.toNameShown,
         reason: h.reason,
-        moved: h.moved,
+        moved: movedCounts(h.moved),
+        accountClosed: h.accountClosed,
         at: h.handedOverAt.toISOString(),
       })),
     };
@@ -123,7 +160,7 @@ export class EmployeeLeavingService {
           ),
         );
       }
-      const done = await this.repo.handOver({
+      return this.repo.handOver({
         employeeId,
         fromUserId: account.id,
         toUserId: recipient.id,
@@ -132,16 +169,20 @@ export class EmployeeLeavingService {
         reason: dto.reason,
         work,
         actorUserId,
+        closeAccount: closing,
       });
-      if (closing) await this.users.setActive(account.id, false);
-      return done;
     };
     const done = closing
-      ? await whileAnotherAdministratorRemains(this.users, account.id, move)
+      ? await whileAnotherAdministratorRemains(
+          this.users,
+          account.id,
+          move,
+          // The lock outlives the move it protects.
+          HAND_OVER_TIMEOUT_MS + 15_000,
+        )
       : await move();
 
     if (closing) {
-      await this.sessions.revokeAllForUser(account.id, 'admin_revoked');
       await safeAudit(this.audit, this.logger, {
         userId: actorUserId,
         action: 'UPDATE',
@@ -165,6 +206,28 @@ export class EmployeeLeavingService {
         reason: dto.reason,
       },
     });
-    return this.view(employeeId);
+    // The other five kinds keep a history row of their own; these two have only the trail.
+    for (const [entityType, ids] of [
+      ['Complaint', done.moved.complaints],
+      ['RFQ', done.moved.quoteRequests],
+    ] as const) {
+      for (const entityId of ids) {
+        await safeAudit(this.audit, this.logger, {
+          userId: actorUserId,
+          action: 'UPDATE',
+          entityType,
+          entityId,
+          beforeValue: { responsibleUserId: account.id },
+          afterValue: {
+            responsibleUserId: recipient.id,
+            employeeHandOverId: done.id,
+          },
+        });
+      }
+    }
+    if (closing) {
+      await this.sessions.revokeAllForUser(account.id, 'admin_revoked');
+    }
+    return this.view(employeeId, actorUserId);
   }
 }

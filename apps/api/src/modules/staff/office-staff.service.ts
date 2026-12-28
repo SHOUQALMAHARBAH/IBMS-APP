@@ -1,3 +1,4 @@
+import { UserRepository } from '../../repositories/user.repository';
 import {
   ConflictException,
   Injectable,
@@ -78,6 +79,7 @@ export class OfficeStaffService {
     private readonly scope: BrokerLicenseScopeRepository,
     private readonly documents: DocumentRepository,
     private readonly audit: AuditService,
+    private readonly users: UserRepository,
   ) {}
 
   private async licensedLines(): Promise<ScopeLineRow[]> {
@@ -267,34 +269,40 @@ export class OfficeStaffService {
       await this.mustKnow(dto.formerEmployeeId);
     }
     const asked = [...dto.lineKeys].sort().join(' ');
-    const twin = (await this.repo.vacancies()).some(
-      (v) =>
-        v.filledOn === null &&
-        v.post === dto.post &&
-        (v.formerEmployeeId ?? null) === (dto.formerEmployeeId ?? null) &&
-        (dto.formerEmployeeId !== undefined ||
-          v.lines
-            .map((l) => lineView(l).key)
-            .sort()
-            .join(' ') === asked),
-    );
-    if (twin) {
-      throw new ConflictException(
-        refusal(
-          'VACANCY_ALREADY_OPEN',
-          'This vacancy is already recorded and still open.',
-        ),
-      );
-    }
-    const row = await this.repo.createVacancy(
-      {
-        post: dto.post,
-        vacantSince,
-        reason: dto.reason,
-        formerEmployeeId: dto.formerEmployeeId ?? null,
-        recordedByUserId: actorUserId,
+    // Read and written under one lock: a double press may not leave two open vacancies.
+    const row = await this.users.withCapabilityLocked(
+      'office-vacancy',
+      async () => {
+        const twin = (await this.repo.vacancies()).some(
+          (v) =>
+            v.filledOn === null &&
+            v.post === dto.post &&
+            (v.formerEmployeeId ?? null) === (dto.formerEmployeeId ?? null) &&
+            (dto.formerEmployeeId !== undefined ||
+              v.lines
+                .map((l) => lineView(l).key)
+                .sort()
+                .join(' ') === asked),
+        );
+        if (twin) {
+          throw new ConflictException(
+            refusal(
+              'VACANCY_ALREADY_OPEN',
+              'This vacancy is already recorded and still open.',
+            ),
+          );
+        }
+        return this.repo.createVacancy(
+          {
+            post: dto.post,
+            vacantSince,
+            reason: dto.reason,
+            formerEmployeeId: dto.formerEmployeeId ?? null,
+            recordedByUserId: actorUserId,
+          },
+          dto.lineKeys.map(lineIds),
+        );
       },
-      dto.lineKeys.map(lineIds),
     );
     await safeAudit(this.audit, this.logger, {
       userId: actorUserId,

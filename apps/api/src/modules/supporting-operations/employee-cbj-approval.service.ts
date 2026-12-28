@@ -20,6 +20,7 @@ import type {
   CbjApprovalBranchDaysDto,
 } from './dto/add-cbj-approval-branch.dto';
 import { DeclaredActRepository } from '../../repositories/declared-act.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import { StaffRepository } from '../../repositories/staff.repository';
 import {
   notAfterToday,
@@ -68,6 +69,7 @@ export class EmployeeCbjApprovalService {
     private readonly audit: AuditService,
     private readonly staff: StaffRepository,
     private readonly acts: DeclaredActRepository,
+    private readonly users: UserRepository,
   ) {}
 
   /** The approval as a screen reads it. A person with none reads as nulls and an empty list, never
@@ -279,69 +281,85 @@ export class EmployeeCbjApprovalService {
      * (IMPROVEMENTS § 1.57).
      */
     const days = await this.days(dto, null, actorUserId);
-    const held = await this.approvals.findBranches(employeeId);
-    if (
-      held.some(
-        (b) =>
-          b.insuranceLineId === (dto.insuranceLineId ?? null) &&
-          b.officeInsuranceLineId === (dto.officeInsuranceLineId ?? null),
-      )
-    ) {
-      throw new ConflictException(
-        'This person’s CBJ approval already covers that branch.',
-      );
-    }
-    // MODULE 16 item 6 — «one person for life and general» goes on, declared (decision 126).
-    if (held.length > 0 && !approvedTypes(held).includes(category)) {
-      if (declaration === undefined) {
-        throw new ConflictException(
-          refusal(
-            'ONE_PERSON_TWO_TYPES_NEEDS_DECLARATION',
-            'This person is approved for the other type of insurance. Read the article, write the reason and acknowledge.',
-          ),
-        );
-      }
-      const reason = assertDeclaration(
-        declaration.reason,
-        declaration.acknowledged,
-      );
-      const names = await this.staff.userNames([actorUserId]);
-      await this.acts.create({
-        site: ARTICLE_3_A_1_ACT.site,
-        articleRef: ARTICLE_3_A_1_ACT.articleRef,
-        articleTextShown: ARTICLE_3_A_1_ACT.articleText,
-        acknowledgementTextShown: ARTICLE_3_A_1_ACT.acknowledgementText,
-        responsibilitySentence: ARTICLE_3_A_1_ACT.responsibilitySentence,
-        reason,
-        permissionCode: ARTICLE_3_A_1_ACT.permissionCode,
-        entity: 'Employee',
-        entityId: employeeId,
-        transactionRef: `اعتماد لنوعَي التأمين معاً: ${employee.fullName}`,
-        actorUserId,
-        actorNameShown: names.get(actorUserId) ?? '—',
-        networkAddress: declaration.networkAddress,
-      });
-    }
+    // One person's lines are read and written under one lock: two additions at once, one of each
+    // type, may not both find him with none.
+    const created = await this.users.withCapabilityLocked(
+      `cbj-branches:${employeeId}`,
+      async () => {
+        const held = await this.approvals.findBranches(employeeId);
+        if (
+          held.some(
+            (b) =>
+              b.insuranceLineId === (dto.insuranceLineId ?? null) &&
+              b.officeInsuranceLineId === (dto.officeInsuranceLineId ?? null),
+          )
+        ) {
+          throw new ConflictException(
+            'This person’s CBJ approval already covers that branch.',
+          );
+        }
+        const otherType =
+          held.length > 0 && !approvedTypes(held).includes(category);
+        if (declaration !== undefined && !otherType) {
+          throw new ConflictException(
+            refusal(
+              'TWO_TYPES_DECLARATION_NOT_NEEDED',
+              'This line needs no declaration: it is of the type this person is approved for. Record it the ordinary way.',
+            ),
+          );
+        }
+        // MODULE 16 item 6 — «one person for life and general» goes on, declared (decision 126).
+        if (otherType) {
+          if (declaration === undefined) {
+            throw new ConflictException(
+              refusal(
+                'ONE_PERSON_TWO_TYPES_NEEDS_DECLARATION',
+                'This person is approved for the other type of insurance. Read the article, write the reason and acknowledge.',
+              ),
+            );
+          }
+          const reason = assertDeclaration(
+            declaration.reason,
+            declaration.acknowledged,
+          );
+          const names = await this.staff.userNames([actorUserId]);
+          await this.acts.create({
+            site: ARTICLE_3_A_1_ACT.site,
+            articleRef: ARTICLE_3_A_1_ACT.articleRef,
+            articleTextShown: ARTICLE_3_A_1_ACT.articleText,
+            acknowledgementTextShown: ARTICLE_3_A_1_ACT.acknowledgementText,
+            responsibilitySentence: ARTICLE_3_A_1_ACT.responsibilitySentence,
+            reason,
+            permissionCode: ARTICLE_3_A_1_ACT.permissionCode,
+            entity: 'Employee',
+            entityId: employeeId,
+            transactionRef: `اعتماد لنوعَي التأمين معاً: ${employee.fullName}`,
+            actorUserId,
+            actorNameShown: names.get(actorUserId) ?? '—',
+            networkAddress: declaration.networkAddress,
+          });
+        }
 
-    let created: { id: string };
-    try {
-      created = await this.approvals.addBranch({
-        ...days,
-        employeeId,
-        insuranceLineId: dto.insuranceLineId ?? null,
-        officeInsuranceLineId: dto.officeInsuranceLineId ?? null,
-      });
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'This person’s CBJ approval already covers that branch.',
-        );
-      }
-      throw err;
-    }
+        try {
+          return await this.approvals.addBranch({
+            ...days,
+            employeeId,
+            insuranceLineId: dto.insuranceLineId ?? null,
+            officeInsuranceLineId: dto.officeInsuranceLineId ?? null,
+          });
+        } catch (err) {
+          if (
+            err instanceof Prisma.PrismaClientKnownRequestError &&
+            err.code === 'P2002'
+          ) {
+            throw new ConflictException(
+              'This person’s CBJ approval already covers that branch.',
+            );
+          }
+          throw err;
+        }
+      },
+    );
 
     await this.audit.record({
       userId: actorUserId,

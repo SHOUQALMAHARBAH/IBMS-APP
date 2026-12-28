@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   buildLoggerParams,
   loggedUrl,
+  scrubbed,
   resolveLogDir,
   REDACT_PATHS,
 } from './logger.options';
@@ -224,6 +225,21 @@ describe('logger.options', () => {
       { err: new Error('Invalid recipient ahmad@example.test') },
       'failed',
     );
+    // No sentence of its own: pino would take the error's message for the line, uncut.
+    const bounced = Object.assign(
+      new Error('550 rejected <ahmad@example.test> phone:0790000001'),
+      { code: 'EENVELOPE', rejected: ['ahmad@example.test'] },
+    );
+    log.error({ context: 'ExceptionsHandler', err: bounced });
+    log.error(bounced);
+    for (const line of lines.slice(2)) {
+      expect(JSON.parse(line)).toMatchObject({
+        msg: '550 rejected <[address]> phone:[number]',
+        err: { code: 'EENVELOPE' },
+      });
+    }
+    log.warn('962790000001, 079 000 0001 and 079-0000001');
+    expect(lines.splice(2).join('')).not.toMatch(/ahmad|0000001|000 0001/);
     log.info(
       'KYCRecord 9901012345ab-4c21-4e2f-9d1a-2f19d050c45c: 1204 rows in 2026',
     );
@@ -235,5 +251,8 @@ describe('logger.options', () => {
     // What identifies a record, a count and a year stay readable.
     expect(lines[2]).toContain('9901012345ab-4c21-4e2f-9d1a-2f19d050c45c');
     expect(lines[2]).toContain('1204 rows in 2026');
+    const started = performance.now();
+    scrubbed('a'.repeat(50_000));
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });

@@ -140,6 +140,13 @@ are named by their first words; the file is in the column. `E` is
 | the vacancy window | pressing Tab while it was still loading left it for the page behind | the focus stays inside; `module-16-office.spec.ts` |
 | `/settings/job-titles` in the demo offices | every title said nobody holds it: the demo employees carried the words and not the link | the demo seed links them |
 | a vacancy's former holder | whoever had already left the office could not be chosen | those who left in the past year are offered; `module-16.e2e-spec.ts` |
+| the api's log, an error nobody caught | the error's own sentence was written a second time, uncut, as the line's text; and what a mail provider attached to it was copied whole | the sentence is cut before pino writes it, and only the error's type, code, message and stack are kept; `logger.options.spec.ts` |
+| the hand-over with «close the account» | the work moved in one step and the account closed in another; a large file could outlast the lock on the last administrator and answer an error over work already moved | one transaction, and the lock outlives it; `module-16.e2e-spec.ts` plants the failure |
+| the record of a hand-over | it said how many moved and not which, and never that the account was closed | the ids, the closing, and a line in the trail for each complaint and quote request |
+| the leaving tab | screening cases, data-subject requests, calendar items and access reviews in his name were not mentioned | counted and named; they pass from their own screens (question 19) |
+| reading that tab | customers' names were read with no line in the audit trail | written each time, with counts and no name |
+| a vacancy saved by two presses at once | both were stored | one lock; the second is refused by name |
+| one person in both insurance types | the declared route also took a line that needed no declaration, and two lines added at once were both silent | refused by name; one lock |
 | every form with a required date | the date was the one box whose star was missing | `DateField` draws it |
 | `/employees/:id` | two shapes of date on one page | one shape |
 

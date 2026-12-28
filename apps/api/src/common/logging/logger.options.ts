@@ -119,11 +119,14 @@ export function loggedUrl(url: string | undefined): string | undefined {
 export function scrubbed(text: string): string {
   return text
     .replace(
-      /[^\s<>"'(),;:=]+@[^\s<>"'(),;:=]+\.[^\s<>"'(),;:=]+/g,
+      // Bounded, so a long token with no «@» in it costs nothing on the request's thread.
+      /(?<![^\s<>"'(),;:=]{64})[^\s<>"'(),;:=@]{1,64}@[^\s<>"'(),;:=@]{1,255}/g,
       '[address]',
     )
     .replace(/(?<![\w.-])(?:\+|00)\d[\d ]{7,14}\d(?![\w-])/g, '[number]')
-    .replace(/(?<![\w.:-])(?:07\d{8}|[29]\d{9})(?![\w-])/g, '[number]');
+    .replace(/(?<![\w.-])9627\d{8}(?![\w-])/g, '[number]')
+    .replace(/(?<![\w.-])07[789](?:[ -]?\d){7}(?![\w-])/g, '[number]')
+    .replace(/(?<![\w.-])[29]\d{9}(?![\w-])/g, '[number]');
 }
 
 function isTestEnv(env: Env): boolean {
@@ -260,6 +263,16 @@ export function buildLoggerParams(env: Env = process.env): Params {
           const safe = args.map((arg: unknown) =>
             typeof arg === 'string' ? scrubbed(arg) : arg,
           ) as typeof args;
+          // Given an error and no sentence, pino writes the error's own message as the line's — after
+          // this hook and beside the serializer. The sentence is given here, already cut.
+          const first: unknown = args[0];
+          const error =
+            first instanceof Error
+              ? first
+              : (first as { err?: unknown } | null | undefined)?.err;
+          if (safe.length === 1 && error instanceof Error) {
+            safe.push(scrubbed(error.message));
+          }
           method.apply(this, safe);
         },
       },
@@ -288,11 +301,13 @@ export function buildLoggerParams(env: Env = process.env): Params {
             userAgent: req.headers?.['user-agent'],
           };
         },
-        // An error quotes what it was given: its two sentences pass the same cut as every other.
+        // An error quotes what it was given: its two sentences pass the same cut as every other, and
+        // whatever else it carries (a provider's answer, the rejected recipients) is left out.
         err(error: Error) {
           const seen = stdSerializers.err(error);
           return {
-            ...seen,
+            type: seen.type,
+            ...(typeof seen.code === 'string' ? { code: seen.code } : {}),
             message: scrubbed(String(seen.message)),
             stack: scrubbed(String(seen.stack)),
           };

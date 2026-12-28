@@ -39,7 +39,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 |---|---|---|
 | 17 | Everything to one person, or a person per kind? | **One recipient for everything**, with one reason and one record. Whoever wants to divide moves some records by hand first. |
 | 18 | The «close account» button on the users screen: is it stopped while work is open? | **No — an urgent closing must stay possible** (a stolen account, a dismissal). The leaver's checklist step «access removed» IS stopped until his work is handed over. In both places the last administrator who can sign in cannot be closed. |
-| 19 | Which records move? | **Customers, leads, prospects, requests for quotes, claims, complaints and customer requests** — open ones only. Finished records keep the name of whoever did them. |
+| 19 | Which records move? | **Customers, leads, prospects, requests for quotes, claims, complaints and customer requests** — open ones only. Finished records keep the name of whoever did them. Four more kinds do NOT move, because each has its own permission and the chosen colleague may not hold it: sanctions screening cases, data-subject requests, compliance-calendar items and access reviews. The leaving tab counts them and names them. ⚠️ The last two have no «pass to a colleague» button on their own screens today. |
 | 20 | Someone who holds `claim.reassign` hands a leaver's claims over: do his customer requests go with them? | **Yes, in the same act** (decision 236, module 12 question 9). The screen gives both numbers before the button. |
 
 ## Left from module 12

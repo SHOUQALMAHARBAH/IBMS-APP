@@ -953,6 +953,8 @@ export const ERRORS = {
       'الاتفاقية موقوفة أصلاً. حدّث الصفحة لترى حالتها.',
     drInsurerAgreementNotSuspended:
       'الاتفاقية غير موقوفة، فلا إيقاف لرفعه. حدّث الصفحة لترى حالتها.',
+    drTwoTypesDeclarationNotNeeded:
+      'هذا الفرع من النوع المعتمد له الموظف، فلا يحتاج إقراراً. أضفه من «فرع معتمد» مباشرة.',
     drDpoChangedSinceOpened:
       'غيّر زميلٌ هذا السجل بعد أن فتحته. افتحه من جديد ثم احفظ تعديلك.',
     drOnePersonTwoTypesNeedsDeclaration:
@@ -2466,6 +2468,8 @@ export const ERRORS = {
       'The agreement is already suspended. Refresh the page to see its state.',
     drInsurerAgreementNotSuspended:
       'The agreement is not suspended, so there is no suspension to lift. Refresh the page to see its state.',
+    drTwoTypesDeclarationNotNeeded:
+      'This line is of the type the employee is already approved for, so it needs no declaration. Add it the ordinary way.',
     drDpoChangedSinceOpened:
       'A colleague changed this officer’s record after you opened it. Open it again before you save.',
     drOnePersonTwoTypesNeedsDeclaration:

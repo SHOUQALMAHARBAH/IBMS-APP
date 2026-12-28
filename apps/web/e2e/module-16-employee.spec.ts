@@ -476,6 +476,7 @@ function leaving(part: Partial<EmployeeLeaving> = {}): EmployeeLeaving {
         { id: 'sr-1', label: null, customerName: 'مؤسسة النهر' },
       ],
     },
+    elsewhere: null,
     total: 4,
     recipients: [
       { id: 'user-2', fullName: 'رنا الزعبي' },
@@ -1391,6 +1392,26 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId('leaving-nothing')).toContainText(
         ar('m16eLvNothingOpenAccount'),
       );
+      await expectAbsentWithin(page.getByTestId('employee-leaving'), (m) =>
+        m.getByTestId('leaving-elsewhere'),
+      );
+
+      // «Nothing is open» is never read over a case that passes from another screen.
+      answer = leaving({
+        work: NO_WORK,
+        total: 0,
+        elsewhere: {
+          screeningCases: 2,
+          dataSubjectRequests: 0,
+          calendarItems: 1,
+          accessReviews: 0,
+        },
+      });
+      await page.reload();
+      const elsewhere = page.getByTestId('leaving-elsewhere');
+      await expect(elsewhere).toContainText('حالات فحص العقوبات (2)');
+      await expect(elsewhere).toContainText('بنود تقويم الالتزام (1)');
+      await expect(elsewhere).not.toContainText('طلبات أصحاب البيانات');
 
       answer = leaving({
         recipients: [],

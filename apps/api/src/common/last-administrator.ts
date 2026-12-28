@@ -19,22 +19,27 @@ export function whileAnotherAdministratorRemains<T>(
   >,
   userId: string,
   work: () => Promise<T>,
+  timeoutMs?: number,
 ): Promise<T> {
-  return users.withCapabilityLocked(USER_ADMIN_PERMISSION, async () => {
-    const holders = await users.findActiveHoldersOfPermission(
-      USER_ADMIN_PERMISSION,
-    );
-    if (
-      holders.some((h) => h.userId === userId) &&
-      holders.every((h) => h.userId === userId)
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'LAST_ACTIVE_USER_ADMINISTRATOR',
-          'Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first.',
-        ),
+  return users.withCapabilityLocked(
+    USER_ADMIN_PERMISSION,
+    async () => {
+      const holders = await users.findActiveHoldersOfPermission(
+        USER_ADMIN_PERMISSION,
       );
-    }
-    return work();
-  });
+      if (
+        holders.some((h) => h.userId === userId) &&
+        holders.every((h) => h.userId === userId)
+      ) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'LAST_ACTIVE_USER_ADMINISTRATOR',
+            'Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first.',
+          ),
+        );
+      }
+      return work();
+    },
+    timeoutMs,
+  );
 }

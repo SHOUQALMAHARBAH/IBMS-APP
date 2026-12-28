@@ -58,6 +58,7 @@ import {
  */
 
 interface Asked {
+  id: number;
   subject: ActNeedingDeclaration;
   answer: (declared: boolean) => void;
 }
@@ -65,6 +66,9 @@ interface Asked {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled])';
 const DECLARE_CODE = 'declared-act.staff-vacancy.declare';
+
+/** Each question is its own window; a second one waiting may not empty what is typed in the first. */
+let askedSoFar = 0;
 
 export function VacancyWindow() {
   /** Two acts stopped at once are asked one after the other, each for itself. */
@@ -76,6 +80,7 @@ export function VacancyWindow() {
         (subject) =>
           new Promise<boolean>((resolve) => {
             const asked: Asked = {
+              id: (askedSoFar += 1),
               subject,
               answer: (declared) => {
                 setQueue((q) => q.filter((entry) => entry !== asked));
@@ -90,10 +95,9 @@ export function VacancyWindow() {
 
   const current = queue[0];
   if (current === undefined) return null;
-  const { act, entity, entityId } = current.subject;
   return (
     <DeclarationDialog
-      key={`${act}-${entity}-${entityId}-${queue.length}`}
+      key={current.id}
       subject={current.subject}
       onAnswer={current.answer}
     />

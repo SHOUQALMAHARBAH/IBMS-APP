@@ -21,8 +21,11 @@ export class EmployeeLeavingController {
 
   @RequirePermissions('employee.hand-over')
   @Get(':id/leaving')
-  view(@Param('id', ParseUUIDPipe) id: string) {
-    return this.leaving.view(id);
+  view(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.leaving.view(id, user.id);
   }
 
   @RequirePermissions('employee.hand-over')

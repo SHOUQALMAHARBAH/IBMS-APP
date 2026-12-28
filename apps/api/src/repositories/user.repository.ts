@@ -772,6 +772,8 @@ export class UserRepository {
   async withCapabilityLocked<T>(
     code: string,
     work: () => Promise<T>,
+    /** How long the lock may be held; Prisma's own five seconds unless the work is known longer. */
+    timeoutMs = 5_000,
   ): Promise<T> {
     const organizationId = this.orgContext.currentOrNull();
     if (!organizationId) {
@@ -781,36 +783,39 @@ export class UserRepository {
         `withCapabilityLocked(${code}) requires an Organization context.`,
       );
     }
-    return this.prisma.client.$transaction(async (tx) => {
-      // `$executeRaw`, not `$queryRaw`: `pg_advisory_xact_lock` returns `void`,
-      // and Prisma cannot deserialize a void column — `$queryRaw` fails with
-      // "Failed to deserialize column of type 'void'", which would have made
-      // every administrator revoke a 500. There is no result to read here
-      // anyway; the lock is the effect.
-      //
-      // Two-argument form: `hashtext` of each part, so the key is derived from
-      // both and cannot collide with another capability in the same office.
-      // `$executeRaw`, not `$queryRaw`: `pg_advisory_xact_lock` returns `void`,
-      // and Prisma cannot deserialize a void column — `$queryRaw` fails with
-      // "Failed to deserialize column of type 'void'", which would have made
-      // every administrator revoke a 500. There is no result to read here
-      // anyway; the lock is the effect.
-      //
-      // Two-argument form: `hashtext` of each part, so the key is derived from
-      // both and cannot collide with another capability in the same office.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${code}))`;
-      // `work()` deliberately issues its queries on the OUTER client, not on
-      // `tx` — this transaction exists only to hold the lock, and has always
-      // been separate from the work it serialises.
-      //
-      // Multi-tenancy Phase 2 step 8 makes that explicit. Left alone, the work
-      // would inherit "a transaction is already open", skip opening its own RLS
-      // session, and run on a pooled connection with no `app.current_org_id`.
-      // That was not theoretical: `setActive`'s `updateMany` matched zero rows,
-      // which the service reads as "already in that state" and reports as
-      // success — so deactivating an account silently did nothing.
-      return this.orgContext.outsideScopedTransaction(work);
-    });
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        // `$executeRaw`, not `$queryRaw`: `pg_advisory_xact_lock` returns `void`,
+        // and Prisma cannot deserialize a void column — `$queryRaw` fails with
+        // "Failed to deserialize column of type 'void'", which would have made
+        // every administrator revoke a 500. There is no result to read here
+        // anyway; the lock is the effect.
+        //
+        // Two-argument form: `hashtext` of each part, so the key is derived from
+        // both and cannot collide with another capability in the same office.
+        // `$executeRaw`, not `$queryRaw`: `pg_advisory_xact_lock` returns `void`,
+        // and Prisma cannot deserialize a void column — `$queryRaw` fails with
+        // "Failed to deserialize column of type 'void'", which would have made
+        // every administrator revoke a 500. There is no result to read here
+        // anyway; the lock is the effect.
+        //
+        // Two-argument form: `hashtext` of each part, so the key is derived from
+        // both and cannot collide with another capability in the same office.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${code}))`;
+        // `work()` deliberately issues its queries on the OUTER client, not on
+        // `tx` — this transaction exists only to hold the lock, and has always
+        // been separate from the work it serialises.
+        //
+        // Multi-tenancy Phase 2 step 8 makes that explicit. Left alone, the work
+        // would inherit "a transaction is already open", skip opening its own RLS
+        // session, and run on a pooled connection with no `app.current_org_id`.
+        // That was not theoretical: `setActive`'s `updateMany` matched zero rows,
+        // which the service reads as "already in that state" and reports as
+        // success — so deactivating an account silently did nothing.
+        return this.orgContext.outsideScopedTransaction(work);
+      },
+      { timeout: timeoutMs },
+    );
   }
 
   recordSuccessfulLogin(userId: string): Promise<User> {

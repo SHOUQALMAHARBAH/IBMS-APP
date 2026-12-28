@@ -13,6 +13,14 @@ export const LEAVING_WORK_KINDS = [
 ] as const;
 export type LeavingWorkKind = (typeof LEAVING_WORK_KINDS)[number];
 
+export const LEAVING_ELSEWHERE_KINDS = [
+  'screeningCases',
+  'dataSubjectRequests',
+  'calendarItems',
+  'accessReviews',
+] as const;
+export type LeavingElsewhereKind = (typeof LEAVING_ELSEWHERE_KINDS)[number];
+
 export interface LeavingWorkItem {
   id: string;
   /** The record's own name or number; null where it has none. */
@@ -34,6 +42,8 @@ export interface EmployeeLeaving {
   fullName: string;
   account: { id: string; isActive: boolean } | null;
   work: Record<LeavingWorkKind, LeavingWorkItem[]> | null;
+  /** Also in his name, and passed on from its own screen. */
+  elsewhere: Record<LeavingElsewhereKind, number> | null;
   total: number;
   recipients: { id: string; fullName: string }[];
   history: LeavingHandOver[];

@@ -28,6 +28,11 @@ export interface OpenWorkItem {
 
 export type OpenWork = Record<OpenWorkKind, OpenWorkItem[]>;
 
+/** The ids that moved, by kind — what `EmployeeHandOver.moved` keeps. */
+export type MovedWork = Record<OpenWorkKind, string[]>;
+
+export const HAND_OVER_TIMEOUT_MS = 120_000;
+
 /** How many of one kind are read. An office's employee does not carry more; a cut is refused. */
 export const OPEN_WORK_READ_LIMIT = 5000;
 
@@ -172,6 +177,42 @@ export class EmployeeLeavingRepository {
     };
   }
 
+  /**
+   * What also stands in his name and does NOT pass from here: each has its own permission and its
+   * own screen, and a colleague chosen for his customers may not hold it. Counted, so that nobody
+   * reads «nothing is open» over a case or a request with a legal period.
+   */
+  async workElsewhere(userId: string) {
+    const c = this.prisma.client;
+    const [screeningCases, dataSubjectRequests, calendarItems, accessReviews] =
+      await Promise.all([
+        c.screeningMatch.count({
+          where: {
+            caseStatus: { not: 'CLOSED' },
+            OR: [{ assignedToUserId: userId }, { escalatedToUserId: userId }],
+          },
+        }),
+        c.dataSubjectRequest.count({
+          where: {
+            dpoHandlerUserId: userId,
+            status: { notIn: ['CLOSED', 'REJECTED'] },
+          },
+        }),
+        c.complianceCalendarItem.count({
+          where: { ownerUserId: userId, submittedAt: null },
+        }),
+        c.accessRecertificationItem.count({
+          where: { reviewerUserId: userId, reviewedAt: null },
+        }),
+      ]);
+    return {
+      screeningCases,
+      dataSubjectRequests,
+      calendarItems,
+      accessReviews,
+    };
+  }
+
   /** Moves exactly the records named, and only those still in his name when it runs. */
   handOver(input: {
     employeeId: string | null;
@@ -182,13 +223,14 @@ export class EmployeeLeavingRepository {
     reason: string;
     work: OpenWork;
     actorUserId: string;
-  }): Promise<{ id: string; moved: Record<OpenWorkKind, number> }> {
+    closeAccount: boolean;
+  }): Promise<{ id: string; moved: MovedWork }> {
     const { fromUserId, toUserId, reason, work, actorUserId } = input;
     return this.prisma.client.$transaction(
       async (tx) => {
         const moved = Object.fromEntries(
-          OPEN_WORK_KINDS.map((kind) => [kind, 0]),
-        ) as Record<OpenWorkKind, number>;
+          OPEN_WORK_KINDS.map((kind) => [kind, [] as string[]]),
+        ) as MovedWork;
         const transferred = async (
           recordKind: 'CUSTOMER' | 'LEAD' | 'PROSPECT',
           recordId: string,
@@ -209,7 +251,7 @@ export class EmployeeLeavingRepository {
             data: { ownerUserId: toUserId },
           });
           if (r.count === 0) continue;
-          moved.customers += 1;
+          moved.customers.push(id);
           await transferred('CUSTOMER', id);
         }
         for (const { id } of work.leads) {
@@ -218,7 +260,7 @@ export class EmployeeLeavingRepository {
             data: { ownerUserId: toUserId },
           });
           if (r.count === 0) continue;
-          moved.leads += 1;
+          moved.leads.push(id);
           await transferred('LEAD', id);
         }
         for (const { id } of work.prospects) {
@@ -227,24 +269,23 @@ export class EmployeeLeavingRepository {
             data: { salesOwnerUserId: toUserId },
           });
           if (r.count === 0) continue;
-          moved.prospects += 1;
+          moved.prospects.push(id);
           await transferred('PROSPECT', id);
         }
-        const requests = await tx.rFQ.updateMany({
-          where: {
-            id: { in: work.quoteRequests.map((r) => r.id) },
-            ...requestsOf(fromUserId),
-          },
-          data: { responsibleUserId: toUserId },
-        });
-        moved.quoteRequests = requests.count;
+        for (const { id } of work.quoteRequests) {
+          const r = await tx.rFQ.updateMany({
+            where: { id, ...requestsOf(fromUserId) },
+            data: { responsibleUserId: toUserId },
+          });
+          if (r.count > 0) moved.quoteRequests.push(id);
+        }
         for (const { id } of work.claims) {
           const r = await tx.claim.updateMany({
             where: { id, responsibleUserId: fromUserId },
             data: { responsibleUserId: toUserId },
           });
           if (r.count === 0) continue;
-          moved.claims += 1;
+          moved.claims.push(id);
           await tx.claimResponsibleChange.create({
             data: {
               claimId: id,
@@ -255,14 +296,13 @@ export class EmployeeLeavingRepository {
             },
           });
         }
-        const complaints = await tx.complaint.updateMany({
-          where: {
-            id: { in: work.complaints.map((r) => r.id) },
-            responsibleEmployeeUserId: fromUserId,
-          },
-          data: { responsibleEmployeeUserId: toUserId },
-        });
-        moved.complaints = complaints.count;
+        for (const { id } of work.complaints) {
+          const r = await tx.complaint.updateMany({
+            where: { id, responsibleEmployeeUserId: fromUserId },
+            data: { responsibleEmployeeUserId: toUserId },
+          });
+          if (r.count > 0) moved.complaints.push(id);
+        }
         for (const { id } of work.serviceRequests) {
           const r = await tx.serviceRequest.updateMany({
             where: {
@@ -273,7 +313,7 @@ export class EmployeeLeavingRepository {
             data: { assignedToUserId: toUserId },
           });
           if (r.count === 0) continue;
-          moved.serviceRequests += 1;
+          moved.serviceRequests.push(id);
           await tx.serviceRequestResponsibleChange.create({
             data: {
               serviceRequestId: id,
@@ -284,6 +324,13 @@ export class EmployeeLeavingRepository {
             },
           });
         }
+        // The account closes in the SAME transaction, so there is no «moved, and still open».
+        const closed = input.closeAccount
+          ? await tx.user.updateMany({
+              where: { id: fromUserId, isActive: true },
+              data: { isActive: false },
+            })
+          : { count: 0 };
         const row = await tx.employeeHandOver.create({
           data: {
             employeeId: input.employeeId,
@@ -293,13 +340,14 @@ export class EmployeeLeavingRepository {
             toNameShown: input.toNameShown,
             reason,
             moved,
+            accountClosed: closed.count > 0,
             handedOverByUserId: actorUserId,
           },
           select: { id: true },
         });
         return { id: row.id, moved };
       },
-      { timeout: 120_000, maxWait: 10_000 },
+      { timeout: HAND_OVER_TIMEOUT_MS, maxWait: 10_000 },
     );
   }
 

@@ -668,6 +668,28 @@ describe('items 5 and 6 — the approval per line, and one person in both insura
     expect(act.articleTextShown).toBe(done.twoTypes.articleText);
     expect(act.entityId).toBe(person);
   });
+
+  it('⛔ the declared route records only what needs a declaration, and two types added at once are not both silent', async () => {
+    const other = await employee(A, 'أول فرع له', {
+      cbjApprovalStatus: 'CURRENT',
+      regulatedCapacity: 'APPROVED_EMPLOYEE',
+    });
+    const path = `/employees/${other}/cbj-approval/branches`;
+    await refused(
+      'post',
+      `${path}/declared`,
+      a,
+      { insuranceLineId: motor, reason: REASON, acknowledged: true },
+      409,
+      'TWO_TYPES_DECLARATION_NOT_NEEDED',
+    );
+    const both = await Promise.all(
+      [motor, life].map((insuranceLineId) =>
+        call('post', path, a, { insuranceLineId }),
+      ),
+    );
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════
@@ -779,7 +801,12 @@ describe('items 8, 9, 10 and 11 — vacant posts', () => {
       reason: REASON,
       lineKeys: [std(motor), std(medical)],
     };
-    const view = await ok<StaffView>('post', '/office-vacancies', a, body);
+    const pressed = await Promise.all(
+      [a, a, a2].map((as) => call('post', '/office-vacancies', as, body)),
+    );
+    expect(pressed.map((r) => r.status).sort()).toEqual([201, 409, 409]);
+    const view = await ok<StaffView>('get', '/office-staff', a);
+    expect(view.vacancies).toHaveLength(1);
     vacancy = view.vacancies[0].id;
     expect(find(view)).toMatchObject({
       covers: false,
@@ -1378,6 +1405,96 @@ describe('item 15 — an employee leaves', () => {
     });
     expect(record.responsibleName).toBe(clerk.fullName);
     expect((await call('get', '/rfqs', leaver)).status).toBe(401);
+  });
+
+  it('the record of it keeps WHICH records moved and that the account was closed; a complaint and a quote request keep a line each', async () => {
+    const row = await rawPrisma.employeeHandOver.findFirstOrThrow({
+      where: { fromUserId: leaver.userId },
+    });
+    expect(row.accountClosed).toBe(true);
+    const moved = row.moved as Record<string, string[]>;
+    expect(moved.customers).toEqual([customer]);
+    expect(moved.quoteRequests).toEqual([rfqId]);
+    const trail = await rawPrisma.auditLogEntry.findMany({
+      where: {
+        entityId: { in: [rfqId, ...moved.complaints] },
+        action: 'UPDATE',
+      },
+    });
+    expect(trail.map((t) => t.entityType).sort()).toEqual(['Complaint', 'RFQ']);
+    // And reading the list is itself written down, with counts and no name.
+    const read = await rawPrisma.auditLogEntry.findFirstOrThrow({
+      where: { entityId: file, action: 'READ' },
+      orderBy: { occurredAt: 'asc' },
+    });
+    expect(read.isSensitiveDataAccess).toBe(true);
+    expect(JSON.stringify(read.afterValue)).not.toContain(FIXTURE);
+  });
+
+  it('⛔ a closing that fails leaves nothing moved: the account and the work are one transaction', async () => {
+    const { user, id } = await leaverWithWork('m16-atomic');
+    const lead = await rawPrisma.lead.create({
+      data: {
+        organizationId: A,
+        ownerUserId: user.userId,
+        fullName: `${FIXTURE} atomic`,
+        source: 'REFERRAL',
+      },
+    });
+    // The database refuses the last write of the act, and that write alone.
+    await rawPrisma.$executeRawUnsafe(
+      `CREATE OR REPLACE FUNCTION m16_refuse_close() RETURNS trigger AS $$ BEGIN IF NEW.id = '${user.userId}' AND NOT NEW."isActive" THEN RAISE EXCEPTION 'planted'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`,
+    );
+    await rawPrisma.$executeRawUnsafe(
+      `CREATE TRIGGER m16_refuse_close BEFORE UPDATE ON "User" FOR EACH ROW EXECUTE FUNCTION m16_refuse_close()`,
+    );
+    try {
+      const res = await call('post', `/employees/${id}/leaving/hand-over`, a, {
+        toUserId: a2.userId,
+        reason: REASON,
+        closeAccount: true,
+      });
+      expect(res.status).toBe(500);
+    } finally {
+      await rawPrisma.$executeRawUnsafe(
+        `DROP TRIGGER m16_refuse_close ON "User"`,
+      );
+      await rawPrisma.$executeRawUnsafe(`DROP FUNCTION m16_refuse_close()`);
+    }
+    const still = await rawPrisma.lead.findUniqueOrThrow({
+      where: { id: lead.id },
+    });
+    expect(still.ownerUserId).toBe(user.userId);
+    // The same act again finishes it.
+    const done = await ok<LeavingView>(
+      'post',
+      `/employees/${id}/leaving/hand-over`,
+      a,
+      { toUserId: a2.userId, reason: REASON, closeAccount: true },
+    );
+    expect(done.total).toBe(0);
+    expect(done.account?.isActive).toBe(false);
+  });
+
+  it('what does not pass from here is counted, never «nothing is open»', async () => {
+    const { user, id } = await leaverWithWork('m16-elsewhere');
+    await rawPrisma.complianceCalendarItem.create({
+      data: {
+        organizationId: A,
+        obligationName: `${FIXTURE} obligation`,
+        dueDate: new Date(),
+        ownerUserId: user.userId,
+      },
+    });
+    const view = await ok<{ total: number; elsewhere: unknown }>(
+      'get',
+      `/employees/${id}/leaving`,
+      a,
+    );
+    expect(view).toMatchObject({
+      total: 0,
+      elsewhere: { calendarItems: 1, screeningCases: 0 },
+    });
   });
 
   it('⛔ the last administrator’s account cannot be closed, from here or from the checklist', async () => {

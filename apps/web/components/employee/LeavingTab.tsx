@@ -11,10 +11,12 @@ import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
+  LEAVING_ELSEWHERE_KINDS,
   LEAVING_WORK_KINDS,
   getEmployeeLeaving,
   handOverEmployeeWork,
   type EmployeeLeaving,
+  type LeavingElsewhereKind,
   type LeavingWorkItem,
   type LeavingWorkKind,
 } from '../../lib/staff/employee-leaving-api';
@@ -63,6 +65,13 @@ const KIND_WORD: Record<LeavingWorkKind, TranslationKey> = {
   claims: 'm16eLvClaims',
   complaints: 'm16eLvComplaints',
   serviceRequests: 'm16eLvServiceRequests',
+};
+
+const ELSEWHERE_WORD: Record<LeavingElsewhereKind, TranslationKey> = {
+  screeningCases: 'm16eLvScreeningCases',
+  dataSubjectRequests: 'm16eLvDataSubjectRequests',
+  calendarItems: 'm16eLvCalendarItems',
+  accessReviews: 'm16eLvAccessReviews',
 };
 
 /** Where a record of each kind opens; the last two are read on their own list. */
@@ -147,10 +156,27 @@ export function LeavingTab({
     kind,
     items: view.work?.[kind] ?? [],
   })).filter((group) => group.items.length > 0);
+  const elsewhere = LEAVING_ELSEWHERE_KINDS.filter(
+    (kind) => (view.elsewhere?.[kind] ?? 0) > 0,
+  );
 
   return (
     <div style={cfStackStyle} data-testid="employee-leaving">
       {done}
+      {elsewhere.length > 0 ? (
+        <Note tone="warning" data-testid="leaving-elsewhere">
+          {t('m16eLvElsewhere', {
+            الأعمال: elsewhere
+              .map((kind) =>
+                t('m16eLvKindCount', {
+                  النوع: t(ELSEWHERE_WORD[kind]),
+                  العدد: formatNumber(view.elsewhere?.[kind] ?? 0, language),
+                }),
+              )
+              .join(' · '),
+          })}
+        </Note>
+      ) : null}
       {view.total === 0 ? (
         <EmptyState
           title={t('m16eLvNothing')}
