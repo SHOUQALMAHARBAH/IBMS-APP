@@ -80,7 +80,7 @@ export async function aNewCompany(name: string): Promise<LiveCompany> {
   });
 }
 
-const PROPERTY = 'Property All Risks (Fire)';
+const PROPERTY = 'Property All Risks';
 
 const ANSWERS = {
   ownsOrLeasesPremises: true,
@@ -218,10 +218,11 @@ export const aContract = (over: Record<string, unknown> = {}) => ({
 });
 
 export async function addPaper(panel: Locator, testId: string): Promise<void> {
-  await panel
-    .getByTestId(testId)
-    .locator('input[type="file"]')
-    .setInputFiles(A_PDF);
+  await panel.getByTestId(testId).setInputFiles(A_PDF);
+  // It is stored the moment it is chosen; its name says that it arrived.
+  await expect(panel.getByTestId(`${testId}-name`)).toContainText(A_PDF.name, {
+    timeout: 20_000,
+  });
 }
 
 /** The panel's own boxes, as an employee copies them from the company's paper. */
