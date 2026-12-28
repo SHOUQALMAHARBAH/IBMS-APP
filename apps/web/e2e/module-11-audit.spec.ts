@@ -153,6 +153,8 @@ async function fits(page: Page, what: string) {
 
 async function shot(page: Page, name: string, width: number) {
   if (process.env.MODULE_11_PICTURES !== '1') return;
+  // A side panel slides in for a third of a second.
+  await page.waitForTimeout(400);
   await page.screenshot({
     path: path.join(
       __dirname,
@@ -401,6 +403,15 @@ for (const width of WIDTHS) {
       await expect(panel).toContainText(ar('m11aDetailsRecorded'));
       expect(await drawnOrder(page, '+962795469413')).toBe('+962795469413');
       await fits(page, 'an entry');
+      // The panel slides in: the picture is of where it stops.
+      await expect
+        .poll(() =>
+          panel.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return box.left >= 0 && box.right <= window.innerWidth;
+          }),
+        )
+        .toBe(true);
       await shot(page, 'audit-entry', width);
 
       await panel.getByRole('button', { name: ar('commonClose') }).click();

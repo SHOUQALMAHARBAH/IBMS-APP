@@ -318,6 +318,11 @@ export function Form({
         method="post"
         noValidate
         onSubmit={submit}
+        // A sentence about an empty box leaves when the box is filled, not at the next press.
+        onInput={(event) => {
+          const box = event.target as Partial<HTMLInputElement>;
+          if (box.name && box.validity?.valid) clear(box.name);
+        }}
         style={style}
         {...dataAttributes}
       >

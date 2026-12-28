@@ -569,6 +569,67 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
     victim = res.id;
     expect(res.customerNumber).toBeGreaterThan(0);
     const hisPolicy = await policyFor(A, victim, yearsAgo(6));
+    // Texts an employee types about an offer, a recommendation and a request that waits.
+    const { insurerId } = await rawPrisma.policy.findUniqueOrThrow({
+      where: { id: hisPolicy },
+      select: { insurerId: true },
+    });
+    const opportunity = await rawPrisma.opportunity.create({
+      data: { organizationId: A, customerId: victim, status: 'CLOSED_LOST' },
+      select: { id: true },
+    });
+    const rfq = await rawPrisma.rFQ.create({
+      data: {
+        organizationId: A,
+        opportunityId: opportunity.id,
+        insuranceLine: 'Fire',
+        followUpThresholdDays: 5,
+      },
+      select: { id: true },
+    });
+    const offer = await rawPrisma.quotation.create({
+      data: {
+        organizationId: A,
+        rfqId: rfq.id,
+        insurerId,
+        premium: '125.500',
+        isCurrentVersion: false,
+        exclusions: `لا يشمل سيارة ${NAME}`,
+        conditions: `يوقّع ${NAME}`,
+      },
+      select: { id: true },
+    });
+    await rawPrisma.recommendation.create({
+      data: {
+        organizationId: A,
+        opportunityId: opportunity.id,
+        recommendedQuotationId: offer.id,
+        draftedByUserId: manager.userId,
+        rationale: `الأنسب لـ${NAME}`,
+        rationaleFactors: { price: { code: 'X', note: `طلب ${NAME}` } },
+      },
+    });
+    const timer = await rawPrisma.slaTimer.create({
+      data: {
+        organizationId: A,
+        entityType: 'Customer',
+        entityId: victim,
+        workflowName: 'service_request_fulfilment',
+        dueAt: new Date(),
+        pauseReason: `ينتظر ${NAME}`,
+      },
+      select: { id: true },
+    });
+    await rawPrisma.serviceRequest.create({
+      data: {
+        organizationId: A,
+        customerId: victim,
+        requestType: 'copy',
+        status: 'fulfilled',
+        closedAt: yearsAgo(6),
+        slaTimerId: timer.id,
+      },
+    });
     // Item 7: the certificate hangs on his policy, and its bytes say his name.
     const certificate = Buffer.from(`شهادة تأمين باسم ${NAME}`, 'utf8');
     certificateId = (

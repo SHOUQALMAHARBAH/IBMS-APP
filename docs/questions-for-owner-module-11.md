@@ -51,3 +51,15 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 28 | Nobody holds the code of one kind of work. | **It stays with him, the screen says so, and it does not stop the closing.** |
 | 29 | May the sixty days before an approval ends be turned off? | **Yes: zero days** means no alert. |
 | 30 | The settlement pair on the duty-segregation screen, in an office that recorded something on it. | **It stays there as history** and offers nothing. An office with no old settlement does not see it. |
+
+## The audit trail without names
+
+| # | question | the default built |
+|---|---|---|
+| 31 | A text that left the audit row (an address before a correction, a reason) is kept in the customer's own history. Who reads it from the audit screen? | **Identity numbers and birth dates** need the code that reveals them. **Names, addresses and contacts** need the code that reads customers or employees. **Every other text**, reasons included, is open to whoever reads the audit trail. |
+| 32 | The audit screen shows the customer's name beside his number. | **To every audit reader**, a blocked customer's included. After his erasure it says «عميل مُحيت بياناته». |
+| 33 | Audit rows about a disability or a money-laundering alert. | **They name nobody** unless the reader holds that code. Suspicion reports never do. |
+| 34 | A search that found no customer: is the word that was typed kept? | **No.** Nobody could ever erase it. The row says that a search was made. |
+| 35 | A lead who never became a customer. | **Nothing erases him yet.** The erasure starts from a customer. How long an office keeps a lead needs a ruling. |
+| 36 | The typed terms of an offer and the typed reasons of a recommendation may carry his name. | **They are written over with him**; the price, the limits and the dates stay. |
+| 37 | The typed number of a claim, a receipt or a payment is meant for a paper's number, and a name fits in it. | **It stays**, as a contract's number stays. |

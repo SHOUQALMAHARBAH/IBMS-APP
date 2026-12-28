@@ -90,13 +90,22 @@ export async function seedWorkingWeek(
    * the rest of the run undone, and the tally is what turns a failure into a line somebody reads
    * rather than a stack trace at the end of a long script.
    */
-  const ok = await attempt(tally, 'workingWeek', () =>
-    postAs(app, actors.compliance.token, '/calendar/working-week', {
-      restDays: [5, 6],
-      effectiveFrom: isoDay(1),
-      reason:
-        'تأكيد أيام العطلة الأسبوعية للمكتب بعد مراجعة دوام الفروع. لم تتغيّر الأيام.',
-    }),
+  const ok = await attempt(
+    tally,
+    'workingWeek',
+    () =>
+      postAs(app, actors.compliance.token, '/calendar/working-week', {
+        restDays: [5, 6],
+        effectiveFrom: isoDay(1),
+        reason:
+          'تأكيد أيام العطلة الأسبوعية للمكتب بعد مراجعة دوام الفروع. لم تتغيّر الأيام.',
+      }),
+    [
+      {
+        code: 'PERMISSION_IS_NOT_HELD',
+        why: 'owner decision 200 ruling 1: no role holds the code until the office grants it',
+      },
+    ],
   );
 
   return { links: existing + (ok ? 1 : 0), declared: ok ? 1 : 0 };

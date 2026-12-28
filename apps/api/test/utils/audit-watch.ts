@@ -72,10 +72,15 @@ export class AuditWatch {
       Object.values(value).forEach((v) => this.remember(v));
   }
 
+  private codes?: Promise<{ code: string }[]>;
+
   private async sweep(since: Date): Promise<void> {
     const rows = await rawPrisma.$queryRaw<Row[]>`
       SELECT "id", to_jsonb(a) AS "entry" FROM "AuditLogEntry" a
        WHERE "occurredAt" >= ${since}`;
+    // A permission's code is ours, and a role's change says which. It is chosen from a list, not typed.
+    this.codes ??= rawPrisma.permission.findMany({ select: { code: true } });
+    for (const { code } of await this.codes) this.typed.delete(code);
     for (const { id, entry } of rows) {
       if (this.seen.has(id)) continue;
       this.seen.add(id);

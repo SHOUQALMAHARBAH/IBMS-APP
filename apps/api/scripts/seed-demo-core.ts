@@ -1913,13 +1913,22 @@ export async function stepUpActor(
   app: INestApplication<App>,
   actor: Actor,
 ): Promise<void> {
-  const res = await request(app.getHttpServer())
-    .post('/auth/step-up')
-    .set(bearer(actor.token))
-    .send({
-      password: DEMO_PASSWORD,
-      code: authenticator.generate(actor.totpSecret),
-    });
+  const ask = () =>
+    request(app.getHttpServer())
+      .post('/auth/step-up')
+      .set(bearer(actor.token))
+      .send({
+        password: DEMO_PASSWORD,
+        code: authenticator.generate(actor.totpSecret),
+      });
+  let res = await ask();
+  if (res.status === 401) {
+    // A code is taken once. This person has already used the one of this half minute.
+    await new Promise((done) =>
+      setTimeout(done, 30_000 - (Date.now() % 30_000) + 500),
+    );
+    res = await ask();
+  }
   if (res.status < 200 || res.status >= 300) {
     throw new Error(
       /* ⛔ The body, never the code or the secret. */
@@ -2875,9 +2884,10 @@ export async function seedEmployees(
       })
     ).map((u) => u.id),
   );
-  const linkableActors = Object.values(actors).filter(
-    (a) => !alreadyLinked.has(a.id),
-  );
+  // By person, not by job: one account does every job in the third office.
+  const linkableActors = [
+    ...new Map(Object.values(actors).map((a) => [a.id, a])).values(),
+  ].filter((a) => !alreadyLinked.has(a.id));
   for (let i = 0; i < count; i += 1) {
     await attempt(tally, 'employee', async () => {
       const linkUser =
@@ -2952,8 +2962,13 @@ export async function seedCbjApprovals(
   tally: Tally,
 ): Promise<void> {
   if (!actors.admin) return;
+  // This office's own people: without the office, the third office's run was handed the first one's.
+  const { organizationId } = await rawPrisma.user.findUniqueOrThrow({
+    where: { id: actors.admin.id },
+    select: { organizationId: true },
+  });
   const candidates = await rawPrisma.employee.findMany({
-    where: { terminationDate: null, cbjApprovalStatus: null },
+    where: { organizationId, terminationDate: null, cbjApprovalStatus: null },
     select: { id: true },
     orderBy: { createdAt: 'desc' },
     take: 3,
@@ -3179,6 +3194,8 @@ export function isHalted(
 
 /** The catalogue's motor line, and the offices whose run has already started a full chain on it. */
 const MOTOR_FLOOR_LINE = 'Motor Fleet';
+/** An office seeded with fewer customers than this has no chain halted at every stage. */
+const SMALL_OFFICE_BELOW = 50;
 const OFFICES_WITH_A_MOTOR_CHAIN = new Set<string>();
 
 /** The Risk Profile / Policy schedule figures — built once per pipeline run
@@ -3444,6 +3461,7 @@ export async function runFullPipeline(
    * through: the value is cleared before the request, not after, so a failed request does not
    * leave the flag armed for a second chain.
    */
+  const stopsAtApproval = APPROVAL_THRESHOLD_ONCE !== undefined;
   if (APPROVAL_THRESHOLD_ONCE !== undefined) {
     const threshold = APPROVAL_THRESHOLD_ONCE;
     APPROVAL_THRESHOLD_ONCE = undefined;
@@ -3960,13 +3978,24 @@ export async function runFullPipeline(
   );
   if (!recommendation) return undefined;
 
-  const sent = await attempt(tally, 'recommendationSend', () =>
-    postAs(
-      app,
-      actors.placement.token,
-      `/recommendations/${recommendation.id}/send`,
-      {},
-    ),
+  const sent = await attempt(
+    tally,
+    'recommendationSend',
+    () =>
+      postAs(
+        app,
+        actors.placement.token,
+        `/recommendations/${recommendation.id}/send`,
+        {},
+      ),
+    stopsAtApproval
+      ? [
+          {
+            code: 'DISCARD_RECORD_IS_COMMITTED',
+            why: 'this chain was given a threshold so that it waits for a manager',
+          },
+        ]
+      : [],
   );
   if (!sent) return undefined;
 
@@ -5426,7 +5455,12 @@ export async function seedOrganization(
     num.fullPipelinePerOrg,
     num.fullPipelinePerOrg + schedule.length,
   );
-  if (haltTargets.length < schedule.length) {
+  if (num.customersPerOrg < SMALL_OFFICE_BELOW) {
+    // The third office is ten customers on purpose; the first two carry a chain at every stage.
+    if (haltTargets.length < schedule.length) {
+      bump(tally, 'expected', `haltedChains: ${orgSlug} is a small office`);
+    }
+  } else if (haltTargets.length < schedule.length) {
     tally.errors.push(
       `[haltedChains] ${orgSlug} has ${haltTargets.length} customers free for ${schedule.length} ` +
         `halted chains — raise DEMO_CUSTOMERS_PER_ORG or lower HALTED_CHAINS_PER_OFFICE. The ` +

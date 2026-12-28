@@ -249,6 +249,8 @@ INSERT INTO "erasure_private"."identity_column" ("tbl", "col", "mode") VALUES
   ('ComplaintLevelMove', 'note', 'TEXT'),
   ('RFQInsurer', 'declineNote', 'TEXT'), ('RFQInsurer', 'formAnswers', 'JSON'),
   ('Quotation', 'negotiationNotes', 'TEXT'),
+  ('Quotation', 'exclusions', 'TEXT'), ('Quotation', 'conditions', 'TEXT'),
+  ('Recommendation', 'rationaleFactors', 'JSON'), ('SlaTimer', 'pauseReason', 'TEXT'),
   ('QuotationValidityConfirmation', 'confirmedByName', 'NAME'), ('QuotationValidityConfirmation', 'note', 'TEXT'),
   ('QuotationLetter', 'bodyText', 'TEXT'),
   ('InsuranceApplicationResponse', 'note', 'TEXT'), ('InsuranceApplicationCorrection', 'reason', 'TEXT'),
@@ -258,6 +260,7 @@ INSERT INTO "erasure_private"."identity_column" ("tbl", "col", "mode") VALUES
   ('GateInformationRequest', 'items', 'JSON'), ('GateInformationRequest', 'note', 'TEXT'),
   ('GateInformationRequest', 'answerBoxes', 'JSON'), ('GateInformationRequest', 'answerNote', 'TEXT'),
   ('GateQuotation', 'amendmentReason', 'TEXT'),
+  ('GateQuotation', 'exclusions', 'TEXT'), ('GateQuotation', 'conditions', 'TEXT'),
   ('GateApplicationResponse', 'note', 'TEXT'),
   ('Document', 'fileName', 'TEXT'),
   -- Reached by the id of the record they speak about, whatever its kind.
@@ -804,6 +807,7 @@ BEGIN
     || jsonb_build_object('DeclaredAct', (SELECT COALESCE(jsonb_agg("id"), '[]') FROM "DeclaredAct" WHERE "entityId" = ANY (every_id)))
     || jsonb_build_object('RetentionArchiveRetrieval', (SELECT COALESCE(jsonb_agg("id"), '[]') FROM "RetentionArchiveRetrieval" WHERE "recordId" = ANY (every_id)))
     || jsonb_build_object('RetentionExtension', (SELECT COALESCE(jsonb_agg("id"), '[]') FROM "RetentionExtension" WHERE "recordId" = ANY (every_id)))
+    || jsonb_build_object('SlaTimer', (SELECT COALESCE(jsonb_agg("id"), '[]') FROM "SlaTimer" WHERE "entityId" = ANY (every_id)))
     || jsonb_build_object('RecordHistoryText', (SELECT COALESCE(jsonb_agg("id"), '[]') FROM "RecordHistoryText"
                                                  WHERE "customerId" = p_customer OR "entityId" = ANY (every_id) OR "aboutIds" && every_id));
 

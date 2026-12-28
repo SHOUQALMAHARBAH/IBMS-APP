@@ -109,7 +109,7 @@ export const MODULE11 = {
     m11PapersLoadError: 'تعذّر تحميل الأوراق غير المربوطة. حاول مرة أخرى.',
     m11PaperGone:
       'الورقة التي نبّهناك إليها لم تعد هنا: رُبطت باتفاقية أو حُذفت.',
-    m11PaperDaysLeft: 'بقي {الأيام} من الأيام',
+    m11PaperDaysLeft: 'الأيام الباقية: {الأيام}',
     m11PaperUploaded: 'رفعها {الاسم} في {التاريخ}.',
     m11PaperDeletedOn: 'تُحذَف بعد {التاريخ} إن لم تُربط.',
     m11AttachPaper: 'اربط الورقة',
@@ -412,7 +412,7 @@ export const MODULE11 = {
     m11PapersLoadError: 'The unattached papers could not be loaded. Try again.',
     m11PaperGone:
       'The paper you were told about is no longer here: it was attached or deleted.',
-    m11PaperDaysLeft: '{الأيام} days left',
+    m11PaperDaysLeft: 'Days left: {الأيام}',
     m11PaperUploaded: 'Uploaded by {الاسم} on {التاريخ}.',
     m11PaperDeletedOn: 'Deleted after {التاريخ} unless attached.',
     m11AttachPaper: 'Attach the paper',

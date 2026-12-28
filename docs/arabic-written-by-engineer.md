@@ -8150,7 +8150,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11PapersNoneNext` | تظهر هنا كل ورقة رُفعت ولم تُحفَظ اتفاقيتها بعد. |
 | `m11PapersLoadError` | تعذّر تحميل الأوراق غير المربوطة. حاول مرة أخرى. |
 | `m11PaperGone` | الورقة التي نبّهناك إليها لم تعد هنا: رُبطت باتفاقية أو حُذفت. |
-| `m11PaperDaysLeft` | بقي {الأيام} من الأيام |
+| `m11PaperDaysLeft` | الأيام الباقية: {الأيام} |
 | `m11PaperUploaded` | رفعها {الاسم} في {التاريخ}. |
 | `m11PaperDeletedOn` | تُحذَف بعد {التاريخ} إن لم تُربط. |
 | `m11AttachPaper` | اربط الورقة |

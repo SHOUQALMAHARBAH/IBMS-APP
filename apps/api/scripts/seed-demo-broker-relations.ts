@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -125,7 +126,7 @@ export async function seedDemoBrokerRelations(
   const withPolicy = [...new Set(inForce.map((p) => p.customerId))];
   const others = (
     await rawPrisma.customer.findMany({
-      where: { organizationId: orgId, id: { notIn: withPolicy } },
+      where: { organizationId: orgId, id: { notIn: withPolicy }, ...OPEN_FILE },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
       take: 12,

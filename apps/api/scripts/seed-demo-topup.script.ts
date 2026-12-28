@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import { it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
@@ -371,7 +372,7 @@ async function seedPaymentChannels(
   // Customers that actually have receipts to attribute — the channel is worth seeing on a file
   // where money moved. Ordered, so a re-read of this script's output is reproducible.
   const customers = await rawPrisma.customer.findMany({
-    where: { organizationId: orgId },
+    where: { organizationId: orgId, ...OPEN_FILE },
     select: { id: true },
     orderBy: { createdAt: 'asc' },
     take: 6,

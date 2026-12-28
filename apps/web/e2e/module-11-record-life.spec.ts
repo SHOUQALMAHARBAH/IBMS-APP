@@ -229,6 +229,8 @@ async function fits(page: Page, what: string) {
 
 async function shot(page: Page, name: string, width: number) {
   if (process.env.MODULE_11_PICTURES !== '1') return;
+  // A side panel slides in for a third of a second.
+  await page.waitForTimeout(400);
   await page.screenshot({
     path: path.join(
       __dirname,
@@ -498,6 +500,11 @@ for (const width of WIDTHS) {
         .getByTestId('open-blocked-reason')
         .fill('كتاب محكمة بداية عمّان رقم 12');
       await expect(page.getByTestId('open-blocked-meaning')).toBeVisible();
+      // The sentence about an empty box leaves when the box is filled, not at the next press.
+      await expect(page.getByTestId('open-blocked-reason')).toHaveAttribute(
+        'aria-invalid',
+        'false',
+      );
       await shot(page, 'blocked-open', width);
       await page.getByTestId('open-blocked-submit').click();
       await expect(page.getByTestId('blocked-done')).toContainText(

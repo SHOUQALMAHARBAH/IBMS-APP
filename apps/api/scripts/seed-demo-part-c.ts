@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
@@ -688,7 +689,7 @@ export async function seedServiceRequests(
   let created = 0;
   if (already < SERVICE_REQUESTS.length) {
     const customers = await rawPrisma.customer.findMany({
-      where: { organizationId: orgId },
+      where: { organizationId: orgId, ...OPEN_FILE },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
       take: SERVICE_REQUESTS.length,
@@ -778,7 +779,7 @@ export async function seedConsents(
   }
 
   const customers = await rawPrisma.customer.findMany({
-    where: { organizationId: orgId },
+    where: { organizationId: orgId, ...OPEN_FILE },
     select: { id: true },
     orderBy: { createdAt: 'asc' },
     take: 6,

@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import { type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { type App } from 'supertest/types';
@@ -38,6 +39,7 @@ export async function seedDemoMandates(
       organizationId: orgId,
       ownerUserId: actors.sales.id,
       status: { not: 'CLOSED' },
+      ...OPEN_FILE,
       contactEmailEnc: { not: null },
       OR: [
         { nationalIdEnc: { not: null } },

@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
@@ -144,8 +145,10 @@ export async function seedSalesTargets(
     return 0;
   }
 
+  // One account does every job in the third office, so a person is named once.
   const owners = [actors.sales, actors.manager].filter(
-    (actor): actor is NonNullable<typeof actor> => Boolean(actor),
+    (actor, at, all): actor is NonNullable<typeof actor> =>
+      Boolean(actor) && all.findIndex((a) => a?.id === actor?.id) === at,
   );
   if (owners.length === 0) return 0;
 
@@ -429,7 +432,7 @@ export async function seedCustomerFeedback(
    * screen's customer filter would then have nothing to tell apart.
    */
   const customers = await rawPrisma.customer.findMany({
-    where: { organizationId: orgId },
+    where: { organizationId: orgId, ...OPEN_FILE },
     select: { id: true },
     orderBy: { createdAt: 'asc' },
     take: FEEDBACK_ROWS.length,

@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import { type INestApplication } from '@nestjs/common';
 import { type App } from 'supertest/types';
 import {
@@ -83,6 +84,7 @@ export async function completeDemoCustomerFiles(
       organizationId,
       ownerUserId: actors.sales.id,
       ...incompleteFileWhere(),
+      ...OPEN_FILE,
     },
     include: { ubos: true },
     orderBy: { createdAt: 'asc' },
@@ -180,6 +182,7 @@ export async function completeDemoCustomerFiles(
         organizationId,
         ownerUserId: actors.sales.id,
         customerType: 'CORPORATE',
+        ...OPEN_FILE,
       },
       orderBy: { createdAt: 'asc' },
       select: { id: true },

@@ -166,7 +166,10 @@ Measured by acting through every write route with planted texts: 64 texts on 34 
 | a reason written on his record (assessment, discard, cancellation) | on its record where the record has a column; the earlier wording in `RecordHistoryText` |
 | complaints, requests, claims, interactions, leads | on their own record, as before; the trail says which field changed |
 | the office's own records (risk register, processing register, incidents, licences, liability cover) | on their own record; an earlier wording in `RecordHistoryText`, which names no customer |
-| the e-mail address a message went to | nowhere: the row names the customer by id |
+| the e-mail address a message went to | a message to a customer: nowhere, the row names him by id. Any other recipient: `RecordHistoryText` |
+
+Every text by its place: `docs/module-11-audit-texts-moved.md`. Every append-only table, column by column:
+`docs/module-11-append-only-identity.md`.
 
 <!-- FOUND -->
 <!-- FULL WALK -->

@@ -188,6 +188,8 @@ async function fits(page: Page, what: string) {
 
 async function shot(page: Page, name: string, width: number) {
   if (process.env.MODULE_11_PICTURES !== '1') return;
+  // A side panel slides in for a third of a second.
+  await page.waitForTimeout(400);
   await page.screenshot({
     path: path.join(
       __dirname,

@@ -162,15 +162,6 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
     "a digest, a key of the file store, or counts the function itself writes",
     `MandateLink.tokenHash Document.storageRef DisposalBatchItem.executedSummary`,
   ),
-  // ⚠️ Typed by hand and left standing: each is a question put to whoever owns the function.
-  ...list(
-    "QUESTION: typed terms of a quotation, which may name him",
-    `Quotation.exclusions Quotation.conditions GateQuotation.exclusions GateQuotation.conditions`,
-  ),
-  ...list(
-    "QUESTION: the typed reasons of a recommendation, which may name him",
-    `Recommendation.rationaleFactors`,
-  ),
 ]);
 
 const models = Prisma.dmmf.datamodel.models;
@@ -202,11 +193,9 @@ describe("what is written over when a customer is erased, against the schema", (
     ).toEqual([]);
   });
 
-  it("a column is not declared harmless and erased at once, unless it was a question", () => {
+  it("a column is not declared harmless and erased at once", () => {
     expect(
-      [...CARRIES_NOTHING_OF_HIS]
-        .filter(([c, why]) => erased.has(c) && !why.startsWith("QUESTION"))
-        .map(([c]) => c),
+      [...CARRIES_NOTHING_OF_HIS.keys()].filter((c) => erased.has(c)),
     ).toEqual([]);
   });
 

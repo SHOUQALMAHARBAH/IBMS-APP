@@ -10,6 +10,7 @@
  * Runs once per office: an office that already has a request to hide is left alone, so the top-up adds
  * nothing twice.
  */
+import { bump } from './demo-seed-steps';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
@@ -53,7 +54,12 @@ export async function seedDemoModule11Rights(
     take: 5,
   });
   if (customers.length < 5) {
-    tally.errors.push('[m11Rights] fewer than five customers to ask');
+    // The third and fourth offices are small on purpose; the first two always have five.
+    const book = await rawPrisma.customer.count({
+      where: { organizationId: orgId },
+    });
+    if (book < 50) bump(tally, 'expected', 'm11Rights: a small office');
+    else tally.errors.push('[m11Rights] fewer than five customers to ask');
     return;
   }
   const [hides, withdraws, erases, sees, agrees] = customers.map((c) => c.id);
