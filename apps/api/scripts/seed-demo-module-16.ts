@@ -409,7 +409,7 @@ export async function seedDemoModule16(
       })) === 0
     ) {
       await postAs(app, admin.token, '/admin/branches', {
-        name: 'الفرع الرئيسي',
+        nameAr: 'الفرع الرئيسي',
       });
     }
     const [department, branch] = await Promise.all([
