@@ -8548,8 +8548,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11rBackupNoneNext` | حين يُطلب حذف نسخة يظهر الطلب هنا مع من طلبه وجواب المدير. |
 | `m11rBackupLoadError` | تعذّر تحميل الطلبات. حاول مرة ثانية. |
 | `m11rBackupActError` | لم يُحفظ. حاول مرة ثانية. |
-| `m11rBackupWhich` | أي نسخة |
-| `m11rBackupWhichHint` | اسمها أو رقمها عند من يستضيف النظام. |
+| `m11rBackupWhich` | اسم النسخة أو رقمها |
+| `m11rBackupWhichHint` | كما هو مكتوب عند من يستضيف النظام. |
 | `m11rBackupTakenOn` | تاريخ النسخة |
 | `m11rBackupWhy` | سبب الحذف |
 | `m11rBackupSend` | أرسل الطلب للمدير |

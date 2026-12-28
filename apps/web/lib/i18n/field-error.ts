@@ -352,6 +352,16 @@ function render(
     return t('errRequiredUnnamed');
   }
 
+  // «أدخل لماذا يُحفظ مدّة أطول؟.» is no sentence: a box whose label is a question is answered, not
+  // entered or chosen.
+  if (
+    label &&
+    /[؟?]$/.test(label.trim()) &&
+    (sentence.key === 'errRequired' || sentence.key === 'errChooseFromList')
+  ) {
+    return t('errRequiredUnnamed');
+  }
+
   const params: Record<string, string | number> = {};
   if (label) params['الخانة'] = label;
   for (const { token, from } of sentence.params ?? []) {

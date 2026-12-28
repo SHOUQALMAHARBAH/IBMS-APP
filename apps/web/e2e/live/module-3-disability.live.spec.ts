@@ -187,7 +187,7 @@ test.describe('live — module 3, disability', () => {
       buffer: Buffer.from('%PDF-1.7\nsecond'),
     });
     await upload.getByTestId('disability-upload-save').click();
-    await expect(upload).toContainText('أدخل لماذا يُستبدل الملف المحفوظ؟');
+    await expect(upload).toContainText('أكمل هذه الخانة.');
     await upload
       .getByTestId('disability-reason')
       .fill('رُفعت صورة غير واضحة في المرة الأولى');

@@ -307,7 +307,7 @@ test.describe('live — module 11: the life of a record', () => {
     await page.getByTestId('backup-new').click();
     const panel = page.getByTestId('backup-request-panel');
     await panel.getByTestId('backup-send').click();
-    await expect(panel).toContainText('مطلوب');
+    await expect(panel).toContainText('أدخل اسم النسخة أو رقمها.');
     const reference = `نسخة تجريبية ${STAMP}`;
     await panel.getByTestId('backup-reference').fill(reference);
     await fillDay(panel, 'backup-taken-on', '2026-01-05');
