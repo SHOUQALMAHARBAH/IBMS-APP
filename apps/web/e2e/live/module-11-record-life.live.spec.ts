@@ -303,6 +303,7 @@ test.describe('live — module 11: the life of a record', () => {
     test.setTimeout(240_000);
     await signInLive(page, 'dpo');
     await throughTheRail(page, '/office-records');
+    await openTab(page, 'backups');
     await page.getByTestId('backup-new').click();
     const panel = page.getByTestId('backup-request-panel');
     await panel.getByTestId('backup-send').click();

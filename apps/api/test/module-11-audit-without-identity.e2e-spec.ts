@@ -4,7 +4,7 @@ import { Prisma } from '@ibms/db';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { rawPrisma } from './tenant-prisma';
 import { plantsIn } from './utils/audit-watch';
@@ -299,6 +299,12 @@ const plant = (field: string, min = 12): string =>
   planter.text(field, 200, min);
 
 beforeAll(async () => {
+  // One of the routes fetches the sanctions lists. Where there is a network it published the real ones,
+  // and `watchlist-sync.e2e-spec.ts` was then refused its own short list.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('no network in this spec'))),
+  );
   app = await createTestApp();
   await standUpOffice(A, A);
   const codes = await rawPrisma.permission.findMany({
@@ -330,6 +336,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  vi.unstubAllGlobals();
   await app.close();
   await removeGateFixture([A]);
 }, 120_000);
