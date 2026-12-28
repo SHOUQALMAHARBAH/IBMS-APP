@@ -432,6 +432,9 @@ function HandOverForm({
             type="submit"
             variant="primary"
             loading={busy}
+            // The list is not a native box, so the form cannot name it: it is said on the same
+            // press as the empty reason, not on the one after.
+            onClick={() => setToMissing(toUserId === '')}
             data-testid="leaving-submit"
           >
             {t(active && close ? 'm16eLvSubmitClose' : 'm16eLvSubmit')}

@@ -408,7 +408,9 @@ export async function seedDemoModule16(
         where: { organizationId: orgId, deactivatedAt: null },
       })) === 0
     ) {
-      await postAs(app, admin.token, '/branches', { name: 'الفرع الرئيسي' });
+      await postAs(app, admin.token, '/admin/branches', {
+        name: 'الفرع الرئيسي',
+      });
     }
     const [department, branch] = await Promise.all([
       rawPrisma.department.findFirstOrThrow({

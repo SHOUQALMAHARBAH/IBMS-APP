@@ -1333,6 +1333,12 @@ for (const width of WIDTHS) {
       ).toContainText('مؤسسة النهر');
       await expectInsideWindow(page, 'leaving');
 
+      // Both boxes are empty: both are said on one press.
+      await page.getByTestId('leaving-submit').click();
+      await expect(page.locator('#leaving-to-error')).toBeVisible();
+      await expect(page.getByTestId('leaving-form')).toContainText(
+        ar('errRequired', { الخانة: ar('m16eLvReason') }),
+      );
       await page.getByTestId('leaving-reason').fill('انتهى عمله في المكتب');
       await page.getByTestId('leaving-submit').click();
       await expect(page.locator('#leaving-to-error')).toHaveText(
