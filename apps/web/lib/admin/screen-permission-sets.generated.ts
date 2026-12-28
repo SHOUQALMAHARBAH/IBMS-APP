@@ -160,6 +160,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'consent-text.publish',
       'consent.manage',
+      'mandate-text.publish',
     ],
   },
   '/crm': {
@@ -205,6 +206,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'dsr.log',
       'kyc.approve',
       'kyc.capture',
+      'mandate.read',
       'needs-assessment.create',
       'opportunity.read',
       'policy.read',
@@ -460,6 +462,15 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'license.wind-down.read',
     ],
   },
+  '/mandates': {
+    labelKey: 'navMandates',
+    codes: [
+      'customer.360-view.read',
+      'customer.read',
+      'mandate.read',
+      'mandate.request',
+    ],
+  },
   '/needs-assessments': {
     labelKey: 'navNeedsAssessments',
     codes: [
@@ -544,6 +555,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/privacy-notices': {
     labelKey: 'navNotices',
     codes: [
+      'privacy-notice.notify',
       'privacy-notice.publish',
       'privacy-notice.read',
     ],

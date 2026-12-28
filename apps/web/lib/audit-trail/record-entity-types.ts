@@ -99,7 +99,7 @@ export const MAKER_CHECKER_ENTITY_LABEL = {
 } as const satisfies Record<string, TranslationKey>;
 
 /**
- * The seventeen SLA-tracked entity types, each to the key already naming it.
+ * The eighteen SLA-tracked entity types, each to the key already naming it.
  *
  * Source of truth: `apps/api/src/modules/sla/sla-registry.config.ts`.
  */
@@ -117,6 +117,8 @@ export const SLA_ENTITY_LABEL = {
   /** MODULE 5 — the seventeenth: the quote-response period is tracked on a request for quotes.
    *  The nav's own word for that screen, so `/sla-dashboard` and the rail say the same thing. */
   RFQ: 'navRfqs',
+  /** MODULE 4 — the eighteenth: how long the customer's link stays open. */
+  Mandate: 'm4Mandates',
 
   // --- the nine batch eight reported as wordless.
   AccessDeprovisioningChecklist: 'empdDeprovisioningHeading',

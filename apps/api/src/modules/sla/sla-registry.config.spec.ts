@@ -44,6 +44,8 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   // Module 5, owner decision 211 answer 5 — the office's general figure for an insurer's answer
   // to a request for quotes. The office's own, editable, and never called legal.
   'rfq_quote_response',
+  // Module 4 — how long the link sent to a customer works. The office's own, editable.
+  'mandate_link_expiry',
 ].sort();
 
 describe('SLA_REGISTRY', () => {
@@ -70,7 +72,10 @@ describe('SLA_REGISTRY', () => {
      * directions, so a second stage-less entry fails and so does this one gaining a stage nobody
      * decided.
      */
-    const READ_AS_A_FIGURE_NEVER_TIMED = ['rfq_quote_response'];
+    const READ_AS_A_FIGURE_NEVER_TIMED = [
+      'rfq_quote_response',
+      'mandate_link_expiry',
+    ];
     for (const entry of SLA_REGISTRY) {
       expect(entry.citation.length).toBeGreaterThan(0);
     }
@@ -115,11 +120,14 @@ describe('SLA_REGISTRY', () => {
      * So it cites her decision, and calling it «DRAFT, UNSOURCED» would be a false statement
      * about a figure that has an author. Asserted on its own line, both ways.
      */
-    const OWNER_DECIDED = ['rfq_quote_response'];
+    const OWNER_DECIDED: Record<string, RegExp> = {
+      rfq_quote_response: /Owner decision 211 answer 5/,
+      mandate_link_expiry: /Owner decision 218 answer 1/,
+    };
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
-      if (OWNER_DECIDED.includes(workflowName)) {
+      if (OWNER_DECIDED[workflowName]) {
         const { citation } = getSlaRegistryEntry(workflowName);
-        expect(citation).toMatch(/Owner decision 211 answer 5/);
+        expect(citation).toMatch(OWNER_DECIDED[workflowName]);
         expect(citation).toMatch(/not a legal period/);
         expect(citation).not.toMatch(/DRAFT, UNSOURCED/);
         continue;

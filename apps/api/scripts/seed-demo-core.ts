@@ -27,11 +27,13 @@
  */
 import {
   followDemoClaim,
+  leaveTwoLateClaims,
   seedDemoClaimSettings,
   sendDemoClaimToCompany,
 } from './seed-demo-claims';
 import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
 import { seedDemoModule15 } from './seed-demo-module-15';
+import { seedDemoMandates } from './seed-demo-mandates';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
@@ -5467,6 +5469,7 @@ export async function seedOrganization(
    * It is idempotent by its own design (an alert already raised is not raised twice), so a
    * re-run costs nothing.
    */
+  await leaveTwoLateClaims(app, orgId, actors, tally);
   const sweep = await attempt(tally, 'claimFollowUpSweep', () =>
     postAs(app, actors.claims.token, '/claims/follow-up-sweep', {}),
   );
@@ -5515,6 +5518,10 @@ export async function seedOrganization(
     '- know your customer: national list, screening, public positions...',
   );
   await seedDemoModule15(app, orgId, actors, tally);
+
+  // MODULE 4 — papers, waiting requests and one withdrawal, and one privacy notice that changed.
+  console.log('- mandates and a changed privacy notice...');
+  await seedDemoMandates(app, orgId, actors, tally);
 
   return {
     orgId,

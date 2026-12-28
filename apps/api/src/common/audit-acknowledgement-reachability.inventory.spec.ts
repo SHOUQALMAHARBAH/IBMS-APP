@@ -127,6 +127,10 @@ const API_SRC = path.join(__dirname, '..');
  * `customer.disability.manage`, which no role in a real office holds. Module 3 item 5: a medical
  * report, one file, checked by content and stored encrypted. `scripts/audit-check.mjs` was re-read
  * before this line was added: its acknowledged list is empty.
+ *
+ * `mandate/mandate.controller.ts` — `POST /mandates/signed-papers`, gated on `mandate.request`, which
+ * no role in a real office holds. Module 4: the mandate a customer signed on paper, one file, checked
+ * by content. `scripts/audit-check.mjs` was re-read first: its acknowledged list is empty.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
   // Module 13 (2026-12-27) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list holds
@@ -152,6 +156,7 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   'modules/customer/legacy-import.controller.ts',
   'modules/insurer/insurer-agreement.controller.ts',
   'modules/insurer/office-insurer-form.controller.ts',
+  'modules/mandate/mandate.controller.ts',
   'modules/placement-follow-up/cover-note.controller.ts',
 ];
 

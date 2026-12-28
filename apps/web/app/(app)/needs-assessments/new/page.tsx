@@ -28,6 +28,7 @@ import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { Select } from '../../../../components/ui/Select';
 
 // Client-side hint only — the backend enforces needs-assessment.create /
 // risk-profile.create on POST regardless (same convention as
@@ -140,7 +141,7 @@ function NewNeedsAssessmentFlow() {
             <label htmlFor="rp-select" style={labelStyle}>
               {t('nanExistingProfile')}
             </label>
-            <select
+            <Select
               id="rp-select"
               value={selectedProfileId}
               onChange={(e) => setSelectedProfileId(e.target.value)}
@@ -154,7 +155,7 @@ function NewNeedsAssessmentFlow() {
                   {p.siteLabel}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : profiles ? (
           <EmptyState title={t('nanNoRiskProfile')} />

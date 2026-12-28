@@ -13,6 +13,7 @@
 // phrase itself — unchanged from the original convention. Each domain file
 // prefixes its own keys (`nav*`, `leads*`, `customers*`, ...) so the merged
 // flat namespace never collides.
+import { isolateDates } from './bidi';
 import { companyWording } from './company-wording';
 import { COMMON } from './translations/common';
 import { AUTH } from './translations/auth';
@@ -21,6 +22,7 @@ import { LEADS } from './translations/leads';
 import { CUSTOMERS } from './translations/customers';
 import { RFQ } from './translations/rfq';
 import { MODULE3 } from './translations/module3';
+import { MODULE4 } from './translations/module4';
 import { MODULE6 } from './translations/module6';
 import { MODULE10 } from './translations/module10';
 import { MODULE13 } from './translations/module13';
@@ -52,8 +54,8 @@ export type Language = 'AR' | 'EN';
 export const LANGUAGES: readonly Language[] = ['AR', 'EN'];
 
 const translations = {
-  AR: { ...COMMON.AR, ...AUTH.AR, ...NAV.AR, ...LEADS.AR, ...CUSTOMERS.AR, ...RFQ.AR, ...MODULE3.AR, ...MODULE6.AR, ...MODULE10.AR, ...MODULE13.AR, ...MODULE15.AR, ...MODULE15_PROGRAM.AR, ...MODULE19_PART0.AR, ...MODULE19_OFFICE.AR, ...MODULE19_COMPANY.AR, ...POLICY.AR, ...COMPLAINTS.AR, ...CUSTOMER_SERVICE.AR, ...PDPL.AR, ...FINANCE.AR, ...COMPLIANCE_SCREENING.AR, ...COMPLIANCE_RISK.AR, ...DASHBOARDS.AR, ...OPERATIONS.AR, ...DETAIL_PAGES.AR, ...ENUMS.AR, ...INSURERS.AR, ...EMAIL.AR, ...PERMISSIONS.AR, ...PROVIDER.AR, ...COMPANY.AR, ...ERRORS.AR },
-  EN: { ...COMMON.EN, ...AUTH.EN, ...NAV.EN, ...LEADS.EN, ...CUSTOMERS.EN, ...RFQ.EN, ...MODULE3.EN, ...MODULE6.EN, ...MODULE10.EN, ...MODULE13.EN, ...MODULE15.EN, ...MODULE15_PROGRAM.EN, ...MODULE19_PART0.EN, ...MODULE19_OFFICE.EN, ...MODULE19_COMPANY.EN, ...POLICY.EN, ...COMPLAINTS.EN, ...CUSTOMER_SERVICE.EN, ...PDPL.EN, ...FINANCE.EN, ...COMPLIANCE_SCREENING.EN, ...COMPLIANCE_RISK.EN, ...DASHBOARDS.EN, ...OPERATIONS.EN, ...DETAIL_PAGES.EN, ...ENUMS.EN, ...INSURERS.EN, ...EMAIL.EN, ...PERMISSIONS.EN, ...PROVIDER.EN, ...COMPANY.EN, ...ERRORS.EN },
+  AR: { ...COMMON.AR, ...AUTH.AR, ...NAV.AR, ...LEADS.AR, ...CUSTOMERS.AR, ...RFQ.AR, ...MODULE3.AR, ...MODULE4.AR, ...MODULE6.AR, ...MODULE10.AR, ...MODULE13.AR, ...MODULE15.AR, ...MODULE15_PROGRAM.AR, ...MODULE19_PART0.AR, ...MODULE19_OFFICE.AR, ...MODULE19_COMPANY.AR, ...POLICY.AR, ...COMPLAINTS.AR, ...CUSTOMER_SERVICE.AR, ...PDPL.AR, ...FINANCE.AR, ...COMPLIANCE_SCREENING.AR, ...COMPLIANCE_RISK.AR, ...DASHBOARDS.AR, ...OPERATIONS.AR, ...DETAIL_PAGES.AR, ...ENUMS.AR, ...INSURERS.AR, ...EMAIL.AR, ...PERMISSIONS.AR, ...PROVIDER.AR, ...COMPANY.AR, ...ERRORS.AR },
+  EN: { ...COMMON.EN, ...AUTH.EN, ...NAV.EN, ...LEADS.EN, ...CUSTOMERS.EN, ...RFQ.EN, ...MODULE3.EN, ...MODULE4.EN, ...MODULE6.EN, ...MODULE10.EN, ...MODULE13.EN, ...MODULE15.EN, ...MODULE15_PROGRAM.EN, ...MODULE19_PART0.EN, ...MODULE19_OFFICE.EN, ...MODULE19_COMPANY.EN, ...POLICY.EN, ...COMPLAINTS.EN, ...CUSTOMER_SERVICE.EN, ...PDPL.EN, ...FINANCE.EN, ...COMPLIANCE_SCREENING.EN, ...COMPLIANCE_RISK.EN, ...DASHBOARDS.EN, ...OPERATIONS.EN, ...DETAIL_PAGES.EN, ...ENUMS.EN, ...INSURERS.EN, ...EMAIL.EN, ...PERMISSIONS.EN, ...PROVIDER.EN, ...COMPANY.EN, ...ERRORS.EN },
 } as const;
 
 export type TranslationKey = keyof (typeof translations)['EN'];
@@ -94,9 +96,14 @@ export function translate(
    * reader `companyWording` answers `undefined` and this line is the dictionary, as before.
    */
   const raw: string = companyWording(language, key) ?? translations[language][key];
-  if (!params) return raw;
-  return Object.entries(params).reduce(
-    (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-    raw,
-  );
+  const text = params
+    ? Object.entries(params).reduce(
+        (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
+        raw,
+      )
+    : raw;
+  // MODULE 4 — «2001-05-17» in a right-to-left line is drawn «17-05-2001». Here, so no sentence can
+  // forget it. ⚠️ `text` is undefined for a value the dictionary does not know (a new enum member
+  // from the api): the screen shows nothing for it, and must not go down.
+  return language === 'AR' && text ? isolateDates(text) : text;
 }

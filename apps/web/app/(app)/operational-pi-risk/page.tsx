@@ -813,7 +813,6 @@ export default function OperationalPiRiskPage() {
                       }))}
                       selected={eventPiPolicyId ? [eventPiPolicyId] : []}
                       onChange={(next) => setEventPiPolicyId(next[0] ?? '')}
-                      visibleRows={5}
                       testId="pi-event-policy"
                       data-field="piPolicyId"
                     />

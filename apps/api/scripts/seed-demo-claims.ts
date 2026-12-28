@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 
+import { prisma } from '@ibms/db';
 import {
   attempt,
   isoDateDaysAgo,
@@ -59,7 +60,8 @@ const TOLD = {
   REFUSED: 'أُبلغ برفض الشركة للمطالبة وبالسبب الذي كتبته.',
 } as const;
 
-const CHANNELS = ['PHONE', 'WHATSAPP', 'EMAIL', 'IN_PERSON'] as const;
+// ⛔ Never WHATSAPP: the api refuses it (decision 132), and a refused notice left the claim untold.
+const CHANNELS = ['PHONE', 'EMAIL', 'IN_PERSON'] as const;
 
 /**
  * A claim is sent to its company. Called right after `POST /claims`; the claim's responsible
@@ -164,6 +166,71 @@ export async function followDemoClaim(
     postAs(app, actors.claims.token, `/claims/${claim.id}/closure`, {}),
   );
   return true;
+}
+
+/**
+ * At least two claims whose company has not answered in time, whatever the draw above left — the
+ * live act «decision 229» reads the late ones in their order and has nothing to compare with one.
+ *
+ * Run after the claims and before the sweep, which is what stamps them late. A claim is sent to the
+ * company long ago, on a policy that was already in force that day.
+ */
+export async function leaveTwoLateClaims(
+  app: INestApplication<App>,
+  organizationId: string,
+  actors: Actors,
+  tally: Tally,
+): Promise<number> {
+  const LONG_AGO = 45;
+  const waiting = await prisma.claim.count({
+    where: {
+      organizationId,
+      status: 'SENT_TO_COMPANY',
+      discardedAt: null,
+      sentToCompanyOn: { lte: new Date(isoDateDaysAgo(LONG_AGO)) },
+    },
+  });
+  if (waiting >= 2) return 0;
+  const policies = await prisma.policy.findMany({
+    where: {
+      organizationId,
+      status: { in: ['ISSUED', 'VERIFIED', 'DELIVERED', 'ACTIVE'] },
+      inceptionDate: { lte: new Date(isoDateDaysAgo(LONG_AGO + 12)) },
+    },
+    select: { id: true },
+    orderBy: { inceptionDate: 'asc' },
+    take: 2,
+  });
+  if (policies.length === 0) {
+    tally.errors.push(
+      `[lateClaims] office ${organizationId} has no policy old enough to carry a late claim.`,
+    );
+    return 0;
+  }
+  let made = 0;
+  for (let i = waiting; i < 2; i += 1) {
+    const done = await attempt(tally, 'lateClaim', async () => {
+      const claim = await postAs<{ id: string }>(
+        app,
+        actors.claims.token,
+        '/claims',
+        {
+          policyId: policies[i % policies.length].id,
+          lossDate: isoDateDaysAgo(LONG_AGO + 6 + i * 4),
+          causeOfLoss: 'أضرار مياه في الطابق الأرضي.',
+          lossLocation: 'عمّان',
+          estimatedLoss: money(2400 + i * 900),
+        },
+      );
+      await postAs(app, actors.claims.token, `/claims/${claim.id}/sent`, {
+        sentOn: isoDateDaysAgo(LONG_AGO + i * 4),
+        insurerClaimReference: `INS-REF-LATE-${nextSeq()}`,
+      });
+      return true;
+    });
+    if (done) made += 1;
+  }
+  return made;
 }
 
 /**

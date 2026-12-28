@@ -4,6 +4,7 @@ import { shotAuth } from './support/shot';
 import AxeBuilder from '@axe-core/playwright';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { expectNone } from './support/anchored';
+import { openDropdown } from './support/pick';
 
 /**
  * The insurer screens — list, register, detail, and the deactivation step.
@@ -991,8 +992,8 @@ test('an office links its own insurer record to a registered company: what chang
   );
   expect(sent).toHaveLength(0);
 
+  await openDropdown(panel.getByTestId('insurer-company-link-pick'));
   await panel
-    .getByTestId('insurer-company-link-pick')
     .locator(`[data-pick-option="${REGISTERED_COMPANY.id}"]`)
     .click();
   await expect(

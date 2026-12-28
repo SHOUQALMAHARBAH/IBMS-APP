@@ -353,6 +353,8 @@ export class NotificationService {
       // OWNER DECISION 167/10 — the three the walk found missing.
       case 'import_rows_refused':
         return this.repo.countImportsWithRefusedRows();
+      case 'mandate_link_closed':
+        return this.repo.countMandateLinksClosedByWrongAnswers();
       case 'claim_new':
         return this.repo.countNewClaims();
       case 'policy_awaiting_check':

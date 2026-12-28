@@ -27,14 +27,19 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import {
   ErrorState,
+  Form,
   PageHeader,
   SkeletonList,
+  TextInput,
 } from '../../../../components/ui';
 import {
   cardMetaStyle,
   pageStackStyle,
 } from '../../../../components/lead/lead.styles';
-import { insurerPickerStyle } from '../../../../components/rfq/rfq.styles';
+import {
+  insurerPickerStyle,
+  thresholdStyle,
+} from '../../../../components/rfq/rfq.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import {
@@ -48,6 +53,8 @@ import {
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../../lib/i18n/field-error';
 import Link from 'next/link';
+import { Select } from '../../../../components/ui/Select';
+import { MandateReasonField } from '../../../../components/mandate/MandateReasonField';
 
 function NewRfqForm({ opportunityId }: { opportunityId: string }) {
   const router = useRouter();
@@ -72,6 +79,8 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
    * the server reads the office's row and each company's agreement.
    */
   const [threshold, setThreshold] = useState('');
+  // Module 4 item 5 — asked only when no mandate covers the line chosen above.
+  const [mandateReason, setMandateReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -190,8 +199,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
     });
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -200,6 +208,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         opportunityId,
         insuranceLine: insuranceLine.trim(),
         insurerIds: [...selected],
+        mandateReason: mandateReason.trim() || undefined,
         followUpThresholdDays: Number.isFinite(parsedThreshold)
           ? parsedThreshold
           : undefined,
@@ -259,7 +268,14 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
     insuranceLine.trim().length >= 2 && selected.size > 0 && !submitting;
 
   return (
-    <form onSubmit={(e) => void submit(e)} style={{ marginTop: '1rem' }}>
+    <Form
+      labels={{
+        followUpThresholdDays: t('rfqNewThresholdLabel'),
+        mandateReason: t('m4ReasonLabel'),
+      }}
+      onValidSubmit={() => void submit()}
+      style={{ marginTop: '1rem' }}
+    >
       <label
         htmlFor="insuranceLine"
         style={{ display: 'block', fontWeight: 600 }}
@@ -279,7 +295,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         replacement sentence out of words that ship elsewhere. If this chooser needs a sentence,
         it is the owner's to write.
       */}
-      <select
+      <Select
         id="insuranceLine"
         value={insuranceLine}
         onChange={(e) => setInsuranceLine(e.target.value)}
@@ -305,7 +321,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
             {lineDisplayName(l, language)}
           </option>
         ))}
-      </select>
+      </Select>
 
       <fieldset style={{ border: 'none', padding: 0, marginTop: '1.5rem' }}>
         <legend style={{ fontWeight: 600 }}>
@@ -400,17 +416,25 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         {t('rfqNewThresholdLabel')}
       </label>
       <div style={cardMetaStyle}>{t('rfqNewThresholdHint')}</div>
-      <input
+      <TextInput
         id="threshold"
+        name="followUpThresholdDays"
         type="number"
         min={1}
         max={90}
         value={threshold}
         onChange={(e) => setThreshold(e.target.value)}
-        style={{ width: '6rem', marginTop: '0.35rem' }}
+        style={thresholdStyle}
       />
 
       <div style={{ marginTop: '1.5rem' }}>
+        <MandateReasonField
+          operation="REQUEST_QUOTES"
+          subjectId={line === '' ? null : opportunityId}
+          insuranceLine={line}
+          value={mandateReason}
+          onChange={setMandateReason}
+        />
         <button type="submit" disabled={!canSubmit} style={buttonStyle}>
           {submitting ? t('rfqNewCreatingButton') : t('rfqNewCreateButton')}
         </button>
@@ -419,7 +443,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
       {submitError ? (
         <ErrorState title={submitError} />
       ) : null}
-    </form>
+    </Form>
   );
 }
 

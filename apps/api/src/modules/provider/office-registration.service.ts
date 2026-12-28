@@ -31,6 +31,7 @@ import {
 import { deriveRegistrationPackState } from './registration-pack.config';
 import type { RegisterBrokerageOfficeDto } from './dto/register-brokerage-office.dto';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
+import { SYSTEM_ACCOUNT } from '../../common/org-context/per-organization.runner';
 import { refusal } from '../../common/domain-refusal-codes';
 import { officeDefaultDurationRows } from '../sla/rfq-quote-response-baseline';
 
@@ -318,6 +319,11 @@ export class OfficeRegistrationService {
          * exist.
          */
         await ensureDefaultOrgUnits(tx, organization.id);
+
+        // Without it every nightly job skips this office, and its customers' page cannot open.
+        await tx.user.create({
+          data: { organizationId: organization.id, ...SYSTEM_ACCOUNT },
+        });
 
         /*
          * THE CERTIFICATE IS A `Document`, and `BrokerLicense.certificateDocumentId` is NOT NULL —

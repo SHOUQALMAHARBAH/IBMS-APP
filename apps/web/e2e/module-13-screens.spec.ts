@@ -1,3 +1,4 @@
+import { openDropdown } from './support/pick';
 import path from 'node:path';
 import {
   expect,
@@ -757,33 +758,36 @@ for (const width of WIDTHS) {
 
         const motor = list.locator('[data-pick-option="line-1"]');
         const medical = list.locator('[data-pick-option="line-2"]');
-        await expect(motor).toHaveAttribute('role', 'checkbox');
-        await expect(motor).toHaveAttribute('aria-checked', 'false');
+        await openDropdown(list);
+        await expect(motor).toHaveAttribute('aria-selected', 'false');
+        await page.keyboard.press('Escape');
 
-        // Saving with no line chosen: the sentence is under the list, and the list is marked.
+        // Saving with no line chosen: the sentence is under the list, and the box is marked.
         const field = panel.locator(`[data-lines-field="${lines}"]`);
         await panel.locator('button[type="submit"]').click();
         await expect(field.locator('[role="alert"]')).toHaveText(
           ar('m13LinesRequired'),
         );
-        await expect(list.locator('[role="group"]')).toHaveAttribute(
+        await expect(list.locator('[data-pick-open]')).toHaveAttribute(
           'aria-invalid',
           'true',
         );
 
-        // One press each — no key held.
+        // One press each — no key held, and the list stays open for the second.
+        await openDropdown(list);
         await motor.click();
         await medical.click();
-        await expect(motor).toHaveAttribute('aria-checked', 'true');
-        await expect(medical).toHaveAttribute('aria-checked', 'true');
+        await expect(motor).toHaveAttribute('aria-selected', 'true');
+        await expect(medical).toHaveAttribute('aria-selected', 'true');
         await expect(list.locator('[data-pick-summary]')).toHaveText(
           ar('roleMatrixSelectedCount', { count: 2, total: 2 }),
         );
         await expectAbsentWithin(field, (f) => f.locator('[role="alert"]'));
         // A second press leaves a line out again.
         await medical.click();
-        await expect(medical).toHaveAttribute('aria-checked', 'false');
-        await expect(motor).toHaveAttribute('aria-checked', 'true');
+        await expect(medical).toHaveAttribute('aria-selected', 'false');
+        await expect(motor).toHaveAttribute('aria-selected', 'true');
+        await page.keyboard.press('Escape');
         await expectNoSidewaysScroll(page, `lines list on ${tab}`);
         await panel.locator('[data-side-panel-close]').click();
         await expect(panel).toBeHidden();

@@ -16,7 +16,16 @@ export { Card, PageHeader } from './Card';
 export { Ltr } from './Ltr';
 export { EmptyState, ErrorState } from './EmptyState';
 export { CodeInput } from './CodeInput';
-export { DateEcho, Field, Hint, Select, TextArea, TextInput } from './Field';
+export {
+  DateEcho,
+  Field,
+  Hint,
+  RequiredMark,
+  Select,
+  TextArea,
+  TextInput,
+} from './Field';
+export { PhoneInput } from './PhoneInput';
 /* Decision 172 #3 — the browser's «Please fill out this field» replaced by her own sentence. */
 export { ActForm, type ActFormProps } from './ActForm';
 export { Form, type FormProps } from './Form';

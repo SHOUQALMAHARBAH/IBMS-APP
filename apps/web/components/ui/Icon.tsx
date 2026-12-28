@@ -756,6 +756,15 @@ const PATHS = {
       <circle cx="11" cy="6" r="1.5" />
     </>
   ),
+  /** A customer's mandate — a paper he handed over, with his hand under it. */
+  mandate: (
+    <>
+      <path d="M8 3h6l3 3v6H8z" />
+      <path d="M11 8h3" />
+      <path d="M3 15h4l3 2h4a1.5 1.5 0 0 1 0 3h-4" />
+      <path d="M14 19l5-3.5a1.4 1.4 0 0 1 1.8 2L15 22H7l-4-1.5" />
+    </>
+  ),
   scroll: (
     <>
       <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6" />

@@ -15,6 +15,7 @@ import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
 import { CountryField, useCustomerFormLists } from './CustomerFileInputs';
+import { CorrectionRequestField } from './CorrectionRequestField';
 
 /*
  * CORRECTING A CUSTOMER'S DATE OF BIRTH, NATIONALITY OR (module 3) PASSPORT NUMBER — the owner's narrow strike of her own
@@ -204,16 +205,12 @@ export function CustomerIdentifierCorrection({
       </label>
       <p style={muted}>{t('customerCorrectReasonHint')}</p>
 
-      <label style={field}>
-        <span style={label}>{t('customerCorrectAnswersDsr')}</span>
-        <input
-          type="text"
-          data-testid="correct-identifiers-dsr"
-          value={form.answersRequestId ?? ''}
-          onChange={(e) => set('answersRequestId', e.target.value)}
-        />
-      </label>
-      <p style={muted}>{t('customerCorrectAnswersDsrHint')}</p>
+      <CorrectionRequestField
+        customerId={customerId}
+        value={form.answersRequestId ?? ''}
+        onChange={(id) => set('answersRequestId', id)}
+        testId="correct-identifiers-dsr"
+      />
 
       <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
         <Button

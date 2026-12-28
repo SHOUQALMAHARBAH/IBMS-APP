@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { apiPost, setAccessToken } from './api-client';
 import { me as fetchMe, type MeResponse } from './auth-api';
 
@@ -15,7 +16,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<MeResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Module 4 — the customer's page is outside the sign-in wall: nobody is signed in there, so an
+  // employee's session is neither renewed by it nor able to lock over it.
+  const outsideTheWall = usePathname() === '/customer-page';
+  const [isLoading, setIsLoading] = useState(!outsideTheWall);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -32,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (outsideTheWall) return;
     // The access token lives in memory only (see api-client.ts) — a full
     // page load always starts with none, so recover a session from the
     // httpOnly refresh cookie (if any) before deciding whether the user is
@@ -51,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshUser]);
+  }, [refreshUser, outsideTheWall]);
 
   const value = useMemo(() => ({ user, isLoading, refreshUser, clearUser }), [user, isLoading, refreshUser, clearUser]);
 

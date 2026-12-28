@@ -26,6 +26,17 @@ const passwordGuard = new RateLimitGuard(60 * 60 * 1000, 3, 'password-reset');
 // 10 requests per 15 minutes, MFA challenge verification.
 const mfaGuard = new RateLimitGuard(15 * 60 * 1000, 10, 'mfa');
 
+// 30 requests per 15 minutes, every route of the customer's own page together (module 4 item 7).
+const customerPageGuard = new RateLimitGuard(
+  15 * 60 * 1000,
+  30,
+  'customer-page',
+);
+
+export function CustomerPageRateLimit() {
+  return applyDecorators(UseGuards(customerPageGuard));
+}
+
 export function AuthRateLimit() {
   return applyDecorators(UseGuards(authGuard));
 }

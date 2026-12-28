@@ -128,6 +128,7 @@ NOT_A_BUTTON: dict[str, str] = {
         "An empty picker is a four-states question, not a silent act — `check:four-states` owns "
         "it and `PickList` already carries the sentence."
     ),
+    "Select": "The same picker: every raw `<select>` became this component on 2026-12-27.",
     "input": (
         "A text box disabled while its list loads is a loading state; `Skeleton` and the screen's "
         "own pending line are what speak for it."
@@ -339,6 +340,11 @@ def self_test() -> int:
     check(
         "⚠️ an empty PICKER is a four-states question and not this gate's",
         flagged("<select disabled={lines.length === 0}><option /></select>"),
+        0,
+    )
+    check(
+        "…and the same picker through the shared component",
+        flagged("<Select disabled={lines.length === 0}><option /></Select>"),
         0,
     )
     check(

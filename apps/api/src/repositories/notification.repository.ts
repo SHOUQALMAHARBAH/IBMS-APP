@@ -206,6 +206,20 @@ export class NotificationRepository {
     });
   }
 
+  /** Module 4 item 7 — requests still waiting whose link was closed by five wrong answers and has no
+   * newer open link. */
+  countMandateLinksClosedByWrongAnswers(): Promise<number> {
+    return this.prisma.client.mandate.count({
+      where: {
+        events: { none: {} },
+        links: {
+          some: { closeReason: 'WRONG_ATTEMPTS' },
+          none: { closedAt: null },
+        },
+      },
+    });
+  }
+
   /**
    * MODULE 6 ITEM 14 — «Alert before it ends». The cover notes THIS employee recorded that end
    * inside the alert window, have not ended, and are not yet replaced by a policy.

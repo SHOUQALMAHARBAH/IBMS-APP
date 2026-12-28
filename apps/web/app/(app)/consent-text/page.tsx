@@ -17,6 +17,7 @@ import {
   publishConsentText,
   type ConsentTextView,
 } from '../../../lib/pdpl/consent-text-api';
+import { MandateTextPane } from '../../../components/mandate/MandateTextPane';
 import {
   consentBoxNoteStyle,
   consentEditorSectionStyle,
@@ -70,10 +71,14 @@ export default function ConsentTextPage() {
    * ⛔ A PAGE AND ROUTE WIDENING, NEVER A GRANT: nobody gains a code, the four capture roles are
    * untouched, and the WRITE below is still `consent-text.publish` alone.
    */
-  const canRead =
+  const canReadConsent =
     !!user &&
     (hasPermission(user, 'consent.manage') ||
       hasPermission(user, 'consent-text.publish'));
+  // Module 4 item 2 — the mandate text is written beside the consent text, by whoever holds its code.
+  const canPublishMandate =
+    !!user && hasPermission(user, 'mandate-text.publish');
+  const canRead = canReadConsent || canPublishMandate;
   /*
    * 🔴 HER RULING 4's CODE. ⚠️ The note that «no seeded role holds it» was true when written and
    * decision 196 ended it: the office administrator holds it in the two demo offices' seed. The
@@ -86,7 +91,7 @@ export default function ConsentTextPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<string>('inForce');
+  const [chosenTab, setTab] = useState<string>('inForce');
 
   const [purposeAr, setPurposeAr] = useState('');
   const [purposeEn, setPurposeEn] = useState('');
@@ -128,7 +133,7 @@ export default function ConsentTextPage() {
   }, [isLoading, user, router]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !canReadConsent) return;
     /*
      * ⚠️ THE ASYNC IIFE IS THE HOUSE FORM FOR AN EFFECT-BODY LOAD and the reason is
      * `react-hooks/set-state-in-effect`, which is an ERROR here: it refuses a direct call to an
@@ -139,7 +144,7 @@ export default function ConsentTextPage() {
     void (async () => {
       await load();
     })();
-  }, [user, load]);
+  }, [user, canReadConsent, load]);
 
   async function publish(ev: React.FormEvent) {
     ev.preventDefault();
@@ -188,11 +193,38 @@ export default function ConsentTextPage() {
     );
   }
 
+  const tabs = [
+    ...(canPublish
+      ? [{ key: 'inForce', label: t('consentTextPublish'), count: null }]
+      : []),
+    ...(canReadConsent
+      ? [
+          {
+            key: 'series',
+            label: t('consentTextSeriesHeading'),
+            count: view === null ? null : Math.max(view.series.length - 1, 0),
+          },
+        ]
+      : []),
+    ...(canPublishMandate
+      ? [
+          { key: 'mandate', label: t('m4TextTab'), count: null },
+          { key: 'collection', label: t('m4TextCollection'), count: null },
+        ]
+      : []),
+  ];
+  const tab = tabs.some((option) => option.key === chosenTab)
+    ? chosenTab
+    : tabs[0].key;
+  // What stands above the consent tabs says nothing about a mandate, so it leaves with them.
+  const onConsent = tab === 'inForce' || tab === 'series';
+
   return (
     <main style={pageStackStyle}>
       <SettingsPage
-        title={t('consentTextHeading')}
-        description={t('consentTextIntro')}
+        // A reader who writes only the mandate's text is not told about a text he cannot open.
+        title={t(canReadConsent ? 'consentTextHeading' : 'm4TextTab')}
+        description={onConsent ? t('consentTextIntro') : t('m4TextIntro')}
         /*
          * ⛔ NO CREATE CONTROL IN THE HEADER. Publishing a new version is the EDITOR's own
          * submit -- a form whose three bilingual sections must all be filled before it is legal
@@ -207,32 +239,21 @@ export default function ConsentTextPage() {
          * ⛔ AND THE IN-FORCE NOTICE IS NOT A PANE. It is the screen's current state and it is
          * true under either tab, so it renders above both rather than inside one.
          */
-        tabs={
-          canPublish
-            ? [
-                { key: 'inForce', label: t('consentTextPublish'), count: null },
-                {
-                  key: 'series',
-                  label: t('consentTextSeriesHeading'),
-                  count:
-                    view === null ? null : Math.max(view.series.length - 1, 0),
-                },
-              ]
-            : [
-                {
-                  key: 'series',
-                  label: t('consentTextSeriesHeading'),
-                  count:
-                    view === null ? null : Math.max(view.series.length - 1, 0),
-                },
-              ]
-        }
-        activeTab={canPublish ? tab : 'series'}
+        tabs={tabs}
+        activeTab={tab}
         onSelectTab={(key) => setTab(key)}
-        tabStripLabel={t('consentTextHeading')}
+        tabStripLabel={t(canReadConsent ? 'consentTextHeading' : 'm4TextTab')}
       >
 
-        {loadError ? <ErrorState title={loadError} /> : null}
+        {tab === 'mandate' || tab === 'collection' ? (
+          <MandateTextPane
+            key={tab}
+            kind={tab === 'mandate' ? 'MANDATE' : 'CLAIMS_COLLECTION'}
+            canPublish={canPublishMandate}
+          />
+        ) : null}
+
+        {onConsent && loadError ? <ErrorState title={loadError} /> : null}
 
         {/*
           🔴 HER ROW 29's STATE, WORDED — and the sentence is the ENGINEER's, which is reported rather
@@ -245,13 +266,13 @@ export default function ConsentTextPage() {
           sentence about the object her later ruling created, registered in
           `docs/arabic-written-by-engineer.md`, and row 29 is reported as an empty cell.
         */}
-        {view !== null && view.inForce === null ? (
+        {onConsent && view !== null && view.inForce === null ? (
           <p role="status" data-consent-text-none="">
             {canPublish ? t('consentTextAdminNotice') : t('consentTextNoneYet')}
           </p>
         ) : null}
 
-        {view?.inForce != null ? (
+        {onConsent && view?.inForce != null ? (
           <div style={consentTextPanelStyle} data-consent-text-in-force="">
             <p style={consentSectionHeadingStyle}>
               {t('consentTextInForce', {
@@ -330,7 +351,7 @@ export default function ConsentTextPage() {
           asking whether an old version can be altered can answer from this screen's own absence of a
           button.
         */}
-        {(!canPublish || tab === 'series') &&
+        {tab === 'series' &&
         view !== null &&
         view.series.length > 1 ? (
           <section data-consent-text-series="">

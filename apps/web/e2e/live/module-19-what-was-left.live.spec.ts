@@ -17,6 +17,7 @@ import {
   type LiveActor,
 } from '../support/live';
 import { expectAbsentWithin } from '../support/anchored';
+import { openDropdown } from '../support/pick';
 
 /**
  * MODULE 19 PART 1 — WHAT WAS LEFT, BEFORE MODULE 10. Three acts against the REAL api on the
@@ -245,6 +246,7 @@ test.describe('live — module 19 part 1: what was left', () => {
 
       // CHOSEN BY ITS ARABIC NAME…
       const pick = panel.getByTestId('insurer-company-link-pick');
+      await openDropdown(pick);
       await pick.locator('[data-pick-search]').fill('التجريبية الثالثة');
       const option = pick.locator(`[data-pick-option="${COMPANY_THREE_ID}"]`);
       await expect(option).toContainText(NAME_THREE);

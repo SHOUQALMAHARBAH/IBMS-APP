@@ -13,6 +13,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { RecordFileService } from '../customer/record-file.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { MandateWarningService } from '../mandate/mandate-warning.service';
 
 /** Process 11 — RFQ / Market Submission (backlog Part C #11, Domain B). One
  * RFQ per insurance line under an Opportunity, sent to a shortlist of
@@ -26,11 +27,12 @@ export class RfqController {
     private readonly rfqs: RfqService,
     /* Owner message 66 §6 — the record-file read behind the counted tabs and the journey. */
     private readonly recordFiles: RecordFileService,
+    private readonly mandates: MandateWarningService,
   ) {}
 
   @RequirePermissions('rfq.create')
   @Post()
-  create(
+  async create(
     @Body() dto: CreateRfqDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: Request,
@@ -44,7 +46,18 @@ export class RfqController {
      * answer by surviving a real brute-force bypass -- and it returns NULL rather than the
      * string 'unknown', because a RECORD must not claim an address it does not have.
      */
-    return this.rfqs.createRfq(dto, user, clientIpForRecord(request));
+    const saved = await this.rfqs.createRfq(
+      dto,
+      user,
+      clientIpForRecord(request),
+    );
+    await this.mandates.recordAct(
+      'REQUEST_QUOTES',
+      saved.id,
+      dto.mandateReason,
+      user,
+    );
+    return saved;
   }
 
   /**

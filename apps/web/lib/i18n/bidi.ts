@@ -19,3 +19,9 @@ export function ltrIsolate(value: string): string {
 export function ltrIsolateOrNull(value: string | null | undefined): string | null {
   return value === null || value === undefined ? null : ltrIsolate(value);
 }
+
+/** Every year-first date inside a sentence, so an Arabic line does not re-order its three parts. One
+ * already isolated is left as it is. */
+export function isolateDates(text: string): string {
+  return text.replace(/(?<![\d\u2066-])\d{4}-\d{2}(?:-\d{2})?(?![\d-])/g, ltrIsolate);
+}

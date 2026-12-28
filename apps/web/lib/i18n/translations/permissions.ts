@@ -215,6 +215,16 @@ export const PERMISSIONS = {
      * than `AWAITING_OWNER_REVIEW` growing. `permission-descriptions.test.ts` asserts the balance,
      * so crediting her with a line she never wrote would fail BY NAME.
      */
+    'perm:mandate.read':
+      'يفتح حاملُها تفويضات العميل: نصّها وفروعها ومدّتها وتاريخها والورقة الموقّعة، والأعمال التي جرت بلا تفويض. ويرى قائمة التفويضات التي تنتظر العميل أو التي يقترب انتهاؤها',
+    'perm:mandate.request':
+      'يرسل حاملُها طلب التفويض إلى بريد العميل، ويرسل رابطه من جديد أو يلغيه، ويرفع التفويض الموقّع على ورق، ويكتب سبب العمل بلا تفويض. ولا يوافق نيابةً عن العميل أبداً',
+    'perm:mandate.withdraw':
+      'يسجّل حاملُها أن العميل سحب تفويضه، بلا شرط وبلا مقابل. والسحب لا يُلغى: يُطلَب تفويض جديد',
+    'perm:mandate-text.publish':
+      'يكتب حاملُها نصّ التفويض ونصّ تفويض تحصيل المطالبات في مكتبك. كل حفظ نسخة جديدة، ومن وافق على نسخة سابقة يبقى نصّه كما رآه',
+    'perm:privacy-notice.notify':
+      'يرى حاملُها العملاء الذين لم يُبلَّغوا بعد بتغيير إشعار الخصوصية، ويرسله إليهم من بريد المكتب. ولا يكتب الإشعار ولا ينشره',
     'perm:customer-import.correct':
       'يصحّح حاملُها صفوف الاستيراد المرفوضة على الشاشة أو يستبعدها، فيدخل الصفّ المصحَّح عميلاً في دفتر المكتب. ولا تكفي وحدها: يلزم معها صلاحية إضافة العملاء أو تعديلهم. ويصله تنبيه كلما بقي صفّ مرفوض ينتظر.',
     'perm:customer.disability.manage':
@@ -770,6 +780,16 @@ export const PERMISSIONS = {
     'perm:customer.360-view.read': 'Read the aggregated 360° customer view',
     'perm:customer.all-owners.read':
       'See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design)',
+    'perm:mandate.read':
+      "Its holder opens a customer's mandates: text, lines, dates, history and the signed paper, and the acts done without one. They also see the list of mandates waiting for the customer or ending soon",
+    'perm:mandate.request':
+      "Its holder sends the mandate request to the customer's e-mail, sends its link again or cancels it, uploads a mandate signed on paper, and writes the reason for work done without one. They never agree for the customer",
+    'perm:mandate.withdraw':
+      'Its holder records that the customer withdrew a mandate, with no condition and no fee. A withdrawal is not undone: a new mandate is asked for',
+    'perm:mandate-text.publish':
+      "Its holder writes your office's mandate text and its claims-collection text. Every save is a new version, and whoever agreed to an earlier one keeps the text they saw",
+    'perm:privacy-notice.notify':
+      "Its holder sees the customers not yet told of a changed privacy notice, and sends it to them from the office's mailbox. They do not write or publish the notice",
     'perm:customer-import.correct':
       'Its holder corrects a refused import row on screen or drops it; a corrected row becomes a customer. It is not enough by itself: the permission to add or to edit customers is needed beside it. They are notified while a refused row is waiting.',
     'perm:customer.disability.manage':
@@ -890,7 +910,7 @@ export const PERMISSIONS = {
     'perm:cover-note.read':
       'The holder reads cover notes: the temporary cover a company issues before the policy, with its number, the hour it starts and ends, the quotation it belongs to and its stamped file. It does not allow recording a cover note.',
     'perm:cover-note.manage':
-      "The holder records a cover note the company issued for the quotation the customer accepted: uploads its stamped file and enters the hour it starts and ends. A recorded cover note is not edited or deleted.",
+      'The holder records a cover note the company issued for the quotation the customer accepted: uploads its stamped file and enters the hour it starts and ends. A recorded cover note is not edited or deleted.',
     'perm:broker-move.read':
       "The holder sees the records of customers who arrived from another broker or left for one: the customer's signed authorization, the policies he holds through another broker, the paper of leaving and the sole-broker appointment letters, and opens their files. It does not permit recording any of them.",
     'perm:broker-move.manage':

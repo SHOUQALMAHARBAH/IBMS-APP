@@ -2,7 +2,10 @@ import type { ImportSheet } from '@ibms/db';
 import { MONEY_STRING } from '../../../common/dto.util';
 import { composeFullName } from '../../../common/person-name.util';
 import { HOME_NATIONALITY } from '../customer-completeness.config';
-import { MAX_SENIOR_MANAGERS } from '../dto/screening-identity.dto-parts';
+import {
+  isJordanianNationalNumber,
+  MAX_SENIOR_MANAGERS,
+} from '../dto/screening-identity.dto-parts';
 import {
   EXAMPLE_PREFIX,
   foldWord,
@@ -33,7 +36,7 @@ export const IMPORT_REASON = {
     en: '{field}: this value is not in the list. Choose one of them.',
   },
   BAD_DATE: {
-    ar: '{field}: التاريخ غير مفهوم. اكتبه سنة-شهر-يوم، مثل 2001-05-17.',
+    ar: '{field}: التاريخ غير مفهوم. اكتبه سنة-شهر-يوم، مثل \u20662001-05-17\u2069.',
     en: '{field}: the date is not understood. Write it as year-month-day, such as 2001-05-17.',
   },
   DATE_IN_FUTURE: {
@@ -96,6 +99,10 @@ export const IMPORT_REASON = {
   PASSPORT_ALREADY_RECORDED: {
     ar: 'رقم جواز السفر مسجَّل لشخص آخر: {name}.',
     en: 'This passport number is recorded for somebody else: {name}.',
+  },
+  NATIONAL_NUMBER_ALREADY_RECORDED: {
+    ar: 'الرقم الوطني مسجَّل لعميل آخر في المكتب: {name}.',
+    en: 'This national number is recorded for another customer of the office: {name}.',
   },
   NATIONAL_NUMBER_TWICE_IN_FILE: {
     ar: 'الرقم الوطني مكتوب أيضاً في الصف {line} لشخص آخر.',
@@ -183,7 +190,6 @@ export interface CheckedRow {
 
 const EXCEL_ERROR = /^#(N\/A|REF!|VALUE!|NAME\?|DIV\/0!|NUM!|NULL!)$/;
 const DIGITS_ONLY = /^\d+$/;
-const NATIONAL_NUMBER_LENGTH = 10;
 
 /** One «@», something before it, a dotted domain after it, no spaces. */
 export function looksLikeEmail(value: string): boolean {
@@ -331,10 +337,7 @@ export function checkRow(input: {
   if (
     values.nationality === HOME_NATIONALITY &&
     values.nationalId &&
-    !(
-      DIGITS_ONLY.test(values.nationalId) &&
-      values.nationalId.length === NATIONAL_NUMBER_LENGTH
-    )
+    !isJordanianNationalNumber(values.nationalId)
   ) {
     reasons.push({ code: 'BAD_NATIONAL_NUMBER', field: 'nationalId' });
   }

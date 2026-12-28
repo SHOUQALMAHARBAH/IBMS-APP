@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -144,7 +145,7 @@ describe('Relationship Management / CRM (e2e) — backlog Part C #10', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'CRM',
         familyName: 'Subject',
-        nationalId: '9907070000',
+        nationalId: nationalNumber('0000'),
         contactPhone: '+962-7-9000-5678',
         contactEmail: 'crm-subject@example.test',
         languagePreference: 'EN',

@@ -56,6 +56,8 @@ const EXEMPT: Record<string, string> = {
     'takes an explicit `testId` prop — a NAMED hook, deliberately, because the act it renders is one thing',
   'WorkflowHistoryLink.tsx#WorkflowHistoryLink': 'a link whose href is the stable address',
   'Pagination.tsx#Pagination': 'addressed by its own button roles',
+  'DropdownPanel.tsx#DropdownPanel':
+    'the open half of `Select` and `PickList`, which carry the hook',
   'EntitySearch.tsx#EntitySearch': 'addressed by its label and its combobox role',
   'DiscardControl.tsx#DiscardControl': 'addressed by its button label',
   'DiscardControl.tsx#DiscardedNotice':

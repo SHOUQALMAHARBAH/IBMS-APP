@@ -772,6 +772,14 @@ model Organization {
   suspicionReports              SuspicionReport[]
   suspicionReportEvents         SuspicionReportEvent[]
   amlRiskAssessments            AmlRiskAssessment[]
+  // MODULE 4
+  mandateTextVersions           MandateTextVersion[]
+  mandates                      Mandate[]
+  mandateLines                  MandateLine[]
+  mandateEvents                 MandateEvent[]
+  mandateLinks                  MandateLink[]
+  mandateWarnings               MandateWarning[]
+  privacyNoticeDeliveries       PrivacyNoticeDelivery[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1212,10 +1220,17 @@ model RefreshToken {
   userAgent         String?
   ipAddress         String?
 
-  session UserSession?
+  /// The session this token renews. Two tabs renewing at the same moment each receive a token of
+  /// their own, so a session can hold more than one live token for a short while and
+  /// `UserSession.refreshTokenId` (one token) can no longer be the way back to it.
+  sessionId    String?
+  ownerSession UserSession? @relation("SessionRefreshTokens", fields: [sessionId], references: [id])
+
+  session UserSession? @relation("SessionLatestRefreshToken")
 
   @@index([userId])
   @@index([organizationId])
+  @@index([sessionId])
 }
 
 /// Part 10.1 / Part 8.3 — the live-session anchor idle-timeout enforcement
@@ -1224,17 +1239,18 @@ model RefreshToken {
 /// `SecurityConfig.idleTimeoutMinutes` or past `User.accessValidUntil` is
 /// rejected AND the session is revoked here (not just refused at login).
 model UserSession {
-  id                String        @id @default(uuid())
+  id                String         @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId    String        @default(dbgenerated())
-  organization      Organization  @relation(fields: [organizationId], references: [id])
+  organizationId    String         @default(dbgenerated())
+  organization      Organization   @relation(fields: [organizationId], references: [id])
   userId            String
-  user              User          @relation(fields: [userId], references: [id])
-  refreshTokenId    String?       @unique
-  refreshToken      RefreshToken? @relation(fields: [refreshTokenId], references: [id])
-  createdAt         DateTime      @default(now())
-  lastActivityAt    DateTime      @default(now())
+  user              User           @relation(fields: [userId], references: [id])
+  refreshTokenId    String?        @unique
+  refreshToken      RefreshToken?  @relation("SessionLatestRefreshToken", fields: [refreshTokenId], references: [id])
+  refreshTokens     RefreshToken[] @relation("SessionRefreshTokens")
+  createdAt         DateTime       @default(now())
+  lastActivityAt    DateTime       @default(now())
   lastStepUpAt      DateTime? // Part 10.1 — forced re-auth before sensitive actions
   /// Part II §4.1.5 — two independent ceilings, because they answer different
   /// questions. `idleExpiresAt` moves forward on every authenticated request
@@ -1242,8 +1258,8 @@ model UserSession {
   /// moves and caps how long one sign-in can live no matter how busy the user
   /// is. Either one elapsing fully revokes the session (§4.5) — it is a session
   /// termination, not a screen lock.
-  idleExpiresAt     DateTime      @default(now())
-  absoluteExpiresAt DateTime      @default(now())
+  idleExpiresAt     DateTime       @default(now())
+  absoluteExpiresAt DateTime       @default(now())
   expiresAt         DateTime
   revokedAt         DateTime?
   revokedReason     String? // idle_timeout | logout | access_window_expired | admin_revoked | refresh_reuse_detected
@@ -2168,6 +2184,13 @@ model Customer {
   familyName                  String? // individual only
   registrationNumber          String? // corporate: commercial registration number
   nationalIdEnc               String? // individual -- ENCRYPT
+  /// OWNER DECISION 234, question 1 — a keyed one-way fingerprint of the national number
+  /// (`identity-document-key.service.ts`), so a second customer with the same number is refused
+  /// without opening either record. ⛔ Never leaves the api, and nothing searches by it.
+  nationalIdKey               String?
+  /// True on a record that already shared its number with another before the rule existed. Both are
+  /// left as they are; the unique index passes over this row and holds for every other.
+  nationalNumberSharedBefore  Boolean                  @default(false)
   /// Part B §11 — screening discriminators. Individual only.
   ///
   /// Stored in the CLEAR, unlike `nationalIdEnc`, and that is deliberate:
@@ -2276,6 +2299,10 @@ model Customer {
   screeningOperationWarnings ScreeningOperationWarning[]
   pepDeclarations            CustomerPepDeclaration[]
   suspicionReports           SuspicionReport[]
+  // MODULE 4
+  mandates                   Mandate[]
+  mandateWarnings            MandateWarning[]
+  privacyNoticeDeliveries    PrivacyNoticeDelivery[]
 
   @@index([legalName])
   @@index([organizationId, nationality])
@@ -3105,6 +3132,9 @@ model Opportunity {
 
   // MODULE 13 item 2 — the held-elsewhere policy this renewal opportunity was raised for.
   heldElsewherePolicy PolicyHeldThroughAnotherBroker?
+
+  // MODULE 4
+  mandates Mandate[]
 
   // "At most one live Opportunity per InsuranceProgram" is enforced by a
   // partial UNIQUE index (insuranceProgramId WHERE status <> 'CLOSED_LOST')
@@ -7045,6 +7075,9 @@ model PrivacyNotice {
   legallyReviewedAt DateTime?
   publishedAt       DateTime     @default(now())
 
+  // MODULE 4
+  deliveries PrivacyNoticeDelivery[]
+
   @@unique([organizationId, touchpoint, versionNumber])
   @@index([organizationId])
 }
@@ -7649,6 +7682,9 @@ model InsuranceLine {
   policiesHeldElsewhere PolicyHeldThroughAnotherBroker[]
   brokerRelationLines   BrokerRelationLine[]
 
+  // MODULE 4
+  mandateLines MandateLine[]
+
   @@index([category, displayOrder])
 }
 
@@ -8140,6 +8176,9 @@ model OfficeInsuranceLine {
   // MODULE 13
   policiesHeldElsewhere PolicyHeldThroughAnotherBroker[]
   brokerRelationLines   BrokerRelationLine[]
+
+  // MODULE 4
+  mandateLines MandateLine[]
 
   /// Once per office, per script.
   @@unique([organizationId, canonicalEn])
@@ -8792,6 +8831,8 @@ enum DocumentCategory {
   AML_RISK_ASSESSMENT
   /// MODULE 15 — the Unit's own form, filled. art. 16/ج: read by the officer's set only.
   SUSPICION_UNIT_FORM
+  /// Module 4 — the customer\'s signed mandate. Closed on the generic document routes.
+  SIGNED_MANDATE
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -8876,6 +8917,9 @@ model Document {
   coBrokerageInsurerConsents   CoBrokerageAgreement[]       @relation("CoBrokerageInsurerConsent")
   coBrokerageAgreementPapers   CoBrokerageAgreement[]       @relation("CoBrokerageAgreementPaper")
   licenseWindDownConsents      LicenseWindDownArrangement[] @relation("LicenseWindDownConsent")
+
+  // MODULE 4
+  mandateSignedCopy Mandate?
 
   @@index([policyId])
   @@index([customerId])
@@ -11531,6 +11575,239 @@ model AmlRiskAssessment {
   recordedByUserId String
   recordedAt       DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
+  // ============================================================================
 
   @@index([organizationId, periodTo])
+}
+
+// ============================================================================
+
+enum MandateTextKind {
+  MANDATE
+  CLAIMS_COLLECTION
+}
+
+enum MandateKind {
+  /// For the customer: every request on the lines it names.
+  GENERAL
+  /// For one request alone.
+  ONE_REQUEST
+  /// «قرارات ٩ تشرين الأول» ٤١ — a signed document, always.
+  CLAIMS_COLLECTION
+}
+
+enum MandateMethod {
+  /// The customer answers from the link sent to the registered e-mail.
+  CUSTOMER_LINK
+  /// «ورقي» — the customer's signed paper, uploaded.
+  SIGNED_PAPER
+}
+
+/// What happened to a mandate. ⛔ No member says that an employee confirmed for the customer.
+enum MandateEventKind {
+  CONFIRMED_BY_CUSTOMER
+  DECLINED_BY_CUSTOMER
+  CONFIRMED_BY_SIGNED_PAPER
+  WITHDRAWN_BY_CUSTOMER
+  WITHDRAWAL_RECORDED
+  /// The request was dropped before the customer answered.
+  REQUEST_CANCELLED
+  /// Another mandate took its place.
+  REPLACED
+}
+
+enum MandateLinkPurpose {
+  CONFIRM
+  WITHDRAW
+}
+
+enum MandateLinkCloseReason {
+  ANSWERED
+  WRONG_ATTEMPTS
+  NEWER_LINK
+  NOT_NEEDED
+}
+
+enum MandateWarnedOperation {
+  REQUEST_QUOTES
+  RECORD_QUOTATION
+  ISSUE_POLICY
+  REQUEST_ENDORSEMENT
+  SEND_CLAIM
+  CLAIM_APPROVED
+}
+
+/// Why there is no valid mandate for the line, on the day of the act.
+enum MandateGap {
+  NEVER_GIVEN
+  AWAITING_CUSTOMER
+  DECLINED
+  WITHDRAWN
+  ENDED
+  NOT_STARTED
+  LINE_NOT_COVERED
+}
+
+/// The office's own wording, in versions, as `ConsentTextVersion` is (decision 189). Version 1 is the
+/// text this system ships. ⛔ Never edited and never deleted: two triggers.
+model MandateTextVersion {
+  id                   String          @id @default(uuid())
+  organizationId       String          @default(dbgenerated())
+  organization         Organization    @relation(fields: [organizationId], references: [id])
+  kind                 MandateTextKind
+  versionNumber        Int
+  bodyAr               String
+  publishedAt          DateTime        @default(now())
+  /// NULL on version 1: nobody in the office wrote it.
+  publishedByUserId    String?
+  publishedByNameShown String?
+
+  mandates Mandate[]
+
+  @@unique([organizationId, kind, versionNumber])
+}
+
+/// ⛔ Never edited and never deleted (triggers): what happens to it is an event, and a change of its
+/// terms is another mandate that replaces it.
+model Mandate {
+  id                 String             @id @default(uuid())
+  organizationId     String             @default(dbgenerated())
+  organization       Organization       @relation(fields: [organizationId], references: [id])
+  customerId         String
+  customer           Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  kind               MandateKind
+  method             MandateMethod
+  /// ONE_REQUEST only.
+  opportunityId      String?
+  opportunity        Opportunity?       @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  textVersionId      String
+  textVersion        MandateTextVersion @relation(fields: [textVersionId], references: [id], onDelete: Restrict)
+  /// The text the customer was shown, word for word, and the two names it was shown with.
+  textShown          String
+  customerNameShown  String
+  officeNameShown    String
+  startsOn           DateTime           @db.Date
+  endsOn             DateTime?          @db.Date
+  replacesMandateId  String?
+  replacesMandate    Mandate?           @relation("MandateReplaces", fields: [replacesMandateId], references: [id], onDelete: Restrict)
+  replacedBy         Mandate[]          @relation("MandateReplaces")
+  /// SIGNED_PAPER only.
+  signedDocumentId   String?            @unique
+  signedDocument     Document?          @relation(fields: [signedDocumentId], references: [id], onDelete: Restrict)
+  createdByUserId    String
+  createdByNameShown String
+  createdAt          DateTime           @default(now())
+
+  lines  MandateLine[]
+  events MandateEvent[]
+  links  MandateLink[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([customerId])
+  @@index([opportunityId])
+  @@index([endsOn])
+}
+
+model MandateLine {
+  id                    String               @id @default(uuid())
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  mandateId             String
+  mandate               Mandate              @relation(fields: [mandateId], references: [id], onDelete: Restrict)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?       @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+  /// The line's name as the customer read it.
+  nameShown             String
+
+  @@unique([mandateId, insuranceLineId])
+  @@unique([mandateId, officeInsuranceLineId])
+  @@index([organizationId])
+}
+
+model MandateEvent {
+  id             String           @id @default(uuid())
+  organizationId String           @default(dbgenerated())
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  mandateId      String
+  mandate        Mandate          @relation(fields: [mandateId], references: [id], onDelete: Restrict)
+  kind           MandateEventKind
+  /// NULL when the customer did it.
+  actorUserId    String?
+  actorNameShown String?
+  /// What the employee wrote about it. Never required of a withdrawal.
+  note           String?
+  at             DateTime         @default(now())
+
+  @@unique([mandateId, kind])
+  @@index([organizationId, at(sort: Desc)])
+}
+
+/// The link sent to the customer. ⛔ Only a hash of its token is kept.
+model MandateLink {
+  id              String                  @id @default(uuid())
+  organizationId  String                  @default(dbgenerated())
+  organization    Organization            @relation(fields: [organizationId], references: [id])
+  mandateId       String
+  mandate         Mandate                 @relation(fields: [mandateId], references: [id], onDelete: Restrict)
+  purpose         MandateLinkPurpose
+  tokenHash       String                  @unique
+  /// NULL for a withdrawal link: withdrawal is open at any time.
+  expiresAt       DateTime?
+  wrongAttempts   Int                     @default(0)
+  closedAt        DateTime?
+  closeReason     MandateLinkCloseReason?
+  /// What the office's mailbox answered. SENT and nothing else means that it left.
+  sendOutcome     String?
+  sentAt          DateTime?
+  createdByUserId String?
+  createdAt       DateTime                @default(now())
+
+  @@index([mandateId])
+  @@index([organizationId, closeReason])
+}
+
+/// «قرارات ٩ تشرين الأول» ٤٢ والقرار ١٢٦ — the act went ahead without a valid mandate, and why.
+model MandateWarning {
+  id                  String                 @id @default(uuid())
+  organizationId      String                 @default(dbgenerated())
+  organization        Organization           @relation(fields: [organizationId], references: [id])
+  customerId          String
+  customer            Customer               @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  operation           MandateWarnedOperation
+  gap                 MandateGap
+  lineNameShown       String?
+  entityType          String
+  entityId            String
+  recordedByUserId    String
+  recordedByNameShown String
+  recordedAt          DateTime               @default(now())
+  /// NULL while nobody has written it: the act is never held for it, and the file asks for it.
+  reason              String?
+  reasonByNameShown   String?
+  reasonAt            DateTime?
+
+  @@unique([operation, entityId])
+  @@index([organizationId, recordedAt(sort: Desc)])
+  @@index([customerId])
+}
+
+/// Item 15 — this customer was sent this version of the office's privacy notice.
+model PrivacyNoticeDelivery {
+  id              String        @id @default(uuid())
+  organizationId  String        @default(dbgenerated())
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  privacyNoticeId String
+  privacyNotice   PrivacyNotice @relation(fields: [privacyNoticeId], references: [id], onDelete: Restrict)
+  customerId      String
+  customer        Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  channel         String        @default("EMAIL")
+  sentAt          DateTime      @default(now())
+  sentByUserId    String
+  sentByNameShown String
+
+  @@unique([privacyNoticeId, customerId])
+  @@index([organizationId])
+  @@index([customerId])
 }

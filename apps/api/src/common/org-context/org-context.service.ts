@@ -62,7 +62,13 @@ export type UnscopedReason =
    * It reads `Organization` only, which carries no `organizationId` and is not tenant-scoped at
    * all — so this reason is the narrowest of the two by some distance.
    */
-  | 'subdomain-resolution';
+  | 'subdomain-resolution'
+  /**
+   * MODULE 4 item 9 — the customer's own page. Nobody is signed in and the address names no office, so
+   * the office is read from the link's token, by its hash, and from nothing else. One read; everything
+   * after it runs inside that office.
+   */
+  | 'customer-link';
 
 interface OrgStore {
   organizationId: string | null;

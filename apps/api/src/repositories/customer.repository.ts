@@ -9,6 +9,7 @@ import type {
   DataClassification,
   Document,
   DocumentCategory,
+  DsrStatus,
   InsuredPerson,
   InteractionChannel,
   KycStatus,
@@ -43,6 +44,8 @@ export interface CreateCustomerInput {
   dateOfBirth?: Date;
   nationality?: string;
   nationalIdEnc?: string;
+  /** Decision 234 — always beside the number it was made from. */
+  nationalIdKey?: string;
   /** Module 3 (owner decision 213/1). The number and its fingerprint travel together — a CHECK
    * refuses one without the other. */
   passportNumberEnc?: string;
@@ -316,10 +319,11 @@ export class CustomerRepository {
     id: string,
     column: 'nationalIdEnc' | 'registrationNumber',
     value: string,
+    nationalIdKey?: string,
   ): Promise<boolean> {
     const done = await this.prisma.client.customer.updateMany({
       where: { id, OR: [{ [column]: null }, { [column]: '' }] },
-      data: { [column]: value },
+      data: { [column]: value, nationalIdKey },
     });
     return done.count === 1;
   }
@@ -341,6 +345,81 @@ export class CustomerRepository {
       },
       select: { id: true, legalName: true },
     });
+  }
+
+  /** The customer's correction requests that are still open, for the correction that answers one. ⛔
+   * Not what was asked: the reader may not hold the data-protection codes. */
+  openCorrectionRequests(
+    customerId: string,
+  ): Promise<{ id: string; receivedAt: Date; status: DsrStatus }[]> {
+    return this.prisma.client.dataSubjectRequest.findMany({
+      where: {
+        customerId,
+        type: 'CORRECTION',
+        status: { in: ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'] },
+      },
+      select: { id: true, receivedAt: true, status: true },
+      orderBy: { receivedAt: 'desc' },
+    });
+  }
+
+  /** Is this a correction request about this customer? Open or not: the officer may be recording the
+   * correction a closed one was waiting for. */
+  async isCorrectionRequestOf(
+    customerId: string,
+    requestId: string,
+  ): Promise<boolean> {
+    const n = await this.prisma.client.dataSubjectRequest.count({
+      where: { id: requestId, customerId, type: 'CORRECTION' },
+    });
+    return n > 0;
+  }
+
+  /** Who already holds this national number in this office (decision 234, question 1). */
+  findByNationalNumber(input: {
+    nationalNumberKeys: readonly string[];
+    exceptCustomerId?: string;
+  }): Promise<{ id: string; legalName: string } | null> {
+    return this.prisma.client.customer.findFirst({
+      where: {
+        nationalIdKey: { in: [...input.nationalNumberKeys] },
+        id: input.exceptCustomerId
+          ? { not: input.exceptCustomerId }
+          : undefined,
+      },
+      select: { id: true, legalName: true },
+    });
+  }
+
+  /** A page of customers whose number was stored before it had a fingerprint. */
+  findWithoutNationalNumberKey(
+    take: number,
+    afterId?: string,
+  ): Promise<{ id: string; nationalIdEnc: string | null }[]> {
+    return this.prisma.client.customer.findMany({
+      where: {
+        nationalIdKey: null,
+        nationalIdEnc: { not: null },
+        id: afterId ? { gt: afterId } : undefined,
+      },
+      select: { id: true, nationalIdEnc: true },
+      orderBy: { id: 'asc' },
+      take,
+    });
+  }
+
+  /** Writes a missing fingerprint, and never over one. `updatedAt` is left alone: nobody edited the
+   * file, and a form open on it must still save. */
+  async setNationalNumberKey(
+    id: string,
+    nationalIdKey: string,
+    sharedBefore: boolean,
+  ): Promise<void> {
+    await this.prisma.client.$executeRaw`
+      UPDATE "Customer"
+      SET "nationalIdKey" = ${nationalIdKey},
+          "nationalNumberSharedBefore" = ${sharedBefore}
+      WHERE "id" = ${id} AND "nationalIdKey" IS NULL`;
   }
 
   findUboByPassport(input: {

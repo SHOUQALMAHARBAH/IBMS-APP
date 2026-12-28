@@ -11,6 +11,7 @@ import { RFQ } from './translations/rfq';
 import { MODULE6 } from './translations/module6';
 import { MODULE10 } from './translations/module10';
 import { MODULE3 } from './translations/module3';
+import { MODULE4 } from './translations/module4';
 import { MODULE13 } from './translations/module13';
 import { MODULE15 } from './translations/module15';
 import { MODULE15_PROGRAM } from './translations/module15-program';
@@ -84,6 +85,7 @@ describe('the merged dictionary', () => {
     'module6.ts': MODULE6,
     'module10.ts': MODULE10,
     'module3.ts': MODULE3,
+    'module4.ts': MODULE4,
     'module13.ts': MODULE13,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,

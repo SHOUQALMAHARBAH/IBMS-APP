@@ -8,6 +8,7 @@ import { CustomerDisabilityRepository } from '../../repositories/customer-disabi
 import { DocumentRepository } from '../../repositories/document.repository';
 import { CustomerFileDetailsController } from './customer-file-details.controller';
 import { CustomerFileDetailsService } from './customer-file-details.service';
+import { NationalNumberBackfillService } from './national-number-backfill.service';
 import { WatchlistPassportService } from './watchlist-passport.service';
 import { CustomerService } from './customer.service';
 import { RecordFileService } from './record-file.service';
@@ -121,6 +122,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
     CustomerDisabilityRepository,
     DocumentRepository,
     WatchlistPassportService,
+    NationalNumberBackfillService,
     /* MESSAGE 74 ROW 1 — the onboarding wizard's draft. Its encryption comes from
        `SecurityModule`, already imported above for `Customer.nationalIdEnc`. */
     OnboardingDraftService,

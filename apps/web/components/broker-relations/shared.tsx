@@ -120,7 +120,6 @@ export function LinesField({
           count: value.length,
           total: lines.length,
         })}
-        visibleRows={5}
         testId={testId}
         invalid={refused}
         describedBy={

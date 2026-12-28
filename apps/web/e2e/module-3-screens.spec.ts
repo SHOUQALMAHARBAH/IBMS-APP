@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { expectAbsentWithin } from './support/anchored';
+import { pickByName } from './support/pick';
 
 /**
  * MODULE 3 — THE CUSTOMER FILE'S NEW SCREENS, ON FIXTURES: their shape, their states and what they
@@ -145,14 +146,7 @@ async function mockFile(page: Page, customer: unknown, ubos: unknown[] = []) {
 }
 
 async function pickCountry(page: Page, testId: string, name: string) {
-  const field = page.locator(`[data-country-field="${testId}"]`);
-  await expect(field).toBeVisible();
-  const change = field.getByTestId(`${testId}-change`);
-  const search = field.locator('[data-pick-search]');
-  await expect(change.or(search).first()).toBeVisible();
-  if (await change.isVisible()) await change.click();
-  await search.fill(name);
-  await field.locator('[data-pick-option]').first().click();
+  await pickByName(page.locator(`[data-country-field=\"${testId}\"]`), name);
 }
 
 test('the file says what it lacks in words, and filling it sends the version that was opened', async ({
@@ -407,7 +401,8 @@ test('on a phone the names of the customer’s path stand beside each other, nev
 });
 
 const DISABILITY = {
-  answer: 'VISUAL',
+  answer: 'RECORDED',
+  kinds: ['VISUAL', 'HEARING'],
   duration: 'PERMANENT',
   updatedAt: '2026-12-20T09:00:00.000Z',
   reportSeenByName: 'سناء الحموري المسؤولة عن ملفات العملاء في الفرع الرئيسي',
@@ -446,6 +441,7 @@ test('item 5 — the answer is changed on the version that was opened, and a ref
   await page.goto('/customers/cust-1?pane=disability');
   const pane = page.getByTestId('customer-pane-disability');
   await expect(pane).toContainText('بصرية');
+  await expect(pane).toContainText('سمعية');
   await expect(pane).toContainText('فلا يُطلب من العميل تقرير ثانٍ');
   // Seen already and permanent: there is nothing to press again, and no file to open.
   await expectAbsentWithin(pane, (s) => s.getByTestId('disability-seen'));
@@ -457,7 +453,8 @@ test('item 5 — the answer is changed on the version that was opened, and a ref
   await panel.getByTestId('disability-save').click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toEqual({
-    answer: 'VISUAL',
+    answer: 'RECORDED',
+    kinds: ['VISUAL', 'HEARING'],
     duration: 'TEMPORARY',
     openedAt: DISABILITY.updatedAt,
   });

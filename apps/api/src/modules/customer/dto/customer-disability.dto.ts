@@ -1,4 +1,7 @@
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsIn,
   IsISO8601,
   IsOptional,
@@ -8,13 +11,23 @@ import {
 import {
   DISABILITY_ANSWERS,
   DISABILITY_DURATIONS,
+  DISABILITY_TYPES,
   type DisabilityAnswer,
   type DisabilityDuration,
+  type DisabilityType,
 } from '../customer-disability.config';
 
 export class RecordDisabilityDto {
   @IsIn(DISABILITY_ANSWERS)
   answer: DisabilityAnswer;
+
+  /** One or more with `RECORDED`, and none otherwise; the service says which. */
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(DISABILITY_TYPES.length)
+  @IsIn(DISABILITY_TYPES, { each: true })
+  kinds?: DisabilityType[];
 
   /** Required with a disability and meaningless without one; the service says which. */
   @IsOptional()

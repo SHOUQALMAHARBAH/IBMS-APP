@@ -49,7 +49,9 @@ import {
   useFieldErrors,
   type FormErrors,
 } from '../../lib/i18n/use-field-errors';
-import { FieldError, Hint } from '../ui/Field';
+import { FieldError, Hint, RequiredMark } from '../ui/Field';
+import { PhoneInput } from '../ui/PhoneInput';
+import { useNationalNumber } from './use-national-number';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
   buttonStyle,
@@ -70,6 +72,7 @@ import {
   identityRowStyle,
 } from './customer.styles';
 import { Button, DateInput, Form, FormCell, FormSection } from '../ui';
+import { Select } from '../ui/Select';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -159,15 +162,19 @@ function IdentityNumberField({
   const { t } = useLanguage();
   const field = passport ? 'passportNumber' : 'nationalId';
   const id = `${idPrefix}-${passport ? 'passport' : 'national-id'}`;
-  const error = errors.fieldError(field);
+  const number = useNationalNumber(nationalId, !passport);
+  const error = errors.fieldError(field) ?? number.error;
   return (
     <>
       <label htmlFor={id} style={labelStyle}>
         {t(passport ? 'm3PassportNumber' : 'customerFieldNationalId')}
+        {passport ? null : <RequiredMark />}
       </label>
       <input
-        {...errors.fieldProps(field, `${id}-error`)}
+        {...number.inputProps}
         id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
         name={id}
         required={!passport}
         value={passport ? passportNumber : nationalId}
@@ -256,8 +263,7 @@ export function CustomerOnboardingWizard() {
   // Module 3 — the passport a non-Jordanian gives instead of a national number, and the fields
   // asked for before KYC approval (owner decision 213/1).
   const [passportNumber, setPassportNumber] = useState('');
-  const [details, setDetails] =
-    useState<FileDetailsValues>(EMPTY_FILE_DETAILS);
+  const [details, setDetails] = useState<FileDetailsValues>(EMPTY_FILE_DETAILS);
   const lists = useCustomerFormLists();
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [taxRegistrationNumber, setTaxRegistrationNumber] = useState('');
@@ -1146,6 +1152,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="cust-given-name" style={labelStyle}>
                   {t('customerFieldGivenName')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1210,6 +1217,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="cust-family-name" style={labelStyle}>
                   {t('customerFieldFamilyName')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1236,6 +1244,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="cust-legal-name" style={labelStyle}>
                   {t('customerWizardLegalNameLabel')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1260,6 +1269,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="cust-registration-number" style={labelStyle}>
                   {t('customerWizardRegistrationNumberLabel')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1294,6 +1304,7 @@ export function CustomerOnboardingWizard() {
                 lists={lists}
                 value={nationality}
                 onChange={setNationality}
+                name="nationality"
                 error={profileErrors.fieldError('nationality')}
                 required
                 testId="cust-nationality-picker"
@@ -1304,6 +1315,7 @@ export function CustomerOnboardingWizard() {
                 <div style={fieldStyle}>
                   <label htmlFor="cust-date-of-birth" style={labelStyle}>
                     {t('customerFieldDateOfBirth')}
+                    <RequiredMark />
                   </label>
                   <DateInput
                     {...profileErrors.fieldProps(
@@ -1344,6 +1356,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="cust-address" style={labelStyle}>
                   {t('customerFieldRegisteredAddress')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1366,6 +1379,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="cust-nature" style={labelStyle}>
                   {t('customerFieldNatureOfBusiness')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1414,7 +1428,7 @@ export function CustomerOnboardingWizard() {
               <label htmlFor="cust-language" style={labelStyle}>
                 {t('customerFieldLanguagePreference')}
               </label>
-              <select
+              <Select
                 {...profileErrors.fieldProps(
                   'languagePreference',
                   'cust-language-error',
@@ -1432,7 +1446,7 @@ export function CustomerOnboardingWizard() {
                 <option value="EN">
                   {t('customerWizardLanguageEnglishOption')}
                 </option>
-              </select>
+              </Select>
               {profileErrors.fieldError('languagePreference') ? (
                 <FieldError id="cust-language-error">
                   {profileErrors.fieldError('languagePreference')}
@@ -1445,8 +1459,9 @@ export function CustomerOnboardingWizard() {
             <div style={fieldStyle}>
               <label htmlFor="cust-phone" style={labelStyle}>
                 {t('customerFieldContactPhone')}
+                <RequiredMark />
               </label>
-              <input
+              <PhoneInput
                 {...profileErrors.fieldProps(
                   'contactPhone',
                   'cust-phone-error',
@@ -1456,7 +1471,6 @@ export function CustomerOnboardingWizard() {
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 style={inputStyle}
-                placeholder="+962-7-..."
               />
               {profileErrors.fieldError('contactPhone') ? (
                 <FieldError id="cust-phone-error">
@@ -1467,6 +1481,7 @@ export function CustomerOnboardingWizard() {
             <div style={fieldStyle}>
               <label htmlFor="cust-email" style={labelStyle}>
                 {t('customerFieldContactEmail')}
+                <RequiredMark />
               </label>
               <input
                 {...profileErrors.fieldProps(
@@ -1490,23 +1505,23 @@ export function CustomerOnboardingWizard() {
 
           {customerType ? (
             <div style={beforeKycStyle}>
-            <FormSection
-              title={t('m3BeforeKycHeading')}
-              description={t('m3BeforeKycBlurb')}
-              data-testid="wizard-before-kyc"
-            >
-              <FormCell span={12}>
-                <FileDetailsFields
-                  kind={customerType}
-                  values={details}
-                  onChange={(field, value) =>
-                    setDetails((prev) => ({ ...prev, [field]: value }))
-                  }
-                  lists={lists}
-                  fieldError={profileErrors.fieldError}
-                />
-              </FormCell>
-            </FormSection>
+              <FormSection
+                title={t('m3BeforeKycHeading')}
+                description={t('m3BeforeKycBlurb')}
+                data-testid="wizard-before-kyc"
+              >
+                <FormCell span={12}>
+                  <FileDetailsFields
+                    kind={customerType}
+                    values={details}
+                    onChange={(field, value) =>
+                      setDetails((prev) => ({ ...prev, [field]: value }))
+                    }
+                    lists={lists}
+                    fieldError={profileErrors.fieldError}
+                  />
+                </FormCell>
+              </FormSection>
             </div>
           ) : null}
         </form>
@@ -1553,8 +1568,12 @@ export function CustomerOnboardingWizard() {
             </div>
           ))}
           <Form
-            labels={{ 'ubo-given-name': t('customerFieldGivenName'), 'ubo-family-name': t('customerFieldFamilyName'), 'ubo-national-id': t('customerFieldNationalId') }}
-           
+            labels={{
+              'ubo-given-name': t('customerFieldGivenName'),
+              'ubo-family-name': t('customerFieldFamilyName'),
+              'ubo-national-id': t('customerFieldNationalId'),
+            }}
+
             onValidSubmit={(e) => void handleAddUbo(e)}
             style={repeatableRowStyle}
           >
@@ -1562,6 +1581,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="ubo-given-name" style={labelStyle}>
                   {t('customerFieldGivenName')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...uboErrors.fieldProps('givenName', 'ubo-given-name-error')}
@@ -1624,6 +1644,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="ubo-family-name" style={labelStyle}>
                   {t('customerFieldFamilyName')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...uboErrors.fieldProps(
@@ -1783,8 +1804,11 @@ export function CustomerOnboardingWizard() {
             </div>
           ))}
           <Form
-            labels={{ 'doc-file-name': t('customerWizardFileNameLabel'), 'doc-storage-ref': t('customerWizardStorageRefLabel') }}
-           
+            labels={{
+              'doc-file-name': t('customerWizardFileNameLabel'),
+              'doc-storage-ref': t('customerWizardStorageRefLabel'),
+            }}
+
             onValidSubmit={(e) => void handleAddDocument(e)}
             style={repeatableRowStyle}
           >
@@ -1792,6 +1816,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="doc-file-name" style={labelStyle}>
                   {t('customerWizardFileNameLabel')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...docErrors.fieldProps('fileName', 'doc-file-name-error')}
@@ -1811,6 +1836,7 @@ export function CustomerOnboardingWizard() {
               <div style={fieldStyle}>
                 <label htmlFor="doc-storage-ref" style={labelStyle}>
                   {t('customerWizardStorageRefLabel')}
+                  <RequiredMark />
                 </label>
                 <input
                   {...docErrors.fieldProps(
@@ -1834,7 +1860,7 @@ export function CustomerOnboardingWizard() {
                 <label htmlFor="doc-classification" style={labelStyle}>
                   {t('customerWizardClassificationLabel')}
                 </label>
-                <select
+                <Select
                   {...docErrors.fieldProps(
                     'classification',
                     'doc-classification-error',
@@ -1854,7 +1880,7 @@ export function CustomerOnboardingWizard() {
                   <option value="HIGHLY_CONFIDENTIAL">
                     {t('customerWizardClassificationHighlyConfidentialOption')}
                   </option>
-                </select>
+                </Select>
                 {docErrors.fieldError('classification') ? (
                   <FieldError id="doc-classification-error">
                     {docErrors.fieldError('classification')}

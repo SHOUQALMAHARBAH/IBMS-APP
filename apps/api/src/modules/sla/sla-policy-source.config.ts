@@ -216,6 +216,15 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       "The office's general figure for how long an insurer takes to answer a request for quotes, after which a follow-up alert is raised. An office default (owner decision 211 answer 5): not a legal period, and editable by the office. A company with its own agreed figure carries it on its agreement record.",
   },
+  /** Module 4 item 6 — how long the link sent to a customer works. The office's own figure. */
+  mandate_link_expiry: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long the link that asks a customer to confirm a mandate works. An office default (owner decision 218 answer 1): not a legal period, and editable by the office.',
+  },
   complaint_resolution: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

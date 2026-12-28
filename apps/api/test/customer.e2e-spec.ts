@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { completeCustomerFile } from './utils/complete-customer-file';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -146,7 +147,7 @@ async function createIndividualCustomer(
       customerType: 'INDIVIDUAL',
       givenName,
       familyName,
-      nationalId: '9901012345',
+      nationalId: nationalNumber('2345'),
       contactPhone: '+962-7-9000-0000',
       contactEmail: 'customer@example.test',
       languagePreference: 'AR',
@@ -266,7 +267,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
         { familyName: 'Renamed' },
         { dateOfBirth: '1990-01-01' },
         { nationality: 'JO' },
-        { nationalId: '9901019999' },
+        { nationalId: nationalNumber('9999') },
         { legalName: 'Renamed Entirely' },
       ]) {
         await request(app.getHttpServer())
@@ -669,7 +670,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           registrationNumber: 'REG-999',
           registeredAddress: 'Amman, Jordan',
           natureOfBusiness: 'Trading',
-          nationalId: '9901012345',
+          nationalId: nationalNumber('2345'),
           contactPhone: '+962-7-0000000',
           contactEmail: 'mixed@example.test',
           languagePreference: 'EN',
@@ -695,7 +696,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
       expect(customer.status).toBe('PENDING_KYC');
       expect(customer).not.toHaveProperty('nationalIdEnc');
       // Masked: last 4 digits visible, rest starred — never the raw value.
-      expect(customer.nationalId).not.toBe('9901012345');
+      expect(customer.nationalId).not.toMatch(/\d{5}/);
       expect(customer.nationalId).toMatch(/\*+2345$/);
     });
 
@@ -716,7 +717,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           fatherName: 'Mohammad',
           grandfatherName: 'Ali',
           familyName: 'Al-Sharif',
-          nationalId: '9901012345',
+          nationalId: nationalNumber('2345'),
           contactPhone: '+962-7-9000-0000',
           contactEmail: 'name-parts@example.test',
           dateOfBirth: '1990-01-01',
@@ -751,7 +752,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           customerType: 'INDIVIDUAL',
           givenName: 'Layla',
           familyName: 'Nassar',
-          nationalId: '9901012399',
+          nationalId: nationalNumber('2399'),
           contactPhone: '+962-7-9000-1111',
           contactEmail: 'name-parts-min@example.test',
           dateOfBirth: '1990-01-01',
@@ -776,7 +777,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
         .send({
           customerType: 'INDIVIDUAL',
           legalName: 'Should Be Rejected',
-          nationalId: '9901012345',
+          nationalId: nationalNumber('2345'),
           contactPhone: '+962-7-0000000',
           contactEmail: 'individual-legalname@example.test',
           languagePreference: 'AR',
@@ -1118,7 +1119,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
         .send({
           givenName: 'Someone',
           familyName: 'Person',
-          nationalId: '1112223334',
+          nationalId: nationalNumber('3334'),
           isPep: false,
         })
         .expect(422);
@@ -1154,7 +1155,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
         .send({
           givenName: 'Owner',
           familyName: 'One',
-          nationalId: '5556667778',
+          nationalId: nationalNumber('7778'),
           ownershipPercent: 60,
           isPep: true,
         })
@@ -1205,7 +1206,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           fatherName: 'Khaled',
           grandfatherName: 'Yousef',
           familyName: 'Al-Masri',
-          nationalId: '9998887776',
+          nationalId: nationalNumber('7776'),
           isPep: false,
         })
         .expect(201);
@@ -1396,7 +1397,7 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
           reason: 'Verifying against a photo ID during an onboarding call',
         })
         .expect(201);
-      expect((res.body as { value: string }).value).toBe('9901012345');
+      expect((res.body as { value: string }).value).toMatch(/^\d{6}2345$/);
 
       // The owner keeps the contact fields on the same endpoint — the reason the
       // customer split is per field rather than per route.

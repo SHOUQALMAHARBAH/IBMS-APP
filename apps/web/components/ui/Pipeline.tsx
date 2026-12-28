@@ -458,7 +458,8 @@ export function Pipeline({
           ⛔ And it is NOT also left below. Two copies of one figure is decision 153 ruling 1's
           defect — the reader cannot tell whether the second is the same number or another one.
         */}
-        {loadError || rows === null ? null : (
+        {/* One page has no range to draw, and an empty strip above the header reads as a fault. */}
+        {loadError || rows === null || !(total > pageSize) ? null : (
           <div style={pipelinePagingAbove} data-pipeline-paging="above">
             <Pagination
               page={page}

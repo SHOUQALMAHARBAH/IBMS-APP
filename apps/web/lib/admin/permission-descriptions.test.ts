@@ -377,6 +377,12 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'screening.list-age.manage',
   'suspicion.manage',
   'watchlist.national.import',
+  // MODULE 4 (2026-12-27) — 235 reviewed + 48 awaiting = 283.
+  'mandate-text.publish',
+  'mandate.read',
+  'mandate.request',
+  'mandate.withdraw',
+  'privacy-notice.notify',
 ];
 
 describe('whose Arabic is it — provenance, because the text cannot say', () => {

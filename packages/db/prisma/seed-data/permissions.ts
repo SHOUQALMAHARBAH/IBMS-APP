@@ -153,6 +153,43 @@ const commercialFrontOffice: PermissionSeed[] = [
       "Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file",
     roles: [SALES],
   },
+  // MODULE 4 — the mandate. Demo offices only, in no new-office template (decision 131).
+  {
+    code: "mandate.read",
+    module: "customer",
+    scope: "OFFICE",
+    introducedAt: "2026-12-27",
+    description:
+      "Read a customer's mandates: what was agreed, its text, lines and dates, its history, the signed paper, and the acts done without one",
+    roles: [SALES, PLACEMENT, CLAIMS, COMPLIANCE, MANAGER],
+  },
+  {
+    code: "mandate.request",
+    module: "customer",
+    scope: "OFFICE",
+    introducedAt: "2026-12-27",
+    description:
+      "Ask a customer for a mandate by e-mail, send its link again or cancel the request, store a mandate the customer signed on paper, and write the reason for an act done without one. It never confirms a mandate for the customer",
+    roles: [SALES, CLAIMS],
+  },
+  {
+    code: "mandate.withdraw",
+    module: "customer",
+    scope: "OFFICE",
+    introducedAt: "2026-12-27",
+    description:
+      "Record that a customer withdrew a mandate. There is no condition and no fee, and the withdrawal is not undone",
+    roles: [SALES, CLAIMS, COMPLIANCE],
+  },
+  {
+    code: "mandate-text.publish",
+    module: "customer",
+    scope: "OFFICE",
+    introducedAt: "2026-12-27",
+    description:
+      "Write this office's own mandate text and its claims-collection text. Every save is a new version, and mandates already given keep the text the customer saw",
+    roles: [COMPLIANCE],
+  },
   {
     // MODULE 3 item 11 (owner decisions 208 and 213). Demo offices only, in no new-office template.
     // SALES holds it because the service also asks for customer.create or customer.update.
@@ -545,7 +582,8 @@ const insuranceOperations: PermissionSeed[] = [
   {
     code: "insurer.update",
     module: "insurance-operations",
-    description: "Maintain this office's own record of an insurer and its relationship terms",
+    description:
+      "Maintain this office's own record of an insurer and its relationship terms",
     roles: [OFFICE_ADMIN],
   },
   {
@@ -2370,8 +2408,9 @@ const supportingOperations: PermissionSeed[] = [
   {
     code: "vendor.read",
     module: "supporting-operations",
-    description: "View the vendor register, a vendor's record, and its data-share readiness",
-        /*
+    description:
+      "View the vendor register, a vendor's record, and its data-share readiness",
+    /*
      * `DPO` ADDED 2026-11-07 — an OWNER-APPROVED EXCEPTION to her own standing rule, recorded here
      * because the rule is that a role is never handed a permission to make a screen work.
      *
@@ -2445,7 +2484,8 @@ const supportingOperations: PermissionSeed[] = [
   {
     code: "document.read",
     module: "supporting-operations",
-    description: "View the document register, a document, and the classification summary",
+    description:
+      "View the document register, a document, and the classification summary",
     roles: [SALES, PLACEMENT, CLAIMS, FINANCE, COMPLIANCE],
   },
   {
@@ -2646,6 +2686,15 @@ const pdpl: PermissionSeed[] = [
     roles: [DPO, COMPLIANCE],
   },
   {
+    code: "privacy-notice.notify",
+    module: "pdpl",
+    scope: "OFFICE",
+    introducedAt: "2026-12-27",
+    description:
+      "See which customers have not yet been told of a changed privacy notice, and send it to them from the office's own mailbox. It does not permit writing or publishing a notice",
+    roles: [DPO, COMPLIANCE],
+  },
+  {
     code: "ropa.manage",
     module: "pdpl",
     description: "Maintain the Records of Processing Activities register",
@@ -2701,7 +2750,8 @@ const admin: PermissionSeed[] = [
   {
     code: "role.deactivate",
     module: "admin",
-    description: "Retire a role, reactivate a retired one, and delete one that was never used",
+    description:
+      "Retire a role, reactivate a retired one, and delete one that was never used",
     roles: [ADMIN, OFFICE_ADMIN],
   },
   {

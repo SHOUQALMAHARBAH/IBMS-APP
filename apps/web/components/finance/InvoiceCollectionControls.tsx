@@ -15,6 +15,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { formatMoney } from '../../lib/i18n/format';
 import { buttonStyle } from '../auth/auth-form.styles';
+import { Select } from '../ui/Select';
 
 /**
  * 🔴 THE COLLECTION CYCLE'S THREE CONTROLS, IN ONE PLACE — DECISION 167/13.
@@ -225,7 +226,7 @@ export function InvoiceCollectionControls({
         >
           <label>
             {t('financeReceivedViaLabel')}
-            <select
+            <Select
               value={receiptMethod}
               onChange={(e) => setReceiptMethod(e.target.value)}
               style={{ width: '100%' }}
@@ -235,7 +236,7 @@ export function InvoiceCollectionControls({
                   {t(RECEIPT_METHOD_LABEL_KEY[m])}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             {t('financeInstalmentAmountLabel')}

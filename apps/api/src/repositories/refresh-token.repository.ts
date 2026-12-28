@@ -16,6 +16,7 @@ export class RefreshTokenRepository {
     expiresAt: Date;
     userAgent?: string;
     ipAddress?: string;
+    sessionId?: string;
   }): Promise<RefreshToken> {
     return this.prisma.client.refreshToken.create({ data });
   }
@@ -28,6 +29,40 @@ export class RefreshTokenRepository {
         ...(replacedByTokenId ? { replacedByTokenId } : {}),
       },
     });
+  }
+
+  async attachToSession(id: string, sessionId: string): Promise<void> {
+    await this.prisma.client.refreshToken.update({
+      where: { id },
+      data: { sessionId },
+    });
+  }
+
+  /**
+   * Rotates one token out, ONCE. Returns false when another request rotated it first — two tabs
+   * renewing together both read it as live, and only one of them may record its replacement.
+   */
+  async rotateOut(id: string, replacedByTokenId: string): Promise<boolean> {
+    const { count } = await this.prisma.client.refreshToken.updateMany({
+      where: { id, revokedAt: null },
+      data: { revokedAt: new Date(), replacedByTokenId },
+    });
+    return count === 1;
+  }
+
+  /**
+   * Retires a session's older live tokens. A second tab is handed a token of its own, and only one
+   * of the two stays in the browser; the other must not stay usable for the life of the session.
+   */
+  async revokeSiblingsIssuedBefore(
+    sessionId: string,
+    issuedBefore: Date,
+  ): Promise<number> {
+    const { count } = await this.prisma.client.refreshToken.updateMany({
+      where: { sessionId, revokedAt: null, issuedAt: { lt: issuedBefore } },
+      data: { revokedAt: new Date() },
+    });
+    return count;
   }
 
   /** Returns the number of rows actually revoked (Part V multi-tenancy item

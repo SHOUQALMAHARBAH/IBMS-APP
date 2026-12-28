@@ -34,6 +34,12 @@ import { DpiaScreeningRepository } from '../../repositories/dpia-screening.repos
 import { PrivacyNoticeController } from './privacy-notice.controller';
 import { PrivacyNoticeService } from './privacy-notice.service';
 import { PrivacyNoticeRepository } from '../../repositories/privacy-notice.repository';
+import { PrivacyNoticeDeliveryController } from './privacy-notice-delivery.controller';
+import { PrivacyNoticeDeliveryService } from './privacy-notice-delivery.service';
+import { PrivacyNoticeDeliveryRepository } from '../../repositories/privacy-notice-delivery.repository';
+import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { EmailModule } from '../email/email.module';
 import { RopaEntryController } from './ropa-entry.controller';
 import { RopaEntryService } from './ropa-entry.service';
 import { RopaEntryRepository } from '../../repositories/ropa-entry.repository';
@@ -44,6 +50,7 @@ import { DataProcessingAgreementRepository } from '../../repositories/data-proce
 import { IncidentRepository } from '../../repositories/incident.repository';
 import { AuditModule } from '../audit/audit.module';
 import { SlaModule } from '../sla/sla.module';
+import { SecurityModule } from '../security/security.module';
 import { ConsentTextController } from './consent-text.controller';
 import { ConsentTextService } from './consent-text.service';
 import { ConsentTextRepository } from '../../repositories/consent-text.repository';
@@ -105,7 +112,7 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
  * none of this is a cross-module coupling violation.
  */
 @Module({
-  imports: [AuditModule, SlaModule],
+  imports: [AuditModule, EmailModule, SecurityModule, SlaModule],
   controllers: [
     ConsentController,
     /*
@@ -126,6 +133,7 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     DataSharingApprovalController,
     DpiaScreeningController,
     PrivacyNoticeController,
+    PrivacyNoticeDeliveryController,
     RopaEntryController,
     DpoWorkspaceController,
   ],
@@ -162,6 +170,10 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     DpiaScreeningService,
     DpiaScreeningRepository,
     PrivacyNoticeService,
+    PrivacyNoticeDeliveryService,
+    PrivacyNoticeDeliveryRepository,
+    OrganizationEmailIntegrationRepository,
+    OrganizationRepository,
     PrivacyNoticeRepository,
     RopaEntryService,
     RopaEntryRepository,

@@ -49,6 +49,7 @@ import {
 import { seedOfficeD } from './seed-demo-office-d';
 import { ORG_D_SLUG } from './demo-office-d-identity';
 import { haltedChainSchedule } from './demo-chain-plan';
+import { leaveTwoLateClaims } from './seed-demo-claims';
 import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
   ACTOR_ROLE_DEFS,
@@ -78,6 +79,7 @@ import {
   type Tally,
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
+import { seedDemoMandates } from './seed-demo-mandates';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -947,21 +949,20 @@ it(
               `· receipts ${counts.receiptsRecorded} · claims ${counts.claimsCreated} ` +
               `· settled ${counts.claimsSettled}`,
           );
-          /*
-           * The follow-up sweep is otherwise NIGHTLY, so without this the SLA screens hold no
-           * alert on a database minutes old. ⛔ After the claims, never before: a sweep run first
-           * has nothing to scan. Idempotent by its own design.
-           */
-          if (one.actors.claims) {
-            await attempt(tally, 'claimFollowUpSweep', () =>
-              postAs(
-                app,
-                one.actors.claims.token,
-                '/claims/follow-up-sweep',
-                {},
-              ),
-            );
-          }
+        }
+        /*
+         * The follow-up sweep is otherwise NIGHTLY, so without this the SLA screens hold no
+         * alert on a database minutes old. ⛔ After the claims, never before: a sweep run first
+         * has nothing to scan. Idempotent by its own design.
+         *
+         * ⚠️ OUTSIDE the block above: a second run carries no policy forward, and the two late
+         * claims are wanted then too — an earlier walk may have answered one of them.
+         */
+        if (one.actors.claims) {
+          await leaveTwoLateClaims(app, orgId, one.actors, tally);
+          await attempt(tally, 'claimFollowUpSweep', () =>
+            postAs(app, one.actors.claims.token, '/claims/follow-up-sweep', {}),
+          );
         }
       }
 
@@ -1029,6 +1030,10 @@ it(
             `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'} · ` +
             `consent text ${texts.consentVersions} version(s) on file · ` +
             `${texts.notices} privacy notice(s)`,
+        );
+        // After the sample texts: the changed notice is a second version of one of them.
+        console.log(
+          `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
         );
       }
 

@@ -1,3 +1,4 @@
+import { MandateWarningModule } from '../mandate/mandate-warning.module';
 import { SecurityModule } from '../security/security.module';
 import { Module } from '@nestjs/common';
 import { RfqController } from './rfq.controller';
@@ -40,6 +41,7 @@ import { BranchStampService } from '../../common/branch-stamp.service';
  *     Customer owner, for visibility) */
 @Module({
   imports: [
+    MandateWarningModule,
     AuditModule,
     AuthModule,
     OpportunityModule,

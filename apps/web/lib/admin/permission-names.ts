@@ -463,17 +463,24 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
    * ⟶ Register rows in `docs/arabic-written-by-engineer.md` §٥٤.
    */
   'insurer-agreement.read': 'يقرأ اتفاقية المكتب مع شركة تأمين',
-  'insurer-agreement.manage': 'يسجّل اتفاقية المكتب مع شركة تأمين ويعدّل مُددها',
+  'insurer-agreement.manage':
+    'يسجّل اتفاقية المكتب مع شركة تأمين ويعدّل مُددها',
   /*
    * MODULE 6 (2026-12-24) — five names, the engineer's. The nouns are the screens' own words
    * («سجلّ إرسال البيانات», «طلب التأمين», «مذكرة التغطية»), registered in §٥٦.
    */
   'data-transfer.read': 'يقرأ سجلّ إرسال البيانات إلى شركات التأمين',
   'insurance-application.read': 'يقرأ طلبات التأمين المقدَّمة إلى الشركات',
-  'insurance-application.manage': 'يسجّل طلب التأمين وردّ الشركة ويُصدر كتابَي القبول والاعتذار',
+  'insurance-application.manage':
+    'يسجّل طلب التأمين وردّ الشركة ويُصدر كتابَي القبول والاعتذار',
   'cover-note.read': 'يقرأ مذكرات التغطية',
   'cover-note.manage': 'يسجّل مذكرة التغطية ويرفع ملفها',
   // MODULE 3 (2026-12-27) — the engineer's words, §٦٢.
+  'mandate.read': 'يقرأ تفويضات العملاء',
+  'mandate.request': 'يطلب التفويض من العميل',
+  'mandate.withdraw': 'يسجّل سحب العميل لتفويضه',
+  'mandate-text.publish': 'يكتب نصّ التفويض',
+  'privacy-notice.notify': 'يبلّغ العملاء بتغيير إشعار الخصوصية',
   'customer-import.correct': 'يصحّح صفوف الاستيراد المرفوضة',
   'customer.disability.manage': 'يسجّل إعاقة العميل ويفتح تقريره الطبي',
   // MODULE 10 (2026-12-25) — six codes for following a claim; the engineer's words, §٦٠.

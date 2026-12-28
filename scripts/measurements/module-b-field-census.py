@@ -421,6 +421,15 @@ _free(
     "ubo-national-id",
 )
 _free(
+    "the office's own mandate text, edited in versions exactly as its consent text is",
+    "bodyAr",
+)
+_free(
+    "the last four characters of the customer's own identity number, asked on the page he opens. "
+    "Offering them would answer the question that opens the page",
+    "digits",
+)
+_free(
     "why this office is being invited onto the platform, in the provider's own words, read by a "
     "person before the invitation is sent. ⛔ A list of reasons would turn an account of a "
     "decision into a tick box",
@@ -489,6 +498,7 @@ _free(
     "legalValuesNote", "officeValuesNote", "slapCreateDescription",
     "incDataCategoriesLabel", "legalValuesInstrument", "slapCreateSourceDocument",
     "slapCreateSourceReference", "slapCreateSourceSection", "officeValuesReference",
+    "m4ReasonLabel",
 )
 
 # ── a search box is not a field ────────────────────────────────────────────────────────────
@@ -970,6 +980,12 @@ _free(
     "why a claim passes to another employee — a written reason of ten characters, prose by nature "
     "(decision 223/3).",
     "m10ReassignReason",
+)
+_free(
+    "after how many working days a company that has not answered a request for quotes is chased — "
+    "a number the employee may type for this request; empty takes the company's own figure from "
+    "its agreement (decision 211).",
+    "followUpThresholdDays",
 )
 _free(
     "the office's own number of days after which a claim reads «راكد» (decision 188) — a number "

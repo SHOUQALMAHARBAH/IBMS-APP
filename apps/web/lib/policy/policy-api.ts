@@ -252,6 +252,8 @@ export interface PlacePolicyInput {
 }
 
 export interface RecordPolicyIssuanceInput {
+  /** Module 4 — why this act goes on without a mandate; the server records it. */
+  mandateReason?: string;
   policyNumber: string;
   issuedPremium: string;
   inceptionDate?: string;

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
+import { openDropdown } from './support/pick';
 
 /**
  * MODULE 0-ب ITEM (e) — the insurance-company registration screen.
@@ -159,12 +160,11 @@ async function fillValidForm(page: Page) {
     ['cityId', 'city-1'],
     ['bankId', 'bank-1'],
   ] as const) {
-    /* ⚠️ REVEALED FIRST, like every other control here. A `PickList` option on an inactive step
-       RESOLVES — it is mounted — and is not visible, so `click` waited thirty seconds and the
-       failure read «element is not visible» about a button the form definitely draws. */
-    const option = page.locator(`[data-field="${field}"] [data-pick-option="${id}"]`);
-    await reveal(page, option);
-    await option.click();
+    /* ⚠️ REVEALED FIRST, like every other control here: the box of a later step is mounted and not
+       visible. Its list exists only once the box is pressed (module 4). */
+    const box = page.locator(`[data-field="${field}"]`);
+    await reveal(page, box.locator('[data-pick-open]'));
+    await (await openDropdown(box)).locator(`[data-pick-option="${id}"]`).click();
   }
   for (const line of ['MOTOR_COMPREHENSIVE', 'GROUP_LIFE'] as const) {
     const box = page.locator(`[data-line="${line}"]`);

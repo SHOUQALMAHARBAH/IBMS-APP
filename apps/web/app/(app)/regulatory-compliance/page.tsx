@@ -59,6 +59,7 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { Button } from '../../../components/ui/Button';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { Select } from '../../../components/ui/Select';
 
 /**
  * The six derived states, as a TOTAL map over the union.
@@ -960,7 +961,7 @@ export default function RegulatoryCompliancePage() {
                   <p style={noteStyle}>{t('rcActionReplacesMarker')}</p>
                   <label style={labelStyle}>
                     {t('rcActionKind')}
-                    <select
+                    <Select
                       value={actionKind}
                       onChange={(e) =>
                         setActionKind(e.target.value as typeof actionKind)
@@ -975,11 +976,11 @@ export default function RegulatoryCompliancePage() {
                       <option value="REINSTATEMENT">
                         {t('rcActionKindReinstatement')}
                       </option>
-                    </select>
+                    </Select>
                   </label>
                   <label style={labelStyle}>
                     {t('rcActionBasis')}
-                    <select
+                    <Select
                       value={actionBasis}
                       onChange={(e) =>
                         setActionBasis(e.target.value as typeof actionBasis)
@@ -989,7 +990,7 @@ export default function RegulatoryCompliancePage() {
                       <option value="BROKER_REQUEST">
                         {t('rcActionBasisBrokerRequest')}
                       </option>
-                    </select>
+                    </Select>
                   </label>
                   <label style={labelStyle}>
                     {t('rcActionEffectiveFrom')}
@@ -1386,7 +1387,7 @@ export default function RegulatoryCompliancePage() {
                         catalogue row, and typing one would invite a name the catalogue does not hold.
                         `isStandard` decides WHICH id the api is given — the two catalogues are
                         addressed by different fields and exactly one may be named. */}
-                    <select
+                    <Select
                       aria-label={t('rcScopeBranchLabel')}
                       name="branchLineId"
                       required
@@ -1402,7 +1403,7 @@ export default function RegulatoryCompliancePage() {
                             t(ENUM_LABEL.InsuranceLineCategory[line.category])}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </ActForm>
               ) : null}

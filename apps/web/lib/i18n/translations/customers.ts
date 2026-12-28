@@ -124,10 +124,6 @@ export const CUSTOMERS = {
     customerCorrectReasonHint:
       "يُسجَّل السبب مع كل حقل مُصحَّح ويُنسب إليك. اذكر من أبلغ عن الخطأ وكيف " +
       "تحقّقت منه.",
-    customerCorrectAnswersDsr: "رقم طلب صاحب البيانات (إن كان هذا التصحيح رداً على طلب)",
-    customerCorrectAnswersDsrHint:
-      "إن كان هذا التصحيح رداً على طلب تصحيح نظامي، أدخل رقم الطلب. لا يمكن إغلاق " +
-      "طلب التصحيح قبل تسجيل تصحيح فعلي مرتبط به.",
     customerCorrectSubmit: "تسجيل التصحيح",
     customerCorrectCancel: "إلغاء",
     customerCorrectError: "تعذّر تسجيل التصحيح — حاول مرة أخرى.",
@@ -420,11 +416,6 @@ export const CUSTOMERS = {
     customerCorrectReasonHint:
       "The reason is stored against every corrected field and attributed to you. Say " +
       "who reported the error and how you verified it.",
-    customerCorrectAnswersDsr: "Data subject request reference (if this answers one)",
-    customerCorrectAnswersDsrHint:
-      "If this correction answers a statutory correction request, enter its " +
-      "reference. A correction request cannot be closed until a correction has " +
-      "actually been recorded against it.",
     customerCorrectSubmit: "Record the correction",
     customerCorrectCancel: "Cancel",
     customerCorrectError: "Could not record the correction — try again.",

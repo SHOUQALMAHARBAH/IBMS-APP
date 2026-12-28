@@ -6,6 +6,7 @@ import {
   useTheme,
   type BaseTheme,
 } from "./fixtures/base-style";
+import { pickByName } from './support/pick';
 
 const ME_BASE = {
   id: "user-1",
@@ -380,6 +381,16 @@ test("a customer card the caller cannot open says why, and is not a control", as
 async function mockCustomerDetail(page: Page) {
   await mockCountries(page);
   const patches: { body: unknown }[] = [];
+  await page.route(
+    "http://localhost:4000/customers/cust-1/correction-requests",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: [
+          { id: "dsr-77", receivedAt: "2026-12-20T08:00:00.000Z", status: "RECEIVED" },
+        ],
+      }),
+  );
   await page.route("http://localhost:4000/customers/cust-1", (route) => {
     if (route.request().method() === "PATCH") {
       patches.push({ body: route.request().postDataJSON() });
@@ -473,7 +484,7 @@ test("sends the DSR reference, and the request type alongside it", async ({ page
   await page.goto("/customers/cust-1");
   await page.getByTestId("customer-correct-open").click();
   await page.getByTestId("correct-address").fill("12 King Hussein Street, Amman");
-  await page.getByTestId("correct-dsr").fill("dsr-77");
+  await page.getByTestId("correct-dsr").selectOption("dsr-77");
   await page.getByTestId("customer-correct-submit").click();
 
   await expect.poll(() => patches.length).toBe(1);
@@ -771,8 +782,7 @@ test("the onboarding wizard walks an individual customer through profile -> docu
    * the option group and its search box both carry «Nationality» as an accessible name.
    */
   const nationality = page.getByTestId("cust-nationality-picker");
-  await nationality.locator("[data-pick-search]").fill("Jordan");
-  await nationality.locator("[data-pick-option]").first().click();
+  await pickByName(nationality, "Jordan");
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 
@@ -894,8 +904,7 @@ test("the wizard LEAVES the profile step with a required field empty, and create
    * the option group and its search box both carry «Nationality» as an accessible name.
    */
   const nationality1 = page.getByTestId("cust-nationality-picker");
-  await nationality1.locator("[data-pick-search]").fill("Jordan");
-  await nationality1.locator("[data-pick-option]").first().click();
+  await pickByName(nationality1, "Jordan");
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 
@@ -1019,8 +1028,7 @@ async function fillIndividualProfile(page: Page) {
    * the option group and its search box both carry «Nationality» as an accessible name.
    */
   const nationality2 = page.getByTestId("cust-nationality-picker");
-  await nationality2.locator("[data-pick-search]").fill("Jordan");
-  await nationality2.locator("[data-pick-option]").first().click();
+  await pickByName(nationality2, "Jordan");
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 }
@@ -1494,7 +1502,7 @@ test("collects the date of birth and nationality, and sends both", async ({
   await page.getByLabel("Date of birth").fill("1988-02-29");
   // The nationality was picked by `fillIndividualProfile`, and the list has folded to its name.
   await expect(
-    page.locator('[data-country-chosen="JO"]').getByText("Jordan"),
+    page.locator('[data-country-field="cust-nationality-picker"] [data-pick-chosen="JO"]').getByText("Jordan"),
   ).toBeVisible();
   await walkToReview(page);
   await page.getByTestId("wizard-finish").click();
@@ -1614,7 +1622,7 @@ test("records an identifier correction, with the reason floor enforced before th
    */
   const nationalityPicker = page.getByTestId("correct-nationality");
   await expect(nationalityPicker).toBeVisible();
-  await expect(nationalityPicker.locator('[aria-checked="true"]')).toHaveCount(0);
+  await expect(nationalityPicker.locator("[data-pick-open]")).toHaveAttribute("data-pick-chosen", "");
   await expect(
     page.getByTestId("customer-correct-identifiers-submit"),
   ).toBeDisabled();
@@ -1646,9 +1654,8 @@ test("records an identifier correction, with the reason floor enforced before th
    * it belongs.
    */
   const correctNationality = page.getByTestId("correct-nationality");
-  await correctNationality.locator("[data-pick-search]").fill("Syria");
-  await correctNationality.locator("[data-pick-option]").first().click();
-  await expect(page.locator('[data-country-chosen="SY"]')).toBeVisible();
+  await pickByName(correctNationality, "Syria");
+  await expect(correctNationality.locator('[data-pick-chosen="SY"]')).toContainText("Syria");
 
   await page.getByTestId("customer-correct-identifiers-submit").click();
   await expect(
@@ -1910,8 +1917,7 @@ test("decision 172 — a refused field on the onboarding wizard shows her senten
    * `<div>`), failing with «Element is not an <input>» rather than with anything about a picker.
    */
   const arNationality = page.getByTestId("cust-nationality-picker");
-  await arNationality.locator("[data-pick-search]").fill("الأردن");
-  await arNationality.locator("[data-pick-option]").first().click();
+  await pickByName(arNationality, "الأردن");
   await page.getByLabel("رقم الهاتف").fill("0790000000");
   await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
   /*
@@ -2017,8 +2023,7 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
    * `<div>`), failing with «Element is not an <input>» rather than with anything about a picker.
    */
   const arNationality1 = page.getByTestId("cust-nationality-picker");
-  await arNationality1.locator("[data-pick-search]").fill("الأردن");
-  await arNationality1.locator("[data-pick-option]").first().click();
+  await pickByName(arNationality1, "الأردن");
   await page.getByLabel("رقم الهاتف").fill("0790000000");
   // ⛔ A VALID email: the browser refuses an invalid one before the server ever sees the form.
   await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
@@ -2055,7 +2060,7 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
    * `invalid`/`describedBy` for exactly this.
    */
   const nationalityControl = page.locator(
-    '[data-testid="cust-nationality-picker"] [role="radiogroup"]',
+    '[data-testid="cust-nationality-picker"] [data-pick-open]',
   );
   await expect(nationalityControl).toHaveAttribute("aria-invalid", "true");
   await expect(nationalityControl).toHaveAttribute(
@@ -2066,7 +2071,7 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
 
   // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the nationality:
   // module 3 puts it before the identity number because it decides which number is asked for.
-  await expect(nationalityControl.locator(":focus")).toHaveCount(1);
+  await expect(nationalityControl).toBeFocused();
 
   await expectNone(page.getByText("ISO country code", { exact: false }), natError);
   await expectNone(page.getByText("nationality", { exact: false }), natError);

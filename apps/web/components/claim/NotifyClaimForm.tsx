@@ -336,7 +336,6 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
                 }))}
                 selected={causeOfLossCode ? [causeOfLossCode] : []}
                 onChange={(next) => setCauseOfLossCode(next[0] ?? '')}
-                visibleRows={4}
                 testId="claim-cause-category"
               />
             </div>

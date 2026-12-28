@@ -168,6 +168,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   application_deemed_accepted: 'homeActApplicationDeemedAccepted',
   cover_note_ending: 'homeActCoverNoteEnding',
   import_rows_refused: 'homeActImportRowsRefused',
+  mandate_link_closed: 'm4HomeActLinkClosed',
   gate_request_new: 'homeActGateRequestNew',
   gate_reply_received: 'homeActGateReplyReceived',
   suspicion_report_new: 'homeActSuspicionReportNew',

@@ -58,6 +58,8 @@ const ESCALATED_ELSEWHERE: Record<string, string> = {
     'ClaimFollowUpAlert + ClaimFollowUpScheduler (Process 27)',
   // Module 5, owner decision 211 answer 5: no SlaTimer runs under this name. The figure is read
   // by `RfqService.create` onto the request's own column and the alert is the scheduler's.
+  // Module 4: read once by `MandateLinkService` onto the link's own `expiresAt`; nothing is timed.
+  mandate_link_expiry: 'MandateLink.expiresAt',
   rfq_quote_response:
     'RFQInsurer.followUpAlertedAt + RfqFollowUpScheduler (Process 11)',
 };

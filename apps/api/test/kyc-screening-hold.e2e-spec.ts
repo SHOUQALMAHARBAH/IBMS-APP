@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { completeCustomerFile } from './utils/complete-customer-file';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * Part B §17 — the screening hold, end to end against a real database.
@@ -211,7 +212,7 @@ async function startAndScreen(
       customerType: 'INDIVIDUAL',
       givenName,
       familyName: rest.join(' '),
-      nationalId: '9901012345',
+      nationalId: nationalNumber('2345'),
       contactPhone: '+962-7-9000-0000',
       contactEmail: 'customer@example.test',
       languagePreference: 'AR',
@@ -722,7 +723,7 @@ describe('Part B §12 — a subject added after screening is not a screened subj
       .send({
         givenName: 'Layla',
         familyName: 'Haddad',
-        nationalId: '9901019999',
+        nationalId: nationalNumber('9999'),
         isPep: false,
         dateOfBirth: '1979-11-02',
         nationality: 'JO',
@@ -764,7 +765,7 @@ describe('Part B §12 — a subject added after screening is not a screened subj
       .send({
         givenName: 'Nour',
         familyName: 'Masri',
-        nationalId: '9901018888',
+        nationalId: nationalNumber('8888'),
         isPep: false,
         dateOfBirth: '1988-06-21',
         nationality: 'JO',
@@ -838,7 +839,7 @@ describe('Part B §12 — a subject added after screening is not a screened subj
         customerType: 'INDIVIDUAL',
         givenName: 'Validation',
         familyName: 'Control',
-        nationalId: '9901012345',
+        nationalId: nationalNumber('2345'),
         contactPhone: '+962-7-9000-0000',
         contactEmail: 'customer@example.test',
         languagePreference: 'AR',
@@ -861,7 +862,7 @@ describe('Part B §12 — a subject added after screening is not a screened subj
           customerType: 'INDIVIDUAL',
           givenName: 'Validation',
           familyName: 'Case',
-          nationalId: '9901012345',
+          nationalId: nationalNumber('2345'),
           contactPhone: '+962-7-9000-0000',
           contactEmail: 'customer@example.test',
           languagePreference: 'AR',
@@ -891,7 +892,7 @@ describe('Part B §12 — a subject added after screening is not a screened subj
         customerType: 'INDIVIDUAL',
         givenName: 'Stored',
         familyName: 'Discriminators',
-        nationalId: '9901012345',
+        nationalId: nationalNumber('2345'),
         contactPhone: '+962-7-9000-0000',
         contactEmail: 'customer@example.test',
         languagePreference: 'AR',

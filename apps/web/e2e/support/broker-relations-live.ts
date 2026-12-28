@@ -6,6 +6,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { dateBox } from './claims-live';
+import { openDropdown } from './pick';
 import {
   LIVE_API_URL,
   liveAccessToken,
@@ -149,19 +150,20 @@ export async function moves(
 }
 
 /**
- * Ticks the first `count` insurance lines of a form's list of check boxes — one press each.
- * The list replaced a multiple select (module 13 leftover 2), so there is no `selectOption`.
+ * Chooses the first `count` insurance lines of a form: its drop-down is opened, then one press each.
+ * A list that takes several stays open between them.
  */
 export async function tickLines(
   scope: Locator,
   testId: string,
   count: number,
 ): Promise<void> {
-  const options = scope.getByTestId(testId).locator('[data-pick-option]');
+  const list = await openDropdown(scope.getByTestId(testId));
+  const options = list.locator('[data-pick-option]');
   for (let index = 0; index < count; index += 1) {
     const option = options.nth(index);
     await option.click();
-    await expect(option).toHaveAttribute('aria-checked', 'true');
+    await expect(option).toHaveAttribute('aria-selected', 'true');
   }
 }
 

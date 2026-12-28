@@ -221,6 +221,8 @@ export PLAYWRIGHT_BASE_URL="http://localhost:${LIVE_WEB_PORT}"
 # ⛔ THIS IS THE RUN'S OWN ENVIRONMENT, not a widening of the product's: the api process started
 # below is this script's, on the walk database, and nothing outside it is told anything.
 export WEB_ORIGIN="http://localhost:${LIVE_WEB_PORT}"
+# The links the api writes for a customer (module 4) open on the web server started below.
+export APP_BASE_URL="$WEB_ORIGIN"
 
 # 🔴 AND THE BUILD IS TOLD WHICH API THE BROWSER MUST CALL.
 #

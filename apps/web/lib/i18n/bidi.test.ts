@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ltrIsolate, ltrIsolateOrNull } from './bidi';
+import { isolateDates, ltrIsolate, ltrIsolateOrNull } from './bidi';
+import { translate, type TranslationKey } from './translations';
 
 describe('ltrIsolate — a value that reads left to right inside an Arabic line', () => {
   it('wraps the value in LEFT-TO-RIGHT ISOLATE … POP DIRECTIONAL ISOLATE and changes nothing inside', () => {
@@ -13,5 +14,20 @@ describe('ltrIsolate — a value that reads left to right inside an Arabic line'
     expect(ltrIsolateOrNull(null)).toBeNull();
     expect(ltrIsolateOrNull(undefined)).toBeNull();
     expect(ltrIsolateOrNull('X-1')).toBe('\u2066X-1\u2069');
+  });
+});
+
+describe('module 4, left from module 3, item 2 — a date inside an Arabic sentence', () => {
+  it('is isolated once, with the words round it untouched', () => {
+    const once = isolateDates('اكتبه سنة-شهر-يوم، مثل 2001-05-17.');
+    expect(once).toBe('اكتبه سنة-شهر-يوم، مثل \u20662001-05-17\u2069.');
+    expect(isolateDates(once)).toBe(once);
+  });
+  it('a month is a date too, and a long number is not', () => {
+    expect(isolateDates('شهر 2026-12 فقط')).toBe('شهر \u20662026-12\u2069 فقط');
+    expect(isolateDates('الرقم 12026-12-0077')).toBe('الرقم 12026-12-0077');
+  });
+  it('🔴 a key the dictionary does not know answers nothing, and throws nothing', () => {
+    expect(() => translate('AR', 'noSuchKeyAnywhere' as TranslationKey)).not.toThrow();
   });
 });

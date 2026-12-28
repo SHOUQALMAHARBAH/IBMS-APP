@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectNone } from "./support/anchored";
+import { openDropdown, pickByName } from "./support/pick";
 
 /**
  * «نقل العميل» — OWNER DECISIONS 185 AND 187, owner message 66 §7.
@@ -254,10 +255,7 @@ test("the confirm is blocked until an employee and a reason are given, and says 
   await expect(submit).toHaveAttribute("aria-describedby", /.+/);
 
   // Pick somebody — and the reason is then the ONE thing missing, which the button must say.
-  await page
-    .getByTestId("transfer-owner-picklist")
-    .getByRole("radio", { name: "Hana Odeh" })
-    .click();
+  await pickByName(page.getByTestId("transfer-owner-picklist"), "Hana Odeh");
   await expect(submit).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("[data-disabled-reason]")).toHaveAttribute(
     "data-disabled-reason",
@@ -281,11 +279,11 @@ test("⛔ the current owner is NOT offered, because that transfer would change n
   await page.goto(`/customers/${CUSTOMER_ID}`);
   await page.getByTestId("transfer-owner-open").click();
 
-  const list = page.getByTestId("transfer-owner-picklist");
+  const list = await openDropdown(page.getByTestId("transfer-owner-picklist"));
   // Non-vacuity first: the other two ARE offered, so an empty list cannot pass this.
-  await expect(list.getByRole("radio", { name: "Hana Odeh" })).toBeVisible();
-  await expect(list.getByRole("radio", { name: "Omar Nasser" })).toBeVisible();
-  await expectNone(list.getByRole("radio", { name: "Sara Khaled" }), list);
+  await expect(list.getByRole("option", { name: "Hana Odeh" })).toBeVisible();
+  await expect(list.getByRole("option", { name: "Omar Nasser" })).toBeVisible();
+  await expectNone(list.getByRole("option", { name: "Sara Khaled" }), list);
 });
 
 test("the transfer posts the kind, the chosen employee and the reason — and nothing else", async ({
@@ -321,10 +319,7 @@ test("the transfer posts the kind, the chosen employee and the reason — and no
 
   await page.goto(`/leads/${LEAD_ID}`);
   await page.getByTestId("transfer-owner-open").click();
-  await page
-    .getByTestId("transfer-owner-picklist")
-    .getByRole("radio", { name: "Hana Odeh" })
-    .click();
+  await pickByName(page.getByTestId("transfer-owner-picklist"), "Hana Odeh");
   await page
     .getByTestId("transfer-owner-reason")
     .fill("The officer has left the branch");

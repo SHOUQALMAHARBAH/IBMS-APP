@@ -79,6 +79,12 @@ export function IsCountryCode() {
 /** The shortest and longest passport number accepted, one home for every form that takes one. */
 export const PASSPORT_LENGTH = [5, 40] as const;
 
+/** A Jordanian's national number: ten digits, on every path (owner decision 234, question 14). */
+export const NATIONAL_NUMBER_LENGTH = 10;
+export function isJordanianNationalNumber(value: string): boolean {
+  return value.length === NATIONAL_NUMBER_LENGTH && /^\d+$/.test(value);
+}
+
 /** How many senior managers one company record carries. */
 export const MAX_SENIOR_MANAGERS = 30;
 

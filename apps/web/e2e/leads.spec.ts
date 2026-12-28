@@ -215,6 +215,19 @@ test("renders ONE table under a stage strip, not a column per stage", async ({ p
   }
 });
 
+test("the boxes of the filter row stand on one line — the drop-down and the person's box", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  await mockPipeline(page, { canFilterByOwner: true });
+  await page.goto("/leads");
+  const list = await page.locator("main [data-dropdown-face]").first().boundingBox();
+  const person = await page.locator('[data-entity-search-term="user"]').boundingBox();
+  expect(list).not.toBeNull();
+  expect(person).not.toBeNull();
+  expect(Math.abs((list?.y ?? 0) - (person?.y ?? 99))).toBeLessThan(1);
+});
+
 test("the strip carries the SERVER's count per stage, and «all open» is the sum of the open ones", async ({
   page,
 }) => {

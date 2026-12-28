@@ -67,6 +67,7 @@ import {
 import { DeactivatedInsurerBadge } from "../insurer/DeactivatedInsurerBadge";
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
 import { IssuedFromBranch } from "../compliance/IssuedFromBranch";
+import { Select } from '../ui/Select';
 
 const FACTOR_LABEL_KEY: Record<keyof RationaleFactors, TranslationKey> = {
   coverage: "recFactorCoverage",
@@ -497,7 +498,7 @@ export function RecommendationSection({
             <strong>{t("recDraftHeading")}</strong>
             <div style={quoteFieldStyle}>
               <label htmlFor="rec-quote">{t("recQuoteLabel")}</label>
-              <select
+              <Select
                 id="rec-quote"
                 value={quotationId}
                 onChange={(e) => setQuotationId(e.target.value)}
@@ -525,7 +526,7 @@ export function RecommendationSection({
                       : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
               {fieldErrorsByName.recommendedQuotationId ? (
                 <FieldError id="rec-quote-error">
                   {fieldErrorsByName.recommendedQuotationId}
@@ -587,7 +588,6 @@ export function RecommendationSection({
                         [key]: { ...prev[key], code: next[0] ?? '' },
                       }))
                     }
-                    visibleRows={4}
                     testId={`rec-reason-${key}`}
                     invalid={Boolean(fieldErrorsByName[`rationaleFactors.${key}`])}
                     describedBy={

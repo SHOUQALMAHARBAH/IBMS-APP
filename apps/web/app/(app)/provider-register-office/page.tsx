@@ -31,6 +31,7 @@ import {
   type InsurerMaster,
 } from '../../../lib/insurer/insurer-master-api';
 import { legalDisplayName } from '../../../lib/i18n/names';
+import { Select } from '../../../components/ui/Select';
 
 /**
  * MODULE 0-ب ITEM (d) — THE REGISTRATION SCREEN, SECTIONED BY THE DICTIONARY'S OWN GROUPS.
@@ -412,7 +413,7 @@ export default function RegisterBrokerageOfficePage() {
   ) => (
     <label key={key} style={fieldBlockStyle}>
       <span style={fieldLabelStyle}>{label}</span>
-      <select
+      <Select
         name={key}
         data-field={key}
         required={required}
@@ -426,7 +427,7 @@ export default function RegisterBrokerageOfficePage() {
             {nameOf(row)}
           </option>
         ))}
-      </select>
+      </Select>
       {/* The chosen value's own Arabic description. See the component for why it is here and not
           beside the label: the belief that a choice matters forms when the choice is made. */}
       <SelectedValueDescription
@@ -741,7 +742,7 @@ export default function RegisterBrokerageOfficePage() {
               <div style={fieldRow}>
                 <label style={fieldBlockStyle}>
                   <span style={fieldLabelStyle}>{t('regOfficeBrokerageKind')}</span>
-                  <select
+                  <Select
                     name="brokerageKind"
                     data-field="brokerageKind"
                     value={form.brokerageKind}
@@ -754,7 +755,7 @@ export default function RegisterBrokerageOfficePage() {
                     <option value="REINSURANCE">
                       {t(ENUM_LABEL.BrokerageKind.REINSURANCE)}
                     </option>
-                  </select>
+                  </Select>
                   {/*
                    * DECLARED ON SCREEN, because the field is collected and carries no consequence.
                    * No guard reads it, and this product holds no text for reinsurance brokerage — so
@@ -771,7 +772,7 @@ export default function RegisterBrokerageOfficePage() {
                 </label>
                 <label style={fieldBlockStyle}>
                   <span style={fieldLabelStyle}>{t('regOfficeBrokerKind')}</span>
-                  <select
+                  <Select
                     name="brokerKind"
                     data-field="brokerKind"
                     value={form.brokerKind}
@@ -784,7 +785,7 @@ export default function RegisterBrokerageOfficePage() {
                     <option value="NATURAL_PERSON">
                       {t(ENUM_LABEL.BrokerKind.NATURAL_PERSON)}
                     </option>
-                  </select>
+                  </Select>
                 </label>
                 {text('licenseNumber', t('regOfficeLicenseNo'), { required: true })}
                 {picker(
@@ -956,7 +957,7 @@ export default function RegisterBrokerageOfficePage() {
                     <span style={fieldLabelStyle}>
                       {t('regOfficePiInsurerName')}
                     </span>
-                    <select
+                    <Select
                       name="piInsurerName"
                       data-field="piInsurerName"
                       required
@@ -970,7 +971,7 @@ export default function RegisterBrokerageOfficePage() {
                           {legalDisplayName(m, language)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 {text('piCoverageLimit', t('regOfficePiLimit'), { required: true })}

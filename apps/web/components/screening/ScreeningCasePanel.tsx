@@ -20,6 +20,7 @@ import { formatDate } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { errorStyle } from '../auth/auth-form.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { Select } from '../ui/Select';
 
 /*
  * THE WORKFLOW AROUND A SANCTIONS MATCH — assign, pick up, escalate, annotate.
@@ -182,7 +183,7 @@ export function ScreeningCasePanel({
                 <span style={{ position: 'absolute', left: '-9999px' }}>
                   {t('smCaseReviewerLabel')}
                 </span>
-                <select
+                <Select
                   aria-label={t('smCaseReviewerLabel')}
                   data-testid={`case-assignee-select-${match.id}`}
                   name="assignee"
@@ -196,7 +197,7 @@ export function ScreeningCasePanel({
                       {r.fullName}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </ActForm>
           )}
@@ -235,7 +236,7 @@ export function ScreeningCasePanel({
                 submitTestId={`case-escalate-${match.id}`}
               >
                 <div style={row}>
-                  <select
+                  <Select
                     aria-label={t('smCaseEscalate')}
                     data-testid={`case-escalate-to-${match.id}`}
                     name="escalateTo"
@@ -249,7 +250,7 @@ export function ScreeningCasePanel({
                         {r.fullName}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <textarea
                   aria-label={t('smCaseEscalateReason')}

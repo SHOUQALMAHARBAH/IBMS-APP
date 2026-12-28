@@ -1,5 +1,6 @@
 'use client';
 
+import { MandateReasonField } from '../mandate/MandateReasonField';
 import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
@@ -61,6 +62,7 @@ import {
   checkRowValueStyle,
   issuanceRowNameStyle,
 } from './policy-check.styles';
+import { Select } from '../ui/Select';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -173,7 +175,7 @@ function DocumentRowsEditor({
             margin: '0.3rem 0',
           }}
         >
-          <select
+          <Select
             aria-label={t('policyDocCategoryAria', { n: i + 1 })}
             value={row.category}
             onChange={(e) => update(i, { category: e.target.value as DocumentCategory })}
@@ -183,8 +185,8 @@ function DocumentRowsEditor({
                 {t(ENUM_LABEL.DocumentCategory[c])}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             aria-label={t('policyDocClassificationAria', { n: i + 1 })}
             value={row.classification}
             onChange={(e) =>
@@ -196,7 +198,7 @@ function DocumentRowsEditor({
                 {t(ENUM_LABEL.DataClassification[c])}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             aria-label={t('policyDocFileNameAria', { n: i + 1 })}
             placeholder={t('policyDocFileNamePlaceholder')}
@@ -250,6 +252,8 @@ export function PolicySection({
 
   const [policyNumber, setPolicyNumber] = useState('');
   const [issuedPremium, setIssuedPremium] = useState('');
+  // Module 4 item 5 — asked only when no mandate covers this policy's line.
+  const [mandateReason, setMandateReason] = useState('');
   /*
    * 🔴 WALK 2 ROW 34 — EMPTY, AND IN ROWS.
    *
@@ -658,12 +662,14 @@ export function PolicySection({
               labels={{
                 policyNumber: t('policyPolicyNumberLabel'),
                 issuedPremium: t('policyIssuedPremiumLabel'),
+                mandateReason: t('m4ReasonLabel'),
               }}
               onValidSubmit={() =>
                 void run(() =>
                   recordPolicyIssuance(policy.id, {
                     policyNumber: policyNumber.trim(),
                     issuedPremium: issuedPremium.trim(),
+                    mandateReason: mandateReason.trim() || undefined,
                     schedule: issuanceSchedulePayload(issuance),
                     documents: issuanceDocs.filter(
                       (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
@@ -742,6 +748,12 @@ export function PolicySection({
                   )}
                 </p>
               ) : null}
+              <MandateReasonField
+                operation="ISSUE_POLICY"
+                subjectId={policy.id}
+                value={mandateReason}
+                onChange={setMandateReason}
+              />
               <Button
                 type="submit"
                 disabled={busy || issuanceBlocked !== null}
@@ -1000,7 +1012,7 @@ export function PolicySection({
               <strong>{t('policyRecordDeliveryButtonText')}</strong>
               <div style={quoteFieldStyle}>
                 <label htmlFor="del-method">{t('financeMethodLabel')}</label>
-                <select
+                <Select
                   id="del-method"
                   value={deliveryMethod}
                   onChange={(e) =>
@@ -1012,7 +1024,7 @@ export function PolicySection({
                       {t(DELIVERY_METHOD_LABEL_KEY[o.value])}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div style={quoteFieldStyle}>
                 <label htmlFor="del-recipient">{t('policyDeliveryRecipientLabel')}</label>

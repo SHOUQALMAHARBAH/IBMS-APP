@@ -6,6 +6,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 /**
  * THE OWNER'S NARROW STRIKE OF HER OWN 2026-09-28 DEFERRAL — both halves, over real HTTP.
@@ -139,7 +140,7 @@ async function makeIndividual(
       customerType: 'INDIVIDUAL',
       givenName: label,
       familyName: `Ident${runId()}`,
-      nationalId: '9901012345',
+      nationalId: nationalNumber('2345'),
       contactPhone: '+962-7-9000-0000',
       contactEmail: uniqueEmail('ident-customer'),
       languagePreference: 'AR',
@@ -344,7 +345,7 @@ describe("the owner's narrow strike: correcting a date of birth and a nationalit
       { fatherName: 'Renamed' },
       { grandfatherName: 'Renamed' },
       { familyName: 'Renamed' },
-      { nationalId: '1111111111' },
+      { nationalId: nationalNumber('1111') },
       { registrationNumber: 'REG-1' },
     ]) {
       await request(app.getHttpServer())

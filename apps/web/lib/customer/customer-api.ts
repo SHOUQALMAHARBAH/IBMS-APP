@@ -723,3 +723,18 @@ export function addInsuredPerson(
     input,
   );
 }
+
+/** An open correction request of this customer, for the correction that answers it. */
+export interface OpenCorrectionRequest {
+  id: string;
+  receivedAt: string;
+  status: 'RECEIVED' | 'IDENTITY_VERIFIED' | 'IN_PROGRESS';
+}
+
+export function listCorrectionRequests(
+  customerId: string,
+): Promise<OpenCorrectionRequest[]> {
+  return apiGet(
+    `/customers/${encodeURIComponent(customerId)}/correction-requests`,
+  );
+}

@@ -124,4 +124,10 @@ export class CreateRfqDto {
   @ValidateNested()
   @Type(() => Article15DChoiceDto)
   article15D?: Article15DChoiceDto;
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }

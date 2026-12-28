@@ -13,16 +13,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { anchoredAttributes, expectAbsentWithin } from '../support/anchored';
+import { pickByName } from '../support/pick';
 
 async function pickCountry(scope: Page | Locator, testId: string, name: string) {
-  const field = scope.locator(`[data-country-field="${testId}"]`);
-  const change = field.getByTestId(`${testId}-change`);
-  const search = field.locator('[data-pick-search]');
-  await expect(change.or(search).first()).toBeVisible();
-  if (await change.isVisible()) await change.click();
-  await search.fill(name);
-  await field.locator('[data-pick-option]').first().click();
-  await expect(change).toBeVisible();
+  await pickByName(scope.locator(`[data-country-field=\"${testId}\"]`), name);
 }
 
 /** Letters only: a name is matched by its words, and digits in one would be refused as a name. */

@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { CONCURRENT_RENEWAL_SECONDS } from '../src/modules/auth/concurrent-renewal.config';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -233,6 +234,18 @@ describe('Auth (e2e)', () => {
         .expect(200);
       expect(rotated.headers['set-cookie']).toBeDefined();
 
+      // A second tab may present it for a few seconds (tested below). Past that window it is a
+      // replay, so the rotation is aged past it here rather than waited for.
+      const aged = await prisma.refreshToken.updateMany({
+        where: { user: { email }, revokedAt: { not: null } },
+        data: {
+          revokedAt: new Date(
+            Date.now() - (CONCURRENT_RENEWAL_SECONDS + 1) * 1000,
+          ),
+        },
+      });
+      expect(aged.count).toBe(1);
+
       // Presenting the pre-rotation cookie again is refresh-token reuse —
       // must be rejected, and it should take the whole session down with it.
       await request(server)
@@ -246,6 +259,94 @@ describe('Auth (e2e)', () => {
         .post('/auth/refresh')
         .set('Cookie', rotatedCookie)
         .expect(401);
+    });
+
+    describe('two tabs renewing one session at the same moment', () => {
+      async function signedIn(label: string) {
+        const app = await boot();
+        const email = uniqueEmail(label);
+        const server = app.getHttpServer();
+        await signup(app, email);
+        const loginRes = await request(server)
+          .post('/auth/login')
+          .send({ email, password: PASSWORD })
+          .expect(200);
+        const cookie = loginRes.headers['set-cookie'] as unknown as string[];
+        const renew = (value: string[]) =>
+          request(server).post('/auth/refresh').set('Cookie', value);
+        return { email, server, cookie, renew, login: loginRes };
+      }
+      const cookieOf = (res: { headers: Record<string, unknown> }) =>
+        res.headers['set-cookie'] as string[];
+
+      it('both succeed, both answers stay usable, and nobody is signed out', async () => {
+        const { cookie, renew, server } = await signedIn('two-tabs');
+        const answers = await Promise.all([
+          renew(cookie),
+          renew(cookie),
+          renew(cookie),
+        ]);
+        expect(answers.map((a) => a.status)).toEqual([200, 200, 200]);
+        for (const answer of answers) {
+          const { accessToken } = answer.body as { accessToken: string };
+          await request(server)
+            .get('/auth/me')
+            .set(bearer(accessToken))
+            .expect(200);
+        }
+        // Whichever cookie the browser kept, its next renewal works.
+        for (const answer of answers) await renew(cookieOf(answer)).expect(200);
+      });
+
+      it('the second page load, arriving after the first has rotated the cookie, stays signed in', async () => {
+        const { cookie, renew } = await signedIn('second-load');
+        const first = await renew(cookie).expect(200);
+        const second = await renew(cookie).expect(200);
+        await renew(cookieOf(first)).expect(200);
+        await renew(cookieOf(second)).expect(200);
+      });
+
+      it('a token replayed from another browser ends the session, even inside the window', async () => {
+        const { cookie, renew } = await signedIn('other-browser');
+        const first = await renew(cookie).expect(200);
+        await renew(cookie).set('User-Agent', 'somebody-else').expect(401);
+        await renew(cookieOf(first)).expect(401);
+      });
+
+      it('a signed-out session is not renewed by its old token', async () => {
+        const { cookie, renew, server, login } = await signedIn('after-logout');
+        await renew(cookie).expect(200);
+        const { accessToken } = login.body as { accessToken: string };
+        await request(server)
+          .post('/auth/logout')
+          .set(bearer(accessToken))
+          .expect(200);
+        await renew(cookie).expect(401);
+      });
+
+      it('the tab the browser did not keep does not leave a usable token behind', async () => {
+        const { cookie, renew, email } = await signedIn('orphan');
+        const kept = await renew(cookie).expect(200);
+        const orphan = await renew(cookie).expect(200);
+        const past = new Date(
+          Date.now() - (CONCURRENT_RENEWAL_SECONDS + 5) * 1000,
+        );
+        await prisma.refreshToken.updateMany({
+          where: { user: { email } },
+          data: { issuedAt: past },
+        });
+        await renew(cookieOf(kept)).expect(200);
+        const live = await prisma.refreshToken.count({
+          where: { user: { email }, revokedAt: null },
+        });
+        expect(live).toBe(1);
+        // And it is retired, not merely forgotten: replayed later, it is a theft signal.
+        await prisma.refreshToken.updateMany({
+          where: { user: { email }, revokedAt: { not: null } },
+          data: { revokedAt: past },
+        });
+        await renew(cookieOf(orphan)).expect(401);
+      });
     });
   });
 

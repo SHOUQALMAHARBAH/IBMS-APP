@@ -16,7 +16,9 @@ import {
   expectAbsentWithin,
   shellPiecesOutsideWindow,
 } from '../support/anchored';
+import { drawnOrder } from '../support/drawn-order';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { pickByName } from '../support/pick';
 
 const LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 // The digits make this run's identity numbers its own, as the letters do its names.
@@ -115,8 +117,14 @@ test.describe('live — module 3, the import', () => {
       cards,
       page.getByTestId('import-headline'),
     );
+    // Module 4, left from module 3, item 2: the example date is drawn year first, on an Arabic line.
+    const drawn = [await drawnOrder(page, '2001-05-17')];
     await page.getByRole('button', { name: 'التالي' }).click();
     await expect(cards).toHaveCount(8);
+    drawn.push(await drawnOrder(page, '2001-05-17'));
+    const onThePage = drawn.filter((d) => d !== 'not on the page');
+    expect(onThePage.length).toBeGreaterThan(0);
+    expect(new Set(onThePage)).toEqual(new Set(['2001-05-17']));
     texts.push(
       ...(await anchoredTexts(cards, page.getByTestId('import-headline'))),
     );
@@ -210,9 +218,7 @@ test.describe('live — module 3, the import', () => {
     const nationality = panel.locator(
       '[data-country-field="import-cell-nationality"]',
     );
-    await nationality.getByTestId('import-cell-nationality-change').click();
-    await nationality.locator('[data-pick-search]').fill('مصر');
-    await nationality.locator('[data-pick-option]').first().click();
+    await pickByName(nationality, 'مصر');
     await panel.getByTestId('import-correct-submit').click();
     await expect(panel).toBeHidden({ timeout: 30_000 });
     await expect(page.getByTestId('import-message')).toContainText('دانا');
@@ -270,14 +276,12 @@ test.describe('live — module 3, the import', () => {
     test.setTimeout(240_000);
     await signInLive(page, 'officeAdmin');
     await uploadThroughTheScreen(page, REFUSED);
-    // One lands: the row that shared a national number with another row of the FIRST file is alone in
-    // this one, and a national number is not compared with the book (question 1 of the module's paper).
+    // The row that shared a national number with another row of the first file is alone in this one,
+    // and is refused still: the first of the pair is a customer now (decision 234, question 1).
     await expect(page.getByTestId('import-headline')).toHaveText(
-      'دخل 1 من 33، ورُفض 32.',
+      'دخل 0 من 33، ورُفض 33.',
     );
-    await expectAbsentWithin(page.locator('[data-import-group]'), (s) =>
-      s.locator('[data-import-row]').filter({ hasText: 'نور' }),
-    );
+    await expect(rowNamed(page, 'نور')).toContainText('الرقم الوطني');
     await expect(rowNamed(page, 'دانا')).toContainText(
       'البريد الإلكتروني غير صحيح.',
     );
@@ -381,7 +385,9 @@ test.describe('live — module 3, the import', () => {
     // The session ends in one window while the other has a correction open.
     await page.reload();
     await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
-    await panel.getByTestId('import-cell-contactEmail').fill('late@example.com');
+    await panel
+      .getByTestId('import-cell-contactEmail')
+      .fill('late@example.com');
     await other.locator('[data-app-navbar] summary').click();
     await other.getByRole('button', { name: 'تسجيل الخروج' }).click();
     await other.waitForURL(/\/login/);
@@ -401,8 +407,8 @@ test.describe('live — module 3, the import', () => {
       s.locator('[data-import-row]').filter({ hasText: 'وليد' }),
     );
     await rowNamed(page, 'هيثم').getByTestId('import-correct').click();
-    await expect(
-      panel.getByTestId('import-cell-contactEmail'),
-    ).not.toHaveValue('late@example.com');
+    await expect(panel.getByTestId('import-cell-contactEmail')).not.toHaveValue(
+      'late@example.com',
+    );
   });
 });

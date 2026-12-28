@@ -11,6 +11,14 @@ import { OrgContextService } from './org-context.service';
  */
 export const SYSTEM_ACCOUNT_EMAIL = 'system@ibms.internal';
 
+/** The office's own service account: it holds no role and cannot sign in. */
+export const SYSTEM_ACCOUNT = {
+  fullName: 'حساب النظام (المهام التلقائية)',
+  email: SYSTEM_ACCOUNT_EMAIL,
+  passwordHash: 'disabled-service-account-no-password-login',
+  isActive: false,
+} as const;
+
 /**
  * Multi-tenancy Phase 2 (step 7) — how background work runs once tenant
  * isolation is enforced.

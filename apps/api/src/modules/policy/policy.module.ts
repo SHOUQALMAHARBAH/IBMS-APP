@@ -1,3 +1,4 @@
+import { MandateWarningModule } from '../mandate/mandate-warning.module';
 import { Module } from '@nestjs/common';
 import { PolicyController } from './policy.controller';
 import { PolicyService } from './policy.service';
@@ -63,6 +64,7 @@ import { BranchStampService } from '../../common/branch-stamp.service';
  * discrepancy auto-link) is its only caller here. */
 @Module({
   imports: [
+    MandateWarningModule,
     AuditModule,
     AuthModule,
     OpportunityModule,

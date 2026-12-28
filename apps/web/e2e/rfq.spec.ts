@@ -16,6 +16,7 @@ import {
   sentClaim,
 } from "./fixtures/claim-file";
 import type { Claim } from "../lib/claim/claim-api";
+import { openDropdown } from './support/pick';
 
 const ME_BASE = {
   id: "user-1",
@@ -2269,6 +2270,7 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
     "policyConditions",
   ]) {
     const picker = page.getByTestId(`rec-reason-${factor}`);
+    await openDropdown(picker);
     await picker.locator("[data-pick-option]").first().click();
   }
   await page.getByRole("button", { name: "Draft recommendation" }).click();
@@ -4479,7 +4481,7 @@ test("message 74 row 7k — each factor is a ready list of its OWN reasons, with
    * must not be offered under COVERAGE — a single list shared across the six would relocate the
    * defect a ready list removes rather than removing it.
    */
-  const coverage = page.getByTestId("rec-reason-coverage");
+  const coverage = await openDropdown(page.getByTestId("rec-reason-coverage"));
   await expect(coverage).toContainText("التغطية أوسع من البدائل المعروضة");
   await expect(coverage).not.toContainText("أقل تحمُّل معروض");
 

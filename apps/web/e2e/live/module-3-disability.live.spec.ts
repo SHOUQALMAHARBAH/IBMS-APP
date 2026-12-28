@@ -11,14 +11,22 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import {
+  liveNationalNumber,
+  liveStackReason,
+  settleLive,
+  signInLive,
+} from '../support/live';
 import { expectAbsentWithin } from '../support/anchored';
+import { openDropdown, pickByName } from '../support/pick';
 
 const TWO_MB = 2 * 1024 * 1024;
 
 function word(): string {
   const letters = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
-  return Array.from(randomBytes(8), (b) => letters[b % letters.length]).join('');
+  return Array.from(randomBytes(8), (b) => letters[b % letters.length]).join(
+    '',
+  );
 }
 
 /** A photograph the browser itself draws: noise, so it is as large as a phone's. */
@@ -51,14 +59,13 @@ async function registerPerson(page: Page): Promise<string> {
   await page.locator('#cust-given-name').fill('سلمى');
   await page.locator('#cust-family-name').fill(word());
   await page.locator('#cust-date-of-birth').fill('1979-06-02');
-  await page.locator('#cust-national-id').fill('9791012345');
+  await page.locator('#cust-national-id').fill(liveNationalNumber());
   await page.locator('#cust-phone').fill('+962790000044');
   await page.locator('#cust-email').fill(`d-${Date.now()}@example.test`);
   const nationality = page.locator(
     '[data-country-field="cust-nationality-picker"]',
   );
-  await nationality.locator('[data-pick-search]').fill('الأردن');
-  await nationality.locator('[data-pick-option]').first().click();
+  await pickByName(nationality, 'الأردن');
   await expect(async () => {
     if (await page.getByTestId('wizard-next').isVisible())
       await page.getByTestId('wizard-next').click();
@@ -93,13 +100,25 @@ test.describe('live — module 3, disability', () => {
     // Tried wrong first: a disability with no duration.
     await pane.getByTestId('disability-edit').click();
     const record = page.getByTestId('disability-panel');
-    await record.getByTestId('disability-answer').selectOption({ label: 'حركية' });
+    await record
+      .getByTestId('disability-answer')
+      .selectOption({ label: 'لديه إعاقة' });
+    await record.getByTestId('disability-save').click();
+    await expect(record).toContainText('أدخل نوع الإعاقة، واحد أو أكثر.');
+    // Two kinds for one person (decision 234, question 7).
+    const kinds = await openDropdown(record.getByTestId('disability-kinds'));
+    await kinds.getByRole('option', { name: 'حركية' }).click();
+    await kinds.getByRole('option', { name: 'بصرية' }).click();
+    await page.keyboard.press('Escape');
     await record.getByTestId('disability-save').click();
     await expect(record).toContainText('أدخل دائمة أو مؤقتة.');
-    await record.getByTestId('disability-duration').selectOption({ label: 'دائمة' });
+    await record
+      .getByTestId('disability-duration')
+      .selectOption({ label: 'دائمة' });
     await record.getByTestId('disability-save').click();
     await expect(record).toBeHidden({ timeout: 20_000 });
     await expect(facts).toContainText('حركية');
+    await expect(facts).toContainText('بصرية');
     await expect(facts).toContainText('دائمة');
     await expect(pane.getByTestId('disability-report-request')).toContainText(
       'مرة واحدة',

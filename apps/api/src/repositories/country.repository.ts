@@ -1,6 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+const HOME_COUNTRY = 'JO';
+
+/**
+ * The order of every country and nationality list: Jordan, then the rest as an Arabic reader
+ * expects them. ⚠️ Not the database's order, which puts «آ» before «أ» before «ا» by code point and
+ * opened every list on Iceland.
+ */
+export function homeCountryFirst<T extends { code: string; nameAr: string }>(
+  countries: readonly T[],
+): T[] {
+  return [...countries].sort(
+    (a, b) =>
+      Number(b.code === HOME_COUNTRY) - Number(a.code === HOME_COUNTRY) ||
+      a.nameAr.localeCompare(b.nameAr, 'ar'),
+  );
+}
+
 /**
  * 🔴 THE ARABIC NAME OF A COUNTRY CODE, SENT WITH THE RECORD — contents §ج row ٢٠.
  *
@@ -80,11 +97,12 @@ export class CountryRepository {
     return n > 0;
   }
 
-  /** The pick-list: every country by its Arabic name. */
-  list(): Promise<{ code: string; nameAr: string; nameEn: string }[]> {
-    return this.prisma.client.country.findMany({
-      select: { code: true, nameAr: true, nameEn: true },
-      orderBy: { nameAr: 'asc' },
-    });
+  /** The pick-list: Jordan, then every other country in Arabic order. */
+  async list(): Promise<{ code: string; nameAr: string; nameEn: string }[]> {
+    return homeCountryFirst(
+      await this.prisma.client.country.findMany({
+        select: { code: true, nameAr: true, nameEn: true },
+      }),
+    );
   }
 }

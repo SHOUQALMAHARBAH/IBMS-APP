@@ -33,6 +33,8 @@ const ABSENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     createdAt: SYSTEM,
     updatedAt: SYSTEM,
     passportNumberKey: 'بصمة رقم الجواز',
+    nationalIdKey: 'بصمة الرقم الوطني',
+    nationalNumberSharedBefore: SYSTEM,
     customerType: 'الورقة نفسها تقول فرد أو شركة',
     prospectId: 'المستورَد لم يمرّ بالبيع',
     // The two the owner named (decision 208 rulings ب and ج).

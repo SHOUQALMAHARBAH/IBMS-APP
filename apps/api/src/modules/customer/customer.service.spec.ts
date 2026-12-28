@@ -68,6 +68,7 @@ function makeDeps() {
   const hasOnboardingConsent = vi.fn().mockResolvedValue(false);
   // Module 3 — nobody else holds the passport unless a test says so.
   const findByPassport = vi.fn().mockResolvedValue(null);
+  const findByNationalNumber = vi.fn().mockResolvedValue(null);
   const findUboByPassport = vi.fn().mockResolvedValue(null);
   const findLegalForm = vi.fn().mockResolvedValue({ nameAr: 'شركة تضامن' });
   const customers = {
@@ -83,6 +84,7 @@ function makeDeps() {
     createDocument,
     findDocumentsByCustomerId,
     findByPassport,
+    findByNationalNumber,
     findLegalForm,
     findUboByPassport,
     latestKycStatusFor: () => Promise.resolve(new Map<string, string>()),
@@ -179,6 +181,8 @@ function makeDeps() {
       {
         forStorage: (n: string) => `k1:${n}`,
         forLookup: (n: string) => [`k1:${n}`],
+        nationalNumberForStorage: (n: string) => `n1:${n}`,
+        nationalNumberForLookup: (n: string) => [`n1:${n}`],
       } as unknown as IdentityDocumentKeyService,
     ),
     mocks: {
@@ -198,6 +202,7 @@ function makeDeps() {
       findDocumentsByCustomerId,
       hasOnboardingConsent,
       findByPassport,
+      findByNationalNumber,
       findUboByPassport,
       findLegalForm,
       countryExists,

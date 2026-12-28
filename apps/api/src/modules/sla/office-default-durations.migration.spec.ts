@@ -24,11 +24,48 @@ const sql = readFileSync(
   'utf8',
 );
 
+/** A default added after that migration comes with its own, which back-fills the same way. */
+const LATER_MIGRATIONS: Record<string, string> = {
+  mandate_link_expiry: '20270129100000_module_4_mandates',
+};
+
 const q = (v: string | null) =>
   v === null ? 'NULL' : `'${v.replace(/'/g, "''")}'`;
 
 describe('the default durations: registration and the backfill migration agree', () => {
-  const rows = officeDefaultDurationRows();
+  const all = officeDefaultDurationRows();
+  const rows = all.filter((r) => !(r.processType in LATER_MIGRATIONS));
+
+  it('a default added later is in its own migration, value for value', () => {
+    for (const [processType, folder] of Object.entries(LATER_MIGRATIONS)) {
+      const r = all.find((row) => row.processType === processType);
+      expect(r, processType).toBeDefined();
+      const later = readFileSync(
+        join(
+          __dirname,
+          `../../../../../packages/db/prisma/migrations/${folder}/migration.sql`,
+        ),
+        'utf8',
+      ).replace(/\s+/g, ' ');
+      expect(later).toContain(
+        `${q(r!.policyCode)}, ${q(r!.policyName)}, ${q(r!.processType)}, ${q(r!.description)}, ${r!.durationValue}, ${q(r!.durationUnit)}, ${q(r!.calendarOwner)}, ${q(r!.calendarType)}, 'Asia/Amman', ${q(r!.sourceType)}`,
+      );
+      expect(r!.sourceType).toBe('INTERNAL_POLICY');
+      expect(r!.escalations).toEqual([]);
+    }
+  });
+
+  it('the seeded office is given a new duration even where another office holds its code already', () => {
+    const seed = readFileSync(
+      join(__dirname, '../../../../../packages/db/prisma/seed.ts'),
+      'utf8',
+    );
+    const at = seed.indexOf('prisma.slaPolicy.findMany(');
+    expect(at).toBeGreaterThan(-1);
+    expect(seed.slice(at, at + 600)).toContain(
+      'where: { organizationId: DEFAULT_ORGANIZATION_ID }',
+    );
+  });
 
   it('every row a registration writes is in the migration, value for value', () => {
     for (const r of rows) {

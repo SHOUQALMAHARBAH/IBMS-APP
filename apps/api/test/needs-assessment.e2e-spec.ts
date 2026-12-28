@@ -6,6 +6,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -595,7 +596,7 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
           customerType: 'INDIVIDUAL',
           givenName: 'Eight Questions',
           familyName: 'Person',
-          nationalId: '9901017777',
+          nationalId: nationalNumber('7777'),
           contactPhone: '+962-7-9000-7777',
           contactEmail: 'eight-questions@example.test',
           languagePreference: 'AR',

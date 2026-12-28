@@ -31,6 +31,7 @@ import type { TranslationKey } from '../../../lib/i18n/translations';
 import { formatLossRatio, formatMoney } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { Select } from '../../../components/ui/Select';
 
 // Module scope has no translator, so this maps to label KEYS and the
 // component resolves them — same shape as the DPIA screening questions.
@@ -101,7 +102,7 @@ export default function ClaimsAnalyticsPage() {
           <FilterBar columns="minmax(14rem, auto) 1fr" data-cla-filters="">
             <Field label={t('claGroupBy')} name="groupBy">
               {(fieldProps) => (
-                <select
+                <Select
                   {...fieldProps}
                   name="groupBy"
                   value={groupBy}
@@ -112,7 +113,7 @@ export default function ClaimsAnalyticsPage() {
                       {t(GROUP_LABEL_KEY[g])}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </FilterBar>

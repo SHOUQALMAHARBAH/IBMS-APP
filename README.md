@@ -179,6 +179,10 @@ already give).
     `/settings/security`'s enrolment as a bare `<input>`, and `IdleLockOverlay` as a
     `Field` + `TextInput`. It fixes the ATTRIBUTES as well as the shape, and that is the
     half that matters: `autoComplete="one-time-code"` was on none of the three.
+* **Every drop-down is one shape** — a closed box that becomes its own search field when its list
+  opens (`docs/owner-request-one-shape-for-every-list.md`). `Select` is written like a `<select>`
+  with `<option>` children; `PickList` takes an options array and several values. Both open
+  `DropdownPanel`. A screen writes neither a raw `<select>` nor a list that stands open.
 * **`components/templates/` is the PAGE layer, and every screen is one of its four shapes
   — owner decision 195 ruling 1.** `ListPage` · `RecordPage` · `DashboardPage` ·
   `SettingsPage` (+ `SettingsMasterDetail`), each measured against a working board
@@ -2273,6 +2277,15 @@ Field-level encryption, TLS enforcement, and key management live in
   entry is an ANY-OF over the two codes (decision 170 ruling 1). ⛔ It is an early return rather
   than a section: everything below it reads `listEmployees()`, which 403s for that reader, and an
   empty register frame would tell a compliance officer the office employs nobody.
+- **A customer's mandate (module 4) is asked for by a link to the customer's own page**, `/customer-page#<token>`.
+  Without a connected mailbox nothing is sent; `ENABLE_DEV_RESET_TOKEN=true` outside production returns the
+  link in the answer of `POST /mandates` (`devLink`), which is how a walk opens the page. The link's life is
+  the office's own row `SLA-MANDATE-LINK-EXPIRY` on the durations screen. The office reads it on
+  «التفويض» in the customer's file, `/mandates`, and the text tabs of `/consent-text`; the demo seeder and the
+  top-up both leave papers, waiting requests and one withdrawal (`seed-demo-mandates.ts`), and never an answer
+  given in the customer's place. ⚠️ Placement and claims read mandates and may not open the customer's file: `/mandates?customer=<id>` is the same tab
+  without the file round it. `GET /mandates` answers `counts` for its three views with every page.
+  The walk is `docs/module-04-walk.md`. `scripts/live-e2e.sh` exports `APP_BASE_URL` so the link opens on its own web server.
 - **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
   `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
   codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never

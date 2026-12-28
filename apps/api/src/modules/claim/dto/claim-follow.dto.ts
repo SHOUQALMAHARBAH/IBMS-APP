@@ -47,6 +47,12 @@ export class SendClaimToCompanyDto {
   @IsString()
   @MaxLength(100)
   insurerClaimReference?: string;
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }
 
 export class ClaimPapersAskedDto {
@@ -114,6 +120,12 @@ export class RecordCompanyDecisionDto {
   @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   paperIsMedical?: boolean;
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }
 
 export class TellClaimCustomerDto {

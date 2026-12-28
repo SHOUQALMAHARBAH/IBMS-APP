@@ -965,7 +965,7 @@ export default function RetentionDisposalPage() {
                   </label>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                     {t('rdNoticeBasisLabel')}
-                    <select
+                    <Select
                       aria-label={t('rdNoticeBasisLabel')}
                       value={extendBasis}
                       onChange={(e) =>
@@ -985,7 +985,7 @@ export default function RetentionDisposalPage() {
                       <option value="CUSTOMER_EXPLICIT_CONSENT" disabled>
                         {t('rdNoticeBasisConsent')}
                       </option>
-                    </select>
+                    </Select>
                   </label>
                   <p data-testid="retention-consent-unavailable" style={{ color: 'var(--ink-secondary)' }}>
                     {t('rdNoticeConsentWhy')}
@@ -1132,7 +1132,7 @@ export default function RetentionDisposalPage() {
                 </label>
                 <label>
                   {t('rdRetrieveBasisLabel')}
-                  <select
+                  <Select
                     data-testid="retrieve-basis"
                     aria-label={t('rdRetrieveBasisLabel')}
                     /* 🔴 WALK 2 ROW 14 — the submit below carried `retrieveBasis === ''`, so a
@@ -1184,7 +1184,7 @@ export default function RetentionDisposalPage() {
                         {basisLabel(b.basis)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 {/*
                   THE CHOSEN BASIS EXPLAINS ITSELF, BETWEEN THE SELECT AND THE BOX IT IS ABOUT. Owner
@@ -2068,7 +2068,7 @@ export default function RetentionDisposalPage() {
                               ) : null}
                               {canApprove && b.status === 'DPO_APPROVED' ? (
                                 <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                                  <select
+                                  <Select
                                     aria-label={t('rdDestructionMethodAria')}
                                     value={method}
                                     onChange={(e) => setMethod(e.target.value)}
@@ -2078,7 +2078,7 @@ export default function RetentionDisposalPage() {
                                         {t(ENUM_LABEL.DisposalMethod[m])}
                                       </option>
                                     ))}
-                                  </select>
+                                  </Select>
                                   <button
                                     type="button"
                                     disabled={busy}

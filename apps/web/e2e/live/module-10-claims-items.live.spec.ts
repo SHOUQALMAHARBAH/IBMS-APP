@@ -553,7 +553,8 @@ test.describe('live — module 10, one act per item', () => {
     const late = (await claims('claims', '?late=true')) as (ClaimRow & {
       follow?: { sentToCompanyOn?: string | null };
     })[];
-    test.skip(late.length < 2, 'the demo holds fewer than two late claims');
+    // Both the seed and the top-up leave two (`leaveTwoLateClaims`), so fewer is a fault, not a skip.
+    expect(late.length).toBeGreaterThanOrEqual(2);
     const sentDays = late.map((c) => c.follow?.sentToCompanyOn ?? '');
     expect(sentDays, 'the late claims are not longest-wait-first').toEqual(
       [...sentDays].sort(),

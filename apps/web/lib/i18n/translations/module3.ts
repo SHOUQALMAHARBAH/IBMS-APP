@@ -27,7 +27,7 @@ export const MODULE3 = {
     m3BeforeKycHeading: 'بيانات تُطلَب قبل اعتماد «اعرف عميلك»',
     m3BeforeKycBlurb: 'يمكنك الحفظ الآن وإكمالها لاحقاً من ملف العميل.',
     m3ChangeChoice: 'تغيير',
-    m3NoChoice: 'لم يُختَر بعد',
+    m3NoChoice: 'اختر',
     m3ListsFailed: 'تعذّر تحميل قائمة الدول. حدّث الصفحة وحاول مرة أخرى.',
     m3MissingHeading: 'ملفه ناقص',
     m3MissingBody: 'لا يُعتمَد «اعرف عميلك» قبل إكمال: {fields}.',
@@ -314,7 +314,7 @@ export const MODULE3 = {
     m3BeforeKycBlurb:
       'You can save now and fill these in later from the customer file.',
     m3ChangeChoice: 'Change',
-    m3NoChoice: 'Not chosen yet',
+    m3NoChoice: 'Choose',
     m3ListsFailed:
       'The list of countries could not be loaded. Refresh the page and try again.',
     m3MissingHeading: 'File incomplete',

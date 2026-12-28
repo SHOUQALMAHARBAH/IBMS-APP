@@ -16,7 +16,6 @@ import {
 } from '../../lib/customer/customer-api';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
-  Button,
   DateField,
   Field,
   FormCell,
@@ -26,12 +25,9 @@ import {
   TextArea,
   TextInput,
 } from '../ui';
-import { FieldError, Hint } from '../ui/Field';
-import {
-  countryChosenStyle,
-  countryFieldLabelStyle,
-  countryFieldStyle,
-} from './customer.styles';
+import { useFieldError } from '../ui/form-errors';
+import { FieldError, Hint, RequiredMark } from '../ui/Field';
+import { countryFieldLabelStyle, countryFieldStyle } from './customer.styles';
 
 export const HOME_NATIONALITY = 'JO';
 
@@ -60,7 +56,12 @@ export function useCustomerFormLists(enabled = true): CustomerFormLists {
     void (async () => {
       try {
         const answer = await getCustomerFormLists();
-        if (!cancelled) setLists({ ...answer, failed: false });
+        if (!cancelled)
+          setLists({
+            countries: answer.countries ?? [],
+            legalForms: answer.legalForms ?? [],
+            failed: false,
+          });
       } catch {
         if (!cancelled) {
           setLists({ countries: null, legalForms: null, failed: true });
@@ -74,16 +75,14 @@ export function useCustomerFormLists(enabled = true): CustomerFormLists {
   return lists;
 }
 
-/**
- * A country, picked by name. Once chosen the list folds to the name and «تغيير», so two of these on
- * one form do not fill the screen with rows nobody is reading.
- */
+/** A country, picked by name from a closed list that opens with a search box. */
 export function CountryField({
   label,
   lists,
   value,
   onChange,
-  error,
+  error: refused,
+  name,
   hint,
   required = false,
   emptyLabel,
@@ -94,41 +93,31 @@ export function CountryField({
   value: string;
   onChange: (code: string) => void;
   error?: string;
+  /** The field's own name in its form: the form's check then answers an empty required box. */
+  name?: string;
   hint?: string;
   required?: boolean;
-  /** For a country that may be left unchosen: the word for «none», which also starts it folded. */
+  /** For a country that may be left unchosen: the word for «none», offered in the list too. */
   emptyLabel?: string;
   testId: string;
 }) {
   const { t, language } = useLanguage();
   const id = useId();
+  const formError = useFieldError(name);
+  const error = refused ?? formError;
   const errorId = `${testId.replace(/-picker$/, '')}-error`;
-  const [open, setOpen] = useState(false);
   const nameOf = (c: NamedCode) => (language === 'AR' ? c.nameAr : c.nameEn);
-  const chosen = lists.countries?.find((c) => c.code === value);
 
   return (
     <div style={countryFieldStyle} data-country-field={testId}>
       <span style={countryFieldLabelStyle}>
         {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
+        {required ? <RequiredMark /> : null}
       </span>
       {lists.failed ? (
         <FieldError id={`${id}-lists`}>{t('m3ListsFailed')}</FieldError>
       ) : lists.countries === null ? (
         <Hint id={`${id}-loading`}>{t('commonLoading')}</Hint>
-      ) : (value || emptyLabel !== undefined) && !open && !error ? (
-        <span style={countryChosenStyle} data-country-chosen={value}>
-          <bdi>{chosen ? nameOf(chosen) : value || emptyLabel}</bdi>
-          <Button
-            variant="ghost"
-            size="sm"
-            data-testid={`${testId}-change`}
-            onClick={() => setOpen(true)}
-          >
-            {t(value ? 'm3ChangeChoice' : 'm3Choose')}
-          </Button>
-        </span>
       ) : (
         <PickList
           label={label}
@@ -145,11 +134,9 @@ export function CountryField({
             })),
           ]}
           selected={value || emptyLabel !== undefined ? [value] : []}
-          onChange={(next) => {
-            onChange(next[0] ?? '');
-            setOpen(false);
-          }}
-          visibleRows={4}
+          onChange={(next) => onChange(next[0] ?? '')}
+          name={name}
+          required={required}
           testId={testId}
           invalid={Boolean(error)}
           describedBy={error ? errorId : undefined}

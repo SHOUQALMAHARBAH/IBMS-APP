@@ -48,7 +48,7 @@ const MIGRATION = join(
   'db',
   'prisma',
   'migrations',
-  '20261228110000_provider_sees_who_entered',
+  '20270129120000_provider_counts_people_only',
   'migration.sql',
 );
 

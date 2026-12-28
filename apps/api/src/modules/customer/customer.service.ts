@@ -53,6 +53,10 @@ import type { RevealFieldDto } from './dto/reveal-field.dto';
 import { refusal } from '../../common/domain-refusal-codes';
 import { IdentityDocumentKeyService } from '../security/identity-document-key.service';
 import {
+  isForeignNationality,
+  isJordanianNationalNumber,
+} from './dto/screening-identity.dto-parts';
+import {
   incompleteFileWhere,
   missingFileFields,
   type MissingFileField,
@@ -115,6 +119,8 @@ export interface MaskedCustomer extends Omit<
   Customer,
   | 'organizationId'
   | 'nationalIdEnc'
+  | 'nationalIdKey'
+  | 'nationalNumberSharedBefore'
   | 'passportNumberEnc'
   | 'passportNumberKey'
   | 'contactPhoneEnc'
@@ -166,6 +172,26 @@ export type MaskedUbo = Omit<
   passportNumber: string | null;
   nationalityNameAr: string | null;
 };
+
+/** A Jordanian's number is ten digits. An unknown nationality is asked for the national number, so it
+ * is held to the same rule. A number already on a record is never measured. */
+export function assertTenDigits(
+  nationalNumber: string | undefined,
+  nationality: string | null | undefined,
+): void {
+  if (
+    nationalNumber &&
+    !isForeignNationality(nationality) &&
+    !isJordanianNationalNumber(nationalNumber)
+  ) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'NATIONAL_NUMBER_NOT_TEN_DIGITS',
+        "A Jordanian's national number is ten digits.",
+      ),
+    );
+  }
+}
 
 /** Process 3-4 (Customer Acquisition/Onboarding, Domain A). Every Customer
  * is owned by the Sales/Relationship Officer who created it, same ownership
@@ -224,6 +250,49 @@ export class CustomerService {
       }),
       passportNumberKey: this.documentKeys.forStorage(passportNumber),
     };
+  }
+
+  /**
+   * A national number as it is stored on a CUSTOMER: the ciphertext and the fingerprint together
+   * (decision 234, question 1). An owner's or an insured person's number has no fingerprint — one
+   * person may own two companies.
+   */
+  async sealNationalNumber(
+    nationalNumber: string | undefined,
+    context: { userId: string; entityType: string; entityId: string },
+  ): Promise<{ nationalIdEnc?: string; nationalIdKey?: string }> {
+    if (!nationalNumber) return {};
+    return {
+      nationalIdEnc: await this.encryption.encrypt('pii', nationalNumber, {
+        ...context,
+        field: 'nationalIdEnc',
+      }),
+      nationalIdKey: this.documentKeys.nationalNumberForStorage(nationalNumber),
+    };
+  }
+
+  /** Decision 234: ten digits for a Jordanian, and one customer of the office per number. */
+  async assertNationalNumber(
+    nationalNumber: string | undefined,
+    nationality: string | null | undefined,
+    exceptCustomerId?: string,
+  ): Promise<void> {
+    if (!nationalNumber) return;
+    assertTenDigits(nationalNumber, nationality);
+    const holder = await this.customers.findByNationalNumber({
+      nationalNumberKeys:
+        this.documentKeys.nationalNumberForLookup(nationalNumber),
+      exceptCustomerId,
+    });
+    if (holder) {
+      throw new ConflictException(
+        refusal(
+          'CUSTOMER_NATIONAL_NUMBER_ALREADY_RECORDED',
+          `This national number is already recorded on another customer (${holder.id}).`,
+          { name: holder.legalName },
+        ),
+      );
+    }
   }
 
   /** The nationality and the country are chosen from the countries table; a code it does not carry
@@ -492,6 +561,7 @@ export class CustomerService {
 
     await this.assertCountriesKnown(dto.nationality, dto.country);
     if (isIndividual) {
+      await this.assertNationalNumber(dto.nationalId, dto.nationality);
       await this.assertPassportFree(dto.passportNumber, dto.nationality);
     } else {
       await this.assertCompanyFields(dto);
@@ -502,11 +572,14 @@ export class CustomerService {
       isIndividual ? dto.passportNumber : undefined,
       { userId: actorUserId, entityType: 'Customer', entityId: id },
     );
+    const sealedNationalNumber = await this.sealNationalNumber(
+      isIndividual ? dto.nationalId : undefined,
+      { userId: actorUserId, entityType: 'Customer', entityId: id },
+    );
     const encrypted = await encryptEntityFields(
       this.encryption,
       'Customer',
       {
-        nationalIdEnc: isIndividual ? dto.nationalId : undefined,
         contactPhoneEnc: dto.contactPhone,
         contactEmailEnc: dto.contactEmail,
       },
@@ -529,7 +602,7 @@ export class CustomerService {
         // birth of its own; its NATIONALITY is recorded since module 3.
         dateOfBirth: isIndividual ? parseDateOnly(dto.dateOfBirth) : undefined,
         nationality: dto.nationality,
-        nationalIdEnc: encrypted.nationalIdEnc,
+        ...sealedNationalNumber,
         ...sealedPassport,
         placeOfBirth: isIndividual ? dto.placeOfBirth : undefined,
         currentAddress: isIndividual ? dto.currentAddress : undefined,
@@ -774,6 +847,8 @@ export class CustomerService {
         // the pre-multi-tenancy row shape exactly.
         | 'organizationId'
         | 'nationalIdEnc'
+        | 'nationalIdKey'
+        | 'nationalNumberSharedBefore'
         | 'passportNumberEnc'
         | 'passportNumberKey'
         | 'contactPhoneEnc'
@@ -1048,12 +1123,37 @@ export class CustomerService {
    * So those are screening events, not edits, and the owner's ruling is that the re-screening mechanism is
    * the precondition for editing them at all. This method covers the three fields that trigger nothing.
    */
+  async openCorrectionRequests(customerId: string, actor: AuthenticatedUser) {
+    await this.findOwnedOrVisible(customerId, actor);
+    return this.customers.openCorrectionRequests(customerId);
+  }
+
+  /** Asked BEFORE anything is written: a correction that names a request nobody can find would be
+   * saved and leave the request unanswered. */
+  private async assertAnswersARequest(
+    customerId: string,
+    requestId: string | undefined,
+  ): Promise<void> {
+    if (
+      requestId &&
+      !(await this.customers.isCorrectionRequestOf(customerId, requestId))
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CORRECTION_REQUEST_NOT_THIS_CUSTOMERS',
+          `Customer ${customerId} has no correction request ${requestId}.`,
+        ),
+      );
+    }
+  }
+
   async updateContactDetails(
     customerId: string,
     dto: UpdateCustomerContactDto,
     actor: AuthenticatedUser,
   ): Promise<MaskedCustomer> {
     const customer = await this.findOwnedOrVisible(customerId, actor);
+    await this.assertAnswersARequest(customerId, dto.answersRequestId);
 
     // Mirrors the create path, where `registeredAddress` is written only for a corporate customer. An
     // individual has no such column, so accepting it and silently dropping it would be a field that looks
@@ -1242,6 +1342,7 @@ export class CustomerService {
     actor: AuthenticatedUser,
   ): Promise<MaskedCustomer & { rescreened: boolean }> {
     const customer = await this.findOwnedOrVisible(customerId, actor);
+    await this.assertAnswersARequest(customerId, dto.answersRequestId);
 
     // A company has no date of birth or passport of its own — those belong to the natural persons
     // behind it, which is what the UBO records carry. Its NATIONALITY is its own since module 3.
@@ -1505,6 +1606,7 @@ export class CustomerService {
       { userId: actor.id, entityType: 'Customer', entityId: customerId },
     );
     await this.assertCountriesKnown(dto.nationality);
+    assertTenDigits(dto.nationalId, dto.nationality);
     await this.assertUboPassportFree(
       customerId,
       dto.passportNumber,

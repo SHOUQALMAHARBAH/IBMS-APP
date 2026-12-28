@@ -1,4 +1,4 @@
-import { IsUUID } from 'class-validator';
+import { IsUUID, IsOptional, IsString, MaxLength } from 'class-validator';
 import { QuotationTermsDto } from './quotation-terms.dto';
 
 /** Process 13 — capture an insurer's quote against one RFQ line as a
@@ -12,4 +12,10 @@ export class CaptureQuotationDto extends QuotationTermsDto {
 
   @IsUUID()
   insurerId!: string;
+
+  /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
 }

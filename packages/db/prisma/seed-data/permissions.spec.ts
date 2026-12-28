@@ -292,6 +292,12 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "license.wind-down.manage",
       "license.wind-down.read",
+      // Module 4 (2026-12-27): the mandate and telling customers of a changed notice, demo offices only.
+      "mandate-text.publish",
+      "mandate.read",
+      "mandate.request",
+      "mandate.withdraw",
+      "privacy-notice.notify",
       "provider.legal-value.declare",
       "provider.organization.deactivate",
       "retention-schedule.read",

@@ -1,3 +1,4 @@
+import { SYSTEM_ACCOUNT } from '../../src/common/org-context/per-organization.runner';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import { PrismaClient } from '@ibms/db';
@@ -125,6 +126,9 @@ export async function standUpOffice(
     },
   });
   await ensureOfficeAdministratorFor(id);
+  await rawPrisma.user.create({
+    data: { organizationId: id, ...SYSTEM_ACCOUNT },
+  });
   const placement = await ensureRole('PLACEMENT_TECHNICAL_OFFICER');
   const held = await rawPrisma.rolePermission.findMany({
     where: { roleId: placement.id },

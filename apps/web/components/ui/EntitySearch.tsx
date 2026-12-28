@@ -13,7 +13,8 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { CONTROL } from './Field';
+import { CONTROL, FieldError } from './Field';
+import { useClearFieldError, useFieldError } from './form-errors';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate } from '../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../lib/i18n/translations';
@@ -668,6 +669,9 @@ const hintStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
   color: 'var(--ink-secondary)',
 };
+/** With nothing to say the live region takes no room: the column's gap above an empty line lifted
+ * this box four pixels over its neighbours in a row of filters. */
+const silentStatusStyle: CSSProperties = { ...hintStyle, position: 'absolute' };
 /** The hint under the box: it wraps inside the box's own width and adds no gap of its own. */
 const belowHintStyle: CSSProperties = {
   ...hintStyle,
@@ -858,6 +862,10 @@ export function EntitySearch({
   // both belong to live effects and still arrive out of order.
   const latest = useRef('');
   const inputRef = useRef<HTMLInputElement>(null);
+  /* Its refusal is said under its own box, and goes the moment somebody is chosen: choosing is a
+     press on the list and not an edit, so the form alone would keep «أدخل العميل» above a name. */
+  const refusal = useFieldError(name);
+  const clearRefusal = useClearFieldError();
 
   /**
    * The caller may clear the selection (a form reset, a submit), and the field must follow — a name
@@ -972,9 +980,10 @@ export function EntitySearch({
       setResults(null);
       setOpen(false);
       setActive(-1);
+      if (name) clearRefusal(name);
       onChange(option.id);
     },
-    [onChange],
+    [onChange, name, clearRefusal],
   );
 
   const clear = useCallback(() => {
@@ -1092,6 +1101,7 @@ export function EntitySearch({
   const describedBy: string[] = [];
   if (source.hint) describedBy.push(`${listId}-hint`);
   if (showBusy) describedBy.push(`${listId}-busy`);
+  if (refusal) describedBy.push(`${listId}-error`);
 
   return (
     <div style={wrapStyle} data-entity-search={kind}>
@@ -1146,6 +1156,7 @@ export function EntitySearch({
             // mirror is barred from constraint validation entirely, so that alternative does not
             // merely read worse — it does not work.
             required={required && value === ''}
+            aria-invalid={refusal ? true : undefined}
             name={name}
             // A chosen NUMBER is read left to right in its box as well; while the reader is
             // still typing a search the box keeps the page's direction.
@@ -1284,6 +1295,10 @@ export function EntitySearch({
         </ul>
       </div>
 
+      {refusal ? (
+        <FieldError id={`${listId}-error`}>{refusal}</FieldError>
+      ) : null}
+
       {source.hint ? (
         <p
           id={`${listId}-hint`}
@@ -1299,7 +1314,7 @@ export function EntitySearch({
         id={`${listId}-busy`}
         role="status"
         aria-live="polite"
-        style={hintStyle}
+        style={showBusy || showNoMatches ? hintStyle : silentStatusStyle}
         data-entity-search-status={kind}
       >
         {showBusy

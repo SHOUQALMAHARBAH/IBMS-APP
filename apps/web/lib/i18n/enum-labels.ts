@@ -218,6 +218,7 @@ export const ENUM_LABEL = {
     AML_OFFICER_NON_OBJECTION: 'docCategoryAmlOfficerNonObjection',
     AML_RISK_ASSESSMENT: 'docCategoryAmlRiskAssessment',
     SUSPICION_UNIT_FORM: 'docCategorySuspicionUnitForm',
+    SIGNED_MANDATE: 'docCategorySignedMandate',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

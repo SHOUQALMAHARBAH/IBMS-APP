@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { EMPTY_LEAD_PIPELINE } from "./support/leads-pipeline-fixture";
+import { openDropdown } from './support/pick';
 
 const ME_BASE = {
   id: "user-1",
@@ -280,6 +281,7 @@ test("the qualification form's fields are reachable via keyboard", async ({ page
    */
   const sector = page.getByTestId('prospect-sector');
   await expect(sector).toBeVisible();
+  await openDropdown(sector);
   await expect(sector.locator('[data-pick-search="true"]')).toBeFocused();
 
   /*

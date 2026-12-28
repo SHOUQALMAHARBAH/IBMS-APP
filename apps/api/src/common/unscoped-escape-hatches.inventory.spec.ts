@@ -36,7 +36,8 @@ vi.setConfig({ testTimeout: 30_000 });
  * login email is literally HOW the organization context gets established, so it cannot already
  * require one.
  *
- * `UnscopedReason` is a CLOSED union of TWO members — `auth-bootstrap` and `subdomain-resolution`.
+ * `UnscopedReason` is a CLOSED union — `auth-bootstrap`, `subdomain-resolution` and, since module 4,
+ * `customer-link`.
  * It carried one until 2026-10-13, which meant subdomain resolution was wearing authentication's
  * label: a union reporting ONE reason while serving TWO. Splitting it costs nothing and restores
  * what the closed union is for — a new reason has to be a visible type edit rather than the quiet
@@ -220,13 +221,24 @@ describe('runUnscoped — the tenancy escape hatches, counted', () => {
      * WHERE matters as much as what. These are the two places that genuinely cannot know the
      * organization yet: resolving a credential, and resolving a subdomain before login. A bypass
      * appearing in a business module would mean somebody met the tenant filter and went around it.
+     *
+     * The third is module 4's customer page, the only page outside the sign-in wall that belongs to an
+     * office: its token names the office, as a session does. One file, one read, asserted below.
      */
     const allowed =
-      /^(modules\/auth\/|modules\/organization\/organization-resolution\.service\.ts)/;
+      /^(modules\/auth\/|modules\/organization\/organization-resolution\.service\.ts|modules\/mandate\/customer-page\.service\.ts)/;
     const stray = hatches.filter((h) => !allowed.test(h.file));
     expect(
       stray.map((o) => `${o.file}:${o.line}`),
       'a runUnscoped block outside authentication/organization resolution — a tenant filter that was gone around rather than satisfied',
     ).toEqual([]);
+  });
+
+  it('the customer’s page reads one thing with it: which office a token belongs to', () => {
+    const mine = hatches.filter((h) =>
+      h.file.endsWith('mandate/customer-page.service.ts'),
+    );
+    expect(mine).toHaveLength(1);
+    expect(mine[0].body).toContain('findOfficeOfToken');
   });
 });

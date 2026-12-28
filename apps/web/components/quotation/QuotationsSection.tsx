@@ -1,5 +1,6 @@
 'use client';
 
+import { MandateReasonField } from '../mandate/MandateReasonField';
 import {
   coverageDraftFrom,
   coverageInput,
@@ -64,6 +65,7 @@ import {
 } from './quotation.styles';
 import { DeactivatedInsurerBadge } from '../insurer/DeactivatedInsurerBadge';
 import { insurerDisplayName } from '../../lib/i18n/names';
+import { Select } from '../ui/Select';
 
 interface Props {
   rfqId: string;
@@ -197,6 +199,8 @@ export function QuotationsSection({
   // null = the capture form (a new insurer); a quotation id = revise that chain.
   const [mode, setMode] = useState<'capture' | { reviseId: string }>('capture');
   const [captureInsurerId, setCaptureInsurerId] = useState<string>('');
+  // Module 4 item 5 — asked only when no mandate covers this request's line.
+  const [mandateReason, setMandateReason] = useState('');
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   /*
@@ -267,6 +271,7 @@ export function QuotationsSection({
       exclusions: t('quoteExclusionsLabel'),
       conditions: t('quoteConditionsLabel'),
       negotiationNotes: t('quoteNegotiationNotesLabel'),
+      mandateReason: t('m4ReasonLabel'),
     }),
     [t],
   );
@@ -332,6 +337,7 @@ export function QuotationsSection({
         await captureQuotation({
           rfqId,
           insurerId: captureInsurerId,
+          mandateReason: mandateReason.trim() || undefined,
           ...toTermsInput(form),
           ...coverageInput(coverage),
         });
@@ -694,7 +700,7 @@ export function QuotationsSection({
           {mode === 'capture' ? (
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-insurer">{t('quoteInsurerLabel')}</label>
-              <select
+              <Select
                 id="quote-insurer"
                 value={captureInsurerId}
                 onChange={(e) => setCaptureInsurerId(e.target.value)}
@@ -705,7 +711,7 @@ export function QuotationsSection({
                     {insurerDisplayName(s.insurer, language)}
                   </option>
                 ))}
-              </select>
+              </Select>
               {capturable.length === 0 ? (
                 <span
                   style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}
@@ -798,7 +804,6 @@ export function QuotationsSection({
                   }))}
                   selected={form.currency ? [form.currency] : []}
                   onChange={(next) => set('currency', next[0] ?? '')}
-                  visibleRows={3}
                   testId="quote-currency-picker"
                 />
               ) : (
@@ -1012,6 +1017,15 @@ export function QuotationsSection({
             </div>
           )}
 
+          {mode === 'capture' ? (
+            <MandateReasonField
+              operation="RECORD_QUOTATION"
+              subjectId={rfqId}
+              value={mandateReason}
+              onChange={setMandateReason}
+              error={fieldErrorsByName.mandateReason}
+            />
+          ) : null}
         </ActForm>
       ) : null}
     </section>

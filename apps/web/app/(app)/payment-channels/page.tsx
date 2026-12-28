@@ -524,7 +524,6 @@ export default function PaymentChannelsPage() {
                         }))}
                         selected={bankName ? [bankName] : []}
                         onChange={(next) => setBankName(next[0] ?? '')}
-                        visibleRows={6}
                         testId="pc-bank"
                         data-field="bankName"
                       />
