@@ -271,8 +271,10 @@ export function buildLoggerParams(env: Env = process.env): Params {
             first instanceof Error
               ? first
               : (first as { err?: unknown } | null | undefined)?.err;
-          if (safe.length === 1 && error instanceof Error) {
-            safe.push(scrubbed(error.message));
+          // ⚠️ `undefined` IS NOT A SENTENCE: Nest's own logger passes one beside the error, and a test on
+          // the number of arguments let the error's message through uncut, name included.
+          if (safe[1] === undefined && error instanceof Error) {
+            safe[1] = scrubbed(error.message);
           }
           method.apply(this, safe);
         },
