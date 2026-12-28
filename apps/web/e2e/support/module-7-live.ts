@@ -72,6 +72,8 @@ export async function aNewCompany(name: string): Promise<LiveCompany> {
     legalName: name,
     registrationNumber: `REG-${String(Date.now()).slice(-9)}`,
     registeredAddress: 'عمّان، العبدلي',
+    natureOfBusiness: 'تجارة عامة',
+    nationality: 'JO',
     contactPhone: '+962790000071',
     contactEmail: `m7.${Date.now().toString(36)}@example.test`,
     languagePreference: 'AR',

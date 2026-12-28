@@ -64,7 +64,7 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
   }) => {
     await signInLive(page, 'compliance');
     await page.goto('/consent-text');
-    await page.locator('[data-tab="mandate"]').click();
+    await page.locator('[data-tab="collection"]').click();
     const text = page.locator('[data-mandate-text="CLAIMS_COLLECTION"]');
     const box = text.getByTestId('mandate-text-body');
     await expect(box).toHaveValue(new RegExp(THREE_DAYS));
@@ -78,7 +78,7 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
       timeout: 30_000,
     });
     await page.reload();
-    await page.locator('[data-tab="mandate"]').click();
+    await page.locator('[data-tab="collection"]').click();
     await expect(box).toHaveValue(/خلال خمسة أيام عمل/);
     await box.fill(ours);
     await text.getByTestId('mandate-text-publish').click();
@@ -93,10 +93,9 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
     await signInLive(page, 'compliance');
     await page.goto('/sla-policies');
     await settleLive(page);
-    const row = page.locator('main tbody tr', { hasText: 'تفويض' }).filter({
-      hasText: '30',
-    });
-    await expect(row.first()).toBeVisible();
+    await expect(
+      page.getByRole('row', { name: /التفويض يقترب من الانتهاء 30/ }),
+    ).toBeVisible();
   });
 
   test('left 3 · 4 — a customer told another way is recorded once, with how and when', async ({
@@ -118,7 +117,7 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
       'true',
     );
     await panel.getByTestId('notice-told-else-how').selectOption({ index: 1 });
-    await fillDate(panel, 'notice-told-else-when', day(-1));
+    await fillDate(panel, 'notice-told-else-when', day(0));
     await shoot(page, 'notice-told-another-way');
     await panel.getByTestId('notice-told-else-save').click();
     await expect(page.getByTestId('notice-told-recorded')).toBeVisible({
@@ -382,6 +381,8 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
           legalName: `شركة المكتب الجديد ${STAMP}`,
           registrationNumber: `NW-${STAMP}`,
           registeredAddress: 'عمّان، الأردن',
+          natureOfBusiness: 'تجارة عامة',
+          nationality: 'JO',
           contactPhone: '+962790000072',
           contactEmail: `new.${STAMP}@example.test`,
           languagePreference: 'AR',
@@ -410,14 +411,13 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
     page,
   }) => {
     await signInLive(page, 'claims');
-    const api = await apiFor('claims');
-    const list = (await (await api.get('/claims?pageSize=200')).json()) as {
-      items: { id: string; status: string }[];
-    };
-    await api.dispose();
-    const waiting = list.items.find((c) => c.status === 'SENT_TO_COMPANY');
-    expect(waiting, 'a claim the company has not decided').toBeDefined();
-    await page.goto(`/claims/${waiting!.id}`);
+    await page.goto('/claims?stage=SENT_TO_COMPANY');
+    await settleLive(page);
+    const waiting = page.locator('[data-pipeline-row]').first();
+    await expect(waiting, 'a claim the company has not decided').toBeVisible();
+    await page.goto(
+      `/claims/${(await waiting.getAttribute('data-pipeline-row'))!}`,
+    );
     await settleLive(page);
     await page
       .getByTestId('claim-next-step')
