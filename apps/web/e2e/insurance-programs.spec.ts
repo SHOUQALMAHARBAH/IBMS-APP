@@ -133,7 +133,7 @@ async function mockPrograms(
       json:
         opts.listStatus === 403
           ? {
-              message:
+              code: 'PERMISSION_IS_NOT_HELD', message:
                 'You do not hold a permission required to perform this action',
             }
           : paged((opts.list ?? PROGRAM_LIST) as unknown[]),

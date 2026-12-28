@@ -5,7 +5,7 @@ import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { listProspects, type Prospect } from '../../../lib/prospect/prospect-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Field,
@@ -38,7 +38,7 @@ export default function ProspectsPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'prosRefusalAct', 'prospect.read')
           : actionErrorText(err, t, 'prosLoadError'),
       );

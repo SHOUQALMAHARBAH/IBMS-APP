@@ -138,7 +138,7 @@ async function openCustomer(
   );
   await page.route('http://localhost:4000/kyc-records?**', (route) =>
     opts.kycFails
-      ? route.fulfill({ status: 403, json: { message: 'nope' } })
+      ? route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', message: 'nope' } })
       : route.fulfill({ status: 200, json: kycPage(opts.records ?? [KYC_RECORD]) }),
   );
   await page.route('http://localhost:4000/consent**', (route) =>

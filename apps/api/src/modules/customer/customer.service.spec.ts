@@ -9,6 +9,7 @@ import { CustomerService } from './customer.service';
 import type { CustomerRepository } from '../../repositories/customer.repository';
 import type { ProspectRepository } from '../../repositories/prospect.repository';
 import type { UserRepository } from '../../repositories/user.repository';
+import type { PaperService } from '../paper/paper.service';
 import type { AuditService } from '../audit/audit.service';
 import type { EncryptionService } from '../security/encryption.service';
 import type { SensitiveFieldRevealService } from '../security/sensitive-field-reveal.service';
@@ -184,6 +185,7 @@ function makeDeps() {
         nationalNumberForStorage: (n: string) => `n1:${n}`,
         nationalNumberForLookup: (n: string) => [`n1:${n}`],
       } as unknown as IdentityDocumentKeyService,
+      {} as unknown as PaperService,
     ),
     mocks: {
       findLatestKyc,
@@ -714,8 +716,7 @@ describe('CustomerService', () => {
           'cust-1',
           {
             classification: 'CONFIDENTIAL',
-            fileName: 'proposal.pdf',
-            storageRef: 'ref-1',
+            paperId: 'paper-1',
           },
           makeUser({ id: 'sales-1' }),
         ),
@@ -734,8 +735,7 @@ describe('CustomerService', () => {
         'cust-1',
         {
           classification: 'HIGHLY_CONFIDENTIAL',
-          fileName: 'national-id-scan.pdf',
-          storageRef: 'ref-123',
+          paperId: 'paper-1',
         },
         makeUser({ id: 'sales-1' }),
       );

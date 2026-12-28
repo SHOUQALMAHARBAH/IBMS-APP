@@ -1054,6 +1054,7 @@ export async function signInInsuranceCompanyAdminLive(
       return id;
     };
 
+    const certificatePaperId = await storeLivePaper(ctx, auth, 'licence.pdf');
     const registered = await ctx.post('/provider/insurance-companies', {
       headers: auth,
       data: {
@@ -1080,8 +1081,7 @@ export async function signInInsuranceCompanyAdminLive(
         integrationMethod: 'EMAIL',
         bankId: first('banks'),
         iban: 'JO94CBJO0010000000000131000302',
-        certificateFileName: 'licence.pdf',
-        certificateStorageRef: `walk/${run}/licence.pdf`,
+        certificatePaperId,
         licensedLineIds: lines
           .filter((l) => l.category === 'GENERAL')
           .slice(0, 2)
@@ -1267,6 +1267,7 @@ export async function signInNewOfficeAdminLive(
       return id;
     };
 
+    const certificatePaperId = await storeLivePaper(ctx, auth, 'licence.pdf');
     const registered = await ctx.post('/provider/brokerage-offices', {
       headers: auth,
       data: {
@@ -1284,8 +1285,7 @@ export async function signInNewOfficeAdminLive(
         licensingAuthorityId: first('licensingAuthorities'),
         licenseIssuedAt: '2026-03-01',
         licenseExpiresAt: '2099-12-31',
-        certificateFileName: 'licence.pdf',
-        certificateStorageRef: `walk/${run}/licence.pdf`,
+        certificatePaperId,
         licensedLineIds: lines
           .filter((l) => l.category === 'GENERAL')
           .slice(0, 2)
@@ -1434,3 +1434,25 @@ export async function signInNewOfficeAdminLive(
   };
 }
 
+/** Uploads one paper and answers its id, for a body that names it. */
+export async function storeLivePaper(
+  ctx: APIRequestContext,
+  headers: Record<string, string>,
+  name: string,
+): Promise<string> {
+  const stored = await ctx.post('/papers', {
+    headers,
+    multipart: {
+      file: {
+        name,
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+      },
+    },
+  });
+  expect(
+    stored.ok(),
+    `POST /papers answered ${stored.status()}: ${(await stored.text()).slice(0, 300)}`,
+  ).toBe(true);
+  return ((await stored.json()) as { id: string }).id;
+}

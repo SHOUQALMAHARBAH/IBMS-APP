@@ -2,12 +2,17 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsOptional,
   IsUUID,
   Matches,
   ValidateNested,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { MONEY_STRING, trimIfString } from '../../../common/dto.util';
+import {
+  emptyStringToUndefined,
+  MONEY_STRING,
+  trimIfString,
+} from '../../../common/dto.util';
 import { RECON_DETECT_MAX_LINES } from '../finance.config';
 
 /** One line of an insurer's statement: what the insurer says the premium
@@ -15,6 +20,12 @@ import { RECON_DETECT_MAX_LINES } from '../finance.config';
 export class ReconciliationStatementLineDto {
   @IsUUID()
   invoiceId!: string;
+
+  /** Module 7 item 5 — the instalment the line is about, when the invoice has more than one. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  instalmentId?: string;
 
   /** The figure on the insurer's statement, fils-precision. Compared against
    * the broker's own record (the whole premium — gross, module 7); any

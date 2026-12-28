@@ -44,6 +44,40 @@ export interface InvoiceRemittance {
   remittedAt: string | null;
 }
 
+/** Module 7 item 5 — one part of an invoice, with its three dates. An invoice paid at once has one. */
+export interface InvoiceInstalment {
+  id: string;
+  sequence: number;
+  amount: string;
+  /** The premium inside it — what goes to the insurer. */
+  premiumAmount: string;
+  dueDate: string;
+  collectedAmount: string;
+  outstandingAmount: string;
+  collectedAt: string | null;
+  reconciledAt: string | null;
+  remittedAt: string | null;
+}
+
+type MoneySide = 'CUSTOMER' | 'INSURER' | 'TRUST_ACCOUNT' | 'OFFICE';
+
+/** Module 7 items 7 and 8 — what moved, from whom, to whom, and in which currency. */
+export interface MoneyMovement {
+  id: string;
+  kind: 'RECEIPT' | 'REMITTANCE' | 'REFUND';
+  fromSide: MoneySide;
+  toSide: MoneySide;
+  amount: string;
+  currency: string;
+  amountInJod: string | null;
+  exchangeRate: string | null;
+  rateDate: string | null;
+  rateSource: string | null;
+  instalmentSequence: number | null;
+  occurredAt: string;
+  recordedByName: string | null;
+}
+
 export interface Invoice {
   id: string;
   policyId: string | null;
@@ -80,7 +114,12 @@ export interface Invoice {
   /** `totalAmount − collectedAmount`; `0.000` once settled. */
   outstandingAmount: string;
   fullyCollected: boolean;
+  /** The remittance, once every instalment was sent; `remittedAmount` says what went so far. */
   remittance: InvoiceRemittance | null;
+  remittedAmount: string;
+  instalments: InvoiceInstalment[];
+  movements: MoneyMovement[];
+  splitReason: string | null;
 }
 
 export interface CreateInvoiceInput {
@@ -89,8 +128,11 @@ export interface CreateInvoiceInput {
   taxAmount: string;
   /** Broker / issuance fees. Optional, defaults to 0. */
   feesAmount?: string;
-  /** When payment is due — a calendar date, YYYY-MM-DD. */
-  dueDate: string;
+  /** When payment is due — a calendar date, YYYY-MM-DD. Left out when it is paid in parts. */
+  dueDate?: string;
+  instalments?: { amount: string; dueDate: string }[];
+  /** Why a compulsory motor policy is paid in parts. */
+  splitReason?: string;
 }
 
 /**
@@ -222,6 +264,12 @@ export function recordReceipt(
     method?: string;
     paymentChannelId?: string;
     reference: string;
+    instalmentId?: string;
+    receivedAt?: string;
+    currency?: string;
+    exchangeRate?: string;
+    rateDate?: string;
+    rateSource?: string;
   },
 ): Promise<Invoice> {
   return apiPost(`/invoices/${invoiceId}/receipt`, input);
@@ -229,14 +277,20 @@ export function recordReceipt(
 
 /** Process 32 — confirm the collected funds reconcile to the invoiced total.
  * Drives `COLLECTED → RECONCILED`. */
-export function reconcileInvoice(invoiceId: string): Promise<Invoice> {
-  return apiPost(`/invoices/${invoiceId}/reconcile`);
+export function reconcileInvoice(
+  invoiceId: string,
+  instalmentId?: string,
+): Promise<Invoice> {
+  return apiPost(`/invoices/${invoiceId}/reconcile`, { instalmentId });
 }
 
 /** Process 32 — remit the whole premium to the insurer. Drives
  * `RECONCILED → REMITTED`. */
-export function recordRemittance(invoiceId: string): Promise<Invoice> {
-  return apiPost(`/invoices/${invoiceId}/remittance`, {});
+export function recordRemittance(
+  invoiceId: string,
+  instalmentId?: string,
+): Promise<Invoice> {
+  return apiPost(`/invoices/${invoiceId}/remittance`, { instalmentId });
 }
 
 // Part F item #7 — bilingual invoice PDF, generated on demand. Omitting

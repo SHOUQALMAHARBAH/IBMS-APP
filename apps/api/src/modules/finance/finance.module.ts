@@ -38,10 +38,10 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
  * cycle `INVOICED → COLLECTED → RECONCILED → REMITTED` — recording the
  * client's receipt, reconciling the collected funds, and remitting the net
  * premium (`premium − commission`) to the insurer, booking a
- * `ClientFundsLedgerEntry` at each money movement (Part 7.3).
+ * `MoneyMovement` at each money movement (Part 7.3).
  *
  *   - AuditModule          -> AuditService (CREATE Invoice / Receipt /
- *     Remittance / ClientFundsLedgerEntry rows)
+ *     Remittance / MoneyMovement rows)
  *   - PolicyModule         -> PolicyRepository (the policy — issued premium,
  *     customer, currency, opportunity, insurer for the remittance)
  *   - RecommendationModule -> RecommendationRepository (the placed quotation's

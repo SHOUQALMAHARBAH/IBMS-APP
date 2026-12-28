@@ -8,6 +8,7 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { uploadPaper } from './paper-fixture';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -437,14 +438,16 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
           {
             category: 'POLICY',
             classification: 'CONFIDENTIAL',
-            fileName: 'wording.pdf',
-            storageRef: `s3://ibms/${policyNumber}/wording.pdf`,
+            paperId: await uploadPaper(app, plc.accessToken, 'wording.pdf'),
           },
           {
             category: 'INVOICE',
             classification: 'CONFIDENTIAL',
-            fileName: 'premium-invoice.pdf',
-            storageRef: `s3://ibms/${policyNumber}/invoice.pdf`,
+            paperId: await uploadPaper(
+              app,
+              plc.accessToken,
+              'premium-invoice.pdf',
+            ),
           },
         ],
       })
@@ -485,8 +488,11 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
           {
             category: 'POLICY',
             classification: 'CONFIDENTIAL',
-            fileName: 'certificate-of-insurance.pdf',
-            storageRef: `s3://ibms/${policyNumber}/coi.pdf`,
+            paperId: await uploadPaper(
+              app,
+              plc.accessToken,
+              'certificate-of-insurance.pdf',
+            ),
           },
         ],
       })
@@ -1717,10 +1723,14 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
      * recorded. And the certificate is MANDATORY on every term, so each send carries one.
      */
     const RUN = Date.now().toString(36);
-    const certificate = {
-      certificateFileName: 'cbj-licence-' + RUN + '.pdf',
-      certificateStorageRef: 'licences/cbj-licence-' + RUN + '.pdf',
-    };
+    // One paper is filed once, so each term is sent its own.
+    const certificate = async () => ({
+      certificatePaperId: await uploadPaper(
+        app,
+        compliance.accessToken,
+        'cbj-licence-' + RUN + '.pdf',
+      ),
+    });
 
     const existing = await request(app.getHttpServer())
       .get('/broker-license')
@@ -1741,7 +1751,7 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
       .send({
         licenseNumber: 'CBJ-E2E-' + RUN,
         expiresAt: expiryIn(1),
-        ...certificate,
+        ...(await certificate()),
       })
       .expect(409);
 
@@ -1780,7 +1790,7 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
         .send({
           licenseNumber: 'CBJ-E2E-' + RUN + '-A',
           expiresAt: expiryIn(1),
-          ...certificate,
+          ...(await certificate()),
         })
         .expect(201);
       expect((renewedActive.body as BrokerLicenseBody).isCurrentlyLapsed).toBe(
@@ -1914,7 +1924,7 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
       .send({
         licenseNumber: 'CBJ-E2E-' + RUN + '-RESTORE',
         expiresAt: expiryIn(3),
-        ...certificate,
+        ...(await certificate()),
       });
     if (restored.status !== 201) {
       throw new Error(

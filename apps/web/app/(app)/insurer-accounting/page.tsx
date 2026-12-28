@@ -11,7 +11,7 @@ import {
   getInsurerPayables,
   type InsurerPayablesReport,
 } from '../../../lib/insurer-accounting/payables-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../../lib/i18n/names';
@@ -72,7 +72,7 @@ export default function InsurerAccountingPage() {
     } catch (err) {
       setData(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'iaRefusalAct', 'insurer-accounting.read')
           : actionErrorText(err, t, 'iaLoadError'),
       );

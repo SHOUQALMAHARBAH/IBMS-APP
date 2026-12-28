@@ -47,12 +47,16 @@ export type DataClassification = (typeof DATA_CLASSIFICATION_OPTIONS)[number];
 export interface PolicyDocumentInput {
   category: DocumentCategory;
   classification: DataClassification;
-  fileName: string;
-  storageRef: string;
+  /** The answer of `uploadPaper`. */
+  paperId: string;
 }
 
-export interface PolicyDocument extends PolicyDocumentInput {
+export interface PolicyDocument {
   id: string;
+  category: DocumentCategory;
+  classification: DataClassification;
+  fileName: string;
+  storageRef: string;
   versionNumber: number;
   previousVersionId: string | null;
   uploadedByUserId: string;

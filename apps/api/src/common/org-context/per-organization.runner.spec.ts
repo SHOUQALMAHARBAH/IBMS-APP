@@ -225,6 +225,26 @@ describe('PerOrganizationRunner.forEach', () => {
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('org-a'));
   });
 
+  it('says nothing about a provider or an insurance company that has none', async () => {
+    const { runner, logger, errorSpy } = makeRunner(
+      [
+        { ...org('org-p'), type: 'PROVIDER' },
+        { ...org('org-i'), type: 'INSURANCE_COMPANY' },
+        org('org-b'),
+      ],
+      { 'org-p': null, 'org-i': null, 'org-b': 'system-b' },
+    );
+    const ran: string[] = [];
+
+    await runner.forEach('Test sweep', logger, (_id, orgId) => {
+      ran.push(orgId);
+      return Promise.resolve();
+    });
+
+    expect(ran).toEqual(['org-b']);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
   it('isolates a failure: one organization throwing does not abandon the rest', async () => {
     const { runner, logger, errorSpy } = makeRunner(
       [org('org-a'), org('org-b'), org('org-c')],

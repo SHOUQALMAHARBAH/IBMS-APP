@@ -51,7 +51,7 @@ import {
   Form,
 } from '../../../components/ui';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import {
   hasAnyPermission,
@@ -277,7 +277,7 @@ export default function IncidentsPage() {
     } catch (err) {
       setIncidents(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'incRefusalAct', 'incident.report')
           : actionErrorText(err, t, 'incLoadError'),
       );

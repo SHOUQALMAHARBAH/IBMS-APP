@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { paidAtOnce } from './utils/instalments';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -171,11 +172,18 @@ describe('AML/CFT Transaction Monitoring (e2e) — backlog Part C #48', () => {
           premiumAmount,
           totalAmount: premiumAmount,
           dueDate: inDays(30),
+          ...paidAtOnce({
+            premiumAmount,
+            totalAmount: premiumAmount,
+            dueDate: inDays(30),
+          }),
         },
+        include: { instalments: true },
       });
       const receipt = await prisma.receipt.create({
         data: {
           invoiceId: invoice.id,
+          instalmentId: invoice.instalments[0].id,
           amount: premiumAmount,
           paymentChannelId,
         },

@@ -11,7 +11,7 @@ import {
   type RecertificationDecisionResult,
   type RecertificationItem,
 } from '../../../lib/access-recertification/access-recertification-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { StartCyclePanel } from '../../../components/access-recertification/StartCyclePanel';
 import {
   RecertificationDecisionCell,
@@ -49,7 +49,7 @@ export default function AccessRecertificationPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'acrRefusalAct', 'access-recertification.review')
           : actionErrorText(err, t, 'acrLoadError'),
       );

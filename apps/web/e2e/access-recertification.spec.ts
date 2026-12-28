@@ -233,7 +233,7 @@ test("shows a friendly message when the user lacks review permission", async ({
   await page.route("**/access-recertification/items", (route) =>
     route.fulfill({
       status: 403,
-      json: {
+      json: {code: "PERMISSION_IS_NOT_HELD",
         message: "You do not hold a permission required to perform this action",
       },
     }),
@@ -543,7 +543,7 @@ test("a cycle-starter who cannot review is shown no review queue, and no certain
     itemsRequests += 1;
     return route.fulfill({
       status: 403,
-      json: { message: "You do not hold a permission required to perform this action" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "You do not hold a permission required to perform this action" },
     });
   });
   await mockAdminRecord(page, { "cycle-2": ADMIN_ITEMS });

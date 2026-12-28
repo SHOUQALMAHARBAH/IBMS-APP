@@ -10,7 +10,7 @@ import {
   getCrossSellOpportunity,
   type CrossSellOpportunity,
 } from '../../../../lib/cross-sell/cross-sell-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   buttonStyle,
 } from '../../../../components/auth/auth-form.styles';
@@ -60,7 +60,7 @@ export default function CrossSellOpportunityDetailPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('xsdNotFound')
           : actionErrorText(err, t, 'xsdLoadError'),
       );

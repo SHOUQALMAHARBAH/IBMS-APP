@@ -8,7 +8,7 @@ import {
   getKpiDashboardSummary,
   type KpiDashboardSummary,
 } from '../../../lib/management-reporting/kpi-dashboard-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Card,
   EmptyState,
@@ -124,7 +124,7 @@ export default function KpiDashboardPage() {
       } catch (err) {
         setSummary(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'kpiRefusalAct', 'kpi-dashboard.view')
             : actionErrorText(err, t, 'kpiLoadError'),
         );

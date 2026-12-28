@@ -10,7 +10,7 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate } from '../../../lib/i18n/format';
 import { lineDisplayName } from '../../../lib/i18n/names';
 import type { TranslationKey } from '../../../lib/i18n/translations';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import {
   ARRIVAL_COMPANY_ANSWERS,
@@ -173,7 +173,7 @@ export default function BrokerMovesPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'm13MovesRefusalAct', [
               'broker-move.read',
               'broker-move.manage',

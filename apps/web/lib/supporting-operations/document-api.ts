@@ -81,7 +81,7 @@ export function listDocuments(filter?: {
 
 export function createDocumentVersion(
   id: string,
-  input: { classification: DataClassification; fileName: string; storageRef: string },
+  input: { classification: DataClassification; paperId: string },
 ): Promise<DocumentRecord> {
   return apiPost(`/documents/${id}/versions`, input);
 }
@@ -93,9 +93,9 @@ export function overrideDeletionLock(id: string): Promise<DocumentRecord> {
 /**
  * 🔴 OWNER DECISION 142 criterion 1 — «ويُقرأ كما صدر». The stored file, back.
  *
- * ONLY a document this system ISSUED has bytes here; every uploaded row is a pointer whose
- * `storageRef` names object storage this product does not write, and the api answers 404 for
- * those rather than an empty body — the two are indistinguishable to a caller otherwise.
+ * An uploaded paper and a document this system issued have bytes here. A row written before papers
+ * were uploaded holds only a typed reference, and the api answers 404 for it rather than an empty
+ * body — the two are indistinguishable to a caller otherwise.
  *
  * `apiFetchBlob` is the established precedent (the certificate PDF on the policy screen goes the
  * same way): a binary body needs the auth headers an `<a href>` cannot carry.

@@ -77,8 +77,7 @@ const ISSUANCE_DTO = {
     {
       category: 'POLICY',
       classification: 'CONFIDENTIAL',
-      fileName: 'wording.pdf',
-      storageRef: 's3://bucket/wording.pdf',
+      paperId: 'paper-1',
     },
   ],
 } as unknown as RecordPolicyIssuanceDto;
@@ -1080,8 +1079,7 @@ describe('PolicyService', () => {
             {
               category: 'INVOICE',
               classification: 'CONFIDENTIAL',
-              fileName: 'invoice.pdf',
-              storageRef: 's3://bucket/invoice.pdf',
+              paperId: 'paper-1',
             },
           ],
         },

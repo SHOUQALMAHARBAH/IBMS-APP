@@ -18,3 +18,28 @@ export const invoiceSectionStyle: CSSProperties = {
   display: 'grid',
   gap: 'var(--space-4)',
 };
+
+export const financeFormStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  width: '100%',
+  maxWidth: '26rem',
+};
+
+/** Two boxes of one instalment side by side, one under the other on a phone. */
+export const scheduleRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(11rem, 100%), 1fr))',
+  gap: 'var(--space-3)',
+  alignItems: 'start',
+};
+
+export const cardLinesStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+export const quietLineStyle: CSSProperties = {
+  color: 'var(--ink-muted)',
+  fontSize: 'var(--text-sm)',
+};

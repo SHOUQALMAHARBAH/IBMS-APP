@@ -41,7 +41,7 @@ import {
   SLA_PAUSE_REASON_MIN_LENGTH,
 } from '../../../lib/sla/sla-timer-api';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { slaEntityLabel } from '../../../lib/audit-trail/record-entity-types';
@@ -150,7 +150,7 @@ export default function SlaDashboardPage() {
   // over `tr`, which changes when the language does.
   const messageFor = useCallback(
     (err: unknown, fallback: string) =>
-      err instanceof ApiError && err.status === 403
+      isPermissionRefused(err)
         ? permissionRefusal(tr, 'slaDashRefusalAct', 'sla-dashboard.view')
         // OWNER DECISION 172 — `fallback` is a resolved string, so `refusalSentence` directly.
         : (refusalSentence(err, tr) ?? fallback),

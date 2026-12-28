@@ -9,7 +9,7 @@ import {
   type FinancialDashboardSummary,
   type ProfitabilityRow,
 } from '../../../../lib/management-reporting/financial-dashboard-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -165,7 +165,7 @@ export default function FinancialDashboardPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'dfinRefusalAct', 'dashboard.financial.view')
           : actionErrorText(err, t, 'dfinLoadError'),
       );

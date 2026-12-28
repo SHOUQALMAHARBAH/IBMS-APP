@@ -296,9 +296,7 @@ export const CUSTOMERS = {
     customerWizardDocumentsIntroPrefix:
       "مستندات الطلب/العرض لملف اعرف عميلك الخاص بـ",
     customerWizardDocumentsIntroSuffix:
-      "، لا يوجد تخزين لرفع الملفات بعد — سجّل مرجع المستند أو اسم الملف.",
-    customerWizardFileNameLabel: "اسم الملف / المرجع",
-    customerWizardStorageRefLabel: "مرجع التخزين",
+      "، ارفع الورقة نفسها: الهوية أو جواز السفر أو السجل التجاري. تُحفَظ مشفّرة وتُفتَح من ملف العميل.",
     customerWizardClassificationLabel: "التصنيف",
     customerWizardClassificationConfidentialOption: "سري",
     customerWizardClassificationHighlyConfidentialOption:
@@ -561,9 +559,7 @@ export const CUSTOMERS = {
     customerWizardDocumentsHeading: "Supporting documents",
     customerWizardDocumentsIntroPrefix: "Application/proposal documents for",
     customerWizardDocumentsIntroSuffix:
-      "'s KYC file. No file-upload storage exists yet — record the document reference/filename.",
-    customerWizardFileNameLabel: "File name / reference",
-    customerWizardStorageRefLabel: "Storage reference",
+      "'s KYC file. Upload the paper itself: the identity card, the passport or the commercial register. It is stored encrypted and opened from the customer's file.",
     customerWizardClassificationLabel: "Classification",
     customerWizardClassificationConfidentialOption: "Confidential",
     customerWizardClassificationHighlyConfidentialOption:

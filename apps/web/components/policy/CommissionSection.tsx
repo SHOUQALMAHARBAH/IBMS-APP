@@ -16,7 +16,7 @@ import {
   listPoliciesForOpportunity,
   type Policy,
 } from '../../lib/policy/policy-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
 import { useAuth } from '../../lib/auth/auth-context';
@@ -129,7 +129,7 @@ export function CommissionSection({
       }
       setError(null);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
+      if (isPermissionRefused(err)) {
         setHidden(true);
         return;
       }

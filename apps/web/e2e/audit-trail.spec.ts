@@ -445,7 +445,7 @@ test("a user without any of the three permissions sees a friendly message per se
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.route("http://localhost:4000/audit-trail**", (route) => {
     if (route.request().url().includes("/audit-trail/")) return route.fallback();
-    return route.fulfill({ status: 403, json: { message: "no" } });
+    return route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } });
   });
 
   await page.goto("/audit-trail");

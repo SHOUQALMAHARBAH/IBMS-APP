@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatNumber } from '../../lib/i18n/format';
@@ -49,7 +49,7 @@ export function loadErrorText(
   t: Translate,
   refusal: TabRefusal,
 ): string {
-  return err instanceof ApiError && err.status === 403
+  return isPermissionRefused(err)
     ? refusal(t)
     : actionErrorText(err, t, 'm12cLoadError');
 }

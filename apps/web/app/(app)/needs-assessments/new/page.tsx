@@ -11,7 +11,7 @@ import {
 } from '../../../../lib/risk-profile/risk-profile-api';
 import { type NeedsAssessment } from '../../../../lib/needs-assessment/needs-assessment-api';
 import { NeedsAssessmentForm } from '../../../../components/needs-assessment/NeedsAssessmentForm';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -65,7 +65,7 @@ function NewNeedsAssessmentFlow() {
       }
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('nanCustomerNotFound')
           : actionErrorText(err, t, 'nanLoadError'),
       );

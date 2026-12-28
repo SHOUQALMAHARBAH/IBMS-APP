@@ -279,7 +279,10 @@ export const sidebarStyle: CSSProperties = {
    *   that scrolls, and the footer is a real block after it. The toggle is on screen at every
    *   scroll position and at every permission level.
    */
-  overflow: 'hidden',
+  // Two axes, not `overflow`: the folded rail is the same element, and React warns when one state
+  // sets the shorthand and the other its part.
+  overflowX: 'hidden',
+  overflowY: 'hidden',
 };
 
 /**
@@ -318,7 +321,9 @@ export const navScrollStyle: CSSProperties = {
   // The rail's own gap, repeated here because this element is now the links' parent.
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.1rem',
+  // `rowGap`, not `gap`: the folded state sets the same property, and React warns when one state
+  // uses the shorthand and the other its part.
+  rowGap: '0.1rem',
   // A collapsed rail must not show a horizontal bar while the labels fade out.
   overflowX: 'hidden',
 };
@@ -796,8 +801,6 @@ export const sidebarCollapsedStyle: CSSProperties = {
    * exists for. ⟶ Block stays 12px, inline becomes 8px, in one declaration.
    */
   padding: 'var(--space-3) var(--space-2)',
-  // Nothing may bleed out of the narrow column while the labels fade.
-  overflowX: 'hidden',
 };
 
 /**

@@ -280,6 +280,7 @@ test("the company's decision is recorded AS IT ARRIVED — an amount and a reaso
     "claim-field-decision",
     "claim-field-decidedOn",
     "claim-field-approvedAmount",
+    "claim-field-moneyRoute",
     "claim-field-companyReason",
     // ONE field, three parts (decision 229, picture 4): the native control, which takes no room,
     // the product's own button and the chosen file's name. Still the company's paper and nothing

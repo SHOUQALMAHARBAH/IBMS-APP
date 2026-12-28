@@ -33,6 +33,7 @@ import {
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
+import { PaperService } from '../paper/paper.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { canReadAllPolicyOwners } from '../../common/rbac-visibility.util';
@@ -486,6 +487,7 @@ export class PolicyService {
      */
     private readonly branchStamp: BranchStampService,
     @Optional() private readonly screeningGate?: ScreeningOperationGateService,
+    @Optional() private readonly papers?: PaperService,
   ) {}
 
   /** Placement / Manager / Executive work the whole book; a Policy Checking
@@ -1008,10 +1010,15 @@ export class PolicyService {
     const documentInputs: PolicyDocumentInput[] = dto.documents.map((d) => ({
       category: d.category,
       classification: d.classification,
-      fileName: d.fileName,
-      storageRef: d.storageRef,
+      paperId: d.paperId,
       uploadedByUserId: actor.id,
     }));
+
+    // Before the status moves: an issued policy whose paper is then refused is half an issuance.
+    await this.papers?.assertUnfiled(
+      documentInputs.map((d) => d.paperId),
+      actor.id,
+    );
 
     const hasOpenSchedule = policy.schedules.some(
       (s) => s.effectiveTo === null,
@@ -1162,8 +1169,7 @@ export class PolicyService {
     const inputs: PolicyDocumentInput[] = dto.documents.map((d) => ({
       category: d.category,
       classification: d.classification,
-      fileName: d.fileName,
-      storageRef: d.storageRef,
+      paperId: d.paperId,
       uploadedByUserId: actor.id,
     }));
     const created = await this.policies.attachDocuments(id, inputs);

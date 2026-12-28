@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -9,6 +10,7 @@ import {
   bearerHeader,
 } from './utils/provider-user';
 import { deleteOrganizationCascade, rawPrisma } from './tenant-prisma';
+import { deleteDocumentsOf, uploadPaper } from './paper-fixture';
 
 /**
  * MODULE 0-ب ITEM (e) — REGISTERING AN INSURANCE COMPANY, over real HTTP.
@@ -63,6 +65,9 @@ interface ErrorBody {
   message: string | string[];
 }
 
+/** Stands for a paper: `register` uploads one and sends its id. */
+const UPLOADED_BY_REGISTER = 'uploaded-by-register';
+
 function validCompany(over: Record<string, unknown> = {}) {
   return {
     code: unique('INS'),
@@ -81,8 +86,7 @@ function validCompany(over: Record<string, unknown> = {}) {
     licensingAuthorityId,
     businessModelId,
     licensedLineIds: generalLineIds.slice(0, 2),
-    certificateFileName: 'cbj-insurer-licence.pdf',
-    certificateStorageRef: 'not-a-real-store/cbj-insurer-licence.pdf',
+    certificatePaperId: UPLOADED_BY_REGISTER,
     countryId,
     cityId,
     address: 'Amman, Jordan',
@@ -137,7 +141,7 @@ async function deleteCompany(organizationId: string) {
     where: { id: organizationId },
     data: { insurerLicenseCertificateDocumentId: null },
   });
-  await rawPrisma.document.deleteMany({ where: { organizationId } });
+  await deleteDocumentsOf(organizationId);
 
   /*
    * AND THE ADMINISTRATOR ROLE, which registration started creating when item (f)'s company half
@@ -203,7 +207,11 @@ afterAll(async () => {
   await app?.close();
 }, 300_000);
 
-async function register(body: Record<string, unknown>) {
+async function register(fields: Record<string, unknown>) {
+  const body = { ...fields };
+  for (const [name, value] of Object.entries(body))
+    if (value === UPLOADED_BY_REGISTER)
+      body[name] = await uploadPaper(app, operator.accessToken, `${name}.pdf`);
   const response = await request(app.getHttpServer())
     .post('/provider/insurance-companies')
     .set(...bearerHeader(operator.accessToken))
@@ -389,12 +397,12 @@ describe('decision 90 — every refusal is a sentence, never a constraint', () =
   }, 180_000);
 
   it('saving without the licence certificate', async () => {
-    const { certificateFileName, ...without } = validCompany();
-    expect(certificateFileName).toBeTruthy();
+    const { certificatePaperId, ...without } = validCompany();
+    expect(certificatePaperId).toBeTruthy();
     const response = await register(without);
     expect(response.status).toBe(400);
     expect(JSON.stringify((response.body as ErrorBody).message)).toContain(
-      'certificateFileName',
+      'certificatePaperId',
     );
     expectNoConstraintLeak(response.body);
   }, 180_000);
@@ -526,7 +534,7 @@ describe('the boundary — who may register a company', () => {
     const response = await request(app.getHttpServer())
       .post('/provider/insurance-companies')
       .set(...bearerHeader(user.accessToken))
-      .send(validCompany());
+      .send(validCompany({ certificatePaperId: randomUUID() }));
 
     expect(response.status).toBe(403);
     expect(String((response.body as ErrorBody).message)).toMatch(

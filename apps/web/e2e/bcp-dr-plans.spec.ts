@@ -108,7 +108,7 @@ test("a link in the chain opens that scenario, including one with no plan", asyn
 test("a user without the permission sees a friendly message", async ({ page }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.route("http://localhost:4000/bcp-dr-plans/coverage", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
 
   await page.goto("/bcp-dr-plans");

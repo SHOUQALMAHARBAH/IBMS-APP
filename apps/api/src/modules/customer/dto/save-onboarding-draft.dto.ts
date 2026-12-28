@@ -57,7 +57,7 @@ class OnboardingDraftUboDto {
 
 class OnboardingDraftDocumentDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) fileName?: string;
-  @IsOptional() @IsString() @MaxLength(MAX_TEXT) storageRef?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) paperId?: string;
   @IsOptional()
   @IsEnum(DataClassification)
   classification?: DataClassification;

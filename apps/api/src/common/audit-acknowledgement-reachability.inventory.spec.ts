@@ -170,6 +170,13 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   'modules/insurer/insurer-agreement.controller.ts',
   'modules/insurer/office-insurer-form.controller.ts',
   'modules/mandate/mandate.controller.ts',
+  // Walk 3, part 2 (2026-12-28) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is still
+  // empty. `POST /papers`, ONE file per request under an authenticated session and any of the six
+  // codes whose act files a paper (`kyc.capture`, `policy.issue`, `document.create`,
+  // `license.manage`, `provider.office.register`, `provider.insurer.register`). Several real roles
+  // hold those, unlike most of this list. 8 MiB at the interceptor, 2 MiB at the store, the kind
+  // read from the bytes; nothing is parsed, and the bytes are encrypted as they are stored.
+  'modules/paper/paper.controller.ts',
   'modules/placement-follow-up/cover-note.controller.ts',
 ];
 

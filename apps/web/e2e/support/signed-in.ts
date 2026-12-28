@@ -7,6 +7,7 @@ export async function mockSignedIn(
   page: Page,
   permissions: readonly string[],
   languagePreference: 'AR' | 'EN' = 'AR',
+  mfaEnabled = false,
 ): Promise<void> {
   await page.route('**/auth/refresh', (route) =>
     route.fulfill({ json: { accessToken: 'fake-access-token' } }),
@@ -18,7 +19,7 @@ export async function mockSignedIn(
         email: 'employee@example.test',
         fullName: 'سامر العبادي',
         languagePreference,
-        mfaEnabled: false,
+        mfaEnabled,
         mfaPolicySatisfied: true,
         accessValidUntil: null,
         idleTimeoutMinutes: 15,

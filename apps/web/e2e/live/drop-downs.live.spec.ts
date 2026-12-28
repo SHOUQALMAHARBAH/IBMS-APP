@@ -18,6 +18,7 @@ import {
   settleLive,
   signInLive,
 } from '../support/live';
+import { pickByName } from '../support/pick';
 
 const PICTURES = process.env.DROPDOWN_WALK_PICTURES;
 
@@ -45,6 +46,19 @@ async function drawn(page: Page): Promise<void> {
       }),
   );
   await settleLive(page);
+}
+
+async function fillCompanyProfile(page: Page): Promise<void> {
+  await page.locator('#cust-legal-name').fill('شركة القوائم للتجارة');
+  await page.locator('#cust-registration-number').fill(`REG-${Date.now()}`);
+  await page.locator('#cust-address').fill('عمّان');
+  await page.locator('#cust-nature').fill('تجارة عامة');
+  await page.locator('#cust-phone').fill('+962790000048');
+  await page.locator('#cust-email').fill('lists@example.test');
+  await pickByName(
+    page.locator('[data-country-field="cust-nationality-picker"]'),
+    'الأردن',
+  );
 }
 
 /** Their head's button starts a job or hands over a file: it opens no form, so it is not pressed. */
@@ -219,6 +233,13 @@ for (const size of [
         const firstStep = page.locator('main [data-step]').first();
         if (await firstStep.isVisible()) {
           await firstStep.click();
+          await drawn(page);
+        }
+        // A step is left once its boxes are filled, so the profile is filled to see the lists after it.
+        const card = page.locator('main [data-kind-card="CORPORATE"]');
+        if (await card.isVisible()) {
+          await card.click();
+          await fillCompanyProfile(page);
           await drawn(page);
         }
         const next = page.getByTestId('wizard-next');

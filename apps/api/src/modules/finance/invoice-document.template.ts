@@ -42,6 +42,19 @@ export interface InvoiceReceiptData {
   amount: { toString(): string };
   method: string | null;
   receivedAt: Date;
+  /** What the customer handed over, where it was not dinars; null otherwise. */
+  paidIn?: {
+    amount: { toString(): string };
+    currency: string;
+    exchangeRate: { toString(): string };
+  } | null;
+}
+
+/** Module 7 item 5 — one part of the invoice and the day it is due. */
+export interface InvoiceInstalmentData {
+  sequence: number;
+  amount: { toString(): string };
+  dueDate: Date;
 }
 
 export interface InvoiceDocumentData {
@@ -85,6 +98,8 @@ export interface InvoiceDocumentData {
    *      saw only the first and could not reconcile the document against their own records.
    */
   receipts: InvoiceReceiptData[];
+  /** The parts it is paid in. One part prints nothing beyond the due date above. */
+  instalments?: InvoiceInstalmentData[];
   /** From `DocumentTemplate` when an `invoice` row exists; a built-in
    * fallback otherwise (see `invoice-document.service.ts`). */
   bodyEn: string;
@@ -260,7 +275,16 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
         receipt.amount,
         lang,
         data.currency,
-      )}</td></tr>
+      )}</td></tr>${
+        receipt.paidIn
+          ? `
+      <tr><th>${escapeHtml(lang === 'ar' ? 'المدفوع' : 'Paid')}</th><td>${formatDocumentMoney(
+        receipt.paidIn.amount,
+        lang,
+        receipt.paidIn.currency,
+      )} × ${escapeHtml(receipt.paidIn.exchangeRate.toString())}</td></tr>`
+          : ''
+      }
       <tr><th>${escapeHtml(lang === 'ar' ? 'طريقة الدفع' : 'Method')}</th><td>${escapeHtml(
         receiptMethodLabel(receipt.method, lang),
       )}</td></tr>
@@ -271,6 +295,23 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
     </table>`,
     )
     .join('');
+
+  const schedule =
+    data.instalments && data.instalments.length > 1
+      ? `<h2>${escapeHtml(lang === 'ar' ? 'الدفعات' : 'Instalments')}</h2>
+      <table>
+        ${data.instalments
+          .map(
+            (n) =>
+              `<tr><th>${escapeHtml(
+                lang === 'ar'
+                  ? `الدفعة ${n.sequence}`
+                  : `Instalment ${n.sequence}`,
+              )}</th><td>${formatDocumentMoney(n.amount, lang, data.currency)}</td><td>${formatDocumentDate(n.dueDate, lang)}</td></tr>`,
+          )
+          .join('')}
+      </table>`
+      : '';
 
   const body = lang === 'ar' ? data.bodyAr : data.bodyEn;
 
@@ -299,6 +340,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
             )} ${formatDocumentMoney(data.commissionAmount, lang, data.currency)}</p>`
           : ''
       }
+      ${schedule}
       ${receiptSection}
     </section>
   `;

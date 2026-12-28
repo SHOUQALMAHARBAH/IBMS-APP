@@ -1090,7 +1090,22 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
       await post(`/claims/${claim.id}/company-decisions`, a, {
         decision: 'APPROVED',
         decidedOn: new Date().toISOString().slice(0, 10),
+        approvedAmount: '75.000',
+        moneyThroughOffice: false,
+        // Even a reason somebody sends is not a missing mandate: the company pays the customer.
+        mandateReason: REASON,
+      }),
+    );
+    expect(
+      (await file(chain.customerId)).warnings.map((w) => w.operation),
+    ).not.toContain('CLAIM_APPROVED');
+    done(
+      await post(`/claims/${claim.id}/company-decisions`, a, {
+        decision: 'APPROVED',
+        decidedOn: new Date().toISOString().slice(0, 10),
         approvedAmount: '80.000',
+        moneyThroughOffice: true,
+        correctionReason: 'المبلغ يصل عن طريق المكتب',
       }),
     );
     // No reason came with it, so the corrected decision asks again and what is written is kept.
@@ -1100,6 +1115,7 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
         decision: 'APPROVED',
         decidedOn: new Date().toISOString().slice(0, 10),
         approvedAmount: '90.000',
+        moneyThroughOffice: true,
         correctionReason: 'الشركة صحّحت مبلغ القرار',
         mandateReason: REASON,
       }),

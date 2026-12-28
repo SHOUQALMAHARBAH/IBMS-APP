@@ -10,7 +10,7 @@ import {
   getUpSellRecommendation,
   type UpSellRecommendation,
 } from '../../../../lib/up-sell/up-sell-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   buttonStyle,
 } from '../../../../components/auth/auth-form.styles';
@@ -61,7 +61,7 @@ export default function UpSellRecommendationDetailPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('upsdNotFound')
           : actionErrorText(err, t, 'upsdLoadError'),
       );

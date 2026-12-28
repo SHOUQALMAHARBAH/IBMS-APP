@@ -148,6 +148,13 @@ function claimsCompanyLateWhere(
   };
 }
 
+/** Module 7 item 5 — an instalment the customer paid whole whose premium has not gone to the insurer. */
+const COLLECTED_AND_NOT_REMITTED = {
+  collectedAt: { not: null },
+  remittance: { is: null },
+  invoice: { status: { not: 'CANCELLED' } },
+} satisfies Prisma.InvoiceInstalmentWhereInput;
+
 @Injectable()
 export class HomeRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -389,7 +396,7 @@ export class HomeRepository {
   }
 
   /**
-   * An invoice past its due date and not collected in full.
+   * An invoice with an instalment past its due date and not collected in full (module 7 item 5).
    *
    * 🔴 RAW SQL, FOR THE REASON `loadOutstandingReceivables` IS: «collected in full» is a
    * CROSS-ROW AGGREGATE (`SUM(receipts) < totalAmount`), which Prisma cannot express in a
@@ -421,13 +428,14 @@ export class HomeRepository {
      */
     const rows = await this.prisma.client.$queryRaw<{ n: bigint }[]>`
       SELECT COUNT(*)::bigint AS n FROM (
-        SELECT i.id
+        SELECT DISTINCT i.id
         FROM "Invoice" i
-        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-        WHERE i."dueDate" < ${todayUtcMidnight}
+        JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
+        LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+        WHERE n."dueDate" < ${todayUtcMidnight}
           AND i.status <> 'CANCELLED'
-        GROUP BY i.id
-        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+        GROUP BY i.id, n.id
+        HAVING COALESCE(SUM(r.amount), 0) < n.amount
       ) AS overdue
     `;
     return Number(rows[0]?.n ?? 0);
@@ -472,11 +480,16 @@ export class HomeRepository {
       SELECT COUNT(*)::bigint AS n FROM (
         SELECT i.id
         FROM "Invoice" i
-        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-        WHERE i."dueDate" >= ${todayUtcMidnight}
-          AND i.status <> 'CANCELLED'
+        JOIN (
+          SELECT n."invoiceId", n."dueDate"
+          FROM "InvoiceInstalment" n
+          LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+          GROUP BY n.id
+          HAVING COALESCE(SUM(r.amount), 0) < n.amount
+        ) AS owed ON owed."invoiceId" = i.id
+        WHERE i.status <> 'CANCELLED'
         GROUP BY i.id
-        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+        HAVING MIN(owed."dueDate") >= ${todayUtcMidnight}
       ) AS awaiting
     `;
     return Number(rows[0]?.n ?? 0);
@@ -500,15 +513,14 @@ export class HomeRepository {
    * places whose value the owner has not entered (message 77 row 4) and `SLA_REGISTRY` carries no
    * entry for it — so this counts what is outstanding and does NOT say it is late.
    */
-  countReceiptsNotRemitted(): Promise<number> {
+  countInstalmentsNotRemitted(): Promise<number> {
     /*
-     * ⚠️ `remittance: { is: null }` AND NOT `remittances: { none: {} }` — `Receipt.remittance` is a
-     * ONE-TO-ONE relation, so there is no list to be empty. `tsc` named it: *«'remittances' does not
-     * exist … Did you mean to write 'remittance'?»*, which is the schema telling the query what the
-     * ledger's shape actually is — one receipt is remitted once or not at all.
+     * MODULE 7 ITEM 5 — an INSTALMENT collected in full whose premium has not gone to the insurer. It
+     * was a receipt with no remittance, which called the second receipt of one payment outstanding for
+     * good.
      */
-    return this.prisma.client.receipt.count({
-      where: { remittance: { is: null } },
+    return this.prisma.client.invoiceInstalment.count({
+      where: COLLECTED_AND_NOT_REMITTED,
     });
   }
 
@@ -846,23 +858,30 @@ export class HomeRepository {
 
       case 'premium_collected_not_remitted':
         return (
-          await this.prisma.client.receipt.findMany({
-            where: { remittance: { is: null } },
-            select: { id: true, reference: true, amount: true },
-            orderBy: { receivedAt: 'asc' },
+          await this.prisma.client.invoiceInstalment.findMany({
+            where: COLLECTED_AND_NOT_REMITTED,
+            select: {
+              id: true,
+              premiumAmount: true,
+              invoice: {
+                select: {
+                  id: true,
+                  numberSeries: true,
+                  numberYear: true,
+                  numberInSeries: true,
+                  customer: { select: { legalName: true } },
+                },
+              },
+            },
+            orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }],
             take,
           })
         ).map((row) => ({
           id: row.id,
-          /*
-           * ⚠️ `Receipt.reference` IS NULLABLE — a receipt taken in cash at the counter has no
-           * bank reference — so the AMOUNT is the fallback that identifies it to a finance
-           * officer. ⛔ Never the uuid, and `tsc` is what made this a decision: the field's own
-           * type refused the first version.
-           */
-          title: row.reference ?? row.amount.toFixed(3),
-          subtitle: row.reference ? row.amount.toFixed(3) : undefined,
-          href: '/insurer-accounting',
+          title: row.invoice.customer.legalName,
+          invoiceNumber: invoiceNumberOf(row.invoice),
+          subtitle: row.premiumAmount.toFixed(3),
+          href: `/invoices/${row.invoice.id}`,
         }));
 
       case 'user_without_role':
@@ -965,8 +984,8 @@ export class HomeRepository {
    * JOIN: a WHERE on a LEFT JOIN's right-hand side turns it into an inner join and silently drops
    * every NEVER-PAID invoice — the recorded trap, and the rows that matter most.
    *
-   * ⚠️ AND THE ONE COMPARISON THAT DIFFERS IS THE WHOLE PARTITION: `<` is overdue and `>=` is
-   * awaiting, so no invoice falls in both and none falls in neither.
+   * ⚠️ AND ONE COMPARISON IS THE WHOLE PARTITION: an invoice is overdue when any instalment still owed
+   * is past its day (module 7 item 5), and awaiting when none is — so no invoice falls in both.
    */
   private async outstandingInvoiceRecords(
     kind: 'collection_overdue' | 'invoice_awaiting_collection',
@@ -976,34 +995,27 @@ export class HomeRepository {
     const todayUtcMidnight = new Date(
       Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
     );
-    const rows =
-      kind === 'collection_overdue'
-        ? await this.prisma.client.$queryRaw<OutstandingInvoiceRecordRow[]>`
-            SELECT i.id, c."legalName" AS "customerLegalName",
-                   i."numberSeries", i."numberYear", i."numberInSeries"
-            FROM "Invoice" i
-            JOIN "Customer" c ON c.id = i."customerId"
-            LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-            WHERE i."dueDate" < ${todayUtcMidnight}
-              AND i.status <> 'CANCELLED'
-            GROUP BY i.id, c.id
-            HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
-            ORDER BY MIN(i."dueDate") ASC
-            LIMIT ${take}
-          `
-        : await this.prisma.client.$queryRaw<OutstandingInvoiceRecordRow[]>`
-            SELECT i.id, c."legalName" AS "customerLegalName",
-                   i."numberSeries", i."numberYear", i."numberInSeries"
-            FROM "Invoice" i
-            JOIN "Customer" c ON c.id = i."customerId"
-            LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
-            WHERE i."dueDate" >= ${todayUtcMidnight}
-              AND i.status <> 'CANCELLED'
-            GROUP BY i.id, c.id
-            HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
-            ORDER BY MIN(i."dueDate") ASC
-            LIMIT ${take}
-          `;
+    // One row per invoice, on the earliest instalment still owed.
+    const rows = await this.prisma.client.$queryRaw<
+      OutstandingInvoiceRecordRow[]
+    >`
+      SELECT i.id, c."legalName" AS "customerLegalName",
+             i."numberSeries", i."numberYear", i."numberInSeries"
+      FROM "Invoice" i
+      JOIN "Customer" c ON c.id = i."customerId"
+      JOIN (
+        SELECT n."invoiceId", n."dueDate"
+        FROM "InvoiceInstalment" n
+        LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+        GROUP BY n.id
+        HAVING COALESCE(SUM(r.amount), 0) < n.amount
+      ) AS owed ON owed."invoiceId" = i.id
+      WHERE i.status <> 'CANCELLED'
+      GROUP BY i.id, c.id
+      HAVING (MIN(owed."dueDate") < ${todayUtcMidnight}) = ${kind === 'collection_overdue'}
+      ORDER BY MIN(owed."dueDate") ASC, i.id ASC
+      LIMIT ${take}
+    `;
     return rows.map((row) => ({
       id: row.id,
       // An opening balance has no number of the series, so it is named by its customer.

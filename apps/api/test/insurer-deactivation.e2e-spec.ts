@@ -7,6 +7,7 @@ import { createTestApp } from './utils/test-app';
 import { grantInsurerConsent } from './utils/insurer-consent';
 import { makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { paidAtOnce } from './utils/instalments';
 
 /**
  * Insurer management, commit 5 — `Insurer.isActive` starts meaning something.
@@ -257,6 +258,11 @@ async function outstandingObligations(
       totalAmount: '12000.000',
       dueDate: new Date('2026-12-31T00:00:00.000Z'),
       status: 'INVOICED',
+      ...paidAtOnce({
+        premiumAmount: '12000.000',
+        totalAmount: '12000.000',
+        dueDate: new Date('2026-12-31T00:00:00.000Z'),
+      }),
     },
   });
   // And one the INSURER still owes an action on. DISCREPANCY deliberately: it is the

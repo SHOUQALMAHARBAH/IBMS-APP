@@ -47,8 +47,6 @@ export const PROVIDER = {
     regInsApiEndpoint: 'عنوان الواجهة البرمجية',
     regInsApiEndpointHint:
       'مطلوبٌ إذا كانت طريقةُ الربط API، ولا يُدخَل مع غيرها.',
-    regInsCertificateFileName: 'اسم ملف شهادة الترخيص',
-    regInsCertificateStorageRef: 'موضع حفظ الشهادة',
     regInsSubmit: 'تسجيل الشركة',
     regInsSubmitting: 'جارٍ التسجيل…',
     regInsSuccessHeading: 'تمّ تسجيل الشركة',
@@ -58,10 +56,6 @@ export const PROVIDER = {
     regInsAlreadyInDirectory:
       'هذه الشركة مسجّلة في الدليل. رُبطت بسجلّها الموجود بدل إنشاء نسخة ثانية.',
     regOfficeSectionPack: 'وثائق التسجيل (المادة 10/أ)',
-    regOfficePremisesTenureFileName: 'اسم ملف عقد الإيجار أو سند الملكية',
-    regOfficePremisesTenureStorageRef: 'موضع حفظ عقد الإيجار أو سند الملكية',
-    regOfficeAssociationFileName: 'اسم ملف إثبات الانتساب إلى الجمعية',
-    regOfficeAssociationStorageRef: 'موضع حفظ إثبات الانتساب',
     regOfficeBrokerageKindNote:
       'يُسجَّل هذا الحقلُ ولا يترتّب عليه أثر: لا يقرأه أيُّ ضابطٍ في النظام، ولا نملك نصّاً تنظيمياً لوساطة إعادة التأمين — فاختيارُ «إعادة التأمين» لا يُعفي المكتبَ من شيء ولا يُلزمه بشيء، والضوابطُ القائمة تُطبَّق على المكتب بصفته مكتبَ وساطة.',
     regOfficePackNote:
@@ -107,8 +101,6 @@ export const PROVIDER = {
     regOfficeLicensingAuthority: 'جهة الترخيص',
     regOfficeLicenseIssuedAt: 'تاريخ إصدار الترخيص',
     regOfficeLicenseExpiresAt: 'تاريخ انتهاء الترخيص',
-    regOfficeCertificateFileName: 'اسم ملف شهادة الترخيص',
-    regOfficeCertificateStorageRef: 'موضع حفظ الشهادة',
     regOfficeLicensedLines: 'الفروع التأمينية المرخَّصة',
     regOfficeLicensedLinesHint:
       'أنواع الترخيص (عامّ / حياة) مشتقّةٌ من تصنيفات هذه الفروع ولا تُدخَل.',
@@ -307,8 +299,6 @@ export const PROVIDER = {
     regInsApiEndpoint: 'API endpoint',
     regInsApiEndpointHint:
       'Required when the integration method is API, and not entered with any other.',
-    regInsCertificateFileName: 'Licence certificate file name',
-    regInsCertificateStorageRef: 'Where the certificate is filed',
     regInsSubmit: 'Register company',
     regInsSubmitting: 'Registering…',
     regInsSuccessHeading: 'Company registered',
@@ -318,10 +308,6 @@ export const PROVIDER = {
     regInsAlreadyInDirectory:
       'This company is already registered in the directory. It was linked to its existing record instead of creating a second copy.',
     regOfficeSectionPack: 'Registration documents (art. 10/a)',
-    regOfficePremisesTenureFileName: 'Lease or title deed file name',
-    regOfficePremisesTenureStorageRef: 'Where the lease or title deed is filed',
-    regOfficeAssociationFileName: 'Association membership proof file name',
-    regOfficeAssociationStorageRef: 'Where the membership proof is filed',
     regOfficeBrokerageKindNote:
       'This field is recorded and carries no consequence: no guard in the system reads it, and this product holds no regulatory text for reinsurance brokerage — so choosing REINSURANCE neither exempts the office from anything nor binds it to anything, and the existing rules apply to it as a brokerage office.',
     regOfficePackNote:
@@ -367,8 +353,6 @@ export const PROVIDER = {
     regOfficeLicensingAuthority: 'Licensing authority',
     regOfficeLicenseIssuedAt: 'Licence issue date',
     regOfficeLicenseExpiresAt: 'Licence expiry date',
-    regOfficeCertificateFileName: 'Licence certificate file name',
-    regOfficeCertificateStorageRef: 'Where the certificate is filed',
     regOfficeLicensedLines: 'Licensed insurance branches',
     regOfficeLicensedLinesHint:
       'The licence types (general / life) are derived from these branches and are never entered.',

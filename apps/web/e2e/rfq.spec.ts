@@ -1,3 +1,4 @@
+import { paidAtOnce } from "./support/instalments";
 import { expect, test, type Page } from "@playwright/test";
 import { assertLoadedCleanly, shotAuth } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
@@ -17,6 +18,7 @@ import {
 } from "./fixtures/claim-file";
 import type { Claim } from "../lib/claim/claim-api";
 import { openDropdown } from './support/pick';
+import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 
 const ME_BASE = {
   id: "user-1",
@@ -936,7 +938,7 @@ async function mockRfqApi(
         documents: {
           category: string;
           classification: string;
-          fileName: string;
+          paperId: string;
         }[];
       };
       opts.onRecordIssuance?.(b);
@@ -966,7 +968,8 @@ async function mockRfqApi(
         documents: b.documents.map((d, i) => ({
           ...d,
           id: `doc-${i}`,
-          storageRef: `s3://x/${i}`,
+          fileName: `paper-${i}.pdf`,
+          storageRef: `db:documentContent/${d.paperId}`,
           versionNumber: 1,
           previousVersionId: null,
           uploadedByUserId: "user-1",
@@ -1050,7 +1053,7 @@ async function mockRfqApi(
         documents: {
           category: string;
           classification: string;
-          fileName: string;
+          paperId: string;
         }[];
       };
       const existing = (policy?.documents as unknown[]) ?? [];
@@ -1061,7 +1064,8 @@ async function mockRfqApi(
           ...b.documents.map((d, i) => ({
             ...d,
             id: `doc-extra-${i}`,
-            storageRef: `s3://x/extra-${i}`,
+            fileName: `extra-${i}.pdf`,
+            storageRef: `db:documentContent/${d.paperId}`,
             versionNumber: 1,
             previousVersionId: null,
             uploadedByUserId: "user-1",
@@ -1149,12 +1153,12 @@ async function mockRfqApi(
         // Only the instalment that completes the invoice moves it on.
         if (collected >= total) inv.status = "COLLECTED";
       }
-      return route.fulfill({ status: 201, json: inv });
+      return route.fulfill({ status: 201, json: paidAtOnce(inv ?? {}) });
     }
     if (method === "POST" && /\/invoices\/[^/]+\/reconcile(\?|$)/.test(url)) {
       opts.onCollectionStep?.({ step: "reconcile" });
       if (inv) inv.status = "RECONCILED";
-      return route.fulfill({ status: 201, json: inv });
+      return route.fulfill({ status: 201, json: paidAtOnce(inv ?? {}) });
     }
     if (method === "POST" && /\/invoices\/[^/]+\/remittance(\?|$)/.test(url)) {
       opts.onCollectionStep?.({ step: "remittance" });
@@ -1167,7 +1171,7 @@ async function mockRfqApi(
           remittedAt: "2026-09-25T00:00:00.000Z",
         };
       }
-      return route.fulfill({ status: 201, json: inv });
+      return route.fulfill({ status: 201, json: paidAtOnce(inv ?? {}) });
     }
 
     if (method === "POST" && /\/invoices(\?|$)/.test(url.split("?")[0])) {
@@ -1216,7 +1220,7 @@ async function mockRfqApi(
         remittance: null,
       };
       invoiceRows.push(row);
-      return route.fulfill({ status: 201, json: row });
+      return route.fulfill({ status: 201, json: paidAtOnce(row) });
     }
     /* DECISION 167/13 — `GET /invoices` answers in an ENVELOPE on every branch now, as `/policies`
      does. ⛔ The screen is NOT made defensive about it: a `?? []` would hide a wire shape the api
@@ -1225,7 +1229,7 @@ async function mockRfqApi(
     return route.fulfill({
       status: 200,
       json: {
-        items: invoiceRows,
+        items: invoiceRows.map((r) => paidAtOnce(r as object)),
         total: invoiceRows.length,
         page: 0,
         pageSize: 50,
@@ -2900,7 +2904,9 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   await expect(
     page.getByText("Outstanding balance", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("JOD 100,000.000")).toBeVisible();
+  await expect(
+    page.getByText("JOD 100,000.000", { exact: true }),
+  ).toBeVisible();
 
   /*
    * 1b. the instalment that settles the rest.
@@ -2996,6 +3002,9 @@ test("module 12 leftovers, item 1 — an invalid screening is shown before issui
     },
   );
   await fillIssuance(page);
+  await mockPapers(page);
+  await choosePaper(page, "policy-doc-paper-0", "wording.pdf");
+  await expect(page.getByTestId("policy-doc-paper-0-name")).toHaveText("wording.pdf");
   await page.getByRole("button", { name: "Record issuance" }).click();
 
   // The warning, in the panel, BEFORE anything is sent.
@@ -3032,7 +3041,11 @@ test("module 12 leftovers, item 1 — an invalid screening is shown before issui
     .fill("renewal of a policy in force for a long-standing customer");
   await go.click();
   await expect.poll(() => issued?.policyNumber).toBe("POL-WEB-1");
+  // The uploaded paper goes with the issuance by its id.
   expect(issued).toMatchObject({
+    documents: [
+      { category: "POLICY", classification: "CONFIDENTIAL", paperId: STORED_PAPER_ID },
+    ],
     screeningWarningReason:
       "renewal of a policy in force for a long-standing customer",
   });
@@ -3603,10 +3616,22 @@ for (const status of [404, 403] as const) {
   }) => {
     await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
     await page.route("http://localhost:4000/rfqs/rfq-1", (route) =>
-      route.fulfill({ status, json: { message: "RFQ not found" } }),
+      route.fulfill({
+        status,
+        json: {
+          ...(status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}),
+          message: "RFQ not found",
+        },
+      }),
     );
     await page.route("http://localhost:4000/rfqs/rfq-1/communications", (route) =>
-      route.fulfill({ status, json: { message: "RFQ not found" } }),
+      route.fulfill({
+        status,
+        json: {
+          ...(status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}),
+          message: "RFQ not found",
+        },
+      }),
     );
 
     await page.goto("/rfqs/rfq-1");
@@ -4260,7 +4285,7 @@ test("THE FINAL WALK §ب-٢ — the claims section refuses in Arabic, not in th
   await page.route("http://localhost:4000/policies**", (route) =>
     route.fulfill({
       status: 403,
-      json: {
+      json: {code: "PERMISSION_IS_NOT_HELD",
         message: "You do not hold a permission required to perform this action",
       },
     }),

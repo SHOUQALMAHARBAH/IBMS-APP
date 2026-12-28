@@ -9,6 +9,8 @@ import type {
   Prisma,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
+import { filePaper } from '../modules/paper/file-paper';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 
@@ -197,11 +199,22 @@ export interface PolicyScheduleInput {
   extensions: string[];
 }
 
+async function filePolicyPapers(
+  tx: TenantTransactionClient,
+  policyId: string,
+  documents: PolicyDocumentInput[],
+): Promise<Document[]> {
+  const filed: Document[] = [];
+  for (const input of documents) {
+    filed.push(await filePaper(tx, { ...input, policyId }));
+  }
+  return filed;
+}
+
 export interface PolicyDocumentInput {
   category: DocumentCategory;
   classification: DataClassification;
-  fileName: string;
-  storageRef: string;
+  paperId: string;
   uploadedByUserId: string;
 }
 
@@ -426,12 +439,7 @@ export class PolicyRepository {
           extensions: schedule.extensions,
         },
       });
-      const createdDocuments =
-        documents.length === 0
-          ? []
-          : await tx.document.createManyAndReturn({
-              data: documents.map((d) => ({ ...d, policyId })),
-            });
+      const createdDocuments = await filePolicyPapers(tx, policyId, documents);
       return { schedule: createdSchedule, documents: createdDocuments };
     });
   }
@@ -506,16 +514,16 @@ export class PolicyRepository {
   }
 
   /** Attach documents to the policy's electronic file at any lifecycle stage
-   * (Part 4.2). One `createManyAndReturn` — atomic on its own, no transaction
-   * wrapper needed. */
+   * (Part 4.2). All of them or none. */
   attachDocuments(
     policyId: string,
     documents: PolicyDocumentInput[],
   ): Promise<Document[]> {
-    return this.prisma.client.document.createManyAndReturn({
-      data: documents.map((d) => ({ ...d, policyId })),
-    });
+    return this.prisma.client.$transaction((tx) =>
+      filePolicyPapers(tx, policyId, documents),
+    );
   }
+
   /**
    * Mark this record discarded — raised in error, never took effect.
    *

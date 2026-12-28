@@ -273,7 +273,7 @@ for (const width of WIDTHS) {
       await page.route(`${CLAIMS_API}**`, (route) =>
         route.fulfill({
           status: 403,
-          json: {
+          json: {code: "PERMISSION_IS_NOT_HELD",
             statusCode: 403,
             message: "You do not hold a permission required to perform this action",
           },
@@ -519,7 +519,7 @@ for (const width of WIDTHS) {
       await page.route(CLAIM_FILE_URL, (route) =>
         route.fulfill({
           status: 403,
-          json: {
+          json: {code: "PERMISSION_IS_NOT_HELD",
             statusCode: 403,
             message: "You do not hold a permission required to perform this action",
           },
@@ -721,7 +721,7 @@ for (const width of WIDTHS) {
       const asked: string[] = [];
       await page.route(`${SETTINGS_API}/**`, (route) => {
         asked.push(route.request().url());
-        return route.fulfill({ status: 403, json: { statusCode: 403, message: "forbidden" } });
+        return route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", statusCode: 403, message: "forbidden" } });
       });
       await page.goto("/settings/claims");
 
@@ -742,7 +742,7 @@ for (const width of WIDTHS) {
       await page.route(`${SETTINGS_API}/required-papers`, (route) =>
         route.fulfill({
           status: 403,
-          json: {
+          json: {code: "PERMISSION_IS_NOT_HELD",
             statusCode: 403,
             message: "You do not hold a permission required to perform this action",
           },

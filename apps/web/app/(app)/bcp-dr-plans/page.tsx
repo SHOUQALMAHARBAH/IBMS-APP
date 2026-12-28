@@ -14,7 +14,7 @@ import {
   type BcpDrScenario,
   type ScenarioCoverage,
 } from '../../../lib/supporting-operations/bcp-dr-plan-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -127,7 +127,7 @@ export default function BcpDrPlansPage() {
     } catch (err) {
       setCoverage(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'bcpRefusalAct', 'bcp-dr.manage')
           : actionErrorText(err, t, 'bcpLoadError'),
       );

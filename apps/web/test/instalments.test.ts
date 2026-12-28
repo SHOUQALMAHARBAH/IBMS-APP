@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  equalSchedule,
+  inDinars,
+  MAX_INSTALMENTS,
+  monthsAfter,
+  toFils,
+} from '../lib/finance/instalments';
+
+describe('the instalments of an invoice, as the web works them out', () => {
+  it('allows as many as the api does', () => {
+    const api = readFileSync(
+      '../api/src/modules/finance/instalments.ts',
+      'utf8',
+    );
+    expect(/MAX_INSTALMENTS = (\d+)/.exec(api)?.[1]).toBe(
+      String(MAX_INSTALMENTS),
+    );
+  });
+
+  it('splits to the fils and gives the last one what is left', () => {
+    const rows = equalSchedule(toFils('1000'), 3, '2027-01-31');
+    expect(rows.map((r) => r.amount)).toEqual([
+      '333.333',
+      '333.333',
+      '333.334',
+    ]);
+    expect(rows.map((r) => r.dueDate)).toEqual([
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-31',
+    ]);
+    for (const count of [1, 2, 7, MAX_INSTALMENTS]) {
+      const sum = equalSchedule(1_234_567, count, '').reduce(
+        (all, r) => all + (toFils(r.amount) ?? 0),
+        0,
+      );
+      expect(sum).toBe(1_234_567);
+    }
+  });
+
+  it('crosses the year and keeps to the month', () => {
+    expect(monthsAfter('2027-11-30', 3)).toBe('2028-02-29');
+  });
+
+  it('reads an amount or nothing at all', () => {
+    expect(toFils('12.5')).toBe(12_500);
+    for (const typed of ['', '1,000', '1.0005', '-1', 'abc'])
+      expect(toFils(typed)).toBeNull();
+  });
+
+  it('turns a foreign amount into dinars, half a fils up', () => {
+    expect(inDinars('1000', '0.709')).toBe('709.000');
+    expect(inDinars('0.001', '0.5')).toBe('0.001');
+    expect(inDinars('0.001', '0.4999')).toBe('0.000');
+    expect(inDinars('10', '')).toBeNull();
+  });
+});

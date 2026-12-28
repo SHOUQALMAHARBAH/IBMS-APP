@@ -109,7 +109,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 29 -> 30: MODULE 4 — the customer's signed mandate.
          30 -> 33: MODULE 12 — a training certificate, a paper of the regulatory records, and a
          letter to or from the Central Bank. */
-      ['DocumentCategory', 33],
+      /* 33 -> 34: WALK 3, PART 2 — an uploaded paper no record has named yet. */
+      ['DocumentCategory', 34],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

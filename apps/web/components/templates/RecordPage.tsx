@@ -128,6 +128,8 @@ export interface RecordPageProps extends DataAttributes {
   onSelectTab: (key: string) => void;
   /** Names the tab strip for a screen reader. */
   tabStripLabel: string;
+  /** Names the row of groups a phone shows, where the tabs have groups. */
+  tabGroupsLabel?: string;
   /** The active tab's content. The caller renders its own card, title and named create button. */
   children?: ReactNode;
 }
@@ -164,6 +166,7 @@ export function RecordPage({
   activeTab,
   onSelectTab,
   tabStripLabel,
+  tabGroupsLabel,
   children,
   ...dataAttributes
 }: RecordPageProps) {
@@ -227,6 +230,7 @@ export function RecordPage({
         active={activeTab}
         onSelect={onSelectTab}
         label={tabStripLabel}
+        groupsLabel={tabGroupsLabel}
         data-record-tabs=""
       />
 

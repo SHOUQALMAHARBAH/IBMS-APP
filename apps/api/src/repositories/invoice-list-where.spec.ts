@@ -147,10 +147,13 @@ describe('OPEN_INVOICE_STATUSES is the schema minus REMITTED, derived not listed
     expect(schemaMembers()).toContain('REMITTED');
   });
 
-  it('every member is either open or REMITTED, with nothing unclassified', () => {
+  /** Finished: the insurer has its money, or (module 7) the invoice was cancelled with a reason. */
+  const CLOSED = ['REMITTED', 'CANCELLED'];
+
+  it('every member is open or closed by name, with nothing unclassified', () => {
     const unclassified = schemaMembers().filter(
       (m) =>
-        m !== 'REMITTED' &&
+        !CLOSED.includes(m) &&
         !(OPEN_INVOICE_STATUSES as readonly string[]).includes(m),
     );
     expect(
@@ -171,10 +174,11 @@ describe('OPEN_INVOICE_STATUSES is the schema minus REMITTED, derived not listed
     ).toEqual([]);
   });
 
-  it('⛔ REMITTED is the only closed status, and it really is excluded', () => {
-    expect(OPEN_INVOICE_STATUSES as readonly string[]).not.toContain(
-      'REMITTED',
+  it('⛔ and the two closed ones really are excluded', () => {
+    for (const status of CLOSED)
+      expect(OPEN_INVOICE_STATUSES as readonly string[]).not.toContain(status);
+    expect(OPEN_INVOICE_STATUSES).toHaveLength(
+      schemaMembers().length - CLOSED.length,
     );
-    expect(OPEN_INVOICE_STATUSES).toHaveLength(schemaMembers().length - 1);
   });
 });

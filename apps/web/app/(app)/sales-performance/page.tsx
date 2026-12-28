@@ -9,7 +9,7 @@ import {
   updateSalesTarget,
   type SalesPerformance,
 } from '../../../lib/management-reporting/sales-performance-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -102,7 +102,7 @@ export default function SalesPerformancePage() {
       } catch (err) {
         setPerformance(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'spRefusalAct', 'dashboard.sales.view')
             : actionErrorText(err, t, 'spLoadError'),
         );

@@ -26,7 +26,7 @@ import {
   recordPiRiskEventMitigation,
   type PiRiskEvent,
 } from '../../../lib/compliance-risk/pi-risk-event-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   ActForm,
   Button,
@@ -120,7 +120,7 @@ export default function OperationalPiRiskPage() {
     } catch (err) {
       setRisks(null);
       setRisksError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'opRefusalAct', 'risk-register.manage')
           : actionErrorText(err, t, 'opRegisterLoadError'),
       );
@@ -134,7 +134,7 @@ export default function OperationalPiRiskPage() {
     } catch (err) {
       setPolicies(null);
       setPoliciesError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'opPiRefusalAct', 'pi-policy.manage')
           : actionErrorText(err, t, 'opPiLoadError'),
       );
@@ -148,7 +148,7 @@ export default function OperationalPiRiskPage() {
     } catch (err) {
       setEvents(null);
       setEventsError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'opPiRefusalAct', 'pi-policy.manage')
           : actionErrorText(err, t, 'opEventsLoadError'),
       );

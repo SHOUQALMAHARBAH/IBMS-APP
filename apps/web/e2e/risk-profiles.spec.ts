@@ -115,7 +115,7 @@ async function mockRiskProfiles(
         json:
           (opts.consolidatedStatus ?? opts.listStatus) === 403
             ? {
-                message:
+                code: 'PERMISSION_IS_NOT_HELD', message:
                   "You do not hold a permission required to perform this action",
               }
             : CONSOLIDATED,
@@ -139,7 +139,7 @@ async function mockRiskProfiles(
       status: opts.listStatus ?? 200,
       json:
         opts.listStatus === 403
-          ? { message: "You do not hold a permission required to perform this action" }
+          ? { code: 'PERMISSION_IS_NOT_HELD', message: "You do not hold a permission required to perform this action" }
           : (opts.list ?? [RP_1]),
     });
   });

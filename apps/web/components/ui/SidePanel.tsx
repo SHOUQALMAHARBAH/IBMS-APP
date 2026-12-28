@@ -4,6 +4,7 @@ import { escapeWasClaimed } from './escape-claim';
 import { useCallback, useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 
+import { bringIntoView } from './bring-into-view';
 import { Button } from './Button';
 import type { DataAttributes } from './data-attributes';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -84,13 +85,16 @@ export interface SidePanelProps extends DataAttributes {
    * the page behind it. ⟶ The caller says WHICH error is the panel's, which is the same thing
    * `ActionStatus` asks of its callers and for the same reason.
    *
-   * ⚠️ AND IT IS RENDERED ABOVE THE CONTENT, not in the footer: the reader's eye is at the field
-   * they just filled, and the act they pressed is below. A refusal under the button is a refusal
-   * in the one place a reader who has just pressed it is not looking.
+   * ⚠️ IT IS RENDERED ABOVE THE CONTENT AND BROUGHT TO THE READER. It used to argue that a sentence
+   * under the button is where nobody looks; in a long panel the top is where nobody looks (walk 3,
+   * part 2, row 7), so it is scrolled into view and takes the focus.
    */
   error?: string | null;
   testId?: string;
 }
+
+/** What a panel says when an act was refused; a box's own sentence is its form's to focus. */
+const REFUSAL = '[role="alert"]:not([data-field-error])';
 
 export function SidePanel({
   open,
@@ -142,6 +146,62 @@ export function SidePanel({
     return () => {
       const back = returnTo.current;
       if (back instanceof HTMLElement) back.focus();
+    };
+  }, [open]);
+
+  /*
+   * WALK 3, PART 2, ROW 7 — the act's button is at the bottom of a long panel and the refusal at its
+   * top, so the refusal is brought to the reader and takes the focus. It is watched for rather than
+   * read off `error`: a third of the panels draw their own sentence among their children.
+   *
+   * ⛔ Only as the answer to a press or a submit, never while somebody types; and a refused BOX keeps
+   * the focus (decision 176), which its form has already given it.
+   */
+  useEffect(() => {
+    const node = panel.current;
+    if (!open || !node) return;
+    let acted = false;
+    const press = () => {
+      acted = true;
+    };
+    const typed = () => {
+      acted = false;
+    };
+    const watcher = new MutationObserver((changes) => {
+      if (!acted) return;
+      for (const change of changes) {
+        const at =
+          change.target instanceof HTMLElement
+            ? change.target
+            : change.target.parentElement;
+        const said =
+          [...change.addedNodes]
+            .filter((added) => added instanceof HTMLElement)
+            .map((added) =>
+              added.matches(REFUSAL) ? added : added.querySelector(REFUSAL),
+            )
+            .find((found) => found !== null) ?? at?.closest(REFUSAL);
+        if (!(said instanceof HTMLElement) || !node.contains(said)) continue;
+        acted = false;
+        if (node.querySelector('[aria-invalid="true"]')) return;
+        said.tabIndex = -1;
+        bringIntoView(said);
+        return;
+      }
+    });
+    watcher.observe(node, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    node.addEventListener('click', press);
+    node.addEventListener('submit', press);
+    node.addEventListener('input', typed);
+    return () => {
+      watcher.disconnect();
+      node.removeEventListener('click', press);
+      node.removeEventListener('submit', press);
+      node.removeEventListener('input', typed);
     };
   }, [open]);
 
@@ -228,7 +288,11 @@ export function SidePanel({
               the reader must still be able to correct.
             */}
             {error ? (
-              <p role="alert" style={sidePanelError} data-side-panel-error="">
+              <p
+                role="alert"
+                style={sidePanelError}
+                data-side-panel-error=""
+              >
                 {error}
               </p>
             ) : null}

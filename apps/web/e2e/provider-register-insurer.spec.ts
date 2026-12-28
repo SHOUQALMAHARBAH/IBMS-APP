@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { reveal, revealAndFill, revealAndSelect } from './support/wizard';
 import { openDropdown } from './support/pick';
+import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 
 /**
  * MODULE 0-ب ITEM (e) — the insurance-company registration screen.
@@ -129,8 +130,6 @@ async function fillValidForm(page: Page) {
     // both reach the server.
     insurerLicenseExpiresAt: '2099-12-31',
     insurerLicenseIssuedAt: '2024-01-15',
-    certificateFileName: 'cbj-insurer-licence.pdf',
-    certificateStorageRef: 'store/cbj-insurer-licence.pdf',
     address: 'Amman',
     phone: '+962790000001',
     email: 'company@example.test',
@@ -164,13 +163,24 @@ async function fillValidForm(page: Page) {
        visible. Its list exists only once the box is pressed (module 4). */
     const box = page.locator(`[data-field="${field}"]`);
     await reveal(page, box.locator('[data-pick-open]'));
-    await (await openDropdown(box)).locator(`[data-pick-option="${id}"]`).click();
+    await (
+      await openDropdown(box)
+    )
+      .locator(`[data-pick-option="${id}"]`)
+      .click();
   }
   for (const line of ['MOTOR_COMPREHENSIVE', 'GROUP_LIFE'] as const) {
     const box = page.locator(`[data-line="${line}"]`);
     await reveal(page, box);
     await box.check();
   }
+  const paper = page.getByTestId('provider-certificatePaper-choose');
+  await reveal(page, paper);
+  await mockPapers(page);
+  await choosePaper(page, 'provider-certificatePaper', 'cbj-licence.pdf');
+  await expect(page.getByTestId('provider-certificatePaper-name')).toHaveText(
+    'cbj-licence.pdf',
+  );
 }
 
 /**
@@ -271,13 +281,22 @@ test.describe('registering an insurance company', () => {
   test('registers, and reports the DERIVED insurance types', async ({
     page,
   }) => {
+    let sent: Record<string, unknown> = {};
     await page.route(
       'http://localhost:4000/provider/insurance-companies',
-      (route) => route.fulfill({ status: 201, json: registeredBody() }),
+      (route) => {
+        sent = route.request().postDataJSON() as Record<string, unknown>;
+        return route.fulfill({ status: 201, json: registeredBody() });
+      },
     );
     await page.goto('/provider-register-insurer');
     await fillValidForm(page);
     await revealSubmit(page, 'Register company');
+    // The file went to the store first; the registration names it, and types no reference.
+    await expect
+      .poll(() => sent)
+      .toMatchObject({ certificatePaperId: STORED_PAPER_ID });
+    expect(JSON.stringify(sent)).not.toContain('torageRef');
 
     await expect(page.getByTestId('registered-company')).toContainText('INS-1');
     await expect(page.getByTestId('licensed-categories')).toContainText(

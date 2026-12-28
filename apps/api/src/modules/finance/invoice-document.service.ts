@@ -129,7 +129,16 @@ export class InvoiceDocumentService {
           amount: receipt.amount,
           method: receipt.method,
           receivedAt: receipt.receivedAt,
+          // Module 7 item 8 — a payment in another currency prints as the customer handed it over.
+          paidIn: receipt.moneyMovement?.exchangeRate
+            ? {
+                amount: receipt.moneyMovement.amount,
+                currency: receipt.moneyMovement.currency,
+                exchangeRate: receipt.moneyMovement.exchangeRate,
+              }
+            : null,
         })),
+        instalments: invoice.instalments,
         bodyEn: template?.bodyEn ?? FALLBACK_BODY_EN,
         bodyAr: template?.bodyAr ?? FALLBACK_BODY_AR,
       },

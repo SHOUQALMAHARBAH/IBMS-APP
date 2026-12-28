@@ -15,7 +15,7 @@ import {
   runRenewalSweep,
   type RenewalCase,
 } from '../../../lib/renewal/renewal-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { ActionStatus, Button } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { RenewalRowActions } from '../../../components/renewal/RenewalRowActions';
@@ -47,7 +47,7 @@ export default function RenewalCasesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'renRefusalAct', 'renewal.read')
           : actionErrorText(err, t, 'renCouldNotLoadRenewalCases'),
       );

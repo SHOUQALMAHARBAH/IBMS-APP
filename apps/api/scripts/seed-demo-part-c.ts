@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
+import { moneyDay } from './seed-demo-trend-dates';
 
 import {
   attempt,
@@ -179,12 +180,11 @@ const PI_RISK_EVENT =
  * state `POST /invoices/:id/remittance` needs, and `remittance.record` is FINANCE's — held by a
  * seeded actor, so ⛔ no grant.
  *
- * ⚠️ IDEMPOTENT BY READ, AND BY THE INVOICE'S OWN STATUS. It asks for invoices at `RECONCILED`,
- * which an already-remitted one is not (the route drives it to `REMITTED`), so a second run finds
+ * ⚠️ IDEMPOTENT BY READ. It asks for instalments reconciled and not sent, so a second run finds
  * nothing to do and says so. ⛔ No key is invented and nothing is deleted.
  *
  * ⛔ AND THE AMOUNT IS NOT SENT. `RecordRemittanceDto` takes `remittedAt` and an optional channel
- * and nothing else — the net premium and the insurer are both derived server-side. A seeder that
+ * and nothing else — the premium and the insurer are both derived server-side. A seeder that
  * passed a figure would be a second arithmetic for money the service owns.
  */
 export async function remitReconciledInvoices(
@@ -204,24 +204,37 @@ export async function remitReconciledInvoices(
     where: { organizationId: orgId, status: 'REMITTED' },
   });
 
-  const ready = await rawPrisma.invoice.findMany({
-    where: { organizationId: orgId, status: 'RECONCILED' },
-    select: { id: true },
-    orderBy: { createdAt: 'asc' },
+  // Module 7 item 5 — the insurer is paid instalment by instalment, so this asks for instalments.
+  const ready = await rawPrisma.invoiceInstalment.findMany({
+    where: {
+      organizationId: orgId,
+      reconciledAt: { not: null },
+      remittance: { is: null },
+      invoice: { status: { in: ['INVOICED', 'COLLECTED', 'RECONCILED'] } },
+      exceptions: { none: { status: { not: 'resolved' } } },
+    },
+    select: { id: true, invoiceId: true, collectedAt: true },
+    orderBy: [{ createdAt: 'asc' }, { sequence: 'asc' }],
   });
 
   let remitted = 0;
-  for (const invoice of ready) {
+  for (const instalment of ready) {
     const ok = await attempt(tally, 'remittance', () =>
-      postAs(app, actors.finance.token, `/invoices/${invoice.id}/remittance`, {
-        /*
-         * A DATE IN THE PAST, so the remittance reads as something that happened rather than as
-         * something recorded the instant the screen was opened. ⚠️ `remittedAt` is the one field
-         * the route accepts, and it is optional — the default is «now», which on a database
-         * minutes old puts every transfer at the same timestamp.
-         */
-        remittedAt: isoDateDaysAgo(1 + (remitted % 9)),
-      }),
+      postAs(
+        app,
+        actors.finance.token,
+        `/invoices/${instalment.invoiceId}/remittance`,
+        {
+          instalmentId: instalment.id,
+          // A date in the past, after the money came in: a remittance reads as something that happened.
+          remittedAt: moneyDay(
+            instalment.collectedAt ?? new Date(),
+            `rem:${instalment.id}`,
+            1,
+            15,
+          ),
+        },
+      ),
     );
     if (ok) remitted += 1;
   }
@@ -401,7 +414,14 @@ export async function seedReconciliationExceptions(
       organizationId: orgId,
       status: { in: ['RECONCILED', 'REMITTED'] },
     },
-    select: { id: true, totalAmount: true },
+    select: {
+      id: true,
+      instalments: {
+        select: { id: true, premiumAmount: true },
+        orderBy: { sequence: 'asc' },
+        take: 1,
+      },
+    },
     orderBy: { createdAt: 'asc' },
     take: 3,
   });
@@ -411,9 +431,11 @@ export async function seedReconciliationExceptions(
   const DRIFT = ['-2.500', '-11.000', '7.250'];
   const lines = invoices.map((inv, i) => ({
     invoiceId: inv.id,
-    insurerStatementAmount: (
-      Number(inv.totalAmount) + Number(DRIFT[i % DRIFT.length])
-    ).toFixed(3),
+    instalmentId: inv.instalments[0].id,
+    // What the insurer says it received, beside the premium the office sent on that instalment.
+    insurerStatementAmount: inv.instalments[0].premiumAmount
+      .plus(DRIFT[i % DRIFT.length])
+      .toFixed(3),
   }));
 
   const ok = await attempt(tally, 'reconciliationDetect', () =>

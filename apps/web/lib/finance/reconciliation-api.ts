@@ -11,6 +11,8 @@ export type ReconciliationExceptionStatus = 'open' | 'investigating' | 'resolved
 export interface ReconciliationException {
   id: string;
   invoiceId: string | null;
+  /** The instalment it is about; null when the invoice was paid at once. */
+  instalmentId: string | null;
   insurerStatementAmount: string;
   brokerRecordAmount: string;
   varianceAmount: string;
@@ -45,6 +47,7 @@ export interface ReconciliationException {
 
 export interface DetectLineResult {
   invoiceId: string;
+  instalmentId?: string;
   outcome: string;
   varianceAmount?: string;
   exceptionId?: string;
@@ -69,7 +72,11 @@ export function listReconciliationExceptions(
 }
 
 export function detectReconciliation(
-  lines: { invoiceId: string; insurerStatementAmount: string }[],
+  lines: {
+    invoiceId: string;
+    instalmentId: string;
+    insurerStatementAmount: string;
+  }[],
 ): Promise<DetectResult> {
   return apiPost('/reconciliation-exceptions/detect', { lines });
 }

@@ -33,7 +33,7 @@ function refundFixture(over: Record<string, unknown> = {}) {
       id: 'end-1',
       policyId: 'pol-1',
       status: 'APPLIED',
-      policy: { id: 'pol-1', customerId: 'cust-1' },
+      policy: { id: 'pol-1', customerId: 'cust-1', insurerId: 'ins-1' },
     },
     ...over,
   };
@@ -44,12 +44,19 @@ function makeDeps(refund: unknown = refundFixture()) {
     findRefundById: vi.fn().mockResolvedValue(refund),
     recordRefundDisbursement: vi.fn().mockResolvedValue({
       refund: { id: 'ref-1' },
-      ledgerEntry: {
-        id: 'led-out-1',
-        customerId: 'cust-1',
+      movement: {
+        id: 'mov-1',
+        kind: 'REFUND',
+        fromSide: 'TRUST_ACCOUNT',
+        toSide: 'CUSTOMER',
         amount: d(SMALL),
-        direction: 'out',
-        reference: 'refund:ref-1',
+        currency: 'JOD',
+        amountInJod: d(SMALL),
+        exchangeRate: null,
+        rateDate: null,
+        rateSource: null,
+        customerId: 'cust-1',
+        insurerId: 'ins-1',
       },
     }),
   };
@@ -70,15 +77,17 @@ describe('RefundService.disburse (Process 37 — IMPROVEMENTS §3.2)', () => {
       expect.objectContaining({
         refundId: 'ref-1',
         customerId: 'cust-1',
-        ledgerReference: 'refund:ref-1',
+        insurerId: 'ins-1',
+        policyId: 'pol-1',
+        recordedByUserId: actor.id,
       }),
     );
-    expect(view.clientFundsLedgerEntryId).toBe('led-out-1');
+    expect(view.moneyMovementId).toBe('mov-1');
     const entities = deps.audit.record.mock.calls.map(
       (c) => (c[0] as { entityType: string }).entityType,
     );
     expect(entities).toContain('Refund');
-    expect(entities).toContain('ClientFundsLedgerEntry');
+    expect(entities).toContain('MoneyMovement');
   });
 
   it('REFUSES an at-threshold refund that nobody approved — the maker/checker gate', async () => {

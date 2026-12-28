@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { saveBlob } from '../../lib/download-blob';
@@ -108,7 +108,7 @@ export function SendReadinessPanel({
       setLoadError(null);
     } catch (err) {
       // A reader without the code is shown the request as before; this panel is simply absent.
-      if (err instanceof ApiError && err.status === 403) {
+      if (isPermissionRefused(err)) {
         setLines([]);
         return;
       }

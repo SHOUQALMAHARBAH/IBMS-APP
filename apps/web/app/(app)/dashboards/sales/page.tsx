@@ -9,7 +9,7 @@ import {
   getSalesDashboard,
   type SalesDashboardSummary,
 } from '../../../../lib/management-reporting/sales-dashboard-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   Button,
   DateInput,
@@ -85,7 +85,7 @@ export default function SalesDashboardPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'dsalRefusalAct', 'dashboard.sales.view')
           : actionErrorText(err, t, 'dsalLoadError'),
       );

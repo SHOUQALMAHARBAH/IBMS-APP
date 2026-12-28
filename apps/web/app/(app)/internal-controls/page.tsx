@@ -9,7 +9,7 @@ import {
   type CombinedDutyReport,
   type InternalControlsAuditReport,
 } from '../../../lib/internal-controls/internal-controls-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../components/templates';
 import {
@@ -163,7 +163,7 @@ export default function InternalControlsPage() {
     } catch (err) {
       setReport(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'icRefusalAct', 'internal-controls.view')
           : actionErrorText(err, t, 'icRunError'),
       );

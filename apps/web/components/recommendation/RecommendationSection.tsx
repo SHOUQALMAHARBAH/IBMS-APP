@@ -209,7 +209,10 @@ export function RecommendationSection({
    */
   const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
-  useFocusFirstFieldError(fieldErrorsByName);
+  useFocusFirstFieldError(fieldErrorsByName, (left) => {
+    setFieldErrorsByName(left);
+    setFormError(fieldSummaryLine(left, t));
+  });
   const [factors, setFactors] = useState<RationaleFactors>(EMPTY_FACTORS);
 
   /** MESSAGE 74 ROW 7k — the six ready lists, keyed by factor. `null` is «not asked yet». */

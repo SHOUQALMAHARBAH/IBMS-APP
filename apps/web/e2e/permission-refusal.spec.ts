@@ -85,7 +85,7 @@ test('the refusal names the act, names who grants it, and names them by function
   await page.route('http://localhost:4000/payment-channels**', (route) =>
     route.fulfill({
       status: 403,
-      json: {
+      json: {code: 'PERMISSION_IS_NOT_HELD',
         message: 'You do not hold a permission required to perform this action',
       },
     }),
@@ -132,7 +132,7 @@ test('the Arabic refusal is the Arabic sentence, not a translated English one', 
   await page.route('http://localhost:4000/payment-channels**', (route) =>
     route.fulfill({
       status: 403,
-      json: {
+      json: {code: 'PERMISSION_IS_NOT_HELD',
         message: 'You do not hold a permission required to perform this action',
       },
     }),
@@ -187,7 +187,7 @@ test('ANY ONE of several codes — a route guard, which ORs them', async ({
   await page.route('http://localhost:4000/kyc-records**', (route) =>
     route.fulfill({
       status: 403,
-      json: {
+      json: {code: 'PERMISSION_IS_NOT_HELD',
         message: 'You do not hold a permission required to perform this action',
       },
     }),
@@ -238,7 +238,7 @@ test('ALL of several codes — a screen that loads them together', async ({
     await page.route(path, (route) =>
       route.fulfill({
         status: 403,
-        json: {
+        json: {code: 'PERMISSION_IS_NOT_HELD',
           message:
             'You do not hold a permission required to perform this action',
         },

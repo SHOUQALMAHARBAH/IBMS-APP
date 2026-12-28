@@ -92,6 +92,61 @@ export function isMfaEnrolmentError(err: unknown): boolean {
   );
 }
 
+/**
+ * The api's codes that mean «this person may not», as opposed to «not until he does something first».
+ *
+ * ⛔ A 403 ALONE NEVER MEANS IT. `STEP_UP_REQUIRED` and `MFA_ENROLLMENT_REQUIRED` are 403s too, and
+ * reading them as a missing permission told an account that held `planning-export.generate` that it
+ * did not. `permission-refusal-by-code.test.ts` fails on a screen that compares the number.
+ */
+const PERMISSION_REFUSAL_CODES: ReadonlySet<string> = new Set([
+  'PERMISSION_IS_NOT_HELD',
+  'A15D_DECLARATION_NEEDS_PERMISSION',
+  'CLAIM_MEDICAL_PAPER_NEEDS_ITS_CODE',
+  'COMPANY_INVITE_IS_THE_OPERATORS',
+  'COMPANY_RECORD_IS_FOR_AN_INSURER',
+  'GATE_ONLY_FOR_AN_INSURANCE_COMPANY',
+  'IMPORT_CORRECTION_NEEDS_CUSTOMER_PERMISSION',
+  'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
+  'OFFICE_INVITE_IS_THE_OPERATORS',
+  'PERSON_RECORD_NEEDS_ITS_OWN_PERMISSION',
+  'PROVIDER_DASHBOARD_IS_THE_OPERATORS',
+  'PROVIDER_ONLY_ACT',
+  'REGISTERING_AN_ORGANIZATION_IS_THE_OPERATORS',
+  'ROLE_SCOPE_EXCLUDES_THIS_LINE',
+  'TEAM_PERFORMANCE_IS_A_MANAGERS',
+]);
+
+/** True when the api refused for want of a permission — read from its code, never from the number. */
+export function isPermissionRefused(err: unknown): boolean {
+  return err instanceof ApiError && PERMISSION_REFUSAL_CODES.has(err.code ?? '');
+}
+
+/** The code of an act that needs the password again. */
+export const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
+
+/**
+ * Asks the reader for his password and answers whether he confirmed. `StepUpHost` is the one that
+ * registers it, so every act behind `@RequireStepUp()` gets the same panel without its screen knowing.
+ */
+let askForStepUp: (() => Promise<boolean>) | null = null;
+let stepUpInFlight: Promise<boolean> | null = null;
+
+export function registerStepUp(ask: (() => Promise<boolean>) | null): void {
+  askForStepUp = ask;
+}
+
+/** Two acts refused at once are answered by one confirmation. */
+async function confirmStepUp(): Promise<boolean> {
+  if (!askForStepUp) return false;
+  stepUpInFlight ??= askForStepUp();
+  try {
+    return await stepUpInFlight;
+  } finally {
+    stepUpInFlight = null;
+  }
+}
+
 async function rawFetch(
   path: string,
   init: RequestInit = {},
@@ -178,7 +233,13 @@ async function fetchWithRetry(
   }
 
   if (!res.ok) {
-    const body = await parseErrorBody(res);
+    let body = await parseErrorBody(res);
+    // The act is sent again as it was, so nothing is typed twice.
+    if (body.code === STEP_UP_REQUIRED && (await confirmStepUp())) {
+      res = await rawFetch(path, init);
+      if (res.ok) return res;
+      body = await parseErrorBody(res);
+    }
     // An ARRAY means the validation pipe; a string means the domain refused. The array is carried
     // separately rather than only joined into `message`, so a screen can decline to render
     // framework text about our own column names at a broker. See `isFieldValidationError`.

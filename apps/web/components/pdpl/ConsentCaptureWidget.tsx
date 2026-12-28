@@ -11,7 +11,7 @@ import {
   type ConsentRecord,
   type ConsentPurpose,
 } from '../../lib/pdpl/consent-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -107,7 +107,7 @@ export function ConsentCaptureWidget({
     } catch (err) {
       setRecord(null);
       setError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'consWidgetRefusalAct', 'consent.manage')
           : actionErrorText(err, t, 'consStatusLoadError'),
       );

@@ -12,8 +12,8 @@ export const RECON_EXCEPTION_READ_LIMIT = 5000;
  *
  * Race backstop (`ibms-brain/meta/lex/race-safe-invariants.md`): the partial
  * `UNIQUE ("invoiceId") WHERE "status" <> 'resolved' AND "invoiceId" IS NOT
- * NULL` (migration `20260903150000`) makes "at most one non-resolved exception
- * per invoice" structural; `P2002` surfaces to the service as a resume-or-409.
+ * NULL` (migration `20260903150000`; per instalment since module 7) makes "at most one non-resolved
+ * exception per invoice, or per instalment of it" structural; `P2002` surfaces to the service as a resume-or-409.
  */
 @Injectable()
 export class ReconciliationRepository {
@@ -23,14 +23,16 @@ export class ReconciliationRepository {
    * partial UNIQUE index. */
   findOpenExceptionForInvoice(
     invoiceId: string,
+    instalmentId: string | null,
   ): Promise<ReconciliationException | null> {
     return this.prisma.client.reconciliationException.findFirst({
-      where: { invoiceId, status: { not: 'resolved' } },
+      where: { invoiceId, instalmentId, status: { not: 'resolved' } },
     });
   }
 
   createException(input: {
     invoiceId: string | null;
+    instalmentId: string | null;
     insurerStatementAmount: Prisma.Decimal;
     brokerRecordAmount: Prisma.Decimal;
     varianceAmount: Prisma.Decimal;
@@ -39,6 +41,7 @@ export class ReconciliationRepository {
     return this.prisma.client.reconciliationException.create({
       data: {
         invoiceId: input.invoiceId,
+        instalmentId: input.instalmentId,
         insurerStatementAmount: input.insurerStatementAmount,
         brokerRecordAmount: input.brokerRecordAmount,
         varianceAmount: input.varianceAmount,

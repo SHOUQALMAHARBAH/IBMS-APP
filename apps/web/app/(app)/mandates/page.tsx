@@ -16,7 +16,7 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { MandatePane } from '../../../components/mandate/MandatePane';
 import { lineNames } from '../../../components/mandate/MandateForms';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -122,7 +122,7 @@ function Mandates() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm4RefusalAct', 'mandate.read')
           : actionErrorText(err, t, 'm4LoadError'),
       );

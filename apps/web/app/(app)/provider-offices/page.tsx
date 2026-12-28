@@ -20,7 +20,7 @@ import { ListPage } from '../../../components/templates';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
@@ -271,7 +271,7 @@ export default function ProviderOfficesPage() {
     } catch (err) {
       setOffices(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(
               t,
               'providerOfficesRefusalAct',

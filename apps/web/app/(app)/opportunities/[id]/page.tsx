@@ -13,7 +13,7 @@ import {
   type Rfq,
   type RfqInsurerStatus,
 } from '../../../../lib/rfq/rfq-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   Button,
   EmptyState,
@@ -248,7 +248,7 @@ export default function OpportunityDetailPage() {
       }
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('oppDetailNotFound')
           : actionErrorText(err, t, 'oppDetailLoadError'),
       );

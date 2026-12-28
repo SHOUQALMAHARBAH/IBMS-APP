@@ -20,7 +20,7 @@ import {
 } from '../../../../lib/opportunity/opportunity-status';
 import type { OpportunityStatus } from '../../../../lib/opportunity/opportunity-api';
 import { Article15DWindow } from '../../../../components/rfq/Article15DWindow';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -182,7 +182,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         return;
       } catch (err) {
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'rfqNewRefusalAct', 'rfq.create')
             : actionErrorText(err, t, 'rfqNewInsurerListLoadError'),
         );

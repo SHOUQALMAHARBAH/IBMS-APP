@@ -15,7 +15,7 @@ import {
   type Customer360View,
   type InteractionChannel,
 } from '../../../lib/crm/crm-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -120,7 +120,7 @@ function TimelineList({ view }: { view: Customer360View }) {
  * and the old name was the thing that was unclear.
  */
 interface ViewError {
-  status: number | null;
+  refused: boolean;
   sentence: string;
 }
 
@@ -148,9 +148,9 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
       setView(null);
       const status = err instanceof ApiError ? err.status : null;
       setViewError({
-        status,
+        refused: isPermissionRefused(err),
         sentence:
-          status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'crmRefusalAct', 'customer.360-view.read')
             : status === 404
               ? t('crmCustomerNotFound')
@@ -192,7 +192,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
       await load();
     } catch (err) {
       setLogError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'crmLogRefusalAct', 'interaction.log')
           : actionErrorText(err, t, 'crmLogError'),
       );
@@ -204,7 +204,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
   // A 404 (or an unexpected error) leaves nothing to do on this screen.
   // A 403 on the 360° view does not: a role that holds `interaction.log`
   // but not `customer.360-view.read` still logs interactions here.
-  if (viewError && viewError.status !== 403) {
+  if (viewError && !viewError.refused) {
     return (
       <p role="alert" style={errorStyle}>
         {viewError.sentence}

@@ -5,7 +5,7 @@ import { claimName, claimStateKey } from '../../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Badge,
   Button,
@@ -176,7 +176,7 @@ export default function ClaimsQueuePage() {
     } catch (err) {
       setClaims(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'claimsQueueRefusalAct', 'claim.read')
           : actionErrorText(err, t, 'claimsQueueLoadError'),
       );

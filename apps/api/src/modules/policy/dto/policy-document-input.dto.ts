@@ -1,6 +1,4 @@
-import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
-import { Transform } from 'class-transformer';
-import { trimIfString } from '../../../common/dto.util';
+import { IsIn, IsUUID } from 'class-validator';
 import { DATA_CLASSIFICATIONS, DOCUMENT_CATEGORIES } from '../policy.config';
 
 /** One insurer-issued document to record on a policy's electronic Insurance
@@ -19,17 +17,7 @@ export class PolicyDocumentInputDto {
   })
   classification!: (typeof DATA_CLASSIFICATIONS)[number];
 
-  @IsString()
-  @Transform(trimIfString)
-  @MinLength(1)
-  @MaxLength(300)
-  fileName!: string;
-
-  /** The encrypted-at-rest object-storage key (Part 10.2), not a URL and not
-   * the content. */
-  @IsString()
-  @Transform(trimIfString)
-  @MinLength(1)
-  @MaxLength(500)
-  storageRef!: string;
+  /** The answer of `POST /papers`, where the file itself was sent. */
+  @IsUUID()
+  paperId!: string;
 }

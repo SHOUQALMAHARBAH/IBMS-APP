@@ -589,6 +589,8 @@ model Organization {
   internalAuditFindings               InternalAuditFinding[]
   invoices                            Invoice[]
   invoiceNumberCounters               InvoiceNumberCounter[]
+  invoiceInstalments                  InvoiceInstalment[]
+  moneyMovements                      MoneyMovement[]
   knowledgeBaseArticles               KnowledgeBaseArticle[]
   kyCRecords                          KYCRecord[]
   leads                               Lead[]
@@ -1168,6 +1170,7 @@ model User {
   consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
   customerOnboardingDrafts          CustomerOnboardingDraft[]         @relation("CustomerOnboardingDraftAuthor")
   invoicesCancelled                 Invoice[]                         @relation("InvoiceCancelledBy")
+  moneyMovementsRecorded            MoneyMovement[]                   @relation("MoneyMovementRecordedBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -2321,6 +2324,9 @@ model Customer {
   mandates                   Mandate[]
   mandateWarnings            MandateWarning[]
   privacyNoticeDeliveries    PrivacyNoticeDelivery[]
+
+  // MODULE 7
+  moneyMovements MoneyMovement[]
 
   @@index([legalName])
   @@index([organizationId, nationality])
@@ -3914,6 +3920,9 @@ model Policy {
   // MODULE 13 item 6
   windDownArrangements LicenseWindDownArrangement[]
 
+  // MODULE 7
+  moneyMovements MoneyMovement[]
+
   @@unique([organizationId, policyNumber])
   @@index([customerId])
   @@index([status])
@@ -4207,6 +4216,8 @@ model Refund {
   combinedDutyActId            String?
   combinedDutyAct              CombinedDutyAct? @relation("RefundCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
 
+  moneyMovement MoneyMovement?
+
   @@index([organizationId])
 }
 
@@ -4386,6 +4397,9 @@ model ClaimCompanyDecision {
   decidedOn          DateTime                 @db.Date
   /// What the company approved. NULL on a refusal. Money: Decimal, never a float.
   approvedAmount     Decimal?                 @db.Decimal(18, 3)
+  /// Decision 225/3: true — through the office, on the customer's mandate; false — the company pays
+  /// the customer itself. NULL on a refusal and on a decision older than the question (CHECK).
+  moneyThroughOffice Boolean?
   /// The company's own reason. A CHECK requires it on a refusal and on a partial approval.
   companyReason      String?
   /// The company's paper, when there is one — a file in the certificate store.
@@ -4773,6 +4787,11 @@ model Invoice {
   cancelledBy       User?     @relation("InvoiceCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict)
   cancelReason      String?
 
+  /// Module 7 item 6 — why a policy whose compulsory motor cover is not split was split all the same.
+  /// ⚠️ A warning with a reason, never a refusal: the instrument that says so is not held.
+  splitReason String?
+
+  instalments              InvoiceInstalment[]
   receipts                 Receipt[]
   reconciliationExceptions ReconciliationException[]
 
@@ -4824,16 +4843,121 @@ model InvoiceNumberCounter {
 /// money twice. This is the same class of schema/DB divergence that
 /// migration 20260909160000's own header documents at length for
 /// `Receipt_invoiceId_key` — the difference is that this one is load-bearing.
+/// MODULE 7 ITEM 5 — THE LINE IS THE INSTALMENT, NOT THE POLICY. What the customer owes on one day, with
+/// its three dates: due, collected, remitted. A policy paid at once has one. The instalments of an
+/// invoice add up to it to the fils, and so do their premiums (`InvoiceInstalment_adds_up`, checked by
+/// the database when the transaction ends).
+model InvoiceInstalment {
+  id             String       @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  invoiceId      String
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  sequence       Int
+  /// What the customer pays on this instalment: its share of the premium, the tax and the fees.
+  amount         Decimal      @db.Decimal(18, 3)
+  /// The part of `amount` that is premium, which is what goes to the insurer. ⛔ Never net.
+  premiumAmount  Decimal      @db.Decimal(18, 3)
+  dueDate        DateTime
+  /// When what was received reached `amount`.
+  collectedAt    DateTime?
+  reconciledAt   DateTime?
+  remittedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  receipts       Receipt[]
+  remittance     Remittance?
+  moneyMovements MoneyMovement[]
+  exceptions     ReconciliationException[]
+
+  @@unique([invoiceId, sequence])
+  @@index([organizationId])
+  @@index([dueDate])
+}
+
+/// Between whom money moves. ⛔ Named by what they are and never by an account code: the chart of
+/// accounts is module 14's.
+enum MoneySide {
+  CUSTOMER
+  INSURER
+  TRUST_ACCOUNT
+  OFFICE
+}
+
+enum MoneyMovementKind {
+  RECEIPT
+  REMITTANCE
+  REFUND
+}
+
+/// MODULE 7 ITEMS 7 AND 8 — EVERY MOVEMENT OF MONEY HAS TWO SIDES FROM ITS FIRST LINE. Written in the
+/// transaction that records what moved, never changed and never deleted (the database refuses both).
+/// What moved in another currency keeps its currency, the rate, the rate's day and where the rate came
+/// from, as they were that day.
+model MoneyMovement {
+  id             String            @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId String            @default(dbgenerated())
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  kind           MoneyMovementKind
+  fromSide       MoneySide
+  toSide         MoneySide
+  /// What moved, in the currency it moved in.
+  amount         Decimal           @db.Decimal(18, 3)
+  currency       String            @default("JOD")
+  /// `amount` in dinars. Null only on an old foreign row whose rate nobody wrote down.
+  amountInJod    Decimal?          @db.Decimal(18, 3)
+  /// Dinars for one unit of `currency`. The three stand together, and never on a dinar movement.
+  exchangeRate   Decimal?          @db.Decimal(18, 6)
+  rateDate       DateTime?
+  rateSource     String?
+
+  customerId   String
+  customer     Customer           @relation(fields: [customerId], references: [id])
+  insurerId    String?
+  insurer      Insurer?           @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  policyId     String?
+  policy       Policy?            @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  instalmentId String?
+  instalment   InvoiceInstalment? @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  receiptId    String?            @unique
+  receipt      Receipt?           @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  remittanceId String?            @unique
+  remittance   Remittance?        @relation(fields: [remittanceId], references: [id], onDelete: Restrict)
+  refundId     String?            @unique
+  refund       Refund?            @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  occurredAt               DateTime
+  recordedAt               DateTime                @default(now())
+  /// Null only on a row carried in from the one-sided ledger, which never said who.
+  recordedByUserId         String?
+  recordedBy               User?                   @relation("MoneyMovementRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  /// The one-sided row this one was made from, when there was one.
+  carriedFromLedgerEntryId String?                 @unique
+  carriedFromLedgerEntry   ClientFundsLedgerEntry? @relation(fields: [carriedFromLedgerEntryId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, occurredAt])
+  @@index([customerId])
+  @@index([insurerId])
+  @@index([policyId])
+  @@index([instalmentId])
+}
+
 model Receipt {
-  id               String          @id @default(uuid())
+  id               String            @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId   String          @default(dbgenerated())
-  organization     Organization    @relation(fields: [organizationId], references: [id])
+  organizationId   String            @default(dbgenerated())
+  organization     Organization      @relation(fields: [organizationId], references: [id])
   invoiceId        String
-  invoice          Invoice         @relation(fields: [invoiceId], references: [id])
-  amount           Decimal         @db.Decimal(18, 3)
-  receivedAt       DateTime        @default(now())
+  invoice          Invoice           @relation(fields: [invoiceId], references: [id])
+  /// Module 7 item 5 — the instalment it was paid on; the same invoice's, which the database checks.
+  instalmentId     String
+  instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id], onDelete: Cascade)
+  /// In the invoice's own currency. What the customer handed over is on its `MoneyMovement`.
+  amount           Decimal           @db.Decimal(18, 3)
+  receivedAt       DateTime          @default(now())
   method           String? // bank_transfer | cheque | card | cash
   /// Process 32 — the client's payment/bank/voucher reference for this
   /// instalment, and the idempotency key for the collection endpoint.
@@ -4850,32 +4974,39 @@ model Receipt {
   /// Process 38 — the approved customer PaymentChannel the money came in on
   /// (optional). When set, `method` is derived from the channel's `channelType`.
   paymentChannelId String?
-  paymentChannel   PaymentChannel? @relation(fields: [paymentChannelId], references: [id])
+  paymentChannel   PaymentChannel?   @relation(fields: [paymentChannelId], references: [id])
 
-  remittance Remittance?
+  remittance    Remittance?
+  moneyMovement MoneyMovement?
 
   @@index([invoiceId, receivedAt])
+  @@index([instalmentId])
   @@index([organizationId])
 }
 
 /// Process 32/34 — remittance to insurer per agreed arrangement (broker may
 /// collect on behalf of insurer).
 model Remittance {
-  id               String          @id @default(uuid())
+  id               String            @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId   String          @default(dbgenerated())
-  organization     Organization    @relation(fields: [organizationId], references: [id])
-  receiptId        String          @unique
-  receipt          Receipt         @relation(fields: [receiptId], references: [id])
+  organizationId   String            @default(dbgenerated())
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  receiptId        String            @unique
+  receipt          Receipt           @relation(fields: [receiptId], references: [id])
+  /// Module 7 item 5 — one remittance per instalment.
+  instalmentId     String            @unique
+  instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id])
   insurerId        String
-  insurer          Insurer         @relation(fields: [insurerId], references: [id])
-  amount           Decimal         @db.Decimal(18, 3)
+  insurer          Insurer           @relation(fields: [insurerId], references: [id])
+  amount           Decimal           @db.Decimal(18, 3)
   remittedAt       DateTime?
   /// Process 38 — the approved insurer PaymentChannel the funds went out on
   /// (optional).
   paymentChannelId String?
-  paymentChannel   PaymentChannel? @relation(fields: [paymentChannelId], references: [id])
+  paymentChannel   PaymentChannel?   @relation(fields: [paymentChannelId], references: [id])
+
+  moneyMovement MoneyMovement?
 
   @@index([organizationId])
 }
@@ -5088,17 +5219,20 @@ model CommissionLedgerEntry {
 /// `ReconciliationException_one_open_per_invoice` (migration 20260903150000,
 /// raw SQL: `WHERE "status" <> 'resolved' AND "invoiceId" IS NOT NULL`).
 model ReconciliationException {
-  id                     String       @id @default(uuid())
+  id                     String             @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId         String       @default(dbgenerated())
-  organization           Organization @relation(fields: [organizationId], references: [id])
+  organizationId         String             @default(dbgenerated())
+  organization           Organization       @relation(fields: [organizationId], references: [id])
   invoiceId              String?
-  invoice                Invoice?     @relation(fields: [invoiceId], references: [id])
-  insurerStatementAmount Decimal      @db.Decimal(18, 3)
-  brokerRecordAmount     Decimal      @db.Decimal(18, 3)
-  varianceAmount         Decimal      @db.Decimal(18, 3)
-  status                 String       @default("open") // open | investigating | resolved
+  invoice                Invoice?           @relation(fields: [invoiceId], references: [id])
+  /// Module 7 item 5 — the instalment the insurer's line is about, when it is about one of several.
+  instalmentId           String?
+  instalment             InvoiceInstalment? @relation(fields: [instalmentId], references: [id])
+  insurerStatementAmount Decimal            @db.Decimal(18, 3)
+  brokerRecordAmount     Decimal            @db.Decimal(18, 3)
+  varianceAmount         Decimal            @db.Decimal(18, 3)
+  status                 String             @default("open") // open | investigating | resolved
   raisedByUserId         String?
   investigatedByUserId   String?
   resolvedByUserId       String?
@@ -5106,7 +5240,7 @@ model ReconciliationException {
   /// not personal data). Mandatory on resolve.
   resolutionNote         String?
   resolvedAt             DateTime?
-  createdAt              DateTime     @default(now())
+  createdAt              DateTime           @default(now())
 
   @@index([invoiceId])
   @@index([status])
@@ -5115,6 +5249,8 @@ model ReconciliationException {
 
 /// Process 32/7.3 — client funds must be identifiable and reconcilable
 /// separately from the broker's own operating funds at all times.
+/// THE ONE-SIDED LEDGER, CLOSED ON 28 DECEMBER 2026 (module 7 item 7). Its rows are kept as they were
+/// and each was carried into `MoneyMovement`; the database refuses a new one.
 model ClientFundsLedgerEntry {
   id             String       @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
@@ -5127,6 +5263,8 @@ model ClientFundsLedgerEntry {
   direction      String // in | out
   reference      String?
   recordedAt     DateTime     @default(now())
+
+  carriedInto MoneyMovement?
 
   @@index([organizationId])
 }
@@ -8665,6 +8803,9 @@ model Insurer {
   // MODULE 12 item 12
   violationReports InsurerViolationReport[]
 
+  // MODULE 7
+  moneyMovements MoneyMovement[]
+
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
   /// structural answer to denormalized-org drift that `Role` carries for
@@ -8922,6 +9063,9 @@ enum DocumentCategory {
   TRAINING_CERTIFICATE
   REGULATORY_RECORD_PAPER
   REGULATOR_CORRESPONDENCE
+  /// Uploaded and not filed yet: on no list, readable by no route. The act that names it gives it
+  /// its real category (`modules/paper`).
+  UNFILED_PAPER
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made

@@ -241,7 +241,7 @@ test("a user without insurer.directory.read is told so", async ({ page }) => {
   await mockAuth(page, ["FINANCE_COLLECTIONS_OFFICER"]);
   await mockLines(page);
   await page.route("http://localhost:4000/insurer-directory**", (route) =>
-    route.fulfill({ status: 403, json: { message: "Forbidden" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "Forbidden" } }),
   );
 
   await page.goto("/insurer-directory");

@@ -25,6 +25,7 @@ import {
   type InsurerObligationRow,
   type InsurerPayableRow,
   type InsurerRemittanceRow,
+  type InvoiceInstalmentRow,
   type InvoiceRow,
   type OutstandingInvoiceRow,
   type PaymentChannelRow,
@@ -148,7 +149,67 @@ describe('deriveInvoiceView', () => {
     grossCorrectedAt: null,
     cancelledAt: null,
     cancelReason: null,
+    splitReason: null,
   };
+
+  /** The whole invoice in one instalment. */
+  const whole: InvoiceInstalmentRow = {
+    id: 'inst-1',
+    sequence: 1,
+    amount: d('1185'),
+    premiumAmount: d('1000'),
+    dueDate: new Date('2026-10-01T00:00:00.000Z'),
+    collectedAt: new Date('2026-10-03T09:00:00.000Z'),
+    reconciledAt: null,
+    remittedAt: null,
+    remittance: null,
+  };
+
+  it('one of two instalments sent is not the invoice sent; what went so far is said (module 7 item 5)', () => {
+    const v = deriveInvoiceView({
+      ...row,
+      receipts: [
+        {
+          id: 'rcpt-1',
+          instalmentId: 'inst-1',
+          amount: d('600'),
+          method: null,
+          paymentChannelId: null,
+          receivedAt: new Date('2026-10-03T09:00:00.000Z'),
+        },
+      ],
+      instalments: [
+        {
+          ...whole,
+          amount: d('600'),
+          premiumAmount: d('506.329'),
+          remittance: {
+            id: 'rem-1',
+            amount: d('506.329'),
+            insurerId: 'ins-1',
+            paymentChannelId: null,
+            remittedAt: new Date('2026-10-05T12:00:00.000Z'),
+          },
+        },
+        {
+          ...whole,
+          id: 'inst-2',
+          sequence: 2,
+          amount: d('585'),
+          premiumAmount: d('493.671'),
+          collectedAt: null,
+        },
+      ],
+    });
+    expect(v.remittance).toBeNull();
+    expect(v.remittedAmount).toBe('506.329');
+    expect(
+      v.instalments.map((n) => [n.collectedAmount, n.outstandingAmount]),
+    ).toEqual([
+      ['600.000', '0.000'],
+      ['0.000', '585.000'],
+    ]);
+  });
 
   it('renders every money field as a fixed 3dp string and the dates as ISO; no receipt / remittance yet', () => {
     const v = deriveInvoiceView(row);
@@ -176,6 +237,10 @@ describe('deriveInvoiceView', () => {
       outstandingAmount: '1185.000',
       fullyCollected: false,
       remittance: null,
+      remittedAmount: '0.000',
+      instalments: [],
+      movements: [],
+      splitReason: null,
     });
   });
 
@@ -186,10 +251,16 @@ describe('deriveInvoiceView', () => {
       receipts: [
         {
           id: 'rcpt-1',
+          instalmentId: 'inst-1',
           amount: d('1185'),
           method: 'bank_transfer',
           paymentChannelId: 'pc-cust-1',
           receivedAt: new Date('2026-10-03T09:00:00.000Z'),
+        },
+      ],
+      instalments: [
+        {
+          ...whole,
           remittance: {
             id: 'rem-1',
             amount: d('1000'),
@@ -202,6 +273,7 @@ describe('deriveInvoiceView', () => {
     });
     expect(v.receipt).toEqual({
       id: 'rcpt-1',
+      instalmentId: 'inst-1',
       amount: '1185.000',
       method: 'bank_transfer',
       paymentChannelId: 'pc-cust-1',
@@ -223,13 +295,14 @@ describe('deriveInvoiceView', () => {
       receipts: [
         {
           id: 'rcpt-1',
+          instalmentId: 'inst-1',
           amount: d('1185'),
           method: null,
           paymentChannelId: null,
           receivedAt: new Date('2026-10-03T09:00:00.000Z'),
-          remittance: null,
         },
       ],
+      instalments: [whole],
     });
     expect(v.receipt?.method).toBeNull();
     expect(v.receipt?.paymentChannelId).toBeNull();
@@ -712,8 +785,23 @@ describe('invoiceAuditSnapshot', () => {
       currency: 'JOD',
       dueDate: new Date('2026-10-01T00:00:00.000Z'),
       status: 'INVOICED',
+      instalments: [
+        {
+          sequence: 1,
+          amount: d('1185'),
+          dueDate: new Date('2026-10-01T00:00:00.000Z'),
+        },
+      ],
+      splitReason: null,
     });
     expect(snap).toMatchObject({
+      instalments: [
+        {
+          sequence: 1,
+          amount: '1185.000',
+          dueDate: '2026-10-01T00:00:00.000Z',
+        },
+      ],
       invoiceId: 'inv-1',
       policyId: 'pol-1',
       premiumAmount: '1000.000',
@@ -876,6 +964,7 @@ describe('ReconciliationException view + audit (Process 39)', () => {
   const base: ReconExceptionRow = {
     id: 're-1',
     invoiceId: 'inv-1',
+    instalmentId: null,
     insurerStatementAmount: d('100000'),
     brokerRecordAmount: d('95000'),
     varianceAmount: d('5000'),
@@ -892,6 +981,7 @@ describe('ReconciliationException view + audit (Process 39)', () => {
     expect(deriveReconExceptionView(base)).toEqual({
       id: 're-1',
       invoiceId: 'inv-1',
+      instalmentId: null,
       insurerStatementAmount: '100000.000',
       brokerRecordAmount: '95000.000',
       varianceAmount: '5000.000',
@@ -925,6 +1015,7 @@ describe('ReconciliationException view + audit (Process 39)', () => {
       reconExceptionAuditSnapshot({
         exceptionId: 're-1',
         invoiceId: 'inv-1',
+        instalmentId: null,
         insurerStatementAmount: d('100000'),
         brokerRecordAmount: d('95000'),
         varianceAmount: d('5000'),
@@ -933,6 +1024,7 @@ describe('ReconciliationException view + audit (Process 39)', () => {
     ).toEqual({
       exceptionId: 're-1',
       invoiceId: 'inv-1',
+      instalmentId: null,
       insurerStatementAmount: '100000.000',
       brokerRecordAmount: '95000.000',
       varianceAmount: '5000.000',

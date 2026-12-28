@@ -98,6 +98,14 @@ export class RecordCompanyDecisionDto {
   @Matches(/^\d{1,15}(\.\d{1,3})?$/)
   approvedAmount?: string;
 
+  /** Decision 225/3 — the approved money passes through the office, or goes to the customer. */
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : (value as unknown),
+  )
+  @IsBoolean()
+  moneyThroughOffice?: boolean;
+
   @IsOptional()
   @Transform(trimmed)
   @IsString()

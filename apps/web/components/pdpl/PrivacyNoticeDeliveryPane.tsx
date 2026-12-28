@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from '../../lib/auth/api-client';
+import { isPermissionRefused } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
@@ -87,7 +87,7 @@ export function PrivacyNoticeDeliveryPane() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'm4PnRefusalAct', 'privacy-notice.notify')
           : actionErrorText(err, t, 'pnLoadError'),
       );

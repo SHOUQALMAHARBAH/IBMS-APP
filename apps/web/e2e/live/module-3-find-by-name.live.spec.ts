@@ -17,6 +17,7 @@ import {
   signInLive,
 } from '../support/live';
 import { pickByName } from '../support/pick';
+import { choosePaper } from '../support/paper';
 
 function word(): string {
   const letters = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
@@ -58,8 +59,10 @@ async function registerPerson(page: Page, documentName?: string) {
   await pickCountry(page, 'cust-nationality-picker', 'الأردن');
   await page.getByTestId('wizard-next').click();
   if (documentName) {
-    await page.locator('#doc-file-name').fill(documentName);
-    await page.locator('#doc-storage-ref').fill(`demo/${documentName}`);
+    await choosePaper(page, 'wizard-paper', documentName);
+    await expect(page.getByTestId('wizard-paper-name')).toHaveText(
+      documentName,
+    );
     await page.getByRole('button', { name: 'إرفاق مستند' }).click();
     await expect(page.getByTestId('draft-remove-document')).toBeVisible();
   }

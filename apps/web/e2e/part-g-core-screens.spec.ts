@@ -180,7 +180,7 @@ function leadPipeline<T>(items: T[]) {
  */
 const FORBIDDEN = {
   status: 403,
-  json: {
+  json: {code: "PERMISSION_IS_NOT_HELD",
     message: "You do not hold a permission required to perform this action",
   },
 };

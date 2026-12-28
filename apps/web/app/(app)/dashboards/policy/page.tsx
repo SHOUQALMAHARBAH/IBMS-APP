@@ -40,7 +40,7 @@ import {
   type CancelledPolicyRow,
   type PolicyDashboardSummary,
 } from '../../../../lib/management-reporting/policy-dashboard-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { FigurePeriod } from '../../../../components/ui';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
@@ -130,7 +130,7 @@ export default function PolicyDashboardPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'dpolRefusalAct', 'dashboard.policy.view')
           : actionErrorText(err, t, 'dpolLoadError'),
       );

@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   listInvoices,
   type InvoiceListRow,
@@ -152,7 +152,7 @@ export default function InvoicesPage() {
        * network failure, and #32 for the rest — is that function's.
        */
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'invRefusalAct', 'client-accounting.read')
           : (refusalSentence(err, t) ?? t('commonTryAgain')),
       );
@@ -408,10 +408,11 @@ export default function InvoicesPage() {
                     </bdi>,
                     formatMoney(invoice.totalAmount, language, invoice.currency),
                     formatMoney(invoice.collectedAmount, language, invoice.currency),
-                    invoice.remittance === null
+                    // What went to the insurer so far; an invoice in parts sends each on its own.
+                    Number(invoice.remittedAmount) === 0
                       ? t('commonEmptyField')
                       : formatMoney(
-                          invoice.remittance.amount,
+                          invoice.remittedAmount,
                           language,
                           invoice.currency,
                         ),

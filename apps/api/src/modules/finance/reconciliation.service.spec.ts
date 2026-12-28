@@ -13,6 +13,11 @@ import type { AuditService } from '../audit/audit.service';
 
 const d = (v: string) => new Prisma.Decimal(v);
 
+const instalment = (id: string, premium: string) => ({
+  id,
+  premiumAmount: d(premium),
+});
+
 /** An invoice as InvoiceRepository.findById returns it (only the fields the
  * service reads). premium 120000 -> broker record 120000, whatever the commission is. */
 const invoiceRow = (over: Record<string, unknown> = {}) => ({
@@ -24,12 +29,14 @@ const invoiceRow = (over: Record<string, unknown> = {}) => ({
   currency: 'JOD',
   status: 'RECONCILED',
   receipts: [],
+  instalments: [instalment('inst-1', '120000.000')],
   ...over,
 });
 
 const exceptionRow = (over: Record<string, unknown> = {}) => ({
   id: 're-1',
   invoiceId: 'inv-1',
+  instalmentId: null,
   insurerStatementAmount: d('125000.000'),
   brokerRecordAmount: d('120000.000'),
   varianceAmount: d('5000.000'),
@@ -213,6 +220,47 @@ describe('ReconciliationService.detect (Process 39)', () => {
     expect(r.results[0]?.outcome).toBe('exception_exists');
     expect(workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({ toStatus: 'EXCEPTION_RAISED' }),
+    );
+  });
+
+  it('an invoice in several instalments is matched on the one the line names (module 7 item 5)', async () => {
+    const two = invoiceRow({
+      status: 'INVOICED',
+      instalments: [
+        instalment('inst-1', '60000.000'),
+        instalment('inst-2', '60000.000'),
+      ],
+    });
+    const { service, exceptions } = makeService({
+      invoices: { findById: vi.fn().mockResolvedValue(two) },
+    });
+    const line = { invoiceId: 'inv-1', insurerStatementAmount: '60000.000' };
+    const run = await service.detect(
+      {
+        lines: [
+          line,
+          { ...line, instalmentId: 'inst-1' },
+          {
+            ...line,
+            instalmentId: 'inst-2',
+            insurerStatementAmount: '59000.000',
+          },
+          { ...line, instalmentId: 'inst-9' },
+        ],
+      },
+      'fin-1',
+    );
+    expect(run.results.map((r) => r.outcome)).toEqual([
+      'instalment_required',
+      'reconciled',
+      'exception_raised',
+      'instalment_not_found',
+    ]);
+    expect(exceptions.createException).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instalmentId: 'inst-2',
+        brokerRecordAmount: d('60000.000'),
+      }),
     );
   });
 

@@ -16,6 +16,7 @@ import {
 import {
   IsDateOfBirth,
   isForeignNationality,
+  IsNationalNumber,
   IsNationality,
   PASSPORT_LENGTH,
 } from './screening-identity.dto-parts';
@@ -31,6 +32,7 @@ import {
  * flat `fullName` is computed server-side from them (see
  * `composeFullName()`), not accepted directly. */
 export class CreateUboDto {
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 150)
   givenName!: string;
@@ -60,6 +62,7 @@ export class CreateUboDto {
   @Length(1, 150)
   grandfatherName?: string;
 
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 150)
   familyName!: string;
@@ -72,7 +75,7 @@ export class CreateUboDto {
   )
   @Transform(trimmedOrUndefined)
   @IsString()
-  @Length(5, 40)
+  @IsNationalNumber()
   nationalId?: string;
 
   @IsOptional()

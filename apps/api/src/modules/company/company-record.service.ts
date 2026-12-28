@@ -226,9 +226,8 @@ export class CompanyRecordService {
        * RECORD STATE SAYS WHAT WE HOLD AND MAKES NO FINDING ABOUT THE COMPANY — decision 88's rule
        * four, which was written for the office registration pack and applies here unchanged. A
        * company licensed by the Central Bank already filed these with the regulator; our not holding
-       * a copy is OUR gap, not its breach. And `certificateOnRecord` means the file is RECORDED —
-       * name, location and who filed it — never that the bytes can be fetched, because this product
-       * has no object storage anywhere.
+       * a copy is OUR gap, not its breach. And `certificateOnRecord` means there is a row for it: a
+       * certificate filed before papers were uploaded has a typed reference and no file.
        */
       recordState: {
         certificateOnRecord: certificate !== null,

@@ -11,7 +11,7 @@ import {
   listEmployeePerformance,
   type EmployeePerformanceRecord,
 } from '../../../../lib/management-reporting/employee-performance-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
   Button,
   Card,
@@ -127,7 +127,7 @@ export default function InsurerEmployeePerformanceDashboardPage() {
     );
     const allRefused =
       failures.length === 2 &&
-      failures.every((f) => f.error instanceof ApiError && f.error.status === 403);
+      failures.every((f) => isPermissionRefused(f.error));
     setLoadError(
       failures.length === 0
         ? null

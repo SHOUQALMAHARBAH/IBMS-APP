@@ -142,7 +142,7 @@ test("the search box re-fetches with a search querystring and renders the filter
 test("a user without the permission sees a friendly message", async ({ page }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.route("http://localhost:4000/vendors", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
 
   await page.goto("/vendors");

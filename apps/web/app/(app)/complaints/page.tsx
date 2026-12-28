@@ -25,7 +25,7 @@ import {
   startComplaint,
   type Complaint,
 } from '../../../lib/customer-service/complaint-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import {
@@ -232,7 +232,7 @@ export default function ComplaintsPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'complaintsRefusalAct', 'complaint.log')
           : actionErrorText(err, t, 'complaintsLoadError'),
       );

@@ -880,23 +880,18 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     // write + the reference idempotency key hold the line.
     expect(await prisma.receipt.count({ where: { invoiceId } })).toBe(2);
 
-    // One "in" ledger entry PER INSTALMENT, one "out" at the remittance —
-    // client money is booked exactly once per movement (Part 7.3).
-    const ledger = await prisma.clientFundsLedgerEntry.findMany({
-      where: { customerId, reference: `invoice:${invoiceId}` },
+    // Client money is written exactly once per movement, with its two sides (Part 7.3; module 7).
+    const movements = await prisma.moneyMovement.findMany({
+      where: { customerId },
       orderBy: { recordedAt: 'asc' },
     });
-    expect(ledger).toHaveLength(3);
-    expect(ledger[0]?.direction).toBe('in');
-    expect(ledger[0]?.amount.toString()).toBe('100000');
-    expect(ledger[1]?.direction).toBe('in');
-    expect(ledger[1]?.amount.toString()).toBe('29750');
-    // The two instalments sum to the invoiced total, nothing double-booked.
     expect(
-      Number(ledger[0]?.amount ?? 0) + Number(ledger[1]?.amount ?? 0),
-    ).toBe(129750);
-    expect(ledger[2]?.direction).toBe('out');
-    expect(ledger[2]?.amount.toString()).toBe('120000');
+      movements.map((m) => [m.fromSide, m.toSide, m.amount.toFixed(3)]),
+    ).toEqual([
+      ['CUSTOMER', 'TRUST_ACCOUNT', '100000.000'],
+      ['CUSTOMER', 'TRUST_ACCOUNT', '29750.000'],
+      ['TRUST_ACCOUNT', 'INSURER', '120000.000'],
+    ]);
   });
 
   it('serves the client accounts-receivable / ageing report — outstanding while unpaid, bucketed by dueDate vs asOf, gone once collected (Part C #33)', async () => {
@@ -974,9 +969,15 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect((beforeItExisted.body as AgeingReport).rows).toHaveLength(0);
 
     // backdate the due date 45 days -> the same balance now ages into d31_60
+    const overdueSince = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
     await prisma.invoice.update({
       where: { id: invoiceId },
-      data: { dueDate: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000) },
+      data: {
+        dueDate: overdueSince,
+        instalments: {
+          updateMany: { where: {}, data: { dueDate: overdueSince } },
+        },
+      },
     });
     const aged = await request(app.getHttpServer())
       .get(`/client-accounting/ageing?customerId=${customerId}`)

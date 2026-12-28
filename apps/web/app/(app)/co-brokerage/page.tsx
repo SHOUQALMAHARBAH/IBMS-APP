@@ -8,7 +8,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
-import { ApiError } from '../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../lib/auth/api-client';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import {
   CO_BROKERAGE_CHANGED,
@@ -170,7 +170,7 @@ export default function CoBrokeragePage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusalAnyOf(t, 'm13CoRefusalAct', [
               'co-brokerage.read',
               'co-brokerage.manage',

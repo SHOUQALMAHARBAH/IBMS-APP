@@ -12,6 +12,7 @@ import {
   type DocumentFilter,
 } from '../../repositories/document.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
+import { PaperService } from '../paper/paper.service';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
@@ -47,6 +48,7 @@ export class DocumentService {
     private readonly documents: DocumentRepository,
     private readonly policies: PolicyRepository,
     private readonly audit: AuditService,
+    private readonly papers: PaperService,
   ) {}
 
   /**
@@ -89,16 +91,19 @@ export class DocumentService {
    *
    * ## WHY THIS 404s RATHER THAN RETURNING EMPTY
    *
-   * Almost every `Document` row in this product is a POINTER: `storageRef` is an object-storage
-   * key supplied by the uploader, and no service here writes object storage. So «this document
-   * has no bytes in the database» is the ordinary case, not an error state of the row — and a
+   * An older `Document` row may be a POINTER: its `storageRef` is a reference somebody typed before
+   * papers were uploaded, and nothing stands behind it. So «this document has no bytes in the
+   * database» is not an error state of the row — and a
    * caller handed an empty body could not tell it from a zero-length file.
    *
    * ⛔ THE DIGEST TRAVELS WITH THE BYTES. It is taken from the same row in the same read, so a
    * caller can hash what it received and compare. A digest fetched separately would be evidence
    * about a different moment.
    */
-  async content(id: string): Promise<{
+  async content(
+    id: string,
+    actorUserId: string,
+  ): Promise<{
     bytes: Buffer;
     contentType: string;
     sha256: string;
@@ -106,7 +111,7 @@ export class DocumentService {
     fileName: string;
   }> {
     const document = await this.ownDocument(id);
-    const stored = await this.documents.findStoredContent(id);
+    const stored = await this.papers.open(id, actorUserId);
     if (stored === null) {
       throw new NotFoundException(
         'This document has no stored content. Its bytes live wherever its storageRef points, ' +
@@ -186,8 +191,7 @@ export class DocumentService {
         customerId: current.customerId,
         category: current.category,
         classification: dto.classification,
-        fileName: dto.fileName,
-        storageRef: dto.storageRef,
+        paperId: dto.paperId,
         versionNumber: current.versionNumber + 1,
         previousVersionId: current.id,
         uploadedByUserId: actorUserId,

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   listPolicies,
   type Policy,
@@ -107,7 +107,7 @@ export default function PoliciesPage() {
       } catch (err) {
         setPolicies(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'policiesRefusalAct', 'policy.read')
             : actionErrorText(err, t, 'policiesLoadError'),
         );

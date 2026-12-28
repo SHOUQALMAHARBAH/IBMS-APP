@@ -7,7 +7,7 @@ import {
   getExecutiveDashboard,
   type ExecutiveDashboardSummary,
 } from '../../../../lib/management-reporting/executive-dashboard-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 /* 🔴 MESSAGE 77 PART 3, ROW 42 — the five charts. Every primitive already existed; this board
    was the one that used none of them. */
 import {
@@ -160,7 +160,7 @@ export default function ExecutiveDashboardPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'execRefusalAct', 'dashboard.executive.view')
           : actionErrorText(err, t, 'execCouldNotLoadTheExecutive'),
       );

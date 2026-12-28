@@ -28,6 +28,7 @@ import {
   IsCountryCode,
   IsDateOfBirth,
   isForeignNationality,
+  IsNationalNumber,
   IsNationality,
   MAX_SENIOR_MANAGERS,
   PASSPORT_LENGTH,
@@ -104,6 +105,7 @@ export class CreateCustomerDto {
    * computed server-side from givenName/fatherName/grandfatherName/familyName
    * (see CustomerTypeFieldCoherence above). */
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'CORPORATE')
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 300)
   legalName?: string;
@@ -113,6 +115,7 @@ export class CreateCustomerDto {
    * of a name and so are required; fatherName/grandfatherName are optional
    * — not every record has both on file. */
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'INDIVIDUAL')
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 150)
   givenName?: string;
@@ -130,6 +133,7 @@ export class CreateCustomerDto {
   grandfatherName?: string;
 
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'INDIVIDUAL')
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 150)
   familyName?: string;
@@ -149,7 +153,7 @@ export class CreateCustomerDto {
   )
   @Transform(trimmedOrUndefined)
   @IsString()
-  @Length(5, 40)
+  @IsNationalNumber()
   nationalId?: string;
 
   @IsOptional()
@@ -176,6 +180,7 @@ export class CreateCustomerDto {
   nationality!: string;
 
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'CORPORATE')
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 100)
   registrationNumber?: string;
@@ -187,11 +192,13 @@ export class CreateCustomerDto {
   taxRegistrationNumber?: string;
 
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'CORPORATE')
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 300)
   registeredAddress?: string;
 
   @ValidateIf((o: CreateCustomerDto) => o.customerType === 'CORPORATE')
+  @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 200)
   natureOfBusiness?: string;

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { TransportTargetOptions } from 'pino';
 import type { Params } from 'nestjs-pino';
+import { addressForLog, withoutPersonalData } from './no-personal-data';
 
 /**
  * Builds the nestjs-pino (pino + pino-http) configuration for the API's
@@ -196,6 +197,19 @@ function buildTargets(env: Env, level: string): TransportTargetOptions[] {
   return targets;
 }
 
+/** An error's kind, message and stack, with every value taken out; its other properties are dropped. */
+function errorForLog(
+  // pino-http hands over what pino's own serializer made of the error.
+  err: { type?: string; message?: string; stack?: string; code?: unknown },
+): Record<string, unknown> {
+  return {
+    type: err.type,
+    message: withoutPersonalData(err.message ?? ''),
+    stack: withoutPersonalData(err.stack ?? ''),
+    ...(typeof err.code === 'string' ? { code: err.code } : {}),
+  };
+}
+
 export function buildLoggerParams(env: Env = process.env): Params {
   if (isTestEnv(env)) {
     // vitest boots AppModule directly (apps/api/test/utils/test-app.ts): no
@@ -234,13 +248,32 @@ export function buildLoggerParams(env: Env = process.env): Params {
           return {
             id: req.id,
             method: req.method,
-            url: req.originalUrl ?? req.url,
+            ...addressForLog(req.originalUrl ?? req.url),
             remoteAddress: req.socket?.remoteAddress,
             userAgent: req.headers?.['user-agent'],
           };
         },
         res(res: ServerResponse) {
           return { statusCode: res.statusCode };
+        },
+        err: errorForLog,
+      },
+      hooks: {
+        // Every line, whoever wrote it: 166 places log an error's own message, and a database error
+        // can quote the row it refused.
+        logMethod(args, method) {
+          const line: unknown[] = (args as unknown[]).map((arg) =>
+            typeof arg === 'string' ? withoutPersonalData(arg) : arg,
+          );
+          // A line that is only an error takes the error's own message as its sentence, after this.
+          const first = line[0];
+          const err =
+            first instanceof Error
+              ? first
+              : (first as { err?: unknown } | null)?.err;
+          if (line[1] === undefined && err instanceof Error)
+            line[1] = withoutPersonalData(err.message);
+          method.apply(this, line);
         },
       },
     },

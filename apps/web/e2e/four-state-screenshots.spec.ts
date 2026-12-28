@@ -1,3 +1,4 @@
+import { paidAtOnce } from "./support/instalments";
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { openOpportunityPane } from "./support/opportunity-pane";
@@ -140,7 +141,7 @@ test("four-state screenshots: /customers (item #6 search, item #3 bidi)", async 
   await page.route(CUSTOMER_LIST, (route) =>
     route.fulfill({
       status: 403,
-      json: { message: "You do not hold a permission required to perform this action" },
+      json: { code: "PERMISSION_IS_NOT_HELD", message: "You do not hold a permission required to perform this action" },
     }),
   );
   await page.goto(page.url());
@@ -251,7 +252,7 @@ test("four-state screenshots: /watchlist-sync (item #2 RTL layout mirroring)", a
 
   // error
   await page.route("http://localhost:4000/watchlist-sync/status**", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
   await page.goto(page.url());
   // TWO alerts now, and both are correct: the sync-runs load and the list-generations
@@ -336,7 +337,7 @@ test("four-state screenshots: /complaints (item #7 slice — complaint acknowled
 
   // error
   await page.route("http://localhost:4000/complaints**", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
   await page.goto(page.url());
   await expect(page.locator('main [role="alert"]')).toBeVisible();
@@ -772,7 +773,7 @@ test("four-state screenshots: /opportunities/[id] (item #7 slices — recommenda
   await page.route("http://localhost:4000/invoices?policyId=pol-1", (route) =>
     route.fulfill({
       status: 200,
-      json: { items: [INVOICE], total: 1, page: 0, pageSize: 50 },
+      json: { items: [paidAtOnce(INVOICE)], total: 1, page: 0, pageSize: 50 },
     }),
   );
   await page.goto(page.url());
@@ -848,7 +849,7 @@ test("four-state screenshots: /prospects (item #6 bilingual search)", async ({
   await page.unroute("http://localhost:4000/prospects**");
 
   await page.route("http://localhost:4000/prospects**", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
   await page.goto(page.url());
   await expect(page.locator('main [role="alert"]')).toBeVisible();
@@ -893,7 +894,7 @@ test("four-state screenshots: /vendors (item #6 bilingual search)", async ({
   await page.unroute("http://localhost:4000/vendors**");
 
   await page.route("http://localhost:4000/vendors**", (route) =>
-    route.fulfill({ status: 403, json: { message: "no" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "no" } }),
   );
   await page.goto(page.url());
   await expect(page.locator('main [role="alert"]')).toBeVisible();

@@ -333,7 +333,7 @@ test("surfaces a permission failure rather than an empty page", async ({
     "**/screening/overview**",
   ]) {
     await page.route(path, (route) =>
-      route.fulfill({ status: 403, json: { message: "Forbidden" } }),
+      route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "Forbidden" } }),
     );
   }
 
@@ -574,7 +574,7 @@ test("permission denied: the operations view is not rendered at all", async ({
   await mockAuth(page);
   await mockHealth(page, health());
   await page.route("**/screening/overview*", (route) =>
-    route.fulfill({ status: 403, json: { message: "Forbidden" } }),
+    route.fulfill({ status: 403, json: { code: "PERMISSION_IS_NOT_HELD", message: "Forbidden" } }),
   );
   await page.goto("/screening-health");
 

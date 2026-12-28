@@ -678,6 +678,8 @@ export class ClaimFollowService {
       decision: dto.decision,
       decidedOn,
       approvedAmount,
+      moneyThroughOffice:
+        dto.decision === 'REFUSED' ? null : (dto.moneyThroughOffice ?? null),
       companyReason,
       correctsDecisionId,
       correctionReason,

@@ -20,13 +20,14 @@ import {
   ValidateNested,
   validateSync,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { plainToInstance, Type } from 'class-transformer';
 import { describe, expect, it, vi } from 'vitest';
 
 // The SHIPPING DTOs on the demo path. Imported so the adoption is checkable rather than the
 // machinery only — see the final describe block.
 import { NotifyClaimDto } from '../modules/claim/dto/notify-claim.dto';
 import { RecordAdjusterProgressDto } from '../modules/claim/dto/record-adjuster-progress.dto';
+import { CreateCustomerDto } from '../modules/customer/dto/create-customer.dto';
 import { QuotationTermsDto } from '../modules/quotation/dto/quotation-terms.dto';
 
 import { IsCalendarDate } from './is-calendar-date.validator';
@@ -483,5 +484,61 @@ describe('the real DTOs reach her sentences — adoption, not machinery', () => 
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** Walk 3, part 2, row 4: an empty box was told a length or a shape about nothing. */
+describe('an empty box is told that it is empty', () => {
+  const told = (body: object) =>
+    Object.fromEntries(
+      fieldFailures(validateSync(plainToInstance(CreateCustomerDto, body))).map(
+        ({ field, rule }) => [field, rule],
+      ),
+    );
+  const person = {
+    customerType: 'INDIVIDUAL',
+    givenName: 'سامي',
+    familyName: 'النور',
+    nationalId: '9881012345',
+    dateOfBirth: '1988-01-01',
+    nationality: 'JO',
+    contactPhone: '+962790000000',
+    contactEmail: 'a@b.test',
+    languagePreference: 'AR',
+  };
+
+  it('fills or chooses, one failure for one box', () => {
+    expect(told(person)).toEqual({});
+    expect(
+      told({
+        ...person,
+        givenName: ' ',
+        nationalId: '',
+        dateOfBirth: undefined,
+        nationality: '',
+      }),
+    ).toEqual({
+      givenName: 'isNotEmpty',
+      nationalId: 'isNotEmpty',
+      dateOfBirth: 'isNotEmpty',
+      nationality: 'isChosen',
+    });
+  });
+
+  it('a value that is wrong keeps its own rule', () => {
+    expect(told({ ...person, nationality: 'Jordan' })).toEqual({
+      nationality: 'isNationality',
+    });
+  });
+
+  it('a national number: ten digits is what a short one is told, never «5 to 40 characters»', () => {
+    // With a nationality beside it, the service says it in one sentence (NATIONAL_NUMBER_NOT_TEN_DIGITS).
+    expect(told({ ...person, nationalId: '123' })).toEqual({});
+    expect(
+      told({ ...person, nationalId: '123', nationality: undefined }),
+    ).toEqual({ nationalId: 'isNationalNumber', nationality: 'isChosen' });
+    expect(told({ ...person, nationality: 'IQ', nationalId: '123' })).toEqual({
+      nationalId: 'isLength',
+    });
   });
 });

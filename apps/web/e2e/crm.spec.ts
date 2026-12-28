@@ -79,7 +79,7 @@ async function mockCrm(
         status: opts.viewStatus ?? 200,
         json:
           opts.viewStatus === 403
-            ? { message: "You do not hold a permission required to perform this action" }
+            ? { code: 'PERMISSION_IS_NOT_HELD', message: "You do not hold a permission required to perform this action" }
             : (opts.view ?? view()),
       });
     }

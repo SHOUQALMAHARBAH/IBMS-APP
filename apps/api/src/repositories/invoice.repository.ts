@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
-  ClientFundsLedgerEntry,
-  Invoice,
   InvoiceSeries,
+  MoneyMovement,
   Receipt,
   Remittance,
 } from '@ibms/db';
@@ -24,6 +23,10 @@ import {
   type InsurerRemittanceRow,
   type OutstandingInvoiceRow,
 } from '../modules/finance/finance.config';
+import type {
+  InstalmentPlanRow,
+  MovedMoney,
+} from '../modules/finance/instalments';
 import {
   INSURER_IDENTITY_SELECT,
   insurerName,
@@ -40,17 +43,45 @@ export interface CreateInvoiceRow {
   commissionAmount: Prisma.Decimal;
   totalAmount: Prisma.Decimal;
   currency: string;
+  /** The first instalment's due date. */
   dueDate: Date;
+  splitReason: string | null;
+  /** Module 7 item 5 — at least one. The database refuses instalments that do not add up. */
+  instalments: InstalmentPlanRow[];
 }
 
-/** Process 32 — an `Invoice` with its collection cycle (the receipt + its
- * remittance), the shape every cycle read / write returns. */
-const INVOICE_CYCLE_INCLUDE = {
-  cancelledBy: { select: { fullName: true } },
+/** What is written about any movement of money beside what moved. */
+export interface MovementParties {
+  customerId: string;
+  insurerId: string | null;
+  policyId: string | null;
+  recordedByUserId: string;
+}
+
+/** A movement of money with the name of whoever recorded it. */
+const MONEY_MOVEMENT_INCLUDE = {
+  include: { recordedBy: { select: { fullName: true } } },
+} as const;
+
+/** What was paid on an invoice, and each of its instalments with what went to the insurer on it. */
+const MONEY_ON_INVOICE = {
   receipts: {
     orderBy: { receivedAt: 'asc' },
-    include: { remittance: true },
+    include: { moneyMovement: MONEY_MOVEMENT_INCLUDE },
   },
+  instalments: {
+    orderBy: { sequence: 'asc' },
+    include: {
+      remittance: { include: { moneyMovement: MONEY_MOVEMENT_INCLUDE } },
+    },
+  },
+} as const;
+
+/** Process 32 — an `Invoice` with its collection cycle, the shape every cycle read / write
+ * returns. */
+const INVOICE_CYCLE_INCLUDE = {
+  cancelledBy: { select: { fullName: true } },
+  ...MONEY_ON_INVOICE,
 } as const;
 
 export type InvoiceWithCycle = Prisma.InvoiceGetPayload<{
@@ -76,10 +107,7 @@ export type InvoiceWithCycle = Prisma.InvoiceGetPayload<{
  */
 const INVOICE_LIST_INCLUDE = {
   cancelledBy: { select: { fullName: true } },
-  receipts: {
-    orderBy: { receivedAt: 'asc' },
-    include: { remittance: true },
-  },
+  ...MONEY_ON_INVOICE,
   customer: { select: { id: true, legalName: true } },
   policy: {
     select: {
@@ -210,7 +238,7 @@ export const OPEN_INVOICE_STATUSES = [
 /**
  * Process 31–32 — Premium Billing + Collection (backlog Part C #31–32, Domain
  * D). Owns the `Invoice` aggregate and its collection-cycle children
- * (`Receipt`, `Remittance`) plus the `ClientFundsLedgerEntry` rows each cycle
+ * (`Receipt`, `Remittance`) plus the `MoneyMovement` row each cycle
  * step books, wrapping `PrismaService` (services depend on repositories in
  * this codebase, never on Prisma directly).
  *
@@ -220,10 +248,9 @@ export const OPEN_INVOICE_STATUSES = [
  * `INVOICED → COLLECTED → RECONCILED → REMITTED` from `CollectionService`,
  * with the `Receipt` / `Remittance` / ledger artefacts written here.
  *
- * "One receipt per invoice" / "one remittance per receipt" are DB
- * constraints, not read-then-create checks: `Receipt.invoiceId @unique`
- * (migration `20260902220000`) and `Remittance.receiptId @unique`. `P2002` on
- * either → the service resumes (byte-identical race) or 409s.
+ * MODULE 7 ITEM 5 — money hangs on an `InvoiceInstalment`. What the database holds, whatever this
+ * file does: the instalments add up to the invoice, a reference is taken once on an instalment, and an
+ * instalment is remitted once.
  */
 @Injectable()
 export class InvoiceRepository {
@@ -232,8 +259,33 @@ export class InvoiceRepository {
     private readonly archive: RetentionArchiveRepository,
   ) {}
 
-  create(input: CreateInvoiceRow): Promise<Invoice> {
-    return this.prisma.client.invoice.create({ data: input });
+  /** The invoice and its instalments, in one write. */
+  create({
+    instalments,
+    ...input
+  }: CreateInvoiceRow): Promise<InvoiceWithCycle> {
+    return this.prisma.client.invoice.create({
+      data: { ...input, instalments: { create: instalments } },
+      include: INVOICE_CYCLE_INCLUDE,
+    });
+  }
+
+  /** A currency the installation offers, by its code. */
+  async currencyIsOffered(code: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.currency.count({
+        where: { code, isActive: true },
+      })) > 0
+    );
+  }
+
+  /** The platform code of a policy's insurance line, or null for one the office added itself. */
+  async lineCodeOfPolicy(policyId: string): Promise<string | null> {
+    const policy = await this.prisma.client.policy.findUnique({
+      where: { id: policyId },
+      select: { insuranceLine_managed: { select: { code: true } } },
+    });
+    return policy?.insuranceLine_managed?.code ?? null;
   }
 
   findById(id: string): Promise<InvoiceWithCycle | null> {
@@ -254,13 +306,16 @@ export class InvoiceRepository {
   /** The one new-business premium invoice for a policy (or null) — the
    * write-once / idempotency check in `InvoiceService.create`. Mirrors the
    * partial UNIQUE index `Invoice_one_new_business_premium_per_policy`. */
-  findNewBusinessPremiumInvoice(policyId: string): Promise<Invoice | null> {
+  findNewBusinessPremiumInvoice(
+    policyId: string,
+  ): Promise<InvoiceWithCycle | null> {
     return this.prisma.client.invoice.findFirst({
       where: {
         policyId,
         invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
         status: { not: 'CANCELLED' },
       },
+      include: INVOICE_CYCLE_INCLUDE,
     });
   }
 
@@ -440,28 +495,30 @@ export class InvoiceRepository {
         i.id,
         i."customerId",
         c."legalName" AS "customerLegalName",
-        i."totalAmount",
+        n.amount AS "totalAmount",
         COALESCE(SUM(r.amount), 0) AS collected,
         i.currency,
-        i."dueDate"
+        n."dueDate"
       FROM "Invoice" i
+      -- Module 7 item 5: each instalment is owed on its own day, so the row is the instalment.
+      JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
       JOIN "Customer" c ON c.id = i."customerId"
       -- The receipt-time predicate lives in the JOIN, not the WHERE: a WHERE
       -- on a LEFT JOIN's right-hand side would turn it into an inner join and
       -- silently drop every never-paid invoice — the ones that matter most here.
       LEFT JOIN "Receipt" r
-        ON r."invoiceId" = i.id
+        ON r."instalmentId" = n.id
        AND r."receivedAt" < ${scope.asOfExclusiveUpper}
       -- LEFT JOIN, but any p.* condition above makes it behave as an inner
       -- join: an invoice with no policy cannot satisfy a filter on the
       -- underlying policy, which is the documented behaviour.
       LEFT JOIN "Policy" p ON p.id = i."policyId"
       WHERE ${Prisma.join(conditions, ' AND ')}
-      -- i.id and c.id are primary keys, so every other selected i.*/c.* column
+      -- n.id, i.id and c.id are primary keys, so every other selected column
       -- is functionally dependent on them and needs no explicit grouping.
-      GROUP BY i.id, c.id
-      HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
-      ORDER BY i."createdAt" ASC
+      GROUP BY n.id, i.id, c.id
+      HAVING COALESCE(SUM(r.amount), 0) < n.amount
+      ORDER BY i."createdAt" ASC, n.sequence ASC
       LIMIT ${AR_AGEING_INVOICE_LIMIT}
     `);
 
@@ -519,9 +576,8 @@ export class InvoiceRepository {
       // No Remittance had discharged it by the reference date. The receipt
       // side is covered by the HAVING clause below.
       Prisma.sql`NOT EXISTS (
-        SELECT 1 FROM "Receipt" r2
-        JOIN "Remittance" rem ON rem."receiptId" = r2.id
-        WHERE r2."invoiceId" = i.id
+        SELECT 1 FROM "Remittance" rem
+        WHERE rem."instalmentId" = n.id
           AND rem."remittedAt" < ${scope.asOfExclusiveUpper}
       )`,
     ];
@@ -571,11 +627,13 @@ export class InvoiceRepository {
         -- Contents §أ row ١١ -- the Arabic name, from the SAME source.
         CASE WHEN im.id IS NOT NULL THEN im."legalNameAr"
              ELSE ins."legalNameAr" END AS "insurerNameAr",
-        i."premiumAmount",
-        -- The instalment that COMPLETED collection starts the clock: the
-        -- broker owes nothing onward until the premium is whole.
+        n."premiumAmount",
+        -- The receipt that COMPLETED an instalment starts its clock: the
+        -- broker owes nothing onward until that instalment is whole.
         MAX(r."receivedAt") AS "collectedAt"
       FROM "Invoice" i
+      -- Module 7 item 5: what is owed onward is owed instalment by instalment.
+      JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
       -- These two stay INNER: the WHERE already requires a policy, and an
       -- insurer is mandatory on one. The InsurerMaster join below is not.
       JOIN "Policy" p ON p.id = i."policyId"
@@ -597,14 +655,14 @@ export class InvoiceRepository {
       -- template literal.)
       LEFT JOIN "InsurerMaster" im ON im.id = ins."insurerMasterId"
       JOIN "Receipt" r
-        ON r."invoiceId" = i.id
+        ON r."instalmentId" = n.id
        AND r."receivedAt" < ${scope.asOfExclusiveUpper}
       WHERE ${Prisma.join(conditions, ' AND ')}
-      GROUP BY i.id, p.id, ins.id, im.id
-      -- The obligation to the insurer arises only once the client's premium
+      GROUP BY n.id, i.id, p.id, ins.id, im.id
+      -- The obligation to the insurer arises only once the instalment
       -- has been collected IN FULL.
-      HAVING SUM(r.amount) >= i."totalAmount"
-      ORDER BY i."createdAt" ASC
+      HAVING SUM(r.amount) >= n.amount
+      ORDER BY i."createdAt" ASC, n.sequence ASC
       LIMIT ${INSURER_PAYABLES_ROW_LIMIT}
     `);
 
@@ -673,88 +731,77 @@ export class InvoiceRepository {
   }
 
   /**
-   * Process 32 — the collection receipt + its `in` client-funds ledger entry,
-   * in ONE interactive transaction (a deliberate local exception to this
-   * codebase's no-`$transaction` convention, same rationale as
-   * `PolicyRepository.createIssuanceArtifacts`), so a crash between the two
-   * cannot leave a `Receipt` with no matching client-money ledger row (Part
-   * 7.3 — client funds must always be reconcilable). `Receipt.invoiceId
-   * @unique` is the "one receipt per invoice" race gate — a concurrent create
-   * (or a caller that lost the `INVOICED → COLLECTED` transition but reached
-   * here first) rolls the whole transaction back on `P2002`.
-   */
-  /**
-   * Process 32 — record ONE instalment receipt plus its `in`
-   * `ClientFundsLedgerEntry`, in one `$transaction` so a money movement can
-   * never exist without its ledger row (Part 7.3).
+   * One receipt on one instalment, with its movement of money, in ONE transaction: money never moves
+   * without its row, and no row is written for money that did not move.
    *
-   * Since partial payments landed, `Receipt.invoiceId` is no longer `@unique`,
-   * so the old "let `P2002` catch the double-book" backstop is gone. Its
-   * replacement is the `SELECT ... FOR UPDATE` on the parent `Invoice` at the
-   * top: it serialises every concurrent instalment for THIS invoice, so the
-   * running-total check below is re-asserted under the lock rather than being
-   * a check-then-act read (`race-safe-invariants.md`). Two concurrent
-   * instalments that would jointly overshoot the invoiced total can no longer
-   * both succeed — the second sees the first's committed row.
+   * The `SELECT … FOR UPDATE` on the parent `Invoice` serialises everything written about its money, so
+   * the running total and the reference are read again under the lock (`race-safe-invariants.md`): two
+   * receipts that would together pass the instalment's amount cannot both succeed.
    *
-   * Returns a discriminated result rather than throwing, so the service owns
-   * the HTTP mapping (422 for an overshoot) and the pure figures stay here.
+   * Returns what happened rather than throwing, so the service owns the refusal.
    */
-  recordReceiptWithLedger(input: {
-    invoiceId: string;
-    customerId: string;
-    amount: Prisma.Decimal;
-    method: string | null;
-    reference: string | null;
-    paymentChannelId: string | null;
-    receivedAt: Date;
-    ledgerReference: string;
-  }): Promise<
+  recordReceipt(
+    input: {
+      invoiceId: string;
+      instalmentId: string;
+      /** In the invoice's currency — what the instalment is credited with. */
+      amount: Prisma.Decimal;
+      /** What the customer handed over, in the currency it was in. */
+      moved: MovedMoney;
+      method: string | null;
+      reference: string;
+      paymentChannelId: string | null;
+      receivedAt: Date;
+    } & MovementParties,
+  ): Promise<
     | {
         outcome: 'recorded';
         receipt: Receipt;
-        ledgerEntry: ClientFundsLedgerEntry;
-        collectedAfter: Prisma.Decimal;
-        fullyCollected: boolean;
+        movement: MoneyMovement;
+        /** Every instalment of the invoice is collected now. */
+        allCollected: boolean;
       }
     | {
-        outcome: 'exceeds_total';
+        outcome: 'exceeds_instalment';
         collectedBefore: Prisma.Decimal;
-        totalAmount: Prisma.Decimal;
+        instalmentAmount: Prisma.Decimal;
       }
     | { outcome: 'cancelled' }
+    | { outcome: 'reference_taken' }
   > {
     return this.prisma.client.$transaction(async (tx) => {
-      // Serialise concurrent instalments against this invoice. Postgres holds
-      // the row lock for the rest of the transaction.
       await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
 
       const invoice = await tx.invoice.findUniqueOrThrow({
         where: { id: input.invoiceId },
-        select: { totalAmount: true, status: true },
+        select: { status: true },
       });
       // Read under the lock: a cancellation that committed first wins, and no money lands on it.
       if (invoice.status === 'CANCELLED') {
         return { outcome: 'cancelled' as const };
       }
-      const priorReceipts = await tx.receipt.findMany({
-        where: { invoiceId: input.invoiceId },
-        select: { amount: true },
+      const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
+        where: { id: input.instalmentId },
+        select: { amount: true, receipts: true },
       });
-      const collectedBefore = sumMoney(priorReceipts.map((r) => r.amount));
+      const prior = instalment.receipts;
+      if (prior.some((r) => r.reference === input.reference)) {
+        return { outcome: 'reference_taken' as const };
+      }
+      const collectedBefore = sumMoney(prior.map((r) => r.amount));
       const collectedAfter = addMoney(collectedBefore, input.amount);
-
-      if (compareMoney(collectedAfter, invoice.totalAmount) > 0) {
+      if (compareMoney(collectedAfter, instalment.amount) > 0) {
         return {
-          outcome: 'exceeds_total' as const,
+          outcome: 'exceeds_instalment' as const,
           collectedBefore,
-          totalAmount: invoice.totalAmount,
+          instalmentAmount: instalment.amount,
         };
       }
 
       const receipt = await tx.receipt.create({
         data: {
           invoiceId: input.invoiceId,
+          instalmentId: input.instalmentId,
           amount: input.amount,
           method: input.method,
           reference: input.reference,
@@ -762,60 +809,178 @@ export class InvoiceRepository {
           receivedAt: input.receivedAt,
         },
       });
-      const ledgerEntry = await tx.clientFundsLedgerEntry.create({
+      const movement = await tx.moneyMovement.create({
         data: {
+          kind: 'RECEIPT',
+          fromSide: 'CUSTOMER',
+          toSide: 'TRUST_ACCOUNT',
+          ...input.moved,
           customerId: input.customerId,
-          amount: input.amount,
-          direction: 'in',
-          reference: input.ledgerReference,
+          insurerId: input.insurerId,
+          policyId: input.policyId,
+          recordedByUserId: input.recordedByUserId,
+          instalmentId: input.instalmentId,
+          receiptId: receipt.id,
+          occurredAt: input.receivedAt,
         },
+      });
+
+      if (compareMoney(collectedAfter, instalment.amount) === 0) {
+        // The day it became whole is the latest of its receipts: they may be recorded out of order.
+        const collectedAt = new Date(
+          Math.max(
+            input.receivedAt.getTime(),
+            ...prior.map((r) => r.receivedAt.getTime()),
+          ),
+        );
+        await tx.invoiceInstalment.update({
+          where: { id: input.instalmentId },
+          data: { collectedAt },
+        });
+      }
+      const waiting = await tx.invoiceInstalment.count({
+        where: { invoiceId: input.invoiceId, collectedAt: null },
       });
       return {
         outcome: 'recorded' as const,
         receipt,
-        ledgerEntry,
-        collectedAfter,
-        fullyCollected: compareMoney(collectedAfter, invoice.totalAmount) === 0,
+        movement,
+        allCollected: waiting === 0,
       };
     });
   }
 
   /**
-   * Process 32 — the insurer remittance + its `out` client-funds ledger
-   * entry, in ONE interactive transaction (same rationale as above). Called
-   * only after the `RECONCILED → REMITTED` engine transition has committed.
-   * `receiptId @unique` on `Remittance` is the "one remittance per receipt"
-   * race gate — a concurrent create rolls the whole transaction back on
-   * `P2002`, mapped to a 409 by the caller.
+   * An instalment whose receipts were matched to its amount. Under the same lock as everything else
+   * written about the invoice's money; `false` when it was not collected, or was reconciled already.
    */
-  recordRemittanceWithLedger(input: {
-    receiptId: string;
-    customerId: string;
-    insurerId: string;
-    amount: Prisma.Decimal;
-    paymentChannelId: string | null;
-    remittedAt: Date;
-    ledgerReference: string;
-  }): Promise<{ remittance: Remittance; ledgerEntry: ClientFundsLedgerEntry }> {
+  reconcileInstalment(input: {
+    invoiceId: string;
+    instalmentId: string;
+    at: Date;
+  }): Promise<{ changed: boolean; allReconciled: boolean }> {
     return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
+      const { count } = await tx.invoiceInstalment.updateMany({
+        where: {
+          id: input.instalmentId,
+          collectedAt: { not: null },
+          reconciledAt: null,
+        },
+        data: { reconciledAt: input.at },
+      });
+      const waiting = await tx.invoiceInstalment.count({
+        where: { invoiceId: input.invoiceId, reconciledAt: null },
+      });
+      return { changed: count > 0, allReconciled: waiting === 0 };
+    });
+  }
+
+  /**
+   * What goes to the insurer on one instalment, with its movement of money, in ONE transaction and
+   * under the invoice's lock. `Remittance.instalmentId` is unique: an instalment is sent once.
+   */
+  recordRemittance(
+    input: {
+      invoiceId: string;
+      instalmentId: string;
+      insurerId: string;
+      moved: MovedMoney;
+      paymentChannelId: string | null;
+      remittedAt: Date;
+    } & Omit<MovementParties, 'insurerId'>,
+  ): Promise<
+    | {
+        outcome: 'recorded';
+        remittance: Remittance;
+        movement: MoneyMovement;
+        allRemitted: boolean;
+      }
+    | { outcome: 'already_sent' }
+    | { outcome: 'not_reconciled' }
+    | { outcome: 'no_receipt' }
+    | { outcome: 'has_an_open_difference' }
+    | { outcome: 'cancelled' }
+  > {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
+      const invoice = await tx.invoice.findUniqueOrThrow({
+        where: { id: input.invoiceId },
+        select: { status: true },
+      });
+      if (invoice.status === 'CANCELLED') {
+        return { outcome: 'cancelled' as const };
+      }
+      const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
+        where: { id: input.instalmentId },
+        select: {
+          reconciledAt: true,
+          remittance: { select: { id: true } },
+          receipts: {
+            select: { id: true },
+            orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
+            take: 1,
+          },
+        },
+      });
+      if (instalment.remittance) return { outcome: 'already_sent' as const };
+      const anchor = instalment.receipts[0];
+      if (!anchor) return { outcome: 'no_receipt' as const };
+      if (
+        invoice.status === 'EXCEPTION_RAISED' ||
+        invoice.status === 'EXCEPTION_RESOLVED' ||
+        (await tx.reconciliationException.count({
+          where: {
+            invoiceId: input.invoiceId,
+            status: { not: 'resolved' },
+            OR: [{ instalmentId: null }, { instalmentId: input.instalmentId }],
+          },
+        })) > 0
+      ) {
+        return { outcome: 'has_an_open_difference' as const };
+      }
+      if (!instalment.reconciledAt) {
+        return { outcome: 'not_reconciled' as const };
+      }
+
       const remittance = await tx.remittance.create({
         data: {
-          receiptId: input.receiptId,
+          receiptId: anchor.id,
+          instalmentId: input.instalmentId,
           insurerId: input.insurerId,
-          amount: input.amount,
+          amount: input.moved.amount,
           paymentChannelId: input.paymentChannelId,
           remittedAt: input.remittedAt,
         },
       });
-      const ledgerEntry = await tx.clientFundsLedgerEntry.create({
+      const movement = await tx.moneyMovement.create({
         data: {
+          kind: 'REMITTANCE',
+          fromSide: 'TRUST_ACCOUNT',
+          toSide: 'INSURER',
+          ...input.moved,
           customerId: input.customerId,
-          amount: input.amount,
-          direction: 'out',
-          reference: input.ledgerReference,
+          insurerId: input.insurerId,
+          policyId: input.policyId,
+          recordedByUserId: input.recordedByUserId,
+          instalmentId: input.instalmentId,
+          remittanceId: remittance.id,
+          occurredAt: input.remittedAt,
         },
       });
-      return { remittance, ledgerEntry };
+      await tx.invoiceInstalment.update({
+        where: { id: input.instalmentId },
+        data: { remittedAt: input.remittedAt },
+      });
+      const waiting = await tx.invoiceInstalment.count({
+        where: { invoiceId: input.invoiceId, remittedAt: null },
+      });
+      return {
+        outcome: 'recorded' as const,
+        remittance,
+        movement,
+        allRemitted: waiting === 0,
+      };
     });
   }
 }

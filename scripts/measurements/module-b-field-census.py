@@ -1182,6 +1182,24 @@ _free(
     "m15pSrNoticeAt",
 )
 
+# MODULE 7 — INSTALMENTS AND RECEIPTS (5 fields, none a list).
+_free(
+    "a figure copied from the bank's own advice of this one payment: the amount of an instalment, "
+    "the payment's reference, and the day's exchange rate. A closed set of any of them would be "
+    "this product inventing the figure.",
+    "financeInstalmentAmountLabel",
+    "financePaymentReferenceLabel",
+    "m7PayRate",
+)
+_free(
+    "who published the exchange rate of that day, as the bank's paper names it. Asked of the owner "
+    "as a question: no list of sources is held.",
+    "m7PayRateSource",
+)
+_free(
+    "the written reason for paying compulsory motor insurance in parts, in the writer's own words.",
+    "splitReason",
+)
 # MODULE 12 — COMPLAINTS, TRAINING AND WHAT THE CENTRAL BANK IS GIVEN (26 fields, none a list).
 _free(
     "a written reason in the writer's own words: why a customer request moves to another "
@@ -1243,6 +1261,20 @@ _free(
     "percentage is the office's).",
     "m12bTrHoursField",
     "m12cThresholdLabel",
+)
+
+_free(
+    "who a customer is, as his own identity card or commercial register says it: his four names, "
+    "the company's number, address, business and tax number, and the e-mail he gives.",
+    "givenName",
+    "fatherName",
+    "grandfatherName",
+    "familyName",
+    "registrationNumber",
+    "registeredAddress",
+    "natureOfBusiness",
+    "taxRegistrationNumber",
+    "contactEmail",
 )
 
 

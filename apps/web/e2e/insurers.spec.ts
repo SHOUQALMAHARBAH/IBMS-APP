@@ -514,8 +514,8 @@ test('still says so plainly when the 403 really is a missing permission', async 
   await page.route('http://localhost:4000/insurers**', (route) =>
     route.fulfill({
       status: 403,
-      // No `code` — what a bare permission refusal looks like on the wire.
-      json: { message: 'Forbidden' },
+      // The code the api's permission guard sends, and nothing else says «not held».
+      json: { code: 'PERMISSION_IS_NOT_HELD', message: 'Forbidden' },
     }),
   );
 

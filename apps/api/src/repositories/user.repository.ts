@@ -1,3 +1,4 @@
+import { PEOPLE_ONLY } from '../common/org-context/system-account';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -46,6 +47,7 @@ export interface RoleRef {
  */
 function canActToday(now: Date) {
   return {
+    ...PEOPLE_ONLY,
     isActive: true,
     AND: [
       { OR: [{ accessValidFrom: null }, { accessValidFrom: { lte: now } }] },
@@ -452,6 +454,7 @@ export class UserRepository {
     const contains = { contains: term, mode: 'insensitive' } as const;
     return this.prisma.client.user.findMany({
       where: {
+        ...PEOPLE_ONLY,
         isActive: true,
         OR: [{ fullName: contains }, { employee: { fullName: contains } }],
       },
@@ -495,6 +498,7 @@ export class UserRepository {
     }[]
   > {
     const rows = await this.prisma.client.user.findMany({
+      where: PEOPLE_ONLY,
       take,
       skip,
       orderBy: { createdAt: 'desc' },
@@ -527,7 +531,7 @@ export class UserRepository {
   }
 
   countAll(): Promise<number> {
-    return this.prisma.client.user.count();
+    return this.prisma.client.user.count({ where: PEOPLE_ONLY });
   }
 
   /** One role of the caller's OWN office, by id. The tenant-scoped client is

@@ -83,7 +83,7 @@ async function mockAnalytics(
     "http://localhost:4000/claims-analytics/loss-ratio**",
     (route) => {
       if (opts.status && opts.status !== 200) {
-        return route.fulfill({ status: opts.status, json: { message: "no" } });
+        return route.fulfill({ status: opts.status, json: { message: "no", ...(opts.status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}) } });
       }
       const url = route.request().url();
       const json = url.includes("groupBy=customer") ? BY_CUSTOMER : BY_LINE;

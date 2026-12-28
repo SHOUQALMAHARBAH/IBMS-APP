@@ -11,6 +11,7 @@ import { RoleAdminService } from './services/role-admin.service';
 import { OrgStructureService } from './services/org-structure.service';
 import { AccessRecertificationService } from './services/access-recertification.service';
 import { AccessRecertificationScheduler } from './services/access-recertification.scheduler';
+import { StepUpGuard } from '../auth/guards/step-up.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 import { RoleRepository } from '../../repositories/role.repository';
 import { AccessRecertificationRepository } from '../../repositories/access-recertification.repository';
@@ -67,9 +68,12 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
     RoleRepository,
     AccessRecertificationRepository,
     // Global guard — see permissions.guard.ts. Runs after AuthModule's
-    // JwtAuthGuard/MfaRequiredGuard/StepUpGuard (module import
+    // JwtAuthGuard/MfaRequiredGuard (module import
     // order in AppModule determines global-guard execution order).
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    // After the permission gate: whoever may not do the act is told so, and is never asked for a
+    // password first.
+    { provide: APP_GUARD, useClass: StepUpGuard },
   ],
   exports: [PermissionsModule],
 })

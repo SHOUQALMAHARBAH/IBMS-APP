@@ -37,7 +37,7 @@ import {
   type RfqInsurerStatus,
   type SelectableInsurer,
 } from '../../../../lib/rfq/rfq-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { QuotationsSection } from '../../../../components/quotation/QuotationsSection';
 import { ComparisonSection } from '../../../../components/comparison/ComparisonSection';
 import { buttonStyle } from '../../../../components/auth/auth-form.styles';
@@ -265,7 +265,7 @@ export default function RfqDetailPage() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof ApiError && (err.status === 403 || err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('rfqDetailNotFound')
           : actionErrorText(err, t, 'rfqDetailLoadError'),
       );

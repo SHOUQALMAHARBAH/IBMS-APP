@@ -11,7 +11,7 @@ import {
   recordPrivacyNoticeLegalReview,
   type PrivacyNotice,
 } from '../../../lib/pdpl/privacy-notice-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Button,
   ConfirmDialog,
@@ -67,7 +67,7 @@ export default function PrivacyNoticesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'pnRefusalAct', 'privacy-notice.read')
           : actionErrorText(err, t, 'pnLoadError'),
       );

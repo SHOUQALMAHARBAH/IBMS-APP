@@ -1,10 +1,11 @@
 // Process 3-4 — Customer Acquisition/Onboarding. Talks to apps/api's
 // customer module (customer.controller.ts). Mirrors lib/prospect/
-// prospect-api.ts's conventions (thin typed wrappers over apiGet/apiPost).
+// prospect-api.ts's conventions (thin typed wrappers over apiFetchBlob, apiGet/apiPost).
 
 import type { Paginated } from '../api/paginated';
 import {
   apiDelete,
+  apiFetchBlob,
   apiGet,
   apiPatch,
   apiPost,
@@ -234,8 +235,8 @@ export interface CustomerDocument {
 
 export interface CreateCustomerDocumentInput {
   classification: DocumentClassification;
-  fileName: string;
-  storageRef: string;
+  /** The answer of `uploadPaper`. */
+  paperId: string;
 }
 
 export type RevealableField =
@@ -381,6 +382,15 @@ export function addCustomerDocument(
 
 export function listCustomerDocuments(customerId: string): Promise<CustomerDocument[]> {
   return apiGet(`/customers/${customerId}/documents`);
+}
+
+export function openCustomerDocument(
+  customerId: string,
+  documentId: string,
+): Promise<Blob> {
+  return apiFetchBlob(
+    `/customers/${encodeURIComponent(customerId)}/documents/${encodeURIComponent(documentId)}/content`,
+  );
 }
 
 /*
@@ -587,7 +597,7 @@ export interface OnboardingDraftUbo {
 
 export interface OnboardingDraftDocument {
   fileName?: string;
-  storageRef?: string;
+  paperId?: string;
   classification?: DocumentClassification;
 }
 

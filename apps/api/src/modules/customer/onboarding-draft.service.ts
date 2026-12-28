@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { CustomerType } from '@ibms/db';
 import { CustomerOnboardingDraftRepository } from '../../repositories/customer-onboarding-draft.repository';
 import { EncryptionService } from '../security/encryption.service';
+import { PaperService } from '../paper/paper.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { SaveOnboardingDraftDto } from './dto/save-onboarding-draft.dto';
 
@@ -39,6 +40,7 @@ export class OnboardingDraftService {
   constructor(
     private readonly drafts: CustomerOnboardingDraftRepository,
     private readonly encryption: EncryptionService,
+    private readonly papers: PaperService,
   ) {}
 
   async read(user: AuthenticatedUser): Promise<OnboardingDraftView | null> {
@@ -134,6 +136,13 @@ export class OnboardingDraftService {
 
   /** Discards the draft. Idempotent: pressing «ابدأ من جديد» twice is not an error. */
   async discard(user: AuthenticatedUser): Promise<{ discarded: boolean }> {
+    // Papers uploaded for this draft and filed by nobody go with it. One already on a customer's
+    // file is no longer unfiled, so finishing the wizard removes nothing.
+    const draft = await this.read(user);
+    const papers = (draft?.documents ?? [])
+      .map((row) => row.paperId)
+      .filter((id): id is string => typeof id === 'string');
+    if (papers.length > 0) await this.papers.discard(papers, user.id);
     const count = await this.drafts.deleteForUser(user.id);
     return { discarded: count > 0 };
   }

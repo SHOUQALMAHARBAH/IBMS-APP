@@ -10,6 +10,8 @@ import { ensureDefaultOrgUnits } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { OrgContextService } from '../../common/org-context/org-context.service';
+import { PaperService, type SealedPaper } from '../paper/paper.service';
+import { storeUploadedFile } from '../../repositories/document.repository';
 import { AuditService } from '../audit/audit.service';
 import { EncryptionService } from '../security/encryption.service';
 import { parseCalendarDate } from '../../common/calendar-date.util';
@@ -96,6 +98,7 @@ export class OfficeRegistrationService {
     private readonly orgContext: OrgContextService,
     private readonly audit: AuditService,
     private readonly encryption: EncryptionService,
+    private readonly papers: PaperService,
     /** OWNER DECISION 123 — art. 4/a's capital bands are `LegalValue` rows. Reachable without a
      *  module import because `LicenseGateModule` is `@Global()` and exports it. */
     private readonly legalValues: LegalValueService,
@@ -122,6 +125,18 @@ export class OfficeRegistrationService {
       entityId: organizationId,
       field: 'ibanEnc',
     });
+
+    // Read as the provider, where it was uploaded; written below into the new organization.
+    const certificatePaper = await this.papers.sealed(
+      dto.certificatePaperId,
+      actor.id,
+    );
+    const premisesPaper = dto.premisesTenurePaperId
+      ? await this.papers.sealed(dto.premisesTenurePaperId, actor.id)
+      : null;
+    const associationPaper = dto.associationMembershipPaperId
+      ? await this.papers.sealed(dto.associationMembershipPaperId, actor.id)
+      : null;
 
     const result = await this.orgContext.runAs(organizationId, () =>
       this.prisma.client.$transaction(async (tx) => {
@@ -332,15 +347,10 @@ export class OfficeRegistrationService {
          * fields, this write cannot complete without the row, and the column refuses any other
          * writer forever.
          */
-        const certificate = await tx.document.create({
-          data: {
-            fileName: dto.certificateFileName,
-            storageRef: dto.certificateStorageRef,
-            category: 'BROKER_LICENSE_CERTIFICATE',
-            classification: 'CONFIDENTIAL',
-            uploadedByUserId: actor.id,
-          },
-          select: { id: true },
+        const certificate = await storeUploadedFile(tx, {
+          ...certificatePaper,
+          category: 'BROKER_LICENSE_CERTIFICATE',
+          uploadedByUserId: actor.id,
         });
 
         const license = await tx.brokerLicense.create({
@@ -411,7 +421,7 @@ export class OfficeRegistrationService {
         const registrationPack = await this.fileRegistrationPackDocuments(
           tx,
           actor.id,
-          dto,
+          { premises: premisesPaper, association: associationPaper },
         );
         if (
           registrationPack.premisesTenureDocumentId !== null ||
@@ -448,6 +458,15 @@ export class OfficeRegistrationService {
         };
       }),
     );
+
+    await this.papers.keepCopy(
+      certificatePaper.id,
+      'BROKER_LICENSE_CERTIFICATE',
+      actor.id,
+    );
+    for (const paper of [premisesPaper, associationPaper]) {
+      if (paper) await this.papers.keepCopy(paper.id, 'OTHER', actor.id);
+    }
 
     await this.audit.record({
       userId: actor.id,
@@ -502,63 +521,32 @@ export class OfficeRegistrationService {
   }
 
   /**
-   * DECISION 88 — files whichever of the two art. 10/a documents the caller supplied.
+   * DECISION 88 — files whichever of the two art. 10/a documents the caller supplied. Each is
+   * independent: an office's paperwork arrives in two envelopes.
    *
-   * Each is independent: one may be given and the other not, and that is the ordinary state of an
-   * office whose paperwork arrives in two envelopes. A document is written only when BOTH of its
-   * fields are present, because a file name with no location — or the reverse — is half a record,
-   * and half a record would make the marker report a document we cannot actually produce.
+   * The category is OTHER on purpose. The POINTER on `Organization` is what identifies these two,
+   * and it identifies them exactly, which a category never could.
    */
   private async fileRegistrationPackDocuments(
     tx: TenantTransactionClient,
     actorUserId: string,
-    dto: RegisterBrokerageOfficeDto,
+    papers: { premises: SealedPaper | null; association: SealedPaper | null },
   ): Promise<{
     premisesTenureDocumentId: string | null;
     associationMembershipDocumentId: string | null;
   }> {
-    const file = async (
-      fileName: string | undefined,
-      storageRef: string | undefined,
-      /*
-       * NO `which` ARGUMENT, and it was removed rather than silenced. The first version took one, to
-       * label which art. 10/a document this is — and `Document` has no description column, so nothing
-       * could read it. `no-unused-vars` refused it, correctly: a parameter passed at both call sites
-       * and read at neither looks like it distinguishes two things, and the distinction is carried
-       * elsewhere entirely. The POINTER on `Organization` is what identifies which document this is,
-       * and it identifies it exactly; the call sites below name it in the clearest form there is.
-       */
-    ): Promise<string | null> => {
-      if (fileName === undefined || storageRef === undefined) return null;
-      const document = await tx.document.create({
-        data: {
-          fileName,
-          storageRef,
-          // OTHER, deliberately, and this is the one place in this module where it is right. A new
-          // `DocumentCategory` value needs its own migration (`ALTER TYPE ... ADD VALUE` cannot be
-          // used in the transaction that adds it) and would be a decision about how an inspection
-          // query partitions documents — which decision 88 did not take. The POINTER on
-          // `Organization` is what identifies these two, and it identifies them exactly, which a
-          // category never could: a category says "this is a lease", the pointer says "this is THIS
-          // OFFICE'S art. 10/a/2 document".
-          category: 'OTHER',
-          classification: 'CONFIDENTIAL',
-          uploadedByUserId: actorUserId,
-        },
-        select: { id: true },
+    const file = async (paper: SealedPaper | null): Promise<string | null> => {
+      if (paper === null) return null;
+      const document = await storeUploadedFile(tx, {
+        ...paper,
+        category: 'OTHER',
+        uploadedByUserId: actorUserId,
       });
       return document.id;
     };
-
     return {
-      premisesTenureDocumentId: await file(
-        dto.premisesTenureFileName,
-        dto.premisesTenureStorageRef,
-      ),
-      associationMembershipDocumentId: await file(
-        dto.associationMembershipFileName,
-        dto.associationMembershipStorageRef,
-      ),
+      premisesTenureDocumentId: await file(papers.premises),
+      associationMembershipDocumentId: await file(papers.association),
     };
   }
 

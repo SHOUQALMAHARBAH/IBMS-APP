@@ -33,7 +33,7 @@ import {
   type ClaimsDashboardSummary,
   type LossRatioBreakdownRow,
 } from '../../../../lib/management-reporting/claims-dashboard-api';
-import { ApiError } from '../../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { groupLabelDisplayName } from '../../../../lib/i18n/names';
 import { lineDisplayName } from '../../../../lib/i18n/names';
@@ -133,7 +133,7 @@ export default function ClaimsDashboardPage() {
     } catch (err) {
       setSummary(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'dclmRefusalAct', 'dashboard.claims.view')
           : actionErrorText(err, t, 'dclmLoadError'),
       );

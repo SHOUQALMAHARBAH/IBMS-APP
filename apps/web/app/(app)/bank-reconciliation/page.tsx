@@ -15,7 +15,7 @@ import {
   type ReconciliationException,
 } from '../../../lib/finance/reconciliation-api';
 import { formatMoney } from '../../../lib/i18n/format';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { ActionStatus, Button, SidePanel } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import {
@@ -91,7 +91,7 @@ export default function BankReconciliationPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'brRefusalAct', 'reconciliation-exception.investigate')
           : actionErrorText(err, t, 'brLoadError'),
       );
@@ -143,16 +143,16 @@ export default function BankReconciliationPage() {
    * every non-zero difference opens an exception that is never written off. So a blank row is not
    * submitted at all, and the button is disabled while none is filled.
    */
-  function filledLines(): {
-    invoiceId: string;
-    insurerStatementAmount: string;
-  }[] {
-    return Object.entries(amounts)
-      .filter(([, amount]) => amount.trim().length > 0)
-      .map(([invoiceId, amount]) => ({
-        invoiceId,
-        insurerStatementAmount: amount.trim(),
-      }));
+  function filledLines() {
+    return (openInvoices ?? []).flatMap((invoice) =>
+      invoice.instalments
+        .filter((n) => (amounts[n.id] ?? '').trim().length > 0)
+        .map((n) => ({
+          invoiceId: invoice.id,
+          instalmentId: n.id,
+          insurerStatementAmount: amounts[n.id].trim(),
+        })),
+    );
   }
 
   useEffect(() => {
@@ -357,8 +357,8 @@ export default function BankReconciliationPage() {
                 }}
                 openInvoices={openInvoices}
                 amounts={amounts}
-                onAmount={(invoiceId, value) =>
-                  setAmounts((prev) => ({ ...prev, [invoiceId]: value }))
+                onAmount={(instalmentId, value) =>
+                  setAmounts((prev) => ({ ...prev, [instalmentId]: value }))
                 }
                 filledCount={filledLines().length}
                 busy={busy}

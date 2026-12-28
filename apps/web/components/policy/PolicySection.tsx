@@ -64,6 +64,12 @@ import {
   issuanceRowNameStyle,
 } from './policy-check.styles';
 import { Select } from '../ui/Select';
+import { PaperOpen } from '../paper/PaperOpen';
+import { PaperUpload } from '../paper/PaperUpload';
+import { isFileStored, type UploadedPaper } from '../../lib/paper/paper-api';
+import { downloadStoredDocument } from '../../lib/supporting-operations/document-api';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -108,8 +114,22 @@ interface Props {
  * routing shouldn't hide a real placed policy). */
 const POLICY_ELIGIBLE_STATES = new Set(['PLACEMENT']);
 
-function emptyDocRow(): PolicyDocumentInput {
-  return { category: 'POLICY', classification: 'CONFIDENTIAL', fileName: '', storageRef: '' };
+/** One row of the editor: what the paper is, and the file once it is uploaded. */
+interface DocumentRow {
+  category: DocumentCategory;
+  classification: DataClassification;
+  paper: UploadedPaper | null;
+}
+
+function emptyDocRow(): DocumentRow {
+  return { category: 'POLICY', classification: 'CONFIDENTIAL', paper: null };
+}
+
+/** The rows whose file is uploaded, as the api takes them. */
+function filedPapers(rows: readonly DocumentRow[]): PolicyDocumentInput[] {
+  return rows.flatMap(({ paper, ...kind }) =>
+    paper === null ? [] : [{ ...kind, paperId: paper.id }],
+  );
 }
 
 /*
@@ -127,18 +147,14 @@ function emptyDocRow(): PolicyDocumentInput {
 /**
  * Field name → the reader's own label, for every row this editor is drawing.
  *
- * ⚠️ IT REUSES THE SHIPPED `aria-label`, which already numbers the row («اسم الملف ٢»), so the
- * sentence under the box names the box the reader is looking at and ⛔ no Arabic is written here.
+ * The label numbers the row, so the sentence under the box names the box the reader looks at.
  */
 export function documentRowLabels(
-  rows: readonly PolicyDocumentInput[],
+  rows: readonly DocumentRow[],
   t: ReturnType<typeof useLanguage>['t'],
 ): Record<string, string> {
   return Object.fromEntries(
-    rows.flatMap((_, i) => [
-      [`docFileName${i}`, t('policyDocFileNameAria', { n: i + 1 })],
-      [`docStorageRef${i}`, t('policyDocStorageRefAria', { n: i + 1 })],
-    ]),
+    rows.map((_, i) => [`docPaper${i}`, t('m7PaperOfRow', { n: i + 1 })]),
   );
 }
 
@@ -147,8 +163,8 @@ function DocumentRowsEditor({
   setRows,
   required = false,
 }: {
-  rows: PolicyDocumentInput[];
-  setRows: (rows: PolicyDocumentInput[]) => void;
+  rows: DocumentRow[];
+  setRows: (rows: DocumentRow[]) => void;
   /**
    * Whether every row drawn must be filled in.
    *
@@ -160,7 +176,7 @@ function DocumentRowsEditor({
   required?: boolean;
 }) {
   const { t } = useLanguage();
-  function update(i: number, patch: Partial<PolicyDocumentInput>) {
+  function update(i: number, patch: Partial<DocumentRow>) {
     setRows(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   return (
@@ -200,21 +216,13 @@ function DocumentRowsEditor({
               </option>
             ))}
           </Select>
-          <input
-            aria-label={t('policyDocFileNameAria', { n: i + 1 })}
-            placeholder={t('policyDocFileNamePlaceholder')}
-            name={required ? `docFileName${i}` : undefined}
+          <PaperUpload
+            label={t('m7PaperOfRow', { n: i + 1 })}
+            name={`docPaper${i}`}
             required={required}
-            value={row.fileName}
-            onChange={(e) => update(i, { fileName: e.target.value })}
-          />
-          <input
-            aria-label={t('policyDocStorageRefAria', { n: i + 1 })}
-            placeholder={t('policyDocStorageRefPlaceholder')}
-            name={required ? `docStorageRef${i}` : undefined}
-            required={required}
-            value={row.storageRef}
-            onChange={(e) => update(i, { storageRef: e.target.value })}
+            value={row.paper}
+            onChange={(paper) => update(i, { paper })}
+            testId={`policy-doc-paper-${i}`}
           />
           <button
             type="button"
@@ -246,6 +254,8 @@ export function PolicySection({
   const [policy, setPolicy] = useState<Policy | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const canOpenPapers = hasPermission(user, 'document.read');
   const screening = useScreeningWarningGate();
   const [busy, setBusy] = useState(false);
 
@@ -269,11 +279,11 @@ export function PolicySection({
    * nothing here to prefill FROM.
    */
   const [issuance, setIssuance] = useState<PolicyIssuanceForm>(emptyIssuanceForm);
-  const [issuanceDocs, setIssuanceDocs] = useState<PolicyDocumentInput[]>([
+  const [issuanceDocs, setIssuanceDocs] = useState<DocumentRow[]>([
     emptyDocRow(),
   ]);
 
-  const [attachDocs, setAttachDocs] = useState<PolicyDocumentInput[]>([emptyDocRow()]);
+  const [attachDocs, setAttachDocs] = useState<DocumentRow[]>([emptyDocRow()]);
 
   // Process 20 — the checker's transcription of the Requested Coverage.
 
@@ -680,9 +690,7 @@ export function PolicySection({
                       issuedPremium: issuedPremium.trim(),
                       mandateReason: mandateReason.trim() || undefined,
                       schedule: issuanceSchedulePayload(issuance),
-                      documents: issuanceDocs.filter(
-                        (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
-                      ),
+                      documents: filedPapers(issuanceDocs),
                       ...(screeningWarningReason ? { screeningWarningReason } : {}),
                     }),
                   );
@@ -867,7 +875,14 @@ export function PolicySection({
               <ul style={{ margin: '0.3rem 0' }}>
                 {policy.documents.map((d) => (
                   <li key={d.id} style={{ fontSize: '0.9rem' }}>
-                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · {d.fileName} (v{d.versionNumber})
+                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · <bdi>{d.fileName}</bdi> (v{d.versionNumber}){' '}
+                    {canOpenPapers || !isFileStored(d) ? (
+                      <PaperOpen
+                        doc={d}
+                        fetchPaper={() => downloadStoredDocument(d.id)}
+                        testId={`policy-paper-open-${d.id}`}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -880,7 +895,7 @@ export function PolicySection({
               labels={documentRowLabels(attachDocs, t)}
               onValidSubmit={() =>
                 void run(async () => {
-                  await attachPolicyDocuments(policy.id, attachDocs);
+                  await attachPolicyDocuments(policy.id, filedPapers(attachDocs));
                   setAttachDocs([emptyDocRow()]);
                 })
               }

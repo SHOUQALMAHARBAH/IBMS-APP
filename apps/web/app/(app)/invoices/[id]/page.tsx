@@ -16,6 +16,7 @@ import {
 import { RecordPage } from '../../../../components/templates';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { Ltr } from '../../../../components/ui/Ltr';
+import { InvoiceMoneyCards } from '../../../../components/finance/InvoiceMoneyCards';
 import { InvoiceCollectionControls } from '../../../../components/finance/InvoiceCollectionControls';
 import {
   correctedBannerStyle,
@@ -316,6 +317,7 @@ export default function InvoicePage() {
               ]}
             />
           </Card>
+          <InvoiceMoneyCards invoice={invoice} />
           <InvoiceCollectionControls
             invoice={invoice}
             canRecordReceipt={canRecordReceipt}

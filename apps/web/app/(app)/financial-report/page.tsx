@@ -22,7 +22,7 @@ import {
   getFinancialReportSummary,
   type FinancialReportSummary,
 } from '../../../lib/finance/financial-report-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { groupLabelDisplayName, insurerDisplayName } from '../../../lib/i18n/names';
@@ -76,7 +76,7 @@ export default function FinancialReportPage() {
     } catch (err) {
       setData(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'frRefusalAct', 'financial-report.view')
           : actionErrorText(err, t, 'frLoadError'),
       );

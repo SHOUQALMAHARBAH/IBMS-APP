@@ -1,3 +1,4 @@
+import { paidAtOnce } from './support/instalments';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNone } from './support/anchored';
 import { permissionsForRoles } from './fixtures/role-permissions';
@@ -124,9 +125,9 @@ async function mockInvoices(
 ) {
   await page.route('http://localhost:4000/invoices**', (route) => {
     if (opts.status && opts.status !== 200) {
-      return route.fulfill({ status: opts.status, json: { message: 'no' } });
+      return route.fulfill({ status: opts.status, json: { message: 'no', ...(opts.status === 403 ? { code: 'PERMISSION_IS_NOT_HELD' } : {}) } });
     }
-    return route.fulfill({ status: 200, json: paged(invoices) });
+    return route.fulfill({ status: 200, json: paged(invoices.map((row) => paidAtOnce(row as object))) });
   });
 }
 
@@ -383,7 +384,7 @@ test('⛔ and the opportunity page STILL refuses finance — no code was granted
    * that; it answered «Could not load this opportunity — try again.»
    */
   await page.route('http://localhost:4000/opportunities/opp-1', (route) =>
-    route.fulfill({ status: 403, json: { message: 'forbidden' } }),
+    route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', message: 'forbidden' } }),
   );
   await page.goto('/opportunities/opp-1');
 

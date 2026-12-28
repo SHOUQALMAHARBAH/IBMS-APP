@@ -14,7 +14,7 @@ import {
   listInsuranceLines,
   type InsuranceLine,
 } from '../../../lib/insurer/insurance-line-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { Button, ErrorState } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { CommissionRateForm } from '../../../components/finance/CommissionRateForm';
@@ -80,7 +80,7 @@ export default function CommissionRatesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? // OWNER DECISION 167/7 — ANY of these codes opens this table, so the refusal must say
             // so: naming the manage code alone would tell a reader to ask for the right to CHANGE
             // a rate when the right to READ one is what they need.

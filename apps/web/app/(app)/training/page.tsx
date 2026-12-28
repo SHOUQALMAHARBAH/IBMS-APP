@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
@@ -174,7 +174,7 @@ export default function TrainingPage() {
       } catch (err) {
         if (mine !== asked.current) return;
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusalAnyOf(t, 'm12bTrRefusalAct', [
                 'training.read',
                 'training.record',
@@ -624,7 +624,6 @@ export default function TrainingPage() {
         <PickList
           label={t('m12bTrPerson')}
           searchLabel={t('m12bTrPersonSearch')}
-          searchPlaceholder={t('m12bTrPersonSearch')}
           noMatchesLabel={t('commonNoMatches')}
           options={(register?.people ?? []).map((person) => ({
             value: person.employeeId,

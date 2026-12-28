@@ -54,10 +54,13 @@ type LineOutcome =
   | 'exception_exists'
   | 'conflicting_exception'
   | 'invoice_not_found'
+  | 'instalment_not_found'
+  | 'instalment_required'
   | 'not_a_policy_invoice';
 
 interface DetectLineResult {
   invoiceId: string;
+  instalmentId?: string;
   outcome: LineOutcome;
   varianceAmount?: string;
   exceptionId?: string;
@@ -77,7 +80,7 @@ export interface DetectReconciliationResult {
  * `ReconciliationException` rows through their investigate / resolve path.
  *
  *   - `detect` compares each statement line's `insurerStatementAmount` against
- *     the broker's record (the whole premium) and raises a
+ *     the broker's record (the whole premium, of the instalment the line is about) and raises a
  *     `ReconciliationException` for every non-zero variance (never silently
  *     written off — `money-decimal-jod.md`), driving the parent `Invoice`
  *     `COLLECTED|RECONCILED → EXCEPTION_RAISED` through the workflow engine
@@ -124,7 +127,8 @@ export class ReconciliationService {
     }
     const seen = new Set<string>();
     for (const line of dto.lines) {
-      if (seen.has(line.invoiceId)) {
+      const key = `${line.invoiceId}/${line.instalmentId ?? ''}`;
+      if (seen.has(key)) {
         throw new UnprocessableEntityException(
           refusal(
             'STATEMENT_DUPLICATE_LINE',
@@ -132,7 +136,7 @@ export class ReconciliationService {
           ),
         );
       }
-      seen.add(line.invoiceId);
+      seen.add(key);
     }
 
     const results: DetectLineResult[] = [];
@@ -150,7 +154,25 @@ export class ReconciliationService {
   }
 
   private async detectOne(
-    line: { invoiceId: string; insurerStatementAmount: string },
+    line: {
+      invoiceId: string;
+      instalmentId?: string;
+      insurerStatementAmount: string;
+    },
+    actorId: string,
+  ): Promise<DetectLineResult> {
+    const result = await this.compareLine(line, actorId);
+    return line.instalmentId
+      ? { ...result, instalmentId: line.instalmentId }
+      : result;
+  }
+
+  private async compareLine(
+    line: {
+      invoiceId: string;
+      instalmentId?: string;
+      insurerStatementAmount: string;
+    },
     actorId: string,
   ): Promise<DetectLineResult> {
     const invoice = await this.invoices.findById(line.invoiceId);
@@ -165,8 +187,28 @@ export class ReconciliationService {
       };
     }
 
+    // Module 7 item 5 — the insurer is paid instalment by instalment, so its line is about one of them.
+    // An invoice paid at once has nothing to choose.
+    const instalment = line.instalmentId
+      ? invoice.instalments.find((n) => n.id === line.instalmentId)
+      : invoice.instalments.length === 1
+        ? invoice.instalments[0]
+        : undefined;
+    if (!instalment) {
+      return {
+        invoiceId: line.invoiceId,
+        outcome: line.instalmentId
+          ? 'instalment_not_found'
+          : 'instalment_required',
+        invoiceStatus: invoice.status,
+      };
+    }
+    const about = invoice.instalments.length > 1 ? instalment.id : null;
+
     const statementAmount = quantizeMoney(line.insurerStatementAmount);
-    const brokerRecordAmount = computeRemittanceAmount(invoice.premiumAmount);
+    const brokerRecordAmount = computeRemittanceAmount(
+      instalment.premiumAmount,
+    );
     const varianceAmount = computeVariance(statementAmount, brokerRecordAmount);
     // Always report THIS run's freshly computed variance (fils-exact), even on
     // a conflict — an operator re-running detect with a corrected statement
@@ -190,6 +232,7 @@ export class ReconciliationService {
 
     const open = await this.exceptions.findOpenExceptionForInvoice(
       line.invoiceId,
+      about,
     );
     if (open) {
       const same = sameFigures(open);
@@ -217,6 +260,7 @@ export class ReconciliationService {
     try {
       created = await this.exceptions.createException({
         invoiceId: line.invoiceId,
+        instalmentId: about,
         insurerStatementAmount: statementAmount,
         brokerRecordAmount,
         varianceAmount,
@@ -226,6 +270,7 @@ export class ReconciliationService {
       if (isUniqueViolation(err)) {
         const now = await this.exceptions.findOpenExceptionForInvoice(
           line.invoiceId,
+          about,
         );
         if (now && sameFigures(now)) {
           await this.raiseInvoiceExceptionBestEffort(
@@ -262,6 +307,7 @@ export class ReconciliationService {
       afterValue: reconExceptionAuditSnapshot({
         exceptionId: created.id,
         invoiceId: created.invoiceId,
+        instalmentId: created.instalmentId,
         insurerStatementAmount: created.insurerStatementAmount,
         brokerRecordAmount: created.brokerRecordAmount,
         varianceAmount: created.varianceAmount,
@@ -474,11 +520,20 @@ export class ReconciliationService {
     // hop if it is still sitting at EXCEPTION_RESOLVED.
     const mid = await this.invoices.findById(invoiceId);
     if (!mid || mid.status !== 'EXCEPTION_RESOLVED') return true;
+    // An invoice reaches this branch only once every instalment was collected, so going on as
+    // RECONCILED says that every one of them is — in the same transaction.
+    const at = new Date();
     await this.workflow.transition({
       entityType: 'Invoice',
       entityId: invoiceId,
       toStatus: resumeInvoiceAs,
       actorUserId: actorId,
+      inTransaction: async (tx) => {
+        await tx.invoiceInstalment.updateMany({
+          where: { invoiceId, collectedAt: { not: null }, reconciledAt: null },
+          data: { reconciledAt: at },
+        });
+      },
     });
     return true;
   }

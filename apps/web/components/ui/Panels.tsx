@@ -232,6 +232,7 @@ export function Note({
   icon = 'info',
   children,
   role,
+  tabIndex,
   style,
   ...dataAttributes
 }: {
@@ -239,6 +240,7 @@ export function Note({
   icon?: IconName;
   children: ReactNode;
   role?: 'status' | 'alert';
+  tabIndex?: number;
   style?: CSSProperties;
 } & DataAttributes) {
   const palette =
@@ -251,6 +253,7 @@ export function Note({
   return (
     <div
       role={role}
+      tabIndex={tabIndex}
       {...dataAttributes}
       style={{
         display: 'flex',

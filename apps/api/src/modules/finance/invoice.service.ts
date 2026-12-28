@@ -7,10 +7,12 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
-import type { Invoice } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
-import { InvoiceRepository } from '../../repositories/invoice.repository';
+import {
+  InvoiceRepository,
+  type InvoiceWithCycle,
+} from '../../repositories/invoice.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { RecommendationRepository } from '../../repositories/recommendation.repository';
 import { CommissionRepository } from '../../repositories/commission.repository';
@@ -37,7 +39,13 @@ import {
   type InvoiceView,
 } from './finance.config';
 import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
+import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import { refusal } from '../../common/domain-refusal-codes';
+import {
+  COMPULSORY_MOTOR_LINE_CODE,
+  planInstalments,
+  sameSchedule,
+} from './instalments';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -194,7 +202,6 @@ export class InvoiceService {
       );
     }
 
-    const dueDateInstant = parseDueDateInstant(dto.dueDate);
     const taxAmount = quantizeMoney(dto.taxAmount);
     const feesAmount = quantizeMoney(dto.feesAmount ?? '0');
     const figures = computeInvoiceFigures({
@@ -203,6 +210,24 @@ export class InvoiceService {
       taxAmount,
       feesAmount,
     });
+
+    // Module 7 item 5 — when each part is due. Paid at once, it is one instalment for the whole of it.
+    const instalments = planInstalments({
+      totalAmount: figures.totalAmount,
+      premiumAmount: figures.premiumAmount,
+      rows: dto.instalments
+        ? dto.instalments.map((n) => ({
+            amount: n.amount,
+            dueDate: parseDueDateInstant(n.dueDate),
+          }))
+        : [
+            {
+              amount: figures.totalAmount,
+              dueDate: parseDueDateInstant(dto.dueDate ?? ''),
+            },
+          ],
+    });
+    const dueDate = instalments[0].dueDate;
 
     // Write-once: at most one new-business premium invoice per policy (the
     // partial UNIQUE index is the race backstop). A byte-identical re-post
@@ -215,7 +240,8 @@ export class InvoiceService {
     );
     if (existing) {
       if (
-        !invoiceFiguresMatch(existing, { ...figures, dueDate: dueDateInstant })
+        !invoiceFiguresMatch(existing, { ...figures, dueDate }) ||
+        !sameSchedule(existing.instalments, instalments)
       ) {
         throw new ConflictException(
           `A premium invoice already exists for policy ${dto.policyId} (total ${formatMoney(
@@ -227,7 +253,9 @@ export class InvoiceService {
     }
 
     // --- new-invoice path: enforce every input bound here -------------------
-    assertDueDateInWindow(dueDateInstant, dto.dueDate);
+    for (const n of instalments) {
+      assertDueDateInWindow(n.dueDate, n.dueDate.toISOString().slice(0, 10));
+    }
     if (taxAmount.lessThan(0)) {
       throw new UnprocessableEntityException(
         refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
@@ -267,9 +295,13 @@ export class InvoiceService {
         ),
       );
     }
-    const dueDate = dueDateInstant;
+    const splitReason = await this.reasonForSplit(
+      dto.policyId,
+      instalments.length,
+      dto.splitReason,
+    );
 
-    let invoice: Invoice;
+    let invoice: InvoiceWithCycle;
     try {
       invoice = await this.invoices.create({
         policyId: dto.policyId,
@@ -282,6 +314,8 @@ export class InvoiceService {
         totalAmount: figures.totalAmount,
         currency: policy.currency,
         dueDate,
+        splitReason,
+        instalments,
       });
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -311,10 +345,37 @@ export class InvoiceService {
         currency: invoice.currency,
         dueDate: invoice.dueDate,
         status: invoice.status,
+        instalments: invoice.instalments,
+        splitReason: invoice.splitReason,
       }),
     });
 
     return deriveInvoiceView(invoice);
+  }
+
+  /**
+   * Module 7 item 6 — compulsory motor insurance is paid at once. ⚠️ A warning with a reason and not a
+   * refusal: the instrument that says so is not held, so the office decides and its reason stays on the
+   * invoice. On any other line a reason sent along is not kept.
+   */
+  private async reasonForSplit(
+    policyId: string,
+    parts: number,
+    reason: string | undefined,
+  ): Promise<string | null> {
+    if (parts < 2) return null;
+    const line = await this.invoices.lineCodeOfPolicy(policyId);
+    if (line !== COMPULSORY_MOTOR_LINE_CODE) return null;
+    if (!reason || reason.length < DECLARATION_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON',
+          `Compulsory motor insurance is paid at once; paying it in ${parts} parts needs a written reason of at least ${DECLARATION_REASON_MIN_LENGTH} characters.`,
+          { الأدنى: DECLARATION_REASON_MIN_LENGTH },
+        ),
+      );
+    }
+    return reason;
   }
 
   /**

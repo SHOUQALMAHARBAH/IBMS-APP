@@ -446,7 +446,7 @@ for (const width of WIDTHS) {
       const panel = page.getByTestId('mandate-request-panel');
       await panel.getByTestId('mandate-send').click();
       await expect(panel).toContainText(
-        ar('errRequired', { الخانة: ar('m4Lines') }),
+        ar('errChooseFromList', { الخانة: ar('m4Lines') }),
       );
       const lines = await openDropdown(panel.getByTestId('mandate-lines'));
       await lines.locator('[data-pick-option]').first().click();

@@ -94,7 +94,7 @@ async function mockUpSell(
           json:
             opts.listStatus === 403
               ? {
-                  message:
+                  code: 'PERMISSION_IS_NOT_HELD', message:
                     'You do not hold a permission required to perform this action',
                 }
               : (opts.list ?? [REC_OPEN]),

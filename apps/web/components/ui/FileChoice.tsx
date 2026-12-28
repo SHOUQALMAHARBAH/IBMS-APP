@@ -32,6 +32,8 @@ export function FileChoice({
   required = false,
   file,
   onChoose,
+  chosenName,
+  forgetAfterChoosing = false,
   testId,
 }: {
   control?: InputHTMLAttributes<HTMLInputElement>;
@@ -40,6 +42,10 @@ export function FileChoice({
   required?: boolean;
   file: File | null;
   onChoose: (file: File | null) => void;
+  /** Drawn in place of the chosen file's name, by a caller that uploads the file at once. */
+  chosenName?: string;
+  /** Empties the native input after each choice, so choosing the same file again is a choice. */
+  forgetAfterChoosing?: boolean;
   testId: string;
 }) {
   const { t } = useLanguage();
@@ -57,6 +63,7 @@ export function FileChoice({
         onChange={(e) => {
           clearError(name);
           onChoose(e.target.files?.[0] ?? null);
+          if (forgetAfterChoosing) e.target.value = '';
         }}
         data-testid={testId}
         style={visuallyHiddenFileInput}
@@ -71,7 +78,11 @@ export function FileChoice({
         {t('impFileChoose')}
       </Button>
       <span style={importFileNameStyle} data-testid={`${testId}-name`}>
-        {file === null ? t('impFileNone') : <bdi>{file.name}</bdi>}
+        {(file?.name ?? chosenName) ? (
+          <bdi>{file?.name ?? chosenName}</bdi>
+        ) : (
+          t('impFileNone')
+        )}
       </span>
     </div>
   );

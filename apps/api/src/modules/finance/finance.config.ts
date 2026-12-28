@@ -1,5 +1,10 @@
 import { Prisma } from '@ibms/db';
-import type { InvoiceSeries, InvoiceStatus } from '@ibms/db';
+import type {
+  InvoiceSeries,
+  InvoiceStatus,
+  MoneyMovementKind,
+  MoneySide,
+} from '@ibms/db';
 import {
   addMoney,
   applyPercentage,
@@ -17,7 +22,7 @@ import type { ProfitabilityPolicyRow } from '../../repositories/profitability-po
  * Process 31–32 — Premium Billing + Collection (backlog Part C #31–32, Domain
  * D). The pure, deterministic core: composing an `Invoice`'s five figures from
  * the policy's issued premium + the placed commission rate + the Finance-
- * supplied tax and fees (#31), the net-premium remittance figure (#32), the
+ * supplied tax and fees (#31), what is remitted — the whole premium (#32) — the
  * `Invoice` cycle view, and the audit `afterValue` snapshots.
  *
  * `ibms-brain/meta/context/finance-lifecycle.md` § "Premium Billing (Process
@@ -28,7 +33,7 @@ import type { ProfitabilityPolicyRow } from '../../repositories/profitability-po
  *    .commissionRatePercent`); a policy whose quotation captured no rate
  *    cannot be billed net of commission (422);
  *  - tax and fees are the only Finance inputs;
- *  - `totalAmount` is ALWAYS `premium + tax + fees `,
+ *  - `totalAmount` is ALWAYS `premium + tax + fees`,
  *    computed here — the DTO does not accept it.
  */
 
@@ -103,7 +108,7 @@ export function isReconExceptionTransition(
  * A subset of `WORKFLOW_TRANSITIONS.Invoice['EXCEPTION_RESOLVED']` (which also
  * allows `REMITTED`): resuming straight to `REMITTED` here would land a
  * terminal-state invoice with NO `Remittance` row and NO `out`
- * `ClientFundsLedgerEntry` — those are minted only inside
+ * `MoneyMovement` — those are minted only inside
  * `POST /invoices/:id/remittance`'s `$transaction` (Part 7.3 client-money
  * trace). So `resolve` returns the invoice to `RECONCILED` and Finance
  * completes the cycle with a normal remittance call. */
@@ -120,6 +125,7 @@ export const RECON_DETECT_MAX_LINES = 500;
 export interface ReconExceptionRow {
   id: string;
   invoiceId: string | null;
+  instalmentId: string | null;
   insurerStatementAmount: Prisma.Decimal;
   brokerRecordAmount: Prisma.Decimal;
   varianceAmount: Prisma.Decimal;
@@ -135,6 +141,8 @@ export interface ReconExceptionRow {
 export interface ReconExceptionView {
   id: string;
   invoiceId: string | null;
+  /** Module 7 item 5 — the instalment the statement line is about, when it is one of several. */
+  instalmentId: string | null;
   insurerStatementAmount: string;
   brokerRecordAmount: string;
   varianceAmount: string;
@@ -174,6 +182,7 @@ export function deriveReconExceptionView(
   return {
     id: row.id,
     invoiceId: row.invoiceId,
+    instalmentId: row.instalmentId,
     insurerStatementAmount: formatMoney(row.insurerStatementAmount),
     brokerRecordAmount: formatMoney(row.brokerRecordAmount),
     varianceAmount: formatMoney(row.varianceAmount),
@@ -193,6 +202,7 @@ export function deriveReconExceptionView(
 export function reconExceptionAuditSnapshot(input: {
   exceptionId: string;
   invoiceId: string | null;
+  instalmentId: string | null;
   insurerStatementAmount: Prisma.Decimal;
   brokerRecordAmount: Prisma.Decimal;
   varianceAmount: Prisma.Decimal;
@@ -201,6 +211,7 @@ export function reconExceptionAuditSnapshot(input: {
   return {
     exceptionId: input.exceptionId,
     invoiceId: input.invoiceId,
+    instalmentId: input.instalmentId,
     insurerStatementAmount: formatMoney(input.insurerStatementAmount),
     brokerRecordAmount: formatMoney(input.brokerRecordAmount),
     varianceAmount: formatMoney(input.varianceAmount),
@@ -491,6 +502,9 @@ export function invoiceFiguresMatch(
 
 export interface InvoiceReceiptView {
   id: string;
+  /** Module 7 item 5 — the instalment it was paid on. */
+  instalmentId: string;
+  /** In the invoice's currency. */
   amount: string;
   method: string | null;
   /** Process 38 — the approved customer payment channel used (or null). */
@@ -505,6 +519,38 @@ export interface InvoiceRemittanceView {
   /** Process 38 — the approved insurer payment channel used (or null). */
   paymentChannelId: string | null;
   remittedAt: string | null;
+}
+
+/** Module 7 item 5 — one instalment with its three dates: due, collected, remitted. */
+export interface InvoiceInstalmentView {
+  id: string;
+  sequence: number;
+  amount: string;
+  premiumAmount: string;
+  dueDate: string;
+  collectedAmount: string;
+  outstandingAmount: string;
+  collectedAt: string | null;
+  reconciledAt: string | null;
+  remittedAt: string | null;
+  remittance: InvoiceRemittanceView | null;
+}
+
+/** Module 7 items 7 and 8 — what moved, from whom and to whom, in the currency it moved in. */
+export interface MoneyMovementView {
+  id: string;
+  kind: MoneyMovementKind;
+  fromSide: MoneySide;
+  toSide: MoneySide;
+  amount: string;
+  currency: string;
+  amountInJod: string | null;
+  exchangeRate: string | null;
+  rateDate: string | null;
+  rateSource: string | null;
+  instalmentSequence: number | null;
+  occurredAt: string;
+  recordedByName: string | null;
 }
 
 export interface InvoiceView {
@@ -551,23 +597,63 @@ export interface InvoiceView {
   /** True once `collectedAmount` reaches `totalAmount` — the condition that
    * lets the invoice leave `INVOICED`. */
   fullyCollected: boolean;
-  /** Process 32 — the net-premium remittance to the insurer (or null). */
+  /** What went to the insurer once ALL of it went: the sum over the instalments and the last day.
+   * Null while any instalment is still to be sent. */
   remittance: InvoiceRemittanceView | null;
+  /** What went to the insurer so far. */
+  remittedAmount: string;
+  /** Module 7 item 5 — every instalment, in order; one when the policy is paid at once. */
+  instalments: InvoiceInstalmentView[];
+  /** Module 7 item 7 — every movement of money on it, oldest first. */
+  movements: MoneyMovementView[];
+  /** Module 7 item 6 — why a compulsory motor policy was split all the same. */
+  splitReason: string | null;
+}
+
+export interface MoneyMovementRow {
+  id: string;
+  kind: MoneyMovementKind;
+  fromSide: MoneySide;
+  toSide: MoneySide;
+  amount: Prisma.Decimal;
+  currency: string;
+  amountInJod: Prisma.Decimal | null;
+  exchangeRate: Prisma.Decimal | null;
+  rateDate: Date | null;
+  rateSource: string | null;
+  occurredAt: Date;
+  recordedBy?: { fullName: string } | null;
+}
+
+export interface InvoiceRemittanceRow {
+  id: string;
+  amount: Prisma.Decimal;
+  insurerId: string;
+  paymentChannelId: string | null;
+  remittedAt: Date | null;
+  moneyMovement?: MoneyMovementRow | null;
+}
+
+export interface InvoiceInstalmentRow {
+  id: string;
+  sequence: number;
+  amount: Prisma.Decimal;
+  premiumAmount: Prisma.Decimal;
+  dueDate: Date;
+  collectedAt: Date | null;
+  reconciledAt: Date | null;
+  remittedAt: Date | null;
+  remittance: InvoiceRemittanceRow | null;
 }
 
 export interface InvoiceReceiptRow {
   id: string;
+  instalmentId: string;
   amount: Prisma.Decimal;
   method: string | null;
   paymentChannelId: string | null;
   receivedAt: Date;
-  remittance: {
-    id: string;
-    amount: Prisma.Decimal;
-    insurerId: string;
-    paymentChannelId: string | null;
-    remittedAt: Date | null;
-  } | null;
+  moneyMovement?: MoneyMovementRow | null;
 }
 
 export interface InvoiceRow extends InvoiceNumberColumns {
@@ -593,6 +679,8 @@ export interface InvoiceRow extends InvoiceNumberColumns {
   cancelledBy?: { fullName: string } | null;
   /** Present on a with-cycle read (#32); absent on a bare `Invoice` fetch. */
   receipts?: InvoiceReceiptRow[];
+  instalments?: InvoiceInstalmentRow[];
+  splitReason: string | null;
 }
 
 /**
@@ -669,20 +757,67 @@ export function deriveInvoiceListRowView(
   };
 }
 
+function remittanceView(row: InvoiceRemittanceRow): InvoiceRemittanceView {
+  return {
+    id: row.id,
+    amount: formatMoney(row.amount),
+    insurerId: row.insurerId,
+    paymentChannelId: row.paymentChannelId,
+    remittedAt: row.remittedAt?.toISOString() ?? null,
+  };
+}
+
+function movementViews(
+  receipts: InvoiceReceiptRow[],
+  instalments: InvoiceInstalmentRow[],
+): MoneyMovementView[] {
+  const sequenceOf = new Map(instalments.map((n) => [n.id, n.sequence]));
+  return [
+    ...receipts.map((r) => ({
+      row: r.moneyMovement,
+      sequence: sequenceOf.get(r.instalmentId) ?? null,
+    })),
+    ...instalments.map((n) => ({
+      row: n.remittance?.moneyMovement,
+      sequence: n.sequence,
+    })),
+  ]
+    .flatMap(({ row, sequence }) => (row ? [{ row, sequence }] : []))
+    .sort((a, b) => a.row.occurredAt.getTime() - b.row.occurredAt.getTime())
+    .map(({ row, sequence }) => ({
+      id: row.id,
+      kind: row.kind,
+      fromSide: row.fromSide,
+      toSide: row.toSide,
+      amount: formatMoney(row.amount),
+      currency: row.currency,
+      amountInJod: row.amountInJod ? formatMoney(row.amountInJod) : null,
+      exchangeRate: row.exchangeRate?.toString() ?? null,
+      rateDate: row.rateDate?.toISOString() ?? null,
+      rateSource: row.rateSource,
+      instalmentSequence: sequence,
+      occurredAt: row.occurredAt.toISOString(),
+      recordedByName: row.recordedBy?.fullName ?? null,
+    }));
+}
+
 export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const receipts = row.receipts ?? [];
   // Most recent instalment. `receipts` arrives ordered `receivedAt asc`
   // (INVOICE_CYCLE_INCLUDE), so the last element is the latest payment — and,
   // once the invoice is settled, the one that completed it.
   const latest = receipts.length > 0 ? receipts[receipts.length - 1] : null;
-  // The Remittance hangs off ONE receipt (`Remittance.receiptId @unique`).
-  // That constraint is NOT what keeps it to one per INVOICE — with instalments
-  // an invoice carries several receipts, so it permits one remittance per
-  // receipt. What actually holds "one remittance per invoice" is the
-  // `RECONCILED -> REMITTED` transition, which fires once. With instalments it
-  // is also no longer safe to assume WHICH receipt carries it, so find it
-  // rather than index.
-  const remitted = receipts.find((r) => r.remittance)?.remittance ?? null;
+  const instalments = row.instalments ?? [];
+  const sent = instalments.flatMap((n) => (n.remittance ? [n.remittance] : []));
+  const allSent = sent.length > 0 && sent.length === instalments.length;
+  const lastSent = sent.reduce<InvoiceRemittanceRow | null>(
+    (latest, r) =>
+      latest &&
+      (latest.remittedAt?.getTime() ?? 0) > (r.remittedAt?.getTime() ?? 0)
+        ? latest
+        : r,
+    null,
+  );
   const collected = sumMoney(receipts.map((r) => r.amount));
   const outstandingRaw = subtractMoney(row.totalAmount, collected);
   // Never surface a negative balance: the write path caps collection at the
@@ -726,6 +861,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
         : null,
     receipts: receipts.map((r) => ({
       id: r.id,
+      instalmentId: r.instalmentId,
       amount: formatMoney(r.amount),
       method: r.method,
       paymentChannelId: r.paymentChannelId,
@@ -734,6 +870,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     receipt: latest
       ? {
           id: latest.id,
+          instalmentId: latest.instalmentId,
           amount: formatMoney(latest.amount),
           method: latest.method,
           paymentChannelId: latest.paymentChannelId,
@@ -744,15 +881,35 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     outstandingAmount: formatMoney(outstanding),
     fullyCollected:
       receipts.length > 0 && compareMoney(collected, row.totalAmount) >= 0,
-    remittance: remitted
-      ? {
-          id: remitted.id,
-          amount: formatMoney(remitted.amount),
-          insurerId: remitted.insurerId,
-          paymentChannelId: remitted.paymentChannelId,
-          remittedAt: remitted.remittedAt?.toISOString() ?? null,
-        }
-      : null,
+    remittance:
+      allSent && lastSent
+        ? {
+            ...remittanceView(lastSent),
+            amount: formatMoney(sumMoney(sent.map((r) => r.amount))),
+          }
+        : null,
+    remittedAmount: formatMoney(sumMoney(sent.map((r) => r.amount))),
+    instalments: instalments.map((n) => {
+      const paid = sumMoney(
+        receipts.filter((r) => r.instalmentId === n.id).map((r) => r.amount),
+      );
+      const left = subtractMoney(n.amount, paid);
+      return {
+        id: n.id,
+        sequence: n.sequence,
+        amount: formatMoney(n.amount),
+        premiumAmount: formatMoney(n.premiumAmount),
+        dueDate: n.dueDate.toISOString(),
+        collectedAmount: formatMoney(paid),
+        outstandingAmount: formatMoney(left.lessThan(0) ? '0' : left),
+        collectedAt: n.collectedAt?.toISOString() ?? null,
+        reconciledAt: n.reconciledAt?.toISOString() ?? null,
+        remittedAt: n.remittedAt?.toISOString() ?? null,
+        remittance: n.remittance ? remittanceView(n.remittance) : null,
+      };
+    }),
+    movements: movementViews(receipts, instalments),
+    splitReason: row.splitReason,
   };
 }
 
@@ -777,6 +934,12 @@ export function invoiceAuditSnapshot(input: {
   currency: string;
   dueDate: Date;
   status: InvoiceStatus;
+  instalments: readonly {
+    sequence: number;
+    amount: Prisma.Decimal;
+    dueDate: Date;
+  }[];
+  splitReason: string | null;
 }): Prisma.InputJsonObject {
   return {
     invoiceId: input.invoiceId,
@@ -792,6 +955,12 @@ export function invoiceAuditSnapshot(input: {
     currency: input.currency,
     dueDate: input.dueDate.toISOString(),
     status: input.status,
+    instalments: input.instalments.map((n) => ({
+      sequence: n.sequence,
+      amount: formatMoney(n.amount),
+      dueDate: n.dueDate.toISOString(),
+    })),
+    splitReason: input.splitReason,
   };
 }
 
@@ -801,6 +970,7 @@ export function invoiceAuditSnapshot(input: {
 export function receiptAuditSnapshot(input: {
   receiptId: string;
   invoiceId: string;
+  instalmentId: string;
   customerId: string;
   amount: Prisma.Decimal;
   method: string | null;
@@ -810,6 +980,7 @@ export function receiptAuditSnapshot(input: {
   return {
     receiptId: input.receiptId,
     invoiceId: input.invoiceId,
+    instalmentId: input.instalmentId,
     customerId: input.customerId,
     amount: formatMoney(input.amount),
     method: input.method,
@@ -823,6 +994,7 @@ export function remittanceAuditSnapshot(input: {
   remittanceId: string;
   receiptId: string;
   invoiceId: string;
+  instalmentId: string;
   insurerId: string;
   amount: Prisma.Decimal;
   paymentChannelId: string | null;
@@ -832,6 +1004,7 @@ export function remittanceAuditSnapshot(input: {
     remittanceId: input.remittanceId,
     receiptId: input.receiptId,
     invoiceId: input.invoiceId,
+    instalmentId: input.instalmentId,
     insurerId: input.insurerId,
     amount: formatMoney(input.amount),
     paymentChannelId: input.paymentChannelId,
@@ -840,26 +1013,26 @@ export function remittanceAuditSnapshot(input: {
 }
 
 /**
- * Process 32 / Part 7.3 — CREATE audit `afterValue` for a
- * `ClientFundsLedgerEntry`. Client funds must be identifiable and reconcilable
- * separately from the broker's own operating funds at all times; every
- * collection books an `in` entry and every remittance an `out` entry against
- * this ledger. `reference` is a `receipt:` / `remittance:` id pointer, never
- * free text.
+ * Module 7 items 7 and 8 — CREATE audit `afterValue` for a `MoneyMovement`: the two sides, what moved
+ * and, for a foreign payment, the rate it was taken at. `rateSource` is where the rate came from (a bank's
+ * name), never anything about the customer.
  */
-export function clientFundsLedgerAuditSnapshot(input: {
-  entryId: string;
-  customerId: string;
-  amount: Prisma.Decimal;
-  direction: string;
-  reference: string | null;
-}): Prisma.InputJsonObject {
+export function moneyMovementAuditSnapshot(
+  row: MoneyMovementRow & { customerId: string; insurerId: string | null },
+): Prisma.InputJsonObject {
   return {
-    entryId: input.entryId,
-    customerId: input.customerId,
-    amount: formatMoney(input.amount),
-    direction: input.direction,
-    reference: input.reference,
+    movementId: row.id,
+    kind: row.kind,
+    fromSide: row.fromSide,
+    toSide: row.toSide,
+    amount: formatMoney(row.amount),
+    currency: row.currency,
+    amountInJod: row.amountInJod ? formatMoney(row.amountInJod) : null,
+    exchangeRate: row.exchangeRate?.toString() ?? null,
+    rateDate: row.rateDate?.toISOString() ?? null,
+    rateSource: row.rateSource,
+    customerId: row.customerId,
+    insurerId: row.insurerId,
   };
 }
 
@@ -935,6 +1108,8 @@ export function ageingBucketFor(days: number): ArAgeingBucketKey {
 /** The minimal per-invoice shape `buildReceivablesAgeing` needs — matches
  * `InvoiceRepository.loadOutstandingReceivables`'s row. */
 export interface OutstandingInvoiceRow {
+  /** The invoice. ⚠️ Module 7 item 5 — a row is an INSTALMENT, so an invoice paid in parts comes back
+   * once for each part still owed, each aged from its own due date; counts are of invoices. */
   id: string;
   customerId: string;
   customerLegalName: string;
@@ -1041,7 +1216,10 @@ export function buildReceivablesAgeing(input: {
   const grandBuckets = zeroBuckets();
   const grandAmounts: Prisma.Decimal[] = [];
 
+  const counted = new Set<string>();
   for (const inv of input.invoices) {
+    const firstOfItsInvoice = !counted.has(inv.id);
+    counted.add(inv.id);
     const days = daysOverdue(inv.dueDate, input.asOf);
     const key = ageingBucketFor(days);
     const amount = quantizeMoney(inv.outstandingAmount);
@@ -1061,7 +1239,7 @@ export function buildReceivablesAgeing(input: {
     }
     acc.buckets[key] = acc.buckets[key].plus(amount);
     acc.amounts.push(amount);
-    acc.invoiceCount += 1;
+    if (firstOfItsInvoice) acc.invoiceCount += 1;
     acc.oldestDueMs =
       acc.oldestDueMs === null
         ? inv.dueDate.getTime()
@@ -1103,7 +1281,7 @@ export function buildReceivablesAgeing(input: {
     totals: {
       ...bucketsToStrings(grandBuckets),
       outstandingTotal: formatMoney(sumMoney(grandAmounts)),
-      invoiceCount: grandAmounts.length,
+      invoiceCount: counted.size,
       customerCount: byCustomer.size,
     },
   };
@@ -1146,7 +1324,8 @@ export interface InsurerObligationRow {
   /** The insurer's Arabic name, or null — contents §أ row ١١. From `resolveInsurerNamePair`, so
    *  it comes from the SAME chosen source as `insurerName` beside it. */
   insurerNameAr: string | null;
-  /** What is owed to the insurer is the whole premium — ⛔ the commission is not read here. */
+  /** What is owed to the insurer on one instalment: the premium inside it — ⛔ the commission is not
+   * read here. */
   premiumAmount: Prisma.Decimal | string;
   /** `Receipt.receivedAt` — when the broker received the client's money and the
    * obligation to the insurer arose. */
@@ -1262,10 +1441,13 @@ export function buildInsurerPayables(input: {
     return acc;
   };
 
+  const counted = new Set<string>();
   for (const o of input.obligations) {
     const acc = accFor(o.insurerId, o.insurerName, o.insurerNameAr);
     acc.outstanding.push(computeRemittanceAmount(o.premiumAmount));
-    acc.outstandingCount += 1;
+    // Counted by invoice, whatever number of its instalments is waiting.
+    if (!counted.has(o.invoiceId)) acc.outstandingCount += 1;
+    counted.add(o.invoiceId);
     const days = daysOverdue(o.collectedAt, input.asOf);
     acc.oldestCollectedMs =
       acc.oldestCollectedMs === null

@@ -18,6 +18,7 @@ import {
   standUpOffice,
   userIn,
 } from './utils/gate-fixture';
+import { paidAtOnce } from './utils/instalments';
 
 /**
  * MODULE 7 PART 1 — THE INVOICE: gross, numbered, cancelled and never deleted. Over HTTP and the
@@ -102,16 +103,22 @@ const invoiceRow = (
   as: Actor,
   policy: { policyId: string; customerId: string },
   extra: Partial<Prisma.InvoiceUncheckedCreateInput> = {},
-): Prisma.InvoiceUncheckedCreateInput => ({
-  organizationId: as.organizationId,
-  policyId: policy.policyId,
-  customerId: policy.customerId,
-  premiumAmount: '1000.000',
-  commissionAmount: '120.000',
-  totalAmount: '1000.000',
-  dueDate: new Date(inDays(30)),
-  ...extra,
-});
+): Prisma.InvoiceUncheckedCreateInput => {
+  const figures = {
+    organizationId: as.organizationId,
+    premiumAmount: '1000.000',
+    totalAmount: (extra.totalAmount as string | undefined) ?? '1000.000',
+    dueDate: (extra.dueDate as Date | undefined) ?? new Date(inDays(30)),
+  };
+  return {
+    ...figures,
+    policyId: policy.policyId,
+    customerId: policy.customerId,
+    commissionAmount: '120.000',
+    ...paidAtOnce(figures),
+    ...extra,
+  };
+};
 
 async function read(id: string, as: Actor = a): Promise<InvoiceBody> {
   return (await get(`/invoices/${id}`, as).expect(200)).body as InvoiceBody;
@@ -221,12 +228,16 @@ describe('gross, never net', () => {
       grossCorrectedAt: new Date(),
     };
     const paid = await rawPrisma.invoice.create({
+      data: invoiceRow(a, await issuedPolicy(a, insurerA), corrected),
+      include: { instalments: true },
+    });
+    await rawPrisma.receipt.create({
       data: {
-        ...invoiceRow(a, await issuedPolicy(a, insurerA), corrected),
-        receipts: {
-          create: { organizationId: OFFICE_A, amount: '880.000' },
-        },
-      } as never,
+        organizationId: OFFICE_A,
+        invoiceId: paid.id,
+        instalmentId: paid.instalments[0].id,
+        amount: '880.000',
+      },
     });
     const unpaid = await rawPrisma.invoice.create({
       data: invoiceRow(a, await issuedPolicy(a, insurerA), corrected),

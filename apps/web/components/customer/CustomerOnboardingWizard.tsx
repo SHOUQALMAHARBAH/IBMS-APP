@@ -8,6 +8,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   addCustomerDocument,
@@ -68,11 +69,28 @@ import {
   wizardDiscardStyle,
   wizardNavStyle,
   beforeKycStyle,
+  cardIntroStyle,
+  kindCardStyle,
+  kindCardsStyle,
+  kindChosenStyle,
   countryBesideLabelsStyle,
   identityRowStyle,
 } from './customer.styles';
-import { Button, DateInput, Form, FormCell, FormSection } from '../ui';
+import {
+  Button,
+  Card,
+  DateInput,
+  Form,
+  FormCell,
+  FormSection,
+  IconBadge,
+  OpenableCard,
+  type IconName,
+} from '../ui';
+import { bringIntoView } from '../ui/bring-into-view';
 import { Select } from '../ui/Select';
+import { PaperUpload } from '../paper/PaperUpload';
+import { discardPaper, type UploadedPaper } from '../../lib/paper/paper-api';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -122,6 +140,15 @@ const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
   INDIVIDUAL: 'customerTypeIndividual',
   CORPORATE: 'customerTypeCorporate',
 };
+
+const KINDS: readonly {
+  kind: CustomerType;
+  icon: IconName;
+  hint: TranslationKey;
+}[] = [
+  { kind: 'INDIVIDUAL', icon: 'users', hint: 'm7WizardKindPersonHint' },
+  { kind: 'CORPORATE', icon: 'building', hint: 'm7WizardKindCompanyHint' },
+];
 
 const CLASSIFICATION_LABEL_KEY: Record<DocumentClassification, TranslationKey> =
   {
@@ -175,7 +202,7 @@ function IdentityNumberField({
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        name={id}
+        name={idPrefix === 'cust' ? field : id}
         required={!passport}
         value={passport ? passportNumber : nationalId}
         onChange={(e) =>
@@ -200,6 +227,8 @@ export function CustomerOnboardingWizard() {
     [customerType],
   );
   const [stepIndex, setStepIndex] = useState(0);
+  const profileForm = useRef<HTMLFormElement>(null);
+  const refusal = useRef<HTMLParagraphElement>(null);
   const step = steps[stepIndex];
 
   /*
@@ -293,8 +322,7 @@ export function CustomerOnboardingWizard() {
   const [uboIsPep, setUboIsPep] = useState(false);
 
   // Document mini-form
-  const [docFileName, setDocFileName] = useState('');
-  const [docStorageRef, setDocStorageRef] = useState('');
+  const [docPaper, setDocPaper] = useState<UploadedPaper | null>(null);
   const [docClassification, setDocClassification] =
     useState<DocumentClassification>('CONFIDENTIAL');
 
@@ -386,8 +414,7 @@ export function CustomerOnboardingWizard() {
     address: t('m3OwnerAddress'),
   });
   const docErrors = useFieldErrors({
-    fileName: t('customerWizardFileNameLabel'),
-    storageRef: t('customerWizardStorageRefLabel'),
+    paperId: t('m7PaperFile'),
     classification: t('customerWizardClassificationLabel'),
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -402,16 +429,11 @@ export function CustomerOnboardingWizard() {
 
   /*
    * ═══════════════════════════════════════════════════════════════════════════════════════════
-   * FREE NAVIGATION — «a step list she can click in any order».
+   * BACK IS ALWAYS FREE; FORWARD CHECKS THE STEP FIRST (walk 3, part 2, row 3).
    *
-   * ⛔ THERE IS NO «CAN I GO THERE» TEST, AND ITS ABSENCE IS THE FEATURE. The wizard used to refuse
-   * every move until the step before it had been submitted, which her walk names exactly:
-   * «ما بيسمحلي بهاي الحركة الا تأكون مخلصة الي قبل و هذا الشي مش منيح» — and
-   * «مثلا عندي في هاي اللحظة بس المستندات و بدي اعبيها هلقيت», I have only the documents right now
-   * and I want to fill them in now.
-   *
-   * ⚠️ WHAT STILL REFUSES IS THE LAST BUTTON, and that is the right place for it: an incomplete
-   * profile is refused by `CreateCustomerDto`, by name, at the one moment a customer is made.
+   * Messages 70 and 74 let every step be opened in any order and left all refusing to the last
+   * button. Her third walk reversed the forward half: «التالي» passed with every required box empty,
+   * up to the review. The button, Enter and the strip all go through `moveTo`.
    */
   function goTo(target: Step) {
     const idx = steps.indexOf(target);
@@ -419,6 +441,56 @@ export function CustomerOnboardingWizard() {
       setStepIndex(idx);
       void persistDraft(target);
     }
+  }
+
+  /**
+   * What stops a move forward, on the step that holds it, or null. `flushSync` puts that step on the
+   * screen before its boxes are read, so a jump over the profile is checked like a step out of it.
+   */
+  function moveTo(target: Step) {
+    const to = steps.indexOf(target);
+    setError(null);
+    if (to <= stepIndex) {
+      goTo(target);
+      return;
+    }
+    if (customerType === null) {
+      setError(t('m7WizardChooseKindFirst'));
+      return;
+    }
+    const profileAt = steps.indexOf('profile');
+    if (to > profileAt) {
+      flushSync(() => setStepIndex(profileAt));
+      const form = profileForm.current;
+      if (form && !profileErrors.check(form)) return;
+    }
+    const halfTyped: readonly [Step, boolean, TranslationKey][] = [
+      [
+        'ubos',
+        customerType === 'CORPORATE' &&
+          [
+            uboGivenName,
+            uboFatherName,
+            uboGrandfatherName,
+            uboFamilyName,
+            uboNationalId,
+            uboPassportNumber,
+          ].some((typed) => typed.trim() !== ''),
+        'm7WizardOwnerNotAdded',
+      ],
+      ['documents', docPaper !== null, 'm7WizardPaperNotAttached'],
+    ];
+    for (const [at, waiting, sentence] of halfTyped) {
+      const index = steps.indexOf(at);
+      if (!waiting || index < 0 || to <= index) continue;
+      flushSync(() => {
+        setStepIndex(index);
+        setError(t(sentence));
+      });
+      bringIntoView(refusal.current);
+      return;
+    }
+    goTo(target);
   }
 
   /** The whole form, as the one document the api stores. Built in one place so a field added to the
@@ -749,10 +821,11 @@ export function CustomerOnboardingWizard() {
       }
 
       for (const d of documents) {
+        // A row an older draft kept has no file behind it; its row says so and is not sent.
+        if (!d.paperId) continue;
         await addCustomerDocument(createdCustomer.id, {
           classification: d.classification ?? 'CONFIDENTIAL',
-          fileName: d.fileName ?? '',
-          storageRef: d.storageRef ?? '',
+          paperId: d.paperId,
         });
       }
 
@@ -992,22 +1065,25 @@ export function CustomerOnboardingWizard() {
   /** Same as `handleAddUbo`: a row in the draft, written once by `finishOnboarding`. */
   function handleAddDocument(e: FormEvent) {
     e.preventDefault();
+    if (docPaper === null) return;
     setError(null);
     docErrors.clear();
     const row: OnboardingDraftDocument = {
       classification: docClassification,
-      fileName: docFileName,
-      storageRef: docStorageRef,
+      fileName: docPaper.fileName,
+      paperId: docPaper.id,
     };
     const next = [...documents, row];
     setDocuments(next);
-    setDocFileName('');
-    setDocStorageRef('');
+    setDocPaper(null);
     setDocClassification('CONFIDENTIAL');
     void saveDraftWith({ documents: next });
   }
 
   function handleRemoveDocument(index: number) {
+    const paperId = documents[index]?.paperId;
+    // The draft forgets the row either way; a file left behind is removed with the draft.
+    if (paperId) void discardPaper(paperId).catch(() => undefined);
     const next = documents.filter((_, i) => i !== index);
     setDocuments(next);
     void saveDraftWith({ documents: next });
@@ -1016,15 +1092,8 @@ export function CustomerOnboardingWizard() {
   return (
     <section style={sectionStyle}>
       {/*
-        🔴 THE STEP LIST SHE CAN CLICK IN ANY ORDER — message 70, row 1, verbatim.
-
-        ⚠️ `<button>` AND NOT `<span>`. These were spans: the strip SHOWED where she was and could
-        not be used to go anywhere, which is her walk's «ما بيسمحلي بهاي الحركة الا تأكون مخلصة الي
-        قبل». A span styled to look pressable is the dead control the frontend directive rules out,
-        and this one was not even styled to look pressable.
-
-        ⛔ AND NONE OF THEM IS DISABLED. There is no step she may not open: the refusals belong to
-        the last button, where `CreateCustomerDto` names the field that is missing.
+        THE STEP LIST, EACH ONE A BUTTON. None is disabled: a press forward over an unfinished step
+        opens that step and says what is missing (`moveTo`).
 
         `aria-current` rather than `aria-selected`, because this is a `<nav>` of destinations within
         one form and not a `tablist` — the distinction message 71 paid for on the record screens.
@@ -1040,7 +1109,7 @@ export function CustomerOnboardingWizard() {
             data-step={s}
             aria-current={i === stepIndex ? 'step' : undefined}
             style={stepPillStyle(i === stepIndex, i < stepIndex)}
-            onClick={() => goTo(s)}
+            onClick={() => moveTo(s)}
           >
             {i + 1}. {t(STEP_LABEL_KEY[s])}
           </button>
@@ -1081,7 +1150,7 @@ export function CustomerOnboardingWizard() {
       profileErrors.banner ??
       uboErrors.banner ??
       docErrors.banner) ? (
-        <p role="alert" style={errorStyle}>
+        <p ref={refusal} role="alert" tabIndex={-1} style={errorStyle}>
           {error ??
             profileErrors.banner ??
             uboErrors.banner ??
@@ -1092,54 +1161,42 @@ export function CustomerOnboardingWizard() {
       {step === 'type' ? (
         <div>
           <h2 style={{ marginTop: 0 }}>{t('customerWizardTypeQuestion')}</h2>
-          <div style={{ ...formRowStyle, marginTop: '1rem' }}>
-            <button
-              type="button"
-              style={buttonStyle}
-              onClick={() => {
-                setCustomerType('INDIVIDUAL');
-                setStepIndex(1);
-              }}
-            >
-              {t(TYPE_LABEL_KEY.INDIVIDUAL)}
-            </button>
-            <button
-              type="button"
-              style={buttonStyle}
-              onClick={() => {
-                setCustomerType('CORPORATE');
-                setStepIndex(1);
-              }}
-            >
-              {t(TYPE_LABEL_KEY.CORPORATE)}
-            </button>
+          {/* One press on a card chooses and goes on, so this step has no «التالي». */}
+          <div style={kindCardsStyle}>
+            {KINDS.map(({ kind, icon, hint }) => (
+              <OpenableCard
+                key={kind}
+                label={t(TYPE_LABEL_KEY[kind])}
+                data-kind-card={kind}
+                data-chosen={customerType === kind ? '' : undefined}
+                onOpen={() => {
+                  setCustomerType(kind);
+                  setError(null);
+                  setStepIndex(1);
+                }}
+              >
+                <Card
+                  style={customerType === kind ? kindChosenStyle : kindCardStyle}
+                >
+                  <IconBadge name={icon} />
+                  <strong>{t(TYPE_LABEL_KEY[kind])}</strong>
+                  <span style={cardIntroStyle}>{t(hint)}</span>
+                </Card>
+              </OpenableCard>
+            ))}
           </div>
         </div>
       ) : null}
 
       {step === 'profile' ? (
-        /*
-         * 🔴 `noValidate`, AND IT IS WHAT MAKES «التالي» WORK ON AN EMPTY FORM.
-         *
-         * Her walk reports the browser's own English twice over: «و لسا بتطلع رسالة please fill out
-         * this field. لما ما اعبي اي خانة». A `<form>` with a `required` control and no `noValidate`
-         * never reaches its own `onSubmit` at all — so under free navigation the browser would
-         * refuse to let her leave a half-filled profile, in English, which is BOTH defects at once.
-         *
-         * ⚠️ THE `required` ATTRIBUTES STAY. They are what `aria-required` is read from, and the
-         * fields genuinely are required — to FINISH. What changed is who says so and when: the last
-         * button, in `CreateCustomerDto`'s own refusal, worded by `profileErrors.capture`.
-         *
-         * ⛔ NOT the `Form` primitive, which is the right answer for a form that must refuse and the
-         * wrong one here: `Form` blocks an invalid submit (in her Arabic, correctly) and this step
-         * must not block at all. ✅ THE TWO MINI-FORMS BELOW DO REFUSE, AND THEY ARE `Form` NOW —
-         * walk 37's own conversion, which is what this paragraph was waiting for.
-         */
+        /* `noValidate`: the refusals are ours (`profileErrors.check`), never the browser's English. */
         <form
+          ref={profileForm}
+          method="post"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            goTo(steps[stepIndex + 1] ?? 'review');
+            moveTo(steps[stepIndex + 1] ?? 'review');
           }}
         >
           <h2 style={{ marginTop: 0 }}>
@@ -1159,6 +1216,7 @@ export function CustomerOnboardingWizard() {
                     'givenName',
                     'cust-given-name-error',
                   )}
+                  name="givenName"
                   id="cust-given-name"
                   required
                   dir="auto"
@@ -1181,6 +1239,7 @@ export function CustomerOnboardingWizard() {
                     'fatherName',
                     'cust-father-name-error',
                   )}
+                  name="fatherName"
                   id="cust-father-name"
                   dir="auto"
                   value={fatherName}
@@ -1202,6 +1261,7 @@ export function CustomerOnboardingWizard() {
                     'grandfatherName',
                     'cust-grandfather-name-error',
                   )}
+                  name="grandfatherName"
                   id="cust-grandfather-name"
                   dir="auto"
                   value={grandfatherName}
@@ -1224,6 +1284,7 @@ export function CustomerOnboardingWizard() {
                     'familyName',
                     'cust-family-name-error',
                   )}
+                  name="familyName"
                   id="cust-family-name"
                   required
                   dir="auto"
@@ -1251,6 +1312,7 @@ export function CustomerOnboardingWizard() {
                     'legalName',
                     'cust-legal-name-error',
                   )}
+                  name="legalName"
                   id="cust-legal-name"
                   required
                   dir="auto"
@@ -1276,6 +1338,7 @@ export function CustomerOnboardingWizard() {
                     'registrationNumber',
                     'cust-registration-number-error',
                   )}
+                  name="registrationNumber"
                   id="cust-registration-number"
                   required
                   dir="auto"
@@ -1322,6 +1385,7 @@ export function CustomerOnboardingWizard() {
                       'dateOfBirth',
                       'cust-date-of-birth-error',
                     )}
+                    name="dateOfBirth"
                     id="cust-date-of-birth"
                     required
                     max={TODAY_ISO}
@@ -1363,6 +1427,7 @@ export function CustomerOnboardingWizard() {
                     'registeredAddress',
                     'cust-address-error',
                   )}
+                  name="registeredAddress"
                   id="cust-address"
                   required
                   dir="auto"
@@ -1386,6 +1451,7 @@ export function CustomerOnboardingWizard() {
                     'natureOfBusiness',
                     'cust-nature-error',
                   )}
+                  name="natureOfBusiness"
                   id="cust-nature"
                   required
                   dir="auto"
@@ -1412,6 +1478,7 @@ export function CustomerOnboardingWizard() {
                   'taxRegistrationNumber',
                   'cust-tax-reg-error',
                 )}
+                name="taxRegistrationNumber"
                 id="cust-tax-reg"
                 dir="auto"
                 value={taxRegistrationNumber}
@@ -1433,6 +1500,7 @@ export function CustomerOnboardingWizard() {
                   'languagePreference',
                   'cust-language-error',
                 )}
+                name="languagePreference"
                 id="cust-language"
                 value={languagePreference}
                 onChange={(e) =>
@@ -1466,6 +1534,7 @@ export function CustomerOnboardingWizard() {
                   'contactPhone',
                   'cust-phone-error',
                 )}
+                name="contactPhone"
                 id="cust-phone"
                 required
                 value={contactPhone}
@@ -1488,6 +1557,7 @@ export function CustomerOnboardingWizard() {
                   'contactEmail',
                   'cust-email-error',
                 )}
+                name="contactEmail"
                 id="cust-email"
                 type="email"
                 required
@@ -1791,8 +1861,15 @@ export function CustomerOnboardingWizard() {
           </p>
           {documents.map((d, i) => (
             <div key={i} style={repeatableRowStyle}>
-              <strong>{d.fileName}</strong> —{' '}
-              {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}{' '}
+              <strong>
+                <bdi>{d.fileName}</bdi>
+              </strong>{' '}
+              — {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}{' '}
+              {d.paperId ? null : (
+                <span role="note" data-draft-paper-lost={i}>
+                  {t('m7PaperDraftLost')}{' '}
+                </span>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -1805,8 +1882,7 @@ export function CustomerOnboardingWizard() {
           ))}
           <Form
             labels={{
-              'doc-file-name': t('customerWizardFileNameLabel'),
-              'doc-storage-ref': t('customerWizardStorageRefLabel'),
+              paperId: t('m7PaperFile'),
             }}
 
             onValidSubmit={(e) => void handleAddDocument(e)}
@@ -1814,47 +1890,15 @@ export function CustomerOnboardingWizard() {
           >
             <div style={formRowStyle}>
               <div style={fieldStyle}>
-                <label htmlFor="doc-file-name" style={labelStyle}>
-                  {t('customerWizardFileNameLabel')}
-                  <RequiredMark />
-                </label>
-                <input
-                  {...docErrors.fieldProps('fileName', 'doc-file-name-error')}
-                  id="doc-file-name"
-                  name="doc-file-name"
+                <PaperUpload
+                  label={t('m7PaperFile')}
+                  name="paperId"
                   required
-                  value={docFileName}
-                  onChange={(e) => setDocFileName(e.target.value)}
-                  style={inputStyle}
+                  value={docPaper}
+                  onChange={setDocPaper}
+                  error={docErrors.fieldError('paperId')}
+                  testId="wizard-paper"
                 />
-                {docErrors.fieldError('fileName') ? (
-                  <FieldError id="doc-file-name-error">
-                    {docErrors.fieldError('fileName')}
-                  </FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="doc-storage-ref" style={labelStyle}>
-                  {t('customerWizardStorageRefLabel')}
-                  <RequiredMark />
-                </label>
-                <input
-                  {...docErrors.fieldProps(
-                    'storageRef',
-                    'doc-storage-ref-error',
-                  )}
-                  id="doc-storage-ref"
-                  name="doc-storage-ref"
-                  required
-                  value={docStorageRef}
-                  onChange={(e) => setDocStorageRef(e.target.value)}
-                  style={inputStyle}
-                />
-                {docErrors.fieldError('storageRef') ? (
-                  <FieldError id="doc-storage-ref-error">
-                    {docErrors.fieldError('storageRef')}
-                  </FieldError>
-                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="doc-classification" style={labelStyle}>
@@ -1936,7 +1980,7 @@ export function CustomerOnboardingWizard() {
             ) : null}
             <li>
               {t('customerWizardReviewDocumentsLine', {
-                count: documents.length,
+                count: documents.filter((d) => d.paperId).length,
               })}
             </li>
           </ul>
@@ -2095,11 +2139,11 @@ export function CustomerOnboardingWizard() {
             {t('commonPrevious')}
           </Button>
         ) : null}
-        {stepIndex < steps.length - 1 ? (
+        {stepIndex > 0 && stepIndex < steps.length - 1 ? (
           <Button
             variant="primary"
             data-testid="wizard-next"
-            onClick={() => goTo(steps[stepIndex + 1])}
+            onClick={() => moveTo(steps[stepIndex + 1])}
           >
             {t('commonNext')}
           </Button>

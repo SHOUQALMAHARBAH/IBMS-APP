@@ -11,8 +11,10 @@ import {
   emptyStringToUndefined,
   MONEY_STRING,
   trimIfString,
+  trimmedOrUndefined,
 } from '../../../common/dto.util';
 import { RECEIPT_METHODS } from '../finance.config';
+import { EXCHANGE_RATE } from '../instalments';
 
 /**
  * Process 32 — record one collection receipt against an `INVOICED` invoice.
@@ -28,9 +30,14 @@ import { RECEIPT_METHODS } from '../finance.config';
  * genuine second payment of the same amount.
  */
 export class RecordReceiptDto {
-  /** What the client paid on this instalment. May be less than
-   * `Invoice.totalAmount`; the running total across every receipt may not
-   * exceed it. */
+  /** Module 7 item 5 — the instalment it is paid on. Needed when the invoice has more than one. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  instalmentId?: string;
+
+  /** What the client paid, in `currency`. May be less than the instalment; the running total across
+   * its receipts may not exceed it. */
   @Transform(trimIfString)
   @Matches(MONEY_STRING, {
     message: 'amount must be a decimal amount with at most 3 places',
@@ -84,4 +91,33 @@ export class RecordReceiptDto {
       'reference is required — the payment/bank/voucher reference doubles as the idempotency key that stops a retried instalment being booked twice',
   })
   reference!: string;
+
+  /** Module 7 item 8 — the currency the client paid in. Left out, it is the invoice's own. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Matches(/^[A-Z]{3}$/, { message: 'currency must be a 3-letter code' })
+  currency?: string;
+
+  /** Dinars for one unit of `currency`. Required for any currency but the dinar, with its day and its
+   * source. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(EXCHANGE_RATE, {
+    message: 'exchangeRate must be a decimal with at most 6 places',
+  })
+  exchangeRate?: string;
+
+  /** The day of the rate, `YYYY-MM-DD`. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'rateDate must be a calendar date, YYYY-MM-DD',
+  })
+  rateDate?: string;
+
+  /** Where the rate came from, as the office names it (a bank's own rate, the Central Bank's). */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Length(1, 200)
+  rateSource?: string;
 }

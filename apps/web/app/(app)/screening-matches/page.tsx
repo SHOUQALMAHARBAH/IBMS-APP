@@ -37,7 +37,7 @@ import {
   screeningCaseStatusKey,
   ScreeningCasePanel,
 } from "../../../components/screening/ScreeningCasePanel";
-import { ApiError } from "../../../lib/auth/api-client";
+import { isPermissionRefused } from "../../../lib/auth/api-client";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { useLanguage } from "../../../lib/i18n/language-context";
 import { formatDate } from "../../../lib/i18n/format";
@@ -105,7 +105,7 @@ export default function ScreeningMatchesPage() {
       } catch (err) {
         setRows(null);
         setLoadError(
-          err instanceof ApiError && err.status === 403
+          isPermissionRefused(err)
             ? permissionRefusal(t, 'smRefusalAct', 'sanctions.screen')
             : actionErrorText(err, t, 'smCouldNotLoadTheMatch'),
         );

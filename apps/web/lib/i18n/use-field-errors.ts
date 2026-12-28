@@ -6,9 +6,11 @@ import {
   fieldErrors,
   fieldSummaryLine,
   focusFirstInvalidField,
+  nativeFieldErrors,
   refusalSentence,
   type FieldLabels,
 } from './field-error';
+import { onEditedField, withoutFields } from './edited-field';
 import { useLanguage } from './language-context';
 import type { TranslationKey } from './translations';
 
@@ -67,6 +69,11 @@ export interface FormErrors {
   /** Word a caught refusal. `fallbackKey` is reached only when the error is not an `ApiError`. */
   capture: (err: unknown, fallbackKey: TranslationKey) => void;
   /** Clear before a retry. Call it at the TOP of a submit, not in `finally`. */
+  /**
+   * Reads what the form's own boxes refuse and says it under each. True when nothing is refused. For
+   * a form that is not the `Form` primitive; a control needs a `name` that has a label.
+   */
+  check: (form: HTMLFormElement) => boolean;
   clear: () => void;
 }
 
@@ -90,9 +97,25 @@ export interface FormErrors {
  * on the first failure, and the wrong control on the second. An effect runs after the commit, which
  * is the only point at which the DOM agrees with the state.
  */
-export function useFocusFirstFieldError(perField: Record<string, string>): void {
+export function useFocusFirstFieldError(
+  perField: Record<string, string>,
+  /** Takes the map without the fields the reader has just edited (walk 3, part 2, row 5). */
+  onEdited: (left: Record<string, string>) => void,
+): void {
+  // A map that only LOST a sentence moves no focus: the reader is typing in the box that lost it.
+  const edited = useRef(false);
+  const onEditedRef = useRef(onEdited);
   useEffect(() => {
-    if (Object.keys(perField).length > 0) focusFirstInvalidField();
+    onEditedRef.current = onEdited;
+  });
+  useEffect(() => {
+    if (Object.keys(perField).length === 0) return;
+    if (edited.current) edited.current = false;
+    else focusFirstInvalidField();
+    return onEditedField(document, perField, (fields) => {
+      edited.current = true;
+      onEditedRef.current(withoutFields(perField, fields));
+    });
   }, [perField]);
 }
 
@@ -115,7 +138,10 @@ export function useFieldErrors(labels: FieldLabels): FormErrors {
   });
 
   // One mechanism, shared with the screens that keep their own field-error state.
-  useFocusFirstFieldError(perField);
+  useFocusFirstFieldError(perField, (left) => {
+    setPerField(left);
+    setBanner(fieldSummaryLine(left, t));
+  });
 
   const clear = useCallback(() => {
     setPerField({});
@@ -139,6 +165,20 @@ export function useFieldErrors(labels: FieldLabels): FormErrors {
     [t],
   );
 
+  const check = useCallback(
+    (form: HTMLFormElement) => {
+      if (form.checkValidity()) {
+        clear();
+        return true;
+      }
+      const fields = nativeFieldErrors(form, t, labelsRef.current);
+      setPerField(fields);
+      setBanner(fieldSummaryLine(fields, t));
+      return false;
+    },
+    [t, clear],
+  );
+
   const fieldError = useCallback((field: string) => perField[field], [perField]);
 
   const fieldProps = useCallback(
@@ -155,6 +195,7 @@ export function useFieldErrors(labels: FieldLabels): FormErrors {
     banner,
     hasFieldErrors: Object.keys(perField).length > 0,
     capture,
+    check,
     clear,
   };
 }

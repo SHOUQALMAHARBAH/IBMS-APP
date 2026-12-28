@@ -20,7 +20,7 @@ import {
   type OrgUnit,
   type RoleCatalogueEntry,
 } from '../../../lib/admin/user-admin-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { errorStyle, successStyle } from '../../../components/auth/auth-form.styles';
 import {
   Button,
@@ -167,7 +167,7 @@ export default function EmployeesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError && err.status === 403
+        isPermissionRefused(err)
           ? permissionRefusal(t, 'empRefusalAct', 'employee.read')
           : actionErrorText(err, t, 'empLoadError'),
       );

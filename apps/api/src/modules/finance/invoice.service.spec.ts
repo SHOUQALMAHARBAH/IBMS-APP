@@ -53,11 +53,13 @@ function makeDeps(over?: {
   policy?: unknown;
   rate?: Prisma.Decimal | null;
   existing?: unknown;
+  line?: string;
 }) {
   const invoices = {
     findNewBusinessPremiumInvoice: vi
       .fn()
       .mockResolvedValue(over?.existing ?? null),
+    lineCodeOfPolicy: vi.fn().mockResolvedValue(over?.line ?? null),
     create: vi.fn((row: Record<string, unknown>) =>
       Promise.resolve({
         id: 'inv-1',
@@ -67,6 +69,7 @@ function makeDeps(over?: {
       }),
     ),
     findById: vi.fn(),
+    findByIdWithNames: vi.fn(),
     findManyByPolicyId: vi.fn().mockResolvedValue([]),
     findManyByCustomerId: vi.fn().mockResolvedValue([]),
     /* DECISION 167/13 — the book-wide branch. Resolves an EMPTY page by default, so a test that
@@ -112,6 +115,19 @@ function makeDeps(over?: {
     workflow,
   };
 }
+
+/** The whole of the invoice below, due on one day. */
+const oneInstalment = (day: string) => ({
+  id: 'inst-1',
+  sequence: 1,
+  amount: d('1185.000'),
+  premiumAmount: d('1000.000'),
+  dueDate: new Date(`${day}T00:00:00.000Z`),
+  collectedAt: null,
+  reconciledAt: null,
+  remittedAt: null,
+  remittance: null,
+});
 
 const dto = () => ({
   policyId: 'pol-1',
@@ -221,6 +237,7 @@ describe('InvoiceService.create (Process 31)', () => {
       dueDate: new Date(`${isoDaysAhead(30)}T00:00:00.000Z`),
       status: 'INVOICED',
       createdAt: new Date('2026-09-02T10:00:00.000Z'),
+      instalments: [oneInstalment(isoDaysAhead(30))],
     };
     const { service, invoices } = makeDeps({ existing });
     const view = await service.create(dto(), actor);
@@ -244,6 +261,7 @@ describe('InvoiceService.create (Process 31)', () => {
       dueDate: new Date(`${pastDue}T00:00:00.000Z`),
       status: 'INVOICED',
       createdAt: new Date('2026-09-02T10:00:00.000Z'),
+      instalments: [oneInstalment(pastDue)],
     };
     const { service, invoices } = makeDeps({ existing });
     const view = await service.create({ ...dto(), dueDate: pastDue }, actor);
@@ -295,6 +313,72 @@ describe('InvoiceService.create (Process 31)', () => {
   });
 });
 
+describe('InvoiceService.create in instalments (module 7 items 5 and 6)', () => {
+  const inThree = () => ({
+    ...dto(),
+    dueDate: undefined,
+    instalments: [
+      { amount: '395.000', dueDate: isoDaysAhead(10) },
+      { amount: '395.000', dueDate: isoDaysAhead(40) },
+      { amount: '395.000', dueDate: isoDaysAhead(70) },
+    ],
+  });
+  const written = (invoices: { create: { mock: { calls: unknown[][] } } }) =>
+    invoices.create.mock.calls[0][0] as {
+      dueDate: Date;
+      splitReason: string | null;
+      instalments: { premiumAmount: Prisma.Decimal }[];
+    };
+
+  it('writes each part with its share of the premium, and the invoice is due with the first', async () => {
+    const { service, invoices } = makeDeps();
+    await service.create(inThree(), actor);
+    const row = written(invoices);
+    expect(row.instalments.map((n) => n.premiumAmount.toFixed(3))).toEqual([
+      '333.333',
+      '333.333',
+      '333.334',
+    ]);
+    expect(row.dueDate.toISOString().slice(0, 10)).toBe(isoDaysAhead(10));
+  });
+
+  it('refuses parts that do not come to the invoice, by one fils', async () => {
+    const { service, invoices } = makeDeps();
+    const plan = inThree();
+    plan.instalments[2].amount = '395.001';
+    await expect(service.create(plan, actor)).rejects.toMatchObject({
+      response: { code: 'INSTALMENTS_DO_NOT_ADD_UP' },
+    });
+    expect(invoices.create).not.toHaveBeenCalled();
+  });
+
+  it('compulsory motor insurance in parts needs a reason, and then goes through', async () => {
+    const { service, invoices } = makeDeps({ line: 'MOTOR_TPL_COMPULSORY' });
+    await expect(service.create(inThree(), actor)).rejects.toMatchObject({
+      response: { code: 'COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON' },
+    });
+    // Paid at once it asks nothing.
+    await service.create(dto(), actor);
+    invoices.create.mockClear();
+    await service.create(
+      { ...inThree(), splitReason: 'اتفق المكتب مع العميل على ثلاث دفعات' },
+      actor,
+    );
+    expect(written(invoices).splitReason).toBe(
+      'اتفق المكتب مع العميل على ثلاث دفعات',
+    );
+  });
+
+  it('a reason sent on another line is not kept', async () => {
+    const { service, invoices } = makeDeps({ line: 'FIRE' });
+    await service.create(
+      { ...inThree(), splitReason: 'سبب لا يحتاجه هذا الفرع' },
+      actor,
+    );
+    expect(written(invoices).splitReason).toBeNull();
+  });
+});
+
 describe('InvoiceService.cancel (module 7 item 4)', () => {
   const invoiced = {
     id: 'inv-1',
@@ -317,6 +401,11 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
   it('goes through the workflow with who, when and why', async () => {
     const { service, invoices, workflow } = makeDeps();
     invoices.findById.mockResolvedValue(invoiced);
+    invoices.findByIdWithNames.mockResolvedValue({
+      ...invoiced,
+      customer: { legalName: 'x' },
+      policy: null,
+    });
     await service.cancel('inv-1', reason, actor);
     expect(workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({

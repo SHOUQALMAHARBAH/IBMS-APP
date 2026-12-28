@@ -607,7 +607,7 @@ export const ERRORS = {
     drCollectionNeedsInvoiced:
       'يُسجَّل سند التحصيل على فاتورة مُصدَرة لم تُحصَّل بعد. اقرأ حالة الفاتورة عليها.',
     drCollectionWouldOverpay:
-      'هذا المبلغ يرفع المحصَّل فوق قيمة الفاتورة. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.',
+      'هذا المبلغ يرفع المحصَّل فوق المستحقّ. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.',
     drCombinedDutyReasonTooShort:
       'مكتبك أعلن أن شخصاً واحداً قد يؤدّي نصفَي هذا الإجراء، فيُسجَّل الإجراء بسبب مكتوب، {الأدنى} أحرف على الأقل، يقول لماذا أدّاهما الشخص نفسه. يُحفَظ دائماً ويظهر في تقرير الاعتماد الذاتي.',
     drCommissionEffectiveFromNotADate:
@@ -710,6 +710,21 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drPaperNotUploadedOrFiled: 'هذه الورقة غير مرفوعة، أو أُرفقت من قبل. اخترها وارفعها مرة أخرى.',
+    m7SystemAccountIsNotAPerson: 'هذا حساب النظام للمهام التلقائية وليس موظفاً. لا يُعطى دوراً ولا يُشغَّل ولا يُربط بأحد.',
+    drInstalmentNeeded: 'هذه الفاتورة تُدفع على دفعات. اختر الدفعة التي تسجّل عليها.',
+    drInstalmentNotOnInvoice: 'هذه الدفعة ليست من دفعات هذه الفاتورة. أعد فتح الفاتورة واختر الدفعة منها.',
+    drInstalmentAmountNotPositive: 'لكل دفعة مبلغ أكبر من صفر. اكتب مبلغ الدفعة أو احذفها.',
+    drInstalmentsDoNotAddUp: 'مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل الدفعات حتى يتساويا بالفلس.',
+    drInstalmentDatesNotInOrder: 'كل دفعة تستحق بعد التي قبلها. رتّب تواريخ الدفعات.',
+    drCompulsoryMotorSplit: 'التأمين الإلزامي للمركبات يُدفع مرة واحدة. إن قسمته على دفعات فاكتب السبب، {الأدنى} أحرف على الأقل.',
+    drDinarHasNoRate: 'المبلغ المقبوض بالدينار لا سعر صرف له. امسح السعر وتاريخه ومصدره، أو اختر العملة التي دُفع بها.',
+    drForeignPaymentNeedsRate: 'المبلغ المقبوض بعملة غير الدينار يحتاج سعر الصرف وتاريخه ومصدره. أكمل الثلاثة.',
+    drRateDayNotValid: 'تاريخ سعر الصرف يومٌ مضى أو اليوم. صحّح التاريخ.',
+    drPaymentInInvoiceCurrency: 'هذه الفاتورة ليست بالدينار، فتُدفع بعملتها. اختر عملة الفاتورة.',
+    drPaymentCurrencyNotOffered: 'هذه العملة ليست في قائمة العملات. اختر عملة من القائمة.',
+    drReceiptReferenceTaken: 'سُجّل على هذه الدفعة سند قبض بالرقم المرجعي نفسه وبمبلغ أو طريقة مختلفة. راجع السند المسجَّل، أو اكتب الرقم المرجعي للسند الجديد.',
+    drRemittanceWaitsForDifference: 'على هذه الدفعة فرقٌ مفتوح مع كشف شركة التأمين. أغلق الفرق من شاشة التسوية ثم سجّل التوريد.',
     drInvoiceIsCancelled: 'هذه الفاتورة ملغاة، فلا يُسجَّل عليها قبض ولا تُلغى مرة ثانية. افتح الفاتورة التي حلّت محلّها.',
     drInvoiceHasMoneyOnIt: 'قُبض مبلغ على هذه الفاتورة، فلا تُلغى. ما دُفع يُعاد إلى العميل بحركة ردّ مستقلة.',
     drPrivacyAlreadyTold: 'هذا العميل مسجَّل أنه أُبلِغ بهذا الإشعار، أو يُرسَل إليه الآن. أعد فتح القائمة.',
@@ -1087,7 +1102,7 @@ export const ERRORS = {
     drInviteTargetNotOffice:
       'هذا الطريق يدعو أوّل مسؤول لمكتب وساطة، والجهة التي اخترتها من نوع آخر. اختر مكتباً، أو ادعُ مسؤول شركة تأمين من شاشته.',
     drInvoiceAlreadyCollected:
-      'هذه الفاتورة محصَّلة بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.',
+      'هذا المبلغ محصَّل بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.',
     drInvoiceDueDateInPast:
       'تاريخ الاستحقاق في الماضي، والفاتورة تُستحقّ اليوم أو بعده. اختر تاريخاً لاحقاً.',
     drInvoiceDueDateNotADay:
@@ -1535,9 +1550,9 @@ export const ERRORS = {
     drRemarketingNeedsTrigger:
       'أشّر سبباً واحداً على الأقل: تغيّرُ الخطر عن التجديد السابق، أو سوءُ شروط الشركة.',
     drRemittanceNeedsCollection:
-      'لا تحصيل مسجَّلاً على هذه الفاتورة. حصّلها وسوِّها قبل التوريد.',
+      'لا تحصيل مسجَّلاً هنا بعد. سجّل التحصيل وسوِّه قبل التوريد.',
     drRemittanceNeedsReconcile:
-      'يأتي التوريد بعد التسوية. سوِّ الفاتورة أولاً.',
+      'يأتي التوريد بعد التسوية. سوِّ المحصَّل أولاً.',
     drRenameIsEmpty:
       'أعِد التسمية باسم عربي أو باسم إنجليزي أو بكليهما. حفظٌ بلا اسم يقول «تمّ» ولا يغيّر شيئاً.',
     drRenewalCaseIsClosed:
@@ -2045,7 +2060,7 @@ export const ERRORS = {
     drCollectionNeedsInvoiced:
       "A collection receipt is recorded on an invoiced, uncollected invoice. Read the invoice's status on it.",
     drCollectionWouldOverpay:
-      'This amount would take the collected total above the invoiced total. Record the balance still owed; the excess is a difference recorded as a reconciliation exception.',
+      'This amount would take the collected total above what is due. Record the balance still owed; the excess is a difference recorded as a reconciliation exception.',
     drCombinedDutyReasonTooShort:
       'Your office has declared that one person may perform both halves of this operation, so the act is recorded with a written reason of at least {الأدنى} characters saying why the same person did both. It is kept permanently and appears in the self-approval report.',
     drCommissionEffectiveFromNotADate:
@@ -2150,6 +2165,21 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drPaperNotUploadedOrFiled: 'This paper was not uploaded, or it is already filed. Choose it and upload it again.',
+    m7SystemAccountIsNotAPerson: 'This is the system\'s own account for automatic jobs, not a person. It takes no role, is never switched on and is linked to nobody.',
+    drInstalmentNeeded: 'This invoice has more than one instalment. Choose the instalment you are recording on.',
+    drInstalmentNotOnInvoice: 'This instalment is not on this invoice. Open the invoice again and choose from its instalments.',
+    drInstalmentAmountNotPositive: 'Every instalment carries an amount above zero. Enter its amount or remove it.',
+    drInstalmentsDoNotAddUp: 'The instalments come to {المجموع} and the invoice is {الفاتورة}. Change them until the two are equal to the fils.',
+    drInstalmentDatesNotInOrder: 'Each instalment is due after the one before it. Put the dates in order.',
+    drCompulsoryMotorSplit: 'Compulsory motor insurance is paid at once. To pay it in parts, write the reason, at least {الأدنى} characters.',
+    drDinarHasNoRate: 'A payment in dinars has no exchange rate. Clear the rate, its day and its source, or choose the currency that was paid.',
+    drForeignPaymentNeedsRate: 'A payment in a currency other than the dinar needs the exchange rate, its day and its source. Fill in all three.',
+    drRateDayNotValid: 'The day of the exchange rate is today or earlier. Correct the date.',
+    drPaymentInInvoiceCurrency: 'This invoice is not in dinars, so it is paid in its own currency. Choose the invoice\'s currency.',
+    drPaymentCurrencyNotOffered: 'This currency is not on the list. Choose one from the list.',
+    drReceiptReferenceTaken: 'A receipt with this reference is already on this instalment with a different amount or method. Check that receipt, or enter the reference of the new payment.',
+    drRemittanceWaitsForDifference: 'There is an open difference with the insurer\'s statement on this instalment. Close it on the reconciliation screen, then record the remittance.',
     drInvoiceIsCancelled: 'This invoice is cancelled, so no receipt is recorded on it and it is not cancelled again. Open the invoice that replaced it.',
     drInvoiceHasMoneyOnIt: 'Money has been received on this invoice, so it is not cancelled. What was paid goes back to the customer as a refund of its own.',
     drPrivacyAlreadyTold: 'This customer is already recorded as told of this notice, or is being sent it now. Open the list again.',
@@ -2548,7 +2578,7 @@ export const ERRORS = {
     drInviteTargetNotOffice:
       'This route invites the first administrator of a brokerage office, and the organization chosen is of another type. Pick an office, or invite an insurance company administrator from that screen.',
     drInvoiceAlreadyCollected:
-      'This invoice is collected in full. An overpayment is a difference recorded as a reconciliation exception, not another receipt.',
+      'This amount is collected in full. An overpayment is a difference recorded as a reconciliation exception, not another receipt.',
     drInvoiceDueDateInPast:
       'The due date is in the past, and an invoice is due today or later. Pick a later date.',
     drInvoiceDueDateNotADay:
@@ -2986,9 +3016,9 @@ export const ERRORS = {
     drRemarketingNeedsTrigger:
       "Tick at least one trigger: the risk changed since the last renewal, or the insurer's terms worsened.",
     drRemittanceNeedsCollection:
-      'No collection is recorded on this invoice. Collect and reconcile it before remitting.',
+      'No collection is recorded here yet. Collect and reconcile it before remitting.',
     drRemittanceNeedsReconcile:
-      'A remittance follows reconciliation. Reconcile the invoice first.',
+      'A remittance follows reconciliation. Reconcile what was collected first.',
     drRenameIsEmpty:
       'Rename with an Arabic name, an English name, or both. Saving with neither reports success and changes nothing.',
     drRenewalCaseIsClosed:

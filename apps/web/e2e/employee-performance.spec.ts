@@ -60,7 +60,7 @@ async function mockList(page: Page, opts: { status?: number } = {}) {
   await page.route("http://localhost:4000/employee-performance*", (route) => {
     if (route.request().method() !== "GET") return route.continue();
     if (opts.status && opts.status !== 200) {
-      return route.fulfill({ status: opts.status, json: { message: "no" } });
+      return route.fulfill({ status: opts.status, json: { message: "no", ...(opts.status === 403 ? { code: "PERMISSION_IS_NOT_HELD" } : {}) } });
     }
     return route.fulfill({ status: 200, json: HISTORY });
   });

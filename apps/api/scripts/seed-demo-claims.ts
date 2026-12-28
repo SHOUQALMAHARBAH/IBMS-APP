@@ -141,7 +141,9 @@ export async function followDemoClaim(
     postAs(app, actors.claims.token, `/claims/${claim.id}/company-decisions`, {
       decision,
       decidedOn: isoDateDaysAgo(randomInt(0, completeDaysAgo)),
-      ...(decision === 'REFUSED' ? {} : { approvedAmount: money(approved) }),
+      ...(decision === 'REFUSED'
+        ? {}
+        : { approvedAmount: money(approved), moneyThroughOffice: false }),
       ...(decision === 'REFUSED'
         ? { companyReason: pick(REFUSAL_REASONS) }
         : decision === 'PARTIALLY_APPROVED'

@@ -106,9 +106,16 @@ export class ReferenceDataController {
    * ⚠️ `route-role-reach.spec.ts` PINS THE ADMITTED SET BY NAME, and measured it is EXACTLY ONE
    * seeded role — the plant that widened this decorator to `quotation.read` is named there.
    *
+   * Module 7 item 8 adds the receipt form's own act, `receipt.record`: a payment may arrive in another
+   * currency, and the form picks which.
+   *
    * ⛔ No code is minted and no role is granted anything.
    */
-  @RequirePermissions('quotation.capture', 'quotation.negotiate')
+  @RequirePermissions(
+    'quotation.capture',
+    'quotation.negotiate',
+    'receipt.record',
+  )
   @Get('currencies')
   currencies() {
     return this.reference.currencies();

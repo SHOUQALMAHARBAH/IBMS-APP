@@ -1404,16 +1404,16 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `CHANNEL_DERIVES_THE_METHOD` (`drChannelDerivesMethod`) | method "{}" conflicts with payment channel {} ({}) — omit method, it is derived from the channel. | **«وسيلة الدفع تُشتَقّ من القناة، والوسيلة التي اخترتها تخالف قناتها. أزل الوسيلة واترك القناة تحدّدها.»** |
 | `CHANNEL_NOT_THIS_INSURERS` (`drChannelNotThisInsurers`) | Payment channel {} does not belong to this policy's insurer. | **«قناة الدفع التي اخترتها ليست من قنوات شركة تأمين هذه الوثيقة. اختر من قنواتها.»** |
 | `COLLECTION_NEEDS_AN_INVOICED_INVOICE` (`drCollectionNeedsInvoiced`) | Invoice {} is {}; a collection receipt is recorded while it is INVOICED. | **«يُسجَّل سند التحصيل على فاتورة مُصدَرة لم تُحصَّل بعد. اقرأ حالة الفاتورة عليها.»** |
-| `INVOICE_ALREADY_COLLECTED_IN_FULL` (`drInvoiceAlreadyCollected`) | Invoice {} is already collected in full ({} of {}). An over payment is a variance — record it through Process 39, not here. | **«هذه الفاتورة محصَّلة بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.»** |
+| `INVOICE_ALREADY_COLLECTED_IN_FULL` (`drInvoiceAlreadyCollected`) | Invoice {} is already collected in full ({} of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ محصَّل بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.»** |
 | `COLLECTION_AMOUNT_NOT_POSITIVE` (`drCollectionAmountNotPositive`) | amount ({}) must be greater than zero. | **«المبلغ المحصَّل يكون أكبر من صفر. اكتب المبلغ كما وصل.»** |
-| `COLLECTION_WOULD_OVERPAY` (`drCollectionWouldOverpay`) | amount ({}) would take the collected total to more than the invoiced total ({} already collected of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ يرفع المحصَّل فوق قيمة الفاتورة. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.»** |
+| `COLLECTION_WOULD_OVERPAY` (`drCollectionWouldOverpay`) | amount ({}) would take the collected total to more than the invoiced total ({} already collected of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ يرفع المحصَّل فوق المستحقّ. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.»** |
 | `RECONCILE_NEEDS_A_COLLECTED_INVOICE` (`drReconcileNeedsCollected`) | Invoice {} is {}; reconciliation follows a recorded collection (COLLECTED). | **«تأتي التسوية بعد تحصيل مسجَّل. سجّل التحصيل أولاً.»** |
 | `COLLECTED_DOES_NOT_RECONCILE` (`drCollectedDoesNotReconcile`) | Collected {} does not reconcile to the invoiced {} — raise the variance through Process 39, never write it off here. | **«المحصَّل لا يطابق المفوتَر. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.»** |
 | `INVOICE_HAS_NO_POLICY_TO_REMIT` (`drInvoiceNoPolicyToRemit`) | Invoice {} is not tied to a policy — there is no insurer to remit to. | **«هذه الفاتورة غير مرتبطة بوثيقة، فلا شركة تأمين تُورَّد إليها. اقرأ الفاتورة.»** |
 | `INVOICE_POLICY_NOT_FOUND` (`drInvoicePolicyNotFound`) | Invoice {}: its policy {} was not found. | **«وثيقة هذه الفاتورة غير موجودة. راجع مسؤول النظام في مكتبك.»** |
 | ~~`REMITTANCE_WOULD_BE_NEGATIVE`~~ (حُذفت في مديول ٧: العمولة لا تُخصم، فلا يقع هذا الرفض) | The net remittance would be negative ({}) — check the commission. | **«صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.»** |
-| `REMITTANCE_NEEDS_A_COLLECTION` (`drRemittanceNeedsCollection`) | Invoice {} has no recorded collection — collect and reconcile it before remitting. | **«لا تحصيل مسجَّلاً على هذه الفاتورة. حصّلها وسوِّها قبل التوريد.»** |
-| `REMITTANCE_NEEDS_RECONCILIATION` (`drRemittanceNeedsReconcile`) | Invoice {} is {}; a remittance follows reconciliation (RECONCILED). | **«يأتي التوريد بعد التسوية. سوِّ الفاتورة أولاً.»** |
+| `REMITTANCE_NEEDS_A_COLLECTION` (`drRemittanceNeedsCollection`) | Invoice {} has no recorded collection — collect and reconcile it before remitting. | **«لا تحصيل مسجَّلاً هنا بعد. سجّل التحصيل وسوِّه قبل التوريد.»** |
+| `REMITTANCE_NEEDS_RECONCILIATION` (`drRemittanceNeedsReconcile`) | Invoice {} is {}; a remittance follows reconciliation (RECONCILED). | **«يأتي التوريد بعد التسوية. سوِّ المحصَّل أولاً.»** |
 | `INVOICE_DUE_DATE_IS_NOT_A_DAY` (`drInvoiceDueDateNotADay`) | dueDate {} is not a valid calendar date. | **«تاريخ الاستحقاق ليس يوماً موجوداً. اختره من منتقي التاريخ.»** |
 | `INVOICE_DUE_DATE_IN_THE_PAST` (`drInvoiceDueDateInPast`) | dueDate {} is in the past — an invoice is due today or later. | **«تاريخ الاستحقاق في الماضي، والفاتورة تُستحقّ اليوم أو بعده. اختر تاريخاً لاحقاً.»** |
 | `INVOICE_DUE_DATE_TOO_FAR_AHEAD` (`drInvoiceDueDateTooFar`) | dueDate {} is more than {} days ahead — check the date. | **«تاريخ الاستحقاق أبعد من {الأعلى} يوماً. راجع التاريخ.»** |
@@ -6345,3 +6345,99 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7InvCancelReason` | سبب الإلغاء |
 | `m7InvCancelledToast` | أُلغيت الفاتورة وبقي رقمها. |
 | `m7InvUnknownPerson` | موظف لم يعد في المكتب |
+| `INSTALMENT_NEEDED` (`drInstalmentNeeded`) | هذه الفاتورة تُدفع على دفعات. اختر الدفعة التي تسجّل عليها. |
+| `INSTALMENT_NOT_ON_THIS_INVOICE` (`drInstalmentNotOnInvoice`) | هذه الدفعة ليست من دفعات هذه الفاتورة. أعد فتح الفاتورة واختر الدفعة منها. |
+| `INSTALMENT_AMOUNT_NOT_POSITIVE` (`drInstalmentAmountNotPositive`) | لكل دفعة مبلغ أكبر من صفر. اكتب مبلغ الدفعة أو احذفها. |
+| `INSTALMENTS_DO_NOT_ADD_UP` (`drInstalmentsDoNotAddUp`) | مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل الدفعات حتى يتساويا بالفلس. |
+| `INSTALMENT_DATES_NOT_IN_ORDER` (`drInstalmentDatesNotInOrder`) | كل دفعة تستحق بعد التي قبلها. رتّب تواريخ الدفعات. |
+| `COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON` (`drCompulsoryMotorSplit`) | التأمين الإلزامي للمركبات يُدفع مرة واحدة. إن قسمته على دفعات فاكتب السبب، {الأدنى} أحرف على الأقل. |
+| `DINAR_HAS_NO_EXCHANGE_RATE` (`drDinarHasNoRate`) | المبلغ المقبوض بالدينار لا سعر صرف له. امسح السعر وتاريخه ومصدره، أو اختر العملة التي دُفع بها. |
+| `FOREIGN_PAYMENT_NEEDS_ITS_RATE` (`drForeignPaymentNeedsRate`) | المبلغ المقبوض بعملة غير الدينار يحتاج سعر الصرف وتاريخه ومصدره. أكمل الثلاثة. |
+| `RATE_DAY_NOT_VALID` (`drRateDayNotValid`) | تاريخ سعر الصرف يومٌ مضى أو اليوم. صحّح التاريخ. |
+| `PAYMENT_IN_THE_INVOICE_CURRENCY` (`drPaymentInInvoiceCurrency`) | هذه الفاتورة ليست بالدينار، فتُدفع بعملتها. اختر عملة الفاتورة. |
+| `PAYMENT_CURRENCY_NOT_OFFERED` (`drPaymentCurrencyNotOffered`) | هذه العملة ليست في قائمة العملات. اختر عملة من القائمة. |
+| `RECEIPT_REFERENCE_TAKEN` (`drReceiptReferenceTaken`) | سُجّل على هذه الدفعة سند قبض بالرقم المرجعي نفسه وبمبلغ أو طريقة مختلفة. راجع السند المسجَّل، أو اكتب الرقم المرجعي للسند الجديد. |
+| `REMITTANCE_WAITS_FOR_THE_DIFFERENCE` (`drRemittanceWaitsForDifference`) | على هذه الدفعة فرقٌ مفتوح مع كشف شركة التأمين. أغلق الفرق من شاشة التسوية ثم سجّل التوريد. |
+| `m7InsTitle` | الدفعات |
+| `m7InsOne` | الدفعة {الرقم} |
+| `m7InsWhich` | على أي دفعة؟ |
+| `m7InsChoice` | الدفعة {الرقم}: المتبقي {المبلغ}، تستحق {التاريخ} |
+| `m7InsActOn` | {الفعل}، الدفعة {الرقم} |
+| `m7InsColAmount` | المبلغ |
+| `m7InsColPremium` | منه لشركة التأمين |
+| `m7InsColDue` | تستحق في |
+| `m7InsColCollected` | قُبضت في |
+| `m7InsColRemitted` | وُرِّدت في |
+| `m7InsNotCollected` | لم تُقبض بعد |
+| `m7InsPartly` | قُبض منها {المبلغ} |
+| `m7InsNotRemitted` | لم تُورَّد بعد |
+| `m7InsCount` | عدد الدفعات |
+| `m7InsCountOne` | دفعة واحدة |
+| `m7InsCountMany` | {العدد} دفعات |
+| `m7InsCountManyFromEleven` | {العدد} دفعة |
+| `m7InsAmountOf` | مبلغ الدفعة {الرقم} |
+| `m7InsDueOf` | تاريخ استحقاق الدفعة {الرقم} |
+| `m7InsAddsUp` | مجموع الدفعات {المبلغ}، وهو مبلغ الفاتورة. |
+| `m7InsOff` | مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل مبلغ دفعة حتى يتطابقا. |
+| `m7InsNoAmount` | اكتب مبلغ كل دفعة بالأرقام. |
+| `m7InsSplitWarning` | تأمين المركبات الإلزامي لا يُقسَّم على دفعات، ونصّ التعليمات التي تقول ذلك ليس محفوظاً في النظام. اكتب السبب لتُكمل، ويبقى على الفاتورة. |
+| `m7InsSplitReason` | سبب تقسيم التأمين الإلزامي على دفعات |
+| `m7PayOther` | الدفع بعملة أخرى |
+| `m7PayDinar` | الدفع بالدينار |
+| `m7PayCurrency` | عملة الدفع |
+| `m7PayRate` | سعر الصرف: كم ديناراً للوحدة الواحدة |
+| `m7PayRateDay` | تاريخ السعر |
+| `m7PayRateSource` | مصدر السعر |
+| `m7PayInDinars` | يساوي {المبلغ} |
+| `m7PayCurrenciesFailed` | تعذّر تحميل العملات — حاول مرة أخرى. |
+| `m7PayReceivedOn` | تاريخ القبض |
+| `m7MovTitle` | حركة المال |
+| `m7MovEmpty` | لا حركة مال على هذه الفاتورة بعد. |
+| `m7MovWhat` | الحركة |
+| `m7MovFrom` | من |
+| `m7MovTo` | إلى |
+| `m7MovWhen` | التاريخ |
+| `m7MovBy` | سجّلها |
+| `m7MovReceipt` | قبض |
+| `m7MovRemittance` | توريد |
+| `m7MovRefund` | ردّ مبلغ |
+| `m7SideCustomer` | العميل |
+| `m7SideInsurer` | شركة التأمين |
+| `m7SideTrust` | حساب الأمانة |
+| `m7SideOffice` | المكتب |
+| `m7MovRate` | {المبلغ} بسعر {السعر} يوم {التاريخ}، المصدر: {المصدر} |
+| `m7StepUpIntro` | هذا الفعل يحتاج كلمة مرورك من جديد، لأن آخر تأكيد مضى عليه وقت. ما كتبته في الشاشة باقٍ كما هو، ويكمل الفعل وحده بعد التأكيد. |
+| `m7StepUpDeclined` | لم يُنفَّذ شيء، لأنك لم تؤكّد كلمة مرورك. اضغط الزر من جديد وأكّدها. |
+| `SYSTEM_ACCOUNT_IS_NOT_A_PERSON` (`m7SystemAccountIsNotAPerson`) | هذا حساب النظام للمهام التلقائية وليس موظفاً. لا يُعطى دوراً ولا يُشغَّل ولا يُربط بأحد. |
+| `m7MoneyRoute` | كيف يصل المبلغ إلى العميل؟ |
+| `m7MoneyToCustomer` | الشركة تدفع للعميل مباشرة |
+| `m7MoneyThroughOffice` | عن طريق المكتب، بتفويض من العميل |
+| `m7PexNothingYet` | لم يُنشأ تصدير بعد. |
+| `m7PexPressToMake` | اختر فترة السوق إن أردت، ثم اضغط «إنشاء التصدير» لتظهر الأرقام هنا. |
+| `m7GroupFacts` | البيانات |
+| `m7GroupCompliance` | الامتثال والموافقات |
+| `m7GroupNeeds` | الاحتياجات والعروض |
+| `m7GroupMoney` | الوثائق والمطالبات |
+| `m7GroupFollow` | المتابعة |
+| `m7GroupsLabel` | أقسام الملف |
+| `PAPER_NOT_UPLOADED_OR_ALREADY_FILED` (`drPaperNotUploadedOrFiled`) | هذه الورقة غير مرفوعة، أو أُرفقت من قبل. اخترها وارفعها مرة أخرى. |
+| `m7PaperFile` | الورقة نفسها |
+| `m7PaperUploading` | جارٍ رفع الورقة… |
+| `m7PaperUploadError` | تعذّر رفع الورقة. حاول مرة أخرى. |
+| `m7PaperHint` | ملف PDF أو صورة، حتى 2 ميغابايت. الصورة الأكبر يصغّرها النظام. |
+| `m7PaperOpen` | فتح الورقة |
+| `m7PaperOpenError` | تعذّر فتح الورقة. حاول مرة أخرى. |
+| `m7PaperNotStored` | لا ملف محفوظ لهذه الورقة، بل مرجع مكتوب باليد قبل أن يصير الرفع ممكناً. |
+| `m7PaperDraftLost` | لا ملف خلف هذا السطر. أزله وارفع الورقة، فلن يُرفق بملف العميل. |
+| `m7PaperCertificate` | شهادة الترخيص |
+| `m7PaperPremises` | عقد الإيجار أو سند الملكية |
+| `m7PaperAssociation` | إثبات الانتساب إلى الجمعية |
+| `m7PaperOfRow` | الورقة {n} |
+| `m7PaperAdd` | إضافة ورقة |
+| `m7PaperAddSubmit` | إرفاق الورقة بالملف |
+| `docCategoryUnfiledPaper` | ورقة مرفوعة لم تُحفظ مع سجل |
+| `m7WizardChooseKindFirst` | اختر «فرد» أو «شركة» أولاً. |
+| `m7WizardKindPersonHint` | له رقم وطني، أو جواز سفر لغير الأردني. |
+| `m7WizardKindCompanyHint` | لها رقم سجل تجاري ومالكون. |
+| `m7WizardOwnerNotAdded` | كتبت بيانات مالك ولم تُضِفه. اضغط «إضافة مالك» أو أفرغ الخانات، ثم تابع. |
+| `m7WizardPaperNotAttached` | رفعت ملفاً ولم تُرفِقه. اضغط «إرفاق مستند» أو أزل الملف، ثم تابع. |

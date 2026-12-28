@@ -221,3 +221,23 @@ export const disabilityStackStyle: CSSProperties = {
   justifyItems: 'start',
   minWidth: 0,
 };
+
+/** The wizard's first question: two cards of one size, one above the other on a phone. */
+export const kindCardsStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))',
+  gap: 'var(--space-4)',
+  maxWidth: '40rem',
+  marginTop: 'var(--space-4)',
+};
+export const kindCardStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+  height: '100%',
+  justifyItems: 'start',
+  textAlign: 'start',
+};
+export const kindChosenStyle: CSSProperties = {
+  ...kindCardStyle,
+  borderColor: 'var(--brand-600)',
+};
