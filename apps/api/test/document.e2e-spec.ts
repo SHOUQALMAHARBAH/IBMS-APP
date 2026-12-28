@@ -112,6 +112,7 @@ async function makePolicy(ownerUserId: string) {
   });
   return prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: opp.id,
       customerId: customer.id,
       insurerId: insurer.id,

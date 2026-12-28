@@ -1,4 +1,9 @@
-import type { RequestedCoverageInput } from './policy-api';
+import type {
+  ContractContentInput,
+  LossReportingUnit,
+  PolicyPersonInput,
+  RequestedCoverageInput,
+} from './policy-api';
 
 /**
  * 🔴 THE POLICY ISSUANCE FORM, AS DATA — WALK 2 ROW 34, 24 DECEMBER 2026.
@@ -40,7 +45,11 @@ import type { RequestedCoverageInput } from './policy-api';
  * of the four. ⟶ A default here is not a convenience; it is an assertion about an insurer's
  * document, made by this repository, that a reader who scrolls past it will sign.
  *
- * ⚠️ AND THE NAME IS TYPED HERE, WHICH IS THE ONE PLACE IT MAY BE. The checking form derives its
+ * ⚠️ SINCE MODULE 7 (item 14) THE SUMS, THE PERILS AND THE EXTENSIONS ARE CHOSEN, from the lists the
+ * quotation used, and held in the words the policy stores.
+ * Only a LIMIT's name is typed.
+ *
+ * ⚠️ AND THAT NAME IS TYPED HERE, WHICH IS THE ONE PLACE IT MAY BE. The checking form derives its
  * keys from the issued schedule precisely so a key cannot be mistyped against it; this form is
  * where that schedule is created, so the officer transcribes the insurer's own item names. ⟶ That
  * is why a row carries a `name` at all, and why `policy-check-form.ts`'s `CoverageFieldRow` — whose
@@ -49,26 +58,20 @@ import type { RequestedCoverageInput } from './policy-api';
 
 /** One `limits` / `sumsInsured` item as the issuing officer transcribes it from the document. */
 export interface IssuanceFigureRow {
-  /** The item's name, in the insurer's own words. Arabic in every schedule measured on dev. */
+  /** A limit's name in the insurer's own words; a sum's kind, from the list. */
   name: string;
   /** The figure against it. A money string — never a JS number (`money-decimal-jod`). */
-  value: string;
-}
-
-/** One `namedPerils` / `extensions` item. */
-export interface IssuanceListRow {
   value: string;
 }
 
 export interface PolicyIssuanceForm {
   limits: IssuanceFigureRow[];
   sumsInsured: IssuanceFigureRow[];
-  namedPerils: IssuanceListRow[];
-  extensions: IssuanceListRow[];
+  namedPerils: string[];
+  extensions: string[];
 }
 
 export type IssuanceFigureGroup = 'limits' | 'sumsInsured';
-export type IssuanceListGroup = 'namedPerils' | 'extensions';
 
 /**
  * The form a reader is handed.
@@ -85,6 +88,28 @@ export function emptyIssuanceForm(): PolicyIssuanceForm {
     sumsInsured: [{ name: '', value: '' }],
     namedPerils: [],
     extensions: [],
+  };
+}
+
+/** The form as an endorsement opens it: the terms in force, to be changed where the endorsement changes them. */
+export function coverageFormFrom(terms: {
+  limits: Record<string, unknown>;
+  sumsInsured: Record<string, unknown>;
+  namedPerils: string[];
+  extensions: string[];
+}): PolicyIssuanceForm {
+  const rows = (figures: Record<string, unknown>): IssuanceFigureRow[] => {
+    const filled = Object.entries(figures).map(([name, value]) => ({
+      name,
+      value: String(value),
+    }));
+    return filled.length > 0 ? filled : [{ name: '', value: '' }];
+  };
+  return {
+    limits: rows(terms.limits),
+    sumsInsured: rows(terms.sumsInsured),
+    namedPerils: [...terms.namedPerils],
+    extensions: [...terms.extensions],
   };
 }
 
@@ -124,12 +149,6 @@ export function issuanceBlockedReason(
     const names = rows.map((row) => row.name.trim());
     if (new Set(names).size !== names.length) return 'duplicateName';
   }
-  /*
-   * ⚠️ A BLANK LIST ROW IS DROPPED RATHER THAN REFUSED, which is the opposite of the figure groups
-   * and for a stated reason: a peril the reader added a box for and then left empty is a peril they
-   * decided against, and nothing downstream needs it. An empty NAME in a mandatory figure group is
-   * not that — it is a mandatory item with no value.
-   */
   return null;
 }
 
@@ -145,13 +164,92 @@ export function issuanceSchedulePayload(
     }
     return out;
   };
-  const list = (group: IssuanceListGroup): string[] =>
-    form[group].map((row) => row.value.trim()).filter((v) => v.length > 0);
-
   return {
     limits: figures('limits'),
     sumsInsured: figures('sumsInsured'),
-    namedPerils: list('namedPerils'),
-    extensions: list('extensions'),
+    namedPerils: form.namedPerils,
+    extensions: form.extensions,
   };
+}
+
+/* ── Art. 7: what a contract contains, and its persons (module 7 items 9 and 10) ───────────────── */
+
+export interface ContractForm {
+  insurerAddress: string;
+  subjectMatter: string;
+  natureOfRisks: string;
+  concludedOn: string;
+  inceptionTime: string;
+  lossReportingPeriod: string;
+  lossReportingUnit: LossReportingUnit;
+  insurerSignedOn: string;
+  insuredSignedOn: string;
+  otherData: string;
+}
+
+export interface PersonRow {
+  fullName: string;
+  address: string;
+}
+
+export interface PeopleForm {
+  insured: PersonRow;
+  lifeInsured: PersonRow[];
+  beneficiaries: PersonRow[];
+}
+
+export const EMPTY_PERSON: PersonRow = { fullName: '', address: '' };
+
+export const EMPTY_CONTRACT: ContractForm = {
+  insurerAddress: '',
+  subjectMatter: '',
+  natureOfRisks: '',
+  concludedOn: '',
+  inceptionTime: '',
+  lossReportingPeriod: '',
+  lossReportingUnit: 'DAYS',
+  insurerSignedOn: '',
+  insuredSignedOn: '',
+  otherData: '',
+};
+
+/** What was typed, and nothing for a box left empty: the api lists it as missing. */
+export function contractPayload(form: ContractForm): ContractContentInput {
+  const text = (value: string) => value.trim() || undefined;
+  const period = text(form.lossReportingPeriod);
+  return {
+    insurerAddress: text(form.insurerAddress),
+    subjectMatter: text(form.subjectMatter),
+    natureOfRisks: text(form.natureOfRisks),
+    concludedOn: text(form.concludedOn),
+    inceptionTime: text(form.inceptionTime),
+    ...(period
+      ? {
+          lossReportingPeriod: Number(period),
+          lossReportingUnit: form.lossReportingUnit,
+        }
+      : {}),
+    insurerSignedOn: text(form.insurerSignedOn),
+    insuredSignedOn: text(form.insuredSignedOn),
+    otherData: text(form.otherData),
+  };
+}
+
+export function personsPayload(form: PeopleForm): PolicyPersonInput[] {
+  const of = (
+    role: PolicyPersonInput['role'],
+    rows: readonly PersonRow[],
+  ): PolicyPersonInput[] =>
+    rows
+      .filter((row) => row.fullName.trim() !== '')
+      .map((row) => ({
+        role,
+        fullName: row.fullName.trim(),
+        address: row.address.trim() || undefined,
+      }));
+  return [
+    ...of('INSURED', [form.insured]),
+    ...of('LIFE_INSURED', form.lifeInsured),
+    ...of('BENEFICIARY', form.beneficiaries),
+  ];
 }

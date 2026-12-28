@@ -161,6 +161,7 @@ export function policyIssuanceAuditSnapshot(row: {
   issuedByUserId: string;
   scheduleEffectiveFrom: Date;
   documentCount: number;
+  declarations: readonly { kind: string; missing: readonly string[] }[];
 }): Prisma.InputJsonObject {
   return {
     policyNumber: row.policyNumber,
@@ -168,6 +169,11 @@ export function policyIssuanceAuditSnapshot(row: {
     issuedByUserId: row.issuedByUserId,
     scheduleEffectiveFrom: row.scheduleEffectiveFrom.toISOString(),
     documentCount: row.documentCount,
+    // What was declared, never the reason: it stays on the declaration.
+    declared: row.declarations.map(({ kind, missing }) => ({
+      kind,
+      missing: [...missing],
+    })),
   };
 }
 

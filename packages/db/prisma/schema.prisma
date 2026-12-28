@@ -591,6 +591,10 @@ model Organization {
   invoiceNumberCounters               InvoiceNumberCounter[]
   invoiceInstalments                  InvoiceInstalment[]
   moneyMovements                      MoneyMovement[]
+  policyContractContents              PolicyContractContent[]
+  policyParties                       PolicyParty[]
+  policyIssuanceDeclarations          PolicyIssuanceDeclaration[]
+  openingBalances                     OpeningBalance[]
   knowledgeBaseArticles               KnowledgeBaseArticle[]
   kyCRecords                          KYCRecord[]
   leads                               Lead[]
@@ -1170,6 +1174,7 @@ model User {
   consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
   customerOnboardingDrafts          CustomerOnboardingDraft[]         @relation("CustomerOnboardingDraftAuthor")
   invoicesCancelled                 Invoice[]                         @relation("InvoiceCancelledBy")
+  openingBalancesRecorded           OpeningBalance[]                  @relation("OpeningBalanceRecordedBy")
   moneyMovementsRecorded            MoneyMovement[]                   @relation("MoneyMovementRecordedBy")
 
   @@unique([organizationId, email])
@@ -3888,6 +3893,8 @@ model Policy {
   // transition. The AuditLogEntry CREATE / TRANSITION rows are the
   // authoritative trail (same pattern as Opportunity.createdByUserId /
   // RFQ.issuedByUserId).
+  /// Required on every new policy by the trigger `Policy_says_who_placed_it` (module 7 item 15).
+  /// Null only on an old row that nobody recorded.
   placedByUserId            String?
   issuedByUserId            String?
   /// DISCARD (Class B piece 1) — raised in error, never took effect, cannot advance.
@@ -3921,9 +3928,15 @@ model Policy {
   windDownArrangements LicenseWindDownArrangement[]
 
   // MODULE 7
-  moneyMovements MoneyMovement[]
+  moneyMovements       MoneyMovement[]
+  contractContent      PolicyContractContent?
+  parties              PolicyParty[]
+  issuanceDeclarations PolicyIssuanceDeclaration[]
 
-  @@unique([organizationId, policyNumber])
+  /// ⚠️ NOT UNIQUE (module 7 item 13): a new owner of the same car is a new policy with its number.
+  /// The partial unique index `Policy_exact_duplicate` refuses a copy of all the fields together; it
+  /// exists only in the migration, because Prisma cannot express it.
+  @@index([organizationId, policyNumber])
   @@index([customerId])
   @@index([status])
   @@index([expiryDate])
@@ -4144,6 +4157,11 @@ model Endorsement {
   // version). `{ limits, sumsInsured, namedPerils, extensions }`; null means
   // "carry the current coverage forward, just mark the new version boundary".
   targetCoverage                  Json?
+  /// Module 7 item 10 — who the beneficiaries become, `[{ fullName, address }]`, written as
+  /// `PolicyParty` rows when the endorsement is applied, and the customer's written notice.
+  newBeneficiaries                Json?
+  noticeDocumentId                String?
+  noticeDocument                  Document?         @relation("EndorsementNotice", fields: [noticeDocumentId], references: [id], onDelete: Restrict)
   /// DISCARD (Class B piece 1) — raised in error, never took effect, cannot advance.
   ///
   /// Three columns that are set together or not at all, enforced by a CHECK: a discarded row with no
@@ -4159,9 +4177,11 @@ model Endorsement {
   refund             Refund?
   commissionReversal CommissionReversal?
   cancellation       Cancellation?
+  parties            PolicyParty[]
 
   @@index([policyId])
   @@index([organizationId])
+  @@index([noticeDocumentId])
   /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
   /// insisted on by name: it printed `DROP INDEX "Endorsement_branchId_idx"` as the statement the
   /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
@@ -4792,6 +4812,7 @@ model Invoice {
   splitReason String?
 
   instalments              InvoiceInstalment[]
+  openingBalance           OpeningBalance?
   receipts                 Receipt[]
   reconciliationExceptions ReconciliationException[]
 
@@ -8804,7 +8825,8 @@ model Insurer {
   violationReports InsurerViolationReport[]
 
   // MODULE 7
-  moneyMovements MoneyMovement[]
+  moneyMovements  MoneyMovement[]
+  openingBalances OpeningBalance[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -9140,6 +9162,7 @@ model Document {
   insurerFormSourceFor          OfficeInsurerFormTemplate[] @relation("OfficeInsurerFormSource")
   insurerAgreementSignedCopyFor InsurerAgreement[]          @relation("InsurerAgreementSignedCopy")
   coverNoteFileFor              CoverNote[]                 @relation("CoverNoteFile")
+  endorsementNoticeFor          Endorsement[]               @relation("EndorsementNotice")
   medicalReportFor              CustomerDisability?
 
   // MODULE 13
@@ -12283,4 +12306,110 @@ model RegulatorCorrespondence {
   recordedAt       DateTime                         @default(now())
 
   @@index([organizationId, letterDate])
+}
+
+/// MODULE 7 ITEM 9 — what art. 7 of the Insurance Contracts Law 11/2026 says a contract contains, each as
+/// its own field. The names are on `PolicyParty`, the sums on `PolicySchedule`, the premium and the days on
+/// `Policy`. What is empty here was declared with a reason at issue (`PolicyIssuanceDeclaration`).
+model PolicyContractContent {
+  id                  String       @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId      String       @default(dbgenerated())
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  policyId            String       @unique
+  policy              Policy       @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  insurerAddress      String?
+  /// محل العقد: the thing, the money or the person insured.
+  subjectMatter       String?
+  natureOfRisks       String?
+  concludedOn         DateTime?
+  /// The hour cover starts, `HH:MM`.
+  inceptionTime       String?
+  /// How long the customer has to report a loss, in the unit the contract uses.
+  lossReportingPeriod Int?
+  lossReportingUnit   String?
+  insurerSignedOn     DateTime?
+  insuredSignedOn     DateTime?
+  otherData           String?
+  recordedByUserId    String
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+
+/// The three persons of art. 2: المؤمَّن له، المؤمَّن عليه (insurance of persons only)، المستفيد.
+enum PolicyPartyRole {
+  INSURED
+  LIFE_INSURED
+  BENEFICIARY
+}
+
+/// MODULE 7 ITEM 10 — one person in one role, from its day to its day. ⛔ Filling one never fills another.
+/// After issue a person changes by an endorsement only, which is named here.
+model PolicyParty {
+  id                  String          @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId      String          @default(dbgenerated())
+  organization        Organization    @relation(fields: [organizationId], references: [id])
+  policyId            String
+  policy              Policy          @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  role                PolicyPartyRole
+  fullName            String
+  address             String?
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  sourceEndorsementId String?
+  sourceEndorsement   Endorsement?    @relation(fields: [sourceEndorsementId], references: [id], onDelete: Restrict)
+  createdAt           DateTime        @default(now())
+
+  @@index([organizationId])
+  @@index([policyId, role])
+  @@index([sourceEndorsementId])
+}
+
+enum PolicyDeclarationKind {
+  MISSING_CONTENT
+  SIMILAR_POLICY
+}
+
+/// MODULE 7 ITEMS 9 AND 13 — a policy issued all the same: what it lacks, or which policies it resembles,
+/// and why, in the employee's own words.
+model PolicyIssuanceDeclaration {
+  id               String                @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId   String                @default(dbgenerated())
+  organization     Organization          @relation(fields: [organizationId], references: [id])
+  policyId         String
+  policy           Policy                @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  kind             PolicyDeclarationKind
+  missing          String[]
+  otherPolicyIds   String[]
+  reason           String
+  declaredByUserId String
+  createdAt        DateTime              @default(now())
+
+  @@index([organizationId])
+  @@index([policyId])
+}
+
+/// MODULE 7 ITEM 16 (owner decision 198) — a debt a customer already owed before the office began working
+/// on the system. Its invoice has the type `opening_balance`, no number out of the series and no policy.
+model OpeningBalance {
+  id               String       @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  invoiceId        String       @unique
+  invoice          Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  insurerId        String?
+  insurer          Insurer?     @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  /// The number of the old policy or invoice, as the office's old papers have it.
+  oldReference     String?
+  reason           String
+  recordedByUserId String
+  recordedBy       User         @relation("OpeningBalanceRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime     @default(now())
+
+  @@index([organizationId])
 }

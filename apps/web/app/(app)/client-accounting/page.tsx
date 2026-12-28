@@ -18,6 +18,7 @@ import {
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { OpeningBalancesCard } from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
@@ -219,6 +220,26 @@ export default function ClientAccountingPage() {
           },
         }}
       />
+      {data?.openingBalances ? (
+        <OpeningBalancesCard
+          nameLabel={t('caColClient')}
+          columns={[t('caColOutstanding'), t('m7ObColCount'), t('caColOldest')]}
+          rows={data.openingBalances.rows.map((r) => ({
+            id: r.customerId,
+            name: r.customerLegalName,
+            cells: [
+              formatMoney(r.outstandingTotal, language),
+              r.invoiceCount,
+              oldest(r.oldestDaysOverdue, r.oldestDueDate, language, t),
+            ],
+          }))}
+          totals={[
+            formatMoney(data.openingBalances.totals.outstandingTotal, language),
+            data.openingBalances.totals.invoiceCount,
+            '',
+          ]}
+        />
+      ) : null}
     </main>
   );
 }

@@ -157,6 +157,7 @@ describe('Complaints Management (e2e) — backlog Part C #42', () => {
     });
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: sales.userId,
         opportunityId: opp.id,
         customerId: customer.id,
         insurerId: insurer.id,
@@ -178,6 +179,7 @@ describe('Complaints Management (e2e) — backlog Part C #42', () => {
     });
     const otherPolicy = await prisma.policy.create({
       data: {
+        placedByUserId: sales.userId,
         opportunityId: otherOpp.id,
         customerId: otherCustomer.id,
         insurerId: insurer.id,

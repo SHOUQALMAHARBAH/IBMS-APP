@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
+import { ISSUANCE_RULES } from './issuance-fixture';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
@@ -272,6 +273,7 @@ async function activePolicy(
       issuedPremium: '120000.000',
       schedule: ISSUED_SCHEDULE,
       documents: [],
+      ...ISSUANCE_RULES,
     })
     .expect(201);
   await request(app.getHttpServer())

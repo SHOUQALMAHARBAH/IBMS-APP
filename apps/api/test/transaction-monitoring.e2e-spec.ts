@@ -151,6 +151,7 @@ describe('AML/CFT Transaction Monitoring (e2e) — backlog Part C #48', () => {
       const opp = await prisma.opportunity.create({ data: { customerId } });
       return prisma.policy.create({
         data: {
+          placedByUserId: sales.userId,
           opportunityId: opp.id,
           customerId,
           insurerId: insurer.id,

@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { rawPrisma } from './tenant-prisma';
+import { ISSUANCE_RULES } from './issuance-fixture';
 import { createTestApp } from './utils/test-app';
 import {
   type Actor,
@@ -1032,6 +1033,7 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
         issuedPremium: '1000.000',
         schedule: { limits: { a: 1 }, sumsInsured: { b: 1 } },
         documents: [],
+        ...ISSUANCE_RULES,
         mandateReason: REASON,
       }),
     );

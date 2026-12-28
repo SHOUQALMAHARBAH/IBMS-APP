@@ -4,6 +4,7 @@
 // investigate and resolve each ReconciliationException
 // (reconciliation-exception.resolve to close).
 
+import type { InvoiceNumber } from './invoice-api';
 import { apiGet, apiPost } from '../auth/api-client';
 
 export type ReconciliationExceptionStatus = 'open' | 'investigating' | 'resolved';
@@ -23,6 +24,9 @@ export interface ReconciliationException {
   resolvedByUserId: string | null;
   resolutionNote: string | null;
   resolvedAt: string | null;
+  /** Module 7 item 17 — the invoice by its number, and which instalment when it has several. */
+  invoiceNumber?: InvoiceNumber | null;
+  instalmentSequence?: number | null;
   createdAt: string;
   /**
    * 🔴 WHOSE DIFFERENCE, AND ON WHICH POLICY — WALK 2 ROW 20.

@@ -523,11 +523,11 @@ export class CollectionService {
       ? parseHistoricalInstant(dto.remittedAt, 'remittedAt')
       : new Date();
 
-    if (invoice.policyId == null) {
+    if (invoice.policyId == null && !invoice.openingBalance?.insurerId) {
       throw new UnprocessableEntityException(
         refusal(
           'INVOICE_HAS_NO_POLICY_TO_REMIT',
-          `Invoice ${invoiceId} is not tied to a policy — there is no insurer to remit to.`,
+          `Invoice ${invoiceId} names neither a policy nor a company — there is no insurer to remit to.`,
         ),
       );
     }
@@ -683,7 +683,7 @@ export class CollectionService {
     }
   }
 
-  /** Whose money it is. The insurer is null on an invoice with no policy. */
+  /** Whose money it is. The insurer is null on an opening balance that names none. */
   private async partiesOf(
     invoice: InvoiceWithCycle,
     actor: AuthenticatedUser,
@@ -693,7 +693,7 @@ export class CollectionService {
       : null;
     return {
       customerId: invoice.customerId,
-      insurerId: policy?.insurerId ?? null,
+      insurerId: policy?.insurerId ?? invoice.openingBalance?.insurerId ?? null,
       policyId: invoice.policyId,
       recordedByUserId: actor.id,
     };

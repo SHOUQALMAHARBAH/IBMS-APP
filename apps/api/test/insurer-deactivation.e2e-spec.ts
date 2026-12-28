@@ -237,6 +237,7 @@ async function outstandingObligations(
   // own, needing nothing further from the insurer.
   const policy = await prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: opportunity.id,
       customerId: customer.id,
       insurerId,
@@ -289,6 +290,7 @@ async function outstandingObligations(
   });
   const inIssuance = await prisma.policy.create({
     data: {
+      placedByUserId: ownerUserId,
       opportunityId: secondOpportunity.id,
       customerId: customer.id,
       insurerId,
@@ -841,6 +843,7 @@ describe('deactivating is an ACT, with a reason and a record of what was outstan
     });
     await prisma.policy.create({
       data: {
+        placedByUserId: admin.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

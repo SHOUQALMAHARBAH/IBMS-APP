@@ -12,6 +12,8 @@ import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { createHash } from 'node:crypto';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
+import { scheduleInForce } from './policy-content.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { refusal } from '../../common/domain-refusal-codes';
 
 const CERTIFICATE_OF_INSURANCE_TEMPLATE_TYPE = 'certificate_of_insurance';
@@ -215,7 +217,8 @@ export class CertificateOfInsuranceDocumentService {
       actor,
     );
 
-    const schedule = policy.schedules[0];
+    // Art. 8 — an endorsement dated ahead is already written and does not count yet.
+    const schedule = scheduleInForce(policy.schedules, todayInJordan());
     if (!schedule) {
       throw new UnprocessableEntityException(
         refusal(

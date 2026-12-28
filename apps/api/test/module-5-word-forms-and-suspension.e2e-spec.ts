@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -201,8 +202,7 @@ async function expectClosedOnTheGenericRegister(
     .set(bearer(claims))
     .send({
       classification: exists!.classification,
-      fileName: 'x.pdf',
-      storageRef: 'elsewhere',
+      paperId: randomUUID(),
     });
   // 404 and not 403: this reader HOLDS `document.create`, so the refusal is about the file.
   expect(version.status).toBe(404);

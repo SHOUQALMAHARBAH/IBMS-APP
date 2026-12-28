@@ -196,6 +196,7 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
     });
     await prisma.policy.create({
       data: {
+        placedByUserId: officer.id,
         opportunityId: opportunity1.id,
         customerId: corpCustomer.id,
         insurerId: insurer.id,
@@ -209,6 +210,7 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
     });
     await prisma.policy.create({
       data: {
+        placedByUserId: officer.id,
         opportunityId: opportunity2.id,
         customerId: indivCustomer.id,
         insurerId: insurer.id,
@@ -328,6 +330,7 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
       });
       await prisma.policy.create({
         data: {
+          placedByUserId: officer.id,
           opportunityId: opportunity.id,
           customerId: corpCustomer.id,
           insurerId: insurer.id,

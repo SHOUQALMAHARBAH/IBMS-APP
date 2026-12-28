@@ -34,7 +34,7 @@ import {
 } from '../../../../lib/finance/invoice-api';
 import {
   invoiceDocumentFileName,
-  invoiceNumberText,
+  invoiceNameText,
 } from '../../../../lib/finance/invoice-number';
 import { INVOICE_STATUS_LABEL_KEY } from '../../../../lib/finance/invoice-status';
 import { formatDate, formatMoney } from '../../../../lib/i18n/format';
@@ -166,9 +166,11 @@ export default function InvoicePage() {
     <main style={pageStackStyle}>
       <RecordPage
         monogram={t('invHeading').slice(0, 2)}
-        name={t('m7InvTitle', {
-          الرقم: invoiceNumberText(invoice.invoiceNumber, t),
-        })}
+        name={
+          invoice.openingBalance
+            ? invoiceNameText(invoice, t)
+            : t('m7InvTitle', { الرقم: invoiceNameText(invoice, t) })
+        }
         status={{
           label: t(INVOICE_STATUS_LABEL_KEY[invoice.status]),
           tone:
@@ -208,8 +210,9 @@ export default function InvoicePage() {
             : []),
           { label: t('invColDue'), value: formatDate(invoice.dueDate, language) },
         ]}
+        /* An old debt was billed on the office's own paper; the system has none to print. */
         primaryAction={
-          <Button
+          invoice.openingBalance ? null : <Button
             variant="secondary"
             disabled={busy}
             onClick={() => void run(download, t('polFinInvoiceError'))}
@@ -247,6 +250,22 @@ export default function InvoicePage() {
                     السبب: invoice.cancellation.reason,
                   })}
                 </span>
+              </div>
+            ) : null}
+            {invoice.openingBalance ? (
+              <div style={correctedBannerStyle} data-testid="invoice-opening-balance">
+                <strong>{t('m7ObName')}</strong>
+                <span>
+                  {t('m7ObRecordedBy', {
+                    الموظف:
+                      invoice.openingBalance.recordedByName ??
+                      t('m7InvUnknownPerson'),
+                    السبب: invoice.openingBalance.reason,
+                  })}
+                </span>
+                {invoice.insurerId === null ? (
+                  <span>{t('m7ObNoInsurer')}</span>
+                ) : null}
               </div>
             ) : null}
             {invoice.grossCorrection ? (

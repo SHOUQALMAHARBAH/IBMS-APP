@@ -236,7 +236,9 @@ export default function DsrPage() {
                    */
                   name: d.customerId
                     ? t('dsrViewCustomerRfqs')
-                    : `${(d.insuredPersonId ?? t('commonEmptyField')).slice(0, 8)}…`,
+                    : d.insuredPersonName
+                      ? t('m7DsrForPerson', { الاسم: d.insuredPersonName })
+                      : t('commonNameNotResolved'),
                   ...(d.customerId
                     ? {
                         href: `/rfqs?customerId=${encodeURIComponent(d.customerId)}`,

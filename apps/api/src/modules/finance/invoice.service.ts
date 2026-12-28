@@ -90,12 +90,10 @@ function parseDueDateInstant(dueDate: string): Date {
  * in 1–7 days (`DEMO_DUE_IN_DAYS`), so the first ageing bucket fills within days of a seed and
  * the rest follow on their own. ⛔ Do not relax this bound to make a column populate sooner.
  *
- * ⚠️ AND THE ONE LEGITIMATE PAST-DUE CASE IS DEFERRED TO MODULE 7, NOT TO THIS GUARD: a real
- * office joining the system has receivables that were already overdue when it arrived (an opening
- * balance). Decision 198 records that as its own act with its own permission code, its own stated
- * reason per row and its own audit entry — ⛔ never as an exception carved out here, which would
- * make «the date is in the past» mean two different things on one route.
- * See `docs/deferred-register.md` § Module 7. */
+ * ⚠️ AND THE ONE LEGITIMATE PAST-DUE CASE HAS ITS OWN ROUTE, NOT AN EXCEPTION HERE: the debts an
+ * office arrives with are `POST /opening-balances` (`OpeningBalanceService`), with their own
+ * permission code, reason and audit entry — ⛔ never carved out here, which would make «the date is
+ * in the past» mean two different things on one route. */
 function assertDueDateInWindow(parsed: Date, raw: string): void {
   const now = new Date();
   const todayUtc = Date.UTC(
@@ -506,7 +504,11 @@ export class InvoiceService {
     const window = pageWindow(query.page, query.pageSize);
     const { rows, total } = await this.invoices.findPageWithNames({
       insurerId: query.insurerId,
-      openOnly: query.correctedWithMoney !== 'true' && query.open !== 'false',
+      openOnly:
+        query.correctedWithMoney !== 'true' &&
+        query.openingBalances !== 'true' &&
+        query.open !== 'false',
+      openingBalancesOnly: query.openingBalances === 'true',
       correctedWithMoneyOnly: query.correctedWithMoney === 'true',
       search: query.search,
       skip: window.skip,

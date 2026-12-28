@@ -139,16 +139,6 @@ DECLARED = {
         "the field NARROWER than the data it searches. This is the UNLABELLED branch; the labelled "
         "one goes through `WORKFLOW_ENTITY_LABEL` four lines above."
     ),
-    "app/(app)/internal-controls/page.tsx:{v.entityType}": (
-        "the same open `entityType`, in the same unlabelled branch, under its own "
-        "`atEntityTypeUnlabelled` tooltip. ⚠️ THREE SCREENS SHARE THIS VALUE and all three carry "
-        "the same fallback, which is why they are three rows rather than one: a row names a SITE, "
-        "and a shared reason is still a reason each site has to earn."
-    ),
-    "app/(app)/sla-dashboard/page.tsx:{r.entityType}": (
-        "the same open `entityType`, same unlabelled branch. The SLA dashboard reads the identical "
-        "workflow-entity column as `/audit-trail`."
-    ),
     "app/(app)/transaction-monitoring/page.tsx:{r.patternType}": (
         "`TransactionMonitoringAlert.patternType` is a free `String` whose five values live only in "
         "a schema doc comment, so a SIXTH is representable today and "

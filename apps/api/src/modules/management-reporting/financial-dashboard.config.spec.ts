@@ -25,6 +25,7 @@ describe('buildFinancialDashboardSummary', () => {
         outstandingAmount: d('1000.000'),
         currency: 'JOD',
         dueDate: new Date('2026-08-15T00:00:00.000Z'),
+        isOpeningBalance: false,
       },
     ];
     const obligations: InsurerObligationRow[] = [
@@ -35,6 +36,7 @@ describe('buildFinancialDashboardSummary', () => {
         insurerNameAr: 'شركة التأمين الوطنية',
         premiumAmount: d('2000.000'),
         collectedAt: new Date('2026-08-20T00:00:00.000Z'),
+        isOpeningBalance: false,
       },
     ];
     const remittances: InsurerRemittanceRow[] = [
@@ -45,6 +47,7 @@ describe('buildFinancialDashboardSummary', () => {
         insurerNameAr: 'شركة التأمين الوطنية',
         amount: d('900.000'),
         remittedAt: new Date('2026-08-10T00:00:00.000Z'),
+        isOpeningBalance: false,
       },
     ];
     const commissionEntries: CommissionRollupEntryRow[] = [

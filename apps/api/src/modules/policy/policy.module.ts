@@ -9,6 +9,8 @@ import { CertificateOfInsuranceDocumentService } from './certificate-of-insuranc
 import { DocumentRepository } from '../../repositories/document.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
+import { PolicyContractRepository } from '../../repositories/policy-contract.repository';
+import { PolicyContractService } from './policy-contract.service';
 import { PolicyCheckingRepository } from '../../repositories/policy-checking.repository';
 import { PolicyDeliveryRepository } from '../../repositories/policy-delivery.repository';
 import { PiPolicyRepository } from '../../repositories/pi-policy.repository';
@@ -93,6 +95,8 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     InsuranceLineRepository,
     PolicyService,
     PolicyRepository,
+    PolicyContractService,
+    PolicyContractRepository,
     PolicyCheckingService,
     PolicyCheckingRepository,
     PolicyDeliveryService,
@@ -108,6 +112,6 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     OrganizationRepository,
     PiPolicyRepository,
   ],
-  exports: [PolicyRepository],
+  exports: [PolicyContractService, PolicyRepository],
 })
 export class PolicyModule {}

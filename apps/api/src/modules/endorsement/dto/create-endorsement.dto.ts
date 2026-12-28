@@ -7,12 +7,14 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   ValidateNested,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { MONEY_STRING } from '../../../common/dto.util';
+import { PolicyPersonDto } from '../../policy/dto/policy-content.dto';
 import { ENDORSEMENT_CHANGE_TYPES } from '../endorsement.config';
 
 const CHANGE_TYPES = [...ENDORSEMENT_CHANGE_TYPES];
@@ -71,6 +73,19 @@ export class CreateEndorsementDto {
   @ValidateNested()
   @Type(() => EndorsementTargetCoverageDto)
   targetCoverage?: EndorsementTargetCoverageDto;
+
+  /** MODULE 7 ITEM 10 — who the beneficiaries become. Only on `change_beneficiary`. */
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMaxSize(50)
+  @Type(() => PolicyPersonDto)
+  newBeneficiaries?: PolicyPersonDto[];
+
+  /** The customer's written notice, uploaded first through `POST /papers`. */
+  @IsOptional()
+  @IsUUID()
+  noticePaperId?: string;
 
   /** MODULE 4 — why the work goes on without a valid mandate. Recorded, never required here. */
   @IsOptional()

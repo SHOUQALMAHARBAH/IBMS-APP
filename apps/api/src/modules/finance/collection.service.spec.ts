@@ -51,6 +51,7 @@ function invoiceFixture(over?: {
   const at = new Date('2026-09-22T00:00:00.000Z');
   return {
     splitReason: null,
+    openingBalance: null,
     // One instalment for the whole invoice, unless a test says otherwise.
     instalments: over?.instalments ?? [
       instalmentFixture({

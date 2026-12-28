@@ -97,6 +97,7 @@ describe('gross, never net', () => {
           insurerNameAr: null,
           premiumAmount: '1000.000',
           collectedAt: new Date('2026-12-20T00:00:00.000Z'),
+          isOpeningBalance: false,
         },
       ],
       remittances: [],

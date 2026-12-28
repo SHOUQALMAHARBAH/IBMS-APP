@@ -5,6 +5,10 @@ import {
   Ltr,
 } from '../../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  PolicyContractPane,
+  PolicyTerms,
+} from '../../../../components/policy/PolicyContractPane';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
 import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
@@ -234,6 +238,10 @@ export default function PolicyDetailPage() {
   const canNotify = hasAnyPermission(user, ['claim.notify']);
   const tabs = [
     { key: 'details', label: t('poldBasicInformation'), count: null },
+    // Module 7 — nothing to show before the policy is issued.
+    ...(policy.schedules.length > 0
+      ? [{ key: 'contract', label: t('m7ContractHeading'), count: null }]
+      : []),
     ...(canCheck || policy.checking
       ? [{ key: 'checking', label: t('policyQcHeading'), count: null }]
       : []),
@@ -440,7 +448,12 @@ export default function PolicyDetailPage() {
           )}
         </div>
       </div>
+            <PolicyTerms schedules={policy.schedules} />
           </div>
+        ) : null}
+
+        {activeTab === 'contract' ? (
+          <PolicyContractPane contract={policy.contract} />
         ) : null}
 
         {activeTab === 'checking' ? (

@@ -6441,3 +6441,131 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7WizardKindCompanyHint` | لها رقم سجل تجاري ومالكون. |
 | `m7WizardOwnerNotAdded` | كتبت بيانات مالك ولم تُضِفه. اضغط «إضافة مالك» أو أفرغ الخانات، ثم تابع. |
 | `m7WizardPaperNotAttached` | رفعت ملفاً ولم تُرفِقه. اضغط «إرفاق مستند» أو أزل الملف، ثم تابع. |
+| `LOSS_REPORTING_PERIOD_NEEDS_ITS_UNIT` (`drLossPeriodNeedsUnit`) | اكتب مدة التبليغ عن الخسارة ووحدتها معاً: الرقم، ثم ساعات أو أيام أو أيام عمل. |
+| `POLICY_LIFE_INSURED_ONLY_FOR_PERSONS` (`drLifeInsuredPersonsOnly`) | المؤمَّن عليه يُسجَّل في تأمين الأشخاص فقط. احذفه من هذه الوثيقة. |
+| `POLICY_MISSING_CONTENT_NEEDS_REASON` (`drPolicyMissingContent`) | ينقص الوثيقة {العدد} من بيانات العقد. أكملها، أو اكتب سبب الإصدار من دونها ({الأدنى} أحرف على الأقل). |
+| `POLICY_SIMILAR_NEEDS_REASON` (`drPolicySimilar`) | توجد وثائق مشابهة لهذه الوثيقة ({العدد}). راجعها، ثم اكتب سبب الإصدار ({الأدنى} أحرف على الأقل). |
+| `POLICY_EXACT_DUPLICATE` (`drPolicyExactDuplicate`) | هذه الوثيقة مسجَّلة من قبل بكل بياناتها: العميل والشركة والفرع والرقم والتاريخان والقسط. لا تُصدَر مرتين. |
+| `POLICY_PREMIUM_ZERO` (`drPolicyPremiumZero`) | لا تُصدَر وثيقة بقسط صفر. أدخل القسط كما في وثيقة الشركة. |
+| `POLICY_PERIOD_REQUIRED` (`drPolicyPeriodRequired`) | أدخل تاريخ بداية الوثيقة وتاريخ نهايتها. من دون تاريخ النهاية لا تظهر الوثيقة للتجديد. |
+| `BENEFICIARY_CHANGE_IS_ITS_OWN_ENDORSEMENT` (`drBeneficiaryOwnEndorsement`) | يتغيّر المستفيد بملحق نوعه «تغيير المستفيد» فقط. اختر هذا النوع، أو احذف أسماء المستفيدين. |
+| `BENEFICIARY_CHANGE_NEEDS_THE_NEW_ONE` (`drBeneficiaryNeedsNew`) | اكتب اسم المستفيد الجديد. |
+| `LIFE_BENEFICIARY_CHANGE_NEEDS_NOTICE` (`drLifeBeneficiaryNotice`) | تغيير المستفيد في تأمين الحياة يحتاج إشعاراً خطياً. ارفع الإشعار أولاً. |
+| `OPENING_BALANCE_DUE_DATE_NOT_PAST` (`drOpeningDueNotPast`) | الرصيد الافتتاحي لدين قديم، فتاريخ استحقاقه قبل اليوم. الدين الجديد يُسجَّل بفاتورة. |
+| `OPENING_BALANCE_AMOUNT_ZERO` (`drOpeningAmountZero`) | أدخل مبلغاً أكبر من صفر. |
+| `OPENING_BALANCE_ALREADY_RECORDED` (`drOpeningAlreadyRecorded`) | هذا الرصيد مسجَّل من قبل: العميل نفسه والمبلغ والتاريخ والرقم القديم. لا يُسجَّل مرتين. |
+| `OPENING_BALANCE_HAS_NO_INVOICE_PAPER` (`drOpeningNoPaper`) | الرصيد الافتتاحي ليس فاتورة صدرت من النظام، فلا ورقة له هنا. استعمل ورقته القديمة. |
+| `m7IssueTerms` | الرقم والقسط والمدة |
+| `m7IssueFrom` | تبدأ التغطية في |
+| `m7IssueTo` | تنتهي التغطية في |
+| `m7IssueToHint` | من دون هذا التاريخ لا تصل الوثيقة إلى التجديد. |
+| `m7IssueCoverage` | التغطية |
+| `m7IssueCoverageHint` | المبالغ والأخطار والتوسعات من القوائم نفسها التي اختير منها العرض، ليقارن التدقيق الشيء بمثله. |
+| `m7IssueListsError` | تعذّر تحميل قوائم التغطية. |
+| `m7IssueSumKind` | نوع المبلغ |
+| `m7ContentHeading` | ما يتضمّنه العقد |
+| `m7ContentHint` | اكتب ما هو مكتوب في الوثيقة. ما ينقص يظهر لك قبل الإصدار، وتكتب سببه. |
+| `m7ContentInsurerAddress` | عنوان شركة التأمين |
+| `m7ContentSubject` | محل التأمين |
+| `m7ContentSubjectHint` | الشيء أو المال أو الشخص أو المصلحة المؤمَّن عليها. |
+| `m7ContentRisks` | طبيعة المخاطر |
+| `m7ContentConcluded` | تاريخ إبرام العقد |
+| `m7ContentTime` | ساعة بدء التغطية |
+| `m7ContentPeriod` | مدة التبليغ عن الحادث |
+| `m7ContentPeriodUnit` | وحدة المدة |
+| `m7UnitHours` | ساعة |
+| `m7UnitDays` | يوم |
+| `m7UnitWorkingDays` | يوم عمل |
+| `m7ContentInsurerSigned` | تاريخ توقيع الشركة |
+| `m7ContentInsuredSigned` | تاريخ توقيع المؤمَّن له |
+| `m7ContentOther` | بيانات أخرى في الوثيقة (اختياري) |
+| `m7PartiesHeading` | أشخاص العقد |
+| `m7PartiesHint` | اكتب كل شخص وحده. النظام لا يملأ شخصاً من شخص آخر. |
+| `m7PartyInsured` | المؤمَّن له |
+| `m7PartyInsuredWhat` | من تعاقد باسمه مع الشركة. |
+| `m7PartyLife` | المؤمَّن عليه |
+| `m7PartyLifeWhat` | الشخص الذي يقوم التأمين على حياته أو صحته. في التأمين على الأشخاص فقط. |
+| `m7PartyBeneficiary` | المستفيد |
+| `m7PartyBeneficiaryWhat` | من تؤول إليه الحقوق في العقد، إن وُجد. |
+| `m7PartyName` | اسم {الشخص} |
+| `m7PartyAddress` | عنوان {الشخص} |
+| `m7PartyAdd` | أضف: {الشخص} |
+| `m7PartyRemove` | أزل: {الشخص} |
+| `m7PartyUseCustomer` | اكتب اسم العميل هنا |
+| `m7IssueCheckHeading` | قبل أن تُصدر الوثيقة |
+| `m7IssueCheckMissing` | ينقص الوثيقة |
+| `m7IssueCheckMissingReason` | لماذا تُصدر الوثيقة مع هذا النقص؟ |
+| `m7IssueCheckSimilar` | وثائق تشبه هذه الوثيقة |
+| `m7IssueCheckSimilarReason` | لماذا تُصدر هذه الوثيقة مع وجود ما يشبهها؟ |
+| `m7IssueCheckReasonHint` | عشرة أحرف على الأقل. يبقى السبب على الوثيقة باسمك. |
+| `m7IssueCheckExact` | هذه الوثيقة مسجَّلة من قبل |
+| `m7IssueCheckExactWhat` | العميل والشركة والفرع والرقم والمدة والقسط كلها مطابقة. لا تُسجَّل مرتين. ارجع وصحّح ما كتبت، أو افتح الوثيقة المسجَّلة. |
+| `m7IssueCheckHidden` | وثيقة لعميل ليس من عملائك |
+| `m7IssueCheckGoOn` | أصدر الوثيقة |
+| `m7IssueCheckBack` | ارجع إلى النموذج |
+| `m7ContractHeading` | محتوى العقد وأشخاصه |
+| `m7ContractNone` | لم يُسجَّل محتوى هذا العقد عند إصداره. |
+| `m7ContractNotRecorded` | غير مسجَّل |
+| `m7PeriodHours` | ساعة واحدة / ساعتان / {count} ساعات / {count} ساعة |
+| `m7PeriodDays` | يوم واحد / يومان / {count} أيام / {count} يوماً / {count} يوم |
+| `m7PeriodWorkingDays` | يوم عمل واحد / يوما عمل / {count} أيام عمل / {count} يوم عمل |
+| `m7PartyFrom` | منذ {التاريخ} |
+| `m7PartyUntil` | من {من} إلى {إلى} |
+| `m7PartyByEndorsement` | بملحق |
+| `m7PartyBefore` | قبل ذلك |
+| `m7DeclaredMissing` | صدرت مع نقص |
+| `m7DeclaredSimilar` | صدرت مع وجود ما يشبهها |
+| `m7DeclaredBy` | {الاسم}، {التاريخ} |
+| `m7CoverNote` | مذكرة التغطية |
+| `m7CoverNoteLine` | {الرقم}، من {من} إلى {إلى} |
+| `m7TermsToday` | الشروط السارية اليوم |
+| `m7TermsBefore` | ما كانت عليه |
+| `m7TermsLater` | ما ستصير إليه |
+| `m7TermsOriginal` | كما صدرت الوثيقة |
+| `m7TermsByEndorsement` | بعد ملحق |
+| `m7PolicyGapLabel` | ما ينقصها |
+| `m7PolicyGapAny` | كل الوثائق |
+| `m7PolicyGapExpiry` | صدرت بلا تاريخ انتهاء |
+| `m7PolicyGapPlacer` | لا يُعرف من سجّلها |
+| `m7EndCoverage` | التغطية بعد الملحق |
+| `m7EndCoverageHint` | هذه هي التغطية السارية الآن. غيّر ما غيّره الملحق واترك الباقي كما هو. |
+| `m7EndCoverageAdd` | غيّر التغطية في هذا الملحق |
+| `m7EndCoverageDrop` | اترك التغطية كما هي |
+| `m7EndBeneficiaries` | المستفيد بعد الملحق |
+| `m7EndBeneficiariesHint` | من تكتبه هنا يحلّ محل المستفيد المسجَّل من تاريخ سريان الملحق. |
+| `m7EndNotice` | الإشعار الخطي من العميل |
+| `m7EndNoticeHint` | تغيير المستفيد في التأمين على الحياة يحتاج إشعاراً خطياً. |
+| `m7EndReturnPremium` | القسط المرتجع |
+| `m7EndNoName` | موظف لم يعد اسمه متاحاً |
+| `m7EndFrom` | يسري من {التاريخ} |
+| `m7EndNewBeneficiary` | المستفيد يصبح {الأسماء} |
+| `m7ObHeading` | الأرصدة الافتتاحية |
+| `m7ObNew` | + رصيد افتتاحي |
+| `m7ObPanel` | رصيد افتتاحي جديد |
+| `m7ObIntro` | دين على العميل من قبل أن يبدأ المكتب العمل على النظام. يظهر وحده في كل تقرير، ولا يدخل في أرقام العمل الجديد. |
+| `m7ObCustomer` | العميل |
+| `m7ObAmount` | المبلغ الباقي (دينار) |
+| `m7ObDue` | تاريخ الاستحقاق |
+| `m7ObDueHint` | قبل اليوم. الدين الجديد يُسجَّل بفاتورة. |
+| `m7ObInsurer` | شركة التأمين |
+| `m7ObInsurerHint` | اتركها فارغة إذا كان المبلغ للمكتب. إذا اخترتها، يُورَّد المبلغ إليها بعد قبضه. |
+| `m7ObOldRef` | الرقم على أوراقكم القديمة |
+| `m7ObReason` | السبب |
+| `m7ObReasonHint` | من أين هذا الدين؟ 10 أحرف على الأقل. |
+| `m7ObSave` | احفظ الرصيد |
+| `m7ObSaving` | جارٍ الحفظ… |
+| `m7ObSaved` | سُجِّل الرصيد الافتتاحي. |
+| `m7ObFailed` | لم يُسجَّل الرصيد. حاول مرة أخرى. |
+| `m7ObOnly` | اعرض الأرصدة الافتتاحية فقط |
+| `m7ObAll` | اعرض كل الفواتير |
+| `m7ObName` | رصيد افتتاحي |
+| `m7ObNameRef` | رصيد افتتاحي {الرقم} |
+| `m7ObRecordedBy` | سجّله {الموظف}. السبب: {السبب} |
+| `m7ObNoInsurer` | لا تُورَّد إلى شركة، لأن الرصيد لا يسمّي شركة. |
+| `m7ObApart` | وفوق ذلك أرصدة افتتاحية لم تُقبَض بعد: {المبلغ}. لا تدخل في هذه الأرقام. |
+| `m7ObColCount` | العدد |
+| `m7ObTotal` | المجموع |
+| `m7RecordNamed` | {type}: {ref} |
+| `m7RecordOfDate` | {type} بتاريخ {ref} |
+| `m7RecordGone` | {type} لم يعد موجوداً |
+| `m7DsrForPerson` | {الاسم} (مؤمَّن عليه) |

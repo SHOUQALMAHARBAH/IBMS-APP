@@ -37,6 +37,9 @@ import type { ProfitabilityPolicyRow } from '../../repositories/profitability-po
  *    computed here — the DTO does not accept it.
  */
 
+/** Module 7 item 16 — a debt from before the office worked on the system. */
+export const OPENING_BALANCE_INVOICE_TYPE = 'opening_balance';
+
 /** The `Invoice.invoiceType` for the one new-business premium invoice #31
  * raises per policy (the value the partial UNIQUE index keys on). Later
  * endorsement / renewal premium invoices carry a different type and are not
@@ -608,6 +611,12 @@ export interface InvoiceView {
   movements: MoneyMovementView[];
   /** Module 7 item 6 — why a compulsory motor policy was split all the same. */
   splitReason: string | null;
+  /** Module 7 item 16 — a debt from before the office worked on the system. Null on an invoice. */
+  openingBalance: {
+    oldReference: string | null;
+    reason: string;
+    recordedByName: string | null;
+  } | null;
 }
 
 export interface MoneyMovementRow {
@@ -681,6 +690,12 @@ export interface InvoiceRow extends InvoiceNumberColumns {
   receipts?: InvoiceReceiptRow[];
   instalments?: InvoiceInstalmentRow[];
   splitReason: string | null;
+  openingBalance?: {
+    insurerId: string | null;
+    oldReference: string | null;
+    reason: string;
+    recordedBy: { fullName: string };
+  } | null;
 }
 
 /**
@@ -701,6 +716,13 @@ export interface InvoiceListRow extends InvoiceRow {
      * anything. */
     insurer: Parameters<typeof resolveInsurerNamePair>[0] & { id: string };
   } | null;
+  openingBalance:
+    | (NonNullable<InvoiceRow['openingBalance']> & {
+        insurer:
+          | (Parameters<typeof resolveInsurerNamePair>[0] & { id: string })
+          | null;
+      })
+    | null;
 }
 
 /**
@@ -744,14 +766,13 @@ export function deriveInvoiceListRowView(
    * `??` renders one row's Latin name beside another row's Arabic one the first time a source is
    * half-populated.
    */
-  const pair = row.policy?.insurer
-    ? resolveInsurerNamePair(row.policy.insurer)
-    : null;
+  const insurer = row.policy?.insurer ?? row.openingBalance?.insurer ?? null;
+  const pair = insurer ? resolveInsurerNamePair(insurer) : null;
   return {
     ...deriveInvoiceView(row),
     customerLegalName: row.customer.legalName,
     policyNumber: row.policy?.policyNumber ?? null,
-    insurerId: row.policy?.insurer?.id ?? null,
+    insurerId: insurer?.id ?? null,
     insurerName: pair?.name ?? null,
     insurerNameAr: pair?.nameAr ?? null,
   };
@@ -910,6 +931,13 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     }),
     movements: movementViews(receipts, instalments),
     splitReason: row.splitReason,
+    openingBalance: row.openingBalance
+      ? {
+          oldReference: row.openingBalance.oldReference,
+          reason: row.openingBalance.reason,
+          recordedByName: row.openingBalance.recordedBy.fullName,
+        }
+      : null,
   };
 }
 
@@ -1121,6 +1149,8 @@ export interface OutstandingInvoiceRow {
   outstandingAmount: Prisma.Decimal | string;
   currency: string;
   dueDate: Date;
+  /** Module 7 item 16 — reported apart from new business. */
+  isOpeningBalance: boolean;
 }
 
 export type ArAgeingBucketAmounts = Record<ArAgeingBucketKey, string>;
@@ -1154,6 +1184,13 @@ export interface ReceivablesAgeingReport {
   /** One row per customer with an outstanding balance, worst-first. */
   rows: CustomerReceivablesRow[];
   /** Every outstanding invoice pooled, regardless of customer. */
+  totals: ReceivablesAgeingTotals;
+  /** Module 7 item 16 — the debts from before the office worked on the system. ⛔ In no figure above. */
+  openingBalances: ReceivablesSection;
+}
+
+interface ReceivablesSection {
+  rows: CustomerReceivablesRow[];
   totals: ReceivablesAgeingTotals;
 }
 
@@ -1212,15 +1249,32 @@ export function buildReceivablesAgeing(input: {
   asOf: Date;
   invoices: OutstandingInvoiceRow[];
 }): ReceivablesAgeingReport {
+  const section = (isOpeningBalance: boolean): ReceivablesSection =>
+    receivablesOf(
+      input.asOf,
+      input.invoices.filter((i) => i.isOpeningBalance === isOpeningBalance),
+    );
+  return {
+    asOf: new Date(utcMidnightMs(input.asOf)).toISOString(),
+    currency: 'JOD',
+    ...section(false),
+    openingBalances: section(true),
+  };
+}
+
+function receivablesOf(
+  asOf: Date,
+  invoices: OutstandingInvoiceRow[],
+): ReceivablesSection {
   const byCustomer = new Map<string, CustomerAgeingAcc>();
   const grandBuckets = zeroBuckets();
   const grandAmounts: Prisma.Decimal[] = [];
 
   const counted = new Set<string>();
-  for (const inv of input.invoices) {
+  for (const inv of invoices) {
     const firstOfItsInvoice = !counted.has(inv.id);
     counted.add(inv.id);
-    const days = daysOverdue(inv.dueDate, input.asOf);
+    const days = daysOverdue(inv.dueDate, asOf);
     const key = ageingBucketFor(days);
     const amount = quantizeMoney(inv.outstandingAmount);
 
@@ -1275,8 +1329,6 @@ export function buildReceivablesAgeing(input: {
     );
 
   return {
-    asOf: new Date(utcMidnightMs(input.asOf)).toISOString(),
-    currency: 'JOD',
     rows,
     totals: {
       ...bucketsToStrings(grandBuckets),
@@ -1314,7 +1366,7 @@ export function buildReceivablesAgeing(input: {
  * precedent). */
 export const INSURER_PAYABLES_ROW_LIMIT = 5000;
 
-/** One collected-but-unremitted invoice — the net premium the broker is
+/** One collected-but-unremitted invoice — the whole premium the broker is
  * holding for an insurer, and when the client paid (the AP clock start).
  * Matches `InvoiceRepository.loadInsurerObligations`'s row. */
 export interface InsurerObligationRow {
@@ -1327,6 +1379,7 @@ export interface InsurerObligationRow {
   /** What is owed to the insurer on one instalment: the premium inside it — ⛔ the commission is not
    * read here. */
   premiumAmount: Prisma.Decimal | string;
+  isOpeningBalance: boolean;
   /** `Receipt.receivedAt` — when the broker received the client's money and the
    * obligation to the insurer arose. */
   collectedAt: Date;
@@ -1343,6 +1396,7 @@ export interface InsurerRemittanceRow {
   insurerNameAr: string | null;
   amount: Prisma.Decimal | string;
   remittedAt: Date;
+  isOpeningBalance: boolean;
 }
 
 export interface InsurerPayableRow {
@@ -1386,6 +1440,13 @@ export interface InsurerPayablesReport {
    * worst-first (largest days-outstanding, then largest amount owed). */
   rows: InsurerPayableRow[];
   totals: InsurerPayablesTotals;
+  /** Module 7 item 16 — what is owed out of opening balances. ⛔ In no figure above. */
+  openingBalances: PayablesSection;
+}
+
+interface PayablesSection {
+  rows: InsurerPayableRow[];
+  totals: InsurerPayablesTotals;
 }
 
 interface InsurerPayableAcc {
@@ -1416,6 +1477,28 @@ export function buildInsurerPayables(input: {
   obligations: InsurerObligationRow[];
   remittances: InsurerRemittanceRow[];
 }): InsurerPayablesReport {
+  const section = (isOpeningBalance: boolean): PayablesSection => {
+    const mine = (row: { isOpeningBalance: boolean }) =>
+      row.isOpeningBalance === isOpeningBalance;
+    return payablesOf({
+      asOf: input.asOf,
+      obligations: input.obligations.filter(mine),
+      remittances: input.remittances.filter(mine),
+    });
+  };
+  return {
+    asOf: new Date(utcMidnightMs(input.asOf)).toISOString(),
+    currency: 'JOD',
+    ...section(false),
+    openingBalances: section(true),
+  };
+}
+
+function payablesOf(input: {
+  asOf: Date;
+  obligations: InsurerObligationRow[];
+  remittances: InsurerRemittanceRow[];
+}): PayablesSection {
   const byInsurer = new Map<string, InsurerPayableAcc>();
 
   const accFor = (
@@ -1492,8 +1575,6 @@ export function buildInsurerPayables(input: {
   const allRemitted = input.remittances.map((r) => quantizeMoney(r.amount));
 
   return {
-    asOf: new Date(utcMidnightMs(input.asOf)).toISOString(),
-    currency: 'JOD',
     rows,
     totals: {
       outstandingAmount: formatMoney(sumMoney(allOutstanding)),
@@ -1863,6 +1944,8 @@ export interface FinancialReportSummary {
   asOf: string;
   currency: string;
   receivables: FinancialReportReceivables;
+  /** Module 7 item 16 — apart from the line above, and in none of its figures. */
+  openingBalances: FinancialReportReceivables;
   payables: FinancialReportPayables;
   commission: CommissionRollup;
   profitability: ProfitabilitySection;

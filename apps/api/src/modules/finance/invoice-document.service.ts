@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 import { commissionIsPrintedForCustomer } from '../document-generation/commission-on-customer-paper.config';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
@@ -61,6 +66,14 @@ export class InvoiceDocumentService {
     const invoice = await this.invoices.findById(invoiceId);
     if (!invoice) {
       throw new NotFoundException(`Invoice ${invoiceId} not found.`);
+    }
+    if (invoice.openingBalance) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'OPENING_BALANCE_HAS_NO_INVOICE_PAPER',
+          'An opening balance was billed before this system; it has no invoice paper here.',
+        ),
+      );
     }
     const customer = await this.customers.findById(invoice.customerId);
     if (!customer) {

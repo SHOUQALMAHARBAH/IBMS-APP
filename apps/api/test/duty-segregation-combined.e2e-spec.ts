@@ -10,6 +10,7 @@ import {
 } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { ISSUANCE_RULES } from './issuance-fixture';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
 
@@ -280,6 +281,7 @@ async function refundAwaitingApproval(
       issuedPremium: '120000.000',
       schedule: SCHEDULE,
       documents: [],
+      ...ISSUANCE_RULES,
     })
     .expect(201);
   await request(app.getHttpServer())
@@ -384,7 +386,8 @@ async function assessmentAwaitingReview(
 
 /**
  * ROW 68 — `POST /refunds/:id/approve` carries `@RequireStepUp()` since module 0-c batch 6b, and
- * **`StepUpGuard` runs BEFORE `PermissionsGuard` and the duty-segregation check** (`rbac.module.ts`
+ * **`StepUpGuard` ran BEFORE `PermissionsGuard`** (Since module 7 the step-up guard runs AFTER `PermissionsGuard`; the text is what was true then.)
+ * **and the duty-segregation check** (`rbac.module.ts`
  * registers `PermissionsGuard` after the auth guards). All three refuse, and two of them refuse with
  * **403**.
  *

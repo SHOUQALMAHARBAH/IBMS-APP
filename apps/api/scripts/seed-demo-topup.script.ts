@@ -81,6 +81,7 @@ import {
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
 import { seedDemoMandates } from './seed-demo-mandates';
+import { seedDemoOpeningBalances } from './seed-demo-opening-balances';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1042,6 +1043,9 @@ it(
         // After the sample texts: the changed notice is a second version of one of them.
         console.log(
           `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
+        );
+        console.log(
+          `- ${orgSlug}: ${await seedDemoOpeningBalances(app, orgId, actors, tally)} opening balance(s)`,
         );
       }
 

@@ -22,9 +22,10 @@ import {
   listInvoices,
   type InvoiceListRow,
 } from '../../../lib/finance/invoice-api';
-import { invoiceNumberText } from '../../../lib/finance/invoice-number';
+import { invoiceNameText } from '../../../lib/finance/invoice-number';
 import { correctedBannerStyle } from '../../../components/finance/invoice.styles';
 import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
+import { OpeningBalancePanel } from '../../../components/finance/OpeningBalancePanel';
 import { InvoiceCollectionControls } from '../../../components/finance/InvoiceCollectionControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -101,12 +102,15 @@ export default function InvoicesPage() {
   const [toastToken, setToastToken] = useState(0);
   const [search, setSearch] = useState('');
   const [correctedOnly, setCorrectedOnly] = useState(false);
+  const [openingOnly, setOpeningOnly] = useState(false);
+  const [recordingOld, setRecordingOld] = useState(false);
   /* Invoices raised while the commission was still subtracted that had money on them. */
   const [correctedCount, setCorrectedCount] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
+  const canRecordOpening = !!user && hasPermission(user, 'opening-balance.record');
   const canRecordRemittance =
     !!user && hasPermission(user, 'remittance.record');
 
@@ -130,6 +134,7 @@ export default function InvoicesPage() {
           search: search || undefined,
           page: pageIndex,
           ...(correctedOnly ? { correctedWithMoney: true, includeSettled: true } : {}),
+          ...(openingOnly ? { openingBalances: true } : {}),
         }),
       );
       setLoadError(null);
@@ -157,7 +162,7 @@ export default function InvoicesPage() {
           : (refusalSentence(err, t) ?? t('commonTryAgain')),
       );
     }
-  }, [search, pageIndex, correctedOnly, urlCustomerId, t]);
+  }, [search, pageIndex, correctedOnly, openingOnly, urlCustomerId, t]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -310,10 +315,6 @@ export default function InvoicesPage() {
         * on the row itself, not a position in a pipeline this screen walks — and a strip over it
         * would promise a filter this api does not take.
         *
-        * ⛔ AND NO CREATE BUTTON, which is a measurement rather than an omission: an invoice is
-        * written by premium billing against a policy, so there is no «+ new invoice» act here to
-        * name. `createAction={null}` says that, where a disabled button would say «you may not» to
-        * a reader who simply starts elsewhere.
         */}
       <ListPage
         title={t('invHeading')}
@@ -343,6 +344,7 @@ export default function InvoicesPage() {
                   data-corrected-toggle
                   onClick={() => {
                     setCorrectedOnly((on) => !on);
+                    setOpeningOnly(false);
                     setPageIndex(0);
                   }}
                 >
@@ -352,7 +354,18 @@ export default function InvoicesPage() {
             ) : null}
           </>
         }
-        createAction={null}
+        /* An invoice is raised from its policy; the one row begun here is a debt older than the system. */
+        createAction={
+          canRecordOpening ? (
+            <Button
+              variant="primary"
+              onClick={() => setRecordingOld(true)}
+              data-testid="opening-balance-new"
+            >
+              {t('m7ObNew')}
+            </Button>
+          ) : null
+        }
         list={{
           testId: 'invoices',
           stages: [],
@@ -385,7 +398,7 @@ export default function InvoicesPage() {
                   href: `/invoices/${invoice.id}`,
                   cells: [
                     <bdi data-invoice-number={invoice.id} key="number">
-                      {invoiceNumberText(invoice.invoiceNumber, t)}
+                      {invoiceNameText(invoice, t)}
                     </bdi>,
                     /* ⛔ AN ABSENCE, NEVER THE UUID. A policy has no number until the insurer
                        issues one, and an invoice may carry no policy at all. */
@@ -475,6 +488,18 @@ export default function InvoicesPage() {
                   />
                 )}
               </Field>
+              <Button
+                variant="ghost"
+                aria-pressed={openingOnly}
+                onClick={() => {
+                  setOpeningOnly((on) => !on);
+                  setCorrectedOnly(false);
+                  setPageIndex(0);
+                }}
+                data-testid="invoices-opening-only"
+              >
+                {t(openingOnly ? 'm7ObAll' : 'm7ObOnly')}
+              </Button>
             </FilterBar>
           ),
           labels: {
@@ -500,6 +525,18 @@ export default function InvoicesPage() {
         onDismiss={() => setToast(null)}
         testId="invoice-act-toast"
       />
+
+      {recordingOld ? (
+        <OpeningBalancePanel
+          onClose={() => setRecordingOld(false)}
+          onSaved={async () => {
+            setRecordingOld(false);
+            setToast(t('m7ObSaved'));
+            setToastToken((n) => n + 1);
+            await load();
+          }}
+        />
+      ) : null}
 
       {/*
         THE RECEIPT FORM, OUT OF THE CELL — walk finding F4, pattern ن٣.

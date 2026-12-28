@@ -12,7 +12,17 @@ import {
   EndorsementRepository,
   type EndorsementWithContext,
 } from '../../repositories/endorsement.repository';
-import { PolicyRepository } from '../../repositories/policy.repository';
+import {
+  PolicyRepository,
+  type PolicyBeneficiary,
+} from '../../repositories/policy.repository';
+import { UserRepository } from '../../repositories/user.repository';
+import {
+  scheduleInForce,
+  scheduleInWords,
+} from '../policy/policy-content.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { PolicyContractService } from '../policy/policy-contract.service';
 import { RecommendationRepository } from '../../repositories/recommendation.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
@@ -75,6 +85,10 @@ export interface EndorsementView {
   changeType: string;
   status: EndorsementStatus;
   premiumAdjustment: string;
+  /** Art. 8 — the day its terms begin. */
+  effectiveFrom: Date | null;
+  newBeneficiaries: PolicyBeneficiary[];
+  noticeDocumentId: string | null;
   requestedByUserId: string;
   submittedToInsurerAt: Date | null;
   insurerConfirmedAt: Date | null;
@@ -94,6 +108,7 @@ export interface EndorsementView {
     reason: string;
     raisedByUserId: string;
     approvedByUserId: string | null;
+    approvedByName: string | null;
     approvalThresholdMatrixLevel: string | null;
     paidAt: Date | null;
     needsApproval: boolean;
@@ -113,6 +128,13 @@ function isUniqueViolation(err: unknown): boolean {
   return (
     err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
   );
+}
+
+/** Null when this endorsement does not change who the beneficiary is. */
+function beneficiariesOf(e: {
+  newBeneficiaries: Prisma.JsonValue;
+}): PolicyBeneficiary[] | null {
+  return e.newBeneficiaries as unknown as PolicyBeneficiary[] | null;
 }
 
 /**
@@ -155,6 +177,8 @@ export class EndorsementService {
      * where it was, so the only thing a spec has to get right is the new one.
      */
     private readonly branchStamp: BranchStampService,
+    private readonly contracts: PolicyContractService,
+    private readonly users: UserRepository,
     @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
@@ -188,7 +212,7 @@ export class EndorsementService {
     issuedPremium: Prisma.Decimal | null;
     inceptionDate: Date | null;
     expiryDate: Date | null;
-    openScheduleFrom: Date | null;
+    termsInForceFrom: Date | null;
   }> {
     const policy = await this.policies.findById(policyId);
     if (!policy) throw new NotFoundException('Policy not found');
@@ -207,28 +231,31 @@ export class EndorsementService {
       issuedPremium: policy.issuedPremium,
       inceptionDate: policy.inceptionDate,
       expiryDate: policy.expiryDate,
-      openScheduleFrom:
-        policy.schedules.find((s) => s.effectiveTo === null)?.effectiveFrom ??
-        null,
+      termsInForceFrom:
+        scheduleInForce(
+          [...policy.schedules].sort(
+            (a, b) => b.effectiveFrom.getTime() - a.effectiveFrom.getTime(),
+          ),
+          todayInJordan(),
+        )?.effectiveFrom ?? null,
     };
   }
 
   /** An endorsement / cancellation `effectiveFrom` must fall inside the cover
-   * period and no earlier than the current open coverage-schedule version —
-   * a backdated value would close that schedule with `effectiveTo <
-   * effectiveFrom` and open a successor that starts before its predecessor,
-   * corrupting the "coverage in force at the loss date" resolution a `Claim`
-   * relies on. */
+   * period and no earlier than the terms that count TODAY: earlier than that
+   * would rewrite the "coverage in force at the loss date" a `Claim` relies on.
+   * ⚠️ Not the newest version — an endorsement dated ahead is already written,
+   * and one dated between the two takes its place before it (module 7 item 11). */
   private assertEffectiveWithinCover(
     label: string,
     effectiveFrom: Date,
     policy: {
       inceptionDate: Date | null;
       expiryDate: Date | null;
-      openScheduleFrom: Date | null;
+      termsInForceFrom: Date | null;
     },
   ): void {
-    const floor = policy.openScheduleFrom ?? policy.inceptionDate;
+    const floor = policy.termsInForceFrom ?? policy.inceptionDate;
     if (floor && effectiveFrom.getTime() < floor.getTime()) {
       throw new UnprocessableEntityException(
         refusal(
@@ -286,7 +313,26 @@ export class EndorsementService {
     return rate;
   }
 
-  private toView(e: EndorsementWithContext): EndorsementView {
+  private async present(e: EndorsementWithContext): Promise<EndorsementView> {
+    return (await this.presentMany([e]))[0];
+  }
+
+  /** Who approved a refund, by name; one read for the whole list. */
+  private async presentMany(
+    rows: EndorsementWithContext[],
+  ): Promise<EndorsementView[]> {
+    const ids = rows.flatMap((e) => e.refund?.approvedByUserId ?? []);
+    const names =
+      ids.length === 0
+        ? new Map<string, string>()
+        : await this.users.displayNamesForUserIds([...new Set(ids)]);
+    return rows.map((e) => this.toView(e, names));
+  }
+
+  private toView(
+    e: EndorsementWithContext,
+    names: Map<string, string>,
+  ): EndorsementView {
     return {
       id: e.id,
       discard: discardView(e),
@@ -296,6 +342,9 @@ export class EndorsementService {
       changeType: e.changeType,
       status: e.status,
       premiumAdjustment: formatMoney(e.premiumAdjustment),
+      effectiveFrom: e.effectiveFrom,
+      newBeneficiaries: beneficiariesOf(e) ?? [],
+      noticeDocumentId: e.noticeDocumentId,
       requestedByUserId: e.requestedByUserId,
       submittedToInsurerAt: e.submittedToInsurerAt,
       insurerConfirmedAt: e.insurerConfirmedAt,
@@ -317,6 +366,9 @@ export class EndorsementService {
             reason: e.refund.reason,
             raisedByUserId: e.refund.raisedByUserId,
             approvedByUserId: e.refund.approvedByUserId,
+            approvedByName: e.refund.approvedByUserId
+              ? (names.get(e.refund.approvedByUserId) ?? null)
+              : null,
             approvalThresholdMatrixLevel: e.refund.approvalThresholdMatrixLevel,
             paidAt: e.refund.paidAt,
             needsApproval: refundNeedsApproval(e.refund.amount),
@@ -333,6 +385,49 @@ export class EndorsementService {
   }
 
   // ---- request -----------------------------------------------------------
+
+  /**
+   * Module 7 item 10 — after issue a beneficiary changes by an endorsement and by nothing else, and on a
+   * life policy only with the customer's written notice (Insurance Contracts Law, art. 31/a/2).
+   */
+  private async readBeneficiaries(
+    policyId: string,
+    dto: CreateEndorsementDto,
+  ): Promise<PolicyBeneficiary[] | null> {
+    const people = dto.newBeneficiaries ?? [];
+    if (dto.changeType !== 'change_beneficiary') {
+      if (people.length === 0 && !dto.noticePaperId) return null;
+      throw new UnprocessableEntityException(
+        refusal(
+          'BENEFICIARY_CHANGE_IS_ITS_OWN_ENDORSEMENT',
+          'Beneficiaries change by an endorsement of the kind change_beneficiary only.',
+        ),
+      );
+    }
+    if (people.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'BENEFICIARY_CHANGE_NEEDS_THE_NEW_ONE',
+          'Name who the beneficiary becomes.',
+        ),
+      );
+    }
+    if (
+      !dto.noticePaperId &&
+      (await this.contracts.beneficiaryNeedsNotice(policyId))
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LIFE_BENEFICIARY_CHANGE_NEEDS_NOTICE',
+          'Changing the beneficiary of a life policy needs the written notice as an uploaded paper.',
+        ),
+      );
+    }
+    return people.map((person) => ({
+      fullName: person.fullName,
+      address: person.address ?? null,
+    }));
+  }
 
   async requestEndorsement(
     policyId: string,
@@ -382,6 +477,7 @@ export class EndorsementService {
 
     const effectiveFrom = parseCalendarDate(dto.effectiveFrom, 'effectiveFrom');
     this.assertEffectiveWithinCover('effectiveFrom', effectiveFrom, policy);
+    const newBeneficiaries = await this.readBeneficiaries(policyId, dto);
     let targetCoverage: Prisma.InputJsonValue | null = null;
     if (dto.targetCoverage) {
       targetCoverage = {
@@ -389,12 +485,13 @@ export class EndorsementService {
           dto.targetCoverage.limits,
           'targetCoverage.limits',
         ),
-        sumsInsured: assertCoverageFigures(
-          dto.targetCoverage.sumsInsured,
-          'targetCoverage.sumsInsured',
-        ),
-        namedPerils: dto.targetCoverage.namedPerils ?? [],
-        extensions: dto.targetCoverage.extensions ?? [],
+        ...scheduleInWords({
+          ...dto.targetCoverage,
+          sumsInsured: assertCoverageFigures(
+            dto.targetCoverage.sumsInsured,
+            'targetCoverage.sumsInsured',
+          ),
+        }),
       };
     }
 
@@ -416,6 +513,8 @@ export class EndorsementService {
       effectiveFrom,
       requestedByUserId: actor.id,
       targetCoverage,
+      newBeneficiaries,
+      noticePaperId: dto.noticePaperId ?? null,
       issuedUnderStudyLicenseId: stamp.issuedUnderStudyLicenseId,
     });
 
@@ -427,7 +526,7 @@ export class EndorsementService {
       afterValue: endorsementAuditSnapshot(created),
     });
 
-    return this.toView(await this.loadVisibleEndorsement(created.id, actor));
+    return this.present(await this.loadVisibleEndorsement(created.id, actor));
   }
 
   async requestCancellation(
@@ -578,7 +677,7 @@ export class EndorsementService {
       afterValue: cancellationAuditSnapshot(cancellation),
     });
 
-    return this.toView(
+    return this.present(
       await this.loadVisibleEndorsement(endorsement.id, actor),
     );
   }
@@ -638,7 +737,7 @@ export class EndorsementService {
       );
     }
 
-    return this.toView(await this.loadVisibleEndorsement(id, actor));
+    return this.present(await this.loadVisibleEndorsement(id, actor));
   }
 
   async calculateAdjustment(
@@ -693,7 +792,12 @@ export class EndorsementService {
     // guards both and a crash-recovery re-call is a clean no-op once they
     // exist.
     const refundExistedBefore = e.refund !== null;
-    if (e.type === 'NEGATIVE' && !refundExistedBefore) {
+    // Nothing returned, no refund and no commission to take back: a change of beneficiary, for one.
+    if (
+      e.type === 'NEGATIVE' &&
+      !refundExistedBefore &&
+      !premiumAdjustment.isZero()
+    ) {
       const returnAmount = premiumAdjustment.abs();
       const rate = await this.commissionRateFor(e.policy.opportunityId);
       const reversal = commissionReversalAmount(returnAmount, rate);
@@ -788,7 +892,7 @@ export class EndorsementService {
       },
     });
 
-    return this.toView(await this.loadVisibleEndorsement(id, actor));
+    return this.present(await this.loadVisibleEndorsement(id, actor));
   }
 
   /** Shared "apply" — transition to APPLIED (stamping `appliedAt` in the same
@@ -838,6 +942,7 @@ export class EndorsementService {
           effectiveFrom: e.effectiveFrom ?? e.createdAt,
           isCancellation,
           targetCoverage: tc,
+          newBeneficiaries: beneficiariesOf(e),
         });
         if (schedule) {
           await this.safeAudit({
@@ -947,7 +1052,7 @@ export class EndorsementService {
       actorUserId: actor.id,
       reason: screeningWarningReason,
     });
-    return this.toView(await this.loadVisibleEndorsement(id, actor));
+    return this.present(await this.loadVisibleEndorsement(id, actor));
   }
 
   async approveRefund(
@@ -1020,7 +1125,7 @@ export class EndorsementService {
       await this.applyCore(reloaded, actor);
     }
 
-    return this.toView(await this.loadVisibleEndorsement(e.id, actor));
+    return this.present(await this.loadVisibleEndorsement(e.id, actor));
   }
 
   async notifyClient(
@@ -1051,7 +1156,7 @@ export class EndorsementService {
       entityId: id,
       afterValue: { status: 'CLIENT_NOTIFIED' },
     });
-    return this.toView(await this.loadVisibleEndorsement(id, actor));
+    return this.present(await this.loadVisibleEndorsement(id, actor));
   }
 
   // ---- reads --------------------------------------------------------------
@@ -1062,11 +1167,11 @@ export class EndorsementService {
   ): Promise<EndorsementView[]> {
     await this.loadVisiblePolicy(policyId, actor);
     const rows = await this.endorsements.findManyByPolicyId(policyId);
-    return rows.map((r) => this.toView(r));
+    return this.presentMany(rows);
   }
 
   async get(id: string, actor: AuthenticatedUser): Promise<EndorsementView> {
-    return this.toView(await this.loadVisibleEndorsement(id, actor));
+    return this.present(await this.loadVisibleEndorsement(id, actor));
   }
   /**
    * DISCARD — this endorsement was raised in error and never took effect.
@@ -1109,6 +1214,6 @@ export class EndorsementService {
       afterValue: { discardedReason: dto.reason.trim() },
     });
 
-    return this.toView(await this.loadVisibleEndorsement(id, actor));
+    return this.present(await this.loadVisibleEndorsement(id, actor));
   }
 }

@@ -152,7 +152,14 @@ function claimsCompanyLateWhere(
 const COLLECTED_AND_NOT_REMITTED = {
   collectedAt: { not: null },
   remittance: { is: null },
-  invoice: { status: { not: 'CANCELLED' } },
+  // An opening balance that names no company waits for nobody (module 7 item 16).
+  invoice: {
+    status: { not: 'CANCELLED' },
+    OR: [
+      { policyId: { not: null } },
+      { openingBalance: { insurerId: { not: null } } },
+    ],
+  },
 } satisfies Prisma.InvoiceInstalmentWhereInput;
 
 @Injectable()

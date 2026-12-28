@@ -320,6 +320,9 @@ describe('decision 131 — what the notification says a code controls', () => {
 
     const CONTROLLERS: readonly (readonly [string, readonly string[]])[] = [
       ['legal-values', ['compliance-risk', 'legal-value.controller.ts']],
+      // Module 7 item 16.
+      ['invoices', ['finance', 'invoice.controller.ts']],
+      ['opening-balances', ['finance', 'opening-balance.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
       // 2026-11-30 — the three codes owner decisions 167/7, 167/9 and 168 minted. The spec
       // refused each of them BY NAME until its controller was listed here, which is the guard

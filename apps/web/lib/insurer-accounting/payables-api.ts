@@ -32,6 +32,8 @@ export interface InsurerPayablesReport {
   currency: string;
   rows: InsurerPayableRow[];
   totals: InsurerPayablesTotals;
+  /** Module 7 item 16 — in none of the figures above. */
+  openingBalances?: { rows: InsurerPayableRow[]; totals: InsurerPayablesTotals };
 }
 
 export function getInsurerPayables(

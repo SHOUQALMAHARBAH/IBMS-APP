@@ -285,7 +285,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // Finance, totalAmount computed server-side; one per policy via a partial
     // UNIQUE). #32 drives it through the cycle INVOICED -> COLLECTED ->
     // RECONCILED -> REMITTED via the workflow engine — recording the client's
-    // receipt, reconciling the collected funds, remitting the net premium
+    // receipt, reconciling the collected funds, remitting the premium
     // (premium - commission) to the insurer, and booking a
     // a MoneyMovement with its two sides (module 7) (Part 7.3). Depends on
     // PolicyModule (the policy + insurer) / RecommendationModule (the placed

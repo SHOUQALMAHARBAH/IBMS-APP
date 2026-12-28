@@ -35,6 +35,7 @@ import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
 import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoOpeningBalances } from './seed-demo-opening-balances';
 import { moneyDay } from './seed-demo-trend-dates';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
@@ -3237,6 +3238,43 @@ export function buildCoverageFigures(): {
   };
 }
 
+/**
+ * MODULE 7 ITEMS 9 AND 10 — art. 7 as an employee types it from the paper. One policy in four arrived
+ * without its signatures and says so, so the screen shows a declaration beside complete contracts.
+ */
+function demoContract(
+  customerLabel: string,
+  inceptionDaysAgo: number,
+): Record<string, unknown> {
+  const unsigned = nextSeq() % 4 === 0;
+  const signedOn = isoDateDaysAgo(inceptionDaysAgo + 2);
+  return {
+    content: {
+      insurerAddress: 'عمّان، شارع الملكة نور (عنوان تجريبي)',
+      subjectMatter: 'كما هو مبيَّن في جدول الوثيقة (بيان تجريبي)',
+      natureOfRisks: 'الأخطار المذكورة في شروط الوثيقة (بيان تجريبي)',
+      concludedOn: signedOn,
+      inceptionTime: '12:00',
+      lossReportingPeriod: 7,
+      lossReportingUnit: 'DAYS',
+      ...(unsigned
+        ? {}
+        : { insurerSignedOn: signedOn, insuredSignedOn: signedOn }),
+    },
+    parties: customerLabel.trim()
+      ? [
+          {
+            role: 'INSURED',
+            fullName: customerLabel.trim(),
+            address: 'عمّان (عنوان تجريبي)',
+          },
+        ]
+      : [],
+    missingContentReason: 'النسخة وصلت من الشركة قبل استكمالها، وسنطلب الباقي',
+    similarPolicyReason: 'غطاء إضافي طلبه العميل نفسه',
+  };
+}
+
 export async function runFullPipeline(
   app: INestApplication<App>,
   actors: Actors,
@@ -4131,6 +4169,7 @@ export async function runFullPipeline(
        */
       schedule: { limits: coverage.limits, sumsInsured: coverage.sumsInsured },
       documents: [],
+      ...demoContract(customerLabel, inceptionDaysAgo),
     }),
   );
   if (!issued) return undefined;
@@ -4221,8 +4260,8 @@ export async function runFullPipeline(
  * gets the same spread every time and the first bucket fills within a day of the demo being
  * seeded.
  *
- * ⛔ And the old invoices an office carries in (the opening balance) are NOT seeded here: her
- * sentence sends them to module 7, which is a different mechanism from raising an invoice.
+ * ⛔ And the old invoices an office carries in (the opening balance) are NOT seeded here: they are
+ * `seed-demo-opening-balances.ts`, a different mechanism from raising an invoice (module 7).
  */
 const DEMO_DUE_IN_DAYS = [1, 3, 5, 7, 30] as const;
 
@@ -5436,7 +5475,7 @@ export async function seedOrganization(
       pipelineTargets[i].id,
       tally,
       undefined,
-      '',
+      pipelineTargets[i].legalName,
       /*
        * 🔴 MESSAGE 69 — EVERY THIRD POLICY EXPIRES INSIDE THE RENEWAL WINDOW.
        *
@@ -5593,6 +5632,7 @@ export async function seedOrganization(
   // and the insurers written above. Its own file.
   console.log('- complaints, training, and what the Central Bank is given...');
   await seedDemoModule12(app, orgId, actors, tally);
+  await seedDemoOpeningBalances(app, orgId, actors, tally);
 
   return {
     orgId,

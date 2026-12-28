@@ -1264,6 +1264,25 @@ _free(
 )
 
 _free(
+    "module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it "
+    "covers, the nature of the risks and the time cover begins are the contract's words; the "
+    "period for reporting a loss is a number, with its unit chosen from a list beside it.",
+    "m7ContentInsurerAddress",
+    "m7ContentOther",
+    "m7ContentPeriod",
+    "m7ContentRisks",
+    "m7ContentSubject",
+    "m7ContentTime",
+)
+_free(
+    "module 7 item 16: an old debt as the office's own books hold it: how much, its number there, "
+    "and where it comes from.",
+    "m7ObAmount",
+    "m7ObOldRef",
+    "m7ObReason",
+)
+
+_free(
     "who a customer is, as his own identity card or commercial register says it: his four names, "
     "the company's number, address, business and tax number, and the e-mail he gives.",
     "givenName",

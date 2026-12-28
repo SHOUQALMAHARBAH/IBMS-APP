@@ -43,9 +43,19 @@ describe('buildInvoiceListWhere — decision 167/13', () => {
     ).not.toHaveProperty('status');
   });
 
-  it('the insurer is filtered THROUGH the policy, because `Invoice` has no insurer column', () => {
+  // Module 7 item 16 — or through the opening balance, which may name a company and has no policy.
+  const OF_THE_INSURER = [
+    {
+      OR: [
+        { policy: { insurerId: 'ins-1' } },
+        { openingBalance: { insurerId: 'ins-1' } },
+      ],
+    },
+  ];
+
+  it('the insurer is filtered THROUGH the policy or the opening balance: `Invoice` has no insurer column', () => {
     expect(buildInvoiceListWhere({ ...base, insurerId: 'ins-1' })).toEqual({
-      policy: { insurerId: 'ins-1' },
+      AND: OF_THE_INSURER,
     });
   });
 
@@ -53,6 +63,11 @@ describe('buildInvoiceListWhere — decision 167/13', () => {
     const where = buildInvoiceListWhere({ ...base, search: 'acme' });
     expect(where.OR).toEqual([
       { policy: { policyNumber: { contains: 'acme', mode: 'insensitive' } } },
+      {
+        openingBalance: {
+          oldReference: { contains: 'acme', mode: 'insensitive' },
+        },
+      },
       { customer: { legalName: { contains: 'acme', mode: 'insensitive' } } },
     ]);
   });
@@ -76,25 +91,23 @@ describe('buildInvoiceListWhere — decision 167/13', () => {
       search: 'acme',
     });
     expect(where.status).toEqual({ in: [...OPEN_INVOICE_STATUSES] });
-    expect(where.policy).toEqual({ insurerId: 'ins-1' });
-    expect(where.OR).toHaveLength(2);
+    expect(where.AND).toEqual(OF_THE_INSURER);
+    expect(where.OR).toHaveLength(3);
   });
 
-  it('⚠️ and the insurer clause and the search clause both name `policy` without colliding', () => {
+  it('⚠️ and the insurer clause and the search clause both write an `OR` without colliding', () => {
     /*
-     * THE ONE THAT WOULD HAVE BITTEN. Both the insurer filter and the search write a `policy` key,
-     * and the search's lives inside `OR` — so a later edit that hoisted the policy-number match out
-     * of `OR` would silently overwrite the insurer filter and widen the read to every insurer.
-     * Pinned: the top-level `policy` carries the insurer, the search's carries the number.
+     * THE ONE THAT WOULD HAVE BITTEN. Both are an `OR`, and one written over the other would widen the
+     * read to every insurer. The insurer's stands inside `AND`; the search's is the top-level one.
      */
     const where = buildInvoiceListWhere({
       ...base,
       insurerId: 'ins-1',
       search: 'POL-9',
     });
-    expect(where.policy).toEqual({ insurerId: 'ins-1' });
+    expect(where.AND).toEqual(OF_THE_INSURER);
     expect(JSON.stringify(where.OR)).toContain('POL-9');
-    expect(JSON.stringify(where.policy)).not.toContain('POL-9');
+    expect(JSON.stringify(where.AND)).not.toContain('POL-9');
   });
 
   it('⛔ an empty `search` string is not a filter', () => {

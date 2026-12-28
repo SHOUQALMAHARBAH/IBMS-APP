@@ -765,7 +765,9 @@ export class DsrService {
   async list(
     query: ListDsrQueryDto,
     actorUserId: string,
-  ): Promise<DataSubjectRequestView[]> {
+  ): Promise<
+    (DataSubjectRequestView & { insuredPersonName: string | null })[]
+  > {
     const now = new Date();
     const rows = await this.repo.findMany(
       {
@@ -790,7 +792,15 @@ export class DsrService {
       afterValue: { count: rows.length },
       isSensitiveDataAccess: rows.length > 0,
     });
-    return rows.map((r) => deriveDsrView(r, now));
+    const names = await this.repo.insuredPersonNames(
+      rows.flatMap((r) => r.insuredPersonId ?? []),
+    );
+    return rows.map((r) => ({
+      ...deriveDsrView(r, now),
+      insuredPersonName: r.insuredPersonId
+        ? (names.get(r.insuredPersonId) ?? null)
+        : null,
+    }));
   }
 
   // --- helpers -------------------------------------------------

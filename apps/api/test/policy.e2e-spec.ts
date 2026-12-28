@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
+import { ISSUANCE_EXPIRY, ISSUANCE_RULES } from './issuance-fixture';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
@@ -323,6 +324,8 @@ async function issuedPolicy(
       issuedPremium: '120000.000',
       schedule: ISSUED_SCHEDULE,
       documents: [],
+      expiryDate: ISSUANCE_EXPIRY,
+      ...ISSUANCE_RULES,
     })
     .expect(201);
   return policyId;
@@ -450,6 +453,8 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
             ),
           },
         ],
+        expiryDate: ISSUANCE_EXPIRY,
+        ...ISSUANCE_RULES,
       })
       .expect(201);
     const issuedPolicy = issued.body as PolicyBody;
@@ -476,6 +481,8 @@ describe('Policy Placement & Issuance (e2e) — backlog Part C #18-19', () => {
         issuedPremium: '118500.000',
         schedule: { limits: { buildings: '1' }, sumsInsured: { total: '1' } },
         documents: [],
+        expiryDate: ISSUANCE_EXPIRY,
+        ...ISSUANCE_RULES,
       })
       .expect(422);
 

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { InvoiceController } from './invoice.controller';
+import { OpeningBalanceController } from './opening-balance.controller';
+import { OpeningBalanceService } from './opening-balance.service';
 import { InvoiceService } from './invoice.service';
 import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
@@ -120,6 +122,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ReconciliationController,
     FinancialReportController,
     RefundController,
+    OpeningBalanceController,
   ],
   providers: [
     /* Item 1 — `PaymentChannelService` resolves an insurer owner's NAME through
@@ -138,6 +141,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ReconciliationService,
     FinancialReportService,
     RefundService,
+    OpeningBalanceService,
     InvoiceRepository,
     RetentionArchiveRepository,
     // RefundService reads the Refund + its Endorsement/Policy context and

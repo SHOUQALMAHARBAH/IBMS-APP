@@ -1,0 +1,128 @@
+'use client';
+
+import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { useLanguage } from '../../lib/i18n/language-context';
+import type { UploadedPaper } from '../../lib/paper/paper-api';
+import {
+  DATA_CLASSIFICATION_OPTIONS,
+  DOCUMENT_CATEGORY_OPTIONS,
+  type DataClassification,
+  type DocumentCategory,
+  type PolicyDocumentInput,
+} from '../../lib/policy/policy-api';
+import { PaperUpload } from '../paper/PaperUpload';
+import { Button } from '../ui/Button';
+import { Select } from '../ui/Select';
+import { documentRowStyle } from './contract.styles';
+
+/** One row of the editor: what the paper is, and the file once it is uploaded. */
+export interface DocumentRow {
+  category: DocumentCategory;
+  classification: DataClassification;
+  paper: UploadedPaper | null;
+}
+
+export function emptyDocRow(): DocumentRow {
+  return { category: 'POLICY', classification: 'CONFIDENTIAL', paper: null };
+}
+
+/** The rows whose file is uploaded, as the api takes them. */
+export function filedPapers(rows: readonly DocumentRow[]): PolicyDocumentInput[] {
+  return rows.flatMap(({ paper, ...kind }) =>
+    paper === null ? [] : [{ ...kind, paperId: paper.id }],
+  );
+}
+
+/**
+ * Field name → the reader's own label, for every row this editor is drawing.
+ *
+ * The label numbers the row, so the sentence under the box names the box the reader looks at.
+ */
+export function documentRowLabels(
+  rows: readonly DocumentRow[],
+  t: ReturnType<typeof useLanguage>['t'],
+): Record<string, string> {
+  return Object.fromEntries(
+    rows.map((_, i) => [`docPaper${i}`, t('m7PaperOfRow', { n: i + 1 })]),
+  );
+}
+
+export function DocumentRowsEditor({
+  rows,
+  setRows,
+  required = false,
+}: {
+  rows: DocumentRow[];
+  setRows: (rows: DocumentRow[]) => void;
+  /**
+   * Whether every row drawn must be filled in.
+   *
+   * ⛔ FALSE BY DEFAULT, AND THAT IS NOT TIMIDITY — the issuance form mounts this editor for
+   * documents that are genuinely optional at issuance, and a blanket `required` would refuse to
+   * issue a policy with no file attached. The ATTACH act is the one whose whole purpose is a
+   * document, so it is the one that asks.
+   */
+  required?: boolean;
+}) {
+  const { t } = useLanguage();
+  function update(i: number, patch: Partial<DocumentRow>) {
+    setRows(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  return (
+    <div>
+      {rows.map((row, i) => (
+        <div
+          key={i}
+          style={documentRowStyle}
+        >
+          <Select
+            aria-label={t('policyDocCategoryAria', { n: i + 1 })}
+            value={row.category}
+            onChange={(e) => update(i, { category: e.target.value as DocumentCategory })}
+          >
+            {DOCUMENT_CATEGORY_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {t(ENUM_LABEL.DocumentCategory[c])}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label={t('policyDocClassificationAria', { n: i + 1 })}
+            value={row.classification}
+            onChange={(e) =>
+              update(i, { classification: e.target.value as DataClassification })
+            }
+          >
+            {DATA_CLASSIFICATION_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {t(ENUM_LABEL.DataClassification[c])}
+              </option>
+            ))}
+          </Select>
+          <PaperUpload
+            label={t('m7PaperOfRow', { n: i + 1 })}
+            name={`docPaper${i}`}
+            required={required}
+            value={row.paper}
+            onChange={(paper) => update(i, { paper })}
+            testId={`policy-doc-paper-${i}`}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
+          >
+            {t('policyRemoveDocRowButton')}
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={() => setRows([...rows, emptyDocRow()])}
+      >{t('policyAddDocumentButton')}</Button>
+    </div>
+  );
+}

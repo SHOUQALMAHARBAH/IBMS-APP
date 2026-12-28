@@ -89,6 +89,7 @@ const DIRTY_REPORT = {
       // the pair word — a fixture disagreeing with the api it stands in for.
       pairLabel: "placedByUserId / checkedByUserId",
       entityId: "pc-1",
+      recordName: { reference: "POL-2026-0451", at: "2026-03-01T09:00:00.000Z" },
       makerField: "issuedByUserId",
       checkerField: "checkedByUserId",
       userId: "user-x",
@@ -285,7 +286,8 @@ test("surfaces a detected violation prominently", async ({ page }) => {
   ).toBeVisible();
   /*
    * OWNER DECISION 53 — RE-POINTED, AND THE REVERSAL IS STATED. This asserted the bare record
-   * uuid `pc-1`. The cell now carries the record TYPE IN ARABIC plus that number, which is
+   * uuid `pc-1`. The cell now carries the record TYPE IN ARABIC plus its policy's number (module 7
+   * item 17), which is
    * decision 49's shape for a set that is CLOSED — fifteen maker/checker entity types, closed by
    * `check:maker-checker-pairs` rather than by convention.
    *
@@ -297,7 +299,7 @@ test("surfaces a detected violation prominently", async ({ page }) => {
    * would satisfy a word-only check.
    */
   await expect(
-    page.getByRole("cell", { name: /Policy Checking number pc-1/ }),
+    page.getByRole("cell", { name: /Policy Checking: .*POL-2026-0451/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("cell", { name: "pc-1", exact: true }),

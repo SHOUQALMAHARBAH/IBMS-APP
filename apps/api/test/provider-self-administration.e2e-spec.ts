@@ -430,7 +430,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 270 -> 278 ON 2026-12-28 (module 15): eight codes; two older ones renamed in place.
     // ⚠️ 278 -> 283 (module 4): four mandate codes and `privacy-notice.notify`.
     // ⚠️ 283 -> 294 (module 12): eleven codes, demo offices only.
-    expect(total).toBe(294);
+    // ⚠️ 294 -> 296 (module 7): `invoice.cancel` and `opening-balance.record`.
+    expect(total).toBe(296);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

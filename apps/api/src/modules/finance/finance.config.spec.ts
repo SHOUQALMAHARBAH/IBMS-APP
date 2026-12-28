@@ -240,6 +240,7 @@ describe('deriveInvoiceView', () => {
       remittedAmount: '0.000',
       instalments: [],
       movements: [],
+      openingBalance: null,
       splitReason: null,
     });
   });
@@ -365,11 +366,38 @@ describe('buildReceivablesAgeing (Process 33)', () => {
       >,
   ): OutstandingInvoiceRow => ({
     customerLegalName: `Cust ${over.customerId}`,
+    isOpeningBalance: false,
     currency: 'JOD',
     // Ageing buckets the OUTSTANDING balance; unless a case is exercising a
     // part payment it equals the invoiced total.
     outstandingAmount: over.totalAmount,
     ...over,
+  });
+
+  it('keeps an opening balance apart from new business (module 7 item 16)', () => {
+    const one = { customerId: 'A', dueDate: due(-40) };
+    const report = buildReceivablesAgeing({
+      asOf,
+      invoices: [
+        inv({ ...one, id: 'new', totalAmount: '100.000' }),
+        inv({
+          ...one,
+          id: 'old',
+          totalAmount: '700.000',
+          isOpeningBalance: true,
+        }),
+      ],
+    });
+    expect(report.totals).toMatchObject({
+      outstandingTotal: '100.000',
+      d31_60: '100.000',
+      invoiceCount: 1,
+    });
+    expect(report.openingBalances.totals).toMatchObject({
+      outstandingTotal: '700.000',
+      d31_60: '700.000',
+      invoiceCount: 1,
+    });
   });
 
   it('groups by customer, buckets each invoice, and pools the totals', () => {
@@ -531,6 +559,7 @@ describe('buildInsurerPayables (Process 34)', () => {
       >,
   ): InsurerObligationRow => ({
     insurerName: `Insurer ${over.insurerId}`,
+    isOpeningBalance: false,
     insurerNameAr: `شركة ${over.insurerId}`,
     ...over,
   });
@@ -543,8 +572,34 @@ describe('buildInsurerPayables (Process 34)', () => {
       >,
   ): InsurerRemittanceRow => ({
     insurerName: `Insurer ${over.insurerId}`,
+    isOpeningBalance: false,
     insurerNameAr: `شركة ${over.insurerId}`,
     ...over,
+  });
+
+  it('keeps what is owed out of an opening balance apart (module 7 item 16)', () => {
+    const report = buildInsurerPayables({
+      asOf,
+      obligations: [
+        obl({
+          invoiceId: 'new',
+          insurerId: 'A',
+          premiumAmount: '1000.000',
+          collectedAt: collected(-3),
+        }),
+        obl({
+          invoiceId: 'old',
+          insurerId: 'A',
+          premiumAmount: '250.000',
+          collectedAt: collected(-9),
+          isOpeningBalance: true,
+        }),
+      ],
+      remittances: [],
+    });
+    expect(report.totals.outstandingAmount).toBe('1000.000');
+    expect(report.openingBalances.totals.outstandingAmount).toBe('250.000');
+    expect(report.openingBalances.rows).toHaveLength(1);
   });
 
   it('groups by insurer, owes the whole premium, and pools both sides', () => {

@@ -38,6 +38,7 @@ import {
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { OpeningBalanceLine } from '../../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
   formatLossRatio,
@@ -455,6 +456,12 @@ export default function ExecutiveDashboardPage() {
                 />
                 <div data-exec-figure="receivablesOutstandingJod">
                   {clause('receivablesOutstandingJod')}
+                  <OpeningBalanceLine
+                    amount={
+                      summary?.financial?.receivables?.openingBalances?.totals
+                        .outstandingTotal
+                    }
+                  />
                 </div>
                 <div data-exec-figure="payablesOutstandingJod">
                   {clause('payablesOutstandingJod')}

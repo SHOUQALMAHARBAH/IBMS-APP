@@ -10,6 +10,8 @@ import type {
 import { PrismaService } from '../prisma/prisma.service';
 import { quantizeMoney } from '../common/money.util';
 import { movedInDinars } from '../modules/finance/instalments';
+import { filePaper } from '../modules/paper/file-paper';
+import type { PolicyBeneficiary } from './policy.repository';
 
 const ENDORSEMENT_INCLUDE = {
   cancellation: true,
@@ -56,6 +58,9 @@ export interface CreateEndorsementInput {
   effectiveFrom: Date;
   requestedByUserId: string;
   targetCoverage: Prisma.InputJsonValue | null;
+  /** Module 7 item 10 — written as `PolicyParty` rows when the endorsement is applied. */
+  newBeneficiaries?: PolicyBeneficiary[] | null;
+  noticePaperId?: string | null;
   /** 🔴 OWNER DECISION 128 — the term the office was past the expiry of when a COVER-INCREASING
    *  endorsement was raised, or null. Always null on a NEGATIVE one: reducing cover is work on
    *  existing business and continues in all three states, so it is not an issuance act and
@@ -96,8 +101,19 @@ export class EndorsementRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   create(input: CreateEndorsementInput): Promise<Endorsement> {
-    return this.prisma.client.endorsement.create({
-      data: this.toColumns(input),
+    return this.prisma.client.$transaction(async (tx) => {
+      const notice = input.noticePaperId
+        ? await filePaper(tx, {
+            paperId: input.noticePaperId,
+            uploadedByUserId: input.requestedByUserId,
+            category: 'ENDORSEMENT',
+            classification: 'CONFIDENTIAL',
+            policyId: input.policyId,
+          })
+        : null;
+      return tx.endorsement.create({
+        data: { ...this.toColumns(input), noticeDocumentId: notice?.id },
+      });
     });
   }
 
@@ -112,6 +128,9 @@ export class EndorsementRepository {
       effectiveFrom: input.effectiveFrom,
       requestedByUserId: input.requestedByUserId,
       targetCoverage: input.targetCoverage ?? undefined,
+      newBeneficiaries: input.newBeneficiaries
+        ? input.newBeneficiaries.map((person) => ({ ...person }))
+        : undefined,
       /*
        * 🔴 OWNER DECISION 124 — the branch stamp, named here because this writes an explicit field
        * list. One place for both create paths (`create` and `createCancellationEndorsement`), which

@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, ReconciliationException } from '@ibms/db';
+import {
+  invoiceNumberOf,
+  type InvoiceNumberView,
+} from '../modules/finance/finance.config';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Cap on a book-wide `ReconciliationException` list. */
@@ -92,10 +96,16 @@ export class ReconciliationRepository {
    * which is the case the remittance route 422s on), and a policy has no number until the insurer
    * issues one. The screen says which.
    */
-  async describeInvoices(
-    invoiceIds: readonly string[],
-  ): Promise<
-    Map<string, { customerLegalName: string; policyNumber: string | null }>
+  async describeInvoices(invoiceIds: readonly string[]): Promise<
+    Map<
+      string,
+      {
+        customerLegalName: string;
+        policyNumber: string | null;
+        invoiceNumber: InvoiceNumberView | null;
+        instalments: { id: string; sequence: number }[];
+      }
+    >
   > {
     if (invoiceIds.length === 0) return new Map();
     const rows = await this.prisma.client.invoice.findMany({
@@ -104,6 +114,10 @@ export class ReconciliationRepository {
         id: true,
         customer: { select: { legalName: true } },
         policy: { select: { policyNumber: true } },
+        numberSeries: true,
+        numberYear: true,
+        numberInSeries: true,
+        instalments: { select: { id: true, sequence: true } },
       },
     });
     return new Map(
@@ -112,6 +126,8 @@ export class ReconciliationRepository {
         {
           customerLegalName: row.customer.legalName,
           policyNumber: row.policy?.policyNumber ?? null,
+          invoiceNumber: invoiceNumberOf(row),
+          instalments: row.instalments,
         },
       ]),
     );

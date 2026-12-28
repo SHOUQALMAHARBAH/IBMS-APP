@@ -78,7 +78,8 @@ import sys
 #   ⚠️ A FALL EARNED BY A DELETION rather than by dating anything, which is worth saying: the
 #   claims this batch's own new files make ARE dated, and the net figure fell by exactly the one
 #   that left the tree.
-BUDGET = 165
+# 165 -> 163, module 7: two claims about the money model became dated corrections.
+BUDGET = 163
 
 MEASURED_ON = "2026-10-30"
 

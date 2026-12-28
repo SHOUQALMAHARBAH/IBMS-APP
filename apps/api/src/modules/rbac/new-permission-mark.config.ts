@@ -647,7 +647,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'opening-balance.record': {
       screen: null,
-      routes: ['POST /opening-balances'],
+      routes: ['GET /insurers/search', 'POST /opening-balances'],
     },
     'invoice.cancel': {
       screen: null,

@@ -8,7 +8,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
  * Process 34 (backlog Part C #34, Domain D) — Insurer Accounting.
  * `GET /insurer-accounting/payables?insurerId=&asOf=` returns the
  * accounts-payable / remittance-obligations report: one row per insurer with
- * the net premium the broker has collected but not yet remitted
+ * the premium the broker has collected but not yet remitted
  * (`outstandingAmount`), the total already remitted (`remittedAmount`), and how
  * long the oldest unremitted obligation has been outstanding — ordered
  * worst-first, plus a totals row.

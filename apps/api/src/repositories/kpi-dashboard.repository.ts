@@ -82,10 +82,16 @@ export class KpiDashboardRepository {
 
   /** Sum of `Invoice.totalAmount` for invoices still awaiting client
    * payment (`status = 'INVOICED'`) — the same "outstanding" definition
-   * #33's accounts-receivable ageing report uses. */
-  async sumOutstandingInvoiced(): Promise<Prisma.Decimal | null> {
+   * #33's accounts-receivable ageing report uses. Opening balances are asked for apart (module 7 item
+   * 16): they are not business this office wrote on the system. */
+  async sumOutstandingInvoiced(
+    openingBalances = false,
+  ): Promise<Prisma.Decimal | null> {
     const result = await this.prisma.client.invoice.aggregate({
-      where: { status: 'INVOICED' },
+      where: {
+        status: 'INVOICED',
+        openingBalance: openingBalances ? { isNot: null } : { is: null },
+      },
       _sum: { totalAmount: true },
     });
     return result._sum.totalAmount;

@@ -46,6 +46,8 @@ const EXCEPTIONS = [
   {
     id: "re-1",
     invoiceId: "inv-1",
+    invoiceNumber: { series: "GENERAL", year: 2026, sequence: 14 },
+    instalmentSequence: 2,
     insurerStatementAmount: "110600.000",
     brokerRecordAmount: "105600.000",
     varianceAmount: "5000.000",
@@ -84,6 +86,8 @@ test("lists open exceptions with the exact variance amount", async ({
   ).toBeVisible();
 
   await expect(page.getByRole("cell", { name: VARIANCE_CELL })).toBeVisible();
+  // Module 7 item 17: which invoice, by its number, and which instalment of it.
+  await expect(page.locator("main")).toContainText(/2026\/14.* · Instalment 2/);
   await expect(page.getByRole("cell", { name: "Open", exact: true })).toBeVisible();
 
   /*

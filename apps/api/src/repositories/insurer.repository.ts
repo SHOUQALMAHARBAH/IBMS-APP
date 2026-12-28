@@ -508,7 +508,7 @@ export class InsurerRepository {
       }),
       this.prisma.client.invoice.count({
         where: {
-          policy: { insurerId },
+          OR: [{ policy: { insurerId } }, { openingBalance: { insurerId } }],
           status: { notIn: ['REMITTED', 'CANCELLED'] },
         },
       }),

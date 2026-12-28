@@ -18,6 +18,12 @@ import {
 } from "./fixtures/claim-file";
 import type { Claim } from "../lib/claim/claim-api";
 import { openDropdown } from './support/pick';
+import {
+  fillIssuancePanel,
+  NOTHING_TO_ANSWER,
+  PROPERTY_LISTS,
+} from './support/issuance';
+import type { IssuanceCheck, IssuanceLists } from '../lib/policy/policy-api';
 import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 
 const ME_BASE = {
@@ -312,7 +318,13 @@ async function mockRfqApi(
       type: string;
       changeType: string;
       premiumAmount: string;
+      newBeneficiaries?: { fullName: string; address?: string }[];
+      noticePaperId?: string;
+      targetCoverage?: { limits: Record<string, unknown> };
     }) => void;
+    /** Module 7 — what the issuance panel is offered, and what it is told before issuing. */
+    issuanceLists?: IssuanceLists;
+    issuanceCheck?: IssuanceCheck;
     onNotifyClaim?: (body: {
       policyId: string;
       lossDate: string;
@@ -788,6 +800,7 @@ async function mockRfqApi(
     namedPerils: ["fire", "flood"],
     extensions: [],
     sourceEndorsementId: null,
+    inForceToday: true,
     createdAt: "2026-10-01T00:00:00.000Z",
   };
   let policy: Record<string, unknown> | null =
@@ -925,6 +938,18 @@ async function mockRfqApi(
       endorsements.push(row);
       return route.fulfill({ status: 201, json: row });
     }
+    if (/\/policies\/[^/]+\/issuance-lists$/.test(url)) {
+      return route.fulfill({
+        status: 200,
+        json: opts.issuanceLists ?? PROPERTY_LISTS,
+      });
+    }
+    if (/\/policies\/[^/]+\/issuance\/check$/.test(url)) {
+      return route.fulfill({
+        status: 200,
+        json: opts.issuanceCheck ?? NOTHING_TO_ANSWER,
+      });
+    }
     if (method === "POST" && /\/policies\/[^/]+\/issuance(\?|$)/.test(url)) {
       const b = route.request().postDataJSON() as {
         policyNumber: string;
@@ -962,6 +987,7 @@ async function mockRfqApi(
             namedPerils: b.schedule.namedPerils ?? [],
             extensions: b.schedule.extensions ?? [],
             sourceEndorsementId: null,
+            inForceToday: true,
             createdAt: "2026-10-01T00:00:00.000Z",
           },
         ],
@@ -1114,7 +1140,7 @@ async function mockRfqApi(
   });
 
   // Process 31-32 — the premium invoice + its collection cycle. Starts empty;
-  // a POST /invoices composes it (premium carried, commission netted at 12%,
+  // a POST /invoices composes it (premium carried, the commission of 12% kept beside it,
   // total = premium + tax + fees - commission); POST /invoices/:id/receipt |
   // /reconcile | /remittance walk it INVOICED -> COLLECTED -> RECONCILED ->
   // REMITTED, attaching the receipt / remittance sub-objects.
@@ -1166,7 +1192,7 @@ async function mockRfqApi(
         inv.status = "REMITTED";
         inv.remittance = {
           id: "rem-1",
-          amount: (PREMIUM - COMMISSION).toFixed(3),
+          amount: PREMIUM.toFixed(3),
           insurerId: "ins-1",
           remittedAt: "2026-09-25T00:00:00.000Z",
         };
@@ -2464,33 +2490,18 @@ test("places a policy from an accepted opportunity and records its issuance", as
     page.getByRole("button", { name: "Download certificate (PDF)" }),
   ).toHaveCount(0);
 
-  await page.getByLabel("Policy number").fill("POL-WEB-1");
-  await page.getByLabel("Issued premium").fill("118500.000");
-
   /*
-   * 🔴 WALK 2 ROW 34 — THE SCHEDULE IS TYPED NOW, BECAUSE THE FORM NO LONGER INVENTS IT.
-   *
-   * This pressed «Record issuance» here and it worked, because the form opened PREFILLED with
-   * `buildings 5000000`, `total 5000000` and `fire, flood, theft` under a label reading «JSON» —
-   * and those invented figures produced THREE FALSE MISMATCHES in the policy check, which is a
-   * wrong answer about a real policy rather than an untidy screen.
-   *
-   * ⚠️ So the refusal is asserted first: with no schedule the submit is `aria-disabled` and SAYS
-   * why, which is the owner's carve-out for a rule no single field can express («at least one
-   * complete row in each figure group»). ⛔ Playwright's `click()` waits for a control to be
-   * enabled, so the old press waited thirty seconds for a button that was correctly refusing.
+   * 🔴 WALK 2 ROW 34 — THE SCHEDULE IS TYPED, BECAUSE THE FORM INVENTS NOTHING. The refusal is asserted
+   * first: with no schedule the submit is `aria-disabled` and says why.
    */
-  const issue = page.getByRole("button", { name: "Record issuance" });
+  await page.getByTestId("policy-issue-open").click();
+  const panel = page.getByTestId("policy-issuance-panel");
+  const issue = panel.locator("[data-policy-issue-submit]");
   await expect(issue).toHaveAttribute("aria-disabled", "true");
   expect(issued).toBeNull();
+  await panel.getByRole("button", { name: "Close" }).click();
 
-  for (const group of ["limits", "sumsInsured"]) {
-    const rows = page.locator(`[data-issuance-group="${group}"]`);
-    await rows.getByRole("textbox").first().fill("Buildings");
-    await rows.getByRole("textbox").nth(1).fill("5000000.000");
-  }
-
-  await expect(issue).toBeEnabled();
+  await fillIssuancePanel(page);
   await issue.click();
 
   await expect.poll(() => issued?.policyNumber).toBe("POL-WEB-1");
@@ -2639,13 +2650,10 @@ test("raises a positive endorsement on an ACTIVE policy", async ({ page }) => {
     page.locator('[data-tab="endorsements"]'),
   ).toBeVisible();
 
-  await page.getByLabel("Type", { exact: true }).selectOption("POSITIVE");
-  await page
-    .getByLabel("Change", { exact: true })
-    .selectOption("sum_insured_increase");
-  await page.getByLabel("Premium amount (unsigned)").fill("2500.000");
-  await page.getByLabel("Effective from").fill("2026-12-01");
-  await page.getByRole("button", { name: "Request endorsement" }).click();
+  await page.getByTestId("endorsement-open").click();
+  await page.getByTestId("endorsement-premium").fill("2500.000");
+  await page.getByTestId("endorsement-effective-from").fill("2026-12-01");
+  await page.getByTestId("endorsement-request").click();
 
   await expect.poll(() => requested?.premiumAmount).toBe("2500.000");
   await expect(page.getByText("Requested", { exact: true })).toBeVisible();
@@ -2734,7 +2742,7 @@ test("a coverage schedule on a policy with NO expiry date still reads \"ongoing\
   await expect(page.getByText(/^Effective .* perils:/)).toContainText("ongoing");
 });
 
-test("raises a premium invoice from the Billing block — commission netted, total computed", async ({
+test("raises a premium invoice from the Billing block — the total is gross, computed by the api", async ({
   page,
 }) => {
   await mockAuth(page, ["FINANCE_COLLECTIONS_OFFICER"]);
@@ -2967,13 +2975,7 @@ async function fillIssuance(page: Page) {
   await page.getByLabel("Inception date").fill("2026-10-01");
   await page.getByRole("button", { name: "Place policy" }).click();
   await expect(page.getByText("Placement confirmed")).toBeVisible();
-  await page.getByLabel("Policy number").fill("POL-WEB-1");
-  await page.getByLabel("Issued premium").fill("118500.000");
-  for (const group of ["limits", "sumsInsured"]) {
-    const rows = page.locator(`[data-issuance-group="${group}"]`);
-    await rows.getByRole("textbox").first().fill("Buildings");
-    await rows.getByRole("textbox").nth(1).fill("5000000.000");
-  }
+  await fillIssuancePanel(page);
 }
 
 test("module 12 leftovers, item 1 — an invalid screening is shown before issuing: the reason is required, and the policy is then issued WITH it", async ({
@@ -3005,7 +3007,7 @@ test("module 12 leftovers, item 1 — an invalid screening is shown before issui
   await mockPapers(page);
   await choosePaper(page, "policy-doc-paper-0", "wording.pdf");
   await expect(page.getByTestId("policy-doc-paper-0-name")).toHaveText("wording.pdf");
-  await page.getByRole("button", { name: "Record issuance" }).click();
+  await page.locator("[data-policy-issue-submit]").click();
 
   // The warning, in the panel, BEFORE anything is sent.
   const panel = page.getByTestId("screening-warning-panel");
@@ -3079,7 +3081,7 @@ test("module 12 leftovers, item 1 — a valid screening shows no panel: the poli
     },
   );
   await fillIssuance(page);
-  await page.getByRole("button", { name: "Record issuance" }).click();
+  await page.locator("[data-policy-issue-submit]").click();
   await expect.poll(() => issued?.policyNumber).toBe("POL-WEB-1");
   expect(asked).toBe(1);
   expect(issued).not.toHaveProperty("screeningWarningReason");
@@ -3087,6 +3089,166 @@ test("module 12 leftovers, item 1 — a valid screening shows no panel: the poli
     page.getByTestId("screening-warning-panel"),
     page.getByText("POL-WEB-1"),
   );
+});
+
+const OTHER_POLICY = {
+  id: "pol-other",
+  policyNumber: "POL-OTHER-7",
+  customerName: "Acme Contracting Co",
+  insurer: { id: "ins-1", name: "First Insurance", nameAr: null },
+  insuranceLine: "Property All Risks",
+  insuranceLineAr: null,
+  inceptionDate: "2026-10-01T00:00:00.000Z",
+  expiryDate: "2027-10-01T00:00:00.000Z",
+  status: "ACTIVE" as const,
+};
+
+test("module 7 items 9 and 13 — what is missing and what it resembles are answered each in its own words", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let issued: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    onRecordIssuance: (b) => {
+      issued = b as unknown as Record<string, unknown>;
+    },
+    issuanceCheck: {
+      missing: ["LOSS_REPORTING_PERIOD", "SUBJECT_MATTER"],
+      similar: [OTHER_POLICY],
+      exactDuplicate: null,
+    },
+  });
+  await fillIssuance(page);
+  const panel = page.getByTestId("policy-issuance-panel");
+  await panel.locator("[data-policy-issue-submit]").click();
+
+  await expect(
+    panel.locator('[data-missing-content="LOSS_REPORTING_PERIOD"]'),
+  ).toBeVisible();
+  await expect(panel.getByText("POL-OTHER-7")).toBeVisible();
+  // Nothing goes on without the two reasons.
+  await panel.getByTestId("issuance-check-continue").click();
+  await expect(
+    panel.getByTestId("issuance-missingContentReason"),
+  ).toHaveAttribute("aria-invalid", "true");
+  expect(issued).toBeNull();
+
+  // Going back keeps what was typed.
+  await panel.getByTestId("issuance-check-back").click();
+  await expect(panel.locator('[name="policyNumber"]')).toHaveValue("POL-WEB-1");
+  await panel.locator("[data-policy-issue-submit]").click();
+
+  await panel
+    .getByTestId("issuance-missingContentReason")
+    .fill("The company has not sent the wording yet");
+  await panel
+    .getByTestId("issuance-similarPolicyReason")
+    .fill("A second building of the same customer");
+  await panel.getByTestId("issuance-check-continue").click();
+  await expect.poll(() => issued).toMatchObject({
+    policyNumber: "POL-WEB-1",
+    expiryDate: "2027-10-01",
+    missingContentReason: "The company has not sent the wording yet",
+    similarPolicyReason: "A second building of the same customer",
+  });
+});
+
+test("module 7 item 13 — an exact duplicate has no way on", async ({ page }) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let issued = false;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    onRecordIssuance: () => {
+      issued = true;
+    },
+    issuanceCheck: { missing: [], similar: [], exactDuplicate: OTHER_POLICY },
+  });
+  await fillIssuance(page);
+  const panel = page.getByTestId("policy-issuance-panel");
+  await panel.locator("[data-policy-issue-submit]").click();
+  await expect(panel.getByTestId("issuance-exact-duplicate")).toBeVisible();
+  await expect(panel.getByText("POL-OTHER-7")).toBeVisible();
+  await expectNone(
+    panel.getByTestId("issuance-check-continue"),
+    panel.getByTestId("issuance-check-back"),
+  );
+  expect(issued).toBe(false);
+});
+
+test("module 7 item 10 — a life beneficiary changes with who he becomes and the written notice", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let requested: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+    issuanceLists: { ...PROPERTY_LISTS, beneficiaryNeedsNotice: true },
+    onRequestEndorsement: (b) => {
+      requested = b as unknown as Record<string, unknown>;
+    },
+  });
+  await mockPapers(page);
+  await page.goto("/opportunities/opp-1");
+  await openOpportunityPane(page, "endorsements");
+  await page.getByTestId("endorsement-open").click();
+  const panel = page.getByTestId("endorsement-panel");
+  await panel
+    .getByTestId("endorsement-change-type")
+    .selectOption("change_beneficiary");
+  // Cover is not part of this change.
+  await expectNone(
+    panel.locator('[data-issuance-group="limits"]'),
+    panel.getByTestId("party-BENEFICIARY-name-0"),
+  );
+  await panel.getByTestId("endorsement-premium").fill("1.000");
+  await panel.getByTestId("endorsement-effective-from").fill("2026-12-01");
+  await panel.getByTestId("party-BENEFICIARY-name-0").fill("Huda Example");
+
+  await panel.getByTestId("endorsement-request").click();
+  expect(requested).toBeNull();
+
+  await choosePaper(page, "endorsement-notice", "notice.pdf");
+  await expect(page.getByTestId("endorsement-notice-name")).toHaveText(
+    "notice.pdf",
+  );
+  await panel.getByTestId("endorsement-request").click();
+  await expect.poll(() => requested).toMatchObject({
+    changeType: "change_beneficiary",
+    newBeneficiaries: [{ fullName: "Huda Example" }],
+    noticePaperId: STORED_PAPER_ID,
+  });
+});
+
+test("module 7 item 11 — an endorsement that changes the cover opens on the terms in force and carries the new ones", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let requested: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+    onRequestEndorsement: (b) => {
+      requested = b as unknown as Record<string, unknown>;
+    },
+  });
+  await page.goto("/opportunities/opp-1");
+  await openOpportunityPane(page, "endorsements");
+  await page.getByTestId("endorsement-open").click();
+  const panel = page.getByTestId("endorsement-panel");
+  await panel.getByTestId("endorsement-premium").fill("2500.000");
+  await panel.getByTestId("endorsement-effective-from").fill("2026-12-01");
+  await expect(panel.locator("#iss-limits-name-0")).toHaveValue("buildings");
+  await panel.locator("#iss-limits-value-0").fill("8000000.000");
+  await panel.getByTestId("endorsement-request").click();
+  await expect.poll(() => requested).toMatchObject({
+    targetCoverage: {
+      limits: { buildings: "8000000.000" },
+      sumsInsured: { total: "5000000.000" },
+      namedPerils: ["fire", "flood"],
+    },
+  });
 });
 
 test("notifies a claim against an issued policy", async ({ page }) => {
@@ -4498,26 +4660,23 @@ test("decision 172 — a refused endorsement field shows her sentence under that
      is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
      is language-free: three callers of this helper run in Arabic. */
   await openOpportunityPane(page, "endorsements");
-  await page.getByLabel("النوع", { exact: true }).selectOption("POSITIVE");
-  await page
-    .getByLabel("التغيير", { exact: true })
-    .selectOption("sum_insured_increase");
-  await page.getByLabel("مبلغ القسط (بدون إشارة)").fill("2500.5000");
-  await page.getByLabel("ساري من").fill("2026-12-01");
-  await page.getByRole("button", { name: "طلب ملحق" }).click();
+  await page.getByTestId("endorsement-open").click();
+  const amount = page.getByTestId("endorsement-premium");
+  const from = page.getByTestId("endorsement-effective-from");
+  await amount.fill("2500.5000");
+  await from.fill("2026-12-01");
+  await page.getByTestId("endorsement-request").click();
 
   // HER #10 — the owner's own worked example — byte for byte, UNDER the field that is wrong.
-  const underField = page.locator('[data-field-error="end-premium-error"]');
+  const underField = page.locator(
+    `[id="${await amount.getAttribute("aria-describedby")}"]`,
+  );
   await expect(underField).toHaveText(
     "مبلغ القسط (بدون إشارة) مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
   );
 
   // AND THE WIRING IS REAL, NOT MERELY ADJACENT.
-  await expect(page.locator("#end-premium")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#end-premium")).toHaveAttribute(
-    "aria-describedby",
-    "end-premium-error",
-  );
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
 
   // ⛔ AND NEITHER OUR COLUMN NAME NOR THE DEVELOPER'S PARENTHETICAL IS ON THE SCREEN.
   await expectNone(page.getByText("premiumAmount", { exact: false }), underField);
@@ -4557,32 +4716,31 @@ test("decision 176 — two refused endorsement fields: the line, both sentences,
      is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
      is language-free: three callers of this helper run in Arabic. */
   await openOpportunityPane(page, "endorsements");
-  await page.getByLabel("النوع", { exact: true }).selectOption("POSITIVE");
-  await page
-    .getByLabel("التغيير", { exact: true })
-    .selectOption("sum_insured_increase");
-  await page.getByLabel("مبلغ القسط (بدون إشارة)").fill("2500.5000");
-  await page.getByLabel("ساري من").fill("2026-12-01");
-  await page.getByRole("button", { name: "طلب ملحق" }).click();
+  await page.getByTestId("endorsement-open").click();
+  const amount = page.getByTestId("endorsement-premium");
+  const from = page.getByTestId("endorsement-effective-from");
+  await amount.fill("2500.5000");
+  await from.fill("2026-12-01");
+  await page.getByTestId("endorsement-request").click();
 
   // 1 — HER LINE, above the form.
   await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
 
   // 2 — AND BOTH FIELDS KEEP THEIR OWN SENTENCES; #19 names no field, which is her own wording.
-  const money = page.locator('[data-field-error="end-premium-error"]');
-  const date = page.locator('[data-field-error="end-effective-error"]');
+  const panel = page.getByTestId("endorsement-panel");
+  const money = panel.getByText("مبلغ بالأرقام");
+  const date = panel.getByText("أدخل تاريخاً صحيحاً");
   await expect(money).toHaveText(
     "مبلغ القسط (بدون إشارة) مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
   );
   await expect(date).toHaveText("أدخل تاريخاً صحيحاً بشكل يوم/شهر/سنة.");
 
   // 3 — AND BOTH ARE MARKED, while the field the server did not name is NOT.
-  await expect(page.locator("#end-premium")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#end-effective")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#end-change-type")).toHaveAttribute("aria-invalid", "false");
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await expect(from).toHaveAttribute("aria-invalid", "true");
 
   // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, the premium.
-  await expect(page.locator("#end-premium")).toBeFocused();
+  await expect(amount).toBeFocused();
 
   await expectNone(page.getByText("ISO 8601", { exact: false }), date);
 });

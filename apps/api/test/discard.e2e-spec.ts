@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
+import { ISSUANCE_RULES } from './issuance-fixture';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
@@ -376,6 +377,7 @@ async function activePolicy(
       issuedPremium: '90000.000',
       schedule: ISSUED_SCHEDULE,
       documents: [],
+      ...ISSUANCE_RULES,
     })
     .expect(201);
   await request(app.getHttpServer())
@@ -723,6 +725,7 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
         issuedPremium: '90000.000',
         schedule: ISSUED_SCHEDULE,
         documents: [],
+        ...ISSUANCE_RULES,
       })
       .expect(422);
     expect(JSON.stringify(issuance.body)).toContain('discarded');
@@ -867,6 +870,7 @@ describe('Discard — a pre-commitment record raised in error (e2e)', () => {
         issuedPremium: '90000.000',
         schedule: ISSUED_SCHEDULE,
         documents: [],
+        ...ISSUANCE_RULES,
       })
       .expect(201);
     const issued = await request(app.getHttpServer())

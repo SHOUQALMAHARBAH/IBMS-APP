@@ -441,6 +441,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'client-accounting.read',
       'customer.360-view.read',
       'invoice.cancel',
+      'opening-balance.record',
       'policy.read',
       'receipt.record',
       'remittance.record',

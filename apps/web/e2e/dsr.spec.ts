@@ -83,6 +83,15 @@ const DSRS = [
   },
 ];
 
+/** A request about a person covered by a policy who is nobody's customer. */
+const FOR_INSURED_PERSON = {
+  ...DSRS[0],
+  id: "dsr-3",
+  customerId: null,
+  insuredPersonId: "33333333-3333-3333-3333-333333333333",
+  insuredPersonName: "هدى المثال",
+};
+
 async function mockDsrs(page: Page, opts: { status?: number } = {}) {
   await page.route("http://localhost:4000/dsr**", (route) => {
     if (opts.status && opts.status !== 200) {
@@ -120,6 +129,16 @@ async function mockClock(
   });
   return calls;
 }
+
+test("a request about an insured person names the person, never an id", async ({ page }) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await page.route("http://localhost:4000/dsr**", (route) =>
+    route.fulfill({ json: [FOR_INSURED_PERSON] }),
+  );
+  await page.goto("/dsr");
+  await expect(page.locator("main")).toContainText("هدى المثال (insured person)");
+  await expect(page.locator("main")).not.toContainText("33333333");
+});
 
 test("lists Data Subject Requests with SLA state and the log form", async ({
   page,

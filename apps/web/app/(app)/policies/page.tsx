@@ -8,6 +8,7 @@ import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   listPolicies,
   type Policy,
+  type PolicyGap,
   type PolicyStatus,
 } from '../../../lib/policy/policy-api';
 import {
@@ -15,6 +16,7 @@ import {
   Field,
   FilterBar,
   Form,
+  Select,
   TextInput,
 } from '../../../components/ui';
 import { formatDate } from '../../../lib/i18n/format';
@@ -72,6 +74,12 @@ export default function PoliciesPage() {
   const [search, setSearch] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState<PolicyStatus | ''>('');
+  /* Module 7 item 15 — the old rows, by what they lack. In the address, so a link can ask for them. */
+  const params = useSearchParams();
+  const [gap, setGap] = useState<PolicyGap | ''>(() => {
+    const asked = params.get('gap');
+    return asked === 'NO_EXPIRY' || asked === 'NO_PLACER' ? asked : '';
+  });
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
@@ -86,7 +94,7 @@ export default function PoliciesPage() {
    *
    * ⚠️ THE API HAS ALWAYS TAKEN IT — this screen simply never asked.
    */
-  const customerId = useSearchParams().get('customerId') ?? '';
+  const customerId = params.get('customerId') ?? '';
 
   const loadPolicies = useCallback(
     async (term: string, statusFilter: PolicyStatus | '', nextPage = 0) => {
@@ -95,6 +103,7 @@ export default function PoliciesPage() {
           ...(customerId ? { customerId } : {}),
           ...(term ? { search: term } : {}),
           ...(statusFilter ? { status: statusFilter } : {}),
+          ...(gap ? { gap } : {}),
           ...(nextPage ? { page: nextPage } : {}),
         });
         setPolicies(result.items);
@@ -113,8 +122,8 @@ export default function PoliciesPage() {
         );
       }
     },
-    /* `customerId` is in the deps because the list it asks for changes with it. */
-    [t, customerId],
+    /* `customerId` and `gap` are in the deps because the list they ask for changes with them. */
+    [t, customerId, gap],
   );
 
   function onSearchSubmit(e: FormEvent) {
@@ -135,7 +144,7 @@ export default function PoliciesPage() {
 
   if (isLoading || !user) return null;
 
-  const isFiltered = Boolean(searchTerm || status);
+  const isFiltered = Boolean(searchTerm || status || gap);
 
   return (
     <main style={pageStackStyle}>
@@ -272,6 +281,21 @@ export default function PoliciesPage() {
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder={t('policiesSearchPlaceholder')}
                     />
+                  )}
+                </Field>
+                <Field label={t('m7PolicyGapLabel')} name="gap">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="gap"
+                      value={gap}
+                      onChange={(e) => setGap(e.target.value as PolicyGap | '')}
+                      data-testid="policies-gap"
+                    >
+                      <option value="">{t('m7PolicyGapAny')}</option>
+                      <option value="NO_EXPIRY">{t('m7PolicyGapExpiry')}</option>
+                      <option value="NO_PLACER">{t('m7PolicyGapPlacer')}</option>
+                    </Select>
                   )}
                 </Field>
               </FilterBar>

@@ -270,6 +270,7 @@ describe('Picker search gates (e2e) — any of the using screens permissions', (
     });
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: owner.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

@@ -1,0 +1,398 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import type { PolicyContract } from '../lib/policy/policy-api';
+import { expectNone, shellPiecesOutsideWindow } from './support/anchored';
+import { paidAtOnce } from './support/instalments';
+import { pickEntity } from './support/pick-entity';
+import { mockSignedIn } from './support/signed-in';
+
+/** MODULE 7 PART 3 — what a policy says today, what it lacks, and the debts from before the system. */
+const API = 'http://localhost:4000';
+
+const schedule = (over: Record<string, unknown>) => ({
+  id: 'sch-today',
+  effectiveFrom: '2026-06-01T00:00:00.000Z',
+  effectiveTo: '2027-03-01T00:00:00.000Z',
+  limits: { 'لكل حادث': '80000.000' },
+  sumsInsured: { المباني: '900000.000' },
+  namedPerils: ['الحريق'],
+  extensions: [],
+  sourceEndorsementId: 'end-1',
+  inForceToday: true,
+  createdAt: '2026-05-01T00:00:00.000Z',
+  ...over,
+});
+
+const contract: PolicyContract = {
+  content: {
+    insurerAddress: 'شارع المدينة المنورة، عمّان',
+    subjectMatter: 'مبنى الإدارة',
+    natureOfRisks: null,
+    concludedOn: '2026-01-01T00:00:00.000Z',
+    inceptionTime: '12:00',
+    lossReportingPeriod: 7,
+    lossReportingUnit: 'WORKING_DAYS',
+    insurerSignedOn: null,
+    insuredSignedOn: null,
+    otherData: null,
+  },
+  parties: [
+    {
+      id: 'p1',
+      role: 'INSURED',
+      fullName: 'شركة ناصر للتجارة',
+      address: null,
+      effectiveFrom: '2026-01-01T00:00:00.000Z',
+      effectiveTo: null,
+      sourceEndorsementId: null,
+      inForceToday: true,
+    },
+    {
+      id: 'p2',
+      role: 'BENEFICIARY',
+      fullName: 'هدى المثال',
+      address: null,
+      effectiveFrom: '2026-06-01T00:00:00.000Z',
+      effectiveTo: null,
+      sourceEndorsementId: 'end-1',
+      inForceToday: true,
+    },
+    {
+      id: 'p3',
+      role: 'BENEFICIARY',
+      fullName: 'سعيد السابق',
+      address: null,
+      effectiveFrom: '2026-01-01T00:00:00.000Z',
+      effectiveTo: '2026-06-01T00:00:00.000Z',
+      sourceEndorsementId: null,
+      inForceToday: false,
+    },
+  ],
+  declarations: [
+    {
+      kind: 'MISSING_CONTENT',
+      missing: ['NATURE_OF_RISKS'],
+      others: [],
+      reason: 'لم ترسل الشركة نص العقد بعد',
+      declaredByName: 'ليان الزعبي',
+      createdAt: '2026-01-02T00:00:00.000Z',
+    },
+    {
+      kind: 'SIMILAR_POLICY',
+      missing: [],
+      others: [{ id: null, policyNumber: null }],
+      reason: 'مبنى ثانٍ للعميل نفسه',
+      declaredByName: null,
+      createdAt: '2026-01-02T00:00:00.000Z',
+    },
+  ],
+  coverNote: {
+    id: 'cn-1',
+    coverNoteNumber: 'CN-88',
+    issuedAt: '2025-12-20T00:00:00.000Z',
+    expiresAt: '2026-01-20T00:00:00.000Z',
+  },
+};
+
+async function openPolicy(page: Page) {
+  await mockSignedIn(page, ['policy.read']);
+  await page.route(`${API}/policies/pol-1`, (route) =>
+    route.fulfill({
+      json: {
+        id: 'pol-1',
+        opportunityId: 'opp-1',
+        customerId: 'cust-1',
+        customer: { id: 'cust-1', legalName: 'شركة ناصر للتجارة' },
+        insurerId: 'ins-1',
+        insurer: { id: 'ins-1', name: 'Jordan Insurance', nameAr: 'وادي رم' },
+        issuedFromBranch: null,
+        policyNumber: 'POL-2026-0451',
+        insuranceLine: 'Property All Risks',
+        insuranceLineAr: 'الممتلكات',
+        status: 'ACTIVE',
+        inceptionDate: '2026-01-01T00:00:00.000Z',
+        expiryDate: '2026-12-31T00:00:00.000Z',
+        requestedPremium: '1000.000',
+        issuedPremium: '1000.000',
+        premiumVariance: '0.000',
+        currency: 'JOD',
+        schedules: [
+          schedule({
+            id: 'sch-later',
+            effectiveFrom: '2027-03-01T00:00:00.000Z',
+            effectiveTo: null,
+            limits: { 'لكل حادث': '95000.000' },
+            sourceEndorsementId: 'end-2',
+            inForceToday: false,
+          }),
+          schedule({}),
+          schedule({
+            id: 'sch-first',
+            effectiveFrom: '2026-01-01T00:00:00.000Z',
+            effectiveTo: '2026-06-01T00:00:00.000Z',
+            limits: { 'لكل حادث': '50000.000' },
+            sourceEndorsementId: null,
+            inForceToday: false,
+          }),
+        ],
+        contract,
+        documents: [],
+        acceptedCoverage: null,
+        checking: null,
+        delivery: null,
+        issuanceComplete: true,
+        checkingComplete: false,
+        deliveryComplete: false,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    }),
+  );
+  await page.goto('/policies/pol-1');
+}
+
+test('item 11 — the terms that count today stand first, and an endorsement dated ahead is not among them', async ({
+  page,
+}) => {
+  await openPolicy(page);
+  const terms = page.getByTestId('policy-terms');
+  await expect(terms.locator('[data-policy-terms="today"]')).toContainText(
+    '80000.000',
+  );
+  const others = terms.locator('[data-policy-terms="other"]');
+  await expect(others).toHaveCount(2);
+  await expect(others.first()).toContainText('95000.000');
+  await expect(others.last()).toContainText('50000.000');
+});
+
+test('items 9, 10, 13, 14 — the contract, its persons, what it was issued without and its cover note', async ({
+  page,
+}) => {
+  await openPolicy(page);
+  await page.locator('[data-tab="contract"]').click();
+  const pane = page.getByTestId('policy-contract');
+  await expect(pane).toContainText('شارع المدينة المنورة، عمّان');
+  await expect(pane).toContainText('7 أيام عمل');
+  await expect(
+    pane.locator('[data-policy-person="BENEFICIARY"]').first(),
+  ).toContainText('هدى المثال');
+  // The earlier beneficiary is one press away and not beside the present one.
+  await expect(pane.getByText('سعيد السابق')).toBeHidden();
+  await pane.locator('summary').click();
+  await expect(pane.getByText('سعيد السابق')).toBeVisible();
+  await expect(
+    pane.locator('[data-policy-declaration="MISSING_CONTENT"]'),
+  ).toContainText('لم ترسل الشركة نص العقد بعد');
+  await expect(
+    pane.locator('[data-policy-declaration="SIMILAR_POLICY"]'),
+  ).toContainText('مبنى ثانٍ للعميل نفسه');
+  await expect(page.getByTestId('policy-cover-note')).toContainText('CN-88');
+  await expect(pane).not.toContainText('NATURE_OF_RISKS');
+});
+
+test('item 15 — the old policies are found by what they lack', async ({
+  page,
+}) => {
+  await mockSignedIn(page, ['policy.read']);
+  const asked: string[] = [];
+  await page.route(`${API}/policies**`, (route) => {
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      json: { items: [], total: 0, page: 0, pageSize: 50 },
+    });
+  });
+  await page.goto('/policies?customerId=cust-9');
+  await expect.poll(() => asked.at(-1)).toContain('customerId=cust-9');
+  await page.getByTestId('policies-gap').selectOption('NO_EXPIRY');
+  await expect.poll(() => asked.at(-1)).toContain('gap=NO_EXPIRY');
+});
+
+const oldDebt = paidAtOnce({
+  id: 'inv-old',
+  policyId: null,
+  customerId: 'cust-1',
+  invoiceType: 'opening_balance',
+  invoiceNumber: null,
+  premiumAmount: '750.000',
+  taxAmount: '0.000',
+  feesAmount: '0.000',
+  commissionAmount: '0.000',
+  totalAmount: '750.000',
+  premiumToInsurer: '0.000',
+  currency: 'JOD',
+  dueDate: '2025-04-01T00:00:00.000Z',
+  status: 'INVOICED',
+  createdAt: '2026-12-01T00:00:00.000Z',
+  receipts: [],
+  receipt: null,
+  collectedAmount: '0.000',
+  outstandingAmount: '750.000',
+  fullyCollected: false,
+  remittance: null,
+  grossCorrection: null,
+  cancellation: null,
+  openingBalance: {
+    oldReference: '2024-118',
+    reason: 'دين قديم من دفاتر المكتب',
+    recordedByName: 'ليان الزعبي',
+  },
+  customerLegalName: 'شركة ناصر للتجارة',
+  policyNumber: null,
+  insurerId: null,
+  insurerName: null,
+  insurerNameAr: null,
+});
+
+async function openInvoices(page: Page, codes: string[]) {
+  await mockSignedIn(page, codes);
+  const state = {
+    sent: null as Record<string, unknown> | null,
+    asked: [] as string[],
+  };
+  await page.route(`${API}/invoices**`, (route) => {
+    state.asked.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      json: { items: [oldDebt], total: 1, page: 0, pageSize: 50 },
+    });
+  });
+  await page.route(`${API}/invoices/inv-old`, (route) =>
+    route.fulfill({ json: oldDebt }),
+  );
+  await page.route(`${API}/opening-balances`, (route) => {
+    state.sent = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: oldDebt });
+  });
+  return state;
+}
+
+test('item 16 — an old debt is entered with its day and its reason, and is named as what it is', async ({
+  page,
+}) => {
+  const state = await openInvoices(page, [
+    'client-accounting.read',
+    'opening-balance.record',
+  ]);
+  await page.goto('/invoices');
+  await expect(page.locator('[data-invoice-number="inv-old"]')).toContainText(
+    'رصيد افتتاحي',
+  );
+  await page.getByTestId('invoices-opening-only').click();
+  await expect
+    .poll(() => state.asked.at(-1))
+    .toContain('openingBalances=true');
+
+  await page.getByTestId('opening-balance-new').click();
+  const panel = page.getByTestId('opening-balance-panel');
+  await panel.getByTestId('opening-balance-save').click();
+  await expect(panel.getByTestId('opening-balance-amount')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  expect(state.sent).toBeNull();
+
+  await pickEntity(
+    page,
+    'customer',
+    { id: 'cust-1', legalName: 'شركة ناصر للتجارة', type: 'CORPORATE' },
+    { route: `${API}/customers/search**`, term: 'ناصر' },
+  );
+  await panel.getByTestId('opening-balance-amount').fill('750.000');
+  await panel.getByTestId('opening-balance-due').fill('2025-04-01');
+  await panel
+    .getByTestId('opening-balance-reason')
+    .fill('دين قديم من دفاتر المكتب');
+  await panel.getByTestId('opening-balance-save').click();
+  await expect.poll(() => state.sent).toMatchObject({
+    customerId: 'cust-1',
+    amount: '750.000',
+    dueDate: '2025-04-01',
+    reason: 'دين قديم من دفاتر المكتب',
+  });
+  await expect(panel).toBeHidden();
+});
+
+test('item 16 — its page says who entered it and why, and offers no invoice paper', async ({
+  page,
+}) => {
+  await openInvoices(page, ['client-accounting.read']);
+  await page.goto('/invoices/inv-old');
+  const line = page.getByTestId('invoice-opening-balance');
+  await expect(line).toContainText('ليان الزعبي');
+  await expect(line).toContainText('دين قديم من دفاتر المكتب');
+  await expectNone(page.getByTestId('invoice-download'), line);
+});
+
+test('item 16 — the reader without the code is offered no way to enter one', async ({
+  page,
+}) => {
+  await openInvoices(page, ['client-accounting.read']);
+  await page.goto('/invoices');
+  await expectNone(
+    page.getByTestId('opening-balance-new'),
+    page.locator('[data-invoice-number="inv-old"]'),
+  );
+});
+
+test('item 16 — the accounts screen shows the old debts under the new business and adds them to nothing', async ({
+  page,
+}) => {
+  await mockSignedIn(page, ['client-accounting.read']);
+  const buckets = {
+    current: '0.000',
+    d1_30: '0.000',
+    d31_60: '0.000',
+    d61_90: '0.000',
+    d90_plus: '0.000',
+  };
+  const section = (name: string, amount: string) => ({
+    rows: [
+      {
+        customerId: name,
+        customerLegalName: name,
+        currency: 'JOD',
+        ...buckets,
+        outstandingTotal: amount,
+        invoiceCount: 1,
+        oldestDueDate: '2025-04-01T00:00:00.000Z',
+        oldestDaysOverdue: 600,
+      },
+    ],
+    totals: {
+      ...buckets,
+      outstandingTotal: amount,
+      invoiceCount: 1,
+      customerCount: 1,
+    },
+  });
+  await page.route(`${API}/client-accounting/**`, (route) =>
+    route.fulfill({
+      json: {
+        asOf: '2026-12-28T00:00:00.000Z',
+        currency: 'JOD',
+        ...section('شركة العمل الجديد', '1085.000'),
+        openingBalances: section('شركة الدين القديم', '750.000'),
+      },
+    }),
+  );
+  await page.goto('/client-accounting');
+  const old = page.getByTestId('opening-balances');
+  await expect(old).toContainText('شركة الدين القديم');
+  await expect(old).toContainText('750.000');
+  await expect(old).not.toContainText('شركة العمل الجديد');
+});
+
+for (const path of ['/policies/pol-1', '/invoices/inv-old']) {
+  test(`${path} — nothing leaves a phone's window`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (path.startsWith('/policies')) {
+      await openPolicy(page);
+      await page.locator('[data-tab="contract"]').click();
+      await expect(page.getByTestId('policy-contract')).toBeVisible();
+    } else {
+      await openInvoices(page, ['client-accounting.read']);
+      await page.goto(path);
+      await expect(page.getByTestId('invoice-opening-balance')).toBeVisible();
+    }
+    expect(await shellPiecesOutsideWindow(page)).toEqual([]);
+  });
+}

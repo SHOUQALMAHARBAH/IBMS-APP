@@ -104,6 +104,12 @@ export interface Invoice {
     correctedAt: string;
   } | null;
   cancellation: { at: string; byName: string | null; reason: string } | null;
+  /** Module 7 item 16 — a debt from before the office worked on the system; null on an invoice. */
+  openingBalance?: {
+    oldReference: string | null;
+    reason: string;
+    recordedByName: string | null;
+  } | null;
   /** Process 32 — every instalment recorded against this invoice, oldest
    * first. An invoice may be settled in parts. */
   receipts: InvoiceReceipt[];
@@ -184,12 +190,14 @@ export function listInvoices(
     includeSettled?: boolean;
     /** Only those corrected from net to gross that had money on them. */
     correctedWithMoney?: boolean;
+    openingBalances?: boolean;
   } = {},
 ): Promise<PaginatedInvoices<InvoiceListRow>> {
   const qs = new URLSearchParams();
   if (params.insurerId) qs.set('insurerId', params.insurerId);
   if (params.customerId) qs.set('customerId', params.customerId);
   if (params.correctedWithMoney) qs.set('correctedWithMoney', 'true');
+  if (params.openingBalances) qs.set('openingBalances', 'true');
   if (params.search) qs.set('search', params.search);
   // Sent only past the first page, for the reason `listPolicies` records: the common request keeps
   // the URL it has always had.

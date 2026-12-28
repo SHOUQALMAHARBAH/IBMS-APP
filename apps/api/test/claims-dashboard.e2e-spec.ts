@@ -419,6 +419,7 @@ describe('Claims Dashboard (e2e) — backlog Part E / Process #64', () => {
     });
     const policy = await prisma.policy.create({
       data: {
+        placedByUserId: claims.userId,
         opportunityId: opportunity.id,
         customerId: customer.id,
         insurerId: insurer.id,

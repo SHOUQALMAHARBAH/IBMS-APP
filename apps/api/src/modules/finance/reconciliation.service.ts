@@ -566,17 +566,19 @@ export class ReconciliationService {
     const described = await this.exceptions.describeInvoices(
       rows.map((r) => r.invoiceId).filter((id): id is string => id !== null),
     );
-    return rows.map((row) => ({
-      ...deriveReconExceptionView(row),
-      customerLegalName:
-        row.invoiceId === null
-          ? null
-          : (described.get(row.invoiceId)?.customerLegalName ?? null),
-      policyNumber:
-        row.invoiceId === null
-          ? null
-          : (described.get(row.invoiceId)?.policyNumber ?? null),
-    }));
+    return rows.map((row) => {
+      const about =
+        row.invoiceId === null ? undefined : described.get(row.invoiceId);
+      return {
+        ...deriveReconExceptionView(row),
+        customerLegalName: about?.customerLegalName ?? null,
+        policyNumber: about?.policyNumber ?? null,
+        invoiceNumber: about?.invoiceNumber ?? null,
+        instalmentSequence:
+          about?.instalments.find((n) => n.id === row.instalmentId)?.sequence ??
+          null,
+      };
+    });
   }
 
   // --- helpers -----------------------------------------------------

@@ -12,6 +12,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { filePaper } from '../modules/paper/file-paper';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
+import {
+  writePolicyContract,
+  type PolicyContractInput,
+} from './policy-contract.repository';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 
 /**
@@ -124,14 +128,16 @@ export interface ListPoliciesFilter {
   /** `null` = this caller reaches the whole book. Otherwise, only policies
    * whose Customer is owned by this user id. */
   ownerUserId: string | null;
+  customerId?: string;
   status?: PolicyStatus;
+  gap?: 'NO_EXPIRY' | 'NO_PLACER';
   /** Matched against policy number, insurance line and the customer's legal
    * name — the three things someone actually has to hand when looking for a
    * policy. */
   search?: string;
 }
 
-function buildPolicyListWhere(
+export function buildPolicyListWhere(
   filter: ListPoliciesFilter,
 ): Prisma.PolicyWhereInput {
   const where: Prisma.PolicyWhereInput = {};
@@ -139,8 +145,19 @@ function buildPolicyListWhere(
   if (filter.ownerUserId !== null) {
     where.customer = { ownerUserId: filter.ownerUserId };
   }
+  if (filter.customerId) {
+    where.customerId = filter.customerId;
+  }
   if (filter.status) {
     where.status = filter.status;
+  }
+  if (filter.gap === 'NO_PLACER') {
+    where.placedByUserId = null;
+  }
+  if (filter.gap === 'NO_EXPIRY') {
+    // One not issued yet still gets its end date: the issuing asks for it.
+    where.expiryDate = null;
+    where.NOT = { status: 'PLACEMENT_CONFIRMED' };
   }
   if (filter.search) {
     const contains = { contains: filter.search, mode: 'insensitive' } as const;
@@ -216,6 +233,30 @@ export interface PolicyDocumentInput {
   classification: DataClassification;
   paperId: string;
   uploadedByUserId: string;
+}
+
+export interface PolicyBeneficiary {
+  fullName: string;
+  address: string | null;
+}
+
+/**
+ * Closes the version in force on `from` and says until when the new one runs. ⚠️ Two endorsements may be
+ * applied in another order than their dates: one dated before a version already written takes effect
+ * between the two and leaves the later one as it is (Insurance Contracts Law, art. 8 — from its date).
+ */
+async function cutAt<
+  T extends { id: string; effectiveFrom: Date; effectiveTo: Date | null },
+>(
+  oldestFirst: T[],
+  from: Date,
+  close: (id: string, effectiveTo: Date) => Promise<unknown>,
+): Promise<{ base: T; until: Date | null }> {
+  const base =
+    oldestFirst.findLast((row) => row.effectiveFrom <= from) ?? oldestFirst[0];
+  if (base.effectiveFrom > from) return { base, until: base.effectiveFrom };
+  await close(base.id, from);
+  return { base, until: base.effectiveTo };
 }
 
 /**
@@ -427,6 +468,7 @@ export class PolicyRepository {
     policyId: string,
     schedule: PolicyScheduleInput,
     documents: PolicyDocumentInput[],
+    contract: PolicyContractInput,
   ): Promise<{ schedule: PolicySchedule; documents: Document[] }> {
     return this.prisma.client.$transaction(async (tx) => {
       const createdSchedule = await tx.policySchedule.create({
@@ -440,6 +482,7 @@ export class PolicyRepository {
         },
       });
       const createdDocuments = await filePolicyPapers(tx, policyId, documents);
+      await writePolicyContract(tx, policyId, contract);
       return { schedule: createdSchedule, documents: createdDocuments };
     });
   }
@@ -450,11 +493,10 @@ export class PolicyRepository {
    * `createIssuanceArtifacts`), so the prior version is closed and the new
    * one opened atomically — "never overwritten", and the partial UNIQUE
    * `PolicySchedule_one_open_per_policy` never sees two open rows:
-   *   1. close the current open schedule (`effectiveTo := effectiveFrom`),
-   *      reading its coverage first so a null `targetCoverage` carries it
-   *      forward;
+   *   1. close the schedule in force on `effectiveFrom`, reading its coverage
+   *      first so a null `targetCoverage` carries it forward;
    *   2. unless this is a cancellation, open a NEW schedule from
-   *      `effectiveFrom`, linked by `sourceEndorsementId` (its own `@unique`
+   *      `effectiveFrom` until the next one dated later, if there is one, linked by `sourceEndorsementId` (its own `@unique`
    *      — a re-run rolls back on `P2002`, the caller maps it to 409).
    * Returns the new schedule, or `null` for a cancellation (cover ends — no
    * successor row).
@@ -470,31 +512,73 @@ export class PolicyRepository {
       namedPerils: string[];
       extensions: string[];
     } | null;
+    /** Item 10 — who the beneficiaries become, or null when this endorsement does not change them. */
+    newBeneficiaries: PolicyBeneficiary[] | null;
   }): Promise<PolicySchedule | null> {
     return this.prisma.client.$transaction(async (tx) => {
-      const open = await tx.policySchedule.findFirst({
-        where: { policyId: input.policyId, effectiveTo: null },
+      const from = input.effectiveFrom;
+      const versions = await tx.policySchedule.findMany({
+        where: { policyId: input.policyId },
+        orderBy: { effectiveFrom: 'asc' },
       });
-      if (!open) {
-        return null;
-      }
-      await tx.policySchedule.update({
-        where: { id: open.id },
-        data: { effectiveTo: input.effectiveFrom },
-      });
+      const last = versions.at(-1);
+      if (!last) return null;
       if (input.isCancellation) {
+        // Cover ends that day: the version in force closes on it, and one dated later never begins.
+        for (const row of versions) {
+          if (row.effectiveTo === null || row.effectiveTo > from) {
+            await tx.policySchedule.update({
+              where: { id: row.id },
+              data: {
+                effectiveTo:
+                  row.effectiveFrom > from ? row.effectiveFrom : from,
+              },
+            });
+          }
+        }
         return null;
       }
+      const { base, until } = await cutAt(versions, from, (id, effectiveTo) =>
+        tx.policySchedule.update({ where: { id }, data: { effectiveTo } }),
+      );
       const coverage = input.targetCoverage ?? {
-        limits: open.limits as Prisma.InputJsonValue,
-        sumsInsured: open.sumsInsured as Prisma.InputJsonValue,
-        namedPerils: open.namedPerils,
-        extensions: open.extensions,
+        limits: base.limits as Prisma.InputJsonValue,
+        sumsInsured: base.sumsInsured as Prisma.InputJsonValue,
+        namedPerils: base.namedPerils,
+        extensions: base.extensions,
       };
+      if (input.newBeneficiaries) {
+        const rows = await tx.policyParty.findMany({
+          where: { policyId: input.policyId, role: 'BENEFICIARY' },
+          orderBy: { effectiveFrom: 'asc' },
+        });
+        const later = rows.find((row) => row.effectiveFrom > from);
+        await tx.policyParty.updateMany({
+          where: {
+            policyId: input.policyId,
+            role: 'BENEFICIARY',
+            effectiveFrom: { lte: from },
+            OR: [{ effectiveTo: null }, { effectiveTo: { gt: from } }],
+          },
+          data: { effectiveTo: from },
+        });
+        await tx.policyParty.createMany({
+          data: input.newBeneficiaries.map((person) => ({
+            policyId: input.policyId,
+            role: 'BENEFICIARY' as const,
+            fullName: person.fullName,
+            address: person.address,
+            effectiveFrom: from,
+            effectiveTo: later?.effectiveFrom ?? null,
+            sourceEndorsementId: input.endorsementId,
+          })),
+        });
+      }
       return tx.policySchedule.create({
         data: {
           policyId: input.policyId,
-          effectiveFrom: input.effectiveFrom,
+          effectiveFrom: from,
+          effectiveTo: until,
           sourceEndorsementId: input.endorsementId,
           limits: coverage.limits,
           sumsInsured: coverage.sumsInsured,

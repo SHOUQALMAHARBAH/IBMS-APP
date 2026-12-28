@@ -71,6 +71,11 @@ export interface ReceivablesAgeingReport {
   currency: string;
   rows: CustomerReceivablesRow[];
   totals: ReceivablesAgeingTotals;
+  /** Module 7 item 16 — in none of the figures above. */
+  openingBalances?: {
+    rows: CustomerReceivablesRow[];
+    totals: ReceivablesAgeingTotals;
+  };
 }
 
 export function getReceivablesAgeing(

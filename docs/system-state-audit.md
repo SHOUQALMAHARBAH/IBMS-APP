@@ -736,6 +736,8 @@ fourteen**.
 
 ## 6. No net settlement
 
+> **✅ CORRECTED 2026-12-28 (decision 225).** The commission is no longer subtracted from an invoice or a remittance: the customer is billed premium + tax + fees and the insurer is owed the whole premium. The text below is what was true when it was written.
+
 **A net figure is computed AND stored, in four places. This contradicts the broker's
 explicit instruction.**
 
@@ -1295,6 +1297,8 @@ as proof of live cover.
 **State: `WALKABLE`.**
 
 ### Step 17 — Register it against the customer, and bill (§§ 17–18)
+
+> **✅ CORRECTED 2026-12-28 (decision 225).** The commission is no longer subtracted from an invoice or a remittance: the customer is billed premium + tax + fees and the insurer is owed the whole premium. The text below is what was true when it was written.
 
 Here the account diverges from the document in three ways at once, and all three are
 measured above.

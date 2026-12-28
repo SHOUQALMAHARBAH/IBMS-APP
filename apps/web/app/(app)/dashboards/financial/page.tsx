@@ -33,6 +33,7 @@ import {
   StackedPlot,
 } from '../../../../components/charts';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { OpeningBalanceLine } from '../../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { groupLabelDisplayName } from '../../../../lib/i18n/names';
 import { formatMoney } from '../../../../lib/i18n/format';
@@ -263,6 +264,9 @@ export default function FinancialDashboardPage() {
       {summary ? (
         <>
           <ReportProvenance kind="asOf" at={summary.asOf} />
+          <OpeningBalanceLine
+            amount={summary.receivables.openingBalances?.totals.outstandingTotal}
+          />
 
           {/*
             🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي».

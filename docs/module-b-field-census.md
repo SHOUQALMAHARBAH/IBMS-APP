@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 659 |
-| distinct fields | 480 |
-| decided `pick-list ✓` (done) | 163 |
+| text controls on screens | 674 |
+| distinct fields | 493 |
+| decided `pick-list ✓` (done) | 166 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 315 |
+| decided `free text` | 325 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -152,8 +152,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `empRevealReasonLabel` | free text | components/employee/EmployeeRevealSearch | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `empRevealSearchLabel` | free text | components/employee/EmployeeRevealSearch | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `empTempPassword` | free text | /employees | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `endorsementCancellationBasisLabel` | pick-list ✓ | components/policy/EndorsementSection | already a pick-list, fed from data |
-| `endorsementChangeTypeLabel` | pick-list ✓ | components/policy/EndorsementSection | already a pick-list, fed from data |
+| `endorsementCancellationBasisLabel` | pick-list ✓ | components/policy/CancellationRequestPanel | already a pick-list, fed from data |
+| `endorsementCancellationReasonLabel` | free text | components/policy/CancellationRequestPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `endorsementChangeTypeLabel` | pick-list ✓ | components/policy/EndorsementRequestPanel | already a pick-list, fed from data |
+| `endorsementPremiumUnsigned` | free text | components/policy/EndorsementRequestPanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `escalateReason` | free text | components/screening/ScreeningCasePanel | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `escalateTo` | pick-list ✓ | components/screening/ScreeningCasePanel | already a pick-list, fed from data |
 | `evidenceOfSubmissionRef` | free text | /regulatory-compliance | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
@@ -359,12 +361,24 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m6CovExtensions` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
 | `m6CovPerils` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
 | `m6OvdLabel` | free text | components/module6/QuotationValidityDaysSection | a whole number of days the OFFICE decides — how long a quotation stands when the company gave no date (decision 218 ruling 4). Any number from 1 to 365; empty means the office has stated none, and then nothing is assumed. |
+| `m7ContentInsurerAddress` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentOther` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentPeriod` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentPeriodUnit` | pick-list ✓ | components/policy/ContractFields | already a pick-list, fed from data |
+| `m7ContentRisks` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentSubject` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentTime` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7InsWhich` | pick-list ✓ | components/finance/ReceiptForm | already a pick-list, fed from data |
 | `m7InvCancelReason` | free text | /invoices/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `m7IssueSumKind` | pick-list ✓ | components/policy/CoverageRows | already a pick-list, fed from data |
 | `m7MoneyRoute` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m7ObAmount` | free text | components/finance/OpeningBalancePanel | module 7 item 16: an old debt as the office's own books hold it: how much, its number there, and where it comes from. |
+| `m7ObOldRef` | free text | components/finance/OpeningBalancePanel | module 7 item 16: an old debt as the office's own books hold it: how much, its number there, and where it comes from. |
+| `m7ObReason` | free text | components/finance/OpeningBalancePanel | module 7 item 16: an old debt as the office's own books hold it: how much, its number there, and where it comes from. |
 | `m7PayCurrency` | pick-list ✓ | components/finance/ReceiptForm | already a pick-list, fed from data |
 | `m7PayRate` | free text | components/finance/ReceiptForm | a figure copied from the bank's own advice of this one payment: the amount of an instalment, the payment's reference, and the day's exchange rate. A closed set of any of them would be this product inventing the figure. |
 | `m7PayRateSource` | free text | components/finance/ReceiptForm | who published the exchange rate of that day, as the bank's paper names it. Asked of the owner as a question: no list of sources is held. |
+| `m7PolicyGapLabel` | pick-list ✓ | /policies | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `mitigationAction` | free text | /operational-pi-risk | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nanExistingProfile` | pick-list ✓ | /needs-assessments/new | already a pick-list, fed from data |
@@ -402,11 +416,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `pnTouchpointLabel` | pick-list ✓ | /privacy-notices · components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
 | `policiesSearchLabel` | free text | /policies | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `policy-search` | free text | components/ui/Field | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `policyIssuedPremiumLabel` | free text | components/policy/PolicySection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `policyPolicyNumberLabel` | free text | components/policy/PolicySection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `policyTypeLabel` | pick-list ✓ | components/policy/EndorsementSection | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `policyIssuedPremiumLabel` | free text | components/policy/IssuanceForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `policyPolicyNumberLabel` | free text | components/policy/IssuanceForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `policyTypeLabel` | pick-list ✓ | components/policy/EndorsementRequestPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `premium` | free text | components/quotation/QuotationsSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
-| `premiumAmount` | free text | components/policy/EndorsementSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `prosnActivity` | free text | components/prospect/ProspectConversionForm | the company's own description of what it does — the sector beside it is the classification |
 | `prosnBusinessSize` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`, which is gated on this screen's own two codes (170/1). ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers the definition of «المتناهية الصغر» and «الصغيرة» to Central Bank circular 2513/3/28 of 3/2/2026, which is not in this repository — so each band's DESCRIPTION carries that sentence and is shown as the option's detail line, and no headcount is invented. ⚠️ Falls back to free text on an empty register (the `bankName` call), and the stored value stays the NAME because the column holds free text on existing rows |
 | `prosnContactPerson` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |

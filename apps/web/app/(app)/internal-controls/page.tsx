@@ -29,6 +29,7 @@ import {
   Tiles,
   Tr,
 } from '../../../components/ui';
+import { recordNameText } from '../../../lib/audit-trail/record-name';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -696,25 +697,14 @@ export default function InternalControlsPage() {
                                 .map((v) => (
                                   <Tr key={`${v.entityId}-${v.makerField}`}>
                                     <Td>
-                                      {/*
-                                        OWNER DECISION 53 -- the record's type in Arabic plus its
-                                        number. The NUMBER stays: a maker/checker record has no
-                                        human-readable handle (decision 44 measured that nothing in
-                                        this product generates one), so the type is named and the
-                                        id is the honest answer to WHICH record.
-                                      */}
-                                      {makerCheckerEntityLabel(v.entityType) ? (
-                                        t('atEntityRef', {
-                                          type: t(makerCheckerEntityLabel(v.entityType)!),
-                                          ref: v.entityId,
-                                        })
-                                      ) : (
-                                        <span
-                                          title={t('atEntityTypeUnlabelled')}
-                                          style={unlabelledStyle}
-                                        >
-                                          {v.entityType} · {v.entityId}
-                                        </span>
+                                      {recordNameText(
+                                        t(
+                                          makerCheckerEntityLabel(v.entityType) ??
+                                            'atEntityTypeUnlabelled',
+                                        ),
+                                        v.recordName,
+                                        t,
+                                        language,
                                       )}
                                     </Td>
                                     {/* ⛔ THE NAME, never the uuid (item 1). `null` means the

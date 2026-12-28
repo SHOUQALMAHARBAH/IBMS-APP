@@ -38,6 +38,8 @@ evidence attached to each.
 
 ### ٢. هل يحوّل لشركة التأمين المبلغ كاملاً أم صافياً بعد العمولة؟ / Does he remit gross or net of commission?
 
+> **✅ CORRECTED 2026-12-28 (decision 225).** The commission is no longer subtracted from an invoice or a remittance: the customer is billed premium + tax + fees and the insurer is owed the whole premium. The text below is what was true when it was written.
+
 وهل يختلف ذلك من شركة لأخرى؟
 
 And does it differ from insurer to insurer?

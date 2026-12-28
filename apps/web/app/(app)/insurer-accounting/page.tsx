@@ -13,6 +13,7 @@ import {
 } from '../../../lib/insurer-accounting/payables-api';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { OpeningBalancesCard } from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../../lib/i18n/names';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
@@ -191,6 +192,33 @@ export default function InsurerAccountingPage() {
           testId: 'insurer-accounting',
         }}
       />
+      {data?.openingBalances ? (
+        <OpeningBalancesCard
+          nameLabel={t('iaColInsurer')}
+          columns={[
+            t('iaColOutstanding'),
+            t('m7ObColCount'),
+            t('iaColRemittedToDate'),
+          ]}
+          rows={data.openingBalances.rows.map((r) => ({
+            id: r.insurerId,
+            name: insurerDisplayName(
+              { name: r.insurerName, nameAr: r.insurerNameAr },
+              language,
+            ),
+            cells: [
+              formatMoney(r.outstandingAmount, language),
+              r.outstandingCount,
+              formatMoney(r.remittedAmount, language),
+            ],
+          }))}
+          totals={[
+            formatMoney(data.openingBalances.totals.outstandingAmount, language),
+            data.openingBalances.totals.outstandingCount,
+            formatMoney(data.openingBalances.totals.remittedAmount, language),
+          ]}
+        />
+      ) : null}
     </main>
   );
 }

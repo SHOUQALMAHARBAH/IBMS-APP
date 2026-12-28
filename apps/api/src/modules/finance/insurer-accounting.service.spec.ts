@@ -34,6 +34,7 @@ const obligation = (
   insurerNameAr: `شركة ${insurerId}`,
   premiumAmount: new Prisma.Decimal(premium),
   collectedAt,
+  isOpeningBalance: false,
 });
 
 const remittance = (
@@ -47,6 +48,7 @@ const remittance = (
   insurerNameAr: `شركة ${insurerId}`,
   amount: new Prisma.Decimal(amount),
   remittedAt,
+  isOpeningBalance: false,
 });
 
 describe('InsurerAccountingService.payables (Process 34)', () => {

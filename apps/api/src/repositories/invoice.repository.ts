@@ -19,10 +19,12 @@ import {
   AR_AGEING_INVOICE_LIMIT,
   INSURER_PAYABLES_ROW_LIMIT,
   NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+  OPENING_BALANCE_INVOICE_TYPE,
   type InsurerObligationRow,
   type InsurerRemittanceRow,
   type OutstandingInvoiceRow,
 } from '../modules/finance/finance.config';
+import { MONEY_CURRENCY } from '../common/money.util';
 import type {
   InstalmentPlanRow,
   MovedMoney,
@@ -81,6 +83,7 @@ const MONEY_ON_INVOICE = {
  * returns. */
 const INVOICE_CYCLE_INCLUDE = {
   cancelledBy: { select: { fullName: true } },
+  openingBalance: { include: { recordedBy: { select: { fullName: true } } } },
   ...MONEY_ON_INVOICE,
 } as const;
 
@@ -107,6 +110,12 @@ export type InvoiceWithCycle = Prisma.InvoiceGetPayload<{
  */
 const INVOICE_LIST_INCLUDE = {
   cancelledBy: { select: { fullName: true } },
+  openingBalance: {
+    include: {
+      recordedBy: { select: { fullName: true } },
+      insurer: { select: INSURER_IDENTITY_SELECT },
+    },
+  },
   ...MONEY_ON_INVOICE,
   customer: { select: { id: true, legalName: true } },
   policy: {
@@ -138,6 +147,8 @@ export interface InvoiceListFilter {
   openOnly: boolean;
   /** Module 7 item 2 — corrected from net to gross while money was already on it. */
   correctedWithMoneyOnly?: boolean;
+  /** Module 7 item 16. */
+  openingBalancesOnly?: boolean;
   search?: string;
   skip: number;
   take: number;
@@ -154,6 +165,13 @@ export interface InvoiceListFilter {
  * query, so the window bounds the MATCHING rows rather than the rows scanned. That is the standing
  * rule from the `DpoWorkspaceService` defect.
  */
+/** Whose insurer it is: the policy's, or the one an opening balance names. */
+export function invoiceOfInsurer(insurerId: string): Prisma.InvoiceWhereInput {
+  return {
+    OR: [{ policy: { insurerId } }, { openingBalance: { insurerId } }],
+  };
+}
+
 export function buildInvoiceListWhere(
   filter: InvoiceListFilter,
 ): Prisma.InvoiceWhereInput {
@@ -162,13 +180,15 @@ export function buildInvoiceListWhere(
     ...(filter.correctedWithMoneyOnly
       ? { grossCorrectedAt: { not: null }, receipts: { some: {} } }
       : {}),
+    ...(filter.openingBalancesOnly
+      ? { invoiceType: OPENING_BALANCE_INVOICE_TYPE }
+      : {}),
     ...(filter.openOnly ? { status: { in: [...OPEN_INVOICE_STATUSES] } } : {}),
     /*
      * THE INSURER GOES THROUGH THE POLICY. `Invoice` has no insurer column, so this is a nested
-     * relation filter — and an invoice with `policyId: null` therefore matches no insurer, which is
-     * correct: such an invoice has no insurer to remit to.
+     * relation filter — or through the opening balance, which may name one and has no policy.
      */
-    ...(filter.insurerId ? { policy: { insurerId: filter.insurerId } } : {}),
+    ...(filter.insurerId ? { AND: [invoiceOfInsurer(filter.insurerId)] } : {}),
     /* `search` matches the invoice number, the policy number and the customer's legal name. ⛔ Not the invoice id: a
        uuid is not something anybody types from a piece of paper. */
     ...(filter.search
@@ -192,6 +212,14 @@ export function buildInvoiceListWhere(
               },
             },
             {
+              openingBalance: {
+                oldReference: {
+                  contains: filter.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+            },
+            {
               customer: {
                 legalName: {
                   contains: filter.search,
@@ -209,22 +237,25 @@ export function buildInvoiceListWhere(
 export function parseInvoiceNumber(
   text: string,
 ): { series: InvoiceSeries | null; year: number; sequence: number } | null {
-  const match = /^\s*(\D*?)\s*(\d{4})\s*\/\s*(\d{1,9})\s*$/.exec(text);
-  if (!match) return null;
-  const series: Record<string, InvoiceSeries> = {
-    عام: 'GENERAL',
-    general: 'GENERAL',
-    حياة: 'LIFE',
-    life: 'LIFE',
-  };
-  const word = match[1].toLowerCase();
-  if (word && !series[word]) return null;
+  const parts = text.split('/').map((part) => part.trim());
+  if (parts.length !== 2 || !/^\d{1,9}$/.test(parts[1])) return null;
+  const year = parts[0].slice(-4);
+  if (!/^\d{4}$/.test(year)) return null;
+  const word = parts[0].slice(0, -4).trim().toLowerCase();
+  if (word && !SERIES_WORDS.has(word)) return null;
   return {
-    series: word ? series[word] : null,
-    year: Number(match[2]),
-    sequence: Number(match[3]),
+    series: SERIES_WORDS.get(word) ?? null,
+    year: Number(year),
+    sequence: Number(parts[1]),
   };
 }
+
+const SERIES_WORDS = new Map<string, InvoiceSeries>([
+  ['عام', 'GENERAL'],
+  ['general', 'GENERAL'],
+  ['حياة', 'LIFE'],
+  ['life', 'LIFE'],
+]);
 
 /** ⛔ `CANCELLED` is not open: nothing is left to collect or remit on it. */
 export const OPEN_INVOICE_STATUSES = [
@@ -267,6 +298,51 @@ export class InvoiceRepository {
     return this.prisma.client.invoice.create({
       data: { ...input, instalments: { create: instalments } },
       include: INVOICE_CYCLE_INCLUDE,
+    });
+  }
+
+  /**
+   * Module 7 item 16 — an old debt, with why it is entered. Null when the same one is already there: the
+   * customer's row is locked first, so two presses at the same moment write one.
+   */
+  recordOpeningBalance(input: {
+    customerId: string;
+    amount: Prisma.Decimal;
+    dueDate: Date;
+    insurerId: string | null;
+    oldReference: string | null;
+    reason: string;
+    recordedByUserId: string;
+  }): Promise<InvoiceWithNames | null> {
+    const { customerId, amount, dueDate, ...opening } = input;
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} FOR UPDATE`;
+      const same = await tx.invoice.count({
+        where: {
+          customerId,
+          invoiceType: OPENING_BALANCE_INVOICE_TYPE,
+          totalAmount: amount,
+          dueDate,
+          status: { not: 'CANCELLED' },
+          openingBalance: { oldReference: opening.oldReference },
+        },
+      });
+      if (same > 0) return null;
+      return tx.invoice.create({
+        data: {
+          customerId,
+          invoiceType: OPENING_BALANCE_INVOICE_TYPE,
+          premiumAmount: amount,
+          totalAmount: amount,
+          currency: MONEY_CURRENCY,
+          dueDate,
+          instalments: {
+            create: [{ sequence: 1, amount, premiumAmount: amount, dueDate }],
+          },
+          openingBalance: { create: opening },
+        },
+        include: INVOICE_LIST_INCLUDE,
+      });
     });
   }
 
@@ -470,7 +546,9 @@ export class InvoiceRepository {
       conditions.push(Prisma.sql`p."insuranceLine" = ${scope.insuranceLine}`);
     }
     if (scope.insurerId) {
-      conditions.push(Prisma.sql`p."insurerId" = ${scope.insurerId}`);
+      conditions.push(
+        Prisma.sql`COALESCE(p."insurerId", ob."insurerId") = ${scope.insurerId}`,
+      );
     }
     if (scope.ownerUserIds) {
       // An empty list must match nothing, not everything — `= ANY('{}')` is
@@ -489,6 +567,7 @@ export class InvoiceRepository {
         collected: Prisma.Decimal;
         currency: string;
         dueDate: Date;
+        isOpeningBalance: boolean;
       }[]
     >(Prisma.sql`
       SELECT
@@ -498,7 +577,8 @@ export class InvoiceRepository {
         n.amount AS "totalAmount",
         COALESCE(SUM(r.amount), 0) AS collected,
         i.currency,
-        n."dueDate"
+        n."dueDate",
+        ob.id IS NOT NULL AS "isOpeningBalance"
       FROM "Invoice" i
       -- Module 7 item 5: each instalment is owed on its own day, so the row is the instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
@@ -513,10 +593,11 @@ export class InvoiceRepository {
       -- join: an invoice with no policy cannot satisfy a filter on the
       -- underlying policy, which is the documented behaviour.
       LEFT JOIN "Policy" p ON p.id = i."policyId"
+      LEFT JOIN "OpeningBalance" ob ON ob."invoiceId" = i.id
       WHERE ${Prisma.join(conditions, ' AND ')}
-      -- n.id, i.id and c.id are primary keys, so every other selected column
+      -- n.id, i.id, c.id and ob.id are primary keys, so every other selected column
       -- is functionally dependent on them and needs no explicit grouping.
-      GROUP BY n.id, i.id, c.id
+      GROUP BY n.id, i.id, c.id, ob.id
       HAVING COALESCE(SUM(r.amount), 0) < n.amount
       ORDER BY i."createdAt" ASC, n.sequence ASC
       LIMIT ${AR_AGEING_INVOICE_LIMIT}
@@ -531,6 +612,7 @@ export class InvoiceRepository {
       outstandingAmount: subtractMoney(r.totalAmount, r.collected),
       currency: r.currency,
       dueDate: r.dueDate,
+      isOpeningBalance: r.isOpeningBalance,
     }));
   }
 
@@ -572,7 +654,6 @@ export class InvoiceRepository {
     asOfExclusiveUpper: Date;
   }): Promise<InsurerObligationRow[]> {
     const conditions: Prisma.Sql[] = [
-      Prisma.sql`i."policyId" IS NOT NULL`,
       // No Remittance had discharged it by the reference date. The receipt
       // side is covered by the HAVING clause below.
       Prisma.sql`NOT EXISTS (
@@ -582,7 +663,7 @@ export class InvoiceRepository {
       )`,
     ];
     if (scope.insurerId) {
-      conditions.push(Prisma.sql`p."insurerId" = ${scope.insurerId}`);
+      conditions.push(Prisma.sql`ins.id = ${scope.insurerId}`);
     }
     if (scope.insuranceLine) {
       conditions.push(Prisma.sql`p."insuranceLine" = ${scope.insuranceLine}`);
@@ -600,12 +681,13 @@ export class InvoiceRepository {
         insurerName: string;
         insurerNameAr: string | null;
         premiumAmount: Prisma.Decimal;
+        isOpeningBalance: boolean;
         collectedAt: Date;
       }[]
     >(Prisma.sql`
       SELECT
         i.id AS "invoiceId",
-        p."insurerId",
+        ins.id AS "insurerId",
         -- ONE SOURCE IS CHOSEN AND BOTH NAMES ARE READ FROM IT -- the rule
         -- resolveInsurerNamePair states, and the reason it exists. A per-field
         -- COALESCE on the Arabic half would fall through to the OFFICE's Arabic
@@ -628,16 +710,18 @@ export class InvoiceRepository {
         CASE WHEN im.id IS NOT NULL THEN im."legalNameAr"
              ELSE ins."legalNameAr" END AS "insurerNameAr",
         n."premiumAmount",
+        ob.id IS NOT NULL AS "isOpeningBalance",
         -- The receipt that COMPLETED an instalment starts its clock: the
         -- broker owes nothing onward until that instalment is whole.
         MAX(r."receivedAt") AS "collectedAt"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
-      -- These two stay INNER: the WHERE already requires a policy, and an
-      -- insurer is mandatory on one. The InsurerMaster join below is not.
-      JOIN "Policy" p ON p.id = i."policyId"
-      JOIN "Insurer" ins ON ins.id = p."insurerId"
+      -- The insurer is the policy's, or the one an opening balance names (module 7
+      -- item 16). Its join stays INNER: with neither there is nobody to owe.
+      LEFT JOIN "Policy" p ON p.id = i."policyId"
+      LEFT JOIN "OpeningBalance" ob ON ob."invoiceId" = i.id
+      JOIN "Insurer" ins ON ins.id = COALESCE(p."insurerId", ob."insurerId")
       -- LEFT join, and the reason is the worst failure shape available.
       --
       -- Part I §5 put the company's name on the GLOBAL InsurerMaster, and this
@@ -658,7 +742,7 @@ export class InvoiceRepository {
         ON r."instalmentId" = n.id
        AND r."receivedAt" < ${scope.asOfExclusiveUpper}
       WHERE ${Prisma.join(conditions, ' AND ')}
-      GROUP BY n.id, i.id, p.id, ins.id, im.id
+      GROUP BY n.id, i.id, p.id, ob.id, ins.id, im.id
       -- The obligation to the insurer arises only once the instalment
       -- has been collected IN FULL.
       HAVING SUM(r.amount) >= n.amount
@@ -672,6 +756,7 @@ export class InvoiceRepository {
       insurerName: r.insurerName,
       insurerNameAr: r.insurerNameAr,
       premiumAmount: r.premiumAmount,
+      isOpeningBalance: r.isOpeningBalance,
       collectedAt: r.collectedAt,
     }));
   }
@@ -715,6 +800,7 @@ export class InvoiceRepository {
         amount: true,
         remittedAt: true,
         insurer: { select: INSURER_IDENTITY_SELECT },
+        instalment: { select: { invoice: { select: { invoiceType: true } } } },
       },
       orderBy: { remittedAt: 'asc' },
       take: INSURER_PAYABLES_ROW_LIMIT,
@@ -727,6 +813,8 @@ export class InvoiceRepository {
       amount: r.amount,
       // the `remittedAt: { lt: ... }` filter guarantees non-null
       remittedAt: r.remittedAt as Date,
+      isOpeningBalance:
+        r.instalment.invoice.invoiceType === OPENING_BALANCE_INVOICE_TYPE,
     }));
   }
 
