@@ -382,28 +382,19 @@ test.describe('live — module 16: the employee’s file and leaving', () => {
     page,
   }) => {
     test.setTimeout(240_000);
-    const { body } = await getJson<{ id: string; email: string }[]>(
-      'admin',
-      '/admin/users',
-    );
-    const list = Array.isArray(body)
-      ? body
-      : ((body as { items: { id: string; email: string }[] }).items ?? []);
-    const leaver = list.find((u) => u.email.startsWith('leaver.sample@'));
+    const { body } = await getJson<{
+      users: { email: string; employeeId: string | null }[];
+    }>('admin', '/admin/users');
+    const leaver = body.users.find((u) => u.email.startsWith('leaver.sample@'));
     expect(leaver, 'the demo leaver').toBeDefined();
-    const detail = await getJson<{ employee?: { id: string } }>(
-      'admin',
-      `/admin/users/${leaver!.id}`,
-    );
-    const leaverEmployee = detail.body.employee?.id;
-    expect(leaverEmployee, 'his employee record').toBeDefined();
+    const leaverEmployee = leaver!.employeeId;
+    expect(leaverEmployee, 'his employee record').toBeTruthy();
     const before = await getJson<{ total: number }>(
       'manager',
       `/employees/${leaverEmployee}/leaving`,
     );
-    test.skip(
-      before.body.total === 0,
-      'the demo leaver was already handed over on this database',
+    expect(before.body.total, 'the seed left work in his name').toBeGreaterThan(
+      0,
     );
 
     await signInLive(page, 'manager');

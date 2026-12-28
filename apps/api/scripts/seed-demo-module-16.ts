@@ -401,7 +401,15 @@ export async function seedDemoModule16(
       roles.find((r) => r.name === 'OFFICE_ADMINISTRATOR');
     if (!role) throw new Error('no role to give the sample employee');
     const name = personName();
-    // An office's account belongs to a department and a branch; his are the first of each.
+    // An office's account belongs to a department and a branch; his are the first of each, and an
+    // office that has no branch yet is given its main one.
+    if (
+      (await rawPrisma.branch.count({
+        where: { organizationId: orgId, deactivatedAt: null },
+      })) === 0
+    ) {
+      await postAs(app, admin.token, '/branches', { name: 'الفرع الرئيسي' });
+    }
     const [department, branch] = await Promise.all([
       rawPrisma.department.findFirstOrThrow({
         where: { organizationId: orgId, deactivatedAt: null },
@@ -442,7 +450,7 @@ export async function seedDemoModule16(
       ...actors,
       sales,
     });
-    await post(`/owner-transfers/customer/${customer.id}`, {
+    await post(`/owner-transfers/CUSTOMER/${customer.id}`, {
       toUserId: leaver.id,
       reason: 'توزيع العملاء على الموظفين (مثال تجريبي).',
     });
