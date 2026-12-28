@@ -112,9 +112,11 @@ test.describe('live — module 3, disability', () => {
     await page.keyboard.press('Escape');
     await record.getByTestId('disability-save').click();
     await expect(record).toContainText('أدخل دائمة أو مؤقتة.');
-    await record
-      .getByTestId('disability-duration')
-      .selectOption({ label: 'دائمة' });
+    // A duration for each kind (decision 236, م٤ / ١٧).
+    for (const box of await record
+      .locator('[data-testid^="disability-duration-"]')
+      .all())
+      await box.selectOption({ label: 'دائمة' });
     await record.getByTestId('disability-save').click();
     await expect(record).toBeHidden({ timeout: 20_000 });
     await expect(facts).toContainText('حركية');

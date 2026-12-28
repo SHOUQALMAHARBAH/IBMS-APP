@@ -315,7 +315,7 @@ export async function nextUnspentCode(
  * ⟶ A recovered password is cached under `<key>.password`, and once one exists it WINS — both for
  *   the api calls here and for the browser form in `signInLive`, which must type the same value.
  */
-async function passwordFor(cacheKey: string): Promise<string> {
+export async function passwordFor(cacheKey: string): Promise<string> {
   const recovered = readSecrets()[`${cacheKey}.password`];
   if (recovered) return recovered;
   const seeded = livePassword();
