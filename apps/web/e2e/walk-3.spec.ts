@@ -244,9 +244,19 @@ for (const width of [1440, 1280]) {
       cells.nth(index).evaluate((cell) => {
         const range = document.createRange();
         range.selectNodeContents(cell);
-        return new Set(
-          [...range.getClientRects()].map((r) => Math.round(r.top / 8)),
-        ).size;
+        // Two pieces of one line overlap in height; two lines do not.
+        const rects = [...range.getClientRects()]
+          .filter((r) => r.width > 0 && r.height > 0)
+          .sort((x, y) => x.top - y.top);
+        let count = 0;
+        let bottom = -Infinity;
+        for (const r of rects) {
+          if (r.top + r.height / 2 >= bottom) {
+            count += 1;
+            bottom = r.bottom;
+          }
+        }
+        return count;
       });
     expect(await lines(3)).toBe(1);
     expect(await lines(2)).toBeLessThanOrEqual(2);

@@ -126,6 +126,7 @@ test.describe('live — module 16: the four checks of 28 December', () => {
             familyName: `المكتب${STAMP}`,
             nationalId: `98${String(Date.now()).slice(-8)}`,
             position: 'صاحبة المكتب',
+            hireDate: officeDay(-1),
             userId: office.administratorUserId,
           },
         }),
@@ -246,6 +247,7 @@ test.describe('live — module 16: the four checks of 28 December', () => {
     }
     await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
     await throughTheRail(page, '/internal-controls');
+    await openTab(page, 'declared');
     await expect(page.getByTestId('declared-acts')).toBeVisible();
     await expect(page.getByTestId('declared-row').first()).toBeVisible();
   });

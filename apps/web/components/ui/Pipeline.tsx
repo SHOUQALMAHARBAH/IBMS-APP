@@ -289,7 +289,7 @@ export interface PipelineProps extends DataAttributes {
    * wrong one (walk 3, row 5): `name` keeps the width of a company's name on two lines, `code`
    * keeps a number on one. Said on a wide screen only — on a phone each value has its own line.
    */
-  columnKinds?: readonly ('name' | 'code')[];
+  columnKinds?: readonly ('name' | 'person' | 'code')[];
   rows: readonly PipelineRow[] | null;
   /** A refusal or a failure, already turned into one of HER sentences by the caller. */
   loadError?: string | null;

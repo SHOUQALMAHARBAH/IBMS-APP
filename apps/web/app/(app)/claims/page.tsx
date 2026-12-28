@@ -359,7 +359,7 @@ export default function ClaimsQueuePage() {
             t('claimsQueuePolicyLabel'),
             t('m10ColResponsible'),
           ],
-          columnKinds: ['name', 'name', 'code', 'name'],
+          columnKinds: ['name', 'name', 'code', 'person'],
           rows,
           loadError,
           page,

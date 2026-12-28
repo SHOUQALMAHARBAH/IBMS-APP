@@ -401,7 +401,22 @@ export async function seedDemoModule16(
       roles.find((r) => r.name === 'OFFICE_ADMINISTRATOR');
     if (!role) throw new Error('no role to give the sample employee');
     const name = personName();
+    // An office's account belongs to a department and a branch; his are the first of each.
+    const [department, branch] = await Promise.all([
+      rawPrisma.department.findFirstOrThrow({
+        where: { organizationId: orgId, deactivatedAt: null },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      }),
+      rawPrisma.branch.findFirstOrThrow({
+        where: { organizationId: orgId, deactivatedAt: null },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      }),
+    ]);
     await postAs(app, admin.token, '/admin/users', {
+      departmentId: department.id,
+      branchId: branch.id,
       email: demoLeaverEmail(orgSlug),
       // Nobody signs in as this person, so the value is random and is kept nowhere.
       password: randomBytes(24).toString('base64url'),

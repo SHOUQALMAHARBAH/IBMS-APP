@@ -132,13 +132,39 @@ are named by their first words; the file is in the column. `E` is
 | S3 | combined duties, one person | the same office declares them with its one person; and the demo office of combined duties, whose declared acts are no violation | walk 3, part 2, row 1 | `@@` |
 | S4 | the api's log | the third act of the same file searches by a name, a number, a telephone and an e-mail, then reads the whole log of the run; `logger.options.spec.ts` | 🔴 the address of every request was logged whole, and a search is an address: the name or the number typed into it stood in a file kept for weeks. Only the names of the filters are kept now, and an e-mail, a telephone or a national number inside a sentence is cut out | `@@` |
 
-@@FOUND@@
+### What using it found, beside the tests — 2026-12-28
+
+| Where | What was wrong | What was done |
+|---|---|---|
+| `/employees`, a person created together with his account | the chosen job title was refused by the api: the field was on one of the two ways a person is recorded | on both; `paired-person-account.e2e-spec.ts` |
+| the vacancy window | pressing Tab while it was still loading left it for the page behind | the focus stays inside; `module-16-office.spec.ts` |
+| `/settings/job-titles` in the demo offices | every title said nobody holds it: the demo employees carried the words and not the link | the demo seed links them |
+| a vacancy's former holder | whoever had already left the office could not be chosen | those who left in the past year are offered; `module-16.e2e-spec.ts` |
+| every form with a required date | the date was the one box whose star was missing | `DateField` draws it |
+| `/employees/:id` | two shapes of date on one page | one shape |
 
 @@WALK@@
 
 ## Routes and buttons (decision 226 item 2) — 2026-12-28
 
-@@ROUTES@@
+| Route | The button or place that calls it |
+|---|---|
+| `GET` · `POST /job-titles`, `PATCH /job-titles/:id` | the list, «+ مسمّى وظيفي», «عدّل» |
+| `POST /job-titles/:id/retirement` · `/return` | retire, bring back |
+| `GET /employees/:id/fitness` | the fitness tab |
+| `PATCH …/fitness/standing`, `POST …/qualifications` · `/experiences` · `/exams` · `/declarations` · `/withdrawals` | the save of each panel |
+| `POST …/fitness/papers`, `GET …/papers/:documentId` | the file boxes, «open» beside a paper |
+| `POST …/cbj-approval/branches` · `/declared`, `PATCH` · `DELETE …/branches/:id` | «+ فرع معتمد», declare and add, edit the dates, remove |
+| `GET /employees/:id/leaving`, `POST …/leaving/hand-over` | the «ترك العمل» tab |
+| `GET /office-staff` | the staff, vacancies and expiry tabs; the compliance screen |
+| `POST /office-vacancies` · `/:id/substitute` · `/:id/central-bank-notice` · `/:id/extension` · `/:id/filling` · `/:id/withdrawal` | «+ سجّل مركزاً شاغراً» and the acts on each vacancy's card |
+| `POST /office-vacancies/papers`, `GET …/:id/papers/:documentId` | the file boxes, the paper buttons |
+| `GET` · `POST /office-vacancies/declarations…` | the window over the act itself |
+| `GET` · `POST /data-protection-officers`, `PATCH …/:id`, `POST …/:id/conditions` · `/:id/ending`, and its papers | the officer tab |
+| `GET /claim-settings/open-claim-holders`, `POST …/hand-over` | the hand-over tab of `/settings/claims` |
+
+Every route of this module has a screen, and every button above has its route. One older route,
+`GET /employees/:id/cbj-approval`, is called by no screen: the approval arrives with the employee.
 
 ## What was NOT built, and why — 2026-12-28
 
