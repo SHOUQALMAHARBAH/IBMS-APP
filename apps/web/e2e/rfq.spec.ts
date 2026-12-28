@@ -4667,6 +4667,9 @@ test("decision 172 — a refused endorsement field shows her sentence under that
   await from.fill("2026-12-01");
   await page.getByTestId("endorsement-request").click();
 
+  // The refusal has arrived. Read before it, the box names no sentence yet.
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+
   // HER #10 — the owner's own worked example — byte for byte, UNDER the field that is wrong.
   const underField = page.locator(
     `[id="${await amount.getAttribute("aria-describedby")}"]`,
