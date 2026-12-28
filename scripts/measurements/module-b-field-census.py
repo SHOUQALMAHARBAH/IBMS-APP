@@ -780,7 +780,7 @@ _free(
     "cdEvidenceRefLabel", "claimEstimatedLossLabel", "correct-dsr", "correct-identifiers-dsr",
     "cycle-label", "dsrRetentionRefPlaceholder", "endorsementPremiumUnsigned",
     "customerFieldNationalId", "customerWizardFileNameLabel", "customerWizardRegistrationNumberLabel",
-    "customerWizardStorageRefLabel", "customerWizardTaxRegLabel", "leadsConsentTextVersionLabel",
+    "customerWizardStorageRefLabel", "customerWizardTaxRegLabel",
     "ownerId", "policy-search", "policyDocFileNamePlaceholder", "policyDocStorageRefPlaceholder",
     "policyIssuedPremiumLabel", "policyPolicyNumberLabel", "prosnExpectedPremium",
     "quoteCommissionRateLabel", "quotePremiumLabel", "rec-threshold", "retrieve-records",

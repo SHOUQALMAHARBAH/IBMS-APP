@@ -3,6 +3,7 @@ import { LeadController } from './lead.controller';
 import { LeadService } from './lead.service';
 import { LeadRepository } from '../../repositories/lead.repository';
 import { UserRepository } from '../../repositories/user.repository';
+import { ConsentTextRepository } from '../../repositories/consent-text.repository';
 import { AuditModule } from '../audit/audit.module';
 
 /*
@@ -35,7 +36,12 @@ import { AuditModule } from '../audit/audit.module';
 @Module({
   imports: [AuditModule],
   controllers: [LeadController],
-  providers: [LeadService, LeadRepository, UserRepository],
+  providers: [
+    LeadService,
+    LeadRepository,
+    UserRepository,
+    ConsentTextRepository,
+  ],
   // ProspectModule (backlog Part C #2) reads a Lead's status/owner before
   // converting it — reuses this repository rather than duplicating a
   // near-identical one scoped to a single findById call.

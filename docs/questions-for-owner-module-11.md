@@ -20,3 +20,34 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 12 | The disposal batch has a «method» box from before this module. | **Kept for paper copies.** It describes how the paper was destroyed; the electronic record is erased by the system itself. |
 | 13 | Papers uploaded and never named by any record: an employee's paper, a letter, a vacancy paper. | **Listed, never deleted**, under «مستندات بلا سجل». Deleting them would be a further case of the erasing function, and decision 240 closes its cases. |
 | 14 | A colleague who holds `co-brokerage.manage` attaches a paper of a customer who is not in his book. | **Allowed**, as decision 233/2 says. He sees the customer's name on that list and opens nothing else of him. |
+
+## The official impact assessment and the breach clocks
+
+| # | question | the default built |
+|---|---|---|
+| 15 | May one person sign more than one of the four signatures? | **No**, unless the office has declared combined duties. Then each extra signature takes its own written reason, and the form says so. |
+| 16 | The Unit's name in Arabic on the screens. | **«وحدة حماية البيانات»**, as module 16 already writes it. The law calls it «الوحدة» and says that it is the office that protects personal data. |
+| 17 | When do the 24 and 72 hours count? | **Once serious harm is recorded as likely.** Before that the screen shows the hour of discovery and that nobody has judged the harm yet. |
+| 18 | The data-protection officer is outside the office and has no account. How does he sign? | **He cannot sign on the screen.** The form prints with his line empty, and he signs the paper. |
+| 19 | A closed assessment has a mistake in it. | **It is not corrected.** A new one is made; the closed one stays as it was signed. |
+
+## A customer's requests, longer keeping and the office's own copy
+
+| # | question | the default built |
+|---|---|---|
+| 20 | What does hiding or an objection stop? | **Marketing only.** Serving his policy goes on, because the contract asks for it. |
+| 21 | What is in the copy a customer receives of his data? | His details, policies, claims, complaints, consents, messages by day, papers by kind, the days of his KYC file. **Not in it:** the owners behind a company and insured persons, who are other people, and nothing about a suspicion report. |
+| 22 | The office's own copy when it leaves: what form? | One table per kind of record, with the technical names in English, and the files up to 200 MB. **Medical papers are listed by name and not included.** |
+| 23 | What does the office's copy leave out? | The suspicion register, monitoring alerts and the audit rows about them, and the insurers' portal. **What it includes:** the Central Bank correspondence and the disability answers. |
+| 24 | When is an expired copy destroyed? | **It can no longer be downloaded after its period**, but its sealed file stays in the store until an erasure reaches it. A day to destroy it needs a ruling. |
+| 25 | The signed consent paper: is there a box to upload it? | **No box today.** Recommended: an optional one. The three choices are in `docs/consent-questions-left-from-decision-154.md`. |
+
+## Leaving, and the demo
+
+| # | question | the default built |
+|---|---|---|
+| 26 | Who sees how much open work a leaver has? | **Whoever may hand it over**, and nobody else. |
+| 27 | A customer request that was answered and not closed. | **It moves** with the leaver's other work, and keeps its legal clock. |
+| 28 | Nobody holds the code of one kind of work. | **It stays with him, the screen says so, and it does not stop the closing.** |
+| 29 | May the sixty days before an approval ends be turned off? | **Yes: zero days** means no alert. |
+| 30 | The settlement pair on the duty-segregation screen, in an office that recorded something on it. | **It stays there as history** and offers nothing. An office with no old settlement does not see it. |

@@ -445,7 +445,6 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
           fullName: `Pipeline Created ${SUFFIX}`,
           source: 'referral',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const id = (created.body as LeadBody).id;
@@ -500,7 +499,6 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
           fullName: `Pipeline NoReason ${SUFFIX}`,
           source: 'referral',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const id = (created.body as LeadBody).id;

@@ -7,6 +7,7 @@ import type { Lead, LeadDisqualificationReason, LeadStatus } from '@ibms/db';
 import { LeadRepository } from '../../repositories/lead.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { UserRepository } from '../../repositories/user.repository';
+import { ConsentTextRepository } from '../../repositories/consent-text.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import {
@@ -82,6 +83,7 @@ export class LeadService {
     private readonly organizations: OrganizationRepository,
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
+    private readonly consentTexts: ConsentTextRepository,
   ) {}
 
   /**
@@ -120,7 +122,21 @@ export class LeadService {
     }));
   }
 
+  /**
+   * A lead is always taken. His marketing consent is recorded only against the office's own published
+   * text (owner decision 189): with none, an «agreed» is refused by name, and an unticked box records
+   * nothing, because nobody was shown anything to decline.
+   */
   async create(dto: CreateLeadDto, actorUserId: string): Promise<Lead> {
+    const text = await this.consentTexts.findInForce();
+    if (text === null && dto.marketingConsentGranted) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_TEXT_NOT_PUBLISHED',
+          'This office has not published a consent text, so a marketing consent has nothing to point at.',
+        ),
+      );
+    }
     const lead = await this.leads.create({
       fullName: dto.fullName,
       source: dto.source,
@@ -128,7 +144,13 @@ export class LeadService {
       contactPhone: dto.contactPhone,
       contactEmail: dto.contactEmail,
       marketingConsentGranted: dto.marketingConsentGranted,
-      consentTextVersion: dto.consentTextVersion,
+      consentText:
+        text === null
+          ? null
+          : { id: text.id, versionNumber: text.versionNumber },
+      consentChannel: dto.marketingConsentGranted
+        ? (dto.marketingConsentChannel ?? null)
+        : null,
     });
 
     await this.audit.record({

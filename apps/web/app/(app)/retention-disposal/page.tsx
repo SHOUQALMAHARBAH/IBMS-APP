@@ -881,7 +881,7 @@ function RetentionDisposal() {
                   }}
                 >
                   <h3>
-                    {t('rdNoticeExtendHeading')} — {extendFor}
+                    {t('rdNoticeExtendHeading')} — <CategoryName value={extendFor} />
                   </h3>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                     {t('rdNoticeMonthsLabel')}
@@ -1539,7 +1539,7 @@ function RetentionDisposal() {
                         <Td>
                           {canManageSchedule && !s.isConfirmed ? (
                             <input
-                              aria-label={t('rdMonthsAria', { name: s.recordCategory })}
+                              aria-label={t('rdMonthsAria', { name: retentionCategoryName(s.recordCategory, language) ?? s.recordCategory })}
                               style={{ width: '5rem' }}
                               value={
                                 editMonths[s.id] ??

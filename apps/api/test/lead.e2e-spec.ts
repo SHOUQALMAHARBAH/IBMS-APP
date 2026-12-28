@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
@@ -101,6 +101,47 @@ async function makeUser(
   return { accessToken, userId };
 }
 
+/** The office's published text, for the two tests that need one; swept so that a later file still meets an
+ * office with none. */
+const TEXT_PUBLISHER = 'lead-e2e fixture';
+
+async function publishText(): Promise<string> {
+  const publisher = await prisma.user.findFirstOrThrow({
+    select: { id: true },
+  });
+  const row = await prisma.consentTextVersion.create({
+    data: {
+      versionNumber: 1,
+      purposeAr: 'لتقديم خدمات الوساطة التأمينية',
+      dataCategoriesAr: 'الاسم · بيانات الاتصال',
+      sharingPartiesAr: 'شركات التأمين المرشَّحة',
+      publishedByUserId: publisher.id,
+      publishedByNameShown: TEXT_PUBLISHER,
+    },
+    select: { id: true },
+  });
+  return row.id;
+}
+
+async function sweepText(): Promise<void> {
+  // As consent-record.e2e-spec.ts does it: the text refuses a delete, so its trigger is off for the
+  // one statement and on again at once.
+  const mine = { publishedByNameShown: TEXT_PUBLISHER };
+  await rawPrisma.consentRecord.deleteMany({
+    where: { consentTextVersionRow: mine },
+  });
+  await rawPrisma.$executeRawUnsafe(
+    'ALTER TABLE "ConsentTextVersion" DISABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
+  );
+  try {
+    await rawPrisma.consentTextVersion.deleteMany({ where: mine });
+  } finally {
+    await rawPrisma.$executeRawUnsafe(
+      'ALTER TABLE "ConsentTextVersion" ENABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
+    );
+  }
+}
+
 describe('Lead management (e2e) — backlog Part C #1', () => {
   let app: INestApplication<App>;
 
@@ -110,6 +151,7 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
   }
 
   afterAll(async () => {
+    await sweepText();
     if (app) await app.close();
   });
 
@@ -124,7 +166,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Rejected Attempt',
           source: 'referral',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(403);
     });
@@ -143,7 +184,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Bad Source',
           source: 'not_a_real_source',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(400);
     });
@@ -164,7 +204,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           source: 'referral',
           contactPhone: '+962-7-0000-0000',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
 
@@ -181,6 +220,8 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         'lead-sales-consent',
         'SALES_RELATIONSHIP_OFFICER',
       );
+      await sweepText();
+      const textId = await publishText();
 
       const res = await request(app.getHttpServer())
         .post('/leads')
@@ -189,7 +230,7 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Consent Register Check',
           source: 'referral',
           marketingConsentGranted: true,
-          consentTextVersion: 'privacy-notice-v2.0',
+          marketingConsentChannel: 'PHONE',
         })
         .expect(201);
       const leadId = (res.body as LeadBody).id;
@@ -211,9 +252,60 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         leadId,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v2.0',
         isActive: true,
+        consentTextVersion: 'v1',
       });
+      const row = await prisma.consentRecord.findFirstOrThrow({
+        where: { leadId },
+      });
+      expect(row).toMatchObject({
+        consentTextVersionId: textId,
+        channel: 'PHONE',
+        capturedByUserId: sales.userId,
+      });
+    });
+
+    it('module 11 item 11: takes no version from the caller, asks how an agreement was obtained, and never holds a lead for want of a text', async () => {
+      const app = await boot();
+      const sales = await makeUser(
+        app,
+        'lead-sales-189',
+        'SALES_RELATIONSHIP_OFFICER',
+      );
+      const send = (extra: Record<string, unknown>) =>
+        request(app.getHttpServer())
+          .post('/leads')
+          .set(bearer(sales.accessToken))
+          .send({ fullName: 'Lead 189', source: 'referral', ...extra });
+
+      await send({
+        marketingConsentGranted: false,
+        consentTextVersion: 'typed-by-hand',
+      }).expect(400);
+
+      const noChannel = await send({ marketingConsentGranted: true }).expect(
+        400,
+      );
+      expect(JSON.stringify(noChannel.body)).toContain(
+        'marketingConsentChannel',
+      );
+
+      await sweepText();
+      await expect(prisma.consentTextVersion.count()).resolves.toBe(0);
+      const refused = await send({
+        marketingConsentGranted: true,
+        marketingConsentChannel: 'IN_PERSON',
+      }).expect(422);
+      expect((refused.body as { code: string }).code).toBe(
+        'CONSENT_TEXT_NOT_PUBLISHED',
+      );
+
+      const taken = await send({ marketingConsentGranted: false }).expect(201);
+      await expect(
+        prisma.consentRecord.count({
+          where: { leadId: (taken.body as LeadBody).id },
+        }),
+      ).resolves.toBe(0);
     });
 
     it('treats an empty-string optional contactEmail as not provided, not a validation error', async () => {
@@ -232,7 +324,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           source: 'referral',
           contactEmail: '',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
     });
@@ -268,7 +359,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Owned By A',
           source: 'website',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       await request(app.getHttpServer())
@@ -278,7 +368,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Owned By B',
           source: 'website',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
 
@@ -323,7 +412,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Manager Visible',
           source: 'campaign',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
 
@@ -398,7 +486,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Not Yours',
           source: 'tender',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const leadId = (created.body as LeadBody).id;
@@ -424,7 +511,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Skip Attempt',
           source: 'tender',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const leadId = (created.body as LeadBody).id;
@@ -450,7 +536,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Full Pipeline',
           source: 'bank_partner',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const leadId = (created.body as LeadBody).id;
@@ -483,7 +568,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Direct Convert Attempt',
           source: 'bank_partner',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const leadId = (created.body as LeadBody).id;
@@ -517,7 +601,6 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
           fullName: 'Timing Check',
           source: 'renewal',
           marketingConsentGranted: false,
-          consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
       const lead = created.body as LeadBody;

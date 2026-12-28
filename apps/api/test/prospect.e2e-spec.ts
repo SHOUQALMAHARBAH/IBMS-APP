@@ -118,7 +118,6 @@ async function createLead(
       fullName,
       source: 'referral',
       marketingConsentGranted: false,
-      consentTextVersion: 'privacy-notice-v1.2',
     })
     .expect(201);
   return (res.body as LeadBody).id;

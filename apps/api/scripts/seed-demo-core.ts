@@ -1183,8 +1183,10 @@ export function randomQuestionnaire(): Record<string, boolean | number> {
   // 55%, from the CSPRNG — see `chance`. This was `Math.random() < 0.55` and is one of the
   // three lines code scanning named.
   const yes = () => chance(55);
+  const premises = yes();
+  const medical = yes();
   return {
-    ownsOrLeasesPremises: yes(),
+    ownsOrLeasesPremises: premises,
     holdsPhysicalStock: yes(),
     revenueDependsOnPremises: yes(),
     operatesSpecialisedMachinery: yes(),
@@ -1192,10 +1194,13 @@ export function randomQuestionnaire(): Record<string, boolean | number> {
     publicVisitsPremises: yes(),
     manufacturesOrSuppliesProducts: yes(),
     providesProfessionalAdvice: yes(),
-    operatesVehicleFleet: yes(),
+    // At least one line three demo companies write, as an individual always has a vehicle: a company
+    // that drew none of these ended its chain at the quote request (art. 15/d), and since module 11 a
+    // failed step fails the seed.
+    operatesVehicleFleet: yes() || !(premises || medical),
     movesGoodsByTransport: yes(),
     handlesPersonalOrPaymentData: yes(),
-    wantsStaffMedicalCover: yes(),
+    wantsStaffMedicalCover: medical,
     wantsStaffLifeCover: yes(),
   };
 }
@@ -3010,7 +3015,7 @@ export async function createLead(
     contactPhone: jordanianPhone(),
     contactEmail: uniqueEmail('lead'),
     marketingConsentGranted: true,
-    consentTextVersion: 'privacy-notice-v1.0',
+    marketingConsentChannel: 'IN_PERSON',
   });
 }
 

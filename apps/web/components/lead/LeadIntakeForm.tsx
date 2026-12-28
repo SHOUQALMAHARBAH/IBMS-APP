@@ -9,7 +9,8 @@ import {
 } from '../../lib/lead/lead-api';
 import { useAuth } from '../../lib/auth/auth-context';
 import { errorStyle, inputStyle, labelStyle, successStyle } from '../auth/auth-form.styles';
-import { checkboxRowStyle, fieldStyle, sectionStyle } from './lead.styles';
+import { sectionStyle } from './lead.styles';
+import { LeadMarketingConsent } from './LeadMarketingConsent';
 import { PrivacyNoticeDisplay } from '../pdpl/PrivacyNoticeDisplay';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
@@ -40,8 +41,7 @@ interface LeadIntakeFormProps {
    *
    * ⚠️ A FLAG RATHER THAN A SECOND FORM. This form carries four things nothing else does — the
    * privacy notice (Part D §5.1 touchpoint #1), decision 172's per-field sentences, decision 176's
-   * line above two or more wrong fields, and the consent-text-version field the standing rule says
-   * is not touched until module 11. A panel-shaped copy would lose all four and would drift from
+   * line above two or more wrong fields, and the marketing consent. A panel-shaped copy would lose all four and would drift from
    * this one the first time a rule changed.
    *
    * ⛔ It suppresses the outer `<section>` and the `<h2>` ONLY. Every control, every id and every
@@ -61,12 +61,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
   // Marketing consent is unticked by default and captured distinctly from
   // KYC consent (Part 6.3) — never pre-check this box.
   const [marketingConsentGranted, setMarketingConsentGranted] = useState(false);
-  // Part D §5.1 — which approved privacy-notice wording was shown at
-  // intake (`PRIV-FRM-04/05`). Pre-filled with the current default so this
-  // checkbox stays low-friction for the common case, but stays editable —
-  // the same free-text-with-a-default shape every other touchpoint's
-  // consent-text-version field uses.
-  const [consentTextVersion, setConsentTextVersion] = useState('privacy-notice-v1.2');
+  const [marketingChannel, setMarketingChannel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -78,13 +73,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
    * ⛔ «{الخانة}» IS THIS FORM'S OWN WORD for each field: every value is the key printed over that
    * input, and ⛔ never the DTO property humanised.
    *
-   * ⛔ AND `consentTextVersion` IS DELIBERATELY ABSENT. The standing instruction is that the
-   * consent-text-version field and the consent card are not touched until module 11 — decision 163
-   * ruling 2 was amended to «تضل زي ما هي» the morning it was written, and decision 154 stands. A
-   * refusal naming it therefore falls to a sentence that names no field, which is the honest answer
-   * for a control nobody has ruled on. ⚠️ REPORTED rather than quietly wired.
-   *
-   * ⛔ And `marketingConsentGranted` is absent for a different reason: it is a checkbox, so the only
+   * ⛔ And `marketingConsentGranted` is absent: it is a checkbox, so the only
    * refusal it can draw is `isBoolean` — which `field-error.ts` declares a programming fault with a
    * written reason, because a checkbox sends a boolean or nothing.
    */
@@ -112,6 +101,10 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
     setError(null);
     setMessage(null);
     errors.clear();
+    if (marketingConsentGranted && marketingChannel === null) {
+      setError(t('m6ConsentNeedChannel'));
+      return;
+    }
     setIsSubmitting(true);
     try {
       const lead = await createLead({
@@ -120,7 +113,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
         contactPhone: contactPhone || undefined,
         contactEmail: contactEmail || undefined,
         marketingConsentGranted,
-        consentTextVersion,
+        marketingConsentChannel: marketingChannel ?? undefined,
       });
       setMessage(t('leadsAddedMessage', { name: lead.fullName }));
       setFullName('');
@@ -128,7 +121,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
       setContactPhone('');
       setContactEmail('');
       setMarketingConsentGranted(false);
-      setConsentTextVersion('privacy-notice-v1.2');
+      setMarketingChannel(null);
       onLeadCreated(lead);
     } catch (err) {
       /*
@@ -150,7 +143,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
         canRead={hasPermission(user, 'privacy-notice.read')}
       />
       <Form
-        labels={{ 'lead-full-name': t('leadsFullNameLabel'), 'lead-consent-text-version': t('leadsConsentTextVersionLabel') }}
+        labels={{ 'lead-full-name': t('leadsFullNameLabel') }}
         onValidSubmit={(e) => void handleSubmit(e)}>
         {/*
           OWNER MESSAGE 66 §9 — the create form sits on the design system's twelve-column grid
@@ -233,30 +226,12 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
             ) : null}
           </FormCell>
         </FormGrid>
-        <div style={checkboxRowStyle}>
-          <input
-            id="lead-marketing-consent"
-            type="checkbox"
-            checked={marketingConsentGranted}
-            onChange={(e) => setMarketingConsentGranted(e.target.checked)}
-          />
-          <label htmlFor="lead-marketing-consent">{t('leadsMarketingConsentLabel')}</label>
-        </div>
-        <div style={fieldStyle}>
-          <label htmlFor="lead-consent-text-version" style={labelStyle}>
-            {t('leadsConsentTextVersionLabel')}
-            <RequiredMark />
-          </label>
-          <input
-            id="lead-consent-text-version"
-            name="lead-consent-text-version"
-            required
-            value={consentTextVersion}
-            onChange={(e) => setConsentTextVersion(e.target.value)}
-            style={inputStyle}
-            placeholder={t('consTextVersionPlaceholder')}
-          />
-        </div>
+        <LeadMarketingConsent
+          granted={marketingConsentGranted}
+          channel={marketingChannel}
+          onGranted={setMarketingConsentGranted}
+          onChannel={setMarketingChannel}
+        />
         {/* ⛔ `Button`, not a raw `<button style={buttonStyle}>` — owner message 66's standing rule
             that every action on a touched screen is the primitive. */}
         <Button type="submit" variant="primary" disabled={isSubmitting}>

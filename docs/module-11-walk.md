@@ -170,7 +170,33 @@ Measured by acting through every write route with planted texts: 64 texts on 34 
 
 <!-- FOUND -->
 <!-- FULL WALK -->
-<!-- ROUTES -->
+## Every new route and the screen that reaches it — 2026-12-28
+
+Measured from the source: thirty-six routes stand on this branch that `main` does not have, no route of
+`main` is gone, and each of the thirty-six is called by one client function that one screen uses. **Neither
+list has a member the other lacks.** `check:unreachable-routes` and `check:unreachable-routes-by-verb` hold it.
+
+| routes | screen | the control |
+|---|---|---|
+| `GET /office-records/nine` · `/nine/rows` | `/office-records` › «السجلات التسعة» | the tab; a record's row opens its list |
+| `GET /office-records/aml` | `/office-records` › the «مكافحة غسل الأموال» | the tab |
+| `GET /office-records/kept-longer` | `/office-records` › «عقود محفوظة أطول» | the tab |
+| `GET /office-records/documents-without-an-owner` | `/office-records` › «مستندات بلا سجل» | the tab |
+| `GET /blocked-records` · `POST …/:customerId/open` · `POST …/:customerId/return` | `/retention-disposal` › blocked files | open with a reason · he came back |
+| `GET /backup-deletions` · `POST` · `POST …/:id/decision` | `/office-records` › «حذف نسخة احتياطية» | ask for a deletion · approve or refuse |
+| `GET /disposal-batches/due` · `GET …/erased-list` · `POST …/items/:itemId/cancel` | `/retention-disposal` › erasure | name the customers · the list outside the database · cancel within seven days |
+| `GET /retention-notices/keeping-consents` | `/retention-disposal` › notices | «extend» lists the consents that allow it |
+| `GET /co-brokerage-agreements/papers/unattached` | `/co-brokerage` › «أوراق غير مربوطة» | the list and its attach button |
+| `GET /dpia-assessments` · `POST` · `GET …/:id` · `PATCH …/:id` · `GET …/official-form` · `POST …/complete` · `POST …/signatures` · `GET …/sheet` | `/dpia-assessments` and `/dpia-assessments/:id` | new · save a section · close for signature · sign · print |
+| `POST /incidents/:id/discovery` · `/serious-harm` · `/notices` | `/incidents` | the hour of discovery · the harm · each notice |
+| `GET /dsr/:id/handling` · `GET …/copy` · `POST …/consents/:consentId/withdraw` | `/dsr` › «افتح الطلب» | prepare and download the copy · withdraw a consent |
+| `GET /office-data-exports` · `POST` · `GET …/parts/:partId` · `PATCH …/settings` | `/settings/office-copy` | ask · download a part · format and period |
+| `POST /employees/:id/fitness/entry-papers` | `/employees/:id` › fitness | add a paper to a saved record |
+| `GET /audit-trail/entries/:id` | `/audit-trail` | a row's details |
+
+Routes that changed and kept their address: `POST /disposal-batches` and its approvals, `POST …/certificate`
+(only after the erasure), `POST /dsr/:id/fulfil` and `/reject` (a reason), `POST /leads` (no typed consent
+version), `PATCH /ropa-entries/:id` and `PATCH /bcp-dr-plans/:id` (they had no button and have one now).
 
 ## What was NOT built, and why — 2026-12-28
 

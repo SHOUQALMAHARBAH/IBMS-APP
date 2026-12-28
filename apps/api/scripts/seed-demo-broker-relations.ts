@@ -306,10 +306,10 @@ export async function seedDemoBrokerRelations(
       otherBrokerName: 'مكتب الأفق للوساطة (وهمي)',
       otherBrokerLicenseNumber: 'DEMO-BRK-0101',
       otherBrokerLicenseExpiresOn: isoDateDaysFromNow(240),
-      customerConsentDocumentId: await paper(others[5], 'موافقة العميل الخطية'),
-      insurerConsentDocumentId: await paper(others[5], 'موافقة شركة التأمين'),
+      customerConsentDocumentId: await paper(others[4], 'موافقة العميل الخطية'),
+      insurerConsentDocumentId: await paper(others[4], 'موافقة شركة التأمين'),
       agreementDocumentId: await paper(
-        others[5],
+        others[4],
         'اتفاقية الوساطة المشتركة الموقَّعة',
       ),
       duties:

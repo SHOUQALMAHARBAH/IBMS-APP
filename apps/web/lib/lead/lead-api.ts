@@ -69,9 +69,9 @@ export interface CreateLeadInput {
   contactPhone?: string;
   contactEmail?: string;
   marketingConsentGranted: boolean;
-  /** Part D §5.1 (touchpoint #1) — which approved privacy-notice wording
-   * was shown at intake. */
-  consentTextVersion: string;
+  /** How the marketing consent was obtained; sent only when he agreed. The text's version is the
+   * server's to resolve (owner decision 189/1). */
+  marketingConsentChannel?: string;
 }
 
 export interface ListLeadsFilter {

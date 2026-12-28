@@ -8327,5 +8327,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 
 ### جمل حُذفت مع ما كانت تصفه
 
+- `leadsConsentTextVersionLabel`: إصدار نص الموافقة
 - `m16eLvElsewhere`: باسمه أيضاً أعمال لا تُسلَّم من هنا: {الأعمال}. أنهِها أو سلّمها من شاشاتها قبل إقفال حسابه.
 - `incNotifyRoleAria`: إشعار {role} بخصوص {id}
