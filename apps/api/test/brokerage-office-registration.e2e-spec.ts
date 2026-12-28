@@ -18,7 +18,11 @@ import {
 import { OFFICE_ADMINISTRATOR_GRANTS } from '../src/modules/provider/office-administrator-grants';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { UserAdminService } from '../src/modules/rbac/services/user-admin.service';
-import { DEFAULT_BRANCH, DEFAULT_DEPARTMENT } from '@ibms/db';
+import {
+  DEFAULT_BRANCH,
+  DEFAULT_DEPARTMENT,
+  RETENTION_TEMPLATE_SEED,
+} from '@ibms/db';
 import { removeSecondOffice } from './utils/second-office';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { SLA_POLICY_SOURCES } from '../src/modules/sla/sla-policy-source.config';
@@ -1296,6 +1300,26 @@ describe('decision 137 §9 — a registered office starts on the default duratio
     }
     // non-vacuity for the branch above: it ran for exactly the twelve.
     expect(regulatoryInBaseline).toBe(12);
+  });
+
+  it('walk 3, row 1 — holds the whole retention table, the complaints row with its sixty months', async () => {
+    const rows = await rawPrisma.retentionScheduleItem.findMany({
+      where: { organizationId: officeId },
+      select: {
+        recordCategory: true,
+        retentionPeriodMonths: true,
+        legalBasis: true,
+      },
+      orderBy: { recordCategory: 'asc' },
+    });
+    expect(rows).toEqual(
+      [...RETENTION_TEMPLATE_SEED].sort((a, b) =>
+        a.recordCategory < b.recordCategory ? -1 : 1,
+      ),
+    );
+    expect(
+      rows.find((r) => r.recordCategory === 'Complaint')?.retentionPeriodMonths,
+    ).toBe(60);
   });
 
   it('⛔ and the SEEDED office keeps its own rows exactly as they were', async () => {

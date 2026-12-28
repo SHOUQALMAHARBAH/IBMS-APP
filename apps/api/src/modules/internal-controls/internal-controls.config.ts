@@ -46,7 +46,81 @@ import {
   UNNAMED_RECORD,
   type RecordName,
 } from '../../repositories/record-names.repository';
-import type { MakerCheckerPair } from '../../common/maker-checker-pairs.config';
+import type {
+  MakerCheckerConstraint,
+  MakerCheckerPair,
+} from '../../common/maker-checker-pairs.config';
+
+/**
+ * Where each pair keeps the act that explains one person on both sides — walk 3, part 2, row 1.
+ *
+ * An office that declared combined duties performs both halves with a written reason, and the row
+ * then points at its `CombinedDutyAct`. Such a row is not a violation: it is counted by
+ * `CombinedDutyReportService`. Only a match that nothing explains is one.
+ *
+ * Read from the ROW's own relation and not looked up by record id, because the act of a policy
+ * check is filed under the policy. Typed by the constraint, so a new pair does not compile until it
+ * says where its act stands. The two relations of the access review are its arrangement and the
+ * review itself, and either one explains the match.
+ */
+export const DECLARED_ACT_RELATIONS: Record<
+  MakerCheckerConstraint,
+  readonly string[]
+> = {
+  KYCRecord_maker_checker_distinct: ['combinedDutyAct'],
+  PolicyChecking_maker_checker_distinct: ['combinedDutyAct'],
+  Refund_maker_checker_distinct: ['combinedDutyAct'],
+  DisposalBatch_maker_checker_distinct: ['combinedDutyAct'],
+  RetentionScheduleItem_maker_checker_distinct: ['combinedDutyAct'],
+  DataSharingApproval_maker_checker_distinct: ['combinedDutyAct'],
+  DataProcessingAgreement_maker_checker_distinct: ['combinedDutyAct'],
+  Settlement_maker_checker_distinct: ['combinedDutyAct'],
+  CommissionLedgerEntry_maker_checker_distinct: ['combinedDutyAct'],
+  Recommendation_maker_checker_distinct: ['combinedDutyAct'],
+  AccessRecertificationItem_maker_checker_distinct: [
+    'combinedDutyAct',
+    'decisionCombinedDutyAct',
+  ],
+  NeedsAssessment_reviewer_maker_checker_distinct: ['reviewerCombinedDutyAct'],
+  NeedsAssessment_approver_maker_checker_distinct: ['approverCombinedDutyAct'],
+  NeedsAssessment_reviewer_approver_maker_checker_distinct: [
+    'reviewerApproverCombinedDutyAct',
+  ],
+  Complaint_closure_maker_checker_distinct: ['closureCombinedDutyAct'],
+  DataSubjectRequest_closure_maker_checker_distinct: ['closureCombinedDutyAct'],
+  IncidentReport_classification_maker_checker_distinct: [
+    'classificationCombinedDutyAct',
+  ],
+  ScreeningMatch_maker_checker_distinct: ['combinedDutyAct'],
+};
+
+/** What the scan reads of an act: that it exists, for THIS pair, with its reason. */
+export const DECLARED_ACT_SELECT = {
+  select: { constraintName: true, reason: true },
+} as const;
+
+interface DeclaredActRef {
+  constraintName: string;
+  reason: string;
+}
+
+/** A declared act explains a match only for the pair it was declared for. */
+export function explainedByDeclaredAct(
+  constraint: string | null,
+  row: Record<string, unknown>,
+): boolean {
+  if (constraint === null) return false;
+  const relations =
+    DECLARED_ACT_RELATIONS[constraint as MakerCheckerConstraint];
+  return relations.some((relation) => {
+    const act = row[relation] as DeclaredActRef | null | undefined;
+    return (
+      act != null &&
+      act.constraintName === constraint &&
+      act.reason.trim() !== ''
+    );
+  });
+}
 
 /** Label for the one cross-table pair, kept out of the registry above
  * because it needs a `select` that follows the `policy` relation rather
@@ -83,9 +157,9 @@ export interface SelfApprovalViolation {
 
 /** Pure: a row is a violation only when BOTH sides are set (a null checker
  * means "not yet decided," never a violation) and they resolve to the SAME
- * user id. This mirrors `assertDifferentActors`'s own condition exactly —
- * this scan is checking that the guard's invariant held, not applying a
- * different rule. */
+ * user id, and no declared act on the row explains it. This mirrors
+ * `DutySegregationService.resolve`'s own condition — this scan is checking
+ * that the guard's invariant held, not applying a different rule. */
 export function classifyPairRows(
   pair: Pick<
     MakerCheckerPair,
@@ -104,7 +178,8 @@ export function classifyPairRows(
     if (
       typeof maker === 'string' &&
       typeof checker === 'string' &&
-      maker === checker
+      maker === checker &&
+      !explainedByDeclaredAct(pair.dbCheckConstraint, row)
     ) {
       violations.push({
         entityType: pair.entityType,
@@ -124,11 +199,14 @@ export interface PolicyCheckingCrossTableRow {
   id: string;
   checkedByUserId: string | null;
   policy: { issuedByUserId: string | null } | null;
+  combinedDutyAct: DeclaredActRef | null;
 }
 
 /** Pure: the cross-table twin of `classifyPairRows` — same condition
- * (both sides set, both equal), just reached through the `policy` relation
- * instead of a second column on the same row. */
+ * (both sides set, both equal, nothing explaining it), just reached through
+ * the `policy` relation instead of a second column on the same row. The act
+ * is the check's own: one declaration covers one person doing every half of
+ * one policy, which is what `PolicyCheckingService.check` accepts it for. */
 export function classifyCrossTableRows(
   rows: PolicyCheckingCrossTableRow[],
 ): SelfApprovalViolation[] {
@@ -139,7 +217,10 @@ export function classifyCrossTableRows(
     if (
       typeof maker === 'string' &&
       typeof checker === 'string' &&
-      maker === checker
+      maker === checker &&
+      !explainedByDeclaredAct('PolicyChecking_maker_checker_distinct', {
+        combinedDutyAct: row.combinedDutyAct,
+      })
     ) {
       violations.push({
         entityType: POLICY_CHECKING_ISSUER_PAIR.entityType,

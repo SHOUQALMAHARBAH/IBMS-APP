@@ -71,6 +71,9 @@ export const HOME_WORK_KINDS = [
   'regulator_submission_overdue',
   'licensed_line_idle',
   'insurer_violation_unreported',
+  /** Module 16 — a vacant post whose term is near its end, and approvals or certificates ending. */
+  'staff_vacancy_clock',
+  'staff_expiry_alert',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];

@@ -90,6 +90,11 @@ function build(granted: string[], over = repo()) {
       idleLineAlertCount: vi.fn().mockResolvedValue(0),
     } as never,
     { unreportedCount: vi.fn().mockResolvedValue(0) } as never,
+    /* MODULE 16 — no clock is near and nothing ends. */
+    {
+      pressingVacancies: vi.fn().mockResolvedValue([]),
+      expiring: vi.fn().mockResolvedValue([]),
+    } as never,
   );
   return { service, repo: over, notifications };
 }

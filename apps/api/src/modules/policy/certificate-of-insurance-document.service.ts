@@ -205,6 +205,9 @@ export class CertificateOfInsuranceDocumentService {
         );
         return policy;
       },
+      undefined,
+      undefined,
+      { entity: 'Policy', entityId: policyId, actorUserId: actor.id },
     );
 
     // The SAME visibility read + data-availability gate the

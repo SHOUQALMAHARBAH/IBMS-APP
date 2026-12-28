@@ -488,7 +488,7 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await choose
       .locator('[data-entity-search-term="customer"]')
       .fill(customer.name);
-    // By his own record: another act of this file makes a customer of the same name.
+    // By its id: another act of this file makes a customer of the same name.
     await choose
       .locator(`[data-entity-search-option="${customer.id}"]`)
       .click();

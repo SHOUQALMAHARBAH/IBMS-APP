@@ -187,9 +187,9 @@ approve one. The same on `main` before this module, and recorded for module 8.
 Loading, empty with its next step, error in Arabic, refused with the permission's name, a very long
 name and two hundred rows, at 1440 and 390: `apps/web/e2e/module-7-invoice.spec.ts`,
 `module-7-instalments.spec.ts`, `module-7-policy.spec.ts`, `papers.spec.ts`, `step-up.spec.ts`,
-`walk-3.spec.ts` and `walk-3-part-2.spec.ts`. Pictures at both widths are in
+`walk-3-part-1.spec.ts` and `walk-3-part-2.spec.ts`. Pictures at both widths are in
 `docs/screens/module-07/`, written only under `MODULE_07_PICTURES=1`.
 
 ## Questions
 
-`docs/questions-for-owner-module-07.md` — thirty-six, each with the default that is built.
+`docs/questions-for-owner-module-07.md` — thirty-nine, each with the default that is built.

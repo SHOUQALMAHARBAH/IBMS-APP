@@ -298,7 +298,14 @@ function ScreeningResultsCard({
         ) : results.length === 0 ? (
           <EmptyState
             title={t('m15ResEmpty')}
-            description={t('m15ResEmptyNext')}
+            description={
+              // Sending a file does not screen it: compliance presses «تشغيل الفحص» in the queue.
+              kyc.status === 'SUBMITTED'
+                ? t('m15ResEmptySubmitted')
+                : kyc.status === 'DRAFT'
+                  ? t('m15ResEmptyDraft')
+                  : undefined
+            }
             data-testid="screening-results-empty"
           />
         ) : (

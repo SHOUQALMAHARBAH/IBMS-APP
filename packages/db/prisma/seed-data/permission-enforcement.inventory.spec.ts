@@ -24,10 +24,11 @@ import { PERMISSIONS } from "./permissions";
  * is exploitable. What is wrong is that the screen makes a promise the code does not keep.
  *
  * The codes are NOT deleted. `RolePermission` rows are the record of what an office once granted, the
- * same reason Phase 3 gave `Role` no DELETE; and the house rule for a capability that is not ready is
- * to keep it visible and SAY so, not to vanish it (the mode screen's COMBINED option is the precedent).
- * So the fix is that each one's description — the sentence the Role matrix actually renders — states
- * that it is not yet enforced, and this guard keeps that list honest.
+ * same reason Phase 3 gave `Role` no DELETE. They ARE hidden from the role screen: owner decision 236
+ * («الصلاحية التي لا تفتح شيئاً تُحذَف من شاشة الأدوار») overrules the older house rule of keeping such
+ * a code visible and saying so. The api's `codes-that-open-nothing.config.ts` is the list the screen
+ * leaves out, and the last test here holds it to this one. The description still says it, because an
+ * old audit row still draws the code.
  */
 
 /** Runtime application code. A code enforced anywhere appears here as a string literal. */
@@ -40,8 +41,6 @@ const ROOTS = ["apps/api/src", "apps/web/app", "apps/web/lib", "apps/web/compone
  * wired up must leave this list, and a code that stops being read must join it.
  */
 const UNENFORCED: Record<string, string> = {
-  "kyc.review.schedule":
-    "Module 12 (owner decision 235 row 23): POST /kyc-records/:id/schedule-review was called by nothing and is removed — the next review date is written by the risk-rating review itself. The code stays in the catalogue so no office's role loses a row it was granted; it opens nothing.",
   "claim.delete":
     "No route deletes a claim, and the 'logged privileged override' its description used to promise does not exist anywhere. The capability this product actually has is `claim.discard` — withdraw a claim raised in error, keeping the row (`docs/discard.md`). Making this real would mean deciding that a claim may be destroyed, which is a product decision nobody has taken.",
   "refund.raise":
@@ -72,6 +71,9 @@ const UNENFORCED: Record<string, string> = {
 const DISPLAY_ONLY_FILES: Record<string, string> = {
   "permission-descriptions.ts": "apps/web/lib/admin/permission-descriptions.ts",
   "permission-names.ts": "apps/web/lib/admin/permission-names.ts",
+  // OWNER DECISION 236 — the codes the role screen no longer offers. It names them to HIDE them.
+  "codes-that-open-nothing.config.ts":
+    "apps/api/src/modules/rbac/codes-that-open-nothing.config.ts",
 };
 
 /** Every code the application actually reads, from the source rather than from a second list. */
@@ -175,5 +177,17 @@ describe("permission catalogue — every code the screen offers is a code someth
         `${code}'s description must tell the reader it is not yet enforced`,
       ).toContain("not yet enforced");
     }
+  });
+
+  it("owner decision 236 — hides every unenforced code from the role screen", () => {
+    const repoRoot = path.resolve(__dirname, "..", "..", "..", "..");
+    const hidden = fs.readFileSync(
+      path.join(repoRoot, DISPLAY_ONLY_FILES["codes-that-open-nothing.config.ts"]),
+      "utf8",
+    );
+    const offered = Object.keys(UNENFORCED).filter((code) => !hidden.includes(`'${code}'`));
+    expect(offered, "a code nothing reads is still offered on the role screen").toEqual([]);
+    // And the removed one is gone from the catalogue altogether.
+    expect(PERMISSIONS.map((p) => p.code)).not.toContain("kyc.review.schedule");
   });
 });

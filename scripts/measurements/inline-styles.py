@@ -357,7 +357,8 @@ SITE = re.compile(r"style=\{\{")
 # boxes went, and the idle lock and the step-up share one identity form with named styles.
 # 475 -> 467, module 7 part 3: the issuance and endorsement forms left `PolicySection` for components
 # of their own whose styles are tokens in `contract.styles.ts`.
-SCREEN_BUDGET = 466
+# 466 -> 465 the same day, with module 16 beside it.
+SCREEN_BUDGET = 465
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

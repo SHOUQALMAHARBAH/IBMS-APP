@@ -24,12 +24,11 @@
 import { useEffect, useState } from 'react';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
+import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { errorStyle } from '../auth/auth-form.styles';
 import {
-  addCbjApprovalBranch,
-  removeCbjApprovalBranch,
   setCbjApproval,
   type CbjApproval,
   type CbjApprovalStatus,
@@ -41,6 +40,13 @@ import {
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ActForm, DateInput } from '../../components/ui';
 import { Select } from '../ui/Select';
+import { CbjBranches } from '../employee/CbjBranches';
+import {
+  sfApprovalFieldStyle,
+  sfApprovalFieldsStyle,
+  sfApprovalFormStyle,
+  sfApprovalStyle,
+} from '../employee/staff-file.styles';
 
 const STATUSES: CbjApprovalStatus[] = ['CURRENT', 'SUSPENDED', 'CANCELLED'];
 
@@ -79,7 +85,6 @@ export function CbjApprovalPanel({
     approval?.approvalDate ?? '',
   );
   const [lines, setLines] = useState<InsuranceLine[]>([]);
-  const [branchLineId, setBranchLineId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -113,7 +118,7 @@ export function CbjApprovalPanel({
 
   if (!approval) {
     return (
-      <section data-cbj-approval="">
+      <section data-cbj-approval="" style={sfApprovalStyle}>
         <h3>{t('cbjApprovalHeading')}</h3>
         <p role="status" data-cbj-approval-unavailable="">
           {t('cbjApprovalUnavailable')}
@@ -123,7 +128,7 @@ export function CbjApprovalPanel({
   }
 
   return (
-    <section data-cbj-approval="">
+    <section data-cbj-approval="" style={sfApprovalStyle}>
       <h3>{t('cbjApprovalHeading')}</h3>
 
       {approval.status === null ? (
@@ -150,7 +155,9 @@ export function CbjApprovalPanel({
               {/* An unrecorded date is said OUT LOUD rather than shown as an em dash: "nobody has
                   entered it" is a different fact from "there is no date", and 54 migrated rows are
                   in exactly that state. */}
-              {approval.approvalDate ?? t('cbjApprovalDateUnrecorded')}
+              {approval.approvalDate
+                ? formatDate(approval.approvalDate, language)
+                : t('cbjApprovalDateUnrecorded')}
             </span>
           </p>
           <p>
@@ -164,48 +171,26 @@ export function CbjApprovalPanel({
             </span>
           </p>
 
-          {approval.branches.length === 0 ? (
-            <p style={{ opacity: 0.75 }} data-cbj-approval-no-branches="">
-              {t('cbjApprovalNoBranches')}
-            </p>
-          ) : (
-            <ul data-cbj-approval-branches="">
-              {approval.branches.map((branch) => (
-                <li key={branch.id}>
-                  <bdi>{language === 'AR' ? branch.nameAr : branch.nameEn}</bdi>{' '}
-                  ({t(ENUM_LABEL.InsuranceLineCategory[branch.category])})
-                  {canUpdate ? (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(() =>
-                            removeCbjApprovalBranch(employeeId, branch.id),
-                          )
-                        }
-                      >
-                        {t('cbjApprovalRemoveBranch')}
-                      </button>
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* MODULE 16 items 5 and 6 — each line's own days, paper and declaration. */}
+          <CbjBranches
+            employeeId={employeeId}
+            approval={approval}
+            lines={lines}
+            canUpdate={canUpdate}
+            onChanged={onChanged}
+          />
         </>
       )}
 
       {canUpdate ? (
-        <div data-cbj-approval-form="">
+        <div data-cbj-approval-form="" style={sfApprovalFormStyle}>
         {/*
           🔴 WALK 2 ROW 14 — a raw silent submit; the status picker states its own
           `required` now, so an unchosen one earns its sentence with focus on it.
 
-          ⚠️ AND THE THREE ACTS IN THIS BLOCK ARE SIBLINGS. One `<form>` around all of them would
-          have the withdrawal and the branch-adding refuse an unchosen status before running, and
-          a form inside a form is invalid markup the parser silently drops.
+          ⚠️ AND THE TWO ACTS IN THIS BLOCK ARE SIBLINGS. One `<form>` around all of them would
+          have the withdrawal refuse an unchosen status before running, and a form inside a form
+          is invalid markup the parser silently drops.
         */}
         <ActForm
           labels={{ status: t('cbjApprovalStatusLabel') }}
@@ -221,9 +206,10 @@ export function CbjApprovalPanel({
           }
           submitLabel={t('cbjApprovalSave')}
           busy={busy}
+          style={sfApprovalFieldsStyle}
           submitTestId={`cbj-approval-save-${employeeId}`}
         >
-          <label>
+          <label style={sfApprovalFieldStyle}>
             {t('cbjApprovalStatusLabel')}
             <Select
               aria-label={t('cbjApprovalStatusLabel')}
@@ -240,7 +226,7 @@ export function CbjApprovalPanel({
               ))}
             </Select>
           </label>
-          <label>
+          <label style={sfApprovalFieldStyle}>
             {t('cbjApprovalDateLabel')}
             <DateInput
               aria-label={t('cbjApprovalDateLabel')}
@@ -266,52 +252,6 @@ export function CbjApprovalPanel({
             >
               {t('cbjApprovalWithdraw')}
             </button>
-          ) : null}
-
-          {approval.status !== null ? (
-            /* 🔴 WALK 2 ROW 14 — the third act, its own form. */
-            <ActForm
-              labels={{ branchLineId: t('cbjApprovalAddBranchLabel') }}
-              onValidSubmit={() =>
-                void run(async () => {
-                  const line = lines.find((l) => l.id === branchLineId);
-                  if (!line) return;
-                  await addCbjApprovalBranch(
-                    employeeId,
-                    line.isStandard
-                      ? { insuranceLineId: line.id }
-                      : { officeInsuranceLineId: line.id },
-                  );
-                  setBranchLineId('');
-                })
-              }
-              submitLabel={t('cbjApprovalAddBranch')}
-              busy={busy}
-              submitTestId={`cbj-approval-add-branch-${employeeId}`}
-            >
-              <label>
-                {t('cbjApprovalAddBranchLabel')}
-                {/* A SELECT over the managed catalogue, never free text: a branch IS a catalogue
-                    row, and `isStandard` decides which id the api is given because the two
-                    catalogues are addressed by different fields. */}
-                <Select
-                  aria-label={t('cbjApprovalAddBranchLabel')}
-                  name="branchLineId"
-                  required
-                  value={branchLineId}
-                  onChange={(e) => setBranchLineId(e.target.value)}
-                >
-                  <option value="">—</option>
-                  {lines.map((line) => (
-                    <option key={line.id} value={line.id}>
-                      {(language === 'AR' ? line.nameAr : line.nameEn) +
-                        ' · ' +
-                        t(ENUM_LABEL.InsuranceLineCategory[line.category])}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            </ActForm>
           ) : null}
         </div>
       ) : null}

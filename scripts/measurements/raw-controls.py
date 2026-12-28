@@ -270,7 +270,8 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 151 -> 144 on 2026-12-28, module 7: the finance section, the papers and the wizard's first step
 # use the primitives.
 # 144 -> 142, module 7 part 3: the same two forms, on the primitive `Button`.
-SCREEN_BUDGET = 142
+# 142 -> 141 the same day, with module 16 beside it.
+SCREEN_BUDGET = 141
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

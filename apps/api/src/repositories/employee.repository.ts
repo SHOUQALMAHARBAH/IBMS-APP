@@ -28,6 +28,7 @@ export interface CreateEmployeeInput {
   fullNameEn?: string;
   nationalIdEnc: string;
   position?: string;
+  jobTitleId?: string;
   /** Spec §4.1.2 — the org-chart department. Optional: an employee can be
    * recorded before HR has placed them, and a linked account's own
    * `departmentId` is adopted by `linkUser` when this is left unset. */
@@ -203,6 +204,7 @@ export class EmployeeRepository {
     id: string,
     data: {
       position?: string;
+      jobTitleId?: string;
       licensedRole?: string;
       confidentialityAgreementSignedAt?: Date;
       backgroundCheckCompletedAt?: Date;

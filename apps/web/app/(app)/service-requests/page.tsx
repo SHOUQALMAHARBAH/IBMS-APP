@@ -191,7 +191,11 @@ export default function ServiceRequestsPage() {
         description={t('srIntro')}
         createAction={
           canManage ? (
-            <Button onClick={() => setPanelOpen(true)} data-testid="sr-new">
+            <Button
+              variant="primary"
+              onClick={() => setPanelOpen(true)}
+              data-testid="sr-new"
+            >
               {t('srLogButton')}
             </Button>
           ) : null

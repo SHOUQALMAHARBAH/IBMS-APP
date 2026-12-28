@@ -75,6 +75,9 @@ export interface Rfq {
   followUpThresholdDays: number;
   issuedByUserId: string | null;
   insurerSubmissions: RfqInsurerSubmission[];
+  /** MODULE 16 item 15 — the employee the request is with: whoever it was handed to, else whoever
+   *  issued it. Sent on the single record only. */
+  responsibleName?: string | null;
   /** Resolved off the parent Opportunity — Part D §5.1 touchpoint #4
    * (RFQ/market placement) needs it for the RFQ detail page's
    * consent-capture control. */

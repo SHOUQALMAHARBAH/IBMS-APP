@@ -337,6 +337,18 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
     const snapshot = JSON.stringify(audit.afterValue);
     expect(snapshot).toContain(NOTICE);
     expect(snapshot).not.toContain('acknowledged');
+
+    // MODULE 16 item 14 (decision 130/4) — and the register of declared acts holds the same
+    // declaration, with the sentence shown and the reason written.
+    const act = await rawPrisma.declaredAct.findFirstOrThrow({
+      where: {
+        organizationId: TEST_ORGANIZATION_ID,
+        site: 'OFFICE_MANAGER_HOLDS_DATA_PROTECTION',
+        actorUserId: admin.userId,
+      },
+    });
+    expect(act.articleTextShown).toBe(NOTICE);
+    expect(act.reason).toBe('This office has nobody else in it today.');
   });
 
   it('asks again when both assignments move to a DIFFERENT person', async () => {

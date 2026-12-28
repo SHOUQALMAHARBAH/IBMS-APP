@@ -157,6 +157,11 @@ describe('CBJ approval marker (e2e) — Module 0 item (g)', () => {
     const target = app as INestApplication<App>;
     const hr = await makeUser('cbj-hr', 'OFFICE_ADMINISTRATOR');
     const other = await makeUser('cbj-other', 'SALES_RELATIONSHIP_OFFICER');
+    // Holds `declared-act.two-types.declare`; the office administrator does not.
+    const declarer = await makeUser(
+      'cbj-declarer',
+      'BRANCH_DEPARTMENT_MANAGER',
+    );
 
     // A person to approve. Created through the real route, so the employee exists exactly as the
     // application makes them.
@@ -282,10 +287,24 @@ describe('CBJ approval marker (e2e) — Module 0 item (g)', () => {
         .set(bearer(hr.accessToken))
         .send({ insuranceLineId: lifeLine.id })
         .expect(201);
-      const both = await request(target.getHttpServer())
+      // Module 16 item 6 (art. 3/أ/1): the second TYPE is not added silently. It is refused by name,
+      // then recorded with the declaration.
+      const undeclared = await request(target.getHttpServer())
         .post(`/employees/${employeeId}/cbj-approval/branches`)
         .set(bearer(hr.accessToken))
         .send({ insuranceLineId: generalLine.id })
+        .expect(409);
+      expect((undeclared.body as { code: string }).code).toBe(
+        'ONE_PERSON_TWO_TYPES_NEEDS_DECLARATION',
+      );
+      const both = await request(target.getHttpServer())
+        .post(`/employees/${employeeId}/cbj-approval/branches/declared`)
+        .set(bearer(declarer.accessToken))
+        .send({
+          insuranceLineId: generalLine.id,
+          reason: 'لا يوجد شخص ثانٍ معتمد في هذا الاختبار',
+          acknowledged: true,
+        })
         .expect(201);
       const bothBody = both.body as ApprovalBody;
       expect(bothBody.types).toEqual(['GENERAL', 'LIFE']);
@@ -394,7 +413,7 @@ describe('CBJ approval marker (e2e) — Module 0 item (g)', () => {
 });
 
 describe('Minimum approved staff (e2e) — Module 0 item (f)', () => {
-  it('refuses the SECOND insurance type until two approved people are on record', async () => {
+  it('records the SECOND insurance type and DECLARES the shortfall until two approved people are on record', async () => {
     const target = app as INestApplication<App>;
     const compliance = await makeUser('staff-compliance', 'COMPLIANCE_OFFICER');
     const hr = await makeUser('staff-hr', 'OFFICE_ADMINISTRATOR');
@@ -446,20 +465,28 @@ describe('Minimum approved staff (e2e) — Module 0 item (f)', () => {
       expect(firstBody.types).toEqual(['GENERAL']);
       expect(firstBody.staffing.requiredApprovedStaff).toBe(1);
 
-      // ---- THE SECOND TYPE IS REFUSED while the office is short ----
+      // ---- THE SECOND TYPE IS RECORDED while the office is short, AND THE SHORTFALL IS DECLARED
+      // (module 16 item 11, the correction of 10 November: the system declares, it does not close)
       if (staffAtStart < 2) {
-        const refused = await request(target.getHttpServer())
+        const declared = await request(target.getHttpServer())
           .post('/broker-license/scope')
           .set(bearer(compliance.accessToken))
           .send({ insuranceLineId: lifeLine.id })
-          .expect(422);
-        // The refusal states BOTH numbers and names the remedy, rather than asserting a rule.
-        const message = JSON.stringify(refused.body);
-        expect(message).toContain('BOTH insurance types');
-        expect(message).toContain('2 CBJ-approved people');
+          .expect(201);
+        const declaredBody = declared.body as ScopeBody;
+        expect(declaredBody.types).toEqual(['GENERAL', 'LIFE']);
+        expect(declaredBody.staffing.requiredApprovedStaff).toBe(2);
+        expect(declaredBody.staffing.meetsRequirement).toBe(false);
+        // Taken off again, so the rest of this test adds it with two approved people on record.
+        await request(target.getHttpServer())
+          .delete(
+            `/broker-license/scope/${declaredBody.branches.find((b) => b.code === lifeLine.code)!.id}`,
+          )
+          .set(bearer(compliance.accessToken))
+          .expect(200);
       }
 
-      // ---- record the approvals, and the SAME request then succeeds ----
+      // ---- record the approvals, and the SAME request then meets the requirement ----
       for (const [index, name] of [
         ['1', 'فادي'],
         ['2', 'رانيا'],

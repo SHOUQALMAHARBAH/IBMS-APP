@@ -132,7 +132,12 @@ _FIELD_HELPER = (
     "`true` wraps the value in `Ltr` — the declaration names the call WITH its `true`, so the "
     "flag taken off makes the line a finding again"
 )
+_ARTICLE_REF = (
+    "an article's reference — «22/د» — is a number AND an Arabic letter, read right to left with "
+    "the line it stands in: isolated left to right it is drawn «د/22», which is another article"
+)
 EXCEPTIONS: dict[tuple[str, str], str] = {
+    ("components/staff/VacancyWindow.tsx", "{ المادة: view.articleRef }"): _ARTICLE_REF,
     ("app/(app)/company-record/page.tsx", "field('companyTaxNumber', record.identity.taxNumber, true)"): _FIELD_HELPER,
     ("app/(app)/company-record/page.tsx", "field('companyPhone', record.identity.phone, true)"): _FIELD_HELPER,
     ("app/(app)/company-record/page.tsx", "field('companyEmail', record.identity.email, true)"): _FIELD_HELPER,

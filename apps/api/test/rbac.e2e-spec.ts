@@ -299,6 +299,53 @@ describe('RBAC / access recertification (e2e)', () => {
         50,
       );
     });
+
+    it('owner decision 236 — offers no permission that opens nothing, and a role that holds one keeps it', async () => {
+      const app = await boot();
+      const admin = await makeUser(
+        app,
+        'rbac-nothing',
+        'SYSTEM_SECURITY_ADMINISTRATOR',
+      );
+      const offered = (
+        (
+          await request(app.getHttpServer())
+            .get('/rbac/permissions')
+            .set(bearer(admin.accessToken))
+            .expect(200)
+        ).body as { code: string }[]
+      ).map((row) => row.code);
+      for (const code of [
+        'claim.delete',
+        'refund.raise',
+        'commission-reversal.create',
+        'claim.assess',
+        'claim.settle.approve',
+        'claim.settle.second-approve',
+        'kyc.review.schedule',
+      ]) {
+        expect(offered, `${code} is still offered`).not.toContain(code);
+      }
+      expect(offered).toContain('claim.close');
+
+      // The removed one is out of the catalogue; a hidden one stays on the role that holds it.
+      expect(
+        await prisma.permission.findUnique({
+          where: { code: 'kyc.review.schedule' },
+        }),
+      ).toBeNull();
+      const old = await makeCustomRole(`Old claims role ${Date.now()}`, [
+        'claim.read',
+        'claim.assess',
+      ]);
+      await request(app.getHttpServer())
+        .put(`/rbac/roles/${old.id}/permissions`)
+        .set(bearer(admin.accessToken))
+        .send({
+          permissionCodes: ['claim.read', 'claim.assess', 'claim.notify'],
+        })
+        .expect(200);
+    });
   });
 
   describe('roles are addressed by ID, not by name', () => {

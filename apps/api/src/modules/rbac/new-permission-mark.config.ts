@@ -653,6 +653,90 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: null,
       routes: ['POST /invoices/:id/cancellation'],
     },
+    // MODULE 16 — staff: the employee's file, vacancies, the data-protection officer, leaving.
+    'job-title.manage': {
+      screen: '/settings/job-titles',
+      routes: [
+        'GET /job-titles',
+        'POST /job-titles',
+        'PATCH /job-titles/:id',
+        'POST /job-titles/:id/retirement',
+        'POST /job-titles/:id/return',
+      ],
+    },
+    'employee.fitness.read': {
+      screen: null,
+      routes: [
+        'GET /employees/:id/fitness',
+        'GET /employees/:id/fitness/papers/:documentId',
+      ],
+    },
+    'employee.fitness.manage': {
+      screen: null,
+      routes: [
+        'PATCH /employees/:id/fitness/standing',
+        'POST /employees/:id/fitness/papers',
+        'POST /employees/:id/fitness/qualifications',
+        'POST /employees/:id/fitness/experiences',
+        'POST /employees/:id/fitness/exams',
+        'POST /employees/:id/fitness/declarations',
+        'POST /employees/:id/fitness/withdrawals',
+      ],
+    },
+    'office-vacancy.read': {
+      screen: '/office-staff',
+      routes: [
+        'GET /office-staff',
+        'GET /office-vacancies/:id/papers/:documentId',
+      ],
+    },
+    'office-vacancy.manage': {
+      screen: null,
+      routes: [
+        'POST /office-vacancies',
+        'POST /office-vacancies/papers',
+        'POST /office-vacancies/:id/substitute',
+        'POST /office-vacancies/:id/central-bank-notice',
+        'POST /office-vacancies/:id/extension',
+        'POST /office-vacancies/:id/filling',
+        'POST /office-vacancies/:id/withdrawal',
+      ],
+    },
+    'declared-act.staff-vacancy.declare': {
+      screen: null,
+      routes: [
+        'GET /office-vacancies/declarations/window',
+        'POST /office-vacancies/declarations',
+      ],
+    },
+    'declared-act.two-types.declare': {
+      screen: null,
+      routes: ['POST /employees/:id/cbj-approval/branches/declared'],
+    },
+    'dpo-officer.read': {
+      screen: '/office-staff',
+      routes: [
+        'GET /data-protection-officers',
+        'GET /data-protection-officers/:id/papers/:documentId',
+      ],
+    },
+    'dpo-officer.manage': {
+      screen: null,
+      routes: [
+        'POST /data-protection-officers',
+        'POST /data-protection-officers/papers',
+        'PATCH /data-protection-officers/:id',
+        'POST /data-protection-officers/:id/conditions',
+        'POST /data-protection-officers/:id/ending',
+      ],
+    },
+    'employee.hand-over': {
+      screen: null,
+      routes: [
+        'GET /employees/:id/leaving',
+        'POST /employees/:id/leaving/hand-over',
+      ],
+    },
     'aml.program.read': {
       screen: '/aml-program',
       routes: [

@@ -79,7 +79,6 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
   'screening.run': 'يشغّل فحص العقوبات ومكافحة غسل الأموال',
   'kyc.edd.trigger': 'يفتح مسار التحقّق المعزَّز',
   'kyc.approve': 'يعتمد ملف اعرف-عميلك ويُنشّط العميل',
-  'kyc.review.schedule': 'يضبط مواعيد إعادة فحص العميل دورياً',
   'needs-assessment.approve': 'يعتمد تقييم حاجات العميل',
   'program.assemble': 'يبني ملف العميل',
   'program.read': 'يقرأ البرامج التأمينية للعملاء',
@@ -203,7 +202,7 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
   'planning-export.generate': 'يُصدِّر بيانات المحفظة والسوق إلى ملف للتخطيط',
   'employee.national-id.reveal':
     'يكشف الرقم الوطني كاملاً للموظف بتبريرٍ مكتوب',
-  'training.record': 'يسجّل إتمام موظف للتوعية الأمنية',
+  'training.record': 'يسجّل دورة تدريبية لموظف',
   'deprovisioning.execute': 'ينفّذ قائمة سحب الوصول عند تغيّر حالة موظف',
   'information-asset.manage': 'يدير جرد أصول المعلومات بحسب المعيار الدولي',
   'dpa.approve': 'يعتمد اتفاقية معالجة بيانات من الدرجة العالية',
@@ -522,10 +521,21 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'insurer-violation.read': 'يقرأ سجلّ مخالفات شركات التأمين',
   'insurer-violation.manage': 'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
   'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
-  'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٨
-  'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٨
+  'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٩
+  'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٩
   'regulator-correspondence.read': 'يقرأ مراسلات البنك المركزي',
   'audit.daily-report.read': 'يقرأ تقرير ما فعله الموظفون في اليوم السابق',
+  // MODULE 16 (2026-12-30) — ten codes; the engineer's words, register §٦٨.
+  'job-title.manage': 'يكتب المسمّيات الوظيفية في المكتب',
+  'employee.fitness.read': 'يقرأ مؤهّلات الموظف وخبرته وامتحانه',
+  'employee.fitness.manage': 'يسجّل مؤهّلات الموظف وخبرته وامتحانه',
+  'office-vacancy.read': 'يقرأ شغور المراكز وكفاية الكادر',
+  'office-vacancy.manage': 'يسجّل شغور مركز ومن يغطّيه',
+  'declared-act.staff-vacancy.declare': 'يتابع عملاً والمركز شاغر بإقرار مكتوب',
+  'declared-act.two-types.declare': 'يسجّل شخصاً واحداً للحياة والعام بإقرار',
+  'dpo-officer.read': 'يقرأ ملف مسؤول حماية البيانات',
+  'dpo-officer.manage': 'يسجّل مسؤول حماية البيانات وأوراقه',
+  'employee.hand-over': 'يسلّم أعمال موظف يترك العمل',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

@@ -330,6 +330,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'branch.read',
       'department.read',
+      'employee.create',
+      'employee.fitness.read',
+      'employee.hand-over',
       'employee.national-id.reveal',
       'employee.read',
       'training.read',
@@ -502,6 +505,16 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'legal-value.read',
     ],
   },
+  '/office-staff': {
+    labelKey: 'navOfficeStaff',
+    codes: [
+      'dpo-officer.manage',
+      'dpo-officer.read',
+      'employee.read',
+      'office-vacancy.manage',
+      'office-vacancy.read',
+    ],
+  },
   '/operational-pi-risk': {
     labelKey: 'navOperationalPiRisk',
     codes: [
@@ -639,8 +652,10 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'compliance-calendar.manage',
       'document.read',
+      'dpo-officer.read',
       'license-renewal.declare',
       'license.manage',
+      'office-vacancy.read',
     ],
   },
   '/renewal-cases': {
@@ -781,6 +796,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'insurance-line.create',
       'insurance-line.update',
+    ],
+  },
+  '/settings/job-titles': {
+    labelKey: 'navJobTitles',
+    codes: [
+      'job-title.manage',
     ],
   },
   '/settings/org-units': {

@@ -126,8 +126,8 @@ LINE_DECLARED: dict[str, str] = {
     # ⚠️ AND THE STALE DIRECTION IS WHAT FORCED THE DELETION INTO THIS COMMIT: this gate refuses
     # a declaration whose screen no longer reads the field, so leaving the row would have been a
     # red gate rather than a dormant exemption. That is the half that makes the list trustworthy.
-    os.path.join("apps", "web", "app", "(app)", "dashboards", "policy", "page.tsx"):
-        "the policy dashboard's cancellation rows. That aggregate sends no `insuranceLineAr`.",
+    # Paid 2026-12-28 (walk 3, row 4): the policy dashboard's cancellation rows carry the Arabic name
+    # now and the screen calls `lineDisplayName`, so its row came off.
     # 🔴 PAID 2026-12-23 (message 77, row 12 / walk finding ن6), AND THE STALE DIRECTION IS WHAT
     # FORCED THE DELETION INTO THIS COMMIT — the third time this list has worked that way.
     #

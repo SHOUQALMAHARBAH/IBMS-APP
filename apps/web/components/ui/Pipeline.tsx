@@ -284,6 +284,12 @@ export interface PipelineProps extends DataAttributes {
 
   /** The caller's middle column headings. The four fixed ones come from `labels`. */
   columns: readonly string[];
+  /**
+   * What each middle column holds, where the list is wide enough for the browser to squeeze the
+   * wrong one (walk 3, row 5): `name` keeps the width of a company's name on two lines, `code`
+   * keeps a number on one. Said on a wide screen only — on a phone each value has its own line.
+   */
+  columnKinds?: readonly ('name' | 'person' | 'code')[];
   rows: readonly PipelineRow[] | null;
   /** A refusal or a failure, already turned into one of HER sentences by the caller. */
   loadError?: string | null;
@@ -357,11 +363,30 @@ function noSelect(): void {
   return undefined;
 }
 
+/** An Arabic letter, or a mark the date format has already placed: either says its own direction. */
+const HAS_ITS_OWN_DIRECTION = /[\u0600-\u06FF\u200E\u200F\u2066-\u2069]/;
+
+/**
+ * A cell handed over as a bare string with nothing Arabic in it — a reference, a percentage, an
+ * amount below zero — reads left to right on every list, at every width. A cell that is already an
+ * element is the caller's, and the caller has said how it reads.
+ */
+function drawnCell(cell: ReactNode): ReactNode {
+  return typeof cell === 'string' &&
+    /\d/.test(cell) &&
+    !HAS_ITS_OWN_DIRECTION.test(cell) ? (
+    <Ltr>{cell}</Ltr>
+  ) : (
+    cell
+  );
+}
+
 export function Pipeline({
   stages,
   selected,
   onSelectStage,
   columns,
+  columnKinds,
   rows,
   loadError,
   page,
@@ -492,7 +517,10 @@ export function Pipeline({
           <SkeletonList rows={6} label={labels.busy} />
         ) : (
           <>
-            <Table data-pipeline-table={testId ?? ''}>
+            <Table
+              data-pipeline-table={testId ?? ''}
+              data-pipeline-fitted={columnKinds === undefined ? undefined : ''}
+            >
               <thead>
                 <Tr>
                   <Th>{labels.name}</Th>
@@ -557,7 +585,7 @@ export function Pipeline({
                          */}
                         {row.meta === undefined ? null : (
                           <span style={pipelineRowMeta} data-pipeline-meta={row.id}>
-                            <bdi>{row.meta}</bdi>
+                            <bdi>{drawnCell(row.meta)}</bdi>
                           </span>
                         )}
                       </Td>
@@ -571,8 +599,9 @@ export function Pipeline({
                         <Td
                           key={`${row.id}-${String(i)}`}
                           data-cell-label={columns[i] ?? ''}
+                          data-cell-kind={columnKinds?.[i]}
                         >
-                          {cell}
+                          {drawnCell(cell)}
                         </Td>
                       ))}
                       {labels.stage === undefined ? null : (
@@ -604,7 +633,11 @@ export function Pipeline({
                   <Tr variant="total" data-pipeline-totals="">
                     <Td>{totals.label}</Td>
                     {totals.cells.map((cell, i) => (
-                      <Td key={`totals-${String(i)}`} numeric>
+                      <Td
+                        key={`totals-${String(i)}`}
+                        numeric
+                        data-cell-label={cell === '' ? '' : (columns[i] ?? '')}
+                      >
                         {cell}
                       </Td>
                     ))}

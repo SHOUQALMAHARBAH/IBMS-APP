@@ -191,6 +191,42 @@ describe('classifyPairRows', () => {
   });
 });
 
+describe('a declared act explains a match — walk 3, part 2, row 1', () => {
+  const pair = MAKER_CHECKER_REGISTRY.find(
+    (p) => p.entityType === 'KYCRecord',
+  )!;
+  const row = (act: { constraintName: string; reason: string } | null) => ({
+    id: 'kyc-1',
+    createdByUserId: 'user-a',
+    approvedByUserId: 'user-a',
+    combinedDutyAct: act,
+  });
+
+  it('for the pair it was declared for, and with a reason', () => {
+    const constraintName = 'KYCRecord_maker_checker_distinct';
+    expect(
+      classifyPairRows(pair, [
+        row({ constraintName, reason: 'موظف واحد في المكتب.' }),
+      ]),
+    ).toEqual([]);
+    expect(classifyPairRows(pair, [row(null)])).toHaveLength(1);
+    expect(
+      classifyPairRows(pair, [row({ constraintName, reason: '  ' })]),
+    ).toHaveLength(1);
+  });
+
+  it('⛔ and never for another pair', () => {
+    expect(
+      classifyPairRows(pair, [
+        row({
+          constraintName: 'Refund_maker_checker_distinct',
+          reason: 'موظف واحد في المكتب.',
+        }),
+      ]),
+    ).toHaveLength(1);
+  });
+});
+
 describe('classifyCrossTableRows', () => {
   function row(
     over: Partial<PolicyCheckingCrossTableRow> = {},
@@ -199,6 +235,7 @@ describe('classifyCrossTableRows', () => {
       id: 'pc-1',
       checkedByUserId: 'user-a',
       policy: { issuedByUserId: 'user-b' },
+      combinedDutyAct: null,
       ...over,
     };
   }

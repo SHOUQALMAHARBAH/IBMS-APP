@@ -249,8 +249,11 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code, demo offices only. */
     /* ⚠️ 269 → 270 the same day — correcting a refused import row. */
     /* ⚠️ 270 → 278 ON 2026-12-28 — module 15's eight codes, demo offices only; 278 → 283 with module 4's five;
-       283 → 294 with module 12's eleven; 294 → 296 with module 7's two. */
-    expect(PERMISSION_CATALOGUE.length).toBe(296);
+       283 → 294 with module 12's eleven. */
+    // 294 → 293 — module 16 removed `kyc.review.schedule` (owner decision 236).
+    // 293 → 303 — module 16’s ten codes.
+    // 303 → 305 — module 7’s two.
+    expect(PERMISSION_CATALOGUE.length).toBe(305);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -294,8 +297,10 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        `brokerage-statement` and `insurer-violation` are each a `read` + `manage` pair; its
        other five codes are toggles (`record` is not a CRUD verb, so the two correspondence
        codes and `training.read` beside `training.record` stand alone). */
-    expect(crud.length).toBe(33);
-    expect(crud.flatMap(codesOfRow).length).toBe(83);
+    /* 33 → 36 and 83 → 89 ON 2026-12-28 — module 16's `employee.fitness`, `office-vacancy` and
+       `dpo-officer`, each a `read` + `manage` pair; its other four codes are toggles. */
+    expect(crud.length).toBe(36);
+    expect(crud.flatMap(codesOfRow).length).toBe(89);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*
@@ -393,10 +398,12 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 187 → 188 the same day: `customer-import.correct`.
        * 188 → 194 ON 2026-12-28: six of module 15's eight codes are single acts; the other two
        * (`aml.program.read` / `.manage`) are a family's row.
-       * 194 → 199 with module 4's five, each one act; 199 → 204 with five of module 12's eleven;
-       * 204 → 206 with module 7's two.
+       * 194 → 199 with module 4's five, each one act; 199 → 204 with five of module 12's eleven.
+       * 204 → 203 ON 2026-12-28: `kyc.review.schedule` removed (owner decision 236).
+       * 203 → 207 the same day with four of module 16's ten.
+       * 207 → 209 with module 7's two.
        */
-      206,
+      209,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

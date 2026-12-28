@@ -1215,6 +1215,23 @@ _free(
     "kycHoldReasonLabel",
     "kycQueueRejectReasonPlaceholder",
 )
+
+# MODULE 16 — A VACANT POST AND THE DATA-PROTECTION OFFICER (3 fields, none a list).
+_free(
+    "the declaration's reason: why the office goes on with an act while a post is vacant, in the "
+    "words of whoever declares it (decision 126). A list would write the declaration for him.",
+    "m16oWinReason",
+)
+_free(
+    "what proves that a condition of the data-protection officer is met — a certificate, a "
+    "decision, an identity card. The law names five conditions and no list of proofs.",
+    "evidence",
+)
+_free(
+    "how many days the Central Bank extended the term by: a number read off its approval, bounded "
+    "by the register's longest extension. A count is not a vocabulary.",
+    "days",
+)
 _free(
     "the complainant when he is not the customer — his name, what he is to the customer, and how "
     "to reach him, as he gave them. He is by definition not a person this system holds, and the "
@@ -1247,6 +1264,17 @@ _free(
     "m12MechContactPhone",
     "m12MechContactEmail",
     "m12MechContactAddress",
+)
+_free(
+    "a job title an office writes before it has made its own list (module 16 item 1). Once the list "
+    "exists the box IS a pick-list, `m16eTitleField`, and this one is not drawn.",
+    "position",
+)
+_free(
+    "the Central Bank's complaints contact as the provider reads it from the Bank's own publication, "
+    "and where it was read (owner decision 236, M12/4): no paper this repository holds states it.",
+    "m12lCbContactText",
+    "m12lCbContactSource",
 )
 _free(
     "a course's title and who gave it. RECORDED AS A QUESTION rather than settled: no instrument "

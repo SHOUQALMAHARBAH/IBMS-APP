@@ -16,6 +16,8 @@ export const COMPLIANCE_SCREENING = {
     smSanctionsMatchReview: 'مطابقات العقوبات للمراجعة',
     smNamesAreCheckedAgainstThe:
       'تُقارن الأسماء مع قوائم OFAC والأمم المتحدة المحدَّثة تلقائياً، مع مطابقة تقريبية تشمل اختلافات كتابة الاسم بالحروف اللاتينية والأسماء الرباعية. المطابقة هنا سؤال وليست حكماً — لا يوقف النظام أي عميل تلقائياً؛ القرار قرار مسؤول الالتزام.',
+    smThirdListToo:
+      'والقائمة الثالثة هي القائمة الوطنية الأردنية، كما استوردها المكتب.',
     smTheLocalSanctionsListIs:
       'قائمة العقوبات المحلية فارغة — لم تُنفَّذ المزامنة بعد. لم يُفحص أي عميل فعلياً، والقائمة الفارغة هنا لا تعني عدم وجود تطابقات. شغّل المزامنة من شاشة «مزامنة القوائم الرقابية».',
     smNothingAwaitingReview: 'لا توجد مطابقات بانتظار المراجعة.',
@@ -571,6 +573,8 @@ export const COMPLIANCE_SCREENING = {
     smSanctionsMatchReview: 'Sanctions match review',
     smNamesAreCheckedAgainstThe:
       'Names are checked against the synced OFAC and UN sanctions lists using fuzzy matching, which covers romanisation variants (Mohammed / Muhammad) and Jordan’s four-part naming convention against shorter list entries. A match here is a QUESTION, not a verdict — nothing is blocked automatically; the decision is a Compliance Officer’s.',
+    smThirdListToo:
+      'The third list is the Jordanian national list, as the office imported it.',
     smTheLocalSanctionsListIs:
       'The local sanctions list is EMPTY — the sync has never run. No customer has actually been screened, and an empty queue here does NOT mean there are no matches. Run the sync from the “Watchlist sync” screen.',
     smNothingAwaitingReview: 'Nothing awaiting review.',

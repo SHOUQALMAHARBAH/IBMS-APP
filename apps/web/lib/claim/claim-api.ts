@@ -371,6 +371,7 @@ export type ClaimNextStep =
   | 'AWAIT_COMPANY'
   | 'COMPLETE_PAPERS'
   | 'RECORD_DECISION_AS_ARRIVED'
+  | 'RECORD_NEW_DECISION'
   | 'TELL_CUSTOMER'
   | 'CLOSE';
 
@@ -717,9 +718,11 @@ export function listClaimAssignableUsers(): Promise<ClaimAssignableUser[]> {
 
 export interface ClaimHolder extends ClaimAssignableUser {
   isActive: boolean;
+  /** MODULE 16 item 1 — open customer requests: they move in the same hand-over. */
+  openRequests: number;
 }
 
-/** Everyone holding an open claim, an employee who left included. */
+/** Everyone holding an open claim or an open request, an employee who left included. */
 export function listOpenClaimHolders(): Promise<ClaimHolder[]> {
   return apiGet('/claim-settings/open-claim-holders');
 }
@@ -728,6 +731,11 @@ export function handOverClaims(input: {
   fromUserId: string;
   toUserId: string;
   reason: string;
-}): Promise<{ moved: number; remaining: number }> {
+}): Promise<{
+  moved: number;
+  remaining: number;
+  requestsMoved: number;
+  requestsRemaining: number;
+}> {
   return apiPost('/claim-settings/hand-over', input);
 }

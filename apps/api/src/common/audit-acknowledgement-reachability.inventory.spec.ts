@@ -133,6 +133,15 @@ const API_SRC = path.join(__dirname, '..');
  * by content. `scripts/audit-check.mjs` was re-read first: its acknowledged list is empty.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
+  // Module 16 (2026-12-28) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list is
+  // still empty, so no accepted advisory rests on what is reachable. Three controllers, one
+  // upload route each, ONE file per request (`files: 1`, 8 MiB at the interceptor, 2 MiB at the
+  // store) under an authenticated session and its own code: a paper of an employee's file
+  // (`employee.fitness.manage`), of a vacancy (`office-vacancy.manage`), of the data-protection
+  // officer (`dpo-officer.manage`). No file is parsed: each is stored as bytes.
+  'modules/staff/dpo-officer.controller.ts',
+  'modules/staff/employee-fitness.controller.ts',
+  'modules/staff/office-staff.controller.ts',
   // Module 13 (2026-12-27) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list holds
   // no multer entry since 2.5.0, so no accepted advisory rests on what is reachable. Each of the
   // three takes ONE file per request; a co-brokerage case's three papers are three requests.

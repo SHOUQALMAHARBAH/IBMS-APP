@@ -173,9 +173,10 @@ describe('nothing about a customer reaches the api’s log', () => {
         }
       }
     }
-    // The log did run: the address without its query, and the names of what was asked for.
-    expect(written).toContain('"url":"/customers/duplicate-name-check"');
-    expect(written).toContain('"query":["legalName"]');
+    // The log did run: the address, and the names of what was asked for without a value.
+    expect(written).toContain(
+      '"url":"/customers/duplicate-name-check?legalName"',
+    );
     nothingPlanted();
   });
 

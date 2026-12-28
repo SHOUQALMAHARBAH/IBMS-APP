@@ -51,6 +51,11 @@ import {
 import { EmployeeCbjApprovalService } from './employee-cbj-approval.service';
 import { SYSTEM_ACCOUNT_EMAIL } from '../../common/org-context/system-account';
 import { refusal } from '../../common/domain-refusal-codes';
+import { whileAnotherAdministratorRemains } from '../../common/last-administrator';
+import { UserRepository } from '../../repositories/user.repository';
+import { chosenJobTitle } from '../../common/chosen-job-title';
+import { StaffRepository } from '../../repositories/staff.repository';
+import { EmployeeLeavingRepository } from '../../repositories/employee-leaving.repository';
 
 const TERMINATION_SLA_WORKFLOW = 'termination_access_revocation';
 
@@ -103,6 +108,9 @@ export class EmployeeService {
     // Module 0 item (g). A SERVICE injected across no module boundary — both live in this
     // module — so the house rule that services are not shared between modules is intact.
     private readonly cbjApprovals: EmployeeCbjApprovalService,
+    private readonly users: UserRepository,
+    private readonly staff: StaffRepository,
+    private readonly leaving: EmployeeLeavingRepository,
   ) {}
 
   /**
@@ -190,6 +198,7 @@ export class EmployeeService {
       }
     }
 
+    const title = await chosenJobTitle(this.staff, dto.jobTitleId);
     const id = randomUUID();
     const encrypted = await encryptEntityFields(
       this.encryption,
@@ -248,7 +257,8 @@ export class EmployeeService {
         familyNameEn: dto.familyNameEn,
         fullNameEn,
         nationalIdEnc: encrypted.nationalIdEnc,
-        position: dto.position,
+        position: title?.nameAr ?? dto.position,
+        jobTitleId: title?.id,
         departmentId: dto.departmentId,
         branchId: dto.branchId,
         hireDate,
@@ -347,8 +357,10 @@ export class EmployeeService {
         )
       : undefined;
 
+    const title = await chosenJobTitle(this.staff, dto.jobTitleId);
     const updated = await this.employees.update(id, {
-      position: dto.position,
+      position: title?.nameAr ?? dto.position,
+      jobTitleId: title?.id,
       licensedRole: dto.licensedRole,
       confidentialityAgreementSignedAt,
       backgroundCheckCompletedAt,
@@ -634,15 +646,28 @@ export class EmployeeService {
       return checklist;
     }
 
-    const updated = await this.employees.updateChecklist(checklist.id, update);
-
+    // MODULE 16 item 15 — the account closes FIRST, so a refusal leaves the checklist unticked:
+    // his open work is handed over before it, and the office keeps an administrator after it.
     if (update.systemAccessRevokedAt) {
       const user = await this.employees.findUserByEmployeeId(employeeId);
       if (user) {
-        await this.employees.deactivateUser(user.id);
+        const work = await this.leaving.openWork(user.id);
+        if (Object.values(work).some((items) => items.length > 0)) {
+          throw new ConflictException(
+            refusal(
+              'LEAVING_WORK_STILL_OPEN',
+              'Work is still open in this employee’s name. Hand it over first.',
+            ),
+          );
+        }
+        await whileAnotherAdministratorRemains(this.users, user.id, () =>
+          this.employees.deactivateUser(user.id),
+        );
         await this.sessions.revokeAllForUser(user.id, 'admin_revoked');
       }
     }
+
+    const updated = await this.employees.updateChecklist(checklist.id, update);
 
     await this.safeAudit({
       userId: actorUserId,

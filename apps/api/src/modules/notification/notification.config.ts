@@ -182,6 +182,12 @@ export const NOTIFICATION_KINDS = [
    * only — never the reporter, never the customer's own employee.
    */
   'suspicion_report_new',
+  /*
+   * MODULE 16 ITEM 10 (decision 141/3) — an act was done after the term of art. 22/ج had passed
+   * while the post was still vacant. A count of the declarations, so it rises with every act, and
+   * it clears when the post is filled or covered.
+   */
+  'staff_acts_after_term',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -231,6 +237,13 @@ export const BOOK_WIDE_SOURCES: {
    * (`claim_company_late`), which opens the late claims themselves. The older alert said the
    * same thing a second time, in other words, and led to `/opportunities`. Its rows stay.
    */
+  {
+    // Module 16 item 10 — the office administrator, every time (decision 141/3).
+    kind: 'staff_acts_after_term',
+    permission: 'user.manage',
+    href: '/office-staff',
+    severity: 'warning',
+  },
   {
     kind: 'aml_alert',
     permission: 'aml.alert.open',

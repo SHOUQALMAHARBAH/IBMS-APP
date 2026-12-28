@@ -472,6 +472,83 @@ describe('item 3 — the mechanism shown to the customer, in the office’s own 
     expect(other.contactMissing).toBe(true);
   });
 
+  it('decision 236 — the Central Bank’s contact is the provider’s alone, asks its source and date, prints everywhere once written, and nothing while empty', async () => {
+    const CONTACT = `نص تجريبي ${RUN}`;
+    const path = '/central-bank-complaints-contact';
+    const provider = await createProviderUser(app, 'm12-cb-contact');
+    const as = (token: string) => ({ Authorization: `Bearer ${token}` });
+    const record = (body: object) =>
+      http().post(path).set(as(provider.accessToken)).send(body);
+    const bankLines = async (actor: Actor) =>
+      (
+        (await get('/complaint-mechanism', actor).expect(200)).body as {
+          mechanism: { levels: { level: string; lines: string[] }[] };
+        }
+      ).mechanism.levels.find((l) => l.level === 'CENTRAL_BANK')!.lines;
+
+    // An office holds no such code, so it neither reads the box nor writes it.
+    await get(path, a).expect(403);
+    await postJson(path, a, {
+      text: CONTACT,
+      source: 'x',
+      sourceDate: iso(0),
+    }).expect(403);
+
+    // Its source and its date are asked for, and the date is a day that has come.
+    expect((await record({ text: CONTACT, sourceDate: iso(0) })).status).toBe(
+      400,
+    );
+    expect((await record({ text: CONTACT, source: 'x' })).status).toBe(400);
+    const future = await record({
+      text: CONTACT,
+      source: 'x',
+      sourceDate: iso(1),
+    });
+    expect(future.status).toBe(422);
+    expect(codeOf(future)).toBe('REGULATORY_DATE_IN_FUTURE');
+    expect(await bankLines(a)).toHaveLength(1);
+
+    try {
+      const saved = (
+        await record({
+          text: CONTACT,
+          source: 'مصدر تجريبي',
+          sourceDate: iso(0),
+        }).expect(201)
+      ).body as { current: { id: string; sourceDate: string } };
+      expect(saved.current.sourceDate).toBe(iso(0));
+      // One text, every office.
+      expect((await bankLines(a))[1]).toBe(CONTACT);
+      expect((await bankLines(b))[1]).toBe(CONTACT);
+
+      // The history is kept: the database refuses to change or remove a row.
+      await expect(
+        rawPrisma.centralBankComplaintsContact.update({
+          where: { id: saved.current.id },
+          data: { text: 'غيره' },
+        }),
+      ).rejects.toThrow();
+      await expect(
+        rawPrisma.centralBankComplaintsContact.delete({
+          where: { id: saved.current.id },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      // Taking it back is a new row with no text, and then nothing is printed again.
+      await record({
+        text: '',
+        source: 'انتهى الاختبار',
+        sourceDate: iso(0),
+      }).expect(201);
+    }
+    expect(await bankLines(a)).toHaveLength(1);
+    const after = (
+      await http().get(path).set(as(provider.accessToken)).expect(200)
+    ).body as { current: { text: string | null }; history: { text: string }[] };
+    expect(after.current.text).toBeNull();
+    expect(after.history.map((row) => row.text)).toContain(CONTACT);
+  });
+
   it('the acknowledgement is a PDF for the complaint, and a complaint of another office is not found', async () => {
     const complaint = await logComplaint(a, customerA);
     const ack = await download(

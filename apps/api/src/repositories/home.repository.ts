@@ -945,6 +945,8 @@ export class HomeRepository {
       case 'regulator_submission_overdue':
       case 'licensed_line_idle':
       case 'insurer_violation_unreported':
+      case 'staff_vacancy_clock':
+      case 'staff_expiry_alert':
         return [];
       case 'aml_assessment_due': {
         // The last assessment on record — the one whose period the next one follows. Its title

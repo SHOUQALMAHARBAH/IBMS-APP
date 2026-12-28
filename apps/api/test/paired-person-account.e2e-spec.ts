@@ -265,6 +265,28 @@ describe('a person and their login, created together (e2e)', () => {
     expect(employee.nationalIdEnc).toMatch(/^v1:/);
   });
 
+  it('MODULE 16 item 1 — the person takes the title chosen from the office’s list, in the same act', async () => {
+    const marker = `Titled${RUN}`;
+    const sales = await ensureRole('SALES_RELATIONSHIP_OFFICER');
+    const title = await prisma.jobTitle.create({
+      data: { nameAr: `مسؤول متابعة ${RUN}`, createdByUserId: admin.userId },
+    });
+    await request(app.getHttpServer())
+      .post('/admin/users')
+      .set(bearer(admin.accessToken))
+      .send({
+        ...account(uniqueEmail('paired-title')),
+        roleIds: [sales.id],
+        employee: { ...person(marker), jobTitleId: title.id },
+      })
+      .expect(201);
+    const made = await prisma.employee.findFirstOrThrow({
+      where: { familyName: marker },
+      select: { jobTitleId: true, position: true },
+    });
+    expect(made).toEqual({ jobTitleId: title.id, position: title.nameAr });
+  });
+
   it('LEAVES NO PERSON BEHIND when the account cannot be created', async () => {
     const marker = `Rollback${RUN}`;
     const taken = uniqueEmail('paired-collision');

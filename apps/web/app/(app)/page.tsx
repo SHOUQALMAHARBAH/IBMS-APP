@@ -115,6 +115,9 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   regulator_submission_overdue: 'm12HomeWorkSubmissionOverdue',
   licensed_line_idle: 'm12HomeWorkIdleLine',
   insurer_violation_unreported: 'm12HomeWorkViolationUnreported',
+  /* Module 16 — the vacant posts' terms, and what is ending in the employees' files. */
+  staff_vacancy_clock: 'm16oHomeVacancy',
+  staff_expiry_alert: 'm16oHomeExpiry',
 };
 
 /**
@@ -153,6 +156,8 @@ const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
   regulator_submission_overdue: 'm12HomeActSubmissionOverdue',
   licensed_line_idle: 'm12HomeActIdleLine',
   insurer_violation_unreported: 'm12HomeActViolationUnreported',
+  staff_vacancy_clock: 'm16oHomeActVacancy',
+  staff_expiry_alert: 'm16oHomeActExpiry',
 };
 
 /**
@@ -185,6 +190,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   gate_request_new: 'homeActGateRequestNew',
   gate_reply_received: 'homeActGateReplyReceived',
   suspicion_report_new: 'homeActSuspicionReportNew',
+  staff_acts_after_term: 'm16oHomeActAfterTerm',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

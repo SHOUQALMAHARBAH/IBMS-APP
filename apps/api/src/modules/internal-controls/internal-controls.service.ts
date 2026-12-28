@@ -7,6 +7,8 @@ import {
   buildInternalControlsReport,
   classifyCrossTableRows,
   classifyPairRows,
+  DECLARED_ACT_RELATIONS,
+  DECLARED_ACT_SELECT,
   INTERNAL_CONTROLS_SCAN_LIMIT,
   MAKER_CHECKER_REGISTRY,
   POLICY_CHECKING_ISSUER_PAIR,
@@ -15,7 +17,9 @@ import {
   type MakerCheckerPairResult,
   type PolicyCheckingCrossTableRow,
   type ScannedRow,
+  type SelfApprovalViolation,
 } from './internal-controls.config';
+import type { MakerCheckerConstraint } from '../../common/maker-checker-pairs.config';
 import { UserRepository } from '../../repositories/user.repository';
 
 /** The generated Prisma client's delegates all share this much of a shape —
@@ -53,7 +57,8 @@ interface GenericFindManyDelegate {
  * (counts only, never a user id) — the same "prove someone looked"
  * precedent as `SlaDashboardService`. If it finds ANY violation, that is a
  * critical, actionable finding: logged at ERROR level AND persisted as one
- * `InternalControlsViolation` `CREATE` row per violation (entity/field/user
+ * `InternalControlsViolation` `CREATE` row per violation, ONCE — a run that
+ * finds the same violation again writes no second row (entity/field/user
  * ids — no new model, `AuditLogEntry`'s own polymorphism is the record,
  * same choice #48's `TransactionMonitoringAlert` record-keeping made).
  */
@@ -107,7 +112,19 @@ export class InternalControlsService {
       GenericFindManyDelegate
     >;
     const rows = await client[pair.modelProperty].findMany({
-      select: { id: true, [pair.makerField]: true, [pair.checkerField]: true },
+      select: {
+        id: true,
+        [pair.makerField]: true,
+        [pair.checkerField]: true,
+        ...Object.fromEntries(
+          (pair.dbCheckConstraint === null
+            ? []
+            : DECLARED_ACT_RELATIONS[
+                pair.dbCheckConstraint as MakerCheckerConstraint
+              ]
+          ).map((relation) => [relation, DECLARED_ACT_SELECT]),
+        ),
+      },
       take: INTERNAL_CONTROLS_SCAN_LIMIT,
     });
     if (rows.length >= INTERNAL_CONTROLS_SCAN_LIMIT) {
@@ -133,6 +150,7 @@ export class InternalControlsService {
           id: true,
           checkedByUserId: true,
           policy: { select: { issuedByUserId: true } },
+          combinedDutyAct: DECLARED_ACT_SELECT,
         },
         take: INTERNAL_CONTROLS_SCAN_LIMIT,
       });
@@ -150,6 +168,35 @@ export class InternalControlsService {
       dormant: POLICY_CHECKING_ISSUER_PAIR.dormant,
       truncated: crossTableRows.length >= INTERNAL_CONTROLS_SCAN_LIMIT,
     };
+  }
+
+  /** The violations no earlier run has written down: same record, same pair, same person. */
+  private async notYetRecorded(
+    violations: readonly SelfApprovalViolation[],
+  ): Promise<SelfApprovalViolation[]> {
+    const recorded = await this.prisma.client.auditLogEntry.findMany({
+      where: {
+        entityType: 'InternalControlsViolation',
+        entityId: {
+          in: violations.map((v) => `${v.entityType}:${v.entityId}`),
+        },
+      },
+      select: { entityId: true, afterValue: true },
+    });
+    const keyOf = (id: string, pair: unknown, user: unknown) =>
+      JSON.stringify([id, pair, user]);
+    const seen = new Set(
+      recorded.map((row) => {
+        const value = (row.afterValue ?? {}) as Prisma.JsonObject;
+        return keyOf(row.entityId, value.pairLabel, value.userId);
+      }),
+    );
+    return violations.filter(
+      (v) =>
+        !seen.has(
+          keyOf(`${v.entityType}:${v.entityId}`, v.pairLabel, v.userId),
+        ),
+    );
   }
 
   /** Delegates to the same scan the on-demand endpoint runs — the #49/#51
@@ -196,8 +243,10 @@ export class InternalControlsService {
       `Internal controls self-approval audit found ${report.violations.length} SELF-APPROVAL VIOLATION(S) — see InternalControlsViolation audit rows for entity/user detail.`,
     );
     try {
+      const fresh = await this.notYetRecorded(report.violations);
+      if (fresh.length === 0) return;
       await this.audit.recordMany(
-        report.violations.map((v) => ({
+        fresh.map((v) => ({
           userId: actorUserId,
           action: 'CREATE',
           entityType: 'InternalControlsViolation',

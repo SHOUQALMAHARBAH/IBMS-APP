@@ -270,8 +270,11 @@ DECLARED_FIGURES = {
         #   3000 general premium, art. 12/a/4; the 4 cases of art. 4; the 2 years of art. 13/a/2)
         #   were already in the set as other instruments' figures. No printed page: the copy held
         #   is an extraction, so each row's page is empty and says so.
-        ("10", "1000", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "26", "29", "3",
-         "30", "3000", "4", "45", "5", "50", "5000", "50000", "6", "7500"),
+        # + 1 · 7 · 60 (module 16): Instructions 9/2026 -- the experience ladders of art. 6 and 7
+        #   (their years were otherwise already in the set) and art. 22/c's sixty days to fill a
+        #   vacant post. Two weeks and the thirty-day extension were already in the set.
+        ("1", "10", "1000", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "26", "29",
+         "3", "30", "3000", "4", "45", "5", "50", "5000", "50000", "6", "60", "7", "7500"),
 }
 
 # NOT IN THE LIST, and worth saying why, because it is the case this gate CANNOT see:

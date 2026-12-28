@@ -115,6 +115,7 @@ export class PolicyDashboardService {
         policyNumber: r.policyNumber,
         customerName: r.customerName,
         insuranceLine: r.insuranceLine,
+        insuranceLineAr: r.insuranceLineAr,
         reason: r.reason,
         cancelledAt: r.appliedAt.toISOString(),
       })),

@@ -1329,11 +1329,6 @@
   "path": "/watchlist-sync/run",
   "permission": "sanctions.screen"
  },
- "scheduleReview": {
-  "verb": "POST",
-  "path": "/kyc-records/${kycId}/schedule-review",
-  "permission": "kyc.review.schedule"
- },
  "secondApproveClaimSettlement": {
   "verb": "POST",
   "path": "/claims/${encodeURIComponent(claimId)}/settlement/second-approve",

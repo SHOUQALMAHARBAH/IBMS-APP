@@ -294,6 +294,7 @@ export function ComplaintRegisterFacts({
           <div data-act-submit>
             <Button
               type="submit"
+              variant="primary"
               loading={busy}
               data-testid="complaint-level-submit"
             >

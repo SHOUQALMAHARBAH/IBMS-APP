@@ -793,6 +793,16 @@ model Organization {
   serviceRequestResponsibleChanges ServiceRequestResponsibleChange[]
   officeRegulatorySetting          OfficeRegulatorySetting?
   trainingCourses                  TrainingCourse[]
+  jobTitles                        JobTitle[]
+  employeeQualifications           EmployeeQualification[]
+  employeeExperiences              EmployeeExperience[]
+  employeeExamRecords              EmployeeExamRecord[]
+  employeeYearlyDeclarations       EmployeeYearlyDeclaration[]
+  officeVacancies                  OfficeVacancy[]
+  officeVacancyLines               OfficeVacancyLine[]
+  dataProtectionOfficers           DataProtectionOfficer[]
+  dataProtectionOfficerConditions  DataProtectionOfficerCondition[]
+  employeeHandOvers                EmployeeHandOver[]
   regulatorSubmissions             RegulatorSubmission[]
   insurerConcentrationReasons      InsurerConcentrationReason[]
   insurerViolationReports          InsurerViolationReport[]
@@ -915,6 +925,12 @@ model EmployeeCbjApprovalBranch {
   /// An office's own line, or null when this branch is a standard one.
   officeInsuranceLineId String?
   officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+
+  /// MODULE 16 item 5 — the approval of THIS branch: its day, its end and its paper. An expiry
+  /// alerts and never blocks.
+  approvedOn DateTime? @db.Date
+  expiresOn  DateTime? @db.Date
+  documentId String?
 
   createdAt DateTime @default(now())
   /// NOTE — "the same branch twice for one person" is TWO PARTIAL uniques in raw SQL, never a
@@ -1898,11 +1914,30 @@ model Employee {
   branchId     String?
   branch       Branch?     @relation(fields: [branchId], references: [id])
 
-  user                    User?
-  trainings               SecurityAwarenessTraining[]
-  trainingCourses         TrainingCourse[]
-  deprovisioningChecklist AccessDeprovisioningChecklist?
-  performanceRecords      EmployeePerformanceRecord[]
+  user                      User?
+  trainings                 SecurityAwarenessTraining[]
+  trainingCourses           TrainingCourse[]
+  /// MODULE 16 item 1 — the office's OWN title, chosen from its own list. `position` above keeps the
+  /// title's name as every older screen reads it, and is rewritten with the title.
+  jobTitleId                String?
+  jobTitle                  JobTitle?                      @relation(fields: [jobTitleId], references: [id], onDelete: Restrict)
+  /// MODULE 16 item 1 — the capacity the INSTRUMENT names, never derived from the title.
+  regulatedCapacity         RegulatedCapacity?
+  /// Art. 22/هـ. NULL is «nobody recorded it», never «no».
+  residesInJordan           Boolean?
+  worksFullTime             Boolean?
+  residenceRecordedAt       DateTime?
+  residenceRecordedByUserId String?
+  qualifications            EmployeeQualification[]
+  experiences               EmployeeExperience[]
+  examRecords               EmployeeExamRecord[]
+  yearlyDeclarations        EmployeeYearlyDeclaration[]
+  vacanciesLeft             OfficeVacancy[]                @relation("VacancyFormerHolder")
+  vacanciesCovered          OfficeVacancy[]                @relation("VacancySubstitute")
+  vacanciesFilled           OfficeVacancy[]                @relation("VacancyFilledBy")
+  handOvers                 EmployeeHandOver[]
+  deprovisioningChecklist   AccessDeprovisioningChecklist?
+  performanceRecords        EmployeePerformanceRecord[]
 
   @@index([departmentId])
   // Declared because the migration CREATES it. Left undeclared, the next `migrate dev` would emit
@@ -3262,6 +3297,9 @@ model RFQ {
   // Process 11 (backlog Part C #11) provenance — the Placement Officer who
   // issued this RFQ. Bare scalar; the AuditLogEntry CREATE row is authoritative.
   issuedByUserId            String?
+  /// MODULE 16 ITEM 15 — who follows this request now. Null until it is handed over: then the
+  /// person who issued it still follows it.
+  responsibleUserId         String?
 
   insurerSubmissions     RFQInsurer[]
   quotations             Quotation[]
@@ -3285,6 +3323,7 @@ model RFQ {
   ///
   /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
   @@index([branchId])
+  @@index([responsibleUserId])
 }
 
 enum RfqInsurerStatus {
@@ -7909,6 +7948,7 @@ model InsuranceLine {
   offeredBy                  InsurerOfferedLine[]
   licenceScopeLines          BrokerLicenseScopeLine[]
   regulatoryActionScopeLines RegulatoryActionScopeLine[]
+  officeVacancyLines         OfficeVacancyLine[]
   cbjApprovalBranches        EmployeeCbjApprovalBranch[]
   roleScopeBranches          RoleScopeBranch[]
   formTemplates              InsurerFormTemplate[]
@@ -8406,6 +8446,7 @@ model OfficeInsuranceLine {
   offeredBy                  InsurerOfferedLine[]
   licenceScopeLines          BrokerLicenseScopeLine[]
   regulatoryActionScopeLines RegulatoryActionScopeLine[]
+  officeVacancyLines         OfficeVacancyLine[]
   cbjApprovalBranches        EmployeeCbjApprovalBranch[]
   roleScopeBranches          RoleScopeBranch[]
   insuranceProgramLines      InsuranceProgramLine[]
@@ -9083,6 +9124,9 @@ enum DocumentCategory {
   SIGNED_MANDATE
   /// MODULE 12 — read only through the routes of the record each belongs to.
   TRAINING_CERTIFICATE
+  /// Module 16 — a paper of an employee's file: a certificate, a certified letter, a job
+  /// description, a social-security record, an exam result, a signed yearly declaration.
+  EMPLOYEE_FILE_PAPER
   REGULATORY_RECORD_PAPER
   REGULATOR_CORRESPONDENCE
   /// Uploaded and not filed yet: on no list, readable by no route. The act that names it gives it
@@ -12175,6 +12219,25 @@ model OfficeRegulatorySetting {
   updatedAt                        DateTime     @updatedAt
 }
 
+/// OWNER DECISION 236 (M12/4) — the Central Bank's own complaints contact, written ONCE by the
+/// platform provider with where it was read and on what date. No `organizationId`: it is one text
+/// for every office, as the instrument's figures are.
+///
+/// Rows are only ADDED (a trigger refuses UPDATE and DELETE): the newest row is the one printed,
+/// the older ones are its history. A null `text` is «nothing is printed», which is also what an
+/// empty table means.
+model CentralBankComplaintsContact {
+  id                  String   @id @default(uuid())
+  text                String?
+  source              String
+  sourceDate          DateTime @db.Date
+  recordedByUserId    String
+  recordedByNameShown String
+  recordedAt          DateTime @default(now())
+
+  @@index([recordedAt])
+}
+
 enum TrainingKind {
   PROFESSIONAL
   AML
@@ -12414,4 +12477,304 @@ model OpeningBalance {
   createdAt        DateTime     @default(now())
 
   @@index([organizationId])
+}
+
+// ── MODULE 16 — staff: fitness, vacancies, the data-protection officer, leaving ─────────────────
+
+/// The capacities CBJ Instructions 9/2026 names (art. 1, 4/و, 6, 7). ⛔ Never an authorization
+/// input: what a person may DO in this system is his role's.
+enum RegulatedCapacity {
+  NATURAL_BROKER
+  BUSINESS_MANAGER
+  PRACTITIONER
+  APPROVED_EMPLOYEE
+}
+
+/// Item 1 (decision 224/4) — a job title in the office's own words.
+model JobTitle {
+  id              String       @id @default(uuid())
+  organizationId  String       @default(dbgenerated())
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  nameAr          String
+  nameEn          String?
+  /// Retired, not deleted: whoever holds it keeps it, and nobody new is given it.
+  retiredAt       DateTime?
+  createdByUserId String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  employees       Employee[]
+
+  @@index([organizationId])
+}
+
+enum QualificationLevel {
+  SECONDARY
+  BACHELOR
+  POSTGRADUATE
+  PROFESSIONAL_CERTIFICATE
+}
+
+/// Item 2 — one qualification. Withdrawn with a reason, never edited or deleted.
+model EmployeeQualification {
+  id                 String             @id @default(uuid())
+  organizationId     String             @default(dbgenerated())
+  organization       Organization       @relation(fields: [organizationId], references: [id])
+  employeeId         String
+  employee           Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  level              QualificationLevel
+  subject            String
+  issuer             String
+  awardedOn          DateTime?          @db.Date
+  expiresOn          DateTime?          @db.Date
+  /// Art. 6/ب and 7/ب — the office says this one meets the three lines' extra condition.
+  servesSpecialLines Boolean            @default(false)
+  documentId         String?
+  recordedByUserId   String
+  recordedAt         DateTime           @default(now())
+  withdrawnAt        DateTime?
+  withdrawnReason    String?
+  withdrawnByUserId  String?
+
+  @@index([organizationId, expiresOn])
+  @@index([employeeId])
+}
+
+/// The three experiences arts. 6/أ and 7/أ count, in the articles' own order.
+enum ExperienceKind {
+  TECHNICAL_WORK
+  GENERAL_MANAGER
+  DEPUTY_OR_DEPARTMENT_HEAD
+}
+
+/// Item 2 — one period of work, with art. 23/و's three papers.
+model EmployeeExperience {
+  id                        String                @id @default(uuid())
+  organizationId            String                @default(dbgenerated())
+  organization              Organization          @relation(fields: [organizationId], references: [id])
+  employeeId                String
+  employee                  Employee              @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  kind                      ExperienceKind
+  employerName              String
+  category                  InsuranceLineCategory
+  /// The lines worked in, in the letter's own words.
+  linesNote                 String?
+  startsOn                  DateTime              @db.Date
+  /// Empty means still there.
+  endsOn                    DateTime?             @db.Date
+  certifiedLetterDocumentId String?
+  jobDescriptionDocumentId  String?
+  socialSecurityDocumentId  String?
+  recordedByUserId          String
+  recordedAt                DateTime              @default(now())
+  withdrawnAt               DateTime?
+  withdrawnReason           String?
+  withdrawnByUserId         String?
+
+  @@index([organizationId])
+  @@index([employeeId])
+}
+
+enum ExamOutcome {
+  PASSED
+  FAILED
+  EXEMPT
+}
+
+/// Arts. 6/د and 7/د — the three grounds, one each.
+enum ExamExemptionGround {
+  FORMERLY_APPROVED_WITHIN_THREE_YEARS
+  FORMERLY_APPROVED_THREE_TO_TEN_YEARS
+  DEGREE_AND_CERTIFICATE
+}
+
+/// Item 4 — one sitting of the exam, or one exemption with its paper.
+model EmployeeExamRecord {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  employeeId        String
+  employee          Employee             @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  outcome           ExamOutcome
+  /// The day the application was filed — art. 9/ج counts its six months from here.
+  applicationOn     DateTime?            @db.Date
+  /// The day of the exam, or the day the exemption was recorded with the Central Bank.
+  happenedOn        DateTime             @db.Date
+  exemptionGround   ExamExemptionGround?
+  documentId        String?
+  note              String?
+  recordedByUserId  String
+  recordedAt        DateTime             @default(now())
+  withdrawnAt       DateTime?
+  withdrawnReason   String?
+  withdrawnByUserId String?
+
+  @@index([organizationId])
+  @@index([employeeId, happenedOn])
+}
+
+/// Item 7 — art. 22/و's two prohibitions, declared once a year by the manager and each practitioner.
+/// Written once; a later declaration for the same year is a new row.
+model EmployeeYearlyDeclaration {
+  id                    String       @id @default(uuid())
+  organizationId        String       @default(dbgenerated())
+  organization          Organization @relation(fields: [organizationId], references: [id])
+  employeeId            String
+  employee              Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  year                  Int
+  declaredOn            DateTime     @db.Date
+  /// 22/و/1 and 22/و/2. FALSE is an answer too: the person says he DOES, and the note says what.
+  noExecutiveWork       Boolean
+  noOtherBrokerInterest Boolean
+  note                  String?
+  /// The text as it was put to him.
+  textShown             String
+  documentId            String?
+  recordedByUserId      String
+  recordedAt            DateTime     @default(now())
+
+  @@index([organizationId, year])
+  @@index([employeeId, year])
+}
+
+/// Art. 22/ج asks to be TOLD of any of the three; only the first two must be FILLED within the term.
+enum VacantPost {
+  BUSINESS_MANAGER
+  PRACTITIONER
+  STAFF_MEMBER
+}
+
+/// Item 8 — a vacant post, SAID by the office and never inferred from who is on the books.
+model OfficeVacancy {
+  id                   String              @id @default(uuid())
+  organizationId       String              @default(dbgenerated())
+  organization         Organization        @relation(fields: [organizationId], references: [id])
+  post                 VacantPost
+  vacantSince          DateTime            @db.Date
+  reason               String
+  formerEmployeeId     String?
+  formerEmployee       Employee?           @relation("VacancyFormerHolder", fields: [formerEmployeeId], references: [id], onDelete: Restrict)
+  lines                OfficeVacancyLine[]
+  recordedByUserId     String
+  recordedAt           DateTime            @default(now())
+  /// Who covers. Whether he COUNTS is computed from his approval each time, never stored.
+  substituteEmployeeId String?
+  substitute           Employee?           @relation("VacancySubstitute", fields: [substituteEmployeeId], references: [id], onDelete: Restrict)
+  substituteSince      DateTime?           @db.Date
+  substituteDocumentId String?
+  /// Clock 1 — the Central Bank told.
+  cbjNotifiedOn        DateTime?           @db.Date
+  cbjNoticeDocumentId  String?
+  /// Clock 3 — the one extension.
+  extensionApprovedOn  DateTime?           @db.Date
+  extensionDays        Int?
+  extensionDocumentId  String?
+  /// Clock 2 — filled.
+  filledOn             DateTime?           @db.Date
+  filledByEmployeeId   String?
+  filledBy             Employee?           @relation("VacancyFilledBy", fields: [filledByEmployeeId], references: [id], onDelete: Restrict)
+  filledDocumentId     String?
+  /// Recorded by mistake: struck with its reason, never deleted.
+  withdrawnAt          DateTime?
+  withdrawnReason      String?
+  withdrawnByUserId    String?
+  updatedAt            DateTime            @updatedAt
+
+  @@index([organizationId, filledOn])
+}
+
+/// The insurance lines the post answered for: a substitute must hold every one of them.
+model OfficeVacancyLine {
+  id                    String               @id @default(uuid())
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  vacancyId             String
+  vacancy               OfficeVacancy        @relation(fields: [vacancyId], references: [id], onDelete: Restrict)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?       @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([vacancyId])
+}
+
+enum DpoPlacement {
+  INSIDE
+  OUTSIDE
+}
+
+/// Item 12 — who the officer is, with his papers. An outside officer is a name and papers, never an
+/// account. ⚠️ The NAME the combined-with-manager warning reads stays on `Organization`.
+model DataProtectionOfficer {
+  id                   String                           @id @default(uuid())
+  organizationId       String                           @default(dbgenerated())
+  organization         Organization                     @relation(fields: [organizationId], references: [id])
+  placement            DpoPlacement
+  fullName             String
+  phone                String?
+  email                String?
+  address              String?
+  startedOn            DateTime                         @db.Date
+  contractSignedOn     DateTime?                        @db.Date
+  contractEndsOn       DateTime?                        @db.Date
+  contractDocumentId   String?
+  unitNotifiedOn       DateTime?                        @db.Date
+  unitNoticeDocumentId String?
+  endedOn              DateTime?                        @db.Date
+  recordedByUserId     String
+  recordedAt           DateTime                         @default(now())
+  updatedAt            DateTime                         @updatedAt
+  conditions           DataProtectionOfficerCondition[]
+
+  @@index([organizationId, endedOn])
+}
+
+/// Item 13 — the five conditions the Central Bank session read out, in its order.
+enum DpoCondition {
+  JORDANIAN
+  GOOD_CONDUCT
+  KNOWLEDGE_OF_THE_FIELD
+  NO_CONFLICTING_DUTIES
+  REPORTS_TO_TOP_MANAGEMENT
+}
+
+/// One condition answered with its evidence. Written once: a later answer is a new row and the last
+/// one stands.
+model DataProtectionOfficerCondition {
+  id               String                @id @default(uuid())
+  organizationId   String                @default(dbgenerated())
+  organization     Organization          @relation(fields: [organizationId], references: [id])
+  officerId        String
+  officer          DataProtectionOfficer @relation(fields: [officerId], references: [id], onDelete: Restrict)
+  condition        DpoCondition
+  met              Boolean
+  evidence         String
+  documentId       String?
+  recordedByUserId String
+  recordedAt       DateTime              @default(now())
+
+  @@index([organizationId])
+  @@index([officerId, condition])
+}
+
+/// Item 15 — everything an employee left behind, passed on in ONE act with ONE record.
+model EmployeeHandOver {
+  id                 String       @id @default(uuid())
+  organizationId     String       @default(dbgenerated())
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  employeeId         String?
+  employee           Employee?    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  fromUserId         String
+  toUserId           String
+  fromNameShown      String
+  toNameShown        String
+  reason             String
+  /// What moved, by kind: `{ customers: [id…], claims: [id…], … }`.
+  moved              Json
+  accountClosed      Boolean      @default(false)
+  handedOverByUserId String
+  handedOverAt       DateTime     @default(now())
+
+  @@index([organizationId, handedOverAt])
+  @@index([fromUserId])
 }

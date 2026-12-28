@@ -13,6 +13,7 @@ export interface CancelledPolicyRow {
   /** Owner decision 50 — the customer's own name, for a policy with no number yet. */
   customerName: string;
   insuranceLine: string;
+  insuranceLineAr: string | null;
   reason: string;
   cancelledAt: string;
 }

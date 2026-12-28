@@ -50,3 +50,11 @@ export {
   ensureDefaultOrgUnits,
   type OrgUnitWriter,
 } from "./default-org-units";
+
+/** Walk 3, row 1 — every brokerage office gets the shipped retention template at registration. */
+export {
+  RETENTION_TEMPLATE_SEED,
+  ensureRetentionTemplate,
+  type RetentionTemplateSeed,
+  type RetentionTemplateWriter,
+} from "./retention-template";

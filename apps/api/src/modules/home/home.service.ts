@@ -90,6 +90,7 @@ const DUPLICATED_BY_WORK_KIND: Readonly<Record<string, string | undefined>> = {
 
 import { TrainingService } from '../regulatory-returns/training.service';
 import { RegulatorSubmissionService } from '../regulatory-returns/regulator-submission.service';
+import { OfficeStaffService } from '../staff/office-staff.service';
 import { InsurerViolationService } from '../regulatory-returns/insurer-violation.service';
 
 @Injectable()
@@ -102,6 +103,7 @@ export class HomeService {
     private readonly training: TrainingService,
     private readonly submissions: RegulatorSubmissionService,
     private readonly violations: InsurerViolationService,
+    private readonly staff: OfficeStaffService,
   ) {}
 
   async forUser(user: AuthenticatedUser): Promise<{
@@ -375,6 +377,10 @@ export class HomeService {
         return this.submissions.idleLineAlertCount();
       case 'insurer_violation_unreported':
         return this.violations.unreportedCount();
+      case 'staff_vacancy_clock':
+        return this.staff.pressingVacancies().then((rows) => rows.length);
+      case 'staff_expiry_alert':
+        return this.staff.expiring().then((rows) => rows.length);
       case 'aml_assessment_due':
         // One fact about the office: 1 while the alert stands, 0 (and so no row) otherwise.
         return this.repo
@@ -500,6 +506,18 @@ export class HomeService {
     kind: HomeWorkKind,
   ): Promise<HomeWorkRecord[] | null> {
     switch (kind) {
+      case 'staff_vacancy_clock':
+        return (await this.staff.pressingVacancies()).map((v) => ({
+          id: v.id,
+          title: v.formerName ?? v.vacantSince,
+          href: '/office-staff?tab=vacancies',
+        }));
+      case 'staff_expiry_alert':
+        return (await this.staff.expiring()).map((row) => ({
+          id: row.id,
+          title: row.fullName,
+          href: `/employees/${row.employeeId}?tab=fitness`,
+        }));
       case 'training_hours_alert':
         return (await this.training.register(undefined)).people
           .filter((person) => person.standing?.alert === true)
