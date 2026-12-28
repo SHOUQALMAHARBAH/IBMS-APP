@@ -15,7 +15,26 @@ import {
   type CbjApprovalView,
 } from './employee-cbj-approval.config';
 import type { SetCbjApprovalDto } from './dto/set-cbj-approval.dto';
-import type { AddCbjApprovalBranchDto } from './dto/add-cbj-approval-branch.dto';
+import type {
+  AddCbjApprovalBranchDto,
+  CbjApprovalBranchDaysDto,
+} from './dto/add-cbj-approval-branch.dto';
+import { DeclaredActRepository } from '../../repositories/declared-act.repository';
+import { UserRepository } from '../../repositories/user.repository';
+import { StaffRepository } from '../../repositories/staff.repository';
+import {
+  notAfterToday,
+  todayInJordan,
+} from '../regulatory-returns/regulatory-shared';
+import { ARTICLE_3_A_1_ACT } from '../staff/staff-act.config';
+import { expiryState } from '../staff/staff.config';
+import {
+  claimPapers,
+  dayOrNull,
+  inOrder,
+  isoOrNull,
+} from '../staff/staff-shared';
+import { assertDeclaration } from '../staff/staff-vacancy-gate.service';
 import { isCalendarDate } from '../../common/is-calendar-date.validator';
 import { refusal } from '../../common/domain-refusal-codes';
 
@@ -48,6 +67,9 @@ export class EmployeeCbjApprovalService {
     private readonly approvals: EmployeeCbjApprovalRepository,
     private readonly lines: BrokerLicenseScopeRepository,
     private readonly audit: AuditService,
+    private readonly staff: StaffRepository,
+    private readonly acts: DeclaredActRepository,
+    private readonly users: UserRepository,
   ) {}
 
   /** The approval as a screen reads it. A person with none reads as nulls and an empty list, never
@@ -55,14 +77,45 @@ export class EmployeeCbjApprovalService {
   async get(employeeId: string): Promise<CbjApprovalView> {
     const employee = await this.employees.findById(employeeId);
     if (!employee) throw new NotFoundException('Employee not found');
-    const branches = await this.approvals.findBranches(employeeId);
+    const today = todayInJordan(new Date());
+    const [branches, acts] = await Promise.all([
+      this.approvals.findBranches(employeeId),
+      this.acts.findForRecord('Employee', employeeId),
+    ]);
+    const twoTypes = acts
+      .filter((a) => a.site === ARTICLE_3_A_1_ACT.site)
+      .sort((a, b) => b.actedAt.getTime() - a.actedAt.getTime())[0];
     return {
       status: employee.cbjApprovalStatus,
       approvalDate: employee.cbjApprovalDate
         ? employee.cbjApprovalDate.toISOString().slice(0, 10)
         : null,
       types: approvedTypes(branches),
-      branches,
+      branches: branches.map((b) => ({
+        id: b.id,
+        insuranceLineId: b.insuranceLineId,
+        officeInsuranceLineId: b.officeInsuranceLineId,
+        category: b.category,
+        nameEn: b.nameEn,
+        nameAr: b.nameAr,
+        code: b.code,
+        approvedOn: isoOrNull(b.approvedOn),
+        expiresOn: isoOrNull(b.expiresOn),
+        expiry: expiryState(b.expiresOn, today),
+        documentId: b.documentId,
+      })),
+      twoTypes: {
+        articleText: ARTICLE_3_A_1_ACT.articleText,
+        acknowledgementText: ARTICLE_3_A_1_ACT.acknowledgementText,
+        declared:
+          twoTypes === undefined
+            ? null
+            : {
+                at: twoTypes.actedAt.toISOString(),
+                byName: twoTypes.actorNameShown,
+                reason: twoTypes.reason,
+              },
+      },
       countsTowardMinimumStaff:
         approvalCounts(employee.cbjApprovalStatus) &&
         employee.terminationDate === null,
@@ -169,6 +222,12 @@ export class EmployeeCbjApprovalService {
     employeeId: string,
     dto: AddCbjApprovalBranchDto,
     actorUserId: string,
+    /** Given only by the declared route: art. 3/أ/1's reason and acknowledgement. */
+    declaration?: {
+      reason: string;
+      acknowledged: boolean;
+      networkAddress: string | null;
+    },
   ): Promise<CbjApprovalView> {
     const employee = await this.employees.findById(employeeId);
     if (!employee) throw new NotFoundException('Employee not found');
@@ -221,24 +280,86 @@ export class EmployeeCbjApprovalService {
      * simply added a branch that is already there. The same defect the holiday calendar shipped once
      * (IMPROVEMENTS § 1.57).
      */
-    let created: { id: string };
-    try {
-      created = await this.approvals.addBranch({
-        employeeId,
-        insuranceLineId: dto.insuranceLineId ?? null,
-        officeInsuranceLineId: dto.officeInsuranceLineId ?? null,
-      });
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'This person’s CBJ approval already covers that branch.',
-        );
-      }
-      throw err;
-    }
+    const days = await this.days(dto, null, actorUserId);
+    // One person's lines are read and written under one lock: two additions at once, one of each
+    // type, may not both find him with none.
+    const created = await this.users.withCapabilityLocked(
+      `cbj-branches:${employeeId}`,
+      async () => {
+        const held = await this.approvals.findBranches(employeeId);
+        if (
+          held.some(
+            (b) =>
+              b.insuranceLineId === (dto.insuranceLineId ?? null) &&
+              b.officeInsuranceLineId === (dto.officeInsuranceLineId ?? null),
+          )
+        ) {
+          throw new ConflictException(
+            'This person’s CBJ approval already covers that branch.',
+          );
+        }
+        const otherType =
+          held.length > 0 && !approvedTypes(held).includes(category);
+        if (declaration !== undefined && !otherType) {
+          throw new ConflictException(
+            refusal(
+              'TWO_TYPES_DECLARATION_NOT_NEEDED',
+              'This line needs no declaration: it is of the type this person is approved for. Record it the ordinary way.',
+            ),
+          );
+        }
+        // MODULE 16 item 6 — «one person for life and general» goes on, declared (decision 126).
+        if (otherType) {
+          if (declaration === undefined) {
+            throw new ConflictException(
+              refusal(
+                'ONE_PERSON_TWO_TYPES_NEEDS_DECLARATION',
+                'This person is approved for the other type of insurance. Read the article, write the reason and acknowledge.',
+              ),
+            );
+          }
+          const reason = assertDeclaration(
+            declaration.reason,
+            declaration.acknowledged,
+          );
+          const names = await this.staff.userNames([actorUserId]);
+          await this.acts.create({
+            site: ARTICLE_3_A_1_ACT.site,
+            articleRef: ARTICLE_3_A_1_ACT.articleRef,
+            articleTextShown: ARTICLE_3_A_1_ACT.articleText,
+            acknowledgementTextShown: ARTICLE_3_A_1_ACT.acknowledgementText,
+            responsibilitySentence: ARTICLE_3_A_1_ACT.responsibilitySentence,
+            reason,
+            permissionCode: ARTICLE_3_A_1_ACT.permissionCode,
+            entity: 'Employee',
+            entityId: employeeId,
+            transactionRef: `اعتماد لنوعَي التأمين معاً: ${employee.fullName}`,
+            actorUserId,
+            actorNameShown: names.get(actorUserId) ?? '—',
+            networkAddress: declaration.networkAddress,
+          });
+        }
+
+        try {
+          return await this.approvals.addBranch({
+            ...days,
+            employeeId,
+            insuranceLineId: dto.insuranceLineId ?? null,
+            officeInsuranceLineId: dto.officeInsuranceLineId ?? null,
+          });
+        } catch (err) {
+          if (
+            err instanceof Prisma.PrismaClientKnownRequestError &&
+            err.code === 'P2002'
+          ) {
+            throw new ConflictException(
+              'This person’s CBJ approval already covers that branch.',
+            );
+          }
+          throw err;
+        }
+      },
+    );
 
     await this.audit.record({
       userId: actorUserId,
@@ -250,9 +371,70 @@ export class EmployeeCbjApprovalService {
         insuranceLineId: dto.insuranceLineId ?? null,
         officeInsuranceLineId: dto.officeInsuranceLineId ?? null,
         category,
+        approvedOn: dto.approvedOn ?? null,
+        expiresOn: dto.expiresOn ?? null,
       },
     });
 
+    return this.get(employeeId);
+  }
+
+  /** The two days and the paper of one line's approval, checked. An expiry never blocks. */
+  private async days(
+    dto: CbjApprovalBranchDaysDto,
+    keptDocumentId: string | null,
+    actorUserId: string,
+  ) {
+    const approvedOn = dayOrNull(dto.approvedOn);
+    const expiresOn = dayOrNull(dto.expiresOn);
+    if (approvedOn !== null) {
+      notAfterToday(approvedOn, todayInJordan(new Date()));
+    }
+    inOrder(approvedOn, expiresOn);
+    if (dto.documentId !== undefined && dto.documentId !== keptDocumentId) {
+      await claimPapers(
+        this.staff,
+        'EMPLOYEE_FILE_PAPER',
+        [dto.documentId],
+        actorUserId,
+      );
+    }
+    return { approvedOn, expiresOn, documentId: dto.documentId ?? null };
+  }
+
+  /** The approval was renewed: its new days and paper, over the old, both kept by the audit row. */
+  async updateBranch(
+    employeeId: string,
+    branchId: string,
+    dto: CbjApprovalBranchDaysDto,
+    actorUserId: string,
+  ): Promise<CbjApprovalView> {
+    const before = (await this.approvals.findBranches(employeeId)).find(
+      (b) => b.id === branchId,
+    );
+    if (before === undefined) {
+      throw new NotFoundException(
+        'That approved branch does not belong to this person.',
+      );
+    }
+    const days = await this.days(dto, before.documentId, actorUserId);
+    await this.approvals.updateBranch(branchId, employeeId, days);
+    await this.audit.record({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'EmployeeCbjApprovalBranch',
+      entityId: branchId,
+      beforeValue: {
+        approvedOn: isoOrNull(before.approvedOn),
+        expiresOn: isoOrNull(before.expiresOn),
+        documentId: before.documentId,
+      },
+      afterValue: {
+        approvedOn: isoOrNull(days.approvedOn),
+        expiresOn: isoOrNull(days.expiresOn),
+        documentId: days.documentId,
+      },
+    });
     return this.get(employeeId);
   }
 

@@ -215,6 +215,9 @@ describe('the home screen across all twelve seeded roles', () => {
        * test measures — named here rather than hidden behind a looser assertion.
        */
       'training_hours_alert',
+      // MODULE 16 — the office's vacant posts and ending approvals.
+      'staff_vacancy_clock',
+      'staff_expiry_alert',
     ];
     const before = HOME_WORK_SOURCES.filter(
       (s) => !ADDED_BY_199.includes(s.kind),

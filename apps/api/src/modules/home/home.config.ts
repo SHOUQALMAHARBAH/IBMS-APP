@@ -187,6 +187,10 @@ export const HOME_WORK_KINDS = [
   'licensed_line_idle',
   /** An insurer's violation the office knows of and has not told the Central Bank (art. 15/ص). */
   'insurer_violation_unreported',
+  /** MODULE 16 — a clock of art. 22/ج on a vacant post is near its last day or past it. */
+  'staff_vacancy_clock',
+  /** MODULE 16 — a Central Bank approval or a certificate ends soon, or has ended. */
+  'staff_expiry_alert',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -606,6 +610,20 @@ export const HOME_WORK_SOURCES: {
     kind: 'aml_assessment_due',
     permission: ['aml.program.manage'],
     href: '/aml-program',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'staff_vacancy_clock',
+    permission: ['office-vacancy.read'],
+    href: '/office-staff?tab=vacancies',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'staff_expiry_alert',
+    permission: ['office-vacancy.read'],
+    href: '/office-staff?tab=expiry',
     severity: 'warning',
     scope: 'office',
   },

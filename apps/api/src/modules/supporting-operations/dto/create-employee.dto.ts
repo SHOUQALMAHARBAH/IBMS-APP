@@ -82,6 +82,12 @@ export class CreateEmployeeDto extends PersonRecordDto {
  *    of a real person is a heavier act than this route is for.
  */
 export class UpdateEmployeeDto {
+  /** MODULE 16 item 1 — chosen from the office's own list; `position` then carries its words. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  jobTitleId?: string;
+
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()

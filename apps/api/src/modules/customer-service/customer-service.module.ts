@@ -9,6 +9,9 @@ import { ComplaintRepository } from '../../repositories/complaint.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { ComplaintMechanismController } from './complaint-mechanism.controller';
 import { ComplaintMechanismService } from './complaint-mechanism.service';
+import { CentralBankComplaintsContactController } from './central-bank-complaints-contact.controller';
+import { CentralBankComplaintsContactService } from './central-bank-complaints-contact.service';
+import { CentralBankComplaintsContactRepository } from '../../repositories/central-bank-complaints-contact.repository';
 import { CommunicationController } from './communication.controller';
 import { CommunicationService } from './communication.service';
 import { CommunicationRepository } from '../../repositories/communication.repository';
@@ -84,6 +87,7 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
     ServiceRequestController,
     ComplaintController,
     ComplaintMechanismController,
+    CentralBankComplaintsContactController,
     CommunicationController,
     FeedbackController,
     RetentionCaseController,
@@ -95,6 +99,8 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
     ComplaintAcknowledgementService,
     ComplaintRepository,
     ComplaintMechanismService,
+    CentralBankComplaintsContactService,
+    CentralBankComplaintsContactRepository,
     DocumentRepository,
     CommunicationService,
     CommunicationRepository,

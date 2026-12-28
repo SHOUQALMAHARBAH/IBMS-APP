@@ -263,7 +263,9 @@ export default function ScreeningMatchesPage() {
            default the `watchlistReady` fetch itself takes.
            🔴 And it was faded with `opacity: 0.75`; `PageHeader` owns this line's look now. */
         description={
-          watchlistReady === true ? t('smNamesAreCheckedAgainstThe') : undefined
+          watchlistReady === true
+            ? `${t('smNamesAreCheckedAgainstThe')} ${t('smThirdListToo')}`
+            : undefined
         }
         /* ⛔ NO CREATE CONTROL: a screening match is RAISED by the matcher against a synced list,
            never typed in. A disabled «+ new» would say «you may not» about an act nobody performs

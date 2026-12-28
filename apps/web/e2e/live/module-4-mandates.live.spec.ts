@@ -488,9 +488,9 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await choose
       .locator('[data-entity-search-term="customer"]')
       .fill(customer.name);
+    // By its id: another act of this file makes a customer of the same name.
     await choose
-      .locator('[data-entity-search-option], [role="option"]')
-      .first()
+      .locator(`[data-entity-search-option="${customer.id}"]`)
       .click();
     await shoot(page, '19-choose-customer');
     await choose.getByRole('button', { name: 'افتح تفويضاته' }).click();

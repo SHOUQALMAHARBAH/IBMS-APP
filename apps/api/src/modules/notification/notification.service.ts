@@ -3,6 +3,7 @@ import { NotificationRepository } from '../../repositories/notification.reposito
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
+import { StaffVacancyGateService } from '../staff/staff-vacancy-gate.service';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
@@ -49,6 +50,8 @@ export class NotificationService {
     /** Owner decision 135 — the REPOSITORY, for the same reason the line above names one. */
     private readonly legalValues: LegalValueRepository,
     private readonly gate: InsurerGateRepository,
+    /** Module 16 — global, exported beside the licence gate that asks the same question. */
+    private readonly vacancies: StaffVacancyGateService,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -362,6 +365,8 @@ export class NotificationService {
       case 'recommendation_awaiting_disclosure':
         return this.repo.countRecommendationsAwaitingDisclosure();
       // Module 15 item 13 — a number only, to a holder of `suspicion.manage` only.
+      case 'staff_acts_after_term':
+        return this.vacancies.actsAfterTheTerm();
       case 'suspicion_report_new':
         return this.repo.countSuspicionReportsAwaitingDecision();
       default:

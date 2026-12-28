@@ -18,9 +18,15 @@ export interface ApprovalBranchRow {
   nameAr: string;
   /** The standard catalogue's stable code, or null for an office's own line. */
   code: string | null;
+  approvedOn: Date | null;
+  expiresOn: Date | null;
+  documentId: string | null;
 }
 
 export interface AddApprovalBranchInput {
+  approvedOn: Date | null;
+  expiresOn: Date | null;
+  documentId: string | null;
   employeeId: string;
   insuranceLineId: string | null;
   officeInsuranceLineId: string | null;
@@ -76,6 +82,9 @@ export class EmployeeCbjApprovalRepository {
         nameEn: line.nameEn,
         nameAr: line.nameAr,
         code: r.insuranceLine?.code ?? null,
+        approvedOn: r.approvedOn,
+        expiresOn: r.expiresOn,
+        documentId: r.documentId,
       };
     });
   }
@@ -86,8 +95,27 @@ export class EmployeeCbjApprovalRepository {
         employeeId: input.employeeId,
         insuranceLineId: input.insuranceLineId,
         officeInsuranceLineId: input.officeInsuranceLineId,
+        approvedOn: input.approvedOn,
+        expiresOn: input.expiresOn,
+        documentId: input.documentId,
       },
       select: { id: true },
+    });
+  }
+
+  /** MODULE 16 item 5 — the days and the paper of an approval already recorded, as renewed. */
+  updateBranch(
+    id: string,
+    employeeId: string,
+    data: {
+      approvedOn: Date | null;
+      expiresOn: Date | null;
+      documentId: string | null;
+    },
+  ): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.employeeCbjApprovalBranch.updateMany({
+      where: { id, employeeId },
+      data,
     });
   }
 
@@ -124,7 +152,16 @@ export class EmployeeCbjApprovalRepository {
    */
   countCurrentApprovals(): Promise<number> {
     return this.prisma.client.employee.count({
-      where: { cbjApprovalStatus: 'CURRENT', terminationDate: null },
+      // «لا يُحتسب مدير أعمال التأمين» — the minimum is of practitioners and approved employees. A
+      // person whose capacity nobody recorded still counts, and the staff screen says how many.
+      where: {
+        cbjApprovalStatus: 'CURRENT',
+        terminationDate: null,
+        OR: [
+          { regulatedCapacity: null },
+          { regulatedCapacity: { not: 'BUSINESS_MANAGER' } },
+        ],
+      },
     });
   }
 }

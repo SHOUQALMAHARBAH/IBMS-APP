@@ -1059,10 +1059,60 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     overflow-wrap: anywhere !important;
   }
 
+  /* The totals line's cells are numeric, so left to right; on a card the line is Arabic. */
+  [data-pipeline-table] > tbody > tr > td[data-numeric] {
+    direction: inherit !important;
+    unicode-bidi: normal !important;
+  }
+
   [data-pipeline-table] > tbody > tr > td[data-cell-label]:not([data-cell-label=''])::before {
     content: attr(data-cell-label) ': ';
     color: var(--ink-muted);
     font-size: var(--text-sm);
+    /* The label is Arabic and stands in the SAME line as the value, and Arabic before a figure
+       re-orders it: «2026-12-27» was drawn «27-12-2026» and «12%» as «%12» — on the phone only,
+       since at 1440 the word is in a heading of its own. Isolated, the label is one neutral mark
+       and every value keeps the order it has on a wide screen. `check:phone-tables`. */
+    unicode-bidi: isolate;
+  }
+}
+
+/*
+ * WALK 3, ROW 5 — a list that says what its columns hold keeps a policy number on ONE line and a
+ * company's or a person's name on two. The room comes from the cells' side padding.
+ */
+@media (min-width: 721px) {
+  [data-pipeline-fitted] > thead > tr > th,
+  [data-pipeline-fitted] > tbody > tr > td {
+    padding-inline: var(--space-2) !important;
+  }
+
+  [data-pipeline-fitted] td[data-cell-kind='code'] {
+    white-space: nowrap;
+  }
+
+  [data-pipeline-fitted] td[data-cell-kind='name'] {
+    min-width: 9.25rem;
+  }
+
+  [data-pipeline-fitted] td[data-cell-kind='person'] {
+    min-width: 5rem;
+  }
+}
+
+/* A laptop beside the open menu: the same list with half the padding, so it does not slide. */
+@media (min-width: 721px) and (max-width: 1400px) {
+  [data-pipeline-fitted] > thead > tr > th,
+  [data-pipeline-fitted] > tbody > tr > td {
+    padding-inline: var(--space-1) !important;
+  }
+
+  [data-pipeline-fitted] > thead > tr > th {
+    white-space: normal !important;
+  }
+
+  [data-pipeline-fitted] td[data-cell-kind='name'] {
+    min-width: 8rem;
   }
 }
 

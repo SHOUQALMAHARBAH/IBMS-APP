@@ -265,13 +265,6 @@ const commercialFrontOffice: PermissionSeed[] = [
     roles: [COMPLIANCE],
   },
   {
-    code: "kyc.review.schedule",
-    module: "commercial-front-office",
-    description:
-      "Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open",
-    roles: [COMPLIANCE],
-  },
-  {
     // The PATCH route rode on `needs-assessment.create`, so correcting an assessment required the
     // permission to raise one. Held by the same role today — this splits the capability, it does not
     // move it.
@@ -1840,6 +1833,91 @@ const complianceRisk: PermissionSeed[] = [
     introducedAt: "2026-12-29",
     roles: [MANAGER],
   },
+  /*
+   * MODULE 16 (2026-12-30) — TEN codes for the staff module (CBJ Instructions 9/2026 arts. 6, 7,
+   * 9/ج, 13 and 22, and the data-protection officer). All dated; ⛔ no role in any real office
+   * and none in the new-office template — the demo offices only.
+   */
+  {
+    code: "job-title.manage",
+    module: "supporting-operations",
+    description:
+      "Write the office's own list of job titles: add one, reword it, stop using it and bring it back. It does not change anyone's regulated capacity.",
+    introducedAt: "2026-12-30",
+    roles: [ADMIN, MANAGER],
+  },
+  {
+    code: "employee.fitness.read",
+    module: "supporting-operations",
+    description:
+      "See, on an employee's file, the qualifications, experience, exam and yearly declaration recorded, the steps of the article that apply and what the file still lacks, and open the papers. It does not permit recording anything.",
+    introducedAt: "2026-12-30",
+    roles: [ADMIN, MANAGER],
+  },
+  {
+    code: "employee.fitness.manage",
+    module: "supporting-operations",
+    description:
+      "Record an employee's regulated capacity, residence and full-time work, qualifications, experience, exam and yearly declaration with their papers, and withdraw a mistaken entry with a written reason. The system gives no verdict of fitness; the Central Bank approves.",
+    introducedAt: "2026-12-30",
+    roles: [ADMIN, MANAGER],
+  },
+  {
+    code: "office-vacancy.read",
+    module: "compliance-risk",
+    description:
+      "See the office's vacant posts with their time limits and who covers each, and how many approved employees the office has against what is asked. It does not permit recording a vacancy.",
+    introducedAt: "2026-12-30",
+    roles: [MANAGER, COMPLIANCE, EXEC],
+  },
+  {
+    code: "office-vacancy.manage",
+    module: "compliance-risk",
+    description:
+      "Record a vacant post: which, since when, why and who covers it, and then the notice to the Central Bank, the extension and the filling, each with its paper.",
+    introducedAt: "2026-12-30",
+    roles: [MANAGER, COMPLIANCE],
+  },
+  {
+    code: "declared-act.staff-vacancy.declare",
+    module: "compliance-risk",
+    description:
+      "Go on with an act of the office while the manager's or a practitioner's post is vacant with no matching substitute, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register.",
+    introducedAt: "2026-12-30",
+    roles: [SALES, PLACEMENT, POLICY_CHECK, MANAGER],
+  },
+  {
+    code: "declared-act.two-types.declare",
+    module: "supporting-operations",
+    description:
+      "Add to an employee's approval a line of the other insurance type, so that one person works in both life and general insurance, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register.",
+    introducedAt: "2026-12-30",
+    roles: [ADMIN, MANAGER],
+  },
+  {
+    code: "dpo-officer.read",
+    module: "compliance-risk",
+    description:
+      "See the office's data-protection officer, inside or outside: contacts, contract, the notice to the Unit, the conditions with the evidence for each, and which papers are missing.",
+    introducedAt: "2026-12-30",
+    roles: [COMPLIANCE, DPO, MANAGER],
+  },
+  {
+    code: "dpo-officer.manage",
+    module: "compliance-risk",
+    description:
+      "Record the data-protection officer, inside or outside, with the contract, the notice to the Unit and the conditions, and end the record. An outside officer is a name and papers, not an account.",
+    introducedAt: "2026-12-30",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "employee.hand-over",
+    module: "supporting-operations",
+    description:
+      "See everything open in an employee's name — customers, requests, claims and complaints — and hand all of it to a colleague with a written reason, closing the account in the same step if wanted.",
+    introducedAt: "2026-12-30",
+    roles: [ADMIN, MANAGER],
+  },
   {
     code: "license.manage",
     module: "compliance-risk",
@@ -2486,7 +2564,9 @@ const supportingOperations: PermissionSeed[] = [
   {
     code: "training.record",
     module: "supporting-operations",
-    description: "Record security-awareness training completion",
+    // OWNER DECISION 236 (M12/15) — one register of three kinds since module 12.
+    description:
+      "Record a training course for an employee — professional (the fifteen hours a year), anti-money-laundering or security awareness — with its dates, hours, provider and certificate",
     roles: [ADMIN, MANAGER, OFFICE_ADMIN],
   },
   {

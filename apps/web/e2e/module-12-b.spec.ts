@@ -381,6 +381,12 @@ for (const width of WIDTHS) {
           figure: null,
         }),
       };
+      await expect(
+        page
+          .locator('[data-dropdown]')
+          .filter({ has: page.getByTestId('training-year') })
+          .locator('[data-dropdown-face]'),
+      ).toBeVisible();
       await page.getByTestId('training-year').selectOption(String(LAST_YEAR));
       await expect(page.getByTestId('training-no-figure')).toHaveText(
         ar('m12bTrNoFigure', { السنة: LAST_YEAR }),

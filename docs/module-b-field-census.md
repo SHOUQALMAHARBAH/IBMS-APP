@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 658 |
-| distinct fields | 475 |
-| decided `pick-list ✓` (done) | 158 |
+| text controls on screens | 674 |
+| distinct fields | 486 |
+| decided `pick-list ✓` (done) | 164 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 315 |
+| decided `free text` | 320 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -41,7 +41,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `body` | free text | /rfqs/[id] | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `bodyAr` | free text | components/mandate/MandateTextPane | the office's own mandate text, edited in versions exactly as its consent text is |
 | `brResolutionNoteAria` | free text | components/finance/ReconciliationControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `branchLineId` | pick-list ✓ | /regulatory-compliance · components/supporting-operations/CbjApprovalPanel | already a pick-list, fed from data |
+| `branchLineId` | pick-list ✓ | /regulatory-compliance | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `brokerageKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -115,6 +115,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dashDatePlaceholder` | free text | components/ui/DateField | not a field — the ONE date primitive's placeholder, shared by every date control in the product. ⛔ A date is not a closed set and never becomes a pick-list: `DateBox` already offers the browser's own calendar behind a button, which is the picker a date has. ⚠️ It appears here only because walk pattern ن٧ replaced `<input type="date">` with the product's own box, and a real `placeholder` is one of the shapes this census reads a field by — the same way message 74 row 9c's seventeen fields became visible by being converted. |
 | `dashInsuranceLineLabel` | pick-list ✓ | /dashboards/claims · /dashboards/financial · /dashboards/policy · /dashboards/sales | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
 | `dashPeriodLabel` | free text | /dashboards/insurer-employee-performance · /dashboards/policy · /dashboards/sales | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
+| `days` | free text | components/staff/VacancyPanel | how many days the Central Bank extended the term by: a number read off its approval, bounded by the register's longest extension. A count is not a vocabulary. |
 | `decisionRef` | free text | /regulatory-compliance | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `declaredActsFilterArticle` | pick-list ✓ | /declared-acts | already a pick-list, fed from data |
 | `declaredValue` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
@@ -140,7 +141,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dsrTypeLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
 | `duration` | pick-list ✓ | components/customer/DisabilityPane | already a pick-list, fed from data |
 | `dutyModeReasonLabel` | free text | components/admin/DutySegregationScreen | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `email` | free text | /forgot-password · /provider-offices · /signup | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
+| `email` | free text | /forgot-password · /provider-offices · /signup · components/staff/OfficerPanel | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `emailMailboxLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `emailProviderLabel` | pick-list ✓ | /settings/email | already a pick-list, fed from data |
 | `emailRedirectLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -158,7 +159,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `empGrandfatherNameEn` | free text | /employees | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `empLicensedRole` | free text | /employees | 7l — FREE TEXT, and the earlier decision here («the licensed roles article 3 names, which is a closed legal set») was wrong about this field. 🔴 Module 0 item (g) MIGRATED the CBJ capacity OUT of this column into a structured approval of its own, and `looksLikeCbjApproval` refuses it here by name; what is left is OTHER regulated certifications, which no instrument enumerates. ⛔ A closed list here would rebuild the second home item (g) removed. ⚠️ And its PLACEHOLDER suggested «CBJ-licensed Broker Representative» — verbatim one of the two spellings item (g) migrated out, and the one the validator refuses on sight |
 | `empNationalId` | free text | /employees | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `empPosition` | free text | /employees | the person's own job title, which is the office's to write — distinct from `empLicensedRole`, the legal capacity beside it |
 | `empRegistrationType` | pick-list ✓ | /employees | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `empRevealReasonLabel` | free text | components/employee/EmployeeRevealSearch | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `empRevealSearchLabel` | free text | components/employee/EmployeeRevealSearch | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
@@ -167,6 +167,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `endorsementChangeTypeLabel` | pick-list ✓ | components/policy/EndorsementSection | already a pick-list, fed from data |
 | `escalateReason` | free text | components/screening/ScreeningCasePanel | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `escalateTo` | pick-list ✓ | components/screening/ScreeningCasePanel | already a pick-list, fed from data |
+| `evidence` | free text | components/staff/OfficerPanel | what proves that a condition of the data-protection officer is met — a certificate, a decision, an identity card. The law names five conditions and no list of proofs. |
 | `evidenceOfSubmissionRef` | free text | /regulatory-compliance | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `evidenceRef` | free text | components/client-decision/ClientDecisionSection | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `exclusions` | free text | components/gate/CompanyPriceForm | a quotation's exclusions and conditions as the COMPANY words them — the same two free-text boxes module 6's own quotation form carries; the perils, extensions and sums insured beside them ARE pick-lists (decision 175). |
@@ -214,6 +215,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `insurerMasterId` | pick-list ✓ | /insurers/new | already a pick-list, fed from data |
 | `integrationMethod` | pick-list ✓ | /provider-register-insurer | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `ipPeriodOptionalLabel` | free text | /employee-performance · /insurer-performance | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
+| `jobTitleId` | pick-list ✓ | components/employee/JobTitleField | already a pick-list, fed from data |
 | `kbBodyArLabel` | free text | /knowledge-base | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `kbBodyEn` | free text | /knowledge-base | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `kbColCategory` | pick-list ✓ | /knowledge-base | already a pick-list, fed from data |
@@ -291,6 +293,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m12cYear` | pick-list ✓ | components/regulatory-returns/shared | already a pick-list, fed from data |
 | `m12cYearEndDay` | pick-list ✓ | components/regulatory-returns/SubmissionsTab | already a pick-list, fed from data |
 | `m12cYearEndMonth` | pick-list ✓ | components/regulatory-returns/SubmissionsTab | already a pick-list, fed from data |
+| `m12lCbContactSource` | free text | components/customer-service/CentralBankContactCard | the Central Bank's complaints contact as the provider reads it from the Bank's own publication, and where it was read (owner decision 236, M12/4): no paper this repository holds states it. |
+| `m12lCbContactText` | free text | components/customer-service/CentralBankContactCard | the Central Bank's complaints contact as the provider reads it from the Bank's own publication, and where it was read (owner decision 236, M12/4): no paper this repository holds states it. |
 | `m12lNoOwnerReasonLabel` | free text | components/customer/NoBeneficialOwnerReason | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `m12lOpWarnReasonLabel` | free text | components/module15/ScreeningWarningGate | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `m13CoSubject` | free text | /co-brokerage | what a co-brokerage CASE is about and each broker's duties in it, as the two offices word them — prose by nature. |
@@ -326,6 +330,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m15pSrNoticeAt` | free text | /suspicion-reports | the day and time the Unit was notified — a moment, entered as one; no list of values. |
 | `m15pSrNoticeBy` | free text | /suspicion-reports | the name of the person or body that approved the yearly risk assessment, and of the person who sent the notice to the Unit — a name as the paper states it; the approver need not be a user of this system, so it is not a pick-list of employees. |
 | `m15pSrReason` | free text | /suspicion-reports | prose in the writer's own words: what the employee saw, and the officer's reason for filing a report without notifying the Unit (art. 15 asks for the reason, not for a category). |
+| `m16eCbjLine` | pick-list ✓ | components/employee/CbjBranches | already a pick-list, fed from data |
+| `m16eLvTo` | pick-list ✓ | components/employee/LeavingTab | already a pick-list, fed from data |
+| `m16oWinReason` | free text | components/staff/VacancyWindow | the declaration's reason: why the office goes on with an act while a post is vacant, in the words of whoever declares it (decision 126). A list would write the declaration for him. |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
 | `m19CoApRefuseReason` | free text | components/gate/CompanyApplicationPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
 | `m19CoAskKind` | pick-list ✓ | components/gate/CompanyQuestionsPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -362,6 +369,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m6CovExtensions` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
 | `m6CovPerils` | pick-list ✓ | components/module6/QuotationCoverageFields | already a pick-list, fed from data |
 | `m6OvdLabel` | free text | components/module6/QuotationValidityDaysSection | a whole number of days the OFFICE decides — how long a quotation stands when the company gave no date (decision 218 ruling 4). Any number from 1 to 365; empty means the office has stated none, and then nothing is assumed. |
+| `met` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `mitigationAction` | free text | /operational-pi-risk | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nanExistingProfile` | pick-list ✓ | /needs-assessments/new | already a pick-list, fed from data |
@@ -393,6 +401,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `pcLabelLabel` | free text | /payment-channels | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `pcOwnerFieldLabel` | pick-list ✓ | /payment-channels | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `piInsurerName` | pick-list ✓ | /provider-register-office | already a pick-list, fed from data |
+| `placement` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `pnTextArLabel` | free text | /privacy-notices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `pnTextEnLabel` | free text | /privacy-notices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `pnTouchpointLabel` | pick-list ✓ | /privacy-notices · components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
@@ -403,6 +412,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `policyIssuedPremiumLabel` | free text | components/policy/PolicySection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `policyPolicyNumberLabel` | free text | components/policy/PolicySection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `policyTypeLabel` | pick-list ✓ | components/policy/EndorsementSection | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `position` | free text | components/employee/JobTitleField | a job title an office writes before it has made its own list (module 16 item 1). Once the list exists the box IS a pick-list, `m16eTitleField`, and this one is not drawn. |
+| `post` | pick-list ✓ | components/staff/VacancyPanel | already a pick-list, fed from data |
 | `premium` | free text | components/quotation/QuotationsSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `premiumAmount` | free text | components/policy/EndorsementSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `prosnActivity` | free text | components/prospect/ProspectConversionForm | the company's own description of what it does — the sector beside it is the classification |

@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { EmployeeService } from './employee.service';
@@ -21,7 +22,13 @@ import { UpdateDeprovisioningChecklistDto } from './dto/update-deprovisioning-ch
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { EmployeeCbjApprovalService } from './employee-cbj-approval.service';
 import { SetCbjApprovalDto } from './dto/set-cbj-approval.dto';
-import { AddCbjApprovalBranchDto } from './dto/add-cbj-approval-branch.dto';
+import {
+  AddCbjApprovalBranchDto,
+  CbjApprovalBranchDaysDto,
+  DeclareCbjApprovalBranchDto,
+} from './dto/add-cbj-approval-branch.dto';
+import type { Request } from 'express';
+import { clientIpForRecord } from '../../common/client-ip';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { EMPLOYEE_SEARCH_CODES } from '../../common/picker-search.config';
@@ -172,6 +179,33 @@ export class EmployeeController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.cbjApprovals.addBranch(id, dto, user.id);
+  }
+
+  /** MODULE 16 item 6 — a line of the OTHER type, with art. 3/أ/1's reason and acknowledgement. */
+  @RequirePermissions('declared-act.two-types.declare')
+  @Post(':id/cbj-approval/branches/declared')
+  addDeclaredCbjApprovalBranch(
+    @Param('id') id: string,
+    @Body() dto: DeclareCbjApprovalBranchDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.cbjApprovals.addBranch(id, dto, user.id, {
+      reason: dto.reason,
+      acknowledged: dto.acknowledged,
+      networkAddress: clientIpForRecord(request),
+    });
+  }
+
+  @RequirePermissions('employee.update')
+  @Patch(':id/cbj-approval/branches/:branchId')
+  updateCbjApprovalBranch(
+    @Param('id') id: string,
+    @Param('branchId') branchId: string,
+    @Body() dto: CbjApprovalBranchDaysDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.cbjApprovals.updateBranch(id, branchId, dto, user.id);
   }
 
   @RequirePermissions('employee.update')

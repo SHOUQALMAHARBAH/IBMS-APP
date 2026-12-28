@@ -456,7 +456,7 @@ test('shows the CBJ approval with its DERIVED types in catalogue order', async (
     'Current',
   );
   await expect(page.locator('[data-cbj-approval-date]')).toContainText(
-    '2024-09-15',
+    '15/09/2024',
   );
   // CATALOGUE order, not insertion order — the LIFE branch is first in the list and GENERAL still
   // comes first here, which is what proves the type is derived and ordered rather than echoed.
@@ -521,7 +521,7 @@ test('a SUSPENDED approval keeps its record and says it stops counting', async (
     'Individual life',
   );
   await expect(page.locator('[data-cbj-approval-date]')).toContainText(
-    '2024-09-15',
+    '15/09/2024',
   );
 });
 

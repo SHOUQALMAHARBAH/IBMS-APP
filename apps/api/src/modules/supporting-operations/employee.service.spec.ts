@@ -7,6 +7,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { EmployeeService } from './employee.service';
+import type { EmployeeLeavingRepository } from '../../repositories/employee-leaving.repository';
+import type { StaffRepository } from '../../repositories/staff.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { EmployeeRepository } from '../../repositories/employee.repository';
 import type { DepartmentRepository } from '../../repositories/department.repository';
 import type { BranchRepository } from '../../repositories/branch.repository';
@@ -171,6 +174,18 @@ function makeService(
     // `EmployeeService.get`, so a mock returning undefined would make the detail read look like it
     // dropped the approval rather than failing.
     cbjApprovals as unknown as EmployeeCbjApprovalService,
+    // MODULE 16 — somebody else can still administer users, no title is chosen, nothing is open.
+    {
+      withCapabilityLocked: (_code: string, work: () => Promise<unknown>) =>
+        work(),
+      findActiveHoldersOfPermission: vi
+        .fn()
+        .mockResolvedValue([{ userId: 'somebody-else', roleId: 'role-1' }]),
+    } as unknown as UserRepository,
+    { findJobTitle: vi.fn() } as unknown as StaffRepository,
+    {
+      openWork: vi.fn().mockResolvedValue({ customers: [] }),
+    } as unknown as EmployeeLeavingRepository,
   );
   return {
     service,

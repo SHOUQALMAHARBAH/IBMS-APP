@@ -1,0 +1,16 @@
+-- WALK 3, ROW 1 — the same row, for a brokerage office registered AFTER 20270129111000 ran and
+-- before a registration wrote it. MISSING ROWS ONLY. From now on the registration writes the whole
+-- table (`ensureRetentionTemplate`).
+DO $$
+DECLARE n INT;
+BEGIN
+  INSERT INTO "RetentionScheduleItem" ("id", "organizationId", "recordCategory", "retentionPeriodMonths", "legalBasis")
+    SELECT gen_random_uuid()::text, o."id", 'Complaint', 60,
+           'خمسُ سنواتٍ من إغلاق الشكوى، وهي المدّةُ التي قرّرتها صاحبةُ النظام لسجلّ الشكاوى (مديول ١٢) منسوبةً إلى تعليمات التعامل مع عملاء شركات التأمين بعدالةٍ وشفافيةٍ رقم (١) لسنة ٢٠٢٢. نصُّ تلك التعليمات ليس عندنا، فلا مادّةَ ولا صفحةَ تُذكَر هنا. للمكتب أن يطيلها، ولا تُحذَف شكوى قبل انقضائها.'
+      FROM "Organization" o
+     WHERE o."type" = 'BROKERAGE_OFFICE'
+       AND NOT EXISTS (SELECT 1 FROM "RetentionScheduleItem" r
+                        WHERE r."organizationId" = o."id" AND r."recordCategory" = 'Complaint');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RAISE NOTICE 'walk 3: % offices given the complaints retention row', n;
+END $$;

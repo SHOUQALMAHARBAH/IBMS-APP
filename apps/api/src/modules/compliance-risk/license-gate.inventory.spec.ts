@@ -235,6 +235,31 @@ describe('the licence standing has ONE answer', () => {
     );
     expect(unwired).toEqual([]);
   });
+
+  it('module 16 — every call says which record it is about and who acts, so a vacant post is asked', () => {
+    const calls = productionSources().flatMap((f) => {
+      const found: string[] = [];
+      let at = f.code.indexOf('.assertMayPractise(');
+      while (at !== -1) {
+        let depth = 0;
+        let end = f.code.indexOf('(', at);
+        do {
+          if (f.code[end] === '(') depth += 1;
+          if (f.code[end] === ')') depth -= 1;
+          end += 1;
+        } while (depth > 0);
+        found.push(f.code.slice(at, end));
+        at = f.code.indexOf('.assertMayPractise(', end);
+      }
+      return found;
+    });
+    expect(calls).toHaveLength(8);
+    for (const call of calls) {
+      expect(call).toMatch(/entity: '\w+'/);
+      expect(call).toMatch(/entityId: /);
+      expect(call).toMatch(/actorUserId/);
+    }
+  });
 });
 
 describe('the two properties of the old gate that must survive', () => {
@@ -386,6 +411,7 @@ describe('what is NOT gated, declared', () => {
     ).filter((m) => m !== 'constructor');
     expect(methods.sort()).toEqual([
       'assertMayPractise',
+      'licenceStamp',
       'standing',
       'standingAndSuspensionState',
       'standingWithTerm',

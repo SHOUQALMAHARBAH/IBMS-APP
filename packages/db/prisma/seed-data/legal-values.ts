@@ -167,6 +167,24 @@ export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   // `docs/legal/cbj-instructions-9-2026-source-text.md`); the page it is PRINTED on was not read
   // off the page image, so it is left empty and said so rather than guessed.
   "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
+  // MODULE 16 — the same instrument and the same reading: article held, printed page not read.
+  "VACANCY_CBJ_NOTICE_MAX_DAYS",
+  "VACANCY_FILL_MAX_DAYS",
+  "VACANCY_EXTENSION_MAX_DAYS",
+  "FITNESS_MANAGER_TECHNICAL_YEARS_DEGREE",
+  "FITNESS_MANAGER_DEPUTY_YEARS_DEGREE",
+  "FITNESS_MANAGER_TECHNICAL_YEARS_POSTGRADUATE",
+  "FITNESS_MANAGER_TECHNICAL_YEARS_SECONDARY",
+  "FITNESS_MANAGER_DEPUTY_YEARS_SECONDARY",
+  "FITNESS_PRACTITIONER_TECHNICAL_YEARS_DEGREE",
+  "FITNESS_PRACTITIONER_TECHNICAL_YEARS_POSTGRADUATE",
+  "FITNESS_PRACTITIONER_TECHNICAL_YEARS_SECONDARY",
+  "FITNESS_INTERRUPTION_YEARS",
+  "FITNESS_RETRAINING_HOURS_MIN",
+  "EXAM_RETAKES_MAX",
+  "EXAM_RETAKE_WINDOW_MONTHS",
+  "EXAM_REAPPLY_WAIT_MONTHS",
+  "EXAM_REAPPLY_COURSE_HOURS_MIN",
   // MODULE 15 item 9 — the five figures of the AML instructions (2/2016 as amended 2018). Their
   // text is held as a transcription of an optical extraction
   // (`docs/legal/aml-instructions-2-2016.md`), which records LINE numbers of the extraction and
@@ -633,6 +651,248 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
       "«وإذا قل عدد الشركات التي يتعامل معها عن ثلاث شركات خلال العام». Read by module 12 item 10, " +
       "which asks the office for its reasons and blocks nothing. Not the three of art. 15/د, which " +
       "counts the companies ONE request reaches.",
+  },
+  /*
+   * MODULE 16 — STAFF. The ladders of arts. 6 and 7, the exam of art. 9/ج and the three clocks
+   * of art. 22/ج. Read by `modules/staff`; ⛔ none of them blocks anything.
+   */
+  {
+    code: "VACANCY_CBJ_NOTICE_MAX_DAYS",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days, at most, after a post falls vacant within which the Central Bank is told",
+    article: "المادة ٢٢/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "14",
+    note: "«إعلام البنك المركزي خلال مدة لا تتجاوز أسبوعين». Read by the vacancy clocks of module 16.",
+  },
+  {
+    code: "VACANCY_FILL_MAX_DAYS",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days, at most, within which the vacant post of the manager or a practitioner is filled",
+    article: "المادة ٢٢/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "60",
+    note: "«خلال ستين يوماً من تاريخ شغوره». Read by the vacancy clocks of module 16.",
+  },
+  {
+    code: "VACANCY_EXTENSION_MAX_DAYS",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days, at most, of the one extension the Central Bank may approve",
+    article: "المادة ٢٢/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "30",
+    note: "«تمديد هذه المهلة لمدة لا تتجاوز ثلاثين يوماً ولمرة واحدة فقط».",
+  },
+  {
+    code: "FITNESS_MANAGER_TECHNICAL_YEARS_DEGREE",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years of technical work asked of a manager or natural broker with a first degree or a professional certificate",
+    article: "المادة ٦/أ/١",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "7",
+    note: "«لمدة لا تقل عن سبع سنوات».",
+  },
+  {
+    code: "FITNESS_MANAGER_DEPUTY_YEARS_DEGREE",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years as deputy or technical department manager asked of a manager or natural broker with a first degree or a professional certificate",
+    article: "المادة ٦/أ/١",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "2",
+    note: "«لمدة لا تقل عن سنتين».",
+  },
+  {
+    code: "FITNESS_MANAGER_TECHNICAL_YEARS_POSTGRADUATE",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years of technical work asked of a manager or natural broker with a master's degree or a doctorate",
+    article: "المادة ٦/أ/٢",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "5",
+    note: "«لمدة لا تقل عن خمس سنوات».",
+  },
+  {
+    code: "FITNESS_MANAGER_TECHNICAL_YEARS_SECONDARY",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years of technical work asked of a manager or natural broker with secondary school",
+    article: "المادة ٦/أ/٣",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "10",
+    note: "«لمدة لا تقل عن عشر سنوات».",
+  },
+  {
+    code: "FITNESS_MANAGER_DEPUTY_YEARS_SECONDARY",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years as deputy or technical department manager asked of a manager or natural broker with secondary school",
+    article: "المادة ٦/أ/٣",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "5",
+    note: "«لمدة لا تقل عن خمس سنوات».",
+  },
+  {
+    code: "FITNESS_PRACTITIONER_TECHNICAL_YEARS_DEGREE",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years of technical work asked of a practitioner with a first degree or a professional certificate",
+    article: "المادة ٧/أ/١",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "3",
+    note: "«لمدة لا تقل عن ثلاث سنوات».",
+  },
+  {
+    code: "FITNESS_PRACTITIONER_TECHNICAL_YEARS_POSTGRADUATE",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years of technical work asked of a practitioner with a master's degree or a doctorate",
+    article: "المادة ٧/أ/٢",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "1",
+    note: "«لمدة سنة».",
+  },
+  {
+    code: "FITNESS_PRACTITIONER_TECHNICAL_YEARS_SECONDARY",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years of technical work asked of a practitioner with secondary school",
+    article: "المادة ٧/أ/٣",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "6",
+    note: "«لمدة لا تقل عن ستة سنوات».",
+  },
+  {
+    code: "FITNESS_INTERRUPTION_YEARS",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Years away from insurance work beyond which specialised courses are asked for",
+    article: "المادة ٦/ج و٧/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "2",
+    note: "«في حال انقطاعه ... لمدة تزيد عن سنتين».",
+  },
+  {
+    code: "FITNESS_RETRAINING_HOURS_MIN",
+    owner: "PROVIDER",
+    kind: "HOURS",
+    name: "Hours of specialised courses asked for after an interruption",
+    article: "المادة ٦/ج و٧/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "15",
+    note: "«لا تقل مدتها عن خمسة عشر ساعة» (٦/ج) و«خمس عشرة ساعة» (٧/ج).",
+  },
+  {
+    code: "EXAM_RETAKES_MAX",
+    owner: "PROVIDER",
+    kind: "COUNT",
+    name: "Times the exam may be sat again after a failure",
+    article: "المادة ٩/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "2",
+    note: "«اعادة الامتحان بحد أقصى مرتين».",
+  },
+  {
+    code: "EXAM_RETAKE_WINDOW_MONTHS",
+    owner: "PROVIDER",
+    kind: "MONTHS",
+    name: "Months from the application within which the exam may be sat again",
+    article: "المادة ٩/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "6",
+    note: "«خلال ستة أشهر من تاريخ تقديم الطلب».",
+  },
+  {
+    code: "EXAM_REAPPLY_WAIT_MONTHS",
+    owner: "PROVIDER",
+    kind: "MONTHS",
+    name: "Months before a new application after the last failure",
+    article: "المادة ٩/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "12",
+    note: "«لا يجوز التقدم بطلب جديد إلا بعد مضي سنة». Stored as twelve months.",
+  },
+  {
+    code: "EXAM_REAPPLY_COURSE_HOURS_MIN",
+    owner: "PROVIDER",
+    kind: "HOURS",
+    name: "Hours of specialised courses proved with a new application after failing the exam",
+    article: "المادة ٩/ج",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "15",
+    note: "«لا تقل مدتها عن خمس عشرة ساعة».",
   },
   /*
    * MODULE 15 ITEM 9 — THE AML INSTRUCTIONS' FIGURES, SHOWN AND NEVER EDITED BY AN OFFICE.

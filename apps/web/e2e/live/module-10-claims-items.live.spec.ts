@@ -567,7 +567,7 @@ test.describe('live — module 10, one act per item', () => {
     );
   });
 
-  test('item 4 — the three retired codes are still in the matrix, each saying it does nothing today', async ({
+  test('item 4 — the three retired codes are not offered: no office is shown a permission that does nothing', async ({
     page,
   }) => {
     await signInLive(page, 'officeAdmin');
@@ -578,18 +578,7 @@ test.describe('live — module 10, one act per item', () => {
     await expect(panel).toBeVisible({ timeout: 20_000 });
     const claims = panel.locator('[data-module="claims"]');
     await claims.locator('summary').first().click();
-    for (const code of [
-      'claim.assess',
-      'claim.settle.approve',
-      'claim.settle.second-approve',
-    ]) {
-      const row = claims.locator('label', {
-        has: page.locator(`input[data-code="${code}"]`),
-      });
-      await expect(row, code).toBeVisible();
-      await expect(row, code).toContainText('لا يفعل شيئاً اليوم');
-    }
-    // …and the six that follow a claim are offered beside them, to an office that may grant them.
+    // The six that follow a claim are offered beside them, to an office that may grant them.
     for (const code of [
       'claim.decision.record',
       'claim.customer.inform',
@@ -602,6 +591,17 @@ test.describe('live — module 10, one act per item', () => {
         claims.locator(`input[data-code="${code}"]`),
         code,
       ).toHaveCount(1);
+    }
+    // Decision 236: hidden from the role screen. Read after the six, so an empty matrix cannot pass.
+    for (const code of [
+      'claim.assess',
+      'claim.settle.approve',
+      'claim.settle.second-approve',
+    ]) {
+      await expect(
+        claims.locator(`input[data-code="${code}"]`),
+        code,
+      ).toHaveCount(0);
     }
   });
 

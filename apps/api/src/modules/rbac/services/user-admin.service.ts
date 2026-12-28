@@ -11,6 +11,8 @@ import {
 import { Prisma, type User } from '@ibms/db';
 import { UserRepository } from '../../../repositories/user.repository';
 import { PasswordService } from '../../auth/services/password.service';
+import { chosenJobTitle } from '../../../common/chosen-job-title';
+import { StaffRepository } from '../../../repositories/staff.repository';
 import { EmployeeRepository } from '../../../repositories/employee.repository';
 import type { CreateEmployeeInput } from '../../../repositories/employee.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -37,6 +39,7 @@ import {
   type GrantedRole,
   type SegregationSignal,
 } from '../checker-roles.config';
+import { whileAnotherAdministratorRemains } from '../../../common/last-administrator';
 import { refusal } from '../../../common/domain-refusal-codes';
 import { OrganizationRepository } from '../../../repositories/organization.repository';
 import { OrgContextService } from '../../../common/org-context/org-context.service';
@@ -212,6 +215,7 @@ export class UserAdminService {
     private readonly mfaCredentials: MfaCredentialRepository,
     private readonly sessions: SessionService,
     private readonly refreshTokens: RefreshTokenRepository,
+    private readonly staff: StaffRepository,
   ) {}
 
   async list(page = 0): Promise<{ users: AdminUserView[]; total: number }> {
@@ -745,27 +749,8 @@ export class UserAdminService {
     // Deactivation removes a whole USER, so the survivors are every holder other
     // than this one, whatever roles they hold it through.
     const changed = !isActive
-      ? await this.users.withCapabilityLocked(
-          USER_ADMIN_PERMISSION,
-          async () => {
-            const holders = await this.users.findActiveHoldersOfPermission(
-              USER_ADMIN_PERMISSION,
-            );
-            if (holders.some((h) => h.userId === userId)) {
-              const remaining = new Set(
-                holders.filter((h) => h.userId !== userId).map((h) => h.userId),
-              );
-              if (remaining.size === 0) {
-                throw new UnprocessableEntityException(
-                  refusal(
-                    'LAST_ACTIVE_USER_ADMINISTRATOR',
-                    'Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first.',
-                  ),
-                );
-              }
-            }
-            return this.users.setActive(userId, isActive);
-          },
+      ? await whileAnotherAdministratorRemains(this.users, userId, () =>
+          this.users.setActive(userId, isActive),
         )
       : await this.users.setActive(userId, isActive);
     if (changed === 0) {
@@ -963,6 +948,7 @@ export class UserAdminService {
         )
       : undefined;
 
+    const title = await chosenJobTitle(this.staff, dto.jobTitleId);
     const id = randomUUID();
     const encrypted = await encryptEntityFields(
       this.encryption,
@@ -998,7 +984,8 @@ export class UserAdminService {
           familyName: dto.familyNameEn,
         }),
         nationalIdEnc: encrypted.nationalIdEnc,
-        position: dto.position,
+        position: title?.nameAr ?? dto.position,
+        jobTitleId: title?.id,
         hireDate,
         licensedRole: dto.licensedRole,
         confidentialityAgreementSignedAt,

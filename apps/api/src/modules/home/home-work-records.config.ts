@@ -107,6 +107,9 @@ export const KINDS_WITH_RECORDS: readonly HomeWorkKind[] = [
   'regulator_submission_overdue',
   'licensed_line_idle',
   'insurer_violation_unreported',
+  // MODULE 16 — the same, from the staff screen's own service.
+  'staff_vacancy_clock',
+  'staff_expiry_alert',
 ];
 
 /**

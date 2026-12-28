@@ -69,6 +69,7 @@ describe('buildPolicyDashboardSummary', () => {
           // Owner decision 50 — the name a policy with no number is shown by instead of its id.
           customerName: 'شركة اليرموك للتأمين',
           insuranceLine: 'property',
+          insuranceLineAr: 'ممتلكات',
           reason: 'Client sold the insured property.',
           cancelledAt: '2026-08-15T00:00:00.000Z',
         },

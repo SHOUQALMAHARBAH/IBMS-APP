@@ -813,8 +813,8 @@ for (const width of WIDTHS) {
         ],
         stale: { days: 30 },
         holders: [
-          { id: "user-2", fullName: LONG_NAME, openClaims: 12, isActive: false },
-          { id: "user-3", fullName: "سامي خوري", openClaims: 3, isActive: true },
+          { id: "user-2", fullName: LONG_NAME, openClaims: 12, openRequests: 2, isActive: false },
+          { id: "user-3", fullName: "سامي خوري", openClaims: 3, openRequests: 0, isActive: true },
         ],
         users: [
           { id: "user-3", fullName: LONG_NAME, openClaims: 3 },
@@ -832,8 +832,8 @@ for (const width of WIDTHS) {
       // An employee who LEFT is in the «from» list and is marked — that is who the tab is for.
       await expect(handover.getByTestId("claim-handover-from").locator("option")).toContainText([
         ar("m10ChooseOne"),
-        ar("m10HoInactive", { الاسم: LONG_NAME, العدد: 12 }),
-        ar("m10ReassignOpenCount", { الاسم: "سامي خوري", العدد: 3 }),
+        ar("m16oHoPersonLeft", { الاسم: LONG_NAME, المطالبات: 12, الطلبات: 2 }),
+        ar("m16oHoPerson", { الاسم: "سامي خوري", المطالبات: 3, الطلبات: 0 }),
       ]);
       await expectNoSidewaysScroll(page, "settings, long names, hand-over");
     });
@@ -1121,7 +1121,7 @@ test("settings — an older or empty body on each of its reads does not take the
     // A group with no `papers`, and a family the screen does not know.
     papers: [{ lineFamily: "motor" }, { lineFamily: "aviation", papers: [] }],
     stale: {},
-    holders: [{ id: "user-2", fullName: "سامي خوري", openClaims: 2, isActive: true }],
+    holders: [{ id: "user-2", fullName: "سامي خوري", openClaims: 2, openRequests: 1, isActive: true }],
     users: null,
   });
   await page.goto("/settings/claims");

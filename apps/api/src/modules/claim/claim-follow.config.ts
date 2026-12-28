@@ -235,12 +235,15 @@ export type ClaimNextStep =
   | 'AWAIT_COMPANY'
   | 'COMPLETE_PAPERS'
   | 'RECORD_DECISION_AS_ARRIVED'
+  | 'RECORD_NEW_DECISION'
   | 'TELL_CUSTOMER'
   | 'CLOSE';
 
 export function nextStepFor(input: {
   status: ClaimStatus;
   hasDecisionInForce: boolean;
+  /** The claim was opened again after the decision in force was recorded (decision 231/2). */
+  reopenedAfterDecision?: boolean;
 }): ClaimNextStep | null {
   switch (input.status) {
     case 'REPORTED':
@@ -252,9 +255,12 @@ export function nextStepFor(input: {
     case 'COMPANY_DECIDED':
       // A claim decided BEFORE the change carries the old word and no decision row: the customer
       // cannot be told of a decision that is not on record as it arrived.
-      return input.hasDecisionInForce
-        ? 'TELL_CUSTOMER'
-        : 'RECORD_DECISION_AS_ARRIVED';
+      if (!input.hasDecisionInForce) return 'RECORD_DECISION_AS_ARRIVED';
+      // Decision 231/2 — it was opened because the company answered again: the new decision comes
+      // first, and only then is the customer told.
+      return input.reopenedAfterDecision === true
+        ? 'RECORD_NEW_DECISION'
+        : 'TELL_CUSTOMER';
     case 'CUSTOMER_TOLD':
       return 'CLOSE';
     default:

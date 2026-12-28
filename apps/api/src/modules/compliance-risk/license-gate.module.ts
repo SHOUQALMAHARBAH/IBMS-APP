@@ -9,6 +9,8 @@ import { Article15DRepository } from '../../repositories/article-15-d.repository
 import { DeclaredActController } from './declared-act.controller';
 import { DeclaredActService } from './declared-act.service';
 import { DeclaredActRepository } from '../../repositories/declared-act.repository';
+import { StaffRepository } from '../../repositories/staff.repository';
+import { StaffVacancyGateService } from '../staff/staff-vacancy-gate.service';
 import { UserRepository } from '../../repositories/user.repository';
 
 /**
@@ -52,6 +54,10 @@ import { UserRepository } from '../../repositories/user.repository';
      * `org-context`, `duty-segregation` and `email` all do the same, and unlike
      * `PermissionsService` a repository holds no cache for a second instance to miss. */
     UserRepository,
+    /* MODULE 16 — asked by the gate after the licence itself has answered (art. 22/د), and by the
+     * staff screens, so there is one answer to «is this post covered». */
+    StaffVacancyGateService,
+    StaffRepository,
   ],
   /*
    * 🔴 ITS FIRST CONTROLLER, AND IT IS HERE RATHER THAN IN `ComplianceRiskModule` BECAUSE A NEST
@@ -82,6 +88,11 @@ import { UserRepository } from '../../repositories/user.repository';
    * step 8, twenty minutes before step 29 would have said it less clearly.
    */
   controllers: [DeclaredActController],
-  exports: [LicenseGateService, LegalValueService, Article15DService],
+  exports: [
+    LicenseGateService,
+    LegalValueService,
+    Article15DService,
+    StaffVacancyGateService,
+  ],
 })
 export class LicenseGateModule {}

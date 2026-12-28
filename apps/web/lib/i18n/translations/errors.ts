@@ -953,6 +953,70 @@ export const ERRORS = {
       'الاتفاقية موقوفة أصلاً. حدّث الصفحة لترى حالتها.',
     drInsurerAgreementNotSuspended:
       'الاتفاقية غير موقوفة، فلا إيقاف لرفعه. حدّث الصفحة لترى حالتها.',
+    drTwoTypesDeclarationNotNeeded:
+      'هذا الفرع من النوع المعتمد له الموظف، فلا يحتاج إقراراً. أضفه من «فرع معتمد» مباشرة.',
+    drDpoChangedSinceOpened:
+      'غيّر زميلٌ هذا السجل بعد أن فتحته. افتحه من جديد ثم احفظ تعديلك.',
+    drOnePersonTwoTypesNeedsDeclaration:
+      'هذا الشخص معتمد للنوع الآخر من التأمين. اقرأ نص المادة واكتب السبب وأقرّ، ثم احفظ.',
+    drLeavingWorkStillOpen:
+      'لا تزال باسم هذا الموظف أعمال مفتوحة. سلّمها إلى زميل من ملفه أولاً، ثم أقفل حسابه.',
+    drLeavingTooMuchWork:
+      'أعمال هذا الموظف المفتوحة أكثر من {الأقصى} في نوع واحد. اتصل بمزوّد النظام ليسلّمها على دفعات.',
+    drLeavingNothingOpen:
+      'لا أعمال مفتوحة باسم هذا الموظف. حدّث الصفحة، فربما سُلِّمت من قبل.',
+    drLeavingRecipientNotActive:
+      'اختر زميلاً آخر حسابه فعّال ليستلم الأعمال.',
+    drLeavingNoAccount:
+      'ليس لهذا الموظف حساب في النظام، فلا أعمال باسمه تُسلَّم.',
+    drDpoRecordEnded:
+      'انتهت مهمة هذا المسؤول ويبقى سجله كما هو. سجّل المسؤول الجديد.',
+    drDpoAlreadyServing:
+      'عندك مسؤول حماية بيانات مسجَّل ولا يزال قائماً. سجّل انتهاء مهمته أولاً، ثم سجّل الجديد.',
+    drVacancyDeclarationNotNeeded:
+      'لم يعد في مكتبك مركز شاغر بلا بديل. أعد العمل، فلا يحتاج إقراراً.',
+    drVacancyDeclarationRecordUnknown:
+      'لم نجد السجل الذي يخصّه هذا الإقرار. ارجع إلى الصفحة وأعد العمل من أوله.',
+    drVacancyActNeedsDeclaration:
+      'مركز في مكتبك شاغر بلا بديل مطابق. اقرأ نص المادة واكتب السبب وأقرّ، ثم يكمل النظام العمل.',
+    drVacancyExtensionTooLong:
+      'التمديد لا يتجاوز {الأقصى} يوماً. اكتب عدد أيام أقل.',
+    drVacancyExtendedOnceOnly:
+      'مُدِّدت المدة من قبل، والمادة تسمح بتمديد واحد فقط.',
+    drVacancyPostHasNoFillingTerm:
+      'المادة تحدّد مدة لملء مركز مدير الأعمال والممارس فقط، فلا تمديد لهذا المركز.',
+    drVacancySubstituteIsTheFormerHolder:
+      'لا يكون البديل هو نفسه من ترك المركز. اختر شخصاً آخر.',
+    drVacancyDateBeforeItBegan:
+      'هذا اليوم قبل اليوم الذي شغر فيه المركز. صحّح التاريخ.',
+    drVacancyChangedSinceOpened:
+      'تغيّر هذا الشغور بعد أن فتحته. حدّث الصفحة، ثم أكمل.',
+    drVacancyAlreadyOpen:
+      'هذا الشغور مسجَّل ولا يزال قائماً. افتحه من القائمة وأكمل عليه.',
+    drVacancyLineNotLicensed:
+      'أحد الفروع المختارة ليس على ترخيص مكتبك. احذفه من الاختيار، ثم احفظ.',
+    drVacancyNeedsLines:
+      'اختر فروع التأمين التي كان المركز مسؤولاً عنها، فالبديل يُحتسب للفروع نفسها فقط.',
+    drYearlyDeclarationNeedsANote:
+      'اكتب ما هو العمل أو الحصّة وأين.',
+    drExamResultNeedsApplicationDate:
+      'اكتب تاريخ تقديم طلب الامتحان، فمنه تُحسب مدة الإعادة.',
+    drExamExemptionNeedsGroundAndPaper:
+      'الإعفاء من الامتحان يحتاج سبباً من المادة وورقته. اختر السبب وأرفق الورقة.',
+    drJobTitleUnknown:
+      'هذا المسمّى ليس في قائمة مكتبك أو أُوقف. اختر مسمّى من القائمة.',
+    drJobTitleAlreadyExists:
+      'في مكتبك مسمّى وظيفي بهذا الاسم. اكتب اسماً آخر، أو أعد المسمّى الموقوف.',
+    drStaffPersonLeftTheOffice:
+      'هذا الشخص ترك العمل في المكتب. اختر من لا يزال يعمل فيه.',
+    drStaffEntryAlreadyWithdrawn:
+      'هذا البند سُحب من قبل. حدّث الصفحة لترى الملف كما هو الآن.',
+    drStaffDatesOutOfOrder:
+      'تاريخ النهاية قبل تاريخ البداية. صحّح التاريخين.',
+    drStaffPaperNotYoursToAttach:
+      'هذه الورقة مرفقة بسجل آخر أو رفعها غيرك. ارفع الملف من جديد، ثم احفظ.',
+    drStaffPaperFileRequired:
+      'اختر ملف الورقة، ثم احفظ.',
     drProductReferenceLineNotOffered:
       'هذا الفرع ليس من فروع التأمين المسجَّلة لهذه الشركة عندك. أضف الفرع للشركة أولاً.',
     drCapitalNotRecorded:
@@ -1156,8 +1220,6 @@ export const ERRORS = {
       'هذا الرقم القانوني له صفّان ساريان في اليوم نفسه، أحدهما من المنصّة والآخر من المكتب، وواحد منهما لا يجب أن يكون موجوداً. القراءة مرفوضة بدل اختيار أحدهما — راجع مسؤول النظام.',
     drLegalValueWindowsOverlap:
       'هذا الرقم القانوني له أكثر من صفّ ساري في اليوم نفسه لمالك واحد، ومدَد سريانها متقاطعة. راجع مسؤول النظام — الرقم لا يُقرأ وفيه صفّان مفتوحان.',
-    drLicenceBothTypesNeedTwo:
-      'إضافة هذا الفرع تجعل المكتب مرخَّصاً للنوعين، وذلك يحتاج شخصين معتمدَين من البنك المركزي على الأقل. سجّل اعتماد البنك المركزي على كل شخص معتمد في ملفّه أولاً.',
     drLicenceFilingProofNeedsBoth:
       'إثبات التقديم يحتاج المستند ورقم إشارة البنك المركزي معاً. واحدٌ بلا الآخر ليس إثبات تقديم.',
     drLicenceNaturalPersonOneType:
@@ -2406,6 +2468,70 @@ export const ERRORS = {
       'The agreement is already suspended. Refresh the page to see its state.',
     drInsurerAgreementNotSuspended:
       'The agreement is not suspended, so there is no suspension to lift. Refresh the page to see its state.',
+    drTwoTypesDeclarationNotNeeded:
+      'This line is of the type the employee is already approved for, so it needs no declaration. Add it the ordinary way.',
+    drDpoChangedSinceOpened:
+      'A colleague changed this officer’s record after you opened it. Open it again before you save.',
+    drOnePersonTwoTypesNeedsDeclaration:
+      'This person is approved for the other type of insurance. Read the article, write the reason and acknowledge, then save.',
+    drLeavingWorkStillOpen:
+      'This employee still has open work. Hand it to a colleague from their file first, then close the account.',
+    drLeavingTooMuchWork:
+      'This employee has more than {الأقصى} open records of one kind. Contact the system provider to hand them over in parts.',
+    drLeavingNothingOpen:
+      'Nothing is open in this employee’s name. Refresh the page; the work may already be handed over.',
+    drLeavingRecipientNotActive:
+      'Choose another colleague with an active account to receive the work.',
+    drLeavingNoAccount:
+      'This employee has no account, so no work stands in their name.',
+    drDpoRecordEnded:
+      'This officer’s record has ended and stays as it was. Record the new officer.',
+    drDpoAlreadyServing:
+      'A data-protection officer is already recorded as serving. End that record first, then record the new one.',
+    drVacancyDeclarationNotNeeded:
+      'Your office no longer has a vacant post without a substitute. Do the act again; it needs no declaration.',
+    drVacancyDeclarationRecordUnknown:
+      'The record this declaration is about was not found. Go back to the page and start the act again.',
+    drVacancyActNeedsDeclaration:
+      'A post in your office is vacant with no matching substitute. Read the article, write the reason and acknowledge, and the act goes on.',
+    drVacancyExtensionTooLong:
+      'The extension is {الأقصى} days at most. Write fewer days.',
+    drVacancyExtendedOnceOnly:
+      'The term was already extended, and the article allows one extension only.',
+    drVacancyPostHasNoFillingTerm:
+      'The article sets a term for the manager’s and the practitioner’s post only, so this post has no extension.',
+    drVacancySubstituteIsTheFormerHolder:
+      'The person who left the post cannot cover it. Choose somebody else.',
+    drVacancyDateBeforeItBegan:
+      'This day is before the post fell vacant. Correct the date.',
+    drVacancyChangedSinceOpened:
+      'This vacancy changed after you opened it. Refresh the page, then continue.',
+    drVacancyAlreadyOpen:
+      'This vacancy is already recorded and still open. Open it from the list and continue there.',
+    drVacancyLineNotLicensed:
+      'One of the chosen lines is not on your office’s licence. Take it out, then save.',
+    drVacancyNeedsLines:
+      'Choose the insurance lines the post answered for: a substitute counts only for the same lines.',
+    drYearlyDeclarationNeedsANote:
+      'Write what the work or the share is, and where.',
+    drExamResultNeedsApplicationDate:
+      'Write the day the exam was applied for: the time for sitting again is counted from it.',
+    drExamExemptionNeedsGroundAndPaper:
+      'An exemption needs its reason from the article and its paper. Choose the reason and attach the paper.',
+    drJobTitleUnknown:
+      'This job title is not on your office’s list, or is retired. Choose one from the list.',
+    drJobTitleAlreadyExists:
+      'Your office already has a job title with this name. Write another name, or bring the retired one back.',
+    drStaffPersonLeftTheOffice:
+      'This person has left the office. Choose somebody still working in it.',
+    drStaffEntryAlreadyWithdrawn:
+      'This entry was already withdrawn. Refresh the page to see the file as it is now.',
+    drStaffDatesOutOfOrder:
+      'The end date is before the start date. Correct the two dates.',
+    drStaffPaperNotYoursToAttach:
+      'This paper is on another record or was uploaded by somebody else. Upload the file again, then save.',
+    drStaffPaperFileRequired:
+      'Choose the file of the paper, then save.',
     drProductReferenceLineNotOffered:
       'This line is not among the lines recorded for this company in your office. Add the line to the company first.',
     drCapitalNotRecorded:
@@ -2619,8 +2745,6 @@ export const ERRORS = {
       'This legal figure has two rows in force on the same day, one from the platform and one from the office, and one of them should not exist. The read is refused rather than picking a winner — ask whoever administers the system.',
     drLegalValueWindowsOverlap:
       'This legal figure has more than one row in force on the same day for one owner, and their effective windows overlap. Ask whoever administers the system — the figure is not read while two windows are open.',
-    drLicenceBothTypesNeedTwo:
-      "Adding this branch would license the office for both insurance types, which needs at least two CBJ-approved people. Record the CBJ approval on each approved person's record first.",
     drLicenceFilingProofNeedsBoth:
       'A filing proof needs both the document and the Central Bank reference number. One without the other is not evidence of a filing.',
     drLicenceNaturalPersonOneType:

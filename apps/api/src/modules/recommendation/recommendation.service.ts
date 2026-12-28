@@ -877,6 +877,9 @@ export class RecommendationService {
         const sending = await this.loadVisible(id, actor);
         return sending.recommendedQuotation.rfq ?? null;
       },
+      undefined,
+      undefined,
+      { entity: 'Recommendation', entityId: id, actorUserId: actor.id },
     );
     const rec = await this.loadVisible(id, actor);
     this.assertNotDiscarded(id, rec);

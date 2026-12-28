@@ -404,6 +404,26 @@ export const PERMISSIONS = {
       'يقرأ حاملُها سجلّ المراسلات مع البنك المركزي ويفتح كل كتاب. كل قراءة تُسجَّل في سجلّ التدقيق.',
     'perm:audit.daily-report.read':
       'يرى حاملُها، عن يومٍ انتهى، ما فعله كل موظف مرتَّباً حسب السجلّ: نوع الفعل والسجلّ والوقت. ولا يُظهر القيم التي تغيّرت.',
+    'perm:job-title.manage':
+      'يكتب حاملُها قائمة المسمّيات الوظيفية بكلمات المكتب نفسه: يضيف مسمّى ويعدّله ويوقف العمل به ويعيده. ولا تغيّر الصفة المنظَّمة لأي موظف.',
+    'perm:employee.fitness.read':
+      'يرى حاملُها في ملف الموظف مؤهّلاته وخبرته وامتحانه وإقراره السنوي، ودرجات المادة التي تنطبق عليه وما ينقص ملفه، ويفتح أوراقها. ولا تسمح بتسجيل شيء.',
+    'perm:employee.fitness.manage':
+      'يسجّل حاملُها في ملف الموظف صفته المنظَّمة وإقامته وتفرّغه، ومؤهّلاته وخبرته وامتحانه وإقراره السنوي مع أوراقها، ويسحب ما سُجِّل خطأً بسبب مكتوب. ولا يحكم النظام بأهليّته؛ الاعتماد من البنك المركزي.',
+    'perm:office-vacancy.read':
+      'يرى حاملُها المراكز الشاغرة ومُهَلها ومن يغطّيها، وعدد الموظفين المعتمدين مقابل المطلوب. ولا تسمح بتسجيل شغور.',
+    'perm:office-vacancy.manage':
+      'يسجّل حاملُها شغور مركز في المكتب: أيّ مركز ومنذ متى ولماذا ومن يغطّيه، ثم إعلام البنك المركزي والتمديد وملء المركز، كلٌّ بورقته.',
+    'perm:declared-act.staff-vacancy.declare':
+      'يتابع حاملُها عملاً من أعمال المكتب أثناء شغور مركز المدير أو القائم بأعمال الوساطة بلا بديل مطابق، بعد أن يقرأ نصّ المادة ويكتب السبب ويُقرّ. ويُحفظ ذلك في سجلّ الإقرارات.',
+    'perm:declared-act.two-types.declare':
+      'يضيف حاملُها إلى اعتماد موظف فرعاً من نوع التأمين الآخر، فيعمل الشخص نفسه في الحياة والتأمينات العامة، بعد أن يقرأ نصّ المادة ويكتب السبب ويُقرّ. ويُحفظ ذلك في سجلّ الإقرارات.',
+    'perm:dpo-officer.read':
+      'يرى حاملُها مسؤول حماية البيانات في المكتب، من الداخل أو من الخارج: بيانات الاتصال والعقد وإشعار الوحدة والشروط ودليل كل شرط، وما ينقص من أوراقه.',
+    'perm:dpo-officer.manage':
+      'يسجّل حاملُها مسؤول حماية البيانات، من الداخل أو من الخارج، مع عقده وإشعار الوحدة وشروطه، وينهي تسجيله. والمسؤول من الخارج اسمٌ وأوراق لا حساب في النظام.',
+    'perm:employee.hand-over':
+      'يرى حاملُها كل ما هو مفتوح باسم موظف — عملاءه وطلباته ومطالباته وشكاواه — ويسلّمه كلَّه إلى زميل بسبب مكتوب، ويغلق حسابه في الخطوة نفسها إن شاء.',
     'perm:license.wind-down.read':
       'يرى حاملُها العقود التي يواصل المكتب خدمتها بعد وقف ترخيصه أو إلغائه، والأيامَ الباقية لكل عقد، ومن رُتِّب ليتابعه. ولا تسمح بتسجيل ترتيب.',
     'perm:license.wind-down.manage':
@@ -459,8 +479,6 @@ export const PERMISSIONS = {
       'يجمع بيانات اعرف-عميلك ومستنداتها. الجمع فقط؛ الاعتماد صلاحية أخرى ولشخص آخر',
     'perm:kyc.edd.trigger':
       'يفتح مسار التحقّق المعزَّز على نتيجة عالية الخطورة — الفحص الأعمق لعميل بدا مقلقاً',
-    'perm:kyc.review.schedule':
-      'لا يفعل شيئاً اليوم — موعد المراجعة القادمة يُكتَب مع مراجعة درجة المخاطر نفسها، فلم يبقَ لهذه الصلاحية ما تفتحه',
     'perm:lead.all-owners.read':
       'يرى العملاء المحتملين الذين يملكهم موظفون آخرون — أي خطّ المبيعات للمكتب كله لا لموظف واحد. صلاحية إشرافية',
     'perm:lead.create':
@@ -670,7 +688,7 @@ export const PERMISSIONS = {
     'perm:sla.timer.pause':
       'يوقف عدّاد مهلة مؤقتاً ويعيده، بسبب مُسجَّل. الإيقاف يؤجّل موعداً قد يكون نظامياً، والسبب يُقرأ في التدقيق',
     'perm:training.record':
-      'يسجّل إتمام موظف للتوعية الأمنية. دليل التزام يُطلب في التدقيق',
+      'يسجّل دورة تدريبية لموظف: مهنية من ساعات السنة، أو لمكافحة غسل الأموال، أو للتوعية الأمنية، مع جهتها وتاريخها وساعاتها وشهادتها. دليل التزام يُطلب في التدقيق',
     'perm:ubo.record':
       'يسجّل المالكين المستفيدين الحقيقيين لعميل شركة — من يملك الشركة فعلاً خلف الأسماء المسجَّلة',
     'perm:up-sell.convert':
@@ -980,6 +998,26 @@ export const PERMISSIONS = {
       "Read the register of correspondence with the Central Bank and open each letter. Every reading is recorded in the audit trail.",
     'perm:audit.daily-report.read':
       "See, for a day that has ended, what each employee did, grouped by record: the kind of act, the record and the time. It does not show the values that changed.",
+    'perm:job-title.manage':
+      "Write the office's own list of job titles: add one, reword it, stop using it and bring it back. It does not change anyone's regulated capacity.",
+    'perm:employee.fitness.read':
+      "See, on an employee's file, the qualifications, experience, exam and yearly declaration recorded, the steps of the article that apply and what the file still lacks, and open the papers. It does not permit recording anything.",
+    'perm:employee.fitness.manage':
+      "Record an employee's regulated capacity, residence and full-time work, qualifications, experience, exam and yearly declaration with their papers, and withdraw a mistaken entry with a written reason. The system gives no verdict of fitness; the Central Bank approves.",
+    'perm:office-vacancy.read':
+      "See the office's vacant posts with their time limits and who covers each, and how many approved employees the office has against what is asked. It does not permit recording a vacancy.",
+    'perm:office-vacancy.manage':
+      'Record a vacant post: which, since when, why and who covers it, and then the notice to the Central Bank, the extension and the filling, each with its paper.',
+    'perm:declared-act.staff-vacancy.declare':
+      "Go on with an act of the office while the manager's or a practitioner's post is vacant with no matching substitute, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register.",
+    'perm:declared-act.two-types.declare':
+      "Add to an employee's approval a line of the other insurance type, so that one person works in both life and general insurance, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register.",
+    'perm:dpo-officer.read':
+      "See the office's data-protection officer, inside or outside: contacts, contract, the notice to the Unit, the conditions with the evidence for each, and which papers are missing.",
+    'perm:dpo-officer.manage':
+      'Record the data-protection officer, inside or outside, with the contract, the notice to the Unit and the conditions, and end the record. An outside officer is a name and papers, not an account.',
+    'perm:employee.hand-over':
+      "See everything open in an employee's name — customers, requests, claims and complaints — and hand all of it to a colleague with a written reason, closing the account in the same step if wanted.",
     'perm:license.wind-down.read':
       'The holder sees the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement.',
     'perm:license.wind-down.manage':
@@ -1034,8 +1072,6 @@ export const PERMISSIONS = {
     'perm:kyc.capture': 'Capture KYC data and supporting documents',
     'perm:kyc.edd.trigger':
       'Trigger the enhanced due-diligence path on a high-risk result',
-    'perm:kyc.review.schedule':
-      'Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open',
     'perm:lead.all-owners.read':
       "See leads and prospects owned by another Sales/Relationship Officer — the org-wide pipeline view, not one's own",
     'perm:lead.create': 'Create a Lead',
@@ -1214,7 +1250,8 @@ export const PERMISSIONS = {
       "Correct an SLA policy's duration, calendar or escalation stages",
     'perm:sla.timer.pause':
       'Pause and resume a running SLA clock, with a recorded reason',
-    'perm:training.record': 'Record security-awareness training completion',
+    'perm:training.record':
+      'Record a training course for an employee — professional (the fifteen hours a year), anti-money-laundering or security awareness — with its dates, hours, provider and certificate',
     'perm:ubo.record':
       'Record Ultimate Beneficial Owners for a corporate customer',
     'perm:up-sell.convert':

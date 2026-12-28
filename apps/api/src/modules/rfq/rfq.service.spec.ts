@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import type { UserRepository } from '../../repositories/user.repository';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { describe, expect, it, vi } from 'vitest';
 import type { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
@@ -343,6 +344,9 @@ function makeDeps() {
       } as unknown as BranchStampService,
       calendars as unknown as WorkingCalendarService,
       slaPolicies as unknown as SlaPolicyRepository,
+      {
+        displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
+      } as unknown as UserRepository,
     ),
     mocks: {
       /* Module 5, owner decision 211 answer 5: the office's general quote-response row. */

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { ComplaintRepository } from '../../repositories/complaint.repository';
+import { CentralBankComplaintsContactRepository } from '../../repositories/central-bank-complaints-contact.repository';
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import {
   DOCUMENT_BASE_CSS,
@@ -32,6 +33,7 @@ export class ComplaintMechanismService {
 
   constructor(
     private readonly repo: ComplaintRepository,
+    private readonly centralBank: CentralBankComplaintsContactRepository,
     private readonly pdfRenderer: PdfRendererService,
     private readonly audit: AuditService,
   ) {}
@@ -41,9 +43,12 @@ export class ComplaintMechanismService {
     officeNameEn: string;
     contact: ComplaintsContact;
     updatedAt: Date | null;
+    centralBankText: string | null;
   }> {
-    const { office, setting } =
-      await this.repo.officeForMechanism(organizationId);
+    const [{ office, setting }, centralBankText] = await Promise.all([
+      this.repo.officeForMechanism(organizationId),
+      this.centralBank.currentText(),
+    ]);
     return {
       officeNameAr: office?.legalNameAr || office?.legalName || '',
       officeNameEn: office?.legalName || office?.legalNameAr || '',
@@ -54,6 +59,7 @@ export class ComplaintMechanismService {
         address: setting?.complaintsContactAddress ?? null,
       },
       updatedAt: setting?.updatedAt ?? null,
+      centralBankText,
     };
   }
 
@@ -62,8 +68,18 @@ export class ComplaintMechanismService {
   ): Promise<{ ar: ComplaintMechanism; en: ComplaintMechanism }> {
     const found = await this.officeAndContact(organizationId);
     return {
-      ar: complaintMechanism(found.officeNameAr, found.contact, 'ar'),
-      en: complaintMechanism(found.officeNameEn, found.contact, 'en'),
+      ar: complaintMechanism(
+        found.officeNameAr,
+        found.contact,
+        'ar',
+        found.centralBankText,
+      ),
+      en: complaintMechanism(
+        found.officeNameEn,
+        found.contact,
+        'en',
+        found.centralBankText,
+      ),
     };
   }
 
@@ -82,7 +98,12 @@ export class ComplaintMechanismService {
         months: kept?.retentionPeriodMonths ?? null,
         legalBasis: kept?.legalBasis ?? null,
       },
-      mechanism: complaintMechanism(found.officeNameAr, found.contact, 'ar'),
+      mechanism: complaintMechanism(
+        found.officeNameAr,
+        found.contact,
+        'ar',
+        found.centralBankText,
+      ),
     };
   }
 
@@ -127,7 +148,7 @@ export class ComplaintMechanismService {
     <section dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
       <h1>${escapeHtml(office)}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
-      ${renderMechanismBlock(complaintMechanism(office, found.contact, lang))}
+      ${renderMechanismBlock(complaintMechanism(office, found.contact, lang, found.centralBankText))}
     </section>`;
     };
     const sections =

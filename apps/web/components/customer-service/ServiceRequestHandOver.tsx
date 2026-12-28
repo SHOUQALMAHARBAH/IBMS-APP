@@ -170,7 +170,12 @@ export function ServiceRequestHandOver({
             )}
           </Field>
           <div data-act-submit>
-            <Button type="submit" loading={busy} data-testid="sr-handover-submit">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busy}
+              data-testid="sr-handover-submit"
+            >
               {t('m12SrSubmit')}
             </Button>
           </div>

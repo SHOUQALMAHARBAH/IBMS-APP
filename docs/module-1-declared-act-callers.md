@@ -15,13 +15,15 @@ territory and the owner's.
 | 2 | Booking an unpaid premium as a debt on the broker, or setting it off against commission | **م(19/أ/3)** | `module-04-premium-collection-and-client-money.md` | Not named by that paper. A `declared-act.article-19-a-3.declare` by the same convention, the owner's to ratify | Not built. ⚠️ **The adviser recommends a HARD BLOCK here**, not a declaration — see the note below. |
 | 3 | The broker collecting a premium in the prohibited cases (group medical) | **م(16/ي/8)** | `module-04-premium-collection-and-client-money.md` | Not named. Same convention | Not built. ⚠️ **The adviser recommends a HARD BLOCK here too**, and calls this one «منع صلب حتمي» — inevitable. |
 | 4 | Practising after the authorisation has been withdrawn | م(21) / م(82) | `module-01-declared-action-and-legal-values.md` (the licence standing derivation) | Not named | Not built. The licence gate refuses six issuance acts today; turning any of them into a declaration is a decision, not a refactor. |
-| 5 | Issuing with approved staff below the minimum for the type | م(21/أ/12) area | `module-16-staff-fit-and-proper-and-dpo.md` | Not named | Not built. |
-| 6 | The office manager also holding data protection | — | `module-16-staff-fit-and-proper-and-dpo.md` | Already built bespoke — see below | **BUILT, BESPOKE, AND STAYS THAT WAY FOR NOW** (decision 130, ruling 4). |
-| 7 | One natural person approved for both life and general | م(3/أ) area | `module-16-staff-fit-and-proper-and-dpo.md` | Already a REFUSAL — see below | **A REFUSAL today, not a declaration.** Its turn is module 16's. |
+| 5 | Issuing with approved staff below the minimum for the type | م(22/د) | `module-16-staff-fit-and-proper-and-dpo.md` | `declared-act.staff-vacancy.declare` | **WIRED in module 16** (2026-12-28): site `STAFF_BELOW_MINIMUM_AT_ISSUANCE`, asked while the manager's or a practitioner's post is vacant with no matching substitute; after ninety days the shown text begins «بعد انقضاء المهلة». |
+| 6 | The office manager also holding data protection | — | `module-16-staff-fit-and-proper-and-dpo.md` | `duty-segregation.mode.declare`, as before | **WIRED in module 16** (2026-12-28): the screen, the yellow warning and the reason are unchanged; the declaration is written to the register in the same commit, and the live ones were carried over by migration (decision 130, ruling 4). |
+| 7 | One natural person approved for both life and general | م(3/أ/1) | `module-16-staff-fit-and-proper-and-dpo.md` | `declared-act.two-types.declare` | **WIRED in module 16** (2026-12-28) on the employee's approvals. A natural-person BROKER licensed for both types (3/أ/2) is still a refusal. |
 
 ---
 
 ## Caller 6 — built bespoke, and NOT touched in this batch
+
+⟶ **Done in module 16, 2026-12-28** — the migration below is written; what follows is the record of why.
 
 **Decision 130, ruling 4: «تبقى كما هي الآن»، وتُنقَل إلى سجل الأفعال المعلَنة العامّ مع مديول ١٦.**
 
@@ -41,6 +43,8 @@ already stored, which is why the move is possible at all — had it stored only 
 historical declarations could not have been carried and the move would have had to start from today.
 
 ## Caller 7 — a refusal today, and that is the harder change
+
+⟶ **Done in module 16, 2026-12-28** for one person inside an office. An employee who already held lines of both types on that day has no declaration, and his file says so.
 
 `breachesNaturalPersonOneTypeRule` REFUSES. Decision 126 turns it into a declaration, which means
 **going from "this cannot happen" to "this is recorded when it happens"** — the opposite direction

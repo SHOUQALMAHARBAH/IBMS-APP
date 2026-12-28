@@ -1,3 +1,4 @@
+import type { ExpiryState } from '../staff/staff.config';
 import type { CbjApprovalStatus, InsuranceLineCategory } from '@ibms/db';
 import { INSURANCE_LINE_CATEGORIES } from '../compliance-risk/broker-license-scope.config';
 // Re-exported so a reader of the marker finds the refusal that protects it; the HOME is
@@ -79,7 +80,17 @@ export interface CbjApprovalView {
     nameEn: string;
     nameAr: string;
     code: string | null;
+    approvedOn: string | null;
+    expiresOn: string | null;
+    expiry: ExpiryState;
+    documentId: string | null;
   }[];
+  /** Art. 3/أ/1 — shown before a line of the other type is approved for the same person. */
+  twoTypes: {
+    articleText: string;
+    acknowledgementText: string;
+    declared: { at: string; byName: string; reason: string } | null;
+  };
   /** Whether this person counts toward item (f)'s minimum staff. Computed, so a screen and the
    *  refusal cannot disagree about who counts. */
   countsTowardMinimumStaff: boolean;

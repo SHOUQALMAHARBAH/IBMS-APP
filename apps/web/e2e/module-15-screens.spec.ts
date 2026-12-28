@@ -1198,7 +1198,9 @@ for (const width of WIDTHS) {
       page,
     }) => {
       await mockAuth(page, ALL_FILE_CODES);
-      await mockCustomerFile(page);
+      await mockCustomerFile(page, {
+        kyc: { ...KYC_RECORD, status: 'SUBMITTED' },
+      });
       const held = heldRoute((route) =>
         route.fulfill({
           status: 200,
@@ -1222,7 +1224,9 @@ for (const width of WIDTHS) {
       held.release();
       const empty = card.getByTestId('screening-results-empty');
       await expect(empty).toContainText(ar('m15ResEmpty'));
-      await expect(empty).toContainText(ar('m15ResEmptyNext'));
+      // Walk 3, part 2, row 2 — sending does not screen: the file waits for a person to run it.
+      await expect(empty).toContainText('ينتظر «تشغيل الفحص»');
+      await expect(empty).toContainText(ar('m15ResEmptySubmitted'));
 
       // The read fails: this card says so, and the other two cards still stand.
       await page.route(`${API}/kyc-records/kyc-1/screening-results`, (route) =>

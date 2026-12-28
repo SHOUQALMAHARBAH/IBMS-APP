@@ -141,6 +141,12 @@ function BreakdownTable({
   );
 }
 
+/** Walk 3, row 4 — `Complaint.category` is optional, and the api counts the rows without one apart. */
+const COMPLAINT_CATEGORY_WORDS: Record<string, TranslationKey> = {
+  ...ENUM_LABEL.ComplaintCategory,
+  uncategorized: 'dcmpCategoryNone',
+};
+
 export default function ComplianceDashboardPage() {
   const { t, tPlural, language } = useLanguage();
   const router = useRouter();
@@ -321,7 +327,7 @@ export default function ComplianceDashboardPage() {
                 testId="complaint-category"
                 form="columns"
                 rows={summary.complaints.byCategory}
-                vocabulary={ENUM_LABEL.ComplaintCategory}
+                vocabulary={COMPLAINT_CATEGORY_WORDS}
               />
               <BreakdownTable
                 title={t('dcmpAmlByPattern')}

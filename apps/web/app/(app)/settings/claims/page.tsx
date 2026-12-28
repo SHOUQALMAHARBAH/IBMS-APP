@@ -279,11 +279,21 @@ export default function ClaimSettingsPage() {
         toUserId,
         reason: reason.trim(),
       });
+      const left = {
+        المطالبات: answer?.remaining ?? 0,
+        الطلبات: answer?.requestsRemaining ?? 0,
+      };
       setMessage(
-        t('m10HoDone', {
-          العدد: answer?.moved ?? 0,
-          الباقي: answer?.remaining ?? 0,
-        }),
+        [
+          t('m16oHoDone', {
+            المطالبات: answer?.moved ?? 0,
+            الطلبات: answer?.requestsMoved ?? 0,
+          }),
+          // What is still with him is said only when something is.
+          ...(left.المطالبات + left.الطلبات > 0
+            ? [t('m16oHoRemaining', left)]
+            : []),
+        ].join(' '),
       );
       setFromUserId('');
       setToUserId('');
@@ -452,9 +462,10 @@ export default function ClaimSettingsPage() {
                 <option value="">{t('m10ChooseOne')}</option>
                 {holders.map((h) => (
                   <option key={h.id} value={h.id}>
-                    {t(h.isActive ? 'm10ReassignOpenCount' : 'm10HoInactive', {
+                    {t(h.isActive ? 'm16oHoPerson' : 'm16oHoPersonLeft', {
                       الاسم: h.fullName,
-                      العدد: h.openClaims,
+                      المطالبات: h.openClaims,
+                      الطلبات: h.openRequests ?? 0,
                     })}
                   </option>
                 ))}

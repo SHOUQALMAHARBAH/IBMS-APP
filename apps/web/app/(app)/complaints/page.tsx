@@ -691,6 +691,7 @@ export default function ComplaintsPage() {
         createAction={
           canLog ? (
             <Button
+              variant="primary"
               onClick={() => setPanelOpen(true)}
               data-testid="complaint-new"
             >
@@ -950,7 +951,7 @@ export default function ComplaintsPage() {
                 ) : null}
 
                 <div>
-                  <Button type="submit" loading={busy}>
+                  <Button type="submit" variant="primary" loading={busy}>
                     <Icon name="plus" size={14} />
                     {busy
                       ? t('complaintsSavingButton')

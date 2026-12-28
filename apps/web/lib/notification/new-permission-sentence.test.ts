@@ -177,8 +177,11 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
     /* ⚠️ 123 → 128 AND 278 → 283 — module 4's five. */
     /* ⚠️ 128 → 139 AND 283 → 294 — module 12's eleven codes, all in the NAMED half. */
     /* ⚠️ 139 → 140 — `kyc.review.schedule` moved into it (see `contained`). */
-    expect(named).toBe(140);
-    expect(contained + named).toBe(294);
+    /* ⚠️ 140 → 139 AND 294 → 293 — module 16: `kyc.review.schedule` left the catalogue (owner
+       decision 236). */
+    /* ⚠️ 139 → 149 AND 293 → 303 — module 16’s ten codes, all in the NAMED half. */
+    expect(named).toBe(149);
+    expect(contained + named).toBe(303);
   });
 
   /*
@@ -245,7 +248,7 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six claim codes. */
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes. */
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code. */
-    expect(PERMISSION_CATALOGUE.length).toBe(294);
+    expect(PERMISSION_CATALOGUE.length).toBe(303);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

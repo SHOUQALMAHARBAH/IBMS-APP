@@ -69,6 +69,7 @@ import { EmployeePerformanceModule } from './modules/management-reporting/employ
 import { PortfolioAnalysisModule } from './modules/management-reporting/portfolio-analysis.module';
 import { ProfitabilityAnalysisModule } from './modules/management-reporting/profitability-analysis.module';
 import { PlanningExportModule } from './modules/management-reporting/planning-export.module';
+import { StaffModule } from './modules/staff/staff.module';
 import { EmployeeModule } from './modules/supporting-operations/employee.module';
 import { VendorModule } from './modules/supporting-operations/vendor.module';
 import { InformationAssetModule } from './modules/supporting-operations/information-asset.module';
@@ -444,6 +445,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // no migration — employee.read / training.record /
     // deprovisioning.execute were all pre-seeded ahead of time.
     EmployeeModule,
+    StaffModule,
     // Process 67 — Procurement. The source names no purchase-request
     // model or workflow, only "use Vendor (vendorType=other) as the
     // general vendor record." A foundational Vendor CRUD, shared with

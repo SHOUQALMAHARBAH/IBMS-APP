@@ -1,5 +1,6 @@
 'use client';
 
+import { StaffDeclarations } from '../../../components/staff/StaffDeclarations';
 import { CapitalSplitSection } from '../../../components/module6/CapitalSplitSection';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
@@ -13,6 +14,7 @@ import {
   Tr,
   Form,
   Ltr,
+  TextInput,
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -141,7 +143,7 @@ const noteUnderPanelStyle: CSSProperties = {
 const formStyle: CSSProperties = {
   margin: '1rem 0',
   display: 'grid',
-  gap: 'var(--space-2)',
+  gap: 'var(--space-3)',
   maxWidth: '30rem',
 };
 /* OWNER DECISION 128's declaration block. A NAMED style rather than an inline literal:
@@ -521,6 +523,11 @@ export default function RegulatoryCompliancePage() {
       >
         {tab === 'licence' ? (
           <>
+          {/* MODULE 16 — the staff shortfall and the officer's missing papers, each to its reader. */}
+          <StaffDeclarations
+            readStaff={hasPermission(user, 'office-vacancy.read')}
+            readOfficer={hasPermission(user, 'dpo-officer.read')}
+          />
           {licenseLoadError ? <ErrorState title={licenseLoadError} /> : null}
           {licenseLoaded && !license ? (
             <p role="alert" style={errorStyle}>
@@ -1003,7 +1010,7 @@ export default function RegulatoryCompliancePage() {
                   </label>
                   <label style={labelStyle}>
                     {t('rcActionDecisionRef')}
-                    <input
+                    <TextInput
                       name="decisionRef"
                       required
                       value={actionDecisionRef}
@@ -1070,7 +1077,7 @@ export default function RegulatoryCompliancePage() {
                   ) : null}
                   <label style={labelStyle}>
                     {t('rcRenewalReferenceLabel')}
-                    <input
+                    <TextInput
                       type="text"
                       aria-label={t('rcRenewalReferenceLabel')}
                       data-renewal-reference=""
@@ -1204,7 +1211,7 @@ export default function RegulatoryCompliancePage() {
               onValidSubmit={submitLicense} style={formStyle}>
               <label style={labelStyle}>
                 {t('rcLicenseNumber')}
-                <input
+                <TextInput
                   value={licenseNumber}
                   onChange={(e) => setLicenseNumber(e.target.value)}
                   required
@@ -1212,7 +1219,7 @@ export default function RegulatoryCompliancePage() {
               </label>
               <label style={labelStyle}>
                 {t('rcCertificateFileName')}
-                <input
+                <TextInput
                   value={certificateFileName}
                   onChange={(e) => setCertificateFileName(e.target.value)}
                   required
@@ -1220,7 +1227,7 @@ export default function RegulatoryCompliancePage() {
               </label>
               <label style={labelStyle}>
                 {t('rcCertificateStorageRef')}
-                <input
+                <TextInput
                   value={certificateStorageRef}
                   onChange={(e) => setCertificateStorageRef(e.target.value)}
                   required
@@ -1228,7 +1235,7 @@ export default function RegulatoryCompliancePage() {
               </label>
               <label style={labelStyle}>
                 {t('rcScopeOfAuth')}
-                <input
+                <TextInput
                   value={scopeOfAuthorization}
                   onChange={(e) => setScopeOfAuthorization(e.target.value)}
                 />
@@ -1573,7 +1580,7 @@ export default function RegulatoryCompliancePage() {
               onValidSubmit={submitItem} style={formStyle}>
               <label style={labelStyle}>
                 {t('rcObligationLabel')}
-                <input
+                <TextInput
                   aria-label={t('rcObligationLabel')}
                   value={obligationName}
                   onChange={(e) => setObligationName(e.target.value)}
@@ -1661,7 +1668,7 @@ export default function RegulatoryCompliancePage() {
                             style={{ display: 'flex', gap: 'var(--space-2)' }}
                             submitTestId={`compliance-submission-${it.id}`}
                           >
-                            <input
+                            <TextInput
                               aria-label={t('rcEvidenceRefAria', {
                                 name: it.obligationName,
                               })}

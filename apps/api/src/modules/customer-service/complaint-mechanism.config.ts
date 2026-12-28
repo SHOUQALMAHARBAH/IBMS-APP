@@ -6,8 +6,9 @@
  * is handed for his complaint, and the page the office prints in its own name. So the two cannot
  * say different things.
  *
- * ⛔ What is NOT here: how to reach the Central Bank. That is not in any paper this repository
- * holds, so the page names the Bank and gives no number or address (a question for the owner).
+ * ⛔ What is NOT here: how to reach the Central Bank. Owner decision 236 (M12/4) — the platform
+ * provider writes it once, with its source and date (`CentralBankComplaintsContact`); while it is
+ * empty the page names the Bank and prints nothing else. No value stands in this repository.
  * And an office that has not entered its own complaints contact gets a sentence that SAYS so —
  * never an empty line that reads as if nothing were missing.
  */
@@ -91,10 +92,20 @@ const EN = {
   foot: 'The office keeps a complaints register, and records in it when a complaint moves from one level to the next.',
 };
 
+/** One printed line for each line the provider wrote. */
+function textLines(text: string | null): string[] {
+  return (text ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
 export function complaintMechanism(
   officeName: string,
   contact: ComplaintsContact,
   lang: 'ar' | 'en',
+  /** The Central Bank's contact as the provider wrote it, or null: then nothing is printed. */
+  centralBankText: string | null,
 ): ComplaintMechanism {
   const t = lang === 'ar' ? AR : EN;
   const missing = contactIsEmpty(contact);
@@ -125,7 +136,7 @@ export function complaintMechanism(
       {
         level: 'CENTRAL_BANK',
         heading: t.bank,
-        lines: [t.bankHow],
+        lines: [t.bankHow, ...textLines(centralBankText)],
         contactMissing: false,
       },
     ],

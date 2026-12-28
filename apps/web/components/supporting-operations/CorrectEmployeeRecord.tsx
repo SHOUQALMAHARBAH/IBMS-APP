@@ -38,6 +38,11 @@ import {
 } from '../../lib/supporting-operations/employee-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
+import {
+  JobTitleField,
+  titleOnRecord,
+  useJobTitles,
+} from '../employee/JobTitleField';
 
 /*
  * `YYYY-MM-DD`, or '' when the record carries nothing.
@@ -64,6 +69,9 @@ export function CorrectEmployeeRecord({
 
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(employee.position ?? '');
+  /** MODULE 16 item 1 — a title chosen in this form; '' leaves what the record carries. */
+  const [jobTitleId, setJobTitleId] = useState('');
+  const { titles, failed } = useJobTitles(canUpdate && open);
   const [licensedRole, setLicensedRole] = useState(employee.licensedRole ?? '');
   const [confidentiality, setConfidentiality] = useState(
     dayOf(employee.confidentialityAgreementSignedAt),
@@ -94,13 +102,18 @@ export function CorrectEmployeeRecord({
    */
   function changedFields() {
     const patch: {
+      jobTitleId?: string;
       position?: string;
       licensedRole?: string;
       confidentialityAgreementSignedAt?: string;
       backgroundCheckCompletedAt?: string;
     } = {};
-    if (trimmedPosition !== (employee.position ?? ''))
+    if (jobTitleId !== '') {
+      if (jobTitleId !== titleOnRecord(titles, employee.position)?.id)
+        patch.jobTitleId = jobTitleId;
+    } else if (trimmedPosition !== (employee.position ?? '')) {
       patch.position = trimmedPosition;
+    }
     if (trimmedLicensedRole !== (employee.licensedRole ?? ''))
       patch.licensedRole = trimmedLicensedRole;
     if (confidentiality !== dayOf(employee.confidentialityAgreementSignedAt))
@@ -155,14 +168,17 @@ export function CorrectEmployeeRecord({
           {t('empdCorrectNote')}
         </p>
 
-        <label>
-          {t('empdPositionLabel')}
-          <input
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            data-testid="correct-position"
-          />
-        </label>
+        <JobTitleField
+          label={t('m16eTitleField')}
+          titles={titles}
+          failed={failed}
+          recorded={employee.position}
+          titleId={jobTitleId}
+          onTitle={setJobTitleId}
+          position={position}
+          onPosition={setPosition}
+          testId="correct-position"
+        />
 
         <label>
           {t('empdLicensedRoleLabel')}

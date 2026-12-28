@@ -52,6 +52,8 @@ import { haltedChainSchedule } from './demo-chain-plan';
 import { leaveTwoLateClaims } from './seed-demo-claims';
 import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
+  ORG_A_ID,
+  ORG_B_ID,
   ACTOR_ROLE_DEFS,
   DEMO_ORGS,
   NUM,
@@ -60,6 +62,7 @@ import {
   driveIssuedPolicies,
   ensureActors,
   ensureDefaultDurations,
+  ensureRetentionDefaults,
   ensureInsurersForOrg,
   ensureOfficeAdministrator,
   ensureQuoteResponsePeriod,
@@ -80,6 +83,8 @@ import {
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
 import { seedDemoMandates } from './seed-demo-mandates';
+import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoModule16 } from './seed-demo-module-16';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -798,6 +803,10 @@ it(
       await ensureOfficeAdministrator(ORG_C_ID);
       await ensureQuoteResponsePeriod(ORG_C_ID);
       await ensureDefaultDurations(ORG_C_ID);
+      // Walk 3, row 1 — the retention table, for the three offices; office D writes its own.
+      for (const orgId of [ORG_A_ID, ORG_B_ID, ORG_C_ID]) {
+        await ensureRetentionDefaults(orgId);
+      }
       const officeCActors = await ensureOfficeCActors(app, tally);
       if (!officeCActors.manager || !officeCActors.officeAdmin) {
         throw new Error(
@@ -1035,6 +1044,10 @@ it(
         console.log(
           `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
         );
+        // Modules 12 and 16 reach a database seeded before them through here. Each leaves an
+        // office that already has its rows alone.
+        await seedDemoModule12(app, orgId, actors, tally);
+        await seedDemoModule16(app, orgId, orgSlug, actors, tally);
       }
 
       console.log('');

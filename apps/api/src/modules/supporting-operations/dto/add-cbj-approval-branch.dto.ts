@@ -1,4 +1,34 @@
-import { IsOptional, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import { trimIfString, trimmedOrUndefined } from '../../../common/dto.util';
+import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
+
+const ID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** MODULE 16 item 5 — the days and the paper of one line's approval. */
+export class CbjApprovalBranchDaysDto {
+  @Transform(trimmedOrUndefined)
+  @IsOptional()
+  @IsCalendarDate()
+  approvedOn?: string;
+
+  @Transform(trimmedOrUndefined)
+  @IsOptional()
+  @IsCalendarDate()
+  expiresOn?: string;
+
+  @IsOptional()
+  @Matches(ID_SHAPE)
+  documentId?: string;
+}
 
 /**
  * Module 0 item (g) — `POST /employees/:id/cbj-approval/branches` (`employee.update`). Adds one
@@ -22,7 +52,7 @@ import { IsOptional, IsUUID } from 'class-validator';
  * follows from the branch. Accepting a type would let a caller assert one the catalogue disagrees
  * with — and item (f) counts staff against those types.
  */
-export class AddCbjApprovalBranchDto {
+export class AddCbjApprovalBranchDto extends CbjApprovalBranchDaysDto {
   /** A standard catalogue line. Omit when naming an office line. */
   @IsOptional()
   @IsUUID()
@@ -32,4 +62,15 @@ export class AddCbjApprovalBranchDto {
   @IsOptional()
   @IsUUID()
   officeInsuranceLineId?: string;
+}
+
+/** MODULE 16 item 6 — the same approval where the person then holds both types (art. 3/أ/1). */
+export class DeclareCbjApprovalBranchDto extends AddCbjApprovalBranchDto {
+  @Transform(trimIfString)
+  @IsString()
+  @MaxLength(2000)
+  reason!: string;
+
+  @IsBoolean()
+  acknowledged!: boolean;
 }

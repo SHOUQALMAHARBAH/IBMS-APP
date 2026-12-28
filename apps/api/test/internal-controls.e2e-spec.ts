@@ -1,8 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import {
+  ensureRole,
+  prisma,
+  rawPrisma,
+  TEST_ORGANIZATION_ID,
+} from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
@@ -267,6 +273,47 @@ async function issuedPolicyWithDistinctIssuer(
   return policyId;
 }
 
+/** One person on both sides of a KYC file, with the act an office of combined duties writes for it. */
+async function declaredKycApproval(
+  policyId: string,
+  userId: string,
+): Promise<{ kycRecordId: string; actId: string }> {
+  const { customerId } = await prisma.policy.findUniqueOrThrow({
+    where: { id: policyId },
+    select: { customerId: true },
+  });
+  const setMode = (dutySegregationMode: 'COMBINED' | 'SEGREGATED') =>
+    rawPrisma.organization.update({
+      where: { id: TEST_ORGANIZATION_ID },
+      data: { dutySegregationMode },
+    });
+  const kycRecordId = randomUUID();
+  await setMode('COMBINED');
+  try {
+    const act = await prisma.combinedDutyAct.create({
+      data: {
+        entity: 'KYCRecord',
+        entityId: kycRecordId,
+        constraintName: 'KYCRecord_maker_checker_distinct',
+        actorUserId: userId,
+        reason: 'موظف واحد في المكتب يقوم بالأمرين.',
+      },
+    });
+    await prisma.kYCRecord.create({
+      data: {
+        id: kycRecordId,
+        customerId,
+        createdByUserId: userId,
+        approvedByUserId: userId,
+        combinedDutyActId: act.id,
+      },
+    });
+    return { kycRecordId, actId: act.id };
+  } finally {
+    await setMode('SEGREGATED');
+  }
+}
+
 describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56', () => {
   afterAll(async () => {
     if (sharedApp) await sharedApp.close();
@@ -432,6 +479,36 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
       });
       expect(violationAudit).toBeTruthy();
       expect(violationAudit?.action).toBe('CREATE');
+
+      // WALK 3, PART 2, ROW 1 — in the SAME office, one person approved a file he opened himself
+      // and declared it with his reason. That is not a violation; the declared-acts report has it.
+      const declared = await declaredKycApproval(policyId, compliance.userId);
+      const second = await request(app.getHttpServer())
+        .get('/internal-controls/self-approval-audit')
+        .set(bearer(compliance.accessToken))
+        .expect(200);
+      const ids = (second.body as AuditReportBody).violations.map(
+        (v) => v.entityId,
+      );
+      expect(ids).toContain(policyCheckingId);
+      expect(ids).not.toContain(declared.kycRecordId);
+      const acts = await request(app.getHttpServer())
+        .get('/internal-controls/combined-duty-acts')
+        .set(bearer(compliance.accessToken))
+        .expect(200);
+      expect(
+        (acts.body as { rows: { id: string }[] }).rows.map((r) => r.id),
+      ).toContain(declared.actId);
+
+      // And the violation, found by both runs, is written down once.
+      expect(
+        await prisma.auditLogEntry.count({
+          where: {
+            entityType: 'InternalControlsViolation',
+            entityId: `PolicyChecking:${policyCheckingId}`,
+          },
+        }),
+      ).toBe(1);
     } finally {
       // Restore a clean state so this deliberately-planted row doesn't
       // linger as a false positive for any later run against this same

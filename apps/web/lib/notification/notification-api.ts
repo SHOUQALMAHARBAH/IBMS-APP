@@ -53,6 +53,9 @@ export const NOTIFICATION_KINDS = [
    * and a link, to a holder of `suspicion.manage` only: it names no customer and no word of a
    * report (AML Instructions 2/2016 art. 16/ج). */
   'suspicion_report_new',
+  /* MODULE 16 ITEM 10 — acts declared after the longest term of a vacant post had passed. Rises
+   * with every act, to the office's administrator (decision 141/3). */
+  'staff_acts_after_term',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -190,6 +193,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   mandate_link_closed: 'm4NotifLinkClosed',
   // MODULE 15 ITEM 13 — a count of undecided suspicion reports, for the notification officer.
   suspicion_report_new: 'notifSuspicionReportNew',
+  // MODULE 16 ITEM 10 — decision 141/3, «ومعها إشعار لأدمن المكتب في كل مرة».
+  staff_acts_after_term: 'm16oNotifAfterTerm',
 };
 
 /**

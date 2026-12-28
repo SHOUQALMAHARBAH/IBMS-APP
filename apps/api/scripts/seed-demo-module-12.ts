@@ -203,7 +203,8 @@ export async function seedDemoModule12(
     attempt(tally, 'm12TrainingCourse', async () => {
       const call = http()
         .post('/training/courses')
-        .set(bearer(officer.token))
+        // The compliance officer reads the register; the manager is who holds `training.record`.
+        .set(bearer((actors.manager ?? officer).token))
         .field('employeeId', employeeId)
         .field('kind', kind)
         .field('title', title)

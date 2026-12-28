@@ -61,14 +61,14 @@ export function legalBasisWord(value: string, language: Language): string {
 
 /** Which sanctions list an entry came from — `/screening-matches`. */
 export function watchlistSourceWord(value: string, language: Language): string {
-  return (
-    lookupOptional(
-      language,
-      ENUM_LABEL.WatchlistSource[
-        value as keyof typeof ENUM_LABEL.WatchlistSource
-      ],
-    ) ?? value
+  // `OFAC_SDN (SDGT)` — a source may carry the publisher's programme after it: the name is worded
+  // and the programme is kept as the publisher writes it.
+  const [, code, programme] = /^([A-Z_]+)( \(.*\))?$/.exec(value) ?? [];
+  const name = lookupOptional(
+    language,
+    ENUM_LABEL.WatchlistSource[code as keyof typeof ENUM_LABEL.WatchlistSource],
   );
+  return name === undefined || name === null ? value : `${name}${programme ?? ''}`;
 }
 
 /**

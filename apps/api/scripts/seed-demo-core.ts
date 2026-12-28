@@ -35,6 +35,7 @@ import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
 import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoModule16 } from './seed-demo-module-16';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
@@ -76,6 +77,7 @@ import { authenticator } from 'otplib';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
+  ensureRetentionTemplate,
   prisma as rawPrisma,
   RoleName,
   type CustomerType,
@@ -1672,6 +1674,14 @@ export async function ensureDefaultDurations(orgId: string): Promise<void> {
   }
 }
 
+/**
+ * WALK 3, ROW 1 — a demo office is created by these seeders and not by the registration route, so
+ * it is given the retention table a registration writes. Missing rows only.
+ */
+export async function ensureRetentionDefaults(orgId: string): Promise<void> {
+  await ensureRetentionTemplate(rawPrisma, orgId);
+}
+
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s
  * `ensureSampleUsers` and every e2e spec's cross-org fixtures: there is no
  * HTTP endpoint to create the FIRST account in an Organization once a second
@@ -2944,10 +2954,9 @@ export async function seedEmployees(
  * MODULE 0 ITEMS (g) AND (f) — give the demo office enough CBJ-approved people to be licensed for
  * both insurance types.
  *
- * Not decoration: item (f) refuses the second insurance type unless at least two people hold a
- * CURRENT approval, so a demo office with none cannot exercise the licence-scope screen at all. Two
- * is the minimum that makes the feature reachable; seeding every employee would make the refusal
- * unreachable instead, and a demo where no rule ever fires teaches nothing.
+ * Not decoration: an office licensed for both types is asked for two people holding a CURRENT
+ * approval, and a shortfall is declared on `/office-staff` (module 16 item 11). Seeding every
+ * employee would leave nothing for that screen to show.
  *
  * Through the real routes, like everything else in this script — the refusals and the audit rows are
  * part of what is being demonstrated.
@@ -4345,8 +4354,8 @@ export async function recordLicensedScope(
   if (approved < 2) {
     tally.errors.push(
       `[licensedScope] ${orgId} records ${approved} CURRENT CBJ approval(s). ` +
-        '`addBranch` refuses the branch that would licence an office for BOTH insurance types ' +
-        'below two, so the scope will list ONE type — check that `seedEmployees` (which calls ' +
+        'The scope is recorded all the same and the shortfall is DECLARED (module 16 item 11) — ' +
+        'check that `seedEmployees` (which calls ' +
         '`seedCbjApprovals`) ran before this.',
     );
   }
@@ -5528,6 +5537,11 @@ export async function seedOrganization(
   // and the insurers written above. Its own file.
   console.log('- complaints, training, and what the Central Bank is given...');
   await seedDemoModule12(app, orgId, actors, tally);
+  // MODULE 16 — staff: job titles, the employees' files, vacancies, the data-protection officer
+  // and an employee about to leave. LAST: it reads the approved people and the licensed lines
+  // written above. Its own file.
+  console.log('- staff: files, vacancies, data-protection officer...');
+  await seedDemoModule16(app, orgId, orgSlug, actors, tally);
 
   return {
     orgId,
