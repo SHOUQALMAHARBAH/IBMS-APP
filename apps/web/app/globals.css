@@ -1110,6 +1110,10 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   [data-pipeline-fitted] > thead > tr > th {
     white-space: normal !important;
   }
+
+  [data-pipeline-fitted] td[data-cell-kind='name'] {
+    min-width: 8rem;
+  }
 }
 
 /*
