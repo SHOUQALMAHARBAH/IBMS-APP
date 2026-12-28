@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { textsKeptWith } from './utils/history-text';
 import {
   type Actor,
   bearer,
@@ -121,7 +122,11 @@ describe('recording one', () => {
       where: { organizationId: OFFICE, entityType: 'OpeningBalance' },
     });
     expect(audit.userId).toBe(a.userId);
-    expect(JSON.stringify(audit.afterValue)).toContain(REASON);
+    // The row says that a reason was written; the reason itself is kept beside it, encrypted.
+    expect(audit.afterValue).toMatchObject({ changedFields: ['reason'] });
+    expect(await textsKeptWith(app, [audit])).toContainEqual(
+      expect.objectContaining({ text: REASON }),
+    );
   });
 
   it('is refused without the code, without a reason, and when it is not old', async () => {

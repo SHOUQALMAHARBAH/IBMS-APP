@@ -402,6 +402,8 @@ test.describe('live — module 11: what was left from module 16', () => {
           { timeout: 30_000 },
         )
         .toBe(value);
+      // The list is read again after a save, and only then does the next figure stay in its box.
+      await expectNone(save, days);
     }
   });
 

@@ -190,6 +190,7 @@ By an independent review, by using the running system, by its pictures and by CI
 | F11 | a restored copy of a database gave back the right to make temporary tables; the command that applies the erasures again takes it back | the merge with module 7 |
 | F12 | a title typed before the office's list had arrived was lost | a live act |
 | F13 | a paper sent by itself (module 7) and never filed was refused by the guard of ownerless documents | the merge with module 7 |
+| F14 | each duration's box on the durations screen was announced to a screen reader by its English name | a live act |
 
 <!-- FULL WALK -->
 ## Every new route and the screen that reaches it — 2026-12-28

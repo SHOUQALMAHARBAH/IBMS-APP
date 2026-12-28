@@ -33,6 +33,13 @@ const ROUTES = [
   ],
   ['post', `/refunds/${NOBODY}/approve`, 'refund.approve'],
   ['patch', `/rbac/roles/${NOBODY}/security-attributes`, 'role.update'],
+  // Module 11: the copy of one person's data, and a part of the office's own copy.
+  ['get', `/dsr/${NOBODY}/copy`, 'dsr.handle'],
+  [
+    'get',
+    `/office-data-exports/${NOBODY}/parts/${NOBODY}`,
+    'office-data.export',
+  ],
 ] as const;
 
 let app: INestApplication<App>;

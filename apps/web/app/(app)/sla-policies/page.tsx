@@ -353,7 +353,9 @@ export default function SlaPoliciesPage() {
                           setDrafts((d) => ({ ...d, [p.id]: value }))
                         }
                         unitLabel={unitLabel(p.durationUnit)}
-                        label={t('slapDurationAria', { name: p.policyName })}
+                        label={t('slapDurationAria', {
+                          name: slaProcessName(p.processType, t),
+                        })}
                       />
                     ) : (
                       `${String(p.durationValue)} ${unitLabel(p.durationUnit)}`

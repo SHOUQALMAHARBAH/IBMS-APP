@@ -18,7 +18,7 @@ import {
   signInNewOfficeAdminLive,
   signInProviderLive,
 } from '../support/live';
-import { getJson } from '../support/broker-relations-live';
+import { A_PDF, getJson } from '../support/broker-relations-live';
 import { openTab } from '../support/claims-live';
 import { officeDay, throughTheRail } from '../support/module-16-live';
 import { reveal, revealAndFill } from '../support/wizard';
@@ -79,8 +79,6 @@ async function registerOnTheProviderScreen(
     licenseNumber: `تجريبي/${run}`,
     licenseIssuedAt: '2026-03-01',
     licenseExpiresAt: '2028-12-31',
-    certificateFileName: 'licence.pdf',
-    certificateStorageRef: `walk/${run}/licence.pdf`,
     address: 'عمّان، شارع الجامعة',
     phone: '+962790000000',
     email: `office.${run}@example.test`,
@@ -112,6 +110,16 @@ async function registerOnTheProviderScreen(
   const line = page.locator('[data-line]').first();
   await reveal(page, line);
   await line.check();
+
+  // The licence paper is uploaded, and the box says its name once it is stored.
+  await reveal(page, page.getByTestId('provider-certificatePaper-choose'));
+  await page
+    .getByTestId('provider-certificatePaper')
+    .setInputFiles({ ...A_PDF, name: 'licence.pdf' });
+  await expect(page.getByTestId('provider-certificatePaper-name')).toHaveText(
+    'licence.pdf',
+    { timeout: 30_000 },
+  );
 
   const submit = page.locator('button[type="submit"]').last();
   await reveal(page, submit);
@@ -298,10 +306,7 @@ test.describe('live — module 11: the four standing checks', () => {
       })
       .toBeGreaterThan(65_000);
     await card.locator('[data-testid$="-trigger"]').click();
-    await page
-      .getByRole('dialog')
-      .locator('[data-confirm="true"]')
-      .click();
+    await page.getByRole('dialog').locator('[data-confirm="true"]').click();
     // The session is old: he is asked who he is, and the same approval goes on.
     await expect(identityPanel(page)).toBeVisible({ timeout: 30_000 });
     await proveIdentity(page, await office.secondProof());

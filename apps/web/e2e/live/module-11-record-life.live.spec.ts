@@ -9,6 +9,7 @@ import {
 import { A_PDF, apiFor, getJson } from '../support/broker-relations-live';
 import { openTab } from '../support/claims-live';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { answerIdentityIfAsked } from '../support/module-11-identity-live';
 import { fillDay, throughTheRail } from '../support/module-16-live';
 
 /**
@@ -34,7 +35,9 @@ interface Blocked {
 interface Batch {
   id: string;
   status: string;
+  createdAt: string;
   items: {
+    id: string;
     customerNumber: number;
     state: string;
     customerName: string | null;
@@ -63,6 +66,28 @@ async function atBothWidths(page: Page, name: string): Promise<void> {
         quality: 60,
       });
     }
+  }
+}
+
+/** A run that stopped between the two approvals leaves its customer named, and the demo has one to name. */
+async function freeWhomAStoppedRunLeft(): Promise<void> {
+  const due = await read<unknown[]>('manager', '/disposal-batches/due');
+  if (due.length > 0) return;
+  const batches = await read<Batch[]>('manager', '/disposal-batches');
+  const newest = batches
+    .filter((b) => b.items.some((i) => i.state === 'OPEN'))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const item = newest?.items.find((i) => i.state === 'OPEN');
+  if (!item) return;
+  const api = await apiFor('dpo');
+  try {
+    const res = await api.post(
+      `/disposal-batches/${newest.id}/items/${item.id}/cancel`,
+      { data: { reason: `جولة سابقة توقفت قبل نهايتها ${STAMP}` } },
+    );
+    expect(res.ok(), 'the customer of a stopped run is set free').toBe(true);
+  } finally {
+    await api.dispose();
   }
 }
 
@@ -204,6 +229,7 @@ test.describe('live — module 11: the life of a record', () => {
     browser,
   }) => {
     test.setTimeout(420_000);
+    await freeWhomAStoppedRunLeft();
     await signInLive(page, 'manager');
     await openRetention(page, 'batches');
     const due = page.getByTestId('due-for-erasure');
@@ -242,9 +268,9 @@ test.describe('live — module 11: the life of a record', () => {
       .getByTestId(`dpo-approve-${batch!.id}`)
       .locator('[data-confirm="true"]')
       .click();
-    await expect(
-      officerPage.getByTestId(`batch-waiting-${batch!.id}`),
-    ).toBeVisible({ timeout: 30_000 });
+    const waiting = officerPage.getByTestId(`batch-waiting-${batch!.id}`);
+    await answerIdentityIfAsked(officerPage, 'dpo', waiting);
+    await expect(waiting).toBeVisible({ timeout: 30_000 });
     await atBothWidths(officerPage, 'erasure-waits');
     // The database refuses to do it a day early, whoever asks.
     const api = await apiFor('dpo');
