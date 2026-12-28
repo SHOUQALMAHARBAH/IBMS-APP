@@ -122,4 +122,29 @@ Each is repaired and tested in `apps/api/test/module-4-mandates.e2e-spec.ts` or
 | a fault of the system spent one of the customer's five attempts | given back |
 | the database would have accepted «أوافق» after «لا أوافق» | refused by the database too |
 
+## The full live walk — run once, 2026-12-28
+
+On a walk database built from nothing: **269 acts · 260 passed · 2 failed · 7 did not run · 0 flaky.**
+
+Both failures were acts that had not followed this module, and neither was a fault of a screen:
+
+- `module-13-broker-relations` › item 1 pressed an insurance line before opening its drop-down, which
+  is closed since the owner's request. The other seven acts of that file run in order after it, and
+  they are the seven that did not run.
+- `new-office-default-durations` › a new office expected twenty-one durations. This module adds the
+  twenty-second: how long a mandate link stays open.
+
+Both files were repaired and run again, with `module-4-mandates` because the review's repairs came
+after the walk had started: **19 of 19**.
+
+⚠️ The other acts ran on the code before the review's repairs. Those repairs are proved by the api
+tests and by `e2e/module-4-screens.spec.ts`.
+
+## The pictures — 2026-12-28
+
+Forty-eight, each screen at 1440 and at 390, demo data only, in `docs/screens/module-04/`: 01 to 03, 08, 10,
+12 and 15 the customer's file · 04 to 07 and 09 the customer's own page · 11 a request for quotes without
+a mandate · 13 the text · 14 the collection paper · 16, 17, 19 and 20 the list of mandates · 18 the notice's
+customers · 21 to 24 the drop-downs.
+
 **QUESTIONS, EACH WITH THE DEFAULT BUILT:** `docs/questions-for-owner-module-04.md`.
