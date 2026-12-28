@@ -34,7 +34,7 @@ import {
   quietLineStyle,
 } from '../../../components/finance/invoice.styles';
 import { InvoiceIssuePanel } from '../../../components/finance/InvoiceIssuePanel';
-import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
+import { invoiceStatusKey } from '../../../lib/finance/invoice-status';
 import { OpeningBalancePanel } from '../../../components/finance/OpeningBalancePanel';
 import { InvoiceCollectionControls } from '../../../components/finance/InvoiceCollectionControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -479,7 +479,7 @@ export default function InvoicesPage() {
                         ),
                     formatDate(invoice.dueDate, language),
                     <span data-invoice-status={invoice.id} key="status">
-                      {t(INVOICE_STATUS_LABEL_KEY[invoice.status])}
+                      {t(invoiceStatusKey(invoice))}
                     </span>,
                   ],
                   /*
@@ -586,7 +586,8 @@ export default function InvoicesPage() {
               }),
             );
             setToastToken((n) => n + 1);
-            await Promise.all([load(), loadWaiting()]);
+            await load();
+            await loadWaiting();
           }}
         />
       ) : null}

@@ -36,7 +36,7 @@ import {
   invoiceDocumentFileName,
   invoiceNameText,
 } from '../../../../lib/finance/invoice-number';
-import { INVOICE_STATUS_LABEL_KEY } from '../../../../lib/finance/invoice-status';
+import { invoiceStatusKey } from '../../../../lib/finance/invoice-status';
 import { formatDate, formatMoney } from '../../../../lib/i18n/format';
 import { refusalSentence } from '../../../../lib/i18n/field-error';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -172,7 +172,7 @@ export default function InvoicePage() {
             : t('m7InvTitle', { الرقم: invoiceNameText(invoice, t) })
         }
         status={{
-          label: t(INVOICE_STATUS_LABEL_KEY[invoice.status]),
+          label: t(invoiceStatusKey(invoice)),
           tone:
             invoice.status === 'REMITTED'
               ? 'success'

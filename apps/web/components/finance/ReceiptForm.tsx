@@ -20,7 +20,7 @@ import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
 import { Field, TextInput, todayForDateInput } from '../ui/Field';
 import { Select } from '../ui/Select';
-import { financeFormStyle } from './invoice.styles';
+import { financeFormStyle, otherCurrencyStyle } from './invoice.styles';
 
 /**
  * Money received from the customer, on ONE instalment. The one receipt form of the product: the invoice's
@@ -123,6 +123,7 @@ export function ReceiptForm({
       }
       submitLabel={submitLabel}
       busy={busy}
+      variant="primary"
       style={financeFormStyle}
       data-collection-form={invoice.id}
       submitTestId={`record-receipt-${invoice.id}`}
@@ -252,6 +253,7 @@ export function ReceiptForm({
         type="button"
         variant="ghost"
         size="sm"
+        style={otherCurrencyStyle}
         disabled={busy}
         data-receipt-foreign={String(foreign)}
         onClick={() => (foreign ? setForeign(false) : void openForeign())}

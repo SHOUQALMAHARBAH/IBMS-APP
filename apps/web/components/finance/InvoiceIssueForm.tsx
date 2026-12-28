@@ -104,6 +104,7 @@ export function InvoiceIssueForm({
       onValidSubmit={() => void issue()}
       submitLabel={t('financeIssueInvoiceButton')}
       busy={busy}
+      variant="primary"
       blockedReason={
         parts === 1
           ? null

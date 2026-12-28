@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { Invoice, PolicyToInvoice } from '../../lib/finance/invoice-api';
 import { formatMoney } from '../../lib/i18n/format';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
 import { EmptyState, Field, SidePanel } from '../ui';
@@ -47,7 +48,7 @@ export function InvoiceIssuePanel({
                 noMatchesLabel={t('commonNoMatches')}
                 options={waiting.map((row) => ({
                   value: row.id,
-                  label: `${row.policyNumber ?? t('m12cPolicyNoNumber')} · ${row.customerLegalName}`,
+                  label: `${row.customerLegalName} · ${row.policyNumber ? ltrIsolate(row.policyNumber) : t('m12cPolicyNoNumber')}`,
                   detail: `${lineDisplayName(row, language)} · ${insurerDisplayName(
                     { name: row.insurerName ?? '', nameAr: row.insurerNameAr },
                     language,

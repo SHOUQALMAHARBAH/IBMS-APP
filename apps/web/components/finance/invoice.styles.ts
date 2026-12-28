@@ -23,7 +23,6 @@ export const financeFormStyle: CSSProperties = {
   display: 'grid',
   gap: 'var(--space-3)',
   width: '100%',
-  maxWidth: '26rem',
 };
 
 /** Two boxes of one instalment side by side, one under the other on a phone. */
@@ -50,3 +49,6 @@ export const listActionsStyle: CSSProperties = {
   flexWrap: 'wrap',
   gap: 'var(--space-3)',
 };
+
+/** A quiet choice under the box it changes, at the reading edge and not across the whole form. */
+export const otherCurrencyStyle: CSSProperties = { justifySelf: 'start' };

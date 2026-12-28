@@ -294,6 +294,24 @@ export async function shoot(page: Page, name: string): Promise<void> {
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
+    if (
+      width === 1440 &&
+      !(await page.getByRole('dialog').first().isVisible())
+    ) {
+      // The page scrolls inside its own frame, so a picture of all of it needs a window as tall.
+      const tall = await page.evaluate(() =>
+        Math.max(
+          ...[
+            document.querySelector('main'),
+            document.querySelector('main')?.parentElement,
+          ].map((el) => el?.scrollHeight ?? 0),
+        ),
+      );
+      await page.setViewportSize({
+        width,
+        height: Math.min(Math.max(height, tall + 60), 2400),
+      });
+    }
     await expect
       .poll(() => shellPiecesOutsideWindow(page), {
         message: `${name} at ${width}`,

@@ -1,4 +1,9 @@
-import { expect, request as playwrightRequest, type APIRequestContext, type Page } from '@playwright/test';
+import {
+  expect,
+  request as playwrightRequest,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
 import { authenticator } from 'otplib';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -179,7 +184,8 @@ export async function liveStackReason(): Promise<string | null> {
   try {
     ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
     const res = await ctx.get('/health', { timeout: 5_000 });
-    if (!res.ok()) return `the api at ${LIVE_API_URL} answered ${res.status()} on /health.`;
+    if (!res.ok())
+      return `the api at ${LIVE_API_URL} answered ${res.status()} on /health.`;
     return null;
   } catch (err) {
     return `the api at ${LIVE_API_URL} is not answering (${String(err).slice(0, 120)}).`;
@@ -228,7 +234,10 @@ const SECRET_CACHE = 'test-results/live-secrets.json';
 
 function readSecrets(): Record<string, string> {
   try {
-    return JSON.parse(readFileSync(SECRET_CACHE, 'utf8')) as Record<string, string>;
+    return JSON.parse(readFileSync(SECRET_CACHE, 'utf8')) as Record<
+      string,
+      string
+    >;
   } catch {
     /* No file yet, or a half-written one from a killed run — either way, enrol again. */
     return {};
@@ -249,7 +258,10 @@ const SPENT_CACHE = 'test-results/live-spent-steps.json';
 
 function readSpent(): Record<string, number> {
   try {
-    return JSON.parse(readFileSync(SPENT_CACHE, 'utf8')) as Record<string, number>;
+    return JSON.parse(readFileSync(SPENT_CACHE, 'utf8')) as Record<
+      string,
+      number
+    >;
   } catch {
     return {};
   }
@@ -299,7 +311,11 @@ export async function nextUnspentCode(
     await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
   mkdirSync(dirname(SPENT_CACHE), { recursive: true });
-  writeFileSync(SPENT_CACHE, JSON.stringify({ ...readSpent(), [actor]: want }), 'utf8');
+  writeFileSync(
+    SPENT_CACHE,
+    JSON.stringify({ ...readSpent(), [actor]: want }),
+    'utf8',
+  );
   return authenticator
     .clone({ step: STEP_SECONDS, epoch: want * STEP_SECONDS * 1000 })
     .generate(secret);
@@ -472,7 +488,11 @@ export async function liveAccessToken(
   const password = await passwordFor(cacheKey);
   const email = liveEmail(actor, orgSlug);
 
-  const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
+  const ctx = await playwrightRequest.newContext({
+    baseURL: LIVE_API_URL,
+    // A kept socket the api has just closed answers the next call with ECONNRESET.
+    extraHTTPHeaders: { Connection: 'close' },
+  });
   try {
     const login = await ctx.post('/auth/login', { data: { email, password } });
     const first = (await login.json()) as {
@@ -762,9 +782,12 @@ export function liveNationalNumber(): string {
 
 export async function settleLive(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('[data-skeleton], [aria-busy="true"]')).toHaveCount(0, {
-    timeout: 20_000,
-  });
+  await expect(page.locator('[data-skeleton], [aria-busy="true"]')).toHaveCount(
+    0,
+    {
+      timeout: 20_000,
+    },
+  );
 }
 
 /**
@@ -899,9 +922,10 @@ async function setPasswordViaResetFlow(
     const reset = await ctx.post('/auth/reset-password', {
       data: { token: devResetToken, newPassword: chosen },
     });
-    expect(reset.ok(), `POST /auth/reset-password answered ${reset.status()}`).toBe(
-      true,
-    );
+    expect(
+      reset.ok(),
+      `POST /auth/reset-password answered ${reset.status()}`,
+    ).toBe(true);
   } finally {
     await ctx.dispose();
   }
@@ -1043,14 +1067,22 @@ export async function signInInsuranceCompanyAdminLive(
   try {
     const auth = { Authorization: `Bearer ${operatorToken}` };
     const refs = await ctx.get('/reference-data', { headers: auth });
-    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(true);
+    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(
+      true,
+    );
     const ref = (await refs.json()) as Record<string, { id: string }[]>;
     const linesRes = await ctx.get('/insurance-lines', { headers: auth });
-    expect(linesRes.ok(), `GET /insurance-lines answered ${linesRes.status()}`).toBe(true);
+    expect(
+      linesRes.ok(),
+      `GET /insurance-lines answered ${linesRes.status()}`,
+    ).toBe(true);
     const lines = (await linesRes.json()) as { id: string; category: string }[];
     const first = (key: string): string => {
       const id = ref[key]?.[0]?.id;
-      if (!id) throw new Error(`/reference-data carries no ${key} — the walk database is not seeded`);
+      if (!id)
+        throw new Error(
+          `/reference-data carries no ${key} — the walk database is not seeded`,
+        );
       return id;
     };
 
@@ -1101,7 +1133,8 @@ export async function signInInsuranceCompanyAdminLive(
         data: {
           email: administratorEmail,
           fullName: 'مدير الشركة التجريبي',
-          reason: 'Handing the company its first account, for the module 5 walk.',
+          reason:
+            'Handing the company its first account, for the module 5 walk.',
         },
       },
     );
@@ -1109,9 +1142,11 @@ export async function signInInsuranceCompanyAdminLive(
       invited.ok(),
       `the administrator invitation answered ${invited.status()}: ${(await invited.text()).slice(0, 300)}`,
     ).toBe(true);
-    const token = ((await invited.json()) as {
-      invitation?: { devInvitationToken?: string };
-    }).invitation?.devInvitationToken;
+    const token = (
+      (await invited.json()) as {
+        invitation?: { devInvitationToken?: string };
+      }
+    ).invitation?.devInvitationToken;
     if (!token) {
       throw new Error(
         'the invitation returned no devInvitationToken — the walk database must run with ' +
@@ -1121,7 +1156,10 @@ export async function signInInsuranceCompanyAdminLive(
     const reset = await ctx.post('/auth/reset-password', {
       data: { token, newPassword: firstPassword },
     });
-    expect(reset.ok(), `POST /auth/reset-password answered ${reset.status()}`).toBe(true);
+    expect(
+      reset.ok(),
+      `POST /auth/reset-password answered ${reset.status()}`,
+    ).toBe(true);
 
     /*
      * ⚠️ THE FIRST SIGN-IN IS NOT A SESSION — measured on the first run of this helper. An invited
@@ -1139,14 +1177,20 @@ export async function signInInsuranceCompanyAdminLive(
       outcome?: string;
       onboardingToken?: string;
     };
-    if (onboarding.outcome !== 'MUST_CHANGE_PASSWORD' || !onboarding.onboardingToken) {
+    if (
+      onboarding.outcome !== 'MUST_CHANGE_PASSWORD' ||
+      !onboarding.onboardingToken
+    ) {
       throw new Error(
         `an invited company administrator's first sign-in answered ${firstLogin.status()} with ` +
           `outcome «${String(onboarding.outcome)}», not the forced password change`,
       );
     }
     const changed = await ctx.post('/auth/password/force-change', {
-      data: { onboardingToken: onboarding.onboardingToken, newPassword: chosen },
+      data: {
+        onboardingToken: onboarding.onboardingToken,
+        newPassword: chosen,
+      },
     });
     expect(
       changed.ok(),
@@ -1256,14 +1300,22 @@ export async function signInNewOfficeAdminLive(
   try {
     const auth = { Authorization: `Bearer ${operatorToken}` };
     const refs = await ctx.get('/reference-data', { headers: auth });
-    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(true);
+    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(
+      true,
+    );
     const ref = (await refs.json()) as Record<string, { id: string }[]>;
     const linesRes = await ctx.get('/insurance-lines', { headers: auth });
-    expect(linesRes.ok(), `GET /insurance-lines answered ${linesRes.status()}`).toBe(true);
+    expect(
+      linesRes.ok(),
+      `GET /insurance-lines answered ${linesRes.status()}`,
+    ).toBe(true);
     const lines = (await linesRes.json()) as { id: string; category: string }[];
     const first = (key: string): string => {
       const id = ref[key]?.[0]?.id;
-      if (!id) throw new Error(`/reference-data carries no ${key} — the walk database is not seeded`);
+      if (!id)
+        throw new Error(
+          `/reference-data carries no ${key} — the walk database is not seeded`,
+        );
       return id;
     };
 
@@ -1321,7 +1373,8 @@ export async function signInNewOfficeAdminLive(
         data: {
           email: administratorEmail,
           fullName: 'مدير النظام التجريبي',
-          reason: 'Handing the office its first account, for the module 5 walk.',
+          reason:
+            'Handing the office its first account, for the module 5 walk.',
         },
       },
     );
@@ -1329,9 +1382,11 @@ export async function signInNewOfficeAdminLive(
       invited.ok(),
       `the administrator invitation answered ${invited.status()}: ${(await invited.text()).slice(0, 300)}`,
     ).toBe(true);
-    const token = ((await invited.json()) as {
-      invitation?: { devInvitationToken?: string };
-    }).invitation?.devInvitationToken;
+    const token = (
+      (await invited.json()) as {
+        invitation?: { devInvitationToken?: string };
+      }
+    ).invitation?.devInvitationToken;
     if (!token) {
       throw new Error(
         'the invitation returned no devInvitationToken — the walk database must run with ' +
@@ -1341,7 +1396,10 @@ export async function signInNewOfficeAdminLive(
     const reset = await ctx.post('/auth/reset-password', {
       data: { token, newPassword: firstPassword },
     });
-    expect(reset.ok(), `POST /auth/reset-password answered ${reset.status()}`).toBe(true);
+    expect(
+      reset.ok(),
+      `POST /auth/reset-password answered ${reset.status()}`,
+    ).toBe(true);
 
     const firstLogin = await ctx.post('/auth/login', {
       data: { email: administratorEmail, password: firstPassword },
@@ -1350,14 +1408,20 @@ export async function signInNewOfficeAdminLive(
       outcome?: string;
       onboardingToken?: string;
     };
-    if (onboarding.outcome !== 'MUST_CHANGE_PASSWORD' || !onboarding.onboardingToken) {
+    if (
+      onboarding.outcome !== 'MUST_CHANGE_PASSWORD' ||
+      !onboarding.onboardingToken
+    ) {
       throw new Error(
         `an invited office administrator's first sign-in answered ${firstLogin.status()} with ` +
           `outcome «${String(onboarding.outcome)}», not the forced password change`,
       );
     }
     const changed = await ctx.post('/auth/password/force-change', {
-      data: { onboardingToken: onboarding.onboardingToken, newPassword: chosen },
+      data: {
+        onboardingToken: onboarding.onboardingToken,
+        newPassword: chosen,
+      },
     });
     expect(
       changed.ok(),

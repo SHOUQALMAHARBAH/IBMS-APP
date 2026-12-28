@@ -26,6 +26,16 @@ export const INVOICE_STATUS_LABEL_KEY: Record<InvoiceStatus, TranslationKey> = {
   CANCELLED: 'm7InvStatusCancelled',
 };
 
+/** An opening balance never had an invoice issued for it, so its first state is worded as the debt it is. */
+export function invoiceStatusKey(invoice: {
+  status: InvoiceStatus;
+  openingBalance?: object | null;
+}): TranslationKey {
+  return invoice.openingBalance && invoice.status === 'INVOICED'
+    ? 'm7ObStatusOwed'
+    : INVOICE_STATUS_LABEL_KEY[invoice.status];
+}
+
 /**
  * 🔴 THE RECEIPT METHOD's four words — PROMOTED here with decision 167/13, not copied.
  *

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
-import { formatDate } from '../../lib/i18n/format';
+import { LOCALE_BY_LANGUAGE, formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type {
   PolicyContract,
@@ -46,9 +46,18 @@ export function PolicyTerms({ schedules }: { schedules: PolicySchedule[] }) {
   const at = ordered.findIndex((s) => s.inForceToday);
   if (at < 0) return null;
 
+  /** A sum is grouped as every other sum is; an office's own words stay as they were typed. */
+  const figure = (value: unknown) => {
+    const text = String(value);
+    return /^\d+(\.\d{1,3})?$/.test(text)
+      ? Number(text).toLocaleString(LOCALE_BY_LANGUAGE[language], {
+          minimumFractionDigits: text.includes('.') ? 3 : 0,
+        })
+      : text;
+  };
   const figures = (values: Record<string, unknown>) =>
     Object.entries(values)
-      .map(([name, value]) => `${name}: ${String(value)}`)
+      .map(([name, value]) => `${name}: ${figure(value)}`)
       .join('، ') || '—';
 
   const card = (schedule: PolicySchedule) => (

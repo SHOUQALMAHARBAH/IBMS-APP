@@ -280,11 +280,11 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     await openPolicy(page, first.policyId);
     const terms = page.getByTestId('policy-terms');
     await expect(terms.locator('[data-policy-terms="today"]')).toContainText(
-      '80000.000',
+      '80,000.000',
     );
     await expect(
       terms.locator('[data-policy-terms="other"]').first(),
-    ).toContainText('50000.000');
+    ).toContainText('50,000.000');
     await shoot(page, 'policy-terms-today');
   });
 
@@ -320,8 +320,12 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     await shoot(page, 'invoice-in-three-parts');
     await page.getByTestId('finance-issue-invoice').click();
     await expect(
-      page.getByText(`صدرت الفاتورة عام ${new Date().getFullYear()}/`),
-    ).toBeVisible({ timeout: 30_000 });
+      page.getByTestId('invoice-act-toast'),
+      // The number is isolated inside the sentence by two marks nobody sees.
+    ).toContainText(
+      new RegExp(`صدرت الفاتورة عام .?${new Date().getFullYear()}/\\d+`),
+      { timeout: 30_000 },
+    );
 
     const list = await read<{ items: LiveInvoice[] }>(
       'finance',
@@ -493,7 +497,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
       totals: { outstandingTotal: string };
       openingBalances?: { totals: { outstandingTotal: string } } | null;
     }
-    const before = await read<Accounts>('finance', '/client-accounting');
+    const before = await read<Accounts>('finance', '/client-accounting/ageing');
     await signInLive(page, 'finance');
     await page.goto('/invoices');
     await settleLive(page);
@@ -523,7 +527,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     await expect(page.locator('main')).toContainText('رصيد افتتاحي');
     await shoot(page, 'invoices-opening-balances');
 
-    const after = await read<Accounts>('finance', '/client-accounting');
+    const after = await read<Accounts>('finance', '/client-accounting/ageing');
     expect(after.totals.outstandingTotal).toBe(before.totals.outstandingTotal);
     expect(
       Math.round(
