@@ -161,6 +161,11 @@ async function policyEnded(customerId: string, day: string): Promise<string> {
       isActive: true,
     },
   });
+  const { ownerUserId: placedByUserId } =
+    await rawPrisma.customer.findUniqueOrThrow({
+      where: { id: customerId },
+      select: { ownerUserId: true },
+    });
   const policy = await rawPrisma.policy.create({
     data: {
       organizationId: A,
@@ -169,6 +174,7 @@ async function policyEnded(customerId: string, day: string): Promise<string> {
       insurerId: insurer.id,
       insuranceLine: 'Motor Comprehensive',
       requestedPremium: '10.000',
+      placedByUserId,
       expiryDate: new Date(day),
     },
   });

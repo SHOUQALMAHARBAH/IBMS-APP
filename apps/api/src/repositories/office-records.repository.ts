@@ -224,7 +224,10 @@ export class OfficeRecordsRepository {
        ORDER BY r.on_day DESC NULLS LAST, r."id"
        LIMIT ${input.take} OFFSET ${input.skip}`;
     return {
-      items: rows.map(({ whole: _whole, ...row }) => row),
+      items: rows.map(({ whole, ...row }) => {
+        void whole;
+        return row;
+      }),
       total: rows[0]?.whole ?? 0,
     };
   }

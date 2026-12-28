@@ -16,8 +16,11 @@ import {
 } from '../support/broker-relations-live';
 import { openTab } from '../support/claims-live';
 import {
+  ensureEnrolled,
   LIVE_API_URL,
   liveStackReason,
+  nextUnspentCode,
+  passwordFor,
   settleLive,
   signInLive,
   signInNewOfficeAdminLive,
@@ -247,9 +250,16 @@ test.describe('live — module 11: his rights over his data, and the office’s 
     await verifyAndStart(page);
     await expect(page.getByTestId('dsr-copy-sections')).not.toHaveText('');
     await atBothWidths(page, 'dsr-copy');
-    // Signed in a moment ago, so the second proof still stands and nothing more is asked.
-    const saved = page.waitForEvent('download', { timeout: 60_000 });
+    const saved = page.waitForEvent('download', { timeout: 90_000 });
     await page.getByTestId('dsr-copy-download').click();
+    // The proof he gave at sign-in runs out after a while: asked again, he answers, and the file comes.
+    const panel = identityPanel(page);
+    await Promise.race([saved, panel.waitFor()]);
+    if (await panel.isVisible())
+      await proveIdentity(page, {
+        password: await passwordFor('dpo'),
+        code: await nextUnspentCode('dpo', await ensureEnrolled('dpo')),
+      });
     const download = await saved;
     expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
     const bytes = readFileSync(await download.path());

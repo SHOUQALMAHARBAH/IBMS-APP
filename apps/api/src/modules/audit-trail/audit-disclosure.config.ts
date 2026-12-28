@@ -116,7 +116,7 @@ export function split(value: Prisma.JsonValue | null): {
   texts: WithheldText[];
 } {
   if (value === null) return { kept: null, texts: [] };
-  const { value: kept, withheld } = withoutText(value as Prisma.InputJsonValue);
+  const { value: kept, withheld } = withoutText(value);
   return { kept: (kept ?? null) as Prisma.JsonValue | null, texts: withheld };
 }
 

@@ -165,6 +165,11 @@ async function policyFor(
   const opportunity = await rawPrisma.opportunity.create({
     data: { organizationId: org, customerId },
   });
+  // Module 7: a policy says who placed it.
+  const { ownerUserId } = await rawPrisma.customer.findUniqueOrThrow({
+    where: { id: customerId },
+    select: { ownerUserId: true },
+  });
   const policy = await rawPrisma.policy.create({
     data: {
       organizationId: org,
@@ -174,6 +179,7 @@ async function policyFor(
       insuranceLine: 'Motor Comprehensive',
       requestedPremium: '125.500',
       policyNumber: `P-${RUN}-${nth}`,
+      placedByUserId: ownerUserId,
       ...(endedOn ? { expiryDate: endedOn } : {}),
     },
   });

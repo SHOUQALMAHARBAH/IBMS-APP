@@ -280,6 +280,21 @@ async function act<T = { id: string }>(
   return res.body as T;
 }
 
+/** One paper sent by itself, before the act that names it. */
+async function sendPaper(fileName: string): Promise<string> {
+  const res = await request(app.getHttpServer())
+    .post('/papers')
+    .set(bearer(all.accessToken))
+    .attach('file', Buffer.from('%PDF-1.4\nA paper.'), {
+      filename: Buffer.from(fileName, 'utf8').toString('latin1'),
+      contentType: 'application/pdf',
+    });
+  if (res.status >= 300)
+    throw new Error(`post /papers → ${res.status} ${JSON.stringify(res.body)}`);
+  answered.set('POST /papers', res.status);
+  return (res.body as { id: string }).id;
+}
+
 const plant = (field: string, min = 12): string =>
   planter.text(field, 200, min);
 
@@ -390,8 +405,7 @@ describe('nothing a person typed stands in the audit trail', () => {
       `/customers/${customerId}/documents`,
       {
         classification: 'CONFIDENTIAL',
-        fileName: `${plant('fileName')}.pdf`,
-        storageRef: plant('storageRef'),
+        paperId: await sendPaper(`${plant('fileName')}.pdf`),
       },
     );
   }, 120_000);

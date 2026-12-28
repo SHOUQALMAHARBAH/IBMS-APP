@@ -485,6 +485,7 @@ describe('an erased customer does not live on in an older copy', () => {
         insurerId: insurer.id,
         insuranceLine: 'Motor Comprehensive',
         requestedPremium: '10.000',
+        placedByUserId: manager.userId,
         expiryDate: new Date('2018-01-01'),
       },
     });
