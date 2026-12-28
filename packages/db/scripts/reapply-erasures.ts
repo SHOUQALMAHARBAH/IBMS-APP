@@ -44,6 +44,13 @@ export async function reapplyErasures(
   lines: readonly LedgerLine[],
 ): Promise<{ applied: number; already: number }> {
   let applied = 0;
+  // A right taken away on the database itself is in no copy of it: a restored one lets the api's role make
+  // temporary tables again, and the migration that took it away does not run twice.
+  await db.$transaction((tx) =>
+    tx.$executeRawUnsafe(
+      `DO $$ BEGIN EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database()); END $$`,
+    ),
+  );
   for (const line of lines) {
     const did = await db.$transaction(async (tx) => {
       const [row] = await tx.$queryRaw<{ did: boolean }[]>`

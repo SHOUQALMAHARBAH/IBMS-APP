@@ -73,3 +73,10 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 40 | The list of who is due no longer says on which day the period ended. | **Left out on purpose.** With a suspicion report that day would be later than the customer's own records explain, and would give the report away. It says when the relationship ended. |
 | 41 | A blocked customer whose file stays blocked much longer than his period hints that something holds it. | **Accepted**: the same is true of an extension, a court hold and a period the office never confirmed, and the screen names none of them. |
 | 42 | Whoever may sign an impact assessment may sign any of the four rows, the data-protection officer's row included. | **Yes**, because the matrix has one code for signing. A code for each capacity needs a ruling. |
+
+## After module 7 was merged
+
+| # | question | the default built |
+|---|---|---|
+| 43 | A paper is now sent by itself, before the form it belongs to is saved (module 7). If the form is never saved, the paper stays, and it may be somebody's identity card. | **Listed after one day** under «مستندات بلا سجل», with who sent it. Nothing deletes it by itself. Its sender's own form can delete it before it is filed, which the database allows for that one kind of paper: a second way to remove a file beside the one function of decision 240, on papers that never entered any record. |
+| 44 | An old balance entered by hand (module 7) is never passed on to a company. | **It is finished once it is reconciled**, and does not keep a former customer's file open after that. A cancelled invoice is finished too. |

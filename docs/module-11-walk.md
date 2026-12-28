@@ -204,7 +204,7 @@ version), `PATCH /ropa-entries/:id` and `PATCH /bcp-dr-plans/:id` (they had no b
 ## What was NOT built, and why — 2026-12-28
 
 - **A place for the list of erased customers outside the database** — waits for the hosting decision.
-- **Bank account statements (record 8) and a serial number for invoices and receipts (record 7)** — neither
+- **Bank account statements (record 8) and a serial number for receipts, remittances, commissions and refunds (record 7; the invoice has one since module 7)** — neither
   is in the system (measured 2026-12-28); the screen says so beside the record.
 - **Sending the notices of a breach** — the system records that they were given, how and in what words.
 - **An outside data-protection officer signing an impact assessment** — he has no account (module 16).

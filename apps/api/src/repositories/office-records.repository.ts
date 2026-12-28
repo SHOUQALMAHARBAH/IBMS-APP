@@ -148,9 +148,11 @@ const RECORDS = Prisma.sql`
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)
       FROM "Document" d JOIN pol p ON p."id" = d."policyId" WHERE d."category" = 'CERTIFICATE_OF_INSURANCE'
     UNION ALL
-    SELECT 'INVOICE', i."id", p."policyNumber", i."createdAt"${DAY}, i."customerId", p."insurerId",
+    SELECT 'INVOICE', i."id",
+           COALESCE(i."numberYear" || '/' || i."numberInSeries", ob."oldReference", p."policyNumber"), i."createdAt"${DAY}, i."customerId", p."insurerId",
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)
       FROM "Invoice" i LEFT JOIN pol p ON p."id" = i."policyId"
+      LEFT JOIN "OpeningBalance" ob ON ob."invoiceId" = i."id"
     UNION ALL
     SELECT 'RECEIPT', r."id", r."reference", r."receivedAt"${DAY}, i."customerId", p."insurerId",
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)

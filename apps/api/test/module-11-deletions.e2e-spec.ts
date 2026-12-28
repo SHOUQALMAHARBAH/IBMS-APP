@@ -407,7 +407,10 @@ describe('a medical report another one replaced', () => {
     await http()
       .put(`/customers/${id}/disability`)
       .set(bearer(broker.accessToken))
-      .send({ answer: 'RECORDED', kinds: ['VISUAL'], duration: 'PERMANENT' })
+      .send({
+        answer: 'RECORDED',
+        kinds: [{ kind: 'VISUAL', duration: 'PERMANENT' }],
+      })
       .expect(200);
     const upload = async (marker: string, reason?: string) => {
       const req = http()

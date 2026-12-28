@@ -366,6 +366,28 @@ describe('item 8 — a document that belongs to nothing', () => {
       data: { customerId: motorCustomer.id },
     });
     expect(await list(reader)).toEqual([]);
+
+    // A paper sent by itself (module 7) is given a day: the form it was chosen for may still be open.
+    const DAY = 24 * 60 * 60 * 1000;
+    for (const [id, age] of [
+      [`sent-today-${RUN}`, DAY - 60_000],
+      [`left-behind-${RUN}`, DAY + 60_000],
+    ] as const)
+      await rawPrisma.document.create({
+        data: {
+          id,
+          organizationId: A,
+          category: 'UNFILED_PAPER',
+          classification: 'HIGHLY_CONFIDENTIAL',
+          fileName: 'هوية.pdf',
+          storageRef: 'x',
+          uploadedByUserId: reader.userId,
+          createdAt: new Date(Date.now() - age),
+        },
+      });
+    expect((await list(reader)).map((d) => d.id)).toEqual([
+      `left-behind-${RUN}`,
+    ]);
   });
 });
 

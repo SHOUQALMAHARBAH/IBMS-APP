@@ -169,7 +169,7 @@ export const MODULE11 = {
     m11rGapLetters:
       'كتاب أُرسل أو استُلم خارج النظام لا يظهر هنا إلا إذا سُجِّل في ملف العميل.',
     m11rGapSerials:
-      'الأرقام المتسلسلة لهذه المستندات غير موجودة في النظام بعد.',
+      'للفاتورة رقم متسلسل. سندات القبض والتوريد والعمولات والمبالغ المستردة ليس لها أرقام متسلسلة في النظام بعد.',
     m11rGapBank: 'لا مكان لكشوفات البنك في النظام. يحفظها المكتب عنده.',
     m11rLife: 'حياة {العدد}',
     m11rGeneral: 'عامة {العدد}',
@@ -477,7 +477,7 @@ export const MODULE11 = {
     m11rGapLetters:
       "A letter sent or received outside the system appears here only if it was recorded on the customer's file.",
     m11rGapSerials:
-      'These documents do not carry serial numbers in the system yet.',
+      'An invoice has its serial number. Receipts, remittances, commissions and refunds have none in the system yet.',
     m11rGapBank:
       'The system has no place for bank statements. The office keeps them itself.',
     m11rLife: 'Life {العدد}',

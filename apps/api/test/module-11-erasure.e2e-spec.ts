@@ -668,6 +668,15 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
         premiumAmount: '40.000',
         totalAmount: '40.000',
         dueDate: yearsAgo(6),
+        instalments: {
+          create: {
+            organizationId: A,
+            sequence: 1,
+            dueDate: yearsAgo(6),
+            amount: '40.000',
+            premiumAmount: '40.000',
+          },
+        },
         openingBalance: {
           create: {
             organizationId: A,
@@ -885,11 +894,22 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
 
     await putBack(snapshot, victim);
     expect(await whereIs(NAME)).toContain('Customer');
+    // A restored database is a new one, and a right taken away on the old one stands on it again.
+    await rawPrisma.$executeRawUnsafe(
+      `DO $$ BEGIN EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO PUBLIC', current_database()); END $$`,
+    );
+    const mayMakeTemporary = async () =>
+      (
+        await rawPrisma.$queryRaw<{ may: boolean }[]>`
+          SELECT has_database_privilege('ibms_app', current_database(), 'TEMPORARY') AS "may"`
+      )[0].may;
+    expect(await mayMakeTemporary()).toBe(true);
 
     expect(await reapplyErasures(rawPrisma as never, lines)).toEqual({
       applied: 1,
       already: lines.length - 1,
     });
+    expect(await mayMakeTemporary()).toBe(false);
     expect(await whereIs(NAME)).toEqual(['AuditLogEntry']);
     expect(await whereIs(NATIONAL)).toEqual([]);
     expect(await reapplyErasures(rawPrisma as never, lines)).toMatchObject({
@@ -1276,6 +1296,15 @@ describe('whoever still has money open is not a former customer', () => {
         premiumAmount: '125.500',
         totalAmount: '125.500',
         dueDate: yearsAgo(7),
+        instalments: {
+          create: {
+            organizationId: A,
+            sequence: 1,
+            dueDate: yearsAgo(7),
+            amount: '125.500',
+            premiumAmount: '125.500',
+          },
+        },
       },
     });
     const blockedOn = async () =>

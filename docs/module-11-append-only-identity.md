@@ -56,6 +56,7 @@ Read from the test database: `pg_trigger`, `information_schema.columns`, `erasur
 | `MandateEvent` | UPDATE + DELETE | `note` (TEXT) | `actorNameShown` — the name of a colleague, of a company's employee, of the office or of another broker |
 | `MandateLine` | UPDATE + DELETE | — | `nameShown` — the name of a line, a kind of property or a category, from the office's or the shared list |
 | `MandateTextVersion` | UPDATE + DELETE | — | `bodyAr` — the office’s or a colleague’s own<br>`publishedByNameShown` — the office’s or a colleague’s own |
+| `MoneyMovement` | UPDATE + DELETE | — | `currency` — one of our own words or codes: a state, a kind, a currency, a field's or a table's name<br>`rateSource` — where a rate was read, not who paid |
 | `OwnerTransfer` | UPDATE + DELETE | `reason` (TEXT) | — |
 | `Quotation` | UPDATE + DELETE | `negotiationNotes`, `exclusions`, `conditions` (TEXT) | `currency` — one of our own words or codes: a state, a kind, a currency, a field's or a table's name<br>`limits` — figures of the cover by coverage key<br>`extensions` — figures of the cover by coverage key<br>`namedPerils` — figures of the cover by coverage key<br>`sumsInsured` — figures of the cover by coverage key<br>`quotationNumber` — the number of a contract or of a payment: it points at the paper, and the figures stay (decision 239) |
 | `QuotationLetter` | UPDATE + DELETE | `bodyText` (TEXT) | — |

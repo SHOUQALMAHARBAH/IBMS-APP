@@ -408,6 +408,18 @@ describe('nothing a person typed stands in the audit trail', () => {
         paperId: await sendPaper(`${plant('fileName')}.pdf`),
       },
     );
+    // Module 7: a licence is recorded with its certificate, sent by itself like any paper.
+    await act('post', '/broker-license', '/broker-license', {
+      licenseNumber: plant('licenseNumber'),
+      issuedAt: '2026-01-01',
+      expiresAt: '2030-12-31',
+      certificatePaperId: await sendPaper(`${plant('certificateName')}.pdf`),
+    });
+    await act(
+      'post',
+      '/broker-license/renewal-declaration',
+      '/broker-license/renewal-declaration',
+    );
   }, 120_000);
 
   it('every write route of his life, with every box filled', async () => {
