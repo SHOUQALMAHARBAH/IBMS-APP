@@ -110,6 +110,13 @@ export class InvoiceController {
     return this.invoices.list(query);
   }
 
+  /** Module 7 — finance reads neither the policies nor the opportunities, so it is shown here. */
+  @RequirePermissions('invoice.create')
+  @Get('policies-to-invoice')
+  policiesToInvoice() {
+    return this.invoices.policiesToInvoice();
+  }
+
   @RequirePermissions('client-accounting.read')
   @Get(':id')
   get(@Param('id') id: string) {

@@ -21,9 +21,19 @@ import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   listInvoices,
   type InvoiceListRow,
+  listPoliciesToInvoice,
+  type PolicyToInvoice,
 } from '../../../lib/finance/invoice-api';
-import { invoiceNameText } from '../../../lib/finance/invoice-number';
-import { correctedBannerStyle } from '../../../components/finance/invoice.styles';
+import {
+  invoiceNameText,
+  invoiceNumberText,
+} from '../../../lib/finance/invoice-number';
+import {
+  correctedBannerStyle,
+  listActionsStyle,
+  quietLineStyle,
+} from '../../../components/finance/invoice.styles';
+import { InvoiceIssuePanel } from '../../../components/finance/InvoiceIssuePanel';
 import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
 import { OpeningBalancePanel } from '../../../components/finance/OpeningBalancePanel';
 import { InvoiceCollectionControls } from '../../../components/finance/InvoiceCollectionControls';
@@ -106,10 +116,15 @@ export default function InvoicesPage() {
   const [recordingOld, setRecordingOld] = useState(false);
   /* Invoices raised while the commission was still subtracted that had money on them. */
   const [correctedCount, setCorrectedCount] = useState(0);
+  /* Issued policies with no invoice yet. Finance opens neither the policies nor the opportunities. */
+  const [waiting, setWaiting] = useState<PolicyToInvoice[]>([]);
+  const [waitingTotal, setWaitingTotal] = useState(0);
+  const [issuing, setIssuing] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
+  const canIssue = !!user && hasPermission(user, 'invoice.create');
   const canRecordOpening = !!user && hasPermission(user, 'opening-balance.record');
   const canRecordRemittance =
     !!user && hasPermission(user, 'remittance.record');
@@ -198,6 +213,23 @@ export default function InvoicesPage() {
       }
     })();
   }, [user, canRead]);
+
+  const loadWaiting = useCallback(async () => {
+    try {
+      const found = await listPoliciesToInvoice();
+      setWaiting(found.items);
+      setWaitingTotal(found.total);
+    } catch {
+      /* The list says its own refusal; this line only stays away. */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user || !canRead || !canIssue) return;
+    void (async () => {
+      await loadWaiting();
+    })();
+  }, [user, canRead, canIssue, loadWaiting]);
 
   /** The caller-owned runner the shared controls take. Mirrors `FinanceSection.runStep` so the two
    *  screens behave identically on a failure, and re-reads so the row shows what changed. */
@@ -333,6 +365,11 @@ export default function InvoicesPage() {
             {actionError && collectingInvoice === null ? (
               <ErrorState title={actionError} />
             ) : null}
+            {waitingTotal > 0 ? (
+              <p style={quietLineStyle} data-testid="policies-to-invoice">
+                {t('m7IipWaiting', { العدد: String(waitingTotal) })}
+              </p>
+            ) : null}
             {correctedCount > 0 ? (
               <div style={correctedBannerStyle} data-corrected-invoices>
                 <span>
@@ -354,16 +391,27 @@ export default function InvoicesPage() {
             ) : null}
           </>
         }
-        /* An invoice is raised from its policy; the one row begun here is a debt older than the system. */
         createAction={
-          canRecordOpening ? (
-            <Button
-              variant="primary"
-              onClick={() => setRecordingOld(true)}
-              data-testid="opening-balance-new"
-            >
-              {t('m7ObNew')}
-            </Button>
+          canIssue || canRecordOpening ? (
+            <div style={listActionsStyle}>
+              {canRecordOpening ? (
+                <Button
+                  onClick={() => setRecordingOld(true)}
+                  data-testid="opening-balance-new"
+                >
+                  {t('m7ObNew')}
+                </Button>
+              ) : null}
+              {canIssue ? (
+                <Button
+                  variant="primary"
+                  onClick={() => setIssuing(true)}
+                  data-testid="invoice-new"
+                >
+                  {t('m7IipNew')}
+                </Button>
+              ) : null}
+            </div>
           ) : null
         }
         list={{
@@ -526,6 +574,22 @@ export default function InvoicesPage() {
         testId="invoice-act-toast"
       />
 
+      {issuing ? (
+        <InvoiceIssuePanel
+          waiting={waiting}
+          onClose={() => setIssuing(false)}
+          onIssued={async (invoice) => {
+            setIssuing(false);
+            setToast(
+              t('m7IipIssued', {
+                الرقم: invoiceNumberText(invoice.invoiceNumber, t),
+              }),
+            );
+            setToastToken((n) => n + 1);
+            await Promise.all([load(), loadWaiting()]);
+          }}
+        />
+      ) : null}
       {recordingOld ? (
         <OpeningBalancePanel
           onClose={() => setRecordingOld(false)}

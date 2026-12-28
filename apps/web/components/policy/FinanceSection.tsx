@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  createInvoice,
   downloadInvoiceDocument,
   listInvoicesForPolicy,
   type Invoice,
@@ -11,14 +10,13 @@ import {
   listPoliciesForOpportunity,
   type Policy,
 } from "../../lib/policy/policy-api";
-import { ApiError, isPermissionRefused } from "../../lib/auth/api-client";
+import { isPermissionRefused } from "../../lib/auth/api-client";
 import { errorStyle } from "../auth/auth-form.styles";
 import {
   quoteChainCardStyle,
   quoteFieldStyle,
 } from "../quotation/quotation.styles";
 import { useLanguage } from "../../lib/i18n/language-context";
-import { EmptyState } from "../ui";
 import { InvoiceCollectionControls } from '../finance/InvoiceCollectionControls';
 import { formatDate, formatMoney } from "../../lib/i18n/format";
 import {
@@ -28,32 +26,9 @@ import {
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
 import { actionErrorText } from "../../lib/i18n/action-error";
 import { refusalSentence } from "../../lib/i18n/field-error";
-import {
-  ActForm,
-  Button,
-  DateField,
-  Field,
-  TextArea,
-  TextInput,
-} from '../../components/ui';
-import { Select } from '../ui/Select';
-import {
-  equalSchedule,
-  fromFils,
-  MAX_INSTALMENTS,
-  toFils,
-  type ScheduleRow,
-} from '../../lib/finance/instalments';
-import {
-  InstalmentSchedule,
-  scheduleLabels,
-  scheduleProblem,
-} from '../finance/InstalmentSchedule';
+import { Button, EmptyState } from '../ui';
+import { InvoiceIssueForm } from '../finance/InvoiceIssueForm';
 import { InvoiceMoneyCards } from '../finance/InvoiceMoneyCards';
-import {
-  correctedBannerStyle,
-  financeFormStyle,
-} from '../finance/invoice.styles';
 
 interface Props {
   opportunityId: string;
@@ -85,14 +60,6 @@ export function FinanceSection({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [taxAmount, setTaxAmount] = useState("0.000");
-  const [feesAmount, setFeesAmount] = useState("0.000");
-  const [dueDate, setDueDate] = useState("");
-  /* Module 7 items 5 and 6 — paid at once, or in parts whose amounts and days the office sets. */
-  const [parts, setParts] = useState(1);
-  const [edited, setEdited] = useState<Record<number, Partial<ScheduleRow>>>({});
-  const [askSplitReason, setAskSplitReason] = useState(false);
-  const [splitReason, setSplitReason] = useState("");
   /*
    * ROW 21 — REQUIRED. Owner decision, 2026-11-07.
    *
@@ -158,17 +125,6 @@ export function FinanceSection({
   /* A cancelled invoice stays on record; the policy's current one is the one still alive. */
   const invoice = invoices.find((i) => i.status !== "CANCELLED") ?? null;
 
-  const billed = [policy.issuedPremium, taxAmount, feesAmount.trim() || "0"].map(
-    toFils,
-  );
-  const totalFils = billed.every((fils) => fils !== null)
-    ? billed.reduce((sum: number, fils) => sum + (fils ?? 0), 0)
-    : null;
-  const schedule = equalSchedule(totalFils, parts, dueDate).map((row, i) => ({
-    ...row,
-    ...edited[i],
-  }));
-
   // Part F item #7 — the customer's own languagePreference decides the
   // document's language server-side; no picker here for a first pass. The
   // button is only rendered once an invoice exists (see below).
@@ -204,13 +160,6 @@ export function FinanceSection({
        * `actionErrorText`, which takes a `TranslationKey`. ⟶ `refusalSentence` directly, with the
        * caller's sentence as the last resort, which is the identical ordering.
        */
-      if (
-        err instanceof ApiError &&
-        err.code === "COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON"
-      ) {
-        setAskSplitReason(true);
-        return;
-      }
       setError(refusalSentence(err, t) ?? failMsg);
     } finally {
       setBusy(false);
@@ -353,134 +302,11 @@ export function FinanceSection({
       )}
 
       {!invoice && canInvoice ? (
-        /* 🔴 WALK 2 ROW 14 — a raw silent submit on the act that issues an invoice. */
-        <ActForm
-          labels={{
-            dueDate: t("financeDueDateLabel"),
-            splitReason: t("m7InsSplitReason"),
-            ...scheduleLabels(parts, t),
-          }}
-          onValidSubmit={() =>
-            void runStep(
-              () =>
-                createInvoice({
-                  policyId: policy.id,
-                  // Sent as typed: a cleared tax box is refused by the server, never read as zero here.
-                  taxAmount: taxAmount.trim(),
-                  feesAmount: feesAmount.trim() || "0",
-                  ...(parts === 1
-                    ? { dueDate }
-                    : {
-                        instalments: schedule.map((row) => ({
-                          amount: row.amount.trim(),
-                          dueDate: row.dueDate,
-                        })),
-                        ...(askSplitReason
-                          ? { splitReason: splitReason.trim() }
-                          : {}),
-                      }),
-                }),
-              t("financeCreateError"),
-            )
-          }
-          submitLabel={t("financeIssueInvoiceButton")}
-          busy={busy}
-          blockedReason={
-            parts === 1
-              ? null
-              : scheduleProblem(schedule, totalFils, (fils) =>
-                  formatMoney(fromFils(fils), language, policy.currency), t)
-          }
-          style={financeFormStyle}
-          submitTestId="finance-issue-invoice"
-        >
-          <Field label={t("financeTaxAmountLabel")}>
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                value={taxAmount}
-                onChange={(e) => setTaxAmount(e.target.value)}
-                inputMode="decimal"
-              />
-            )}
-          </Field>
-          <Field label={t("financeFeesAmountLabel")}>
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                value={feesAmount}
-                onChange={(e) => setFeesAmount(e.target.value)}
-                inputMode="decimal"
-              />
-            )}
-          </Field>
-          <Field label={t("m7InsCount")}>
-            {(fieldProps) => (
-              <Select
-                {...fieldProps}
-                value={String(parts)}
-                onChange={(e) => {
-                  setParts(Number(e.target.value));
-                  setEdited({});
-                }}
-                data-instalment-count
-              >
-                {Array.from({ length: MAX_INSTALMENTS }, (_, i) => i + 1).map(
-                  (n) => (
-                    <option key={n} value={String(n)}>
-                      {n === 1
-                        ? t("m7InsCountOne")
-                        : t(n > 10 ? "m7InsCountManyFromEleven" : "m7InsCountMany", {
-                            العدد: String(n),
-                          })}
-                    </option>
-                  ),
-                )}
-              </Select>
-            )}
-          </Field>
-          {parts === 1 ? (
-            <DateField
-              label={t("financeDueDateLabel")}
-              name="dueDate"
-              required
-              value={dueDate}
-              onChange={setDueDate}
-            />
-          ) : (
-            <InstalmentSchedule
-              rows={schedule}
-              totalFils={totalFils}
-              currency={policy.currency}
-              onFirstDue={setDueDate}
-              onEdit={(index, change) =>
-                setEdited((was) => ({
-                  ...was,
-                  [index]: { ...was[index], ...change },
-                }))
-              }
-            />
-          )}
-          {askSplitReason && parts > 1 ? (
-            <>
-              <p role="alert" style={correctedBannerStyle} data-split-warning>
-                {t("m7InsSplitWarning")}
-              </p>
-              <Field label={t("m7InsSplitReason")} name="splitReason" required>
-                {(fieldProps) => (
-                  <TextArea
-                    {...fieldProps}
-                    name="splitReason"
-                    required
-                    minLength={10}
-                    value={splitReason}
-                    onChange={(e) => setSplitReason(e.target.value)}
-                  />
-                )}
-              </Field>
-            </>
-          ) : null}
-        </ActForm>
+        <InvoiceIssueForm
+          policy={{ ...policy, issuedPremium: policy.issuedPremium }}
+          onIssued={load}
+          onRefused={setError}
+        />
       ) : null}
 
       {/*

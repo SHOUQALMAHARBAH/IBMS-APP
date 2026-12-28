@@ -242,11 +242,9 @@ export const kindChosenStyle: CSSProperties = {
   borderColor: 'var(--brand-600)',
 };
 
-/** A row of boxes, aligned at the top: a red sentence under one never moves it out of line. */
-export const wizardRowStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
+/** The identity pane: one card under another, never touching. */
+export const identityPaneStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
   gap: 'var(--space-4)',
-  alignItems: 'flex-start',
-  marginTop: 'var(--space-4)',
 };

@@ -34,6 +34,7 @@ import {
 import {
   cardIntroStyle,
   customerConsentWarningStyle,
+  identityPaneStyle,
   paneActionsStyle,
   repeatableRowStyle,
   customerBackButtonStyle,
@@ -897,7 +898,7 @@ export default function CustomerProfilePage() {
             tabGroupsLabel={t('m7GroupsLabel')}
           >
             {pane === 'identity' ? (
-              <div data-testid="customer-pane-identity">
+              <div data-testid="customer-pane-identity" style={identityPaneStyle}>
                 {/* THE RECORD'S OWN FACTS. A plain `Card` and deliberately no title: the block
               is identified by what is in it, and inventing a heading here would be an
               Arabic word nobody chose. It had no surface at all until this pass — two
@@ -1135,7 +1136,7 @@ export default function CustomerProfilePage() {
                 {/* Correcting the three contact fields. Placed directly under the profile
                  * it edits, and it reloads through the same `load` the page already uses,
                  * because a correction changes the MASKED values shown above. */}
-                <div style={{ marginTop: '1.25rem' }}>
+                <div>
                   <CustomerContactCorrection
                     customerId={customer.id}
                     onCorrected={load}

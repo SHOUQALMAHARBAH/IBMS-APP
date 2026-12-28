@@ -29,6 +29,7 @@ import type {
   InstalmentPlanRow,
   MovedMoney,
 } from '../modules/finance/instalments';
+import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import {
   INSURER_IDENTITY_SELECT,
   insurerName,
@@ -126,6 +127,22 @@ const INVOICE_LIST_INCLUDE = {
     },
   },
 } as const;
+
+/** What the finance employee needs to recognise a policy that waits for its invoice. */
+const POLICY_TO_INVOICE_SELECT = {
+  id: true,
+  policyNumber: true,
+  issuedPremium: true,
+  currency: true,
+  insuranceLine: true,
+  ...INSURANCE_LINE_NAME_INCLUDE,
+  customer: { select: { legalName: true } },
+  insurer: { select: INSURER_IDENTITY_SELECT },
+} as const;
+
+export type PolicyToInvoice = Prisma.PolicyGetPayload<{
+  select: typeof POLICY_TO_INVOICE_SELECT;
+}>;
 
 export type InvoiceWithNames = Prisma.InvoiceGetPayload<{
   include: typeof INVOICE_LIST_INCLUDE;
@@ -393,6 +410,30 @@ export class InvoiceRepository {
       },
       include: INVOICE_CYCLE_INCLUDE,
     });
+  }
+
+  /** Issued policies with no living new-business invoice, the oldest first. */
+  async findPoliciesToInvoice(
+    take: number,
+  ): Promise<{ rows: PolicyToInvoice[]; total: number }> {
+    const where: Prisma.PolicyWhereInput = {
+      issuedPremium: { not: null },
+      discardedAt: null,
+      invoices: {
+        none: {
+          invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+          status: { not: 'CANCELLED' },
+        },
+      },
+    };
+    const rows = await this.prisma.client.policy.findMany({
+      where,
+      select: POLICY_TO_INVOICE_SELECT,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take,
+    });
+    const total = await this.prisma.client.policy.count({ where });
+    return { rows, total };
   }
 
   findManyByPolicyId(policyId: string): Promise<InvoiceWithCycle[]> {

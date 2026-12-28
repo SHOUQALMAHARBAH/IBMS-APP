@@ -144,6 +144,53 @@ afterAll(async () => {
   await app?.close();
 }, 120_000);
 
+describe('the policies that wait for an invoice', () => {
+  interface Waiting {
+    items: {
+      id: string;
+      customerLegalName: string;
+      issuedPremium: string;
+      insuranceLineAr: string | null;
+    }[];
+    total: number;
+  }
+  const waiting = async (as: Actor) =>
+    (await get('/invoices/policies-to-invoice', as).expect(200))
+      .body as Waiting;
+
+  it('lists an issued policy until it has an invoice, and again once that one is cancelled', async () => {
+    const policy = await issuedPolicy(a, insurerA);
+    const mine = (body: Waiting) =>
+      body.items.find((row) => row.id === policy.policyId);
+    expect(mine(await waiting(a))).toMatchObject({
+      issuedPremium: '1000.000',
+      insuranceLineAr: expect.stringMatching(/[\u0600-\u06FF]/) as string,
+    });
+    expect(mine(await waiting(b))).toBeUndefined();
+
+    const invoice = await rawPrisma.invoice.create({
+      data: invoiceRow(a, policy),
+    });
+    expect(mine(await waiting(a))).toBeUndefined();
+    await post(`/invoices/${invoice.id}/cancellation`, a, {
+      reason: 'أُصدرت بمبلغ خاطئ',
+    }).expect(201);
+    expect(mine(await waiting(a))).toBeDefined();
+  });
+
+  it('leaves out a policy nobody issued, and is refused without the code that issues', async () => {
+    const policy = await issuedPolicy(a, insurerA);
+    await rawPrisma.policy.update({
+      where: { id: policy.policyId },
+      data: { issuedPremium: null },
+    });
+    expect((await waiting(a)).items.map((row) => row.id)).not.toContain(
+      policy.policyId,
+    );
+    await get('/invoices/policies-to-invoice', aReader).expect(403);
+  });
+});
+
 describe('gross, never net', () => {
   it('the database refuses a total that is not premium + tax + fees', async () => {
     const policy = await issuedPolicy(a, insurerA);

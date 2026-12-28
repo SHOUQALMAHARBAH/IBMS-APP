@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNone } from '../support/anchored';
 import { fillDate, pickCustomer } from '../support/broker-relations-live';
 import { day } from '../support/claims-live';
+import { openDropdown } from '../support/pick';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
 import { giveMandateReason } from '../support/mandate-reason';
 import {
@@ -260,6 +261,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     test.setTimeout(180_000);
     await signInLive(page, 'placement');
     await openPolicy(page, first.policyId);
+    await page.getByTestId('policy-endorsements-link').click();
     await page.getByTestId('endorsement-open').click();
     const panel = page.getByTestId('endorsement-panel');
     await panel
@@ -303,7 +305,14 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
   }) => {
     test.setTimeout(180_000);
     await signInLive(page, 'finance');
-    await openPolicy(page, first.policyId);
+    // Finance opens neither the policy nor the opportunity: the invoice begins in the invoices list.
+    await page.goto('/invoices');
+    await settleLive(page);
+    await page.getByTestId('invoice-new').click();
+    const policies = await openDropdown(
+      page.getByTestId('invoice-issue-policy'),
+    );
+    await policies.locator(`[data-pick-option="${first.policyId}"]`).click();
     const form = page.locator('form').filter({
       has: page.getByTestId('finance-issue-invoice'),
     });
@@ -322,11 +331,9 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     await amounts.first().fill(whole);
     await shoot(page, 'invoice-in-three-parts');
     await page.getByTestId('finance-issue-invoice').click();
-    await expect(page.getByTestId('invoice-number')).toContainText(
-      `عام ${new Date().getFullYear()}/`,
-      { timeout: 30_000 },
-    );
-    await expect(page.getByTestId('invoice-instalments')).toBeVisible();
+    await expect(
+      page.getByText(`صدرت الفاتورة عام ${new Date().getFullYear()}/`),
+    ).toBeVisible({ timeout: 30_000 });
 
     const list = await read<{ items: LiveInvoice[] }>(
       'finance',
@@ -347,6 +354,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     await page.goto(`/invoices/${invoiceId}`);
     await settleLive(page);
     await expect(page.getByTestId('invoice-record')).toContainText('عام ');
+    await expect(page.getByTestId('invoice-instalments')).toBeVisible();
     await expect(page.getByTestId('invoice-record')).not.toContainText(
       invoiceId,
     );

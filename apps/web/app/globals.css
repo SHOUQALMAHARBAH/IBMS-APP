@@ -1766,3 +1766,8 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     display: none !important;
   }
 }
+
+/* The mandate text's box takes the whole width; its button keeps its own. */
+[data-mandate-text] form [data-act-submit] {
+  justify-self: start;
+}

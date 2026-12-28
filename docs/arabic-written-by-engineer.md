@@ -6569,3 +6569,10 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7RecordOfDate` | {type} بتاريخ {ref} |
 | `m7RecordGone` | {type} لم يعد موجوداً |
 | `m7DsrForPerson` | {الاسم} (مؤمَّن عليه) |
+| `m7IipNew` | + فاتورة جديدة |
+| `m7IipHeading` | إصدار فاتورة |
+| `m7IipPolicy` | الوثيقة |
+| `m7IipPremium` | القسط الذي تُصدر به الفاتورة: {المبلغ}، يُضاف إليه ما تكتبه من ضريبة ورسوم. |
+| `m7IipWaiting` | وثائق صدرت وليس لها فاتورة بعد: {العدد}. |
+| `m7IipIssued` | صدرت الفاتورة {الرقم}. |
+| `m7IipNone` | لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها. |

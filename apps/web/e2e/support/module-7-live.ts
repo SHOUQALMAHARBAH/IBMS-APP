@@ -149,6 +149,21 @@ export async function aPolicyToIssue(
     insuranceLine: PROPERTY,
     insurerIds: three,
   });
+  // The customer agrees to the company by name, then the request is marked sent to it.
+  const asked = await read<{
+    insurerSubmissions: { id: string; insurerId: string }[];
+  }>('placement', `/rfqs/${rfq.id}`);
+  const first = asked.insurerSubmissions.find(
+    (row) => row.insurerId === three[0],
+  );
+  await send('placement', '/consent-records', {
+    customerId: customer.id,
+    purpose: 'SHARING_WITH_INSURER',
+    insurerId: three[0],
+    granted: true,
+    channel: 'IN_PERSON',
+  });
+  await send('placement', `/rfq-insurers/${first?.id}/mark-sent`, {});
   const quotation = await send<{ current?: { id: string }; id?: string }>(
     'placement',
     '/quotations',

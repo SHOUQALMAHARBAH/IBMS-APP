@@ -43,3 +43,10 @@ export const quietLineStyle: CSSProperties = {
   color: 'var(--ink-muted)',
   fontSize: 'var(--text-sm)',
 };
+
+/** The acts above the invoices list, on one line where they fit. */
+export const listActionsStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-3)',
+};

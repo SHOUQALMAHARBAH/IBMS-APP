@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import {
+  Button,
   ErrorState,
   Ltr,
 } from '../../../../components/ui';
@@ -9,10 +11,11 @@ import {
   PolicyContractPane,
   PolicyTerms,
 } from '../../../../components/policy/PolicyContractPane';
+import { IssuanceForm } from '../../../../components/policy/IssuanceForm';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
 import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
-import { hasAnyPermission } from '../../../../lib/auth/permissions';
+import { hasAnyPermission, hasPermission } from '../../../../lib/auth/permissions';
 import type {
   PolicyDetail as SharedPolicyDetail,
 } from '../../../../lib/policy/policy-api';
@@ -90,6 +93,7 @@ export default function PolicyDetailPage() {
   const [policy, setPolicy] = useState<PolicyDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState('details');
+  const [issuing, setIssuing] = useState(false);
   const [isLoading2, setIsLoading2] = useState(true);
 
   const load = useCallback(async () => {
@@ -249,6 +253,15 @@ export default function PolicyDetailPage() {
       ? [{ key: 'claim', label: t('claimNotifyButton'), count: null }]
       : []),
   ];
+  const canIssue =
+    policy.status === 'PLACEMENT_CONFIRMED' &&
+    policy.discard === null &&
+    hasPermission(user, 'policy.issue');
+  const canEndorse =
+    policy.schedules.length > 0 &&
+    policy.discard === null &&
+    hasPermission(user, 'endorsement.create') &&
+    hasPermission(user, 'opportunity.read');
   const activeTab = tabs.some((item) => item.key === tab) ? tab : tabs[0].key;
 
   return (
@@ -289,12 +302,33 @@ export default function PolicyDetailPage() {
         }
         status={{ label: displayStatus, tone: 'neutral' }}
         facts={[]}
-        primaryAction={null}
+        // A placed policy waits for its issuing, and this is the page the policies list opens.
+        primaryAction={
+          canIssue ? (
+            <Button
+              variant="primary"
+              onClick={() => setIssuing(true)}
+              data-testid="policy-issue-open"
+            >
+              {t('policyIssueButton')}
+            </Button>
+          ) : null
+        }
         /* Owner decision 41 — this policy's state history, without a pasted uuid. Renders nothing
            without `workflow-history.read`. ⚠️ It loses its own margin `<p>`: the template owns the
            spacing of its action area. */
         moreActions={
-          <WorkflowHistoryLink entityType="Policy" entityId={policy.id} />
+          <>
+            {canEndorse ? (
+              <Link
+                href={`/opportunities/${policy.opportunityId}?pane=endorsements`}
+                data-testid="policy-endorsements-link"
+              >
+                {t('endorsementSectionHeading')}
+              </Link>
+            ) : null}
+            <WorkflowHistoryLink entityType="Policy" entityId={policy.id} />
+          </>
         }
         journey={[]}
         journeyLabels={null}
@@ -507,6 +541,17 @@ export default function PolicyDetailPage() {
           </div>
         ) : null}
       </RecordPage>
+      {canIssue ? (
+        <IssuanceForm
+          policy={policy}
+          open={issuing}
+          onClose={() => setIssuing(false)}
+          onIssued={async () => {
+            setIssuing(false);
+            await load();
+          }}
+        />
+      ) : null}
     </main>
   );
 }

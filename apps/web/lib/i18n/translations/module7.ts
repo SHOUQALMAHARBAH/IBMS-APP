@@ -249,6 +249,13 @@ export const MODULE7 = {
     m7RecordOfDate: '{type} بتاريخ {ref}',
     m7RecordGone: '{type} لم يعد موجوداً',
     m7DsrForPerson: '{الاسم} (مؤمَّن عليه)',
+    m7IipNew: '+ فاتورة جديدة',
+    m7IipHeading: 'إصدار فاتورة',
+    m7IipPolicy: 'الوثيقة',
+    m7IipPremium: 'القسط الذي تُصدر به الفاتورة: {المبلغ}، يُضاف إليه ما تكتبه من ضريبة ورسوم.',
+    m7IipWaiting: 'وثائق صدرت وليس لها فاتورة بعد: {العدد}.',
+    m7IipIssued: 'صدرت الفاتورة {الرقم}.',
+    m7IipNone: 'لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها.',
     // AR-END
   },
   EN: {
@@ -494,6 +501,13 @@ export const MODULE7 = {
     m7RecordOfDate: '{type} of {ref}',
     m7RecordGone: '{type} that no longer exists',
     m7DsrForPerson: '{الاسم} (insured person)',
+    m7IipNew: '+ New invoice',
+    m7IipHeading: 'Issue an invoice',
+    m7IipPolicy: 'Policy',
+    m7IipPremium: 'Premium to bill: {المبلغ}, plus the tax and fees you enter.',
+    m7IipWaiting: 'Issued policies with no invoice yet: {العدد}.',
+    m7IipIssued: 'Invoice {الرقم} was issued.',
+    m7IipNone: 'No policy waits for an invoice. A policy appears here once its issuing is recorded.',
     // EN-END
   },
 } as const;

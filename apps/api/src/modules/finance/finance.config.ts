@@ -16,6 +16,10 @@ import {
 } from '../../common/money.util';
 import { unanimousGroupName } from '../../common/group-name.util';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
+import {
+  insuranceLineNameAr,
+  type InsuranceLineNameSources,
+} from '../../repositories/insurance-line-names';
 import type { ProfitabilityPolicyRow } from '../../repositories/profitability-policy.repository';
 
 /**
@@ -777,6 +781,48 @@ export function deriveInvoiceListRowView(
     insurerId: insurer?.id ?? null,
     insurerName: pair?.name ?? null,
     insurerNameAr: pair?.nameAr ?? null,
+  };
+}
+
+/** More than this wait at once in no office; the count is sent whole beside them. */
+export const POLICIES_TO_INVOICE_LIMIT = 500;
+
+export interface PolicyToInvoiceRow extends InsuranceLineNameSources {
+  id: string;
+  policyNumber: string | null;
+  issuedPremium: Prisma.Decimal | null;
+  currency: string;
+  insuranceLine: string;
+  customer: { legalName: string };
+  insurer: Parameters<typeof resolveInsurerNamePair>[0];
+}
+
+export interface PolicyToInvoiceView {
+  id: string;
+  policyNumber: string | null;
+  issuedPremium: string;
+  currency: string;
+  insuranceLine: string;
+  insuranceLineAr: string | null;
+  customerLegalName: string;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+}
+
+export function derivePolicyToInvoiceView(
+  row: PolicyToInvoiceRow,
+): PolicyToInvoiceView {
+  const pair = resolveInsurerNamePair(row.insurer);
+  return {
+    id: row.id,
+    policyNumber: row.policyNumber,
+    issuedPremium: formatMoney(row.issuedPremium ?? '0'),
+    currency: row.currency,
+    insuranceLine: row.insuranceLine,
+    insuranceLineAr: insuranceLineNameAr(row),
+    customerLegalName: row.customer.legalName,
+    insurerName: pair.name,
+    insurerNameAr: pair.nameAr,
   };
 }
 

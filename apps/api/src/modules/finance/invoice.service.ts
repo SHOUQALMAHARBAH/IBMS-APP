@@ -37,6 +37,9 @@ import {
   NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
   type InvoiceListRowView,
   type InvoiceView,
+  derivePolicyToInvoiceView,
+  POLICIES_TO_INVOICE_LIMIT,
+  type PolicyToInvoiceView,
 } from './finance.config';
 import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
@@ -520,6 +523,17 @@ export class InvoiceService {
       page: window.page,
       pageSize: window.pageSize,
     };
+  }
+
+  /** Module 7 — the policies that wait for an invoice, for whoever issues invoices. */
+  async policiesToInvoice(): Promise<{
+    items: PolicyToInvoiceView[];
+    total: number;
+  }> {
+    const { rows, total } = await this.invoices.findPoliciesToInvoice(
+      POLICIES_TO_INVOICE_LIMIT,
+    );
+    return { items: rows.map(derivePolicyToInvoiceView), total };
   }
 
   /** Resolve the commission rate for an invoice: prefer the governed

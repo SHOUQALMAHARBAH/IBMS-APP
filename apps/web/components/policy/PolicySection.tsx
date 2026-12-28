@@ -90,6 +90,8 @@ export function PolicySection({
   const [formError, setFormError] = useState<string | null>(null);
   const { user } = useAuth();
   const canOpenPapers = hasPermission(user, 'document.read');
+  // The code the issuing route asks for; placing a policy is another one.
+  const canIssue = hasPermission(user, 'policy.issue');
   const [busy, setBusy] = useState(false);
 
   const [inceptionDate, setInceptionDate] = useState('');
@@ -329,7 +331,7 @@ export function PolicySection({
             })}
           </p>
 
-          {policy.status === 'PLACEMENT_CONFIRMED' && isPlacement && !policy.discard ? (
+          {policy.status === 'PLACEMENT_CONFIRMED' && canIssue && !policy.discard ? (
             <Button
               variant="primary"
               onClick={() => setIssuing(true)}

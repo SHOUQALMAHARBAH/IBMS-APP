@@ -233,6 +233,26 @@ export async function listInvoicesForCustomer(
   return page.items;
 }
 
+/** Module 7 — an issued policy that has no invoice yet. */
+export interface PolicyToInvoice {
+  id: string;
+  policyNumber: string | null;
+  issuedPremium: string;
+  currency: string;
+  insuranceLine: string;
+  insuranceLineAr: string | null;
+  customerLegalName: string;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+}
+
+export function listPoliciesToInvoice(): Promise<{
+  items: PolicyToInvoice[];
+  total: number;
+}> {
+  return apiGet('/invoices/policies-to-invoice');
+}
+
 export function createInvoice(input: CreateInvoiceInput): Promise<Invoice> {
   return apiPost("/invoices", input);
 }
