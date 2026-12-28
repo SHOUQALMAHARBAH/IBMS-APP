@@ -171,8 +171,14 @@ describe("legal values — the catalogue's own invariants", () => {
       "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
       "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
     ];
+    // MODULE 11 item 10 — the two breach clocks: a presentation names the hours and no article.
+    const BREACH: Record<string, string> = {
+      BREACH_NOTICE_PEOPLE_HOURS: "24",
+      BREACH_NOTICE_UNIT_HOURS: "72",
+    };
     expect([...pageless].sort()).toEqual(
       [
+        ...Object.keys(BREACH),
         "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
         // 7 → 8 ON 2026-12-27 (MODULE 13 ITEM 6): art. 22/ي's six months. Its article IS held;
         // the printed page was not read off the page image and is left empty.
@@ -193,8 +199,11 @@ describe("legal values — the catalogue's own invariants", () => {
       ].sort(),
     );
     const articleless = PROVIDER_LEGAL_VALUES.filter((v) => !v.article).map((v) => v.code);
-    expect([...articleless].sort()).toEqual(MOTOR);
-    expect([...PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE].sort()).toEqual(MOTOR);
+    expect([...articleless].sort()).toEqual([...Object.keys(BREACH), ...MOTOR]);
+    expect([...PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE].sort()).toEqual([
+      ...Object.keys(BREACH),
+      ...MOTOR,
+    ]);
     for (const code of MOTOR) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;
       expect(entry.sourceReference, `${code} does not say where it was read`).toContain(
@@ -216,6 +225,12 @@ describe("legal values — the catalogue's own invariants", () => {
     expect(figure("MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD").value).toBe("3000");
     // MODULE 13 item 6 — art. 22/ي's row: the article is held, the printed page is not, and the
     // row says both in Arabic.
+    for (const [code, value] of Object.entries(BREACH)) {
+      expect(figure(code).value).toBe(value);
+      expect(figure(code).kind).toBe("HOURS");
+      expect(figure(code).sourceReference).toContain("اليوم الثاني، الصفحة 29");
+      expect(figure(code).sourceReference).toContain("لم تُخمَّنا");
+    }
     const windDown = figure("LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS");
     expect(windDown.value).toBe("6");
     expect(windDown.kind).toBe("MONTHS");
@@ -265,6 +280,7 @@ describe("legal values — the catalogue's own invariants", () => {
         !AML.includes(c) &&
         !(c in MODULE_12) &&
         !(c in MODULE_16) &&
+        !(c in BREACH) &&
         c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
     )) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;

@@ -503,6 +503,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/unattached',
         'GET /co-brokerage-agreements/papers/:documentId',
       ],
     },
@@ -510,6 +511,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/unattached',
         'GET /co-brokerage-agreements/papers/:documentId',
         'POST /co-brokerage-agreements/papers',
         'POST /co-brokerage-agreements',

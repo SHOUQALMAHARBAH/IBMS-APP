@@ -70,6 +70,9 @@ export const ENCRYPTED_FIELDS = {
  */
 export const ENCRYPTED_ELSEWHERE = {
   MfaCredential: ['secretEnc'],
+  // Owner decision 240/2. `AuditTextVault` seals these itself: `EncryptionService` writes an audit row for
+  // each key use, and this column is written while an audit row is being written.
+  RecordHistoryText: ['textEnc'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EncryptedEntityName = keyof typeof ENCRYPTED_FIELDS;

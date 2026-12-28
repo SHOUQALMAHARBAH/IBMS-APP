@@ -152,6 +152,15 @@ export interface CreateCustomerDocumentInput {
  * in one repository, same "one repository per aggregate root" shape as
  * lead.repository.ts/prospect.repository.ts, since all three tables are
  * only ever read/written together through this one onboarding flow. */
+/** Module 11 item 4 — whose relationship is still open, and whose identity stands. */
+export const NOT_BLOCKED = { blockedOn: null, identityErasedAt: null } as const;
+
+/** «العميل رقم 50» — the number inside a search term, or null when the term is not one. */
+export function customerNumberIn(term: string): number | null {
+  const digits = /^\d{1,9}$/.exec(term.trim());
+  return digits ? Number(digits[0]) : null;
+}
+
 @Injectable()
 export class CustomerRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -504,7 +513,7 @@ export class CustomerRepository {
     return this.prisma.client.insuredPerson.findMany({
       where: {
         fullName: { contains: term, mode: 'insensitive' },
-        customer: { ownerUserId },
+        customer: { ownerUserId, ...NOT_BLOCKED },
       },
       select: {
         id: true,
@@ -578,6 +587,8 @@ export class CustomerRepository {
       and.push({ id: { in: await this.idsWithLatestKyc(filter.kycStatus) } });
     }
     return {
+      // Module 11 item 4 — a blocked file leaves the list, the search and daily work.
+      ...NOT_BLOCKED,
       ownerUserId: filter.ownerUserId,
       status: filter.status,
       id: filter.id ? { in: filter.id } : undefined,
@@ -661,6 +672,7 @@ export class CustomerRepository {
    * as the single-term case above. */
   async searchIds(term: string): Promise<string[]> {
     const terms = [term, ...expandSearchTerms(term)];
+    const number = customerNumberIn(term);
     const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Customer"
       WHERE (${Prisma.join(
@@ -671,7 +683,7 @@ export class CustomerRepository {
           )`,
         ),
         ' OR ',
-      )})
+      )}${number === null ? Prisma.empty : Prisma.sql` OR "customerNumber" = ${number}`})
     `;
     return rows.map((r) => r.id);
   }
@@ -767,9 +779,11 @@ export class CustomerRepository {
           ? Prisma.sql`AND "ownerUserId" = ${ownerUserId}`
           : Prisma.empty
       }
+        AND "blockedOn" IS NULL AND "identityErasedAt" IS NULL
       ORDER BY "legalName" ASC, id ASC
       LIMIT ${take}
     `;
+    const number = customerNumberIn(term);
 
     // Through the extension, NOT the raw client: this is the office-scoped read, and it is also what
     // re-applies tenancy to the ids the raw name query returned.
@@ -780,7 +794,9 @@ export class CustomerRepository {
         // discloses more than the list it is a shortcut to. `undefined` means "every owner", which is
         // what a holder of the all-owners read gets and nobody else.
         ownerUserId,
+        ...NOT_BLOCKED,
         OR: [
+          ...(number === null ? [] : [{ customerNumber: number }]),
           { id: { in: nameMatches.map((r) => r.id) } },
           { registrationNumber: { startsWith: term, mode: 'insensitive' } },
           { taxRegistrationNumber: { startsWith: term, mode: 'insensitive' } },
@@ -884,7 +900,7 @@ export class CustomerRepository {
    * should cover. */
   findActive(): Promise<Customer[]> {
     return this.prisma.client.customer.findMany({
-      where: { status: 'ACTIVE' },
+      where: { status: 'ACTIVE', ...NOT_BLOCKED },
     });
   }
 

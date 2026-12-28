@@ -24,12 +24,11 @@
  * *"If a category's trigger cannot be computed from data that exists, that category is NOT in the
  * table and says so. Do not approximate a trigger."*
  *
- * **THE FIVE-YEAR AML FLOOR HAS NO RESOLVABLE CATEGORY AT ALL — the headline one.** Art. 17/أ's
- * trigger is "completing the transaction OR ending the relationship, WHICHEVER IS LONGER", and the
- * second half has no date anywhere: `Customer` carries exactly three `DateTime` columns
- * (`dateOfBirth`, `createdAt`, `updatedAt`), nine other models have a `closedAt` and `Customer` is
- * not among them, and `CustomerStatus.CLOSED` is a STATE that nothing stamps a date for. So
- * `KYCRecord` and `Customer` are not here, and the screen says so on their own rows.
+ * **`KYCRecord` AND `Customer` ARE COUNTED PER CUSTOMER, NOT HERE** (module 11 part 1 item 2). Art.
+ * 17/أ's trigger is "completing the transaction OR ending the relationship, WHICHEVER IS LONGER", and
+ * that is one date for a whole file: the database function `customer_relationship` answers it and the
+ * disposal list (`GET /disposal-batches/due`) is where an ended one appears. A second count here would
+ * be a second answer to the same question.
  *
  * **AND THREE OF THE COMMERCIAL FLOOR'S OWN CATEGORY NAMES NAME NO MODEL**: `Payment`,
  * `Collection` and `BankReconciliation` do not exist in `schema.prisma`. They are still legitimate
@@ -295,9 +294,9 @@ export const CATEGORY_RESOLUTIONS: readonly CategoryResolution[] = [
  */
 export const UNRESOLVABLE_REASONS: Readonly<Record<string, string>> = {
   KYCRecord:
-    'Art. 17/أ counts from completing the transaction OR ending the relationship, whichever is longer — and this system records no date for a relationship ending. `Customer` carries only dateOfBirth, createdAt and updatedAt, and CustomerStatus.CLOSED is a state nothing stamps a date for. The trigger cannot be computed, and approximating it would start a five-year clock from the wrong day.',
+    "Counted per customer and not by this notice: the clock starts when the customer's relationship with the office ends or his last policy does, whichever is later. A file whose period is over appears in the disposal list.",
   Customer:
-    'Same as KYCRecord: there is no date for a customer relationship ending, so the longer-of-two trigger cannot be computed.',
+    'Counted per customer and not by this notice, from the later of the end of the relationship and the end of the last policy. A file whose period is over appears in the disposal list.',
   Invoice:
     'An invoice carries only a dueDate and a createdAt. A due date is not a closing — an unpaid invoice has not closed — so counting from it would start the clock on a transaction still running. Its closing is its Receipt, which IS resolved.',
   Payment:

@@ -73,7 +73,10 @@ const MONTHS_PER_YEAR = 12;
 
 export interface StatutoryRetentionFloor {
   /** Stable key — what a future legal-values row would be addressed by. */
-  key: 'AML_CDD_FIVE_YEARS' | 'COMMERCIAL_TEN_YEARS';
+  key:
+    | 'AML_CDD_FIVE_YEARS'
+    | 'AML_INSTRUCTIONS_FIVE_YEARS'
+    | 'COMMERCIAL_TEN_YEARS';
   /** The minimum an office may set for a category this floor governs. */
   floorMonths: number;
   /** The instrument, named the way the rest of this product names instruments. */
@@ -128,6 +131,20 @@ export const STATUTORY_RETENTION_FLOORS: readonly StatutoryRetentionFloor[] = [
       'AccountFile',
       'AccountFiles',
     ],
+  },
+  {
+    key: 'AML_INSTRUCTIONS_FIVE_YEARS',
+    floorMonths: 5 * MONTHS_PER_YEAR,
+    instrument:
+      'Anti-Money Laundering and Counter-Terrorism Financing Instructions No. 2 of 2016',
+    article: 'art. 17/a (المادة 17/أ)',
+    operativeText:
+      'records of operations, notifications sent to the Unit and training records must be kept for at least five years',
+    countedFrom:
+      'operations from the end of the policy or of the relationship, whichever is later; a notification from the day it was sent or the final judgment, whichever is later; training from the end of the programme',
+    source:
+      'docs/legal/aml-instructions-2-2016.md, article 17 — the text is held in this repository.',
+    categories: ['AmlOperation', 'AmlUnitReport', 'AmlTraining'],
   },
   {
     key: 'COMMERCIAL_TEN_YEARS',

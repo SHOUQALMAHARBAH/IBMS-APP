@@ -800,6 +800,37 @@ model Organization {
   insurerConcentrationReasons      InsurerConcentrationReason[]
   insurerViolationReports          InsurerViolationReport[]
   regulatorCorrespondences         RegulatorCorrespondence[]
+  recordHistoryTexts               RecordHistoryText[]
+
+  customerReturns CustomerReturn[]
+
+  disposalBatchItems DisposalBatchItem[]
+
+  recordDeletionNotices RecordDeletionNotice[]
+
+  coBrokeragePapers CoBrokeragePaper[]
+
+  replacedMedicalReports ReplacedMedicalReport[]
+
+  erasedRecords ErasedRecord[]
+
+  backupDeletionRequests BackupDeletionRequest[]
+
+  dpiaAssessments DpiaAssessment[]
+
+  dpiaRisks DpiaRisk[]
+
+  dpiaMeasures DpiaMeasure[]
+
+  dpiaSignatures DpiaSignature[]
+
+  incidentNotices IncidentNotice[]
+
+  officeDataExports OfficeDataExport[]
+
+  officeDataExportParts OfficeDataExportPart[]
+
+  dataSubjectRequestOutcomes DataSubjectRequestOutcome[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -2220,6 +2251,10 @@ model Customer {
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId                  String                   @default(dbgenerated())
   organization                    Organization             @relation(fields: [organizationId], references: [id])
+  /// OWNER DECISION 240/8 — the number people read: 1, 2, 3… inside one office. Drawn by the database
+  /// inside the insert (`Customer_assign_number`), never changed and never used again; after an
+  /// erasure it is all that is left of him. ⛔ It says nothing about the person and is no permission.
+  customerNumber                  Int                      @default(dbgenerated())
   prospectId                      String?                  @unique
   prospect                        Prospect?                @relation(fields: [prospectId], references: [id])
   customerType                    CustomerType
@@ -2355,6 +2390,20 @@ model Customer {
   mandateWarnings            MandateWarning[]
   privacyNoticeDeliveries    PrivacyNoticeDelivery[]
 
+  // MODULE 11
+  historyTexts           RecordHistoryText[]
+  returns                CustomerReturn[]
+  disposalItems          DisposalBatchItem[]
+  replacedMedicalReports ReplacedMedicalReport[]
+  coBrokeragePapers      CoBrokeragePaper[]
+  /// MODULE 11 item 4 — the day the relationship ended, once it has: the file is then BLOCKED and
+  /// leaves lists, search and pickers. Written by `refresh_customer_blocks` only. ⛔ The erasure never
+  /// reads it: it computes the clock again itself.
+  blockedOn              DateTime?               @db.Date
+  /// Set by the erasure alone: the identity is gone and the number, the ids and the figures stay.
+  identityErasedAt       DateTime?
+
+  @@unique([organizationId, customerNumber])
   @@index([legalName])
   @@index([organizationId, nationality])
   @@index([organizationId, country])
@@ -6278,7 +6327,7 @@ model IncidentReport {
   // DIFFERENT officer than classifiedByDpoUserId.
   seniorManagementCoSignUserId    String?
   seniorManagementNotifiedAt      DateTime? // within 1 hour of Material classification
-  notifiedRegulators              String[] // CBJ | NCSC | Personal_Data_Protection_Council
+  notifiedRegulators              String[] // CBJ | NCSC | Personal_Data_Protection_Unit
   notifiedAt                      DateTime?
   affectedDataSubjectsNotifiedAt  DateTime?
   rootCauseAnalysis               String? // mandatory before Closed
@@ -6294,6 +6343,14 @@ model IncidentReport {
 
   /// What the containment log's composite tenant FK references. Postgres refuses that
   /// FK by name without it.
+  /// MODULE 11 item 10 — «من اكتشاف عملية الإخلال»: both notification clocks count from here. Null only
+  /// on a report written before the field existed; a new report cannot be saved without it.
+  discoveredAt      DateTime?
+  /// Whether serious harm to the people concerned is likely — the condition of both notices.
+  seriousHarmLikely Boolean?
+  seriousHarmReason String?
+  notices           IncidentNotice[]
+
   @@unique([id, organizationId])
   @@index([organizationId])
 }
@@ -6340,6 +6397,8 @@ enum ConsentPurpose {
   KYC_AML
   SHARING_WITH_INSURER
   OTHER
+  /// MODULE 11 item 5 — keeping his file past its period, for a stated purpose and until a stated day.
+  KEEPING_RECORDS_LONGER
 }
 
 /// Part 4.1 core entity / Part 6.2 (Consent Management). Every optional
@@ -6429,6 +6488,10 @@ model ConsentRecord {
   capturedBy            User?                @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
   grantedAt             DateTime?
   withdrawnAt           DateTime? // must reflect in register within 2 business days (SLA)
+  /// MODULE 11 item 5 (PDPL, the conditions of a consent) — a consent to KEEP a file longer says for
+  /// what and until when. Null on every other purpose.
+  statedPurpose         String?
+  validUntil            DateTime?            @db.Date
   createdAt             DateTime             @default(now())
 
   communicationLogs CommunicationLog[] // Process 44 — marketing sends that relied on this consent
@@ -6519,6 +6582,10 @@ enum DsrType {
   CORRECTION
   DELETION
   OBJECTION
+  /// MODULE 11 item 12 — «إخفاء»: the file is taken out of daily use and nothing is destroyed.
+  RESTRICTION
+  /// MODULE 11 item 12 — «سحب الموافقة».
+  CONSENT_WITHDRAWAL
 }
 
 /// How a data subject request reached the office.
@@ -6639,6 +6706,8 @@ model DataSubjectRequest {
   /// Corrections recorded in answer to this request. `fulfil` refuses to close a CORRECTION request
   /// with none: an attestation with nothing behind it is the falsely closed record a regulator reads.
   corrections                    CustomerIdentifierCorrection[]
+
+  outcomes DataSubjectRequestOutcome[]
 
   @@index([status])
   @@index([slaDueAt])
@@ -6944,6 +7013,10 @@ model DisposalBatch {
   /// the act itself unless the office is COMBINED. One column PER CONSTRAINT, never per table.
   combinedDutyActId        String?
   combinedDutyAct          CombinedDutyAct?          @relation("DisposalBatchCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  /// MODULE 11 item 5 — the records this batch names. A batch that names nothing erases nothing.
+  items                   DisposalBatchItem[]
+  managerApprovedByUserId String?
 
   @@index([retentionScheduleItemId])
   @@index([status])
@@ -8924,6 +8997,8 @@ enum DocumentCategory {
   EMPLOYEE_FILE_PAPER
   REGULATORY_RECORD_PAPER
   REGULATOR_CORRESPONDENCE
+  /// MODULE 11 item 13 — a part of the office's own data, exported at its request, encrypted.
+  OFFICE_DATA_EXPORT
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -9012,6 +9087,10 @@ model Document {
   // MODULE 4
   mandateSignedCopy Mandate?
 
+  coBrokeragePaper      CoBrokeragePaper?
+  replacedMedicalReport ReplacedMedicalReport?
+  officeDataExportPart  OfficeDataExportPart?
+
   @@index([policyId])
   @@index([customerId])
   @@index([classification])
@@ -9093,7 +9172,10 @@ model DocumentContent {
   /// NULL means «stored before decision 149». Those rows cannot be back-filled, because
   /// recomputing their HTML needs the policy as it stood at their issuance.
   issuedFactsSha256 String?
-  createdAt         DateTime @default(now())
+  createdAt         DateTime  @default(now())
+  /// MODULE 11 — the bytes were removed under a rule (owner decision 240/4). `byteSize` and `sha256`
+  /// stay: they say a file existed, not what was in it.
+  erasedAt          DateTime?
 
   @@index([organizationId])
   @@index([issuedFactsSha256])
@@ -10079,6 +10161,9 @@ model CombinedDutyAct {
   /// OWNER DECISION 167/6 — the seventeenth pair: a false-positive clearance of a sanctions match.
   screeningClearances            ScreeningMatch[]            @relation("ScreeningClearanceCombinedDuty")
 
+  backupDeletions BackupDeletionRequest[] @relation("BackupDeletionCombinedDuty")
+  dpiaSignatures  DpiaSignature[]         @relation("DpiaSignatureCombinedDuty")
+
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])
   @@index([actorUserId])
@@ -10473,6 +10558,10 @@ model LegacyImportIssue {
   resolution       ImportRowResolution?
   resolvedAt       DateTime?
   resolvedByUserId String?
+
+  deletionNotice RecordDeletionNotice?
+  /// Its cells were deleted under the thirty-day rule (owner decision 234/17).
+  cellsDeletedAt DateTime?
 
   @@index([batchId, kind])
   @@index([organizationId, kind, resolvedAt])
@@ -11970,9 +12059,9 @@ model ServiceRequestResponsibleChange {
 /// What the OFFICE itself sets for this module — one row an office. Every column is empty until
 /// the office writes it, and an empty one is DECLARED on the screen that reads it.
 model OfficeRegulatorySetting {
-  id                               String       @id @default(uuid())
-  organizationId                   String       @unique @default(dbgenerated())
-  organization                     Organization @relation(fields: [organizationId], references: [id])
+  id                               String             @id @default(uuid())
+  organizationId                   String             @unique @default(dbgenerated())
+  organization                     Organization       @relation(fields: [organizationId], references: [id])
   /// Item 3 — whom a customer reaches at the office to complain.
   complaintsContactName            String?
   complaintsContactPhone           String?
@@ -11983,9 +12072,12 @@ model OfficeRegulatorySetting {
   financialYearEndDay              Int?
   /// Item 10 — the share above which the OFFICE calls its business concentrated. The law gives
   /// no percentage (art. 15/م), so this is the office's own and the screen says so.
-  insurerConcentrationSharePercent Decimal?     @db.Decimal(5, 2)
+  insurerConcentrationSharePercent Decimal?           @db.Decimal(5, 2)
+  /// MODULE 11 item 13 — the office's own choice for the export of its data.
+  dataExportFormat                 OfficeExportFormat @default(EXCEL)
+  dataExportAvailableDays          Int                @default(30)
   updatedByUserId                  String?
-  updatedAt                        DateTime     @updatedAt
+  updatedAt                        DateTime           @updatedAt
 }
 
 /// OWNER DECISION 236 (M12/4) — the Central Bank's own complaints contact, written ONCE by the
@@ -12440,4 +12532,388 @@ model EmployeeHandOver {
 
   @@index([organizationId, handedOverAt])
   @@index([fromUserId])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// MODULE 11 — RECORDS, RETENTION AND DATA PROTECTION (owner decisions 224/5, 233/2, 234, 240)
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+/// OWNER DECISION 240/2 — what used to be written into the audit trail and nowhere else: a value
+/// before it was corrected, a reason somebody typed. It belongs to the record it speaks about, is
+/// stored encrypted, and is erased with the customer. `AuditService` is the only writer.
+model RecordHistoryText {
+  id              String          @id @default(uuid())
+  organizationId  String          @default(dbgenerated())
+  organization    Organization    @relation(fields: [organizationId], references: [id])
+  /// The audit row this text was taken out of. Not a foreign key: that table takes no change at all.
+  auditLogEntryId String
+  customerId      String?
+  customer        Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  entityType      String
+  entityId        String
+  /// Every record id the audit value named: the text is erased with any of them.
+  aboutIds       String[]     @default([])
+  /// The path inside the audit value, e.g. `registeredAddress` or `retentionExtension.note`.
+  field           String
+  side            HistoryTextSide
+  textEnc         String? // -- ENCRYPT
+  recordedAt      DateTime        @default(now())
+
+  @@index([organizationId])
+  @@index([auditLogEntryId])
+  @@index([aboutIds], type: Gin)
+  @@index([entityType, entityId])
+  @@index([customerId])
+}
+
+enum HistoryTextSide {
+  BEFORE
+  AFTER
+}
+
+/// A customer whose relationship had ended came back. Append-only; the latest one stops the clock.
+model CustomerReturn {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  customerId       String
+  customer         Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reason           String
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([customerId, recordedAt(sort: Desc)])
+}
+
+/// One customer named by a disposal batch. The approval of the batch is the approval of this very
+/// record, and `erase_under_rule` reads it itself: no flag of the caller's is believed.
+model DisposalBatchItem {
+  id                    String        @id @default(uuid())
+  organizationId        String        @default(dbgenerated())
+  organization          Organization  @relation(fields: [organizationId], references: [id])
+  disposalBatchId       String
+  disposalBatch         DisposalBatch @relation(fields: [disposalBatchId], references: [id], onDelete: Restrict)
+  customerId            String
+  customer              Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  addedAt               DateTime      @default(now())
+  cancelledAt           DateTime?
+  cancelledByUserId     String?
+  cancelReason          String?
+  executedAt            DateTime?
+  /// Counts only: rows overwritten per table, files emptied. Never a name.
+  executedSummary       Json?
+  /// Audit rows written before owner decision 240 that still carry his name. For the officer alone.
+  oldAuditRowsRemaining Int?
+
+  @@unique([disposalBatchId, customerId])
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+enum DeletionNoticeKind {
+  CO_BROKERAGE_PAPER
+  IMPORT_ROW
+}
+
+/// The written notice without which nothing is deleted (owner decision 233/2). `writtenAt` is the
+/// database's own clock, whatever the caller sends.
+model RecordDeletionNotice {
+  id                 String             @id @default(uuid())
+  organizationId     String             @default(dbgenerated())
+  organization       Organization       @relation(fields: [organizationId], references: [id])
+  kind               DeletionNoticeKind
+  coBrokeragePaperId String?            @unique
+  coBrokeragePaper   CoBrokeragePaper?  @relation(fields: [coBrokeragePaperId], references: [id], onDelete: Restrict)
+  importIssueId      String?            @unique
+  importIssue        LegacyImportIssue? @relation(fields: [importIssueId], references: [id], onDelete: Cascade)
+  /// Who is told by name. Null when his account is closed: then the holders of the code are told.
+  notifiedUserId     String?
+  writtenAt          DateTime           @default(now())
+
+  @@index([organizationId])
+}
+
+/// A co-brokerage paper uploaded before its agreement was saved (owner decision 233/2).
+model CoBrokeragePaper {
+  id               String                @id @default(uuid())
+  organizationId   String                @default(dbgenerated())
+  organization     Organization          @relation(fields: [organizationId], references: [id])
+  documentId       String                @unique
+  document         Document              @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  customerId       String
+  customer         Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  uploadedByUserId String
+  uploadedAt       DateTime              @default(now())
+  /// The day its bytes were removed for having stayed unattached.
+  deletedAt        DateTime?
+  notice           RecordDeletionNotice?
+
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+/// A medical report that another one replaced (owner decision 234/9): its bytes go seven days later.
+model ReplacedMedicalReport {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  customerId       String
+  customer         Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  documentId       String       @unique
+  document         Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  replacedAt       DateTime     @default(now())
+  replacedByUserId String
+  deletedAt        DateTime?
+
+  @@index([organizationId])
+  @@index([customerId])
+}
+
+/// OWNER DECISION 240/7 — who was erased, by number and id, never by name. Copied to the ledger file
+/// outside the database, so that restoring an earlier copy does not bring him back.
+model ErasedRecord {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// CUSTOMER | MEDICAL_REPORT | CO_BROKERAGE_PAPER
+  kind           String
+  recordId       String
+  erasedAt       DateTime     @default(now())
+  /// When the ledger file last took this row. Null means it has not reached the file yet.
+  ledgeredAt     DateTime?
+
+  @@unique([kind, recordId])
+  @@index([organizationId])
+}
+
+enum BackupDeletionDecision {
+  APPROVED
+  REFUSED
+}
+
+/// Module 11 item 8 — a backup is deleted by its keeper, and only after the office's manager agreed.
+model BackupDeletionRequest {
+  id                String                  @id @default(uuid())
+  organizationId    String                  @default(dbgenerated())
+  organization      Organization            @relation(fields: [organizationId], references: [id])
+  backupReference   String
+  backupTakenOn     DateTime                @db.Date
+  reason            String
+  requestedByUserId String
+  requestedAt       DateTime                @default(now())
+  decision          BackupDeletionDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?        @relation("BackupDeletionCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([combinedDutyActId])
+}
+
+/// The official DPIA form («نموذج تقييم أثر حماية البيانات»), field by field in the form's own order.
+/// ⚠️ In the law «المسؤول» is the controller (the office) and «المراقب» is the data-protection officer.
+model DpiaAssessment {
+  id                   String          @id @default(uuid())
+  organizationId       String          @default(dbgenerated())
+  organization         Organization    @relation(fields: [organizationId], references: [id])
+  controllerName       String
+  subject              String
+  controllerPhones     String?
+  controllerEmail      String?
+  officerName          String?
+  officerPhones        String?
+  officerEmail         String?
+  need                 String?
+  processingNature     String?
+  processingScope      String?
+  processingContext    String?
+  processingPurposes   String?
+  consultation         String?
+  complianceProcedures String?
+  /// Null while it is being filled. A signed assessment is a record and its text no longer moves.
+  completedAt          DateTime?
+  createdByUserId      String
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  risks                DpiaRisk[]
+  measures             DpiaMeasure[]
+  signatures           DpiaSignature[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+}
+
+enum DpiaLikelihood {
+  LOW
+  POSSIBLE
+  LIKELY
+}
+
+enum DpiaSeverity {
+  MINOR
+  MAJOR
+  SEVERE
+}
+
+enum DpiaLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum DpiaMeasureEffect {
+  ELIMINATED
+  REDUCED
+  ACCEPTED
+}
+
+model DpiaRisk {
+  id             String         @id @default(uuid())
+  organizationId String         @default(dbgenerated())
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  assessmentId   String
+  assessment     DpiaAssessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  position       Int
+  description    String
+  likelihood     DpiaLikelihood
+  severity       DpiaSeverity
+  result         DpiaLevel
+
+  @@unique([assessmentId, position])
+  @@index([organizationId])
+}
+
+model DpiaMeasure {
+  id             String            @id @default(uuid())
+  organizationId String            @default(dbgenerated())
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  assessmentId   String
+  assessment     DpiaAssessment    @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  position       Int
+  riskNature     String
+  measures       String
+  effect         DpiaMeasureEffect
+  residualRisk   DpiaLevel
+  approved       Boolean
+
+  @@unique([assessmentId, position])
+  @@index([organizationId])
+}
+
+/// The rows of «توثيق عملية تقييم أثر حماية البيانات», in the form's order.
+enum DpiaSignatureRow {
+  MEASURES_APPROVED
+  RESIDUAL_RISKS_APPROVED
+  OFFICER_RECOMMENDATION
+  RECOMMENDATION_ADOPTED
+  RESULTS_REVIEWED
+  KEPT_UNDER_REVIEW
+}
+
+model DpiaSignature {
+  id                String           @id @default(uuid())
+  organizationId    String           @default(dbgenerated())
+  organization      Organization     @relation(fields: [organizationId], references: [id])
+  assessmentId      String
+  assessment        DpiaAssessment   @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  row               DpiaSignatureRow
+  signedByUserId    String
+  nameShown         String
+  jobShown          String
+  notes             String?
+  /// «ملخص توصية مراقب حماية البيانات الشخصية» — on the officer's row alone.
+  summary           String?
+  signedAt          DateTime         @default(now())
+  /// The same person already signed another row: only where the office declared combined duties.
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct? @relation("DpiaSignatureCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentId, row])
+  @@index([organizationId])
+  @@index([combinedDutyActId])
+}
+
+enum IncidentNoticeParty {
+  PEOPLE_CONCERNED
+  DATA_PROTECTION_UNIT
+  CBJ
+  NCSC
+}
+
+/// Module 11 item 10 — each notice as it was given: when, by which channel, and its text.
+model IncidentNotice {
+  id               String              @id @default(uuid())
+  organizationId   String              @default(dbgenerated())
+  organization     Organization        @relation(fields: [organizationId], references: [id])
+  incidentReportId String
+  incidentReport   IncidentReport      @relation(fields: [incidentReportId], references: [id], onDelete: Restrict)
+  party            IncidentNoticeParty
+  givenAt          DateTime
+  channel          String
+  text             String
+  recordedByUserId String
+  recordedAt       DateTime            @default(now())
+
+  @@index([organizationId])
+  @@index([incidentReportId])
+}
+
+enum OfficeExportFormat {
+  EXCEL
+  CSV
+}
+
+/// Module 11 item 13 — the office's own data, when it leaves. The parts sit in the encrypted store.
+model OfficeDataExport {
+  id                String                 @id @default(uuid())
+  organizationId    String                 @default(dbgenerated())
+  organization      Organization           @relation(fields: [organizationId], references: [id])
+  format            OfficeExportFormat
+  reason            String
+  /// The tenant tables that were read, with the rows each gave. Counts, never a value.
+  contents          Json
+  availableUntil    DateTime               @db.Date
+  requestedByUserId String
+  requestedAt       DateTime               @default(now())
+  finishedAt        DateTime?
+  failedAt          DateTime?
+  parts             OfficeDataExportPart[]
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+}
+
+model OfficeDataExportPart {
+  id             String           @id @default(uuid())
+  organizationId String           @default(dbgenerated())
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  exportId       String
+  export         OfficeDataExport @relation(fields: [exportId], references: [id], onDelete: Restrict)
+  position       Int
+  title          String
+  documentId     String           @unique
+  document       Document         @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@unique([exportId, position])
+  @@index([organizationId])
+}
+
+/// Module 11 item 12 — what was done about each request, with its reason, one row per act.
+model DataSubjectRequestOutcome {
+  id               String             @id @default(uuid())
+  organizationId   String             @default(dbgenerated())
+  organization     Organization       @relation(fields: [organizationId], references: [id])
+  dsrId            String
+  dsr              DataSubjectRequest @relation(fields: [dsrId], references: [id], onDelete: Restrict)
+  /// DONE | PARTLY_DONE | REFUSED
+  outcome          String
+  reason           String
+  /// What the act touched, by field or category name. Never a value.
+  touched          String[]           @default([])
+  recordedByUserId String
+  recordedAt       DateTime           @default(now())
+
+  @@index([organizationId])
+  @@index([dsrId])
 }

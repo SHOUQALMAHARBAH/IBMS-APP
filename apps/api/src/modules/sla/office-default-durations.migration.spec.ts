@@ -27,6 +27,12 @@ const sql = readFileSync(
 /** A default added after that migration comes with its own, which back-fills the same way. */
 const LATER_MIGRATIONS: Record<string, string> = {
   mandate_link_expiry: '20270129100000_module_4_mandates',
+  erasure_cancellation_window: '20270203110000_module_11_rows',
+  unattached_paper: '20270203110000_module_11_rows',
+  deletion_notice_lead: '20270203110000_module_11_rows',
+  replaced_medical_report: '20270203110000_module_11_rows',
+  refused_import_row: '20270203110000_module_11_rows',
+  staff_approval_expiry_alert: '20270203110000_module_11_rows',
 };
 
 const q = (v: string | null) =>

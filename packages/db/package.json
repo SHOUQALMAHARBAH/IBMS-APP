@@ -37,6 +37,8 @@
     "studio": "dotenv -e ../../.env -- prisma studio",
     "seed": "dotenv -e ../../.env -- prisma db seed",
     "seed:test": "dotenv -e ../../.env.test -- prisma db seed",
+    "erasures:reapply": "dotenv -e ../../.env -- tsx scripts/reapply-erasures.ts",
+    "erasures:reapply:test": "dotenv -e ../../.env.test -- tsx scripts/reapply-erasures.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.seed.json",
     "test": "vitest run",
     "migrate:diff": "node scripts/safe-migrate-diff.mjs"

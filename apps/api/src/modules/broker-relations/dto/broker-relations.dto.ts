@@ -308,6 +308,12 @@ export class CoBrokerageConditionsDto {
   agreementDocumentId?: string;
 }
 
+/** A paper is uploaded for a customer, so that one nobody attached can still be told about by name. */
+export class UploadCoBrokeragePaperDto {
+  @Matches(ID_SHAPE)
+  customerId!: string;
+}
+
 export class RecordCoBrokerageDto extends CoBrokerageConditionsDto {
   @Matches(ID_SHAPE)
   customerId!: string;

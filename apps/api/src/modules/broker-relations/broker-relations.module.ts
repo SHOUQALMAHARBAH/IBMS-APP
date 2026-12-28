@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
+import { RecordLifeModule } from '../record-life/record-life.module';
 import { RenewalModule } from '../renewal/renewal.module';
 import { BrokerRelationsRepository } from '../../repositories/broker-relations.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
@@ -17,7 +18,7 @@ import { HeldPolicyRenewalScheduler } from './held-policy-renewal.scheduler';
  * list. `LicenseGateService` and `LegalValueService` come from the global licence-gate module.
  */
 @Module({
-  imports: [AuditModule, AuthModule, RenewalModule],
+  imports: [AuditModule, AuthModule, RecordLifeModule, RenewalModule],
   controllers: [
     BrokerMoveController,
     CoBrokerageController,

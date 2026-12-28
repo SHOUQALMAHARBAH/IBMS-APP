@@ -1,4 +1,4 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { IsString, MaxLength, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
 
@@ -30,9 +30,10 @@ import { trimIfString } from '../../../common/dto.util';
 export class SearchCustomersDto {
   @Transform(trimIfString)
   @IsString()
-  @MinLength(3, {
+  /* A customer number is whole at one digit and names one customer; a name is three letters or more. */
+  @Matches(/^(\d{1,9}|[\s\S]{3,})$/, {
     message:
-      'q must be at least 3 characters — a customer search has no "list everyone" mode, by design',
+      'q must be a customer number or at least 3 characters — a customer search has no "list everyone" mode, by design',
   })
   @MaxLength(200)
   q!: string;

@@ -17,13 +17,17 @@ import {
 import { LegalHoldRepository } from '../../repositories/legal-hold.repository';
 import {
   DISPOSAL_BATCH_SLA_WORKFLOW,
+  ERASURE_WINDOW_WORKFLOW,
+  IDENTITY_ERASED_METHOD,
   deriveDisposalBatchView,
   disposalBatchAuditSnapshot,
   type DisposalBatchView,
 } from './disposal-batch.config';
 import type { CreateDisposalBatchDto } from './dto/create-disposal-batch.dto';
-import type { RecordDisposalExecutionDto } from './dto/record-disposal-execution.dto';
 import type { ListDisposalBatchesQueryDto } from './dto/list-disposal-batches-query.dto';
+import { ErasureRepository } from '../../repositories/erasure.repository';
+import { UserRepository } from '../../repositories/user.repository';
+import { ErasureService } from '../record-life/erasure.service';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
 
@@ -34,6 +38,14 @@ function isUniqueViolation(err: unknown): boolean {
     err instanceof Prisma.PrismaClientKnownRequestError && err.code === P2002
   );
 }
+
+const alreadyNamed = () =>
+  new ConflictException(
+    refusal(
+      'DISPOSAL_RECORD_ALREADY_NAMED',
+      'One of these customers is already named in another disposal batch.',
+    ),
+  );
 
 /**
  * M06 — Disposal Batch (backlog Part D §5.1, Process #52). Dual control,
@@ -76,58 +88,58 @@ export class DisposalBatchService {
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
     private readonly dutySegregation: DutySegregationService,
+    private readonly erasure: ErasureService,
+    private readonly erasures: ErasureRepository,
+    private readonly users: UserRepository,
   ) {}
 
+  /**
+   * OWNER DECISION 240 — the batch NAMES its records. Every one of them is due today by the database's
+   * own answer; one that is not is refused, and the refusal gives no reason (item 4 of the message
+   * after decision 240: a suspicion report must read as «not due yet» and as nothing else).
+   */
   async nominate(
     dto: CreateDisposalBatchDto,
-    actorUserId: string,
+    actor: { id: string; organizationId: string },
   ): Promise<DisposalBatchView> {
-    if (dto.retentionScheduleItemId) {
-      const item = await this.repo.findRetentionScheduleItemForNomination(
-        dto.retentionScheduleItemId,
+    const named = [...new Set(dto.customerIds)];
+    // Said before «not due»: the list leaves out whoever a batch already names.
+    if ((await this.erasures.countNamed(named)) > 0) throw alreadyNamed();
+    const due = new Set(
+      (await this.erasures.dueForErasure(actor.organizationId)).map(
+        (c) => c.customerId,
+      ),
+    );
+    if (named.some((id) => !due.has(id))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_NOT_DUE_FOR_ERASURE',
+          'One of the customers named is not due for erasure today. Read the list again.',
+        ),
       );
-      if (!item) {
-        throw new NotFoundException(
-          `Retention schedule item ${dto.retentionScheduleItemId} not found.`,
-        );
-      }
-      // A period nobody has legally confirmed cannot authorise a destruction.
-      //
-      // Every period in this schedule is a DRAFT until a lawyer signs it off — the owner's own
-      // documents leave them blank pending advice, and `retentionPeriodMonths` is a number
-      // somebody typed until `confirmedByLegalCounselAt` says otherwise. Nominating against an
-      // unconfirmed period means destroying records on an unsourced figure, which is the one
-      // mistake in this workflow that cannot be undone: the dual control below governs WHO
-      // approves, not whether the period is real.
-      //
-      // The editing guard already keys on this field the other way round — once confirmed, the
-      // period may no longer be edited (`retention-schedule.service.ts`). That existed; this,
-      // the half that blocks acting on an UNconfirmed one, did not.
-      if (item.confirmedByLegalCounselAt === null) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'RETENTION_PERIOD_NOT_CONFIRMED',
-            `The retention period for "${item.recordCategory}" has not been confirmed by legal counsel, so records in it cannot be nominated for disposal. Confirm the period first — it is a draft until then, and destroying records against a draft cannot be undone.`,
-          ),
-        );
-      }
     }
-    await this.assertNoActiveLegalHold(dto.retentionScheduleItemId ?? null);
-
-    const row = await this.repo.create({
-      retentionScheduleItemId: dto.retentionScheduleItemId ?? null,
-      nominatedByUserId: actorUserId,
-    });
-
+    let row: DisposalBatchWithAct;
+    try {
+      row = await this.repo.createNaming(named, actor.id);
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw alreadyNamed();
+      }
+      throw err;
+    }
     await this.safeAudit({
-      userId: actorUserId,
+      userId: actor.id,
       action: 'CREATE',
       entityType: 'DisposalBatch',
       entityId: row.id,
-      afterValue: disposalBatchAuditSnapshot(row),
+      afterValue: { ...disposalBatchAuditSnapshot(row), customerIds: named },
     });
-
     return this.toView(row);
+  }
+
+  /** Who may be nominated today: the names, and nothing about anybody who is not on the list. */
+  due(organizationId: string) {
+    return this.erasures.dueForErasure(organizationId);
   }
 
   async managerApprove(
@@ -138,6 +150,7 @@ export class DisposalBatchService {
     if (batch.status === 'MANAGER_APPROVED') {
       return this.toView(batch); // idempotent
     }
+    await this.assertNamesARecord(id);
     await this.assertNoActiveLegalHold(batch.retentionScheduleItemId);
 
     try {
@@ -146,7 +159,10 @@ export class DisposalBatchService {
         entityId: id,
         toStatus: 'MANAGER_APPROVED',
         actorUserId,
-        data: { managerApprovedAt: new Date() },
+        data: {
+          managerApprovedAt: new Date(),
+          managerApprovedByUserId: actorUserId,
+        },
       });
     } catch (err) {
       if (err instanceof ConflictException) {
@@ -169,6 +185,7 @@ export class DisposalBatchService {
     if (batch.status === 'DPO_APPROVED') {
       return this.toView(batch); // idempotent
     }
+    await this.assertNamesARecord(id);
     const combinedDutyActId = await this.dutySegregation.resolve({
       constraint: 'DisposalBatch_maker_checker_distinct',
       makerId: batch.nominatedByUserId,
@@ -217,41 +234,157 @@ export class DisposalBatchService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
-  async execute(
+  /**
+   * The erasure itself, record by record, through `erase_under_rule`. By hand once the days to change
+   * one's mind have passed, or by the nightly job; both come here. The batch is EXECUTED when every
+   * record in it was erased or cancelled, and one that is refused today stays where it is.
+   */
+  async execute(id: string, actorUserId: string): Promise<DisposalBatchView> {
+    const batch = await this.load(id);
+    if (batch.status === 'EXECUTED' || batch.status === 'CLOSED') {
+      return this.toView(batch); // idempotent
+    }
+    if (batch.status !== 'DPO_APPROVED' || batch.dpoApprovedAt === null) {
+      throw new ConflictException(
+        refusal(
+          'DISPOSAL_IS_NOT_APPROVED',
+          `DisposalBatch ${id} is ${batch.status}: nothing is erased before both approvals.`,
+        ),
+      );
+    }
+    await this.assertNamesARecord(id);
+    const runsAt = await this.runsAt(batch.dpoApprovedAt);
+    if (runsAt > new Date()) {
+      throw new ConflictException(
+        refusal(
+          'DISPOSAL_IS_WAITING',
+          `The erasure runs from ${runsAt.toISOString()}. Until then it may be cancelled.`,
+          { from: runsAt.toISOString() },
+        ),
+      );
+    }
+    const open = (await this.erasures.itemsOf([id])).filter(
+      (i) => i.executedAt === null && i.cancelledAt === null,
+    );
+    for (const item of open) {
+      const answer = await this.erasure.run('CUSTOMER', item.id);
+      if (answer.erased) {
+        await this.safeAudit({
+          userId: actorUserId,
+          action: 'DELETE',
+          entityType: 'DisposalBatchItem',
+          entityId: item.id,
+          afterValue: {
+            disposalBatchId: id,
+            customerId: item.customerId,
+            identityErased: true,
+          },
+        });
+      }
+    }
+    return this.settle(id, actorUserId);
+  }
+
+  /** One record is taken out of the batch, with a reason, while its identity still stands. */
+  async cancelItem(
     id: string,
-    dto: RecordDisposalExecutionDto,
+    itemId: string,
+    reason: string,
+    actorUserId: string,
+  ): Promise<DisposalBatchView> {
+    const item = await this.erasures.findItem(itemId);
+    if (!item || item.disposalBatchId !== id) {
+      throw new NotFoundException(`Disposal record ${itemId} not found.`);
+    }
+    if (!(await this.erasures.cancelItem(itemId, actorUserId, reason))) {
+      throw new ConflictException(
+        refusal(
+          'DISPOSAL_ITEM_ALREADY_SETTLED',
+          'This record was already erased or cancelled.',
+        ),
+      );
+    }
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'DisposalBatchItem',
+      entityId: itemId,
+      afterValue: {
+        disposalBatchId: id,
+        customerId: item.customerId,
+        cancelled: true,
+        reason,
+      },
+    });
+    return this.settle(id, actorUserId);
+  }
+
+  /** The nightly half: every approved batch whose days have passed. One failure does not stop the next. */
+  async runDue(systemUserId: string): Promise<number> {
+    let ran = 0;
+    const now = new Date();
+    for (const batch of await this.erasures.approvedBatchesWithOpenItems()) {
+      if (batch.dpoApprovedAt === null) continue;
+      if ((await this.runsAt(batch.dpoApprovedAt)) > now) continue;
+      try {
+        await this.execute(batch.id, systemUserId);
+        ran += 1;
+      } catch (err) {
+        this.logger.error(
+          `Disposal batch ${batch.id} could not run: ${(err as Error).message}`,
+        );
+      }
+    }
+    return ran;
+  }
+
+  private runsAt(approvedAt: Date): Promise<Date> {
+    return this.slaTimer.computeDueAt(ERASURE_WINDOW_WORKFLOW, approvedAt);
+  }
+
+  private async settle(
+    id: string,
     actorUserId: string,
   ): Promise<DisposalBatchView> {
     const batch = await this.load(id);
-    if (batch.status === 'EXECUTED') {
-      if (batch.method === dto.method) {
-        return this.toView(batch); // idempotent
-      }
-      throw new ConflictException(
-        `DisposalBatch ${id} is already EXECUTED with a different method.`,
-      );
+    const items = await this.erasures.itemsOf([id]);
+    const open = items.some(
+      (i) => i.executedAt === null && i.cancelledAt === null,
+    );
+    if (open || batch.status !== 'DPO_APPROVED') return this.toView(batch);
+    if (!items.some((i) => i.executedAt !== null)) {
+      // Every record was taken out: nothing was erased, so there is nothing to certify.
+      await this.resolveSlaTimerBestEffort(id, actorUserId);
+      return this.toView(batch);
     }
-
     try {
       await this.workflow.transition({
         entityType: 'DisposalBatch',
         entityId: id,
         toStatus: 'EXECUTED',
         actorUserId,
-        data: { method: dto.method, executedAt: new Date() },
+        data: { method: IDENTITY_ERASED_METHOD, executedAt: new Date() },
         sideEffect: () => this.resolveSlaTimerBestEffort(id, actorUserId),
       });
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'EXECUTED' && now.method === dto.method) {
-          return this.toView(now);
-        }
+        if (now.status === 'EXECUTED') return this.toView(now);
       }
       throw err;
     }
-
     return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  /** A batch raised before decision 240 names nobody. It is read as history and goes no further. */
+  private async assertNamesARecord(id: string): Promise<void> {
+    if ((await this.erasures.itemsOf([id])).length > 0) return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'DISPOSAL_NAMES_NO_RECORD',
+        `DisposalBatch ${id} names no record, so there is nothing to approve or to erase.`,
+      ),
+    );
   }
 
   /** Not a status transition — attaches the `CertificateOfDestruction` a
@@ -338,8 +471,6 @@ export class DisposalBatchService {
     return Promise.all(rows.map((r) => this.toView(r)));
   }
 
-  // --- helpers -------------------------------------------------
-
   private async load(id: string): Promise<DisposalBatchWithAct> {
     const row = await this.repo.findById(id);
     if (!row) {
@@ -350,7 +481,21 @@ export class DisposalBatchService {
 
   private async toView(row: DisposalBatchWithAct): Promise<DisposalBatchView> {
     const certificate = await this.repo.findCertificateByBatchId(row.id);
-    return deriveDisposalBatchView(row, certificate !== null);
+    const items = await this.erasures.itemsOf([row.id]);
+    const names = await this.users.displayNamesForUserIds([
+      row.nominatedByUserId,
+      row.managerApprovedByUserId,
+      row.dpoApprovedByUserId,
+      ...items.map((i) => i.cancelledByUserId),
+    ]);
+    return deriveDisposalBatchView(row, certificate !== null, {
+      items,
+      names,
+      runsAt:
+        row.dpoApprovedAt === null
+          ? null
+          : await this.runsAt(row.dpoApprovedAt),
+    });
   }
 
   /** "Exclude records under an active Legal Hold from routine disposal" —

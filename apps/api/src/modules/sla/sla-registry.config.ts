@@ -473,6 +473,60 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
     citation:
       'Owner decision 218 answer 1: the link that asks a customer to confirm a mandate works for 7 days, an office default editable by the office, not a legal period. See docs/questions-for-owner-module-04.md',
   },
+  {
+    workflowName: 'erasure_cancellation_window',
+    label: 'Wait between an approved erasure and its running',
+    entityType: 'DisposalBatchItem',
+    duration: { value: 7, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      "Owner decision 240 (seven days to change one's mind): not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-11.md",
+  },
+  {
+    workflowName: 'unattached_paper',
+    label: 'A co-brokerage paper attached to no agreement',
+    entityType: 'CoBrokeragePaper',
+    duration: { value: 7, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 233/2: deleted after seven days, not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-11.md',
+  },
+  {
+    workflowName: 'deletion_notice_lead',
+    label: 'Notice before a deletion',
+    entityType: 'RecordDeletionNotice',
+    duration: { value: 2, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 233/2: the notice comes two days before, not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-11.md',
+  },
+  {
+    workflowName: 'replaced_medical_report',
+    label: 'A medical report that was replaced',
+    entityType: 'ReplacedMedicalReport',
+    duration: { value: 7, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 234: deleted seven days after it was replaced, not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-11.md',
+  },
+  {
+    workflowName: 'refused_import_row',
+    label: 'A refused import row nobody corrected',
+    entityType: 'LegacyImportIssue',
+    duration: { value: 30, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 234: deleted after thirty days, not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-11.md',
+  },
+  {
+    workflowName: 'staff_approval_expiry_alert',
+    label: 'Alert before a staff approval or certificate ends',
+    entityType: 'StaffApproval',
+    duration: { value: 60, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 239: sixty days before, not a legal period, an office default editable by the office. See docs/questions-for-owner-module-11.md',
+  },
 ];
 
 const SLA_REGISTRY_BY_NAME = new Map(

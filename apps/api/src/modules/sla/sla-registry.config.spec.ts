@@ -46,6 +46,13 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   'rfq_quote_response',
   // Module 4 — how long the link sent to a customer works. The office's own, editable.
   'mandate_link_expiry',
+  // Module 11 — the waits before a deletion, and the staff alert. The office's own.
+  'erasure_cancellation_window',
+  'unattached_paper',
+  'deletion_notice_lead',
+  'replaced_medical_report',
+  'refused_import_row',
+  'staff_approval_expiry_alert',
 ].sort();
 
 describe('SLA_REGISTRY', () => {
@@ -75,6 +82,12 @@ describe('SLA_REGISTRY', () => {
     const READ_AS_A_FIGURE_NEVER_TIMED = [
       'rfq_quote_response',
       'mandate_link_expiry',
+      'erasure_cancellation_window',
+      'unattached_paper',
+      'deletion_notice_lead',
+      'replaced_medical_report',
+      'refused_import_row',
+      'staff_approval_expiry_alert',
     ];
     for (const entry of SLA_REGISTRY) {
       expect(entry.citation.length).toBeGreaterThan(0);
@@ -123,6 +136,12 @@ describe('SLA_REGISTRY', () => {
     const OWNER_DECIDED: Record<string, RegExp> = {
       rfq_quote_response: /Owner decision 211 answer 5/,
       mandate_link_expiry: /Owner decision 218 answer 1/,
+      erasure_cancellation_window: /Owner decision 240/,
+      unattached_paper: /Owner decision 233\/2/,
+      deletion_notice_lead: /Owner decision 233\/2/,
+      replaced_medical_report: /Owner decision 234/,
+      refused_import_row: /Owner decision 234/,
+      staff_approval_expiry_alert: /Owner decision 239/,
     };
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
       if (OWNER_DECIDED[workflowName]) {

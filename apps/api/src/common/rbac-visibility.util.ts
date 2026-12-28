@@ -151,3 +151,8 @@ export function isCustomerVisibleTo(
   if (customer.ownerUserId === actor.id) return true;
   return canReadAllCustomerOwners(actor);
 }
+
+/** Who opens a customer's file, where his masked identity number already stands. */
+export function canReadCustomerFile(actor: VisibilityActor): boolean {
+  return actor.permissions.has('customer.360-view.read');
+}

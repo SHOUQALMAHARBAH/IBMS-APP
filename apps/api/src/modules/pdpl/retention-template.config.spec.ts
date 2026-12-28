@@ -21,8 +21,8 @@ import { STATUTORY_RETENTION_FLOORS } from './retention-floors.config';
  */
 
 describe('the shipped retention template', () => {
-  it('ships EXACTLY these nine categories, so a tenth is a decision', () => {
-    // EIGHT in the template; the SEED carries nine rows, because `AuditLogEntry` pre-dates the
+  it('ships EXACTLY these eighteen categories, so a nineteenth is a decision', () => {
+    // The SEED carries one row more, because `AuditLogEntry` pre-dates the
     // template and keeps its own DRAFT history. The two are reconciled by name in the last block,
     // deliberately, rather than one number being quietly wrong.
     expect(RETENTION_TEMPLATE.map((c) => c.recordCategory)).toEqual([
@@ -36,6 +36,17 @@ describe('the shipped retention template', () => {
       'Quotation',
       // Module 12 item 4 — the ninth, and the decision is the owner's: complaints, five years.
       'Complaint',
+      // Module 11 item 1 — what article 17/أ of Instructions 9/2026 names and the table lacked.
+      'InsurerAgreement',
+      'Mandate',
+      'Correspondence',
+      'InsuranceApplication',
+      'InsuranceContract',
+      'BankStatement',
+      // Module 11 item 3 — article 17/أ of Instructions 2/2016, items 2 to 4.
+      'AmlOperation',
+      'AmlUnitReport',
+      'AmlTraining',
     ]);
   });
 
@@ -51,13 +62,29 @@ describe('the shipped retention template', () => {
      * Written as an iff so BOTH failure directions fail: a floored category that gained a number,
      * and an unfloored one that lost its default and would ship inert.
      */
+    const undecided: string[] = [];
     for (const c of RETENTION_TEMPLATE) {
       const floor = templateFloor(c);
+      if (floor === null && c.defaultPeriodMonths === null) {
+        undecided.push(c.recordCategory);
+        continue;
+      }
       expect(
         c.defaultPeriodMonths === null,
         `${c.recordCategory} — floored: ${floor !== null}, period: ${String(c.defaultPeriodMonths)}`,
       ).toBe(floor !== null);
     }
+    // Article 17/ج of Instructions 9/2026 sends these to «the periods set in the related legislation» and
+    // names none, and no decision gives one: they ship with no period and say so. By name, so that a row
+    // that loses its default cannot hide among them.
+    expect(undecided).toEqual([
+      'InsurerAgreement',
+      'Mandate',
+      'Correspondence',
+      'InsuranceApplication',
+      'InsuranceContract',
+      'BankStatement',
+    ]);
     // A non-vacuity floor on BOTH halves: an assertion over an all-floored or all-unfloored set
     // would pass while proving nothing about the rule.
     const floored = RETENTION_TEMPLATE.filter((c) => templateFloor(c) !== null);
@@ -83,7 +110,7 @@ describe('the shipped retention template', () => {
     expect(templateFloor(quote!)).toBeNull();
   });
 
-  it('NEITHER STATUTORY FLOOR LIST GREW — asserted by name, not by count', () => {
+  it('NO STATUTORY FLOOR LIST GREW UNNOTICED — asserted by name, not by count', () => {
     /*
      * A batch that ships eight categories is exactly where a floor gets added by accident, and a
      * COUNT would survive a substitution. So both lists are pinned verbatim.
@@ -94,7 +121,13 @@ describe('the shipped retention template', () => {
      */
     expect(STATUTORY_RETENTION_FLOORS.map((f) => f.key)).toEqual([
       'AML_CDD_FIVE_YEARS',
+      'AML_INSTRUCTIONS_FIVE_YEARS',
       'COMMERCIAL_TEN_YEARS',
+    ]);
+    expect(STATUTORY_RETENTION_FLOORS[1].categories).toEqual([
+      'AmlOperation',
+      'AmlUnitReport',
+      'AmlTraining',
     ]);
     expect(STATUTORY_RETENTION_FLOORS[0].categories).toEqual([
       'KYCRecord',
@@ -109,7 +142,7 @@ describe('the shipped retention template', () => {
       'AccountFile',
       'AccountFiles',
     ]);
-    expect(STATUTORY_RETENTION_FLOORS[1].categories).toEqual([
+    expect(STATUTORY_RETENTION_FLOORS[2].categories).toEqual([
       'FinancialRecord',
       'FinancialRecords',
       'CommercialRecord',

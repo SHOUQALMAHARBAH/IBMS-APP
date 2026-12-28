@@ -1,0 +1,158 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
+import { SlaTimerService } from '../sla/sla-timer.service';
+import {
+  RecordDeletionRepository,
+  type LoosePaper,
+} from '../../repositories/record-deletion.repository';
+import { ErasureService } from './erasure.service';
+
+export const LOOSE_PAPER_WORKFLOW = 'unattached_paper';
+export const NOTICE_LEAD_WORKFLOW = 'deletion_notice_lead';
+export const REPLACED_REPORT_WORKFLOW = 'replaced_medical_report';
+export const REFUSED_ROW_WORKFLOW = 'refused_import_row';
+
+const DAY_MS = 86_400_000;
+
+export interface SweepResult {
+  noticesWritten: number;
+  papersDeleted: number;
+  reportsDeleted: number;
+  rowsEmptied: number;
+}
+
+/**
+ * MODULE 11 — the nightly half of owner decisions 233/2, 234/9 and 234/17.
+ *
+ * The order is the rule: a notice first, and the deletion only when that notice is old enough. A
+ * scheduler that stood still for a month writes the notices on the first night and deletes two nights
+ * later; it never makes up for the delay by skipping them.
+ */
+@Injectable()
+export class RecordDeletionService {
+  private readonly logger = new Logger(RecordDeletionService.name);
+
+  constructor(
+    private readonly rows: RecordDeletionRepository,
+    private readonly durations: SlaTimerService,
+    private readonly erasure: ErasureService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async sweep(systemUserId: string, now = new Date()): Promise<SweepResult> {
+    const result: SweepResult = {
+      noticesWritten: 0,
+      papersDeleted: 0,
+      reportsDeleted: 0,
+      rowsEmptied: 0,
+    };
+    const [paperDays, leadDays, reportDays, rowDays] = await Promise.all([
+      this.days(LOOSE_PAPER_WORKFLOW, now),
+      this.days(NOTICE_LEAD_WORKFLOW, now),
+      this.days(REPLACED_REPORT_WORKFLOW, now),
+      this.days(REFUSED_ROW_WORKFLOW, now),
+    ]);
+    const before = (days: number) => new Date(now.getTime() - days * DAY_MS);
+
+    // 1. Unattached co-brokerage papers.
+    const loose = await this.rows.loosePapers(null);
+    const active = await this.rows.activeUserIds(
+      loose.map((p) => p.uploadedByUserId),
+    );
+    for (const paper of loose) {
+      if (
+        paper.noticeWrittenAt === null &&
+        paper.uploadedAt <= before(paperDays - leadDays)
+      ) {
+        await this.rows.writeNotice(
+          'CO_BROKERAGE_PAPER',
+          paper.id,
+          active.has(paper.uploadedByUserId) ? paper.uploadedByUserId : null,
+        );
+        result.noticesWritten += 1;
+        continue;
+      }
+      if (
+        paper.noticeWrittenAt !== null &&
+        paper.uploadedAt <= before(paperDays) &&
+        (await this.deletePaper(paper, systemUserId))
+      ) {
+        result.papersDeleted += 1;
+      }
+    }
+
+    // 2. Medical reports another report replaced. No bell: the screen said so on the day.
+    for (const report of await this.rows.replacedReports(before(reportDays))) {
+      const answer = await this.erasure.run('MEDICAL_REPORT', report.id);
+      if (!answer.erased) continue;
+      result.reportsDeleted += 1;
+      await this.audit.record({
+        userId: systemUserId,
+        action: 'DELETE',
+        entityType: 'CustomerMedicalReport',
+        entityId: report.documentId,
+        customerId: report.customerId,
+        afterValue: { customerId: report.customerId, replaced: true },
+      });
+    }
+
+    // 3. Refused import rows nobody corrected.
+    for (const row of await this.rows.refusedRows(before(rowDays - leadDays))) {
+      if (row.deletionNotice === null) {
+        const importer = row.batch.actorUserId;
+        const stillHere = await this.rows.activeUserIds([importer]);
+        await this.rows.writeNotice(
+          'IMPORT_ROW',
+          row.id,
+          stillHere.has(importer) ? importer : null,
+        );
+        result.noticesWritten += 1;
+        continue;
+      }
+      if (
+        row.batch.startedAt <= before(rowDays) &&
+        (await this.rows.emptyRefusedRow(row.id, before(leadDays)))
+      ) {
+        result.rowsEmptied += 1;
+        await this.audit.record({
+          userId: systemUserId,
+          action: 'DELETE',
+          entityType: 'LegacyImportIssue',
+          entityId: row.id,
+          afterValue: { batchId: row.batchId, cellsDeleted: true },
+        });
+      }
+    }
+    if (Object.values(result).some((n) => n > 0)) {
+      this.logger.log(`Deletion sweep: ${JSON.stringify(result)}`);
+    }
+    return result;
+  }
+
+  /** How many days one of the office's own rows says today. The database reads the same row again. */
+  async days(workflow: string, now = new Date()): Promise<number> {
+    const due = await this.durations.computeDueAt(workflow, now);
+    return Math.round((due.getTime() - now.getTime()) / DAY_MS);
+  }
+
+  private async deletePaper(
+    paper: LoosePaper,
+    systemUserId: string,
+  ): Promise<boolean> {
+    const answer = await this.erasure.run('CO_BROKERAGE_PAPER', paper.id);
+    if (!answer.erased) return false;
+    await this.audit.record({
+      userId: systemUserId,
+      action: 'DELETE',
+      entityType: 'CoBrokeragePaper',
+      entityId: paper.id,
+      customerId: paper.customerId,
+      afterValue: {
+        documentId: paper.documentId,
+        customerId: paper.customerId,
+        unattached: true,
+      },
+    });
+    return true;
+  }
+}

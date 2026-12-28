@@ -201,6 +201,9 @@ function windDownWhere(since: Date, search?: string): Prisma.PolicyWhereInput {
   };
 }
 
+/** A paper was deleted between being read and being attached. */
+export class PaperGoneError extends Error {}
+
 /**
  * MODULE 13 part 1 — the rows of a customer's move between brokers, of a co-brokerage agreement
  * and of a licence wind-down.
@@ -648,10 +651,12 @@ export class BrokerRelationsRepository {
    * ⚠️ One file per request is a premise of the upload exposure record
    * (`multipart-upload-exposure.inventory.spec.ts`), and an agreement may arrive with three
    * papers. So each paper is uploaded on its own and the agreement is then recorded naming them.
-   * A paper uploaded and never named stays stored, linked to nothing, and is served by no route.
+   * It carries its customer, and a paper no agreement named within the office's days is told about and
+   * then deleted (owner decision 233/2).
    */
   storeCoBrokeragePaper(
     file: StoredFileInput,
+    customerId: string,
     uploadedByUserId: string,
   ): Promise<{ id: string; fileName: string }> {
     return this.prisma.client.$transaction(async (tx) => {
@@ -660,60 +665,70 @@ export class BrokerRelationsRepository {
         ...file,
         uploadedByUserId,
       });
+      await tx.coBrokeragePaper.create({
+        data: { documentId: stored.id, customerId, uploadedByUserId },
+      });
       return { id: stored.id, fileName: file.fileName };
     });
   }
 
   /**
-   * Which of these ids are papers this person uploaded for a co-brokerage case and that no
-   * agreement names yet. Anything else — another category, another uploader, a paper already
-   * on an agreement — is simply not in the answer.
+   * Which of these ids are papers of THIS customer that no agreement names and that still stand.
+   * Anything else — another customer's, one already on an agreement, one deleted — is not in the
+   * answer. Any holder of `co-brokerage.manage` may attach a colleague's paper (decision 233/2).
    */
   async unclaimedCoBrokeragePapers(
     ids: string[],
-    uploadedByUserId: string,
+    customerId: string,
   ): Promise<Set<string>> {
     if (ids.length === 0) return new Set();
-    const [documents, claimed] = await Promise.all([
-      this.prisma.client.document.findMany({
-        where: {
-          id: { in: ids },
-          category: 'CO_BROKERAGE_PAPER',
-          uploadedByUserId,
-        },
-        select: { id: true },
-      }),
-      this.prisma.client.coBrokerageAgreement.findMany({
-        where: {
-          OR: [
-            { customerConsentDocumentId: { in: ids } },
-            { insurerConsentDocumentId: { in: ids } },
-            { agreementDocumentId: { in: ids } },
-          ],
-        },
-        select: {
-          customerConsentDocumentId: true,
-          insurerConsentDocumentId: true,
-          agreementDocumentId: true,
-        },
-      }),
-    ]);
-    const taken = new Set(
-      claimed.flatMap((row) => [
-        row.customerConsentDocumentId,
-        row.insurerConsentDocumentId,
-        row.agreementDocumentId,
-      ]),
-    );
-    return new Set(documents.map((d) => d.id).filter((id) => !taken.has(id)));
+    const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
+      SELECT "documentId" AS id FROM "CoBrokeragePaper"
+       WHERE "documentId" = ANY (${ids}::text[]) AND "customerId" = ${customerId}
+         AND "deletedAt" IS NULL AND NOT "co_brokerage_paper_is_attached"("documentId")`;
+    return new Set(rows.map((r) => r.id));
+  }
+
+  /** A paper no agreement names yet, with the customer it was uploaded for. */
+  findLoosePaper(documentId: string) {
+    return this.prisma.client.coBrokeragePaper.findFirst({
+      where: { documentId, deletedAt: null },
+      select: {
+        uploadedByUserId: true,
+        customer: { select: { id: true, ownerUserId: true } },
+      },
+    });
+  }
+
+  /**
+   * Holds the papers while an agreement takes them. The nightly deletion locks the same rows, so of the
+   * two one waits, and a paper is never deleted from under the agreement that has just named it.
+   */
+  private async holdPapers(
+    tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+    ids: (string | null | undefined)[],
+  ): Promise<void> {
+    const named = ids.filter((id): id is string => typeof id === 'string');
+    if (named.length === 0) return;
+    const held = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "CoBrokeragePaper"
+       WHERE "documentId" = ANY (${named}::text[]) AND "deletedAt" IS NULL FOR UPDATE`;
+    if (held.length !== named.length) throw new PaperGoneError();
   }
 
   createCoBrokerage(
     data: Prisma.CoBrokerageAgreementUncheckedCreateInput,
   ): Promise<CoBrokerageRow> {
-    return this.prisma.client.coBrokerageAgreement.create({
-      data,
-      include: CO_BROKERAGE_INCLUDE,
+    return this.prisma.client.$transaction(async (tx) => {
+      await this.holdPapers(tx, [
+        data.customerConsentDocumentId,
+        data.insurerConsentDocumentId,
+        data.agreementDocumentId,
+      ]);
+      return tx.coBrokerageAgreement.create({
+        data,
+        include: CO_BROKERAGE_INCLUDE,
+      });
     });
   }
 
@@ -731,9 +746,16 @@ export class BrokerRelationsRepository {
     openedAt: Date,
     data: Prisma.CoBrokerageAgreementUncheckedUpdateManyInput,
   ): Promise<CoBrokerageRow | null> {
-    const written = await this.prisma.client.coBrokerageAgreement.updateMany({
-      where: { id, updatedAt: openedAt },
-      data,
+    const written = await this.prisma.client.$transaction(async (tx) => {
+      await this.holdPapers(tx, [
+        data.customerConsentDocumentId as string | undefined,
+        data.insurerConsentDocumentId as string | undefined,
+        data.agreementDocumentId as string | undefined,
+      ]);
+      return tx.coBrokerageAgreement.updateMany({
+        where: { id, updatedAt: openedAt },
+        data,
+      });
     });
     if (written.count !== 1) return null;
     return this.findCoBrokerage(id);

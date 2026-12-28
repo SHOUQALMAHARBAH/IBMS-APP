@@ -175,6 +175,9 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
     'أعلى قسطٍ لوثيقةِ تأميناتٍ عامّةٍ تجوز معه العنايةُ المبسَّطة',
   AML_RISK_RATING_REVIEW_MAX_YEARS:
     'أقصى مدّةٍ بين مراجعتَين لتصنيفِ درجةِ المخاطر',
+  BREACH_NOTICE_PEOPLE_HOURS:
+    'مهلة إبلاغ الأشخاص المعنيين بالإخلال من لحظة اكتشافه',
+  BREACH_NOTICE_UNIT_HOURS: 'مهلة إبلاغ الوحدة بالإخلال من لحظة اكتشافه',
   MOTOR_CLAIM_INSPECTION_WORKING_DAYS: 'مهلةُ الكشفِ الحسّي على المركبة',
   MOTOR_CLAIM_MISSING_PAPERS_NOTICE_WORKING_DAYS:
     'مهلةُ إعلامِ المتضرّرِ بالأوراقِ الناقصة',

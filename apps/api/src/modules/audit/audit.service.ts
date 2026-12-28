@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { AuditAction, AuditLogEntry, Prisma } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OrgContextService } from '../../common/org-context/org-context.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { AuditAnomalyDetectionService } from './audit-anomaly-detection.service';
+import { AuditTextVault } from './audit-text-vault.service';
+import { withoutText } from './audit-safe-value';
 
 export interface RecordAuditEntryInput {
   userId: string;
@@ -13,6 +16,8 @@ export interface RecordAuditEntryInput {
   beforeValue?: Prisma.InputJsonValue;
   afterValue?: Prisma.InputJsonValue;
   isSensitiveDataAccess?: boolean;
+  /** The customer this record belongs to, where the caller has him: its texts are erased with him. */
+  customerId?: string | null;
 }
 
 /**
@@ -49,7 +54,56 @@ export class AuditService {
     private readonly prisma: PrismaService,
     private readonly anomalyDetection: AuditAnomalyDetectionService,
     private readonly orgContext: OrgContextService,
+    private readonly vault: AuditTextVault,
   ) {}
+
+  /**
+   * OWNER DECISION 240/1 AND 240/2 — the row as it may stand in a trail nobody can edit, and the texts
+   * that were taken out of it. The texts are written FIRST: if the second write fails, what is left is
+   * an encrypted text that names no event, never an event whose reason was lost.
+   */
+  private prepare(input: RecordAuditEntryInput) {
+    const id = randomUUID();
+    // Four constants of the encryption service's own, and the vault itself would be called for them.
+    const systemRow = input.action === 'ENCRYPTION_KEY_USED';
+    const before = systemRow
+      ? { value: input.beforeValue, withheld: [] }
+      : withoutText(input.beforeValue);
+    const after = systemRow
+      ? { value: input.afterValue, withheld: [] }
+      : withoutText(input.afterValue);
+    const customerId =
+      input.customerId ??
+      (input.entityType === 'Customer' ? input.entityId : null);
+    return {
+      row: {
+        id,
+        userId: input.userId,
+        action: input.action,
+        entityType: input.entityType,
+        entityId: input.entityId,
+        beforeValue: before.value,
+        afterValue: after.value,
+        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
+      },
+      texts:
+        before.withheld.length + after.withheld.length === 0
+          ? []
+          : this.vault.rowsFor(
+              {
+                auditLogEntryId: id,
+                entityType: input.entityType,
+                entityId: input.entityId,
+                customerId,
+                mentioned: [input.beforeValue, input.afterValue],
+              },
+              [
+                { side: 'BEFORE', withheld: before.withheld },
+                { side: 'AFTER', withheld: after.withheld },
+              ],
+            ),
+    };
+  }
 
   /**
    * The roles the actor held AT THIS MOMENT, from the request context — never resolved later.
@@ -66,17 +120,12 @@ export class AuditService {
   }
 
   async record(input: RecordAuditEntryInput): Promise<void> {
+    const { row, texts } = this.prepare(input);
+    if (texts.length > 0) {
+      await this.prisma.client.recordHistoryText.createMany({ data: texts });
+    }
     const entry = await this.prisma.client.auditLogEntry.create({
-      data: {
-        userId: input.userId,
-        action: input.action,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        beforeValue: input.beforeValue,
-        afterValue: input.afterValue,
-        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
-        ...this.actorRoles(),
-      },
+      data: { ...row, ...this.actorRoles() },
     });
     await this.anomalyDetection.evaluate(entry);
   }
@@ -96,17 +145,12 @@ export class AuditService {
     tx: TenantTransactionClient,
     input: RecordAuditEntryInput,
   ): Promise<AuditLogEntry> {
+    const { row, texts } = this.prepare(input);
+    if (texts.length > 0) {
+      await tx.recordHistoryText.createMany({ data: texts });
+    }
     return tx.auditLogEntry.create({
-      data: {
-        userId: input.userId,
-        action: input.action,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        beforeValue: input.beforeValue,
-        afterValue: input.afterValue,
-        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
-        ...this.actorRoles(),
-      },
+      data: { ...row, ...this.actorRoles() },
     });
   }
 
@@ -133,17 +177,13 @@ export class AuditService {
     // and reading per row would re-enter AsyncLocalStorage 45,000 times for one office's
     // access-recertification cycle.
     const actorRoles = this.actorRoles();
+    const prepared = inputs.map((input) => this.prepare(input));
+    const texts = prepared.flatMap((p) => p.texts);
+    if (texts.length > 0) {
+      await this.prisma.client.recordHistoryText.createMany({ data: texts });
+    }
     const entries = await this.prisma.client.auditLogEntry.createManyAndReturn({
-      data: inputs.map((input) => ({
-        userId: input.userId,
-        action: input.action,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        beforeValue: input.beforeValue,
-        afterValue: input.afterValue,
-        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
-        ...actorRoles,
-      })),
+      data: prepared.map((p) => ({ ...p.row, ...actorRoles })),
     });
     for (const entry of entries) {
       await this.anomalyDetection.evaluate(entry);

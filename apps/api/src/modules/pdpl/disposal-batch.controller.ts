@@ -2,8 +2,13 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { DisposalBatchService } from './disposal-batch.service';
-import { CreateDisposalBatchDto } from './dto/create-disposal-batch.dto';
-import { RecordDisposalExecutionDto } from './dto/record-disposal-execution.dto';
+import type { DisposalBatchView } from './disposal-batch.config';
+import { ErasureLedgerService } from '../record-life/erasure-ledger.service';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
+import {
+  CancelDisposalItemDto,
+  CreateDisposalBatchDto,
+} from './dto/create-disposal-batch.dto';
 import { ListDisposalBatchesQueryDto } from './dto/list-disposal-batches-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { RequireStepUp } from '../auth/decorators/require-step-up.decorator';
@@ -18,9 +23,13 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * on a batch they nominated needs to see it too.
  */
 @ApiTags('pdpl')
+@ReachesBlockedRecords('it erases blocked files and names them')
 @Controller('disposal-batches')
 export class DisposalBatchController {
-  constructor(private readonly disposalBatches: DisposalBatchService) {}
+  constructor(
+    private readonly disposalBatches: DisposalBatchService,
+    private readonly ledger: ErasureLedgerService,
+  ) {}
 
   @RequirePermissions('retention.dispose.nominate')
   @Post()
@@ -28,19 +37,37 @@ export class DisposalBatchController {
     @Body() dto: CreateDisposalBatchDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.disposalBatches.nominate(dto, user.id);
+    return this.view(this.disposalBatches.nominate(dto, user), user);
+  }
+
+  /** Before `:id`, so that «due» is never read as a batch. */
+  @RequirePermissions('retention.dispose.nominate')
+  @Get('due')
+  due(@CurrentUser() user: AuthenticatedUser) {
+    return this.disposalBatches.due(user.organizationId);
+  }
+
+  /** Whether the list of erased ids leaves the database, so that a restored copy brings nobody back. */
+  @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
+  @Get('erased-list')
+  erasedList() {
+    return this.ledger.standing();
   }
 
   @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
   @Get()
-  list(@Query() query: ListDisposalBatchesQueryDto) {
-    return this.disposalBatches.list(query);
+  async list(
+    @Query() query: ListDisposalBatchesQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const rows = await this.disposalBatches.list(query);
+    return rows.map((row) => forReader(row, user));
   }
 
   @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
   @Get(':id')
-  get(@Param('id') id: string) {
-    return this.disposalBatches.get(id);
+  get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.view(this.disposalBatches.get(id), user);
   }
 
   @RequirePermissions('retention.dispose.nominate')
@@ -49,7 +76,7 @@ export class DisposalBatchController {
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.disposalBatches.managerApprove(id, user.id);
+    return this.view(this.disposalBatches.managerApprove(id, user.id), user);
   }
 
   /**
@@ -75,12 +102,23 @@ export class DisposalBatchController {
 
   @RequirePermissions('retention.dispose.approve')
   @Post(':id/execute')
-  execute(
+  execute(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.disposalBatches.execute(id, user.id);
+  }
+
+  /** Either half may change its mind (owner decision 240/2), so either code opens it. */
+  @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
+  @Post(':id/items/:itemId/cancel')
+  cancelItem(
     @Param('id') id: string,
-    @Body() dto: RecordDisposalExecutionDto,
+    @Param('itemId') itemId: string,
+    @Body() dto: CancelDisposalItemDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.disposalBatches.execute(id, dto, user.id);
+    return this.view(
+      this.disposalBatches.cancelItem(id, itemId, dto.reason, user.id),
+      user,
+    );
   }
 
   @RequirePermissions('retention.dispose.approve')
@@ -97,4 +135,23 @@ export class DisposalBatchController {
   close(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.disposalBatches.close(id, user.id);
   }
+
+  private async view(
+    batch: Promise<DisposalBatchView>,
+    user: AuthenticatedUser,
+  ): Promise<DisposalBatchView> {
+    return forReader(await batch, user);
+  }
+}
+
+/** The count of old audit rows is the approver's alone (owner decision 240/1). */
+function forReader(
+  view: DisposalBatchView,
+  user: AuthenticatedUser,
+): DisposalBatchView {
+  if (user.permissions.has('retention.dispose.approve')) return view;
+  return {
+    ...view,
+    items: view.items.map((i) => ({ ...i, oldAuditRowsRemaining: null })),
+  };
 }

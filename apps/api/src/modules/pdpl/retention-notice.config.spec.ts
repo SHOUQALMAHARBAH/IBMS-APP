@@ -121,20 +121,15 @@ describe('the resolution table — only what this system can actually resolve', 
     }
   });
 
-  it('THE FIVE-YEAR AML FLOOR HAS NO RESOLVABLE CATEGORY, and says why', () => {
-    /*
-     * The measurement that shapes this whole item: art. 17/أ counts from completing the transaction
-     * OR ending the relationship, whichever is longer — and `Customer` carries only dateOfBirth,
-     * createdAt and updatedAt. `CustomerStatus.CLOSED` is a state nothing stamps a date for. So the
-     * headline category of the retention story can never produce a notice, and the reason is
-     * recorded rather than left for somebody to rediscover.
-     */
+  it('a customer file is counted per customer and not by a notice, and says where', () => {
+    // Art. 17/أ's trigger is one date for a whole file since module 11 (`customer_relationship`), so
+    // a count here would be a second answer to the same question.
     expect(resolutionFor('KYCRecord')).toBeNull();
     expect(resolutionFor('Customer')).toBeNull();
     for (const category of ['KYCRecord', 'Customer']) {
       const reason = unresolvableReason(category);
       expect(reason, category).toContain('relationship');
-      expect(reason, category).toContain('cannot be computed');
+      expect(reason, category).toContain('disposal list');
     }
   });
 

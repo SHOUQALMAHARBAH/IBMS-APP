@@ -1,3 +1,5 @@
+import { RecordLifeModule } from '../record-life/record-life.module';
+import { RecordLifeScheduler } from './record-life.scheduler';
 import { Module } from '@nestjs/common';
 import { ConsentController } from './consent.controller';
 import { ConsentService } from './consent.service';
@@ -112,7 +114,13 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
  * none of this is a cross-module coupling violation.
  */
 @Module({
-  imports: [AuditModule, EmailModule, SecurityModule, SlaModule],
+  imports: [
+    AuditModule,
+    EmailModule,
+    RecordLifeModule,
+    SecurityModule,
+    SlaModule,
+  ],
   controllers: [
     ConsentController,
     /*
@@ -162,6 +170,7 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     // request. A shared repository, never a service — see the module's own header.
     CustomerRepository,
     DisposalBatchService,
+    RecordLifeScheduler,
     DisposalBatchRepository,
     CrossBorderTransferService,
     CrossBorderTransferRepository,

@@ -1,16 +1,27 @@
-import { IsOptional, IsUUID } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { emptyStringToUndefined } from '../../../common/dto.util';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsString,
+  Length,
+} from 'class-validator';
+import { trimIfString } from '../../../common/dto.util';
+import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
 
-/** M06 — `POST /disposal-batches` (`retention.dispose.nominate`, the maker
- * side). `retentionScheduleItemId` is optional at the schema level but
- * required in practice to make the Legal-Hold-exclusion check meaningful —
- * a batch with none skips that check entirely (nothing to exclude
- * against). `nominatedByUserId` is never caller-suppliable — always the
- * actor. */
+/** `POST /disposal-batches` — the customers whose identity is to be erased, by id. */
 export class CreateDisposalBatchDto {
-  @IsOptional()
-  @Transform(emptyStringToUndefined)
-  @IsUUID()
-  retentionScheduleItemId?: string;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  customerIds!: string[];
+}
+
+/** `POST /disposal-batches/:id/items/:itemId/cancel` */
+export class CancelDisposalItemDto {
+  @IsString()
+  @Transform(trimIfString)
+  @Length(DECLARATION_REASON_MIN_LENGTH, 2000)
+  reason!: string;
 }

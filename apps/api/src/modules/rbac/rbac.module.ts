@@ -1,3 +1,5 @@
+import { BlockedRecordRepository } from '../../repositories/blocked-record.repository';
+import { BlockedRecordGuard } from '../record-life/blocked-record.guard';
 import { Module } from '@nestjs/common';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { APP_GUARD } from '@nestjs/core';
@@ -72,6 +74,9 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
     // JwtAuthGuard/MfaRequiredGuard/StepUpGuard (module import
     // order in AppModule determines global-guard execution order).
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    // Module 11 item 4 — after the permissions guard, so that it never answers in its place.
+    BlockedRecordRepository,
+    { provide: APP_GUARD, useClass: BlockedRecordGuard },
   ],
   exports: [PermissionsModule],
 })

@@ -114,6 +114,9 @@ const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD',
   'AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD',
   'AML_RISK_RATING_REVIEW_MAX_YEARS',
+  // MODULE 11 item 10 — the two breach clocks; registered in §٦٩.
+  'BREACH_NOTICE_PEOPLE_HOURS',
+  'BREACH_NOTICE_UNIT_HOURS',
 ];
 
 describe('legal-value names — hers, or the article', () => {

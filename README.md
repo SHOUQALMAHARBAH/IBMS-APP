@@ -1980,6 +1980,11 @@ file's hash at that moment and any later edit to it drifts.
   involved: the estimate said 4,142,466 rows and the true count was 4,141,630. The
   exact count runs after the RTO clock stops, so verification time is never charged
   against the restore target.
+- **`packages/db/scripts/reapply-erasures.ts`** (owner decision 240) — after a restore and before
+  the system opens: `npm run db:erasures:reapply` reads the list of erased record ids kept outside
+  the database (`ERASURE_LEDGER_PATH`, no identity in it) and erases each one again. The nightly
+  job writes that list. Without the variable there is no list and the command refuses to say it
+  succeeded. See `docs/go-live-list.md`.
 
 ## CI
 

@@ -6,11 +6,6 @@ import type {
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 
-export interface CreateDisposalBatchInput {
-  retentionScheduleItemId: string | null;
-  nominatedByUserId: string;
-}
-
 export interface DisposalBatchFilter {
   retentionScheduleItemId?: string;
   status?: DisposalBatchStatus;
@@ -45,31 +40,30 @@ export type DisposalBatchWithAct = Prisma.DisposalBatchGetPayload<{
 export class DisposalBatchRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  retentionScheduleItemExists(id: string): Promise<boolean> {
-    return this.prisma.client.retentionScheduleItem
-      .count({ where: { id } })
-      .then((n) => n > 0);
-  }
-
-  /** The category and whether a lawyer has confirmed its period — both, in one read, because
-   *  the refusal message names the category and a second query to get the name would be a
-   *  round trip for a string we already had. */
-  findRetentionScheduleItemForNomination(id: string): Promise<{
-    recordCategory: string;
-    confirmedByLegalCounselAt: Date | null;
-  } | null> {
-    return this.prisma.client.retentionScheduleItem.findUnique({
-      where: { id },
-      select: { recordCategory: true, confirmedByLegalCounselAt: true },
-    });
-  }
-
-  create(input: CreateDisposalBatchInput): Promise<DisposalBatchWithAct> {
-    // The include on the write too, so one shape serves every path out of this repository. A newly
-    // nominated batch has no act; what this buys is that the row type needs no optional field.
-    return this.prisma.client.disposalBatch.create({
-      data: input,
-      include: DISPOSAL_INCLUDE,
+  /** The batch and the records it names, together or not at all. */
+  createNaming(
+    customerIds: readonly string[],
+    nominatedByUserId: string,
+  ): Promise<DisposalBatchWithAct> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const category = await tx.retentionScheduleItem.findFirst({
+        where: { recordCategory: 'CustomerFile' },
+        select: { id: true },
+      });
+      const batch = await tx.disposalBatch.create({
+        data: {
+          nominatedByUserId,
+          retentionScheduleItemId: category?.id ?? null,
+        },
+        include: DISPOSAL_INCLUDE,
+      });
+      await tx.disposalBatchItem.createMany({
+        data: customerIds.map((customerId) => ({
+          disposalBatchId: batch.id,
+          customerId,
+        })),
+      });
+      return batch;
     });
   }
 

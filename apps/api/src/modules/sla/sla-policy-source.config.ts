@@ -225,6 +225,54 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'How long the link that asks a customer to confirm a mandate works. An office default (owner decision 218 answer 1): not a legal period, and editable by the office.',
   },
+  erasure_cancellation_window: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      "How many days pass between the approval of a customer's erasure and its running, so that whoever approved it or the office manager may cancel. An office default (owner decision 240), never fewer than seven.",
+  },
+  unattached_paper: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'After how many days a co-brokerage paper that was attached to no agreement is deleted. An office default (owner decision 233/2), never fewer than seven.',
+  },
+  deletion_notice_lead: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How many days before a deletion its notice is written. An office default (owner decision 233/2), never fewer than two.',
+  },
+  replaced_medical_report: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'After how many days a medical report that was replaced is deleted. An office default (owner decision 234), never fewer than seven.',
+  },
+  refused_import_row: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'After how many days a refused import row that nobody corrected is deleted. An office default (owner decision 234), never fewer than thirty.',
+  },
+  staff_approval_expiry_alert: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How many days before an approval or a certificate ends the office is told. An office default (owner decision 239): not a legal period, and editable by the office.',
+  },
   complaint_resolution: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

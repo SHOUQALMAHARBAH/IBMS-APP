@@ -1,3 +1,8 @@
+import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
+import {
+  LOOSE_PAPER_WORKFLOW,
+  RecordDeletionService,
+} from '../record-life/record-deletion.service';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import {
   ConflictException,
@@ -26,6 +31,7 @@ import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
 import {
   BrokerRelationsRepository,
+  PaperGoneError,
   type AppointmentRow,
   type ArrivalRow,
   type BrokerListFilter,
@@ -151,6 +157,8 @@ export class BrokerRelationsService {
     private readonly licenseGate: LicenseGateService,
     private readonly legalValues: LegalValueService,
     private readonly regulatoryActions: RegulatoryActionRepository,
+    private readonly deletionRows: RecordDeletionRepository,
+    private readonly deletions: RecordDeletionService,
   ) {}
 
   // ─── Shared checks ───────────────────────────────────────────────────────────────────────
@@ -1021,7 +1029,7 @@ export class BrokerRelationsService {
     this.refuseSecondBroker(dto);
     const customer = await this.visibleCustomer(dto.customerId, actor);
     await this.knownInsurer(dto.insurerId);
-    const papers = await this.claimedPapers(dto, actor);
+    const papers = await this.claimedPapers(dto, customer.id);
     const expiresOn = dto.otherBrokerLicenseExpiresOn
       ? startOfDay(new Date(dto.otherBrokerLicenseExpiresOn))
       : null;
@@ -1038,27 +1046,29 @@ export class BrokerRelationsService {
     });
     this.checkSplit(dto.ourSharePercent ?? null, dto.otherSharePercent ?? null);
 
-    const row = await this.rows.createCoBrokerage({
-      customerId: customer.id,
-      customerConsentDocumentId: papers.customerConsent,
-      insurerConsentDocumentId: papers.insurerConsent,
-      agreementDocumentId: papers.agreement,
-      insurerId: dto.insurerId,
-      subject: dto.subject.trim(),
-      otherBrokerName: dto.otherBrokerName.trim(),
-      otherBrokerLicenseNumber: dto.otherBrokerLicenseNumber?.trim() || null,
-      otherBrokerLicenseExpiresOn: expiresOn,
-      licenseMissingReason: dto.licenseMissingReason?.trim() || null,
-      customerConsentMissingReason:
-        dto.customerConsentMissingReason?.trim() || null,
-      insurerConsentMissingReason:
-        dto.insurerConsentMissingReason?.trim() || null,
-      agreementMissingReason: dto.agreementMissingReason?.trim() || null,
-      duties: dto.duties?.trim() || null,
-      ourSharePercent: dto.ourSharePercent ?? null,
-      otherSharePercent: dto.otherSharePercent ?? null,
-      recordedByUserId: actor.id,
-    });
+    const row = await this.rows
+      .createCoBrokerage({
+        customerId: customer.id,
+        customerConsentDocumentId: papers.customerConsent,
+        insurerConsentDocumentId: papers.insurerConsent,
+        agreementDocumentId: papers.agreement,
+        insurerId: dto.insurerId,
+        subject: dto.subject.trim(),
+        otherBrokerName: dto.otherBrokerName.trim(),
+        otherBrokerLicenseNumber: dto.otherBrokerLicenseNumber?.trim() || null,
+        otherBrokerLicenseExpiresOn: expiresOn,
+        licenseMissingReason: dto.licenseMissingReason?.trim() || null,
+        customerConsentMissingReason:
+          dto.customerConsentMissingReason?.trim() || null,
+        insurerConsentMissingReason:
+          dto.insurerConsentMissingReason?.trim() || null,
+        agreementMissingReason: dto.agreementMissingReason?.trim() || null,
+        duties: dto.duties?.trim() || null,
+        ourSharePercent: dto.ourSharePercent ?? null,
+        otherSharePercent: dto.otherSharePercent ?? null,
+        recordedByUserId: actor.id,
+      })
+      .catch((err: unknown) => this.paperGone(err));
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
@@ -1105,7 +1115,7 @@ export class BrokerRelationsService {
     if (existing.updatedAt.getTime() !== openedAt.getTime()) {
       throw this.changedSinceOpened();
     }
-    const papers = await this.claimedPapers(dto, actor);
+    const papers = await this.claimedPapers(dto, existing.customerId);
     /*
      * MODULE 12 leftovers (owner decision 235, question 11) — CLEARING A BOX CLEARS IT.
      *
@@ -1179,16 +1189,18 @@ export class BrokerRelationsService {
     });
     this.checkSplit(next.ourSharePercent, next.otherSharePercent);
 
-    const row = await this.rows.updateCoBrokerageIfUnchanged(id, openedAt, {
-      ...next,
-      ...(papers.customerConsent
-        ? { customerConsentDocumentId: papers.customerConsent }
-        : {}),
-      ...(papers.insurerConsent
-        ? { insurerConsentDocumentId: papers.insurerConsent }
-        : {}),
-      ...(papers.agreement ? { agreementDocumentId: papers.agreement } : {}),
-    });
+    const row = await this.rows
+      .updateCoBrokerageIfUnchanged(id, openedAt, {
+        ...next,
+        ...(papers.customerConsent
+          ? { customerConsentDocumentId: papers.customerConsent }
+          : {}),
+        ...(papers.insurerConsent
+          ? { insurerConsentDocumentId: papers.insurerConsent }
+          : {}),
+        ...(papers.agreement ? { agreementDocumentId: papers.agreement } : {}),
+      })
+      .catch((err: unknown) => this.paperGone(err));
     if (row === null) throw this.changedSinceOpened();
     await this.safeAudit({
       userId: actor.id,
@@ -1214,12 +1226,14 @@ export class BrokerRelationsService {
 
   /**
    * One paper of a co-brokerage case, uploaded on its own (one file per request) and named by
-   * the agreement afterwards. It is served by no route until an agreement names it.
+   * the agreement afterwards. Until then it stands in the list of unattached papers.
    */
   async uploadCoBrokeragePaper(
     file: Express.Multer.File | undefined,
+    customerId: string,
     actor: AuthenticatedUser,
   ) {
+    const customer = await this.visibleCustomer(customerId, actor);
     const stored = this.fileFrom(file, 'co-brokerage-paper');
     if (stored === null) {
       throw new UnprocessableEntityException(
@@ -1229,14 +1243,33 @@ export class BrokerRelationsService {
         ),
       );
     }
-    const saved = await this.rows.storeCoBrokeragePaper(stored, actor.id);
+    const saved = await this.rows.storeCoBrokeragePaper(
+      stored,
+      customer.id,
+      actor.id,
+    );
     return { documentId: saved.id, fileName: saved.fileName };
   }
 
+  private papersNotFree(): UnprocessableEntityException {
+    return new UnprocessableEntityException(
+      refusal(
+        'CO_BROKERAGE_PAPER_NOT_YOURS_TO_ATTACH',
+        'A paper named here was not uploaded for this agreement, or is already on another one.',
+      ),
+    );
+  }
+
+  /** The nightly deletion took the paper between the check and the write. */
+  private paperGone(err: unknown): never {
+    if (err instanceof PaperGoneError) throw this.papersNotFree();
+    throw err;
+  }
+
   /**
-   * The papers a request names, each checked to be one THIS person uploaded for a co-brokerage
-   * case and that no agreement holds yet. Anything else is refused by name — so a document id
-   * from another screen, or somebody else's paper, cannot be attached by typing its id.
+   * The papers a request names, each checked to be one uploaded for THIS customer's co-brokerage and
+   * that no agreement holds yet. Anything else is refused by name — so a document id from another
+   * screen, or another customer's paper, cannot be attached by typing its id.
    */
   private async claimedPapers(
     dto: {
@@ -1244,7 +1277,7 @@ export class BrokerRelationsService {
       insurerConsentDocumentId?: string;
       agreementDocumentId?: string;
     },
-    actor: AuthenticatedUser,
+    customerId: string,
   ): Promise<{
     customerConsent: string | null;
     insurerConsent: string | null;
@@ -1256,24 +1289,72 @@ export class BrokerRelationsService {
       agreement: dto.agreementDocumentId || null,
     };
     const ids = Object.values(named).filter((id): id is string => id !== null);
-    const free = await this.rows.unclaimedCoBrokeragePapers(ids, actor.id);
+    const free = await this.rows.unclaimedCoBrokeragePapers(ids, customerId);
     if (new Set(ids).size !== ids.length || ids.some((id) => !free.has(id))) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CO_BROKERAGE_PAPER_NOT_YOURS_TO_ATTACH',
-          'A paper named here was not uploaded for this agreement, or is already on another one.',
-        ),
-      );
+      throw this.papersNotFree();
     }
     return named;
   }
 
   async coBrokeragePaper(documentId: string, actor: AuthenticatedUser) {
     const row = await this.rows.findCoBrokerageByPaper(documentId);
-    if (row === null || !isCustomerVisibleTo(row.customer, actor)) {
+    if (row === null) {
+      const loose = await this.rows.findLoosePaper(documentId);
+      if (loose === null || !this.mayReadLoose(loose, actor)) {
+        throw new NotFoundException('Paper not found');
+      }
+      return this.servedFile(documentId, 'CoBrokeragePaper', actor);
+    }
+    if (!isCustomerVisibleTo(row.customer, actor)) {
       throw new NotFoundException('Paper not found');
     }
     return this.servedFile(documentId, 'CoBrokerageAgreement', actor);
+  }
+
+  /** «يراها من رفعها ومن يحمل إدارة الوساطة المشتركة» (decision 233/2). */
+  private mayReadLoose(
+    paper: { uploadedByUserId: string },
+    actor: AuthenticatedUser,
+  ): boolean {
+    return (
+      paper.uploadedByUserId === actor.id ||
+      actor.permissions.has(CO_BROKERAGE_MANAGE)
+    );
+  }
+
+  /** Papers no agreement names, with the days each has left. */
+  async loosePapers(actor: AuthenticatedUser) {
+    const manages = actor.permissions.has(CO_BROKERAGE_MANAGE);
+    const [rows, days] = await Promise.all([
+      this.deletionRows.loosePapers(manages ? null : actor.id),
+      this.deletions.days(LOOSE_PAPER_WORKFLOW),
+    ]);
+    const names = await this.rows.userNames(
+      rows.map((r) => r.uploadedByUserId),
+    );
+    return {
+      days,
+      mayAttach: manages,
+      items: rows.map((r) => {
+        const deletedOn = new Date(r.uploadedAt.getTime() + days * 86_400_000);
+        return {
+          id: r.id,
+          documentId: r.documentId,
+          fileName: r.fileName,
+          customerId: r.customerId,
+          customerNumber: r.customerNumber,
+          customerName: r.customerName,
+          uploadedByName: names.get(r.uploadedByUserId) ?? null,
+          uploadedAt: r.uploadedAt.toISOString(),
+          deletedOn: deletedOn.toISOString(),
+          daysLeft: Math.max(
+            0,
+            Math.ceil((deletedOn.getTime() - Date.now()) / 86_400_000),
+          ),
+          noticeWrittenAt: r.noticeWrittenAt?.toISOString() ?? null,
+        };
+      }),
+    };
   }
 
   // ─── Item 6 — after the licence is suspended or cancelled (art. 22/ي) ────────────────────

@@ -18,10 +18,15 @@ const MAY_NAME_IT = [
   // Registers the three classes and reads nothing.
   'modules/customer/customer.module.ts',
   'modules/customer/dto/customer-disability.dto.ts',
+  // Module 11: a replaced report is deleted seven days after another replaced it.
+  'modules/record-life/record-deletion.service.ts',
   // The permission's name and the encrypted column's name, never a value.
   'modules/rbac/new-permission-mark.config.ts',
   'modules/security/encrypted-fields.ts',
+  // The name of that number of days.
+  'modules/sla/sla-registry.config.ts',
   'repositories/customer-disability.repository.ts',
+  'repositories/record-deletion.repository.ts',
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -74,10 +74,26 @@ export const STATUTORY_FLOOR_CITATION: Record<
         'customer due-diligence records and account files must be kept for at least five years',
     },
   },
+  // Module 11 item 3 — lifted from `packages/db/src/retention-template.ts`, as the other two are.
+  AML_INSTRUCTIONS_FIVE_YEARS: {
+    ar: {
+      instrumentAndArticle:
+        'تعليمات مكافحة غسل الأموال وتمويل الإرهاب رقم 2 لسنة 2016، المادة 17/أ',
+      operative:
+        'تُحفَظ سجلات العمليات والإخطارات المرسلة إلى الوحدة وسجلات التدريب خمس سنوات على الأقل',
+    },
+    en: {
+      instrumentAndArticle:
+        'Anti-Money Laundering and Counter-Terrorism Financing Instructions No. 2 of 2016, art. 17/a',
+      operative:
+        'records of operations, notifications sent to the Unit and training records must be kept for at least five years',
+    },
+  },
   COMMERCIAL_TEN_YEARS: {
     ar: {
       instrumentAndArticle: 'قانون التجارة رقم ١٢ لسنة ١٩٦٦، المادة ١٩',
-      operative: 'تُحفَظ الدفاتر والسجلّات التجارية عشر سنوات من إقفال المعاملة',
+      operative:
+        'تُحفَظ الدفاتر والسجلّات التجارية عشر سنوات من إقفال المعاملة',
     },
     en: {
       instrumentAndArticle: 'Commercial Law No. 12 of 1966, art. 19',
