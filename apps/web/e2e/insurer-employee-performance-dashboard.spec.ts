@@ -162,7 +162,9 @@ test("applying the Insurer ID filter sends it only to the insurer-performance re
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByText("شركة الأردن للتأمين").filter({ visible: true }).first()).toBeVisible();
 
-  expect(lastInsurerPerformanceUrl).toContain("insurerId=ins-1");
+  // The name above is on the screen before the filter is applied too, so it is no sign that the
+  // request has left; the request itself is waited for.
+  await expect.poll(() => lastInsurerPerformanceUrl).toContain("insurerId=ins-1");
   expect(lastEmployeePerformanceUrl).not.toContain("insurerId");
 });
 
