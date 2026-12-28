@@ -170,6 +170,42 @@ Every run was green when these were found. Each is repaired, with a test that fa
 not open. So with the seeded roles nobody can pay a refund on a screen; the branch manager can
 approve one. The same on `main` before this module, and recorded for module 8.
 
+## The full live walk — 2026-12-28
+
+Two databases built from nothing, half the acts on each, one worker each, on the branch with
+module 16 merged into it (`51200e3c`):
+
+| acts | passed | failed | skipped | not run |
+|---|---|---|---|---|
+| 359 | 359 | 0 | 0 | 0 |
+
+After it only the tests and one line of the api's log changed. The two files that read that log were
+run again on the api with that line: 15 of 15.
+
+**The walk before it**, on the same work without module 16 (`9dcff2cf`): 328 acts, 322 passed,
+4 failed, 0 skipped, 2 not run. The four:
+
+| act | what it was |
+|---|---|
+| 🔴 an empty office registration returned to the step of the licence paper, not to the first empty box | a defect of this module: a paper marks itself and overruled the browser. Repaired in `FormWizard`, with a test that fails without it |
+| the drop-downs at 390 | the act did not open the customer file's new group of tabs |
+| the mandates list | the act looked for the button by its old words |
+| the claims employee's mandate | two customers have the same name, and the act chose by name |
+
+The first try of one half did not start: an older web server of my own still held its port. It was
+stopped and the half was built again from nothing.
+
+**What GitHub's checks found after the merge with module 16, and no local run had:**
+
+- 🔴 A customer's name reached the api's log when the database refused a row and quoted it. The log's
+  cut counted the arguments of the line, and Nest passes an empty one beside the error. The same on
+  `main`. Repaired; `no-personal-data-in-the-log.e2e-spec.ts` is what refused it.
+- Four of module 16's screen tests did not follow two rules of this module: a list box left empty
+  says «اختر … من القائمة.», and a refusal is known by its code. The tests were corrected.
+- Two tests passed or failed by the clock: one read a box before its refusal had arrived, and
+  «two employees at once» shared a test server that the first request to end closed on the others
+  (174 of 3,600 requests measured; none now).
+
 ## What was NOT built, and why — 2026-12-28
 
 | what | why |
