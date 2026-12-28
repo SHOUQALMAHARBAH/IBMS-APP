@@ -118,6 +118,12 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "MODULE 4 item 8 — the Arabic names of the insurance lines a mandate covers, out of "
             "the managed catalogue.",
         ),
+        "level.lines": (
+            VOCABULARY,
+            "MODULE 12 item 3 — the Arabic complaints mechanism, a DOCUMENT in the office's name "
+            "with its own contact in it: the text of the printed page and the acknowledgement, "
+            "shown to the customer as the mandate's own text is.",
+        ),
     },
     os.path.join("components", "pdpl", "PrivacyNoticeDeliveryPane.tsx"): {
         "outcome.lines": (

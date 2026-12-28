@@ -395,7 +395,7 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * (`aml.program.read` / `.manage`) are a family's row.
        * 194 → 199 with module 4's five, each one act; 199 → 204 with five of module 12's eleven.
        */
-      199,
+      204,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(
