@@ -4,7 +4,7 @@
 -- «…DocumentId» columns. The columns are read from the catalogue and not listed here, so a table added
 -- later is asked too. A newer version of a document belongs to whatever its first version belongs to.
 CREATE FUNCTION "document_owner_queries"() RETURNS SETOF text
-LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
   SELECT format('SELECT %I AS id FROM %I WHERE %I IS NOT NULL', a.attname, c.relname, a.attname)
     FROM pg_attribute a
     JOIN pg_class c ON c.oid = a.attrelid AND c.relkind = 'r'
@@ -17,7 +17,7 @@ $$;
 -- What nothing names, for the screen. The caller's own row security applies.
 CREATE FUNCTION "documents_without_an_owner"(p_org text)
 RETURNS TABLE ("documentId" text)
-LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   named text;
 BEGIN
@@ -35,7 +35,7 @@ END $$;
 -- by the save that follows — an employee's paper, the paper of a vacancy or of a data-protection officer,
 -- and a letter such as the proof that a licence renewal was filed — so they are let in here and shown on the screen for as long as nothing names them.
 CREATE FUNCTION "Document_belongs_to_something"() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   q text;
   found_one boolean;

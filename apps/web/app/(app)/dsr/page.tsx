@@ -158,6 +158,8 @@ export default function DsrPage() {
       });
       setCustomerId('');
       setRequestText('');
+      // Saved: the list behind it holds the new request, and an emptied form would ask for another.
+      setPanelOpen(false);
     });
   }
 

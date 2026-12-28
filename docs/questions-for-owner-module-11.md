@@ -27,7 +27,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 |---|---|---|
 | 15 | May one person sign more than one of the four signatures? | **No**, unless the office has declared combined duties. Then each extra signature takes its own written reason, and the form says so. |
 | 16 | The Unit's name in Arabic on the screens. | **«وحدة حماية البيانات»**, as module 16 already writes it. The law calls it «الوحدة» and says that it is the office that protects personal data. |
-| 17 | When do the 24 and 72 hours count? | **Once serious harm is recorded as likely.** Before that the screen shows the hour of discovery and that nobody has judged the harm yet. |
+| 17 | When do the 24 and 72 hours count? | **From the hour of discovery, unless serious harm is recorded as unlikely.** Until somebody judges the harm, both deadlines are shown and the screen says that the judgment is missing. |
 | 18 | The data-protection officer is outside the office and has no account. How does he sign? | **He cannot sign on the screen.** The form prints with his line empty, and he signs the paper. |
 | 19 | A closed assessment has a mistake in it. | **It is not corrected.** A new one is made; the closed one stays as it was signed. |
 
@@ -63,3 +63,13 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 35 | A lead who never became a customer. | **Nothing erases him yet.** The erasure starts from a customer. How long an office keeps a lead needs a ruling. |
 | 36 | The typed terms of an offer and the typed reasons of a recommendation may carry his name. | **They are written over with him**; the price, the limits and the dates stay. |
 | 37 | The typed number of a claim, a receipt or a payment is meant for a paper's number, and a name fits in it. | **It stays**, as a contract's number stays. |
+
+## After the independent review
+
+| # | question | the default built |
+|---|---|---|
+| 38 | A court hold that names no customer, and either no category or one the system cannot place. Whom does it cover? | **Every customer of the office**: nobody is erased while it stands. The form says so before it is saved, and the erasure tab says why nobody is due. A hold on a category covers whoever has a record of it. |
+| 39 | A former customer still owes a premium, or money of his has not reached the company or come back to him, or his commission has not been received. | **He is still a customer.** His file is not blocked and his clock has not started. ⚠️ A debt nobody will ever collect keeps the file open for good: the system has no way to write one off. |
+| 40 | The list of who is due no longer says on which day the period ended. | **Left out on purpose.** With a suspicion report that day would be later than the customer's own records explain, and would give the report away. It says when the relationship ended. |
+| 41 | A blocked customer whose file stays blocked much longer than his period hints that something holds it. | **Accepted**: the same is true of an extension, a court hold and a period the office never confirmed, and the screen names none of them. |
+| 42 | Whoever may sign an impact assessment may sign any of the four rows, the data-protection officer's row included. | **Yes**, because the matrix has one code for signing. A code for each capacity needs a ruling. |

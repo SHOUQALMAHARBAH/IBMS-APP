@@ -341,6 +341,8 @@ const NEVER: Readonly<Record<string, readonly string[]>> = {
   DuplicateNameWarning: ['canonicalKey'],
   // Where our own store keeps the bytes; it opens nothing anywhere else.
   Document: ['storageRef'],
+  // Counts by table of what an erasure touched: older rows may count a report the copy never names.
+  DisposalBatchItem: ['executedSummary'],
 };
 
 /** Columns whose name looks like a key and is not one. The guard asks for each by name. */

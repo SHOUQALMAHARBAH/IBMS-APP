@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { PrismaClient } from '@prisma/client';
+import { readFile } from "node:fs/promises";
+import { PrismaClient } from "@prisma/client";
 
 /**
  * AFTER A RESTORE, BEFORE THE SYSTEM OPENS — `npm run db:erasures:reapply`.
@@ -14,25 +14,33 @@ export interface LedgerLine {
   recordId: string;
 }
 
-export function readLedger(text: string): LedgerLine[] {
+export interface Ledger {
+  lines: LedgerLine[];
+  /** The numbers of the lines that cannot be read. The others are applied all the same. */
+  broken: number[];
+}
+
+/**
+ * A line cut short by a stopped machine stops nobody else's erasure: it is skipped, named, and the
+ * command ends with an error so that somebody looks. Its record was written again by the next night.
+ */
+export function readLedger(text: string): Ledger {
   const seen = new Map<string, LedgerLine>();
-  text.split('\n').forEach((line, i, all) => {
-    if (line.trim() === '') return;
+  const broken: number[] = [];
+  text.split("\n").forEach((line, i) => {
+    if (line.trim() === "") return;
     try {
       const row = JSON.parse(line) as LedgerLine;
       seen.set(`${row.kind}:${row.recordId}`, row);
     } catch {
-      // Only the last line can be half written. A broken line anywhere else is a damaged list.
-      if (all.slice(i + 1).some((rest) => rest.trim() !== '')) {
-        throw new Error(`Line ${i + 1} of the list cannot be read. Nothing was applied.`);
-      }
+      broken.push(i + 1);
     }
   });
-  return [...seen.values()];
+  return { lines: [...seen.values()], broken };
 }
 
 export async function reapplyErasures(
-  db: Pick<PrismaClient, '$transaction'>,
+  db: Pick<PrismaClient, "$transaction">,
   lines: readonly LedgerLine[],
 ): Promise<{ applied: number; already: number }> {
   let applied = 0;
@@ -50,13 +58,22 @@ export async function reapplyErasures(
 async function main(): Promise<void> {
   const path = process.env.ERASURE_LEDGER_PATH?.trim();
   if (!path) {
-    throw new Error('ERASURE_LEDGER_PATH is not set: there is no list to read. Do not open the system.');
+    throw new Error(
+      "ERASURE_LEDGER_PATH is not set: there is no list to read. Do not open the system.",
+    );
   }
-  const lines = readLedger(await readFile(path, 'utf8'));
+  const { lines, broken } = readLedger(await readFile(path, "utf8"));
   const db = new PrismaClient();
   try {
     const { applied, already } = await reapplyErasures(db, lines);
-    console.log(`Records in the list: ${lines.length}. Erased again: ${applied}. Already erased or not in this copy: ${already}.`);
+    console.log(
+      `Records in the list: ${lines.length}. Erased again: ${applied}. Already erased or not in this copy: ${already}.`,
+    );
+    if (broken.length > 0) {
+      throw new Error(
+        `Lines that cannot be read: ${broken.join(", ")}. Every other line was applied. Look at the list before the system opens.`,
+      );
+    }
   } finally {
     await db.$disconnect();
   }

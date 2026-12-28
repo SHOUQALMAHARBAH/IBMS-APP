@@ -47,13 +47,14 @@ export interface DueCustomer {
   customerNumber: number;
   legalName: string;
   endedOn: string;
-  dueOn: string;
 }
 
 /** Whether the list of erased ids is kept outside the database, and how many it still lacks. */
 export interface ErasedListStanding {
   kept: boolean;
   waiting: number;
+  /** Orders of a court that name nobody: while one stands, nobody is due. */
+  holdsOnEveryone: number;
 }
 
 export function listDisposalBatches(): Promise<DisposalBatch[]> {

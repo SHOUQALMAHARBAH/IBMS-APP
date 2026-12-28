@@ -164,7 +164,7 @@ test.describe('live — module 11: the life of a record', () => {
     const panel = page.getByTestId('blocked-panel');
     // Tried empty first: nothing opens without its reason.
     await panel.getByTestId('open-blocked-submit').click();
-    await expect(panel).toContainText('مطلوب');
+    await expect(panel).toContainText('أدخل السبب.');
     await panel.getByTestId('open-blocked-basis').selectOption({ index: 1 });
     await panel.getByTestId('open-blocked-reason').fill(WHY);
     await panel.getByTestId('open-blocked-submit').click();
@@ -209,7 +209,10 @@ test.describe('live — module 11: the life of a record', () => {
     const number = await row.getAttribute('data-due-customer');
     await row.getByRole('checkbox').check();
     await page.getByTestId('nominate-for-erasure-trigger').click();
-    await page.getByTestId('nominate-for-erasure-confirm').click();
+    await page
+      .getByTestId('nominate-for-erasure')
+      .getByRole('button', { name: 'رشّح', exact: true })
+      .click();
     const item = page.locator(
       `[data-disposal-item="${String(number)}"][data-state="OPEN"]`,
     );

@@ -11,7 +11,6 @@ export interface DueCustomer {
   legalName: string;
   customerType: string;
   endedOn: Date;
-  dueOn: Date;
 }
 
 const ITEM_SELECT = {
@@ -49,13 +48,20 @@ export class ErasureRepository {
   dueForErasure(organizationId: string): Promise<DueCustomer[]> {
     return this.prisma.client.$queryRaw<DueCustomer[]>`
       SELECT d."customerId", c."customerNumber", c."legalName",
-             c."customerType"::text AS "customerType", d."endedOn", d."dueOn"
+             c."customerType"::text AS "customerType", d."endedOn"
         FROM "customers_due_for_erasure"(${organizationId}) d
         JOIN "Customer" c ON c."id" = d."customerId"
        WHERE NOT EXISTS (
                SELECT 1 FROM "DisposalBatchItem" i
                 WHERE i."customerId" = d."customerId" AND i."cancelledAt" IS NULL)
-       ORDER BY d."dueOn", c."customerNumber"`;
+       ORDER BY d."endedOn", c."customerNumber"`;
+  }
+
+  /** Orders of a court that name nobody and no kind the system can place: while one stands, nobody is due. */
+  async holdsOnEveryone(organizationId: string): Promise<number> {
+    const [row] = await this.prisma.client.$queryRaw<{ n: number }[]>`
+      SELECT "holds_that_stop_everyone"(${organizationId}) AS n`;
+    return row.n;
   }
 
   /** How many of these a batch already names and has not let go of. */

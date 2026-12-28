@@ -113,6 +113,7 @@ export default function InsuranceLinesPage() {
     try {
       await addInsuranceLine(draft);
       setDraft(EMPTY);
+      setPanelOpen(false);
       await load();
     } catch (err) {
       // The server's own sentence when it has one: a collision with a standard line

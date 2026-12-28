@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '@ibms/db';
 import {
@@ -42,6 +44,23 @@ describe('module 11 item 4 — a blocked file leaves every list, or says why it 
       }
       expect(at, model).toBe('Customer');
     }
+  });
+
+  it('the guard at the door finds the customer behind every record that leaves the lists', () => {
+    const sql = readFileSync(
+      join(
+        __dirname,
+        '../../../../packages/db/prisma/migrations/20270203130000_module_11_blocked_records/migration.sql',
+      ),
+      'utf8',
+    );
+    const start = sql.indexOf('CREATE FUNCTION "blocked_customers_behind"');
+    const body = sql.slice(start, sql.indexOf('$$;', start));
+    expect(start).toBeGreaterThan(0);
+    const reads = (model: string) =>
+      new RegExp(`FROM "${model}"[^\\n]*"id" = ANY \\(p_ids\\)`).test(body);
+    expect(Object.keys(PATH_TO_CUSTOMER).filter((m) => !reads(m))).toEqual([]);
+    expect(reads('CustomerReturn')).toBe(false);
   });
 
   it('narrows a list and keeps what the caller asked; leaves a single read and an unrelated record alone', () => {

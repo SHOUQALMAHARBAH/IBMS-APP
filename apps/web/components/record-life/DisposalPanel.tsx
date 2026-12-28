@@ -136,6 +136,11 @@ export function DisposalPanel() {
           {t('m11ErasedListNotKept')}
         </Note>
       ) : null}
+      {list !== null && list.holdsOnEveryone > 0 ? (
+        <Note tone="warning" data-testid="holds-on-everyone">
+          {t('m11HoldsOnEveryone')}
+        </Note>
+      ) : null}
       {mayNominate ? (
         due !== null ? (
           <DueList due={due} onDone={load} />
@@ -227,7 +232,6 @@ function DueList({
                 <Th>{t('m11ColChoose')}</Th>
                 <Th>{t('m11ColCustomer')}</Th>
                 <Th>{t('m11ColEnded')}</Th>
-                <Th>{t('m11ColDue')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -252,9 +256,6 @@ function DueList({
                   </Td>
                   <Td data-cell-label={t('m11ColEnded')}>
                     {formatDate(c.endedOn, language)}
-                  </Td>
-                  <Td data-cell-label={t('m11ColDue')}>
-                    {formatDate(c.dueOn, language)}
                   </Td>
                 </Tr>
               ))}

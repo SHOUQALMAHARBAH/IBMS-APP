@@ -308,6 +308,18 @@ async function someoneDue(
   const row = await prisma.retentionScheduleItem.findFirstOrThrow({
     where: { recordCategory: 'CustomerFile' },
   });
+  // A hold that names nobody stops every erasure of the office (module 11), and other specs leave such
+  // holds in this shared office. They are set aside while this one runs.
+  const aside = await prisma.legalHold.findMany({
+    where: { customerId: null, insuredPersonId: null, releasedAt: null },
+    select: { id: true },
+  });
+  const holds = (releasedAt: Date | null) =>
+    prisma.legalHold.updateMany({
+      where: { id: { in: aside.map((h) => h.id) } },
+      data: { releasedAt },
+    });
+  await holds(new Date());
   const write = (data: {
     retentionPeriodMonths: number | null;
     setByUserId: string | null;
@@ -326,13 +338,18 @@ async function someoneDue(
       confirmedByLegalCounselByUserId: other.id,
     });
   };
-  const putBack = () =>
-    write({
+  let isBack = false;
+  const putBack = async () => {
+    if (isBack) return;
+    isBack = true;
+    await write({
       retentionPeriodMonths: row.retentionPeriodMonths,
       setByUserId: row.setByUserId,
       confirmedByLegalCounselAt: row.confirmedByLegalCounselAt,
       confirmedByLegalCounselByUserId: row.confirmedByLegalCounselByUserId,
-    }).then(() => undefined);
+    });
+    await holds(null);
+  };
   putBackTheRow = putBack;
   if (confirmed) await confirm();
   return { customerId: customer.id, confirm, putBack };

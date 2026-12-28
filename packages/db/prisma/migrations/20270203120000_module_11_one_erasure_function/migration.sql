@@ -115,6 +115,7 @@ INSERT INTO "erasure_private"."reach" ("step", "tbl", "fk", "parent") VALUES
   (89,  'RenewalRecommendation',          'renewalCaseId',    'RenewalCase'),
   (90,  'ReconciliationException',        'invoiceId',        'Invoice'),
   (91,  'CommissionLedgerEntry',          'policyId',         'Policy'),
+  (92,  'InsurerViolationReport',         'policyId',         'Policy'),
   (100, 'ClaimCompanyDecision',           'claimId',          'Claim'),
   (101, 'ClaimCustomerNotice',            'claimId',          'Claim'),
   (102, 'ClaimResponsibleChange',         'claimId',          'Claim'),
@@ -262,7 +263,7 @@ INSERT INTO "erasure_private"."identity_column" ("tbl", "col", "mode") VALUES
   ('GateQuotation', 'amendmentReason', 'TEXT'),
   ('GateQuotation', 'exclusions', 'TEXT'), ('GateQuotation', 'conditions', 'TEXT'),
   ('GateApplicationResponse', 'note', 'TEXT'),
-  ('Document', 'fileName', 'TEXT'),
+  ('Document', 'fileName', 'TEXT'), ('InsurerViolationReport', 'event', 'TEXT'),
   -- Reached by the id of the record they speak about, whatever its kind.
   ('OwnerTransfer', 'reason', 'TEXT'), ('CombinedDutyAct', 'reason', 'TEXT'),
   ('DeclaredAct', 'reason', 'TEXT'), ('DeclaredAct', 'transactionRef', 'TEXT'),
@@ -275,7 +276,7 @@ INSERT INTO "erasure_private"."identity_column" ("tbl", "col", "mode") VALUES
 -- True only for a row this very transaction holds a ticket for, and only when nothing but its
 -- identity columns differ. It says nothing and changes nothing, so anybody may call it.
 CREATE FUNCTION "erasure_permits"(p_tbl text, p_old jsonb, p_new jsonb) RETURNS boolean
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   cols text[];
 BEGIN
@@ -294,7 +295,7 @@ END $$;
 
 -- True while `erase_under_rule` is working on this row in this transaction.
 CREATE FUNCTION "erasure_is_running"(p_tbl text, p_row text) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
   SELECT EXISTS (SELECT 1 FROM "erasure_private"."ticket" t
                   WHERE t."txid" = txid_current() AND t."tbl" = p_tbl AND t."rowId" = p_row)
 $$;
@@ -353,7 +354,7 @@ $$;
 --   ENDED    with its day
 CREATE FUNCTION "customer_relationship"(p_org text)
 RETURNS TABLE ("customerId" text, "state" text, "endedOn" date)
-LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
   WITH policies AS (
     SELECT p."customerId" AS cid,
            bool_or(p."status" NOT IN ('CANCELLED', 'EXPIRED')
@@ -374,6 +375,14 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
      WHERE cl."organizationId" = p_org AND cl."status" NOT IN ('CLOSED', 'SETTLED', 'DECLINED') AND cl."discardedAt" IS NULL
     UNION SELECT co."customerId" FROM "Complaint" co WHERE co."organizationId" = p_org AND co."closedAt" IS NULL
     UNION SELECT s."customerId" FROM "ServiceRequest" s WHERE s."organizationId" = p_org AND s."closedAt" IS NULL
+    -- Money still to come in, or taken and not yet passed to the company, or owed back to him.
+    UNION SELECT i."customerId" FROM "Invoice" i WHERE i."organizationId" = p_org AND i."status" <> 'REMITTED'
+    UNION SELECT p."customerId" FROM "Refund" f JOIN "Endorsement" e ON e."id" = f."endorsementId" JOIN "Policy" p ON p."id" = e."policyId"
+     WHERE f."organizationId" = p_org AND f."paidAt" IS NULL
+    UNION SELECT p."customerId" FROM "CommissionLedgerEntry" e JOIN "Policy" p ON p."id" = e."policyId"
+     WHERE e."organizationId" = p_org AND e."status" = 'outstanding'
+    UNION SELECT i."customerId" FROM "ReconciliationException" x JOIN "Invoice" i ON i."id" = x."invoiceId"
+     WHERE x."organizationId" = p_org AND x."status" <> 'resolved'
   ), open_offers AS (
     SELECT o."customerId" AS cid FROM "Opportunity" o
      WHERE o."organizationId" = p_org AND o."status" <> 'CLOSED_LOST'
@@ -412,7 +421,7 @@ $$;
 -- The blocked stage of every customer of one office, written down so that a list can ask one column.
 -- Returns how many changed.
 CREATE FUNCTION "refresh_customer_blocks"(p_org text) RETURNS integer
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE n integer;
 BEGIN
   UPDATE "Customer" c SET "blockedOn" = r."endedOn"
@@ -423,25 +432,74 @@ BEGIN
   RETURN n;
 END $$;
 
--- A court hold on him, on somebody insured under him, or on the whole kind of record his file is.
+-- The kinds of record this customer has, by the names of the office's retention table.
+CREATE FUNCTION "customer_record_kinds"(p_customer text) RETURNS text[]
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
+  SELECT array_agg(k.kind) FROM (
+    SELECT 'CustomerFile'::text AS kind UNION ALL SELECT 'KYCRecord'
+    UNION ALL SELECT unnest(ARRAY['InsuranceContract', 'AmlOperation']) WHERE EXISTS (SELECT 1 FROM "Policy" WHERE "customerId" = p_customer)
+    UNION ALL SELECT 'Mandate' WHERE EXISTS (SELECT 1 FROM "Mandate" WHERE "customerId" = p_customer)
+    UNION ALL SELECT 'Correspondence' WHERE EXISTS (SELECT 1 FROM "CommunicationLog" WHERE "customerId" = p_customer)
+    UNION ALL SELECT 'Complaint' WHERE EXISTS (SELECT 1 FROM "Complaint" WHERE "customerId" = p_customer)
+    UNION ALL SELECT unnest(ARRAY['InsuranceApplication', 'Quotation']) WHERE EXISTS (
+      SELECT 1 FROM "RFQ" r JOIN "Opportunity" o ON o."id" = r."opportunityId" WHERE o."customerId" = p_customer)
+    UNION ALL SELECT unnest(ARRAY['Invoice', 'Receipt', 'Remittance']) WHERE EXISTS (SELECT 1 FROM "Invoice" WHERE "customerId" = p_customer)
+    UNION ALL SELECT 'Settlement' WHERE EXISTS (SELECT 1 FROM "Claim" WHERE "customerId" = p_customer)
+    UNION ALL SELECT 'CommissionLedgerEntry' WHERE EXISTS (
+      SELECT 1 FROM "CommissionLedgerEntry" e JOIN "Policy" p ON p."id" = e."policyId" WHERE p."customerId" = p_customer)
+  ) k
+$$;
+
+-- What an order of a court that names no customer covers, by the category it names.
+--   NOBODY    a kind of record no erasure writes on: the trail, the bank's papers, the office's own
+--   HOLDERS   one of the kinds above: whoever has a record of it
+--   EVERYONE  no category at all, or one the system cannot place. ⛔ When it is not known whom the
+--             court meant, nobody is erased. The reports to the Unit are here too: an order on them
+--             that stopped only whoever has one would say who has one.
+CREATE FUNCTION "hold_covers"(p_category text) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
+  SELECT CASE
+    WHEN p_category IN ('AuditLogEntry', 'BankStatement', 'InsurerAgreement', 'AmlTraining') THEN 'NOBODY'
+    WHEN p_category IN ('CustomerFile', 'KYCRecord', 'InsuranceContract', 'AmlOperation', 'Mandate', 'Correspondence',
+                        'Complaint', 'InsuranceApplication', 'Quotation', 'Invoice', 'Receipt', 'Remittance',
+                        'Settlement', 'CommissionLedgerEntry') THEN 'HOLDERS'
+    ELSE 'EVERYONE' END
+$$;
+
+-- «الحجز القضائي يمنعه دائماً» (owner decision 240/5): an order on him, on somebody insured under him, on a
+-- kind of record he has, or on nobody by name.
 CREATE FUNCTION "customer_is_under_hold"(p_org text, p_customer text) RETURNS boolean
-LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1 FROM "LegalHold" h
       LEFT JOIN "InsuredPerson" i ON i."id" = h."insuredPersonId"
       LEFT JOIN "RetentionScheduleItem" s ON s."id" = h."retentionScheduleItemId"
      WHERE h."organizationId" = p_org AND h."releasedAt" IS NULL
        AND (h."customerId" = p_customer OR i."customerId" = p_customer
-            OR s."recordCategory" IN ('CustomerFile', 'KYCRecord')))
+            OR (h."customerId" IS NULL AND h."insuredPersonId" IS NULL
+                AND ("hold_covers"(s."recordCategory") = 'EVERYONE'
+                     OR ("hold_covers"(s."recordCategory") = 'HOLDERS'
+                         AND s."recordCategory" = ANY ("customer_record_kinds"(p_customer)))))))
 $$;
 
--- The day after which a customer's identity may be erased, and why not when it may not.
+-- How many orders stop every erasure of the office, so that a screen with nobody on it can say why.
+CREATE FUNCTION "holds_that_stop_everyone"(p_org text) RETURNS integer
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
+  SELECT count(*)::integer FROM "LegalHold" h
+    LEFT JOIN "RetentionScheduleItem" s ON s."id" = h."retentionScheduleItemId"
+   WHERE h."organizationId" = p_org AND h."releasedAt" IS NULL
+     AND h."customerId" IS NULL AND h."insuredPersonId" IS NULL
+     AND ("hold_covers"(s."recordCategory") = 'EVERYONE' OR s."recordCategory" IN ('CustomerFile', 'KYCRecord'))
+$$;
+
+-- Whether a customer's identity may be erased today, and why not when it may not.
+--   ⛔ No day is answered: a day later than his own records explain would say that a report exists.
 --   A period the office never set, or never had confirmed, is no period: it ends never.
 --   ⛔ `NOT_DUE` is one answer for every reason, a suspicion report among them. The reader of this
 --   function learns that the file is not due and nothing else (owner decision 240/6).
 CREATE FUNCTION "customer_erasure_standing"(p_org text, p_customer text)
-RETURNS TABLE ("standing" text, "dueOn" date)
-LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $$
+RETURNS TABLE ("standing" text)
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   ended date;
   st text;
@@ -450,13 +508,13 @@ DECLARE
 BEGIN
   SELECT r."state", r."endedOn" INTO st, ended FROM "customer_relationship"(p_org) r WHERE r."customerId" = p_customer;
   IF st IS NULL THEN
-    RETURN QUERY SELECT 'NOT_FOUND'::text, NULL::date; RETURN;
+    RETURN QUERY SELECT 'NOT_FOUND'::text; RETURN;
   END IF;
   IF "customer_is_under_hold"(p_org, p_customer) THEN
-    RETURN QUERY SELECT 'COURT_HOLD'::text, NULL::date; RETURN;
+    RETURN QUERY SELECT 'COURT_HOLD'::text; RETURN;
   END IF;
   IF st <> 'ENDED' THEN
-    RETURN QUERY SELECT 'NOT_DUE'::text, NULL::date; RETURN;
+    RETURN QUERY SELECT 'NOT_DUE'::text; RETURN;
   END IF;
 
   WITH held AS (
@@ -517,17 +575,17 @@ BEGIN
                              UNION SELECT s."id" FROM "Settlement" s JOIN "Claim" c ON c."id" = s."claimId" WHERE c."customerId" = p_customer
                              UNION SELECT e."id" FROM "CommissionLedgerEntry" e JOIN "Policy" p ON p."id" = e."policyId" WHERE p."customerId" = p_customer))
      ) THEN
-    RETURN QUERY SELECT 'NOT_DUE'::text, NULL::date; RETURN;
+    RETURN QUERY SELECT 'NOT_DUE'::text; RETURN;
   END IF;
-  RETURN QUERY SELECT 'DUE'::text, worst;
+  RETURN QUERY SELECT 'DUE'::text;
 END $$;
 
 -- Every customer whose file is due, for the screen that nominates. Those that are not due are not
 -- listed and not counted, and no reason is given for any of them.
 CREATE FUNCTION "customers_due_for_erasure"(p_org text)
-RETURNS TABLE ("customerId" text, "endedOn" date, "dueOn" date)
-LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
-  SELECT r."customerId", r."endedOn", s."dueOn"
+RETURNS TABLE ("customerId" text, "endedOn" date)
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
+  SELECT r."customerId", r."endedOn"
     FROM "customer_relationship"(p_org) r
     CROSS JOIN LATERAL "customer_erasure_standing"(p_org, r."customerId") s
    WHERE r."state" = 'ENDED' AND s."standing" = 'DUE'
@@ -714,7 +772,7 @@ CREATE TRIGGER "DpiaMeasure_is_a_record" BEFORE INSERT OR UPDATE OR DELETE ON "D
 -- THE WRITING OVER
 -- ─────────────────────────────────────────────────────────────────────────────────────────────
 CREATE FUNCTION "erasure_private"."overwrite"(p_tbl text, p_ids text[]) RETURNS integer
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   sets text;
   n integer;
@@ -738,7 +796,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION "erasure_private"."empty_files"(p_ids text[]) RETURNS integer
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE n integer;
 BEGIN
   INSERT INTO "erasure_private"."ticket" SELECT txid_current(), 'DocumentContent', d."id"
@@ -752,7 +810,7 @@ END $$;
 -- Everything that carries one customer. Owner-only: `erase_under_rule` reaches it after the checks,
 -- and the command that applies the erasures again after a restore reaches it as the owner.
 CREATE FUNCTION "erasure_private"."overwrite_customer"(p_org text, p_customer text) RETURNS jsonb
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   ids jsonb;
   step record;
@@ -813,7 +871,10 @@ BEGIN
 
   FOR t IN SELECT DISTINCT "tbl" FROM "erasure_private"."identity_column" WHERE "tbl" <> 'Customer' ORDER BY 1 LOOP
     n := "erasure_private"."overwrite"(t, ARRAY(SELECT jsonb_array_elements_text(COALESCE(ids -> t, '[]'))));
-    IF n > 0 THEN summary := summary || jsonb_build_object(t, n); END IF;
+    -- ⛔ Never told: a count of these would say that a report exists.
+    IF n > 0 AND t NOT IN ('SuspicionReport', 'SuspicionReportEvent', 'TransactionMonitoringAlert') THEN
+      summary := summary || jsonb_build_object(t, n);
+    END IF;
   END LOOP;
   n := "erasure_private"."empty_files"(COALESCE(docs, '{}'));
   summary := summary || jsonb_build_object('files', n);
@@ -823,7 +884,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION "erasure_private"."remember"(p_org text, p_kind text, p_record text) RETURNS void
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
   INSERT INTO "erasure_private"."ticket" VALUES (txid_current(), 'ErasedRecord', p_record) ON CONFLICT DO NOTHING;
   INSERT INTO "ErasedRecord" ("id", "organizationId", "kind", "recordId")
@@ -832,7 +893,7 @@ END $$;
 
 -- The office's own number of days, and never fewer than the decision's.
 CREATE FUNCTION "erasure_private"."days"(p_org text, p_code text, p_least integer) RETURNS integer
-LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
   SELECT GREATEST(p_least, COALESCE((SELECT s."durationValue" FROM "SlaPolicy" s
     WHERE s."organizationId" = p_org AND s."policyCode" = p_code AND s."status" = 'ACTIVE' LIMIT 1), p_least))
 $$;
@@ -845,7 +906,7 @@ $$;
 --   MEDICAL_REPORT    p_id is the ReplacedMedicalReport
 --   CO_BROKERAGE_PAPER p_id is the CoBrokeragePaper
 CREATE FUNCTION "erase_under_rule"(p_case text, p_id text) RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   org text := current_setting('app.current_org_id', true);
   item record;
@@ -857,6 +918,9 @@ DECLARE
   the_name text;
 BEGIN
   IF COALESCE(org, '') = '' THEN RETURN jsonb_build_object('refused', 'NOT_FOUND'); END IF;
+  -- An order of a court written while this runs waits, whomever it names, and one being written is
+  -- waited for. One erasure at a time takes it, so that two never wait for each other.
+  LOCK TABLE "LegalHold" IN SHARE ROW EXCLUSIVE MODE;
 
   IF p_case = 'CUSTOMER' THEN
     SELECT * INTO item FROM "DisposalBatchItem" i WHERE i."id" = p_id AND i."organizationId" = org FOR UPDATE;
@@ -957,7 +1021,7 @@ END $$;
 
 -- «A paper attached to any record is never touched.» Every column that can hold a document's id.
 CREATE FUNCTION "co_brokerage_paper_is_attached"(p_document text) RETURNS boolean
-LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   k record;
   hit boolean;
@@ -978,7 +1042,7 @@ END $$;
 
 -- After a restore: the erasure again, from the list kept outside the database, by the owner alone.
 CREATE FUNCTION "erasure_private"."apply_again"(p_org text, p_kind text, p_record text) RETURNS boolean
-LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
   PERFORM set_config('app.current_org_id', p_org, true);
   IF p_kind = 'CUSTOMER' THEN
@@ -986,6 +1050,14 @@ BEGIN
       RETURN false;
     END IF;
     PERFORM "erasure_private"."overwrite_customer"(p_org, p_record);
+    -- The copy may be older than the erasure and newer than its approval: his line is settled here, or
+    -- the batch could never be closed.
+    INSERT INTO "erasure_private"."ticket"
+      SELECT txid_current(), 'DisposalBatchItem', i."id" FROM "DisposalBatchItem" i
+       WHERE i."customerId" = p_record AND i."executedAt" IS NULL AND i."cancelledAt" IS NULL
+      ON CONFLICT DO NOTHING;
+    UPDATE "DisposalBatchItem" SET "executedAt" = (now() AT TIME ZONE 'UTC'), "executedSummary" = '{"appliedAgain": true}'
+     WHERE "customerId" = p_record AND "executedAt" IS NULL AND "cancelledAt" IS NULL;
   ELSE
     IF NOT EXISTS (SELECT 1 FROM "Document" d JOIN "DocumentContent" b ON b."documentId" = d."id"
                     WHERE d."id" = p_record AND d."organizationId" = p_org AND b."erasedAt" IS NULL) THEN
@@ -1009,4 +1081,22 @@ BEGIN
     REVOKE ALL ON ALL TABLES IN SCHEMA "erasure_private" FROM "ibms_app";
     REVOKE ALL ON ALL FUNCTIONS IN SCHEMA "erasure_private" FROM "ibms_app";
   END IF;
+END $$;
+
+-- ⛔ Postgres reads a session's TEMPORARY tables before all others unless the path names them last. A
+-- temporary "DisposalBatch" would then be the approval these functions read. So every function above
+-- names them last, the triggers' own functions too, and nobody but the owner makes a temporary table.
+DO $$
+DECLARE f record;
+BEGIN
+  FOR f IN
+    SELECT p.oid::regprocedure AS fn FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public' AND p.proname IN (
+       'module11_stamp_is_the_databases_own', 'DisposalBatch_approval_is_stamped', 'DisposalBatchItem_guard',
+       'Customer_number_and_erasure_are_final', 'module11_only_the_erasure_says_deleted', 'ErasedRecord_guard',
+       'module11_record_is_immutable', 'Dpia_signed_text_is_a_record', 'Customer_assign_number')
+  LOOP
+    EXECUTE format('ALTER FUNCTION %s SET search_path = pg_catalog, public, pg_temp', f.fn);
+  END LOOP;
+  EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
 END $$;

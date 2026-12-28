@@ -281,7 +281,10 @@ test.describe('live — module 11: the four standing checks', () => {
     await expect(due).toContainText(gone);
     await due.getByRole('checkbox').check();
     await page.getByTestId('nominate-for-erasure-trigger').click();
-    await page.getByTestId('nominate-for-erasure-confirm').click();
+    await page
+      .getByTestId('nominate-for-erasure')
+      .getByRole('button', { name: 'رشّح', exact: true })
+      .click();
     const card = page.getByTestId('disposal-batches').locator('> li').first();
     await card.getByRole('button', { name: 'اعتماد المدير' }).click();
     const declared = card.locator('[data-testid^="combined-duty-reason-"]');

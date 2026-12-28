@@ -98,11 +98,16 @@ test.describe('live — module 11: what was left from module 16', () => {
     const reason = await liveStackReason();
     test.skip(reason !== null, `live stack not available: ${reason}`);
 
-    const [roles, departments, branches] = await Promise.all([
-      read<{ id: string; name: string }[]>('admin', '/rbac/roles'),
-      read<{ id: string }[]>('admin', '/admin/departments'),
-      read<{ id: string }[]>('admin', '/admin/branches'),
-    ]);
+    // One after the other: three at once are three sign-ins of one account with one code.
+    const roles = await read<{ id: string; name: string }[]>(
+      'admin',
+      '/rbac/roles',
+    );
+    const departments = await read<{ id: string }[]>(
+      'admin',
+      '/admin/departments',
+    );
+    const branches = await read<{ id: string }[]>('admin', '/admin/branches');
     const role = roles.find((r) => r.name === 'SALES_RELATIONSHIP_OFFICER');
     expect(role, 'the sales role').toBeDefined();
     const email = `leaver.m11.${STAMP}@office-a.ibms.internal`;

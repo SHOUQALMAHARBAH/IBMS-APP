@@ -47,11 +47,18 @@ export class DisposalBatchController {
     return this.disposalBatches.due(user.organizationId);
   }
 
-  /** Whether the list of erased ids leaves the database, so that a restored copy brings nobody back. */
+  /**
+   * What the officer is told before the list: whether the list of erased ids leaves the database, so that
+   * a restored copy brings nobody back, and how many orders of a court stop every erasure today.
+   */
   @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
   @Get('erased-list')
-  erasedList() {
-    return this.ledger.standing();
+  async erasedList(@CurrentUser() user: AuthenticatedUser) {
+    const [list, holdsOnEveryone] = await Promise.all([
+      this.ledger.standing(),
+      this.disposalBatches.holdsOnEveryone(user.organizationId),
+    ]);
+    return { ...list, holdsOnEveryone };
   }
 
   @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')

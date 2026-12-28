@@ -80,7 +80,6 @@ const due = (n: number): DueCustomer => ({
   customerNumber: n,
   legalName: n === 1 ? LONG_NAME : NAMES[n % NAMES.length],
   endedOn: '2016-05-10',
-  dueOn: '2026-05-10',
 });
 
 const item = (n: number, part: Partial<DisposalItem> = {}): DisposalItem => ({
@@ -123,6 +122,7 @@ async function mockDisposal(
     due?: DueCustomer[];
     batches?: DisposalBatch[];
     kept?: boolean;
+    holdsOnEveryone?: number;
     status?: number;
   } = {},
 ) {
@@ -149,7 +149,11 @@ async function mockDisposal(
     answer(route, data.due ?? []),
   );
   await page.route(`${API}/disposal-batches/erased-list`, (route) =>
-    answer(route, { kept: data.kept ?? true, waiting: 0 }),
+    answer(route, {
+      kept: data.kept ?? true,
+      waiting: 0,
+      holdsOnEveryone: data.holdsOnEveryone ?? 0,
+    }),
   );
 }
 
@@ -375,6 +379,7 @@ for (const width of WIDTHS) {
       await signIn(page, [APPROVE]);
       await mockDisposal(page, {
         kept: false,
+        holdsOnEveryone: 1,
         batches: [
           batch({
             status: 'EXECUTED',
@@ -404,6 +409,10 @@ for (const width of WIDTHS) {
         'طلب العميل الإبقاء على ملفه',
       );
       await expect(page.getByTestId('erased-list-not-kept')).toBeVisible();
+      // A court hold that names nobody stops everyone, and an empty list would not say so.
+      await expect(page.getByTestId('holds-on-everyone')).toHaveText(
+        ar('m11HoldsOnEveryone'),
+      );
       await expect(
         page.getByRole('button', { name: ar('rdIssueCertificateButton') }),
       ).toBeVisible();

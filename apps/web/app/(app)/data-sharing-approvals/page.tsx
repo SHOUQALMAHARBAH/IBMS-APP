@@ -120,6 +120,7 @@ export default function DataSharingApprovalsPage() {
       setDescription('');
       setVendorId('');
       setIsRegulatoryChannel(false);
+      setPanelOpen(false);
     });
   }
 

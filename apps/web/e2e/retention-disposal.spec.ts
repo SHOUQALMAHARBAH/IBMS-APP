@@ -190,7 +190,7 @@ async function mockDisposalSides(page: Page) {
   await page.route(
     'http://localhost:4000/disposal-batches/erased-list',
     (route) =>
-      route.fulfill({ status: 200, json: { kept: true, waiting: 0 } }),
+      route.fulfill({ status: 200, json: { kept: true, waiting: 0, holdsOnEveryone: 0 } }),
   );
 }
 

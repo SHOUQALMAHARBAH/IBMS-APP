@@ -142,6 +142,10 @@ export class DisposalBatchService {
     return this.erasures.dueForErasure(organizationId);
   }
 
+  holdsOnEveryone(organizationId: string) {
+    return this.erasures.holdsOnEveryone(organizationId);
+  }
+
   async managerApprove(
     id: string,
     actorUserId: string,

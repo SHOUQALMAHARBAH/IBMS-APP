@@ -59,7 +59,7 @@ export class RecordDeletionService {
     const active = await this.rows.activeUserIds(
       loose.map((p) => p.uploadedByUserId),
     );
-    for (const paper of loose) {
+    await this.each(loose, async (paper) => {
       if (
         paper.noticeWrittenAt === null &&
         paper.uploadedAt <= before(paperDays - leadDays)
@@ -70,7 +70,7 @@ export class RecordDeletionService {
           active.has(paper.uploadedByUserId) ? paper.uploadedByUserId : null,
         );
         result.noticesWritten += 1;
-        continue;
+        return;
       }
       if (
         paper.noticeWrittenAt !== null &&
@@ -79,12 +79,13 @@ export class RecordDeletionService {
       ) {
         result.papersDeleted += 1;
       }
-    }
+    });
 
     // 2. Medical reports another report replaced. No bell: the screen said so on the day.
-    for (const report of await this.rows.replacedReports(before(reportDays))) {
+    const reports = await this.rows.replacedReports(before(reportDays));
+    await this.each(reports, async (report) => {
       const answer = await this.erasure.run('MEDICAL_REPORT', report.id);
-      if (!answer.erased) continue;
+      if (!answer.erased) return;
       result.reportsDeleted += 1;
       await this.audit.record({
         userId: systemUserId,
@@ -94,10 +95,11 @@ export class RecordDeletionService {
         customerId: report.customerId,
         afterValue: { customerId: report.customerId, replaced: true },
       });
-    }
+    });
 
     // 3. Refused import rows nobody corrected.
-    for (const row of await this.rows.refusedRows(before(rowDays - leadDays))) {
+    const refused = await this.rows.refusedRows(before(rowDays - leadDays));
+    await this.each(refused, async (row) => {
       if (row.deletionNotice === null) {
         const importer = row.batch.actorUserId;
         const stillHere = await this.rows.activeUserIds([importer]);
@@ -107,7 +109,7 @@ export class RecordDeletionService {
           stillHere.has(importer) ? importer : null,
         );
         result.noticesWritten += 1;
-        continue;
+        return;
       }
       if (
         row.batch.startedAt <= before(rowDays) &&
@@ -122,11 +124,28 @@ export class RecordDeletionService {
           afterValue: { batchId: row.batchId, cellsDeleted: true },
         });
       }
-    }
+    });
     if (Object.values(result).some((n) => n > 0)) {
       this.logger.log(`Deletion sweep: ${JSON.stringify(result)}`);
     }
     return result;
+  }
+
+  /** One record that fails is written into the log, and the night goes on with the others. */
+  private async each<T extends { id: string }>(
+    records: readonly T[],
+    act: (record: T) => Promise<void>,
+  ): Promise<void> {
+    for (const record of records) {
+      try {
+        await act(record);
+      } catch (err) {
+        this.logger.error(
+          `Deletion sweep: record ${record.id} failed and is tried again tomorrow.`,
+          err instanceof Error ? err.stack : undefined,
+        );
+      }
+    }
   }
 
   /** How many days one of the office's own rows says today. The database reads the same row again. */

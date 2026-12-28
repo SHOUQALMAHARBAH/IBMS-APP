@@ -303,8 +303,9 @@ test.describe('live — module 11: the official assessment, the breach clocks, t
     await expect(part).toBeVisible();
     const clock = (key: 'people' | 'unit') =>
       part.locator(`[data-breach-clock="${key}"]`);
-    // Nobody has said yet whether serious harm is likely: neither period is counting.
-    await expect(clock('unit')).toHaveAttribute('data-standing', 'NOT_COUNTED');
+    // Nobody has said yet whether serious harm is likely, and silence is not «no»: both periods show.
+    await expect(clock('people')).toHaveAttribute('data-standing', 'OVERDUE');
+    await expect(clock('unit')).toHaveAttribute('data-standing', 'OPEN');
 
     await page.getByTestId('breach-harm-likely').selectOption('yes');
     await page

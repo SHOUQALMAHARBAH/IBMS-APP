@@ -47,6 +47,15 @@ const NOT_HIS: ReadonlySet<string> = new Set([
   "Vendor",
 ]);
 
+const POINTS_AT_HIM: ReadonlySet<string> = new Set([
+  "customerId",
+  "insuredPersonId",
+  "policyId",
+  "claimId",
+  "opportunityId",
+  "invoiceId",
+]);
+
 type Model = Pick<Prisma.DMMF.Model, "name" | "fields">;
 
 function tablesOfHis(models: readonly Model[]): Model[] {
@@ -60,7 +69,9 @@ function tablesOfHis(models: readonly Model[]): Model[] {
           his.has(f.type) &&
           !NOT_HIS.has(f.type),
       );
-      if (leads) his.add(m.name);
+      // A bare id leads to him as surely as a relation does.
+      const names = m.fields.some((f) => POINTS_AT_HIM.has(f.name));
+      if (leads || (names && !NOT_HIS.has(m.name))) his.add(m.name);
     }
   }
   return models.filter((m) => his.has(m.name));

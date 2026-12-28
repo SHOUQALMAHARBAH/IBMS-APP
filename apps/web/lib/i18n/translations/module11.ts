@@ -25,7 +25,10 @@ export const MODULE11 = {
     m11ColChoose: 'الاختيار',
     m11ColCustomer: 'العميل',
     m11ColEnded: 'انتهت العلاقة في',
-    m11ColDue: 'انتهت المدّة في',
+    m11HoldsOnEveryone:
+      'في المكتب حجز قانوني يشمل كل العملاء، فلا يُمحى أحد ما دام سارياً. راجعه في «الحجوزات القانونية».',
+    m11HoldNamesNobody:
+      'إن لم تختر فئة ولا شخصاً، شمل الحجز كل العملاء، ولا يُمحى أحد ما دام سارياً.',
     m11ColBlockedOn: 'حُجب في',
     m11ColAction: 'الإجراء',
     m11ChooseCustomer: 'اختر العميل رقم {الرقم}',
@@ -322,7 +325,10 @@ export const MODULE11 = {
     m11ColChoose: 'Choose',
     m11ColCustomer: 'Customer',
     m11ColEnded: 'Relationship ended',
-    m11ColDue: 'Period ended',
+    m11HoldsOnEveryone:
+      'A court hold covers every customer of the office, so nobody is erased while it stands. See the legal holds tab.',
+    m11HoldNamesNobody:
+      'With no category and no person chosen, the hold covers every customer, and nobody is erased while it stands.',
     m11ColBlockedOn: 'Blocked on',
     m11ColAction: 'Action',
     m11ChooseCustomer: 'Choose customer no. {الرقم}',

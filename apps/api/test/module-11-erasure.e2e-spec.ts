@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -26,6 +26,7 @@ import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
 import { freshTotp } from './utils/totp';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { DisposalBatchService } from '../src/modules/pdpl/disposal-batch.service';
+import { ErasureLedgerService } from '../src/modules/record-life/erasure-ledger.service';
 import { SYSTEM_ACCOUNT } from '../src/common/org-context/per-organization.runner';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 
@@ -48,6 +49,7 @@ const PHONE = `+9627${Math.floor(10_000_000 + Math.random() * 89_999_999)}`;
 const NATIONAL = `99${Math.floor(10_000_000 + Math.random() * 89_999_999)}`;
 const COMPANY = `شركة الزرع ${RUN}`;
 const ADDRESS = `شارع المزروع ${RUN}`;
+const NAME_IN_EVENT = `ليث المزروع ${RUN}`;
 
 const OFFICER = [
   'retention.dispose.approve',
@@ -827,9 +829,10 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
   });
 
   it('a restored copy brings him back, and the list outside the database takes him out again', async () => {
-    const lines = readLedger(
+    const { lines, broken } = readLedger(
       await readFile(process.env.ERASURE_LEDGER_PATH as string, 'utf8'),
     );
+    expect(broken).toEqual([]);
     expect(lines).toContainEqual(
       expect.objectContaining({ kind: 'CUSTOMER', recordId: victim }),
     );
@@ -847,6 +850,33 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
     expect(await reapplyErasures(rawPrisma as never, lines)).toMatchObject({
       applied: 0,
     });
+    // The copy was younger than the approval: his line on the batch is settled too.
+    const open = await rawPrisma.disposalBatchItem.count({
+      where: { customerId: victim, executedAt: null, cancelledAt: null },
+    });
+    expect(open).toBe(0);
+  });
+
+  it('a line cut short in the list stops nobody else, and is closed before the next is written', async () => {
+    const path = process.env.ERASURE_LEDGER_PATH as string;
+    const whole = await readFile(path, 'utf8');
+    const lines = whole.trimEnd().split('\n');
+    // The machine stopped in the middle of the last line.
+    await writeFile(
+      path,
+      [...lines.slice(0, -1), lines.at(-1)!.slice(0, 30)].join('\n'),
+    );
+    await app
+      .get(OrgContextService)
+      .runAs(A, () =>
+        app.get(ErasureLedgerService, { strict: false }).writeMissing(),
+      );
+    const after = readLedger(await readFile(path, 'utf8'));
+    expect(after.broken).toEqual([lines.length]);
+    expect(after.lines).toContainEqual(
+      expect.objectContaining({ kind: 'CUSTOMER', recordId: victim }),
+    );
+    await writeFile(path, whole);
   });
 });
 
@@ -1046,7 +1076,293 @@ describe('a suspicion report is never the reason anybody is given', () => {
   });
 });
 
+describe('a court hold that names no customer', () => {
+  const place = async (recordCategory: string | null) => {
+    const item =
+      recordCategory === null
+        ? null
+        : await rawPrisma.retentionScheduleItem.upsert({
+            where: {
+              organizationId_recordCategory: {
+                organizationId: A,
+                recordCategory,
+              },
+            },
+            update: {},
+            create: { organizationId: A, recordCategory },
+          });
+    return rawPrisma.legalHold.create({
+      data: {
+        organizationId: A,
+        retentionScheduleItemId: item?.id ?? null,
+        scope: 'سجلات مطلوبة',
+        reason: REASON,
+        nextReviewDueAt: new Date(),
+      },
+    });
+  };
+
+  it('stops whoever has a record of its kind, everyone when the kind cannot be placed, and nobody when no customer is in it', async () => {
+    const plain = await customerEnded(
+      A,
+      manager.userId,
+      `بلا أوراق ${RUN}`,
+      yearsAgo(7),
+    );
+    const complained = await customerEnded(
+      A,
+      manager.userId,
+      `اشتكى ${RUN}`,
+      yearsAgo(7),
+    );
+    await rawPrisma.complaint.create({
+      data: {
+        organizationId: A,
+        customerId: complained,
+        issue: REASON,
+        closedAt: yearsAgo(8),
+      },
+    });
+    const batch = await approvedBatch([plain, complained]);
+    await approvedDaysAgo(batch.id, 30);
+    const answers = async () => {
+      const of = (id: string) =>
+        asked(
+          A,
+          'CUSTOMER',
+          batch.items.find((i) => i.customerId === id)!.id,
+        ).then((a) => a.refused ?? 'ERASED');
+      return [await of(plain), await of(complained)];
+    };
+    const HELD = 'COURT_HOLD';
+    for (const [category, expected] of [
+      ['Complaint', ['ERASED', HELD]],
+      ['CustomerFile', [HELD, HELD]],
+      ['InsuranceContract', [HELD, HELD]],
+      ['Settlement', ['ERASED', 'ERASED']],
+      ['AuditLogEntry', ['ERASED', 'ERASED']],
+      // ⛔ Everyone, or the refusal would say who has a report.
+      ['AmlUnitReport', [HELD, HELD]],
+      ['SomethingAnOfficeWrote', [HELD, HELD]],
+      [null, [HELD, HELD]],
+    ] as const) {
+      const hold = await place(category);
+      expect([category, await answers()]).toEqual([category, [...expected]]);
+      const { holdsOnEveryone } = await ok<{ holdsOnEveryone: number }>(
+        'get',
+        '/disposal-batches/erased-list',
+        manager,
+      );
+      expect([category, holdsOnEveryone]).toEqual([
+        category,
+        expected[0] === HELD && category !== 'InsuranceContract' ? 1 : 0,
+      ]);
+      await rawPrisma.legalHold.update({
+        where: { id: hold.id },
+        data: { releasedAt: new Date() },
+      });
+      expect(await answers()).toEqual(['ERASED', 'ERASED']);
+    }
+  });
+
+  it('is waited for while it is being written', async () => {
+    const one = await customerEnded(
+      A,
+      manager.userId,
+      `سباق ${RUN}`,
+      yearsAgo(7),
+    );
+    const batch = await approvedBatch([one]);
+    await approvedDaysAgo(batch.id, 30);
+    let written!: () => void;
+    const placed = new Promise<void>((resolve) => (written = resolve));
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const placing = rawPrisma.$transaction(
+      async (tx) => {
+        await tx.legalHold.create({
+          data: {
+            organizationId: A,
+            scope: 'سجلات مطلوبة',
+            reason: REASON,
+            nextReviewDueAt: new Date(),
+          },
+        });
+        written();
+        await held;
+      },
+      { timeout: 20_000 },
+    );
+    await placed;
+    const answer = asked(A, 'CUSTOMER', batch.items[0].id);
+    // The erasure has started and stands still: the order is not committed yet.
+    const first = await Promise.race([
+      answer.then(() => 'answered'),
+      new Promise((resolve) => setTimeout(() => resolve('waiting'), 1_500)),
+    ]);
+    expect(first).toBe('waiting');
+    release();
+    await placing;
+    expect(await answer).toEqual({ refused: 'COURT_HOLD' });
+    await rawPrisma.legalHold.updateMany({
+      where: { organizationId: A, releasedAt: null },
+      data: { releasedAt: new Date() },
+    });
+  });
+});
+
+describe('whoever still has money open is not a former customer', () => {
+  it('an invoice not yet passed on to the company keeps his file in use, and his payment can be recorded', async () => {
+    const owes = await customerEnded(
+      A,
+      manager.userId,
+      `عليه قسط ${RUN}`,
+      yearsAgo(7),
+    );
+    const policy = await rawPrisma.policy.findFirstOrThrow({
+      where: { customerId: owes },
+      select: { id: true },
+    });
+    const invoice = await rawPrisma.invoice.create({
+      data: {
+        organizationId: A,
+        customerId: owes,
+        policyId: policy.id,
+        premiumAmount: '125.500',
+        totalAmount: '125.500',
+        dueDate: yearsAgo(7),
+      },
+    });
+    const blockedOn = async () =>
+      (
+        await rawPrisma.customer.findUniqueOrThrow({
+          where: { id: owes },
+          select: { blockedOn: true },
+        })
+      ).blockedOn;
+    await refresh(A);
+    expect(await blockedOn()).toBeNull();
+    await asOwner(
+      `UPDATE "Invoice" SET "status" = 'REMITTED' WHERE "id" = $1`,
+      invoice.id,
+    );
+    await refresh(A);
+    expect(await blockedOn()).not.toBeNull();
+  });
+});
+
+describe('the due list and the copy of the office say nothing of a report', () => {
+  it('the list carries no day on which a file fell due', async () => {
+    await customerEnded(A, manager.userId, `على القائمة ${RUN}`, yearsAgo(7));
+    const listed = await ok<Record<string, unknown>[]>(
+      'get',
+      '/disposal-batches/due',
+      manager,
+    );
+    expect(listed.length).toBeGreaterThan(0);
+    expect(Object.keys(listed[0]).sort()).toEqual([
+      'customerId',
+      'customerNumber',
+      'customerType',
+      'endedOn',
+      'legalName',
+    ]);
+  });
+
+  it('what an erasure counted names no report, even where one was written on', async () => {
+    const one = await customerEnded(
+      A,
+      manager.userId,
+      `بلاغ قديم ${RUN}`,
+      yearsAgo(12),
+    );
+    const policy = await rawPrisma.policy.findFirstOrThrow({
+      where: { customerId: one },
+      select: { insurerId: true, id: true },
+    });
+    await rawPrisma.insurerViolationReport.create({
+      data: {
+        organizationId: A,
+        insurerId: policy.insurerId,
+        policyId: policy.id,
+        kind: 'OTHER',
+        event: `رفضت الشركة مطالبة ${NAME_IN_EVENT}`,
+        knownOn: yearsAgo(12),
+        recordedByUserId: manager.userId,
+      },
+    });
+    const report = await rawPrisma.suspicionReport.create({
+      data: {
+        organizationId: A,
+        customerId: one,
+        description: REASON,
+        reportedByUserId: clerk.userId,
+      },
+    });
+    await asOwner(
+      `UPDATE "SuspicionReport" SET "decision" = 'FILED', "decisionReason" = $2, "decidedAt" = $3::timestamp, "decidedByUserId" = $4 WHERE "id" = $1`,
+      report.id,
+      REASON,
+      yearsAgo(10),
+      officer.userId,
+    );
+    const batch = await approvedBatch([one]);
+    await approvedDaysAgo(batch.id, 30);
+    await ok('post', `/disposal-batches/${batch.id}/execute`, officer);
+    const item = await rawPrisma.disposalBatchItem.findUniqueOrThrow({
+      where: { id: batch.items[0].id },
+      select: { executedAt: true, executedSummary: true },
+    });
+    expect(item.executedAt).not.toBeNull();
+    const counted = Object.keys(item.executedSummary as object);
+    expect(counted).toContain('InsurerViolationReport');
+    expect(
+      counted.filter((t) => /Suspicion|TransactionMonitoring/.test(t)),
+    ).toEqual([]);
+    // And what the office wrote about the company names him no more.
+    expect(await whereIs(NAME_IN_EVENT)).toEqual([]);
+  });
+});
+
 describe('there is no other way in for the api’s role', () => {
+  it('a temporary table of the same name is not read, and cannot be made', async () => {
+    const made = await asAppRole(A, [
+      `CREATE TEMP TABLE "DisposalBatch" (x int)`,
+    ]);
+    expect(made.error).toMatch(/permission denied to create temporary tables/);
+    // Even made by somebody who can: the function reads the real tables.
+    const id = randomUUID();
+    const batchId = randomUUID();
+    const answer = await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE TEMP TABLE "DisposalBatchItem" ON COMMIT DROP AS SELECT * FROM public."DisposalBatchItem" WHERE false`,
+      );
+      await tx.$executeRawUnsafe(
+        `INSERT INTO pg_temp."DisposalBatchItem" ("id", "organizationId", "disposalBatchId", "customerId") VALUES ($1, $2, $3, $4)`,
+        id,
+        A,
+        batchId,
+        id,
+      );
+      await tx.$executeRawUnsafe(
+        `SELECT set_config('app.current_org_id', '${A}', true)`,
+      );
+      const [row] = await tx.$queryRawUnsafe<{ answer: unknown }[]>(
+        `SELECT "erase_under_rule"('CUSTOMER', $1) AS answer`,
+        id,
+      );
+      return row.answer;
+    });
+    expect(answer).toEqual({ refused: 'NOT_FOUND' });
+    // And no function of ours forgets to name them last.
+    const open = await rawPrisma.$queryRawUnsafe<{ f: string }[]>(
+      `SELECT p.proname AS f FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname IN ('public', 'erasure_private') AND p.prosecdef
+          AND NOT EXISTS (SELECT 1 FROM unnest(p.proconfig) c WHERE c LIKE 'search_path=%pg_temp')`,
+    );
+    expect(open).toEqual([]);
+  });
+
   it.each([
     [
       'a ticket',

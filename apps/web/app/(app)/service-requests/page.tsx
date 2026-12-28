@@ -165,6 +165,7 @@ export default function ServiceRequestsPage() {
       });
       setCustomerId('');
       setDetail('');
+      setPanelOpen(false);
     });
   }
 

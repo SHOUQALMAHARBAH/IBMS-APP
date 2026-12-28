@@ -8079,7 +8079,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11ColChoose` | الاختيار |
 | `m11ColCustomer` | العميل |
 | `m11ColEnded` | انتهت العلاقة في |
-| `m11ColDue` | انتهت المدّة في |
+| `m11HoldsOnEveryone` | في المكتب حجز قانوني يشمل كل العملاء، فلا يُمحى أحد ما دام سارياً. راجعه في «الحجوزات القانونية». |
+| `m11HoldNamesNobody` | إن لم تختر فئة ولا شخصاً، شمل الحجز كل العملاء، ولا يُمحى أحد ما دام سارياً. |
 | `m11ColBlockedOn` | حُجب في |
 | `m11ColAction` | الإجراء |
 | `m11ChooseCustomer` | اختر العميل رقم {الرقم} |

@@ -471,6 +471,8 @@ test("logs a request carrying the subject's own words and the channel it arrived
   await panel.getByRole("button", { name: "Log request" }).click();
 
   await expect.poll(() => posted !== null).toBe(true);
+  // Saved, so the panel closes: left open and emptied, it asked for the same request again.
+  await expect(panel).toBeHidden();
   const body = posted as unknown as {
     requestText: string;
     intakeChannel: string;

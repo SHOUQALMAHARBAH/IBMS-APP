@@ -69,7 +69,8 @@ test.describe('live — module 11: the audit trail without names', () => {
     const { id, customerNumber } = customer!;
 
     const employee = await browser.newPage();
-    await signInLive(employee, 'manager');
+    // Whoever corrects a customer's contact holds `customer.update`; the manager does not.
+    await signInLive(employee, 'sales');
     await employee.goto(`/customers/${id}`);
     await settleLive(employee);
     await employee.getByTestId('customer-correct-open').click();

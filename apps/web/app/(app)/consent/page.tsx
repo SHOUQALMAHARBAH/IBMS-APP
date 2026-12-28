@@ -271,6 +271,7 @@ export default function ConsentPage() {
       setChannel(null);
       setStatedPurpose('');
       setValidUntil('');
+      setPanelOpen(false);
       await load(filterCustomerId.trim() || undefined);
     } catch (err) {
       setActionError(

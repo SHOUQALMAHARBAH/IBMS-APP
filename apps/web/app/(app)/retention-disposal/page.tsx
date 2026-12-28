@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { Note } from '../../../components/ui/Panels';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { BlockedRecordsPanel } from '../../../components/record-life/BlockedRecordsPanel';
 import {
@@ -1769,6 +1770,11 @@ function RetentionDisposal() {
                     />
                   </FormCell>
                 </FormGrid>
+                {holdCategoryId || holdCustomerId || holdInsuredPersonId ? null : (
+                  <Note tone="info" data-testid="hold-names-nobody">
+                    {t('m11HoldNamesNobody')}
+                  </Note>
+                )}
                 <div style={paneActionsStyle}>
                   <Button type="submit" variant="primary" loading={busy}>
                     {t('rdPlaceHoldButton')}

@@ -42,15 +42,18 @@ export class ErasureLedgerService {
     const missing = await this.missing();
     if (missing.length === 0) return 0;
     await mkdir(dirname(path), { recursive: true });
+    // A line cut short by a stopped machine is closed first, or the next one would be glued to it.
+    const cut = await this.endsMidLine(path);
     const file = await open(path, 'a', 0o600);
     try {
       await file.appendFile(
-        missing
-          .map(
-            (r) =>
-              `${JSON.stringify({ organizationId: r.organizationId, kind: r.kind, recordId: r.recordId, erasedAt: r.erasedAt.toISOString() })}\n`,
-          )
-          .join(''),
+        (cut ? '\n' : '') +
+          missing
+            .map(
+              (r) =>
+                `${JSON.stringify({ organizationId: r.organizationId, kind: r.kind, recordId: r.recordId, erasedAt: r.erasedAt.toISOString() })}\n`,
+            )
+            .join(''),
       );
       await file.sync();
     } finally {
@@ -59,6 +62,20 @@ export class ErasureLedgerService {
     await this.repo.markLedgered(missing.map((r) => r.id));
     this.logger.log(`${missing.length} erased record(s) added to the list.`);
     return missing.length;
+  }
+
+  private async endsMidLine(path: string): Promise<boolean> {
+    const text = await this.read(path);
+    return text !== '' && !text.endsWith('\n');
+  }
+
+  private async read(path: string): Promise<string> {
+    try {
+      return await readFile(path, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return '';
+      throw err;
+    }
   }
 
   private async missing() {
@@ -70,13 +87,7 @@ export class ErasureLedgerService {
 
   private async heldKeys(): Promise<Set<string>> {
     if (this.path === null) return new Set();
-    let text: string;
-    try {
-      text = await readFile(this.path, 'utf8');
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return new Set();
-      throw err;
-    }
+    const text = await this.read(this.path);
     const keys = new Set<string>();
     for (const line of text.split('\n')) {
       if (line.trim() === '') continue;
