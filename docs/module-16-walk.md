@@ -85,52 +85,52 @@ are named by their first words; the file is in the column. `E` is
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 1 | the office's own job titles; the regulated capacity apart | `GET` · `POST /job-titles` · `PATCH /job-titles/:id` · `POST /job-titles/:id/retirement` · `/return` | `/settings/job-titles`; the title is chosen on `/employees` | 3 | `job-title.manage` | «item 1 —» in `E` | `@@` |
-| 2 | the ladder of art. 6 and 7 in its own words, what is recorded, what is missing | `GET /employees/:id/fitness` · `PATCH …/standing` · `POST …/qualifications` · `POST …/experiences` · `POST …/papers` · `GET …/papers/:documentId` · `POST …/withdrawals` | `/employees/:id` › «المؤهل والخبرة» | 4 | `employee.fitness.read` · `.manage` | «item 2 —» in `E` | `@@` |
-| 3 | the lines with the extra condition | the same read | the same tab | 4 | `employee.fitness.read` | «item 3 —» in `E` | `@@` |
-| 4 | the exam, the exemption, the attempts and their waiting periods | `POST /employees/:id/fitness/exams` | the same tab | 4 | `employee.fitness.manage` | «item 4 —» in `E` | `@@` |
-| 5 | approval per type and line, each with its expiry, and the alert | the approval routes of module 0 · `GET /office-staff` (the alerts) | `/employees/:id` › the approval tab; `/office-staff` › «ما يوشك أن ينتهي»; the day home | 4 | `employee.cbj-approval.manage` · `office-vacancy.read` | «item 5 —» in `E` | `@@` |
-| 6 | the same person in life and in general | the branch route, with the declaration in it | the approval tab | 4 | `declared-act.two-types.declare` | «item 6 —» in `E` | `@@` |
-| 7 | the yearly declaration (22/و), residence and full time (22/هـ) | `POST /employees/:id/fitness/declarations` · `PATCH …/standing` | the fitness tab | 4 | `employee.fitness.manage` | «item 7 —» in `E` | `@@` |
+| 1 | the office's own job titles; the regulated capacity apart | `GET` · `POST /job-titles` · `PATCH /job-titles/:id` · `POST /job-titles/:id/retirement` · `/return` | `/settings/job-titles`; the title is chosen on `/employees` | 3 | `job-title.manage` | «item 1 —» in `E` | `ready for the walk` |
+| 2 | the ladder of art. 6 and 7 in its own words, what is recorded, what is missing | `GET /employees/:id/fitness` · `PATCH …/standing` · `POST …/qualifications` · `POST …/experiences` · `POST …/papers` · `GET …/papers/:documentId` · `POST …/withdrawals` | `/employees/:id` › «المؤهل والخبرة» | 4 | `employee.fitness.read` · `.manage` | «item 2 —» in `E` | `ready for the walk` |
+| 3 | the lines with the extra condition | the same read | the same tab | 4 | `employee.fitness.read` | «item 3 —» in `E` | `ready for the walk` |
+| 4 | the exam, the exemption, the attempts and their waiting periods | `POST /employees/:id/fitness/exams` | the same tab | 4 | `employee.fitness.manage` | «item 4 —» in `E` | `ready for the walk` |
+| 5 | approval per type and line, each with its expiry, and the alert | the approval routes of module 0 · `GET /office-staff` (the alerts) | `/employees/:id` › the approval tab; `/office-staff` › «ما يوشك أن ينتهي»; the day home | 4 | `employee.cbj-approval.manage` · `office-vacancy.read` | «item 5 —» in `E` | `ready for the walk` |
+| 6 | the same person in life and in general | the branch route, with the declaration in it | the approval tab | 4 | `declared-act.two-types.declare` | «item 6 —» in `E` | `ready for the walk` |
+| 7 | the yearly declaration (22/و), residence and full time (22/هـ) | `POST /employees/:id/fitness/declarations` · `PATCH …/standing` | the fitness tab | 4 | `employee.fitness.manage` | «item 7 —» in `E` | `ready for the walk` |
 
 ### Part 2 — vacancies
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 8 | which post, since when, why, who covers; a substitute who lacks one line does not cover | `GET /office-staff` · `POST /office-vacancies` · `POST /office-vacancies/:id/substitute` · `/withdrawal` | `/office-staff` › «المراكز الشاغرة» | 3 | `office-vacancy.read` · `.manage` | «item 8 —» in `O` | `@@` |
-| 9 | fourteen days, sixty, thirty more; each with its paper | `POST /office-vacancies/:id/central-bank-notice` · `/extension` · `/filling` · `POST /office-vacancies/papers` · `GET /office-vacancies/:id/papers/:documentId` | the same tab | 3 | `office-vacancy.manage` | the two «item 9 —» in `O` | `@@` |
-| 10 | the window of art. 22/د on six acts, the register, and after ninety days the bell | `GET /office-vacancies/declarations/window` · `POST /office-vacancies/declarations` | the window opens over the act itself; `/declared-acts` | on the act | `declared-act.staff-vacancy.declare` | «item 10 —» in `O` | `@@` |
-| 11 | minimum staff, approved employees against branches | `GET /office-staff` | `/office-staff` › «الكادر»; `/regulatory-compliance` | 2 | `office-vacancy.read` | «item 11 —» in `O` | `@@` |
+| 8 | which post, since when, why, who covers; a substitute who lacks one line does not cover | `GET /office-staff` · `POST /office-vacancies` · `POST /office-vacancies/:id/substitute` · `/withdrawal` | `/office-staff` › «المراكز الشاغرة» | 3 | `office-vacancy.read` · `.manage` | «item 8 —» in `O` | `ready for the walk` |
+| 9 | fourteen days, sixty, thirty more; each with its paper | `POST /office-vacancies/:id/central-bank-notice` · `/extension` · `/filling` · `POST /office-vacancies/papers` · `GET /office-vacancies/:id/papers/:documentId` | the same tab | 3 | `office-vacancy.manage` | the two «item 9 —» in `O` | `ready for the walk` |
+| 10 | the window of art. 22/د on six acts, the register, and after ninety days the bell | `GET /office-vacancies/declarations/window` · `POST /office-vacancies/declarations` | the window opens over the act itself; `/declared-acts` | on the act | `declared-act.staff-vacancy.declare` | «item 10 —» in `O` | `ready for the walk` |
+| 11 | minimum staff, approved employees against branches | `GET /office-staff` | `/office-staff` › «الكادر»; `/regulatory-compliance` | 2 | `office-vacancy.read` | «item 11 —» in `O` | `ready for the walk` |
 
 ### Part 3 — the data-protection officer, and part 4 — leaving
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 12 | inside or outside; contacts, contract, the notice to the Unit; what is missing | `GET` · `POST /data-protection-officers` · `PATCH /data-protection-officers/:id` · `POST /data-protection-officers/:id/ending` · `POST /data-protection-officers/papers` · `GET /data-protection-officers/:id/papers/:documentId` | `/office-staff` › «مسؤول حماية البيانات»; `/regulatory-compliance` | 3 | `dpo-officer.read` · `.manage` | «items 12 and 13 —» in `O` | `@@` |
-| 13 | the five conditions, each with its evidence | `POST /data-protection-officers/:id/conditions` | the same tab | 3 | `dpo-officer.manage` | the same act | `@@` |
-| 14 | the officer who is also the manager keeps the yellow warning and its written reason | `PATCH /duty-segregation/dpo-designation`, unchanged; it now writes a register row too | `/settings/duty-segregation` · `/declared-acts` | 3 | `duty-segregation.mode.declare` | «item 14 —» in `O`; the row in the register: `conflict-of-interest.e2e-spec.ts` | `@@` |
-| 15 | a leaver's open work, one act, one record; an administrator always remains | `GET /employees/:id/leaving` · `POST /employees/:id/leaving/hand-over` | `/employees/:id` › «ترك العمل» | 4 | `employee.hand-over` | «item 15 —» in `E`; the last administrator: `module-16.e2e-spec.ts` | `@@` |
+| 12 | inside or outside; contacts, contract, the notice to the Unit; what is missing | `GET` · `POST /data-protection-officers` · `PATCH /data-protection-officers/:id` · `POST /data-protection-officers/:id/ending` · `POST /data-protection-officers/papers` · `GET /data-protection-officers/:id/papers/:documentId` | `/office-staff` › «مسؤول حماية البيانات»; `/regulatory-compliance` | 3 | `dpo-officer.read` · `.manage` | «items 12 and 13 —» in `O` | `ready for the walk` |
+| 13 | the five conditions, each with its evidence | `POST /data-protection-officers/:id/conditions` | the same tab | 3 | `dpo-officer.manage` | the same act | `ready for the walk` |
+| 14 | the officer who is also the manager keeps the yellow warning and its written reason | `PATCH /duty-segregation/dpo-designation`, unchanged; it now writes a register row too | `/settings/duty-segregation` · `/declared-acts` | 3 | `duty-segregation.mode.declare` | «item 14 —» in `O`; the row in the register: `conflict-of-interest.e2e-spec.ts` | `ready for the walk` |
+| 15 | a leaver's open work, one act, one record; an administrator always remains | `GET /employees/:id/leaving` · `POST /employees/:id/leaving/hand-over` | `/employees/:id` › «ترك العمل» | 4 | `employee.hand-over` | «item 15 —» in `E`; the last administrator: `module-16.e2e-spec.ts` | `open` |
 
 ### Left from module 12 (decision 236)
 
 | item | what | where | test | state |
 |---|---|---|---|---|
-| L1 | numbers read in their order in every table with a phone shape | the shared rule in `globals.css`; `check:phone-tables` is the guard | `module-16-left-from-12.spec.ts` (measures where each character is drawn) | `@@` |
-| L2 | the Central Bank's complaints contact | the provider's `/provider-legal-values`; ⛔ EMPTY — nobody filled it, and nothing is printed | `module-16-central-bank-contact.spec.ts` | `@@` |
-| L3 | a leaver's customer requests go over with his claims | `/settings/claims` › the hand-over | «left 3 —» in `O` | `@@` |
-| L4 | `training.record` renamed | the role screen, `/training` | «left 4 and 5 —» in `O` | `@@` |
-| L5 | `kyc.review.schedule` removed with its grants | migration `20270130100000_module_16_left_review_schedule_code_removed` | the same act | `@@` |
-| L6 | the main act is the main button | `/complaints`, `/service-requests` | «left 6 —» in `O` | `@@` |
-| L7 | the full walk | below | — | `@@` |
+| L1 | numbers read in their order in every table with a phone shape | the shared rule in `globals.css`; `check:phone-tables` is the guard | `module-16-left-from-12.spec.ts` (measures where each character is drawn) | `ready for the walk` |
+| L2 | the Central Bank's complaints contact | the provider's `/provider-legal-values`; ⛔ EMPTY — nobody filled it, and nothing is printed | `module-16-central-bank-contact.spec.ts` | `ready for the walk` |
+| L3 | a leaver's customer requests go over with his claims | `/settings/claims` › the hand-over | «left 3 —» in `O` | `ready for the walk` |
+| L4 | `training.record` renamed | the role screen, `/training` | «left 4 and 5 —» in `O` | `ready for the walk` |
+| L5 | `kyc.review.schedule` removed with its grants | migration `20270130100000_module_16_left_review_schedule_code_removed` | the same act | `ready for the walk` |
+| L6 | the main act is the main button | `/complaints`, `/service-requests` | «left 6 —» in `O` | `ready for the walk` |
+| L7 | the full walk | below | — | `open` |
 
 ### The four checks asked of every module from 28 December 2026
 
 | # | Check | How it is proved | What it found | State |
 |---|---|---|---|---|
-| S1 | an old session | none of this module's routes asks for a fresh sign-in; the acts are done more than the office's step-up limit after signing in — `module-16-standing-checks.live.spec.ts` | nothing in this module. ⚠️ Outside it: five routes ask for a fresh sign-in and only the roles screen offers a way to give one | `@@` |
-| S2 | an office registered today | the same act registers one through the provider's route and records a title, a vacancy and the officer in it | the retention table (walk 3, row 1) | `@@` |
-| S3 | combined duties, one person | the same office declares them with its one person; and the demo office of combined duties, whose declared acts are no violation | walk 3, part 2, row 1 | `@@` |
-| S4 | the api's log | the third act of the same file searches by a name, a number, a telephone and an e-mail, then reads the whole log of the run; `logger.options.spec.ts` | 🔴 the address of every request was logged whole, and a search is an address: the name or the number typed into it stood in a file kept for weeks. Only the names of the filters are kept now, and an e-mail, a telephone or a national number inside a sentence is cut out | `@@` |
+| S1 | an old session | none of this module's routes asks for a fresh sign-in; the acts are done more than the office's step-up limit after signing in — `module-16-standing-checks.live.spec.ts` | nothing in this module. ⚠️ Outside it: five routes ask for a fresh sign-in and only the roles screen offers a way to give one | `ready for the walk` |
+| S2 | an office registered today | the same act registers one through the provider's route and records a title, a vacancy and the officer in it | the retention table (walk 3, row 1) | `ready for the walk` |
+| S3 | combined duties, one person | the same office declares them with its one person; and the demo office of combined duties, whose declared acts are no violation | walk 3, part 2, row 1 | `ready for the walk` |
+| S4 | the api's log | the third act of the same file searches by a name, a number, a telephone and an e-mail, then reads the whole log of the run; `logger.options.spec.ts` | 🔴 the address of every request was logged whole, and a search is an address: the name or the number typed into it stood in a file kept for weeks. Only the names of the filters are kept now, and an e-mail, a telephone or a national number inside a sentence is cut out | `ready for the walk` |
 
 ### What using it found, beside the tests — 2026-12-28
 
@@ -153,7 +153,18 @@ are named by their first words; the file is in the column. `E` is
 | every form with a required date | the date was the one box whose star was missing | `DateField` draws it |
 | `/employees/:id` | two shapes of date on one page | one shape |
 
-@@WALK@@
+## The full live walk — 2026-12-28
+
+Four parts, one worker, on two databases built from nothing. The second was built because the first
+seed had left out demo data (see above) and because the engineer stopped part 3 by mistake at its
+twentieth act; part 3 was started again from its first act.
+
+| Part | Acts | Passed | Failed | Skipped | Not run |
+|---|---|---|---|---|---|
+| 1 | 69 | 69 | 0 | 0 | 0 |
+| 2 | 138 | 133 | 2 | 1 | 2 |
+| 3 | 79 | — | — | — | not finished yet |
+| 4 | — | — | — | — | not started yet |
 
 ## Routes and buttons (decision 226 item 2) — 2026-12-28
 
