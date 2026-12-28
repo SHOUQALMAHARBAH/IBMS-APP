@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
-import { ltrIsolate } from '../../lib/i18n/bidi';
+import { textIsolate } from '../../lib/i18n/bidi';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
@@ -231,7 +231,7 @@ function RequestCard({
         <h3 style={cfHeadingStyle} dir="auto">
           {t('m11rBackupTitle', {
             التاريخ: formatDate(row.backupTakenOn, language),
-            النسخة: ltrIsolate(row.backupReference),
+            النسخة: textIsolate(row.backupReference),
           })}
         </h3>
         <Badge tone={STATE_TONE[state]}>{t(STATE_WORD[state])}</Badge>
@@ -391,7 +391,7 @@ function AnswerForm({
       <p style={cfLineStyle} dir="auto">
         {t('m11rBackupTitle', {
           التاريخ: formatDate(row.backupTakenOn, language),
-          النسخة: ltrIsolate(row.backupReference),
+          النسخة: textIsolate(row.backupReference),
         })}
       </p>
       <ChoiceField

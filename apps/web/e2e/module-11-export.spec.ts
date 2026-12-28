@@ -154,9 +154,10 @@ for (const width of [1440, 390] as const) {
       await fits(page, 'asking for a copy');
       await shot(page, 'office-copy-ask', width);
       await form.getByTestId('office-copy-start').click();
-      expect(sent).toEqual([{ reason: 'ينتقل المكتب لنظام آخر.' }]);
       const card = page.locator('[data-office-copy="x"]');
       await expect(card).toHaveAttribute('data-copy-state', 'RUNNING');
+      // Read once its row stands: right after the press the request may not have left yet.
+      expect(sent).toEqual([{ reason: 'ينتقل المكتب لنظام آخر.' }]);
       await expectAbsentWithin(card, (scope) => scope.getByRole('button'));
       await fits(page, 'a copy being made');
 

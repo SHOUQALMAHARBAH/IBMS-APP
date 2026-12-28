@@ -12,6 +12,7 @@ import { shellPiecesOutsideWindow } from '../support/anchored';
 import {
   apiFor,
   freshCustomers,
+  getJson,
   type LiveCustomer,
 } from '../support/broker-relations-live';
 import { openTab } from '../support/claims-live';
@@ -154,6 +155,20 @@ async function answer(
   return written;
 }
 
+/** The demo office's tax audit holds its invoices: a customer who has one is under a court hold, and
+ * the answer about him is that, whatever his period says. */
+async function oneWithoutAnInvoice(): Promise<LiveCustomer> {
+  for (const customer of await freshCustomers(10)) {
+    const { status, body } = await getJson<{ total: number }>(
+      'finance',
+      `/invoices?customerId=${customer.id}&open=false`,
+    );
+    expect(status, 'GET /invoices').toBe(200);
+    if (body.total === 0) return customer;
+  }
+  throw new Error('each of the first ten customers has an invoice');
+}
+
 test.describe('live — module 11: his rights over his data, and the office’s copy', () => {
   test.use({ timezoneId: 'Asia/Amman', actionTimeout: 30_000 });
 
@@ -217,7 +232,7 @@ test.describe('live — module 11: his rights over his data, and the office’s 
     page,
   }) => {
     test.setTimeout(240_000);
-    const [, customer] = await freshCustomers(2);
+    const customer = await oneWithoutAnInvoice();
     await signInLive(page, 'dpo');
     await logAndOpen(page, customer, 'DELETION', `أريد محو بياناتي ${STAMP}`);
     await verifyAndStart(page);
@@ -285,7 +300,13 @@ test.describe('live — module 11: his rights over his data, and the office’s 
     page,
   }) => {
     test.setTimeout(300_000);
-    const [, , , customer] = await freshCustomers(4);
+    const kept = await getJson<{ customerId: string }[]>(
+      'dpo',
+      '/retention-notices/keeping-consents',
+    );
+    const customer = (await freshCustomers(8))
+      .slice(3)
+      .find((c) => !kept.body.some((k) => k.customerId === c.id))!;
     const purpose = `ليجد مطالباته القديمة إذا عاد ${STAMP}`;
     const until = officeDay(900);
     await signInLive(page, 'dpo');

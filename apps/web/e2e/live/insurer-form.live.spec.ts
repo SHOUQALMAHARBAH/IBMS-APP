@@ -40,9 +40,12 @@ test.describe('live — the office administrator maps an insurer form', () => {
 
     await page.goto('/insurers');
     await settleLive(page);
-    /* The first insurer card — the list is the office's own book and always has rows on a
-       seeded database (the demo seeder writes four local insurers per office). */
-    const firstInsurer = page.locator('a[href^="/insurers/"]').first();
+    /* A company the demo seeder writes WITH its lines. The first card is not one: a company another
+       act registered stands there, and it has no line to choose. */
+    const firstInsurer = page
+      .locator('a[href^="/insurers/"]')
+      .filter({ hasText: 'بترا للتكافل' })
+      .first();
     await expect(firstInsurer).toBeVisible();
     await firstInsurer.click();
     await settleLive(page);

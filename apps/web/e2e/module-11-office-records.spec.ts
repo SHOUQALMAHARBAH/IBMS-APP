@@ -485,16 +485,23 @@ for (const width of [1440, 390] as const) {
       // A tab opened from a link is in sight, though the strip slides on a phone.
       const strip = page.locator('[role="tablist"]').first();
       const opened = strip.locator('[data-tab="backups"]');
-      await expect
-        .poll(async () => {
-          const outer = (await strip.boundingBox())!;
-          const inner = (await opened.boundingBox())!;
-          return (
-            inner.x >= outer.x - 1 &&
-            inner.x + inner.width <= outer.x + outer.width + 1
-          );
-        })
-        .toBe(true);
+      const inSight = () =>
+        expect
+          .poll(async () => {
+            const outer = (await strip.boundingBox())!;
+            const inner = (await opened.boundingBox())!;
+            return (
+              inner.x >= outer.x - 1 &&
+              inner.x + inner.width <= outer.x + outer.width + 1
+            );
+          })
+          .toBe(true);
+      await inSight();
+      // And it stays there when the phone is turned and turned back.
+      const height = width === 390 ? 844 : 900;
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.setViewportSize({ width, height });
+      await inSight();
       await fits(page, 'the backup requests');
       await shot(page, 'office-records-backups', width);
       await page.getByTestId('backup-answer-b-1').click();

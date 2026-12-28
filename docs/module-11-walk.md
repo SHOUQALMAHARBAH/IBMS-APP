@@ -195,8 +195,41 @@ By an independent review, by using the running system, by its pictures and by CI
 | F16 | two panels' save button touched the box above it (a request of a data subject, an edited plan) | the pictures at 390 |
 | F17 | the list of data subjects' requests wrote «طلبات عروض الأسعار لهذا العميل» on every row where the customer belongs (it stood so on `main`): each row says who asked, with his number, and opens his request; the way to his quote requests is among the row's acts | a picture |
 | F18 | a box whose label is a question was refused with «أدخل لماذا يُحفظ مدّة أطول؟.», on every screen: it says «أكمل هذه الخانة.» now | a live act |
+| F19 | the retention screen still said that separating the identity from the figures is not available in this system: it says what an erasure does | a live act's own page |
+| F20 | the name of a backup typed in Arabic was drawn with its words turned round; and a phone that is turned lost the open tab again (F15) | the pictures of the last run |
 
-<!-- FULL WALK -->
+## The full live walk — one database, 2026-12-28
+
+A database built from nothing (266 migrations, both seeds, the demo), and every live file on it, in five
+parts, one after another. Parts 1 and 2 ran on `164df1dd`, parts 3 to 5 on `b77adc3c`: between them the
+wording of a refused box changed (F18) and nothing else.
+
+| part | acts | passed | failed | skipped | not run |
+|---|---|---|---|---|---|
+| 1 — module 11 | 31 | 28 | 1 | 0 | 2 |
+| 2 — modules 10, 12, 13 | 80 | 80 | 0 | 0 | 0 |
+| 3 — modules 15, 16, 19 | 86 | 86 | 0 | 0 | 0 |
+| 4 — modules 3, 4, 6, 7 | 68 | 68 | 0 | 0 | 0 |
+| 5 — all the others | 125 | 122 | 3 | 0 | 0 |
+| **all** | **390** | **384** | **4** | **0** | **2** |
+
+| what failed | why | what was done |
+|---|---|---|
+| «item 8 — a backup is deleted only…», and the two after it in its file did not run | the act expected «مطلوب»; the screen says which box is empty. Reading it showed F18 | the sentence is repaired, and the act reads it |
+| «/service-requests prints no Latin name» | another act typed a base-36 stamp, and that minute's held «qayfs» | the stamps that reach a list are digits; the word already typed in this database was written over by hand |
+| «choosing a line does not take the page down» | the first company of the list was one another act had registered, with no line of insurance | the act opens a demo company that has lines |
+| «a NEW office: the notice, every default row» | it counted twenty-three durations; this module adds six | twenty-nine |
+
+Then the files that had failed were run again on the same database, with the other files this touched, until
+each act passed. Running a file a second time on one database found six acts that could pass only once, each
+repaired in the act: two cancellations of one customer · a customer with an invoice stands under the demo
+tax audit's hold, so the answer about him is «hold» and not «not due» · a customer whose file is already
+kept longer has no button · the paper of module 13 was sent without its customer · the choice was read before
+its list had come · a stamp of thirteen digits is refused in a free text. **Every act of the 390 has passed**,
+the last of them on the tree of this branch's head but for F20, which the fixture suite proves. ⚠️ «items 2 and
+4 — whoever left» uses up one blocked customer a run and the demo leaves three: it passed in part 1 and twice after, and a
+fourth run on one database says «no blocked customer in the demo».
+
 ## Every new route and the screen that reaches it — 2026-12-28
 
 Measured from the source: thirty-six routes stand on this branch that `main` does not have, no route of

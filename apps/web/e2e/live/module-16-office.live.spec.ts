@@ -28,7 +28,8 @@ import {
  * at the end whatever happened.
  */
 
-const STAMP = Date.now().toString(36);
+// Nine digits: a base-36 stamp can hold four letters in a row, which «arabic-ui» reads as a Latin word, and a free text refuses twelve digits in a row.
+const STAMP = String(Date.now()).slice(-9);
 const MARK = `مشي المديول ${STAMP}`;
 const DECLARED = `لا نوقف خدمة العميل بانتظار التعيين ${STAMP}`;
 const DECLARED_LATE = `التعيين متأخر والعميل ينتظر شهادته ${STAMP}`;

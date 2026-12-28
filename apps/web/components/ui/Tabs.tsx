@@ -105,15 +105,21 @@ export function Tabs({
   const strip = useRef<HTMLDivElement>(null);
   // A strip wider than a phone slides, and a link may open a tab nobody pressed: the open one is
   // brought into it. ⛔ Not `scrollIntoView`, which slides the page round the strip as well.
+  // Again whenever the width changes: a phone that is turned would hide it.
   useEffect(() => {
-    const box = strip.current;
-    const tab = box?.querySelector('[aria-selected="true"]');
-    if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
-    const outer = box.getBoundingClientRect();
-    const inner = tab.getBoundingClientRect();
-    if (inner.left < outer.left) box.scrollLeft += inner.left - outer.left;
-    else if (inner.right > outer.right)
-      box.scrollLeft += inner.right - outer.right;
+    const showOpenTab = () => {
+      const box = strip.current;
+      const tab = box?.querySelector('[aria-selected="true"]');
+      if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
+      const outer = box.getBoundingClientRect();
+      const inner = tab.getBoundingClientRect();
+      if (inner.left < outer.left) box.scrollLeft += inner.left - outer.left;
+      else if (inner.right > outer.right)
+        box.scrollLeft += inner.right - outer.right;
+    };
+    showOpenTab();
+    window.addEventListener('resize', showOpenTab);
+    return () => window.removeEventListener('resize', showOpenTab);
   }, [active, tabs.length]);
   if (tabs.length === 0) return null;
 

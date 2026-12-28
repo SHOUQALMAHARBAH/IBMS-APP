@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isolateDates, ltrIsolate, ltrIsolateOrNull } from './bidi';
+import { isolateDates, ltrIsolate, ltrIsolateOrNull, textIsolate } from './bidi';
 import { translate, type TranslationKey } from './translations';
 
 describe('ltrIsolate — a value that reads left to right inside an Arabic line', () => {
@@ -38,5 +38,13 @@ describe('module 4, left from module 3, item 2 — a date inside an Arabic sente
   });
   it('🔴 a key the dictionary does not know answers nothing, and throws nothing', () => {
     expect(() => translate('AR', 'noSuchKeyAnywhere' as TranslationKey)).not.toThrow();
+  });
+});
+
+describe('textIsolate', () => {
+  it('lets a typed text keep its own order, and leaves an empty one alone', () => {
+    // First-strong, never left-to-right: «نسخة تجريبية 06» is read from its own first word.
+    expect(textIsolate('نسخة تجريبية 06')).toBe('\u2068نسخة تجريبية 06\u2069');
+    expect(textIsolate('')).toBe('');
   });
 });

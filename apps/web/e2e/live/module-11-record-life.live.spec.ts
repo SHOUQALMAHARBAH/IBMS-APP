@@ -289,10 +289,12 @@ test.describe('live — module 11: the life of a record', () => {
       .fill(`طلب العميل بقاء ملفه ${STAMP}`);
     await cancel.getByTestId('cancel-erasure-submit').click();
     await expect(
-      officerPage.locator(
-        `[data-disposal-item="${String(number)}"][data-state="CANCELLED"]`,
-      ),
-    ).toContainText(STAMP, { timeout: 30_000 });
+      officerPage
+        .locator(
+          `[data-disposal-item="${String(number)}"][data-state="CANCELLED"]`,
+        )
+        .filter({ hasText: STAMP }),
+    ).toBeVisible({ timeout: 30_000 });
     await officerPage.close();
   });
 
@@ -344,7 +346,7 @@ test.describe('live — module 11: the life of a record', () => {
     // An agreement that lacks a paper, and a paper of the same customer that nobody attached.
     interface Agreement {
       id: string;
-      customerId: string;
+      customer: { id: string };
       subject: string;
       conditions: Record<string, { paper: unknown }>;
     }
@@ -360,7 +362,7 @@ test.describe('live — module 11: the life of a record', () => {
     let documentId = '';
     try {
       const stored = await api.post('/co-brokerage-agreements/papers', {
-        multipart: { customerId: lacking!.customerId, file: A_PDF },
+        multipart: { customerId: lacking!.customer.id, file: A_PDF },
       });
       expect(stored.ok(), await stored.text()).toBe(true);
       documentId = ((await stored.json()) as { documentId: string }).documentId;
@@ -381,6 +383,7 @@ test.describe('live — module 11: the life of a record', () => {
     await atBothWidths(page, 'papers-not-attached');
     await card.getByTestId(`attach-paper-${paper!.id}`).click();
     const panel = page.getByTestId('attach-paper-panel');
+    await expect(panel.getByTestId('attach-paper-kind')).toBeVisible();
     const kinds = await anchoredTextContents(
       panel.getByTestId('attach-paper-kind').locator('option'),
       panel,
