@@ -15,6 +15,14 @@ export interface CustomerPageMandate {
   lines: string[];
   startsOn: string;
   endsOn: string | null;
+  /** Module 12 item 3 — how he may complain; `null` when it could not be read. */
+  complaints?: CustomerPageComplaints | null;
+}
+
+export interface CustomerPageComplaints {
+  title: string;
+  lead: string;
+  levels: { level: string; heading: string; lines: string[] }[];
 }
 
 /** Why a call did not go through, as the page words it. */

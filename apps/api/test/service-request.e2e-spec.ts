@@ -219,7 +219,11 @@ describe('Customer Requests (e2e) — backlog Part C #41', () => {
     const assigned = await request(app.getHttpServer())
       .post(`/service-requests/${id}/assign`)
       .set(bearer(sales.accessToken))
-      .send({ assignedToUserId: mgr.userId })
+      // module 12: a request that leaves one person for another says why
+      .send({
+        assignedToUserId: mgr.userId,
+        reason: 'the manager follows this one',
+      })
       .expect(201);
     expect((assigned.body as ServiceRequestBody).assignedToUserId).toBe(
       mgr.userId,

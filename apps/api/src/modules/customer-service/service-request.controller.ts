@@ -37,6 +37,13 @@ export class ServiceRequestController {
     return this.serviceRequests.list(query);
   }
 
+  /** MODULE 12 item 5 — who a request may pass to. Declared before `:id` so it is not read as one. */
+  @RequirePermissions('service-request.manage')
+  @Get('assignable-users')
+  assignableUsers() {
+    return this.serviceRequests.assignableUsers();
+  }
+
   @RequirePermissions('service-request.manage')
   @Get(':id')
   get(@Param('id') id: string) {
@@ -50,7 +57,12 @@ export class ServiceRequestController {
     @Body() dto: AssignServiceRequestDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.serviceRequests.assign(id, dto.assignedToUserId, user.id);
+    return this.serviceRequests.assign(
+      id,
+      dto.assignedToUserId,
+      user.id,
+      dto.reason,
+    );
   }
 
   @RequirePermissions('service-request.manage')

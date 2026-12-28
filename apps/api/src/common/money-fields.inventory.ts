@@ -142,6 +142,15 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
  * (`@db.Decimal(7, 4)`, Claims ÷ Premium — a ratio, not an amount).
  */
 export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
+  // Module 12 item 7 — a course's HOURS (art. 15/ل counts fifteen a year); two decimals so a
+  // half-day course is recorded as it was given. Not an amount of money.
+  'TrainingCourse.hours',
+  // Module 12 item 10 — the office's own concentration PERCENTAGE, and the two percentages a
+  // written reason was written against (the largest insurer's share and that threshold, as
+  // they stood). Shares of premium, never an amount.
+  'OfficeRegulatorySetting.insurerConcentrationSharePercent',
+  'InsurerConcentrationReason.topSharePercentAtWriting',
+  'InsurerConcentrationReason.thresholdPercentAtWriting',
   'UltimateBeneficialOwner.ownershipPercent',
   'Quotation.commissionRatePercent',
   'ComparisonMatrixRow.insurerQualityScore',

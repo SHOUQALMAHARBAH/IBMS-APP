@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, ServiceRequest } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 
 const WITH_SLA = {
   include: {
@@ -18,6 +19,8 @@ const WITH_SLA = {
         resolvedAt: true,
       },
     },
+    /** MODULE 12 item 5 — every move of the responsible employee, with who and why. */
+    responsibleChanges: true,
   },
 } as const;
 
@@ -113,14 +116,77 @@ export class ServiceRequestRepository {
   }
 
   /** Set / change the assignee while the request is still open or in progress. */
-  recordAssignment(
-    id: string,
-    assignedToUserId: string,
-  ): Promise<Prisma.BatchPayload> {
-    return this.prisma.client.serviceRequest.updateMany({
-      where: { id, status: { in: ['open', 'in_progress'] } },
-      data: { assignedToUserId },
+  /**
+   * MODULE 12 item 5 — the responsible employee moves, and the move is written with it.
+   *
+   * One transaction, and the write is conditional on the request still being open AND still
+   * being with the person the mover saw: two people passing it on at once cannot both succeed,
+   * and a change row is never written for a move that did not happen.
+   */
+  recordAssignment(input: {
+    id: string;
+    fromUserId: string | null;
+    toUserId: string;
+    reason: string | null;
+    actorUserId: string;
+  }): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const moved = await tx.serviceRequest.updateMany({
+        where: {
+          id: input.id,
+          status: { in: ['open', 'in_progress'] },
+          assignedToUserId: input.fromUserId,
+        },
+        data: { assignedToUserId: input.toUserId },
+      });
+      if (moved.count === 1) {
+        await tx.serviceRequestResponsibleChange.create({
+          data: {
+            serviceRequestId: input.id,
+            fromUserId: input.fromUserId,
+            toUserId: input.toUserId,
+            reason: input.reason,
+            changedByUserId: input.actorUserId,
+          },
+        });
+      }
+      return moved;
     });
+  }
+
+  /** Who a request may pass to: the office's active accounts, with the open requests each holds. */
+  async assignableUsers(): Promise<
+    { id: string; name: string; openRequests: number }[]
+  > {
+    const [users, open] = await Promise.all([
+      this.prisma.client.user.findMany({
+        where: { isActive: true, email: { not: SYSTEM_ACCOUNT_EMAIL } },
+        select: { id: true, fullName: true },
+        orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+        take: 500,
+      }),
+      this.prisma.client.serviceRequest.groupBy({
+        by: ['assignedToUserId'],
+        where: { status: { in: ['open', 'in_progress'] } },
+        _count: { _all: true },
+      }),
+    ]);
+    const counts = new Map(
+      open.map((row) => [row.assignedToUserId, row._count._all]),
+    );
+    // `name` is the word the screen reads; the live walk met a list of blank people without it.
+    return users.map((user) => ({
+      id: user.id,
+      name: user.fullName,
+      openRequests: counts.get(user.id) ?? 0,
+    }));
+  }
+
+  async userIsActive(userId: string): Promise<boolean> {
+    const n = await this.prisma.client.user.count({
+      where: { id: userId, isActive: true },
+    });
+    return n > 0;
   }
 
   /** `open -> in_progress`. Status-conditional — 0 rows means it was already

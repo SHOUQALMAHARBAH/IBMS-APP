@@ -3,6 +3,7 @@ import { DocumentRepository } from '../../repositories/document.repository';
 import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { AuthModule } from '../auth/auth.module';
+import { CustomerServiceModule } from '../customer-service/customer-service.module';
 import { EmailModule } from '../email/email.module';
 import { SecurityModule } from '../security/security.module';
 import { CustomerPageController } from './customer-page.controller';
@@ -16,7 +17,13 @@ import { MandateWarningModule } from './mandate-warning.module';
 
 /** MODULE 4 — the mandate, its text, its link, and the customer's own page. */
 @Module({
-  imports: [AuthModule, EmailModule, MandateWarningModule, SecurityModule],
+  imports: [
+    AuthModule,
+    CustomerServiceModule,
+    EmailModule,
+    MandateWarningModule,
+    SecurityModule,
+  ],
   controllers: [
     MandateController,
     MandateTextController,

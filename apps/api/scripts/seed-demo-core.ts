@@ -34,6 +34,7 @@ import {
 import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
+import { seedDemoModule12 } from './seed-demo-module-12';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 import {
@@ -5522,6 +5523,11 @@ export async function seedOrganization(
   // MODULE 4 — papers, waiting requests and one withdrawal, and one privacy notice that changed.
   console.log('- mandates and a changed privacy notice...');
   await seedDemoMandates(app, orgId, actors, tally);
+  // MODULE 12 — complaints and what the Central Bank is given. After everything above: it moves
+  // one of the complaints up a level, hands one service request over, and reads the employees
+  // and the insurers written above. Its own file.
+  console.log('- complaints, training, and what the Central Bank is given...');
+  await seedDemoModule12(app, orgId, actors, tally);
 
   return {
     orgId,

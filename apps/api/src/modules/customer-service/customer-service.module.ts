@@ -6,6 +6,9 @@ import { ComplaintController } from './complaint.controller';
 import { ComplaintService } from './complaint.service';
 import { ComplaintAcknowledgementService } from './complaint-acknowledgement.service';
 import { ComplaintRepository } from '../../repositories/complaint.repository';
+import { DocumentRepository } from '../../repositories/document.repository';
+import { ComplaintMechanismController } from './complaint-mechanism.controller';
+import { ComplaintMechanismService } from './complaint-mechanism.service';
 import { CommunicationController } from './communication.controller';
 import { CommunicationService } from './communication.service';
 import { CommunicationRepository } from '../../repositories/communication.repository';
@@ -80,6 +83,7 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
   controllers: [
     ServiceRequestController,
     ComplaintController,
+    ComplaintMechanismController,
     CommunicationController,
     FeedbackController,
     RetentionCaseController,
@@ -90,6 +94,8 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
     ComplaintService,
     ComplaintAcknowledgementService,
     ComplaintRepository,
+    ComplaintMechanismService,
+    DocumentRepository,
     CommunicationService,
     CommunicationRepository,
     FeedbackService,
@@ -98,5 +104,7 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
     RetentionCaseRepository,
     RetentionSweepScheduler,
   ],
+  // Item 3 — module 4's customer page shows the same complaints mechanism.
+  exports: [ComplaintMechanismService],
 })
 export class CustomerServiceModule {}

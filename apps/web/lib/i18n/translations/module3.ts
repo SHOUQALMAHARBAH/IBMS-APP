@@ -70,21 +70,6 @@ export const MODULE3 = {
     m3FilterClear: 'امسح التصفية',
     m3NoneMatchFilters:
       'لا يوجد عميل يطابق هذه التصفية. غيّر التصفية أو امسحها.',
-    m3HoldNeverScreened: 'لم يُفحَص هذا الملف بعد، فلا نتيجة يمكن قبولها.',
-    m3HoldUnresolved:
-      'لم يكتمل الفحص ولم يُعطِ نتيجة يُعتمَد عليها. هذا لا يعني أن العميل سليم.',
-    m3HoldPotential: 'ظهر تطابق محتمل واحد على الأقل يحتاج مراجعة.',
-    m3HoldSanctions: 'أكّد مراجع تطابقاً مع قائمة عقوبات على هذا الملف.',
-    m3HoldPep: 'أكّد مراجع أن على هذا الملف شخصاً سياسياً معرَّضاً للمخاطر.',
-    m3HoldWatchlist: 'أكّد مراجع تطابقاً مع قائمة مراقبة على هذا الملف.',
-    m3HoldPending:
-      'ما زال على هذا الملف تطابق ينتظر المراجعة. أنهِ مراجعته قبل القرار.',
-    m3HoldIdentityChanged:
-      'تغيّرت بيانات أحد الأشخاص على هذا الملف بعد فحصه. أعد الفحص قبل القرار.',
-    m3HoldListUpdated:
-      'أُضيفت أسماء إلى قائمة عقوبات بعد فحص هذا الملف. أعد الفحص قبل القرار.',
-    m3HoldStale:
-      'مضى على آخر فحص وقت أطول من المسموح به. أعد الفحص قبل القرار.',
     m3HoldConfig:
       'أحد إعدادات الفحص غير صالح، فاستُعمل الإعداد الافتراضي. أبلغ مشغّل المنصّة.',
     m3MatchExact: 'تطابق كامل بالاسم',
@@ -358,23 +343,6 @@ export const MODULE3 = {
     m3FilterClear: 'Clear filters',
     m3NoneMatchFilters:
       'No customer matches these filters. Change or clear them.',
-    m3HoldNeverScreened:
-      'This file has not been screened, so there is no result to accept.',
-    m3HoldUnresolved:
-      'The screening did not finish and gave no usable result. This does not mean the customer is clear.',
-    m3HoldPotential: 'At least one possible match needs review.',
-    m3HoldSanctions: 'A reviewer confirmed a sanctions match on this file.',
-    m3HoldPep:
-      'A reviewer confirmed a politically exposed person on this file.',
-    m3HoldWatchlist: 'A reviewer confirmed a watchlist match on this file.',
-    m3HoldPending:
-      'A match on this file still awaits review. Finish it before deciding.',
-    m3HoldIdentityChanged:
-      "Someone's details on this file changed after it was screened. Screen again before deciding.",
-    m3HoldListUpdated:
-      'Names were added to a sanctions list after this file was screened. Screen again before deciding.',
-    m3HoldStale:
-      'The last screening is older than allowed. Screen again before deciding.',
     m3HoldConfig:
       'A screening setting is not valid, so the default one is used. Tell the platform operator.',
     m3MatchExact: 'Exact name match',

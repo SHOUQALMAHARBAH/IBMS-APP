@@ -16,6 +16,7 @@ import { OrganizationRepository } from '../../repositories/organization.reposito
 import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from '../auth/services/token.service';
+import { ComplaintMechanismService } from '../customer-service/complaint-mechanism.service';
 import { organizationMayBeEntered } from '../provider/organization-standing.config';
 import { EncryptionService } from '../security/encryption.service';
 import { identityFieldOf, identityTail, sameTail } from './customer-identity';
@@ -55,6 +56,7 @@ export class CustomerPageService {
     private readonly users: UserRepository,
     private readonly orgContext: OrgContextService,
     private readonly audit: AuditService,
+    private readonly complaints: ComplaintMechanismService,
   ) {}
 
   private notUsable(): HttpException {
@@ -125,8 +127,24 @@ export class CustomerPageService {
         lines: mandate.lines.map((line) => line.nameShown),
         startsOn: mandate.startsOn.toISOString().slice(0, 10),
         endsOn: mandate.endsOn?.toISOString().slice(0, 10) ?? null,
+        complaints: await this.mechanism(mandate.organizationId),
       };
     });
+  }
+
+  /**
+   * MODULE 12 item 3 — how he may complain (art. 15/س), the same words as the acknowledgement and
+   * the printed page. ⛔ Never in the way of his answer: a fault here leaves the rest of the page.
+   */
+  private async mechanism(organizationId: string) {
+    try {
+      return (await this.complaints.texts(organizationId)).ar;
+    } catch (error) {
+      this.logger.error(
+        `The complaints mechanism was not read for the customer's page: ${(error as Error).message}`,
+      );
+      return null;
+    }
   }
 
   answer(token: string, digits: string, answer: 'AGREE' | 'DISAGREE') {

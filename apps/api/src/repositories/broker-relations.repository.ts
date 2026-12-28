@@ -324,7 +324,7 @@ export class BrokerRelationsRepository {
   updateArrivalCompany(
     id: string,
     data: {
-      customerToldCompanyOn?: Date;
+      customerToldCompanyOn?: Date | null;
       companyAnswer?: BrokerArrivalCompanyAnswer;
       companyAnsweredOn?: Date | null;
       companyAnswerNote?: string | null;

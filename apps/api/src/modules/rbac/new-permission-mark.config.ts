@@ -564,6 +564,86 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     // Module 15 part 3 — the notification officer and his deputy, the yearly risk assessment,
     // and the suspicion register. ⛔ `POST /suspicion-reports` is under NO code (art. 16/أ: any
     // employee reports), so it is named by none of these.
+    // MODULE 12 — complaints, training and what the Central Bank is given.
+    'complaint.mechanism.manage': {
+      screen: '/complaints',
+      routes: [
+        'GET /complaint-mechanism',
+        'GET /complaint-mechanism/page',
+        'PUT /complaint-mechanism/contact',
+      ],
+    },
+    'training.read': {
+      screen: '/training',
+      routes: ['GET /training', 'GET /training/courses/:id/certificate'],
+    },
+    'regulator-submission.read': {
+      screen: '/regulator-returns',
+      routes: [
+        'GET /regulator-submissions',
+        'GET /regulator-submissions/idle-lines',
+        'GET /regulator-submissions/:id/paper',
+      ],
+    },
+    'regulator-submission.manage': {
+      screen: '/regulator-returns',
+      routes: [
+        'GET /regulator-submissions',
+        'GET /regulator-submissions/idle-lines',
+        'POST /regulator-submissions',
+        'PUT /regulator-submissions/year-end',
+        'GET /regulator-submissions/:id/paper',
+      ],
+    },
+    'brokerage-statement.read': {
+      screen: '/regulator-returns',
+      routes: [
+        'GET /brokerage-statement',
+        'GET /brokerage-statement/records',
+        'GET /brokerage-statement/file',
+        'GET /brokerage-statement/concentration',
+      ],
+    },
+    'brokerage-statement.manage': {
+      screen: '/regulator-returns',
+      routes: [
+        'GET /brokerage-statement',
+        'GET /brokerage-statement/records',
+        'GET /brokerage-statement/file',
+        'GET /brokerage-statement/concentration',
+        'POST /brokerage-statement/concentration-reasons',
+        'PUT /brokerage-statement/concentration-threshold',
+      ],
+    },
+    'insurer-violation.read': {
+      screen: '/regulator-returns',
+      routes: ['GET /insurer-violations', 'GET /insurer-violations/:id/paper'],
+    },
+    'insurer-violation.manage': {
+      screen: '/regulator-returns',
+      routes: [
+        'GET /insurer-violations',
+        'GET /insurer-violations/insurers',
+        'POST /insurer-violations',
+        'POST /insurer-violations/:id/report',
+        'GET /insurer-violations/:id/paper',
+      ],
+    },
+    'regulator-correspondence.record': {
+      screen: '/regulator-correspondence',
+      routes: ['POST /regulator-correspondence'],
+    },
+    'regulator-correspondence.read': {
+      screen: '/regulator-correspondence',
+      routes: [
+        'GET /regulator-correspondence',
+        'GET /regulator-correspondence/:id/paper',
+      ],
+    },
+    'audit.daily-report.read': {
+      screen: '/daily-activity-report',
+      routes: ['GET /daily-activity-report'],
+    },
     'aml.program.read': {
       screen: '/aml-program',
       routes: [

@@ -751,65 +751,6 @@ describe('KycService', () => {
     });
   });
 
-  describe('scheduleReview', () => {
-    it('rejects a past nextReviewDueAt', async () => {
-      const { service, mocks } = makeDeps();
-      mocks.findById.mockResolvedValue({ id: 'kyc-1', status: 'APPROVED' });
-
-      await expect(
-        service.scheduleReview(
-          'kyc-1',
-          { nextReviewDueAt: '2020-01-01T00:00:00.000Z' },
-          'compliance-1',
-        ),
-      ).rejects.toThrow(BadRequestException);
-      expect(mocks.update).not.toHaveBeenCalled();
-    });
-
-    it('accepts an explicit future nextReviewDueAt', async () => {
-      const { service, mocks } = makeDeps();
-      mocks.findById.mockResolvedValue({ id: 'kyc-1', status: 'APPROVED' });
-      const future = new Date(
-        Date.now() + 30 * 24 * 60 * 60 * 1000,
-      ).toISOString();
-
-      await service.scheduleReview(
-        'kyc-1',
-        { nextReviewDueAt: future },
-        'compliance-1',
-      );
-
-      expect(mocks.update).toHaveBeenCalledWith(
-        'kyc-1',
-        expect.objectContaining({ nextReviewDueAt: new Date(future) }),
-      );
-    });
-
-    it('computes the risk-based default when no explicit date is given', async () => {
-      const { service, mocks } = makeDeps();
-      mocks.findById.mockResolvedValue({ id: 'kyc-1', status: 'APPROVED' });
-      mocks.findRiskRatingByKycRecordId.mockResolvedValue({ level: 'HIGH' });
-
-      await service.scheduleReview('kyc-1', {}, 'compliance-1');
-
-      const [, updateData] = mocks.update.mock.calls[0] as [
-        string,
-        { nextReviewDueAt: Date },
-      ];
-      expect(updateData.nextReviewDueAt.getTime()).toBeGreaterThan(Date.now());
-    });
-
-    it('rejects scheduling a review for a KYC file that is not APPROVED', async () => {
-      const { service, mocks } = makeDeps();
-      mocks.findById.mockResolvedValue({ id: 'kyc-1', status: 'SCREENING' });
-
-      await expect(
-        service.scheduleReview('kyc-1', {}, 'compliance-1'),
-      ).rejects.toThrow(UnprocessableEntityException);
-      expect(mocks.update).not.toHaveBeenCalled();
-    });
-  });
-
   describe('list', () => {
     it("scopes a Sales Officer to their own customers' KYC records", async () => {
       const { service, mocks } = makeDeps();

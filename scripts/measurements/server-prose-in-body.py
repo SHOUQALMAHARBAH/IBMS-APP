@@ -118,6 +118,12 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "MODULE 4 item 8 — the Arabic names of the insurance lines a mandate covers, out of "
             "the managed catalogue.",
         ),
+        "level.lines": (
+            VOCABULARY,
+            "MODULE 12 item 3 — the Arabic complaints mechanism, a DOCUMENT in the office's name "
+            "with its own contact in it: the text of the printed page and the acknowledgement, "
+            "shown to the customer as the mandate's own text is.",
+        ),
     },
     os.path.join("components", "pdpl", "PrivacyNoticeDeliveryPane.tsx"): {
         "outcome.lines": (
@@ -278,6 +284,22 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             PROSE,
             "⚠️ PROSE, same screen and same reasoning as `health.thresholdProblems` above: the "
             "sentences name ENVIRONMENT VARIABLES. Measured 2026-11-30.",
+        ),
+    },
+    os.path.join("components", "module15", "ScreeningWarningGate.tsx"): {
+        "pending.conditions": (
+            VOCABULARY,
+            "Module 12 leftovers, item 1 — the CODES of what is wrong with a customer's screening "
+            "(`OperationCondition`), each worded on the web by `operationConditionText`; no "
+            "sentence of the server's is drawn.",
+        ),
+    },
+    os.path.join("lib", "module15", "wording.ts"): {
+        "parts": (
+            VOCABULARY,
+            "Module 12 leftovers, item 6 — NOT a server array: the web's own phrases, one per "
+            "list generation, each built from the list's catalogue name and a formatted date, "
+            "joined by a registered Arabic separator.",
         ),
     },
     os.path.join("app", "(app)", "customers", "[id]", "page.tsx"): {

@@ -35,7 +35,12 @@ import {
 } from '../../../../lib/admin/user-admin-api';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { CorrectEmployeeRecord } from '../../../../components/supporting-operations/CorrectEmployeeRecord';
-import { hasPermission } from '../../../../lib/auth/permissions';
+import Link from 'next/link';
+import {
+  hasAnyPermission,
+  hasPermission,
+} from '../../../../lib/auth/permissions';
+import type { TranslationKey } from '../../../../lib/i18n/translations';
 import {
   successStyle,
 } from '../../../../components/auth/auth-form.styles';
@@ -83,6 +88,16 @@ const labelStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--space-1)',
+};
+
+/** MODULE 12 item 6 — a course's kind in words; one register holds the three. */
+const TRAINING_KIND_KEY: Record<
+  'PROFESSIONAL' | 'AML' | 'SECURITY_AWARENESS',
+  TranslationKey
+> = {
+  PROFESSIONAL: 'm12TrainingKindProfessional',
+  AML: 'm12TrainingKindAml',
+  SECURITY_AWARENESS: 'm12TrainingKindSecurity',
 };
 
 export default function EmployeeDetailPage() {
@@ -672,6 +687,11 @@ export default function EmployeeDetailPage() {
           {activeTab === 'training' ? (
             <div data-testid="employee-training">
             <h2>{t('empdTrainingHeading')}</h2>
+            {hasAnyPermission(user, ['training.read', 'training.record']) ? (
+              <p>
+                <Link href="/training">{t('m12TrainingRegisterLink')}</Link>
+              </p>
+            ) : null}
             <Form
               labels={{  }}
               onValidSubmit={onRecordTraining} style={formStyle}>
@@ -705,6 +725,9 @@ export default function EmployeeDetailPage() {
                 <thead>
                   <tr>
                     <Th>{t('empdColTraining')}</Th>
+                    {/* MODULE 12 item 6 — one register: every course says its kind and hours. */}
+                    <Th>{t('m12TrainingKindCol')}</Th>
+                    <Th>{t('m12TrainingHoursCol')}</Th>
                     <Th>{t('empdColDue')}</Th>
                     <Th>{t('empdColCompleted')}</Th>
                     <Th />
@@ -714,6 +737,16 @@ export default function EmployeeDetailPage() {
                   {employee.trainings.map((training) => (
                     <Tr key={training.id}>
                       <Td>{training.trainingName}</Td>
+                      <Td data-training-kind={training.kind ?? 'SECURITY_AWARENESS'}>
+                        {t(TRAINING_KIND_KEY[training.kind ?? 'SECURITY_AWARENESS'])}
+                      </Td>
+                      <Td>
+                        {training.hours ? (
+                          <Ltr>{training.hours}</Ltr>
+                        ) : (
+                          t('m12TrainingHoursNotRecorded')
+                        )}
+                      </Td>
                       <Td>
                         {training.dueAt ? formatDate(training.dueAt, language) : '—'}
                       </Td>

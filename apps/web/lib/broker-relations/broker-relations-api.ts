@@ -229,7 +229,8 @@ export function recordBrokerArrival(
 export function recordArrivalCompanyAnswer(
   arrivalId: string,
   input: {
-    customerToldCompanyOn?: string;
+    /** `null` clears the date — the reader emptied the box (decision 235/11). */
+    customerToldCompanyOn?: string | null;
     companyAnswer?: ArrivalCompanyAnswer;
     companyAnsweredOn?: string;
     companyAnswerNote?: string;
@@ -410,12 +411,29 @@ async function uploadCoBrokeragePapers(papers: CoBrokeragePapers): Promise<{
   };
 }
 
+/** For a NEW record: a box left empty is simply not sent. */
 function withoutEmpty<T extends object>(input: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(input).filter(
       ([, value]) => value !== undefined && value !== '',
     ),
   ) as Partial<T>;
+}
+
+/**
+ * For an EDIT (owner decision 235, question 11): a box the reader EMPTIED is sent as `null`, and
+ * the api stores it empty. `withoutEmpty` on an edit dropped the emptied box on the way, so the
+ * old value stayed on the record in silence. ⛔ A box the record cannot do without is still
+ * refused when emptied — by its own `required` on screen, and by the api's own rule.
+ */
+export function emptiedAsNull<T extends object>(
+  input: T,
+): { [K in keyof T]: T[K] | null } {
+  return Object.fromEntries(
+    Object.entries(input)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key, value === '' ? null : value]),
+  ) as { [K in keyof T]: T[K] | null };
 }
 
 export async function recordCoBrokerage(
@@ -448,7 +466,11 @@ export async function completeCoBrokerage(
   const ids = await uploadCoBrokeragePapers(papers);
   return apiPatch<CoBrokerageAgreement>(
     `/co-brokerage-agreements/${encodeURIComponent(agreementId)}`,
-    { ...withoutEmpty({ ...input, ...ids }), expectedUpdatedAt: openedUpdatedAt },
+    {
+      ...emptiedAsNull(input),
+      ...withoutEmpty(ids),
+      expectedUpdatedAt: openedUpdatedAt,
+    },
   );
 }
 

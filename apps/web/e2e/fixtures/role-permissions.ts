@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 584 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 601 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -23,9 +23,11 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'access-recertification.review',
     'access-recertification.review.routine',
     'aml.program.read',
+    'audit.daily-report.read',
     'branch.read',
     'broker-move.manage',
     'broker-move.read',
+    'brokerage-statement.read',
     'claim.all-owners.read',
     'claim.read',
     'claim.reassign',
@@ -43,6 +45,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'complaint.close',
     'complaint.escalate',
     'complaint.log',
+    'complaint.mechanism.manage',
     'conflict-of-interest.register.read',
     'cover-note.read',
     'cross-sell.detect',
@@ -74,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'insurer-agreement.manage',
     'insurer-agreement.read',
     'insurer-performance.view',
+    'insurer-violation.read',
     'insurer.directory.read',
     'insurer.master.read',
     'insurer.read',
@@ -100,6 +104,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'recommendation.read',
     'reconciliation-exception.resolve',
     'refund.approve',
+    'regulator-correspondence.read',
+    'regulator-submission.read',
     'renewal.manage',
     'renewal.read',
     'retention-case.manage',
@@ -117,6 +123,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'sla.policy.read',
     'sla.policy.update',
     'sla.timer.pause',
+    'training.read',
     'training.record',
     'up-sell.detect',
     'up-sell.read',
@@ -171,10 +178,13 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'audit-log.read',
     'bcp-dr.manage',
     'broker-move.read',
+    'brokerage-statement.manage',
+    'brokerage-statement.read',
     'co-brokerage.read',
     'commission-rate.read',
     'complaint.escalate',
     'complaint.log',
+    'complaint.mechanism.manage',
     'compliance-calendar.manage',
     'conflict-of-interest.disclose',
     'customer.360-view.read',
@@ -196,6 +206,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'information-asset.manage',
     'insurance-application.read',
     'insurer-agreement.read',
+    'insurer-violation.manage',
+    'insurer-violation.read',
     'insurer.read',
     'interaction.log',
     'internal-audit.close',
@@ -216,6 +228,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'privacy-notice.publish',
     'privacy-notice.read',
     'recommendation.all-owners.read',
+    'regulator-correspondence.read',
+    'regulator-correspondence.record',
+    'regulator-submission.manage',
+    'regulator-submission.read',
     'retention-schedule.confirm',
     'retention-schedule.update',
     'retention.archive.retrieve',
@@ -234,6 +250,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'sla.policy.update',
     'sla.timer.pause',
     'suspicion.manage',
+    'training.read',
     'ubo.record',
     'vendor.create',
     'vendor.deactivate',
@@ -643,7 +660,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 283 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 294 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -716,7 +733,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'kyc.approve', module: 'commercial-front-office', description: "Approve a KYC file and activate the Customer (maker/checker: capturer != approver)", scope: 'OFFICE' },
   { code: 'kyc.capture', module: 'commercial-front-office', description: "Capture KYC data and supporting documents", scope: 'OFFICE' },
   { code: 'kyc.edd.trigger', module: 'commercial-front-office', description: "Trigger the enhanced due-diligence path on a high-risk result", scope: 'OFFICE' },
-  { code: 'kyc.review.schedule', module: 'commercial-front-office', description: "Schedule periodic re-KYC by risk classification", scope: 'OFFICE' },
+  { code: 'kyc.review.schedule', module: 'commercial-front-office', description: "Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open", scope: 'OFFICE' },
   { code: 'lead.all-owners.read', module: 'commercial-front-office', description: "See leads and prospects owned by another Sales/Relationship Officer — the org-wide pipeline view, not one's own", scope: 'OFFICE' },
   { code: 'lead.create', module: 'commercial-front-office', description: "Create a Lead", scope: 'OFFICE' },
   { code: 'lead.list.read', module: 'commercial-front-office', description: "List/filter leads", scope: 'OFFICE' },
@@ -744,6 +761,9 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'aml.program.manage', module: 'compliance-risk', description: "Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date.", scope: 'OFFICE' },
   { code: 'aml.program.read', module: 'compliance-risk', description: "See the notification officer and his deputy with their dates and the Central Bank's non-objection, and the yearly money-laundering risk assessments.", scope: 'OFFICE' },
   { code: 'audit-log.read', module: 'compliance-risk', description: "Read the immutable audit log", scope: 'OFFICE' },
+  { code: 'audit.daily-report.read', module: 'compliance-risk', description: "See, for a day that has ended, what each employee did, grouped by record: the kind of act, the record and the time. It does not show the values that changed.", scope: 'OFFICE' },
+  { code: 'brokerage-statement.manage', module: 'compliance-risk', description: "Write the office's reasons when it dealt with fewer than three insurers in a year or its business was concentrated, and set the office's own percentage above which a single insurer's share counts as concentration.", scope: 'OFFICE' },
+  { code: 'brokerage-statement.read', module: 'compliance-risk', description: "See the yearly statement of brokerage business — contracts, premiums and commission by insurer, by line and by type — open the records behind each figure, and download it as Excel or PDF.", scope: 'OFFICE' },
   { code: 'compliance-calendar.manage', module: 'compliance-risk', description: "Manage the regulatory compliance calendar", scope: 'OFFICE' },
   { code: 'conflict-of-interest.register.read', module: 'compliance-risk', description: "Read the conflict-of-interest disclosure register — the conflicts this office's people have declared about themselves", scope: 'OFFICE' },
   { code: 'declared-act.article-15-d.declare', module: 'compliance-risk', description: "Declare that a quote request is going to fewer than three insurance companies with none of art. 15/d's five exemptions applying — writing the reason, ticking the acknowledgement, and recording the act against the request. SEPARATE from the permission to send a quote request, deliberately: whoever may act is not thereby able to admit a breach on the office's behalf. It does not permit editing or deleting a declaration once made, which no permission does", scope: 'OFFICE' },
@@ -755,6 +775,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'incident.notify-regulator', module: 'compliance-risk', description: "Send a multi-regulator incident notification (CBJ / NCSC / PDPC)", scope: 'OFFICE' },
   { code: 'incident.report', module: 'compliance-risk', description: "Report a security/privacy incident", scope: 'OFFICE' },
   { code: 'incident.senior-management.notify', module: 'compliance-risk', description: "Record that Senior Management was notified of a Material incident (a manual stamp, not part of the classify/co-sign pair)", scope: 'OFFICE' },
+  { code: 'insurer-violation.manage', module: 'compliance-risk', description: "Record an insurer's violation — including a renewal notice that came late — with the day the office came to know, and later the day the Central Bank was told and the paper. Nothing is sent from the system.", scope: 'OFFICE' },
+  { code: 'insurer-violation.read', module: 'compliance-risk', description: "See the register of insurers' violations: what happened, when the office came to know, and when the Central Bank was told.", scope: 'OFFICE' },
   { code: 'internal-audit.close', module: 'compliance-risk', description: "Close an internal audit finding after remediation", scope: 'OFFICE' },
   { code: 'internal-audit.record', module: 'compliance-risk', description: "Record an internal audit finding", scope: 'OFFICE' },
   { code: 'internal-controls.view', module: 'compliance-risk', description: "View the periodic self-approval (maker/checker) audit report", scope: 'OFFICE' },
@@ -765,6 +787,10 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'license.wind-down.manage', module: 'compliance-risk', description: "Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing", scope: 'OFFICE' },
   { code: 'license.wind-down.read', module: 'compliance-risk', description: "See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement", scope: 'OFFICE' },
   { code: 'pi-policy.manage', module: 'compliance-risk', description: "Manage the broker's own Professional Indemnity policy record", scope: 'OFFICE' },
+  { code: 'regulator-correspondence.read', module: 'compliance-risk', description: "Read the register of correspondence with the Central Bank and open each letter. Every reading is recorded in the audit trail.", scope: 'OFFICE' },
+  { code: 'regulator-correspondence.record', module: 'compliance-risk', description: "File a letter received from or sent to the Central Bank: its date, reference, subject and paper. The holder is told only that it was filed; reading the register is a separate code.", scope: 'OFFICE' },
+  { code: 'regulator-submission.manage', module: 'compliance-risk', description: "Record what was sent to the Central Bank for a year, with the file and the date, and set the last day of the office's financial year. Nothing is sent from the system.", scope: 'OFFICE' },
+  { code: 'regulator-submission.read', module: 'compliance-risk', description: "See what the office gave the Central Bank for each year — final accounts, the yearly statement, the professional indemnity policy, association membership and fees — with what was sent and when, and the licensed lines that have had no business.", scope: 'OFFICE' },
   { code: 'risk-rating.review', module: 'compliance-risk', description: "Review a customer's money-laundering risk rating: record the level, why, and when the next review is due — two years at most. Every review is kept; none is overwritten.", scope: 'OFFICE' },
   { code: 'risk-register.manage', module: 'compliance-risk', description: "Manage the operational/cyber/financial/compliance/reputational risk register", scope: 'OFFICE' },
   { code: 'sanctions.screen', module: 'compliance-risk', description: "Work sanctions screening: the overview, the recurring batch, the match queue and each match's case (review, assign, escalate, notes, propose and decide a clearance), the list synchronisation and its generations including rolling one back, and the screening provider's configuration and health. No check of politically exposed persons is performed or claimed.", scope: 'OFFICE' },
@@ -785,6 +811,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'complaint.close', module: 'customer-service', description: "Close a complaint (mandatory supervisor sign-off)", scope: 'OFFICE' },
   { code: 'complaint.escalate', module: 'customer-service', description: "Escalate a complaint to the Insurance Dispute Resolution Committee", scope: 'OFFICE' },
   { code: 'complaint.log', module: 'customer-service', description: "Log a complaint", scope: 'OFFICE' },
+  { code: 'complaint.mechanism.manage', module: 'customer-service', description: "Write the office's own complaints contact — the name, phone, e-mail and address a customer is given on the complaint acknowledgement and on the printed page that explains how to complain.", scope: 'OFFICE' },
   { code: 'feedback.log', module: 'customer-service', description: "Log customer feedback", scope: 'OFFICE' },
   { code: 'retention-case.manage', module: 'customer-service', description: "Manage a retention case opened on renewal inactivity/lapse risk", scope: 'OFFICE' },
   { code: 'service-request.manage', module: 'customer-service', description: "Handle a customer service request (certificate/copy/change)", scope: 'OFFICE' },
@@ -930,6 +957,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'employee.update', module: 'supporting-operations', description: "Correct an existing employee record", scope: 'OFFICE' },
   { code: 'information-asset.manage', module: 'supporting-operations', description: "Manage the ISO 27001 information asset inventory", scope: 'OFFICE' },
   { code: 'kb.publish', module: 'supporting-operations', description: "Publish a knowledge-base article", scope: 'OFFICE' },
+  { code: 'training.read', module: 'supporting-operations', description: "See the training register: every employee's courses with their hours, and how many hours each still owes for the calendar year. It does not permit recording a course.", scope: 'OFFICE' },
   { code: 'training.record', module: 'supporting-operations', description: "Record security-awareness training completion", scope: 'OFFICE' },
   { code: 'vendor.create', module: 'supporting-operations', description: "Register a vendor", scope: 'OFFICE' },
   { code: 'vendor.deactivate', module: 'supporting-operations', description: "Terminate a vendor and revoke its access", scope: 'OFFICE' },

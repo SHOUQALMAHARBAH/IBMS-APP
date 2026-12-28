@@ -15,6 +15,10 @@ import { MODULE4 } from './translations/module4';
 import { MODULE13 } from './translations/module13';
 import { MODULE15 } from './translations/module15';
 import { MODULE15_PROGRAM } from './translations/module15-program';
+import { MODULE12_LEFT } from './translations/module12left';
+import { MODULE12 } from './translations/module12';
+import { MODULE12_B } from './translations/module12b';
+import { MODULE12_C } from './translations/module12c';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
 import { MODULE19_COMPANY } from './translations/module19-company';
@@ -89,6 +93,10 @@ describe('the merged dictionary', () => {
     'module13.ts': MODULE13,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,
+    'module12left.ts': MODULE12_LEFT,
+    'module12.ts': MODULE12,
+    'module12b.ts': MODULE12_B,
+    'module12c.ts': MODULE12_C,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
     'module19-company.ts': MODULE19_COMPANY,

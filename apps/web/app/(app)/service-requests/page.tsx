@@ -25,6 +25,8 @@ import {
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { ServiceRequestActions } from '../../../components/customer-service/ServiceRequestActions';
+import { ServiceRequestHandOver } from '../../../components/customer-service/ServiceRequestHandOver';
+import { srResponsibleStyle } from '../../../components/customer-service/service-request.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -107,6 +109,8 @@ export default function ServiceRequestsPage() {
   const [detail, setDetail] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [panelOpen, setPanelOpen] = useState(false);
+  /* MODULE 12 item 5 — the request whose hand-over panel is open. */
+  const [handingOverId, setHandingOverId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -203,6 +207,7 @@ export default function ServiceRequestsPage() {
             t('srColDetail'),
             t('srColStatus'),
             t('srColSla'),
+            t('m12SrResponsibleCol'),
           ],
           rows:
             rows === null
@@ -230,6 +235,32 @@ export default function ServiceRequestsPage() {
                       ? t(STATUS_LABEL_KEY[r.status])
                       : r.status,
                     slaLabel(r, language, t),
+                    /*
+                     * MODULE 12 item 5 — WHO IS RESPONSIBLE, BY NAME, and the way to pass it on.
+                     * `responsible` is optional on the wire; an older body reads «لا مسؤول مسجَّل».
+                     * ⛔ The hand-over is not offered on a finished request (the api refuses it)
+                     * nor to a reader without the code.
+                     */
+                    <span
+                      key="responsible"
+                      style={srResponsibleStyle}
+                      data-sr-responsible={r.id}
+                    >
+                      <bdi>
+                        {r.responsible?.assignedToName ??
+                          t('m12SrNoResponsible')}
+                      </bdi>
+                      {canManage && !r.isClosed ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setHandingOverId(r.id)}
+                          data-testid={`sr-handover-open-${r.id}`}
+                        >
+                          {t('m12SrHandOver')}
+                        </Button>
+                      ) : null}
+                    </span>,
                   ],
                   action: (
                     <ServiceRequestActions
@@ -322,6 +353,19 @@ export default function ServiceRequestsPage() {
           },
         }}
       />
+      {(() => {
+        const handingOver =
+          handingOverId === null
+            ? undefined
+            : rows?.find((row) => row.id === handingOverId);
+        return handingOver ? (
+          <ServiceRequestHandOver
+            request={handingOver}
+            onClose={() => setHandingOverId(null)}
+            onDone={load}
+          />
+        ) : null;
+      })()}
     </main>
   );
 }

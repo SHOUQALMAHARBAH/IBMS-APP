@@ -22,6 +22,7 @@ import {
 } from '../../../lib/module15/module15-api';
 import {
   listAgeSentences,
+  listVersionText,
   operationConditionText,
   operationText,
 } from '../../../lib/module15/wording';
@@ -85,9 +86,24 @@ const EMPTY: Record<CoverageFilter, [TranslationKey, TranslationKey]> = {
   all: ['m15CovAllEmpty', 'm15CovAllEmptyNext'],
 };
 
-/** Where a warned record is opened. Only a policy has a screen of its own. */
-function recordHref(entityType: string, entityId: string): string | null {
-  return entityType === 'Policy' ? `/policies/${entityId}` : null;
+/**
+ * Where a warned record is opened. A policy has a screen of its own. An amendment and a refund
+ * do not: both are read on the «endorsements» pane of the policy's opportunity file, which is
+ * where the link goes (module 12 leftovers — the tab used to link policies alone).
+ */
+function recordHref(
+  entityType: string,
+  entityId: string,
+  opportunityId: string | null | undefined,
+): string | null {
+  if (entityType === 'Policy') return `/policies/${entityId}`;
+  if (
+    (entityType === 'Endorsement' || entityType === 'Refund') &&
+    opportunityId
+  ) {
+    return `/opportunities/${opportunityId}?pane=endorsements`;
+  }
+  return null;
 }
 
 export default function ScreeningCoveragePage() {
@@ -267,11 +283,12 @@ export default function ScreeningCoveragePage() {
                   })}
                   {' · '}
                   {t('m15CovDataset')}{' '}
-                  {row.datasetVersion ? (
-                    <Ltr>{row.datasetVersion}</Ltr>
-                  ) : (
-                    t('m15NotRecorded')
-                  )}
+                  {row.datasetVersion
+                    ? /* Module 12 leftovers — the list's name and date, never its raw label. */
+                      (listVersionText(t, language, row.datasetVersion) ?? (
+                        <Ltr>{row.datasetVersion}</Ltr>
+                      ))
+                    : t('m15NotRecorded')}
                 </p>
               ) : (
                 <p style={cfLineStyle}>
@@ -368,7 +385,7 @@ export default function ScreeningCoveragePage() {
     ) : (
       <ul style={cfListStyle} data-testid="operation-warnings-list">
         {(warnings.items ?? []).map((w) => {
-          const href = recordHref(w.entityType, w.entityId);
+          const href = recordHref(w.entityType, w.entityId, w.opportunityId);
           return (
             <li key={w.id} style={cfCardStyle} data-operation-warning={w.id}>
               <div style={cfRowStyle}>
@@ -397,6 +414,12 @@ export default function ScreeningCoveragePage() {
                   </li>
                 ))}
               </ul>
+              {/* Module 12 leftovers — what the employee wrote before going on. */}
+              <p style={cfLineStyle} data-warning-reason="">
+                {w.reason
+                  ? t('m12lWarnReason', { السبب: w.reason })
+                  : t('m12lWarnNoReason')}
+              </p>
               <p style={cfQuietStyle}>
                 {t('m15WarnBy', {
                   الاسم: w.recordedBy ?? t('m15NotRecorded'),

@@ -81,7 +81,13 @@ export async function createProviderUser(
 export async function createUserInOrganization(
   app: INestApplication<App>,
   options: { organizationId: string; roleId: string; label: string },
-): Promise<{ accessToken: string; userId: string; organizationId: string }> {
+): Promise<{
+  accessToken: string;
+  userId: string;
+  organizationId: string;
+  /** For a test that must STEP UP (`POST /auth/step-up` takes the password and a live code). */
+  totpSecret: string;
+}> {
   const { organizationId, roleId, label } = options;
   const email = `${label}-${Date.now()}-${Math.random()
     .toString(36)
@@ -123,14 +129,20 @@ export async function createUserInOrganization(
     .set(...bearerHeader(accessToken))
     .expect(201);
   const enrollBody = enroll.body as MfaEnrollBody;
+  const totpSecret = secretFromOtpAuthUri(enrollBody.otpAuthUri);
   await request(app.getHttpServer())
     .post('/auth/mfa/totp/enroll/verify')
     .set(...bearerHeader(accessToken))
     .send({
       credentialId: enrollBody.credentialId,
-      code: await freshTotp(secretFromOtpAuthUri(enrollBody.otpAuthUri)),
+      code: await freshTotp(totpSecret),
     })
     .expect(200);
 
-  return { accessToken, userId: created.id, organizationId: org.id };
+  return {
+    accessToken,
+    userId: created.id,
+    organizationId: org.id,
+    totpSecret,
+  };
 }

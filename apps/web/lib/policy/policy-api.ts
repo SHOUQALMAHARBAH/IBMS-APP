@@ -266,6 +266,11 @@ export interface RecordPolicyIssuanceInput {
     extensions?: string[];
   };
   documents: PolicyDocumentInput[];
+  /**
+   * Module 12 leftovers (decision 235/3) — what the employee wrote when he was shown that this
+   * customer's screening is not valid and went on. Sent only then.
+   */
+  screeningWarningReason?: string;
 }
 
 /** Scoped to one opportunity, so at most one policy comes back — but the

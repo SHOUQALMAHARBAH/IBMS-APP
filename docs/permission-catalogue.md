@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **270 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **289 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -64,7 +64,7 @@
 | `claim.settle.second-approve` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## commercial-front-office — المكتب الأمامي التجاري  (39)
+## commercial-front-office — المكتب الأمامي التجاري  (40)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -79,13 +79,14 @@
 | `customer.360-view.read` | Read the aggregated 360° customer view | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, SALES_RELATIONSHIP_OFFICER |
 | `customer.create` | Create a Customer (individual/corporate) | SALES_RELATIONSHIP_OFFICER |
 | `customer.owner.transfer` | Transfer a Customer, Lead or Prospect to another responsible employee in the same office, with a mandatory written reason (owner decisions 185 and 187) | BRANCH_DEPARTMENT_MANAGER |
+| `customer.pep.declare` | Record what the customer answered when asked whether he, a first-degree relative or a close associate holds or held a prominent public position. The system performs no check; a yes makes the file enhanced due diligence. | COMPLIANCE_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `customer.read` | List customers and read a customer's basic identity — the path for finding a customer. Does NOT cover the aggregated 360° view, the UBO register, the document list or revealing a masked field, all of which stay under customer.360-view.read | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER, OFFICE_ADMINISTRATOR, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `customer.update` | Correct a customer's contact details — phone, email and registered address. Does NOT cover name, date of birth, nationality or identity numbers: changing one of those is a screening event under the AMLU rules, not an edit | SALES_RELATIONSHIP_OFFICER |
 | `interaction.log` | Log a customer interaction (meeting/call/email/...) | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `kyc.approve` | Approve a KYC file and activate the Customer (maker/checker: capturer != approver) | COMPLIANCE_OFFICER |
 | `kyc.capture` | Capture KYC data and supporting documents | SALES_RELATIONSHIP_OFFICER |
 | `kyc.edd.trigger` | Trigger the enhanced due-diligence path on a high-risk result | COMPLIANCE_OFFICER |
-| `kyc.review.schedule` | Schedule periodic re-KYC by risk classification | COMPLIANCE_OFFICER |
+| `kyc.review.schedule` | Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open | COMPLIANCE_OFFICER |
 | `lead.all-owners.read` | See leads and prospects owned by another Sales/Relationship Officer — the org-wide pipeline view, not one's own | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 | `lead.create` | Create a Lead | SALES_RELATIONSHIP_OFFICER |
 | `lead.list.read` | List/filter leads | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
@@ -102,19 +103,25 @@
 | `risk-profile.create` | Capture a detailed risk survey (Risk Profile/Asset) | PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `risk-profile.read` | List/read Risk Profiles | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `risk-profile.update` | Add, correct and remove the insured assets on a risk profile | PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
-| `screening.run` | Run sanctions/AML screening | COMPLIANCE_OFFICER |
+| `screening.run` | Run a sanctions screening for a customer | COMPLIANCE_OFFICER |
 | `ubo.record` | Record Ultimate Beneficial Owners for a corporate customer | COMPLIANCE_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `up-sell.convert` | Convert or dismiss a system-flagged up-sell recommendation | SALES_RELATIONSHIP_OFFICER |
 | `up-sell.detect` | Run an on-demand under-insurance scan for a customer | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `up-sell.read` | List/read up-sell recommendations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
 
-## compliance-risk — الالتزام والمخاطر  (27)
+## compliance-risk — الالتزام والمخاطر  (43)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `aml.alert.close` | Close a transaction-monitoring alert — a disposal decision about a finding, split from opening and reading alerts so an office can give the two to different people. | COMPLIANCE_OFFICER |
+| `aml.alert.open` | Open and read AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts. Closing an alert is a separate code (aml.alert.close); escalating and reporting are aml.escalate. | COMPLIANCE_OFFICER |
 | `aml.escalate` | Escalate a suspicious-activity alert to the competent authority | COMPLIANCE_OFFICER |
-| `aml.monitor` | Work AML/CFT transaction-monitoring alerts: log one, run the detection sweep, list and read alerts, AND CLOSE AN ALERT — a disposal decision about a suspicious-activity finding, not monitoring. Escalating and reporting to the authority are `aml.escalate`, a separate code | COMPLIANCE_OFFICER |
+| `aml.program.manage` | Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date. | COMPLIANCE_OFFICER |
+| `aml.program.read` | See the notification officer and his deputy with their dates and the Central Bank's non-objection, and the yearly money-laundering risk assessments. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `audit-log.read` | Read the immutable audit log | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `audit.daily-report.read` | See, for a day that has ended, what each employee did, grouped by record: the kind of act, the record and the time. It does not show the values that changed. | BRANCH_DEPARTMENT_MANAGER |
+| `brokerage-statement.manage` | Write the office's reasons when it dealt with fewer than three insurers in a year or its business was concentrated, and set the office's own percentage above which a single insurer's share counts as concentration. | COMPLIANCE_OFFICER |
+| `brokerage-statement.read` | See the yearly statement of brokerage business — contracts, premiums and commission by insurer, by line and by type — open the records behind each figure, and download it as Excel or PDF. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `compliance-calendar.manage` | Manage the regulatory compliance calendar | COMPLIANCE_OFFICER |
 | `conflict-of-interest.register.read` | Read the conflict-of-interest disclosure register — the conflicts this office's people have declared about themselves | BRANCH_DEPARTMENT_MANAGER |
 | `declared-act.article-15-d.declare` | Declare that a quote request is going to fewer than three insurance companies with none of art. 15/d's five exemptions applying — writing the reason, ticking the acknowledgement, and recording the act against the request. SEPARATE from the permission to send a quote request, deliberately: whoever may act is not thereby able to admit a breach on the office's behalf. It does not permit editing or deleting a declaration once made, which no permission does | _(no seeded role)_ |
@@ -126,6 +133,8 @@
 | `incident.notify-regulator` | Send a multi-regulator incident notification (CBJ / NCSC / PDPC) | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `incident.report` | Report a security/privacy incident | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, FINANCE_COLLECTIONS_OFFICER, OFFICE_ADMINISTRATOR, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `incident.senior-management.notify` | Record that Senior Management was notified of a Material incident (a manual stamp, not part of the classify/co-sign pair) | DATA_PROTECTION_OFFICER, EXECUTIVE_MANAGEMENT |
+| `insurer-violation.manage` | Record an insurer's violation — including a renewal notice that came late — with the day the office came to know, and later the day the Central Bank was told and the paper. Nothing is sent from the system. | COMPLIANCE_OFFICER |
+| `insurer-violation.read` | See the register of insurers' violations: what happened, when the office came to know, and when the Central Bank was told. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `internal-audit.close` | Close an internal audit finding after remediation | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `internal-audit.record` | Record an internal audit finding | COMPLIANCE_OFFICER |
 | `internal-controls.view` | View the periodic self-approval (maker/checker) audit report | COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
@@ -136,8 +145,16 @@
 | `license.wind-down.manage` | Record, for a contract served after the licence was suspended or cancelled, who follows it — another licensed broker or the insurer — with the customer's written consent and the date the insurer was told. It warns and records and blocks nothing | COMPLIANCE_OFFICER |
 | `license.wind-down.read` | See the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `pi-policy.manage` | Manage the broker's own Professional Indemnity policy record | COMPLIANCE_OFFICER |
+| `regulator-correspondence.read` | Read the register of correspondence with the Central Bank and open each letter. Every reading is recorded in the audit trail. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `regulator-correspondence.record` | File a letter received from or sent to the Central Bank: its date, reference, subject and paper. The holder is told only that it was filed; reading the register is a separate code. | COMPLIANCE_OFFICER |
+| `regulator-submission.manage` | Record what was sent to the Central Bank for a year, with the file and the date, and set the last day of the office's financial year. Nothing is sent from the system. | COMPLIANCE_OFFICER |
+| `regulator-submission.read` | See what the office gave the Central Bank for each year — final accounts, the yearly statement, the professional indemnity policy, association membership and fees — with what was sent and when, and the licensed lines that have had no business. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `risk-rating.review` | Review a customer's money-laundering risk rating: record the level, why, and when the next review is due — two years at most. Every review is kept; none is overwritten. | COMPLIANCE_OFFICER |
 | `risk-register.manage` | Manage the operational/cyber/financial/compliance/reputational risk register | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
-| `sanctions-pep.screen` | The whole sanctions/PEP screening surface: run screening and the recurring batch, work the match queue (assign, review, escalate, annotate), AND maintain the watchlists themselves — including rolling a dataset generation back, which decides that screening runs against an older list. 17 routes across three controllers | COMPLIANCE_OFFICER |
+| `sanctions.screen` | Work sanctions screening: the overview, the recurring batch, the match queue and each match's case (review, assign, escalate, notes, propose and decide a clearance), the list synchronisation and its generations including rolling one back, and the screening provider's configuration and health. No check of politically exposed persons is performed or claimed. | COMPLIANCE_OFFICER |
+| `screening.list-age.manage` | Set how old a sanctions list may be before a screening result says it was older than the office allows: days for the lists that update themselves, months for the national list. | COMPLIANCE_OFFICER |
+| `suspicion.manage` | Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy. | COMPLIANCE_OFFICER |
+| `watchlist.national.import` | Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list. | COMPLIANCE_OFFICER |
 | `workflow-history.read` | Read workflow-state transition history for a record | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
 
 ## customer — العملاء  (5)
@@ -150,7 +167,7 @@
 | `customer.disability.manage` | Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file | SALES_RELATIONSHIP_OFFICER |
 | `customer.national-id.reveal` | Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read) | COMPLIANCE_OFFICER |
 
-## customer-service — خدمة العملاء  (8)
+## customer-service — خدمة العملاء  (9)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -158,6 +175,7 @@
 | `complaint.close` | Close a complaint (mandatory supervisor sign-off) | BRANCH_DEPARTMENT_MANAGER |
 | `complaint.escalate` | Escalate a complaint to the Insurance Dispute Resolution Committee | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `complaint.log` | Log a complaint | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `complaint.mechanism.manage` | Write the office's own complaints contact — the name, phone, e-mail and address a customer is given on the complaint acknowledgement and on the printed page that explains how to complain. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `feedback.log` | Log customer feedback | SALES_RELATIONSHIP_OFFICER |
 | `retention-case.manage` | Manage a retention case opened on renewal inactivity/lapse risk | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
@@ -326,7 +344,7 @@
 | `sla.policy.update` | Correct an SLA policy's duration, calendar or escalation stages | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `sla.timer.pause` | Pause and resume a running SLA clock, with a recorded reason | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 
-## supporting-operations — العمليات المساندة  (17)
+## supporting-operations — العمليات المساندة  (18)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -342,6 +360,7 @@
 | `employee.update` | Correct an existing employee record | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `information-asset.manage` | Manage the ISO 27001 information asset inventory | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `kb.publish` | Publish a knowledge-base article | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
+| `training.read` | See the training register: every employee's courses with their hours, and how many hours each still owes for the calendar year. It does not permit recording a course. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `training.record` | Record security-awareness training completion | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.create` | Register a vendor | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `vendor.deactivate` | Terminate a vendor and revoke its access | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
@@ -352,8 +371,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **270** codes, **14** modules.
-- **13** held by no seeded role; **111** held by exactly one.
+- **289** codes, **14** modules.
+- **13** held by no seeded role; **122** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

@@ -1182,6 +1182,69 @@ _free(
     "m15pSrNoticeAt",
 )
 
+# MODULE 12 — COMPLAINTS, TRAINING AND WHAT THE CENTRAL BANK IS GIVEN (26 fields, none a list).
+_free(
+    "a written reason in the writer's own words: why a customer request moves to another "
+    "employee, why a course is withdrawn, why the office deals with few insurers, why a company "
+    "has no recorded owner, why an operation goes on over a screening warning, why a KYC file is "
+    "held or rejected. Each is the declaration reason; a list of reasons would be this office's "
+    "reasons invented for it.",
+    "m12SrReason",
+    "m12bTrWithdrawReason",
+    "m12cReasonLabel",
+    "m12lNoOwnerReasonLabel",
+    "m12lOpWarnReasonLabel",
+    "kycHoldReasonLabel",
+    "kycQueueRejectReasonPlaceholder",
+)
+_free(
+    "the complainant when he is not the customer — his name, what he is to the customer, and how "
+    "to reach him, as he gave them. He is by definition not a person this system holds, and the "
+    "relation is whatever he says it is.",
+    "m12ComplainantName",
+    "m12ComplainantRelation",
+    "m12ComplainantContact",
+)
+_free(
+    "the reference number printed on a paper — the letter a complaint went up a level with, a "
+    "letter to or from the Central Bank. It is the sender's own numbering.",
+    "m12LevelMoveRefLabel",
+    "m12bRcReference",
+)
+_free(
+    "prose in the writer's own words: a note on a complaint's move, a letter's subject and its "
+    "summary, a course's content, what an insurer did, a note on what was sent.",
+    "m12LevelMoveNote",
+    "m12bRcSubject",
+    "m12bRcSummary",
+    "m12bTrContent",
+    "m12cEvent",
+    "m12cNote",
+)
+_free(
+    "the office's own complaints contact (art. 15/س asks the office to tell the customer whom to "
+    "reach): a name or a department, a phone, an e-mail and an address, each as the office "
+    "publishes it.",
+    "m12MechContactName",
+    "m12MechContactPhone",
+    "m12MechContactEmail",
+    "m12MechContactAddress",
+)
+_free(
+    "a course's title and who gave it. RECORDED AS A QUESTION rather than settled: no instrument "
+    "this repository holds lists approved courses or approved providers, so there is nothing to "
+    "pick from; the day the Central Bank publishes such a list this becomes a pick-list.",
+    "m12bTrTitle",
+    "m12bTrProvider",
+)
+_free(
+    "a number the office enters: a course's hours as its certificate states them, and the "
+    "office's own concentration percentage (art. 15/م names no figure; the screen says the "
+    "percentage is the office's).",
+    "m12bTrHoursField",
+    "m12cThresholdLabel",
+)
+
 
 def rows() -> list[dict]:
     """One row per FIELD, carrying every site it appears at."""

@@ -25,6 +25,31 @@ import type { CreateServiceRequestDto } from './dto/create-service-request.dto';
 import type { CloseServiceRequestDto } from './dto/close-service-request.dto';
 import type { ListServiceRequestsQueryDto } from './dto/list-service-requests-query.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { UserRepository } from '../../repositories/user.repository';
+
+/** MODULE 12 item 5 — who answers the request, and every move of it. */
+export interface ServiceRequestResponsibleView {
+  assignedToName: string | null;
+  raisedByName: string | null;
+  changes: Array<{
+    id: string;
+    fromUserId: string | null;
+    fromName: string | null;
+    toUserId: string;
+    toName: string | null;
+    reason: string | null;
+    changedByUserId: string;
+    changedByName: string | null;
+    changedAt: string;
+  }>;
+}
+
+export type ServiceRequestWithResponsible = ServiceRequestView & {
+  responsible: ServiceRequestResponsibleView;
+};
+
+/** A reason is asked for when the request leaves one person for another — ten characters. */
+export const REASSIGN_REASON_MIN = 10;
 
 /**
  * Process 41 — Customer Requests (backlog Part C #41, Domain E — Customer
@@ -52,6 +77,7 @@ export class ServiceRequestService {
     private readonly repo: ServiceRequestRepository,
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
+    private readonly users: UserRepository,
   ) {}
 
   // --- 1. create -----------------------------------------------------
@@ -90,7 +116,8 @@ export class ServiceRequestService {
       requestType: dto.requestType,
       detail: dto.detail ?? null,
       raisedByUserId: actorUserId,
-      assignedToUserId: dto.assignedToUserId ?? null,
+      // MODULE 12 item 5 — a request is never nobody's: with no one named it is its raiser's.
+      assignedToUserId: dto.assignedToUserId ?? actorUserId,
     });
 
     // Best-effort SLA timer — the request is already committed; a timer
@@ -152,7 +179,8 @@ export class ServiceRequestService {
     id: string,
     assignedToUserId: string,
     actorUserId: string,
-  ): Promise<ServiceRequestView> {
+    reason?: string,
+  ): Promise<ServiceRequestWithResponsible> {
     const request = await this.load(id);
     if (isTerminalServiceRequestStatus(request.status)) {
       throw new UnprocessableEntityException(
@@ -162,11 +190,45 @@ export class ServiceRequestService {
         ),
       );
     }
+    if (request.assignedToUserId === assignedToUserId) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SERVICE_REQUEST_ALREADY_WITH_THAT_EMPLOYEE',
+          'This request is already with that employee. Choose somebody else.',
+        ),
+      );
+    }
     if (!(await this.repo.userExists(assignedToUserId))) {
       throw new NotFoundException(`User ${assignedToUserId} not found.`);
     }
+    if (!(await this.repo.userIsActive(assignedToUserId))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SERVICE_REQUEST_ASSIGNEE_NOT_ACTIVE',
+          'That employee has no active account in this office. Choose somebody who can sign in.',
+        ),
+      );
+    }
+    // Passing a request from one person to another is explained; giving it to the first is not.
+    if (
+      request.assignedToUserId !== null &&
+      (reason === undefined || reason.trim().length < REASSIGN_REASON_MIN)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SERVICE_REQUEST_REASSIGN_NEEDS_REASON',
+          `Write why the request is passed on — at least ${REASSIGN_REASON_MIN} characters.`,
+        ),
+      );
+    }
 
-    const res = await this.repo.recordAssignment(id, assignedToUserId);
+    const res = await this.repo.recordAssignment({
+      id,
+      fromUserId: request.assignedToUserId,
+      toUserId: assignedToUserId,
+      reason: reason?.trim() || null,
+      actorUserId,
+    });
     if (res.count === 0) {
       const now = await this.load(id);
       if (isTerminalServiceRequestStatus(now.status)) {
@@ -178,16 +240,60 @@ export class ServiceRequestService {
         );
       }
       throw new ConflictException(
-        `Service request ${id} changed concurrently — reload and retry.`,
+        refusal(
+          'SERVICE_REQUEST_CHANGED_SINCE_OPENED',
+          'Somebody else passed this request on after you opened it. Nothing of yours was saved. Open it again to see who has it.',
+        ),
       );
     }
 
     const after = await this.load(id);
     await this.auditUpdate(actorUserId, after);
-    return deriveServiceRequestView(after);
+    return (await this.withResponsible([after]))[0];
   }
 
-  // --- 3. start (open -> in_progress) -----------------------------
+  assignableUsers() {
+    return this.repo.assignableUsers();
+  }
+
+  private async withResponsible(
+    rows: ServiceRequestWithSla[],
+    now: Date = new Date(),
+  ): Promise<ServiceRequestWithResponsible[]> {
+    const names = await this.users.displayNamesForUserIds(
+      rows.flatMap((row) => [
+        row.assignedToUserId,
+        row.raisedByUserId,
+        ...row.responsibleChanges.flatMap((c) => [
+          c.fromUserId,
+          c.toUserId,
+          c.changedByUserId,
+        ]),
+      ]),
+    );
+    const name = (userId: string | null): string | null =>
+      userId === null ? null : (names.get(userId) ?? null);
+    return rows.map((row) => ({
+      ...deriveServiceRequestView(row, now),
+      responsible: {
+        assignedToName: name(row.assignedToUserId),
+        raisedByName: name(row.raisedByUserId),
+        changes: [...row.responsibleChanges]
+          .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime())
+          .map((c) => ({
+            id: c.id,
+            fromUserId: c.fromUserId,
+            fromName: name(c.fromUserId),
+            toUserId: c.toUserId,
+            toName: name(c.toUserId),
+            reason: c.reason,
+            changedByUserId: c.changedByUserId,
+            changedByName: name(c.changedByUserId),
+            changedAt: c.changedAt.toISOString(),
+          })),
+      },
+    }));
+  }
 
   async start(id: string, actorUserId: string): Promise<ServiceRequestView> {
     const request = await this.load(id);
@@ -312,13 +418,13 @@ export class ServiceRequestService {
 
   // --- reads -----------------------------------------------------
 
-  async get(id: string): Promise<ServiceRequestView> {
-    return deriveServiceRequestView(await this.load(id));
+  async get(id: string): Promise<ServiceRequestWithResponsible> {
+    return (await this.withResponsible([await this.load(id)]))[0];
   }
 
   async list(
     query: ListServiceRequestsQueryDto,
-  ): Promise<ServiceRequestView[]> {
+  ): Promise<ServiceRequestWithResponsible[]> {
     const rows = await this.repo.findMany(
       {
         customerId: query.customerId,
@@ -332,8 +438,7 @@ export class ServiceRequestService {
         `Service-request list truncated at ${SERVICE_REQUEST_READ_LIMIT} rows — narrow with customerId / status / assignedToUserId.`,
       );
     }
-    const now = new Date();
-    return rows.map((r) => deriveServiceRequestView(r, now));
+    return this.withResponsible(rows, new Date());
   }
 
   // --- helpers -------------------------------------------------

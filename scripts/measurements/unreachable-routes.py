@@ -715,7 +715,12 @@ UNREACHED_BY_PATH_BUDGET = 10
 # so `POST /kyc-records/:id/rescreen` is no longer addressed only from a helper nothing calls.
 # ⚠️ Both route budgets fall by the same one. `POST /kyc-records/:id/schedule-review` STAYS in the
 # bucket on purpose: a risk review records the next date with who and why, so nothing needs it.
-DEAD_ONLY_BY_PATH_BUDGET = 6
+# 6 → 5 IN MODULE 12's LEFTOVERS (owner decision 235 question ٢٣: «المسار الذي لا يستدعيه شيء
+# يُحذَف»): `POST /kyc-records/:id/schedule-review` is DELETED — the route, its service method,
+# its DTO and the client helper `scheduleReview` — so it left the bucket by leaving the api.
+# 5 -> 4 on 2026-12-29, module 12 item 5: `POST /service-requests/:id/assign` has its screen —
+# the hand-over panel on the customer-requests list calls `assignServiceRequest`.
+DEAD_ONLY_BY_PATH_BUDGET = 4
 # 11 -> 10 in the same move. `provider.controller.ts` leaves the list entirely, which is also the
 # controller whose TWO `@Controller` prefixes failure mode 6 collapsed into one — so the file that
 # produced both of this measurement's known defects is the file both fixes remove from the findings.

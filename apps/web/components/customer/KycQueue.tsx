@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from '../ui/Button';
-import { ActForm } from '../ui/ActForm';
+import { Form } from '../ui/Form';
+import { Field, TextArea } from '../ui/Field';
+import { SidePanel } from '../ui/SidePanel';
+import { Note } from '../ui/Panels';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { WorkflowHistoryLink } from '../ui/WorkflowHistoryLink';
 import { KYC_STATUS_LABEL_KEY } from '../../lib/kyc/kyc-status-labels';
@@ -93,13 +96,19 @@ const STATUS_TONE: Record<
 
 
 /*
- * ⚠️ TWO ENGINEERS WORDED THE HOLD REASONS IN THE SAME WEEK. Module 3 gave each condition one
- * fixed sentence (`m3Hold…`, still in the dictionary and in the Arabic register); module 15 —
- * whose item 11 this is — words each from the condition AND the figures the api sends with it
- * (how many matches, how old the screening is), and has a sentence for a condition this screen
- * has never heard of. One reason is drawn once, so the list below reads `holdReasonText`; which
- * wording stays is recorded as a question for the owner.
+ * ONE REASON IS DRAWN ONCE, by module 15's `holdReasonText` — worded from the condition AND the
+ * figures the api sends with it (how many matches, how old the screening is). Module 3 had given
+ * each condition a fixed sentence of its own in the same week; owner decision 235 (question 24)
+ * kept module 15's and module 3's undrawn sentences left the dictionary and the register.
  */
+
+const panelFormStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.9rem',
+} as const;
+const panelLineStyle = { margin: 0, fontWeight: 600 } as const;
+const panelListStyle = { margin: 0, paddingInlineStart: '1.1rem' } as const;
 
 const TYPE_LABEL_KEY: Record<"INDIVIDUAL" | "CORPORATE", TranslationKey> = {
   INDIVIDUAL: "customerTypeIndividual",
@@ -133,6 +142,18 @@ export function KycQueue({
   // a status cell three columns away changing is not that sentence.
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
   const [rejectReason, setRejectReason] = useState<Record<string, string>>({});
+  /*
+   * MODULE 12 leftovers (owner decision 235) — THE TWO BOXES ARE IN A SIDE PANEL, AS EVERY OTHER
+   * ACT. Accepting a hold and refusing a file were a bare `<textarea>` and a bare `<input>` in
+   * the row: drawn by the browser, in the browser's own font and border, between two buttons.
+   * Each is a panel now — one at a time, for the whole queue, outside the list (the same reason
+   * the confirmation dialog below is one and not one per row).
+   */
+  const [panel, setPanel] = useState<{
+    kind: 'accept-hold' | 'reject';
+    id: string;
+  } | null>(null);
+  const [panelError, setPanelError] = useState<string | null>(null);
 
   // Part B §17 — the screening hold, per decidable row.
   //
@@ -185,7 +206,20 @@ export function KycQueue({
     })();
   }, [loadHolds]);
 
-  async function run(id: string, action: () => Promise<KycRecord>) {
+  /** A panel's act: its refusal is said INSIDE the panel, and the panel closes only on success. */
+  async function runFromPanel(id: string, action: () => Promise<KycRecord>) {
+    setPanelError(null);
+    const refusal = await run(id, action, { quietly: true });
+    if (refusal === null) setPanel(null);
+    else setPanelError(refusal);
+  }
+
+  /** Answers `null` when the act went through, and the sentence of its refusal otherwise. */
+  async function run(
+    id: string,
+    action: () => Promise<KycRecord>,
+    options: { quietly?: boolean } = {},
+  ): Promise<string | null> {
     setBusyId(id);
     setErrors((prev) => ({ ...prev, [id]: "" }));
     setOutcomes((prev) => ({ ...prev, [id]: "" }));
@@ -203,13 +237,36 @@ export function KycQueue({
       // a release; a re-screen changes the attempt outcome), so re-read it
       // rather than leaving a stale evaluation on screen.
       await loadHolds();
+      return null;
     } catch (err) {
       const message =
         actionErrorText(err, t, "kycQueueActionFailed");
-      setErrors((prev) => ({ ...prev, [id]: message }));
+      // A panel shows its own refusal; the row's line is for an act pressed in the row.
+      if (!options.quietly) setErrors((prev) => ({ ...prev, [id]: message }));
+      return message;
     } finally {
       setBusyId(null);
     }
+  }
+
+  const panelRow =
+    panel === null ? undefined : (items ?? []).find((r) => r.id === panel.id);
+
+  /*
+   * The duty question, asked at the moment the write goes out — with the SAME helper and the
+   * same arguments the row asks it with (see the confirmation dialog's own paragraph).
+   */
+  function needsDutyFor(id: string): boolean {
+    const row = (items ?? []).find((r) => r.id === id);
+    return (
+      row !== undefined &&
+      needsCombinedDutyDeclaration({
+        mode: user?.dutySegregationMode,
+        makerUserId: row.createdByUserId,
+        currentUserId: user?.id ?? '',
+        alreadyDecided: false,
+      })
+    );
   }
 
   /*
@@ -336,6 +393,7 @@ export function KycQueue({
                       display: "flex",
                       flexDirection: "column",
                       gap: "0.4rem",
+                      alignItems: "flex-start",
                     }}
                   >
                     {hold === undefined ? (
@@ -419,31 +477,6 @@ export function KycQueue({
                         {t("m3HoldConfig")}
                       </p>
                     ) : null}
-                    {hold?.level === "REVIEW_REQUIRED" ? (
-                      <label
-                        style={{
-                          fontSize: "0.75rem",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "0.2rem",
-                        }}
-                      >
-                        {t("kycHoldReasonLabel")}
-                        <textarea
-                          data-testid={`kyc-hold-reason-${item.id}`}
-                          placeholder={t("kycHoldReasonPlaceholder")}
-                          value={holdReason[item.id] ?? ""}
-                          onChange={(e) =>
-                            setHoldReason((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          rows={2}
-                          style={{ fontSize: "0.8rem", padding: "0.25rem" }}
-                        />
-                      </label>
-                    ) : null}
                     {/*
                       Part 4 — the officer who captured the file may approve it in an office that has declared
                       COMBINED, only by saying why. Two reasons can be asked for on this one control and they
@@ -482,8 +515,6 @@ export function KycQueue({
                         isBusy ||
                         hold === undefined ||
                         hold.level === "BLOCKED" ||
-                        (hold.level === "REVIEW_REQUIRED" &&
-                          !holdReason[item.id]?.trim()) ||
                         (needsDuty &&
                           combinedDutyTooShort(dutyReason[item.id] ?? ''))
                       }
@@ -492,13 +523,10 @@ export function KycQueue({
                           ? t("commonLoading")
                           : hold.level === "BLOCKED"
                             ? t("kycHoldBlockedExplainer")
-                            : hold.level === "REVIEW_REQUIRED" &&
-                                !holdReason[item.id]?.trim()
-                              ? t("kycHoldReasonLabel")
-                              : needsDuty &&
-                                  combinedDutyTooShort(dutyReason[item.id] ?? '')
-                                ? t("combinedDutyReasonHint")
-                                : undefined
+                            : needsDuty &&
+                                combinedDutyTooShort(dutyReason[item.id] ?? '')
+                              ? t("combinedDutyReasonHint")
+                              : undefined
                       }
                       /*
                        * 🔴 WALK FINDING Q2 — APPROVAL ASKS TO CONFIRM.
@@ -515,7 +543,18 @@ export function KycQueue({
                        * `kycQueueApproveButton` — the shape `/privacy-notices` and
                        * `/employees/[id]` already use.
                        */
-                      onClick={() => setConfirmingApproval(item.id)}
+                      /*
+                       * Module 12 leftovers — a file under «يلزم قبول مكتوب» opens the panel
+                       * that asks for that acceptance, and the panel's own button approves. Its
+                       * empty box is refused by the form, in words, with focus on it; the
+                       * button here no longer goes inert over a box the reader has to find.
+                       */
+                      onClick={() => {
+                        if (hold?.level === "REVIEW_REQUIRED") {
+                          setPanelError(null);
+                          setPanel({ kind: 'accept-hold', id: item.id });
+                        } else setConfirmingApproval(item.id);
+                      }}
                       /*
                        * 🔴 A HOOK ON THE ROW'S OWN BUTTON — OWNER DECISION 220's ACT NEEDED IT.
                        *
@@ -531,39 +570,22 @@ export function KycQueue({
                       {t("kycQueueApproveButton")}
                     </Button>
                     {/*
-                      🔴 WALK 2 ROW 14 — the reject half IS a form: one box, one act, and
-                      nothing to confirm. ⟶ `ActForm`, so the empty box earns «{الخانة} مطلوبة.»
-                      with focus on it instead of a dead button beside it.
+                      Module 12 leftovers — refusing opens its panel: one box, required, and the
+                      panel's own button refuses. (It was an `ActForm` over a bare `<input>`.)
                     */}
-                    <ActForm
-                      labels={{
-                        rejectReason: t("kycQueueRejectReasonPlaceholder"),
-                      }}
-                      onValidSubmit={() =>
-                        void run(item.id, () =>
-                          rejectKyc(item.id, rejectReason[item.id]),
-                        )
-                      }
-                      submitLabel={t("kycQueueRejectButton")}
-                      busy={isBusy}
+                    <Button
+                      type="button"
                       size="sm"
                       variant="secondary"
-                      submitTestId={`kyc-reject-${item.id}`}
+                      disabled={isBusy}
+                      onClick={() => {
+                        setPanelError(null);
+                        setPanel({ kind: 'reject', id: item.id });
+                      }}
+                      data-testid={`kyc-reject-${item.id}`}
                     >
-                      <input
-                        name="rejectReason"
-                        required
-                        placeholder={t("kycQueueRejectReasonPlaceholder")}
-                        value={rejectReason[item.id] ?? ""}
-                        onChange={(e) =>
-                          setRejectReason((prev) => ({
-                            ...prev,
-                            [item.id]: e.target.value,
-                          }))
-                        }
-                        style={{ fontSize: "0.8rem", padding: "0.25rem" }}
-                      />
-                    </ActForm>
+                      {t("kycQueueRejectButton")}
+                    </Button>
                   </div>
                 ) : null}
                 <ActionStatus
@@ -605,6 +627,144 @@ export function KycQueue({
       ⛔ It is CONTROLLED and lives outside the list, so a row disappearing under a filter
       cannot leave a confirmation hanging over nothing.
     */}
+    {/*
+      MODULE 12 leftovers (decision 235) — the two boxes of this queue, each in the side panel.
+      ⛔ The refusal of a panel's act is said in the panel (`error=`), which stays open with what
+      was typed; it closes when the act went through, and the row then says what the act did.
+    */}
+    <SidePanel
+      open={panel !== null && panel.kind === 'accept-hold'}
+      heading={t('kycHoldReasonLabel')}
+      closeLabel={t('commonClose')}
+      onClose={() => setPanel(null)}
+      testId="kyc-hold-accept-panel"
+      error={panelError}
+    >
+      {panel !== null && panel.kind === 'accept-hold' ? (
+        <Form
+          labels={{ screeningHoldReason: t('kycHoldReasonLabel') }}
+          style={panelFormStyle}
+          onValidSubmit={() => {
+            const id = panel.id;
+            void runFromPanel(id, () =>
+              approveKyc(
+                id,
+                undefined,
+                holdReason[id]?.trim() || undefined,
+                needsDutyFor(id) ? dutyReason[id]?.trim() : undefined,
+              ),
+            );
+          }}
+        >
+          <p style={panelLineStyle}>
+            <bdi>{panelRow?.customer.legalName}</bdi>
+          </p>
+          <strong>{t('kycHoldReviewRequired')}</strong>
+          <ul style={panelListStyle}>
+            {(holds[panel.id]?.reasons ?? []).map((reason) => (
+              <li key={reason.condition} title={reason.detail}>
+                {holdReasonText(t, reason)}
+              </li>
+            ))}
+          </ul>
+          <Field
+            label={t('kycHoldReasonLabel')}
+            name="screeningHoldReason"
+            hint={t('kycHoldReasonPlaceholder')}
+            required
+          >
+            {(props) => (
+              <TextArea
+                {...props}
+                name="screeningHoldReason"
+                dir="auto"
+                rows={4}
+                required
+                maxLength={2000}
+                value={holdReason[panel.id] ?? ''}
+                onChange={(e) =>
+                  setHoldReason((prev) => ({
+                    ...prev,
+                    [panel.id]: e.target.value,
+                  }))
+                }
+                data-testid={`kyc-hold-reason-${panel.id}`}
+              />
+            )}
+          </Field>
+          <Note tone="warning">{t('commonIrreversible')}</Note>
+          <div>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busyId === panel.id}
+              data-testid="kyc-hold-accept-submit"
+            >
+              {t('kycQueueApproveButton')}
+            </Button>
+          </div>
+        </Form>
+      ) : null}
+    </SidePanel>
+    <SidePanel
+      open={panel !== null && panel.kind === 'reject'}
+      heading={t('kycQueueRejectButton')}
+      closeLabel={t('commonClose')}
+      onClose={() => setPanel(null)}
+      testId="kyc-reject-panel"
+      error={panelError}
+    >
+      {panel !== null && panel.kind === 'reject' ? (
+        <Form
+          labels={{ rejectReason: t('kycQueueRejectReasonPlaceholder') }}
+          style={panelFormStyle}
+          onValidSubmit={() => {
+            const id = panel.id;
+            void runFromPanel(id, () =>
+              rejectKyc(id, (rejectReason[id] ?? '').trim()),
+            );
+          }}
+        >
+          <p style={panelLineStyle}>
+            <bdi>{panelRow?.customer.legalName}</bdi>
+          </p>
+          <Field
+            label={t('kycQueueRejectReasonPlaceholder')}
+            name="rejectReason"
+            required
+          >
+            {(props) => (
+              <TextArea
+                {...props}
+                name="rejectReason"
+                dir="auto"
+                rows={4}
+                required
+                maxLength={2000}
+                value={rejectReason[panel.id] ?? ''}
+                onChange={(e) =>
+                  setRejectReason((prev) => ({
+                    ...prev,
+                    [panel.id]: e.target.value,
+                  }))
+                }
+                data-testid={`kyc-reject-reason-${panel.id}`}
+              />
+            )}
+          </Field>
+          <div>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busyId === panel.id}
+              data-testid="kyc-reject-submit"
+            >
+              {t('kycQueueRejectButton')}
+            </Button>
+          </div>
+        </Form>
+      ) : null}
+    </SidePanel>
     <ConfirmDialog
       open={confirmingApproval !== null}
       heading={t('commonConfirmHeading')}
@@ -627,15 +787,7 @@ export function KycQueue({
          * the one that holds at the moment the write goes out, not the one that held when a
          * dialog appeared.
          */
-        const row = (items ?? []).find((r) => r.id === id);
-        const duty =
-          row !== undefined &&
-          needsCombinedDutyDeclaration({
-            mode: user?.dutySegregationMode,
-            makerUserId: row.createdByUserId,
-            currentUserId: user?.id ?? '',
-            alreadyDecided: false,
-          });
+        const duty = needsDutyFor(id);
         void run(id, () =>
           approveKyc(
             id,

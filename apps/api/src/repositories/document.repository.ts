@@ -420,6 +420,13 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'SUSPICION_UNIT_FORM',
     // MODULE 4 — the customer's signed mandate, read through the mandate's own route.
     'SIGNED_MANDATE',
+    // MODULE 12 — a training certificate is read by the training register's readers; a paper of
+    // the regulatory records by the readers of that record; and a letter to or from the Central
+    // Bank ONLY by a holder of `regulator-correspondence.read` (item 13). `document.read` is
+    // none of those sets.
+    'TRAINING_CERTIFICATE',
+    'REGULATORY_RECORD_PAPER',
+    'REGULATOR_CORRESPONDENCE',
   ]);
 
 /**
@@ -456,7 +463,10 @@ export async function storeUploadedFile(
       | 'AML_OFFICER_NON_OBJECTION'
       | 'AML_RISK_ASSESSMENT'
       | 'SUSPICION_UNIT_FORM'
-      | 'SIGNED_MANDATE';
+      | 'SIGNED_MANDATE'
+      | 'TRAINING_CERTIFICATE'
+      | 'REGULATORY_RECORD_PAPER'
+      | 'REGULATOR_CORRESPONDENCE';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;

@@ -11,6 +11,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { RequireStepUp } from '../auth/decorators/require-step-up.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { DiscardDto } from '../../common/dto/discard.dto';
+import { ScreeningWarningReasonDto } from '../../common/dto/screening-warning-reason.dto';
 import { ApproveRefundDto } from './dto/approve-refund.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { MandateWarningService } from '../mandate/mandate-warning.service';
@@ -115,8 +116,12 @@ export class EndorsementController {
    * negative) — versions the coverage schedule. */
   @RequirePermissions('endorsement.apply')
   @Post('endorsements/:id/apply')
-  apply(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.endorsements.apply(id, user);
+  apply(
+    @Param('id') id: string,
+    @Body() dto: ScreeningWarningReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.endorsements.apply(id, user, dto?.screeningWarningReason);
   }
 
   /** Maker/checker refund approval (never the raiser). Advances the

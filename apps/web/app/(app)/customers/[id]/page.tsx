@@ -76,6 +76,7 @@ import {
 } from '../../../../lib/kyc/kyc-api';
 import { KycStage } from '../../../../components/customer/KycStage';
 import { MandatePane } from '../../../../components/mandate/MandatePane';
+import { NoBeneficialOwnerReason } from '../../../../components/customer/NoBeneficialOwnerReason';
 import { CustomerKycAmlPane } from '../../../../components/module15/CustomerKycAmlPane';
 import {
   KYC_AWAITING_DECISION,
@@ -276,6 +277,7 @@ export default function CustomerProfilePage() {
   );
   const [revealError, setRevealError] = useState<string | null>(null);
   const [kyc, setKyc] = useState<KycQueueRecord | null>(null);
+  const [kycRejections, setKycRejections] = useState<KycQueueRecord[]>([]);
   const [kycReads, setKycReads] = useState(0);
   /*
    * THE FILE — owner decisions 182 and 183: the responsible employee's name, the journey, the
@@ -406,12 +408,22 @@ export default function CustomerProfilePage() {
         // The MOST RECENT file, which is what "what stage is this customer at" means. A customer can
         // hold several over time — a rejection followed by a fresh capture, or a periodic re-review —
         // and the api returns them newest first.
-        if (!cancelled) setKyc(records.items[0] ?? null);
+        if (!cancelled) {
+          setKyc(records.items[0] ?? null);
+          // Module 12 leftovers (decision 234/25) — every refused file stays on record and is
+          // read under the stage, the one being corrected and the ones before it.
+          setKycRejections(
+            records.items.filter((r) => r.status === 'REJECTED'),
+          );
+        }
       } catch {
         // Deliberately silent. The stage is a read ALONGSIDE the file, not the reason the page exists,
         // and an error banner for it would report the customer as unloadable when the customer loaded
         // fine. The section simply does not appear.
-        if (!cancelled) setKyc(null);
+        if (!cancelled) {
+          setKyc(null);
+          setKycRejections([]);
+        }
       }
     })();
     return () => {
@@ -803,6 +815,7 @@ export default function CustomerProfilePage() {
                   <KycStage
                     customer={customer}
                     kyc={kyc}
+                    rejections={kycRejections}
                     onChanged={() => setKycReads((n) => n + 1)}
                   />
                 ) : null}
@@ -1161,7 +1174,15 @@ export default function CustomerProfilePage() {
                 {customer.customerType === 'CORPORATE' ? (
                   <Card title={t('customerUbosHeading')}>
                     {ubos.length === 0 ? (
-                      <EmptyState title={t('customerUbosNone')} />
+                      <>
+                        <EmptyState title={t('customerUbosNone')} />
+                        {/* Module 12 leftovers (decision 234/2) — no owner: the KYC file is
+                            not approved until one is recorded or the reason is written here. */}
+                        <NoBeneficialOwnerReason
+                          customer={customer}
+                          onSaved={load}
+                        />
+                      </>
                     ) : null}
                     {ubos.map((u) => (
                       <div key={u.id} style={repeatableRowStyle}>

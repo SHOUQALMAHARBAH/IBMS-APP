@@ -39,6 +39,33 @@ export interface ServiceRequest {
   sla: ServiceRequestSla | null;
   createdAt: string;
   closedAt: string | null;
+  /**
+   * MODULE 12 item 5 — who is responsible, by name, and every hand-over. OPTIONAL ON THE WIRE
+   * and read as `r.responsible?.x`: an older fixture answers without it.
+   */
+  responsible?: ServiceRequestResponsible;
+}
+
+export interface ServiceRequestResponsible {
+  assignedToName: string | null;
+  raisedByName: string | null;
+  changes: {
+    id: string;
+    fromUserId: string | null;
+    fromName: string | null;
+    toUserId: string;
+    toName: string | null;
+    reason: string | null;
+    changedByName: string | null;
+    changedAt: string;
+  }[];
+}
+
+/** The people of this office a request can be handed to — active accounts only. */
+export function listServiceRequestAssignees(): Promise<
+  { id: string; name: string }[]
+> {
+  return apiGet('/service-requests/assignable-users');
 }
 
 export function listServiceRequests(
@@ -67,11 +94,16 @@ export function startServiceRequest(id: string): Promise<ServiceRequest> {
   return apiPost(`/service-requests/${id}/start`, {});
 }
 
+/** Passing a request from one person to another carries a written reason — ten characters. */
 export function assignServiceRequest(
   id: string,
   assignedToUserId: string,
+  reason?: string,
 ): Promise<ServiceRequest> {
-  return apiPost(`/service-requests/${id}/assign`, { assignedToUserId });
+  return apiPost(`/service-requests/${id}/assign`, {
+    assignedToUserId,
+    ...(reason ? { reason } : {}),
+  });
 }
 
 export function fulfilServiceRequest(

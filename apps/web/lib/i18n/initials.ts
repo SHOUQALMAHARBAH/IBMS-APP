@@ -16,8 +16,31 @@
  *  routinely carries no-break and zero-width joiners around names. */
 const SPLIT = /[\s ​-‍⁠]+/u;
 
+/**
+ * MODULE 12 leftovers (owner decision 235) — «بيان العمري (وهمي)» drew «ب(».
+ *
+ * A bracketed part is a remark ABOUT the name — «(وهمي)», «(تجريبي)», «[test]» — and a bracket,
+ * a quote mark or a dash is not a letter of anybody's name. So the bracketed parts come off
+ * first, and each word then gives its first LETTER OR DIGIT, never its first character.
+ *
+ * ⛔ ONLY WHEN SOMETHING IS LEFT. A name that is nothing but a bracketed remark, or nothing but
+ * signs, keeps its old answer rather than becoming an empty circle.
+ */
+const BRACKETED = /\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}|«[^«»]*»/gu;
+const NOT_A_LETTER = /[^\p{L}\p{N}]+/gu;
+
+function nameWords(fullName: string): string[] {
+  return fullName
+    .replace(BRACKETED, ' ')
+    .split(SPLIT)
+    .map((word) => word.replace(NOT_A_LETTER, ''))
+    .filter(Boolean);
+}
+
 export function initialsFrom(fullName: string): string {
-  const tokens = fullName.trim().split(SPLIT).filter(Boolean);
+  const words = nameWords(fullName);
+  const tokens =
+    words.length > 0 ? words : fullName.trim().split(SPLIT).filter(Boolean);
   if (tokens.length === 0) return '';
 
   // Array.from, not [0], so an astral character (or a name that opens with an
@@ -99,7 +122,8 @@ function stripArticle(word: string): string {
 }
 
 export function organisationInitials(name: string): string {
-  const tokens = name.trim().split(SPLIT).filter(Boolean);
+  // The same reading as a person's name: «شركة الأمل (وهمية)» is «الأمل», never «أ(».
+  const tokens = nameWords(name);
   const distinguishing = tokens.filter(
     (tok) => !GENERIC_ORG_WORDS.has(tok.toLocaleLowerCase()),
   );

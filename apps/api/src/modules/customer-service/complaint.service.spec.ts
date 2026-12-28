@@ -43,6 +43,15 @@ const row = (over: Record<string, unknown> = {}) => ({
   createdAt: new Date('2026-09-03T09:00:00.000Z'),
   actions: [],
   escalations: [],
+  // MODULE 12 — what the register records beside the complaint.
+  serialYear: 2026,
+  serialNumber: 7,
+  channel: null,
+  complainantName: null,
+  complainantRelation: null,
+  complainantContact: null,
+  levelReached: 'OFFICE',
+  levelMoves: [],
   ...over,
 });
 
@@ -117,6 +126,8 @@ function makeService(
     audit as unknown as AuditService,
     dutySegregation,
     users as unknown as UserRepository,
+    // MODULE 12 — only the level-move paper route reads the document store.
+    {} as never,
   );
   return { service, repo, workflow, slaTimer, audit, users };
 }

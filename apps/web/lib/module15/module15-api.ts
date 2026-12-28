@@ -119,10 +119,27 @@ export interface OperationWarning {
   operation: ScreenedOperation;
   entityType: string;
   entityId: string;
+  /** The opportunity file the record is read in; null when it no longer resolves. */
+  opportunityId?: string | null;
   /** Screening-hold conditions, plus NO_KYC_FILE and LIST_OLDER_THAN_OFFICE_ALLOWS. */
   conditions: string[];
+  /** What the employee wrote before going on; null when nothing was written. */
+  reason?: string | null;
   recordedBy: string | null;
   recordedAt: string;
+}
+
+/**
+ * MODULE 12 leftovers (owner decision 235, question 3) — what is wrong with this customer's
+ * screening, asked BEFORE issuing, applying an endorsement or paying a refund. An empty list
+ * means nothing is wrong and the act goes on as it always did.
+ */
+export function getScreeningBeforeOperation(
+  customerId: string,
+): Promise<{ customerId: string; conditions: string[] }> {
+  return apiGet(
+    `/screening-coverage/${encodeURIComponent(customerId)}/before-operation`,
+  );
 }
 
 export interface OperationWarningPage {
@@ -314,11 +331,23 @@ export type RiskLevel = 'STANDARD' | 'HIGH';
 export type RiskReviewTrigger =
   'BEFORE_MODULE_15' | 'AUTOMATIC_SCREENING' | 'PERIODIC' | 'CHANGE';
 
+/** One of the sentences the SYSTEM stores with a rating; drawn in Arabic from this kind. */
+export type AutomaticReasonKind =
+  'AUTOMATIC_HIT' | 'AUTOMATIC_CLEAR' | 'AUTOMATIC_NOT_SCREENABLE';
+
 export interface RiskReview {
   id: string;
   level: RiskLevel;
+  /**
+   * False when the level on this row was never assessed: the screening that wrote it could
+   * consult no list. The stored level is kept and is NOT drawn as an assessed one.
+   */
+  levelDetermined?: boolean;
   trigger: RiskReviewTrigger;
+  /** What a PERSON typed, as typed. Null on a row whose words the system stored. */
   reason: string | null;
+  /** Set instead of `reason` on a row whose words the system stored. */
+  reasonKind?: AutomaticReasonKind | null;
   /** Null on a row the system wrote. */
   reviewedBy: string | null;
   reviewedAt: string;
@@ -329,6 +358,8 @@ export interface RiskReviews {
   kycRecordId: string;
   customerId: string;
   level: RiskLevel | null;
+  /** False until a real check consulted a list, or a person decided. */
+  levelDetermined?: boolean;
   /** The last time a PERSON reviewed it; null when nobody has. */
   lastReview: RiskReview | null;
   nextReviewDueOn: string | null;

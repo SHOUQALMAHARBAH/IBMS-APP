@@ -209,6 +209,38 @@ const PATHS = {
       <path d="M20 14.5v.01" />
     </>
   ),
+  /** What goes out to the regulator each year — papers leaving a tray. */
+  'outbox-stack': (
+    <>
+      <path d="M4 14h4l1.5 2.5h5L16 14h4v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+      <path d="M12 11V3" />
+      <path d="m8.5 6.5 3.5-3.5 3.5 3.5" />
+    </>
+  ),
+  /** A letter exchanged with the regulator — a sheet with a seal on it. */
+  'letter-seal': (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M9 9h6M9 12.5h4" />
+      <circle cx="15" cy="17" r="2" />
+    </>
+  ),
+  /** One day's sheet — what was done yesterday. */
+  'day-sheet': (
+    <>
+      <path d="M4 5h16v15H4z" />
+      <path d="M8 3v4M16 3v4M4 10h16" />
+      <path d="M8 14h3M8 17h6" />
+    </>
+  ),
+  /** Training — a graduate's cap. */
+  mortarboard: (
+    <>
+      <path d="m2 9 10-5 10 5-10 5z" />
+      <path d="M6 11.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4.5" />
+      <path d="M22 9v6" />
+    </>
+  ),
   /** Contracts served until they end, after the licence stops — time that is running out. */
   hourglass: (
     <>

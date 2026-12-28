@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   getOpportunity,
@@ -217,7 +217,18 @@ export default function OpportunityDetailPage() {
    * screen, and `activeTab` belongs to the api's counted strip, every one of whose tabs now
    * addresses another route.
    */
-  const [pane, setPane] = useState<PaneKey>('rfqs');
+  /*
+   * Module 12 leftovers — `?pane=` OPENS a pane, as on `/customers/[id]`: the screening-warnings
+   * tab links an amendment and a refund to the pane they are read in. It is read once and is
+   * not a controlled address; an unknown value opens the first pane.
+   */
+  const searchParams = useSearchParams();
+  const [pane, setPane] = useState<PaneKey>(() => {
+    const asked = searchParams.get('pane');
+    return asked !== null && (PANE_KEYS as readonly string[]).includes(asked)
+      ? (asked as PaneKey)
+      : 'rfqs';
+  });
   const [opportunity, setOpportunity] =
     useState<OpportunityWithDetailContext | null>(null);
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);

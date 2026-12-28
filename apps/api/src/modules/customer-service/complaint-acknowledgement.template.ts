@@ -4,6 +4,7 @@ import {
   formatDocumentDate,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
+import type { ComplaintMechanism } from './complaint-mechanism.config';
 
 /** Part F item #7 — complaint acknowledgement, the first of the 6 named
  * document types built (chosen as the vertical slice: simplest real data,
@@ -35,6 +36,29 @@ export interface ComplaintAcknowledgementData {
    * missing editable-template row. */
   bodyEn: string;
   bodyAr: string;
+  /** MODULE 12 item 1 — the register's serial («2026/7»); null on a row never numbered. */
+  serial: string | null;
+  /** MODULE 12 item 3 — the three levels, built once for each language by ONE function. */
+  mechanismAr: ComplaintMechanism;
+  mechanismEn: ComplaintMechanism;
+}
+
+/**
+ * The three levels as they are printed — on this acknowledgement and on the office's own page.
+ * Exported so the page prints the same block and the two cannot drift.
+ */
+export function renderMechanismBlock(mechanism: ComplaintMechanism): string {
+  return `
+      <h2>${escapeHtml(mechanism.title)}</h2>
+      <p>${escapeHtml(mechanism.lead)}</p>
+      ${mechanism.levels
+        .map(
+          (level) => `
+      <h3>${escapeHtml(level.heading)}</h3>
+      ${level.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}`,
+        )
+        .join('')}
+      <p class="meta">${escapeHtml(mechanism.foot)}</p>`;
 }
 
 const CATEGORY_LABELS: Record<string, { en: string; ar: string }> = {
@@ -60,7 +84,7 @@ function renderSection(
   const rows: [string, string][] =
     lang === 'ar'
       ? [
-          ['رقم الشكوى', data.complaintId],
+          ['رقم الشكوى', data.serial ?? data.complaintId],
           ['حامل الوثيقة / العميل', data.customerLegalName],
           ['تاريخ التسجيل', formatDocumentDate(data.createdAt, 'ar')],
           ['نوع الشكوى', categoryLabel(data.category, 'ar')],
@@ -72,7 +96,7 @@ function renderSection(
             : []),
         ]
       : [
-          ['Complaint Reference', data.complaintId],
+          ['Complaint Reference', data.serial ?? data.complaintId],
           ['Policyholder / Customer', data.customerLegalName],
           ['Date Logged', formatDocumentDate(data.createdAt, 'en')],
           ['Category', categoryLabel(data.category, 'en')],
@@ -97,6 +121,7 @@ function renderSection(
         .filter((line) => line.trim().length > 0)
         .map((line) => `<p>${escapeHtml(line)}</p>`)
         .join('')}
+      ${renderMechanismBlock(lang === 'ar' ? data.mechanismAr : data.mechanismEn)}
     </section>
   `;
 }
@@ -116,6 +141,8 @@ export function buildComplaintAcknowledgementHtml(
 <meta charset="utf-8">
 <style>${DOCUMENT_BASE_CSS}
   section { margin-bottom: 0; }
+  h2 { font-size: 16px; margin: 24px 0 4px; }
+  h3 { font-size: 14px; margin: 14px 0 2px; }
 </style>
 </head>
 <body>${sections}</body>

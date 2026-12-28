@@ -126,7 +126,20 @@ export interface MaskedCustomer extends Omit<
   | 'contactPhoneEnc'
   | 'contactEmailEnc'
   | 'capitalAmount'
+  | 'noBeneficialOwnerReason'
+  | 'noBeneficialOwnerReasonByUserId'
+  | 'noBeneficialOwnerReasonAt'
 > {
+  /**
+   * MODULE 12 leftovers (decision 234/2) — why this COMPANY has no recorded beneficial owner, with
+   * who wrote it and when. Null when no reason was written. The writer travels as a NAME, never
+   * as an id a screen could print.
+   */
+  noBeneficialOwner: {
+    reason: string;
+    recordedBy: string | null;
+    recordedAt: Date | null;
+  } | null;
   nationalId: string | null;
   passportNumber: string | null;
   /** Money crosses the wire as a string, three places. */
@@ -414,6 +427,15 @@ export class CustomerService {
       registrationDate: customer.registrationDate,
       establishmentNationalNumber: customer.establishmentNationalNumber,
       seniorManagementNames: customer.seniorManagementNames,
+      noBeneficialOwner: customer.noBeneficialOwnerReason
+        ? {
+            reason: customer.noBeneficialOwnerReason,
+            recordedBy: await this.users.displayNameForUserId(
+              customer.noBeneficialOwnerReasonByUserId,
+            ),
+            recordedAt: customer.noBeneficialOwnerReasonAt,
+          }
+        : null,
       missingFields: missingFileFields(
         customer,
         customer.customerType === 'CORPORATE'
@@ -863,6 +885,9 @@ export class CustomerService {
         | 'registrationDate'
         | 'establishmentNationalNumber'
         | 'seniorManagementNames'
+        | 'noBeneficialOwnerReason'
+        | 'noBeneficialOwnerReasonByUserId'
+        | 'noBeneficialOwnerReasonAt'
       > & {
         nationalityNameAr: string | null;
         countryNameAr: string | null;
@@ -1702,6 +1727,56 @@ export class CustomerService {
      */
 
     return this.toMaskedUbo(ubo, actor.id);
+  }
+
+  /**
+   * MODULE 12 leftovers (owner decision 234/2) — a company with NO recorded beneficial owner says
+   * why there is none. `KycService.decide` refuses to approve such a company's file until an owner
+   * is recorded or this reason is written (`KYC_COMPANY_NEEDS_OWNER_OR_REASON`).
+   *
+   * Written beside the owners, under the code that records an owner. A later reason replaces the
+   * one on the file; each is in the audit trail with who wrote it and when.
+   */
+  async recordNoBeneficialOwnerReason(
+    customerId: string,
+    reason: string,
+    actor: AuthenticatedUser,
+  ): Promise<MaskedCustomer> {
+    const customer = await this.findOwnedOrVisible(customerId, actor);
+    if (customer.customerType !== 'CORPORATE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_UBO_IS_CORPORATE_ONLY',
+          `Customer ${customerId}: beneficial owners only apply to a CORPORATE customer (this one is ${customer.customerType})`,
+        ),
+      );
+    }
+    const owners = await this.customers.findUbosByCustomerId(customerId);
+    if (owners.length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_HAS_A_BENEFICIAL_OWNER',
+          `Customer ${customerId} has a recorded beneficial owner, so there is no absence to explain.`,
+        ),
+      );
+    }
+    const text = reason.trim();
+    const updated = await this.customers.recordNoBeneficialOwnerReason(
+      customerId,
+      text,
+      actor.id,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Customer',
+      entityId: customerId,
+      beforeValue: {
+        noBeneficialOwnerReason: customer.noBeneficialOwnerReason,
+      },
+      afterValue: { noBeneficialOwnerReason: text },
+    });
+    return this.toMasked(updated, actor.id);
   }
 
   async listUbos(

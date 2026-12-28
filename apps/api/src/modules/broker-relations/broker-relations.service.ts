@@ -565,9 +565,14 @@ export class BrokerRelationsService {
       throw new NotFoundException('Arrival record not found');
     }
     const now = new Date();
-    const toldOn = dto.customerToldCompanyOn
-      ? new Date(dto.customerToldCompanyOn)
-      : arrival.customerToldCompanyOn;
+    // Decision 235/11 — `null` is the reader emptying the box: the date is cleared. Not sent, it
+    // stays as it is.
+    const clearsToldOn = dto.customerToldCompanyOn === null;
+    const toldOn = clearsToldOn
+      ? null
+      : dto.customerToldCompanyOn
+        ? new Date(dto.customerToldCompanyOn)
+        : arrival.customerToldCompanyOn;
     if (dto.customerToldCompanyOn && toldOn !== null) {
       this.notInFuture(toldOn, now);
       this.inOrder(arrival.authorizationSignedOn, toldOn);
@@ -591,6 +596,7 @@ export class BrokerRelationsService {
       this.inOrder(toldOn ?? arrival.authorizationSignedOn, answeredOn);
     }
     const row = await this.rows.updateArrivalCompany(id, {
+      ...(clearsToldOn ? { customerToldCompanyOn: null } : {}),
       ...(dto.customerToldCompanyOn && toldOn !== null
         ? { customerToldCompanyOn: startOfDay(toldOn) }
         : {}),
@@ -1100,34 +1106,52 @@ export class BrokerRelationsService {
       throw this.changedSinceOpened();
     }
     const papers = await this.claimedPapers(dto, actor);
-    const pick = <T>(next: T | undefined, current: T): T =>
-      next === undefined ? current : next;
-    const expiresOn = dto.otherBrokerLicenseExpiresOn
-      ? startOfDay(new Date(dto.otherBrokerLicenseExpiresOn))
-      : existing.otherBrokerLicenseExpiresOn;
+    /*
+     * MODULE 12 leftovers (owner decision 235, question 11) — CLEARING A BOX CLEARS IT.
+     *
+     * A field that is NOT SENT keeps what the record holds. A field sent as `null` — which is
+     * what the editor sends for a box the reader emptied — is stored empty. Before this, an
+     * emptied box was dropped on the way and the old value stayed in silence.
+     *
+     * ⛔ A box the agreement cannot do without still refuses to be emptied: `checkConditions`
+     * below runs over what would be stored, so a licence number emptied with no written reason
+     * in its place is refused, exactly as on a new agreement.
+     */
+    const pick = <T>(
+      next: T | null | undefined,
+      current: T | null,
+    ): T | null => (next === undefined ? current : next);
+    const text = (value: string | null | undefined) =>
+      value === undefined || value === null ? value : value.trim() || null;
+    const expiresOn =
+      dto.otherBrokerLicenseExpiresOn === undefined
+        ? existing.otherBrokerLicenseExpiresOn
+        : dto.otherBrokerLicenseExpiresOn === null
+          ? null
+          : startOfDay(new Date(dto.otherBrokerLicenseExpiresOn));
     const next = {
       otherBrokerLicenseNumber: pick(
-        dto.otherBrokerLicenseNumber?.trim(),
+        text(dto.otherBrokerLicenseNumber),
         existing.otherBrokerLicenseNumber,
       ),
       otherBrokerLicenseExpiresOn: expiresOn,
       licenseMissingReason: pick(
-        dto.licenseMissingReason?.trim(),
+        text(dto.licenseMissingReason),
         existing.licenseMissingReason,
       ),
       customerConsentMissingReason: pick(
-        dto.customerConsentMissingReason?.trim(),
+        text(dto.customerConsentMissingReason),
         existing.customerConsentMissingReason,
       ),
       insurerConsentMissingReason: pick(
-        dto.insurerConsentMissingReason?.trim(),
+        text(dto.insurerConsentMissingReason),
         existing.insurerConsentMissingReason,
       ),
       agreementMissingReason: pick(
-        dto.agreementMissingReason?.trim(),
+        text(dto.agreementMissingReason),
         existing.agreementMissingReason,
       ),
-      duties: pick(dto.duties?.trim(), existing.duties),
+      duties: pick(text(dto.duties), existing.duties),
       ourSharePercent: pick(
         dto.ourSharePercent,
         existing.ourSharePercent?.toString() ?? null,

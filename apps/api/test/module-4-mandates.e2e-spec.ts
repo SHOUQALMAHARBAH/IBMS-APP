@@ -306,6 +306,16 @@ describe('items 1, 6 and 8 — asked by e-mail, answered by the customer', () =>
     });
     expect(stored.textShown).toBe(DEFAULT_MANDATE_TEXT.MANDATE);
     expect((shown.body as { lines: string[] }).lines).toHaveLength(2);
+    // Module 12 item 3 (art. 15/س): the three levels, in this office's own name.
+    const { complaints } = shown.body as {
+      complaints: { lead: string; levels: { level: string }[] };
+    };
+    expect(complaints.levels.map((level) => level.level)).toEqual([
+      'OFFICE',
+      'INSURER',
+      'CENTRAL_BANK',
+    ]);
+    expect(complaints.lead).toContain('مكتب ثانٍ للاختبار');
 
     await page('answer', {
       token: asked.token,

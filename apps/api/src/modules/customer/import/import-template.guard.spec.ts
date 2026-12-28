@@ -40,6 +40,11 @@ const ABSENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     // The two the owner named (decision 208 rulings ب and ج).
     disability: 'الإعاقة: من ملف العميل وحده',
     consentRecords: 'الموافقة: تؤخذ من العميل نفسه',
+    // Module 12 leftovers (decision 234/2): written on the customer file beside the owners, with
+    // who wrote it and when — an act of a person, not a cell of a sheet.
+    noBeneficialOwnerReason: 'سبب عدم وجود مالك: يُكتَب في ملف العميل',
+    noBeneficialOwnerReasonByUserId: SYSTEM,
+    noBeneficialOwnerReasonAt: SYSTEM,
   },
   UltimateBeneficialOwner: {
     id: SYSTEM,

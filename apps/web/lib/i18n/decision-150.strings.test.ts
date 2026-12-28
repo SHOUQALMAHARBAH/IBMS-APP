@@ -130,6 +130,45 @@ function composeWithDecision153(key: string, text: string): string {
   return id ? decision153Row(id).now : text;
 }
 
+/**
+ * 🔴 COMPOSED WITH OWNER DECISION 235 QUESTION ١٣ TOO (module 12, the leftovers of module 15).
+ *
+ * `kycQueuePageIntro` is in this annex and decision 235 later removed one span from it:
+ * «تُحذَف «غسل الأموال» من مقدّمة قائمة «اعرف عميلك»، ويبقى «فحص العقوبات» وحده، لأن النظام لا
+ * يجري غيره». The annex predates the ruling and ⛔ is not edited.
+ *
+ * ⟶ The span is SLICED from decision 235's own row — the first quoted words of answer ١٣ — and
+ *   removed from her 150 text together with the «/» that joined it to «فحص العقوبات». Nothing
+ *   else moves, and the floors below fail by name if the row, the span or the annex drift.
+ */
+const SUPERSEDED_BY_235 = 'kycQueuePageIntro';
+
+function decision235RemovedSpan(): string {
+  const body = readFileSync(
+    join(
+      REPO,
+      'docs',
+      'decision-235-the-twenty-six-answers-for-module-15.md',
+    ),
+    'utf8',
+  );
+  const rows = body
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('|') && line.endsWith('|'))
+    .map((line) => line.slice(1, -1).split('|').map((c) => c.trim()))
+    .filter((c) => c.length === 2 && c[0] === '١٣');
+  expect(rows, 'decision 235 must carry exactly one row ١٣').toHaveLength(1);
+  const quoted = /«([^«»]+)»/.exec(rows[0][1]);
+  expect(quoted, 'decision 235 row ١٣ names no quoted span').not.toBeNull();
+  return quoted![1];
+}
+
+function composeWithDecision235(key: string, text: string): string {
+  if (key !== SUPERSEDED_BY_235) return text;
+  return text.replace(`/${decision235RemovedSpan()}`, '');
+}
+
 describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex', () => {
   it('the annex still carries all forty-four keys', () => {
     // Non-vacuity. Every assertion below iterates this map, so an annex that stopped parsing
@@ -143,13 +182,16 @@ describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex'
 
     let composed = 0;
     let composed153 = 0;
+    let composed235 = 0;
     for (const [key, text] of want) {
       if (key === DELETED_BY_SECTION_3) continue;
       // Counted SEPARATELY, so each composition carries its own non-vacuity floor. A single
       // counter would let one of the two silently become the identity function while the
       // other kept the total above zero.
-      const after153 = composeWithDecision153(key, text);
-      if (after153 !== text) composed153 += 1;
+      const after235 = composeWithDecision235(key, text);
+      if (after235 !== text) composed235 += 1;
+      const after153 = composeWithDecision153(key, after235);
+      if (after153 !== after235) composed153 += 1;
       const expected = composeWithDecision146(after153);
       if (expected !== after153) composed += 1;
       // `lookupOptional` rather than the raw map: `translations.ts` exports the lookup and not
@@ -187,10 +229,28 @@ describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex'
      * about a sentence her later ruling shortened.
      */
     expect(
+      composed235,
+      'no ratified string needed decision 235 question ١٣ applied, so that composition ' +
+        'proved nothing. Exactly one of the forty-four lost a span — `kycQueuePageIntro`.',
+    ).toBe(1);
+
+    expect(
       composed153,
       'no ratified string needed decision 153 §٢ applied, so that composition proved ' +
         'nothing. Exactly one of the forty-four was superseded — `customerCrmIntro`, row ١٨.',
     ).toBe(1);
+  });
+
+  it('⚠️ and decision 235 question ١٣ really did remove a span decision 150 ratified', () => {
+    // Non-vacuity in the other direction: the annex must still CONTAIN what 235 removes, the
+    // dictionary must not, and what the dictionary keeps is «فحص العقوبات» alone.
+    const span = decision235RemovedSpan();
+    const annex = ratifiedStrings().get(SUPERSEDED_BY_235);
+    expect(annex, `${SUPERSEDED_BY_235} left decision 150’s annex`).toBeTruthy();
+    expect(annex).toContain(`فحص العقوبات/${span}`);
+    const shipped = lookupOptional('AR', SUPERSEDED_BY_235);
+    expect(shipped).not.toContain(span);
+    expect(shipped).toContain('فحص العقوبات،');
   });
 
   it('⚠️ and decision 153 row ١٨ really did shorten what decision 150 ratified', () => {

@@ -1,9 +1,12 @@
 // MODULE 15 — the Arabic for what the api sends as codes. Pure functions over `t`, so a screen
 // never prints an English `detail`, an enum word or a condition code to a broker.
 
-import type { TranslationKey } from '../i18n/translations';
+import type { Language, TranslationKey } from '../i18n/translations';
+import { formatDate } from '../i18n/format';
 import type {
+  AutomaticReasonKind,
   ListAgeFinding,
+  RiskLevel,
   ScreenedOperation,
   ScreeningTrigger,
 } from './module15-api';
@@ -158,6 +161,87 @@ const LIST_NAME_KEY: Record<string, TranslationKey> = {
 
 export function listName(t: Translate, source: string): string {
   return t(LIST_NAME_KEY[source] ?? 'm15ListUnknown');
+}
+
+/**
+ * MODULE 12 leftovers (owner decision 235) — `JO_NATIONAL@2026-12-01T09:00:00.000Z` WAS DRAWN.
+ *
+ * A list generation is stored under a label built for a machine: the source's code, an «@» and
+ * the instant it was brought in; the automatic lists' own label is `local-` and an instant. A
+ * broker is shown the LIST'S NAME AND ITS DATE instead. Several labels joined by «+» are worded
+ * one by one.
+ *
+ * ⚠️ `null` MEANS «not a label this system writes» — a provider's own version string. The
+ * caller then draws it as it is, left to right, as before; inventing a name for it would be a
+ * claim about somebody else's data.
+ */
+/* A list an office brought in by hand carries that office's first eight characters after the instant. */
+const LIST_VERSION =
+  /^([A-Z][A-Z_]*)@(\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?)(?:-[0-9a-f]{8})?$/;
+const LOCAL_VERSION = /^local-(\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?)$/;
+
+export function listVersionText(
+  t: Translate,
+  language: Language,
+  label: string | null | undefined,
+): string | null {
+  if (!label) return null;
+  const parts: string[] = [];
+  for (const piece of label.split('+')) {
+    const named = LIST_VERSION.exec(piece.trim());
+    const local = named ? null : LOCAL_VERSION.exec(piece.trim());
+    if (named && LIST_NAME_KEY[named[1]] !== undefined) {
+      parts.push(
+        t('m12lListVersion', {
+          القائمة: listName(t, named[1]),
+          التاريخ: formatDate(named[2], language),
+        }),
+      );
+    } else if (local) {
+      parts.push(
+        t('m12lListVersionLocal', { التاريخ: formatDate(local[1], language) }),
+      );
+    } else return null;
+  }
+  return parts.join(t('m12lListVersionSeparator'));
+}
+
+/**
+ * MODULE 12 leftovers — a level nobody assessed is not «عادية». The stored level is drawn only
+ * when a real check or a person determined it; otherwise the word is «غير محدَّدة».
+ */
+const RISK_LEVEL_KEY: Record<RiskLevel, TranslationKey> = {
+  STANDARD: 'm15RiskLevelStandard',
+  HIGH: 'm15RiskLevelHigh',
+};
+
+export function riskLevelText(
+  t: Translate,
+  level: RiskLevel,
+  levelDetermined: boolean | undefined,
+): string {
+  if (levelDetermined === false) return t('m12lRiskLevelUndetermined');
+  return t(RISK_LEVEL_KEY[level] ?? 'm15NotRecorded');
+}
+
+/**
+ * The three sentences the system stores with a rating are English («Automatic: …»). The api
+ * sends WHICH one a row holds and never its words, so an old row reads in Arabic too and no
+ * stored row is rewritten. What a person typed is drawn as typed, by the caller.
+ */
+const AUTOMATIC_REASON_KEY: Record<AutomaticReasonKind, TranslationKey> = {
+  AUTOMATIC_HIT: 'm12lRiskAutoHit',
+  AUTOMATIC_CLEAR: 'm12lRiskAutoClear',
+  AUTOMATIC_NOT_SCREENABLE: 'm12lRiskAutoNotScreenable',
+};
+
+export function automaticReasonText(
+  t: Translate,
+  kind: AutomaticReasonKind | null | undefined,
+): string | null {
+  if (!kind) return null;
+  const key = AUTOMATIC_REASON_KEY[kind];
+  return key ? t(key) : null;
 }
 
 /**

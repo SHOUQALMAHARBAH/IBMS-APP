@@ -203,6 +203,9 @@ DECLARED_RAW = {
         'FREE TEXT — the same `LegalHold.scope`, reached through the extension row.',
     ('apps/web/app/(app)/retention-disposal/page.tsx', 'h.scope'):
         'FREE TEXT — the same `LegalHold.scope`, on the holds table.',
+    ('apps/web/components/regulatory-returns/StatementTab.tsx', 'row.type'):
+        'NOT DRAWN. The value is the `data-type-row` attribute a test finds the row by; what the '
+        'reader sees is `row.typeAr`, which the api sends beside it.',
     # ⛔ `/ropa-entries` × `r.purpose` WAS DECLARED HERE AND IS REMOVED, 2026-12-16 (message 74
     # row 9c). The screen moved onto `ListPage`, so the purpose is a `cells:` entry rather than a
     # `{r.purpose}` render and this matcher no longer sees it — and the gate refuses a declared row

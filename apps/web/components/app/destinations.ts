@@ -475,7 +475,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/complaints',
         icon: 'speech-alert',
         labelKey: 'navComplaints',
-        permissions: ['complaint.log'],
+        /*
+         * MODULE 12 item 3 — AN ANY-OF. The complaints contact is written on this screen and on
+         * no other, by a holder of `complaint.mechanism.manage` — a code no role holds until an
+         * office grants it. Granted alone, it would be an act behind a link its holder cannot see.
+         */
+        permissions: ['complaint.log', 'complaint.mechanism.manage'],
       },
       {
         href: '/communications',
@@ -797,6 +802,40 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navSuspicionReports',
         organizationTypes: ['BROKERAGE_OFFICE'],
       },
+      /*
+       * MODULE 12 — what the Central Bank is given each year (art. 18), the letters exchanged
+       * with it, and the next-day report. ⚠️ The correspondence screen is an ANY-OF on purpose:
+       * the code that FILES a letter and the code that READS the register are two, and a holder
+       * of either has something to do there.
+       */
+      {
+        href: '/regulator-returns',
+        icon: 'outbox-stack',
+        labelKey: 'navRegulatorReturns',
+        permissions: [
+          'regulator-submission.read',
+          'regulator-submission.manage',
+          'brokerage-statement.read',
+          'brokerage-statement.manage',
+          'insurer-violation.read',
+          'insurer-violation.manage',
+        ],
+      },
+      {
+        href: '/regulator-correspondence',
+        icon: 'letter-seal',
+        labelKey: 'navRegulatorCorrespondence',
+        permissions: [
+          'regulator-correspondence.record',
+          'regulator-correspondence.read',
+        ],
+      },
+      {
+        href: '/daily-activity-report',
+        icon: 'day-sheet',
+        labelKey: 'navDailyActivityReport',
+        permissions: ['audit.daily-report.read'],
+      },
       {
         href: '/regulatory-compliance',
         icon: 'certificate',
@@ -958,6 +997,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     labelKey: 'navGroupOperations',
     icon: 'building',
     items: [
+      /* MODULE 12 — one training register: professional, AML and security awareness. */
+      {
+        href: '/training',
+        icon: 'mortarboard',
+        labelKey: 'navTraining',
+        permissions: ['training.read', 'training.record'],
+      },
       {
         href: '/employees',
         icon: 'person-card',

@@ -107,6 +107,13 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   user_without_role: 'homeWorkUserWithoutRole',
   employee_awaiting_deprovisioning: 'homeWorkEmployeeAwaitingDeprovisioning',
   incident_awaiting_containment: 'homeWorkIncidentAwaitingContainment',
+  /* Module 12 leftovers (decision 235/22) — the alert `/aml-program` draws, here too. */
+  aml_assessment_due: 'm12lHomeWorkAmlAssessmentDue',
+  /* Module 12 — what the Central Bank is given: four alerts, none of which blocks anything. */
+  training_hours_alert: 'm12HomeWorkTrainingAlert',
+  regulator_submission_overdue: 'm12HomeWorkSubmissionOverdue',
+  licensed_line_idle: 'm12HomeWorkIdleLine',
+  insurer_violation_unreported: 'm12HomeWorkViolationUnreported',
 };
 
 /**
@@ -140,6 +147,11 @@ const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
   user_without_role: 'homeActUserWithoutRole',
   employee_awaiting_deprovisioning: 'homeActEmployeeAwaitingDeprovisioning',
   incident_awaiting_containment: 'homeActIncidentAwaitingContainment',
+  aml_assessment_due: 'm12lHomeActAmlAssessmentDue',
+  training_hours_alert: 'm12HomeActTrainingAlert',
+  regulator_submission_overdue: 'm12HomeActSubmissionOverdue',
+  licensed_line_idle: 'm12HomeActIdleLine',
+  insurer_violation_unreported: 'm12HomeActViolationUnreported',
 };
 
 /**

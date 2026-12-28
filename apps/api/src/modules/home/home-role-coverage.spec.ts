@@ -208,6 +208,13 @@ describe('the home screen across all twelve seeded roles', () => {
       'user_without_role',
       'employee_awaiting_deprovisioning',
       'incident_awaiting_containment',
+      /*
+       * MODULE 12 — a source added AFTER decision 199 that this role reaches: the administrator
+       * has held `training.record` since the employee register shipped, and the yearly-hours
+       * alert is gated on it. It did not exist «before 199», so it is not part of what this
+       * test measures — named here rather than hidden behind a looser assertion.
+       */
+      'training_hours_alert',
     ];
     const before = HOME_WORK_SOURCES.filter(
       (s) => !ADDED_BY_199.includes(s.kind),

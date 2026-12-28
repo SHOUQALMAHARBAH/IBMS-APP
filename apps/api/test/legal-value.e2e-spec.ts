@@ -281,6 +281,18 @@ describe('the instrument own figures are readable by an office', () => {
       'AML_RISK_RATING_REVIEW_MAX_YEARS',
     ];
 
+    /*
+     * MODULE 12 — THE FOURTH NAMED EXCEPTION, FIVE ROWS, the same reading as the wind-down
+     * months: the article's text is held in transcription and its printed page was not read.
+     */
+    const MODULE_12_CODES = [
+      'ANNUAL_TRAINING_HOURS_MIN',
+      'FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END',
+      'INSURER_RENEWAL_NOTICE_MIN_DAYS',
+      'LICENSED_LINE_IDLE_MONTHS',
+      'MIN_INSURERS_PER_YEAR',
+    ];
+
     // Every provider row names its instrument, and carries its article — the CHECK guarantees
     // it, and this is the observation that the guarantee is live rather than merely written.
     for (const row of provider) {
@@ -317,6 +329,10 @@ describe('the instrument own figures are readable by an office', () => {
         expect(row.sourcePrintedPage, row.code).toBeNull();
         expect(row.sourceArticle, row.code).toBe('المادة ٢٢/ي');
         expect(reference, row.code).toContain('فتُركت فارغة ولم تُخمَّن');
+      } else if (MODULE_12_CODES.includes(row.code)) {
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(row.sourceArticle, row.code).toMatch(/^المادة (١٥|١٨|١٩|٢١)\//);
+        expect(reference, row.code).toContain('فتُركت فارغة ولم تُخمَّن');
       } else {
         expect(typeof row.sourcePrintedPage, row.code).toBe('number');
       }
@@ -343,6 +359,7 @@ describe('the instrument own figures are readable by an office', () => {
         DEEMED_ACCEPTANCE,
         WIND_DOWN_MONTHS,
         ...AML_CODES,
+        ...MODULE_12_CODES,
         ...MOTOR_CODES_WITHOUT_ARTICLE,
       ].sort(),
     );

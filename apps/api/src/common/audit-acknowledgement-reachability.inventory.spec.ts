@@ -141,6 +141,19 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   // interceptor at 8 MiB and by the reader itself at 2 MiB and 50,000 rows; the reader is a
   // single-pass scanner with no regular expression over the file's text.
   'modules/customer/national-list.controller.ts',
+  // Module 12 (2026-12-29) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is still
+  // empty, so no accepted advisory rests on what is reachable. Five controllers, each route
+  // ONE file per request (`files: 1`, 8 MiB at the interceptor, 2 MiB at the store) under an
+  // authenticated session and its own code: a complaint's level paper (`complaint.escalate`),
+  // a course certificate (`training.record`), what was sent to the Central Bank
+  // (`regulator-submission.manage`), a violation's paper (`insurer-violation.manage`, two
+  // routes) and a letter (`regulator-correspondence.record`). No file is parsed: each is
+  // stored as bytes in the certificate store.
+  'modules/customer-service/complaint.controller.ts',
+  'modules/regulatory-returns/insurer-violation.controller.ts',
+  'modules/regulatory-returns/regulator-correspondence.controller.ts',
+  'modules/regulatory-returns/regulator-submission.controller.ts',
+  'modules/regulatory-returns/training.controller.ts',
   // Module 15 part 3 (2026-12-28) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is
   // still empty, so no accepted advisory rests on what is reachable. Both take ONE file per
   // request under an authenticated session: the first behind `aml.program.manage` (three

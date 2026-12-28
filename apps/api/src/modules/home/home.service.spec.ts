@@ -83,6 +83,13 @@ function build(granted: string[], over = repo()) {
     over as never,
     { getCodesForRoles: vi.fn().mockResolvedValue(new Set(granted)) } as never,
     notifications as never,
+    /* MODULE 12 — the three services behind the four alerts; nothing alerting in these tests. */
+    { alertingCount: vi.fn().mockResolvedValue(0) } as never,
+    {
+      overdueCount: vi.fn().mockResolvedValue(0),
+      idleLineAlertCount: vi.fn().mockResolvedValue(0),
+    } as never,
+    { unreportedCount: vi.fn().mockResolvedValue(0) } as never,
   );
   return { service, repo: over, notifications };
 }

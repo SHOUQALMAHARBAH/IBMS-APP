@@ -40,6 +40,8 @@ const ROOTS = ["apps/api/src", "apps/web/app", "apps/web/lib", "apps/web/compone
  * wired up must leave this list, and a code that stops being read must join it.
  */
 const UNENFORCED: Record<string, string> = {
+  "kyc.review.schedule":
+    "Module 12 (owner decision 235 row 23): POST /kyc-records/:id/schedule-review was called by nothing and is removed — the next review date is written by the risk-rating review itself. The code stays in the catalogue so no office's role loses a row it was granted; it opens nothing.",
   "claim.delete":
     "No route deletes a claim, and the 'logged privileged override' its description used to promise does not exist anywhere. The capability this product actually has is `claim.discard` — withdraw a claim raised in error, keeping the row (`docs/discard.md`). Making this real would mean deciding that a claim may be destroyed, which is a product decision nobody has taken.",
   "refund.raise":

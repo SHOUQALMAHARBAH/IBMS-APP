@@ -37,16 +37,17 @@ import { ScreeningListAgeService } from './screening-list-age.service';
 import { PepDeclarationService } from './pep-declaration.service';
 import type { ListAgeFinding } from './screening-list-age.config';
 
-/**
- * The automatic rating's reason, as stored. These three are DATA a screen words in Arabic by
- * matching them, never sentences shown raw.
- */
-export const RATING_REASON_HIT =
-  'Automatic: the sanctions screening found a match';
-export const RATING_REASON_CLEAR =
-  'Automatic: the sanctions screening found no match';
-export const RATING_REASON_NOT_SCREENABLE =
-  'Automatic: no sanctions list could be consulted, so nothing was cleared';
+import {
+  RATING_REASON_CLEAR,
+  RATING_REASON_HIT,
+  RATING_REASON_NOT_SCREENABLE,
+} from './screening-rating-reasons';
+
+export {
+  RATING_REASON_CLEAR,
+  RATING_REASON_HIT,
+  RATING_REASON_NOT_SCREENABLE,
+} from './screening-rating-reasons';
 
 /** Registry workflow for adjudicating a queued sanctions match. */
 const SANCTIONS_MATCH_REVIEW_WORKFLOW = 'sanctions_match_review';
@@ -300,7 +301,24 @@ export class ScreeningService {
     // trail. The per-run "we screened again and it was CLEAR" evidence is
     // the ScreeningResult rows above; RiskRating is the classification,
     // which only moves on escalation.
-    if (!existingRating || existingRating.level !== riskLevel) {
+    //
+    // MODULE 12 leftovers (decision 235 item 2) — AND ONCE MORE, WHEN A REAL CHECK FIRST ANSWERS.
+    // A run that could consult no list leaves STANDARD with `RATING_REASON_NOT_SCREENABLE`: a
+    // level nobody assessed. The first later run that DID consult a list and found nothing keeps
+    // the same level, so the rule above would write nothing and the history would never say a
+    // check ran. That one run writes its line, and its reason replaces the stored one, so it is
+    // written once.
+    const firstRealCheck =
+      existingRating !== null &&
+      existingRating.level === riskLevel &&
+      screenable &&
+      !anyHit &&
+      existingRating.reason === RATING_REASON_NOT_SCREENABLE;
+    if (
+      !existingRating ||
+      existingRating.level !== riskLevel ||
+      firstRealCheck
+    ) {
       const rating = await this.kycRecords.upsertRiskRating({
         kycRecordId,
         level: riskLevel,

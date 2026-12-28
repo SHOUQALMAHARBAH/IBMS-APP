@@ -88,12 +88,20 @@ const DUPLICATED_BY_WORK_KIND: Readonly<Record<string, string | undefined>> = {
   policy_awaiting_check: 'policy_awaiting_check',
 };
 
+import { TrainingService } from '../regulatory-returns/training.service';
+import { RegulatorSubmissionService } from '../regulatory-returns/regulator-submission.service';
+import { InsurerViolationService } from '../regulatory-returns/insurer-violation.service';
+
 @Injectable()
 export class HomeService {
   constructor(
     private readonly repo: HomeRepository,
     private readonly permissions: PermissionsService,
     private readonly notifications: NotificationService,
+    /* MODULE 12 — the three services whose own screens draw the four alerts below. */
+    private readonly training: TrainingService,
+    private readonly submissions: RegulatorSubmissionService,
+    private readonly violations: InsurerViolationService,
   ) {}
 
   async forUser(user: AuthenticatedUser): Promise<{
@@ -358,6 +366,20 @@ export class HomeService {
         return this.repo.countOpenDeprovisioningChecklists();
       case 'incident_awaiting_containment':
         return this.repo.countIncidentsAwaitingContainment();
+      /* MODULE 12 — each is the figure its own screen draws, from the same service. */
+      case 'training_hours_alert':
+        return this.training.alertingCount();
+      case 'regulator_submission_overdue':
+        return this.submissions.overdueCount();
+      case 'licensed_line_idle':
+        return this.submissions.idleLineAlertCount();
+      case 'insurer_violation_unreported':
+        return this.violations.unreportedCount();
+      case 'aml_assessment_due':
+        // One fact about the office: 1 while the alert stands, 0 (and so no row) otherwise.
+        return this.repo
+          .amlAssessmentAlert(new Date())
+          .then((last) => (last ? 1 : 0));
       case 'collection_overdue':
         /*
          * ⚠️ THE CLOCK IS READ ONCE, HERE, rather than inside the query — so «overdue as at» is
@@ -455,12 +477,67 @@ export class HomeService {
             granted.has(source.allOwnersCode)
           ? null
           : user.id;
+    const fromModule12 = await this.module12Records(kind);
+    if (fromModule12 !== null) {
+      return fromModule12.slice(0, HOME_WORK_RECORD_LIMIT);
+    }
     return this.repo.workRecordsFor(
       kind,
       owner,
       new Date(),
       HOME_WORK_RECORD_LIMIT,
     );
+  }
+
+  /**
+   * MODULE 12 — the records behind the four alerts, from the SAME service call their count
+   * reads (so the list's length is the count, by construction) and the same one their own
+   * screen draws. Null for every other kind.
+   *
+   * ⛔ A title is a NAME — a person, a line, an insurer, a year — never a stored code.
+   */
+  private async module12Records(
+    kind: HomeWorkKind,
+  ): Promise<HomeWorkRecord[] | null> {
+    switch (kind) {
+      case 'training_hours_alert':
+        return (await this.training.register(undefined)).people
+          .filter((person) => person.standing?.alert === true)
+          .map((person) => ({
+            id: person.employeeId,
+            title: person.fullName,
+            href: '/training',
+          }));
+      case 'regulator_submission_overdue': {
+        const overview = await this.submissions.overview(undefined);
+        return overview.items
+          .filter((line) => line.status === 'OVERDUE')
+          .map((line) => ({
+            id: `${line.kind}-${overview.year}`,
+            title: String(overview.year),
+            href: '/regulator-returns?tab=submissions',
+          }));
+      }
+      case 'licensed_line_idle':
+        return (await this.submissions.idleLines()).lines
+          .filter((line) => line.alert)
+          .map((line) => ({
+            id: line.scopeLineId,
+            title: line.nameAr ?? line.nameEn ?? '',
+            href: '/regulator-returns?tab=idle-lines',
+          }));
+      case 'insurer_violation_unreported':
+        return (await this.violations.list()).violations
+          .filter((violation) => violation.reportedOn === null)
+          .map((violation) => ({
+            id: violation.id,
+            title: violation.insurerNameAr ?? violation.insurerName,
+            subtitle: violation.event,
+            href: '/regulator-returns?tab=violations',
+          }));
+      default:
+        return null;
+    }
   }
 
   private figureFor(

@@ -493,7 +493,9 @@ export const IMPORT_SHEETS: readonly ImportSheetDefinition[] = [
       },
       {
         field: 'isPep',
-        ar: 'شخص سياسي ممثَّل للمخاطر',
+        // Decision 234/22: the instrument's own word («الأشخاص السياسيون ممثلو المخاطر», AML
+        // instructions 2/2016 art. 2), in the singular and written as the instrument writes it.
+        ar: 'شخص سياسي ممثل للمخاطر',
         en: 'Politically exposed person',
         kind: 'list',
         list: 'yesNo',

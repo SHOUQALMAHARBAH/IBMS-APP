@@ -31,6 +31,24 @@ import type { ListComplaintsQueryDto } from './dto/list-complaints-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { UserRepository } from '../../repositories/user.repository';
 import { refusal } from '../../common/domain-refusal-codes';
+import { DocumentRepository } from '../../repositories/document.repository';
+import {
+  recordPaperFrom,
+  type ServedPaper,
+} from '../../common/record-paper.util';
+import {
+  complaintRegisterView,
+  levelRank,
+  registerDay,
+  registerYear,
+  type ComplaintRegisterView,
+} from './complaint-register.config';
+import type { MoveComplaintLevelDto } from './dto/complaint-register.dto';
+
+/** A complaint as it is sent: its own view, and what the register records about it. */
+export type ComplaintWithRegister = ComplaintView & {
+  register: ComplaintRegisterView;
+};
 
 /**
  * Process 42 — Complaints Management (backlog Part C #42, Domain E). Logs a
@@ -64,6 +82,7 @@ export class ComplaintService {
      * than a new module wire, the same note `PolicyService` carries for the checker's name.
      */
     private readonly users: UserRepository,
+    private readonly documents: DocumentRepository,
   ) {}
 
   // --- 1. create -----------------------------------------------------
@@ -71,7 +90,7 @@ export class ComplaintService {
   async create(
     dto: CreateComplaintDto,
     actorUserId: string,
-  ): Promise<ComplaintView> {
+  ): Promise<ComplaintWithRegister> {
     if (!(await this.repo.customerExists(dto.customerId))) {
       throw new NotFoundException(`Customer ${dto.customerId} not found.`);
     }
@@ -100,6 +119,19 @@ export class ComplaintService {
       );
     }
 
+    if (
+      dto.complainantName === undefined &&
+      (dto.complainantRelation !== undefined ||
+        dto.complainantContact !== undefined)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPLAINT_COMPLAINANT_NAME_REQUIRED',
+          'Who the complainant is to the customer, or how he is reached, was given without his name. Name the complainant, or leave all three empty when the customer himself complained.',
+        ),
+      );
+    }
+
     const { id } = await this.repo.create({
       customerId: dto.customerId,
       claimId: dto.claimId ?? null,
@@ -107,6 +139,11 @@ export class ComplaintService {
       issue: dto.issue,
       category: dto.category ?? null,
       responsibleEmployeeUserId: dto.responsibleEmployeeUserId ?? null,
+      serialYear: registerYear(new Date()),
+      channel: dto.channel ?? null,
+      complainantName: dto.complainantName ?? null,
+      complainantRelation: dto.complainantRelation ?? null,
+      complainantContact: dto.complainantContact ?? null,
     });
 
     // Best-effort SLA timer — the complaint is already committed; a timer
@@ -190,7 +227,7 @@ export class ComplaintService {
     id: string,
     responsibleEmployeeUserId: string,
     actorUserId: string,
-  ): Promise<ComplaintView> {
+  ): Promise<ComplaintWithRegister> {
     const complaint = await this.load(id);
     this.assertNotClosed(complaint, 'reassigned');
     if (complaint.status === 'RESOLVED') {
@@ -241,7 +278,7 @@ export class ComplaintService {
 
   // --- 3. start ({ASSIGNED | ESCALATED} -> IN_PROGRESS) --------
 
-  async start(id: string, actorUserId: string): Promise<ComplaintView> {
+  async start(id: string, actorUserId: string): Promise<ComplaintWithRegister> {
     const complaint = await this.load(id);
     if (complaint.status === 'IN_PROGRESS') {
       return this.viewOf(complaint); // idempotent
@@ -293,7 +330,7 @@ export class ComplaintService {
     id: string,
     dto: ComplaintActionDto,
     actorUserId: string,
-  ): Promise<ComplaintView> {
+  ): Promise<ComplaintWithRegister> {
     const complaint = await this.load(id);
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
@@ -331,7 +368,7 @@ export class ComplaintService {
     id: string,
     dto: ResolveComplaintDto,
     actorUserId: string,
-  ): Promise<ComplaintView> {
+  ): Promise<ComplaintWithRegister> {
     const complaint = await this.load(id);
 
     if (complaint.status === 'RESOLVED') {
@@ -378,7 +415,7 @@ export class ComplaintService {
     id: string,
     dto: EscalateComplaintDto,
     actorUserId: string,
-  ): Promise<ComplaintView> {
+  ): Promise<ComplaintWithRegister> {
     const complaint = await this.load(id);
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
@@ -468,7 +505,7 @@ export class ComplaintService {
     actorUserId: string,
     /** Part 4 — present only when the checker is also the maker in an office that declared COMBINED. */
     combinedDutyReason?: string,
-  ): Promise<ComplaintView> {
+  ): Promise<ComplaintWithRegister> {
     const complaint = await this.load(id);
     if (isTerminalComplaintStatus(complaint.status)) {
       return this.viewOf(complaint); // idempotent
@@ -553,11 +590,11 @@ export class ComplaintService {
 
   // --- reads -----------------------------------------------------
 
-  async get(id: string): Promise<ComplaintView> {
+  async get(id: string): Promise<ComplaintWithRegister> {
     return this.viewOf(await this.load(id));
   }
 
-  async list(query: ListComplaintsQueryDto): Promise<ComplaintView[]> {
+  async list(query: ListComplaintsQueryDto): Promise<ComplaintWithRegister[]> {
     const rows = await this.repo.findMany(
       {
         customerId: query.customerId,
@@ -579,19 +616,131 @@ export class ComplaintService {
      * message 51 §5 recorded when the policy checker's name was added. `deriveComplaintView` stays
      * SYNCHRONOUS and takes the resolved name, exactly as `PolicyService.toView` does.
      */
-    const names = await this.users.displayNamesForUserIds(
-      rows.map((r) => r.responsibleEmployeeUserId),
-    );
+    const names = await this.users.displayNamesForUserIds([
+      ...rows.map((r) => r.responsibleEmployeeUserId),
+      ...rows.flatMap((r) => r.levelMoves.map((m) => m.recordedByUserId)),
+    ]);
     const now = new Date();
-    return rows.map((r) =>
-      deriveComplaintView(
+    return rows.map((r) => ({
+      ...deriveComplaintView(
         r,
         r.responsibleEmployeeUserId
           ? (names.get(r.responsibleEmployeeUserId) ?? null)
           : null,
         now,
       ),
-    );
+      register: complaintRegisterView(r, names),
+    }));
+  }
+
+  // ── MODULE 12 item 2 — the three levels (art. 15/س) ─────────────────────────────────────
+
+  /**
+   * The complaint goes up: from the office to the insurer, or to the Central Bank. Recorded
+   * with the day it went and the paper it went with — a file, or the reference of one kept
+   * elsewhere. It never goes DOWN and never to the level it is already at, and it changes
+   * nothing else about the complaint: its status and its responsible employee stay as they are.
+   */
+  async moveLevel(
+    id: string,
+    dto: MoveComplaintLevelDto,
+    file: Express.Multer.File | undefined,
+    actorUserId: string,
+  ): Promise<ComplaintWithRegister> {
+    const complaint = await this.load(id);
+    const from = complaint.levelReached;
+    if (levelRank(dto.toLevel) <= levelRank(from)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPLAINT_LEVEL_NOT_HIGHER',
+          `Complaint ${id} has already reached ${from}; it moves only to a level above that.`,
+        ),
+      );
+    }
+    const movedOn = new Date(`${dto.movedOn.slice(0, 10)}T00:00:00.000Z`);
+    if (movedOn.getTime() > registerDay(new Date()).getTime()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPLAINT_LEVEL_MOVE_IN_FUTURE',
+          'The day the complaint moved up has not come yet. Record what has already happened.',
+        ),
+      );
+    }
+    const recordedDay = registerDay(complaint.createdAt);
+    if (movedOn.getTime() < recordedDay.getTime()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPLAINT_LEVEL_MOVE_BEFORE_COMPLAINT',
+          'The complaint cannot have moved up before the day it was recorded.',
+        ),
+      );
+    }
+    const paper = recordPaperFrom(file, 'complaint-level-paper');
+    if (paper === null && dto.paperReference === undefined) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMPLAINT_LEVEL_MOVE_PAPER_REQUIRED',
+          'Attach the paper the complaint went up with, or write the reference of the paper kept elsewhere.',
+        ),
+      );
+    }
+    const moved = await this.repo.recordLevelMove({
+      complaintId: id,
+      fromLevel: from,
+      toLevel: dto.toLevel,
+      movedOn,
+      paper,
+      paperReference: dto.paperReference ?? null,
+      note: dto.note ?? null,
+      actorUserId,
+    });
+    if (!moved) {
+      throw new ConflictException(
+        refusal(
+          'COMPLAINT_LEVEL_CHANGED_SINCE_OPENED',
+          'Somebody else moved this complaint after you opened it. Nothing of yours was saved. Open it again to see where it stands.',
+        ),
+      );
+    }
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'Complaint',
+      entityId: id,
+      beforeValue: { levelReached: from },
+      afterValue: {
+        levelReached: dto.toLevel,
+        movedOn: dto.movedOn.slice(0, 10),
+        hasPaper: paper !== null,
+      },
+    });
+    return this.viewOf(await this.load(id));
+  }
+
+  async levelMovePaper(
+    id: string,
+    moveId: string,
+    actorUserId: string,
+  ): Promise<ServedPaper> {
+    const move = await this.repo.findLevelMove(id, moveId);
+    if (move === null || move.documentId === null) {
+      throw new NotFoundException('Paper not found');
+    }
+    const [document, stored] = await Promise.all([
+      this.documents.findById(move.documentId),
+      this.documents.findStoredContent(move.documentId),
+    ]);
+    if (document === null || stored === null) {
+      throw new NotFoundException('Paper not found');
+    }
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'READ',
+      entityType: 'ComplaintLevelMove',
+      entityId: moveId,
+      afterValue: { documentId: move.documentId },
+    });
+    return { ...stored, fileName: document.fileName };
   }
 
   // --- helpers -------------------------------------------------
@@ -645,11 +794,22 @@ export class ComplaintService {
    * The LIST does not use this — it resolves every name in ONE query (see `list`), because a helper
    * called per row is an N+1 however tidy it looks.
    */
-  private async viewOf(row: ComplaintWithDetail): Promise<ComplaintView> {
-    return deriveComplaintView(
-      row,
-      await this.users.displayNameForUserId(row.responsibleEmployeeUserId),
-    );
+  private async viewOf(
+    row: ComplaintWithDetail,
+  ): Promise<ComplaintWithRegister> {
+    const names = await this.users.displayNamesForUserIds([
+      row.responsibleEmployeeUserId,
+      ...row.levelMoves.map((m) => m.recordedByUserId),
+    ]);
+    return {
+      ...deriveComplaintView(
+        row,
+        row.responsibleEmployeeUserId
+          ? (names.get(row.responsibleEmployeeUserId) ?? null)
+          : null,
+      ),
+      register: complaintRegisterView(row, names),
+    };
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

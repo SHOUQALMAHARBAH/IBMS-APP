@@ -43,7 +43,10 @@ import {
 } from '../../lib/module15/module15-api';
 import {
   PEP_DEFINITION_KEYS,
+  automaticReasonText,
   listAgeSentences,
+  listVersionText,
+  riskLevelText,
   triggerText,
 } from '../../lib/module15/wording';
 import {
@@ -100,11 +103,6 @@ const RESULT: Record<
   CLEAR: { label: 'm15ResClear', tone: 'success' },
   HIT: { label: 'm15ResHit', tone: 'danger' },
   PENDING_INVESTIGATION: { label: 'm15ResPending', tone: 'warning' },
-};
-
-const LEVEL_LABEL: Record<RiskLevel, TranslationKey> = {
-  STANDARD: 'm15RiskLevelStandard',
-  HIGH: 'm15RiskLevelHigh',
 };
 
 /**
@@ -375,11 +373,13 @@ function ScreeningResultRow({
         </p>
         <p style={cfQuietStyle}>
           {t('m15ResDataset')}{' '}
-          {row.datasetVersion ? (
-            <Ltr>{row.datasetVersion}</Ltr>
-          ) : (
-            t('m15NotRecorded')
-          )}
+          {row.datasetVersion
+            ? /* Module 12 leftovers — the list's name and date, never `JO_NATIONAL@2026-…`. A
+               provider's own version string is no label of ours and stays as it is. */
+              (listVersionText(t, language, row.datasetVersion) ?? (
+                <Ltr>{row.datasetVersion}</Ltr>
+              ))
+            : t('m15NotRecorded')}
         </p>
         {ageLines.map((line) => (
           <Note
@@ -993,8 +993,22 @@ function RiskRatingCard({
           ) : (
             <>
               <div style={cfRowStyle} data-testid="risk-current">
-                <Badge tone={view.level === 'HIGH' ? 'danger' : 'neutral'}>
-                  {t('m15RiskCurrent', { الدرجة: t(LEVEL_LABEL[view.level]) })}
+                {/* Module 12 leftovers (decision 235) — a level nobody assessed is not «عادية». */}
+                <Badge
+                  tone={
+                    view.levelDetermined === false
+                      ? 'warning'
+                      : view.level === 'HIGH'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                  data-risk-level-determined={
+                    view.levelDetermined === false ? 'false' : 'true'
+                  }
+                >
+                  {t('m15RiskCurrent', {
+                    الدرجة: riskLevelText(t, view.level, view.levelDetermined),
+                  })}
                 </Badge>
                 {view.overdue ? (
                   <Badge tone="danger" data-testid="risk-overdue">
@@ -1002,6 +1016,11 @@ function RiskRatingCard({
                   </Badge>
                 ) : null}
               </div>
+              {view.levelDetermined === false ? (
+                <Note tone="warning" data-testid="risk-no-check-ran">
+                  {t('m12lRiskNoCheckRan')}
+                </Note>
+              ) : null}
               <p style={cfLineStyle} data-testid="risk-last-review">
                 {view.lastReview
                   ? t('m15RiskLastReview', {
@@ -1032,8 +1051,8 @@ function RiskRatingCard({
                       >
                         <div style={cfTightStackStyle}>
                           <div style={cfRowStyle}>
-                            <strong>
-                              {t(LEVEL_LABEL[row.level] ?? 'm15NotRecorded')}
+                            <strong data-risk-row-level="">
+                              {riskLevelText(t, row.level, row.levelDetermined)}
                             </strong>
                             <span style={cfQuietStyle}>
                               {formatDateTime(row.reviewedAt, language)}
@@ -1051,9 +1070,20 @@ function RiskRatingCard({
                                 )}`
                               : null}
                           </p>
-                          {row.reason ? (
-                            <p style={cfQuietStyle}>
-                              {t('m15RiskWhy', { السبب: row.reason })}
+                          {/*
+                            Module 12 leftovers — the system's own stored sentence
+                            («Automatic: …») is drawn in Arabic from its KIND, old rows
+                            included; what a person typed is drawn as typed.
+                          */}
+                          {(automaticReasonText(t, row.reasonKind) ??
+                          row.reason) ? (
+                            <p style={cfQuietStyle} data-risk-row-reason="">
+                              {t('m15RiskWhy', {
+                                السبب:
+                                  automaticReasonText(t, row.reasonKind) ??
+                                  row.reason ??
+                                  '',
+                              })}
                             </p>
                           ) : null}
                           {row.nextReviewDueOn ? (

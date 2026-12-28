@@ -124,7 +124,9 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
        `claim.settle.second-approve` as no longer used («قرارات ٩ تشرين الأول» رقم ٤٣). Each description now
        opens «لا يفعل شيئاً اليوم», so it no longer CONTAINS its name and the three move to the
        NAMED half. The names are untouched: an old role still shows what it holds. */
-    expect(contained).toBe(155);
+    /* ⚠️ 155 → 154 — module 12: `kyc.review.schedule` opens nothing any more and says so, for the
+       same reason as the three above. */
+    expect(contained).toBe(154);
     /*
      * ⚠️ 80 → 81 ON 2026-12-02 with owner decision 135's `provider.legal-value.declare`, and the
      * side it landed on is the information this pair carries: its NAME («يُدخل الأرقام القانونية
@@ -173,8 +175,10 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
     /* ⚠️ 114 → 115 AND 269 → 270 the same day — correcting a refused import row. */
     /* ⚠️ 115 → 123 AND 270 → 278 ON 2026-12-28 — module 15's eight codes, all in the NAMED half. */
     /* ⚠️ 123 → 128 AND 278 → 283 — module 4's five. */
-    expect(named).toBe(128);
-    expect(contained + named).toBe(283);
+    /* ⚠️ 128 → 139 AND 283 → 294 — module 12's eleven codes, all in the NAMED half. */
+    /* ⚠️ 139 → 140 — `kyc.review.schedule` moved into it (see `contained`). */
+    expect(named).toBe(140);
+    expect(contained + named).toBe(294);
   });
 
   /*
@@ -241,7 +245,7 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six claim codes. */
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes. */
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code. */
-    expect(PERMISSION_CATALOGUE.length).toBe(283);
+    expect(PERMISSION_CATALOGUE.length).toBe(294);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

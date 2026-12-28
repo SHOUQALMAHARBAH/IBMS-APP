@@ -168,8 +168,11 @@ describe("permission grid — every code is independent and traceable", () => {
       "aml.alert.close",
       "aml.program.manage",
       "aml.program.read",
+      "audit.daily-report.read", // MODULE 12
       "broker-move.manage",
       "broker-move.read",
+      "brokerage-statement.manage", // MODULE 12
+      "brokerage-statement.read", // MODULE 12
       "calendar.working-week.declare",
       /*
        * MODULE 13 PART 1 (2026-12-27) — SIX for customers moving between brokers, co-brokerage
@@ -214,6 +217,7 @@ describe("permission grid — every code is independent and traceable", () => {
        * the office was already running (82 consent rows exist, measured), which is the strongest
        * case so far for the mark being the thing that makes a no-roles grant safe.
        */
+      "complaint.mechanism.manage", // MODULE 12
       "consent-text.publish",
       /*
        * 🔴 AND ONE MORE ON 2026-12-02, WHICH IS THE FIRST CODE WHOSE MARK CARRIES THE WHOLE
@@ -269,6 +273,8 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "insurer-agreement.manage",
       "insurer-agreement.read",
+      "insurer-violation.manage", // MODULE 12
+      "insurer-violation.read", // MODULE 12
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",
@@ -300,6 +306,10 @@ describe("permission grid — every code is independent and traceable", () => {
       "privacy-notice.notify",
       "provider.legal-value.declare",
       "provider.organization.deactivate",
+      "regulator-correspondence.read", // MODULE 12
+      "regulator-correspondence.record", // MODULE 12
+      "regulator-submission.manage", // MODULE 12
+      "regulator-submission.read", // MODULE 12
       "retention-schedule.read",
       /*
        * 🔴 WALK FINDING S7, 2026-12-22 — AND THE «جديدة» MARK IS THE WHOLE DELIVERY MECHANISM.
@@ -313,6 +323,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "risk-rating.review",
       "screening.list-age.manage",
       "suspicion.manage",
+      "training.read", // MODULE 12
       "user.mfa.reset",
       "watchlist.national.import",
     ]);

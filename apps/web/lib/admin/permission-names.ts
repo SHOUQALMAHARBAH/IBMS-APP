@@ -387,6 +387,10 @@ export const PERMISSION_FAMILY_NAMES_BY_ENGINEER: Readonly<
   'license.wind-down': 'العقود بعد وقف الترخيص',
   // MODULE 15 (2026-12-28) — one more; register §٦٥.
   'aml.program': 'مدير الإخطار وتقييم المخاطر السنوي',
+  // MODULE 12 (2026-12-29) — three more; register §٦٧.
+  'regulator-submission': 'ما يُقدَّم إلى البنك المركزي كل سنة',
+  'brokerage-statement': 'كشف أعمال الوساطة السنوي',
+  'insurer-violation': 'مخالفات شركات التأمين',
 };
 
 export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
@@ -508,6 +512,18 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'aml.program.read': 'يقرأ سجلّ مدير الإخطار وتقييم المخاطر السنوي',
   'aml.program.manage': 'يسجّل مدير الإخطار ونائبه وتقييم المخاطر السنوي',
   'suspicion.manage': 'يبتّ في بلاغات الاشتباه ويسجّل إخطار الوحدة',
+  // MODULE 12 (2026-12-29) — eleven codes; the engineer's words, register §٦٧.
+  'complaint.mechanism.manage': 'يكتب جهة اتصال الشكاوى في المكتب',
+  'training.read': 'يقرأ سجلّ التدريب وساعات كل موظف',
+  'regulator-submission.read': 'يقرأ ما أُرسل إلى البنك المركزي عن كل سنة',
+  'regulator-submission.manage': 'يسجّل ما أُرسل إلى البنك المركزي ونهاية السنة المالية',
+  'brokerage-statement.read': 'يقرأ كشف أعمال الوساطة السنوي ويُنزّله',
+  'brokerage-statement.manage': 'يكتب أسباب قلّة الشركات أو تركّز النشاط ونسبة المكتب',
+  'insurer-violation.read': 'يقرأ سجلّ مخالفات شركات التأمين',
+  'insurer-violation.manage': 'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
+  'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
+  'regulator-correspondence.read': 'يقرأ مراسلات البنك المركزي',
+  'audit.daily-report.read': 'يقرأ تقرير ما فعله الموظفون في اليوم السابق',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

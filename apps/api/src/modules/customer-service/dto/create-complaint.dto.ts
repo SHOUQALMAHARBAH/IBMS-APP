@@ -14,6 +14,7 @@ import {
   trimIfString,
 } from '../../../common/dto.util';
 import { COMPLAINT_CATEGORIES } from '../complaint.config';
+import { COMPLAINT_CHANNELS } from '../complaint-register.config';
 
 /**
  * Process 42 — `POST /complaints` (`complaint.log`). Logs a customer complaint
@@ -59,4 +60,37 @@ export class CreateComplaintDto {
   @Transform(emptyStringToUndefined)
   @IsUUID()
   responsibleEmployeeUserId?: string;
+
+  /** MODULE 12 item 1 — the way the complaint arrived. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn([...COMPLAINT_CHANNELS])
+  channel?: (typeof COMPLAINT_CHANNELS)[number];
+
+  /**
+   * The complainant, when that is not the customer himself. A name makes him the complainant;
+   * no name means the customer complained. The other two say who he is to the customer and how
+   * he is reached, and are refused without a name.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Transform(trimIfString)
+  @MinLength(2)
+  @MaxLength(200)
+  complainantName?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Transform(trimIfString)
+  @MaxLength(200)
+  complainantRelation?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Transform(trimIfString)
+  @MaxLength(200)
+  @Matches(NO_FULL_ACCOUNT_NUMBER, {
+    message: `complainantContact ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
+  })
+  complainantContact?: string;
 }

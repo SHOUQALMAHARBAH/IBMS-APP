@@ -21,7 +21,7 @@ import { STATUTORY_RETENTION_FLOORS } from './retention-floors.config';
  */
 
 describe('the shipped retention template', () => {
-  it('ships EXACTLY these eight categories, so a ninth is a decision', () => {
+  it('ships EXACTLY these nine categories, so a tenth is a decision', () => {
     // EIGHT in the template; the SEED carries nine rows, because `AuditLogEntry` pre-dates the
     // template and keeps its own DRAFT history. The two are reconciled by name in the last block,
     // deliberately, rather than one number being quietly wrong.
@@ -34,6 +34,8 @@ describe('the shipped retention template', () => {
       'Settlement',
       'Invoice',
       'Quotation',
+      // Module 12 item 4 — the ninth, and the decision is the owner's: complaints, five years.
+      'Complaint',
     ]);
   });
 

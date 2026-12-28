@@ -5,6 +5,9 @@ import type { App } from 'supertest/types';
 import { rawPrisma } from './tenant-prisma';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { createTestApp } from './utils/test-app';
+import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
+import { freshTotp } from './utils/totp';
+import { readZip } from '../src/modules/insurer/word-form/zip-reader';
 import {
   type Actor,
   asAppRole,
@@ -188,6 +191,11 @@ const SURFACES: Surface[] = [
     path: () => `/customers/${customerId}/360-view`,
   },
   {
+    name: 'GET /mandates/customers/:id (module 4, the customer’s mandates) — as the ordinary reader',
+    as: () => reader,
+    path: () => `/mandates/customers/${customerId}`,
+  },
+  {
     name: 'GET /documents (the register) — as the ordinary reader',
     as: () => reader,
     path: () => '/documents',
@@ -311,6 +319,7 @@ beforeAll(async () => {
   ]);
   const readerRole = await roleWith(OFFICE_A, 'M15T_READER', [
     'customer.read',
+    'mandate.read',
     'customer.360-view.read',
     'customer.all-owners.read',
     'customer-file.all-owners.read',
@@ -600,6 +609,462 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
         where: { reportId, byUserId: { not: officer.userId }, kind: 'OPENED' },
       }),
     ).toBe(0);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════════════════
+// MODULE 12 LEFTOVERS, ITEM 4 (decision 235) — EVERY EXPORT, PRINTABLE FILE AND DOWNLOAD, BY NAME
+// ════════════════════════════════════════════════════════════════════════════════════════════
+/*
+ * Every route of the api that hands over a FILE or an EXPORT, found by searching the controllers
+ * for `text/csv`, `spreadsheetml`, `wordprocessingml`, `application/pdf`, `Content-Disposition`,
+ * `StreamableFile`, `.xlsx`, `export`, `download` and `print` on 2026-12-27. There is no CSV
+ * route. Each has an `it` below, by its own path.
+ *
+ * WHAT EACH KIND CAN PROVE:
+ *   G  generated from this office's records, text readable in the answer (JSON, or an .xlsx whose
+ *      parts are unzipped here): asked ABOUT THE PLANTED CUSTOMER and searched for every marker.
+ *   P  generated as a PDF. A PDF drawn by the browser engine holds glyph numbers in compressed
+ *      streams, so searching it proves nothing; it is asked, must answer a real PDF, and what it
+ *      CANNOT READ is held by `suspicion-readers.inventory.spec.ts` (one repository reads the
+ *      register, and only the AML module imports it).
+ *   D  stored bytes addressed by a DOCUMENT id: asked for the Unit form's own document id — must
+ *      answer «not found», never the bytes.
+ *   R  stored bytes addressed by the id of the RECORD they hang on: asked with the report's id
+ *      and with the form's document id — neither is such a record, so «not found».
+ *   O  the officer's own route — refused to everybody else (asserted above, line «nobody but a
+ *      holder of `suspicion.manage`»).
+ *
+ * | route                                                        | kind | step-up | asked as      |
+ * |--------------------------------------------------------------|------|---------|---------------|
+ * | GET  /ropa-entries/export                                    | G    | yes     | auditor       |
+ * | POST /planning-export                                        | G    | yes     | executive     |
+ * | GET  /imports/customers/template                             | G    |         | exporter      |
+ * | GET  /imports/customers/batches/:id/refused                  | R    |         | exporter      |
+ * | POST /imports/customers/rows/:rowId/drop  (answers a file)   | R    |         | exporter      |
+ * | GET  /brokerage-statement/file?format=xlsx                   | G    |         | exporter      |
+ * | GET  /brokerage-statement/file?format=pdf                    | P    |         | exporter      |
+ * | GET  /policies/:id/document                                  | P    |         | exporter      |
+ * | GET  /policies/:id/certificate                               | P    |         | exporter      |
+ * | GET  /invoices/:id/document                                  | P    |         | exporter      |
+ * | GET  /complaint-mechanism/page                               | P    |         | exporter      |
+ * | GET  /comparison-matrices/:id/document                       | R    |         | exporter      |
+ * | GET  /recommendations/:id/document                           | R    |         | exporter      |
+ * | GET  /complaints/:id/acknowledgement                         | R    |         | exporter      |
+ * | GET  /quotation-letters/:id/file                             | R    |         | exporter      |
+ * | GET  /rfq-insurers/:id/package                               | R    |         | exporter      |
+ * | GET  /cover-notes/:id/file                                   | R    |         | exporter      |
+ * | GET  /documents/:id/content                                  | D    |         | reader (above)|
+ * | GET  /broker-moves/papers/:documentId                        | D    |         | exporter      |
+ * | GET  /co-brokerage-agreements/papers/:documentId             | D    |         | exporter      |
+ * | GET  /license-wind-down/papers/:documentId                   | D    |         | exporter      |
+ * | GET  /aml-program/officers/:id/paper                         | R    |         | programme     |
+ * | GET  /aml-program/assessments/:id/paper                      | R    |         | programme     |
+ * | GET  /claims/:id/papers/:paperId/file                        | R    |         | exporter      |
+ * | GET  /claims/:id/company-decisions/:decisionId/paper         | R    |         | exporter      |
+ * | GET  /complaints/:id/level-moves/:moveId/paper               | R    |         | exporter      |
+ * | GET  /customers/:id/disability/report                        | R    |         | exporter      |
+ * | GET  /insurers/:insurerId/agreement/rows/:rowId/signed-copy  | R    |         | exporter      |
+ * | GET  /insurers/:insurerId/form-templates/:templateId/source  | R    |         | exporter      |
+ * | GET  /mandates/:id/signed-paper                             | R    |         | exporter      |
+ * | GET  /insurer-violations/:id/paper                           | R    |         | exporter      |
+ * | GET  /regulator-correspondence/:id/paper                     | R    |         | exporter      |
+ * | GET  /regulator-submissions/:id/paper                        | R    |         | exporter      |
+ * | GET  /training/courses/:id/certificate                       | R    |         | exporter      |
+ * | GET  /suspicion-reports/:id/unit-form                        | O    |         | everybody     |
+ *
+ * The three «R» document routes of the quotation chain (comparison, recommendation, the letter,
+ * the package, the cover note) and the complaint acknowledgement are generated from a record this
+ * fixture does not build; they are covered by the inventory spec and asked here only by id.
+ */
+const EXPORTER_CODES = [
+  'customer.read',
+  'customer.all-owners.read',
+  'customer-file.all-owners.read',
+  'customer.bulk-import',
+  'customer-import.correct',
+  'customer.update',
+  'customer.disability.manage',
+  'policy.read',
+  'policy.all-owners.read',
+  'client-accounting.read',
+  'comparison.read',
+  'recommendation.read',
+  'recommendation.all-owners.read',
+  'complaint.log',
+  'complaint.mechanism.manage',
+  'insurance-application.read',
+  'rfq.insurer.update',
+  'cover-note.read',
+  'broker-move.read',
+  'co-brokerage.read',
+  'license.wind-down.read',
+  'claim.read',
+  'claim.all-owners.read',
+  'insurer.read',
+  'insurer-agreement.read',
+  'insurer-violation.read',
+  'mandate.read',
+  'regulator-correspondence.read',
+  'regulator-submission.read',
+  'training.read',
+  'brokerage-statement.read',
+] as const;
+
+type StepUpActor = Actor & { totpSecret: string };
+
+describe('module 12 leftovers, item 4 — every export, printable file and download: nothing of the report or of the Unit notice is in it', () => {
+  let exporter: Actor;
+  let executive: StepUpActor;
+  let policyId = '';
+  let invoiceId = '';
+  const POLICY_NUMBER = `${FIXTURE}-POL`;
+  const thisYear = new Date().getUTCFullYear();
+
+  /** A binary answer is collected whole, whatever its content type. */
+  function file(path: string, as: Actor) {
+    return get(path, as)
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      });
+  }
+  /** Every part of an .xlsx, unzipped and read as text. */
+  function workbookText(bytes: Buffer): string {
+    const parts = readZip(bytes, {
+      maxEntries: 500,
+      maxUnpackedBytes: 20 * 1024 * 1024,
+    });
+    return [...parts.values()].map((part) => part.toString('utf8')).join('\n');
+  }
+  async function stepUp(as: StepUpActor): Promise<void> {
+    await http()
+      .post('/auth/step-up')
+      .set(bearer(as.accessToken))
+      .send({
+        password: PROVIDER_E2E_PASSWORD,
+        code: await freshTotp(as.totpSecret),
+      })
+      .expect(200);
+  }
+  async function isPdf(path: string, as: Actor): Promise<void> {
+    const res = await file(path, as);
+    expect(res.status, path).toBe(200);
+    expect(String(res.headers['content-type'])).toContain('application/pdf');
+    const bytes = res.body as Buffer;
+    expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    // The file's NAME and every header leave with it, and those are plain text.
+    expect(leaks(JSON.stringify(res.headers)), path).toEqual([]);
+    // And whatever of the bytes IS plain text (the document information) holds none of it.
+    expect(leaks(bytes.toString('latin1')), path).toEqual([]);
+  }
+  /**
+   * «Not found» — and the SAME «not found» a record that never existed is answered with. A
+   * refusal may repeat the id it was asked for (the asker typed it); with that id taken out,
+   * the two answers must be identical and hold nothing of the report.
+   */
+  const NEVER = '00000000-0000-4000-8000-000000000000';
+  async function notFound(
+    path: (id: string) => string,
+    id: string,
+    as: Actor,
+  ): Promise<void> {
+    const asked = await file(path(id), as);
+    const never = await file(path(NEVER), as);
+    expect(asked.status, path(id)).toBe(404);
+    expect(never.status, path(NEVER)).toBe(404);
+    const said = (asked.body as Buffer).toString('utf8').split(id).join('ID');
+    const saidOfNever = (never.body as Buffer)
+      .toString('utf8')
+      .split(NEVER)
+      .join('ID');
+    expect(said, path(id)).toBe(saidOfNever);
+    expect(leaks(said), path(id)).toEqual([]);
+    expect(
+      leaks(JSON.stringify(asked.headers).split(id).join('ID')),
+      path(id),
+    ).toEqual([]);
+  }
+  /** A refusal BY CODE that is about something else — and holds nothing of the report. */
+  async function refused(
+    path: string,
+    as: Actor,
+    status: number,
+    code: RegExp,
+  ): Promise<void> {
+    const res = await get(path, as);
+    expect(res.status, JSON.stringify(res.body)).toBe(status);
+    expect((res.body as { code?: string }).code).toMatch(code);
+    expect(leaks(JSON.stringify(res.body)), path).toEqual([]);
+  }
+
+  beforeAll(async () => {
+    const exporterRole = await roleWith(OFFICE_A, 'M15T_EXPORTER', [
+      ...EXPORTER_CODES,
+    ]);
+    const executiveRole = await roleWith(OFFICE_A, 'M15T_EXECUTIVE', [
+      'planning-export.generate',
+    ]);
+    exporter = await userIn(app, OFFICE_A, exporterRole, 'm15t-exporter');
+    executive = (await userIn(
+      app,
+      OFFICE_A,
+      executiveRole,
+      'm15t-executive',
+    )) as StepUpActor;
+
+    // The planted customer's own policy and invoice, so the generated files are ABOUT him.
+    const opportunity = await rawPrisma.opportunity.create({
+      data: { organizationId: OFFICE_A, customerId },
+    });
+    const insurer = await rawPrisma.insurer.create({
+      data: {
+        organizationId: OFFICE_A,
+        legalName: `${FIXTURE} insurer`,
+        isActive: true,
+      },
+    });
+    const policy = await rawPrisma.policy.create({
+      data: {
+        organizationId: OFFICE_A,
+        opportunityId: opportunity.id,
+        customerId,
+        insurerId: insurer.id,
+        insuranceLine: 'Motor Comprehensive',
+        status: 'ACTIVE',
+        policyNumber: POLICY_NUMBER,
+        requestedPremium: '1000.000',
+        issuedPremium: '1000.000',
+        inceptionDate: new Date(Date.UTC(thisYear, 0, 1)),
+        expiryDate: new Date(Date.UTC(thisYear, 11, 31)),
+        placedByUserId: owner.userId,
+      },
+    });
+    policyId = policy.id;
+    await rawPrisma.policySchedule.create({
+      data: {
+        organizationId: OFFICE_A,
+        policyId,
+        effectiveFrom: new Date(Date.UTC(thisYear, 0, 1)),
+        limits: { vehicle: '20000.000' },
+        sumsInsured: { total: '20000.000' },
+      },
+    });
+    const invoice = await rawPrisma.invoice.create({
+      data: {
+        organizationId: OFFICE_A,
+        customerId,
+        policyId,
+        premiumAmount: '1000.000',
+        totalAmount: '1000.000',
+        dueDate: new Date(Date.now() + 30 * 86_400_000),
+      },
+    });
+    invoiceId = invoice.id;
+  }, 300_000);
+
+  // ── G: generated, and readable ───────────────────────────────────────────────────────────
+  it('GET /ropa-entries/export — behind step-up, as the auditor: refused before it, and clean after it', async () => {
+    await get('/ropa-entries/export', auditor).expect(403);
+    await stepUp(auditor as StepUpActor);
+    const res = await get('/ropa-entries/export', auditor);
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('entries');
+    expect(leaks(JSON.stringify(res.body))).toEqual([]);
+  });
+
+  it('POST /planning-export — behind step-up, as the executive: refused before it, and clean after it', async () => {
+    await http()
+      .post('/planning-export')
+      .set(bearer(executive.accessToken))
+      .send({})
+      .expect(403);
+    await stepUp(executive);
+    const res = await http()
+      .post('/planning-export')
+      .set(bearer(executive.accessToken))
+      .send({});
+    expect(res.status).toBe(201);
+    expect(Object.keys(res.body as object).length).toBeGreaterThan(0);
+    expect(leaks(JSON.stringify(res.body))).toEqual([]);
+  });
+
+  it('GET /imports/customers/template — the Excel template, every part unzipped', async () => {
+    const res = await file('/imports/customers/template', exporter);
+    expect(res.status).toBe(200);
+    const text = workbookText(res.body as Buffer);
+    expect(text).toContain('شخص سياسي ممثل للمخاطر'); // it IS the template
+    expect(leaks(text)).toEqual([]);
+  });
+
+  it('GET /brokerage-statement/file?format=xlsx — the year’s statement holds the planted customer’s policy and nothing of the report', async () => {
+    const res = await file(
+      `/brokerage-statement/file?year=${thisYear}&format=xlsx`,
+      exporter,
+    );
+    expect(res.status).toBe(200);
+    const text = workbookText(res.body as Buffer);
+    expect(text).toContain(POLICY_NUMBER); // it really is about his policy
+    expect(leaks(text)).toEqual([]);
+    expect(leaks(JSON.stringify(res.headers))).toEqual([]);
+  });
+
+  // ── P: generated as a PDF ────────────────────────────────────────────────────────────────
+  it('GET /brokerage-statement/file?format=pdf', () =>
+    isPdf(`/brokerage-statement/file?year=${thisYear}&format=pdf`, exporter));
+  it('GET /policies/:id/document — the planted customer’s policy schedule', () =>
+    isPdf(`/policies/${policyId}/document`, exporter));
+  it('GET /policies/:id/certificate — refused for a fixture office, which holds no licence: the refusal is about the licence and holds nothing else', () =>
+    refused(`/policies/${policyId}/certificate`, exporter, 422, /LICEN/));
+  it('GET /invoices/:id/document — the planted customer’s invoice', () =>
+    isPdf(`/invoices/${invoiceId}/document`, exporter));
+  it('GET /complaint-mechanism/page — the office’s printable complaints page', () =>
+    isPdf('/complaint-mechanism/page', exporter));
+
+  // ── D: stored bytes by DOCUMENT id — asked for the Unit form itself ──────────────────────
+  it('GET /broker-moves/papers/:documentId of the Unit form — not found', () =>
+    notFound((id) => `/broker-moves/papers/${id}`, formDocumentId, exporter));
+  it('GET /co-brokerage-agreements/papers/:documentId of the Unit form — not found', () =>
+    notFound(
+      (id) => `/co-brokerage-agreements/papers/${id}`,
+      formDocumentId,
+      exporter,
+    ));
+  it('GET /license-wind-down/papers/:documentId of the Unit form — not found', () =>
+    notFound(
+      (id) => `/license-wind-down/papers/${id}`,
+      formDocumentId,
+      exporter,
+    ));
+
+  // ── R: stored or generated by the id of a RECORD — the report and its form are no such record
+  const BY_RECORD: {
+    name: string;
+    as: () => Actor;
+    path: (id: string) => string;
+  }[] = [
+    {
+      name: 'GET /imports/customers/batches/:id/refused',
+      as: () => exporter,
+      path: (id) => `/imports/customers/batches/${id}/refused`,
+    },
+    {
+      name: 'GET /comparison-matrices/:id/document',
+      as: () => exporter,
+      path: (id) => `/comparison-matrices/${id}/document`,
+    },
+    {
+      name: 'GET /recommendations/:id/document',
+      as: () => exporter,
+      path: (id) => `/recommendations/${id}/document`,
+    },
+    {
+      name: 'GET /complaints/:id/acknowledgement',
+      as: () => exporter,
+      path: (id) => `/complaints/${id}/acknowledgement`,
+    },
+    {
+      name: 'GET /quotation-letters/:id/file',
+      as: () => exporter,
+      path: (id) => `/quotation-letters/${id}/file`,
+    },
+    {
+      name: 'GET /rfq-insurers/:id/package',
+      as: () => exporter,
+      path: (id) => `/rfq-insurers/${id}/package`,
+    },
+    {
+      name: 'GET /cover-notes/:id/file',
+      as: () => exporter,
+      path: (id) => `/cover-notes/${id}/file`,
+    },
+    {
+      name: 'GET /mandates/:id/signed-paper',
+      as: () => exporter,
+      path: (id) => `/mandates/${id}/signed-paper`,
+    },
+    {
+      name: 'GET /aml-program/officers/:id/paper',
+      as: () => programme,
+      path: (id) => `/aml-program/officers/${id}/paper`,
+    },
+    {
+      name: 'GET /aml-program/assessments/:id/paper',
+      as: () => programme,
+      path: (id) => `/aml-program/assessments/${id}/paper`,
+    },
+    {
+      name: 'GET /claims/:id/papers/:paperId/file',
+      as: () => exporter,
+      path: (id) => `/claims/${id}/papers/${id}/file`,
+    },
+    {
+      name: 'GET /claims/:id/company-decisions/:decisionId/paper',
+      as: () => exporter,
+      path: (id) => `/claims/${id}/company-decisions/${id}/paper`,
+    },
+    {
+      name: 'GET /complaints/:id/level-moves/:moveId/paper',
+      as: () => exporter,
+      path: (id) => `/complaints/${id}/level-moves/${id}/paper`,
+    },
+    {
+      name: 'GET /insurers/:insurerId/agreement/rows/:rowId/signed-copy',
+      as: () => exporter,
+      path: (id) => `/insurers/${id}/agreement/rows/${id}/signed-copy`,
+    },
+    {
+      name: 'GET /insurers/:insurerId/form-templates/:templateId/source',
+      as: () => exporter,
+      path: (id) => `/insurers/${id}/form-templates/${id}/source`,
+    },
+    {
+      name: 'GET /insurer-violations/:id/paper',
+      as: () => exporter,
+      path: (id) => `/insurer-violations/${id}/paper`,
+    },
+    {
+      name: 'GET /regulator-correspondence/:id/paper',
+      as: () => exporter,
+      path: (id) => `/regulator-correspondence/${id}/paper`,
+    },
+    {
+      name: 'GET /regulator-submissions/:id/paper',
+      as: () => exporter,
+      path: (id) => `/regulator-submissions/${id}/paper`,
+    },
+    {
+      name: 'GET /training/courses/:id/certificate',
+      as: () => exporter,
+      path: (id) => `/training/courses/${id}/certificate`,
+    },
+  ];
+  for (const route of BY_RECORD) {
+    it(`${route.name} — asked with the report’s id and with the form’s document id: not found`, async () => {
+      await notFound(route.path, reportId, route.as());
+      await notFound(route.path, formDocumentId, route.as());
+    });
+  }
+
+  it('GET /customers/:id/disability/report — of the planted customer, a company: refused as not an individual’s, and nothing of the report', () =>
+    refused(
+      `/customers/${customerId}/disability/report`,
+      exporter,
+      422,
+      /^CUSTOMER_FIELD_NOT_FOR_THIS_KIND$/,
+    ));
+
+  it('POST /imports/customers/rows/:rowId/drop — the one POST that answers a file: no such row', async () => {
+    for (const id of [reportId, formDocumentId]) {
+      const res = await http()
+        .post(`/imports/customers/rows/${id}/drop`)
+        .set(bearer(exporter.accessToken))
+        .send({});
+      expect(res.status).toBe(404);
+      expect(leaks(JSON.stringify(res.body).split(id).join('ID'))).toEqual([]);
+    }
   });
 });
 

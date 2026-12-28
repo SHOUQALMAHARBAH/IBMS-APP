@@ -47,6 +47,7 @@ import {
   openCustomerPage,
   viewCustomerPage,
   withdrawFromCustomerPage,
+  type CustomerPageComplaints,
   type CustomerPageFailure,
   type CustomerPageMandate,
 } from '../../../lib/mandate/customer-page-api';
@@ -82,6 +83,27 @@ function Shell({ children }: { children: ReactNode }) {
         {children}
       </div>
     </main>
+  );
+}
+
+/** Module 12 item 3 (art. 15/س) — the office's, the insurer's and the Central Bank's level, after his
+ *  answer and never before it. The words are the api's: the printed page says the same. */
+function Complaints({ mechanism }: { mechanism: CustomerPageComplaints }) {
+  return (
+    <section dir="rtl" lang="ar" data-testid="customer-page-complaints">
+      <h2 style={customerPageHeadingStyle}>{mechanism.title}</h2>
+      <p style={cfLineStyle}>{mechanism.lead}</p>
+      {mechanism.levels.map((level) => (
+        <div key={level.level} data-complaint-level={level.level}>
+          <h3 style={cfLineStyle}>{level.heading}</h3>
+          {level.lines.map((line) => (
+            <p key={line} style={cfQuietStyle}>
+              {line}
+            </p>
+          ))}
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -349,6 +371,9 @@ function Opened({ link }: { link: string }) {
           />
         </>
       )}
+      {mandate.complaints ? (
+        <Complaints mechanism={mandate.complaints} />
+      ) : null}
     </Shell>
   );
 }

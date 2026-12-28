@@ -126,7 +126,11 @@ MISSING_METHOD_BUDGET = 9
 # ⚠️ Both route budgets fall by the same one. `POST /kyc-records/:id/schedule-review` STAYS in the
 # bucket on purpose: a risk review records the next date with who and why, so nothing needs it.
 # 14 → 13 at the rebase of module 15 onto module 3: each lowered it by one from 15.
-DEAD_ONLY_METHOD_BUDGET = 13
+# 13 → 12 IN MODULE 12's LEFTOVERS (owner decision 235 question ٢٣): the route above is DELETED
+# with its client helper, so both budgets fall by the same one again.
+# 12 -> 11 on 2026-12-29, module 12 item 5: the same route as the by-path fall — the service
+# request hand-over is called from its panel now.
+DEAD_ONLY_METHOD_BUDGET = 11
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.

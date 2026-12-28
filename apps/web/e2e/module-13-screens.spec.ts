@@ -1176,6 +1176,51 @@ for (const width of WIDTHS) {
       await expectAbsentWithin(panel, (p) => p.getByTestId('co-open-again'));
     });
 
+    test('module 12 leftovers, item 5 — an emptied optional box is sent as an explicit null, and a box left alone is not sent as one', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      const opened = {
+        ...agreement(1),
+        duties: 'نحن نتولى الإصدار وهم يتابعون المطالبات.',
+      } as CoBrokerageAgreement;
+      const sent: Record<string, unknown>[] = [];
+      await page.route(CO, (route) => {
+        if (route.request().method() === 'PATCH') {
+          sent.push(route.request().postDataJSON() as Record<string, unknown>);
+          return route.fulfill({
+            status: 200,
+            json: { ...opened, duties: null },
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          json: coPage([opened], route.request().url()),
+        });
+      });
+      await page.goto('/co-brokerage');
+      await page.getByTestId('co-complete-co-1').click();
+      const panel = page.getByTestId('co-brokerage-panel');
+      const duties = panel.getByTestId('co-duties');
+      await expect(duties).toHaveValue(opened.duties!);
+      await duties.fill('');
+      await panel.getByTestId('co-save').click();
+      await expect.poll(() => sent.length).toBe(1);
+      // The emptied box says «empty this»; before, it was dropped and the old words stayed.
+      expect(sent[0]).toHaveProperty('duties', null);
+      expect(sent[0].expectedUpdatedAt).toBe(opened.updatedAt);
+      // A box that still holds its value is sent as that value, never as null.
+      const untouched = Object.entries(sent[0]).filter(
+        ([key, value]) => key !== 'duties' && value === null,
+      );
+      for (const [key] of untouched) {
+        expect(
+          (opened as unknown as Record<string, unknown>)[key] ?? null,
+          `${key} was sent as null though the reader did not empty it`,
+        ).toBeNull();
+      }
+    });
+
     // ── /license-wind-down ────────────────────────────────────────────────────────────────
 
     test('wind-down — loading; not stopped says so and lists nothing; error; refused by name', async ({

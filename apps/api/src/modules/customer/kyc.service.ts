@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { KYCRecord, KycStatus } from '@ibms/db';
@@ -20,10 +21,10 @@ import { SlaTimerService } from '../sla/sla-timer.service';
 import { applyDuration } from '../../common/business-days.util';
 import { canReadAllCustomerOwners } from '../../common/rbac-visibility.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import type { ScheduleReviewDto } from './dto/schedule-review.dto';
 import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { UserRepository } from '../../repositories/user.repository';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
   encodeMissingFields,
@@ -89,7 +90,23 @@ export class KycService {
     private readonly holds: ScreeningHoldService,
     private readonly sla: SlaTimerService,
     private readonly dutySegregation: DutySegregationService,
+    /** Decision 234/25 — the NAME of whoever rejected a file, for the customer's own page. */
+    @Optional() private readonly users?: UserRepository,
   ) {}
+
+  /**
+   * MODULE 12 leftovers (decision 234/25) — who rejected each of these files, as names. The
+   * responsible employee reads the rejection on the customer's file and must not be shown an id.
+   */
+  async rejecterNames(
+    rows: readonly { rejectedByUserId: string | null }[],
+  ): Promise<Map<string, string>> {
+    const ids = rows
+      .map((row) => row.rejectedByUserId)
+      .filter((id): id is string => id !== null);
+    if (ids.length === 0 || !this.users) return new Map();
+    return this.users.displayNamesForUserIds(ids);
+  }
 
   /** The same reach as any other read of a Customer file, so it is the same
    *  permission. This file kept its own byte-identical copy of the role list
@@ -507,6 +524,7 @@ export class KycService {
     // Approval only. Rejecting a customer never needs a screening finding
     // waived, and demanding a waiver to say no would be a reason not to.
     if (decision === 'APPROVED') {
+      await this.assertCompanyOwnerOrReason(kyc);
       await this.assertFileComplete(kyc);
       await this.holds.assertClearToProceed({
         kycRecordId: id,
@@ -539,7 +557,14 @@ export class KycService {
               // is satisfied and there is nothing for an escape column to excuse.
               combinedDutyActId,
             }
-          : undefined,
+          : {
+              // MODULE 12 leftovers (decision 234/25) — the rejection stays ON the file it
+              // rejected: who, when and why. A corrected file is a NEW KYCRecord (`start`), so
+              // these are written once and nothing later overwrites them.
+              rejectedByUserId: actorUserId,
+              rejectedAt: new Date(),
+              rejectionReason: reason?.trim(),
+            },
     });
 
     await this.sla.resolve({
@@ -562,6 +587,29 @@ export class KycService {
     }
 
     return this.mustFind(id);
+  }
+
+  /**
+   * MODULE 12 leftovers, OWNER DECISION 234/2 — a company with no recorded beneficial owner is not
+   * approved until an owner is recorded, or a written reason says why there is none.
+   *
+   * ⛔ Approval only, like the completeness check below, and not on the resume path. It is its own
+   * refusal and NOT a row of `customer-completeness.config.ts`: that list is also what refuses a
+   * policy for an imported customer and what the «ملفه ناقص» filter reads, and the decision speaks
+   * of the approval alone.
+   */
+  private async assertCompanyOwnerOrReason(kyc: KYCRecord): Promise<void> {
+    const customer = await this.customers.findById(kyc.customerId);
+    if (!customer || customer.customerType !== 'CORPORATE') return;
+    if (customer.noBeneficialOwnerReason?.trim()) return;
+    const owners = await this.customers.findUbosByCustomerId(kyc.customerId);
+    if (owners.length > 0) return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'KYC_COMPANY_NEEDS_OWNER_OR_REASON',
+        `KYCRecord ${kyc.id}: this company has no recorded beneficial owner and no written reason why there is none. Record an owner, or the reason, on the customer's file first.`,
+      ),
+    );
   }
 
   /**
@@ -642,60 +690,6 @@ export class KycService {
         );
       }
     }
-  }
-
-  /** Compliance-only (kyc.review.schedule). Manual override of the
-   * risk-based default `decide()` already set at approval time. */
-  async scheduleReview(
-    id: string,
-    dto: ScheduleReviewDto,
-    actorUserId: string,
-  ): Promise<KycRecordWithAct> {
-    const kyc = await this.mustFind(id);
-    if (kyc.status !== 'APPROVED') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'KYC_REVIEW_NEEDS_APPROVED',
-          `KYCRecord ${id}: can only schedule a review for an APPROVED KYC file (this one is ${kyc.status})`,
-        ),
-      );
-    }
-
-    let nextReviewDueAt: Date;
-    if (dto.nextReviewDueAt) {
-      nextReviewDueAt = new Date(dto.nextReviewDueAt);
-      // @IsISO8601() (schedule-review.dto.ts) only validates the format —
-      // a well-formed but past date would otherwise be picked up by
-      // KycPeriodicReviewScheduler's very next daily sweep regardless of
-      // the customer's actual risk-based cadence.
-      if (nextReviewDueAt.getTime() <= Date.now()) {
-        throw new BadRequestException(
-          refusal(
-            'KYC_NEXT_REVIEW_MUST_BE_FUTURE',
-            'nextReviewDueAt must be in the future.',
-          ),
-        );
-      }
-    } else {
-      const riskRating = await this.kycRecords.findRiskRatingByKycRecordId(id);
-      const cadenceMonths =
-        REVIEW_CADENCE_MONTHS[riskRating?.level ?? 'STANDARD'];
-      // `months` — no holiday calendar applies. See `finalizeApproval`.
-      nextReviewDueAt = applyDuration(new Date(), {
-        value: cadenceMonths,
-        unit: 'months',
-      });
-    }
-
-    const updated = await this.kycRecords.update(id, { nextReviewDueAt });
-    await this.audit.record({
-      userId: actorUserId,
-      action: 'UPDATE',
-      entityType: 'KYCRecord',
-      entityId: id,
-      afterValue: { nextReviewDueAt: nextReviewDueAt.toISOString() },
-    });
-    return updated;
   }
 
   async get(id: string, actor: AuthenticatedUser): Promise<KycRecordWithAct> {

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { ScreenedOperation } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -25,6 +25,8 @@ export interface OperationScreeningWarning {
   id: string;
   operation: ScreenedOperation;
   conditions: string[];
+  /** What the employee wrote before going on (decision 235/3); null when nothing was sent. */
+  reason: string | null;
   recordedAt: string;
 }
 
@@ -37,6 +39,29 @@ export class ScreeningOperationGateService {
     private readonly hold: ScreeningHoldService,
     private readonly audit: AuditService,
   ) {}
+
+  /**
+   * MODULE 12 leftovers (decision 235/3) — the same question, asked BEFORE the operation by the
+   * screen that is about to send it, so the employee who issues, amends or pays sees what the
+   * warnings tab would only show afterwards.
+   *
+   * The customer is read through the tenant-scoped client first: a customer of another office
+   * and one that does not exist both answer 404, so nothing is learned about either.
+   *
+   * ⛔ NO TIPPING OFF (art. 16/ج): the answer is `conditionsFor` and nothing else — screening
+   * conditions only. Nothing here reads a suspicion report or a notice to the Unit.
+   */
+  async beforeOperation(customerId: string): Promise<{
+    customerId: string;
+    conditions: string[];
+  }> {
+    const customer = await this.prisma.client.customer.findUnique({
+      where: { id: customerId },
+      select: { id: true },
+    });
+    if (customer === null) throw new NotFoundException('Customer not found');
+    return { customerId, conditions: await this.conditionsFor(customerId) };
+  }
 
   /** What is wrong with this customer's screening right now; empty when nothing is. */
   async conditionsFor(customerId: string): Promise<string[]> {
@@ -81,10 +106,17 @@ export class ScreeningOperationGateService {
     entityType: string;
     entityId: string;
     actorUserId: string;
+    /**
+     * Decision 235/3 — the reason the employee wrote on the operation's own confirm step, after
+     * `GET /screening-coverage/:customerId/before-operation` showed what is wrong. ⛔ Its absence
+     * refuses nothing: the warning is recorded with no reason and the operation has already gone.
+     */
+    reason?: string | null;
   }): Promise<OperationScreeningWarning | null> {
     try {
       const conditions = await this.conditionsFor(input.customerId);
       if (conditions.length === 0) return null;
+      const reason = input.reason?.trim() || null;
       const row = await this.prisma.client.screeningOperationWarning.create({
         data: {
           customerId: input.customerId,
@@ -92,6 +124,7 @@ export class ScreeningOperationGateService {
           entityType: input.entityType,
           entityId: input.entityId,
           conditions,
+          reason,
           recordedByUserId: input.actorUserId,
         },
       });
@@ -106,12 +139,16 @@ export class ScreeningOperationGateService {
           entityType: input.entityType,
           entityId: input.entityId,
           conditions,
+          // Whether one was written, never its words: an audit row is read more widely than
+          // the warnings tab.
+          reasonGiven: reason !== null,
         },
       });
       return {
         id: row.id,
         operation: row.operation,
         conditions,
+        reason,
         recordedAt: row.recordedAt.toISOString(),
       };
     } catch (err) {
@@ -132,6 +169,7 @@ export class ScreeningOperationGateService {
       id: row.id,
       operation: row.operation,
       conditions: row.conditions,
+      reason: row.reason,
       recordedAt: row.recordedAt.toISOString(),
     }));
   }

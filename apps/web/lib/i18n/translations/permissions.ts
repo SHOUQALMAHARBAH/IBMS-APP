@@ -382,6 +382,28 @@ export const PERMISSIONS = {
       'يسجّل حاملُها مدير الإخطار ونائبه — الاسم والتواريخ وعدم ممانعة البنك المركزي والإشعار المرسَل عند تغيير أيٍّ منهما — وتقييم مخاطر غسل الأموال السنوي مع ملفّه واعتماده وتاريخ تقديمه.',
     'perm:suspicion.manage':
       'يقرأ حاملُها بلاغات الاشتباه التي يرسلها الموظفون إلى مدير الإخطار، ويبتّ في كلٍّ منها: إخطار الوحدة أو الحفظ بسببٍ مبرَّر، ويسجّل متى وكيف أُخطرت الوحدة. لا يظهر شيء من هذه البلاغات في أي مكان آخر. موضوعةٌ لمدير الإخطار ونائبه.',
+    'perm:complaint.mechanism.manage':
+      'يكتب حاملُها جهة اتصال الشكاوى الخاصة بالمكتب: الاسم والهاتف والبريد الإلكتروني والعنوان. وهي ما يُعطى للعميل في إشعار استلام الشكوى وفي الصفحة المطبوعة التي تشرح له كيف يشتكي.',
+    'perm:training.read':
+      'يرى حاملُها سجلّ التدريب: دورات كل موظف وساعاتها، وكم ساعة بقيت عليه في السنة الميلادية. ولا تسمح بتسجيل دورة.',
+    'perm:regulator-submission.read':
+      'يرى حاملُها ما قدّمه المكتب إلى البنك المركزي عن كل سنة — الحسابات الختامية والكشف السنوي وعقد تأمين المسؤولية المهنية وما يثبت الانتساب للجمعية ودفع الرسوم — مع الملف المرسَل وتاريخه، ويرى فروع التأمين المرخَّصة التي لم يُمارَس فيها عمل.',
+    'perm:regulator-submission.manage':
+      'يسجّل حاملُها ما أُرسل إلى البنك المركزي عن سنة، مع الملف وتاريخ الإرسال، ويحدّد آخر يوم في السنة المالية للمكتب. النظام لا يرسل شيئاً.',
+    'perm:brokerage-statement.read':
+      'يرى حاملُها كشف أعمال الوساطة السنوي — العقود والأقساط والعمولة حسب شركة التأمين وفرع التأمين ونوعه — ويفتح السجلّات التي حُسب منها كل رقم، ويُنزّله جدولاً أو ملفاً للطباعة.',
+    'perm:brokerage-statement.manage':
+      'يكتب حاملُها أسباب المكتب حين يقلّ عدد شركات التأمين التي تعامل معها في السنة عن ثلاث أو يتركّز نشاطه، ويحدّد النسبة التي يعتبر المكتب فوقها حصّة الشركة الواحدة تركّزاً. هذه النسبة من وضع المكتب لا من التعليمات.',
+    'perm:insurer-violation.read':
+      'يرى حاملُها سجلّ مخالفات شركات التأمين: ما الذي حدث، ومتى علم المكتب، ومتى أُعلم البنك المركزي.',
+    'perm:insurer-violation.manage':
+      'يسجّل حاملُها مخالفة ارتكبتها شركة تأمين — ومنها إشعار التجديد المتأخر — مع يوم علم المكتب بها، ثم يوم إعلام البنك المركزي والورقة. النظام لا يرسل شيئاً.',
+    'perm:regulator-correspondence.record':
+      'يسجّل حاملُها كتاباً ورد من البنك المركزي أو أُرسل إليه: تاريخه ومرجعه وموضوعه وورقته. ويُقال له إنه سُجِّل فقط؛ أما قراءة السجلّ فلها صلاحية أخرى.',
+    'perm:regulator-correspondence.read':
+      'يقرأ حاملُها سجلّ المراسلات مع البنك المركزي ويفتح كل كتاب. كل قراءة تُسجَّل في سجلّ التدقيق.',
+    'perm:audit.daily-report.read':
+      'يرى حاملُها، عن يومٍ انتهى، ما فعله كل موظف مرتَّباً حسب السجلّ: نوع الفعل والسجلّ والوقت. ولا يُظهر القيم التي تغيّرت.',
     'perm:license.wind-down.read':
       'يرى حاملُها العقود التي يواصل المكتب خدمتها بعد وقف ترخيصه أو إلغائه، والأيامَ الباقية لكل عقد، ومن رُتِّب ليتابعه. ولا تسمح بتسجيل ترتيب.',
     'perm:license.wind-down.manage':
@@ -438,7 +460,7 @@ export const PERMISSIONS = {
     'perm:kyc.edd.trigger':
       'يفتح مسار التحقّق المعزَّز على نتيجة عالية الخطورة — الفحص الأعمق لعميل بدا مقلقاً',
     'perm:kyc.review.schedule':
-      'يضبط مواعيد إعادة فحص العميل دورياً بحسب تصنيف خطره',
+      'لا يفعل شيئاً اليوم — موعد المراجعة القادمة يُكتَب مع مراجعة درجة المخاطر نفسها، فلم يبقَ لهذه الصلاحية ما تفتحه',
     'perm:lead.all-owners.read':
       'يرى العملاء المحتملين الذين يملكهم موظفون آخرون — أي خطّ المبيعات للمكتب كله لا لموظف واحد. صلاحية إشرافية',
     'perm:lead.create':
@@ -936,6 +958,28 @@ export const PERMISSIONS = {
       "Record the notification officer and his deputy — names, dates, the Central Bank's non-objection and the notices sent when either changes — and the yearly money-laundering risk assessment with its file, approval and submission date.",
     'perm:suspicion.manage':
       'Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.',
+    'perm:complaint.mechanism.manage':
+      "Write the office's own complaints contact — the name, phone, e-mail and address a customer is given on the complaint acknowledgement and on the printed page that explains how to complain.",
+    'perm:training.read':
+      "See the training register: every employee's courses with their hours, and how many hours each still owes for the calendar year. It does not permit recording a course.",
+    'perm:regulator-submission.read':
+      "See what the office gave the Central Bank for each year — final accounts, the yearly statement, the professional indemnity policy, association membership and fees — with what was sent and when, and the licensed lines that have had no business.",
+    'perm:regulator-submission.manage':
+      "Record what was sent to the Central Bank for a year, with the file and the date, and set the last day of the office's financial year. Nothing is sent from the system.",
+    'perm:brokerage-statement.read':
+      "See the yearly statement of brokerage business — contracts, premiums and commission by insurer, by line and by type — open the records behind each figure, and download it as Excel or PDF.",
+    'perm:brokerage-statement.manage':
+      "Write the office's reasons when it dealt with fewer than three insurers in a year or its business was concentrated, and set the office's own percentage above which a single insurer's share counts as concentration.",
+    'perm:insurer-violation.read':
+      "See the register of insurers' violations: what happened, when the office came to know, and when the Central Bank was told.",
+    'perm:insurer-violation.manage':
+      "Record an insurer's violation — including a renewal notice that came late — with the day the office came to know, and later the day the Central Bank was told and the paper. Nothing is sent from the system.",
+    'perm:regulator-correspondence.record':
+      "File a letter received from or sent to the Central Bank: its date, reference, subject and paper. The holder is told only that it was filed; reading the register is a separate code.",
+    'perm:regulator-correspondence.read':
+      "Read the register of correspondence with the Central Bank and open each letter. Every reading is recorded in the audit trail.",
+    'perm:audit.daily-report.read':
+      "See, for a day that has ended, what each employee did, grouped by record: the kind of act, the record and the time. It does not show the values that changed.",
     'perm:license.wind-down.read':
       'The holder sees the contracts the office goes on serving after its licence was suspended or cancelled, the days left for each, and who was arranged to follow it. It does not permit recording an arrangement.',
     'perm:license.wind-down.manage':
@@ -991,7 +1035,7 @@ export const PERMISSIONS = {
     'perm:kyc.edd.trigger':
       'Trigger the enhanced due-diligence path on a high-risk result',
     'perm:kyc.review.schedule':
-      'Schedule periodic re-KYC by risk classification',
+      'Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open',
     'perm:lead.all-owners.read':
       "See leads and prospects owned by another Sales/Relationship Officer — the org-wide pipeline view, not one's own",
     'perm:lead.create': 'Create a Lead',

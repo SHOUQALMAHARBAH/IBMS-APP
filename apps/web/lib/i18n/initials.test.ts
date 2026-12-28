@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialsFrom } from './initials';
+import { initialsFrom, organisationInitials } from './initials';
 
 describe('initialsFrom', () => {
   it('takes the first and last tokens of a Latin name', () => {
@@ -34,6 +34,19 @@ describe('initialsFrom', () => {
   it('collapses the non-breaking and zero-width separators Arabic text carries', () => {
     expect(initialsFrom('أحمد الهاشمي')).toBe('أا');
     expect(initialsFrom('Branch​Manager')).toBe('BM');
+  });
+
+  it('module 12 leftovers: a bracketed remark and punctuation are not letters of the name', () => {
+    // The defect as it was drawn: «ب(».
+    expect(initialsFrom('بيان العمري (وهمي)')).toBe('با');
+    expect(initialsFrom('أمير الخطيب (تجريبي)')).toBe('أا');
+    expect(initialsFrom('Sara Haddad [test]')).toBe('SH');
+    expect(initialsFrom('"Omar" - Nasser')).toBe('ON');
+    expect(initialsFrom('(وهمي) لينا')).toBe('ل');
+    // Nothing but a remark, or nothing but signs: the old answer, never an empty circle.
+    expect(initialsFrom('(وهمي)')).toBe('(');
+    expect(organisationInitials('شركة الأمل (وهمية)')).toBe('أم');
+    expect(organisationInitials('مكتب بيان للوساطة (تجريبي)')).toBe('بل');
   });
 
   it('does not split an astral character into a lone surrogate', () => {
