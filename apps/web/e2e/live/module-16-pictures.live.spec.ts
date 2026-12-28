@@ -133,7 +133,19 @@ for (const size of WIDTHS) {
 
       await openTab(page, 'identity');
       await shoot(page, '05-employee-approval', size.name);
-      await openTab(page, 'leaving');
+      // Leaving is shown for somebody who has work in his name, not for an empty file.
+      let busy = '';
+      for (const person of (await officeStaff()).people) {
+        const { body } = await getJson<{ total: number }>(
+          'manager',
+          `/employees/${person.id}/leaving`,
+        );
+        if (body.total > 0 && body.total < 40) busy = person.id;
+        if (busy !== '') break;
+      }
+      expect(busy, 'an employee with open work').not.toBe('');
+      await page.goto(`/employees/${busy}?tab=leaving`);
+      await settleLive(page);
       await shoot(page, '06-employee-leaving', size.name);
     });
 
