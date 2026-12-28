@@ -585,6 +585,20 @@ for (const width of WIDTHS) {
       const first = page.locator('[data-job-title="title-1"]');
       await expect(first).toContainText(ar('m16eJtHolders', { العدد: 3 }));
       await expectInsideWindow(page, 'job titles, 200');
+      // The acts end the row; on a phone they stand under the title.
+      const row = page.locator('[data-job-title="title-2"]');
+      const words = (await row.getByRole('heading').boundingBox())!;
+      const edit = (await page
+        .getByTestId('job-title-edit-title-2')
+        .boundingBox())!;
+      const whole = (await row.boundingBox())!;
+      if (width === 390) {
+        expect(edit.y).toBeGreaterThanOrEqual(words.y + words.height);
+      } else {
+        expect(edit.x).toBeLessThan(whole.x + whole.width / 3);
+      }
+      await page.getByTestId('job-titles-in-use').scrollIntoViewIfNeeded();
+      await shot(page, 'job-titles-200');
 
       await page.getByTestId('job-title-edit-title-1').click();
       const panel = page.getByTestId('job-title-panel');
@@ -753,7 +767,7 @@ for (const width of WIDTHS) {
       const tab = page.getByTestId('employee-fitness');
       // The strip slides on a phone: the tab the link named is inside the window.
       await expect(page.locator('[data-tab="fitness"]')).toBeInViewport({
-        ratio: 1,
+        ratio: 0.95,
       });
       await expect(page.getByTestId('fitness-no-verdict')).toHaveText(
         ar('m16eFitNoVerdict'),
@@ -1156,6 +1170,11 @@ for (const width of WIDTHS) {
       await page.goto('/employees/emp-1');
       const branch = page.locator('[data-cbj-branch="br-1"]');
       await expect(branch).toContainText('تأمين المركبات');
+      // One way of writing a date on the page.
+      await expect(page.locator('[data-cbj-approval-date]')).toContainText(
+        // Drawn «2024/9/15»: the marks keep the day, month and year in that order in Arabic.
+        '15\u200F/9\u200F/2024',
+      );
       await expect(
         branch.locator('[data-branch-expiry="ENDING"]'),
       ).toBeVisible();

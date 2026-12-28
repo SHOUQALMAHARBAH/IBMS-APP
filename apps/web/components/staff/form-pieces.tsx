@@ -46,7 +46,9 @@ export function PersonField({
   name: string;
   required?: boolean;
   emptyLabel: string;
-  people: readonly StaffPerson[];
+  people: readonly (Pick<StaffPerson, 'id' | 'fullName'> & {
+    position?: string | null;
+  })[];
   value: string;
   onChange: (id: string) => void;
   testId: string;

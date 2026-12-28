@@ -127,6 +127,7 @@ const NEXT_STEP_KEY: Record<ClaimNextStep, TranslationKey> = {
   AWAIT_COMPANY: 'm10NextAwait',
   COMPLETE_PAPERS: 'm10NextCompletePapers',
   RECORD_DECISION_AS_ARRIVED: 'm10NextRecordDecision',
+  RECORD_NEW_DECISION: 'm10NextRecordNewDecision',
   TELL_CUSTOMER: 'm10NextTell',
   CLOSE: 'm10NextClose',
 };
@@ -355,12 +356,14 @@ export function ClaimFollowRecord({
     // A closed claim takes no act — except the one that opens it again (decision 231).
     const reason =
       closed && kind !== 'reopen'
-      ? t('m10WhyClosed')
-      : options.blockedBy
-        ? t(options.blockedBy)
-        : allowed
-          ? null
-          : t('m10WhyNoCode', { الصلاحية: permissionNameAr(PANEL_CODE[kind]) });
+        ? t('m10WhyClosed')
+        : options.blockedBy
+          ? t(options.blockedBy)
+          : allowed
+            ? null
+            : t('m10WhyNoCode', {
+                الصلاحية: permissionNameAr(PANEL_CODE[kind]),
+              });
     return (
       <div style={cfTightStackStyle} data-claim-act={kind}>
         <div>
@@ -448,6 +451,22 @@ export function ClaimFollowRecord({
 
   // ─── The next step ─────────────────────────────────────────────────────────────────────────
   const nextStep = claim.discard ? null : (follow?.nextStep ?? null);
+  const correctionInitial: Record<string, string> =
+    decision === null
+      ? {}
+      : {
+          decision: decision.decision,
+          decidedOn: decision.decidedOn.split('T')[0],
+          approvedAmount: decision.approvedAmount ?? '',
+          /*
+           * ⛔ THE COMPANY'S REASON IS NOT CARRIED OVER. A correction is a NEW decision,
+           * and its reason is the reason for THAT one: a refusal corrected to an approval
+           * read «موافقة · 1,800» with «الخسارة خارج نطاق التغطية» under it — the
+           * refusal's reason, on an approval. The box opens empty; the first decision
+           * keeps its own reason in its own row.
+           */
+          companyReason: '',
+        };
   const nextAct: ReactNode =
     nextStep === 'SEND_TO_COMPANY'
       ? act('send', abilities.canSend, {
@@ -465,14 +484,19 @@ export function ClaimFollowRecord({
               primary: true,
               initial: { completeOn: today },
             })
-          : nextStep === 'TELL_CUSTOMER'
-            ? act('tell', abilities.canTell, {
+          : nextStep === 'RECORD_NEW_DECISION'
+            ? act('correct', abilities.canDecide, {
                 primary: true,
-                initial: { channel: 'PHONE' },
+                initial: correctionInitial,
               })
-            : nextStep === 'CLOSE'
-              ? act('close', abilities.canClose, { primary: true })
-              : null;
+            : nextStep === 'TELL_CUSTOMER'
+              ? act('tell', abilities.canTell, {
+                  primary: true,
+                  initial: { channel: 'PHONE' },
+                })
+              : nextStep === 'CLOSE'
+                ? act('close', abilities.canClose, { primary: true })
+                : null;
 
   const insurerName = follow
     ? nullableLegalDisplayName(
@@ -703,21 +727,11 @@ export function ClaimFollowRecord({
             </div>
           ))}
           {decision !== null
-            ? act('correct', abilities.canDecide, {
-                initial: {
-                  decision: decision.decision,
-                  decidedOn: decision.decidedOn.split('T')[0],
-                  approvedAmount: decision.approvedAmount ?? '',
-                  /*
-                   * ⛔ THE COMPANY'S REASON IS NOT CARRIED OVER. A correction is a NEW decision,
-                   * and its reason is the reason for THAT one: a refusal corrected to an approval
-                   * read «موافقة · 1,800» with «الخسارة خارج نطاق التغطية» under it — the
-                   * refusal's reason, on an approval. The box opens empty; the first decision
-                   * keeps its own reason in its own row.
-                   */
-                  companyReason: '',
-                },
-              })
+            ? nextStep === 'RECORD_NEW_DECISION'
+              ? null
+              : act('correct', abilities.canDecide, {
+                  initial: correctionInitial,
+                })
             : nextStep === 'AWAIT_COMPANY' ||
                 nextStep === 'RECORD_DECISION_AS_ARRIVED'
               ? null
@@ -1378,9 +1392,7 @@ export function ClaimFollowRecord({
       )
     ) : panel === 'closeUnreached' ? (
       <>
-        <Note tone="warning">
-          {t('m10CloseUnreachedNote')}
-        </Note>
+        <Note tone="warning">{t('m10CloseUnreachedNote')}</Note>
         {area('reason', 'm10CloseUnreachedReason', {
           required: true,
           minLength: 10,

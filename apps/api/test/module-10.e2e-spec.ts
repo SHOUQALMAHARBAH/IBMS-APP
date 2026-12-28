@@ -3146,6 +3146,7 @@ describe('module 13 part 0 — what was left in module 10', () => {
 
   interface ReopenedBody extends ClaimBody {
     follow: ClaimBody['follow'] & {
+      nextStep: string | null;
       reopenings: {
         reason: string;
         closedReason: string | null;
@@ -3235,6 +3236,8 @@ describe('module 13 part 0 — what was left in module 10', () => {
       ).body as ReopenedBody;
       expect(reopened.status).toBe('COMPANY_DECIDED');
       expect(reopened.follow.reopenings).toHaveLength(1);
+      // Walk 3, row 2 — the company answered again: the new decision first, then the customer.
+      expect(reopened.follow.nextStep).toBe('RECORD_NEW_DECISION');
       expect(reopened.follow.reopenings[0]).toMatchObject({
         reason: REOPEN,
         closedReason: null,

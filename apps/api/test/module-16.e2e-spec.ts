@@ -699,6 +699,7 @@ interface StaffView {
   lines: { key: string }[];
   vacancies: VacancyView[];
   expiring: { kind: string; employeeId: string }[];
+  leavers: { id: string; fullName: string }[];
 }
 
 const std = (id: string) => `std:${id}`;
@@ -816,6 +817,19 @@ describe('items 8, 9, 10 and 11 — vacant posts', () => {
       { employeeId: matching },
     );
     expect(find(full)).toMatchObject({ covers: true, gap: null });
+  });
+
+  it('who may have held the post includes whoever left in the past year, and nobody who left before it', async () => {
+    const recent = await employee(A, 'ترك قبل عشرة أيام', {
+      terminationDate: new Date(`${iso(-10)}T00:00:00Z`),
+    });
+    const old = await employee(A, 'ترك قبل سنتين', {
+      terminationDate: new Date(`${iso(-730)}T00:00:00Z`),
+    });
+    const view = await ok<StaffView>('get', '/office-staff', a);
+    const ids = view.leavers.map((l) => l.id);
+    expect(ids).toContain(recent);
+    expect(ids).not.toContain(old);
   });
 
   it('item 10 — covered, the act goes on; uncovered, it stops once by name and leaves no record', async () => {

@@ -60,6 +60,8 @@ export interface CancelledPolicyRow {
    */
   customerName: string;
   insuranceLine: string;
+  /** The line's Arabic name — the stored word is English and an Arabic screen drew it. */
+  insuranceLineAr: string | null;
   reason: string;
   cancelledAt: string;
 }

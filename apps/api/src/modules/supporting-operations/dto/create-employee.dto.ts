@@ -16,12 +16,6 @@ import { IsNotCbjApproval } from '../../../common/is-not-cbj-approval.validator'
  * that one route cannot accept a person the other refuses. What remains here is what only the
  * person-ONLY route has: the link to an existing account, and the two org-unit ids. */
 export class CreateEmployeeDto extends PersonRecordDto {
-  /** MODULE 16 item 1 — chosen from the office's own list; `position` then carries its words. */
-  @IsOptional()
-  @Transform(emptyStringToUndefined)
-  @IsUUID()
-  jobTitleId?: string;
-
   /**
    * An OPTIONAL link to an existing login account, for the case the unified form does not cover:
    * an account that already exists (provisioned before its HR record, or an auditor who later

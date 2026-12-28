@@ -1,7 +1,9 @@
 import { join } from 'node:path';
+import pino, { type LoggerOptions } from 'pino';
 import { describe, it, expect, vi } from 'vitest';
 import {
   buildLoggerParams,
+  loggedUrl,
   resolveLogDir,
   REDACT_PATHS,
 } from './logger.options';
@@ -185,5 +187,53 @@ describe('logger.options', () => {
   it('resolveLogDir honours LOG_DIR, else resolves to <repo>/logs', () => {
     expect(resolveLogDir({ LOG_DIR: '/custom/logs' })).toBe('/custom/logs');
     expect(resolveLogDir({})).toMatch(/[\\/]logs$/);
+  });
+
+  it('⛔ an address keeps what was asked for and never what was typed — a search carries the customer', () => {
+    const typed = [
+      'أحمد خالد النمري',
+      '9901012345',
+      '+962790000001',
+      'ahmad@example.test',
+    ];
+    for (const value of typed) {
+      const url = `/customers?q=${encodeURIComponent(value)}&page=2&status=ACTIVE`;
+      expect(loggedUrl(url)).toBe('/customers?q&page=2&status');
+      const out = pinoHttp(PROD).serializers.req({
+        originalUrl: url,
+        headers: {},
+      });
+      expect(out.url).toBe('/customers?q&page=2&status');
+    }
+    expect(loggedUrl('/customers/0f8f-1')).toBe('/customers/0f8f-1');
+    // A page «number» that is a telephone number is not a page number.
+    expect(loggedUrl('/customers?page=0790000001')).toBe('/customers?page');
+  });
+
+  it('⛔ a sentence or an error that quotes an address, a telephone or a national number loses it on the way out', () => {
+    const { hooks, serializers } = pinoHttp(PROD) as unknown as LoggerOptions;
+    const lines: string[] = [];
+    const log = pino(
+      { hooks, serializers },
+      { write: (line: string) => void lines.push(line) },
+    );
+    log.warn(
+      'NOT sent: <ahmad@example.test> refused; phone +962790000001, 0790000001; number 9901012345',
+    );
+    log.error(
+      { err: new Error('Invalid recipient ahmad@example.test') },
+      'failed',
+    );
+    log.info(
+      'KYCRecord 9901012345ab-4c21-4e2f-9d1a-2f19d050c45c: 1204 rows in 2026',
+    );
+    const written = lines.join('');
+    for (const secret of ['ahmad', '962790000001', '0790000001', '9901012345;'])
+      expect(written).not.toContain(secret);
+    expect(written.match(/\[address\]/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(lines[0]).not.toContain('9901012345');
+    // What identifies a record, a count and a year stay readable.
+    expect(lines[2]).toContain('9901012345ab-4c21-4e2f-9d1a-2f19d050c45c');
+    expect(lines[2]).toContain('1204 rows in 2026');
   });
 });

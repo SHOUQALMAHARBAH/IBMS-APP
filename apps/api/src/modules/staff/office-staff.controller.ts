@@ -140,7 +140,7 @@ export class OfficeVacancyController {
     @Body() dto: FillVacancyDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.staff.fill(id, dto, user.id);
+    return this.staff.recordFilling(id, dto, user.id);
   }
 
   @RequirePermissions('office-vacancy.manage')

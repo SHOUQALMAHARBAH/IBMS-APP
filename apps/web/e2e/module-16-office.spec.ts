@@ -162,6 +162,7 @@ function staffView(part: Partial<OfficeStaffView> = {}): OfficeStaffView {
     },
     lines: LINES,
     people: PEOPLE,
+    leavers: [],
     vacancies: [],
     expiring: [],
     ...part,

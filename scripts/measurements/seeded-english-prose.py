@@ -67,6 +67,8 @@ SEED_DATA = REPO / "packages" / "db" / "prisma" / "seed-data"
 # row 9c's own finding, which cost «76 of 76» meaning 76 of 111. The gate was right about
 # every file it opened and silent about the one that mattered.
 SEED_ROOT = REPO / "packages" / "db" / "prisma" / "seed.ts"
+# The retention table left seed-data/ when a registration began to write it too (walk 3, row 1).
+SHIPPED_TABLE = REPO / "packages" / "db" / "src" / "retention-template.ts"
 
 BUDGET = 0
 
@@ -164,8 +166,9 @@ def seed_files() -> list[pathlib.Path]:
         p for p in sorted(SEED_DATA.rglob("*.ts")) if not p.name.endswith(".spec.ts")
     ]
     # Walk finding A15 — the seed itself, which holds the system account's own name.
-    if SEED_ROOT.exists():
-        found.append(SEED_ROOT)
+    for extra in (SEED_ROOT, SHIPPED_TABLE):
+        if extra.exists():
+            found.append(extra)
     return found
 
 

@@ -47,7 +47,10 @@ import {
   TextField,
   useAct,
 } from '../../../../components/employee/staff-form';
-import { sfSectionHeadStyle } from '../../../../components/employee/staff-file.styles';
+import {
+  sfTitleRowStyle,
+  sfTitleWordsStyle,
+} from '../../../../components/employee/staff-file.styles';
 
 /*
  * MODULE 16 item 1 — `/settings/job-titles`: the office's own job titles, in its own words.
@@ -125,8 +128,8 @@ export default function JobTitlesPage() {
         data-job-title={title.id}
         data-retired={title.retired ? 'true' : 'false'}
       >
-        <div style={sfSectionHeadStyle}>
-          <div>
+        <div style={sfTitleRowStyle}>
+          <div style={sfTitleWordsStyle}>
             <h3 style={m12bNameStyle}>
               <bdi>{title.nameAr}</bdi>
             </h3>

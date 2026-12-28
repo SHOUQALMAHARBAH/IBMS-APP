@@ -213,6 +213,9 @@ export function claimFollowFacts(
     nextStep: nextStepFor({
       status: claim.status,
       hasDecisionInForce: inForce !== null,
+      reopenedAfterDecision:
+        inForce !== null &&
+        claim.reopenings.some((r) => r.reopenedAt > inForce.recordedAt),
     }),
   };
 }

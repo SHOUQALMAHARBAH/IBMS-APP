@@ -6,6 +6,7 @@ import { prisma as rawPrisma } from '@ibms/db';
 import {
   DEMO_PASSWORD,
   actorEmail,
+  ensureRetentionDefaults,
   attempt,
   bearer,
   bump,
@@ -302,6 +303,7 @@ export async function seedOfficeD(
   tally: Tally,
 ): Promise<{ manager: Actor } | undefined> {
   await ensureOfficeD(tally);
+  await ensureRetentionDefaults(ORG_D_ID);
   const manager = await ensureOfficeDManager(app, tally);
   if (!manager) return undefined;
   await ensureBrokerLicenseTermForOffice(app, ORG_D_SLUG, manager.token, tally);

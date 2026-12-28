@@ -24,6 +24,7 @@
 import { useEffect, useState } from 'react';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
+import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { errorStyle } from '../auth/auth-form.styles';
@@ -41,6 +42,7 @@ import { ActForm, DateInput } from '../../components/ui';
 import { Select } from '../ui/Select';
 import { CbjBranches } from '../employee/CbjBranches';
 import {
+  sfApprovalFieldStyle,
   sfApprovalFieldsStyle,
   sfApprovalFormStyle,
   sfApprovalStyle,
@@ -70,7 +72,7 @@ export function CbjApprovalPanel({
   approval: CbjApproval | undefined;
   onChanged: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const canUpdate = !!user && hasPermission(user, 'employee.update');
 
@@ -153,7 +155,9 @@ export function CbjApprovalPanel({
               {/* An unrecorded date is said OUT LOUD rather than shown as an em dash: "nobody has
                   entered it" is a different fact from "there is no date", and 54 migrated rows are
                   in exactly that state. */}
-              {approval.approvalDate ?? t('cbjApprovalDateUnrecorded')}
+              {approval.approvalDate
+                ? formatDate(approval.approvalDate, language)
+                : t('cbjApprovalDateUnrecorded')}
             </span>
           </p>
           <p>
@@ -205,7 +209,7 @@ export function CbjApprovalPanel({
           style={sfApprovalFieldsStyle}
           submitTestId={`cbj-approval-save-${employeeId}`}
         >
-          <label>
+          <label style={sfApprovalFieldStyle}>
             {t('cbjApprovalStatusLabel')}
             <Select
               aria-label={t('cbjApprovalStatusLabel')}
@@ -222,7 +226,7 @@ export function CbjApprovalPanel({
               ))}
             </Select>
           </label>
-          <label>
+          <label style={sfApprovalFieldStyle}>
             {t('cbjApprovalDateLabel')}
             <DateInput
               aria-label={t('cbjApprovalDateLabel')}

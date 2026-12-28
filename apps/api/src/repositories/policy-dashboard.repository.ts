@@ -1,3 +1,7 @@
+import {
+  INSURANCE_LINE_NAME_INCLUDE,
+  insuranceLineNameAr,
+} from './insurance-line-names';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -97,6 +101,7 @@ export class PolicyDashboardRepository {
        *  relation, so this always resolves. */
       customerName: string;
       insuranceLine: string;
+      insuranceLineAr: string | null;
       reason: string;
       appliedAt: Date;
     }[]
@@ -114,7 +119,10 @@ export class PolicyDashboardRepository {
             // `customer` for owner decision 50 — see the return type above.
             include: {
               policy: {
-                include: { customer: { select: { legalName: true } } },
+                include: {
+                  customer: { select: { legalName: true } },
+                  ...INSURANCE_LINE_NAME_INCLUDE,
+                },
               },
             },
           },
@@ -128,6 +136,7 @@ export class PolicyDashboardRepository {
           policyNumber: r.endorsement.policy.policyNumber,
           customerName: r.endorsement.policy.customer.legalName,
           insuranceLine: r.endorsement.policy.insuranceLine,
+          insuranceLineAr: insuranceLineNameAr(r.endorsement.policy),
           reason: r.reason,
           appliedAt: r.endorsement.appliedAt!,
         })),

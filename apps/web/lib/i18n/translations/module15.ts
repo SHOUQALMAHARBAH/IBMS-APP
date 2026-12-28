@@ -224,7 +224,10 @@ export const MODULE15 = {
     m15TrigLegacyImport: 'مع استيراد سجلات قديمة',
     m15TrigUnknown: 'لم يُسجَّل ما الذي شغّله',
     m15ResEmpty: 'لم يُجرَ أيّ فحص على هذا الملف.',
-    m15ResEmptyNext: 'يُجرى فحص العقوبات حين يُرسَل الملف إلى المراجعة.',
+    m15ResEmptyDraft:
+      'لم يُرسَل الملف إلى المراجعة بعد. يُشغَّل فحص العقوبات بعد إرساله.',
+    m15ResEmptySubmitted:
+      'أُرسل الملف إلى المراجعة، وهو ينتظر «تشغيل الفحص» في «قائمة فحص اعرف عميلك».',
     m15Rescreen: 'أعد فحص العقوبات',
     m15Rescreened: 'أُعيد الفحص. النتائج السابقة باقية في القائمة.',
 
@@ -530,8 +533,10 @@ export const MODULE15 = {
     m15TrigLegacyImport: 'with an import of old records',
     m15TrigUnknown: 'what started it was not recorded',
     m15ResEmpty: 'No screening has been performed on this file.',
-    m15ResEmptyNext:
-      'The sanctions check runs when the file is sent for review.',
+    m15ResEmptyDraft:
+      'The file has not been sent for review yet. The sanctions check is run after it is sent.',
+    m15ResEmptySubmitted:
+      'The file was sent for review and waits for “Run screening” in the KYC queue.',
     m15Rescreen: 'Re-run the sanctions check',
     m15Rescreened: 'The check ran again. Earlier results stay in the list.',
 

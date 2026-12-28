@@ -39,6 +39,8 @@ export const MODULE10 = {
       'الشركة طلبت أوراقاً. أرفق الأوراق، ثم سجّل اليوم الذي استلمتها فيه الشركة مكتملة.',
     m10NextRecordDecision:
       'سُجّلت هذه المطالبة قبل التغيير ولا قرار مكتوباً من الشركة عليها. سجّل قرار الشركة كما وصل.',
+    m10NextRecordNewDecision:
+      'فُتحت المطالبة من جديد. سجّل قرار الشركة الجديد كما وصل، ثم بلّغ العميل به.',
     m10NextTell: 'بلّغ العميل بقرار الشركة وسجّل التبليغ.',
     m10NextClose: 'بُلِّغ العميل بالقرار. أغلق المطالبة.',
     m10NextNone: 'المطالبة مغلقة، ولا خطوة تالية.',
@@ -314,6 +316,8 @@ export const MODULE10 = {
       'The company asked for papers. Attach them, then record the day the company held them complete.',
     m10NextRecordDecision:
       "This claim was recorded before the change and carries no written company decision. Record the company's decision as it arrived.",
+    m10NextRecordNewDecision:
+      "The claim was opened again. Record the company's new decision as it arrived, then tell the customer.",
     m10NextTell: "Tell the customer the company's decision and record it.",
     m10NextClose: 'The customer has been told. Close the claim.',
     m10NextNone: 'The claim is closed; there is no next step.',

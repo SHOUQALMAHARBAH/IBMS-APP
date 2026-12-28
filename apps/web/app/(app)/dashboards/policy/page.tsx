@@ -42,6 +42,8 @@ import {
 } from '../../../../lib/management-reporting/policy-dashboard-api';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { FigurePeriod } from '../../../../components/ui';
+import type { Language } from '../../../../lib/i18n/translations';
+import { lineDisplayName } from '../../../../lib/i18n/names';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
@@ -73,8 +75,9 @@ function cancelCounts(
 
 function cancelByLine(
   rows: readonly CancelledPolicyRow[],
+  language: Language,
 ): [string, number][] {
-  return tally(rows.map((r) => r.insuranceLine));
+  return tally(rows.map((r) => lineDisplayName(r, language)));
 }
 
 export default function PolicyDashboardPage() {
@@ -451,7 +454,7 @@ export default function PolicyDashboardPage() {
             caption={t('dpolCancelled')}
             state={summary.cancelledPolicies.length === 0 ? 'empty' : 'data'}
             emptyText={t('dpolChartNoCancellations')}
-            series={cancelByLine(summary.cancelledPolicies)
+            series={cancelByLine(summary.cancelledPolicies, language)
               .slice(0, 4)
               .map(([line], i) => ({
                 name: line,
@@ -459,14 +462,14 @@ export default function PolicyDashboardPage() {
               }))}
             table={{
               columns: [t('dashColKey'), t('dcmpChartCountColumn')],
-              rows: cancelByLine(summary.cancelledPolicies).map(([line, n]) => [
+              rows: cancelByLine(summary.cancelledPolicies, language).map(([line, n]) => [
                 line,
                 formatNumber(n, language),
               ]),
             }}
           >
             <DonutPlot
-              points={cancelByLine(summary.cancelledPolicies).map(
+              points={cancelByLine(summary.cancelledPolicies, language).map(
                 ([line, n]) => ({ label: line, values: [n] }),
               )}
               slots={[1, 2, 3, 4]}
@@ -532,7 +535,7 @@ export default function PolicyDashboardPage() {
                         />
                       </Td>
                       <Td>
-                        <bdi>{c.insuranceLine}</bdi>
+                        <bdi>{lineDisplayName(c, language)}</bdi>
                       </Td>
                       <Td>
                         <bdi>{c.reason}</bdi>

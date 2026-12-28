@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { InternalControlsService } from './internal-controls.service';
 import { MAKER_CHECKER_REGISTRY } from './internal-controls.config';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -29,6 +29,9 @@ function makeService(
     .mockResolvedValueOnce(rowsByModel['policyChecking'] ?? [])
     .mockResolvedValue(policyCheckingCrossTableRows);
   client['policyChecking'] = { findMany: policyCheckingFindMany };
+
+  const auditRows = { findMany: vi.fn().mockResolvedValue([]) };
+  client['auditLogEntry'] = auditRows;
 
   const prisma = { client } as unknown as PrismaService;
   const audit = {
@@ -150,6 +153,26 @@ describe('InternalControlsService.runSelfApprovalAudit (Process 56)', () => {
 
     const report = await service.runSelfApprovalAudit('user-1');
     expect(report.violations).toEqual([]);
+  });
+
+  it('walk 3, part 2, row 1 — a second run writes no second row for the same violation, and still reports it', async () => {
+    const { service, audit, client } = makeService({
+      kYCRecord: [
+        { id: 'kyc-1', createdByUserId: 'user-a', approvedByUserId: 'user-a' },
+      ],
+    });
+    (client['auditLogEntry'] as { findMany: Mock }).findMany.mockResolvedValue([
+      {
+        entityId: 'KYCRecord:kyc-1',
+        afterValue: {
+          pairLabel: 'createdByUserId / approvedByUserId',
+          userId: 'user-a',
+        },
+      },
+    ]);
+    const report = await service.runSelfApprovalAudit('auditor-1');
+    expect(report.violations).toHaveLength(1);
+    expect(audit.recordMany).not.toHaveBeenCalled();
   });
 
   it('runScheduledAudit delegates to the same scan with the system account id', async () => {

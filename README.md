@@ -2373,6 +2373,9 @@ traces, debug output, error stacks. Config is one pure, unit-tested function,
   `[redacted]`. This is the mandatory `ibms-brain/meta/lex/sensitive-data-handling.md`
   rule ("a logging pipeline is exactly such an unencrypted, wide-retention,
   wide-access channel").
+- **No customer in it.** A request's address is logged as its path and the NAMES of its filters
+  (`/customers?search&page=2`); what was typed into a search never is. An e-mail, a telephone or a
+  national number inside a sentence or an error is cut out on the way (2026-12-28).
 - **Correlation.** Every request gets an `x-request-id` (reused from the inbound
   header if present, else generated) echoed on the response and attached to every
   log line for that request, plus `userId` (id only, never email) once

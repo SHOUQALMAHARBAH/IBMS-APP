@@ -117,6 +117,21 @@ export const sfApprovalFormStyle: CSSProperties = {
 export const sfApprovalFieldsStyle: CSSProperties = {
   display: 'grid',
   gap: 'var(--space-3, 0.75rem)',
+  justifyItems: 'start',
   width: '100%',
   minWidth: 0,
+};
+
+/** One box of that form: as wide as the form, while its button is as wide as its word. */
+export const sfApprovalFieldStyle: CSSProperties = { width: '100%' };
+
+/** A title and its acts across the whole row: the acts end it, and drop under the title on a phone. */
+export const sfTitleRowStyle: CSSProperties = {
+  ...sfSectionHeadStyle,
+  flex: '1 1 100%',
+};
+export const sfTitleWordsStyle: CSSProperties = {
+  flex: '1 1 14rem',
+  minWidth: 0,
+  overflowWrap: 'anywhere',
 };

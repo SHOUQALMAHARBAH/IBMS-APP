@@ -1,6 +1,6 @@
 {
   "a-floored-category-ships-a-number": {
-    "file": "packages/db/prisma/seed-data/retention-template.ts",
+    "file": "packages/db/src/retention-template.ts",
     "from": "    recordCategory: \"KYCRecord\",\n    retentionPeriodMonths: null,",
     "to": "    recordCategory: \"KYCRecord\",\n    retentionPeriodMonths: 60,",
     "why": "THE DECISION, INVERTED. A category governed by a statutory floor ships with the floor's own minimum as its period — which asserts that the minimum IS the office's period, the same legal opinion decision 32 refuses, one step quieter. `retention-template.config.spec.ts`'s seed-parity test dies naming KYCRecord, and `from-empty.sh`'s floored-categories-with-a-period assertion goes to a non-zero. The owner's reason: a period shipped beside an article number reads as a legal opinion from us, and we do not have one."

@@ -42,6 +42,12 @@ export interface StaffPerson {
   lineKeys: string[];
 }
 
+/** Somebody who left within the last year: he may be named as a post's former holder only. */
+export interface StaffLeaver {
+  id: string;
+  fullName: string;
+}
+
 export interface Clock {
   dueOn: string;
   state: ClockState;
@@ -110,6 +116,7 @@ export interface OfficeStaffView {
   staff: StaffStanding;
   lines: StaffLine[];
   people: StaffPerson[];
+  leavers: StaffLeaver[];
   vacancies: OfficeVacancy[];
   expiring: ExpiringItem[];
 }

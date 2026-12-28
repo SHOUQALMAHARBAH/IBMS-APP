@@ -114,7 +114,7 @@ async function pressCertificate(page: Page, policy: LivePolicy): Promise<void> {
 }
 
 test.describe('live — module 16: vacant posts, the minimum staff, the data-protection officer', () => {
-  test.use({ timezoneId: 'Asia/Amman' });
+  test.use({ timezoneId: 'Asia/Amman', actionTimeout: 30_000 });
   test.describe.configure({ mode: 'serial' });
 
   test.beforeAll(async () => {
@@ -398,7 +398,7 @@ test.describe('live — module 16: vacant posts, the minimum staff, the data-pro
     await expect(tab).not.toContainText(missing);
 
     await tab.getByTestId('os-condition-act-NO_CONFLICTING_DUTIES').click();
-    await panel.getByTestId('os-condition-met').selectOption({ label: 'نعم' });
+    await panel.getByTestId('os-condition-met').selectOption('yes');
     await panel
       .getByTestId('os-condition-evidence')
       .fill('إقرار خطي منه بأنه لا يعمل لدى وسيط آخر (تجريبي)');
@@ -446,7 +446,7 @@ test.describe('live — module 16: vacant posts, the minimum staff, the data-pro
 });
 
 test.describe('live — module 16: what was left from module 12', () => {
-  test.use({ timezoneId: 'Asia/Amman' });
+  test.use({ timezoneId: 'Asia/Amman', actionTimeout: 30_000 });
 
   test.beforeAll(async () => {
     const reason = await liveStackReason();

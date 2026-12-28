@@ -219,7 +219,7 @@ export function VacancyPanel({
               hint={t('m16oFieldFormerHint')}
               name="formerEmployeeId"
               emptyLabel={t('m16oChoose')}
-              people={people}
+              people={[...people, ...(view.leavers ?? [])]}
               value={personId}
               onChange={setPersonId}
               testId="os-field-former"

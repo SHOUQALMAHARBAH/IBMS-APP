@@ -77,6 +77,7 @@ import { authenticator } from 'otplib';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
+  ensureRetentionTemplate,
   prisma as rawPrisma,
   RoleName,
   type CustomerType,
@@ -1671,6 +1672,14 @@ export async function ensureDefaultDurations(orgId: string): Promise<void> {
       },
     });
   }
+}
+
+/**
+ * WALK 3, ROW 1 — a demo office is created by these seeders and not by the registration route, so
+ * it is given the retention table a registration writes. Missing rows only.
+ */
+export async function ensureRetentionDefaults(orgId: string): Promise<void> {
+  await ensureRetentionTemplate(rawPrisma, orgId);
 }
 
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s

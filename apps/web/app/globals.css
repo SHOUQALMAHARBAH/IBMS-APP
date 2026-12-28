@@ -1078,6 +1078,25 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 }
 
 /*
+ * WALK 3, ROW 5 — a list that says what its columns hold keeps a policy number on ONE line and a
+ * company's or a person's name on two. The room comes from the cells' side padding.
+ */
+@media (min-width: 721px) {
+  [data-pipeline-fitted] > thead > tr > th,
+  [data-pipeline-fitted] > tbody > tr > td {
+    padding-inline: var(--space-2) !important;
+  }
+
+  [data-pipeline-fitted] td[data-cell-kind='code'] {
+    white-space: nowrap;
+  }
+
+  [data-pipeline-fitted] td[data-cell-kind='name'] {
+    min-width: 8.5rem;
+  }
+}
+
+/*
  * 🔴 A DIRECT CHILD WITH NO CELL SPANS THE WHOLE ROW — message 72 item 17, owner decision 199.
  *
  * `Field` is not a `FormCell` and never was, so a `Field` written straight inside a `FormGrid`

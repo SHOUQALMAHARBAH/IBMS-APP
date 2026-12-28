@@ -1,4 +1,4 @@
-import { IsOptional, IsString, Length } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined } from './dto.util';
 import { IsNotCbjApproval } from './is-not-cbj-approval.validator';
@@ -110,4 +110,10 @@ export class PersonRecordDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   backgroundCheckCompletedAt?: string;
+
+  /** MODULE 16 item 1 — chosen from the office's own list; `position` then carries its words. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  jobTitleId?: string;
 }

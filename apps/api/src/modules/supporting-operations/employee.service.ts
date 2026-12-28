@@ -52,6 +52,7 @@ import { EmployeeCbjApprovalService } from './employee-cbj-approval.service';
 import { refusal } from '../../common/domain-refusal-codes';
 import { whileAnotherAdministratorRemains } from '../../common/last-administrator';
 import { UserRepository } from '../../repositories/user.repository';
+import { chosenJobTitle } from '../../common/chosen-job-title';
 import { StaffRepository } from '../../repositories/staff.repository';
 import { EmployeeLeavingRepository } from '../../repositories/employee-leaving.repository';
 
@@ -110,23 +111,6 @@ export class EmployeeService {
     private readonly staff: StaffRepository,
     private readonly leaving: EmployeeLeavingRepository,
   ) {}
-
-  /** The title chosen from the office's list: one that is there and in use, or a refusal. */
-  private async chosenTitle(
-    id: string | undefined,
-  ): Promise<{ id: string; nameAr: string } | null> {
-    if (id === undefined) return null;
-    const title = await this.staff.findJobTitle(id);
-    if (title === null || title.retiredAt !== null) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'JOB_TITLE_UNKNOWN',
-          'This job title is not on the office’s list, or is retired.',
-        ),
-      );
-    }
-    return title;
-  }
 
   /**
    * Takes the ACTOR rather than a bare user id, as of 2026-10-02 — the duplicate-person pre-check needs
@@ -205,7 +189,7 @@ export class EmployeeService {
       }
     }
 
-    const title = await this.chosenTitle(dto.jobTitleId);
+    const title = await chosenJobTitle(this.staff, dto.jobTitleId);
     const id = randomUUID();
     const encrypted = await encryptEntityFields(
       this.encryption,
@@ -364,7 +348,7 @@ export class EmployeeService {
         )
       : undefined;
 
-    const title = await this.chosenTitle(dto.jobTitleId);
+    const title = await chosenJobTitle(this.staff, dto.jobTitleId);
     const updated = await this.employees.update(id, {
       position: title?.nameAr ?? dto.position,
       jobTitleId: title?.id,

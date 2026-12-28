@@ -5200,7 +5200,8 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m15TrigLegacyImport` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | مع استيراد سجلات قديمة |
 | `m15TrigUnknown` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | لم يُسجَّل ما الذي شغّله |
 | `m15ResEmpty` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | لم يُجرَ أيّ فحص على هذا الملف. |
-| `m15ResEmptyNext` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | يُجرى فحص العقوبات حين يُرسَل الملف إلى المراجعة. |
+| `m15ResEmptyDraft` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | لم يُرسَل الملف إلى المراجعة بعد. يُشغَّل فحص العقوبات بعد إرساله. |
+| `m15ResEmptySubmitted` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | أُرسل الملف إلى المراجعة، وهو ينتظر «تشغيل الفحص» في «قائمة فحص اعرف عميلك». |
 | `m15Rescreen` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | أعد فحص العقوبات |
 | `m15Rescreened` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | أُعيد الفحص. النتائج السابقة باقية في القائمة. |
 | `m15PepHeading` | ملف العميل — بطاقة ولوحة سؤال المناصب العامة | سؤال العميل عن المناصب العامة |
@@ -6475,6 +6476,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m16eGapApproval` | لا اعتماد من البنك المركزي مسجَّلاً |
 | `m16eGapDeclaration` | إقرار هذه السنة غير مسجَّل |
 | `m16eGapPaperNext` | لإضافة ورقة إلى بند مسجَّل: اسحبه، ثم سجّله من جديد مع ورقته. |
+| `m16eGapAddQualification` | سجّل مؤهّلاً |
+| `m16eGapAddExperience` | سجّل خبرة |
+| `m16eGapAddExam` | سجّل نتيجة أو إعفاء |
 | `m16eGapOpenTraining` | افتح سجلّ التدريب |
 | `m16eGapOpenApproval` | افتح الاعتماد |
 
@@ -6640,6 +6644,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m16eCbjTwoHeading` | هذا الفرع من النوع الآخر من التأمين |
 | `m16eCbjTwoIntro` | الموظف معتمد لنوع واحد. ليعمل في الحياة والتأمينات العامة معاً، اقرأ النص واكتب السبب وأقرّ. |
 | `m16eCbjTwoReason` | سبب جمع النوعين لشخص واحد |
+| `m16eCbjTwoAcknowledged` | الإقرار بأنك قرأت النص |
 | `m16eCbjTwoSubmit` | أقرّ وأضف الفرع |
 | `m16eCbjTwoNoCode` | إضافة فرع من النوع الآخر تحتاج إقراراً، وليس لحسابك أن يقدّمه. اطلبه ممّن يحمل صلاحيته في مكتبك. |
 | `m16eCbjTwoBack` | اختر فرعاً آخر |
@@ -6805,7 +6810,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m16oFieldVacantSince` | يوم شغور المركز |
 | `m16oFieldVacantSinceHint` | منه تُحسب المهل كلها. |
 | `m16oFieldFormer` | من كان يشغله |
-| `m16oFieldFormerHint` | اختياري. إن كان قد ترك العمل ولم يعد في القائمة فاكتب اسمه مع السبب. |
+| `m16oFieldFormerHint` | اختياري. في القائمة من ترك العمل خلال سنة أيضاً؛ ومن ترك قبلها فاكتب اسمه مع السبب. |
 | `m16oFieldLines` | فروع التأمين التي كان مسؤولاً عنها |
 | `m16oFieldLinesHint` | البديل يُحتسب إذا كان معتمداً في هذه الفروع نفسها. |
 | `m16oFieldReason` | سبب الشغور |
@@ -6900,8 +6905,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m16oCondCorrect` | صحّح |
 | `m16oCondPanel` | شرط: {الشرط} |
 | `m16oCondIsMet` | حال الشرط |
-| `m16oCondYes` | نعم |
-| `m16oCondNo` | لا |
 | `m16oCondEvidence` | ما يثبت ذلك |
 | `m16oCondEvidenceHint` | مثل: صورة الهوية، شهادة عدم محكومية، شهادة دورة، قرار التكليف. |
 | `m16oCondPaper` | الورقة |
@@ -6937,7 +6940,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m16oWinArticle` | المادة {المادة} |
 | `m16oWinReason` | سبب المضيّ في هذا العمل |
 | `m16oWinReasonHint` | عشرة أحرف على الأقل. يُحفَظ السبب باسمك في سجل الأعمال المُقَرّ بها. |
-| `m16oWinAck` | خانة الإقرار |
+| `m16oWinAckMissing` | أشّر على الإقرار أعلاه لتُكمل العمل. |
 | `m16oWinGo` | أُقِرّ وأُكمل العمل |
 | `m16oWinBack` | لا تُكمل العمل |
 | `m16oWinClose` | أغلق |
@@ -7005,4 +7008,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 |---|---|
 | `rfqResponsible` | الموظف المسؤول: {name} |
 | `docCategoryEmployeeFilePaper` | ورقة من ملف موظف |
-| `m16oWinAckMissing` | أشّر على الإقرار أعلاه لتُكمل العمل. |
+| `smThirdListToo` | والقائمة الثالثة هي القائمة الوطنية الأردنية، كما استوردها المكتب. |
+| `dcmpCategoryNone` | بلا تصنيف |
+| `m10NextRecordNewDecision` | فُتحت المطالبة من جديد. سجّل قرار الشركة الجديد كما وصل، ثم بلّغ العميل به. |

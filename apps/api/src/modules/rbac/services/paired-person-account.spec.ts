@@ -1,3 +1,4 @@
+import type { StaffRepository } from '../../../repositories/staff.repository';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ForbiddenException,
@@ -172,6 +173,7 @@ function makeService(
     mfaCredentials as unknown as MfaCredentialRepository,
     sessions as unknown as SessionService,
     refreshTokens as unknown as RefreshTokenRepository,
+    { findJobTitle: vi.fn() } as unknown as StaffRepository,
   );
   return { service, users, employees, audit, encryption, prisma, permissions };
 }

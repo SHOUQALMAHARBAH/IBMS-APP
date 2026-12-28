@@ -72,6 +72,37 @@ interface StaffView {
   vacancies: { id: string }[];
 }
 
+/**
+ * The employees were seeded before the office wrote its list, so each carries the words and no
+ * title. The office would choose the title on the file; this does the same through the same route.
+ */
+async function linkEmployeesToTitles(
+  app: INestApplication<App>,
+  orgId: string,
+  token: string,
+  tally: Tally,
+): Promise<void> {
+  const titles = new Map(
+    (
+      await rawPrisma.jobTitle.findMany({
+        where: { organizationId: orgId },
+        select: { id: true, nameAr: true },
+      })
+    ).map((title) => [title.nameAr, title.id]),
+  );
+  const people = await rawPrisma.employee.findMany({
+    where: { organizationId: orgId, jobTitleId: null },
+    select: { id: true, position: true },
+  });
+  for (const person of people) {
+    const jobTitleId = titles.get(person.position ?? '');
+    if (jobTitleId === undefined) continue;
+    await attempt(tally, 'm16EmployeeTitle', () =>
+      patchAs(app, token, `/employees/${person.id}`, { jobTitleId }),
+    );
+  }
+}
+
 export async function seedDemoModule16(
   app: INestApplication<App>,
   orgId: string,
@@ -108,6 +139,7 @@ export async function seedDemoModule16(
   for (const nameAr of DEMO_JOB_TITLES) {
     await attempt(tally, 'm16JobTitle', () => post('/job-titles', { nameAr }));
   }
+  await linkEmployeesToTitles(app, orgId, token, tally);
 
   // ── Part 1 — the employees' files ─────────────────────────────────────────────────────────
   const approved = await rawPrisma.employee.findMany({
@@ -385,6 +417,7 @@ export async function seedDemoModule16(
         hireDate: '2023-04-02',
       },
     });
+    await linkEmployeesToTitles(app, orgId, token, tally);
     const leaver = await rawPrisma.user.findFirstOrThrow({
       where: { organizationId: orgId, email: demoLeaverEmail(orgSlug) },
       select: { id: true },

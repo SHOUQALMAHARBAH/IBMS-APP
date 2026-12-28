@@ -163,7 +163,12 @@ function DeclarationDialog({
       if (event.key !== 'Tab') return;
       event.stopPropagation();
       const nodes = dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-      if (!nodes || nodes.length === 0) return;
+      if (!nodes || nodes.length === 0) {
+        // Still loading: there is nothing to move to, and the page behind is not somewhere to go.
+        event.preventDefault();
+        dialog.current?.focus();
+        return;
+      }
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
       const at = document.activeElement;

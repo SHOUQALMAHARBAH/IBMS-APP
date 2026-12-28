@@ -11,6 +11,8 @@ import {
 import { Prisma, type User } from '@ibms/db';
 import { UserRepository } from '../../../repositories/user.repository';
 import { PasswordService } from '../../auth/services/password.service';
+import { chosenJobTitle } from '../../../common/chosen-job-title';
+import { StaffRepository } from '../../../repositories/staff.repository';
 import { EmployeeRepository } from '../../../repositories/employee.repository';
 import type { CreateEmployeeInput } from '../../../repositories/employee.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -213,6 +215,7 @@ export class UserAdminService {
     private readonly mfaCredentials: MfaCredentialRepository,
     private readonly sessions: SessionService,
     private readonly refreshTokens: RefreshTokenRepository,
+    private readonly staff: StaffRepository,
   ) {}
 
   async list(page = 0): Promise<{ users: AdminUserView[]; total: number }> {
@@ -945,6 +948,7 @@ export class UserAdminService {
         )
       : undefined;
 
+    const title = await chosenJobTitle(this.staff, dto.jobTitleId);
     const id = randomUUID();
     const encrypted = await encryptEntityFields(
       this.encryption,
@@ -980,7 +984,8 @@ export class UserAdminService {
           familyName: dto.familyNameEn,
         }),
         nationalIdEnc: encrypted.nationalIdEnc,
-        position: dto.position,
+        position: title?.nameAr ?? dto.position,
+        jobTitleId: title?.id,
         hireDate,
         licensedRole: dto.licensedRole,
         confidentialityAgreementSignedAt,

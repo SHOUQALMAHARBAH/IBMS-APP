@@ -473,6 +473,19 @@ describe('nextStepFor — ONE step, the one that moves the claim', () => {
     ).toBe('RECORD_DECISION_AS_ARRIVED');
   });
 
+  it('decision 231/2 — opened again after the decision -> the NEW decision first; once it is recorded -> TELL_CUSTOMER', () => {
+    const asked = {
+      status: 'COMPANY_DECIDED',
+      hasDecisionInForce: true,
+    } as const;
+    expect(nextStepFor({ ...asked, reopenedAfterDecision: true })).toBe(
+      'RECORD_NEW_DECISION',
+    );
+    expect(nextStepFor({ ...asked, reopenedAfterDecision: false })).toBe(
+      'TELL_CUSTOMER',
+    );
+  });
+
   it('CLOSED has no next step', () => {
     expect(
       nextStepFor({ status: 'CLOSED', hasDecisionInForce: true }),

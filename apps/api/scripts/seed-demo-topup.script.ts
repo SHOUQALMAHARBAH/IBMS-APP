@@ -52,6 +52,8 @@ import { haltedChainSchedule } from './demo-chain-plan';
 import { leaveTwoLateClaims } from './seed-demo-claims';
 import { spreadTrendDates } from './seed-demo-trend-dates';
 import {
+  ORG_A_ID,
+  ORG_B_ID,
   ACTOR_ROLE_DEFS,
   DEMO_ORGS,
   NUM,
@@ -60,6 +62,7 @@ import {
   driveIssuedPolicies,
   ensureActors,
   ensureDefaultDurations,
+  ensureRetentionDefaults,
   ensureInsurersForOrg,
   ensureOfficeAdministrator,
   ensureQuoteResponsePeriod,
@@ -800,6 +803,10 @@ it(
       await ensureOfficeAdministrator(ORG_C_ID);
       await ensureQuoteResponsePeriod(ORG_C_ID);
       await ensureDefaultDurations(ORG_C_ID);
+      // Walk 3, row 1 — the retention table, for the three offices; office D writes its own.
+      for (const orgId of [ORG_A_ID, ORG_B_ID, ORG_C_ID]) {
+        await ensureRetentionDefaults(orgId);
+      }
       const officeCActors = await ensureOfficeCActors(app, tally);
       if (!officeCActors.manager || !officeCActors.officeAdmin) {
         throw new Error(

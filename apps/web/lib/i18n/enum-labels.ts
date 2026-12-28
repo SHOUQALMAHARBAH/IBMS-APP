@@ -437,6 +437,8 @@ export const ENUM_LABEL = {
   WatchlistSource: {
     OFAC_SDN: 'wlSourceOfacSdn',
     UN_CONSOLIDATED: 'wlSourceUnConsolidated',
+    // Module 15 item 4 — the list the office brings in by hand; `/screening-matches` drew its code.
+    JO_NATIONAL: 'm15ListJoNational',
   } satisfies Labels<string>,
   WatchlistSyncRunStatus: {
     running: 'syncRunStatusRunning',

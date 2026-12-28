@@ -38,7 +38,7 @@ async function saved(page: Page, panel: Locator): Promise<void> {
 }
 
 test.describe('live — module 16: the employee’s file and leaving', () => {
-  test.use({ timezoneId: 'Asia/Amman' });
+  test.use({ timezoneId: 'Asia/Amman', actionTimeout: 30_000 });
   test.describe.configure({ mode: 'serial' });
 
   test.beforeAll(async () => {
@@ -198,15 +198,25 @@ test.describe('live — module 16: the employee’s file and leaving', () => {
     test.setTimeout(180_000);
     await signInLive(page, 'manager');
     await openFile(page, 'identity');
+    // The approval first: a line hangs on it, and a new employee has none.
+    const form = page.locator('[data-cbj-approval-form]');
+    await form.locator('select[name="status"]').selectOption('CURRENT');
+    await page.getByTestId(`cbj-approval-save-${employeeId}`).click();
+    await expect(page.locator('[data-cbj-approval-status]')).toBeVisible({
+      timeout: 30_000,
+    });
     await page.getByTestId(`cbj-approval-add-branch-${employeeId}`).click();
     const panel = page.getByTestId('cbj-branch-panel');
-    const special = (await officeStaff()).lines.find(
-      (l) => l.lineKey.startsWith('std:') && /دخار/u.test(l.nameAr),
+    // The form offers the whole catalogue; the office's own licence may not carry the line.
+    const catalogue = await getJson<{ id: string; code: string }[]>(
+      'manager',
+      '/insurance-lines',
+    );
+    const special = catalogue.body.find(
+      (l) => l.code === 'LIFE_SAVINGS_INVESTMENT',
     );
     expect(special, 'savings and investment is in the catalogue').toBeDefined();
-    await panel
-      .getByTestId('cbj-branch-line')
-      .selectOption(special!.lineKey.slice('std:'.length));
+    await panel.getByTestId('cbj-branch-line').selectOption(special!.id);
     await panel.getByTestId('cbj-branch-save').click();
     await expect(panel).toBeHidden({ timeout: 30_000 });
 

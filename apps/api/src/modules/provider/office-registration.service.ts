@@ -6,7 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-import { ensureDefaultOrgUnits } from '@ibms/db';
+import { ensureDefaultOrgUnits, ensureRetentionTemplate } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { OrgContextService } from '../../common/org-context/org-context.service';
@@ -395,6 +395,13 @@ export class OfficeRegistrationService {
             },
           });
         }
+
+        /*
+         * WALK 3, ROW 1 — THE RETENTION TABLE, IN THE OFFICE'S OWN REGISTRATION. A migration gave
+         * the complaints row to the offices that existed that day and `db:seed` gives the rest, so
+         * an office registered afterwards read «لم يحدّد المكتب مدة حفظ الشكاوى».
+         */
+        await ensureRetentionTemplate(tx, organizationId);
 
         /*
          * DECISION 88 — THE TWO ART. 10/a DOCUMENTS, EACH WRITTEN ONLY IF GIVEN.

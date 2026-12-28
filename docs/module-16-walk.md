@@ -20,6 +20,43 @@ Demo office A, on a database built by `scripts/walk-and-live.sh` (from-empty + s
 | `demo.claims` (claims officer) | none of the ten — an act that asks the declaration refuses him by the permission's name |
 | `demo.officeAdmin` | none of the ten; his bell counts the acts declared after the ninety days |
 
+## Walk 3, first findings (28 December 2026)
+
+| Row | What was wrong | What was done | The test that fails without it |
+|---|---|---|---|
+| 1 🔴 | A registration wrote no retention rows at all, not only the complaints one: `db:seed` was the only writer of the whole table. | The shipped table moved to `packages/db/src/retention-template.ts` and `office-registration.service.ts` writes it in the registration's own transaction. Demo offices A, B, C and D get it from their seeders. A migration (`20270201102000`) gives the complaints row to any office registered in between. | `brokerage-office-registration.e2e-spec.ts` › «walk 3, row 1» |
+| 2 | A claim opened again said «بلّغ العميل». | A step of its own, `RECORD_NEW_DECISION`: «فُتحت المطالبة من جديد. سجّل قرار الشركة الجديد كما وصل، ثم بلّغ العميل به.», with the correction as the main button. Once the new decision is in, the step is to tell the customer. | `claim-follow.config.spec.ts` · `module-10.e2e-spec.ts` · `walk-3.spec.ts` › row 2 |
+| 3 | `JO_NATIONAL` was drawn, and so was `OFAC_SDN (SDGT)` — a list with a programme after it was never matched to its name. | Both are worded, the programme kept. The introduction is the owner's own sentence (decision 151), so it stays letter for letter and a second sentence after it names the third list. | `walk-3.spec.ts` › row 3 |
+| 4 | `uncategorized` was drawn. | «بلا تصنيف». The sweep of the other six dashboards found no second fallback key; it found the policy dashboard drawing the stored English insurance line in a chart and a table, and that is fixed too. | `walk-3.spec.ts` › row 4, twice |
+| 5 | The browser squeezed the wrong columns of `/claims`. | A list says which columns hold a name and which a number: a number keeps one line, a name two. | `walk-3.spec.ts` › row 5, at 1440 and 1280 |
+
+## Walk 3, part 2 (28 December 2026)
+
+| Row | What was wrong | What was done | The test that fails without it |
+|---|---|---|---|
+| 1 🔴 | The self-approval check compared two ids and read nothing else, so every act an office had declared with its reason was counted as a breach, and each run wrote the same rows again. | A row whose own declared act, for that same pair, carries a reason is not a violation; it is counted by the declared-acts report. A violation already written down is not written again. ⛔ The rows already written stay. | `internal-controls.e2e-spec.ts` › both kinds in one office, and the second run writes nothing · `internal-controls.config.spec.ts` · `module-16-standing-checks.live.spec.ts` on the demo office of combined duties |
+| 2 | «يُجرى فحص العقوبات حين يُرسَل الملف إلى المراجعة» was false: sending a file changes its state and nothing else. | The brief of module 15 does not ask for a check on sending — it asks for one before an operation, on a changed identity and on a new list — so the sentence was corrected and not the behaviour. A sent file says it waits for «تشغيل الفحص» in «قائمة فحص اعرف عميلك»; a draft says it was not sent yet. The same false claim in `docs/module-15-walk.md` is corrected. | `module-15-screens.spec.ts` › «customer file — loading, no file, no results…» |
+
+### Every row a migration gave to the offices that existed that day
+
+Read from the 251 migrations: each `INSERT` that takes its offices from the database. Rows of the
+catalogue itself, history copied from an older table and self-tests inside a migration are left out.
+
+| Migration | What it gave | Does an office registered today get it? |
+|---|---|---|
+| `20261008100000_office_administrator_role` | the administrator role with its permissions | Yes — `createAdministratorRole`, in the registration |
+| `20270107100000_module_2_organisation_calendars` | the first working week (rest on Friday and Saturday) | **No row.** The reader falls back to the same Friday and Saturday, so no deadline differs; what is missing is the first line of the week's history until `db:seed` runs. Left as it is. |
+| `20270120130000_module_5_rfq_default_leaves_the_schema` | the period for a quote's answer | Yes — `officeDefaultDurationRows` |
+| `20270121100000_module_5_word_forms_suspension_and_default_durations` | the default durations and their escalations | Yes — the same |
+| `20270129100000_module_4_mandates` | the life of a mandate link | Yes — the same |
+| `20270129110000_every_office_has_a_system_account` | the system account the nightly work runs as | Yes — in the registration |
+| `20270129111000_module_12_complaint_retention` | the complaints retention row | **It did not. It does now**, with the eight other categories |
+| `20261122100000_regulatory_action_basis` · `20270201100000_module_16_staff` (`DeclaredAct`) | history of what those offices had already done | Not wanted: a new office has no such history |
+| `20261129100000_insurance_company_administrator_invite` | a permission of the platform operator's role | Not an office's |
+| `20261003…`, `20261026…` to `20261213…`, `20270128110000` (`RolePermission`) | permissions carried from an old code to a new one for roles that held the old | Not wanted: a new office's administrator role is written from today's catalogue |
+
+Official holidays are one shared table since module 2, so every office reads them.
+
 ## What existed before this module — measured 2026-12-28 on `main` = `d9565840`
 
 | # | Item | What was there | What was missing |
@@ -85,6 +122,15 @@ are named by their first words; the file is in the column. `E` is
 | L5 | `kyc.review.schedule` removed with its grants | migration `20270130100000_module_16_left_review_schedule_code_removed` | the same act | `@@` |
 | L6 | the main act is the main button | `/complaints`, `/service-requests` | «left 6 —» in `O` | `@@` |
 | L7 | the full walk | below | — | `@@` |
+
+### The four checks asked of every module from 28 December 2026
+
+| # | Check | How it is proved | What it found | State |
+|---|---|---|---|---|
+| S1 | an old session | none of this module's routes asks for a fresh sign-in; the acts are done more than the office's step-up limit after signing in — `module-16-standing-checks.live.spec.ts` | nothing in this module. ⚠️ Outside it: five routes ask for a fresh sign-in and only the roles screen offers a way to give one | `@@` |
+| S2 | an office registered today | the same act registers one through the provider's route and records a title, a vacancy and the officer in it | the retention table (walk 3, row 1) | `@@` |
+| S3 | combined duties, one person | the same office declares them with its one person; and the demo office of combined duties, whose declared acts are no violation | walk 3, part 2, row 1 | `@@` |
+| S4 | the api's log | the third act of the same file searches by a name, a number, a telephone and an e-mail, then reads the whole log of the run; `logger.options.spec.ts` | 🔴 the address of every request was logged whole, and a search is an address: the name or the number typed into it stood in a file kept for weeks. Only the names of the filters are kept now, and an e-mail, a telephone or a national number inside a sentence is cut out | `@@` |
 
 @@FOUND@@
 

@@ -371,6 +371,7 @@ export type ClaimNextStep =
   | 'AWAIT_COMPANY'
   | 'COMPLETE_PAPERS'
   | 'RECORD_DECISION_AS_ARRIVED'
+  | 'RECORD_NEW_DECISION'
   | 'TELL_CUSTOMER'
   | 'CLOSE';
 

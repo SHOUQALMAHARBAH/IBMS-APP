@@ -340,6 +340,15 @@ export class StaffRepository {
     });
   }
 
+  recentLeavers(since: Date) {
+    return this.prisma.client.employee.findMany({
+      where: { terminationDate: { gte: since } },
+      select: { id: true, fullName: true },
+      orderBy: [{ terminationDate: 'desc' }, { id: 'asc' }],
+      take: 200,
+    });
+  }
+
   /** What day home and the register read about end dates: still working, not withdrawn. */
   expiringApprovals(until: Date) {
     return this.prisma.client.employeeCbjApprovalBranch.findMany({

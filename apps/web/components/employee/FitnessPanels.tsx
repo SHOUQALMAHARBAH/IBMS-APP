@@ -725,6 +725,7 @@ export function WithdrawPanel({
         <p style={cfLineStyle}>
           {t('m16eWithdrawWhat', { البند: target.name })}
         </p>
+        <p style={cfQuietStyle}>{t('m16eGapPaperNext')}</p>
         <NoteField
           label={t('m16eReason')}
           hint={t('m16eReasonHint')}
@@ -741,7 +742,6 @@ export function WithdrawPanel({
           testId="fitness-withdraw-save"
         />
       </Form>
-      <p style={cfQuietStyle}>{t('m16eGapPaperNext')}</p>
     </SidePanel>
   );
 }

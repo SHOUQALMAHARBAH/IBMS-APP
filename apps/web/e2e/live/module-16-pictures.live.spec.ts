@@ -39,6 +39,11 @@ async function shoot(page: Page, name: string, width: string): Promise<void> {
     `«${name}» at ${width}: a piece of the shell is outside the window`,
   ).toEqual([]);
   if (process.env.MODULE_16_PICTURES !== '1') return;
+  // A tab's underline and a panel move for 320 ms, and a tab reads its own list: wait for both.
+  await settleLive(page);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
   await page.screenshot({
     path: path.join(OUT, `${name}-${width}.jpg`),
     type: 'jpeg',

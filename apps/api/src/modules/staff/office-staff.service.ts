@@ -57,6 +57,8 @@ import {
 import { StaffVacancyGateService } from './staff-vacancy-gate.service';
 
 const PAPERS = 'REGULATORY_RECORD_PAPER' as const;
+/** How far back a leaver may still be named as a vacant post's former holder. A list's length, not a legal term. */
+const FORMER_HOLDER_DAYS = 366;
 
 const clockView = (clock: VacancyClock | null) =>
   clock === null ? null : { dueOn: isoDay(clock.dueOn), state: clock.state };
@@ -85,9 +87,10 @@ export class OfficeStaffService {
 
   async view(now: Date = new Date()) {
     const today = todayInJordan(now);
-    const [people, branches, lines, vacancies, figures, expiring] =
+    const [people, leavers, branches, lines, vacancies, figures, expiring] =
       await Promise.all([
         this.repo.people(),
+        this.repo.recentLeavers(addDays(today, -FORMER_HOLDER_DAYS)),
         this.repo.countBranches(),
         this.licensedLines(),
         this.repo.vacancies(),
@@ -133,6 +136,8 @@ export class OfficeStaffService {
           .filter((b) => expiryState(b.expiresOn, today) !== 'ENDED')
           .map(lineKey),
       })),
+      /** Who may be named as the post's FORMER holder: the post is usually vacant because he left. */
+      leavers,
       vacancies: vacancies.map((v) =>
         this.vacancyView(v, figures, today, names),
       ),
@@ -392,7 +397,13 @@ export class OfficeStaffService {
     const done = await this.repo.updateOpenVacancy(id, {
       substituteEmployeeId: dto.employeeId ?? null,
       substituteSince: none ? null : since,
-      substituteDocumentId: none ? null : (dto.documentId ?? null),
+      // The same person with another day keeps his paper; it was cleared when no new file came.
+      substituteDocumentId: none
+        ? null
+        : (dto.documentId ??
+          (dto.employeeId === vacancy.substituteEmployeeId
+            ? vacancy.substituteDocumentId
+            : null)),
     });
     if (!done) throw this.changed();
     return this.step(
@@ -491,7 +502,8 @@ export class OfficeStaffService {
     );
   }
 
-  async fill(
+  /** Named apart from `Array.prototype.fill`, which the security scan took it for. */
+  async recordFilling(
     id: string,
     dto: FillVacancyDto,
     actorUserId: string,

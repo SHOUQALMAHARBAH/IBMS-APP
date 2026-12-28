@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { TransportTargetOptions } from 'pino';
+import { stdSerializers, type TransportTargetOptions } from 'pino';
 import type { Params } from 'nestjs-pino';
 
 /**
@@ -84,6 +84,47 @@ export const REDACT_PATHS: readonly string[] = [
   '*.clientSecret',
   '*.authorizationCode',
 ];
+
+/** The query values a trace keeps: a page number says nothing about anybody. */
+const LOGGED_QUERY_VALUES = new Set(['page', 'pageSize', 'limit']);
+
+/**
+ * The address as the log may hold it: the path, and the NAMES of what was asked for.
+ *
+ * A search is an address — `/customers?q=…` carries the customer's name, his number, his telephone
+ * or his e-mail, whichever the employee typed — so logging the address whole wrote them in clear
+ * into a file kept for weeks. The value is dropped whatever the key is called: a list of «sensitive»
+ * keys would miss the next screen's.
+ */
+export function loggedUrl(url: string | undefined): string | undefined {
+  if (url === undefined) return undefined;
+  const at = url.indexOf('?');
+  if (at === -1) return url;
+  const query = [...new URLSearchParams(url.slice(at + 1))].map(
+    ([key, value]) =>
+      LOGGED_QUERY_VALUES.has(key) && /^\d{1,6}$/.test(value)
+        ? `${key}=${value}`
+        : key,
+  );
+  return query.length === 0
+    ? url.slice(0, at)
+    : `${url.slice(0, at)}?${query.join('&')}`;
+}
+
+/**
+ * A second line of defence for the sentences: an e-mail address, a telephone number or a national
+ * number that reaches a log line inside somebody else's text — a mail provider's own error quotes
+ * the recipient — is cut out. A record's id is hexadecimal and hyphenated, so it is left alone.
+ */
+export function scrubbed(text: string): string {
+  return text
+    .replace(
+      /[^\s<>"'(),;:=]+@[^\s<>"'(),;:=]+\.[^\s<>"'(),;:=]+/g,
+      '[address]',
+    )
+    .replace(/(?<![\w.-])(?:\+|00)\d[\d ]{7,14}\d(?![\w-])/g, '[number]')
+    .replace(/(?<![\w.:-])(?:07\d{8}|[29]\d{9})(?![\w-])/g, '[number]');
+}
 
 function isTestEnv(env: Env): boolean {
   return (
@@ -214,6 +255,14 @@ export function buildLoggerParams(env: Env = process.env): Params {
           IGNORED_REQUEST_PATHS.has((req.url ?? '').split('?')[0]),
       },
       redact: { paths: [...REDACT_PATHS], censor: '[redacted]' },
+      hooks: {
+        logMethod(args, method) {
+          const safe = args.map((arg: unknown) =>
+            typeof arg === 'string' ? scrubbed(arg) : arg,
+          ) as typeof args;
+          method.apply(this, safe);
+        },
+      },
       genReqId: (req: IncomingMessage, res: ServerResponse) => {
         const incoming = req.headers['x-request-id'];
         const trimmed = typeof incoming === 'string' ? incoming.trim() : '';
@@ -234,9 +283,18 @@ export function buildLoggerParams(env: Env = process.env): Params {
           return {
             id: req.id,
             method: req.method,
-            url: req.originalUrl ?? req.url,
+            url: loggedUrl(req.originalUrl ?? req.url),
             remoteAddress: req.socket?.remoteAddress,
             userAgent: req.headers?.['user-agent'],
+          };
+        },
+        // An error quotes what it was given: its two sentences pass the same cut as every other.
+        err(error: Error) {
+          const seen = stdSerializers.err(error);
+          return {
+            ...seen,
+            message: scrubbed(String(seen.message)),
+            stack: scrubbed(String(seen.stack)),
           };
         },
         res(res: ServerResponse) {

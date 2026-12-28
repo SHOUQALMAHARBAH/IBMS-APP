@@ -233,7 +233,7 @@ test("shows a pending fuzzy match and refuses a decision without a written reaso
   await expect(page.getByText("Acme Trading Co.")).toBeVisible();
   await expect(page.getByText("Ahmad Khalid Yousef Al Hashimi")).toBeVisible();
   await expect(page.getByText("AHMAD AL HASHIMI")).toBeVisible();
-  await expect(page.getByText("OFAC_SDN (SDGT)")).toBeVisible();
+  await expect(page.getByText("قائمة OFAC للمصنّفين (SDGT)")).toBeVisible();
   // "EDD" also appears inside "Enhanced due diligence"-adjacent copy, so scope
   // the assertion to the customer cell rather than the whole page.
   await expect(
