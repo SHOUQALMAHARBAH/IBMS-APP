@@ -361,7 +361,6 @@ export class ConsentService {
       refusal(
         'BLOCKED_RECORD_IS_NOT_CHANGED',
         `Customer number ${blocked} is blocked: his relationship ended. Record that he came back before writing on his file.`,
-        { number: String(blocked) },
       ),
     );
   }

@@ -57,7 +57,6 @@ export class BlockedRecordGuard implements CanActivate {
         refusal(
           'CUSTOMER_IDENTITY_ERASED',
           `Customer number ${erased.customerNumber} had his identity erased. Nothing is written on that file again.`,
-          { number: String(erased.customerNumber) },
         ),
       );
     }
@@ -67,7 +66,6 @@ export class BlockedRecordGuard implements CanActivate {
         refusal(
           'BLOCKED_RECORD_IS_NOT_CHANGED',
           `Customer number ${files[0].customerNumber} is blocked: his relationship ended. Record that he came back before writing on his file.`,
-          { number: String(files[0].customerNumber) },
         ),
       );
     }
@@ -79,7 +77,6 @@ export class BlockedRecordGuard implements CanActivate {
         refusal(
           'RECORD_IS_BLOCKED',
           `Customer number ${file.customerNumber} is blocked: his relationship ended. The file is opened with a written reason, by whoever holds that permission.`,
-          { number: String(file.customerNumber) },
         ),
       );
     }

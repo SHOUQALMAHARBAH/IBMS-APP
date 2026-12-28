@@ -6,8 +6,20 @@ import {
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { ModulesContainer } from '@nestjs/core';
-import { defaultMetadataStorage } from 'class-transformer/cjs/storage';
+import * as transformerStorage from 'class-transformer/cjs/storage';
 import { getMetadataStorage } from 'class-validator';
+
+/** class-transformer ships no types for its own storage. */
+const nestedTypes = (
+  transformerStorage as {
+    defaultMetadataStorage: {
+      findTypeMetadata(
+        of: Type<unknown>,
+        field: string,
+      ): { typeFunction(): Type<unknown> } | undefined;
+    };
+  }
+).defaultMetadataStorage;
 
 /**
  * Every write route of the running application, and a body for each made of what its own DTO asks for,
@@ -155,9 +167,7 @@ export class Planter {
       rule('isArray') !== undefined || rules.some((r) => r.each === true);
     const one = (value: unknown): unknown => (arrayed ? [value] : value);
     if (rules.some((r) => r.type === 'nestedValidation')) {
-      const nested = defaultMetadataStorage
-        .findTypeMetadata(type, field)
-        ?.typeFunction() as Type<unknown> | undefined;
+      const nested = nestedTypes.findTypeMetadata(type, field)?.typeFunction();
       return nested ? one(this.body(nested)) : undefined;
     }
     const allowed = rule('isIn') ?? rule('isEnum');

@@ -88,7 +88,9 @@ import {
   handOverOneServiceRequest,
   seedDemoModule12,
 } from './seed-demo-module-12';
+import { seedDemoModule11Dpia } from './seed-demo-module-11-dpia';
 import { seedDemoModule11Life } from './seed-demo-module-11-life';
+import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
 
 /**
@@ -1048,6 +1050,8 @@ it(
         await seedDemoModule12(app, orgId, actors, tally);
         await seedDemoModule16(app, orgId, orgSlug, actors, tally);
         await seedDemoModule11Life(app, orgId, actors, tally);
+        await seedDemoModule11Dpia(app, orgId, orgSlug, actors, tally);
+        await seedDemoModule11Rights(app, orgId, actors, tally);
       }
 
       console.log('');

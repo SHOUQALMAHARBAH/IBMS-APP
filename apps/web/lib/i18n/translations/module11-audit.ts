@@ -6,7 +6,7 @@ export const MODULE11_AUDIT = {
   AR: {
     // ── the screen ──
     m11aCustomerNumberFilter: 'رقم العميل',
-    m11aCustomerNumberHint: 'مثلاً 50. يعرض كل ما سُجِّل على هذا العميل.',
+    m11aCustomerNumberHint: 'مثلاً 50',
     m11aCustomerNumberInvalid: 'اكتب رقم العميل بالأرقام فقط.',
     m11aCustomerNumberUnknown:
       'لا يوجد عميل بالرقم {الرقم} في مكتبك. تأكد من الرقم في ملف العميل.',
@@ -19,7 +19,7 @@ export const MODULE11_AUDIT = {
     m11aDetails: 'التفاصيل',
     m11aDetailsHeading: 'تفاصيل السجل',
     m11aDetailsLoading: 'جارٍ فتح التفاصيل…',
-    m11aDetailsLoadError: 'تعذّر فتح التفاصيل.',
+    m11aDetailsLoadError: 'تعذّر فتح التفاصيل — حاول مرة أخرى.',
     m11aDetailsRefusalAct: 'فتح تفاصيل السجل',
     m11aDetailsRecorded: 'يُسجَّل في السجل أنك فتحت هذه التفاصيل.',
     m11aDetailsNoChanges: 'لم تتغيّر خانات في هذا الإجراء.',
@@ -65,7 +65,7 @@ export const MODULE11_AUDIT = {
     m11aKindClientFundsLedgerEntry: 'حركة في أموال العملاء',
     m11aKindCoBrokerageAgreement: 'اتفاقية وساطة مشتركة',
     m11aKindCoBrokeragePaper: 'ورقة وساطة مشتركة',
-    m11aKindCombinedDutyAct: 'عمل بمهام مجموعة',
+    m11aKindCombinedDutyActRow: 'عمل بمهام مجموعة',
     m11aKindCommissionAgreement: 'اتفاقية عمولة',
     m11aKindCommissionLedgerEntry: 'قيد عمولة',
     m11aKindCommissionReversal: 'عكس عمولة',
@@ -498,7 +498,7 @@ export const MODULE11_AUDIT = {
     m11aFieldHasNotes: 'ملاحظات مسجَّلة',
     m11aFieldRoute: 'طريقة الإرسال',
     m11aFieldCaseStatus: 'حالة المتابعة',
-    m11aFieldBranchName: 'الفرع',
+    m11aFieldBranchName: 'فرع المكتب',
     m11aFieldAccessValidFrom: 'أول يوم لصلاحية الدخول',
     m11aFieldPoliciesRead: 'وثائق قُرئت',
     m11aFieldRefused: 'صفوف مرفوضة',
@@ -652,8 +652,7 @@ export const MODULE11_AUDIT = {
   EN: {
     // ── the screen ──
     m11aCustomerNumberFilter: 'Customer number',
-    m11aCustomerNumberHint:
-      'For example 50. Shows everything recorded about this customer.',
+    m11aCustomerNumberHint: 'For example 50',
     m11aCustomerNumberInvalid: 'Type the customer number in digits only.',
     m11aCustomerNumberUnknown:
       'No customer in your office has the number {الرقم}. Check it in the customer file.',
@@ -666,7 +665,7 @@ export const MODULE11_AUDIT = {
     m11aDetails: 'Details',
     m11aDetailsHeading: 'Entry details',
     m11aDetailsLoading: 'Opening the details…',
-    m11aDetailsLoadError: 'The details could not be opened.',
+    m11aDetailsLoadError: 'The details could not be opened — try again.',
     m11aDetailsRefusalAct: 'opening the details of an entry',
     m11aDetailsRecorded: 'That you opened these details is itself recorded.',
     m11aDetailsNoChanges: 'This act changed no fields.',
@@ -712,7 +711,7 @@ export const MODULE11_AUDIT = {
     m11aKindClientFundsLedgerEntry: 'Client funds entry',
     m11aKindCoBrokerageAgreement: 'Co-brokerage agreement',
     m11aKindCoBrokeragePaper: 'Co-brokerage paper',
-    m11aKindCombinedDutyAct: 'Act done with combined duties',
+    m11aKindCombinedDutyActRow: 'Act done with combined duties',
     m11aKindCommissionAgreement: 'Commission agreement',
     m11aKindCommissionLedgerEntry: 'Commission entry',
     m11aKindCommissionReversal: 'Commission reversal',
@@ -1150,7 +1149,7 @@ export const MODULE11_AUDIT = {
     m11aFieldHasNotes: 'Notes recorded',
     m11aFieldRoute: 'Route',
     m11aFieldCaseStatus: 'State of the case',
-    m11aFieldBranchName: 'Branch',
+    m11aFieldBranchName: 'Office branch',
     m11aFieldAccessValidFrom: 'First day of access',
     m11aFieldPoliciesRead: 'Policies read',
     m11aFieldRefused: 'Rows refused',

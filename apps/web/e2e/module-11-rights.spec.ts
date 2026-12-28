@@ -277,7 +277,7 @@ for (const width of [1440, 390] as const) {
       await signIn(page, ['dsr.log']);
       await page.reload();
       await expect(page.getByTestId('dsr-request-refused')).toContainText(
-        'dsr.handle',
+        ar('drDsrRefusalAct'),
       );
       await fits(page, 'a refused request');
     });
@@ -427,8 +427,7 @@ for (const width of [1440, 390] as const) {
       });
       const openTab = async () => {
         await page.goto('/retention-disposal');
-        const tab = page.getByRole('tab', { name: ar('rdNoticeHeading') });
-        if (width === 1440 || (await tab.isVisible())) await tab.click();
+        await page.locator('[role="tab"][data-tab="notices"]').click();
       };
       await openTab();
       await expect(page.getByTestId('keeping-consents-none')).toContainText(

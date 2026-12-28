@@ -106,6 +106,14 @@ DB_FLOORS = {
     # officer. Free text a person writes to account for an act (the report), stored verbatim on a
     # row nothing rewrites; one idea of «written», so one number.
     ("SuspicionReport", "description"),
+    # MODULE 11, 2026-12-28 — why a customer whose file was blocked is taken back into daily work, and
+    # why a backup is asked to be deleted. Both are a person's written reason for an act, kept on a row
+    # nothing rewrites.
+    ("CustomerReturn", "reason"),
+    ("BackupDeletionRequest", "reason"),
+    # MODULE 11 item 13 — why somebody takes a copy of the whole office's data. The same shape: a
+    # person's written reason for an act, kept on a row nothing rewrites.
+    ("OfficeDataExport", "reason"),
 }
 
 #: Length floors in SQL that are deliberately NOT the declaration floor, because they govern a

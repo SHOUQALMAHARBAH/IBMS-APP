@@ -351,7 +351,9 @@ function CoBrokerage() {
           choosePaper,
         );
       }
-      await Promise.all([load(), loadLoose()]);
+      // Each says its own failure in its own place; neither waits on the other's answer.
+      await load();
+      await loadLoose();
       setPanelOpen(false);
       setMessage(t('m13Saved'));
     } catch (err) {
@@ -884,7 +886,8 @@ function CoBrokerage() {
               onNewAgreement={openWith}
               onAttached={async () => {
                 setMessage(t('m11PaperAttached'));
-                await Promise.all([load(), loadLoose()]);
+                await load();
+                await loadLoose();
               }}
             />
           ) : (

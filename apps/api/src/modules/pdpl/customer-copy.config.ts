@@ -449,7 +449,7 @@ export function customerCopySheets(
         'المبلغ الموافق عليه',
       ],
       rows: data.claims.map((c) => {
-        const decided = c.companyDecisions[0];
+        const [decided] = c.companyDecisions;
         return [
           c.claimNumber ?? c.insurerClaimReference ?? '',
           c.policy.policyNumber ?? '',

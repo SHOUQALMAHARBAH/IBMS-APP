@@ -181,7 +181,7 @@ export function KeepingConsentsCard() {
                     }}
                     data-testid={`keep-longer-${c.id}`}
                   >
-                    {t('drKeepAct')}
+                    {t('drKeepButton')}
                   </Button>
                 )}
               </li>
@@ -222,7 +222,7 @@ function KeepFilePanel({
   return (
     <SidePanel
       open
-      heading={t('drKeepAct')}
+      heading={t('drKeepButton')}
       closeLabel={t('commonClose')}
       onClose={onClose}
       error={act.error}
@@ -272,7 +272,7 @@ function KeepFilePanel({
           testId="keep-longer-note"
         />
         <PanelSubmit
-          label={t('drKeepAct')}
+          label={t('drKeepButton')}
           busy={act.busy}
           testId="keep-longer-save"
         />

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ltrIsolate } from '../lib/i18n/bidi';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
   expectAbsentWithin,
@@ -294,7 +295,7 @@ for (const width of WIDTHS) {
 
       await page
         .getByRole('checkbox', {
-          name: ar('m11ChooseCustomer', { الرقم: 2 }),
+          name: ar('m11ChooseCustomer', { الرقم: ltrIsolate('2') }),
           exact: true,
         })
         .check();
@@ -303,10 +304,10 @@ for (const width of WIDTHS) {
         .getByRole('button', { name: ar('pagingNext') })
         .click();
       await page
-        .getByRole('checkbox', { name: ar('m11ChooseCustomer', { الرقم: 26 }) })
+        .getByRole('checkbox', { name: ar('m11ChooseCustomer', { الرقم: ltrIsolate('26') }) })
         .check();
       await nominate.click();
-      const dialog = page.getByRole('alertdialog');
+      const dialog = page.getByTestId('nominate-for-erasure');
       await expect(dialog).toContainText(ar('m11NominateBody'));
       await dialog
         .getByRole('button', { name: ar('m11NominateYes'), exact: true })
@@ -500,7 +501,7 @@ for (const width of WIDTHS) {
       await shot(page, 'blocked-open', width);
       await page.getByTestId('open-blocked-submit').click();
       await expect(page.getByTestId('blocked-done')).toContainText(
-        ar('m11OpenedDone', { الرقم: 1 }),
+        ar('m11OpenedDone', { الرقم: ltrIsolate('1') }),
       );
       expect(bodies.open).toEqual({
         basis: 'JUDICIAL_REQUEST',
@@ -513,7 +514,7 @@ for (const width of WIDTHS) {
         .fill('وقّع وثيقة جديدة معنا');
       await page.getByTestId('return-blocked-submit').click();
       await expect(page.getByTestId('blocked-done')).toContainText(
-        ar('m11CameBackDone', { الرقم: 1 }),
+        ar('m11CameBackDone', { الرقم: ltrIsolate('1') }),
       );
       expect(bodies.return).toEqual({ reason: 'وقّع وثيقة جديدة معنا' });
     });

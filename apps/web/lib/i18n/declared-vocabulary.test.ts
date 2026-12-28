@@ -61,7 +61,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
    */
   it('parses a real member set out of the schema for each enum under test', () => {
     for (const [name, expected] of [
-      ['ConsentPurpose', 6],
+      // 6 -> 7: KEEPING_RECORDS_LONGER, module 11 (longer keeping needs the customer's consent).
+      ['ConsentPurpose', 7],
       ['CustomerStatus', 4],
       ['SlaDurationUnit', 5],
       ['SlaSourceType', 5],
@@ -110,7 +111,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
          30 -> 33: MODULE 12 — a training certificate, a paper of the regulatory records, and a
          letter to or from the Central Bank. */
       // 33 -> 34: MODULE 16 — a paper of an employee's file.
-      ['DocumentCategory', 34],
+      // 34 -> 35: MODULE 11 — a part of an office's copy of its own data.
+      ['DocumentCategory', 35],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

@@ -109,6 +109,10 @@ test.describe('live — module 3, the import', () => {
       'دخل 7 من 40، ورُفض 33.',
     );
     await expect(page.locator('main')).not.toContainText('بنجاح');
+    // Module 11: nobody corrects them, so they go after thirty days, and the report says from when.
+    await expect(page.getByTestId('import-deletes-from')).toContainText(
+      'يصل إشعار قبل الحذف',
+    );
 
     // Every refused row, over both pages, has its place in the file and a reason in Arabic.
     const cards = page.locator('[data-import-row]');
@@ -291,6 +295,10 @@ test.describe('live — module 3, the import', () => {
     );
     await expect(page.getByTestId('import-after')).toContainText(
       'وبقي بانتظار التصحيح 0',
+    );
+    // Nothing is waiting, so nothing is announced as about to go.
+    await expectAbsentWithin(page.locator('main'), (s) =>
+      s.getByTestId('import-deletes-from'),
     );
   });
 

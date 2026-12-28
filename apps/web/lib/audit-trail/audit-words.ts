@@ -40,7 +40,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   ClientFundsLedgerEntry: 'm11aKindClientFundsLedgerEntry',
   CoBrokerageAgreement: 'm11aKindCoBrokerageAgreement',
   CoBrokeragePaper: 'm11aKindCoBrokeragePaper',
-  CombinedDutyAct: 'm11aKindCombinedDutyAct',
+  CombinedDutyAct: 'm11aKindCombinedDutyActRow',
   CommissionAgreement: 'm11aKindCommissionAgreement',
   CommissionLedgerEntry: 'm11aKindCommissionLedgerEntry',
   CommissionReversal: 'm11aKindCommissionReversal',

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ltrIsolate } from '../lib/i18n/bidi';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
   expectAbsentWithin,
@@ -278,7 +279,7 @@ for (const width of [1440, 390] as const) {
       await page.getByTestId('part-CUSTOMER').click();
       const panel = page.getByTestId('nine-record-rows');
       await expect(panel.locator('[data-row="row-1"]')).toContainText(
-        ar('m11rCustomerBlocked', { الرقم: 1 }),
+        ar('m11rCustomerBlocked', { الرقم: ltrIsolate('1') }),
       );
       await expect(panel.locator('[data-row="row-2"]')).toContainText(
         ar('m11CustomerErased'),

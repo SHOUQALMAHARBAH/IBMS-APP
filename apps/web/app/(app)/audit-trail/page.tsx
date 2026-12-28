@@ -172,12 +172,12 @@ function messageFor(
 ): string {
   return err instanceof ApiError && err.status === 403
     ? noPermission
-    /*
-     * OWNER DECISION 172. `fallback` is a RESOLVED STRING rather than a key, so this cannot go
-     * through `actionErrorText`, which takes a `TranslationKey`. ⟶ `refusalSentence` directly with
-     * the caller's own sentence as the last resort, which is the identical ordering.
-     */
-    : (refusalSentence(err, t) ?? fallback);
+    : /*
+       * OWNER DECISION 172. `fallback` is a RESOLVED STRING rather than a key, so this cannot go
+       * through `actionErrorText`, which takes a `TranslationKey`. ⟶ `refusalSentence` directly with
+       * the caller's own sentence as the last resort, which is the identical ordering.
+       */
+      (refusalSentence(err, t) ?? fallback);
 }
 
 /**
@@ -231,7 +231,7 @@ function AuditLogTable({
   const { t, language } = useLanguage();
   return (
     <Card padded={false}>
-            <Table data-pipeline-table="audit-log">
+      <Table data-pipeline-table="audit-log">
         <thead>
           <tr>
             <Th>{t('atColOccurred')}</Th>
@@ -246,9 +246,7 @@ function AuditLogTable({
         <tbody>
           {rows.length === 0 ? (
             <Tr>
-              <Td colSpan={onOpen ? 7 : 6}>
-                {t('atNone')}
-              </Td>
+              <Td colSpan={onOpen ? 7 : 6}>{t('atNone')}</Td>
             </Tr>
           ) : (
             rows.map((r) => (
@@ -272,48 +270,48 @@ function AuditLogTable({
                   {t(ENUM_LABEL.AuditAction[r.action])}
                 </Td>
                 {/*
-                  * OWNER DECISION 49 — THE TYPE IN ARABIC PLUS THE NUMBER, NEVER A NAME.
-                  *
-                  * `AuditLogEntry.entityType` is a bare `String` with no enum: an OPEN set that
-                  * grows with the system. MEASURED — dev holds 32 distinct values and db-test 139,
-                  * because this log records every model the product touches, not just the
-                  * eighteen that have a workflow. So a NAME here would silently stop appearing
-                  * each time a module is added, and the owner's ruling is that an honest number
-                  * beats a name that quietly goes missing: the unknown is DECLARED.
-                  *
-                  * WHERE THE TYPE IS ONE OF THE EIGHTEEN, ITS OWN WORD IS USED — decision 41's
-                  * labels — so the reader sees the same word here as in the filter dropdown above
-                  * and at the top of the screen they came from. Measured coverage: 11 of dev's 32
-                  * distinct types, which is 89.6% of its ROWS; on db-test it is 17 of 139 and only
-                  * 14.1% of rows. Both figures are reported to the owner, because which of them
-                  * describes a real office changes how often the fallback is seen.
-                  *
-                  * THE FALLBACK IS VISIBLY A FALLBACK and is not dressed up as a name: the stored
-                  * type is rendered as machine text, in a monospace face and under its own label,
-                  * so a reader can tell "this is the identifier our system stores" from "this is
-                  * what the thing is called".
-                  *
-                  * THE ID STAYS IN FULL rather than being sliced: it is the only way a reader can
-                  * look the record up, and the budget keeps counting it — which the ruling
-                  * accepts. What changed is that the reader now knows WHAT KIND of record it is.
-                  */}
+                 * OWNER DECISION 49 — THE TYPE IN ARABIC PLUS THE NUMBER, NEVER A NAME.
+                 *
+                 * `AuditLogEntry.entityType` is a bare `String` with no enum: an OPEN set that
+                 * grows with the system. MEASURED — dev holds 32 distinct values and db-test 139,
+                 * because this log records every model the product touches, not just the
+                 * eighteen that have a workflow. So a NAME here would silently stop appearing
+                 * each time a module is added, and the owner's ruling is that an honest number
+                 * beats a name that quietly goes missing: the unknown is DECLARED.
+                 *
+                 * WHERE THE TYPE IS ONE OF THE EIGHTEEN, ITS OWN WORD IS USED — decision 41's
+                 * labels — so the reader sees the same word here as in the filter dropdown above
+                 * and at the top of the screen they came from. Measured coverage: 11 of dev's 32
+                 * distinct types, which is 89.6% of its ROWS; on db-test it is 17 of 139 and only
+                 * 14.1% of rows. Both figures are reported to the owner, because which of them
+                 * describes a real office changes how often the fallback is seen.
+                 *
+                 * THE FALLBACK IS VISIBLY A FALLBACK and is not dressed up as a name: the stored
+                 * type is rendered as machine text, in a monospace face and under its own label,
+                 * so a reader can tell "this is the identifier our system stores" from "this is
+                 * what the thing is called".
+                 *
+                 * THE ID STAYS IN FULL rather than being sliced: it is the only way a reader can
+                 * look the record up, and the budget keeps counting it — which the ruling
+                 * accepts. What changed is that the reader now knows WHAT KIND of record it is.
+                 */}
                 {/*
-                  * 🔴 AND IT IS A LINK WHERE THE RECORD CAN BE OPENED — OWNER DECISION 146 §8.7,
-                  * built in message 67 §2.6: «المعرّفُ في سجلِّ التدقيق يصير رابطاً حيث للنوعِ
-                  * شاشة، ويبقى نصّاً آلياً معلَناً حيث لا شاشة».
-                  *
-                  * The second half was already true (the monospace fallback below). This is the
-                  * first, and `workflowEntityRecordHref` returns `null` for the nine types whose
-                  * record cannot be opened — eight with no detail screen at all, and `RFQInsurer`,
-                  * whose stored id is a SUBMISSION's where `/rfqs/[id]` wants an RFQ's.
-                  *
-                  * ⛔ THE TEXT IS IDENTICAL EITHER WAY. The reader is not told which of two
-                  * shapes the cell took: the sentence is `atEntityRef` in both branches, so a type
-                  * that gains a screen tomorrow changes whether the words are pressable and not
-                  * what they say. Message 66 §71's own rule, one screen over — «the reader is not
-                  * told which of two shapes the press takes, because that is the screen's problem
-                  * and not theirs».
-                  */}
+                 * 🔴 AND IT IS A LINK WHERE THE RECORD CAN BE OPENED — OWNER DECISION 146 §8.7,
+                 * built in message 67 §2.6: «المعرّفُ في سجلِّ التدقيق يصير رابطاً حيث للنوعِ
+                 * شاشة، ويبقى نصّاً آلياً معلَناً حيث لا شاشة».
+                 *
+                 * The second half was already true (the monospace fallback below). This is the
+                 * first, and `workflowEntityRecordHref` returns `null` for the nine types whose
+                 * record cannot be opened — eight with no detail screen at all, and `RFQInsurer`,
+                 * whose stored id is a SUBMISSION's where `/rfqs/[id]` wants an RFQ's.
+                 *
+                 * ⛔ THE TEXT IS IDENTICAL EITHER WAY. The reader is not told which of two
+                 * shapes the cell took: the sentence is `atEntityRef` in both branches, so a type
+                 * that gains a screen tomorrow changes whether the words are pressable and not
+                 * what they say. Message 66 §71's own rule, one screen over — «the reader is not
+                 * told which of two shapes the press takes, because that is the screen's problem
+                 * and not theirs».
+                 */}
                 <Td data-cell-label={t('atColEntity')}>
                   {/*
                     🔴 CLOSURE B ITEM 35 (decision 191) — `User · uuid` HAS A WORD NOW.
@@ -399,14 +397,14 @@ function AuditLogTable({
                       nobody copies an identifier. */}
                   {r.entityType === 'Document' && onDocumentHistory ? (
                     <>
-                    {' '}
-                    <Button
-                      size="sm"
-                      data-document-history={r.entityId}
-                      onClick={() => onDocumentHistory(r.entityId)}
-                    >
-                      {t('atDocumentHistoryHeading')}
-                    </Button>
+                      {' '}
+                      <Button
+                        size="sm"
+                        data-document-history={r.entityId}
+                        onClick={() => onDocumentHistory(r.entityId)}
+                      >
+                        {t('atDocumentHistoryHeading')}
+                      </Button>
                     </>
                   ) : null}
                   {/* Owner decision 240: whose record it is, by the number that stays and the name
@@ -561,7 +559,9 @@ function AuditTrailScreen() {
    * different record the query string is stale by definition, and re-reading it would put the
    * link's record back under the chooser's own answer.
    */
-  const [browseIdFromLink] = useState(() => searchParams.get('entityId') !== null);
+  const [browseIdFromLink] = useState(
+    () => searchParams.get('entityId') !== null,
+  );
   /**
    * The types this office's log actually holds, worded.
    *
@@ -832,31 +832,31 @@ function AuditTrailScreen() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `SettingsPage` — AND IT IS NOT THE TEMPLATE §5's TABLE PUTS THIS ROUTE ON, which is a
-        * measurement rather than a liberty.
-        *
-        * My transcription of her table filed `/audit-trail` with the lists, and the list template
-        * is a page header plus the staged-list primitive — measured, a row of that primitive
-        * REQUIRES a name, a stage and a days-in-stage figure, and an audit entry has none of the
-        * three. A stage and a day-count on an immutable event that already happened would be the
-        * restructure asserting facts the data does not carry, which is the defect §5 keeps finding
-        * rather than one to add. ⟶ This screen is three LOOKUPS, and `SettingsPage` is the
-        * template whose shape that is: a page header, a tab strip and one panel. Its own docblock
-        * anticipates exactly this case — *«`count` is `null` where the tab holds a FORM rather
-        * than a collection»*.
-        *
-        * ⚠️ AND THE TWO TEMPLATE NAMES ABOVE ARE WRITTEN IN WORDS ON PURPOSE. `template-adoption.py`
-        * decides which template a screen wears by searching its SOURCE for the four names, so a
-        * comment naming the one that does NOT fit makes the gate report that it does — which is
-        * exactly what happened on the first version of this comment, and it read «yes» against the
-        * wrong template. The same comment-quotes-the-pattern class `check:raw-controls` has caught
-        * in this repository five times.
-        *
-        * ⚠️ AND THE COUNTS ARE `null` FOR THAT REASON. A count beside a tab means «this many
-        * things are waiting», and none of these three is a list of waiting things. A `0` would
-        * read as «nothing ever happened», which is the exact misreading this screen's own
-        * entity-type comment records paying for once already.
-        */}
+       * `SettingsPage` — AND IT IS NOT THE TEMPLATE §5's TABLE PUTS THIS ROUTE ON, which is a
+       * measurement rather than a liberty.
+       *
+       * My transcription of her table filed `/audit-trail` with the lists, and the list template
+       * is a page header plus the staged-list primitive — measured, a row of that primitive
+       * REQUIRES a name, a stage and a days-in-stage figure, and an audit entry has none of the
+       * three. A stage and a day-count on an immutable event that already happened would be the
+       * restructure asserting facts the data does not carry, which is the defect §5 keeps finding
+       * rather than one to add. ⟶ This screen is three LOOKUPS, and `SettingsPage` is the
+       * template whose shape that is: a page header, a tab strip and one panel. Its own docblock
+       * anticipates exactly this case — *«`count` is `null` where the tab holds a FORM rather
+       * than a collection»*.
+       *
+       * ⚠️ AND THE TWO TEMPLATE NAMES ABOVE ARE WRITTEN IN WORDS ON PURPOSE. `template-adoption.py`
+       * decides which template a screen wears by searching its SOURCE for the four names, so a
+       * comment naming the one that does NOT fit makes the gate report that it does — which is
+       * exactly what happened on the first version of this comment, and it read «yes» against the
+       * wrong template. The same comment-quotes-the-pattern class `check:raw-controls` has caught
+       * in this repository five times.
+       *
+       * ⚠️ AND THE COUNTS ARE `null` FOR THAT REASON. A count beside a tab means «this many
+       * things are waiting», and none of these three is a list of waiting things. A `0` would
+       * read as «nothing ever happened», which is the exact misreading this screen's own
+       * entity-type comment records paying for once already.
+       */}
       <SettingsPage
         title={t('atHeading')}
         description={t('atIntro')}
@@ -870,71 +870,70 @@ function AuditTrailScreen() {
         tabStripLabel={t('atHeading')}
         data-audit-tabs
       >
-
-      {tab === 'browse' ? (
-        <Card>
-          <Form
-            labels={{
-              userId: t('atActorLabel'),
-              entityType: t('atEntityTypeLabel'),
-              entityId: t('atEntityIdLabel'),
-              customerNumber: t('m11aCustomerNumberFilter'),
-              action: t('atActionLabel'),
-              from: t('atFromLabel'),
-              to: t('atToLabel'),
-            }}
-            onValidSubmit={runBrowse}
-          >
-            {/*
-              * ⚠️ `FilterBar` AND NOT THE WRAPPING FLEX ROW THAT WAS HERE. `formStyle` was
-              * `display: flex; flex-wrap: wrap`, and that cannot hold a level: each child sized
-              * itself, so a two-line label made its neighbour ride high and wrapping broke the row
-              * into ragged lines. That is «مش مرتب» exactly, and `FilterBar`'s own header records
-              * that a grid with `align-items: end` is the only shape that fixes it.
-              */}
-            <FilterBar
-              columns="repeat(3, minmax(0, 1fr))"
-              actions={
-                <Button type="submit" variant="primary" loading={browseBusy}>
-                  {t('atBrowseButton')}
-                </Button>
-              }
-              data-audit-filters
+        {tab === 'browse' ? (
+          <Card>
+            <Form
+              labels={{
+                userId: t('atActorLabel'),
+                entityType: t('atEntityTypeLabel'),
+                entityId: t('atEntityIdLabel'),
+                customerNumber: t('m11aCustomerNumberFilter'),
+                action: t('atActionLabel'),
+                from: t('atFromLabel'),
+                to: t('atToLabel'),
+              }}
+              onValidSubmit={runBrowse}
             >
               {/*
+               * ⚠️ `FilterBar` AND NOT THE WRAPPING FLEX ROW THAT WAS HERE. `formStyle` was
+               * `display: flex; flex-wrap: wrap`, and that cannot hold a level: each child sized
+               * itself, so a two-line label made its neighbour ride high and wrapping broke the row
+               * into ragged lines. That is «مش مرتب» exactly, and `FilterBar`'s own header records
+               * that a grid with `align-items: end` is the only shape that fixes it.
+               */}
+              <FilterBar
+                columns="repeat(3, minmax(0, 1fr))"
+                actions={
+                  <Button type="submit" variant="primary" loading={browseBusy}>
+                    {t('atBrowseButton')}
+                  </Button>
+                }
+                data-audit-filters
+              >
+                {/*
                 "What did this person do" is the question an audit trail is read for, and there was
                 no control for it — while the API has accepted a `userId` filter all along. Nobody
                 knows a uuid, so the filter existed and was unusable.
               */}
-              <Field
-                label={t('m11aCustomerNumberFilter')}
-                hint={t('m11aCustomerNumberHint')}
-                name="customerNumber"
-                error={browseNumberError}
-              >
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="customerNumber"
-                    inputMode="numeric"
-                    value={browseCustomerNumber}
-                    onChange={(e) => {
-                      setBrowseCustomerNumber(e.target.value);
-                      setBrowseNumberError(undefined);
-                    }}
-                  />
-                )}
-              </Field>
+                <Field
+                  label={t('m11aCustomerNumberFilter')}
+                  name="customerNumber"
+                  error={browseNumberError}
+                >
+                  {(fieldProps) => (
+                    <TextInput
+                      {...fieldProps}
+                      name="customerNumber"
+                      inputMode="numeric"
+                      placeholder={t('m11aCustomerNumberHint')}
+                      value={browseCustomerNumber}
+                      onChange={(e) => {
+                        setBrowseCustomerNumber(e.target.value);
+                        setBrowseNumberError(undefined);
+                      }}
+                    />
+                  )}
+                </Field>
 
-              <EntitySearch
-                kind="auditActor"
-                name="userId"
-                value={browseUserId}
-                onChange={setBrowseUserId}
-                label={t('atActorLabel')}
-              />
+                <EntitySearch
+                  kind="auditActor"
+                  name="userId"
+                  value={browseUserId}
+                  onChange={setBrowseUserId}
+                  label={t('atActorLabel')}
+                />
 
-              {/*
+                {/*
                 🔴 §3 FINDING 9 — «ولسا في حقول بتطلب معرفات للكيانات», AND THIS IS THE ONE OF THE
                 THREE THAT CAN BE HELPED WITHOUT A ROUTE OR A PERMISSION.
                 ⚠️ MEASURED FIRST, AND THE MEASUREMENT IS WHY THE OTHER TWO ARE LEFT: of the two
@@ -952,26 +951,26 @@ function AuditTrailScreen() {
                 ⛔ No new Arabic: every word comes from `WORKFLOW_ENTITY_LABEL`, which this screen
                 already renders in its Entity column.
               */}
-              <Field label={t('atEntityTypeLabel')} name="entityType">
-                {(fieldProps) => (
-                  <Select
-                    {...fieldProps}
-                    name="entityType"
-                    value={browseEntityType}
-                    onChange={(e) => setBrowseEntityType(e.target.value)}
-                    data-audit-entity-type=""
-                  >
-                    <option value="">{t('atEntityTypeAny')}</option>
-                    {browseTypeOptions.map((option) => (
-                      <option key={option.type} value={option.type}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
+                <Field label={t('atEntityTypeLabel')} name="entityType">
+                  {(fieldProps) => (
+                    <Select
+                      {...fieldProps}
+                      name="entityType"
+                      value={browseEntityType}
+                      onChange={(e) => setBrowseEntityType(e.target.value)}
+                      data-audit-entity-type=""
+                    >
+                      <option value="">{t('atEntityTypeAny')}</option>
+                      {browseTypeOptions.map((option) => (
+                        <option key={option.type} value={option.type}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
 
-              {/*
+                {/*
                 🔴 THE TWO-STEP CHOOSER — OWNER DECISION 199 RULING 2, ITEM 12: «Finish it for all
                 18 types with the two-step chooser (parent by name, then child from the parent's
                 list described by type · date · state).»
@@ -991,138 +990,141 @@ function AuditTrailScreen() {
                 itself is not printed: a reader who arrived from the record knows which record it
                 is, and showing them a uuid to prove it is the defect wearing a label.
               */}
-              <RecordFromLinkNotice
-                show={browseEntityId !== '' && browseIdFromLink}
-                onClear={() => setBrowseEntityId('')}
-              />
+                <RecordFromLinkNotice
+                  show={browseEntityId !== '' && browseIdFromLink}
+                  onClear={() => setBrowseEntityId('')}
+                />
 
-              <RecordChooser
-                entityType={browseEntityType}
-                value={browseEntityId}
-                onChange={setBrowseEntityId}
-              />
+                <RecordChooser
+                  entityType={browseEntityType}
+                  value={browseEntityId}
+                  onChange={setBrowseEntityId}
+                />
 
-              {/*
+                {/*
                 IMPROVEMENTS § 1.52 — the three filters the API accepted with nothing to drive them.
                 A SELECT rather than a text box, because `action` is validated against a closed
                 vocabulary server-side: typing it would make a 400 the normal way to discover the
                 spelling. The options are built from `ENUM_LABEL.AuditAction`, a total map over the
                 union, so a new action appears here without an edit.
               */}
-              <Field label={t('atActionLabel')} name="action">
-                {(fieldProps) => (
-                  <Select
-                    {...fieldProps}
-                    name="action"
-                    value={browseAction}
-                    onChange={(e) => setBrowseAction(e.target.value)}
-                  >
-                    <option value="">{t('atActionAny')}</option>
-                    {AUDIT_ACTION_OPTIONS.map((action) => (
-                      <option key={action} value={action}>
-                        {t(ENUM_LABEL.AuditAction[action])}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
+                <Field label={t('atActionLabel')} name="action">
+                  {(fieldProps) => (
+                    <Select
+                      {...fieldProps}
+                      name="action"
+                      value={browseAction}
+                      onChange={(e) => setBrowseAction(e.target.value)}
+                    >
+                      <option value="">{t('atActionAny')}</option>
+                      {AUDIT_ACTION_OPTIONS.map((action) => (
+                        <option key={action} value={action}>
+                          {t(ENUM_LABEL.AuditAction[action])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
 
-              <Field label={t('atFromLabel')} name="from">
-                {(fieldProps) => (
-                  <DateInput
-                    {...fieldProps}
-                    name="from"
-                    value={browseFrom}
-                    onChange={(e) => setBrowseFrom(e.target.value)}
-                  />
-                )}
-              </Field>
+                <Field label={t('atFromLabel')} name="from">
+                  {(fieldProps) => (
+                    <DateInput
+                      {...fieldProps}
+                      name="from"
+                      value={browseFrom}
+                      onChange={(e) => setBrowseFrom(e.target.value)}
+                    />
+                  )}
+                </Field>
 
-              <Field label={t('atToLabel')} name="to">
-                {(fieldProps) => (
-                  <DateInput
-                    {...fieldProps}
-                    name="to"
-                    value={browseToDate}
-                    onChange={(e) => setBrowseToDate(e.target.value)}
-                  />
-                )}
-              </Field>
-            </FilterBar>
-          </Form>
+                <Field label={t('atToLabel')} name="to">
+                  {(fieldProps) => (
+                    <DateInput
+                      {...fieldProps}
+                      name="to"
+                      value={browseToDate}
+                      onChange={(e) => setBrowseToDate(e.target.value)}
+                    />
+                  )}
+                </Field>
+              </FilterBar>
+            </Form>
 
-          {browseError ? <ErrorState title={browseError} /> : null}
-          {browseBusy && browseRows === null ? (
-            <SkeletonList label={t('commonLoading')} />
-          ) : null}
-          {browseRows !== null && browseCustomer === null ? (
-            <EmptyState
-              title={t('m11aCustomerNumberUnknown', {
-                الرقم: ltrIsolate(browseApplied.customerNumber ?? ''),
-              })}
-              data-audit-empty="number"
-            />
-          ) : browseRows?.length === 0 ? (
-            <EmptyState title={t('m11aNoneMatched')} data-audit-empty="none" />
-          ) : browseRows ? (
-            <>
-              {browseCustomer ? (
-                <p data-audit-of-customer="">
-                  <CustomerLine
-                    number={browseCustomer.customerNumber}
-                    name={browseCustomer.name}
-                  />
-                </p>
-              ) : null}
-              {/*
-                * ⚠️ THE PAGING SITS ABOVE THE TABLE — decision 195 ruling 2, asked for twice in her
-                * walk by name, and ⛔ not ALSO below, which is decision 153 ruling 1's two-copies
-                * defect.
-                */}
-              <Pagination
-                page={browsePage}
-                pageSize={browsePageSize}
-                total={browseTotal}
-                busy={browseBusy}
-                onPageChange={(next) => void browseTo(next)}
+            {browseError ? <ErrorState title={browseError} /> : null}
+            {browseBusy && browseRows === null ? (
+              <SkeletonList label={t('commonLoading')} />
+            ) : null}
+            {browseRows !== null && browseCustomer === null ? (
+              <EmptyState
+                title={t('m11aCustomerNumberUnknown', {
+                  الرقم: ltrIsolate(browseApplied.customerNumber ?? ''),
+                })}
+                data-audit-empty="number"
               />
-              <AuditLogTable
-                rows={browseRows}
-                onOpen={setOpenEntryId}
-                onDocumentHistory={
-                  canReadDocumentHistory ? openDocumentHistory : undefined
-                }
+            ) : browseRows?.length === 0 ? (
+              <EmptyState
+                title={t('m11aNoneMatched')}
+                data-audit-empty="none"
               />
-            </>
-          ) : null}
-        </Card>
-      ) : null}
+            ) : browseRows ? (
+              <>
+                {browseCustomer ? (
+                  <p data-audit-of-customer="">
+                    <CustomerLine
+                      number={browseCustomer.customerNumber}
+                      name={browseCustomer.name}
+                    />
+                  </p>
+                ) : null}
+                {/*
+                 * ⚠️ THE PAGING SITS ABOVE THE TABLE — decision 195 ruling 2, asked for twice in her
+                 * walk by name, and ⛔ not ALSO below, which is decision 153 ruling 1's two-copies
+                 * defect.
+                 */}
+                <Pagination
+                  page={browsePage}
+                  pageSize={browsePageSize}
+                  total={browseTotal}
+                  busy={browseBusy}
+                  onPageChange={(next) => void browseTo(next)}
+                />
+                <AuditLogTable
+                  rows={browseRows}
+                  onOpen={setOpenEntryId}
+                  onDocumentHistory={
+                    canReadDocumentHistory ? openDocumentHistory : undefined
+                  }
+                />
+              </>
+            ) : null}
+          </Card>
+        ) : null}
 
-      {tab === 'workflow' ? (
-        <Card>
-          <Form
-            labels={{
-              wfEntityType: t('atWorkflowEntityTypeLabel'),
-              wfEntityId: t('atWorkflowEntityIdLabel'),
-            }}
-            onValidSubmit={runWorkflowHistory}
-          >
-            <FilterBar
-              columns="1fr 1fr minmax(13rem, 1.4fr)"
-              actions={
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={wfBusy}
-                  disabled={!wfEntityType || !wfEntityId.trim()}
-                  disabledReason={t('atWorkflowNeedsBothHint')}
-                >
-                  {t('atLookUpButton')}
-                </Button>
-              }
-              data-audit-workflow-filters
+        {tab === 'workflow' ? (
+          <Card>
+            <Form
+              labels={{
+                wfEntityType: t('atWorkflowEntityTypeLabel'),
+                wfEntityId: t('atWorkflowEntityIdLabel'),
+              }}
+              onValidSubmit={runWorkflowHistory}
             >
-              {/*
+              <FilterBar
+                columns="1fr 1fr minmax(13rem, 1.4fr)"
+                actions={
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={wfBusy}
+                    disabled={!wfEntityType || !wfEntityId.trim()}
+                    disabledReason={t('atWorkflowNeedsBothHint')}
+                  >
+                    {t('atLookUpButton')}
+                  </Button>
+                }
+                data-audit-workflow-filters
+              >
+                {/*
                 A SELECT over the eighteen, where this was a free-text box validated server-side
                 against `@Length(1, 100)` and against nothing else. The vocabulary IS closed, so a
                 person had to guess the exact string the writers store — `CrossSellOpportunity`, not
@@ -1131,20 +1133,25 @@ function AuditTrailScreen() {
                 is total over the union, so a nineteenth member cannot be added without deciding its
                 word.
               */}
-              <Field label={t('atWorkflowEntityTypeLabel')} name="wfEntityType">
-                {(fieldProps) => (
-                  <Select
-                    {...fieldProps}
-                    name="wfEntityType"
-                    value={wfEntityType}
-                    onChange={(e) => setWfEntityType(e.target.value)}
-                  >
-                    <option value="">{t('atWorkflowEntityTypeChoose')}</option>
-                    {WORKFLOW_ENTITY_TYPES.map((type) => {
-                      const label = WORKFLOW_ENTITY_LABEL[type];
-                      return (
-                        <option key={type} value={type}>
-                          {/*
+                <Field
+                  label={t('atWorkflowEntityTypeLabel')}
+                  name="wfEntityType"
+                >
+                  {(fieldProps) => (
+                    <Select
+                      {...fieldProps}
+                      name="wfEntityType"
+                      value={wfEntityType}
+                      onChange={(e) => setWfEntityType(e.target.value)}
+                    >
+                      <option value="">
+                        {t('atWorkflowEntityTypeChoose')}
+                      </option>
+                      {WORKFLOW_ENTITY_TYPES.map((type) => {
+                        const label = WORKFLOW_ENTITY_LABEL[type];
+                        return (
+                          <option key={type} value={type}>
+                            {/*
                             `null` means nobody has written a word for this type, and it renders the
                             MEMBER NAME rather than a guess. NONE of the eighteen is null as of
                             2026-10-23 — three were for a day, and all three turned out to have
@@ -1156,15 +1163,15 @@ function AuditTrailScreen() {
                             `audit-trail.spec.ts` asserts that no option renders its own member
                             name, which is this branch's visible signature.
                           */}
-                          {label === null ? type : t(label)}
-                        </option>
-                      );
-                    })}
-                  </Select>
-                )}
-              </Field>
+                            {label === null ? type : t(label)}
+                          </option>
+                        );
+                      })}
+                    </Select>
+                  )}
+                </Field>
 
-              {/*
+                {/*
                 ⚠️ THE HINT IS WHAT ANSWERS «ولسا بده معرفات» FOR THIS FIELD, because the field
                 itself cannot go: thirteen of the eighteen types carry NO human-readable column at
                 all, so there is nothing for a picker to search over. ⟶ The reader is TOLD where the
@@ -1172,7 +1179,7 @@ function AuditTrailScreen() {
                 difference between a requirement and a dead end, and the standard
                 `check:load-error-way-forward` already holds every error sentence to.
               */}
-              {/*
+                {/*
                 🔴 THE TYPED IDENTIFIER IS GONE FROM THIS TAB TOO, AND THE COMMENT THAT STOOD HERE
                 IS THE REASON IT COULD GO. It read: «THE HINT IS WHAT ANSWERS «ولسا بده معرفات» FOR
                 THIS FIELD, because the field itself cannot go: thirteen of the eighteen types carry
@@ -1190,12 +1197,12 @@ function AuditTrailScreen() {
                 معرّفه» — paste its identifier — and a sentence that is now false is corrected rather
                 than left standing.
               */}
-              <RecordFromLinkNotice
-                show={wfEntityId !== '' && wfIdFromLink}
-                onClear={() => setWfEntityId('')}
-              />
+                <RecordFromLinkNotice
+                  show={wfEntityId !== '' && wfIdFromLink}
+                  onClear={() => setWfEntityId('')}
+                />
 
-              {/*
+                {/*
                 🔴 THE CHOOSER FOLLOWS THE CHOSEN TYPE — OWNER DECISION 197 (message 71 item 6),
                 AND THE REASON IT USED TO BE ONE NAMED THE WRONG CODES.
 
@@ -1234,135 +1241,142 @@ function AuditTrailScreen() {
                 column is simply empty while no type is chosen, so choosing a type does not re-lay
                 out the row the reader is looking at.
               */}
-              {wfEntityType === '' ? (
-                <span aria-hidden="true" />
-              ) : workflowPickerKind === undefined ? (
-                <RecordChooser
-                  entityType={wfEntityType}
-                  value={wfEntityId}
-                  onChange={setWfEntityId}
-                />
-              ) : (
-                <EntitySearch
-                  kind={workflowPickerKind}
-                  /*
+                {wfEntityType === '' ? (
+                  <span aria-hidden="true" />
+                ) : workflowPickerKind === undefined ? (
+                  <RecordChooser
+                    entityType={wfEntityType}
+                    value={wfEntityId}
+                    onChange={setWfEntityId}
+                  />
+                ) : (
+                  <EntitySearch
+                    kind={workflowPickerKind}
+                    /*
                     ⚠️ THE `name` AND THE `key` BOTH CARRY THE KIND. The name, because
                     `nativeFieldErrors` keys on it and a picker refusal must be able to reach the
                     reader; the KEY, because React would otherwise reuse one mounted `EntitySearch`
                     across a type change and carry the previous kind's chosen value into the new
                     one — a policy id submitted as a claim id.
                   */
-                  key={workflowPickerKind}
-                  name={`wf-${workflowPickerKind}`}
-                  value={wfEntityId}
-                  onChange={setWfEntityId}
-                  label={t(WORKFLOW_PICKER_LABEL[workflowPickerKind])}
-                />
-              )}
-            </FilterBar>
-          </Form>
+                    key={workflowPickerKind}
+                    name={`wf-${workflowPickerKind}`}
+                    value={wfEntityId}
+                    onChange={setWfEntityId}
+                    label={t(WORKFLOW_PICKER_LABEL[workflowPickerKind])}
+                  />
+                )}
+              </FilterBar>
+            </Form>
 
-          {wfError ? <ErrorState title={wfError} /> : null}
-          {wfRows ? <AuditLogTable rows={wfRows} onOpen={openEntry} /> : null}
-        </Card>
-      ) : null}
+            {wfError ? <ErrorState title={wfError} /> : null}
+            {wfRows ? <AuditLogTable rows={wfRows} onOpen={openEntry} /> : null}
+          </Card>
+        ) : null}
 
-      {tab === 'document' ? (
-        <Card>
-          <Form
-            labels={{ documentPicker: t('entitySearchDocumentLabel') }}
-            onValidSubmit={() => void runDocumentHistory(documentId)}
-          >
-            <FilterBar
-              columns="1fr"
-              actions={
-                canSearchDocuments || documentId ? (
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={docBusy}
-                  disabled={!documentId.trim()}
-                  disabledReason={t('atDocumentNeedsIdHint')}
-                >
-                  {t('atLookUpButton')}
-                </Button>
-                ) : null
-              }
-              data-audit-document-filters
+        {tab === 'document' ? (
+          <Card>
+            <Form
+              labels={{ documentPicker: t('entitySearchDocumentLabel') }}
+              onValidSubmit={() => void runDocumentHistory(documentId)}
             >
-              {/*
+              <FilterBar
+                columns="1fr"
+                actions={
+                  canSearchDocuments || documentId ? (
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={docBusy}
+                      disabled={!documentId.trim()}
+                      disabledReason={t('atDocumentNeedsIdHint')}
+                    >
+                      {t('atLookUpButton')}
+                    </Button>
+                  ) : null
+                }
+                data-audit-document-filters
+              >
+                {/*
                 THE SEARCH FOR WHOEVER MAY SEARCH, AND NO TYPED BOX FOR ANYBODY (decision 232 ruling 2).
                 `GET /documents/search` stays on `document.read` alone: decision 41 refuses the
                 external auditor a name search over every document in the office. That reader opens
                 a document's history from its entry in the log, so this tab tells them where.
               */}
-              {canSearchDocuments ? (
-                <EntitySearch
-                  kind="document"
-                  name="documentPicker"
-                  value={documentId}
-                  onChange={setDocumentId}
-                  label={t('entitySearchDocumentLabel')}
-                />
-              ) : (
-                <Note tone="info" data-testid="document-history-from-log">
-                  {t('atDocumentIdFromTableHint')}
-                </Note>
-              )}
-            </FilterBar>
-          </Form>
+                {canSearchDocuments ? (
+                  <EntitySearch
+                    kind="document"
+                    name="documentPicker"
+                    value={documentId}
+                    onChange={setDocumentId}
+                    label={t('entitySearchDocumentLabel')}
+                  />
+                ) : (
+                  <Note tone="info" data-testid="document-history-from-log">
+                    {t('atDocumentIdFromTableHint')}
+                  </Note>
+                )}
+              </FilterBar>
+            </Form>
 
-          {docError ? <ErrorState title={docError} /> : null}
-          {docHistory ? (
-            <>
-              <h3>{t('atColVersions')}</h3>
-              <Card padded={false}>
-                <Table data-testid="document-versions">
-                  <thead>
-                    <tr>
-                      <Th>{t('atColVersion')}</Th>
-                      <Th>{t('atColFile')}</Th>
-                      <Th>{t('atColCategory')}</Th>
-                      <Th>{t('atColClassification')}</Th>
-                      <Th>{t('atColUploadedBy')}</Th>
-                      <Th>{t('atColCreated')}</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {docHistory.versions.map((v) => (
-                      <Tr key={v.id}>
-                        <Td>
-                          v{v.versionNumber}
-                          {v.isRequestedVersion ? ` ${t('statusRequestedVersion')}` : ''}
-                        </Td>
-                        <Td>{v.fileName}</Td>
-                        <Td>{t(ENUM_LABEL.DocumentCategory[v.category])}</Td>
-                        <Td>{t(ENUM_LABEL.DataClassification[v.classification])}</Td>
-                        {/*
-                          * RULE 2 — WHO filed this version, by name. It rendered the raw uuid,
-                          * which on a document history identifies nobody: the column exists to say
-                          * which colleague uploaded it. The em dash is real — that column carries
-                          * no foreign key, so the account can be gone.
-                          */}
-                        <Td>
-                          {v.uploadedByName ? (
-                            <bdi>{v.uploadedByName}</bdi>
-                          ) : (
-                            t('commonNameNotResolved')
-                          )}
-                        </Td>
-                        <Td>{formatDate(v.createdAt, language)}</Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </Card>
-              <h3>{t('atHeading')}</h3>
-              <AuditLogTable rows={docHistory.auditTrail} onOpen={openEntry} />
-            </>
-          ) : null}
-        </Card>
-      ) : null}
+            {docError ? <ErrorState title={docError} /> : null}
+            {docHistory ? (
+              <>
+                <h3>{t('atColVersions')}</h3>
+                <Card padded={false}>
+                  <Table data-testid="document-versions">
+                    <thead>
+                      <tr>
+                        <Th>{t('atColVersion')}</Th>
+                        <Th>{t('atColFile')}</Th>
+                        <Th>{t('atColCategory')}</Th>
+                        <Th>{t('atColClassification')}</Th>
+                        <Th>{t('atColUploadedBy')}</Th>
+                        <Th>{t('atColCreated')}</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {docHistory.versions.map((v) => (
+                        <Tr key={v.id}>
+                          <Td>
+                            v{v.versionNumber}
+                            {v.isRequestedVersion
+                              ? ` ${t('statusRequestedVersion')}`
+                              : ''}
+                          </Td>
+                          <Td>{v.fileName}</Td>
+                          <Td>{t(ENUM_LABEL.DocumentCategory[v.category])}</Td>
+                          <Td>
+                            {t(ENUM_LABEL.DataClassification[v.classification])}
+                          </Td>
+                          {/*
+                           * RULE 2 — WHO filed this version, by name. It rendered the raw uuid,
+                           * which on a document history identifies nobody: the column exists to say
+                           * which colleague uploaded it. The em dash is real — that column carries
+                           * no foreign key, so the account can be gone.
+                           */}
+                          <Td>
+                            {v.uploadedByName ? (
+                              <bdi>{v.uploadedByName}</bdi>
+                            ) : (
+                              t('commonNameNotResolved')
+                            )}
+                          </Td>
+                          <Td>{formatDate(v.createdAt, language)}</Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </Card>
+                <h3>{t('atHeading')}</h3>
+                <AuditLogTable
+                  rows={docHistory.auditTrail}
+                  onOpen={openEntry}
+                />
+              </>
+            ) : null}
+          </Card>
+        ) : null}
       </SettingsPage>
       <AuditEntryPanel
         entryId={openEntryId}

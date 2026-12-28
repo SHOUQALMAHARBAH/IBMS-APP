@@ -188,16 +188,16 @@ async function ask(
   const req = request(app.getHttpServer())
     [verb](addressOf(route.path))
     .set(bearer(as.accessToken));
-  if (!route.takesFile) return (await req.send(body)) as Answer;
+  if (!route.takesFile) return await req.send(body);
   // The file's own name is typed too.
   for (const [name, value] of Object.entries(body)) {
     if (value !== null && typeof value !== 'object')
       void req.field(name, String(value));
   }
-  return (await req.attach('file', Buffer.from('%PDF-1.4\n%%EOF\n'), {
+  return await req.attach('file', Buffer.from('%PDF-1.4\n%%EOF\n'), {
     filename: `${planter.text('fileName')}.pdf`,
     contentType: 'application/pdf',
-  })) as Answer;
+  });
 }
 
 /** What a box takes when it takes no text, tried in turn on the boxes an answer names. */

@@ -60,8 +60,11 @@ export default function OfficeRecordsPage() {
       <main style={pageStackStyle}>
         <ErrorState
           title={permissionRefusalAnyOf(t, 'm11rRefusalAct', [
-            ...RECORD_CODES,
-            ...BACKUP_CODES,
+            'retention-schedule.read',
+            'retention-schedule.update',
+            'retention-schedule.confirm',
+            'backup-deletion.request',
+            'backup-deletion.approve',
           ])}
           data-testid="office-records-refused"
         />

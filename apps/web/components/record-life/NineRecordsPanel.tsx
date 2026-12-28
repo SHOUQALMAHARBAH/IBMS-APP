@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../lib/i18n/names';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -271,7 +272,9 @@ function RowLine({ row }: { row: NineRecordRow }) {
               language,
             )
           ) : row.customerBlocked && !row.customerErased ? (
-            t('m11rCustomerBlocked', { الرقم: row.customerNumber })
+            t('m11rCustomerBlocked', {
+              الرقم: ltrIsolate(String(row.customerNumber)),
+            })
           ) : (
             <CustomerLine number={row.customerNumber} name={row.customerName} />
           )}

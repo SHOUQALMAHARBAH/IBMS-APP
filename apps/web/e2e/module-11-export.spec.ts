@@ -301,7 +301,9 @@ for (const width of [1440, 390] as const) {
       );
       await signIn(page, ['customer.read']);
       await page.reload();
-      await expect(page.getByTestId('office-copy-refused')).toContainText(CODE);
+      await expect(page.getByTestId('office-copy-refused')).toContainText(
+        ar('drOcRefusalAct'),
+      );
       await fits(page, 'a refused copy');
     });
   });

@@ -136,6 +136,7 @@ export const AUDIT_FIELD_WORDS: ReadonlySet<string> = new Set([
   'withdrawn',
   'workflow',
   'workflows',
+  'nationalId',
 ]);
 
 const words = (text: string): string[] => text.trim().split(/\s+/);
@@ -193,6 +194,10 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     MFA_ENROLLMENT_OWED_FLAG_WITHOUT_CREDENTIAL mandatory_first_change self_service
     marketing_consent_no_record
     marketing_consent_withdrawn
+    NEVER_SCREENED CONFIRMED_SANCTIONS_MATCH CONFIRMED_PEP_MATCH CONFIRMED_WATCHLIST_MATCH
+    PENDING_MATCH_REVIEW UNRESOLVED_SCREENING POTENTIAL_MATCH SCREENING_STALE
+    IDENTITY_CHANGED_SINCE_SCREENING LIST_UPDATED_SINCE_SCREENING exact fuzzy
+    BEFORE_THE_LAW AWAITING_INSURER DEEMED_ACCEPTED below_threshold_auto
     TENANT_MISMATCH confirmed_sanctions_match SUSPEND LIFT_SUSPENSION ATTACH_SIGNED_COPY letter
     sent-file now DSR SCREENING_CASE
     organization_administrator_invitation password_reset mailbox_test mandate_request

@@ -61,6 +61,10 @@ const OWN_WORDS: ReadonlySet<string> = new Set([
   ),
 ]);
 
+/** «claim.read» in the three fields a role's change is written in. Anywhere else a dotted word is an e-mail's. */
+const PERMISSION_CODE = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/;
+const PERMISSION_FIELD = /^(?:permissionCodes|added|removed)$/;
+
 export interface WithheldText {
   field: string;
   text: string;
@@ -70,16 +74,29 @@ export interface WithheldText {
 const IDENTITY_FIELD =
   /name(?!Count)|address|e?mail|contact|recipient|^to$|^term$|phone|mobile/i;
 
+const isOurWord = (word: string) =>
+  OWN_WORDS.has(word) || AUDIT_VALUE_WORDS.has(word);
+/** «dsr_access_deletion::data_protection_officer»: the deadline, and who it climbs to in lower case. */
+const isOurWorkflow = (value: string) =>
+  value
+    .split('::')
+    .every(
+      (part) =>
+        isOurWord(part) ||
+        isOurWord(part.toUpperCase()) ||
+        /^stage\d+$/.test(part),
+    );
+
 export function mayStandInTheTrail(field: string, value: string): boolean {
   // A field's own name is a value too: `{ fieldsCorrected: ['registeredAddress'] }`.
   if (UUID.test(value) || OWN_WORDS.has(value) || FIELD_NAMES.has(value))
     return true;
+  const at = fieldNameOf(field);
+  if (at === 'workflowName') return isOurWorkflow(value);
   if (AUDIT_VALUE_WORDS.has(value)) {
-    const at = fieldNameOf(field);
-    return (
-      at === 'workflowName' || at === 'roleName' || !IDENTITY_FIELD.test(at)
-    );
+    return at === 'roleName' || !IDENTITY_FIELD.test(at);
   }
+  if (PERMISSION_FIELD.test(at) && PERMISSION_CODE.test(value)) return true;
   if (IDENTIFYING_FIELD.test(field)) return false;
   return DIGEST.test(value) || ISO_MOMENT.test(value) || AMOUNT.test(value);
 }

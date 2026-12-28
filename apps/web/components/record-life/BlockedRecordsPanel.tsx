@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth/auth-context';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
@@ -237,7 +238,9 @@ export function BlockedRecordsPanel() {
                 await openBlockedRecord(panel.record.customerId, body);
                 setPanel(null);
                 setDone(
-                  t('m11OpenedDone', { الرقم: panel.record.customerNumber }),
+                  t('m11OpenedDone', {
+                    الرقم: ltrIsolate(String(panel.record.customerNumber)),
+                  }),
                 );
                 await load();
               })
@@ -253,7 +256,9 @@ export function BlockedRecordsPanel() {
                 await recordCustomerReturn(panel.record.customerId, reason);
                 setPanel(null);
                 setDone(
-                  t('m11CameBackDone', { الرقم: panel.record.customerNumber }),
+                  t('m11CameBackDone', {
+                    الرقم: ltrIsolate(String(panel.record.customerNumber)),
+                  }),
                 );
                 await load();
               })

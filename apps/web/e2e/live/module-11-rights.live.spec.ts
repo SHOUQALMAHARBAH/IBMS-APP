@@ -254,12 +254,7 @@ test.describe('live — module 11: his rights over his data, and the office’s 
     });
     await answer(page, 'DONE', `سُلّمت النسخة إليه بيده ${STAMP}`);
 
-    await logAndOpen(
-      page,
-      customer,
-      'CORRECTION',
-      `رقم هاتفي تغيّر ${STAMP}`,
-    );
+    await logAndOpen(page, customer, 'CORRECTION', `رقم هاتفي تغيّر ${STAMP}`);
     await atBothWidths(page, 'dsr-correction');
     await expect(page.getByTestId('dsr-open-customer')).toHaveAttribute(
       'href',

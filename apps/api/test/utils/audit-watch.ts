@@ -50,8 +50,8 @@ export class AuditWatch {
       this.running.add(read);
       void read.finally(() => this.running.delete(read));
       const out = process.env.AUDIT_WATCH_OUT;
-      const route = (req as Request & { route?: { path?: unknown } }).route
-        ?.path;
+      const { route: matched } = req as { route?: { path?: unknown } };
+      const route = matched?.path;
       if (out && req.method !== 'GET' && typeof route === 'string') {
         appendFileSync(out, `${req.method} ${route} ${res.statusCode}\n`);
       }
@@ -137,7 +137,7 @@ export const takeTrailFindings = (): string[] => findings.splice(0);
 export function watchTheTrail(app: INestApplication): AuditWatch {
   const watch = new AuditWatch();
   app.use(watch.middleware);
-  const close = app.close.bind(app);
+  const close = app.close.bind(app) as () => Promise<void>;
   app.close = async () => {
     findings.push(...(await watch.finish()));
     await close();

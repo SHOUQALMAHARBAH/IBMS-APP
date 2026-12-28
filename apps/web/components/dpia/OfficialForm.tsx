@@ -136,8 +136,9 @@ function Box({
           <TextInput
             {...p}
             name={box}
-            type={kind}
-            dir={kind === 'email' ? 'ltr' : 'auto'}
+            {...(kind === 'email'
+              ? { type: 'email', dir: 'ltr' }
+              : { type: 'text', dir: 'auto' })}
             required={required}
             maxLength={SHORT}
             value={value}

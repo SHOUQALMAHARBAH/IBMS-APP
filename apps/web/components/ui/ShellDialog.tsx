@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import type { DataAttributes } from './data-attributes';
 import {
   sdBackdropStyle,
   sdHeadingStyle,
@@ -25,7 +26,7 @@ export function ShellDialog({
   onClose,
   testId,
   children,
-  ...data
+  ...dataAttributes
 }: {
   heading: string;
   /** While the answer is on its way the window cannot be left. */
@@ -33,8 +34,7 @@ export function ShellDialog({
   onClose: () => void;
   testId: string;
   children: ReactNode;
-  'data-act'?: string;
-}) {
+} & DataAttributes) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement | null>(null);
 
@@ -87,7 +87,7 @@ export function ShellDialog({
         tabIndex={-1}
         style={sdPanelStyle}
         data-testid={testId}
-        {...data}
+        {...dataAttributes}
       >
         <h2 id={headingId} style={sdHeadingStyle}>
           {heading}

@@ -62,16 +62,17 @@ describe('owner decision 53: every record type on both screens has a word', () =
     expect(
       makerChecker.length,
       'No entityType parsed out of maker-checker-pairs.config.ts. That is this parser breaking, ' +
-        'not the pairs going away — there are seventeen pairs across sixteen entity types ' +
+        'not the pairs going away — there are nineteen pairs across seventeen entity types ' +
         '(NeedsAssessment carries two).',
-    ).toBe(16);
+    ).toBe(17);
     expect(
       sla.length,
       /* 16 → 17 ON 2026-12-24: module 5's `rfq_quote_response` tracks an `RFQ` (owner decision
          211 answer 5 — the nine working days live in the durations table now).
-         17 → 18 ON 2026-12-27: module 4's link to the customer, `Mandate`. */
-      'No entityType parsed out of sla-registry.config.ts. Eighteen entity types are tracked.',
-    ).toBe(18);
+         17 → 18 ON 2026-12-27: module 4's link to the customer, `Mandate`.
+         18 → 24 ON 2026-12-28: module 11's six waits. */
+      'No entityType parsed out of sla-registry.config.ts. Twenty-four entity types are tracked.',
+    ).toBe(24);
   });
 
   it('the maker/checker map is TOTAL over the registry — nothing renders a member name', () => {
@@ -195,19 +196,19 @@ describe('closure B item 17: every maker/checker PAIR has a word', () => {
     ].map((m) => ({ entityType: m[1], pairLabel: m[2] }));
   }
 
-  it('parses the eighteen pairs — a clean nothing here is a broken parser', () => {
+  it('parses the nineteen pairs — a clean nothing here is a broken parser', () => {
     const pairs = pairsIn();
     expect(
       pairs.length,
       'No (entityType, pairLabel) couple parsed out of maker-checker-pairs.config.ts. That is ' +
-        'this parser breaking, not the pairs going away — there are EIGHTEEN.',
-    ).toBe(18);
+        'this parser breaking, not the pairs going away — there are NINETEEN (module 11: backup deletion).',
+    ).toBe(19);
     // And the couple really is the identity: two pairs share an entity.
     expect(
       new Set(pairs.map((p) => p.entityType)).size,
-      'Sixteen DISTINCT entity types across eighteen pairs — NeedsAssessment carries THREE. If ' +
-        'this is 18, the duplicates went away and the key could have been the entity alone.',
-    ).toBe(16);
+      'Seventeen DISTINCT entity types across nineteen pairs — NeedsAssessment carries THREE. If ' +
+        'this is 19, the duplicates went away and the key could have been the entity alone.',
+    ).toBe(17);
   });
 
   it('the pair map is TOTAL over the registry — nothing renders a column pair', () => {

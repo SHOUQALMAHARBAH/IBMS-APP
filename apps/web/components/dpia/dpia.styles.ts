@@ -3,7 +3,9 @@ import type { CSSProperties } from 'react';
 /** The official form stands inside this frame. Whatever is ours stands outside it. */
 export const dfFrameStyle: CSSProperties = {
   background: 'var(--surface-card)',
-  border: '2px solid var(--border-strong)',
+  borderWidth: 2,
+  borderStyle: 'solid',
+  borderColor: 'var(--border-strong)',
   borderRadius: 'var(--radius-md)',
   padding: 'var(--space-4)',
   display: 'grid',
@@ -29,7 +31,7 @@ export const dfGroupStyle: CSSProperties = {
 export const dfLegendStyle: CSSProperties = {
   ...dfHeadingStyle,
   padding: 0,
-  marginBottom: 'var(--space-3)',
+  margin: '0 0 var(--space-3)',
   fontWeight: 600,
 };
 

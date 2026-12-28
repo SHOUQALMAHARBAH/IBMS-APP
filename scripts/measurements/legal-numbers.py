@@ -234,6 +234,12 @@ NOT_A_LEGAL_NUMBER = {
         "two years). This constant is the same two years in MONTHS, held beside the database's own "
         "CHECK (`RiskRatingReview_next_within_two_years`), which cannot read a table row -- so the "
         "service refuses with a sentence before the constraint does. A spec pins the two together.",
+    "apps/api/src/modules/staff/fitness-ladder.config.ts:ARTICLE_6":
+        "THE NUMBER OF THE ARTICLE ITSELF (`article: '6'`), drawn in the reference and never "
+        "compared with anything. Western digits since module 11 (decision 146), which is what made "
+        "the scan see it.",
+    "apps/api/src/modules/staff/fitness-ladder.config.ts:ARTICLE_7":
+        "As ARTICLE_6: the article's own number in a reference.",
 }
 
 # The FIGURE SET of each declared STRUCTURED literal. See the header: the name alone has no teeth,
@@ -273,8 +279,12 @@ DECLARED_FIGURES = {
         # + 1 · 7 · 60 (module 16): Instructions 9/2026 -- the experience ladders of art. 6 and 7
         #   (their years were otherwise already in the set) and art. 22/c's sixty days to fill a
         #   vacant post. Two weeks and the thirty-day extension were already in the set.
-        ("1", "10", "1000", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "26", "29",
-         "3", "30", "3000", "4", "45", "5", "50", "5000", "50000", "6", "60", "7", "7500"),
+        # + 24 · 72 (module 11 item 10): the hours to tell the people concerned and the Unit of a
+        #   breach. Read off the Central Bank's session, day two, page 29 (already in the set); the
+        #   page names no article, so each row's article and printed page are empty and say so.
+        ("1", "10", "1000", "10000", "11", "12", "14", "15", "16", "17", "2", "2000", "24", "26",
+         "29", "3", "30", "3000", "4", "45", "5", "50", "5000", "50000", "6", "60", "7", "72",
+         "7500"),
 }
 
 # NOT IN THE LIST, and worth saying why, because it is the case this gate CANNOT see:

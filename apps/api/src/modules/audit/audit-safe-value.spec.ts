@@ -9,6 +9,7 @@ import {
   isOwnEntityType,
   isOwnFieldName,
   isOwnRecordId,
+  mayStandInTheTrail,
   withoutText,
   withText,
 } from './audit-safe-value';
@@ -217,6 +218,20 @@ describe('what the row keeps', () => {
         { field: 'to', text: 'cash' },
       ],
     });
+  });
+
+  it('a permission code is kept where a role’s change is written, and an e-mail’s first half is not', () => {
+    expect(mayStandInTheTrail('permissionCodes.0', 'claim.read')).toBe(true);
+    expect(mayStandInTheTrail('removed.3', 'customer.360-view.read')).toBe(
+      true,
+    );
+    expect(mayStandInTheTrail('reason', 'samer.khatib')).toBe(false);
+    expect(mayStandInTheTrail('permissionCodes.0', 'samer')).toBe(false);
+    const climbing = 'dsr_access_deletion::data_protection_officer';
+    expect(mayStandInTheTrail('workflowName', climbing)).toBe(true);
+    expect(mayStandInTheTrail('workflowName', 'dpia_review::samer')).toBe(
+      false,
+    );
   });
 
   it('says which field changed by its own name, however deep it stood', () => {

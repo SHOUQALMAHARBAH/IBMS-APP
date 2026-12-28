@@ -229,7 +229,6 @@ export class DsrHandlingService {
         refusal(
           'CUSTOMER_IDENTITY_ERASED',
           `Customer number ${customer.customerNumber} had his identity erased. There is nothing left to copy.`,
-          { number: String(customer.customerNumber) },
         ),
       );
     }

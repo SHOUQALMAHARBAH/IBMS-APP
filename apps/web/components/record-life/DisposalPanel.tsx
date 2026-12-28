@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   formatDate,
@@ -192,6 +193,7 @@ function DueList({
   const { busy, error, run } = useAct('rdActionError');
   const shown = due.slice(page * DUE_PAGE, (page + 1) * DUE_PAGE);
   const picked = due.filter((c) => chosen.has(c.customerId));
+  const nothingChosen = picked.length === 0;
 
   function toggle(id: string, on: boolean) {
     setChosen((now) => {
@@ -238,7 +240,7 @@ function DueList({
                       checked={chosen.has(c.customerId)}
                       onChange={(e) => toggle(c.customerId, e.target.checked)}
                       aria-label={t('m11ChooseCustomer', {
-                        الرقم: c.customerNumber,
+                        الرقم: ltrIsolate(String(c.customerNumber)),
                       })}
                     />
                   </Td>
@@ -262,7 +264,7 @@ function DueList({
           <div style={cfRowStyle}>
             <ConfirmButton
               triggerLabel={
-                picked.length === 0
+                nothingChosen
                   ? t('m11NominateNone')
                   : t('m11Nominate', {
                       العدد: formatNumber(picked.length, language),
@@ -270,9 +272,9 @@ function DueList({
               }
               variant="primary"
               tone="primary"
-              disabled={picked.length === 0 || busy}
+              disabled={nothingChosen || busy}
               disabledReason={
-                picked.length === 0 ? t('m11NominateChooseFirst') : undefined
+                nothingChosen ? t('m11NominateChooseFirst') : undefined
               }
               heading={t('m11NominateConfirm')}
               body={t('m11NominateBody')}

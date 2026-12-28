@@ -107,12 +107,27 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "audit", "AuditEntryPanel.tsx"): {
+        "entry.changes": (
+            VOCABULARY,
+            "MODULE 11 item 10 -- the fields one act changed. Each is drawn by its own component "
+            "with the screen's own word for the field; the values are the office's own data.",
+        ),
+    },
     os.path.join("components", "pdpl", "DsrAnswer.tsx"): {
         "sections": (
             VOCABULARY,
             "MODULE 11 item 12 -- the Arabic sheet names of the customer's own copy, from the one list "
             "the file itself is written from. Names, not sentences.",
         ),
+    },
+    os.path.join("components", "record-life", "NineRecordsPanel.tsx"): {
+        "type": (VOCABULARY, "MODULE 11 item 1 -- «حياة، عام», the screen's own two words."),
+        "record.gaps": (
+            VOCABULARY,
+            "Codes of what a record of art. 17/a lacks; each is drawn through GAP_TEXT.",
+        ),
+        "list.items": (VOCABULARY, "The rows of one record, each drawn by its own component."),
     },
     os.path.join("app", "(app)", "settings", "office-copy", "page.tsx"): {
         "view.exports": (

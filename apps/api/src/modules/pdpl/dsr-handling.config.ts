@@ -1,4 +1,5 @@
 import type { ConsentPurpose, DsrType } from '@ibms/db';
+import { floorForCategory } from './retention-floors.config';
 
 /**
  * MODULE 11 ITEM 12 — what each kind of request does in this system, and what its outcome names.
@@ -60,10 +61,8 @@ export function withdrawnSince(
  */
 export type ErasureAnswer = 'NOT_DUE' | 'DUE' | 'COURT_HOLD' | 'ERASED';
 
-/** Art. 17 and the anti-money-laundering instructions: five years is the least. */
-export const LEAST_KEEPING_MONTHS = 60;
-
-/** The years the law keeps his records, as this office's own table says and never less than five. */
+/** The years his file is kept: what this office's own table says, and never less than the law's floor. */
 export function keepingYears(officeMonths: number | null): number {
-  return Math.ceil(Math.max(officeMonths ?? 0, LEAST_KEEPING_MONTHS) / 12);
+  const least = floorForCategory('CustomerFile')?.floorMonths ?? 0;
+  return Math.ceil(Math.max(officeMonths ?? 0, least) / 12);
 }

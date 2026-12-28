@@ -147,7 +147,7 @@ export const MODULE11_RIGHTS = {
       'تُسجَّل الموافقة من صفحة الموافقات، بغرض «حفظ البيانات مدّة أطول».',
     drKeepLoadError: 'تعذّر تحميل موافقات الحفظ. حاول من جديد بعد قليل.',
     drKeepColUntil: 'وافق حتى',
-    drKeepAct: 'مدّد حفظ ملفه',
+    drKeepButton: 'مدّد حفظ ملفه',
     drKeepAlready: 'حفظه ممدَّد',
     drKeepMonths: 'كم شهراً؟',
     drKeepMonthsHint: 'اتركها فارغة ليُحفظ حتى آخر يوم وافق عليه.',
@@ -239,6 +239,9 @@ export const MODULE11_RIGHTS = {
       'الملفات المرفوعة كثيرة، فذُكرت في القائمة ولم تُسلَّم. اطلبها ممن يشغّل النظام.',
     drDsrPageWhat:
       'ما طلبه العميل بشأن بياناته، وما يفعله المكتب لطلبه، وجوابه المكتوب مع سببه.',
+    drDocOfficeCopy: 'نسخة من بيانات المكتب',
+    drRefExtensionNeedsMonths:
+      'اكتب عدد الأشهر التي يُحفظ فيها السجل زيادة على مدّته.',
   },
   EN: {
     drConsentLongerKeepingNeedsPurpose:
@@ -388,7 +391,7 @@ export const MODULE11_RIGHTS = {
     drKeepLoadError:
       'The agreements to longer keeping could not be loaded. Try again in a moment.',
     drKeepColUntil: 'Agreed until',
-    drKeepAct: 'Keep his file longer',
+    drKeepButton: 'Keep his file longer',
     drKeepAlready: 'Kept longer',
     drKeepMonths: 'How many months?',
     drKeepMonthsHint:
@@ -486,5 +489,8 @@ export const MODULE11_RIGHTS = {
       'There are too many uploaded files, so they are listed and not handed over. Ask whoever runs the system for them.',
     drDsrPageWhat:
       'What the customer asked about his data, what the office does for it, and the written answer with its reason.',
+    drDocOfficeCopy: 'A copy of the office’s data',
+    drRefExtensionNeedsMonths:
+      'Write how many months the record is kept beyond its period.',
   },
 } as const;

@@ -618,6 +618,8 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
         action: 'CREATE',
         entityType: 'Customer',
         entityId: victim,
+        // A row of before this module, dated as one: a text in a row of today is a fault.
+        occurredAt: new Date('2026-01-05'),
         afterValue: { legalName: NAME },
       },
     });

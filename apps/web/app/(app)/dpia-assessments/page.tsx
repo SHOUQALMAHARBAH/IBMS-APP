@@ -54,6 +54,7 @@ export default function DpiaAssessmentsPage() {
   const { t, language } = useLanguage();
   const canRead = hasAnyPermission(user, READ_CODES);
   const canWrite = hasPermission(user, 'dpia-assessment.manage');
+  const readsScreenings = hasPermission(user, 'dpia.review');
 
   const [stage, setStage] = useState<DpiaStage | null>(null);
   const [search, setSearch] = useState('');
@@ -104,7 +105,9 @@ export default function DpiaAssessmentsPage() {
     void (async () => {
       let found = '';
       try {
-        found = (await getDpiaScreening(screeningId)).subjectDescription;
+        // The screening is its own permission; without it the subject is written by hand.
+        if (readsScreenings)
+          found = (await getDpiaScreening(screeningId)).subjectDescription;
       } catch {
         // The panel says the subject could not be fetched and leaves the box to be written.
       }
@@ -112,7 +115,7 @@ export default function DpiaAssessmentsPage() {
       setOrigin(found === '' ? 'gone' : 'found');
       setPanelOpen(true);
     })();
-  }, [screeningId, canWrite]);
+  }, [screeningId, canWrite, readsScreenings]);
 
   if (!user) return null;
   if (!canRead)

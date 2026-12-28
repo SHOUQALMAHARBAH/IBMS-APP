@@ -490,6 +490,9 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
     case 'SESSION_IDLE_TIMEOUT':
     case 'ACCESS_WINDOW_EXPIRED':
       return t('errSessionExpired');
+    // The proof of who is asking was asked for and not given: nothing was done.
+    case 'STEP_UP_REQUIRED':
+      return t('drConfirmNotGiven');
     default:
       break;
   }

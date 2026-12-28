@@ -92,7 +92,6 @@ export class BlockedRecordsService {
         refusal(
           'CUSTOMER_IDENTITY_ERASED',
           `Customer number ${customer.customerNumber} had his identity erased. Record him as a new customer.`,
-          { number: String(customer.customerNumber) },
         ),
       );
     }
@@ -117,7 +116,6 @@ export class BlockedRecordsService {
         refusal(
           'CUSTOMER_IS_NOT_BLOCKED',
           `Customer number ${customer.customerNumber} is not blocked. Read his file on its own screen.`,
-          { number: String(customer.customerNumber) },
         ),
       );
     }

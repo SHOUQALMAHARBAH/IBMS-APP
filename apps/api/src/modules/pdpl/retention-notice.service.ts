@@ -545,7 +545,12 @@ export class RetentionNoticeService {
       : null;
     if (months === undefined) {
       if (lastMoment) return lastMoment;
-      throw new BadRequestException('months must be given for this basis');
+      throw new BadRequestException(
+        refusal(
+          'EXTENSION_NEEDS_MONTHS',
+          'Months must be given for this basis: only a customer’s agreement carries its own last day.',
+        ),
+      );
     }
     const end = new Date(now.getTime());
     end.setUTCMonth(end.getUTCMonth() + months);

@@ -454,6 +454,18 @@ describe('longer keeping of a customer’s file on his own consent', () => {
       'post',
       '/retention-notices/extend',
       officer,
+      extend({
+        basis: 'LEGISLATIVE_PROVISION',
+        instrument: 'Law',
+        article: '1',
+      }),
+      400,
+      'EXTENSION_NEEDS_MONTHS',
+    );
+    await refused(
+      'post',
+      '/retention-notices/extend',
+      officer,
       extend({ consentRecordId: consent, months: 24 }),
       422,
       'EXTENSION_BEYOND_CONSENT',

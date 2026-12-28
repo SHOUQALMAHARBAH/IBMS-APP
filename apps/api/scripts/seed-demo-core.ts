@@ -41,7 +41,9 @@ import {
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
 import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoModule11Dpia } from './seed-demo-module-11-dpia';
 import { seedDemoModule11Life } from './seed-demo-module-11-life';
+import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
@@ -5549,6 +5551,8 @@ export async function seedOrganization(
   // MODULE 11 — people who left years ago, so that part F's disposal batches name somebody.
   console.log('- files of customers who left...');
   await seedDemoModule11Life(app, orgId, actors, tally);
+  await seedDemoModule11Dpia(app, orgId, orgSlug, actors, tally);
+  await seedDemoModule11Rights(app, orgId, actors, tally);
 
   return {
     orgId,

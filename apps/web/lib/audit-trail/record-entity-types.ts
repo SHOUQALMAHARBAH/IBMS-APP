@@ -121,6 +121,14 @@ export const SLA_ENTITY_LABEL = {
   RFQ: 'navRfqs',
   /** MODULE 4 — the eighteenth: how long the customer's link stays open. */
   Mandate: 'm4Mandates',
+  /** MODULE 11 — the six waits before a deletion or an expiry. No clock runs on these records:
+   *  the nightly work counts their days. A word is here so that no screen can draw the name. */
+  CoBrokeragePaper: 'm11PapersTab',
+  DisposalBatchItem: 'm11BatchesHeading',
+  LegacyImportIssue: 'slaProcRefusedImportRow',
+  RecordDeletionNotice: 'slaProcDeletionNoticeLead',
+  ReplacedMedicalReport: 'slaProcReplacedReport',
+  StaffApproval: 'm16oColApproval',
 
   // --- the nine batch eight reported as wordless.
   AccessDeprovisioningChecklist: 'empdDeprovisioningHeading',

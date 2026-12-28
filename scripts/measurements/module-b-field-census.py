@@ -1222,6 +1222,18 @@ _free(
     "m11dDpiaSignJob",
 )
 
+_free(
+    "the serial number of ONE customer, typed to find him in the audit log. A search box and not a "
+    "known set: a list of every customer's number is the customer register itself",
+    "m11aCustomerNumberFilter",
+)
+
+_free(
+    "a search over the blocked customer files (module 11 item 4): a name or a customer's number, to "
+    "find a file. It offers no list because the names of blocked files are not offered anywhere.",
+    "m11BlockedSearch",
+)
+
 # MODULE 16 — A VACANT POST AND THE DATA-PROTECTION OFFICER (3 fields, none a list).
 _free(
     "the declaration's reason: why the office goes on with an act while a post is vacant, in the "

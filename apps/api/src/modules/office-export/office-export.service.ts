@@ -554,7 +554,7 @@ function cellOf(value: unknown, column: CopiedColumn): PlainCell {
   if (column.isList || column.type === 'Json') return JSON.stringify(value);
   if (value instanceof Date) return value.toISOString();
   if (Prisma.Decimal.isDecimal(value)) return { number: value.toFixed() };
-  return String(value as string | number | boolean);
+  return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
 /** The first thing to read: what is in the copy, and what is never in any copy. */
@@ -562,9 +562,11 @@ function contentsSheets(
   tables: ReadonlyMap<CopiedTable, number>,
   files: number,
 ): TableChunk[] {
-  const areaRows = Object.entries(COPIED_AREAS).flatMap(([area, names]) =>
-    names.map((table) => [
-      AREA_NAME_AR[area as CopiedArea],
+  const areaRows = (
+    Object.entries(COPIED_AREAS) as [CopiedArea, readonly CopiedTable[]][]
+  ).flatMap(([area, names]) =>
+    names.map((table): PlainCell[] => [
+      AREA_NAME_AR[area],
       table,
       String(tables.get(table) ?? 0),
     ]),
