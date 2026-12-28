@@ -235,6 +235,7 @@ const oldDebt = paidAtOnce({
     oldReference: '2024-118',
     reason: 'دين قديم من دفاتر المكتب',
     recordedByName: 'ليان الزعبي',
+    goesToInsurer: false,
   },
   customerLegalName: 'شركة ناصر للتجارة',
   policyNumber: null,

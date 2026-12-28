@@ -109,6 +109,8 @@ export interface Invoice {
     oldReference: string | null;
     reason: string;
     recordedByName: string | null;
+    /** False when it names no insurer: there is nobody to send it to. */
+    goesToInsurer: boolean;
   } | null;
   /** Process 32 — every instalment recorded against this invoice, oldest
    * first. An invoice may be settled in parts. */

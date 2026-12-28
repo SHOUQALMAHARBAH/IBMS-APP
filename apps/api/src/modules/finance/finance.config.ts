@@ -616,6 +616,8 @@ export interface InvoiceView {
     oldReference: string | null;
     reason: string;
     recordedByName: string | null;
+    /** False when it names no insurer: the money is collected and stays, and is sent to nobody. */
+    goesToInsurer: boolean;
   } | null;
 }
 
@@ -936,6 +938,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
           oldReference: row.openingBalance.oldReference,
           reason: row.openingBalance.reason,
           recordedByName: row.openingBalance.recordedBy.fullName,
+          goesToInsurer: row.openingBalance.insurerId !== null,
         }
       : null,
   };

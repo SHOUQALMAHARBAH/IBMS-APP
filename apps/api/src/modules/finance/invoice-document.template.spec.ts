@@ -106,6 +106,49 @@ describe('buildInvoiceHtml', () => {
    * ⛔ And the id left `InvoiceDocumentData` entirely, so this is STRUCTURAL rather than
    * disciplinary: the renderer does not HAVE an internal id and cannot print one.
    */
+  it('prints the parts of an invoice with their amounts and days, and none for one paid at once', () => {
+    const part = (sequence: number, amount: string, day: string) => ({
+      sequence,
+      amount: { toString: () => amount },
+      dueDate: new Date(`${day}T00:00:00Z`),
+    });
+    const parts = [
+      part(1, '100.000', '2026-01-01'),
+      part(2, '200.500', '2026-02-01'),
+    ];
+    const html = buildInvoiceHtml({ ...BASE_DATA, instalments: parts }, 'AR');
+    expect(html).toContain('<h2>الدفعات</h2>');
+    expect(html).toContain('الدفعة 2');
+    expect(html).toContain('200.500');
+    expect(
+      buildInvoiceHtml({ ...BASE_DATA, instalments: parts.slice(1) }, 'AR'),
+    ).not.toContain('الدفعات');
+  });
+
+  it('prints a payment in another currency beside what it came to in dinars, with the rate of that day', () => {
+    const html = buildInvoiceHtml(
+      {
+        ...BASE_DATA,
+        receipts: [
+          {
+            amount: { toString: () => '70.900' },
+            method: null,
+            receivedAt: new Date('2026-04-02T00:00:00Z'),
+            paidIn: {
+              amount: { toString: () => '100.000' },
+              currency: 'USD',
+              exchangeRate: { toString: () => '0.709' },
+            },
+          },
+        ],
+      },
+      'EN',
+    );
+    expect(html).toContain('70.900');
+    expect(html).toContain('USD');
+    expect(html).toContain('× 0.709');
+  });
+
   it('⛔ prints NO internal reference, in either language (decision 155 ruling 3)', () => {
     for (const lang of ['EN', 'AR'] as const) {
       const html = buildInvoiceHtml(BASE_DATA, lang);

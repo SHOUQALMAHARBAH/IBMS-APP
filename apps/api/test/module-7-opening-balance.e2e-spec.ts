@@ -45,7 +45,11 @@ interface Row {
   status: string;
   totalAmount: string;
   invoiceNumber: unknown;
-  openingBalance: { reason: string; recordedByName: string } | null;
+  openingBalance: {
+    reason: string;
+    recordedByName: string;
+    goesToInsurer: boolean;
+  } | null;
 }
 const old = (extra: object = {}) => ({
   customerId,
@@ -212,6 +216,8 @@ describe('collecting one, and the reports', () => {
       amount: '90.000',
       oldReference: `${FIXTURE}-NOBODY`,
     });
+    expect(named.openingBalance?.goesToInsurer).toBe(true);
+    expect(nobody.openingBalance?.goesToInsurer).toBe(false);
     for (const [row, amount] of [
       [named, '250.000'],
       [nobody, '90.000'],

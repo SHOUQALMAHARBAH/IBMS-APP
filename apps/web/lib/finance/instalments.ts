@@ -13,6 +13,18 @@ export type InstalmentStep = 'receipt' | 'reconcile' | 'remittance';
  * still be uncollected when the first is ready to go to the insurer.
  */
 export function stepOf(
+  invoice: Pick<Invoice, 'status' | 'instalments' | 'openingBalance'>,
+  instalment: InvoiceInstalment,
+): InstalmentStep | null {
+  const step = nextStep(invoice, instalment);
+  // An old debt that names no insurer is collected and matched, and sent to nobody.
+  return step === 'remittance' &&
+    invoice.openingBalance?.goesToInsurer === false
+    ? null
+    : step;
+}
+
+function nextStep(
   invoice: Pick<Invoice, 'status' | 'instalments'>,
   instalment: InvoiceInstalment,
 ): InstalmentStep | null {
@@ -100,17 +112,21 @@ export function inDinars(amount: string, rate: string): string | null {
   return fromFils(Number((product * BigInt(2) + scale) / (scale * BigInt(2))));
 }
 
-export const MOVEMENT_KIND_LABEL: Record<MoneyMovement['kind'], TranslationKey> =
-  {
-    RECEIPT: 'm7MovReceipt',
-    REMITTANCE: 'm7MovRemittance',
-    REFUND: 'm7MovRefund',
-  };
+export const MOVEMENT_KIND_LABEL: Record<
+  MoneyMovement['kind'],
+  TranslationKey
+> = {
+  RECEIPT: 'm7MovReceipt',
+  REMITTANCE: 'm7MovRemittance',
+  REFUND: 'm7MovRefund',
+};
 
-export const MONEY_SIDE_LABEL: Record<MoneyMovement['fromSide'], TranslationKey> =
-  {
-    CUSTOMER: 'm7SideCustomer',
-    INSURER: 'm7SideInsurer',
-    TRUST_ACCOUNT: 'm7SideTrust',
-    OFFICE: 'm7SideOffice',
-  };
+export const MONEY_SIDE_LABEL: Record<
+  MoneyMovement['fromSide'],
+  TranslationKey
+> = {
+  CUSTOMER: 'm7SideCustomer',
+  INSURER: 'm7SideInsurer',
+  TRUST_ACCOUNT: 'm7SideTrust',
+  OFFICE: 'm7SideOffice',
+};

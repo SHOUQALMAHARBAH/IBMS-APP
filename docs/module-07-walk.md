@@ -59,7 +59,7 @@ are named by their first words. **M** = `module-7-policy-and-money.live.spec.ts`
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
 | 1 | gross, never net | `POST /invoices` · `POST /invoices/:id/remittance` · `GET /insurer-accounting/payables` · `GET /reconciliation-exceptions` | the policy's page, `/invoices`, `/insurer-accounting`, `/bank-reconciliation` | 3 | `invoice.create` · `remittance.record` | M «items 1 · 3 · 4 · 5 · 6 —», «items 5 · 7 · 8 —» | `ready for the walk` |
-| 2 | old invoices recomputed, their old figures kept, those with money listed | the migration; `GET /invoices?corrected=` | `/invoices` › the note and its filter | 2 | `client-accounting.read` | the api test: a database built from nothing has no old invoice | `ready for the walk` |
+| 2 | old invoices recomputed, their old figures kept, those with money listed | the migration; `GET /invoices?correctedWithMoney=` | `/invoices` › the note and its filter | 2 | `client-accounting.read` | the api test: a database built from nothing has no old invoice | `ready for the walk` |
 | 3 | the commission prints only where the switch is on, and is never deducted | `GET /invoices/:id/document` | `/invoices/[id]` › download | 4 | `client-accounting.read` | M «items 1 · 3 · 4 · 5 · 6 —» | `ready for the walk` |
 | 4 | the invoice's number; cancelling keeps it | `POST /invoices` · `POST /invoices/:id/cancellation` | `/invoices/[id]` | 4 | `invoice.create` · `invoice.cancel` | M «item 4 —» | `ready for the walk` |
 

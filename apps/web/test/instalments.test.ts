@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { Invoice } from '../lib/finance/invoice-api';
 import {
   equalSchedule,
   inDinars,
   MAX_INSTALMENTS,
   monthsAfter,
+  stepOf,
   toFils,
 } from '../lib/finance/instalments';
 
@@ -17,6 +19,27 @@ describe('the instalments of an invoice, as the web works them out', () => {
     expect(/MAX_INSTALMENTS = (\d+)/.exec(api)?.[1]).toBe(
       String(MAX_INSTALMENTS),
     );
+  });
+
+  it('offers to send an old debt to its insurer only when it names one', () => {
+    const debt = (goesToInsurer: boolean) => {
+      const instalments = [{ id: 'i' }] as Invoice['instalments'];
+      return stepOf(
+        {
+          status: 'RECONCILED',
+          instalments,
+          openingBalance: {
+            oldReference: null,
+            reason: 'رصيد من دفاتر المكتب',
+            recordedByName: null,
+            goesToInsurer,
+          },
+        },
+        instalments[0],
+      );
+    };
+    expect(debt(true)).toBe('remittance');
+    expect(debt(false)).toBeNull();
   });
 
   it('splits to the fils and gives the last one what is left', () => {
