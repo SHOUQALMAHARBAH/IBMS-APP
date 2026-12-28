@@ -68,6 +68,41 @@ export class DsrRepository {
     return new Map(rows.map((r) => [r.id, r.fullName]));
   }
 
+  /**
+   * Whose request it is, where he is a customer. A blocked customer is his number alone, and so is one
+   * whose identity was erased.
+   */
+  async customersNamed(
+    ids: string[],
+  ): Promise<
+    Map<
+      string,
+      { customerNumber: number; name: string | null; erased: boolean }
+    >
+  > {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.client.customer.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        customerNumber: true,
+        legalName: true,
+        blockedOn: true,
+        identityErasedAt: true,
+      },
+    });
+    return new Map(
+      rows.map((r) => [
+        r.id,
+        {
+          customerNumber: r.customerNumber,
+          name: r.blockedOn || r.identityErasedAt ? null : r.legalName,
+          erased: r.identityErasedAt !== null,
+        },
+      ]),
+    );
+  }
+
   insuredPersonExists(insuredPersonId: string): Promise<boolean> {
     return this.prisma.client.insuredPerson
       .count({ where: { id: insuredPersonId } })

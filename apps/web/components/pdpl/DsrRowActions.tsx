@@ -110,6 +110,16 @@ export function DsrRowActions(props: DsrRowActionsProps) {
           {t('drDsrOpen')}
         </Link>
       ) : null}
+      {/* DOOR FOUR'S WAY IN: an open request he handles opens that customer's quote requests. ⛔ The
+          filtered list, never `/customers/[id]`, which is not what the anchor opens. */}
+      {d.customerId ? (
+        <Link
+          href={`/rfqs?customerId=${encodeURIComponent(d.customerId)}`}
+          data-testid={`dsr-rfqs-${d.id}`}
+        >
+          {t('dsrViewCustomerRfqs')}
+        </Link>
+      ) : null}
       {d.status === 'CLOSED' ? (
         /* A closed request has no actions left, so this cell held a bare em-dash. Part 4 step 5 —
            if ONE person both logged and closed it, that is the one thing still worth saying here,

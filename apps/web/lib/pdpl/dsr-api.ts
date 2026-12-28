@@ -55,6 +55,12 @@ export interface DataSubjectRequest {
   insuredPersonId: string | null;
   /** Sent by the list alone. */
   insuredPersonName?: string | null;
+  /** Sent by the list alone. A blocked customer has no `name` here: he is his number. */
+  customer?: {
+    customerNumber: number;
+    name: string | null;
+    erased: boolean;
+  } | null;
   type: DsrType;
   status: DsrStatus;
   receivedAt: string;

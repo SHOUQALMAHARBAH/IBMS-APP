@@ -29,6 +29,7 @@ const DSRS = [
   {
     id: "dsr-1",
     customerId: "11111111-1111-1111-1111-111111111111",
+    customer: { customerNumber: 50, name: "سامر المثال", erased: false },
     insuredPersonId: null,
     type: "ACCESS",
     // The endpoint carries these now. This row is a request logged AFTER they shipped.
@@ -55,6 +56,8 @@ const DSRS = [
   {
     id: "dsr-2",
     customerId: "22222222-2222-2222-2222-222222222222",
+    // A blocked customer: his number, and no name.
+    customer: { customerNumber: 7, name: null, erased: false },
     insuredPersonId: null,
     type: "DELETION",
     // NULL ON PURPOSE — a request that PREDATES these columns, which is why they are nullable:
@@ -138,6 +141,23 @@ test("a request about an insured person names the person, never an id", async ({
   await page.goto("/dsr");
   await expect(page.locator("main")).toContainText("هدى المثال (insured person)");
   await expect(page.locator("main")).not.toContainText("33333333");
+});
+
+test("each row says whose request it is, and opens it", async ({ page }) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockDsrs(page);
+  await page.goto("/dsr");
+  await expect(
+    page.getByRole("link", { name: /سامر المثال — Customer number .*50/ }),
+  ).toHaveAttribute("href", "/dsr/dsr-1");
+  await expect(
+    page.getByRole("link", { name: /^Customer number .*7/ }),
+  ).toHaveAttribute("href", "/dsr/dsr-2");
+  // The way to his quote requests stands in the row's acts.
+  await expect(page.getByTestId("dsr-rfqs-dsr-1")).toHaveAttribute(
+    "href",
+    "/rfqs?customerId=11111111-1111-1111-1111-111111111111",
+  );
 });
 
 test("lists Data Subject Requests with SLA state and the log form", async ({

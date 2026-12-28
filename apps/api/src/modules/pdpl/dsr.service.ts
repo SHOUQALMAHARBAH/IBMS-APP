@@ -891,7 +891,14 @@ export class DsrService {
     query: ListDsrQueryDto,
     actorUserId: string,
   ): Promise<
-    (DataSubjectRequestView & { insuredPersonName: string | null })[]
+    (DataSubjectRequestView & {
+      insuredPersonName: string | null;
+      customer: {
+        customerNumber: number;
+        name: string | null;
+        erased: boolean;
+      } | null;
+    })[]
   > {
     const now = new Date();
     const rows = await this.repo.findMany(
@@ -917,14 +924,18 @@ export class DsrService {
       afterValue: { count: rows.length },
       isSensitiveDataAccess: rows.length > 0,
     });
-    const names = await this.repo.insuredPersonNames(
-      rows.flatMap((r) => r.insuredPersonId ?? []),
-    );
+    const [names, customers] = await Promise.all([
+      this.repo.insuredPersonNames(
+        rows.flatMap((r) => r.insuredPersonId ?? []),
+      ),
+      this.repo.customersNamed(rows.flatMap((r) => r.customerId ?? [])),
+    ]);
     return rows.map((r) => ({
       ...deriveDsrView(r, now),
       insuredPersonName: r.insuredPersonId
         ? (names.get(r.insuredPersonId) ?? null)
         : null,
+      customer: r.customerId ? (customers.get(r.customerId) ?? null) : null,
     }));
   }
 
