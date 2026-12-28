@@ -286,6 +286,14 @@ for (const size of [
           .locator('main')
           .evaluate((main) => main.querySelectorAll('[role="tab"]').length);
         for (let i = 1; i < panes; i += 1) {
+          // On a phone the customer's tabs stand behind the button of their group.
+          const group = await tabs
+            .nth(i)
+            .evaluate((tab) =>
+              tab.closest('[data-tab-group]')?.getAttribute('data-tab-group'),
+            );
+          const opener = page.locator(`[data-tab-group-open="${group}"]`);
+          if (group && (await opener.isVisible())) await opener.click();
           await tabs.nth(i).click();
           await drawn(page);
           await look(`${href} tab ${i + 1}`);

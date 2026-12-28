@@ -351,6 +351,23 @@ test.describe('registering a brokerage office', () => {
     ).toContainText('لا يترتّب');
   });
 
+  test('an empty form sent from the last step comes back to the first step that holds an empty box', async ({
+    page,
+  }) => {
+    await page.goto('/provider-register-office');
+    const submit = page.getByRole('button', { name: 'Register office' });
+    await reveal(page, submit);
+    const wizard = page.locator('[data-wizard-at]').first();
+    await expect(wizard).not.toHaveAttribute('data-wizard-at', '0');
+    await submit.click();
+    // The certificate, on the second step, is the only box that marks itself.
+    await expect(
+      page.locator('[data-wizard-step="1"] [aria-invalid="true"]'),
+    ).toHaveCount(1);
+    await expect(wizard).toHaveAttribute('data-wizard-at', '0');
+    await expect(page.locator('[data-field="code"]')).toBeVisible();
+  });
+
   test('STATES the three things nobody enters, rather than omitting them', async ({
     page,
   }) => {
