@@ -123,6 +123,14 @@ export const RETENTION_TEMPLATE_SEED: RetentionTemplateSeed[] = [
       "لا حدَّ قانونيّاً مقرَّراً لهذه الفئة، فهذا الشهر مدّةُ المكتب الافتراضية لا حدٌّ أدنى — يطيلها أو يقصّرها كما يشاء. عرضٌ طُلب ولم يُشترَ. وتُحسَب المدّة من تاريخ رفض العميل لا من تاريخ وصول العرض، فعرضٌ قبله العميل أو لم يُجب عليه بعدُ لا بدايةَ لمهلته ولا يُحسَب.",
   },
   {
+    // MODULE 12 item 4 — the complaints register is kept five years, and the five is THIS row,
+    // read by the database's own delete guard; no code carries the number.
+    recordCategory: "Complaint",
+    retentionPeriodMonths: 60,
+    legalBasis:
+      "خمسُ سنواتٍ من إغلاق الشكوى، وهي المدّةُ التي قرّرتها صاحبةُ النظام لسجلّ الشكاوى (مديول ١٢) منسوبةً إلى تعليمات التعامل مع عملاء شركات التأمين بعدالةٍ وشفافيةٍ رقم (١) لسنة ٢٠٢٢. نصُّ تلك التعليمات ليس عندنا، فلا مادّةَ ولا صفحةَ تُذكَر هنا. للمكتب أن يطيلها، ولا تُحذَف شكوى قبل انقضائها.",
+  },
+  {
     recordCategory: "AuditLogEntry",
     retentionPeriodMonths: null,
     legalBasis:

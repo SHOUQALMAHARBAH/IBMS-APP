@@ -7,6 +7,7 @@ import type {
   Prisma,
 } from '@ibms/db';
 import { AWAITING_CONTAINMENT } from '../modules/compliance-risk/incident.config';
+import { nextAssessmentDue } from '../modules/aml-program/aml-program.config';
 import type { HomeWorkKind } from '../modules/home/home.config';
 import type { HomeWorkRecord } from '../modules/home/home-work-records.config';
 import { PrismaService } from '../prisma/prisma.service';
@@ -902,7 +903,46 @@ export class HomeRepository {
           title: row.title,
           href: '/incidents',
         }));
+      /* MODULE 12 — counted by their own services; the row opens the screen that lists them. */
+      case 'training_hours_alert':
+      case 'regulator_submission_overdue':
+      case 'licensed_line_idle':
+      case 'insurer_violation_unreported':
+        return [];
+      case 'aml_assessment_due': {
+        // The last assessment on record — the one whose period the next one follows. Its title
+        // is its period, which is how `/aml-program` names an assessment too.
+        const last = await this.amlAssessmentAlert(asOf);
+        return last
+          ? [
+              {
+                id: last.id,
+                title: `${isoDay(last.periodFrom)} – ${isoDay(last.periodTo)}`,
+                href: '/aml-program',
+              },
+            ]
+          : [];
+      }
     }
+  }
+
+  /**
+   * MODULE 12 leftovers (decision 235/22) — the last assessment, when the next one is due within
+   * the alert window or overdue; null otherwise, and null when none was ever recorded (which
+   * `/aml-program` says in its own words and does not alert on).
+   *
+   * ⛔ `nextAssessmentDue` IS THE ONE DEFINITION of the alert. The programme's screen calls it
+   * with the same newest `periodTo`; a second rule here would let the two disagree.
+   */
+  async amlAssessmentAlert(
+    asOf: Date,
+  ): Promise<{ id: string; periodFrom: Date; periodTo: Date } | null> {
+    const last = await this.prisma.client.amlRiskAssessment.findFirst({
+      select: { id: true, periodFrom: true, periodTo: true },
+      orderBy: [{ periodTo: 'desc' }, { recordedAt: 'desc' }, { id: 'asc' }],
+    });
+    if (last === null) return null;
+    return nextAssessmentDue(last.periodTo, asOf).alert ? last : null;
   }
 
   /**
@@ -1110,4 +1150,9 @@ export class HomeRepository {
       (asOf.getTime() - row.reportedAt.getTime()) / (60 * 60 * 1000),
     );
   }
+}
+
+/** A calendar day as `YYYY-MM-DD`. */
+function isoDay(value: Date): string {
+  return value.toISOString().slice(0, 10);
 }

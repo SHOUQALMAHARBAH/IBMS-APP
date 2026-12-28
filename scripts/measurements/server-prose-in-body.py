@@ -280,6 +280,22 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "sentences name ENVIRONMENT VARIABLES. Measured 2026-11-30.",
         ),
     },
+    os.path.join("components", "module15", "ScreeningWarningGate.tsx"): {
+        "pending.conditions": (
+            VOCABULARY,
+            "Module 12 leftovers, item 1 — the CODES of what is wrong with a customer's screening "
+            "(`OperationCondition`), each worded on the web by `operationConditionText`; no "
+            "sentence of the server's is drawn.",
+        ),
+    },
+    os.path.join("lib", "module15", "wording.ts"): {
+        "parts": (
+            VOCABULARY,
+            "Module 12 leftovers, item 6 — NOT a server array: the web's own phrases, one per "
+            "list generation, each built from the list's catalogue name and a formatted date, "
+            "joined by a registered Arabic separator.",
+        ),
+    },
     os.path.join("app", "(app)", "customers", "[id]", "page.tsx"): {
         "customer.seniorManagementNames": (
             VOCABULARY,

@@ -43,6 +43,8 @@ describe('KycController — the combined-duty act on the wire', () => {
       page: 0,
       pageSize: 25,
     }),
+    // Module 12 leftovers — the controller names whoever refused a file; nobody refused these.
+    rejecterNames: vi.fn().mockResolvedValue(new Map<string, string>()),
   };
   const controller = new KycController(
     service as unknown as KycService,

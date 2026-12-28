@@ -3,6 +3,7 @@ import type {
   AccessDeprovisioningChecklist,
   Employee,
   SecurityAwarenessTraining,
+  TrainingCourse,
   User,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -39,8 +40,27 @@ export interface CreateEmployeeInput {
   backgroundCheckCompletedAt?: Date;
 }
 
+/** A course as the person's page has always read it, with its kind and hours beside it. */
+export type EmployeeTraining = SecurityAwarenessTraining & {
+  kind: string;
+  hours: string | null;
+};
+
+function asTraining(course: TrainingCourse): EmployeeTraining {
+  return {
+    id: course.id,
+    organizationId: course.organizationId,
+    employeeId: course.employeeId,
+    trainingName: course.title,
+    completedAt: course.completedAt,
+    dueAt: course.dueAt,
+    kind: course.kind,
+    hours: course.hours === null ? null : course.hours.toString(),
+  };
+}
+
 export type EmployeeWithRelations = Employee & {
-  trainings: SecurityAwarenessTraining[];
+  trainings: EmployeeTraining[];
   deprovisioningChecklist: AccessDeprovisioningChecklist | null;
 };
 
@@ -196,11 +216,25 @@ export class EmployeeRepository {
     return this.prisma.client.employee.findUnique({ where: { id } });
   }
 
-  findByIdWithRelations(id: string): Promise<EmployeeWithRelations | null> {
-    return this.prisma.client.employee.findUnique({
+  /*
+   * MODULE 12 item 6 — ONE TRAINING REGISTER. The person's page reads his courses from
+   * `TrainingCourse` now: the old security-awareness rows were moved into it by migration (none
+   * lost, counted there) and the old table is no longer read or written. The page is handed the
+   * shape it always had, plus the course's kind and hours.
+   */
+  async findByIdWithRelations(
+    id: string,
+  ): Promise<EmployeeWithRelations | null> {
+    const row = await this.prisma.client.employee.findUnique({
       where: { id },
-      include: { trainings: true, deprovisioningChecklist: true },
+      include: {
+        trainingCourses: { orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }] },
+        deprovisioningChecklist: true,
+      },
     });
+    if (row === null) return null;
+    const { trainingCourses, ...employee } = row;
+    return { ...employee, trainings: trainingCourses.map(asTraining) };
   }
 
   /**
@@ -365,18 +399,25 @@ export class EmployeeRepository {
     });
   }
 
-  createTraining(
-    input: CreateTrainingInput,
-  ): Promise<SecurityAwarenessTraining> {
-    return this.prisma.client.securityAwarenessTraining.create({
-      data: input,
-    });
+  async createTraining(input: CreateTrainingInput): Promise<EmployeeTraining> {
+    return asTraining(
+      await this.prisma.client.trainingCourse.create({
+        data: {
+          employeeId: input.employeeId,
+          kind: 'SECURITY_AWARENESS',
+          title: input.trainingName,
+          dueAt: input.dueAt,
+          completedAt: input.completedAt,
+        },
+      }),
+    );
   }
 
-  findTrainingById(id: string): Promise<SecurityAwarenessTraining | null> {
-    return this.prisma.client.securityAwarenessTraining.findUnique({
+  async findTrainingById(id: string): Promise<EmployeeTraining | null> {
+    const row = await this.prisma.client.trainingCourse.findUnique({
       where: { id },
     });
+    return row === null ? null : asTraining(row);
   }
 
   /** Race-safe: only a training that belongs to `employeeId` and is not
@@ -387,12 +428,11 @@ export class EmployeeRepository {
     trainingId: string,
     employeeId: string,
     completedAt: Date,
-  ): Promise<SecurityAwarenessTraining | null> {
-    const result =
-      await this.prisma.client.securityAwarenessTraining.updateMany({
-        where: { id: trainingId, employeeId, completedAt: null },
-        data: { completedAt },
-      });
+  ): Promise<EmployeeTraining | null> {
+    const result = await this.prisma.client.trainingCourse.updateMany({
+      where: { id: trainingId, employeeId, completedAt: null },
+      data: { completedAt },
+    });
     if (result.count === 0) return null;
     return this.findTrainingById(trainingId);
   }

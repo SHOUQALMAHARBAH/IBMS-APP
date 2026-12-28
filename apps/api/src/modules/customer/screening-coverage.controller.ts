@@ -4,6 +4,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { ScreeningCoverageService } from './screening-coverage.service';
+import { ScreeningOperationGateService } from './screening-operation-gate.service';
 import {
   CoverageListQuery,
   PagedQuery,
@@ -17,7 +18,10 @@ import {
 @ApiTags('screening-coverage')
 @Controller('screening-coverage')
 export class ScreeningCoverageController {
-  constructor(private readonly coverage: ScreeningCoverageService) {}
+  constructor(
+    private readonly coverage: ScreeningCoverageService,
+    private readonly gate: ScreeningOperationGateService,
+  ) {}
 
   @RequirePermissions('sanctions.screen')
   @Get()
@@ -29,6 +33,18 @@ export class ScreeningCoverageController {
   @Get('operation-warnings')
   warnings(@Query() query: PagedQuery) {
     return this.coverage.warnings(query);
+  }
+
+  /**
+   * MODULE 12 leftovers (decision 235/3) — what is wrong with this customer's screening, asked
+   * by the confirm step of the three operations that leave a warning. Any ONE of their three
+   * existing codes opens it (`PermissionsGuard` ORs what it is given); ⛔ no new code and no
+   * grant. It answers conditions only — see `ScreeningOperationGateService.beforeOperation`.
+   */
+  @RequirePermissions('policy.issue', 'endorsement.apply', 'refund.disburse')
+  @Get(':customerId/before-operation')
+  beforeOperation(@Param('customerId') customerId: string) {
+    return this.gate.beforeOperation(customerId);
   }
 
   @RequirePermissions('sanctions.screen')

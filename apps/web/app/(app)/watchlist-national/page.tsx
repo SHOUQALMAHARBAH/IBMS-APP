@@ -30,7 +30,7 @@ import {
   type NationalImportPreview,
   type NationalImportStatus,
 } from '../../../lib/module15/module15-api';
-import { listName } from '../../../lib/module15/wording';
+import { listName, listVersionText } from '../../../lib/module15/wording';
 import {
   Badge,
   Button,
@@ -307,7 +307,10 @@ export default function WatchlistNationalPage() {
         )}
         {finding.version ? (
           <p style={cfQuietStyle}>
-            {t('m15AgeVersion')} <Ltr>{finding.version}</Ltr>
+            {t('m15AgeVersion')}{' '}
+            {listVersionText(t, language, finding.version) ?? (
+              <Ltr>{finding.version}</Ltr>
+            )}
           </p>
         ) : null}
         <p style={cfQuietStyle}>

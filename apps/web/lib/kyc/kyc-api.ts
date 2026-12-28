@@ -33,6 +33,14 @@ export interface KycRecord {
    */
   combinedDutyAct: CombinedDutyActOnRecord | null;
   approvedAt: string | null;
+  /**
+   * Module 12 leftovers (decision 234/25) — a refused file keeps WHO refused it, WHEN and WHY,
+   * for good. The employee responsible corrects the file and sends a NEW one; this row stays.
+   */
+  rejectedByUserId?: string | null;
+  rejectedByName?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
   nextReviewDueAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -110,13 +118,6 @@ export function approveKyc(
 
 export function rejectKyc(kycId: string, reason: string): Promise<KycRecord> {
   return apiPost(`/kyc-records/${kycId}/reject`, { reason });
-}
-
-export function scheduleReview(
-  kycId: string,
-  nextReviewDueAt?: string,
-): Promise<KycRecord> {
-  return apiPost(`/kyc-records/${kycId}/schedule-review`, { nextReviewDueAt });
 }
 
 /**

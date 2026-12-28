@@ -35,6 +35,8 @@ const requestRow = (over: Record<string, unknown> = {}) => ({
   outcomeNote: null,
   createdAt: new Date('2026-09-03T09:00:00.000Z'),
   closedAt: null,
+  // MODULE 12 item 5 — the history of who has answered the request.
+  responsibleChanges: [],
   ...over,
 });
 
@@ -43,6 +45,7 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     customerExists: vi.fn().mockResolvedValue(true),
     policyCustomerId: vi.fn().mockResolvedValue('cust-1'),
     userExists: vi.fn().mockResolvedValue(true),
+    userIsActive: vi.fn().mockResolvedValue(true),
     create: vi.fn().mockResolvedValue(requestRow()),
     attachSlaTimer: vi.fn().mockResolvedValue({ count: 1 }),
     findById: vi.fn().mockResolvedValue(requestRow()),
@@ -62,6 +65,11 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     repo as unknown as ServiceRequestRepository,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
+    {
+      displayNamesForUserIds: vi
+        .fn()
+        .mockResolvedValue(new Map([['u-2', 'Lina Haddad']])),
+    } as never,
   );
   return { service, repo, slaTimer, audit };
 }
@@ -160,8 +168,15 @@ describe('ServiceRequestService.assign (Process 41)', () => {
       },
     });
     const v = await service.assign('sr-1', 'u-2', 'u-mgr');
-    expect(repo.recordAssignment).toHaveBeenCalledWith('sr-1', 'u-2');
+    expect(repo.recordAssignment).toHaveBeenCalledWith({
+      id: 'sr-1',
+      fromUserId: null,
+      toUserId: 'u-2',
+      reason: null,
+      actorUserId: 'u-mgr',
+    });
     expect(v.assignedToUserId).toBe('u-2');
+    expect(v.responsible.assignedToName).toBe('Lina Haddad');
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'UPDATE' }),
     );
@@ -214,6 +229,59 @@ describe('ServiceRequestService.assign (Process 41)', () => {
     await expect(service.assign('sr-1', 'u-2', 'u-mgr')).rejects.toBeInstanceOf(
       ConflictException,
     );
+  });
+});
+
+describe('ServiceRequestService.assign — MODULE 12 item 5', () => {
+  const held = () => requestRow({ assignedToUserId: 'u-1' });
+
+  it('passing a request from one person to another needs a written reason', async () => {
+    const { service, repo } = makeService({
+      repo: { findById: vi.fn().mockResolvedValue(held()) },
+    });
+    await expect(service.assign('sr-1', 'u-2', 'u-mgr')).rejects.toMatchObject({
+      response: { code: 'SERVICE_REQUEST_REASSIGN_NEEDS_REASON' },
+    });
+    await expect(
+      service.assign('sr-1', 'u-2', 'u-mgr', 'too short'),
+    ).rejects.toMatchObject({
+      response: { code: 'SERVICE_REQUEST_REASSIGN_NEEDS_REASON' },
+    });
+    expect(repo.recordAssignment).not.toHaveBeenCalled();
+  });
+
+  it('with a reason it moves, compared against who held it', async () => {
+    const { service, repo } = makeService({
+      repo: { findById: vi.fn().mockResolvedValue(held()) },
+    });
+    await service.assign('sr-1', 'u-2', 'u-mgr', '  on leave until Sunday  ');
+    expect(repo.recordAssignment).toHaveBeenCalledWith({
+      id: 'sr-1',
+      fromUserId: 'u-1',
+      toUserId: 'u-2',
+      reason: 'on leave until Sunday',
+      actorUserId: 'u-mgr',
+    });
+  });
+
+  it('refuses the employee who already has it, by name', async () => {
+    const { service } = makeService({
+      repo: { findById: vi.fn().mockResolvedValue(held()) },
+    });
+    await expect(
+      service.assign('sr-1', 'u-1', 'u-mgr', 'a long enough reason'),
+    ).rejects.toMatchObject({
+      response: { code: 'SERVICE_REQUEST_ALREADY_WITH_THAT_EMPLOYEE' },
+    });
+  });
+
+  it('refuses an account that cannot sign in', async () => {
+    const { service } = makeService({
+      repo: { userIsActive: vi.fn().mockResolvedValue(false) },
+    });
+    await expect(service.assign('sr-1', 'u-2', 'u-mgr')).rejects.toMatchObject({
+      response: { code: 'SERVICE_REQUEST_ASSIGNEE_NOT_ACTIVE' },
+    });
   });
 });
 

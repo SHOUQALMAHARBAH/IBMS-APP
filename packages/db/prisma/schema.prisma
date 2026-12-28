@@ -780,6 +780,16 @@ model Organization {
   mandateLinks                  MandateLink[]
   mandateWarnings               MandateWarning[]
   privacyNoticeDeliveries       PrivacyNoticeDelivery[]
+
+  // MODULE 12
+  complaintLevelMoves              ComplaintLevelMove[]
+  serviceRequestResponsibleChanges ServiceRequestResponsibleChange[]
+  officeRegulatorySetting          OfficeRegulatorySetting?
+  trainingCourses                  TrainingCourse[]
+  regulatorSubmissions             RegulatorSubmission[]
+  insurerConcentrationReasons      InsurerConcentrationReason[]
+  insurerViolationReports          InsurerViolationReport[]
+  regulatorCorrespondences         RegulatorCorrespondence[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1880,6 +1890,7 @@ model Employee {
 
   user                    User?
   trainings               SecurityAwarenessTraining[]
+  trainingCourses         TrainingCourse[]
   deprovisioningChecklist AccessDeprovisioningChecklist?
   performanceRecords      EmployeePerformanceRecord[]
 
@@ -2168,29 +2179,29 @@ enum CustomerStatus {
 /// Part 4.1 core entity — the central Customer record (individual or
 /// corporate). Process 3-4 (Onboarding/KYC).
 model Customer {
-  dataTransferRecords         DataTransferRecord[]
-  id                          String                   @id @default(uuid())
+  dataTransferRecords             DataTransferRecord[]
+  id                              String                   @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId              String                   @default(dbgenerated())
-  organization                Organization             @relation(fields: [organizationId], references: [id])
-  prospectId                  String?                  @unique
-  prospect                    Prospect?                @relation(fields: [prospectId], references: [id])
-  customerType                CustomerType
-  legalName                   String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
-  givenName                   String? // individual only — Jordanian national-ID convention (Part F item #4)
-  fatherName                  String? // individual only
-  grandfatherName             String? // individual only
-  familyName                  String? // individual only
-  registrationNumber          String? // corporate: commercial registration number
-  nationalIdEnc               String? // individual -- ENCRYPT
+  organizationId                  String                   @default(dbgenerated())
+  organization                    Organization             @relation(fields: [organizationId], references: [id])
+  prospectId                      String?                  @unique
+  prospect                        Prospect?                @relation(fields: [prospectId], references: [id])
+  customerType                    CustomerType
+  legalName                       String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
+  givenName                       String? // individual only — Jordanian national-ID convention (Part F item #4)
+  fatherName                      String? // individual only
+  grandfatherName                 String? // individual only
+  familyName                      String? // individual only
+  registrationNumber              String? // corporate: commercial registration number
+  nationalIdEnc                   String? // individual -- ENCRYPT
   /// OWNER DECISION 234, question 1 — a keyed one-way fingerprint of the national number
   /// (`identity-document-key.service.ts`), so a second customer with the same number is refused
   /// without opening either record. ⛔ Never leaves the api, and nothing searches by it.
-  nationalIdKey               String?
+  nationalIdKey                   String?
   /// True on a record that already shared its number with another before the rule existed. Both are
   /// left as they are; the unique index passes over this row and holds for every other.
-  nationalNumberSharedBefore  Boolean                  @default(false)
+  nationalNumberSharedBefore      Boolean                  @default(false)
   /// Part B §11 — screening discriminators. Individual only.
   ///
   /// Stored in the CLEAR, unlike `nationalIdEnc`, and that is deliberate:
@@ -2201,56 +2212,61 @@ model Customer {
   /// coincidence of names. Encrypting them would defeat the control they
   /// exist for. They are Confidential — the Customer's own classification —
   /// not Highly Confidential like an identity-document number.
-  dateOfBirth                 DateTime?                @db.Date
+  dateOfBirth                     DateTime?                @db.Date
   /// ISO 3166-1 alpha-2, upper case. Constrained in the database.
-  nationality                 String?
-  taxRegistrationNumber       String?
-  registeredAddress           String?
-  natureOfBusiness            String?
+  nationality                     String?
+  taxRegistrationNumber           String?
+  registeredAddress               String?
+  natureOfBusiness                String?
   // ── MODULE 3, OWNER DECISION 213/1 — the rest of the file. None of these blocks a SAVE; every one
   // that applies to the customer's kind is asked for before KYC approval
   // (`customer-completeness.config.ts` is the one list of what a complete file holds).
-  placeOfBirth                String? // individual only
-  passportNumberEnc           String? // individual only -- ENCRYPT; a non-Jordanian's identity document
+  placeOfBirth                    String? // individual only
+  passportNumberEnc               String? // individual only -- ENCRYPT; a non-Jordanian's identity document
   /// A keyed one-way fingerprint of the passport number (`identity-document-key.util.ts`), so two
   /// records of one passport can be recognised without opening either. ⛔ Never leaves the api.
-  passportNumberKey           String?
-  currentAddress              String? // individual only
-  permanentAddress            String? // individual only
-  relationshipPurpose         String? // both kinds — «الغرض من علاقة العمل»
+  passportNumberKey               String?
+  currentAddress                  String? // individual only
+  permanentAddress                String? // individual only
+  relationshipPurpose             String? // both kinds — «الغرض من علاقة العمل»
   /// ISO 3166-1 alpha-2, upper case. Constrained in the database. Both kinds.
-  country                     String?
-  legalFormCode               String? // corporate only
-  legalForm                   LegalForm?               @relation(fields: [legalFormCode], references: [code])
-  capitalAmount               Decimal?                 @db.Decimal(18, 3) // corporate only, JOD
-  registrationDate            DateTime?                @db.Date // corporate only
-  establishmentNationalNumber String? // corporate only — «الرقم الوطني للمنشأة»
-  seniorManagementNames       String[]                 @default([]) // corporate only
-  contactPhoneEnc             String? // -- ENCRYPT (Confidential)
-  contactEmailEnc             String? // -- ENCRYPT (Confidential)
-  languagePreference          LanguagePreference       @default(AR)
+  country                         String?
+  legalFormCode                   String? // corporate only
+  legalForm                       LegalForm?               @relation(fields: [legalFormCode], references: [code])
+  capitalAmount                   Decimal?                 @db.Decimal(18, 3) // corporate only, JOD
+  registrationDate                DateTime?                @db.Date // corporate only
+  establishmentNationalNumber     String? // corporate only — «الرقم الوطني للمنشأة»
+  seniorManagementNames           String[]                 @default([]) // corporate only
+  /// MODULE 12 leftovers (decision 234/2) — a company with NO recorded beneficial owner says why,
+  /// with who wrote it and when; its «اعرف عميلك» file is not approved without an owner or this.
+  noBeneficialOwnerReason         String?
+  noBeneficialOwnerReasonByUserId String?
+  noBeneficialOwnerReasonAt       DateTime?
+  contactPhoneEnc                 String? // -- ENCRYPT (Confidential)
+  contactEmailEnc                 String? // -- ENCRYPT (Confidential)
+  languagePreference              LanguagePreference       @default(AR)
   // Process 44 — the customer's recorded outbound-communication channel
   // preference. Null = no recorded preference (the caller must then name a
   // channel explicitly). Language already lives in `languagePreference`.
-  preferredContactChannel     InteractionChannel?
-  status                      CustomerStatus           @default(PENDING_KYC)
+  preferredContactChannel         InteractionChannel?
+  status                          CustomerStatus           @default(PENDING_KYC)
   /// Part III §7 — how this record entered the system. LEGACY_IMPORT rows came
   /// from an office's pre-platform spreadsheet and did NOT go through this
   /// system own maker/checker KYC, so they must never be read as if they had.
   /// The import leaves them at status PENDING_KYC with a DRAFT KYCRecord;
   /// this column is the provenance that says WHY, and survives the file later
   /// being completed properly.
-  source                      CustomerSource           @default(PLATFORM)
-  classification              DataClassification       @default(CONFIDENTIAL)
-  ownerUserId                 String
-  createdAt                   DateTime                 @default(now())
-  updatedAt                   DateTime                 @updatedAt
+  source                          CustomerSource           @default(PLATFORM)
+  classification                  DataClassification       @default(CONFIDENTIAL)
+  ownerUserId                     String
+  createdAt                       DateTime                 @default(now())
+  updatedAt                       DateTime                 @updatedAt
   // Part F item #6 — bilingual full-text search (Arabic + English), from
   // legalName only (never contactPhoneEnc/contactEmailEnc — Highly
   // Confidential fields must never be indexed in plaintext). Generated by
   // Postgres itself (see migration 20260918120000_add_search_vectors) —
   // never written to directly, queried only via $queryRaw.
-  searchVector                Unsupported("tsvector")?
+  searchVector                    Unsupported("tsvector")?
 
   ubos                        UltimateBeneficialOwner[]
   kycRecords                  KYCRecord[]
@@ -2504,6 +2520,12 @@ model KYCRecord {
   createdByUserId  String
   approvedByUserId String?
   approvedAt       DateTime?
+  /// MODULE 12 leftovers (decision 234/25) — a rejection stays ON the file it rejected: who, when
+  /// and why. A corrected file is a NEW KYCRecord, so these three are written once and never
+  /// overwritten. Null on a file rejected before this change whose audit row carried no reason.
+  rejectedByUserId String?
+  rejectedAt       DateTime?
+  rejectionReason  String?
   nextReviewDueAt  DateTime? // risk-based refresh schedule
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
@@ -5109,6 +5131,9 @@ model ServiceRequest {
   createdAt         DateTime     @default(now())
   closedAt          DateTime?
 
+  /// MODULE 12 item 5 — every move of the responsible employee, with its reason.
+  responsibleChanges ServiceRequestResponsibleChange[]
+
   @@index([customerId])
   // serves the "open queue" read (status filter + newest-first order) and the
   // "my queue" read (assignedToUserId filter).
@@ -5175,6 +5200,21 @@ model Complaint {
   closureCombinedDutyActId String?
   closureCombinedDutyAct   CombinedDutyAct?   @relation("ComplaintClosureCombinedDuty", fields: [closureCombinedDutyActId], references: [id], onDelete: Restrict)
 
+  /// MODULE 12 item 1 — the register's serial, one run per office and calendar year, given when
+  /// the complaint is recorded and never reused. Empty only on a row no service created.
+  serialYear          Int?
+  serialNumber        Int?
+  /// The way it arrived. Empty on a complaint recorded before module 12: it SAYS «غير مسجَّلة».
+  channel             ComplaintChannel?
+  /// The complainant when he is not the customer himself (a beneficiary, a relative, a lawyer).
+  complainantName     String?
+  complainantRelation String?
+  complainantContact  String?
+  /// Item 2 (art. 15/س) — the highest of the three levels this complaint has reached.
+  levelReached        ComplaintLevel       @default(OFFICE)
+  levelMoves          ComplaintLevelMove[]
+
+  @@unique([organizationId, serialYear, serialNumber])
   @@index([customerId])
   // the "open queue" read (status filter + newest-first order)
   @@index([status, createdAt])
@@ -8580,6 +8620,9 @@ model Insurer {
 
   /// One relationship row per office per real insurer. Without this an office
   /// could hold two divergent sets of commercial terms for the same company.
+  // MODULE 12 item 12
+  violationReports InsurerViolationReport[]
+
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
   /// structural answer to denormalized-org drift that `Role` carries for
@@ -8833,6 +8876,10 @@ enum DocumentCategory {
   SUSPICION_UNIT_FORM
   /// Module 4 — the customer\'s signed mandate. Closed on the generic document routes.
   SIGNED_MANDATE
+  /// MODULE 12 — read only through the routes of the record each belongs to.
+  TRAINING_CERTIFICATE
+  REGULATORY_RECORD_PAPER
+  REGULATOR_CORRESPONDENCE
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
@@ -11411,6 +11458,9 @@ model ScreeningOperationWarning {
   entityId         String
   /// The screening-hold conditions that stood, e.g. NEVER_SCREENED, CONFIRMED_SANCTIONS_MATCH.
   conditions       String[]
+  /// MODULE 12 leftovers (decision 235/3) — what the employee wrote before going on. Null when
+  /// the operation was sent without one: the warning is recorded either way and blocks nothing.
+  reason           String?
   recordedByUserId String
   recordedAt       DateTime          @default(now())
 
@@ -11810,4 +11860,221 @@ model PrivacyNoticeDelivery {
   @@unique([privacyNoticeId, customerId])
   @@index([organizationId])
   @@index([customerId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// MODULE 12 — complaints and what the Central Bank is given (CBJ Instructions 9/2026 art. 15/ل,
+// م، س، ص, 17/أ/9, 18, 19/أ/6, 21/أ/10)
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+
+/// Art. 15/س: «سواء لديه أو لدى شركة التأمين أو البنك المركزي».
+enum ComplaintLevel {
+  OFFICE
+  INSURER
+  CENTRAL_BANK
+}
+
+enum ComplaintChannel {
+  IN_PERSON
+  PHONE
+  EMAIL
+  LETTER
+  WEBSITE
+  THROUGH_INSURER
+  THROUGH_CENTRAL_BANK
+  OTHER
+}
+
+/// Item 2 — a complaint moved up a level: when, and with what paper. Written once.
+model ComplaintLevelMove {
+  id               String         @id @default(uuid())
+  organizationId   String         @default(dbgenerated())
+  organization     Organization   @relation(fields: [organizationId], references: [id])
+  complaintId      String
+  complaint        Complaint      @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  fromLevel        ComplaintLevel
+  toLevel          ComplaintLevel
+  movedOn          DateTime       @db.Date
+  /// The paper it went up with: a stored file, or the reference of one kept elsewhere.
+  documentId       String?
+  paperReference   String?
+  note             String?
+  recordedByUserId String
+  recordedAt       DateTime       @default(now())
+
+  @@index([organizationId])
+  @@index([complaintId, recordedAt])
+}
+
+/// Item 5 — the responsible employee of a service request, each move with who and why.
+model ServiceRequestResponsibleChange {
+  id               String         @id @default(uuid())
+  organizationId   String         @default(dbgenerated())
+  organization     Organization   @relation(fields: [organizationId], references: [id])
+  serviceRequestId String
+  serviceRequest   ServiceRequest @relation(fields: [serviceRequestId], references: [id], onDelete: Restrict)
+  fromUserId       String?
+  toUserId         String
+  reason           String?
+  changedByUserId  String
+  changedAt        DateTime       @default(now())
+
+  @@index([organizationId])
+  @@index([serviceRequestId, changedAt])
+}
+
+/// What the OFFICE itself sets for this module — one row an office. Every column is empty until
+/// the office writes it, and an empty one is DECLARED on the screen that reads it.
+model OfficeRegulatorySetting {
+  id                               String       @id @default(uuid())
+  organizationId                   String       @unique @default(dbgenerated())
+  organization                     Organization @relation(fields: [organizationId], references: [id])
+  /// Item 3 — whom a customer reaches at the office to complain.
+  complaintsContactName            String?
+  complaintsContactPhone           String?
+  complaintsContactEmail           String?
+  complaintsContactAddress         String?
+  /// Item 8 — the end of the office's financial year (art. 18/أ/1 counts four months from it).
+  financialYearEndMonth            Int?
+  financialYearEndDay              Int?
+  /// Item 10 — the share above which the OFFICE calls its business concentrated. The law gives
+  /// no percentage (art. 15/م), so this is the office's own and the screen says so.
+  insurerConcentrationSharePercent Decimal?     @db.Decimal(5, 2)
+  updatedByUserId                  String?
+  updatedAt                        DateTime     @updatedAt
+}
+
+enum TrainingKind {
+  PROFESSIONAL
+  AML
+  SECURITY_AWARENESS
+}
+
+/// Part 2 — ONE training register (used again by modules 15 and 16). The hours of art. 15/ل are
+/// counted from `hours` of courses whose `endsOn` falls in the calendar year.
+model TrainingCourse {
+  id                           String       @id @default(uuid())
+  organizationId               String       @default(dbgenerated())
+  organization                 Organization @relation(fields: [organizationId], references: [id])
+  employeeId                   String
+  employee                     Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  kind                         TrainingKind
+  title                        String
+  provider                     String?
+  startsOn                     DateTime?    @db.Date
+  endsOn                       DateTime?    @db.Date
+  /// Empty on a row moved from the old security-awareness table: its hours were never recorded.
+  hours                        Decimal?     @db.Decimal(6, 2)
+  content                      String?
+  certificateDocumentId        String?
+  /// The two dates the old table carried, kept so no moved row loses anything.
+  dueAt                        DateTime?
+  completedAt                  DateTime?
+  /// The id of the `SecurityAwarenessTraining` row this one was moved from.
+  movedFromSecurityAwarenessId String?      @unique
+  recordedByUserId             String?
+  recordedAt                   DateTime     @default(now())
+
+  /// A course recorded by mistake is WITHDRAWN with a reason: it stays on the register, struck,
+  /// and is not counted. Nothing here is edited or deleted.
+  withdrawnAt       DateTime?
+  withdrawnReason   String?
+  withdrawnByUserId String?
+
+  @@index([organizationId])
+  @@index([employeeId, endsOn])
+}
+
+enum RegulatorSubmissionKind {
+  FINAL_ACCOUNTS
+  BROKERAGE_STATEMENT
+  PI_POLICY
+  ASSOCIATION_MEMBERSHIP
+  FEES_PROOF
+}
+
+/// Item 8 (art. 18/أ) — one thing sent to the Central Bank for one year. A second sending of the
+/// same thing is a NEW row; the earlier one stays.
+model RegulatorSubmission {
+  id               String                  @id @default(uuid())
+  organizationId   String                  @default(dbgenerated())
+  organization     Organization            @relation(fields: [organizationId], references: [id])
+  kind             RegulatorSubmissionKind
+  year             Int
+  documentId       String
+  sentOn           DateTime                @db.Date
+  note             String?
+  recordedByUserId String
+  recordedAt       DateTime                @default(now())
+
+  @@index([organizationId, year])
+}
+
+/// Item 10 (art. 15/م) — the office's written reasons for one year. Each writing is a new row.
+model InsurerConcentrationReason {
+  id                        String       @id @default(uuid())
+  organizationId            String       @default(dbgenerated())
+  organization              Organization @relation(fields: [organizationId], references: [id])
+  year                      Int
+  reason                    String
+  /// What the screen showed when the reason was written.
+  insurerCountAtWriting     Int
+  topSharePercentAtWriting  Decimal?     @db.Decimal(5, 2)
+  thresholdPercentAtWriting Decimal?     @db.Decimal(5, 2)
+  writtenByUserId           String
+  writtenAt                 DateTime     @default(now())
+
+  @@index([organizationId, year])
+}
+
+enum InsurerViolationKind {
+  LATE_RENEWAL_NOTICE
+  OTHER
+}
+
+/// Item 12 (art. 15/ص) — a violation by an insurer, and telling the Central Bank of it.
+model InsurerViolationReport {
+  id                     String               @id @default(uuid())
+  organizationId         String               @default(dbgenerated())
+  organization           Organization         @relation(fields: [organizationId], references: [id])
+  insurerId              String
+  insurer                Insurer              @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  kind                   InsurerViolationKind
+  event                  String
+  policyId               String?
+  /// For a late renewal notice (art. 19/أ/6): the contract's end and the day the notice came.
+  contractEndsOn         DateTime?            @db.Date
+  noticeReceivedOn       DateTime?            @db.Date
+  knownOn                DateTime             @db.Date
+  reportedOn             DateTime?            @db.Date
+  documentId             String?
+  recordedByUserId       String
+  recordedAt             DateTime             @default(now())
+  reportRecordedByUserId String?
+  reportRecordedAt       DateTime?
+
+  @@index([organizationId, knownOn])
+  @@index([insurerId])
+}
+
+enum RegulatorCorrespondenceDirection {
+  RECEIVED
+  SENT
+}
+
+/// Item 13 — a letter to or from the Central Bank. Two codes: one records, one reads.
+model RegulatorCorrespondence {
+  id               String                           @id @default(uuid())
+  organizationId   String                           @default(dbgenerated())
+  organization     Organization                     @relation(fields: [organizationId], references: [id])
+  direction        RegulatorCorrespondenceDirection
+  letterDate       DateTime                         @db.Date
+  referenceNumber  String?
+  subject          String
+  summary          String?
+  documentId       String?
+  recordedByUserId String
+  recordedAt       DateTime                         @default(now())
+
+  @@index([organizationId, letterDate])
 }

@@ -94,22 +94,46 @@ test.describe('live — module 3, the customer file', () => {
     await row.getByRole('button', { name: 'تشغيل الفحص' }).click();
     const approve = row.locator('[data-testid^="kyc-approve-"]');
     await expect(approve).toBeVisible({ timeout: 60_000 });
-    const approveIt = async () => {
-      const holdReason = row.locator('[data-testid^="kyc-hold-reason-"]');
+    /*
+     * Module 12 leftovers — the hold's acceptance is a SIDE PANEL now: a held file's «اعتماد»
+     * opens it, its box is filled there and the panel's own button approves. A file with no
+     * hold still asks to confirm in the dialog.
+     */
+    const approveIt = async (expected: 'refused' | 'approved') => {
+      const held = row.locator('[data-testid^="kyc-hold-"][data-hold-level]');
       const clear = row.locator('[data-testid^="kyc-no-hold-"]');
-      await expect(holdReason.or(clear).first()).toBeVisible({ timeout: 30_000 });
-      if (await holdReason.isVisible())
-        await holdReason.fill('راجعتُ نتيجة الفحص يدوياً ولا تطابق مع العميل.');
+      await expect(held.or(clear).first()).toBeVisible({ timeout: 30_000 });
+      const isHeld = await held.isVisible();
       await expect(approve).toBeEnabled();
       await approve.click();
-      await page
-        .getByTestId('kyc-approve-confirm')
-        .getByRole('button', { name: 'اعتماد' })
-        .click();
+      if (!isHeld) {
+        await page
+          .getByTestId('kyc-approve-confirm')
+          .getByRole('button', { name: 'اعتماد' })
+          .click();
+        if (expected === 'refused') {
+          await expect(row).toContainText('مكان الولادة', { timeout: 20_000 });
+          await expect(row).not.toContainText('placeOfBirth');
+        }
+        return;
+      }
+      const panel = page.getByTestId('kyc-hold-accept-panel');
+      await panel
+        .locator('[data-testid^="kyc-hold-reason-"]')
+        .fill('راجعتُ نتيجة الفحص يدوياً ولا تطابق مع العميل.');
+      await panel.getByTestId('kyc-hold-accept-submit').click();
+      if (expected === 'approved') {
+        await expect(panel).toBeHidden({ timeout: 30_000 });
+        return;
+      }
+      // A panel's refusal is said INSIDE the panel, which stays open with what was written.
+      const refusal = panel.locator('[data-side-panel-error]');
+      await expect(refusal).toContainText('مكان الولادة', { timeout: 20_000 });
+      await expect(refusal).not.toContainText('placeOfBirth');
+      await panel.locator('[data-side-panel-close]').click();
+      await expect(panel).toBeHidden();
     };
-    await approveIt();
-    await expect(row).toContainText('مكان الولادة', { timeout: 20_000 });
-    await expect(row).not.toContainText('placeOfBirth');
+    await approveIt('refused');
 
     // The employee fills it, leaves, comes back.
     await signInLive(page, 'sales');
@@ -137,7 +161,7 @@ test.describe('live — module 3, the customer file', () => {
     await page.goto('/customers/kyc-queue');
     await settleLive(page);
     await expect(approve).toBeVisible({ timeout: 30_000 });
-    await approveIt();
+    await approveIt('approved');
     await expect(approve).toHaveCount(0, { timeout: 30_000 });
     await page.goto(`/customers/${customerId}`);
     await expect(page.getByTestId('customer-pane-identity')).toBeVisible();

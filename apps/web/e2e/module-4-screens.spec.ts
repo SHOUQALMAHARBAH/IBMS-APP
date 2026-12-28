@@ -701,6 +701,19 @@ for (const width of WIDTHS) {
           lines: ['تأمين المركبات', 'التأمين الطبي'],
           startsOn: day(0),
           endsOn: null,
+          complaints: {
+            title: 'آلية تقديم الشكاوى',
+            lead: 'لكم أن تتقدّموا بشكواكم لدى مكتب النور.',
+            levels: [
+              {
+                level: 'OFFICE',
+                heading: 'أولاً: لدى مكتب النور',
+                lines: [`العنوان: ${LONG_NAME} ${LONG_NAME}`],
+              },
+              { level: 'INSURER', heading: 'ثانياً', lines: ['سطر'] },
+              { level: 'CENTRAL_BANK', heading: 'ثالثاً', lines: ['سطر'] },
+            ],
+          },
         }),
       );
       await digits.fill('5678');
@@ -708,6 +721,11 @@ for (const width of WIDTHS) {
       await expect(
         own.getByTestId('customer-page-lines').locator('li'),
       ).toHaveCount(2);
+      // Module 12 item 3: how he may complain, at its three levels, and it holds back no answer.
+      const complaints = own.getByTestId('customer-page-complaints');
+      await expect(complaints.locator('[data-complaint-level]')).toHaveCount(3);
+      await expect(complaints).toContainText('أولاً: لدى مكتب النور');
+      await expect(own.getByTestId('customer-page-agree')).toBeEnabled();
       await expectInsideWindow(page, 'customer page, text');
 
       // A dropped connection keeps the page and says so; the second press goes through.

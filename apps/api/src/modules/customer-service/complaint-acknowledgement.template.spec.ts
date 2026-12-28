@@ -3,6 +3,10 @@ import {
   buildComplaintAcknowledgementHtml,
   type ComplaintAcknowledgementData,
 } from './complaint-acknowledgement.template';
+import {
+  complaintMechanism,
+  EMPTY_COMPLAINTS_CONTACT,
+} from './complaint-mechanism.config';
 
 const BASE_DATA: ComplaintAcknowledgementData = {
   complaintId: 'complaint-123',
@@ -13,6 +17,9 @@ const BASE_DATA: ComplaintAcknowledgementData = {
   dueAt: new Date('2026-01-29T00:00:00Z'),
   bodyEn: 'Thank you for contacting us.',
   bodyAr: 'شكراً لتواصلكم معنا.',
+  serial: null,
+  mechanismAr: complaintMechanism('مكتب', EMPTY_COMPLAINTS_CONTACT, 'ar'),
+  mechanismEn: complaintMechanism('Office', EMPTY_COMPLAINTS_CONTACT, 'en'),
 };
 
 describe('buildComplaintAcknowledgementHtml', () => {
@@ -82,5 +89,45 @@ describe('buildComplaintAcknowledgementHtml', () => {
     );
     expect(html).not.toContain("It's been unresolved for weeks");
     expect(html).toContain('It&#39;s been unresolved for weeks');
+  });
+
+  /*
+   * MODULE 12 items 1 and 3 — the customer's paper carries the REGISTER's serial and the three
+   * levels of art. 15/س, and an office that entered no complaints contact SAYS so on it.
+   */
+  it('prints the serial instead of the id, and the three levels in order', () => {
+    const html = buildComplaintAcknowledgementHtml(
+      { ...BASE_DATA, serial: '2026/7' },
+      'AR',
+    );
+    expect(html).toContain('2026/7');
+    expect(html).not.toContain('complaint-123');
+    const office = html.indexOf('أولاً: لدى مكتب');
+    const insurer = html.indexOf('ثانياً: لدى شركة التأمين');
+    const bank = html.indexOf('ثالثاً: لدى البنك المركزي الأردني');
+    expect(office).toBeGreaterThan(-1);
+    expect(insurer).toBeGreaterThan(office);
+    expect(bank).toBeGreaterThan(insurer);
+    expect(html).toContain(
+      'لم يُدخِل المكتب بعدُ جهة الاتصال الخاصة بالشكاوى.',
+    );
+  });
+
+  it('prints the office contact when there is one, and no «missing» sentence', () => {
+    const html = buildComplaintAcknowledgementHtml(
+      {
+        ...BASE_DATA,
+        mechanismAr: complaintMechanism(
+          'مكتب',
+          { name: 'ريم', phone: '0790000000', email: null, address: null },
+          'ar',
+        ),
+      },
+      'AR',
+    );
+    expect(html).toContain('المسؤول عن الشكاوى: ريم');
+    expect(html).toContain('الهاتف: 0790000000');
+    expect(html).not.toContain('لم يُدخِل المكتب');
+    expect(html).not.toContain('البريد الإلكتروني');
   });
 });

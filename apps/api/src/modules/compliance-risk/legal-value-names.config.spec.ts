@@ -83,6 +83,13 @@ const ENGINEER_WRITTEN_NAMES: readonly string[] = [
   'MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD',
   // MODULE 13 item 6 — art. 22/ي's six months; registered in §٦٣.
   'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS',
+  // MODULE 12 — art. 15/ل's hours, art. 18's four months, the renewal notice's days and
+  // art. 21/أ/10's year; registered in §٦٧.
+  'ANNUAL_TRAINING_HOURS_MIN',
+  'FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END',
+  'INSURER_RENEWAL_NOTICE_MIN_DAYS',
+  'LICENSED_LINE_IDLE_MONTHS',
+  'MIN_INSURERS_PER_YEAR',
   // Module 15 item 9 — the AML instructions' five figures; registered in §٦٥.
   'AML_CDD_TRIGGER_CASES_COUNT',
   'AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD',

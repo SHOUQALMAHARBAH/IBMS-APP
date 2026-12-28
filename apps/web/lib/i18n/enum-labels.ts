@@ -219,6 +219,10 @@ export const ENUM_LABEL = {
     AML_RISK_ASSESSMENT: 'docCategoryAmlRiskAssessment',
     SUSPICION_UNIT_FORM: 'docCategorySuspicionUnitForm',
     SIGNED_MANDATE: 'docCategorySignedMandate',
+    /* MODULE 12 — three kinds of paper, each read through its own record's routes. */
+    TRAINING_CERTIFICATE: 'docCategoryTrainingCertificate',
+    REGULATORY_RECORD_PAPER: 'docCategoryRegulatoryRecordPaper',
+    REGULATOR_CORRESPONDENCE: 'docCategoryRegulatorCorrespondence',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

@@ -138,10 +138,11 @@ export class RecordArrivalDto {
 }
 
 export class RecordArrivalCompanyDto {
+  /** `null` clears the date (decision 235/11); not sent, it stays as it is. */
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsISO8601({ strict: true })
-  customerToldCompanyOn?: string;
+  customerToldCompanyOn?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
@@ -222,57 +223,62 @@ export class RecordAppointmentDto {
 }
 
 /** The fields of a co-brokerage agreement that may be written at recording or completed later. */
+/**
+ * ⚠️ `null` IS A VALUE HERE (owner decision 235, question 11): on an edit it means «the reader
+ * emptied this box», and the field is stored empty. `@IsOptional()` lets it through; a field
+ * that is not sent at all keeps what the record holds. An empty string is still «not sent».
+ */
 export class CoBrokerageConditionsDto {
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(80)
-  otherBrokerLicenseNumber?: string;
+  otherBrokerLicenseNumber?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsISO8601({ strict: true })
-  otherBrokerLicenseExpiresOn?: string;
+  otherBrokerLicenseExpiresOn?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(1000)
-  licenseMissingReason?: string;
+  licenseMissingReason?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(1000)
-  customerConsentMissingReason?: string;
+  customerConsentMissingReason?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(1000)
-  insurerConsentMissingReason?: string;
+  insurerConsentMissingReason?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(1000)
-  agreementMissingReason?: string;
+  agreementMissingReason?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(2000)
-  duties?: string;
+  duties?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @Matches(PERCENT)
-  ourSharePercent?: string;
+  ourSharePercent?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @Matches(PERCENT)
-  otherSharePercent?: string;
+  otherSharePercent?: string | null;
 
   /**
    * ⛔ Never accepted. One broker registration number is fixed on a policy schedule; a second is

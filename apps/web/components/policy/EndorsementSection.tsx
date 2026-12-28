@@ -43,6 +43,7 @@ import { type FormErrors, useFieldErrors } from '../../lib/i18n/use-field-errors
 import { ActForm, DateInput } from '../../components/ui';
 import { Select } from '../ui/Select';
 import { MandateReasonField } from '../mandate/MandateReasonField';
+import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 
 interface Props {
   opportunityId: string;
@@ -82,7 +83,15 @@ function nextAction(
   /** Part 4 — sent only on the refund approval, and only when the screen asked for it. */
   combinedDutyReason?: string,
 ):
-  | { label: string; run: () => Promise<unknown> }
+  | {
+      label: string;
+      run: (screeningWarningReason?: string) => Promise<unknown>;
+      /**
+       * Module 12 leftovers — applying an endorsement and paying a refund ask the customer's
+       * screening first; the reason written there travels with the act.
+       */
+      asksScreening?: true;
+    }
   | null {
   switch (e.status) {
     case 'REQUESTED':
@@ -99,7 +108,11 @@ function nextAction(
         : null;
     case 'FINANCIAL_ADJUSTMENT_CALCULATED':
       return canManage
-        ? { label: t('endorsementApplyButton'), run: () => applyEndorsement(e.id) }
+        ? {
+            label: t('endorsementApplyButton'),
+            run: (reason) => applyEndorsement(e.id, reason),
+            asksScreening: true,
+          }
         : null;
     case 'REFUND_APPROVAL_PENDING': {
       const refundId = e.refund?.id;
@@ -126,7 +139,8 @@ function nextAction(
         const refundId = e.refund.id;
         return {
           label: t('endorsementDisburseRefundButton'),
-          run: () => disburseRefund(refundId),
+          run: (reason) => disburseRefund(refundId, reason),
+          asksScreening: true,
         };
       }
       return canManage
@@ -153,6 +167,7 @@ export function EndorsementSection({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const screening = useScreeningWarningGate();
 
   // Request-endorsement form.
   const [type, setType] = useState<'POSITIVE' | 'NEGATIVE'>('POSITIVE');
@@ -416,9 +431,19 @@ export function EndorsementSection({
               {action && !e.discard ? (
                 <button
                   type="button"
-                  disabled={busy || declarationTooShort}
+                  disabled={busy || screening.asking || declarationTooShort}
                   style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-                  onClick={() => void run(action.run)}
+                  onClick={() => {
+                    if (!action.asksScreening) {
+                      void run(() => action.run());
+                      return;
+                    }
+                    // Decision 235/3 — the warning is shown BEFORE the act, in its own panel;
+                    // with nothing wrong the act runs at once, as it always did.
+                    void screening.ask(policy.customerId, (reason) => {
+                      void run(() => action.run(reason));
+                    });
+                  }}
                 >
                   {busy ? t('endorsementWorkingButton') : action.label}
                 </button>
@@ -660,6 +685,7 @@ export function EndorsementSection({
           </div>
         </ActForm>
       ) : null}
+      {screening.panel}
     </section>
   );
 }

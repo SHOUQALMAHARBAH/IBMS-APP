@@ -97,6 +97,16 @@ export const KINDS_WITH_RECORDS: readonly HomeWorkKind[] = [
   'user_without_role',
   'employee_awaiting_deprovisioning',
   'incident_awaiting_containment',
+  // Module 12 leftovers — the one record is the LAST assessment, whose period the next follows.
+  'aml_assessment_due',
+  /*
+   * MODULE 12 — listed by `HomeService.module12Records`, from the same service call each one's
+   * count reads; the repository's switch answers nothing for them and is never reached.
+   */
+  'training_hours_alert',
+  'regulator_submission_overdue',
+  'licensed_line_idle',
+  'insurer_violation_unreported',
 ];
 
 /**

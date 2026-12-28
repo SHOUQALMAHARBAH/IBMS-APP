@@ -294,6 +294,22 @@ export class CustomerRepository {
     });
   }
 
+  /** Decision 234/2 — why a company has no recorded beneficial owner, with who wrote it and when. */
+  recordNoBeneficialOwnerReason(
+    id: string,
+    reason: string,
+    userId: string,
+  ): Promise<Customer> {
+    return this.prisma.client.customer.update({
+      where: { id },
+      data: {
+        noBeneficialOwnerReason: reason,
+        noBeneficialOwnerReasonByUserId: userId,
+        noBeneficialOwnerReasonAt: new Date(),
+      },
+    });
+  }
+
   /** Returns false when the row changed after `openedAt` — nothing is written then. */
   async updateFileDetails(
     id: string,

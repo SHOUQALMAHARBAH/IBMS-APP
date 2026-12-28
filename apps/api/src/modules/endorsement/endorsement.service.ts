@@ -891,7 +891,12 @@ export class EndorsementService {
     }
   }
 
-  async apply(id: string, actor: AuthenticatedUser): Promise<EndorsementView> {
+  async apply(
+    id: string,
+    actor: AuthenticatedUser,
+    /** Decision 235/3 — what the employee wrote when shown the screening warning. Optional. */
+    screeningWarningReason?: string,
+  ): Promise<EndorsementView> {
     const e = await this.loadVisibleEndorsement(id, actor);
     /*
      * The second half of ز.١'s cover-increase act: applying a POSITIVE endorsement is when cover
@@ -940,6 +945,7 @@ export class EndorsementService {
       entityType: 'Endorsement',
       entityId: id,
       actorUserId: actor.id,
+      reason: screeningWarningReason,
     });
     return this.toView(await this.loadVisibleEndorsement(id, actor));
   }

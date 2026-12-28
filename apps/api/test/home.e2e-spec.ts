@@ -207,8 +207,19 @@ describe('GET /home — owner decisions 182 and 183', () => {
       });
     }
     if (plantedComplaintIds.length > 0) {
-      await rawPrisma.complaint.deleteMany({
-        where: { id: { in: plantedComplaintIds } },
+      /*
+       * MODULE 12 item 4 — the database refuses to delete a complaint before its retention
+       * period has passed (`Complaint_kept_for_its_period`), which is the rule working. A
+       * fixture is removed the way every fixture sweep removes rows a trigger guards: inside
+       * one transaction that suspends triggers for itself alone.
+       */
+      await rawPrisma.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL session_replication_role = replica`,
+        );
+        await tx.complaint.deleteMany({
+          where: { id: { in: plantedComplaintIds } },
+        });
       });
     }
     if (plantedCustomerIds.length > 0) {

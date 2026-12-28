@@ -223,6 +223,10 @@ test.describe('live — module 4: mandates and the customer’s own page', () =>
     await expect(own.getByTestId('customer-page-text')).not.toContainText(
       /حصري|وحيد/,
     );
+    // Module 12 item 3: the complaints mechanism, in the office's own name, on his page.
+    const complaints = own.getByTestId('customer-page-complaints');
+    await expect(complaints.locator('[data-complaint-level]')).toHaveCount(3);
+    await expect(complaints).toContainText('البنك المركزي الأردني');
     const read = await own.getByTestId('customer-page-text').innerText();
     await shoot(phone, '05-customer-page-text');
     await own.getByTestId('customer-page-agree').click();

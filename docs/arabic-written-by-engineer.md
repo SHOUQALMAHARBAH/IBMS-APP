@@ -1338,8 +1338,6 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `KYC_DECISION_NOT_FROM_THIS_STATE` (`drKycDecisionNotFromThisState`) — 2 موضعاً | KYCRecord {}: cannot record a decision from status {} | **«حالة هذا الملف لا يُسجَّل منها قرار. اقرأ حالته عليه.»** |
 | `KYC_HIGH_RISK_NEEDS_EDD_FIRST` (`drKycHighRiskNeedsEdd`) | KYCRecord {}: a high-risk result must go through the EDD path first (POST /kyc-records/{}/trigger-edd) before a decision can be recorded. | **«نتيجة الفحص عالية الخطورة، فتمرّ على العناية الواجبة المعزَّزة قبل أن يُسجَّل قرار. ابدأ العناية المعزَّزة من زرّها على الملف.»** |
 | `KYC_SCREENING_NOT_COMPLETED` (`drKycScreeningNotCompleted`) | KYCRecord {}: screening has not completed — run POST /kyc-records/{}/run-screening first. | **«لم يكتمل فحص هذا الملف. شغّل الفحص أولاً، ثم يُسجَّل القرار.»** |
-| `KYC_REVIEW_NEEDS_APPROVED` (`drKycReviewNeedsApproved`) | KYCRecord {}: can only schedule a review for an APPROVED KYC file (this one is {}) | **«موعد المراجعة الدورية يُحدَّد لملفٍّ معتمد. اقرأ حالة الملف عليه.»** |
-| `KYC_NEXT_REVIEW_MUST_BE_FUTURE` (`drKycNextReviewFuture`) | nextReviewDueAt must be in the future. | **«موعد المراجعة القادمة يكون في المستقبل. اختر تاريخاً لاحقاً لليوم.»** |
 | `IMPORT_FILE_IS_EMPTY` (`drImportFileIsEmpty`) | The uploaded file is empty. | **«الملف المرفوع فارغ. ارفع ملف التصدير نفسه من نظامك القديم.»** |
 | `IMPORT_FILE_NOT_ATTACHED` (`drImportFileNotAttached`) | Attach the legacy export as a multipart field named "file". | **«لم يُرفَق ملف. اختر ملف التصدير من زرّ الرفع.»** |
 | `SCREENING_ASSIGNEE_DOES_NOT_EXIST` (`drScreeningAssigneeMissing`) | Cannot assign screening case {}: user {} does not exist. | **«الموظف الذي اخترته غير موجود. اختر من قائمة الموظفين.»** |
@@ -4657,16 +4655,6 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m3FilterAll` | الكل |
 | `m3FilterClear` | امسح التصفية |
 | `m3NoneMatchFilters` | لا يوجد عميل يطابق هذه التصفية. غيّر التصفية أو امسحها. |
-| `m3HoldNeverScreened` | لم يُفحَص هذا الملف بعد، فلا نتيجة يمكن قبولها. |
-| `m3HoldUnresolved` | لم يكتمل الفحص ولم يُعطِ نتيجة يُعتمَد عليها. هذا لا يعني أن العميل سليم. |
-| `m3HoldPotential` | ظهر تطابق محتمل واحد على الأقل يحتاج مراجعة. |
-| `m3HoldSanctions` | أكّد مراجع تطابقاً مع قائمة عقوبات على هذا الملف. |
-| `m3HoldPep` | أكّد مراجع أن على هذا الملف شخصاً سياسياً معرَّضاً للمخاطر. |
-| `m3HoldWatchlist` | أكّد مراجع تطابقاً مع قائمة مراقبة على هذا الملف. |
-| `m3HoldPending` | ما زال على هذا الملف تطابق ينتظر المراجعة. أنهِ مراجعته قبل القرار. |
-| `m3HoldIdentityChanged` | تغيّرت بيانات أحد الأشخاص على هذا الملف بعد فحصه. أعد الفحص قبل القرار. |
-| `m3HoldListUpdated` | أُضيفت أسماء إلى قائمة عقوبات بعد فحص هذا الملف. أعد الفحص قبل القرار. |
-| `m3HoldStale` | مضى على آخر فحص وقت أطول من المسموح به. أعد الفحص قبل القرار. |
 | `m3HoldConfig` | أحد إعدادات الفحص غير صالح، فاستُعمل الإعداد الافتراضي. أبلغ مشغّل المنصّة. |
 | `m3MatchExact` | تطابق كامل بالاسم |
 | `m3MatchFuzzy` | تشابه بالاسم |
@@ -4926,7 +4914,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | عمود `address` في ورقة «مالكو الشركات» | عنوان المالك — حيث يسكن اليوم. |
 | عمود `ownershipPercent` في ورقة «مالكو الشركات» | نسبة الملكية — رقم من 0 إلى 100، بلا إشارة %. |
 | عمود `isAuthorizedSignatory` في ورقة «مالكو الشركات» | مفوَّض بالتوقيع — نعم أو لا. الفارغ يُسجَّل لا. |
-| عمود `isPep` في ورقة «مالكو الشركات» | شخص سياسي ممثَّل للمخاطر — نعم أو لا. لا يُترَك فارغاً. |
+| عمود `isPep` في ورقة «مالكو الشركات» | شخص سياسي ممثل للمخاطر — نعم أو لا. لا يُترَك فارغاً. |
 | عمود `policyNumber` في ورقة «الوثائق السارية» | رقم الوثيقة — كما طبعته شركة التأمين. |
 | عمود `customer` في ورقة «الوثائق السارية» | العميل — اسم العميل كما في ورقته، أو رقم سجل الشركة. |
 | عمود `insurer` في ورقة «الوثائق السارية» | الشركة — شركة التأمين. تُختار من القائمة. |
@@ -5068,7 +5056,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m15CondUnresolved` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | آخر فحص لم يكتمل. |
 | `m15CondPotentialMatch` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | مطابقة محتملة لم تُحسَم. |
 | `m15CondConfirmedSanctions` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | مطابقة مؤكَّدة على قوائم العقوبات. |
-| `m15CondConfirmedPep` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | مطابقة مؤكَّدة لشخص سياسي ممثّل للمخاطر. |
+| `m15CondConfirmedPep` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | مطابقة مؤكَّدة لشخص سياسي ممثل للمخاطر. |
 | `m15CondConfirmedWatchlist` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | مطابقة مؤكَّدة على قائمة مراقبة. |
 | `m15CondPendingReview` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | مطابقات تنتظر المراجعة. |
 | `m15CondIdentityChanged` | /screening-coverage — تبويب «تحذيرات قبل العمليات» | تغيّرت بيانات الهوية بعد آخر فحص. |
@@ -5079,7 +5067,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m15HoldUnresolved` | /customers/kyc-queue — أسباب التعليق | لم يخرج الفحص بجوابٍ يُعتمَد عليه ({النتائج}). هذا العميل لم يُبرَّأ: الفحص لم يكتمل. |
 | `m15HoldPotentialMatch` | /customers/kyc-queue — أسباب التعليق | أعاد الفحص مطابقةً محتملة واحدة على الأقل فوق حدّ المراجعة. |
 | `m15HoldConfirmedSanctions` | /customers/kyc-queue — أسباب التعليق | أكّد مراجِعٌ مطابقةً على قوائم العقوبات في هذا الملف. عدد المطابقات المؤكَّدة: {العدد}. |
-| `m15HoldConfirmedPep` | /customers/kyc-queue — أسباب التعليق | أكّد مراجِعٌ مطابقةً لشخصٍ سياسي ممثّل للمخاطر في هذا الملف. |
+| `m15HoldConfirmedPep` | /customers/kyc-queue — أسباب التعليق | أكّد مراجِعٌ مطابقةً لشخصٍ سياسي ممثل للمخاطر في هذا الملف. |
 | `m15HoldConfirmedWatchlist` | /customers/kyc-queue — أسباب التعليق | أكّد مراجِعٌ مطابقةً على قائمة مراقبة في هذا الملف. |
 | `m15HoldPendingReview` | /customers/kyc-queue — أسباب التعليق | مطابقاتٌ ما زالت تنتظر المراجعة، وعددها: {العدد}. راجِعها من قائمة المطابقات قبل البتّ في هذا الملف. |
 | `m15HoldIdentityChanged` | /customers/kyc-queue — أسباب التعليق | تغيّرت بيانات الهوية في هذا الملف بعد فحصه: أُضيف شخص أو حُذف أو صُحِّح. أعِد الفحص قبل البتّ. |
@@ -5165,7 +5153,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m15ResRefusalAct` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | عرض نتائج الفحص |
 | `m15ResNoFile` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | لا ملف «اعرف عميلك» لهذا العميل بعد، فلا فحص مسجَّل. |
 | `m15ResSanctions` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | فحص العقوبات |
-| `m15ResOldPep` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | سطر قديم باسم «الأشخاص السياسيون» |
+| `m15ResOldPep` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | سطر قديم باسم «الأشخاص السياسيون ممثلو المخاطر» |
 | `m15ResOldAml` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | سطر قديم باسم «غسل الأموال» |
 | `m15ResRecordedWithoutCheck` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | سُجِّل بلا فحص |
 | `m15ResRecordedWithoutCheckLine` | ملف العميل — تبويب «اعرف عميلك» — بطاقة نتائج الفحص | هذا السطر نسخةٌ من نتيجة فحص العقوبات كُتبت تحت اسمٍ آخر. لم يُجرَ فحصٌ من هذا النوع. |
@@ -5736,3 +5724,558 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m4OpenCustomer` | العميل |
 | `m4BackToList` | → كل التفويضات |
 | `m4CpStillInForce` | ما زال لديك عند هذا المكتب تفويض آخر سارٍ يشمل: {الفروع}. لسحبه افتح رابط السحب الذي وصلك معه، أو اطلب ذلك من المكتب. |
+
+## ٦٧. المديول ١٢ — الشكاوى وما يُقدَّم إلى البنك المركزي (٢٧ كانون الأول ٢٠٢٦)
+
+
+كلّ ما في هذا القسم كتبه المهندس بموجب القرارين ١٨٠ و١٩١، وتقرؤه الإدارة وتعدّل ما تريد. ⛔ ولا جملة منه تنقل نصّ مادة قانونية: نصوص المواد منقولة بحرفها من `docs/legal/` وتصل من جدول القيم القانونية.
+
+### أسماء الصلاحيات الإحدى عشرة الجديدة وأوصافها
+
+| الصلاحية | الاسم | الوصف |
+|---|---|---|
+| `complaint.mechanism.manage` | «يكتب جهة اتصال الشكاوى في المكتب» | «يكتب حاملُها جهة اتصال الشكاوى الخاصة بالمكتب: الاسم والهاتف والبريد الإلكتروني والعنوان. وهي ما يُعطى للعميل في إشعار استلام الشكوى وفي الصفحة المطبوعة التي تشرح له كيف يشتكي.» |
+| `training.read` | «يقرأ سجلّ التدريب وساعات كل موظف» | «يرى حاملُها سجلّ التدريب: دورات كل موظف وساعاتها، وكم ساعة بقيت عليه في السنة الميلادية. ولا تسمح بتسجيل دورة.» |
+| `regulator-submission.read` | «يقرأ ما أُرسل إلى البنك المركزي عن كل سنة» | «يرى حاملُها ما قدّمه المكتب إلى البنك المركزي عن كل سنة — الحسابات الختامية والكشف السنوي وعقد تأمين المسؤولية المهنية وما يثبت الانتساب للجمعية ودفع الرسوم — مع الملف المرسَل وتاريخه، ويرى فروع التأمين المرخَّصة التي لم يُمارَس فيها عمل.» |
+| `regulator-submission.manage` | «يسجّل ما أُرسل إلى البنك المركزي ونهاية السنة المالية» | «يسجّل حاملُها ما أُرسل إلى البنك المركزي عن سنة، مع الملف وتاريخ الإرسال، ويحدّد آخر يوم في السنة المالية للمكتب. النظام لا يرسل شيئاً.» |
+| `brokerage-statement.read` | «يقرأ كشف أعمال الوساطة السنوي ويُنزّله» | «يرى حاملُها كشف أعمال الوساطة السنوي — العقود والأقساط والعمولة حسب شركة التأمين وفرع التأمين ونوعه — ويفتح السجلّات التي حُسب منها كل رقم، ويُنزّله جدولاً أو ملفاً للطباعة.» |
+| `brokerage-statement.manage` | «يكتب أسباب قلّة الشركات أو تركّز النشاط ونسبة المكتب» | «يكتب حاملُها أسباب المكتب حين يقلّ عدد شركات التأمين التي تعامل معها في السنة عن ثلاث أو يتركّز نشاطه، ويحدّد النسبة التي يعتبر المكتب فوقها حصّة الشركة الواحدة تركّزاً. هذه النسبة من وضع المكتب لا من التعليمات.» |
+| `insurer-violation.read` | «يقرأ سجلّ مخالفات شركات التأمين» | «يرى حاملُها سجلّ مخالفات شركات التأمين: ما الذي حدث، ومتى علم المكتب، ومتى أُعلم البنك المركزي.» |
+| `insurer-violation.manage` | «يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي» | «يسجّل حاملُها مخالفة ارتكبتها شركة تأمين — ومنها إشعار التجديد المتأخر — مع يوم علم المكتب بها، ثم يوم إعلام البنك المركزي والورقة. النظام لا يرسل شيئاً.» |
+| `regulator-correspondence.record` | «يسجّل مراسلة مع البنك المركزي» | «يسجّل حاملُها كتاباً ورد من البنك المركزي أو أُرسل إليه: تاريخه ومرجعه وموضوعه وورقته. ويُقال له إنه سُجِّل فقط؛ أما قراءة السجلّ فلها صلاحية أخرى.» |
+| `regulator-correspondence.read` | «يقرأ مراسلات البنك المركزي» | «يقرأ حاملُها سجلّ المراسلات مع البنك المركزي ويفتح كل كتاب. كل قراءة تُسجَّل في سجلّ التدقيق.» |
+| `audit.daily-report.read` | «يقرأ تقرير ما فعله الموظفون في اليوم السابق» | «يرى حاملُها، عن يومٍ انتهى، ما فعله كل موظف مرتَّباً حسب السجلّ: نوع الفعل والسجلّ والوقت. ولا يُظهر القيم التي تغيّرت.» |
+
+### أسماء العائلات الثلاث في مصفوفة الصلاحيات
+
+| العائلة | الاسم |
+|---|---|
+| `regulator-submission` (العائلة) | «ما يُقدَّم إلى البنك المركزي كل سنة» |
+| `brokerage-statement` (العائلة) | «كشف أعمال الوساطة السنوي» |
+| `insurer-violation` (العائلة) | «مخالفات شركات التأمين» |
+
+### جمل الرفض
+
+| الرمز | الجملة |
+|---|---|
+| `RECORD_PAPER_TOO_LARGE` (`drRecordPaperTooLarge`) | الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. اختر ملفاً أصغر. |
+| `RECORD_PAPER_NOT_PDF_OR_IMAGE` (`drRecordPaperNotPdfOrImage`) | الورقة يجب أن تكون ملف PDF أو صورة. يُقرأ الملف من محتواه لا من اسمه. |
+| `COMPLAINT_COMPLAINANT_NAME_REQUIRED` (`drComplaintComplainantName`) | كتبتَ صلة المشتكي بالعميل أو وسيلة الاتصال به دون اسمه. اكتب اسم المشتكي، أو اترك الخانات الثلاث فارغة إن كان العميل نفسه هو المشتكي. |
+| `COMPLAINT_LEVEL_NOT_HIGHER` (`drComplaintLevelNotHigher`) | الشكوى وصلت هذا المستوى أو أعلى منه. تُنقَل إلى مستوى أعلى فقط. |
+| `COMPLAINT_LEVEL_MOVE_IN_FUTURE` (`drComplaintLevelMoveFuture`) | تاريخ النقل لم يأتِ بعد. سجِّل ما حدث فعلاً. |
+| `COMPLAINT_LEVEL_MOVE_BEFORE_COMPLAINT` (`drComplaintLevelMoveBefore`) | تاريخ النقل قبل تاريخ تسجيل الشكوى. صحِّح التاريخ. |
+| `COMPLAINT_LEVEL_MOVE_PAPER_REQUIRED` (`drComplaintLevelMovePaper`) | أرفِق الورقة التي رُفعت بها الشكوى، أو اكتب مرجع الورقة المحفوظة في مكان آخر. |
+| `COMPLAINT_LEVEL_CHANGED_SINCE_OPENED` (`drComplaintLevelChanged`) | نقل شخص آخر هذه الشكوى بعد أن فتحتَها، فلم يُحفَظ شيء مما كتبت. افتحها من جديد لترى أين وصلت. |
+| `SERVICE_REQUEST_ALREADY_WITH_THAT_EMPLOYEE` (`drServiceRequestSameEmployee`) | هذا الطلب عند هذا الموظف أصلاً. اختر موظفاً آخر. |
+| `SERVICE_REQUEST_ASSIGNEE_NOT_ACTIVE` (`drServiceRequestAssigneeInactive`) | هذا الموظف ليس له حساب فعّال في المكتب. اختر موظفاً يستطيع الدخول. |
+| `SERVICE_REQUEST_REASSIGN_NEEDS_REASON` (`drServiceRequestReassignReason`) | اكتب سبب نقل الطلب إلى موظف آخر، عشرة أحرف على الأقل. |
+| `SERVICE_REQUEST_CHANGED_SINCE_OPENED` (`drServiceRequestChanged`) | نقل شخص آخر هذا الطلب بعد أن فتحتَه، فلم يُحفَظ شيء مما كتبت. افتحه من جديد لترى عند مَن هو. |
+| `REGULATORY_DATE_IN_FUTURE` (`drRegulatoryDateInFuture`) | هذا التاريخ لم يأتِ بعد. سجِّل ما حدث فعلاً. |
+| `REGULATORY_YEAR_OUT_OF_RANGE` (`drRegulatoryYearOutOfRange`) | اختر سنة بين 2000 والسنة القادمة. |
+| `TRAINING_COURSE_NOT_OVER_YET` (`drTrainingCourseNotOver`) | تُسجَّل الدورة بعد أن تنتهي، فساعاتها تُحسب في يومها الأخير. اختر تاريخ انتهاء مضى. |
+| `TRAINING_COURSE_DATES_OUT_OF_ORDER` (`drTrainingCourseDatesOrder`) | تاريخ انتهاء الدورة قبل تاريخ بدايتها. صحِّح أحد التاريخين. |
+| `TRAINING_COURSE_HOURS_NOT_POSITIVE` (`drTrainingCourseHours`) | اكتب عدد ساعات الدورة، أكثر من صفر. |
+| `TRAINING_EMPLOYEE_UNKNOWN` (`drTrainingEmployeeUnknown`) | هذا الشخص ليس في سجلّ موظفي المكتب. اختر موظفاً من القائمة. |
+| `TRAINING_COURSE_ALREADY_WITHDRAWN` (`drTrainingCourseWithdrawn`) | هذه الدورة سُحبت من قبل. تبقى في السجلّ مشطوبة ولا تُحسب ساعاتها. |
+| `REGULATOR_SUBMISSION_PAPER_REQUIRED` (`drRegulatorSubmissionPaper`) | أرفِق الملف الذي أُرسل إلى البنك المركزي. يُسجَّل الإرسال مع ما أُرسل. |
+| `REGULATOR_YEAR_END_NOT_A_DAY` (`drRegulatorYearEndNotADay`) | هذا الشهر ليس فيه هذا اليوم. اختر آخر يوم في سنتكم المالية. |
+| `INSURER_VIOLATION_INSURER_UNKNOWN` (`drInsurerViolationInsurer`) | هذه الشركة ليست في قائمة شركات التأمين لدى المكتب. اختر شركة من القائمة. |
+| `INSURER_VIOLATION_NOTICE_DATES_REQUIRED` (`drInsurerViolationNoticeDates`) | إشعار التجديد المتأخر يحتاج تاريخين: يوم انتهاء العقد ويوم وصول الإشعار. اكتبهما. |
+| `INSURER_VIOLATION_NOTICE_NOT_LATE` (`drInsurerViolationNoticeNotLate`) | وصل الإشعار قبل انتهاء العقد بـ{days} يوماً، وهذا ضمن المدة التي تحددها التعليمات ({min} يوماً)، فليس إشعاراً متأخراً. إن كانت المخالفة شيئاً آخر فاختر «مخالفة أخرى». |
+| `INSURER_VIOLATION_REPORTED_BEFORE_KNOWN` (`drInsurerViolationReportedBeforeKnown`) | تاريخ إعلام البنك المركزي قبل تاريخ علم المكتب بالمخالفة. صحِّح أحد التاريخين. |
+| `INSURER_VIOLATION_ALREADY_REPORTED` (`drInsurerViolationAlreadyReported`) | تاريخ إعلام البنك المركزي مسجَّل لهذه المخالفة من قبل، فلم يتغيّر شيء. |
+| `DAILY_REPORT_DAY_NOT_OVER` (`drDailyReportDayNotOver`) | التقرير ليومٍ انتهى. اختر أمس أو يوماً قبله. |
+
+### كلمات القائمة وأنواع المستندات
+
+| المفتاح | أين يظهر | الجملة |
+|---|---|---|
+| `navRegulatorReturns` | القائمة الجانبية | ما يُقدَّم للبنك المركزي |
+| `navRegulatorCorrespondence` | القائمة الجانبية | مراسلات البنك المركزي |
+| `navDailyActivityReport` | القائمة الجانبية | تقرير اليوم السابق |
+| `navTraining` | القائمة الجانبية | سجلّ التدريب |
+| `docCategoryTrainingCertificate` | نوع مستند | شهادة دورة تدريبية |
+| `docCategoryRegulatoryRecordPaper` | نوع مستند | ورقة ممّا يُقدَّم للبنك المركزي |
+| `docCategoryRegulatorCorrespondence` | نوع مستند | مراسلة مع البنك المركزي |
+
+### الشكاوى وطلبات الخدمة وملف الموظف والصفحة الرئيسية
+
+| المفتاح | أين يظهر | الجملة |
+|---|---|---|
+| `m12SerialCol` | /complaints — عنوان عمود | رقم الشكوى |
+| `m12ChannelLabel` | /complaints — لوحة تسجيل شكوى | كيف وصلت الشكوى |
+| `m12ChannelChoose` | خيار فارغ في القائمة | اختر طريقة الوصول |
+| `m12ChannelNotRecorded` | لوحة الشكوى، حين لا قناة | طريقة الوصول غير مسجَّلة |
+| `m12ChannelLine` | لوحة الشكوى | وصلت {القناة} |
+| `m12ChannelInPerson` | قناة | حضورياً |
+| `m12ChannelPhone` | قناة | بالهاتف |
+| `m12ChannelEmail` | قناة | بالبريد الإلكتروني |
+| `m12ChannelLetter` | قناة | بكتاب ورقي |
+| `m12ChannelWebsite` | قناة | عبر الموقع الإلكتروني |
+| `m12ChannelThroughInsurer` | قناة | عن طريق شركة التأمين |
+| `m12ChannelThroughCentralBank` | قناة | عن طريق البنك المركزي |
+| `m12ChannelOther` | قناة | بطريقة أخرى |
+| `m12ComplainantOther` | لوحة تسجيل شكوى — خانة اختيار | المشتكي ليس العميل نفسه |
+| `m12ComplainantName` | لوحة تسجيل شكوى | اسم المشتكي |
+| `m12ComplainantRelation` | لوحة تسجيل شكوى | صلته بالعميل |
+| `m12ComplainantRelationHint` | تلميح | مثل: ابن المؤمَّن له، المستفيد، وكيل. |
+| `m12ComplainantContact` | لوحة تسجيل شكوى | وسيلة الاتصال به |
+| `m12ComplainantLine` | لوحة الشكوى | المشتكي: {الاسم} |
+| `m12ComplainantRelationLine` | لوحة الشكوى | صلته بالعميل: {الصلة} |
+| `m12ComplainantIsCustomer` | لوحة الشكوى | المشتكي هو العميل نفسه. |
+| `m12LevelCol` | /complaints — عنوان عمود | وصلت إلى |
+| `m12LevelOffice` | مستوى | المكتب |
+| `m12LevelInsurer` | مستوى | شركة التأمين |
+| `m12LevelCentralBank` | مستوى | البنك المركزي |
+| `m12LevelHeading` | لوحة الشكوى — عنوان قسم | مستوى الشكوى |
+| `m12LevelIntro` | لوحة الشكوى | للشكوى ثلاثة مستويات: المكتب، ثم شركة التأمين، ثم البنك المركزي. |
+| `m12LevelNow` | لوحة الشكوى | هي الآن عند: {المستوى} |
+| `m12LevelMovesNone` | لوحة الشكوى — حين لا رفع | لم تُرفَع إلى مستوى أعلى. |
+| `m12LevelMoveLine` | لوحة الشكوى — سطر في السجلّ | رُفعت من {من} إلى {إلى} بتاريخ {التاريخ} |
+| `m12LevelMoveBy` | لوحة الشكوى | سجّل ذلك {الاسم} |
+| `m12LevelMoveReference` | لوحة الشكوى | مرجع الورقة: {المرجع} |
+| `m12LevelMoveOpenPaper` | زرّ | افتح الورقة |
+| `m12LevelMoveTo` | لوحة الشكوى — نموذج الرفع | تُرفَع إلى |
+| `m12LevelMoveOn` | نموذج الرفع | تاريخ الرفع |
+| `m12LevelMovePaper` | نموذج الرفع | الورقة التي رُفعت بها |
+| `m12LevelMovePaperHint` | تلميح | أرفق الورقة أو اكتب مرجعها؛ واحد منهما على الأقل. |
+| `m12LevelMoveRefLabel` | نموذج الرفع | مرجع الورقة |
+| `m12LevelMoveNote` | نموذج الرفع | ملاحظة |
+| `m12LevelMoveSubmit` | زرّ | سجّل رفع الشكوى |
+| `m12LevelAtTop` | لوحة الشكوى | وصلت الشكوى إلى البنك المركزي، وهو أعلى مستوى. |
+| `m12LevelMoveError` | خطأ | تعذّر تسجيل رفع الشكوى. حاول مرة أخرى. |
+| `m12PaperOpenError` | خطأ | تعذّر فتح الورقة. حاول مرة أخرى. |
+| `m12MechHeading` | /complaints — بطاقة أعلى القائمة | آلية الشكاوى التي تُعطى للعميل |
+| `m12MechIntro` | بطاقة الآلية | تظهر في إشعار استلام الشكوى وفي صفحة تُطبَع باسم المكتب. |
+| `m12MechPrint` | زرّ | نزّل صفحة الآلية |
+| `m12MechContactMissing` | بطاقة الآلية — حين الجهة فارغة | لم يكتب المكتب جهة اتصال الشكاوى بعد، والصفحة المطبوعة تقول ذلك. |
+| `m12MechContactLine` | بطاقة الآلية | جهة اتصال الشكاوى: {الاسم} |
+| `m12MechContactUnnamed` | بطاقة الآلية — جهة بلا اسم | جهة اتصال الشكاوى مسجَّلة. |
+| `m12MechEditContact` | زرّ | عدّل جهة اتصال الشكاوى |
+| `m12MechWriteContact` | زرّ | اكتب جهة اتصال الشكاوى |
+| `m12MechContactName` | لوحة جهة الاتصال | الاسم أو القسم |
+| `m12MechContactPhone` | لوحة جهة الاتصال | الهاتف |
+| `m12MechContactEmail` | لوحة جهة الاتصال | البريد الإلكتروني |
+| `m12MechContactAddress` | لوحة جهة الاتصال | العنوان |
+| `m12MechContactHint` | لوحة جهة الاتصال | هذه البيانات يكتبها المكتب، وتُعطى للعميل كما هي. |
+| `m12MechSave` | زرّ | احفظ جهة الاتصال |
+| `m12MechSaved` | إشعار | حُفظت جهة اتصال الشكاوى. |
+| `m12MechLoadError` | خطأ | تعذّر تحميل آلية الشكاوى. حدّث الصفحة وحاول مرة أخرى. |
+| `m12MechSaveError` | خطأ | تعذّر الحفظ. حاول مرة أخرى. |
+| `m12MechPrintError` | خطأ | تعذّر تنزيل الصفحة. حاول مرة أخرى. |
+| `m12RetentionLine` | بطاقة الآلية | تُحفَظ الشكوى {عدد} شهراً بعد إغلاقها بحسب جدول الحفظ في المكتب، ولا تُحذَف قبل ذلك. |
+| `m12RetentionUnset` | بطاقة الآلية | لم يحدّد المكتب مدة حفظ الشكاوى في جدول الحفظ، فلا تُحذَف أيّ شكوى حتى تُحدَّد. |
+| `m12SrResponsibleCol` | /service-requests — عنوان عمود | الموظف المسؤول |
+| `m12SrNoResponsible` | /service-requests — حين لا مسؤول | لا مسؤول مسجَّل |
+| `m12SrHandOver` | زرّ | انقل الطلب إلى موظف آخر |
+| `m12SrHandOverHeading` | عنوان اللوحة | نقل طلب {العميل} |
+| `m12SrCurrent` | لوحة النقل | المسؤول الآن: {الاسم} |
+| `m12SrHandOverTo` | لوحة النقل | الموظف الجديد |
+| `m12SrChoose` | خيار فارغ | اختر موظفاً |
+| `m12SrReason` | لوحة النقل | سبب النقل |
+| `m12SrReasonHint` | تلميح | عشرة أحرف على الأقل. |
+| `m12SrSubmit` | زرّ | انقل الطلب |
+| `m12SrHistoryHeading` | لوحة النقل | سجلّ نقل الطلب |
+| `m12SrHistoryNone` | لوحة النقل — حين لا نقل | لم يُنقَل هذا الطلب؛ المسؤول عنه مَن سجّله. |
+| `m12SrHistoryLine` | لوحة النقل — سطر | من {من} إلى {إلى} بتاريخ {التاريخ} |
+| `m12SrHistoryBy` | لوحة النقل | نقله {الاسم} |
+| `m12SrHistoryReason` | لوحة النقل | السبب: {السبب} |
+| `m12SrUnknownPerson` | لوحة النقل | موظف غير معروف الاسم |
+| `m12SrHandOverError` | خطأ | تعذّر نقل الطلب. حاول مرة أخرى. |
+| `m12SrAssigneesError` | خطأ | تعذّر تحميل قائمة الموظفين. حاول مرة أخرى. |
+| `m12SrNoOneElse` | لوحة النقل — قائمة فارغة | لا موظف آخر بحساب فعّال في المكتب لنقل الطلب إليه. |
+| `m12TrainingKindCol` | ملف الموظف — جدول التدريب | نوع الدورة |
+| `m12TrainingHoursCol` | ملف الموظف — جدول التدريب | الساعات |
+| `m12TrainingKindProfessional` | نوع دورة | مهنية |
+| `m12TrainingKindAml` | نوع دورة | مكافحة غسل الأموال |
+| `m12TrainingKindSecurity` | نوع دورة | توعية أمنية |
+| `m12TrainingHoursNotRecorded` | ملف الموظف — دورة بلا ساعات | غير مسجَّلة |
+| `m12TrainingRegisterLink` | ملف الموظف | كل الدورات في سجلّ التدريب |
+| `m12HomeWorkTrainingAlert` | الصفحة الرئيسية | موظفون تنقصهم ساعات تدريب والسنة تقترب من نهايتها |
+| `m12HomeActTrainingAlert` | الصفحة الرئيسية — زرّ | افتح سجلّ التدريب |
+| `m12HomeWorkSubmissionOverdue` | الصفحة الرئيسية | حسابات ختامية فات موعد تقديمها للبنك المركزي |
+| `m12HomeActSubmissionOverdue` | الصفحة الرئيسية — زرّ | سجّل ما أُرسل |
+| `m12HomeWorkIdleLine` | الصفحة الرئيسية | فروع تأمين مرخَّصة بلا عمل منذ تسعة أشهر أو أكثر |
+| `m12HomeActIdleLine` | الصفحة الرئيسية — زرّ | راجع الفروع |
+| `m12HomeWorkViolationUnreported` | الصفحة الرئيسية | مخالفات شركات تأمين لم يُبلَّغ بها البنك المركزي |
+| `m12HomeActViolationUnreported` | الصفحة الرئيسية — زرّ | سجّل التبليغ |
+
+### ما بقي من المديولين ١٥ و٣ (القراران ٢٣٥ و٢٣٤)
+
+Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To be merged into
+`docs/arabic-written-by-engineer.md`.
+
+| key | where it shows | the sentence |
+|---|---|---|
+| `m12lRefKycCompanyNeedsOwner` | قائمة «اعرف عميلك»، عند اعتماد ملف شركة بلا مالك مسجَّل وبلا سبب مكتوب | لا يُعتمَد ملف هذه الشركة: لم يُسجَّل لها مالك مستفيد، ولم يُكتَب سبب عدم وجوده. سجِّل مالكاً أو اكتب السبب في ملف العميل أولاً. |
+| `m12lRefCustomerHasOwner` | ملف العميل، عند كتابة سبب عدم وجود مالك لشركةٍ سُجِّل لها مالك | لهذه الشركة مالك مستفيد مسجَّل، فلا يُكتَب سبب لعدم وجوده. |
+| `m12lOpWarnHeading` | لوحة التحذير قبل إصدار وثيقة أو تطبيق ملحق أو صرف مبلغ مسترد — العنوان | فحص هذا العميل غير صالح |
+| `m12lOpWarnIntro` | لوحة التحذير قبل العملية — فوق قائمة الأسباب | قبل أن تكمل: فحص العقوبات لهذا العميل ليس صالحاً، للأسباب الآتية. |
+| `m12lOpWarnNotBlocked` | لوحة التحذير قبل العملية — تحت قائمة الأسباب | هذا تحذير لا يمنع العملية. اكتب سبب الإكمال ثم أكمل، ويُسجَّل السبب مع التحذير. |
+| `m12lOpWarnReasonLabel` | لوحة التحذير قبل العملية — اسم خانة السبب | سبب الإكمال مع هذا التحذير |
+| `m12lOpWarnReasonHint` | لوحة التحذير قبل العملية — تلميح خانة السبب؛ ولوحة سبب عدم وجود مالك | عشرة أحرف على الأقل. |
+| `m12lOpWarnContinue` | لوحة التحذير قبل العملية — زرّ الإكمال | أكمل العملية |
+| `m12lWarnReason` | /screening-coverage — تبويب «تحذيرات قبل العمليات» — السبب الذي كتبه الموظف | السبب المكتوب: {السبب} |
+| `m12lWarnNoReason` | /screening-coverage — تبويب «تحذيرات قبل العمليات» — تحذير بلا سبب | لم يُكتَب سبب. |
+| `m12lListVersion` | ملف العميل — نتائج الفحص؛ /screening-coverage؛ /watchlist-national — إصدار القائمة باسمها وتاريخها | {القائمة}، نسخة {التاريخ} |
+| `m12lListVersionLocal` | ملف العميل — نتائج الفحص؛ /screening-coverage — إصدار القوائم الآلية | القوائم الآلية، آخر مزامنة {التاريخ} |
+| `m12lListVersionSeparator` | بين اسمَي قائمتين في سطر إصدار القائمة | ، و |
+| `m12lRiskLevelUndetermined` | ملف العميل — تبويب «اعرف عميلك» — بطاقة تصنيف المخاطر — درجة لم يقيّمها أحد | غير محدَّدة |
+| `m12lRiskNoCheckRan` | ملف العميل — بطاقة تصنيف المخاطر — تحت الدرجة غير المحدَّدة وعلى كل سطر في السجل لم يُجرَ عنده فحص | لم يُجرَ فحص فعلي: الفحص لم يتمكّن من مراجعة أيّ قائمة. تبقى الدرجة غير محدَّدة حتى يُجرى فحص فعلي أو يقرّره مراجِع. |
+| `m12lRiskAutoHit` | ملف العميل — سجل تصنيف المخاطر — سبب كتبه النظام | تلقائي: أظهر الفحص تطابقاً واحداً على الأقل يحتاج إلى مراجعة. |
+| `m12lRiskAutoClear` | ملف العميل — سجل تصنيف المخاطر — سبب كتبه النظام | تلقائي: لم يُظهر الفحص أيّ تطابق. |
+| `m12lRiskAutoNotScreenable` | ملف العميل — سجل تصنيف المخاطر — سبب كتبه النظام | تلقائي: لم يتمكّن الفحص من مراجعة أيّ قائمة، فلم تُقيَّم الدرجة. |
+| `m12lHomeWorkAmlAssessmentDue` | الصفحة الرئيسية — قائمة «ما ينتظرك» — لمن يحمل صلاحية إدارة برنامج مكافحة غسل الأموال | تقرير تقييم المخاطر السنوي مستحقّ أو يقترب موعده |
+| `m12lHomeActAmlAssessmentDue` | الصفحة الرئيسية — زرّ السطر نفسه | سجّل تقرير التقييم |
+| `m12lKycRejectionsHeading` | ملف العميل — تحت حالة ملف «اعرف عميلك» — عنوان سجلّ الرفض | سجلّ رفض ملف «اعرف عميلك» |
+| `m12lKycRejectedLine` | ملف العميل — سجلّ الرفض — من رفض ومتى | رفضه {الاسم} في {التاريخ}. |
+| `m12lKycRejectedLineNoName` | ملف العميل — سجلّ الرفض — رفض لم يُسجَّل صاحبه | رُفض في {التاريخ}، ولم يُسجَّل من رفضه. |
+| `m12lKycRejectedLineNothing` | ملف العميل — سجلّ الرفض — رفض قديم لم يُسجَّل صاحبه ولا تاريخه | رُفض هذا الملف، ولم يُسجَّل من رفضه ولا متى. |
+| `m12lKycRejectedReason` | ملف العميل — سجلّ الرفض — السبب كما كتبه من رفض | سبب الرفض: {السبب} |
+| `m12lKycRejectedNoReason` | ملف العميل — سجلّ الرفض — رفض بلا سبب مسجَّل | لم يُسجَّل سبب الرفض. |
+| `m12lKycResendHint` | ملف العميل — ملف مرفوض — للموظف المسؤول، فوق زرّ إعادة الإرسال | صحّح بيانات الملف أولاً، ثم أعد إرساله إلى الامتثال. يبقى الرفض وسببه في السجلّ. |
+| `m12lKycResend` | ملف العميل — ملف مرفوض — زرّ الموظف المسؤول | أعد إرسال الملف بعد تصحيحه |
+| `m12lKycResendOnlyResponsible` | ملف العميل — ملف مرفوض — لمن ليس الموظف المسؤول | يصحّح الملفَ ويعيد إرسالَه الموظفُ المسؤول عن العميل. |
+| `m12lNoOwnerNeeded` | ملف العميل — بطاقة المالكين — شركة بلا مالك وبلا سبب | لا مالك مسجَّل لهذه الشركة. لا يُعتمَد ملف «اعرف عميلك» حتى يُسجَّل مالك، أو يُكتَب سبب عدم وجوده. |
+| `m12lNoOwnerReasonButton` | ملف العميل — بطاقة المالكين — زرّ فتح لوحة السبب | اكتب سبب عدم وجود مالك |
+| `m12lNoOwnerReasonLabel` | ملف العميل — لوحة سبب عدم وجود مالك — اسم الخانة | سبب عدم وجود مالك مسجَّل |
+| `m12lNoOwnerReasonOnRecord` | ملف العميل — بطاقة المالكين — السبب المكتوب | سبب عدم وجود مالك مسجَّل: {السبب} |
+| `m12lNoOwnerReasonBy` | ملف العميل — بطاقة المالكين — من كتب السبب ومتى | كتبه {الاسم} في {التاريخ}. |
+| `m12lNoOwnerReasonByNoName` | ملف العميل — بطاقة المالكين — سبب لم يُسجَّل كاتبه | كُتب في {التاريخ}. |
+| `m12lNoOwnerReasonSaveError` | ملف العميل — لوحة سبب عدم وجود مالك — تعذّر الحفظ | لم يُحفَظ السبب. جرّب مرة أخرى. |
+
+### شاشات التدريب، مراسلات البنك المركزي، وتقرير اليوم التالي
+
+| key | where it shows | the sentence |
+|---|---|---|
+| `m12bLoadError` | the three screens — a list that could not be read | تعذّر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى. |
+| `m12bActionError` | the three screens — inside the open panel when a save fails with no named refusal | تعذّر الحفظ. حاول مرة أخرى. |
+| `m12bDownloadError` | beside a «شهادة» / «افتح الورقة» button when the file cannot be opened | تعذّر فتح الملف. حاول مرة أخرى. |
+| `m12bUnknownPerson` | wherever a recorder, withdrawer or employee has no name on the wire | شخص لم يعد في المكتب |
+| `m12bFileHint` | hint under the certificate box and under the letter-paper box | اختياري. ملف واحد: PDF أو صورة، حتى 2 ميغابايت. |
+| `m12bTrHeading` | /training — page title | سجلّ التدريب |
+| `m12bTrIntro` | /training — line under the page title | دورات كل موظف في السنة، وما أتمّه من الساعات المطلوبة منه وما بقي عليه. |
+| `m12bTrRefusalAct` | /training — the act named inside the permission refusal | عرض سجلّ التدريب |
+| `m12bTrYear` | /training — label of the year box | السنة |
+| `m12bTrFigure` | /training — summary note — the figure with its article | الساعات المطلوبة في السنة: {الساعات} — {المادة} |
+| `m12bTrFigureNoArticle` | /training — summary note — the figure when the api sends no article | الساعات المطلوبة في السنة: {الساعات} |
+| `m12bTrNoFigure` | /training — warning note — no figure in force for the year | لا رقم سارٍ للساعات المطلوبة في سنة {السنة}، فلا يُحسَب فيها نقص على أحد. |
+| `m12bTrSummary` | /training — summary note — the three counts | تُطلَب الساعات من: {المطلوب} · ساعاتهم ناقصة: {الناقص} · عليهم تنبيه: {التنبيه} |
+| `m12bTrSummaryEnded` | /training — summary note — added when somebody’s year ended short | انتهت السنة وساعاتهم ناقصة: {العدد} |
+| `m12bTrEmpty` | /training — empty state title | لا موظفين في سجلّ التدريب لهذه السنة. |
+| `m12bTrEmptyNext` | /training — empty state next step (may record) | اختر سنة أخرى، أو سجّل دورة من زر «+ دورة تدريبية». |
+| `m12bTrEmptyNextReader` | /training — empty state next step (reader only) | اختر سنة أخرى. |
+| `m12bTrNoPosition` | /training — person row — position missing | المسمّى الوظيفي غير مسجَّل |
+| `m12bTrLeftBefore` | /training — person row — left before this year | ترك العمل قبل هذه السنة |
+| `m12bTrHours` | /training — person row and panel — hours done / required / left | الساعات: أتمّ {المنجز} من {المطلوب}، والباقي {الباقي} |
+| `m12bTrHoursDoneOnly` | /training — person row — hours of somebody not asked | الساعات المسجَّلة له في السنة: {المنجز} |
+| `m12bTrCoursesCount` | /training — person row — when no figure is in force | عدد دوراته في السنة: {العدد} |
+| `m12bTrStateNotAsked` | /training — state badge | لا تُطلَب منه الساعات |
+| `m12bTrStateNoFigure` | /training — state badge | لا رقم سارٍ لهذه السنة |
+| `m12bTrStateComplete` | /training — state badge | مكتمل |
+| `m12bTrStateShort` | /training — state badge | ساعاته ناقصة |
+| `m12bTrStateAlert` | /training — state badge | تنبيه: السنة توشك أن تنتهي |
+| `m12bTrStateEnded` | /training — state badge | انتهت السنة وساعاته ناقصة |
+| `m12bTrShortLine` | /training — person row — detail under a «short» badge | الساعات الناقصة: {الباقي} |
+| `m12bTrAlertLine` | /training — person row — detail under an «alert» badge | الساعات الناقصة: {الباقي} · الأيام الباقية من السنة: {الأيام} |
+| `m12bTrEndedLine` | /training — person row — detail under «year ended short» | الساعات الناقصة: {الباقي}. هذا مُعلَن في السجلّ ولا يمنع أي عمل. |
+| `m12bTrOpenCourses` | /training — button on a person row | دورات السنة ({العدد}) |
+| `m12bTrPersonHeading` | /training — heading of the person’s side panel | دورات {الاسم} في سنة {السنة} |
+| `m12bTrNoCourses` | /training — person panel — empty title | لا دورات مسجَّلة له في هذه السنة. |
+| `m12bTrNoCoursesNext` | /training — person panel — empty next step | تُسجَّل الدورة من زر «+ دورة تدريبية» أعلى الصفحة. |
+| `m12bTrKindProfessional` | /training — course kind (badge and pick-list) | تدريب مهني |
+| `m12bTrKindAml` | /training — course kind (badge and pick-list) | مكافحة غسل الأموال |
+| `m12bTrKindSecurity` | /training — course kind (badge and pick-list) | توعية أمنية |
+| `m12bTrProviderLine` | /training — course card | الجهة المقدِّمة: {الجهة} |
+| `m12bTrProviderMissing` | /training — course card — no provider | الجهة المقدِّمة غير مسجَّلة |
+| `m12bTrDatesRange` | /training — course card — dates; also daily report times use their own key | من {من} إلى {إلى} |
+| `m12bTrEndedOn` | /training — course card — end date only | انتهت في {التاريخ} |
+| `m12bTrEndMissing` | /training — course card — moved row with no end date | تاريخ الانتهاء غير مسجَّل |
+| `m12bTrCourseHours` | /training — course card | الساعات: {الساعات} |
+| `m12bTrHoursMissing` | /training — course card — moved row with no hours | الساعات غير مسجَّلة |
+| `m12bTrContentLine` | /training — course card | المحتوى: {المحتوى} |
+| `m12bTrRecordedBy` | /training — course card / letter card — who recorded and when | سجّلها {الاسم} في {التاريخ} |
+| `m12bTrMoved` | /training — course card — mark of a row moved from the old register | منقولة من سجلّ التوعية الأمنية القديم |
+| `m12bTrWithdrawn` | /training — course card — badge | مسحوبة |
+| `m12bTrWithdrawnLine` | /training — course card — who withdrew, when, why | سحبها {الاسم} في {التاريخ}. السبب: {السبب} |
+| `m12bTrCertificate` | /training — course card — download button | شهادة |
+| `m12bTrCertificateFile` | /training — name the certificate is saved under | شهادة-دورة |
+| `m12bTrWithdraw` | /training — course card — button | اسحب الدورة |
+| `m12bTrWithdrawReason` | /training — withdraw form — label | سبب السحب |
+| `m12bTrWithdrawReasonHint` | /training — withdraw form — hint | عشرة أحرف على الأقل. تبقى الدورة ظاهرة في السجلّ مع سبب سحبها. |
+| `m12bTrWithdrawConfirm` | /training — withdraw form — submit | أكّد السحب |
+| `m12bTrWithdrawCancel` | /training — withdraw form — go back | تراجع |
+| `m12bTrWithdrawDone` | /training — person panel — after a withdrawal | سُحِبت الدورة. |
+| `m12bTrNew` | /training — create button; the panel heading is the same words without «+» | + دورة تدريبية |
+| `m12bTrPerson` | /training — create panel — label | الموظف |
+| `m12bTrPersonSearch` | /training — create panel — search box of the person list | ابحث باسم الموظف |
+| `m12bTrPersonRequired` | /training — create panel — under the list when nobody is chosen | اختر الموظف. |
+| `m12bTrKind` | /training — create panel — label | نوع الدورة |
+| `m12bTrTitle` | /training — create panel — label | عنوان الدورة |
+| `m12bTrProvider` | /training — create panel — label | الجهة المقدِّمة |
+| `m12bTrStartsOn` | /training — create panel — label | تاريخ البدء |
+| `m12bTrEndsOn` | /training — create panel — label | تاريخ الانتهاء |
+| `m12bTrEndsOnHint` | /training — create panel — hint | تُسجَّل الدورة بعد أن تنتهي. |
+| `m12bTrHoursField` | /training — create panel — label | عدد الساعات |
+| `m12bTrHoursFieldHint` | /training — create panel — hint | رقم أكبر من صفر، بخانتين عشريتين على الأكثر. |
+| `m12bTrContent` | /training — create panel — label | محتوى الدورة |
+| `m12bTrCertificateField` | /training — create panel — label | ملف الشهادة |
+| `m12bTrSave` | /training — panel — submit button | سجّل الدورة |
+| `m12bTrSaved` | /training — page — after a course is recorded | سُجِّلت الدورة. |
+| `m12bRcHeading` | /regulator-correspondence — page title | مراسلات البنك المركزي |
+| `m12bRcIntro` | /regulator-correspondence — line under the page title | ما ورد من البنك المركزي الأردني وما أُرسِل إليه من كتب، كلٌّ بتاريخه ورقمه وورقته. |
+| `m12bRcRefusalAct` | /regulator-correspondence — the act named inside the permission refusal | تسجيل مراسلات البنك المركزي أو قراءتها |
+| `m12bRcReadAct` | /regulator-correspondence — the act named in the «reading needs another permission» sentence (record-only holder) | قراءة سجلّ مراسلات البنك المركزي |
+| `m12bRcAuditNote` | /regulator-correspondence — note above the register | كل قراءة لهذا السجلّ تُكتَب في سجلّ التدقيق. |
+| `m12bRcEmpty` | /regulator-correspondence — empty state title | لا مراسلات مسجَّلة بعد. |
+| `m12bRcEmptyNext` | /regulator-correspondence — empty state next step (may record) | سجّل أول مراسلة من زر «+ مراسلة جديدة». |
+| `m12bRcEmptyNextReader` | /regulator-correspondence — empty state next step (reader only) | تظهر المراسلة هنا حين يسجّلها من يملك صلاحية تسجيلها. |
+| `m12bRcNew` | /regulator-correspondence — create button; the panel heading is the same words without «+» | + مراسلة جديدة |
+| `m12bRcDirection` | /regulator-correspondence — panel — label | واردة أم صادرة |
+| `m12bRcDirectionReceived` | /regulator-correspondence — panel — option | واردة من البنك المركزي |
+| `m12bRcDirectionSent` | /regulator-correspondence — panel — option | صادرة إلى البنك المركزي |
+| `m12bRcBadgeReceived` | /regulator-correspondence — letter card — badge | واردة |
+| `m12bRcBadgeSent` | /regulator-correspondence — letter card — badge | صادرة |
+| `m12bRcLetterDate` | /regulator-correspondence — panel — label | تاريخ الكتاب |
+| `m12bRcReference` | /regulator-correspondence — panel — label | الرقم المرجعي |
+| `m12bRcSubject` | /regulator-correspondence — panel — label | الموضوع |
+| `m12bRcSummary` | /regulator-correspondence — panel — label | ملخّص الكتاب |
+| `m12bRcPaper` | /regulator-correspondence — panel — label | ورقة المراسلة |
+| `m12bRcSave` | /regulator-correspondence — panel — submit button | سجّل المراسلة |
+| `m12bRcFiled` | /regulator-correspondence — page — after a letter is filed | سُجِّلت المراسلة. |
+| `m12bRcDateLine` | /regulator-correspondence — letter card | تاريخ الكتاب: {التاريخ} |
+| `m12bRcReferenceLine` | /regulator-correspondence — letter card — before the reference number | الرقم المرجعي: |
+| `m12bRcNoReference` | /regulator-correspondence — letter card — no reference | بلا رقم مرجعي |
+| `m12bRcRecordedBy` | /regulator-correspondence — course card / letter card — who recorded and when | سجّلها {الاسم} في {التاريخ} |
+| `m12bRcOpenPaper` | /regulator-correspondence — letter card — button | افتح الورقة |
+| `m12bRcPaperFile` | /regulator-correspondence — name the paper is saved under | مراسلة-البنك-المركزي |
+| `m12bDrHeading` | /daily-activity-report — page title | تقرير اليوم السابق |
+| `m12bDrIntro` | /daily-activity-report — line under the page title | ما فعله كل موظف في يوم انتهى، مجموعاً على السجلّات التي عمل عليها. |
+| `m12bDrRefusalAct` | /daily-activity-report — the act named inside the permission refusal | عرض تقرير ما فعله الموظفون في يوم سابق |
+| `m12bDrDate` | /daily-activity-report — label of the day box | اليوم |
+| `m12bDrDateHint` | /daily-activity-report — hint under the day box | أمس أو أي يوم قبله. |
+| `m12bDrDayLine` | /daily-activity-report — line above the report | تقرير يوم {التاريخ} — مجموع الإجراءات: {العدد} |
+| `m12bDrTruncated` | /daily-activity-report — warning — the day held more than the report reads | في هذا اليوم إجراءات أكثر ممّا يقرؤه التقرير الواحد، فما تراه ليس كل ما جرى فيه. |
+| `m12bDrEmpty` | /daily-activity-report — empty state title | لا إجراءات مسجَّلة في هذا اليوم. |
+| `m12bDrEmptyNext` | /daily-activity-report — empty state next step (may record) | اختر يوماً آخر من خانة «اليوم». |
+| `m12bDrErrorNext` | /daily-activity-report — under a load error — the way forward | اختر يوماً آخر من خانة «اليوم»، أو حدّث الصفحة. |
+| `m12bDrEmployeeLine` | /daily-activity-report — employee card — totals | عدد الإجراءات: {الإجراءات} · مرات تسجيل الدخول: {الدخول} |
+| `m12bDrNoRecords` | /daily-activity-report — employee card — no record line | لم يعمل على سجلّ بعينه في هذا اليوم. |
+| `m12bDrOtherRecord` | /daily-activity-report — record line — a kind nobody has worded | سجلّ آخر |
+| `m12bDrOtherAct` | /daily-activity-report — record line — an act nobody has worded | إجراء آخر |
+| `m12bDrAct` | /daily-activity-report — record line — one act with its count | {الإجراء} ×{العدد} |
+| `m12bDrTimeRange` | /daily-activity-report — record line — first and last time | من {من} إلى {إلى} |
+| `m12bDrTimeOnce` | /daily-activity-report — record line — one time | الساعة {الوقت} |
+
+### شاشة «ما يُقدَّم للبنك المركزي»
+
+| key | where it shows | the sentence |
+|---|---|---|
+| `m12cHeading` | الصفحة كلها — العنوان | ما يُقدَّم للبنك المركزي |
+| `m12cIntro` | الصفحة كلها — تحت العنوان | ما يقدّمه المكتب للبنك المركزي كل سنة وما يتابعه لأجله. النظام لا يرسل شيئاً: هنا يسجّل المكتب ما فعله هو. |
+| `m12cTabSubmissions` | الصفحة كلها — اسم التبويب | المطلوب سنوياً |
+| `m12cTabStatement` | الصفحة كلها — اسم التبويب | كشف أعمال الوساطة |
+| `m12cTabConcentration` | الصفحة كلها — اسم التبويب | شركات التأمين والتركّز |
+| `m12cTabIdleLines` | الصفحة كلها — اسم التبويب | فروع التأمين بلا عمل |
+| `m12cTabViolations` | الصفحة كلها — اسم التبويب | مخالفات شركات التأمين |
+| `m12cRefusalAct` | الصفحة كلها — رفض الصلاحية (لا يحمل القارئ أي رمز) | عرض ما يُقدَّم للبنك المركزي |
+| `m12cRefusalSubmissions` | تبويب «المطلوب سنوياً» — رفض الصلاحية | عرض ما أُرسل إلى البنك المركزي عن كل سنة |
+| `m12cRefusalStatement` | تبويب «كشف أعمال الوساطة» — رفض الصلاحية | عرض كشف أعمال الوساطة السنوي |
+| `m12cRefusalConcentration` | تبويب «شركات التأمين والتركّز» — رفض الصلاحية | عرض شركات التأمين التي تعامل معها المكتب وحصصها |
+| `m12cRefusalIdle` | تبويب «فروع التأمين بلا عمل» — رفض الصلاحية | عرض فروع التأمين المرخّصة التي لا عمل فيها |
+| `m12cRefusalViolations` | تبويب «مخالفات شركات التأمين» — رفض الصلاحية | عرض مخالفات شركات التأمين |
+| `m12cLoadError` | الصفحة كلها — فشل التحميل | تعذّر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى. |
+| `m12cActionError` | الصفحة كلها — فشل الحفظ بلا سبب معروف | تعذّر الحفظ. حاول مرة أخرى. |
+| `m12cDownloadError` | تبويب «كشف أعمال الوساطة» — فشل التنزيل | تعذّر تنزيل الملف. حاول مرة أخرى. |
+| `m12cRetry` | الصفحة كلها — زر تحت رسالة فشل التحميل | حاول مرة أخرى |
+| `m12cSaved` | الصفحة كلها — بعد الحفظ | حُفِظ. |
+| `m12cYear` | الصفحة كلها — عنوان خانة السنة | السنة |
+| `m12cChoose` | الصفحة كلها — أول خيار في قائمة | اختر |
+| `m12cUnknownPerson` | الصفحة كلها — مكان اسم من سجّل حين لا اسم | موظف غير معروف |
+| `m12cShowAll` | الصفحة كلها — زر تحت قائمة طويلة | اعرض الكل ({العدد}) |
+| `m12cShowFewer` | الصفحة كلها — زر تحت قائمة طويلة بعد فتحها | اعرض أقل |
+| `m12cFigureLine` | الصفحة كلها — سطر رقم من التعليمات (الاسم من سجل القيم القانونية) | {الاسم}: {الرقم} |
+| `m12cFigureMissing` | الصفحة كلها — حين لا رقم في سجل القيم القانونية | لا رقم مسجَّل لهذه المدة في سجل القيم القانونية. |
+| `m12cRecordedBy` | تبويب «المطلوب سنوياً» وتبويب «مخالفات شركات التأمين» — من سجّل ومتى | سجّله {الاسم} في {الوقت} |
+| `m12cSubNotice` | تبويب «المطلوب سنوياً» — ملاحظة أعلى التبويب | النظام لا يرسل شيئاً إلى البنك المركزي. هنا يسجّل المكتب ما أرسله هو، مع الملف الذي أرسله. |
+| `m12cKindFinalAccounts` | تبويب «المطلوب سنوياً» — اسم البند | الحسابات الختامية المدقّقة |
+| `m12cKindBrokerageStatement` | تبويب «المطلوب سنوياً» — اسم البند | كشف أعمال الوساطة السنوي |
+| `m12cKindPiPolicy` | تبويب «المطلوب سنوياً» — اسم البند | عقد تأمين المسؤولية المهنية |
+| `m12cKindAssociation` | تبويب «المطلوب سنوياً» — اسم البند | ما يثبت الانتساب للجمعية |
+| `m12cKindFees` | تبويب «المطلوب سنوياً» — اسم البند | ما يثبت دفع الرسوم |
+| `m12cStatusSent` | تبويب «المطلوب سنوياً» — حالة البند | أُرسل |
+| `m12cStatusSentLate` | تبويب «المطلوب سنوياً» — حالة البند | أُرسل بعد موعده |
+| `m12cStatusNotSent` | تبويب «المطلوب سنوياً» — حالة البند | لم يُرسَل |
+| `m12cStatusOverdue` | تبويب «المطلوب سنوياً» — حالة البند | فات موعده ولم يُرسَل |
+| `m12cOverdueCount` | تبويب «المطلوب سنوياً» — تنبيه | بنود فات موعدها ولم تُرسَل: {العدد} |
+| `m12cFinalAccountsUploaded` | تبويب «المطلوب سنوياً» — تحت بند الحسابات الختامية | الحسابات الختامية لا تُعَدّ في النظام: يرفع المكتب ملفها كما أرسله. |
+| `m12cDueOn` | تبويب «المطلوب سنوياً» — موعد البند | آخر موعد لإرساله: {التاريخ} |
+| `m12cNoLegalDate` | تبويب «المطلوب سنوياً» — بند بلا موعد | التعليمات لا تذكر موعداً لهذا البند. |
+| `m12cDueNeedsYearEnd` | تبويب «المطلوب سنوياً» — الحسابات الختامية بلا نهاية سنة مالية | لا يمكن حساب الموعد قبل أن يُدخل المكتب آخر يوم في سنته المالية. |
+| `m12cDueNeedsYearEndReader` | تبويب «المطلوب سنوياً» — تتمة للقارئ الذي لا يملك التسجيل | يُدخله من يملك صلاحية تسجيل ما أُرسل. |
+| `m12cNothingSent` | تبويب «المطلوب سنوياً» — بند لم يُسجَّل له شيء | لم يُسجَّل أنّ شيئاً أُرسل عن هذه السنة. |
+| `m12cSentOn` | تبويب «المطلوب سنوياً» — سطر ما أُرسل | أُرسل في {التاريخ} |
+| `m12cOpenFile` | تبويب «المطلوب سنوياً» — زر | افتح الملف |
+| `m12cFileFallbackName` | تبويب «المطلوب سنوياً» — اسم الملف المنزَّل حين لا اسم له | ملف-مرسل |
+| `m12cRecordSent` | تبويب «المطلوب سنوياً» — زر على كل بند وعنوان اللوحة | سجّل ما أُرسل |
+| `m12cRecordSentFor` | تبويب «المطلوب سنوياً» — داخل اللوحة | عن سنة {السنة} |
+| `m12cSentOnLabel` | تبويب «المطلوب سنوياً» — خانة في اللوحة | تاريخ الإرسال |
+| `m12cSentFile` | تبويب «المطلوب سنوياً» — خانة في اللوحة | الملف الذي أُرسل |
+| `m12cSentFileHint` | تبويب «المطلوب سنوياً» — تلميح خانة الملف | ملف PDF أو صورة، كما أُرسل إلى البنك المركزي. |
+| `m12cNote` | تبويب «المطلوب سنوياً» — خانة في اللوحة | ملاحظة |
+| `m12cYearEndHeading` | تبويب «المطلوب سنوياً» — عنوان القسم | نهاية السنة المالية للمكتب |
+| `m12cYearEndOwn` | تبويب «المطلوب سنوياً» — تحت عنوان القسم | هذا التاريخ يخصّ المكتب نفسه ويُدخله هو، ومنه يُحسب موعد الحسابات الختامية. |
+| `m12cYearEndCurrent` | تبويب «المطلوب سنوياً» — القيمة الحالية | آخر يوم في السنة المالية: {اليوم} {الشهر} |
+| `m12cYearEndNone` | تبويب «المطلوب سنوياً» — حين لم يُدخَل | لم يُدخل المكتب آخر يوم في سنته المالية بعد. |
+| `m12cYearEndMonth` | تبويب «المطلوب سنوياً» — خانة | الشهر |
+| `m12cYearEndDay` | تبويب «المطلوب سنوياً» — خانة | اليوم |
+| `m12cYearEndSave` | تبويب «المطلوب سنوياً» — زر | احفظ نهاية السنة المالية |
+| `m12cYearEndSaved` | تبويب «المطلوب سنوياً» — بعد الحفظ | حُفظت نهاية السنة المالية. |
+| `m12cMonth1` | تبويب «المطلوب سنوياً» — قائمة الأشهر | كانون الثاني |
+| `m12cMonth2` | تبويب «المطلوب سنوياً» — قائمة الأشهر | شباط |
+| `m12cMonth3` | تبويب «المطلوب سنوياً» — قائمة الأشهر | آذار |
+| `m12cMonth4` | تبويب «المطلوب سنوياً» — قائمة الأشهر | نيسان |
+| `m12cMonth5` | تبويب «المطلوب سنوياً» — قائمة الأشهر | أيار |
+| `m12cMonth6` | تبويب «المطلوب سنوياً» — قائمة الأشهر | حزيران |
+| `m12cMonth7` | تبويب «المطلوب سنوياً» — قائمة الأشهر | تموز |
+| `m12cMonth8` | تبويب «المطلوب سنوياً» — قائمة الأشهر | آب |
+| `m12cMonth9` | تبويب «المطلوب سنوياً» — قائمة الأشهر | أيلول |
+| `m12cMonth10` | تبويب «المطلوب سنوياً» — قائمة الأشهر | تشرين الأول |
+| `m12cMonth11` | تبويب «المطلوب سنوياً» — قائمة الأشهر | تشرين الثاني |
+| `m12cMonth12` | تبويب «المطلوب سنوياً» — قائمة الأشهر | كانون الأول |
+| `m12cStatementEmpty` | تبويب «كشف أعمال الوساطة» — حالة فارغة | لا عقود مسجَّلة بعد، فلا كشف يُعرض. |
+| `m12cStatementEmptyNext` | تبويب «كشف أعمال الوساطة» — حالة فارغة، الخطوة التالية | يظهر الكشف هنا بعد تسجيل أول وثيقة تأمين. |
+| `m12cOpenPolicies` | تبويب «كشف أعمال الوساطة» — رابط في الحالة الفارغة | افتح وثائق التأمين |
+| `m12cDownloadExcel` | تبويب «كشف أعمال الوساطة» — زر | نزّل إكسل |
+| `m12cDownloadPdf` | تبويب «كشف أعمال الوساطة» — زر | نزّل PDF |
+| `m12cStatementFileName` | تبويب «كشف أعمال الوساطة» — اسم الملف المنزَّل | كشف-أعمال-الوساطة-{السنة} |
+| `m12cColContracts` | تبويب «كشف أعمال الوساطة» وتبويب «شركات التأمين والتركّز» — عمود ورقم إجمالي | عدد العقود |
+| `m12cColPremium` | تبويب «كشف أعمال الوساطة» وتبويب «شركات التأمين والتركّز» — عمود ورقم إجمالي | الأقساط |
+| `m12cColCommission` | تبويب «كشف أعمال الوساطة» — عمود ورقم إجمالي | العمولة |
+| `m12cNetCommission` | تبويب «كشف أعمال الوساطة» — رقم إجمالي | صافي العمولة |
+| `m12cInsurerCount` | تبويب «كشف أعمال الوساطة» — رقم إجمالي | عدد شركات التأمين |
+| `m12cColShare` | تبويب «كشف أعمال الوساطة» وتبويب «شركات التأمين والتركّز» — عمود | الحصة |
+| `m12cNoShare` | تبويب «كشف أعمال الوساطة» وتبويب «شركات التأمين والتركّز» — حين لا حصة تُحسب | لا تُحسب |
+| `m12cColInsurer` | تبويب «كشف أعمال الوساطة» وتبويب «شركات التأمين والتركّز» وتبويب «مخالفات شركات التأمين» — عمود وخانة | شركة التأمين |
+| `m12cColLine` | تبويب «كشف أعمال الوساطة» — عمود | فرع التأمين |
+| `m12cColType` | تبويب «كشف أعمال الوساطة» — عمود | النوع |
+| `m12cByInsurer` | تبويب «كشف أعمال الوساطة» — عنوان جدول | حسب شركة التأمين |
+| `m12cByLine` | تبويب «كشف أعمال الوساطة» — عنوان جدول | حسب فرع التأمين |
+| `m12cByType` | تبويب «كشف أعمال الوساطة» — عنوان جدول | حسب النوع |
+| `m12cStatementNoRows` | تبويب «كشف أعمال الوساطة» — جدول بلا سطور | لا سطور في هذه السنة. |
+| `m12cPressHint` | تبويب «كشف أعمال الوساطة» — تلميح | اضغط اسم أي سطر لترى العقود التي عدّها. |
+| `m12cOpenAllOfYear` | تبويب «كشف أعمال الوساطة» — زر | افتح كل عقود السنة |
+| `m12cAllOfYear` | تبويب «كشف أعمال الوساطة» — اسم اللوحة حين تُفتح كل العقود | كل عقود السنة |
+| `m12cOpenCounted` | تبويب «كشف أعمال الوساطة» — اسم الزر لقارئ الشاشة | افتح ما عدّه سطر {الاسم} |
+| `m12cCountedHeading` | تبويب «كشف أعمال الوساطة» — عنوان اللوحة | ما عدّه هذا الرقم |
+| `m12cCountedFor` | تبويب «كشف أعمال الوساطة» — عنوان اللوحة | ما عدّه: {الاسم} |
+| `m12cCountedNone` | تبويب «كشف أعمال الوساطة» — لوحة بلا سجلات | لا سجلات تحت هذا الرقم. |
+| `m12cPolicyNoNumber` | تبويب «كشف أعمال الوساطة» — رابط وثيقة بلا رقم | وثيقة بلا رقم |
+| `m12cNoPremium` | تبويب «كشف أعمال الوساطة» — سجل بلا قسط | غير مسجَّل |
+| `m12cNotCountedAsContract` | تبويب «كشف أعمال الوساطة» — سجل لا يدخل في عدد العقود | لا يدخل في عدد العقود. |
+| `m12cDealtWith` | تبويب «شركات التأمين والتركّز» — أول سطر | عدد شركات التأمين التي تعامل معها المكتب في سنة {السنة}: {العدد} |
+| `m12cFewerThanThree` | تبويب «شركات التأمين والتركّز» — تنبيه | تعامل المكتب في هذه السنة مع أقل من ثلاث شركات تأمين. |
+| `m12cThresholdOwn` | تبويب «شركات التأمين والتركّز» — نسبة المكتب | نسبة المكتب: {النسبة}. هذه نسبة وضعها المكتب لنفسه، وليست من التعليمات. |
+| `m12cThresholdNone` | تبويب «شركات التأمين والتركّز» — حين لا نسبة | لم يضع المكتب نسبة بعد، فلا تُعَدّ أي حصة تركّزاً حتى يضعها. |
+| `m12cConcentrated` | تبويب «شركات التأمين والتركّز» — تنبيه التركّز | أعلى حصة لشركة واحدة {الحصة}، وهي تُعَدّ تركّزاً بحسب نسبة المكتب ({النسبة}). |
+| `m12cReasonsAsked` | تبويب «شركات التأمين والتركّز» — طلب الأسباب | المطلوب: أن يكتب المكتب أسبابه عن سنة {السنة}. |
+| `m12cReasonsAskedReader` | تبويب «شركات التأمين والتركّز» — تتمة للقارئ الذي لا يملك الكتابة | يكتبها من يملك صلاحية إدارة كشف أعمال الوساطة. |
+| `m12cSharesHeading` | تبويب «شركات التأمين والتركّز» — عنوان الجدول | حصة كل شركة |
+| `m12cSharesEmpty` | تبويب «شركات التأمين والتركّز» — حالة فارغة | لا عقود في هذه السنة، فلا حصص تُعرض. |
+| `m12cSharesEmptyNext` | تبويب «شركات التأمين والتركّز» — حالة فارغة، الخطوة التالية | اختر سنة أخرى، أو عُد بعد تسجيل وثائق هذه السنة. |
+| `m12cReasonsHeading` | تبويب «شركات التأمين والتركّز» — عنوان القسم | أسباب المكتب |
+| `m12cReasonsNone` | تبويب «شركات التأمين والتركّز» — حين لا أسباب | لم تُكتب أسباب عن هذه السنة. |
+| `m12cWrittenBy` | تبويب «شركات التأمين والتركّز» — من كتب ومتى | كتبها {الاسم} في {الوقت} |
+| `m12cAgainstHeading` | تبويب «شركات التأمين والتركّز» — ما كُتبت الأسباب عليه | كُتبت حين كان: |
+| `m12cAgainstCount` | تبويب «شركات التأمين والتركّز» — ما كُتبت الأسباب عليه | عدد الشركات: {العدد} |
+| `m12cAgainstTop` | تبويب «شركات التأمين والتركّز» — ما كُتبت الأسباب عليه | أعلى حصة: {النسبة} |
+| `m12cAgainstThreshold` | تبويب «شركات التأمين والتركّز» — ما كُتبت الأسباب عليه | نسبة المكتب: {النسبة} |
+| `m12cAgainstNoThreshold` | تبويب «شركات التأمين والتركّز» — ما كُتبت الأسباب عليه | لا نسبة للمكتب يومها |
+| `m12cWriteReason` | تبويب «شركات التأمين والتركّز» — زر وعنوان لوحة | اكتب أسباب المكتب |
+| `m12cReasonFor` | تبويب «شركات التأمين والتركّز» — داخل اللوحة | عن سنة {السنة} |
+| `m12cReasonLabel` | تبويب «شركات التأمين والتركّز» — خانة | الأسباب |
+| `m12cReasonHint` | تبويب «شركات التأمين والتركّز» — تلميح الخانة | عشرة أحرف على الأقل. ما يُكتب يبقى في السجل ولا يُعدَّل. |
+| `m12cSetThreshold` | تبويب «شركات التأمين والتركّز» — زر وعنوان لوحة | حدّد نسبة المكتب |
+| `m12cThresholdOwnHint` | تبويب «شركات التأمين والتركّز» — داخل اللوحة | هذه نسبة يضعها المكتب لنفسه: إذا بلغتها حصة شركة واحدة عُدّ ذلك تركّزاً وطُلبت الأسباب. التعليمات لا تذكر نسبة. |
+| `m12cThresholdLabel` | تبويب «شركات التأمين والتركّز» — خانة | النسبة (%) |
+| `m12cThresholdHint` | تبويب «شركات التأمين والتركّز» — تلميح الخانة | رقم من 1 إلى 100. |
+| `m12cClearThreshold` | تبويب «شركات التأمين والتركّز» — زر في اللوحة | ألغِ نسبة المكتب |
+| `m12cIdleHint` | تبويب «فروع التأمين بلا عمل» — ملاحظة أعلى التبويب | «فرع التأمين» هنا هو نوع التأمين المرخَّص للمكتب أن يعمل فيه، وليس فرعاً جغرافياً للمكتب. |
+| `m12cIdleNoLicence` | تبويب «فروع التأمين بلا عمل» — حالة فارغة | لا ترخيص مسجَّل للمكتب. |
+| `m12cIdleNoLicenceNext` | تبويب «فروع التأمين بلا عمل» — حالة فارغة، الخطوة التالية | سجّل الترخيص وفروع التأمين المرخّصة أولاً، ثم عُد إلى هنا. |
+| `m12cOpenLicence` | تبويب «فروع التأمين بلا عمل» — رابط | افتح الامتثال التنظيمي |
+| `m12cIdleLicence` | تبويب «فروع التأمين بلا عمل» — سطر الترخيص | رقم الترخيص: |
+| `m12cIdleLicenceUntil` | تبويب «فروع التأمين بلا عمل» — سطر الترخيص | ينتهي في {التاريخ} |
+| `m12cIdleAlertFrom` | تبويب «فروع التأمين بلا عمل» — متى يبدأ التنبيه | ينبّه النظام المكتب ابتداءً من الشهر {الشهر} بلا عقد. |
+| `m12cIdleAlerting` | تبويب «فروع التأمين بلا عمل» — تنبيه | فروع تأمين وصلت إلى حدّ التنبيه: {العدد} |
+| `m12cIdleNoLines` | تبويب «فروع التأمين بلا عمل» — حالة فارغة | لا فروع تأمين مسجَّلة في الترخيص. |
+| `m12cIdleNoLinesNext` | تبويب «فروع التأمين بلا عمل» — حالة فارغة، الخطوة التالية | أضف فروع التأمين المرخّصة إلى الترخيص. |
+| `m12cColLicensedLine` | تبويب «فروع التأمين بلا عمل» — عمود | فرع التأمين المرخَّص |
+| `m12cColLastContract` | تبويب «فروع التأمين بلا عمل» — عمود | آخر عقد |
+| `m12cColMonthsIdle` | تبويب «فروع التأمين بلا عمل» — عمود | أشهر بلا عقد |
+| `m12cColState` | تبويب «فروع التأمين بلا عمل» — عمود | الحالة |
+| `m12cIdleLineUnnamed` | تبويب «فروع التأمين بلا عمل» — فرع بلا اسم | فرع تأمين بلا اسم مسجَّل |
+| `m12cIdleNeverSinceLicence` | تبويب «فروع التأمين بلا عمل» — فرع بلا أي عقد | لا عقد منذ الترخيص |
+| `m12cIdleCountedFrom` | تبويب «فروع التأمين بلا عمل» — من أين يبدأ العدّ | يُحسب من {التاريخ} |
+| `m12cIdleNotCounted` | تبويب «فروع التأمين بلا عمل» — حين لا تُحسب الأشهر | لا تُحسب |
+| `m12cIdleReached` | تبويب «فروع التأمين بلا عمل» — حالة | بلغ المدة |
+| `m12cIdleAlert` | تبويب «فروع التأمين بلا عمل» — حالة | تنبيه: اقترب من المدة |
+| `m12cIdleWithin` | تبويب «فروع التأمين بلا عمل» — حالة | ضمن المدة |
+| `m12cBranchesHeading` | تبويب «فروع التأمين بلا عمل» — عنوان القسم السفلي | فروع المكتب الجغرافية — للعلم فقط |
+| `m12cBranchesInfoOnly` | تبويب «فروع التأمين بلا عمل» — تحت عنوان القسم السفلي | هذه القائمة للعلم فقط: المدة أعلاه تخصّ فروع التأمين المرخّصة، لا فروع المكتب الجغرافية. |
+| `m12cBranchesNone` | تبويب «فروع التأمين بلا عمل» — حين لا فروع | لا فروع جغرافية مسجَّلة للمكتب. |
+| `m12cBranchUnnamed` | تبويب «فروع التأمين بلا عمل» — فرع بلا اسم | فرع بلا اسم |
+| `m12cBranchLastContract` | تبويب «فروع التأمين بلا عمل» — سطر الفرع | آخر عقد: {التاريخ} |
+| `m12cBranchNoContract` | تبويب «فروع التأمين بلا عمل» — سطر الفرع | لا عقد مسجَّل |
+| `m12cViolationsNotice` | تبويب «مخالفات شركات التأمين» — ملاحظة أعلى التبويب | النظام لا يبلّغ البنك المركزي بشيء. المكتب يبلّغه بنفسه، ثم يسجّل هنا يوم التبليغ وورقته. |
+| `m12cUnreportedCount` | تبويب «مخالفات شركات التأمين» — تنبيه | مخالفات لم يُبلَّغ بها البنك المركزي بعد: {العدد} |
+| `m12cViolationsEmpty` | تبويب «مخالفات شركات التأمين» — حالة فارغة | لا مخالفات مسجَّلة لشركات التأمين. |
+| `m12cViolationsEmptyNext` | تبويب «مخالفات شركات التأمين» — حالة فارغة، لمن يملك التسجيل | إذا علم المكتب بمخالفة، سجّلها من زر «+ مخالفة شركة تأمين». |
+| `m12cViolationsEmptyNextReader` | تبويب «مخالفات شركات التأمين» — حالة فارغة، للقارئ | يسجّلها من يملك صلاحية تسجيل مخالفات شركات التأمين. |
+| `m12cNewViolation` | تبويب «مخالفات شركات التأمين» — زر | + مخالفة شركة تأمين |
+| `m12cNewViolationHeading` | تبويب «مخالفات شركات التأمين» — عنوان اللوحة | مخالفة شركة تأمين |
+| `m12cKindLateNotice` | تبويب «مخالفات شركات التأمين» — نوع المخالفة | إشعار تجديد وصل متأخراً |
+| `m12cKindOther` | تبويب «مخالفات شركات التأمين» — نوع المخالفة | مخالفة أخرى |
+| `m12cReportedBadge` | تبويب «مخالفات شركات التأمين» — شارة | بُلِّغ البنك المركزي |
+| `m12cNotReportedBadge` | تبويب «مخالفات شركات التأمين» — شارة | لم يُبلَّغ بعد |
+| `m12cContractEnds` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | ينتهي العقد في {التاريخ} |
+| `m12cNoticeReceived` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | وصل الإشعار في {التاريخ} |
+| `m12cNoticeDaysBefore` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | وصل الإشعار قبل انتهاء العقد بـ {الأيام} يوم. |
+| `m12cNoticeDaysAfter` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | وصل الإشعار بعد انتهاء العقد بـ {الأيام} يوم. |
+| `m12cNoticeDaysAsked` | تبويب «مخالفات شركات التأمين» — تتمة السطر | المدة في التعليمات: {الأيام} يوم. |
+| `m12cKnownOn` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | علم المكتب بها في {التاريخ} |
+| `m12cReportedOn` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | بُلِّغ البنك المركزي في {التاريخ} |
+| `m12cNotReportedSince` | تبويب «مخالفات شركات التأمين» — سطر في البطاقة | لم يُبلَّغ البنك المركزي بعد — منذ {الأيام} يوم |
+| `m12cReportRecordedBy` | تبويب «مخالفات شركات التأمين» — من سجّل التبليغ | سجّل التبليغ {الاسم} |
+| `m12cOpenPaper` | تبويب «مخالفات شركات التأمين» — زر | افتح الورقة |
+| `m12cViolationPaperName` | تبويب «مخالفات شركات التأمين» — اسم الملف المنزَّل | ورقة-تبليغ-البنك-المركزي |
+| `m12cRecordReport` | تبويب «مخالفات شركات التأمين» — زر على السطر وعنوان اللوحة | سجّل تبليغ البنك المركزي |
+| `m12cReportOnce` | تبويب «مخالفات شركات التأمين» — داخل لوحة التبليغ | يُسجَّل التبليغ مرة واحدة، ولا يُعدَّل بعدها. |
+| `m12cInsurerSearch` | تبويب «مخالفات شركات التأمين» — خانة البحث في قائمة الشركات | ابحث عن شركة التأمين |
+| `m12cInsurerRequired` | تبويب «مخالفات شركات التأمين» — تحت قائمة الشركات حين لم تُختَر | اختر شركة التأمين. |
+| `m12cViolationKind` | تبويب «مخالفات شركات التأمين» — خانة | نوع المخالفة |
+| `m12cEvent` | تبويب «مخالفات شركات التأمين» — خانة | ما الذي حدث |
+| `m12cEventHint` | تبويب «مخالفات شركات التأمين» — تلميح الخانة | عشرة أحرف على الأقل. |
+| `m12cContractEndsOn` | تبويب «مخالفات شركات التأمين» — خانة | تاريخ انتهاء العقد |
+| `m12cNoticeReceivedOn` | تبويب «مخالفات شركات التأمين» — خانة | تاريخ وصول الإشعار |
+| `m12cKnownOnLabel` | تبويب «مخالفات شركات التأمين» — خانة | يوم علم المكتب بالمخالفة |
+| `m12cReportedOnLabel` | تبويب «مخالفات شركات التأمين» — خانة | يوم تبليغ البنك المركزي |
+| `m12cReportedOnHint` | تبويب «مخالفات شركات التأمين» — تلميح الخانة | اتركه فارغاً إذا لم يُبلَّغ البنك المركزي بعد. |
+| `m12cReportPaper` | تبويب «مخالفات شركات التأمين» — خانة | ورقة التبليغ |
+| `m12cReportPaperHint` | تبويب «مخالفات شركات التأمين» — تلميح الخانة | ملف PDF أو صورة لما أُرسل إلى البنك المركزي. |
+
+### أسماء القيم القانونية الخمس (تُعرَض بجانب الرقم ومادته)
+
+| key | where it shows | the sentence |
+|---|---|---|
+| `ANNUAL_TRAINING_HOURS_MIN` | سجلّ التدريب، بجانب الرقم ١٥ | أقلُّ ساعاتِ التدريبِ في السنة |
+| `FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END` | ما يُقدَّم للبنك المركزي، سطر الحسابات الختامية | مهلةُ تقديمِ الحساباتِ الختاميةِ بعد نهايةِ السنةِ المالية |
+| `INSURER_RENEWAL_NOTICE_MIN_DAYS` | مخالفات شركات التأمين، إشعار التجديد المتأخر | أقلُّ مدّةٍ تُعلِم فيها الشركةُ الوسيطَ بإشعارِ التجديدِ قبل انتهاءِ العقد |
+| `LICENSED_LINE_IDLE_MONTHS` | فروع التأمين المرخّصة بلا أعمال | المدّةُ التي لا يُمارَس فيها فرعُ تأمينٍ مرخَّص |
+| `MIN_INSURERS_PER_YEAR` | تركّز الأعمال، عدد الشركات | أقلُّ عددٍ من شركاتِ التأمينِ يتعامل معها الوسيطُ في السنةِ بلا بيانِ أسباب |
+
+### وصف صلاحية لم يبقَ لها مسار (القرار ٢٣٥، السؤال ٢٣)
+
+| key | where it shows | the sentence |
+|---|---|---|
+| `perm:kyc.review.schedule` | مصفوفة الصلاحيات، السطر تحت الخانة | لا يفعل شيئاً اليوم — موعد المراجعة القادمة يُكتَب مع مراجعة درجة المخاطر نفسها، فلم يبقَ لهذه الصلاحية ما تفتحه |

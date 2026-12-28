@@ -267,7 +267,8 @@ const commercialFrontOffice: PermissionSeed[] = [
   {
     code: "kyc.review.schedule",
     module: "commercial-front-office",
-    description: "Schedule periodic re-KYC by risk classification",
+    description:
+      "Not yet enforced by any route — does nothing today: the next review date is written with the risk-rating review itself, so nothing is left for this code to open",
     roles: [COMPLIANCE],
   },
   {
@@ -1745,6 +1746,99 @@ const complianceRisk: PermissionSeed[] = [
       "Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.",
     introducedAt: "2026-12-28",
     roles: [COMPLIANCE],
+  },
+  /*
+   * MODULE 12 (2026-12-29) — ELEVEN codes for complaints and what the Central Bank is given
+   * (CBJ Instructions 9/2026 art. 15/ل، م، س، ص and 18). All dated; ⛔ no role in any real
+   * office and none in the new-office template — the demo offices only.
+   */
+  {
+    code: "complaint.mechanism.manage",
+    module: "customer-service",
+    description:
+      "Write the office's own complaints contact — the name, phone, e-mail and address a customer is given on the complaint acknowledgement and on the printed page that explains how to complain.",
+    introducedAt: "2026-12-29",
+    roles: [MANAGER, COMPLIANCE],
+  },
+  {
+    code: "training.read",
+    module: "supporting-operations",
+    description:
+      "See the training register: every employee's courses with their hours, and how many hours each still owes for the calendar year. It does not permit recording a course.",
+    introducedAt: "2026-12-29",
+    roles: [MANAGER, COMPLIANCE],
+  },
+  {
+    code: "regulator-submission.read",
+    module: "compliance-risk",
+    description:
+      "See what the office gave the Central Bank for each year — final accounts, the yearly statement, the professional indemnity policy, association membership and fees — with what was sent and when, and the licensed lines that have had no business.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "regulator-submission.manage",
+    module: "compliance-risk",
+    description:
+      "Record what was sent to the Central Bank for a year, with the file and the date, and set the last day of the office's financial year. Nothing is sent from the system.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "brokerage-statement.read",
+    module: "compliance-risk",
+    description:
+      "See the yearly statement of brokerage business — contracts, premiums and commission by insurer, by line and by type — open the records behind each figure, and download it as Excel or PDF.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "brokerage-statement.manage",
+    module: "compliance-risk",
+    description:
+      "Write the office's reasons when it dealt with fewer than three insurers in a year or its business was concentrated, and set the office's own percentage above which a single insurer's share counts as concentration.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "insurer-violation.read",
+    module: "compliance-risk",
+    description:
+      "See the register of insurers' violations: what happened, when the office came to know, and when the Central Bank was told.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "insurer-violation.manage",
+    module: "compliance-risk",
+    description:
+      "Record an insurer's violation — including a renewal notice that came late — with the day the office came to know, and later the day the Central Bank was told and the paper. Nothing is sent from the system.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "regulator-correspondence.record",
+    module: "compliance-risk",
+    description:
+      "File a letter received from or sent to the Central Bank: its date, reference, subject and paper. The holder is told only that it was filed; reading the register is a separate code.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE],
+  },
+  {
+    code: "regulator-correspondence.read",
+    module: "compliance-risk",
+    description:
+      "Read the register of correspondence with the Central Bank and open each letter. Every reading is recorded in the audit trail.",
+    introducedAt: "2026-12-29",
+    roles: [COMPLIANCE, MANAGER],
+  },
+  {
+    code: "audit.daily-report.read",
+    module: "compliance-risk",
+    description:
+      "See, for a day that has ended, what each employee did, grouped by record: the kind of act, the record and the time. It does not show the values that changed.",
+    introducedAt: "2026-12-29",
+    roles: [MANAGER],
   },
   {
     code: "license.manage",

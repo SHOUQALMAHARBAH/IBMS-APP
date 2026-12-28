@@ -124,6 +124,15 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   // Module 13 item 6 — the engineer's name (decision 191), registered in §٦٣.
   LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS:
     'أقصى مدّةٍ لخدمةِ العقودِ القائمةِ بعد وقفِ الترخيصِ أو إلغائه',
+  // Module 12 — the engineer's names (decision 191), registered in §٦٧.
+  ANNUAL_TRAINING_HOURS_MIN: 'أقلُّ ساعاتِ التدريبِ في السنة',
+  FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END:
+    'مهلةُ تقديمِ الحساباتِ الختاميةِ بعد نهايةِ السنةِ المالية',
+  INSURER_RENEWAL_NOTICE_MIN_DAYS:
+    'أقلُّ مدّةٍ تُعلِم فيها الشركةُ الوسيطَ بإشعارِ التجديدِ قبل انتهاءِ العقد',
+  LICENSED_LINE_IDLE_MONTHS: 'المدّةُ التي لا يُمارَس فيها فرعُ تأمينٍ مرخَّص',
+  MIN_INSURERS_PER_YEAR:
+    'أقلُّ عددٍ من شركاتِ التأمينِ يتعامل معها الوسيطُ في السنةِ بلا بيانِ أسباب',
   // Module 15 item 9 — the engineer's names (decision 191), registered in §٦٥.
   AML_CDD_TRIGGER_CASES_COUNT:
     'عددُ الحالاتِ التي تُتَّخذ فيها إجراءاتُ العنايةِ الواجبةِ بشأنِ العميل',

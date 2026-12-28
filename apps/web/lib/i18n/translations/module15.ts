@@ -85,7 +85,7 @@ export const MODULE15 = {
     m15CondUnresolved: 'آخر فحص لم يكتمل.',
     m15CondPotentialMatch: 'مطابقة محتملة لم تُحسَم.',
     m15CondConfirmedSanctions: 'مطابقة مؤكَّدة على قوائم العقوبات.',
-    m15CondConfirmedPep: 'مطابقة مؤكَّدة لشخص سياسي ممثّل للمخاطر.',
+    m15CondConfirmedPep: 'مطابقة مؤكَّدة لشخص سياسي ممثل للمخاطر.',
     m15CondConfirmedWatchlist: 'مطابقة مؤكَّدة على قائمة مراقبة.',
     m15CondPendingReview: 'مطابقات تنتظر المراجعة.',
     m15CondIdentityChanged: 'تغيّرت بيانات الهوية بعد آخر فحص.',
@@ -101,7 +101,7 @@ export const MODULE15 = {
     m15HoldConfirmedSanctions:
       'أكّد مراجِعٌ مطابقةً على قوائم العقوبات في هذا الملف. عدد المطابقات المؤكَّدة: {العدد}.',
     m15HoldConfirmedPep:
-      'أكّد مراجِعٌ مطابقةً لشخصٍ سياسي ممثّل للمخاطر في هذا الملف.',
+      'أكّد مراجِعٌ مطابقةً لشخصٍ سياسي ممثل للمخاطر في هذا الملف.',
     m15HoldConfirmedWatchlist:
       'أكّد مراجِعٌ مطابقةً على قائمة مراقبة في هذا الملف.',
     m15HoldPendingReview:
@@ -206,7 +206,7 @@ export const MODULE15 = {
     m15ResRefusalAct: 'عرض نتائج الفحص',
     m15ResNoFile: 'لا ملف «اعرف عميلك» لهذا العميل بعد، فلا فحص مسجَّل.',
     m15ResSanctions: 'فحص العقوبات',
-    m15ResOldPep: 'سطر قديم باسم «الأشخاص السياسيون»',
+    m15ResOldPep: 'سطر قديم باسم «الأشخاص السياسيون ممثلو المخاطر»',
     m15ResOldAml: 'سطر قديم باسم «غسل الأموال»',
     m15ResRecordedWithoutCheck: 'سُجِّل بلا فحص',
     m15ResRecordedWithoutCheckLine:

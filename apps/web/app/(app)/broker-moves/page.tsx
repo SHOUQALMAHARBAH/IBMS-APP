@@ -630,7 +630,10 @@ export default function BrokerMovesPage() {
         void save(
           () =>
             recordArrivalCompanyAnswer(arrival.id, {
-              customerToldCompanyOn: dateA || undefined,
+              // Decision 235/11: the box opens with the date on record, so emptying it is
+              // the reader clearing that date — sent as null, stored empty.
+              customerToldCompanyOn:
+                dateA || (arrival.customerToldCompanyOn ? null : undefined),
               companyAnswer: answer,
               companyAnsweredOn: dateB || undefined,
               companyAnswerNote: text.trim() || undefined,

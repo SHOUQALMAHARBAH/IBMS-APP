@@ -20,3 +20,11 @@ export const srActionRowStyle: CSSProperties = {
   display: 'inline-flex',
   gap: 'var(--space-2)',
 };
+
+/** MODULE 12 item 5 — the responsible employee's name over the hand-over button; no minimum width. */
+export const srResponsibleStyle: CSSProperties = {
+  display: 'inline-flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: 'var(--space-1)',
+};

@@ -6,8 +6,16 @@ import {
   Param,
   Post,
   Query,
+  Res,
   StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ApiConsumes } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { attachmentDisposition } from '../../common/content-disposition.util';
+import { MoveComplaintLevelDto } from './dto/complaint-register.dto';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { ComplaintService } from './complaint.service';
@@ -79,10 +87,12 @@ export class ComplaintController {
   async acknowledgement(
     @Param('id') id: string,
     @Query() query: DocumentLanguageQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<StreamableFile> {
     const { buffer, fileName } = await this.acknowledgements.generate(
       id,
       query.language,
+      user.organizationId,
     );
     return new StreamableFile(buffer, {
       disposition: `attachment; filename="${fileName}"`,
@@ -143,5 +153,46 @@ export class ComplaintController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.complaints.close(id, user.id, dto.combinedDutyReason);
+  }
+
+  /*
+   * MODULE 12 item 2 — the complaint goes up a level (art. 15/س). On `complaint.escalate`,
+   * which is the code that already says «this complaint leaves the person handling it»; no
+   * code is added for it. One file at most, read by its content.
+   */
+  @RequirePermissions('complaint.escalate')
+  @Post(':id/level-moves')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+    }),
+  )
+  moveLevel(
+    @Param('id') id: string,
+    @Body() dto: MoveComplaintLevelDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaints.moveLevel(id, dto, file, user.id);
+  }
+
+  @RequirePermissions('complaint.log')
+  @Get(':id/level-moves/:moveId/paper')
+  async levelMovePaper(
+    @Param('id') id: string,
+    @Param('moveId') moveId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const stored = await this.complaints.levelMovePaper(id, moveId, user.id);
+    response.set({
+      'Content-Type': stored.contentType,
+      'Content-Length': String(stored.byteSize),
+      'Content-Disposition': attachmentDisposition(stored.fileName),
+      'X-Content-Sha256': stored.sha256,
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(stored.bytes);
   }
 }

@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import type { ComplaintStatus, Prisma } from '@ibms/db';
+import { Prisma as PrismaNamespace } from '@ibms/db';
+import type {
+  ComplaintChannel,
+  ComplaintLevel,
+  ComplaintStatus,
+  Prisma,
+} from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { storeUploadedFile } from './document.repository';
+import type { RecordPaper } from '../common/record-paper.util';
 
 const WITH_DETAIL = {
   include: {
@@ -36,6 +44,8 @@ const WITH_DETAIL = {
      * `?? '—'` beside it would be dead code guarding a state the database forbids.
      */
     customer: { select: { legalName: true } },
+    /** MODULE 12 item 2 — every move up a level, so the record shows when and with what paper. */
+    levelMoves: true,
   },
 } as const;
 
@@ -85,26 +95,170 @@ export class ComplaintRepository {
       .then((p) => p?.customerId ?? null);
   }
 
-  create(input: {
+  async create(input: {
     customerId: string;
     claimId: string | null;
     policyId: string | null;
     issue: string;
     category: string | null;
     responsibleEmployeeUserId: string | null;
+    /** MODULE 12 item 1 — what the register asks for beside the complaint itself. */
+    serialYear: number;
+    channel: ComplaintChannel | null;
+    complainantName: string | null;
+    complainantRelation: string | null;
+    complainantContact: string | null;
   }): Promise<{ id: string }> {
-    return this.prisma.client.complaint.create({
-      data: {
-        customerId: input.customerId,
-        claimId: input.claimId,
-        policyId: input.policyId,
-        issue: input.issue,
-        category: input.category,
-        responsibleEmployeeUserId: input.responsibleEmployeeUserId,
-        // status defaults to LOGGED
-      },
-      select: { id: true },
+    /*
+     * THE SERIAL IS ONE RUN PER OFFICE AND YEAR, AND THE DATABASE IS WHAT KEEPS IT ONE.
+     * `(organizationId, serialYear, serialNumber)` is unique, so two complaints recorded at the
+     * same moment cannot both take the next number: the second write fails and is tried again
+     * with the number after it. A read-then-write with no constraint behind it would hand both
+     * the same serial (`race-safe-invariants`).
+     */
+    for (let attempt = 0; ; attempt += 1) {
+      const last = await this.prisma.client.complaint.aggregate({
+        where: { serialYear: input.serialYear },
+        _max: { serialNumber: true },
+      });
+      try {
+        return await this.prisma.client.complaint.create({
+          data: {
+            customerId: input.customerId,
+            claimId: input.claimId,
+            policyId: input.policyId,
+            issue: input.issue,
+            category: input.category,
+            responsibleEmployeeUserId: input.responsibleEmployeeUserId,
+            serialYear: input.serialYear,
+            serialNumber: (last._max.serialNumber ?? 0) + 1,
+            channel: input.channel,
+            complainantName: input.complainantName,
+            complainantRelation: input.complainantRelation,
+            complainantContact: input.complainantContact,
+            // status defaults to LOGGED
+          },
+          select: { id: true },
+        });
+      } catch (err) {
+        const taken =
+          err instanceof PrismaNamespace.PrismaClientKnownRequestError &&
+          err.code === 'P2002';
+        if (!taken || attempt >= 8) throw err;
+      }
+    }
+  }
+
+  /**
+   * MODULE 12 item 2 — the complaint goes up a level. One transaction: the paper (when a file
+   * came), the move's own row, and the complaint's `levelReached` — written only if the level is
+   * still the one the mover saw, so two people moving it at once cannot both succeed.
+   */
+  async recordLevelMove(input: {
+    complaintId: string;
+    fromLevel: ComplaintLevel;
+    toLevel: ComplaintLevel;
+    movedOn: Date;
+    paper: RecordPaper | null;
+    paperReference: string | null;
+    note: string | null;
+    actorUserId: string;
+  }): Promise<boolean> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const moved = await tx.complaint.updateMany({
+        where: { id: input.complaintId, levelReached: input.fromLevel },
+        data: { levelReached: input.toLevel },
+      });
+      if (moved.count === 0) return false;
+      const document = input.paper
+        ? await storeUploadedFile(tx, {
+            category: 'REGULATORY_RECORD_PAPER',
+            fileName: input.paper.fileName,
+            contentType: input.paper.contentType,
+            bytes: input.paper.bytes,
+            uploadedByUserId: input.actorUserId,
+          })
+        : null;
+      await tx.complaintLevelMove.create({
+        data: {
+          complaintId: input.complaintId,
+          fromLevel: input.fromLevel,
+          toLevel: input.toLevel,
+          movedOn: input.movedOn,
+          documentId: document?.id ?? null,
+          paperReference: input.paperReference,
+          note: input.note,
+          recordedByUserId: input.actorUserId,
+        },
+      });
+      return true;
     });
+  }
+
+  findLevelMove(complaintId: string, moveId: string) {
+    return this.prisma.client.complaintLevelMove.findFirst({
+      where: { id: moveId, complaintId },
+      select: { id: true, documentId: true },
+    });
+  }
+
+  /** MODULE 12 item 3 — the office's own complaints contact and its name, for the two papers. */
+  async officeForMechanism(organizationId: string) {
+    const [office, setting] = await Promise.all([
+      this.prisma.client.organization.findUnique({
+        where: { id: organizationId },
+        select: { legalName: true, legalNameAr: true },
+      }),
+      this.prisma.client.officeRegulatorySetting.findFirst({
+        select: {
+          complaintsContactName: true,
+          complaintsContactPhone: true,
+          complaintsContactEmail: true,
+          complaintsContactAddress: true,
+          updatedAt: true,
+        },
+      }),
+    ]);
+    return { office, setting };
+  }
+
+  /**
+   * MODULE 12 item 4 — how long this office keeps a complaint, READ FROM ITS RETENTION TABLE.
+   * Null when the office has no row for complaints: then the database refuses every delete, and
+   * the screen says the period is not set — it never falls back to a number in the code.
+   */
+  complaintRetention() {
+    return this.prisma.client.retentionScheduleItem.findFirst({
+      where: { recordCategory: 'Complaint' },
+      select: { retentionPeriodMonths: true, legalBasis: true },
+    });
+  }
+
+  async saveComplaintsContact(input: {
+    name: string | null;
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+    actorUserId: string;
+  }): Promise<void> {
+    const data = {
+      complaintsContactName: input.name,
+      complaintsContactPhone: input.phone,
+      complaintsContactEmail: input.email,
+      complaintsContactAddress: input.address,
+      updatedByUserId: input.actorUserId,
+    };
+    const existing = await this.prisma.client.officeRegulatorySetting.findFirst(
+      { select: { id: true } },
+    );
+    if (existing) {
+      await this.prisma.client.officeRegulatorySetting.update({
+        where: { id: existing.id },
+        data,
+      });
+    } else {
+      await this.prisma.client.officeRegulatorySetting.create({ data });
+    }
   }
 
   /** Link the complaint to its (best-effort) SLA timer row after `startTimer`. */

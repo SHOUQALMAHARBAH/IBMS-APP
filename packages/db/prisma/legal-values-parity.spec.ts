@@ -162,6 +162,13 @@ describe("legal values — the catalogue's own invariants", () => {
         // transcription that records extraction lines and not Gazette pages.
         ...AML,
         ...MOTOR,
+        // 13 → 18 (MODULE 12): the five figures of Instructions 9/2026 this module reads — the
+        // articles are held in transcription; the printed pages were not read and are left empty.
+        "ANNUAL_TRAINING_HOURS_MIN",
+        "FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END",
+        "INSURER_RENEWAL_NOTICE_MIN_DAYS",
+        "LICENSED_LINE_IDLE_MONTHS",
+        "MIN_INSURERS_PER_YEAR",
       ].sort(),
     );
     const articleless = PROVIDER_LEGAL_VALUES.filter((v) => !v.article).map((v) => v.code);
@@ -210,10 +217,29 @@ describe("legal values — the catalogue's own invariants", () => {
     expect(figure("AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD").value).toBe("3000");
     expect(figure("AML_RISK_RATING_REVIEW_MAX_YEARS").value).toBe("2");
     expect(figure("AML_RISK_RATING_REVIEW_MAX_YEARS").kind).toBe("YEARS");
+    // MODULE 12 — five rows of Instructions 9/2026: the article held in transcription, the
+    // printed page not read, and each row says both in Arabic.
+    const MODULE_12: Record<string, [string, string]> = {
+      ANNUAL_TRAINING_HOURS_MIN: ["المادة ١٥/ل", "15"],
+      FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END: ["المادة ١٨", "4"],
+      INSURER_RENEWAL_NOTICE_MIN_DAYS: ["المادة ١٩/أ/٦", "45"],
+      LICENSED_LINE_IDLE_MONTHS: ["المادة ٢١/أ/١٠", "12"],
+      MIN_INSURERS_PER_YEAR: ["المادة ١٥/م", "3"],
+    };
+    for (const [code, [article, value]] of Object.entries(MODULE_12)) {
+      const entry = figure(code);
+      expect(entry.article, code).toContain(article);
+      expect(entry.value, code).toBe(value);
+      expect(entry.sourceReference, code).toContain(
+        "docs/legal/cbj-instructions-9-2026-source-text.md",
+      );
+      expect(entry.sourceReference, code).toContain("لم تُخمَّن");
+    }
     for (const code of pageless.filter(
       (c) =>
         !MOTOR.includes(c) &&
         !AML.includes(c) &&
+        !(c in MODULE_12) &&
         c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
     )) {
       const entry = PROVIDER_LEGAL_VALUES.find((v) => v.code === code)!;

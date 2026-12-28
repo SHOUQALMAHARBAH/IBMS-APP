@@ -1120,16 +1120,12 @@ export const ERRORS = {
       'نتيجة الفحص عالية الخطورة، فتمرّ على العناية الواجبة المعزَّزة قبل أن يُسجَّل قرار. ابدأ العناية المعزَّزة من زرّها على الملف.',
     drKycIndividualNeedsIdentifiers:
       'لا يُرسَل ملفُّ فردٍ بلا تاريخ ميلاده وجنسيته: الفحص يحلّ المطابقة بالاسم مع هذين، وملفٌّ بدونهما يُفحَص بالاسم وحده. سجّل الناقص على سجلّ العميل أولاً.',
-    drKycNextReviewFuture:
-      'موعد المراجعة القادمة يكون في المستقبل. اختر تاريخاً لاحقاً لليوم.',
     drKycNoHighRiskResult:
       'لا نتيجة فحص عالية الخطورة على هذا الملف تبدأ منها العناية الواجبة المعزَّزة. اقرأ نتيجة الفحص على الملف.',
     drKycRejectionNeedsAReason:
       'رفض ملفِّ «اعرف عميلك» يحتاج سبباً مكتوباً. اكتب السبب ثم سجّل الرفض.',
     drKycRerunNeedsApproved:
       'إعادة الفحص تكون على ملفٍّ معتمد. اقرأ حالة الملف عليه.',
-    drKycReviewNeedsApproved:
-      'موعد المراجعة الدورية يُحدَّد لملفٍّ معتمد. اقرأ حالة الملف عليه.',
     drKycRunScreeningNeedsSubmitted:
       'فحصُ ملفٍّ لأوّل مرّة يكون وهو «مُرسَل». الملف المعتمد يُعاد فحصه من زرّ إعادة الفحص.',
     drKycScreeningNotCompleted:
@@ -1663,6 +1659,60 @@ export const ERRORS = {
       'فترة التدقيق تحتاج بدايةً ونهايةً معاً. أكمل التاريخ الناقص.',
     drAuditPeriodEndsBeforeStart:
       'نهاية فترة التدقيق قبل بدايتها. صحّح أحد التاريخين.',
+    drRecordPaperTooLarge:
+      'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. اختر ملفاً أصغر.',
+    drRecordPaperNotPdfOrImage:
+      'الورقة يجب أن تكون ملف PDF أو صورة. يُقرأ الملف من محتواه لا من اسمه.',
+    drComplaintComplainantName:
+      'كتبتَ صلة المشتكي بالعميل أو وسيلة الاتصال به دون اسمه. اكتب اسم المشتكي، أو اترك الخانات الثلاث فارغة إن كان العميل نفسه هو المشتكي.',
+    drComplaintLevelNotHigher:
+      'الشكوى وصلت هذا المستوى أو أعلى منه. تُنقَل إلى مستوى أعلى فقط.',
+    drComplaintLevelMoveFuture:
+      'تاريخ النقل لم يأتِ بعد. سجِّل ما حدث فعلاً.',
+    drComplaintLevelMoveBefore:
+      'تاريخ النقل قبل تاريخ تسجيل الشكوى. صحِّح التاريخ.',
+    drComplaintLevelMovePaper:
+      'أرفِق الورقة التي رُفعت بها الشكوى، أو اكتب مرجع الورقة المحفوظة في مكان آخر.',
+    drComplaintLevelChanged:
+      'نقل شخص آخر هذه الشكوى بعد أن فتحتَها، فلم يُحفَظ شيء مما كتبت. افتحها من جديد لترى أين وصلت.',
+    drServiceRequestSameEmployee:
+      'هذا الطلب عند هذا الموظف أصلاً. اختر موظفاً آخر.',
+    drServiceRequestAssigneeInactive:
+      'هذا الموظف ليس له حساب فعّال في المكتب. اختر موظفاً يستطيع الدخول.',
+    drServiceRequestReassignReason:
+      'اكتب سبب نقل الطلب إلى موظف آخر، عشرة أحرف على الأقل.',
+    drServiceRequestChanged:
+      'نقل شخص آخر هذا الطلب بعد أن فتحتَه، فلم يُحفَظ شيء مما كتبت. افتحه من جديد لترى عند مَن هو.',
+    drRegulatoryDateInFuture:
+      'هذا التاريخ لم يأتِ بعد. سجِّل ما حدث فعلاً.',
+    drRegulatoryYearOutOfRange:
+      'اختر سنة بين 2000 والسنة القادمة.',
+    drTrainingCourseNotOver:
+      'تُسجَّل الدورة بعد أن تنتهي، فساعاتها تُحسب في يومها الأخير. اختر تاريخ انتهاء مضى.',
+    drTrainingCourseDatesOrder:
+      'تاريخ انتهاء الدورة قبل تاريخ بدايتها. صحِّح أحد التاريخين.',
+    drTrainingCourseHours:
+      'اكتب عدد ساعات الدورة، أكثر من صفر.',
+    drTrainingEmployeeUnknown:
+      'هذا الشخص ليس في سجلّ موظفي المكتب. اختر موظفاً من القائمة.',
+    drTrainingCourseWithdrawn:
+      'هذه الدورة سُحبت من قبل. تبقى في السجلّ مشطوبة ولا تُحسب ساعاتها.',
+    drRegulatorSubmissionPaper:
+      'أرفِق الملف الذي أُرسل إلى البنك المركزي. يُسجَّل الإرسال مع ما أُرسل.',
+    drRegulatorYearEndNotADay:
+      'هذا الشهر ليس فيه هذا اليوم. اختر آخر يوم في سنتكم المالية.',
+    drInsurerViolationInsurer:
+      'هذه الشركة ليست في قائمة شركات التأمين لدى المكتب. اختر شركة من القائمة.',
+    drInsurerViolationNoticeDates:
+      'إشعار التجديد المتأخر يحتاج تاريخين: يوم انتهاء العقد ويوم وصول الإشعار. اكتبهما.',
+    drInsurerViolationNoticeNotLate:
+      'وصل الإشعار قبل انتهاء العقد بـ{days} يوماً، وهذا ضمن المدة التي تحددها التعليمات ({min} يوماً)، فليس إشعاراً متأخراً. إن كانت المخالفة شيئاً آخر فاختر «مخالفة أخرى».',
+    drInsurerViolationReportedBeforeKnown:
+      'تاريخ إعلام البنك المركزي قبل تاريخ علم المكتب بالمخالفة. صحِّح أحد التاريخين.',
+    drInsurerViolationAlreadyReported:
+      'تاريخ إعلام البنك المركزي مسجَّل لهذه المخالفة من قبل، فلم يتغيّر شيء.',
+    drDailyReportDayNotOver:
+      'التقرير ليومٍ انتهى. اختر أمس أو يوماً قبله.',
   },
 
   EN: {
@@ -2533,16 +2583,12 @@ export const ERRORS = {
       'The screening result is high risk, so it goes through enhanced due diligence before a decision is recorded. Start it from the control on the file.',
     drKycIndividualNeedsIdentifiers:
       "An individual's file is not submitted without the date of birth and nationality: screening resolves a match on the name together with those two, and a file without them is checked on the name alone. Record the missing value on the customer's record first.",
-    drKycNextReviewFuture:
-      'The next review date has to be in the future. Pick a date after today.',
     drKycNoHighRiskResult:
       'There is no high-risk screening result on this file to start enhanced due diligence from. Read the screening result on the file.',
     drKycRejectionNeedsAReason:
       'Rejecting a KYC file needs a written reason. Enter it, then record the rejection.',
     drKycRerunNeedsApproved:
       "Re-screening happens on an approved file. Read the file's status on it.",
-    drKycReviewNeedsApproved:
-      "A periodic review is scheduled for an approved file. Read the file's status on it.",
     drKycRunScreeningNeedsSubmitted:
       'A first screening run happens while the file is SUBMITTED. An approved file is re-screened from the re-run control.',
     drKycScreeningNotCompleted:
@@ -3056,5 +3102,59 @@ export const ERRORS = {
       'An audit period needs both a start and an end. Fill in the missing date.',
     drAuditPeriodEndsBeforeStart:
       'The audit period ends before it starts. Correct one of the two dates.',
+    drRecordPaperTooLarge:
+      'The file is larger than 2 MB, the most a stored paper may be. Choose a smaller file.',
+    drRecordPaperNotPdfOrImage:
+      'The paper must be a PDF or an image. The file is read by its content, not by its name.',
+    drComplaintComplainantName:
+      'You gave the complainant\'s relation or contact without a name. Name the complainant, or leave all three empty when the customer himself complained.',
+    drComplaintLevelNotHigher:
+      'The complaint has already reached this level or a higher one. It moves only upward.',
+    drComplaintLevelMoveFuture:
+      'That day has not come yet. Record what has already happened.',
+    drComplaintLevelMoveBefore:
+      'The complaint cannot have moved up before the day it was recorded. Correct the date.',
+    drComplaintLevelMovePaper:
+      'Attach the paper the complaint went up with, or write the reference of the paper kept elsewhere.',
+    drComplaintLevelChanged:
+      'Somebody else moved this complaint after you opened it. Nothing of yours was saved. Open it again to see where it stands.',
+    drServiceRequestSameEmployee:
+      'This request is already with that employee. Choose somebody else.',
+    drServiceRequestAssigneeInactive:
+      'That employee has no active account in this office. Choose somebody who can sign in.',
+    drServiceRequestReassignReason:
+      'Write why the request is passed on — at least ten characters.',
+    drServiceRequestChanged:
+      'Somebody else passed this request on after you opened it. Nothing of yours was saved. Open it again to see who has it.',
+    drRegulatoryDateInFuture:
+      'This date has not come yet. Record what has already happened.',
+    drRegulatoryYearOutOfRange:
+      'Choose a year between 2000 and next year.',
+    drTrainingCourseNotOver:
+      'A course is recorded once it is over: its hours are counted on its last day.',
+    drTrainingCourseDatesOrder:
+      'The course cannot end before it begins.',
+    drTrainingCourseHours:
+      'Enter how many hours the course was — more than zero.',
+    drTrainingEmployeeUnknown:
+      'The chosen person is not on this office’s employee register.',
+    drTrainingCourseWithdrawn:
+      'This course was already withdrawn. It stays on the register, struck, and is not counted.',
+    drRegulatorSubmissionPaper:
+      'Attach the file that was sent. A submission is recorded with what was sent.',
+    drRegulatorYearEndNotADay:
+      'That month does not have that day. Choose the last day of your financial year.',
+    drInsurerViolationInsurer:
+      'The chosen insurer is not on this office’s list of insurers.',
+    drInsurerViolationNoticeDates:
+      'A late renewal notice needs two dates: the day the contract ends and the day the notice arrived.',
+    drInsurerViolationNoticeNotLate:
+      'The notice arrived {days} days before the contract ends, which is within the {min} days the instructions give. It is not a late notice.',
+    drInsurerViolationReportedBeforeKnown:
+      'The Central Bank cannot have been told before the office came to know of the violation.',
+    drInsurerViolationAlreadyReported:
+      'The day the Central Bank was told is already recorded for this violation. Nothing was changed.',
+    drDailyReportDayNotOver:
+      'The report is for a day that has ended. Choose yesterday or an earlier day.',
   },
 } as const;

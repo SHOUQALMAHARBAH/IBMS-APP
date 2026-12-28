@@ -355,6 +355,32 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['risk-rating-reviews', ['customer', 'risk-review.controller.ts']],
       // 2026-12-28 — module 15 part 3's two controllers, one prefix each.
       ['aml-program', ['aml-program', 'aml-program.controller.ts']],
+      // 2026-12-29 — module 12's seven controllers, one prefix each.
+      [
+        'complaint-mechanism',
+        ['customer-service', 'complaint-mechanism.controller.ts'],
+      ],
+      ['training', ['regulatory-returns', 'training.controller.ts']],
+      [
+        'regulator-submissions',
+        ['regulatory-returns', 'regulator-submission.controller.ts'],
+      ],
+      [
+        'brokerage-statement',
+        ['regulatory-returns', 'brokerage-statement.controller.ts'],
+      ],
+      [
+        'insurer-violations',
+        ['regulatory-returns', 'insurer-violation.controller.ts'],
+      ],
+      [
+        'regulator-correspondence',
+        ['regulatory-returns', 'regulator-correspondence.controller.ts'],
+      ],
+      [
+        'daily-activity-report',
+        ['regulatory-returns', 'daily-report.controller.ts'],
+      ],
       ['suspicion-reports', ['aml-program', 'suspicion-report.controller.ts']],
       ['retention-schedule', ['pdpl', 'retention-schedule.controller.ts']],
       /*

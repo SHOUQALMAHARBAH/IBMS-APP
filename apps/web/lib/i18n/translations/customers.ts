@@ -169,7 +169,7 @@ export const CUSTOMERS = {
 
     customerUbosHeading: "المستفيدون الحقيقيون النهائيون",
     customerUbosNone: "لا يوجد مسجل.",
-    customerUboPep: "شخص سياسي معرض للمخاطر",
+    customerUboPep: "شخص سياسي ممثل للمخاطر",
 
     customerDocumentsHeading: "المستندات",
     customerDocumentsNone: "لا يوجد مرفق.",
@@ -290,7 +290,7 @@ export const CUSTOMERS = {
     customerWizardUbosIntroPrefix: "سجّل كل فرد له ملكية أو سيطرة جوهرية على",
     customerWizardUbosIntroSuffix: ".",
     customerWizardOwnershipPercentLabel: "نسبة الملكية %",
-    customerWizardPepCheckboxLabel: "شخص سياسي معرض للمخاطر (PEP)",
+    customerWizardPepCheckboxLabel: "شخص سياسي ممثل للمخاطر (PEP)",
     customerWizardAddOwnerButton: "إضافة مالك",
     customerWizardDocumentsHeading: "المستندات الداعمة",
     customerWizardDocumentsIntroPrefix:
@@ -320,7 +320,7 @@ export const CUSTOMERS = {
     // KycQueue.tsx + customers/kyc-queue/page.tsx
     kycQueuePageHeading: "قائمة فحص اعرف عميلك",
     kycQueuePageIntro:
-      "تشغيل فحص العقوبات/غسل الأموال، وتوجيه النتائج عالية المخاطر عبر العناية الواجبة المعززة، واعتماد أو رفض كل ملف اعرف عميلك. الاعتماد يُفعّل العميل؛ ومبدأ الفصل بين المُعِد والمدقق يمنع موظف الالتزام الذي سجّل الملف من اعتماده أيضاً.",
+      "تشغيل فحص العقوبات، وتوجيه النتائج عالية المخاطر عبر العناية الواجبة المعززة، واعتماد أو رفض كل ملف اعرف عميلك. الاعتماد يُفعّل العميل؛ ومبدأ الفصل بين المُعِد والمدقق يمنع موظف الالتزام الذي سجّل الملف من اعتماده أيضاً.",
     kycQueueApproveCanAct: 'العمل على قائمة اعرف عميلك والاطلاع على ما ينتظره كل ملف',
     kycQueueApproveCannotAct: 'الموافقة على ملف أو رفضه',
     kycQueueRefusalAct: 'العمل على قائمة اعرف عميلك',
@@ -587,7 +587,7 @@ export const CUSTOMERS = {
     // KycQueue.tsx + customers/kyc-queue/page.tsx
     kycQueuePageHeading: "KYC compliance queue",
     kycQueuePageIntro:
-      "Run sanctions/AML screening, route high-risk results through " +
+      "Run sanctions screening, route high-risk results through " +
       "enhanced due diligence, and approve or reject each KYC file. Approving activates " +
       "the Customer; maker/checker prevents the capturing officer from also being the approver.",
     kycQueueApproveCanAct: 'work the KYC queue and see what each file is waiting for',

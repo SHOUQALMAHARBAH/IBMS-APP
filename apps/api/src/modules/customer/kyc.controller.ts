@@ -6,7 +6,6 @@ import { ApiTags } from '@nestjs/swagger';
 import { KycService } from './kyc.service';
 import { ScreeningHoldService } from './screening-hold.service';
 import { KycDecisionDto } from './dto/kyc-decision.dto';
-import { ScheduleReviewDto } from './dto/schedule-review.dto';
 import { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -171,29 +170,37 @@ export class KycController {
     return onWire(this.kyc.decide(id, 'REJECTED', dto.reason, user.id));
   }
 
-  @RequirePermissions('kyc.review.schedule')
-  @Post('kyc-records/:id/schedule-review')
-  scheduleReview(
-    @Param('id') id: string,
-    @Body() dto: ScheduleReviewDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return onWire(this.kyc.scheduleReview(id, dto, user.id));
-  }
-
+  /**
+   * MODULE 12 leftovers (decision 234/25) — a rejected file says who rejected it BY NAME. The
+   * list and the single read both carry it, so the customer's own page can show a rejection
+   * with its reason, its date and its author without a second request.
+   */
   @RequirePermissions('kyc.capture', 'kyc.approve')
   @Get('kyc-records')
-  list(
+  async list(
     @Query() query: ListKycRecordsQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return onWirePage(this.kyc.list(query, user));
+    const page = await onWirePage(this.kyc.list(query, user));
+    const names = await this.kyc.rejecterNames(page.items);
+    return {
+      ...page,
+      items: page.items.map((row) => ({
+        ...row,
+        rejectedByName: names.get(row.rejectedByUserId ?? '') ?? null,
+      })),
+    };
   }
 
   @RequirePermissions('kyc.capture', 'kyc.approve')
   @Get('kyc-records/:id')
-  get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return onWire(this.kyc.get(id, user));
+  async get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    const row = await onWire(this.kyc.get(id, user));
+    const names = await this.kyc.rejecterNames([row]);
+    return {
+      ...row,
+      rejectedByName: names.get(row.rejectedByUserId ?? '') ?? null,
+    };
   }
 
   /**

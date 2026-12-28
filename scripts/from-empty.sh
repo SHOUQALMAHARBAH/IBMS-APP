@@ -302,7 +302,9 @@ say "asserting the structure"
 #   laundering. Two older codes were RENAMED in place and add nothing to the count.
 #   ⚠️ 278 → 283 ON 2026-12-27 (MODULE 4): four mandate codes and `privacy-notice.notify`, demo
 #      offices only.
-check "permission codes seeded" 283 \
+#   ⚠️ 283 → 294 ON 2026-12-28 (MODULE 12): eleven codes for complaints and what the Central
+#   Bank is given — demo offices only.
+check "permission codes seeded" 294 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -405,7 +407,10 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # customer's answer about public positions, risk reviews and the anti-money-laundering programme.
 # 186 -> 193 ON 2026-12-27 (MODULE 4): `MandateTextVersion`, `Mandate`, `MandateLine`, `MandateEvent`,
 # `MandateLink`, `MandateWarning` and `PrivacyNoticeDelivery`, each ENABLEd and FORCEd with one policy.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 193   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 193 -> 201 ON 2026-12-28 (MODULE 12): eight tenant tables — a complaint's level moves, a
+# service request's hand-overs, the office's regulatory settings, the training register, what
+# was sent to the Central Bank, concentration reasons, insurer violations, correspondence.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 201   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

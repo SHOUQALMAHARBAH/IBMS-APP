@@ -1,6 +1,7 @@
-import { Controller, Param, Post } from '@nestjs/common';
+import { Body, Controller, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { RefundService } from './refund.service';
+import { ScreeningWarningReasonDto } from '../../common/dto/screening-warning-reason.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -27,7 +28,11 @@ export class RefundController {
    * never APPLIED. See `RefundService.disburse`. */
   @RequirePermissions('refund.disburse')
   @Post(':id/disburse')
-  disburse(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.refunds.disburse(id, user);
+  disburse(
+    @Param('id') id: string,
+    @Body() dto: ScreeningWarningReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.refunds.disburse(id, user, dto?.screeningWarningReason);
   }
 }

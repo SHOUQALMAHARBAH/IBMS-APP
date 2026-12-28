@@ -325,14 +325,9 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     await reason.fill(
       'مكتب تجربة بموظف واحد: سجّلتُ الملف واعتمدتُه، والسبب مسجَّل هنا.',
     );
-    if (await held.isVisible()) {
+    const isHeld = await held.isVisible();
+    if (isHeld) {
       await expect(held).toHaveAttribute('data-hold-level', 'REVIEW_REQUIRED');
-      await expect(approve).toBeDisabled();
-      await page
-        .getByTestId(`kyc-hold-reason-${fileId}`)
-        .fill(
-          'قوائم العقوبات غير محمّلة على جهاز التجربة، وراجعتُ الملف يدوياً.',
-        );
     }
 
     /*
@@ -343,11 +338,28 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     await expect(approve).toBeEnabled({ timeout: 20_000 });
     await approve.click();
 
-    /* The hook is on the DIALOG, so the button inside it is what is pressed. */
-    await page
-      .getByTestId('kyc-approve-confirm')
-      .getByRole('button', { name: 'اعتماد' })
-      .click();
+    if (isHeld) {
+      /*
+       * Module 12 leftovers — the hold's acceptance is a SIDE PANEL now. ⛔ The duty reason
+       * ALONE must not approve: the panel's button pressed over an empty box is refused in
+       * words and the panel stays, so the hold is proved and not merely satisfied.
+       */
+      const panel = page.getByTestId('kyc-hold-accept-panel');
+      await panel.getByTestId('kyc-hold-accept-submit').click();
+      await expect(panel.getByRole('alert').first()).toBeVisible();
+      await panel
+        .getByTestId(`kyc-hold-reason-${fileId}`)
+        .fill(
+          'قوائم العقوبات غير محمّلة على جهاز التجربة، وراجعتُ الملف يدوياً.',
+        );
+      await panel.getByTestId('kyc-hold-accept-submit').click();
+    } else {
+      /* The hook is on the DIALOG, so the button inside it is what is pressed. */
+      await page
+        .getByTestId('kyc-approve-confirm')
+        .getByRole('button', { name: 'اعتماد' })
+        .click();
+    }
     /* An approved file leaves «بدها شغل», which the queue opens on, so the filter is lifted to read
        the record the way a person would. */
     await expect(page.getByTestId(`kyc-approve-${fileId}`)).toHaveCount(0, {

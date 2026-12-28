@@ -44,6 +44,18 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
+import { ComplaintRegisterFacts } from '../../../components/customer-service/ComplaintRegisterFacts';
+import { ComplaintMechanismCard } from '../../../components/customer-service/ComplaintMechanismCard';
+import { ComplainantFields } from '../../../components/customer-service/ComplainantFields';
+import {
+  COMPLAINT_CHANNEL_KEY,
+  COMPLAINT_LEVEL_KEY,
+} from '../../../components/customer-service/complaint-register';
+import { Ltr } from '../../../components/ui/Ltr';
+import {
+  COMPLAINT_CHANNELS,
+  type ComplaintChannel,
+} from '../../../lib/customer-service/complaint-api';
 import {
   actionBlockStyle,
   actionStackStyle,
@@ -170,6 +182,14 @@ export default function ComplaintsPage() {
   const [issue, setIssue] = useState('');
   const [category, setCategory] = useState('');
   const [claimId, setClaimId] = useState('');
+  /* MODULE 12 item 1 — how it arrived, and who complained when that is not the customer. */
+  const [channel, setChannel] = useState<ComplaintChannel | ''>('');
+  const [otherComplainant, setOtherComplainant] = useState(false);
+  const [complainant, setComplainant] = useState({
+    name: '',
+    relation: '',
+    contact: '',
+  });
 
   /*
    * ONE PIECE OF STATE PER ACTION, where there used to be one for all four.
@@ -280,6 +300,10 @@ export default function ComplaintsPage() {
     issue: t('complaintsIssueLabel'),
     category: t('complaintsCategoryLabel'),
     claimId: t('complaintsClaimPickerLabel'),
+    channel: t('m12ChannelLabel'),
+    complainantName: t('m12ComplainantName'),
+    complainantRelation: t('m12ComplainantRelation'),
+    complainantContact: t('m12ComplainantContact'),
   });
 
   async function submit(ev: React.FormEvent) {
@@ -293,7 +317,22 @@ export default function ComplaintsPage() {
         issue: issue.trim(),
         ...(category ? { category } : {}),
         ...(claimId.trim() ? { claimId: claimId.trim() } : {}),
+        ...(channel ? { channel } : {}),
+        ...(otherComplainant
+          ? {
+              complainantName: complainant.name.trim(),
+              ...(complainant.relation.trim()
+                ? { complainantRelation: complainant.relation.trim() }
+                : {}),
+              ...(complainant.contact.trim()
+                ? { complainantContact: complainant.contact.trim() }
+                : {}),
+            }
+          : {}),
       });
+      setChannel('');
+      setOtherComplainant(false);
+      setComplainant({ name: '', relation: '', contact: '' });
       setCustomerId('');
       setIssue('');
       setCategory('');
@@ -379,6 +418,13 @@ export default function ComplaintsPage() {
         <div style={stackedControlStyle}>
           <WorkflowHistoryLink entityType="Complaint" entityId={c.id} />
         </div>
+        {/* MODULE 12 items 1 and 2 — the register's own facts and the way up a level. */}
+        <ComplaintRegisterFacts
+          complaint={c}
+          canMoveUp={canEscalate}
+          onMoved={load}
+          onError={setActionError}
+        />
         {canLog ? (
           <button
             type="button"
@@ -656,9 +702,13 @@ export default function ComplaintsPage() {
            INSIDE it (see its `error` prop) and this copy stands down: the page is behind the
            scrim, and two copies also make every locator naming it ambiguous. */
         above={
-          actionError && actingComplaint === null ? (
-            <ErrorState title={actionError} />
-          ) : null
+          <>
+            {actionError && actingComplaint === null ? (
+              <ErrorState title={actionError} />
+            ) : null}
+            {/* MODULE 12 items 3 and 4 — what the customer is shown, and how long it is kept. */}
+            <ComplaintMechanismCard />
+          </>
         }
         list={{
           testId: 'complaints',
@@ -666,11 +716,13 @@ export default function ComplaintsPage() {
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            t('m12SerialCol'),
             t('complaintsColIssue'),
             t('complaintsColStatus'),
             t('complaintsColAssignee'),
             t('complaintsColSla'),
             t('complaintsColEscalations'),
+            t('m12LevelCol'),
           ],
           rows:
             /*
@@ -691,6 +743,15 @@ export default function ComplaintsPage() {
                      in its own. */
                   name: c.customerName,
                   cells: [
+                    /* MODULE 12 item 1 — the complaint's number in its office and year. An older
+                       body without it draws the house dash, never a crash. */
+                    c.register?.serial ? (
+                      <Ltr key="serial" data-complaint-serial-cell={c.id}>
+                        {c.register.serial}
+                      </Ltr>
+                    ) : (
+                      '—'
+                    ),
                     <bdi key="issue">{c.issue}</bdi>,
                     <Fragment key="status">
                       <Badge
@@ -724,6 +785,10 @@ export default function ComplaintsPage() {
                        estimate). *Never escalated* is a fact about a complaint, and on a
                        register a regulator reads it is the fact that matters most. */
                     formatNumber(c.escalations.length, language),
+                    /* MODULE 12 item 2 — which of the three levels it has reached, in words. */
+                    <span key="level" data-complaint-level-cell={c.id}>
+                      {t(COMPLAINT_LEVEL_KEY[c.register?.levelReached ?? 'OFFICE'])}
+                    </span>,
                   ],
                   /*
                    * ⟶ ONE BUTTON, AND IT NAMES THIS ROW'S OWN ACT — owner decision 195 ruling 2.
@@ -758,7 +823,11 @@ export default function ComplaintsPage() {
             onClose: () => setPanelOpen(false),
             children: (
               <Form
-                labels={{ category: t('complaintsCategoryLabel'), issue: t('complaintsIssueLabel') }}
+                labels={{
+                  category: t('complaintsCategoryLabel'),
+                  issue: t('complaintsIssueLabel'),
+                  complainantName: t('m12ComplainantName'),
+                }}
                 onValidSubmit={submit} style={logFormStyle}>
                 <EntitySearch
                   kind="customer"
@@ -831,6 +900,40 @@ export default function ComplaintsPage() {
                   value={claimId}
                   onChange={setClaimId}
                   label={t('complaintsClaimPickerLabel')}
+                />
+
+                {/* MODULE 12 item 1 — how the complaint arrived. Optional: a complaint recorded
+                    without it reads «طريقة الوصول غير مسجَّلة», never a guessed channel. */}
+                <Field
+                  name="channel"
+                  label={t('m12ChannelLabel')}
+                  error={logErrors.fieldError('channel')}
+                >
+                  {(props) => (
+                    <Select
+                      {...props}
+                      name="channel"
+                      value={channel}
+                      onChange={(e) =>
+                        setChannel(e.target.value as ComplaintChannel | '')
+                      }
+                      data-testid="complaint-channel"
+                    >
+                      <option value="">{t('m12ChannelChoose')}</option>
+                      {COMPLAINT_CHANNELS.map((value) => (
+                        <option key={value} value={value}>
+                          {t(COMPLAINT_CHANNEL_KEY[value])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <ComplainantFields
+                  other={otherComplainant}
+                  onOther={setOtherComplainant}
+                  value={complainant}
+                  onChange={setComplainant}
+                  fieldError={logErrors.fieldError}
                 />
 
                 {/*

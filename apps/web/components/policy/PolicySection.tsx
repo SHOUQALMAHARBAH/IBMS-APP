@@ -7,6 +7,7 @@ import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { PolicyCheckingBlock } from './PolicyCheckingBlock';
 import { PolicyCheckResult } from './PolicyCheckResult';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 import {
   acknowledgePolicyReceipt,
   attachPolicyDocuments,
@@ -245,6 +246,7 @@ export function PolicySection({
   const [policy, setPolicy] = useState<Policy | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const screening = useScreeningWarningGate();
   const [busy, setBusy] = useState(false);
 
   const [inceptionDate, setInceptionDate] = useState('');
@@ -665,17 +667,26 @@ export function PolicySection({
                 mandateReason: t('m4ReasonLabel'),
               }}
               onValidSubmit={() =>
-                void run(() =>
-                  recordPolicyIssuance(policy.id, {
-                    policyNumber: policyNumber.trim(),
-                    issuedPremium: issuedPremium.trim(),
-                    mandateReason: mandateReason.trim() || undefined,
-                    schedule: issuanceSchedulePayload(issuance),
-                    documents: issuanceDocs.filter(
-                      (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
-                    ),
-                  }),
-                )
+                /*
+                 * Module 12 leftovers (decision 235/3) — the form is complete; BEFORE it is
+                 * sent the customer's screening is asked. Nothing wrong: sent as always.
+                 * Something wrong: the panel says what and takes the written reason, and the
+                 * issuance goes with it. It never blocks.
+                 */
+                void screening.ask(policy.customerId, (screeningWarningReason) => {
+                  void run(() =>
+                    recordPolicyIssuance(policy.id, {
+                      policyNumber: policyNumber.trim(),
+                      issuedPremium: issuedPremium.trim(),
+                      mandateReason: mandateReason.trim() || undefined,
+                      schedule: issuanceSchedulePayload(issuance),
+                      documents: issuanceDocs.filter(
+                        (d) => d.fileName.trim().length > 0 && d.storageRef.trim().length > 0,
+                      ),
+                      ...(screeningWarningReason ? { screeningWarningReason } : {}),
+                    }),
+                  );
+                })
               }
               data-policy-issuance-form="true"
             >
@@ -1043,6 +1054,7 @@ export function PolicySection({
           ) : null}
         </div>
       )}
+      {screening.panel}
     </section>
   );
 }

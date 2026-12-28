@@ -23,6 +23,7 @@ import {
   RecordAbandonedDuplicateDto,
 } from './dto/duplicate-name.dto';
 import { CreateUboDto } from './dto/create-ubo.dto';
+import { NoBeneficialOwnerReasonDto } from './dto/no-beneficial-owner-reason.dto';
 import { CreateCustomerDocumentDto } from './dto/create-customer-document.dto';
 import { RevealFieldDto } from './dto/reveal-field.dto';
 import { SaveOnboardingDraftDto } from './dto/save-onboarding-draft.dto';
@@ -302,6 +303,20 @@ export class CustomerController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.customers.addUbo(id, dto, user);
+  }
+
+  /**
+   * MODULE 12 leftovers (decision 234/2) — the written reason a company has no beneficial owner.
+   * Under the code that records an owner: it is the same question, answered the other way.
+   */
+  @RequirePermissions('ubo.record')
+  @Post(':id/no-beneficial-owner-reason')
+  recordNoBeneficialOwnerReason(
+    @Param('id') id: string,
+    @Body() dto: NoBeneficialOwnerReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.customers.recordNoBeneficialOwnerReason(id, dto.reason, user);
   }
 
   @RequirePermissions('customer.360-view.read')

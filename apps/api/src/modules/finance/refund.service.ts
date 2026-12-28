@@ -62,6 +62,8 @@ export class RefundService {
   async disburse(
     refundId: string,
     actor: AuthenticatedUser,
+    /** Decision 235/3 — what the employee wrote when shown the screening warning. Optional. */
+    screeningWarningReason?: string,
   ): Promise<RefundDisbursementView> {
     const refund = await this.endorsements.findRefundById(refundId);
     if (!refund) throw new NotFoundException(`Refund ${refundId} not found.`);
@@ -123,6 +125,7 @@ export class RefundService {
       entityType: 'Refund',
       entityId: refundId,
       actorUserId: actor.id,
+      reason: screeningWarningReason,
     });
 
     // Money as fixed 3dp strings, the maker/checker ids, and the ledger

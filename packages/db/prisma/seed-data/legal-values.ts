@@ -176,6 +176,14 @@ export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   "AML_SIMPLIFIED_CDD_LIFE_SINGLE_PREMIUM_MAX_JOD",
   "AML_SIMPLIFIED_CDD_GENERAL_PREMIUM_MAX_JOD",
   "AML_RISK_RATING_REVIEW_MAX_YEARS",
+  // MODULE 12 — four figures of Instructions 9/2026 read from the transcribed text
+  // (`docs/legal/cbj-instructions-9-2026-source-text.md`), which carries the extraction's LINE
+  // numbers and not the printed pages. Each page is left empty and each row says so.
+  "ANNUAL_TRAINING_HOURS_MIN",
+  "FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END",
+  "INSURER_RENEWAL_NOTICE_MIN_DAYS",
+  "LICENSED_LINE_IDLE_MONTHS",
+  "MIN_INSURERS_PER_YEAR",
 ];
 
 /**
@@ -540,6 +548,91 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     note:
       "«لحين انتهاء مدة سريانها أو لمدة أقصاها ستة أشهر من تاريخ الإلغاء أو الوقف ايهما أسبق». " +
       "Read by the wind-down list of module 13 item 6, which warns and records and blocks nothing.",
+  },
+  /*
+   * MODULE 12 — FOUR FIGURES OF INSTRUCTIONS 9/2026 THAT THIS MODULE READS. Each is read by one
+   * screen, which shows the article beside it; none of them blocks anything.
+   */
+  {
+    code: "ANNUAL_TRAINING_HOURS_MIN",
+    owner: "PROVIDER",
+    kind: "HOURS",
+    name: "Training hours a year, at least, for the natural broker, the insurance-business manager and each practitioner",
+    article: "المادة ١٥/ل",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "15",
+    note:
+      "«بما لا يقل عن (15) ساعة سنوياً». Read by the training register of module 12 item 7, " +
+      "which counts a calendar year, declares a shortfall and blocks nothing.",
+  },
+  {
+    code: "FINAL_ACCOUNTS_DUE_MONTHS_AFTER_YEAR_END",
+    owner: "PROVIDER",
+    kind: "MONTHS",
+    name: "Months, at most, after the end of the financial year within which the audited final accounts are given to the Central Bank",
+    article: "المادة ١٨/أ/١",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "4",
+    note:
+      "«خلال مدة لا تتجاوز أربع أشهر من نهاية السنة المالية». Read by the yearly submissions " +
+      "screen of module 12 item 8 to show a due date from the year end the OFFICE enters.",
+  },
+  {
+    code: "INSURER_RENEWAL_NOTICE_MIN_DAYS",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days, at least, before a contract ends by which the insurer tells the broker of the renewal notice",
+    article: "المادة ١٩/أ/٦",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "45",
+    note:
+      "«قبل خمسة وأربعين يوم على الأقل من تاريخ انتهاء عقد التأمين». The INSURER's duty. Read by " +
+      "module 12 item 12 to say how many days before the end a notice arrived.",
+  },
+  {
+    code: "LICENSED_LINE_IDLE_MONTHS",
+    owner: "PROVIDER",
+    kind: "MONTHS",
+    name: "Months without business in a licensed insurance line after which art. 21/أ/10 applies",
+    article: "المادة ٢١/أ/١٠",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "12",
+    note:
+      "«لم يمارس أعماله في فروع التأمين المرخص له بها أو أي منها لمدة سنة أو أكثر». The article " +
+      "says a year; stored as twelve months. Read by module 12 item 11, which alerts and blocks nothing.",
+  },
+  {
+    code: "MIN_INSURERS_PER_YEAR",
+    owner: "PROVIDER",
+    kind: "COUNT",
+    name: "Insurance companies dealt with in a year below which the broker states its reasons",
+    article: "المادة ١٥/م",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "3",
+    note:
+      "«وإذا قل عدد الشركات التي يتعامل معها عن ثلاث شركات خلال العام». Read by module 12 item 10, " +
+      "which asks the office for its reasons and blocks nothing. Not the three of art. 15/د, which " +
+      "counts the companies ONE request reaches.",
   },
   /*
    * MODULE 15 ITEM 9 — THE AML INSTRUCTIONS' FIGURES, SHOWN AND NEVER EDITED BY AN OFFICE.

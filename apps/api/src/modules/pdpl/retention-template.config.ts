@@ -173,6 +173,16 @@ export const RETENTION_TEMPLATE: readonly RetentionTemplateCategory[] = [
       'the END OF THE PURPOSE — the date the client refused. The quote’s own expiry is the other limb of this trigger and is NOT recorded anywhere: `Quotation` carries no validity date, so a quote the client never answered has no trigger and is never counted.',
     note: 'No statutory floor is decided for this category, so the office’s own period governs and this one month is a default rather than a minimum. Counted from the refusal, never from arrival: a month from arrival would delete a quote the customer is still considering.',
   },
+  {
+    // MODULE 12 item 4 — the complaints register. The period is the owner's decision for module
+    // 12, attributed by the module paper to Instructions 1/2022, whose text is not held: so no
+    // floor is DECLARED for it in `retention-floors.config.ts`, and it ships as a default.
+    recordCategory: 'Complaint',
+    defaultPeriodMonths: 60,
+    countedFrom:
+      'the closing of the complaint — and from the day it was recorded while it is still open',
+    note: 'Five years, decided for the complaints register in module 12. The database refuses to delete a complaint before this row’s period has passed, and refuses altogether while the office has no period.',
+  },
 ];
 
 /**

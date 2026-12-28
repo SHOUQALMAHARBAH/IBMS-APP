@@ -76,7 +76,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 214 -> 221 on 2026-12-28 (module 15): seven of its eight new codes carry the catalogue's own
 // English, as every new code does until its English is reviewed. ⚠️ And it did not FALL by two
 // with the renamed codes: their English was already rewritten, so they were never counted.
-const CARRIED_ENGLISH_BUDGET = 221;
+// 221 -> 232 on 2026-12-29 (module 12): its eleven new codes carry the catalogue's own English.
+const CARRIED_ENGLISH_BUDGET = 232;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -383,6 +384,21 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'mandate.request',
   'mandate.withdraw',
   'privacy-notice.notify',
+  /*
+   * MODULE 12 (2026-12-29) — eleven codes for complaints and what the Central Bank is given,
+   * all the engineer's: 235 reviewed + 59 awaiting = 294 codes. Register §٦٧.
+   */
+  'audit.daily-report.read',
+  'brokerage-statement.manage',
+  'brokerage-statement.read',
+  'complaint.mechanism.manage',
+  'insurer-violation.manage',
+  'insurer-violation.read',
+  'regulator-correspondence.read',
+  'regulator-correspondence.record',
+  'regulator-submission.manage',
+  'regulator-submission.read',
+  'training.read',
 ];
 
 describe('whose Arabic is it — provenance, because the text cannot say', () => {

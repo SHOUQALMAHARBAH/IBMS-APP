@@ -225,6 +225,7 @@ export class ScreeningCoverageService {
       this.prisma.client.screeningOperationWarning.count(),
     ]);
     const names = await this.userNames(rows.map((r) => r.recordedByUserId));
+    const opportunities = await this.opportunityOfWarnedRecords(rows);
     return {
       items: rows.map((row) => ({
         id: row.id,
@@ -232,7 +233,12 @@ export class ScreeningCoverageService {
         operation: row.operation,
         entityType: row.entityType,
         entityId: row.entityId,
+        // Module 12 leftovers — where an amendment or a refund is READ: neither has a screen of
+        // its own, both are a pane of the policy's opportunity file.
+        opportunityId:
+          opportunities.get(`${row.entityType}:${row.entityId}`) ?? null,
         conditions: row.conditions,
+        reason: row.reason,
         recordedBy: names.get(row.recordedByUserId) ?? null,
         recordedAt: row.recordedAt.toISOString(),
       })),
@@ -240,6 +246,59 @@ export class ScreeningCoverageService {
       page: window.page,
       pageSize: window.pageSize,
     };
+  }
+
+  /**
+   * The opportunity file each warned record is read in, keyed `entityType:entityId`.
+   *
+   * Three reads for the whole page, never one per row. A record that no longer resolves (the
+   * tenant scope hides another office's; a discarded one stays) simply has no link.
+   */
+  private async opportunityOfWarnedRecords(
+    rows: readonly { entityType: string; entityId: string }[],
+  ): Promise<Map<string, string>> {
+    const idsOf = (type: string) => [
+      ...new Set(
+        rows.filter((r) => r.entityType === type).map((r) => r.entityId),
+      ),
+    ];
+    const out = new Map<string, string>();
+    const policyIds = idsOf('Policy');
+    const endorsementIds = idsOf('Endorsement');
+    const refundIds = idsOf('Refund');
+    const [policies, endorsements, refunds] = await Promise.all([
+      policyIds.length === 0
+        ? []
+        : this.prisma.client.policy.findMany({
+            where: { id: { in: policyIds } },
+            select: { id: true, opportunityId: true },
+          }),
+      endorsementIds.length === 0
+        ? []
+        : this.prisma.client.endorsement.findMany({
+            where: { id: { in: endorsementIds } },
+            select: { id: true, policy: { select: { opportunityId: true } } },
+          }),
+      refundIds.length === 0
+        ? []
+        : this.prisma.client.refund.findMany({
+            where: { id: { in: refundIds } },
+            select: {
+              id: true,
+              endorsement: {
+                select: { policy: { select: { opportunityId: true } } },
+              },
+            },
+          }),
+    ]);
+    for (const p of policies) out.set(`Policy:${p.id}`, p.opportunityId);
+    for (const e of endorsements) {
+      out.set(`Endorsement:${e.id}`, e.policy.opportunityId);
+    }
+    for (const r of refunds) {
+      out.set(`Refund:${r.id}`, r.endorsement.policy.opportunityId);
+    }
+    return out;
   }
 
   private async one(customerId: string) {

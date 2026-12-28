@@ -313,3 +313,10 @@ boots: `.env` (unlike `.env.test`) does not carry it, so all 19 cron jobs would
 otherwise register and fire mid-run — including a real multi-megabyte sanctions
 download and the 4-hourly re-screen batch running over customers the script is
 still creating.
+
+### What the Central Bank is given, the training register and complaints — module 12, 2026-12-27
+
+`apps/api/scripts/seed-demo-module-12.ts` — its own file. It writes, through the real routes and
+once per office (an office that already holds a professional course is left alone): a complaint that went up a level, the office's complaints contact,
+a request handed to another employee, training courses, last year's submissions, the office's own concentration percentage, an
+insurer's violation, and letters exchanged with the Central Bank. Every text says «تجريبي».

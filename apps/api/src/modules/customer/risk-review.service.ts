@@ -11,6 +11,11 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
 import { addMonthsUtc } from './screening-list-age.config';
 import type { RecordRiskReviewDto } from './module15.dto';
+import {
+  RATING_REASON_CLEAR,
+  RATING_REASON_HIT,
+  RATING_REASON_NOT_SCREENABLE,
+} from './screening-rating-reasons';
 
 /**
  * AML Instructions 2/2016 art. 13/أ/2 — the review falls due «كل سنتين على الأكثر». The figure
@@ -21,6 +26,65 @@ import type { RecordRiskReviewDto } from './module15.dto';
 export const RISK_REVIEW_MAX_MONTHS = 24;
 
 /**
+ * MODULE 12 leftovers (decision 235, items 2 and 3) — the automatic rating's reason is DATA.
+ *
+ * `ScreeningService` stores one of three English sentences, and before module 15 it stored two
+ * others. None is shown: the row travels with a KIND and the screen words it in Arabic. ⛔ The
+ * stored rows are not rewritten. A sentence that is none of these was typed by a person and is
+ * shown as typed.
+ */
+export type AutomaticReasonKind =
+  'AUTOMATIC_HIT' | 'AUTOMATIC_CLEAR' | 'AUTOMATIC_NOT_SCREENABLE';
+
+/** The two sentences stored before module 15. The second was written even when no list answered. */
+export const OLD_RATING_REASON_HIT =
+  'Automatic: at least one sanctions/PEP/AML screening result was a HIT';
+export const OLD_RATING_REASON_CLEAR =
+  'Automatic: all sanctions/PEP/AML screening results were CLEAR';
+
+const STORED_REASON_KIND: Readonly<Record<string, AutomaticReasonKind>> = {
+  [RATING_REASON_HIT]: 'AUTOMATIC_HIT',
+  [RATING_REASON_CLEAR]: 'AUTOMATIC_CLEAR',
+  [RATING_REASON_NOT_SCREENABLE]: 'AUTOMATIC_NOT_SCREENABLE',
+  [OLD_RATING_REASON_HIT]: 'AUTOMATIC_HIT',
+  [OLD_RATING_REASON_CLEAR]: 'AUTOMATIC_CLEAR',
+};
+
+/**
+ * What one history row says, given WHEN a list was really consulted for this file.
+ *
+ * 🔴 A LEVEL NOBODY ASSESSED IS NOT «عادية». A row a screening wrote at STANDARD is an assessed
+ * level only if a sanctions list had answered by then; otherwise the stored level is kept and
+ * the row is marked `levelDetermined: false`. `realCheckTimes` are the `screenedAt` of this
+ * file's sanctions results that consulted a list (CLEAR or HIT, not `recordedWithoutACheck`).
+ */
+export function describeRatingRow(
+  row: {
+    level: string;
+    reason: string | null;
+    reviewedByUserId: string | null;
+    reviewedAt: Date;
+  },
+  realCheckTimes: readonly Date[],
+): { reasonKind: AutomaticReasonKind | null; levelDetermined: boolean } {
+  if (row.reviewedByUserId !== null) {
+    return { reasonKind: null, levelDetermined: true };
+  }
+  const stored = row.reason === null ? null : STORED_REASON_KIND[row.reason];
+  if (row.level === 'HIGH') {
+    return { reasonKind: stored ?? null, levelDetermined: true };
+  }
+  // One second of grace: the results are written just before the rating in the same run.
+  const checkedByThen = realCheckTimes.some(
+    (at) => at.getTime() <= row.reviewedAt.getTime() + 1000,
+  );
+  if (stored === 'AUTOMATIC_NOT_SCREENABLE' || !checkedByThen) {
+    return { reasonKind: 'AUTOMATIC_NOT_SCREENABLE', levelDetermined: false };
+  }
+  return { reasonKind: stored ?? null, levelDetermined: true };
+}
+
+/**
  * MODULE 15 item 10 — THE RATING BECOMES A HISTORY.
  *
  * `RiskRating` is one row per file and was overwritten in place: who rated, when it was last
@@ -28,10 +92,9 @@ export const RISK_REVIEW_MAX_MONTHS = 24;
  * now a `RiskRatingReview` line the database refuses to rewrite — the automatic one a screening
  * makes, and a person's review with its reason and the next date.
  *
- * ⚠️ `POST /kyc-records/:id/schedule-review` (`scheduleReview`) was measured: it exists and
- * NOTHING calls it. It is NOT needed as a separate act: a review records its own next date and
- * moves the file's `nextReviewDueAt` with it, which is the one thing that route did. The route
- * is left as it is and is named in the module's paper as a route with no button.
+ * ⚠️ A review records its own next date and moves the file's `nextReviewDueAt` with it. The
+ * route that used to set that date alone was called by nothing and was removed (owner decision
+ * 235, question 23).
  */
 @Injectable()
 export class RiskReviewService {
@@ -62,6 +125,7 @@ export class RiskReviewService {
         .map((r) => r.reviewedByUserId)
         .filter((id): id is string => id !== null),
     );
+    const realCheckTimes = await this.realCheckTimes(kycRecordId);
     const lastByPerson = rows.find((r) => r.reviewedByUserId !== null) ?? null;
     const due = lastByPerson?.nextReviewDueOn ?? null;
     const today = new Date().toISOString().slice(0, 10);
@@ -69,11 +133,25 @@ export class RiskReviewService {
       kycRecordId,
       customerId: kyc.customerId,
       level: kyc.riskRating?.level ?? null,
+      /**
+       * False when the stored level was written by a screening that consulted no list and
+       * nothing since has assessed it: no real check, no person's review. The stored level is
+       * kept as it is (the approval hold reads the screening, not this); the screen says «غير
+       * محدَّدة» and that no check ran.
+       */
+      levelDetermined:
+        kyc.riskRating === null
+          ? false
+          : kyc.riskRating.level === 'HIGH' ||
+            lastByPerson !== null ||
+            realCheckTimes.length > 0,
       /** The last time a PERSON reviewed it; null when nobody has. */
-      lastReview: lastByPerson ? this.view(lastByPerson, names) : null,
+      lastReview: lastByPerson
+        ? this.view(lastByPerson, names, realCheckTimes)
+        : null,
       nextReviewDueOn: due ? due.toISOString().slice(0, 10) : null,
       overdue: due !== null && due.toISOString().slice(0, 10) < today,
-      history: rows.map((row) => this.view(row, names)),
+      history: rows.map((row) => this.view(row, names, realCheckTimes)),
     };
   }
 
@@ -156,12 +234,35 @@ export class RiskReviewService {
     return this.forFile(kyc.id);
   }
 
-  private view(row: RiskRatingReview, names: Map<string, string>) {
+  /** When a sanctions list was really consulted for this file — see `describeRatingRow`. */
+  private async realCheckTimes(kycRecordId: string): Promise<Date[]> {
+    const rows = await this.prisma.client.screeningResult.findMany({
+      where: {
+        kycRecordId,
+        screeningType: 'SANCTIONS',
+        recordedWithoutACheck: false,
+        result: { in: ['CLEAR', 'HIT'] },
+      },
+      select: { screenedAt: true },
+    });
+    return rows.map((row) => row.screenedAt);
+  }
+
+  private view(
+    row: RiskRatingReview,
+    names: Map<string, string>,
+    realCheckTimes: readonly Date[],
+  ) {
+    const said = describeRatingRow(row, realCheckTimes);
     return {
       id: row.id,
       level: row.level,
+      levelDetermined: said.levelDetermined,
       trigger: row.trigger,
-      reason: row.reason,
+      /** Set when the reason is one of the automatic sentences: the screen words the KIND. */
+      reasonKind: said.reasonKind,
+      // A person's own words only. An automatic sentence is English data and is not sent.
+      reason: said.reasonKind === null ? row.reason : null,
       reviewedBy: row.reviewedByUserId
         ? (names.get(row.reviewedByUserId) ?? null)
         : null,

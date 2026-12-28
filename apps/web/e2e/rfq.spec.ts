@@ -2943,6 +2943,136 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   expect(steps).toEqual(["receipt", "receipt", "reconcile", "remittance"]);
 });
 
+/*
+ * MODULE 12 LEFTOVERS, ITEM 1 (owner decision 235 question ٣) — THE EMPLOYEE WHO ISSUES SEES THE
+ * SCREENING WARNING BEFORE HE ISSUES, WRITES WHY HE GOES ON, AND GOES ON.
+ *
+ * It lives in this file because the issuance form is a pane of the opportunity page and
+ * `mockRfqApi` is this file's own helper. The two tests are the two sides of one boundary:
+ * something wrong with the screening → the panel, the reason, then the act WITH the reason;
+ * nothing wrong → the act at once, as it always went, with no panel and no reason.
+ */
+async function fillIssuance(page: Page) {
+  await page.goto("/opportunities/opp-1");
+  await openOpportunityPane(page, "policy");
+  await page.getByLabel("Inception date").fill("2026-10-01");
+  await page.getByRole("button", { name: "Place policy" }).click();
+  await expect(page.getByText("Placement confirmed")).toBeVisible();
+  await page.getByLabel("Policy number").fill("POL-WEB-1");
+  await page.getByLabel("Issued premium").fill("118500.000");
+  for (const group of ["limits", "sumsInsured"]) {
+    const rows = page.locator(`[data-issuance-group="${group}"]`);
+    await rows.getByRole("textbox").first().fill("Buildings");
+    await rows.getByRole("textbox").nth(1).fill("5000000.000");
+  }
+}
+
+test("module 12 leftovers, item 1 — an invalid screening is shown before issuing: the reason is required, and the policy is then issued WITH it", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let issued: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    onRecordIssuance: (b) => {
+      issued = b as unknown as Record<string, unknown>;
+    },
+  });
+  const asked: string[] = [];
+  await page.route(
+    "http://localhost:4000/screening-coverage/*/before-operation",
+    (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      return route.fulfill({
+        status: 200,
+        json: {
+          customerId: "cust-1",
+          conditions: ["NO_SCREENING_RESULT", "LIST_OLDER_THAN_OFFICE_ALLOWS"],
+        },
+      });
+    },
+  );
+  await fillIssuance(page);
+  await page.getByRole("button", { name: "Record issuance" }).click();
+
+  // The warning, in the panel, BEFORE anything is sent.
+  const panel = page.getByTestId("screening-warning-panel");
+  await expect(panel).toBeVisible();
+  expect(asked).toEqual(["/screening-coverage/cust-1/before-operation"]);
+  const conditions = panel.getByTestId("screening-warning-conditions");
+  await expect(
+    conditions.locator('[data-warning-condition="NO_SCREENING_RESULT"]'),
+  ).toBeVisible();
+  await expect(
+    conditions.locator(
+      '[data-warning-condition="LIST_OLDER_THAN_OFFICE_ALLOWS"]',
+    ),
+  ).toBeVisible();
+  // No raw condition code is drawn: each is a sentence.
+  await expect(conditions).not.toContainText("NO_SCREENING_RESULT");
+  expect(issued).toBeNull();
+
+  // It asks for a written reason — the button works and the empty box says so.
+  const go = panel.getByTestId("screening-warning-continue");
+  await expect(go).toBeEnabled();
+  await go.click();
+  await expect(panel).toBeVisible();
+  expect(issued).toBeNull();
+  await expect(panel.getByTestId("screening-warning-reason")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+
+  // Written, it goes on: the policy is issued and the reason travels with the issuance.
+  await panel
+    .getByTestId("screening-warning-reason")
+    .fill("renewal of a policy in force for a long-standing customer");
+  await go.click();
+  await expect.poll(() => issued?.policyNumber).toBe("POL-WEB-1");
+  expect(issued).toMatchObject({
+    screeningWarningReason:
+      "renewal of a policy in force for a long-standing customer",
+  });
+  await expect(page.getByText("Issued", { exact: true })).toBeVisible();
+  await expectNone(
+    page.getByTestId("screening-warning-panel"),
+    page.getByText("POL-WEB-1"),
+  );
+});
+
+test("module 12 leftovers, item 1 — a valid screening shows no panel: the policy is issued at once and no reason is sent", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let issued: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    onRecordIssuance: (b) => {
+      issued = b as unknown as Record<string, unknown>;
+    },
+  });
+  let asked = 0;
+  await page.route(
+    "http://localhost:4000/screening-coverage/*/before-operation",
+    (route) => {
+      asked += 1;
+      return route.fulfill({
+        status: 200,
+        json: { customerId: "cust-1", conditions: [] },
+      });
+    },
+  );
+  await fillIssuance(page);
+  await page.getByRole("button", { name: "Record issuance" }).click();
+  await expect.poll(() => issued?.policyNumber).toBe("POL-WEB-1");
+  expect(asked).toBe(1);
+  expect(issued).not.toHaveProperty("screeningWarningReason");
+  await expectNone(
+    page.getByTestId("screening-warning-panel"),
+    page.getByText("POL-WEB-1"),
+  );
+});
+
 test("notifies a claim against an issued policy", async ({ page }) => {
   await mockAuth(page, ["CLAIMS_OFFICER"]);
   let notified: {

@@ -1146,6 +1146,7 @@ export class PolicyService {
       entityType: 'Policy',
       entityId: id,
       actorUserId: actor.id,
+      reason: dto.screeningWarningReason,
     });
 
     return this.present(await this.loadVisible(id, actor));

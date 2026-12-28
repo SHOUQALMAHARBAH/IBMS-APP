@@ -5,6 +5,8 @@ import { DocumentTemplateRepository } from '../../repositories/document-template
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import type { DocumentLanguage } from '../document-generation/document-html.util';
 import { buildComplaintAcknowledgementHtml } from './complaint-acknowledgement.template';
+import { complaintSerialText } from './complaint-register.config';
+import { ComplaintMechanismService } from './complaint-mechanism.service';
 
 const COMPLAINT_ACKNOWLEDGEMENT_TEMPLATE_TYPE = 'complaint_acknowledgement';
 
@@ -35,11 +37,13 @@ export class ComplaintAcknowledgementService {
     private readonly customers: CustomerRepository,
     private readonly templates: DocumentTemplateRepository,
     private readonly pdfRenderer: PdfRendererService,
+    private readonly mechanism: ComplaintMechanismService,
   ) {}
 
   async generate(
     complaintId: string,
     requestedLanguage: DocumentLanguage | undefined,
+    organizationId: string,
   ): Promise<GeneratedDocument> {
     const complaint = await this.complaints.findById(complaintId);
     if (!complaint) {
@@ -56,6 +60,8 @@ export class ComplaintAcknowledgementService {
       COMPLAINT_ACKNOWLEDGEMENT_TEMPLATE_TYPE,
     );
 
+    const mechanism = await this.mechanism.texts(organizationId);
+
     const language: DocumentLanguage =
       requestedLanguage ?? customer.languagePreference;
 
@@ -69,6 +75,12 @@ export class ComplaintAcknowledgementService {
         dueAt: complaint.slaTimer?.dueAt ?? null,
         bodyEn: template?.bodyEn ?? FALLBACK_BODY_EN,
         bodyAr: template?.bodyAr ?? FALLBACK_BODY_AR,
+        serial: complaintSerialText(
+          complaint.serialYear,
+          complaint.serialNumber,
+        ),
+        mechanismAr: mechanism.ar,
+        mechanismEn: mechanism.en,
       },
       language,
     );

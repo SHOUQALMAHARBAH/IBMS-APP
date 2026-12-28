@@ -147,6 +147,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'complaint.close',
       'complaint.escalate',
       'complaint.log',
+      'complaint.mechanism.manage',
     ],
   },
   '/consent': {
@@ -220,6 +221,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'kyc.approve',
       'kyc.capture',
+    ],
+  },
+  '/daily-activity-report': {
+    labelKey: 'navDailyActivityReport',
+    codes: [
+      'audit.daily-report.read',
     ],
   },
   '/dashboards/claims': {
@@ -325,6 +332,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'department.read',
       'employee.national-id.reveal',
       'employee.read',
+      'training.read',
+      'training.record',
       'user.manage',
     ],
   },
@@ -599,6 +608,24 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'provider.office.register',
     ],
   },
+  '/regulator-correspondence': {
+    labelKey: 'navRegulatorCorrespondence',
+    codes: [
+      'regulator-correspondence.read',
+      'regulator-correspondence.record',
+    ],
+  },
+  '/regulator-returns': {
+    labelKey: 'navRegulatorReturns',
+    codes: [
+      'brokerage-statement.manage',
+      'brokerage-statement.read',
+      'insurer-violation.manage',
+      'insurer-violation.read',
+      'regulator-submission.manage',
+      'regulator-submission.read',
+    ],
+  },
   '/regulatory-compliance': {
     labelKey: 'navRegulatoryCompliance',
     codes: [
@@ -821,6 +848,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navSuspicionReports',
     codes: [
       'suspicion.manage',
+    ],
+  },
+  '/training': {
+    labelKey: 'navTraining',
+    codes: [
+      'training.read',
+      'training.record',
     ],
   },
   '/transaction-monitoring': {

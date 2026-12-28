@@ -63,6 +63,13 @@ export const HOME_WORK_KINDS = [
   'user_without_role',
   'employee_awaiting_deprovisioning',
   'incident_awaiting_containment',
+  /** Module 12 leftovers (decision 235/22) — the yearly risk assessment is due or nearly due. */
+  'aml_assessment_due',
+  /** Module 12 — four alerts about what the Central Bank is given; each opens its own screen. */
+  'training_hours_alert',
+  'regulator_submission_overdue',
+  'licensed_line_idle',
+  'insurer_violation_unreported',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];

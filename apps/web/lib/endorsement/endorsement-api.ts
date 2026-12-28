@@ -163,8 +163,18 @@ export function calculateEndorsementAdjustment(
   );
 }
 
-export function applyEndorsement(id: string): Promise<Endorsement> {
-  return apiPost(`/endorsements/${encodeURIComponent(id)}/apply`, {});
+/**
+ * `screeningWarningReason` — module 12 leftovers (decision 235/3): what the employee wrote when
+ * he was shown that this customer's screening is not valid and went on. Sent only then.
+ */
+export function applyEndorsement(
+  id: string,
+  screeningWarningReason?: string,
+): Promise<Endorsement> {
+  return apiPost(
+    `/endorsements/${encodeURIComponent(id)}/apply`,
+    screeningWarningReason ? { screeningWarningReason } : {},
+  );
 }
 
 export function approveEndorsementRefund(
@@ -213,10 +223,14 @@ export function refundIsPayable(
  * of the 33 unreachable routes to close, on the owner's instruction, because it is the one where the
  * unreachability has a balance attached to it.
  */
-export function disburseRefund(refundId: string): Promise<{ paidAt: string }> {
+export function disburseRefund(
+  refundId: string,
+  /** As on `applyEndorsement`: the reason written at the screening warning, when one was shown. */
+  screeningWarningReason?: string,
+): Promise<{ paidAt: string }> {
   return apiPost(
     `/refunds/${encodeURIComponent(refundId)}/disburse`,
-    {},
+    screeningWarningReason ? { screeningWarningReason } : {},
   );
 }
 

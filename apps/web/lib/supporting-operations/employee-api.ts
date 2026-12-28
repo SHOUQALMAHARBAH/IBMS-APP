@@ -25,6 +25,12 @@ export interface SecurityAwarenessTraining {
   trainingName: string;
   dueAt: string | null;
   completedAt: string | null;
+  /**
+   * MODULE 12 item 6 — the course's kind and hours, from the ONE training register. Optional on
+   * the wire: an older fixture answers without them and the cells then say so in words.
+   */
+  kind?: 'PROFESSIONAL' | 'AML' | 'SECURITY_AWARENESS';
+  hours?: string | null;
 }
 
 export interface AccessDeprovisioningChecklist {

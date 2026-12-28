@@ -316,8 +316,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     /* ⚠ 33 → 34 ON 2026-12-27 with module 3's disability code; 268 → 269.
      * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
     /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278.
-     * 43 → 48 with module 4's five; 278 → 283. */
-    ).toHaveLength(48);
+     * 43 → 48 with module 4's five; 278 → 283.
+     * 48 → 59 with module 12's eleven; 283 → 294. */
+    ).toHaveLength(59);
     expect(
       CODES.filter(
         (c) =>
@@ -424,8 +425,11 @@ describe('the two names awaiting her ruling', () => {
       'aml.program.manage', // MODULE 15
       'aml.program.read', // MODULE 15
       // MODULE 13 (2026-12-27) — two of six; see the other four below in their sorted places.
+      'audit.daily-report.read', // MODULE 12
       'broker-move.manage',
       'broker-move.read',
+      'brokerage-statement.manage', // MODULE 12
+      'brokerage-statement.read', // MODULE 12
       'calendar.working-week.declare',
       // MODULE 10 (2026-12-25) — six for following a claim, the engineer's words.
       'claim.adjuster.record',
@@ -437,6 +441,7 @@ describe('the two names awaiting her ruling', () => {
       'co-brokerage.manage',
       'co-brokerage.read',
       'commission-rate.read',
+      'complaint.mechanism.manage', // MODULE 12
       'consent-text.publish',
       // MODULE 6 (2026-12-24) — five more, all the engineer's: see the map's own comment.
       'cover-note.manage',
@@ -457,6 +462,8 @@ describe('the two names awaiting her ruling', () => {
       'insurance-application.read',
       'insurer-agreement.manage',
       'insurer-agreement.read',
+      'insurer-violation.manage', // MODULE 12
+      'insurer-violation.read', // MODULE 12
       'license.wind-down.manage',
       'license.wind-down.read',
       'mandate-text.publish',
@@ -466,10 +473,15 @@ describe('the two names awaiting her ruling', () => {
       'privacy-notice.notify',
       'provider.legal-value.declare',
       'provider.organization.deactivate',
+      'regulator-correspondence.read', // MODULE 12
+      'regulator-correspondence.record', // MODULE 12
+      'regulator-submission.manage', // MODULE 12
+      'regulator-submission.read', // MODULE 12
       'retention-schedule.read',
       'risk-rating.review', // MODULE 15
       'screening.list-age.manage', // MODULE 15
       'suspicion.manage', // MODULE 15
+      'training.read', // MODULE 12
       'user.mfa.reset',
       'watchlist.national.import', // MODULE 15
     ]);
@@ -523,12 +535,15 @@ describe('owner decision 221 — the three family names modules 5 and 6 left raw
       'aml.program', // MODULE 15
       // MODULE 13 (2026-12-27) — two of its three families; the third is below, in order.
       'broker-move',
+      'brokerage-statement', // MODULE 12
       'co-brokerage',
       'cover-note',
       'insurance-application',
       'insurer-agreement',
+      'insurer-violation', // MODULE 12
       'license.wind-down',
-    ]);
+      'regulator-submission', // MODULE 12
+]);
     for (const family of Object.keys(PERMISSION_FAMILY_NAMES_BY_ENGINEER)) {
       expect(PERMISSION_FAMILY_NAMES[family]).toBeUndefined();
       expect(

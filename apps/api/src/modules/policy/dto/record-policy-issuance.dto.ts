@@ -6,6 +6,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Length,
   Matches,
   MaxLength,
   MinLength,
@@ -16,7 +17,9 @@ import {
   MONEY_STRING,
   emptyStringToUndefined,
   trimIfString,
+  trimmedOrUndefined,
 } from '../../../common/dto.util';
+import { SCREENING_WARNING_REASON_MIN_LENGTH } from '../../../common/dto/screening-warning-reason.dto';
 import { PolicyDocumentInputDto } from './policy-document-input.dto';
 
 /** The opening coverage schedule (Part 3.4) — the requested/issued limits,
@@ -99,4 +102,11 @@ export class RecordPolicyIssuanceDto {
   @IsString()
   @MaxLength(1000)
   mandateReason?: string;
+
+  /** MODULE 12 leftovers (decision 235/3) — see `ScreeningWarningReasonDto`. Optional; never blocks. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(SCREENING_WARNING_REASON_MIN_LENGTH, 2000)
+  screeningWarningReason?: string;
 }

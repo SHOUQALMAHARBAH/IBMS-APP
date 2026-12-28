@@ -167,6 +167,26 @@ export const HOME_WORK_KINDS = [
   'employee_awaiting_deprovisioning',
   /** An incident reported and not yet contained. */
   'incident_awaiting_containment',
+  /**
+   * MODULE 12 leftovers (owner decision 235, question 22) — the yearly money-laundering risk
+   * assessment is due within thirty days, or overdue. The same alert `/aml-program` draws, from
+   * the same function (`nextAssessmentDue`), so the two cannot disagree. Scope: OFFICE-WIDE —
+   * it is one fact about the office.
+   */
+  'aml_assessment_due',
+  /**
+   * MODULE 12 — four alerts about what the Central Bank is given, each counted by the service
+   * its own screen reads (so the home and the screen cannot disagree), each OFFICE-WIDE, and
+   * each shown only to a holder of the code that ACTS on it there. None of them blocks anything.
+   */
+  /** People asked the yearly hours who are short while the year is about to end (art. 15/ل). */
+  'training_hours_alert',
+  /** The audited final accounts are past their date and nothing was recorded as sent (art. 18). */
+  'regulator_submission_overdue',
+  /** A licensed insurance line with no business since month nine (art. 21/أ/10). */
+  'licensed_line_idle',
+  /** An insurer's violation the office knows of and has not told the Central Bank (art. 15/ص). */
+  'insurer_violation_unreported',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -576,6 +596,44 @@ export const HOME_WORK_SOURCES: {
     kind: 'incident_awaiting_containment',
     permission: ['incident.contain'],
     href: '/incidents',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    // Decision 235/22: «لمن يحمل صلاحية إدارته» — the code that RECORDS the assessment, which is
+    // also a code that opens `/aml-program`. A reader who may only read the programme sees the
+    // alert there and is not told here to do work he cannot do.
+    kind: 'aml_assessment_due',
+    permission: ['aml.program.manage'],
+    href: '/aml-program',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'training_hours_alert',
+    permission: ['training.record'],
+    href: '/training',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'regulator_submission_overdue',
+    permission: ['regulator-submission.manage'],
+    href: '/regulator-returns?tab=submissions',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'licensed_line_idle',
+    permission: ['regulator-submission.manage'],
+    href: '/regulator-returns?tab=idle-lines',
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'insurer_violation_unreported',
+    permission: ['insurer-violation.manage'],
+    href: '/regulator-returns?tab=violations',
     severity: 'warning',
     scope: 'office',
   },

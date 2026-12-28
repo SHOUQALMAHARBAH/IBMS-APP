@@ -5,6 +5,7 @@ import { HomeService } from './home.service';
 import { HomeRepository } from '../../repositories/home.repository';
 import { NotificationModule } from '../notification/notification.module';
 import { PermissionsModule } from '../rbac/permissions.module';
+import { RegulatoryReturnsModule } from '../regulatory-returns/regulatory-returns.module';
 
 /**
  * Owner decisions 182 and 183 — the home screen's one read.
@@ -22,7 +23,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
  * `PermissionsService`-backed instance and the same cache problem one layer along.
  */
 @Module({
-  imports: [PermissionsModule, NotificationModule],
+  imports: [PermissionsModule, NotificationModule, RegulatoryReturnsModule],
   controllers: [HomeController],
   providers: [HomeService, HomeRepository],
 })

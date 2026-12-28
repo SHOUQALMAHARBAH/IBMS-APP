@@ -8,7 +8,13 @@ import type { CombinedDutyActOnRecord } from "../../components/ui/CombinedDutyOn
 //   - complaint.escalate (Manager, Compliance)
 //   - complaint.close     (Manager)
 
-import { apiFetchBlob, apiGet, apiPost } from "../auth/api-client";
+import {
+  apiFetchBlob,
+  apiGet,
+  apiPost,
+  apiPostFormData,
+  apiPut,
+} from "../auth/api-client";
 
 export interface ComplaintSla {
   timerId: string;
@@ -81,6 +87,53 @@ export interface Complaint {
   actions: ComplaintAction[];
   escalations: ComplaintEscalation[];
   createdAt: string;
+  /**
+   * MODULE 12 items 1 and 2 — the register's own facts. OPTIONAL ON THE WIRE and read as
+   * `c.register?.x`: an older fixture answers without it, and a list must not die on that
+   * (the crash class this repository has met three times).
+   */
+  register?: ComplaintRegister;
+}
+
+export const COMPLAINT_CHANNELS = [
+  'IN_PERSON',
+  'PHONE',
+  'EMAIL',
+  'LETTER',
+  'WEBSITE',
+  'THROUGH_INSURER',
+  'THROUGH_CENTRAL_BANK',
+  'OTHER',
+] as const;
+export type ComplaintChannel = (typeof COMPLAINT_CHANNELS)[number];
+
+export const COMPLAINT_LEVELS = ['OFFICE', 'INSURER', 'CENTRAL_BANK'] as const;
+export type ComplaintLevel = (typeof COMPLAINT_LEVELS)[number];
+
+export interface ComplaintLevelMove {
+  id: string;
+  fromLevel: ComplaintLevel;
+  toLevel: ComplaintLevel;
+  movedOn: string;
+  hasPaper: boolean;
+  paperReference: string | null;
+  note: string | null;
+  recordedByName: string | null;
+  recordedAt: string;
+}
+
+export interface ComplaintRegister {
+  /** «2026/14» — the complaint's number in its office and year. */
+  serial: string | null;
+  channel: ComplaintChannel | null;
+  complainantIsCustomer: boolean;
+  complainantName: string | null;
+  complainantRelation: string | null;
+  complainantContact: string | null;
+  levelReached: ComplaintLevel;
+  /** The levels it can still go up to; empty at the Central Bank. */
+  levelsAbove: ComplaintLevel[];
+  levelMoves: ComplaintLevelMove[];
 }
 
 export const COMPLAINT_CATEGORIES = [
@@ -116,6 +169,10 @@ export function createComplaint(body: {
   claimId?: string;
   policyId?: string;
   responsibleEmployeeUserId?: string;
+  channel?: ComplaintChannel;
+  complainantName?: string;
+  complainantRelation?: string;
+  complainantContact?: string;
 }): Promise<Complaint> {
   return apiPost("/complaints", body);
 }
@@ -175,4 +232,73 @@ export function downloadComplaintAcknowledgement(
 ): Promise<Blob> {
   const qs = language ? `?language=${language}` : "";
   return apiFetchBlob(`/complaints/${id}/acknowledgement${qs}`);
+}
+
+// ── MODULE 12 item 2 — the three levels (art. 15/س) ─────────────────────────────────────────
+
+/** The complaint goes up a level, with its day and its paper or the paper's reference. */
+export function moveComplaintLevel(
+  id: string,
+  input: {
+    toLevel: ComplaintLevel;
+    movedOn: string;
+    paperReference?: string;
+    note?: string;
+  },
+  paper: File | null,
+): Promise<Complaint> {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    if (value !== undefined && value !== "") form.append(key, value);
+  }
+  if (paper) form.append("file", paper);
+  return apiPostFormData<Complaint>(
+    `/complaints/${encodeURIComponent(id)}/level-moves`,
+    form,
+  );
+}
+
+export function downloadLevelMovePaper(
+  complaintId: string,
+  moveId: string,
+): Promise<Blob> {
+  return apiFetchBlob(
+    `/complaints/${encodeURIComponent(complaintId)}/level-moves/${encodeURIComponent(moveId)}/paper`,
+  );
+}
+
+// ── MODULE 12 items 3 and 4 — the mechanism shown to the customer, and how long it is kept ──
+
+export interface ComplaintsContact {
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+}
+
+export interface ComplaintMechanismView {
+  officeName: string;
+  contact: ComplaintsContact;
+  /** The office has written no contact: declared on the screen and on the printed page. */
+  contactMissing: boolean;
+  /** Read from the office's retention table; `months` is null when the office set none. */
+  retention?: { months: number | null; legalBasis: string | null };
+}
+
+export function getComplaintMechanism(): Promise<ComplaintMechanismView> {
+  return apiGet<ComplaintMechanismView>("/complaint-mechanism");
+}
+
+export function saveComplaintsContact(input: {
+  name?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+}): Promise<unknown> {
+  return apiPut<unknown>("/complaint-mechanism/contact", input);
+}
+
+/** The printable page that tells a customer how to complain, in the office's own name. */
+export function downloadComplaintMechanismPage(): Promise<Blob> {
+  return apiFetchBlob("/complaint-mechanism/page");
 }

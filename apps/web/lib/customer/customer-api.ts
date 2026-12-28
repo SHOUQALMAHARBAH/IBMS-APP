@@ -86,6 +86,15 @@ export interface Customer {
   registrationDate?: string | null;
   establishmentNationalNumber?: string | null;
   seniorManagementNames?: string[];
+  /**
+   * Module 12 leftovers (decision 234/2) — a company with no registered owner: why there is
+   * none, who wrote that and when. Null when nothing was written.
+   */
+  noBeneficialOwner?: {
+    reason: string;
+    recordedBy: string | null;
+    recordedAt: string | null;
+  } | null;
   /** What the file still lacks before KYC approval. Empty means complete. */
   missingFields?: MissingFileField[];
   /** On the LIST only. */
@@ -736,5 +745,19 @@ export function listCorrectionRequests(
 ): Promise<OpenCorrectionRequest[]> {
   return apiGet(
     `/customers/${encodeURIComponent(customerId)}/correction-requests`,
+  );
+}
+
+/**
+ * Module 12 leftovers (decision 234/2) — the written reason a company has no registered owner.
+ * Refused for a company that HAS one (`CUSTOMER_HAS_A_BENEFICIAL_OWNER`).
+ */
+export function recordNoBeneficialOwnerReason(
+  customerId: string,
+  reason: string,
+): Promise<Customer> {
+  return apiPost(
+    `/customers/${encodeURIComponent(customerId)}/no-beneficial-owner-reason`,
+    { reason },
   );
 }

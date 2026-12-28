@@ -15,6 +15,7 @@ import { CalendarModule } from './modules/calendar/calendar.module';
 import { PlacementFollowUpModule } from './modules/placement-follow-up/placement-follow-up.module';
 import { BrokerRelationsModule } from './modules/broker-relations/broker-relations.module';
 import { AmlProgramModule } from './modules/aml-program/aml-program.module';
+import { RegulatoryReturnsModule } from './modules/regulatory-returns/regulatory-returns.module';
 import { InsurerGateModule } from './modules/insurer-gate/insurer-gate.module';
 import { SlaModule } from './modules/sla/sla.module';
 import { ScreeningProvidersModule } from './modules/screening-providers/screening-providers.module';
@@ -202,6 +203,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // Module 15 part 3 — the notification officer and his deputy, suspicion reports (which
     // reach no other module: art. 16/ج), and the yearly money-laundering risk assessment.
     AmlProgramModule,
+    RegulatoryReturnsModule,
     InsurerGateModule,
     // Part C backlog #13 (Quotation Management) — captures an insurer's
     // quote against one RFQ line (premium / deductible / limits / BI period
