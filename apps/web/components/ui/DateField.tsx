@@ -11,7 +11,13 @@ import {
   dateFieldWrap,
 } from './design-system.styles';
 import { Button } from './Button';
-import { DateEcho, FieldError, MonthEcho, todayForDateInput } from './Field';
+import {
+  DateEcho,
+  FieldError,
+  MonthEcho,
+  RequiredMark,
+  todayForDateInput,
+} from './Field';
 import { useFieldError } from './form-errors';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
@@ -153,9 +159,13 @@ export function DateField({
   return (
     <div style={style ? { ...dateFieldWrap, ...style } : dateFieldWrap} {...dataAttributes}>
       {/* LABEL ABOVE THE FIELD, ALWAYS — owner message 65 §2. */}
-      <label htmlFor={id} style={dateFieldLabel}>
-        {label}
-      </label>
+      {/* The star is beside the label, never inside it: the label's text is the box's name. */}
+      <span>
+        <label htmlFor={id} style={dateFieldLabel}>
+          {label}
+        </label>
+        {required ? <RequiredMark /> : null}
+      </span>
       {/*
         THE BOX, THE CALENDAR BUTTON AND THE ECHO — all three in `DateBox`, which is the only
         place in this product a date is drawn.

@@ -64,6 +64,7 @@ import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
 import {
   draftSavedLineStyle,
   repeatableRowStyle,
+  wizardRowStyle,
   stepIndicatorStyle,
   stepPillStyle,
   wizardDiscardStyle,
@@ -1205,7 +1206,7 @@ export function CustomerOnboardingWizard() {
               : t('customerWizardProfileHeadingIndividual')}
           </h2>
           {customerType === 'INDIVIDUAL' ? (
-            <div style={formRowStyle}>
+            <div style={wizardRowStyle}>
               <div style={fieldStyle}>
                 <label htmlFor="cust-given-name" style={labelStyle}>
                   {t('customerFieldGivenName')}
@@ -1300,7 +1301,7 @@ export function CustomerOnboardingWizard() {
               </div>
             </div>
           ) : null}
-          <div style={formRowStyle}>
+          <div style={wizardRowStyle}>
             {customerType === 'CORPORATE' ? (
               <div style={fieldStyle}>
                 <label htmlFor="cust-legal-name" style={labelStyle}>
@@ -1416,7 +1417,7 @@ export function CustomerOnboardingWizard() {
           </div>
 
           {customerType === 'CORPORATE' ? (
-            <div style={formRowStyle}>
+            <div style={wizardRowStyle}>
               <div style={fieldStyle}>
                 <label htmlFor="cust-address" style={labelStyle}>
                   {t('customerFieldRegisteredAddress')}
@@ -1468,7 +1469,7 @@ export function CustomerOnboardingWizard() {
             </div>
           ) : null}
 
-          <div style={formRowStyle}>
+          <div style={wizardRowStyle}>
             <div style={fieldStyle}>
               <label htmlFor="cust-tax-reg" style={labelStyle}>
                 {t('customerWizardTaxRegLabel')}
@@ -1523,7 +1524,7 @@ export function CustomerOnboardingWizard() {
             </div>
           </div>
 
-          <div style={formRowStyle}>
+          <div style={wizardRowStyle}>
             <div style={fieldStyle}>
               <label htmlFor="cust-phone" style={labelStyle}>
                 {t('customerFieldContactPhone')}
@@ -1647,7 +1648,7 @@ export function CustomerOnboardingWizard() {
             onValidSubmit={(e) => void handleAddUbo(e)}
             style={repeatableRowStyle}
           >
-            <div style={formRowStyle}>
+            <div style={wizardRowStyle}>
               <div style={fieldStyle}>
                 <label htmlFor="ubo-given-name" style={labelStyle}>
                   {t('customerFieldGivenName')}
@@ -1888,7 +1889,7 @@ export function CustomerOnboardingWizard() {
             onValidSubmit={(e) => void handleAddDocument(e)}
             style={repeatableRowStyle}
           >
-            <div style={formRowStyle}>
+            <div style={wizardRowStyle}>
               <div style={fieldStyle}>
                 <PaperUpload
                   label={t('m7PaperFile')}

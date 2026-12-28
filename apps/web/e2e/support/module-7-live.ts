@@ -258,12 +258,16 @@ export async function shoot(page: Page, name: string): Promise<void> {
     if (process.env.MODULE_07_PICTURES !== '1') continue;
     await page.waitForTimeout(500);
     const tall = await page.evaluate(() => document.body.scrollHeight);
+    // With a panel open the page behind it is no part of the picture.
+    const panel = await page.getByRole('dialog').first().isVisible();
     await page.screenshot({
       path: path.join(OUT, `${name}-${width}.jpg`),
       type: 'jpeg',
       quality: 60,
-      fullPage: true,
-      ...(tall > 3200 ? { clip: { x: 0, y: 0, width, height: 3200 } } : {}),
+      fullPage: !panel,
+      ...(!panel && tall > 3200
+        ? { clip: { x: 0, y: 0, width, height: 3200 } }
+        : {}),
     });
   }
   if (before) await page.setViewportSize(before);

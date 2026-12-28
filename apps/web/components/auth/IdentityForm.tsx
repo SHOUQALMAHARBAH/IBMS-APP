@@ -4,8 +4,10 @@ import { useId, useMemo, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { Button, CodeInput, Field, Form, TextInput } from '../ui';
 import {
+  identityActsStyle,
   identityCardStyle,
   identityErrorStyle,
+  identityFormStyle,
   identityIntroStyle,
   identityOverlayStyle,
   identityTitleStyle,
@@ -34,7 +36,10 @@ export function IdentityForm({
   leaveLabel: string;
   onLeave: () => void;
   /** Answers the sentence to show, or null when he is through. */
-  onSubmit: (input: { password: string; code?: string }) => Promise<string | null>;
+  onSubmit: (input: {
+    password: string;
+    code?: string;
+  }) => Promise<string | null>;
   hook: 'unlock' | 'step-up';
 }) {
   const { t } = useLanguage();
@@ -78,6 +83,7 @@ export function IdentityForm({
         <p style={identityIntroStyle}>{intro}</p>
         <Form
           labels={labels}
+          style={identityFormStyle}
           onValidSubmit={() => void submit()}
           data-unlock-form={hook === 'unlock' ? '' : undefined}
         >
@@ -113,12 +119,14 @@ export function IdentityForm({
               {error}
             </p>
           ) : null}
-          <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? busyLabel : submitLabel}
-          </Button>
-          <Button variant="ghost" onClick={onLeave}>
-            {leaveLabel}
-          </Button>
+          <div style={identityActsStyle}>
+            <Button type="submit" variant="primary" disabled={busy}>
+              {busy ? busyLabel : submitLabel}
+            </Button>
+            <Button variant="ghost" onClick={onLeave}>
+              {leaveLabel}
+            </Button>
+          </div>
         </Form>
       </div>
     </div>

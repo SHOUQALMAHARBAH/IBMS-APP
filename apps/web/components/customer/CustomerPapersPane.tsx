@@ -19,6 +19,8 @@ import {
   Card,
   EmptyState,
   Field,
+  FormCell,
+  FormGrid,
   Select,
   SidePanel,
 } from '../ui';
@@ -118,33 +120,41 @@ export function CustomerPapersPane({
           serverError={errors.fieldError}
           submitTestId="customer-paper-submit"
         >
-          <PaperUpload
-            label={labels.paperId}
-            name="paperId"
-            required
-            value={paper}
-            onChange={setPaper}
-            error={errors.fieldError('paperId')}
-            testId="customer-paper"
-          />
-          <Field label={labels.classification} name="classification">
-            {(props) => (
-              <Select
-                {...props}
-                name="classification"
-                value={classification}
-                onChange={(e) =>
-                  setClassification(e.target.value as DocumentClassification)
-                }
-              >
-                {CLASSIFICATIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {t(ENUM_LABEL.DocumentClassification[c])}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
+          <FormGrid>
+            <FormCell span={12}>
+              <PaperUpload
+                label={labels.paperId}
+                name="paperId"
+                required
+                value={paper}
+                onChange={setPaper}
+                error={errors.fieldError('paperId')}
+                testId="customer-paper"
+              />
+            </FormCell>
+            <FormCell span={12}>
+              <Field label={labels.classification} name="classification">
+                {(props) => (
+                  <Select
+                    {...props}
+                    name="classification"
+                    value={classification}
+                    onChange={(e) =>
+                      setClassification(
+                        e.target.value as DocumentClassification,
+                      )
+                    }
+                  >
+                    {CLASSIFICATIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {t(ENUM_LABEL.DocumentClassification[c])}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </FormCell>
+          </FormGrid>
         </ActForm>
       </SidePanel>
     </div>

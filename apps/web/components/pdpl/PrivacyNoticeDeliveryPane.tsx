@@ -37,6 +37,8 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  FormCell,
+  FormGrid,
   Note,
   Select,
   SidePanel,
@@ -442,40 +444,48 @@ function ToldAnotherWay({
         variant="primary"
         submitTestId="notice-told-else-save"
       >
-        <Field
-          label={labels.channel}
-          name="channel"
-          required
-          error={errors.fieldError('channel')}
-        >
-          {(fp) => (
-            <Select
-              {...fp}
+        <FormGrid>
+          <FormCell span={12}>
+            <Field
+              label={labels.channel}
               name="channel"
               required
-              value={channel}
-              onChange={(e) => setChannel(e.target.value as ToldChannel | '')}
-              data-testid="notice-told-else-how"
+              error={errors.fieldError('channel')}
             >
-              <option value="">{t('m3NoChoice')}</option>
-              {TOLD_CHANNELS.map((code) => (
-                <option key={code} value={code}>
-                  {t(CHANNEL_LABEL[code])}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <DateField
-          label={labels.toldOn}
-          name="toldOn"
-          required
-          max={todayForDateInput()}
-          value={toldOn}
-          onChange={setToldOn}
-          error={errors.fieldError('toldOn')}
-          testId="notice-told-else-when"
-        />
+              {(fp) => (
+                <Select
+                  {...fp}
+                  name="channel"
+                  required
+                  value={channel}
+                  onChange={(e) =>
+                    setChannel(e.target.value as ToldChannel | '')
+                  }
+                  data-testid="notice-told-else-how"
+                >
+                  <option value="">{t('m3NoChoice')}</option>
+                  {TOLD_CHANNELS.map((code) => (
+                    <option key={code} value={code}>
+                      {t(CHANNEL_LABEL[code])}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </FormCell>
+          <FormCell span={12}>
+            <DateField
+              label={labels.toldOn}
+              name="toldOn"
+              required
+              max={todayForDateInput()}
+              value={toldOn}
+              onChange={setToldOn}
+              error={errors.fieldError('toldOn')}
+              testId="notice-told-else-when"
+            />
+          </FormCell>
+        </FormGrid>
       </ActForm>
     </SidePanel>
   );

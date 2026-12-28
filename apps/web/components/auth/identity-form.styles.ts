@@ -31,3 +31,16 @@ export const identityErrorStyle: CSSProperties = {
   color: 'var(--danger-ink)',
   fontSize: 'var(--text-sm)',
 };
+
+/** The form's own spacing: a label never touches the box above it. */
+export const identityFormStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-4)',
+  marginTop: 'var(--space-4)',
+};
+
+export const identityActsStyle: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-3)',
+  marginTop: 'var(--space-2)',
+};
