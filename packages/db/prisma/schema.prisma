@@ -12889,7 +12889,7 @@ model RecordHistoryText {
   entityType      String
   entityId        String
   /// Every record id the audit value named: the text is erased with any of them.
-  aboutIds       String[]     @default([])
+  aboutIds        String[]        @default([])
   /// The path inside the audit value, e.g. `registeredAddress` or `retentionExtension.note`.
   field           String
   side            HistoryTextSide

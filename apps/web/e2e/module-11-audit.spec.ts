@@ -464,7 +464,11 @@ for (const width of WIDTHS) {
           ? route.fulfill({ status, json: { ...row(1), changes: [] } })
           : route.fulfill({
               status,
-              json: { statusCode: status, message: 'Internal server error' },
+              json: {
+                statusCode: status,
+                message: 'Internal server error',
+                ...(status === 403 ? { code: 'PERMISSION_IS_NOT_HELD' } : {}),
+              },
             }),
       );
       await page.goto('/audit-trail');

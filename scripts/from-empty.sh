@@ -541,7 +541,11 @@ check "the provider Arabic name" "جو جلوبال" \
 # populated database at all. `NOT VALID` binds every new write and leaves history unscanned — so
 # from EMPTY, which is what this script measures, the constraint is exactly as strong as the other
 # seventeen, and this pin is what proves the migration ran rather than silently skipped.
-check "maker/checker CHECK constraints" 18 \
+#
+# 18 -> 19 ON 2026-12-28 (MODULE 11): `BackupDeletionRequest_maker_checker_distinct` — whoever asks for a
+# backup to be deleted is not the office manager who approves it, except where the office declared
+# combined duties.
+check "maker/checker CHECK constraints" 19 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

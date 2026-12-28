@@ -400,7 +400,7 @@ test.describe('writing it, section by section', () => {
     await page.getByTestId('dpia-measure-0-residualRisk').selectOption('LOW');
     await page.getByTestId('dpia-save').click();
     await expect(page.getByTestId('dpia-section')).toContainText(
-      ar('errRequired', {
+      ar('errChooseFromList', {
         الخانة: DPIA_OFFICIAL_FORM.measures.approved.label,
       }),
     );

@@ -1993,7 +1993,8 @@ file's hash at that moment and any later edit to it drifts.
 - **`packages/db/scripts/reapply-erasures.ts`** (owner decision 240) — after a restore and before
   the system opens: `npm run db:erasures:reapply` reads the list of erased record ids kept outside
   the database (`ERASURE_LEDGER_PATH`, no identity in it) and erases each one again. The nightly
-  job writes that list. Without the variable there is no list and the command refuses to say it
+  job writes that list. Whoever asks for a backup to be deleted is not the office manager who approves
+  it: the nineteenth maker/checker pair the database holds (`scripts/from-empty.sh` pins the count). Without the variable there is no list and the command refuses to say it
   succeeded. A line that cannot be read is skipped, every other one is applied, and the command ends
   with an error that names it. It also takes back the right to make temporary tables, which is a right
   on the database itself and is in no copy of one. `npm run db:test:erasures:reapply` runs it on the test database. See
