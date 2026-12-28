@@ -241,6 +241,7 @@ for (const width of WIDTHS) {
         items: [],
         total: 0,
         counts: { WAITING: 0, ENDING: 0, ALL: 0 },
+        endingBy: '2027-01-27',
         page: 0,
         pageSize: 25,
       };
@@ -318,6 +319,7 @@ for (const width of WIDTHS) {
           items: items.slice(at * 25, at * 25 + 25),
           total: items.length,
           counts: { WAITING: book.length, ENDING: 0, ALL: book.length + 7 },
+          endingBy: '2027-01-27',
           page: at,
           pageSize: 25,
         };
@@ -574,7 +576,9 @@ for (const width of WIDTHS) {
           id: `cust-${n}`,
           name: n === 0 ? LONG_NAME : `عميل تجريبي ${n}`,
           hasEmail: n !== 1,
+          delivery: n === 2 ? 'FAILED' : n === 3 ? 'INTERRUPTED' : 'NONE',
           toldAt: null,
+          toldBy: null,
           toldByName: null,
         }),
       );

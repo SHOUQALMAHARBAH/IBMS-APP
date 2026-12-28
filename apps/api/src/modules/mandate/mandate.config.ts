@@ -29,7 +29,7 @@ export const MAX_WRONG_ATTEMPTS = 5;
 export const IDENTITY_TAIL_LENGTH = 4;
 
 /** «mandates ending»: the end date falls within this many days. */
-export const MANDATE_ENDING_WITHIN_DAYS = 30;
+export const MANDATE_ENDING_SOON_WORKFLOW = 'mandate_ending_soon';
 
 /** The shared floor for a written reason, as elsewhere in this system. */
 export const MANDATE_REASON_MIN = 10;
@@ -199,7 +199,8 @@ export function textKindOf(kind: MandateKind): MandateTextKind {
 }
 
 /**
- * The text each office starts from. ⛔ It never says «حصري» or «وحيد»: a mandate is not exclusive,
+ * The text each office starts from (approved, owner decision 236). It is a default: the office changes
+ * any word of it, the three days included, or works on it as it is. ⛔ It never says «حصري» or «وحيد»: a mandate is not exclusive,
  * and the customer may take it back at any time without a condition or a fee.
  */
 export const DEFAULT_MANDATE_TEXT: Record<MandateTextKind, string> = {
@@ -211,7 +212,7 @@ export const DEFAULT_MANDATE_TEXT: Record<MandateTextKind, string> = {
     'لا يشمل هذا التفويض قبض أي مبلغ يُستحقّ لي عن مطالبة. ذلك يحتاج تفويضاً خاصاً موقّعاً منّي.',
   ].join('\n\n'),
   CLAIMS_COLLECTION: [
-    'أفوّض مكتب الوساطة المذكور في هذا المستند بأن يقبض نيابةً عنّي من شركة التأمين المبالغ التي تُستحقّ لي عن مطالباتي في فروع التأمين المذكورة، وأن يسلّمها لي.',
+    'أفوّض مكتب الوساطة المذكور في هذا المستند بأن يقبض نيابةً عنّي من شركة التأمين المبالغ التي تُستحقّ لي عن مطالباتي في فروع التأمين المذكورة، وأن يسلّمها لي خلال ثلاثة أيام عمل من استلامها.',
     'هذا التفويض خاصّ بقبض مبالغ المطالبات وحده، ولا يُغني عنه أي تفويض آخر أعطيته للمكتب.',
     'لا يمنعني هذا التفويض من أن أقبض هذه المبالغ بنفسي من شركة التأمين.',
     'يحقّ لي أن أسحب هذا التفويض في أي وقت، بلا شرط وبلا مقابل.',

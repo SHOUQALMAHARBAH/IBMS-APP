@@ -473,6 +473,15 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
     citation:
       'Owner decision 218 answer 1: the link that asks a customer to confirm a mandate works for 7 days, an office default editable by the office, not a legal period. See docs/questions-for-owner-module-04.md',
   },
+  {
+    workflowName: 'mandate_ending_soon',
+    label: 'A mandate is about to end',
+    entityType: 'Mandate',
+    duration: { value: 30, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 236 (module 4, question 10): a mandate is listed as about to end 30 days before its end, an office default editable by the office, not a legal period.',
+  },
 ];
 
 const SLA_REGISTRY_BY_NAME = new Map(

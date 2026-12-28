@@ -13,6 +13,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
   PrivacyNoticeCustomersQuery,
+  RecordToldDto,
   SendPrivacyNoticeDto,
 } from './dto/privacy-notice-delivery.dto';
 import { PrivacyNoticeDeliveryService } from './privacy-notice-delivery.service';
@@ -51,5 +52,16 @@ export class PrivacyNoticeDeliveryController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.deliveries.send(noticeId, dto.after ?? null, user);
+  }
+
+  @RequirePermissions('privacy-notice.notify')
+  @Post(':noticeId/customers/:customerId/told')
+  told(
+    @Param('noticeId') noticeId: string,
+    @Param('customerId') customerId: string,
+    @Body() dto: RecordToldDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.deliveries.recordTold(noticeId, customerId, dto, user);
   }
 }

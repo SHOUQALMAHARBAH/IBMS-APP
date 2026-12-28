@@ -107,6 +107,11 @@ export function MandateTextPane({
               التاريخ: formatDate(inForce.publishedAt, language),
             })}
       </p>
+      {kind === 'CLAIMS_COLLECTION' ? (
+        <p style={cfQuietStyle} data-testid="mandate-text-law-line">
+          {t('m7CollectionTextLaw')}
+        </p>
+      ) : null}
       {published !== null ? (
         <Note tone="info" role="status" data-testid="mandate-text-published">
           {t('m4TextPublished', { رقم: published })}

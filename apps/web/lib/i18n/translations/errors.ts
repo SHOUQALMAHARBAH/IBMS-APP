@@ -710,6 +710,8 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    drPrivacyAlreadyTold: 'هذا العميل مسجَّل أنه أُبلِغ بهذا الإشعار، أو يُرسَل إليه الآن. أعد فتح القائمة.',
+    drPrivacyToldDay: 'يوم الإبلاغ يكون بين يوم نشر الإشعار واليوم.',
     drCustomerLinkNotUsable:
       'هذا الرابط لا يعمل. اطلب من المكتب رابطاً جديداً.',
     drCustomerLinkDigitsWrong:
@@ -2150,6 +2152,8 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    drPrivacyAlreadyTold: 'This customer is already recorded as told of this notice, or is being sent it now. Open the list again.',
+    drPrivacyToldDay: 'The day must be between the day the notice was published and today.',
     drCustomerLinkNotUsable:
       'This link does not work. Ask the office for a new one.',
     drCustomerLinkDigitsWrong:

@@ -514,4 +514,19 @@ export const SLA_POLICY_SEEDS: SlaPolicySeed[] = [
     sourceSection: null,
     escalations: [],
   },
+  {
+    policyCode: "SLA-MANDATE-ENDING-SOON",
+    policyName: "A mandate is about to end",
+    processType: "mandate_ending_soon",
+    description:
+      "How long before its end a mandate is listed as about to end. An office default (owner decision 236): not a legal period, and editable by the office.",
+    durationValue: 30,
+    durationUnit: "CALENDAR_DAYS",
+    calendarType: "JORDAN_STANDARD",
+    sourceType: "INTERNAL_POLICY",
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    escalations: [],
+  },
 ];

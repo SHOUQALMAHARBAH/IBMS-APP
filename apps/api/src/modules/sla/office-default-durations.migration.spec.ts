@@ -27,6 +27,7 @@ const sql = readFileSync(
 /** A default added after that migration comes with its own, which back-fills the same way. */
 const LATER_MIGRATIONS: Record<string, string> = {
   mandate_link_expiry: '20270129100000_module_4_mandates',
+  mandate_ending_soon: '20270130100000_module_7_left_from_module_4',
 };
 
 const q = (v: string | null) =>

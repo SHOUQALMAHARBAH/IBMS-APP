@@ -11843,17 +11843,37 @@ model MandateWarning {
   @@index([customerId])
 }
 
-/// Item 15 — this customer was sent this version of the office's privacy notice.
+/// MODULE 7 (left from module 4). SENDING and FAILED are not «told».
+enum PrivacyNoticeDeliveryState {
+  SENDING
+  FAILED
+  TOLD
+}
+
+/// ⛔ No WhatsApp: it is not an approved way of telling a customer (owner decision 132).
+enum PrivacyNoticeChannel {
+  EMAIL
+  PHONE
+  IN_PERSON
+  TEXT_MESSAGE
+  LETTER
+}
+
+/// Item 15 — this customer and this version of the office's privacy notice.
 model PrivacyNoticeDelivery {
-  id              String        @id @default(uuid())
-  organizationId  String        @default(dbgenerated())
-  organization    Organization  @relation(fields: [organizationId], references: [id])
+  id              String                     @id @default(uuid())
+  organizationId  String                     @default(dbgenerated())
+  organization    Organization               @relation(fields: [organizationId], references: [id])
   privacyNoticeId String
-  privacyNotice   PrivacyNotice @relation(fields: [privacyNoticeId], references: [id], onDelete: Restrict)
+  privacyNotice   PrivacyNotice              @relation(fields: [privacyNoticeId], references: [id], onDelete: Restrict)
   customerId      String
-  customer        Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  channel         String        @default("EMAIL")
-  sentAt          DateTime      @default(now())
+  customer        Customer                   @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  channel         PrivacyNoticeChannel
+  /// Claimed before the message leaves, so two employees pressing together send one.
+  state           PrivacyNoticeDeliveryState
+  claimedAt       DateTime                   @default(now())
+  /// When he was told; set exactly when `state` is TOLD (a CHECK says so).
+  sentAt          DateTime?
   sentByUserId    String
   sentByNameShown String
 

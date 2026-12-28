@@ -34,6 +34,10 @@ function pct(v: string): string {
 }
 
 
+/**
+ * ⛔ A rate already recorded is SHOWN and never edited from here (owner decision 205, ruling 3): the edit
+ * is recorded in module 7's paper and not built, and commission stays locked until module 9.
+ */
 export default function CommissionRatesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();

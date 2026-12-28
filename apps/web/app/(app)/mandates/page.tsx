@@ -160,7 +160,15 @@ function Mandates() {
     <main style={pageStackStyle}>
       <ListPage
         title={t('navMandates')}
-        description={t('m4ListIntro')}
+        description={
+          view === 'ENDING' && shown
+            ? shown.endingBy === null
+              ? t('m7EndingNoFigure')
+              : t('m7EndingUntil', {
+                  التاريخ: formatDate(shown.endingBy, language),
+                })
+            : t('m4ListIntro')
+        }
         createAction={
           canSearch ? (
             <Button
