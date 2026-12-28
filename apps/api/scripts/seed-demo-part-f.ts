@@ -560,9 +560,11 @@ export async function seedDisposalBatches(
    * and then discovers it cannot approve any of them leaves the screen in the one state this step
    * exists to avoid.
    */
-  const steppedUp = await attempt(tally, 'dpoStepUp', () =>
-    stepUpActor(app, dpo),
-  );
+  // `stepUpActor` answers nothing, and `attempt` answers nothing for a failure: say which it was.
+  const steppedUp = await attempt(tally, 'dpoStepUp', async () => {
+    await stepUpActor(app, dpo);
+    return true;
+  });
   if (steppedUp === undefined) {
     tally.errors.push(
       '[disposalBatch] the DPO could not step up, so only the nomination half can be written. ' +

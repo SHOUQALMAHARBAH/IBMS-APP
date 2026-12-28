@@ -255,6 +255,11 @@ describe('question 1 — one customer of the office per national number', () => 
       409,
       person({ nationalId: number }),
     );
+    // Left as it was, the unreadable row would be counted by the next run on this database.
+    await prisma.customer.update({
+      where: { id: first },
+      data: { nationalIdEnc: null },
+    });
   });
 });
 

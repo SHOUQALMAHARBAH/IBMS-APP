@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 693 |
-| distinct fields | 500 |
+| text controls on screens | 692 |
+| distinct fields | 499 |
 | decided `pick-list ✓` (done) | 167 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 331 |
+| decided `free text` | 330 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -225,7 +225,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `kind` | pick-list ✓ | components/mandate/MandateForms | already a pick-list, fed from data |
 | `kycHoldReasonLabel` | free text | components/customer/KycQueue | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `kycQueueRejectReasonPlaceholder` | free text | components/customer/KycQueue | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
-| `lead-consent-text-version` | free text | components/lead/LeadIntakeForm | the version of the consent text that was SHOWN to this lead — decision 189 makes every edit a new immutable version, so the value is the office's own publication history rather than a register anybody maintains. ⚠️ It is written by the screen, not chosen by the reader |
 | `lead-full-name` | free text | components/lead/LeadIntakeForm | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `leadsColSource` | pick-list ✓ | /leads | already a pick-list, fed from data |
 | `leadsEmailLabel` | free text | components/lead/LeadIntakeForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |

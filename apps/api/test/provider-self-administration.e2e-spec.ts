@@ -432,7 +432,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 283 -> 294 (module 12): eleven codes, demo offices only.
     // ⚠️ 294 -> 293 (module 16): `kyc.review.schedule` removed, owner decision 236.
     // ⚠️ 293 -> 303 (module 16): ten codes for the staff module, demo offices only.
-    expect(total).toBe(303);
+    // ⚠️ 303 -> 309 (module 11): six codes for records, data protection and the office's copy.
+    expect(total).toBe(309);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {
