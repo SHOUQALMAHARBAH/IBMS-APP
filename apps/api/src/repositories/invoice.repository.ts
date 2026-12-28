@@ -200,7 +200,16 @@ export function buildInvoiceListWhere(
     ...(filter.openingBalancesOnly
       ? { invoiceType: OPENING_BALANCE_INVOICE_TYPE }
       : {}),
-    ...(filter.openOnly ? { status: { in: [...OPEN_INVOICE_STATUSES] } } : {}),
+    ...(filter.openOnly
+      ? {
+          status: { in: [...OPEN_INVOICE_STATUSES] },
+          // An old debt that names no insurer is sent to nobody: matched, it is finished.
+          NOT: {
+            status: 'RECONCILED' as const,
+            openingBalance: { is: { insurerId: null } },
+          },
+        }
+      : {}),
     /*
      * THE INSURER GOES THROUGH THE POLICY. `Invoice` has no insurer column, so this is a nested
      * relation filter — or through the opening balance, which may name one and has no policy.
@@ -1027,6 +1036,7 @@ export class InvoiceRepository {
       }
     | { outcome: 'already_sent' }
     | { outcome: 'not_reconciled' }
+    | { outcome: 'not_collected_in_full' }
     | { outcome: 'no_receipt' }
     | { outcome: 'has_an_open_difference' }
     | { outcome: 'cancelled' }
@@ -1043,18 +1053,23 @@ export class InvoiceRepository {
       const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
         where: { id: input.instalmentId },
         select: {
+          amount: true,
           reconciledAt: true,
           remittance: { select: { id: true } },
           receipts: {
-            select: { id: true },
+            select: { id: true, amount: true },
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
-            take: 1,
           },
         },
       });
       if (instalment.remittance) return { outcome: 'already_sent' as const };
       const anchor = instalment.receipts[0];
       if (!anchor) return { outcome: 'no_receipt' as const };
+      // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
+      const received = sumMoney(instalment.receipts.map((r) => r.amount));
+      if (compareMoney(received, instalment.amount) < 0) {
+        return { outcome: 'not_collected_in_full' as const };
+      }
       if (
         invoice.status === 'EXCEPTION_RAISED' ||
         invoice.status === 'EXCEPTION_RESOLVED' ||

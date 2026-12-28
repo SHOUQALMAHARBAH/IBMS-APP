@@ -97,7 +97,12 @@ function parseDueDateInstant(dueDate: string): Date {
  * office arrives with are `POST /opening-balances` (`OpeningBalanceService`), with their own
  * permission code, reason and audit entry — ⛔ never carved out here, which would make «the date is
  * in the past» mean two different things on one route. */
-function assertDueDateInWindow(parsed: Date, raw: string): void {
+function assertDueDateInWindow(
+  parsed: Date,
+  raw: string,
+  /** The part before it: a plan of 24 months is longer than a year, and each part is not. */
+  after?: Date,
+): void {
   const now = new Date();
   const todayUtc = Date.UTC(
     now.getUTCFullYear(),
@@ -112,7 +117,8 @@ function assertDueDateInWindow(parsed: Date, raw: string): void {
       ),
     );
   }
-  if (parsed.getTime() > todayUtc + INVOICE_MAX_DUE_DAYS_AHEAD * DAY_MS) {
+  const from = Math.max(todayUtc, after?.getTime() ?? todayUtc);
+  if (parsed.getTime() > from + INVOICE_MAX_DUE_DAYS_AHEAD * DAY_MS) {
     throw new UnprocessableEntityException(
       refusal(
         'INVOICE_DUE_DATE_TOO_FAR_AHEAD',
@@ -254,9 +260,13 @@ export class InvoiceService {
     }
 
     // --- new-invoice path: enforce every input bound here -------------------
-    for (const n of instalments) {
-      assertDueDateInWindow(n.dueDate, n.dueDate.toISOString().slice(0, 10));
-    }
+    instalments.forEach((n, i) =>
+      assertDueDateInWindow(
+        n.dueDate,
+        n.dueDate.toISOString().slice(0, 10),
+        instalments[i - 1]?.dueDate,
+      ),
+    );
     if (taxAmount.lessThan(0)) {
       throw new UnprocessableEntityException(
         refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
@@ -491,7 +501,12 @@ export class InvoiceService {
       }
       const rows = await this.invoices.findManyByCustomerId(
         query.customerId as string,
-        { openOnly: false, search: query.search },
+        {
+          openOnly: false,
+          search: query.search,
+          openingBalancesOnly: query.openingBalances === 'true',
+          correctedWithMoneyOnly: query.correctedWithMoney === 'true',
+        },
       );
       return wholeSet(rows.map(deriveInvoiceListRowView));
     }

@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { shellPiecesOutsideWindow } from './support/anchored';
-import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
+import {
+  choosePaper,
+  mockPapers,
+  mockSlowPapers,
+  STORED_PAPER_ID,
+} from './support/paper';
 import { mockSignedIn } from './support/signed-in';
 
 /**
@@ -127,6 +132,26 @@ test('a refused file is said under its box, and the act waits for one that is st
   await panel.getByTestId('customer-paper-submit').click();
   await expect(panel.getByRole('alert').first()).toBeVisible();
   expect(sent).toEqual([]);
+});
+
+test('a form waits for the file that is still on its way', async ({ page }) => {
+  const sent = await openPapers(page, [
+    'customer.360-view.read',
+    'kyc.capture',
+  ]);
+  const arrive = await mockSlowPapers(page);
+  await page.getByTestId('customer-paper-add').click();
+  const panel = page.getByTestId('customer-paper-panel');
+  await choosePaper(panel, 'customer-paper', 'جواز.pdf');
+  await panel.getByTestId('customer-paper-submit').click();
+  await expect(panel.getByRole('alert')).toContainText(
+    'ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه.',
+  );
+  expect(sent).toEqual([]);
+  await arrive('جواز.pdf');
+  await expect(panel.getByTestId('customer-paper-name')).toHaveText('جواز.pdf');
+  await panel.getByTestId('customer-paper-submit').click();
+  await expect.poll(() => sent).toHaveLength(1);
 });
 
 for (const width of [1440, 390]) {

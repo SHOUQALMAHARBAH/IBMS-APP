@@ -710,6 +710,8 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
+    m7DrRemittanceNeedsWhole: 'لم يُقبَض من العميل كامل مبلغ هذه الدفعة بعد. سجّل ما تبقّى منها أولاً، ثم سجّل إرسالها إلى الشركة.',
+    m7DrClaimNeedsMoneyRoute: 'حدّد كيف يصل المبلغ إلى العميل: عبر المكتب، أم من الشركة إليه مباشرة.',
     drOpeningAlreadyRecorded: 'هذا الرصيد مسجَّل من قبل: العميل نفسه والمبلغ والتاريخ والرقم القديم. لا يُسجَّل مرتين.',
     drOpeningNoPaper: 'الرصيد الافتتاحي ليس فاتورة صدرت من النظام، فلا ورقة له هنا. استعمل ورقته القديمة.',
     drLossPeriodNeedsUnit: 'اكتب مدة التبليغ عن الخسارة ووحدتها معاً: الرقم، ثم ساعات أو أيام أو أيام عمل.',
@@ -2179,6 +2181,8 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
+    m7DrRemittanceNeedsWhole: 'The customer has not paid this instalment in full yet. Record what is left of it first, then record sending it to the company.',
+    m7DrClaimNeedsMoneyRoute: 'Say how the money reaches the customer: through the office, or from the company directly.',
     drOpeningAlreadyRecorded: 'This balance is already recorded: the same customer, amount, day and old number. It is not recorded twice.',
     drOpeningNoPaper: 'An opening balance is not an invoice this system issued, so it has no paper here. Use the old one.',
     drLossPeriodNeedsUnit: 'Enter the loss-reporting period with its unit: the number, then hours, days or working days.',

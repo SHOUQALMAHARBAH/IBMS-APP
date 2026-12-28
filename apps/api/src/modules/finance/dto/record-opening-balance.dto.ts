@@ -1,13 +1,6 @@
-import {
-  IsNumberString,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { trimmedOrUndefined } from '../../../common/dto.util';
+import { MONEY_STRING, trimmedOrUndefined } from '../../../common/dto.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
 
 /** Module 7 item 16 (decision 198) — what one customer already owed when the office began on the system. */
@@ -16,7 +9,9 @@ export class RecordOpeningBalanceDto {
   customerId!: string;
 
   /** What is still owed, in dinars. */
-  @IsNumberString()
+  @Matches(MONEY_STRING, {
+    message: 'amount must be a sum of money with up to 3 decimal places',
+  })
   amount!: string;
 
   /** The day it was due: before today. */

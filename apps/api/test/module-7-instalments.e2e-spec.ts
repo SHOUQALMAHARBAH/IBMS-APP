@@ -31,6 +31,7 @@ const CODES = [
   'receipt.record',
   'remittance.record',
   'reconciliation-exception.investigate',
+  'kpi-dashboard.view',
 ] as const;
 
 let app: INestApplication<App>;
@@ -189,6 +190,30 @@ describe('an invoice in instalments (items 5 and 6)', () => {
     });
   });
 
+  it('twenty-four months are taken, and a part more than a year after the one before it is not', async () => {
+    const months = (each: number, parts: number) =>
+      Array.from({ length: parts }, (_, i) => ({
+        amount: '45.000',
+        dueDate: inDays(5 + i * each),
+      }));
+    const long = await raise({
+      taxAmount: '80.000',
+      feesAmount: '0.000',
+      instalments: months(30, 24),
+    });
+    expect(long.instalments).toHaveLength(24);
+    const refused = await post('/invoices', a, {
+      policyId: await issuedPolicy(),
+      taxAmount: '80.000',
+      feesAmount: '0.000',
+      instalments: [
+        { amount: '540.000', dueDate: inDays(5) },
+        { amount: '540.000', dueDate: inDays(400) },
+      ],
+    }).expect(422);
+    expect(codeOf(refused)).toBe('INVOICE_DUE_DATE_TOO_FAR_AHEAD');
+  });
+
   it('one fils more, or two parts on one day, is refused', async () => {
     const policyId = await issuedPolicy();
     const [first, second, third] = inThree.instalments;
@@ -231,6 +256,33 @@ describe('an invoice in instalments (items 5 and 6)', () => {
     const splitReason = 'اتفق المكتب مع العميل على ثلاث دفعات';
     const raised = await raise({ ...inThree, splitReason }, policyId);
     expect((await read(raised.id)).splitReason).toBe(splitReason);
+  });
+});
+
+describe('what customers still owe is one figure on every screen', () => {
+  it('the performance page and the receivables report agree after a part is collected', async () => {
+    const invoice = await raise(inThree);
+    const owed = async () => {
+      const [kpi, ageing] = await Promise.all([
+        get('/kpi-dashboard', a).expect(200),
+        get('/client-accounting/ageing', a).expect(200),
+      ]);
+      const report = ageing.body as {
+        totals: { outstandingTotal: string };
+      };
+      const board = kpi.body as { finance: { outstandingInvoicedJod: string } };
+      expect(board.finance.outstandingInvoicedJod).toBe(
+        report.totals.outstandingTotal,
+      );
+      return Number(report.totals.outstandingTotal);
+    };
+    const before = await owed();
+    await post(`/invoices/${invoice.id}/receipt`, a, {
+      instalmentId: invoice.instalments[0].id,
+      amount: '100.500',
+      reference: 'KPI-1',
+    }).expect(201);
+    expect(await owed()).toBeCloseTo(before - 100.5, 3);
   });
 });
 

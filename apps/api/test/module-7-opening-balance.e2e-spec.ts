@@ -82,6 +82,8 @@ beforeAll(async () => {
     'financial-report.view',
     'receipt.record',
     'remittance.record',
+    'reconciliation-exception.investigate',
+    'kpi-dashboard.view',
   ];
   a = await userIn(app, OFFICE, await roleWith(OFFICE, 'FIN', codes), 'a');
   clerk = await userIn(
@@ -100,6 +102,12 @@ afterAll(async () => {
 }, 120_000);
 
 describe('recording one', () => {
+  it('takes a sum of money and nothing else', async () => {
+    for (const amount of ['1e3', '12.3456', '-5', '1000000000000000000000']) {
+      await post('/opening-balances', old({ amount })).expect(400);
+    }
+  });
+
   it('takes a past due date, no number, and leaves its reason and an audit row', async () => {
     const row = await record();
     expect(row).toMatchObject({
@@ -229,6 +237,15 @@ describe('collecting one, and the reports', () => {
       expect(paid.status, JSON.stringify(paid.body)).toBe(201);
       await post(`/invoices/${row.id}/reconcile`).expect(201);
     }
+    // Matched and owed to nobody: it is finished, and leaves the open list.
+    const open = await read<{ items: Row[] }>(
+      `/invoices?customerId=${customerId}`,
+    );
+    expect(open.items.map((i) => i.id)).toContain(nobody.id);
+    const work = await read<{ items: Row[] }>('/invoices?open=true');
+    expect(work.items.map((i) => i.id)).toContain(named.id);
+    expect(work.items.map((i) => i.id)).not.toContain(nobody.id);
+
     const owed = await read<Payables>('/insurer-accounting/payables');
     expect(owed.totals).toEqual(before.totals);
     expect(owed.openingBalances.totals.outstandingAmount).toBe('250.000');
@@ -243,6 +260,42 @@ describe('collecting one, and the reports', () => {
     await post(`/invoices/${nobody.id}/remittance`).expect(422);
   });
 
+  it('a line of the insurer’s statement is compared where the debt names him', async () => {
+    const named = await record({
+      insurerId,
+      amount: '310.000',
+      oldReference: `${FIXTURE}-LINE`,
+    });
+    const nobody = await record({
+      amount: '45.000',
+      oldReference: `${FIXTURE}-NO-LINE`,
+    });
+    const gone = await record({
+      insurerId,
+      amount: '46.000',
+      oldReference: `${FIXTURE}-GONE`,
+    });
+    await post(`/invoices/${gone.id}/cancellation`, {
+      reason: 'أُدخل مرتين بالخطأ',
+    }).expect(201);
+    const res = await post('/reconciliation-exceptions/detect', {
+      lines: [named, nobody, gone].map((row) => ({
+        invoiceId: row.id,
+        insurerStatementAmount: '300.000',
+      })),
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const { results } = res.body as {
+      results: { outcome: string; varianceAmount?: string }[];
+    };
+    expect(results.map((r) => r.outcome)).toEqual([
+      'exception_raised',
+      'not_a_policy_invoice',
+      'invoice_cancelled',
+    ]);
+    expect(results[0].varianceAmount).toBe('-10.000');
+  });
+
   it('every report keeps them apart from new business', async () => {
     await record({ amount: '33.000', oldReference: `${FIXTURE}-REPORT` });
     const ageing = await read<Ageing>('/client-accounting/ageing');
@@ -255,6 +308,18 @@ describe('collecting one, and the reports', () => {
     }>('/financial-report/summary');
     expect(report.receivables.outstandingTotal).toBe('0.000');
     expect(report.openingBalances.outstandingTotal).toBe(separate);
+    const kpi = await read<{
+      finance: {
+        outstandingInvoicedJod: string;
+        openingBalancesJod: string;
+        invoicesByStatus: Record<string, number>;
+      };
+    }>('/kpi-dashboard');
+    expect(kpi.finance).toMatchObject({
+      outstandingInvoicedJod: '0.000',
+      openingBalancesJod: separate,
+      invoicesByStatus: {},
+    });
   });
 
   it('a mistaken one is cancelled with a reason and leaves every total', async () => {

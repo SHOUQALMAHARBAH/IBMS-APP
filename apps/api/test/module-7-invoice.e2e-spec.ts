@@ -298,6 +298,78 @@ describe('gross, never net', () => {
     expect(list.total).toBe(ids.length);
     // Nothing closed the difference by itself: what was paid is what was paid.
     expect((await read(paid.id)).status).toBe('INVOICED');
+
+    const ofCustomer = (
+      await get(
+        `/invoices?customerId=${paid.customerId}&correctedWithMoney=true`,
+        a,
+      ).expect(200)
+    ).body as { items: InvoiceBody[] };
+    expect(ofCustomer.items.map((i) => i.id)).toEqual([paid.id]);
+    const none = (
+      await get(
+        `/invoices?customerId=${unpaid.customerId}&correctedWithMoney=true`,
+        a,
+      ).expect(200)
+    ).body as { items: InvoiceBody[] };
+    expect(none.items).toEqual([]);
+  });
+
+  it('880 received of a corrected 1,000 is never sent whole, and takes the 120 that are left', async () => {
+    const migration = readFileSync(
+      join(
+        __dirname,
+        '../../../packages/db/prisma/migrations/20270130180000_an_old_invoice_is_open_for_what_is_left/migration.sql',
+      ),
+      'utf8',
+    );
+    const at = new Date();
+    const written = async (received: string) => {
+      const row = await rawPrisma.invoice.create({
+        data: invoiceRow(a, await issuedPolicy(a, insurerA), {
+          status: 'RECONCILED',
+          totalBeforeGrossCorrection: '880.000',
+          commissionBeforeGrossCorrection: '120.000',
+          grossCorrectedAt: at,
+        }),
+        include: { instalments: true },
+      });
+      await rawPrisma.invoiceInstalment.updateMany({
+        where: { invoiceId: row.id },
+        data: { collectedAt: at, reconciledAt: at },
+      });
+      await rawPrisma.receipt.create({
+        data: {
+          organizationId: OFFICE_A,
+          invoiceId: row.id,
+          instalmentId: row.instalments[0].id,
+          amount: received,
+        },
+      });
+      return row.id;
+    };
+    const short = await written('880.000');
+    const whole = await written('1000.000');
+
+    const refused = await post(`/invoices/${short}/remittance`, a).expect(422);
+    expect((refused.body as { code: string }).code).toBe(
+      'REMITTANCE_NEEDS_THE_WHOLE_COLLECTION',
+    );
+
+    await rawPrisma.$executeRawUnsafe(migration);
+    expect((await read(whole)).status).toBe('RECONCILED');
+    const waiting = (
+      await get(`/invoices?open=true&pageSize=200`, a).expect(200)
+    ).body as { items: InvoiceBody[] };
+    expect(waiting.items.map((i) => i.id)).toContain(whole);
+    expect((await read(short)).status).toBe('INVOICED');
+    await post(`/invoices/${short}/receipt`, a, {
+      amount: '120.000',
+      reference: `${FIXTURE}-left`,
+    }).expect(201);
+    await post(`/invoices/${short}/reconcile`, a).expect(201);
+    await post(`/invoices/${short}/remittance`, a).expect(201);
+    expect((await read(short)).status).toBe('REMITTED');
   });
 });
 

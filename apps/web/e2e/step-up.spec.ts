@@ -103,6 +103,37 @@ test('leaving the panel does nothing, and never says the permission is missing',
   expect(seen.acts).toHaveLength(1);
 });
 
+test('⛔ an act left waiting when its owner signed out is never sent for the next person', async ({
+  page,
+}) => {
+  await mockSignedIn(page, ['planning-export.generate']);
+  const seen = await stale(page, '/planning-export', (route) =>
+    route.fulfill({ status: 201, json: EXPORT }),
+  );
+  await page.route(`${API}/auth/logout`, (route) =>
+    route.fulfill({ status: 200, json: {} }),
+  );
+  await page.route(`${API}/auth/login`, (route) =>
+    route.fulfill({ json: { accessToken: 'the-next-person' } }),
+  );
+  await page.clock.install();
+  await page.goto('/planning-export');
+  await page.getByRole('button', { name: 'إنشاء التصدير' }).click();
+  const panel = page.locator('[data-identity="step-up"]');
+  await expect(panel).toBeVisible();
+
+  // He walks away, and the idle limit signs him out without loading the page again.
+  await page.clock.fastForward('31:00');
+  await expect(page).toHaveURL(/\/login/);
+  await page.getByLabel('البريد الإلكتروني').fill('next@example.test');
+  await page.getByLabel('كلمة المرور').fill('her-own-password');
+  await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('main')).toBeVisible();
+  await expect(panel).toBeHidden();
+  expect(seen).toMatchObject({ acts: [{}], confirmations: [] });
+});
+
 test('an account with an authenticator is asked for its code too', async ({
   page,
 }) => {

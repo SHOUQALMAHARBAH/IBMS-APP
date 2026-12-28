@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef, type InputHTMLAttributes } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   importFileNameStyle,
@@ -34,6 +34,7 @@ export function FileChoice({
   onChoose,
   chosenName,
   forgetAfterChoosing = false,
+  waiting = '',
   testId,
 }: {
   control?: InputHTMLAttributes<HTMLInputElement>;
@@ -46,11 +47,14 @@ export function FileChoice({
   chosenName?: string;
   /** Empties the native input after each choice, so choosing the same file again is a choice. */
   forgetAfterChoosing?: boolean;
+  /** Why the form cannot be sent yet, as the sentence under this box. Empty when nothing holds it. */
+  waiting?: string;
   testId: string;
 }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLInputElement | null>(null);
   const clearError = useClearFieldError();
+  useEffect(() => ref.current?.setCustomValidity(waiting), [waiting]);
   return (
     <div style={importFileRowStyle}>
       <input

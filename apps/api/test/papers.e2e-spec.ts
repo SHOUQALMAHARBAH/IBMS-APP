@@ -197,6 +197,21 @@ describe('an identity card, uploaded and opened again', () => {
     expect([403, 404]).toContain(outsider.status);
   });
 
+  it('⛔ is not served by the general document register', async () => {
+    const id = await customer();
+    const paperId = await uploadPaper(app, sales.token);
+    await call('post', `/customers/${id}/documents`, sales, 201, file(paperId));
+    const listed = await call<{ id: string }[]>(
+      'get',
+      `/documents?customerId=${id}`,
+      sales,
+      200,
+    );
+    expect(listed.map((row) => row.id)).not.toContain(paperId);
+    await call('get', `/documents/${paperId}`, sales, 404);
+    await call('get', `/documents/${paperId}/content`, sales, 404);
+  });
+
   it('says that no file is stored behind an old row, and still lists it', async () => {
     const id = await customer();
     const old = await prisma.document.create({
@@ -322,6 +337,29 @@ describe('what is refused', () => {
   });
 });
 
+describe('a paper filed and removed at the same moment', () => {
+  it('is filed whole or gone, never a row without its file', async () => {
+    for (let i = 0; i < 4; i += 1) {
+      const id = await customer();
+      const paperId = await uploadPaper(app, sales.token);
+      const auth = { Authorization: `Bearer ${sales.token}` };
+      const [filed] = await Promise.all([
+        request(app.getHttpServer())
+          .post(`/customers/${id}/documents`)
+          .set(auth)
+          .send(file(paperId)),
+        request(app.getHttpServer()).delete(`/papers/${paperId}`).set(auth),
+      ]);
+      const left = await prisma.document.findUnique({
+        where: { id: paperId },
+        include: { content: { select: { id: true } } },
+      });
+      if (filed.status === 201) expect(left?.content).toBeTruthy();
+      else expect(left).toBeNull();
+    }
+  });
+});
+
 describe('a paper nobody filed', () => {
   it('is in no list, and its sender removes it — nobody else does', async () => {
     const paperId = await uploadPaper(app, sales.token);
@@ -333,6 +371,12 @@ describe('a paper nobody filed', () => {
     expect(await exists(paperId)).toBe(1);
     await call('delete', `/papers/${paperId}`, sales, 200);
     expect(await exists(paperId)).toBe(0);
+    const trail = await prisma.auditLogEntry.findMany({
+      where: { entityType: 'Document', entityId: paperId },
+      select: { action: true, userId: true },
+    });
+    expect(trail.map((row) => row.action).sort()).toEqual(['CREATE', 'DELETE']);
+    expect(trail.every((row) => row.userId === sales.id)).toBe(true);
   });
 
   it('⛔ a filed one is not removed, not even its bytes, and cannot be unfiled', async () => {

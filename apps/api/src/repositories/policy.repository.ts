@@ -252,8 +252,14 @@ async function cutAt<
   from: Date,
   close: (id: string, effectiveTo: Date) => Promise<unknown>,
 ): Promise<{ base: T; until: Date | null }> {
+  const begun = oldestFirst.filter((row) => row.effectiveFrom <= from);
+  // Two endorsements of one day leave the first with no length at all: it is not in force on that day.
   const base =
-    oldestFirst.findLast((row) => row.effectiveFrom <= from) ?? oldestFirst[0];
+    begun.findLast(
+      (row) => row.effectiveTo === null || row.effectiveTo > from,
+    ) ??
+    begun.at(-1) ??
+    oldestFirst[0];
   if (base.effectiveFrom > from) return { base, until: base.effectiveFrom };
   await close(base.id, from);
   return { base, until: base.effectiveTo };
@@ -517,9 +523,12 @@ export class PolicyRepository {
   }): Promise<PolicySchedule | null> {
     return this.prisma.client.$transaction(async (tx) => {
       const from = input.effectiveFrom;
+      // Two endorsements applied at one moment: the second reads what the first wrote.
+      await tx.$queryRaw`SELECT id FROM "Policy" WHERE id = ${input.policyId} FOR UPDATE`;
       const versions = await tx.policySchedule.findMany({
         where: { policyId: input.policyId },
-        orderBy: { effectiveFrom: 'asc' },
+        include: { sourceEndorsement: { select: { targetCoverage: true } } },
+        orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }],
       });
       const last = versions.at(-1);
       if (!last) return null;
@@ -547,6 +556,18 @@ export class PolicyRepository {
         namedPerils: base.namedPerils,
         extensions: base.extensions,
       };
+      if (input.targetCoverage) {
+        // A later endorsement that said nothing of the cover had copied the terms before it: it carries
+        // these instead, up to the first one that states its own.
+        for (const row of versions) {
+          if (until === null || row.effectiveFrom < until) continue;
+          if (row.sourceEndorsement?.targetCoverage) break;
+          await tx.policySchedule.update({
+            where: { id: row.id },
+            data: coverage,
+          });
+        }
+      }
       if (input.newBeneficiaries) {
         const rows = await tx.policyParty.findMany({
           where: { policyId: input.policyId, role: 'BENEFICIARY' },

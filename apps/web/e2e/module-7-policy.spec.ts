@@ -3,8 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 import type { PolicyContract } from '../lib/policy/policy-api';
 import { expectNone, shellPiecesOutsideWindow } from './support/anchored';
 import { paidAtOnce } from './support/instalments';
-import { NO_CONTRACT, PROPERTY_LISTS } from './support/issuance';
+import {
+  fillIssuancePanel,
+  NO_CONTRACT,
+  PROPERTY_LISTS,
+} from './support/issuance';
 import { pickEntity } from './support/pick-entity';
+import { choosePaper, mockPapers, mockSlowPapers } from './support/paper';
 import { mockSignedIn } from './support/signed-in';
 
 /** MODULE 7 PART 3 — what a policy says today, what it lacks, and the debts from before the system. */
@@ -208,6 +213,63 @@ test('a placed policy is issued from its own page, by the code the route asks fo
     return [box.left - edge.left, edge.right - box.right].map(Math.round);
   });
   expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
+});
+
+test('each paper lands in the row it was chosen in, whatever ends first, and issuing waits for it', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  await openPolicy(page, ['policy.issue'], PLACED);
+  const arrive = await mockSlowPapers(page);
+  const panel = page.getByTestId('policy-issuance-panel');
+  const name = (row: number) =>
+    panel.getByTestId(`policy-doc-paper-${row}-name`);
+  await fillIssuancePanel(page);
+  await panel.getByRole('button', { name: 'إضافة مستند' }).click();
+  await choosePaper(panel, 'policy-doc-paper-0', 'الوثيقة.pdf');
+  await choosePaper(panel, 'policy-doc-paper-1', 'الملحق.pdf');
+  // Said while the first is still being uploaded, and kept when it ends.
+  const kind = panel.getByLabel('تصنيف المستند 1');
+  await kind.selectOption('HIGHLY_CONFIDENTIAL');
+  await panel.locator('[data-policy-issue-submit]').click();
+  await expect(
+    panel.getByText('ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه.').first(),
+  ).toBeVisible();
+
+  await arrive('الملحق.pdf');
+  await expect(name(1)).toHaveText('الملحق.pdf');
+  await arrive('الوثيقة.pdf');
+  await expect(name(0)).toHaveText('الوثيقة.pdf');
+  await expect(name(1)).toHaveText('الملحق.pdf');
+  await expect(kind).toHaveValue('HIGHLY_CONFIDENTIAL');
+});
+
+test('a paper that failed holds the issuing until it is chosen again or left out', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await mockPapers(page, () => ({
+    status: 422,
+    json: { code: 'RECORD_PAPER_NOT_PDF_OR_IMAGE', message: 'x' },
+  }));
+  const panel = page.getByTestId('policy-issuance-panel');
+  await fillIssuancePanel(page);
+  await choosePaper(panel, 'policy-doc-paper-0');
+  const goOn = panel.getByTestId('policy-doc-paper-0-go-on');
+  await expect(goOn).toBeVisible();
+  await panel.locator('[data-policy-issue-submit]').click();
+  const box = panel.getByTestId('policy-doc-paper-0');
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await goOn.click();
+  await expect(goOn).toBeHidden();
+  expect(
+    await box.evaluate((el) => (el as HTMLInputElement).validity.valid),
+  ).toBe(true);
 });
 
 test('the page offers no issuing to a reader without that code, nor for a policy already issued', async ({

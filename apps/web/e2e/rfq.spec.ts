@@ -2955,7 +2955,7 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
     .click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Remitted");
   await expect(page.getByText("Remitted to insurer")).toBeVisible();
-  await expect(page.getByText(/JOD 120,000.000.* on/)).toBeVisible();
+  await expect(page.getByText(/JOD\s120,000.000.* on/)).toBeVisible();
 
   expect(steps).toEqual(["receipt", "receipt", "reconcile", "remittance"]);
 });

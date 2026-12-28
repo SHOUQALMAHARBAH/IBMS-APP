@@ -31,6 +31,17 @@ export function StepUpHost() {
     return () => registerStepUp(null);
   }, []);
 
+  // Whoever was asked has left. His act is answered «no», and is never sent under the next person's name.
+  const userId = user?.id ?? null;
+  useEffect(
+    () => () => {
+      answer.current?.(false);
+      answer.current = null;
+      setOpen(false);
+    },
+    [userId],
+  );
+
   if (!open || !user) return null;
 
   function close(confirmed: boolean) {

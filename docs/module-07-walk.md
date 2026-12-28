@@ -147,6 +147,24 @@ Every api test and every fixture was green when these were met. Each is repaired
 | picture | the act of the invoice and receipt forms was a quiet button; limits were written 80000.000 | the main button; 80,000.000 |
 | test | a list of waiting policies that failed to load would have said that none waits | it says it could not be loaded, with a way to ask again |
 
+## What two independent reviews of the finished code found — 2026-12-28
+
+Every run was green when these were found. Each is repaired, with a test that fails without it.
+
+| what | what was done |
+|---|---|
+| 🔴 an old invoice corrected to 1,000 with 880 received could be sent to the insurer as the whole 1,000 | refused until the instalment is collected in full; a migration opens such an invoice for the 120 left |
+| 🔴 a customer's identity card, once filed, was served by the general document register to anyone with `document.read` | a category of its own, served by the customer's file only |
+| 🔴 an act waiting for the password was still waiting after its owner signed out, and would have been sent as the next person | it is dropped at sign-out |
+| 🔴 an increase of the cover was undone by a later-dated endorsement that said nothing of the cover | the new terms are carried into the ones after it, up to the first that states its own |
+| the performance page counted a part-paid invoice as wholly unpaid | it reads what is left on each instalment, and equals the receivables report |
+| the insurer's statement was not compared with an old debt that names him | compared |
+| an invoice in fourteen monthly parts or more was refused, though twenty-four are allowed | a year is counted from the part before |
+| a large premium raised one monitoring alert for each part paid | one for the invoice |
+| a form could be saved while its file was still being uploaded, and the file was left out without a word | the form waits and says so; after a failure the employee chooses the file again or goes on without it |
+| a paper chosen in the second row could land in the first | each row keeps its own |
+| the company's approval could be recorded without saying how the money reaches the customer | refused |
+
 **Found and left, because it belongs to module 8:** only the finance role holds
 `refund.disburse`, and the button that pays a refund is on the opportunity's page, which finance may
 not open. So with the seeded roles nobody can pay a refund on a screen; the branch manager can

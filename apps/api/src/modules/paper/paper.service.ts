@@ -77,6 +77,15 @@ export class PaperService {
         uploadedByUserId: actor.id,
       }),
     );
+    // ⛔ Not the file's name: it may name the person, and this trail is never corrected.
+    await this.audit.record({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'Document',
+      entityId: stored.id,
+      afterValue: { uploaded: true },
+      isSensitiveDataAccess: true,
+    });
     return { id: stored.id, fileName: stored.fileName };
   }
 
@@ -100,22 +109,33 @@ export class PaperService {
 
   /** Removes papers this person sent and never filed. Anything else is left alone. */
   async discard(ids: string[], actorId: string): Promise<{ removed: number }> {
-    const where = {
-      id: { in: ids },
-      category: 'UNFILED_PAPER' as const,
-      uploadedByUserId: actorId,
-    };
-    return this.prisma.client.$transaction(async (tx) => {
-      const mine = await tx.document.findMany({ where, select: { id: true } });
+    if (ids.length === 0) return { removed: 0 };
+    const removed = await this.prisma.client.$transaction(async (tx) => {
+      // Locked first: an act filing the same paper at this moment either finds it gone, or keeps it whole.
+      const mine = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Document"
+         WHERE id = ANY(${ids})
+           AND category = 'UNFILED_PAPER'
+           AND "uploadedByUserId" = ${actorId}
+           FOR UPDATE`;
       const mineIds = mine.map((row) => row.id);
       await tx.documentContent.deleteMany({
         where: { documentId: { in: mineIds } },
       });
-      const { count } = await tx.document.deleteMany({
-        where: { ...where, id: { in: mineIds } },
-      });
-      return { removed: count };
+      await tx.document.deleteMany({ where: { id: { in: mineIds } } });
+      return mineIds;
     });
+    for (const id of removed) {
+      await this.audit.record({
+        userId: actorId,
+        action: 'DELETE',
+        entityType: 'Document',
+        entityId: id,
+        beforeValue: { uploaded: true, filed: false },
+        isSensitiveDataAccess: true,
+      });
+    }
+    return { removed: removed.length };
   }
 
   /** The bytes of a stored document, readable, and the reading on the record before they leave. */

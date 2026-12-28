@@ -29,6 +29,8 @@ export class PaperController {
     'kyc.capture',
     'policy.issue',
     'document.create',
+    // The written notice that changes a life beneficiary.
+    'endorsement.create',
     'license.manage',
     'provider.office.register',
     'provider.insurer.register',
@@ -52,6 +54,8 @@ export class PaperController {
     'kyc.capture',
     'policy.issue',
     'document.create',
+    // The written notice that changes a life beneficiary.
+    'endorsement.create',
     'license.manage',
     'provider.office.register',
     'provider.insurer.register',

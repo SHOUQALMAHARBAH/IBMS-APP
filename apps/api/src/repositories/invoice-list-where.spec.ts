@@ -29,9 +29,13 @@ describe('buildInvoiceListWhere — decision 167/13', () => {
     expect(buildInvoiceListWhere(base)).toEqual({});
   });
 
-  it('`openOnly` narrows to the open statuses and nothing else', () => {
+  it('`openOnly` narrows to the open statuses, less a matched old debt that is owed to no insurer', () => {
     expect(buildInvoiceListWhere({ ...base, openOnly: true })).toEqual({
       status: { in: [...OPEN_INVOICE_STATUSES] },
+      NOT: {
+        status: 'RECONCILED',
+        openingBalance: { is: { insurerId: null } },
+      },
     });
   });
 

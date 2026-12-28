@@ -110,7 +110,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
          30 -> 33: MODULE 12 — a training certificate, a paper of the regulatory records, and a
          letter to or from the Central Bank. */
       /* 33 -> 34: WALK 3, PART 2 — an uploaded paper no record has named yet. */
-      ['DocumentCategory', 34],
+      /* 34 -> 35: A PAPER FILED IN A CUSTOMER'S FILE, READ THROUGH THAT FILE ONLY. */
+      ['DocumentCategory', 35],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

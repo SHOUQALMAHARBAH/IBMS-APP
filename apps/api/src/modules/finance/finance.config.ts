@@ -1627,7 +1627,7 @@ function payablesOf(input: {
     rows,
     totals: {
       outstandingAmount: formatMoney(sumMoney(allOutstanding)),
-      outstandingCount: allOutstanding.length,
+      outstandingCount: counted.size,
       remittedAmount: formatMoney(sumMoney(allRemitted)),
       remittedCount: allRemitted.length,
       insurerCount: byInsurer.size,

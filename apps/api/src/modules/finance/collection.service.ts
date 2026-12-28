@@ -597,6 +597,13 @@ export class CollectionService {
         throw this.isCancelled(invoiceId);
       case 'no_receipt':
         throw this.nothingCollected(invoiceId, instalment);
+      case 'not_collected_in_full':
+        throw new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_NEEDS_THE_WHOLE_COLLECTION',
+            `Invoice ${invoiceId}, instalment ${instalment.sequence}: what was received does not cover it yet.`,
+          ),
+        );
       case 'not_reconciled':
         throw new UnprocessableEntityException(
           refusal(

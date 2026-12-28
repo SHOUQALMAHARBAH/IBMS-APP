@@ -413,6 +413,61 @@ describe('an endorsement wins from its date (item 11)', () => {
   });
 });
 
+describe('an endorsement that says nothing of the cover (item 11)', () => {
+  const cover = (sum: string, effectiveFrom: string) => ({
+    type: 'NEGATIVE',
+    changeType: 'coverage_amendment',
+    premiumAmount: '0.000',
+    effectiveFrom,
+    targetCoverage: {
+      limits: { الحد: '1000.000' },
+      sumsInsured: { المبلغ: sum },
+    },
+  });
+  const beneficiary = (effectiveFrom: string) => ({
+    type: 'NEGATIVE',
+    changeType: 'change_beneficiary',
+    premiumAmount: '0.000',
+    effectiveFrom,
+    newBeneficiaries: [{ fullName: 'مستفيد آخر', address: 'الزرقاء' }],
+  });
+  const sums = async (id: string) => {
+    const { schedules } = await detail(id);
+    return [...schedules]
+      .filter((s) => s.effectiveTo === null || s.effectiveTo > s.effectiveFrom)
+      .sort((x, y) => x.effectiveFrom.localeCompare(y.effectiveFrom))
+      .map((s) => Object.values(s.sumsInsured)[0]);
+  };
+
+  it('carries the terms of one dated before it and applied after it', async () => {
+    const id = await active('FIRE_ALLIED_PERILS');
+    await applied(id, beneficiary(inDays(5)));
+    await applied(id, cover('9000.000', inDays(20)));
+    await applied(id, cover('7000.000', inDays(-2)));
+    // The change of beneficiary had copied 5000; the one that states 9000 keeps it.
+    expect(await sums(id)).toEqual([
+      '5000.000',
+      '7000.000',
+      '7000.000',
+      '9000.000',
+    ]);
+    const today = (await detail(id)).schedules.filter((s) => s.inForceToday);
+    expect(today.map((s) => Object.values(s.sumsInsured)[0])).toEqual([
+      '7000.000',
+    ]);
+  });
+
+  it('several on one day leave one in force, and the last says the terms', async () => {
+    const id = await active('FIRE_ALLIED_PERILS');
+    for (const sum of ['6000.000', '6500.000', '7000.000'])
+      await applied(id, cover(sum, inDays(-3)));
+    const { schedules } = await detail(id);
+    expect(schedules.filter((s) => s.effectiveTo === null)).toHaveLength(1);
+    expect(schedules.filter((s) => s.inForceToday)).toHaveLength(1);
+    expect(await sums(id)).toEqual(['5000.000', '7000.000']);
+  });
+});
+
 describe('a duplicate is judged on all the fields together (item 13)', () => {
   it('an exact copy is refused, and a near one shows the other and asks why', async () => {
     const first = await placed();

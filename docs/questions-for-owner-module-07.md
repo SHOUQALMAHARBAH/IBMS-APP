@@ -67,3 +67,12 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 34 | A sending of the privacy notice that was interrupted half way | **Not sent again by itself**; the screen says so and the employee sends it again. |
 | 35 | «Who told him» when a customer was told another way | **The employee who records it.** |
 | 36 | A customer with one permanent and one temporary kind of disability | **A newer report may be asked for**, because of the temporary one. |
+
+## From the review of the finished code — 2026-12-28
+
+| # | question | the default built |
+|---|---|---|
+| 37 | A payment in another currency is made in whole cents, so it can miss the instalment by a few fils | **The few fils are collected in dinars as a receipt of their own.** No rounding rule was invented. |
+| 38 | Who may open the picture of a customer's identity card? | **Whoever may open the customer's file**, and each opening is written in the audit trail. The number itself still asks for its own code and a reason. |
+| 39 | An old invoice was corrected to 1,000 after 880 was received on it | **The 120 left is collected before anything is sent to the insurer.** |
+

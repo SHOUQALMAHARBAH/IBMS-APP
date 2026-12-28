@@ -9088,6 +9088,8 @@ enum DocumentCategory {
   /// Uploaded and not filed yet: on no list, readable by no route. The act that names it gives it
   /// its real category (`modules/paper`).
   UNFILED_PAPER
+  /// A paper of the customer's own file (identity card, passport, register), read only from that file.
+  CUSTOMER_PAPER
 }
 
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made

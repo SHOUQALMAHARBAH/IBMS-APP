@@ -56,7 +56,8 @@ type LineOutcome =
   | 'invoice_not_found'
   | 'instalment_not_found'
   | 'instalment_required'
-  | 'not_a_policy_invoice';
+  | 'not_a_policy_invoice'
+  | 'invoice_cancelled';
 
 interface DetectLineResult {
   invoiceId: string;
@@ -179,7 +180,11 @@ export class ReconciliationService {
     if (!invoice) {
       return { invoiceId: line.invoiceId, outcome: 'invoice_not_found' };
     }
-    if (invoice.policyId == null) {
+    if (invoice.status === 'CANCELLED') {
+      return { invoiceId: line.invoiceId, outcome: 'invoice_cancelled' };
+    }
+    // An old debt has no policy and may name the company it is owed to: its line is compared too.
+    if (invoice.policyId == null && !invoice.openingBalance?.insurerId) {
       return {
         invoiceId: line.invoiceId,
         outcome: 'not_a_policy_invoice',

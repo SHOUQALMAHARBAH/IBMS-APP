@@ -165,7 +165,11 @@ test("a settlement recorded before the change is shown on the history tab, read-
   await expect(rows.locator("dd")).toHaveCount(3);
   const terms = await anchoredTexts(rows.locator("dt"));
   const values = await anchoredTexts(rows.locator("dd"));
-  const pairs = terms.map((term, i) => [term.trim(), values[i].trim()]);
+  const pairs = terms.map((term, i) => [
+    term.trim(),
+    // The currency and its amount are held on one line by a no-break space.
+    values[i].trim().replace(/\u00A0/g, " "),
+  ]);
   expect(pairs).toEqual([
     ["المبلغ المعتمد", "JOD 38,000.000"],
     ["التحمّل", "JOD 1,000.000"],

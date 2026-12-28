@@ -8,8 +8,8 @@ import {
 
 describe('formatMoney', () => {
   it('formats a JOD amount to 3dp', () => {
-    expect(formatMoney('1234.5', 'EN')).toBe('JOD 1,234.500');
-    expect(formatMoney('1234.5', 'AR')).toBe('JOD 1,234.500');
+    expect(formatMoney('1234.5', 'EN')).toBe('JOD\u00A01,234.500');
+    expect(formatMoney('1234.5', 'AR')).toBe('JOD\u00A01,234.500');
   });
 
   it('returns an em dash for null (unchanged from every prior duplicated money())', () => {
@@ -17,11 +17,11 @@ describe('formatMoney', () => {
   });
 
   it('passes a non-numeric value through raw with the currency prefix', () => {
-    expect(formatMoney('n/a', 'EN')).toBe('JOD n/a');
+    expect(formatMoney('n/a', 'EN')).toBe('JOD\u00A0n/a');
   });
 
   it('honors a custom currency code', () => {
-    expect(formatMoney('500.000', 'EN', 'USD')).toBe('USD 500.000');
+    expect(formatMoney('500.000', 'EN', 'USD')).toBe('USD\u00A0500.000');
   });
 });
 

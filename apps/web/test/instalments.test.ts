@@ -42,6 +42,23 @@ describe('the instalments of an invoice, as the web works them out', () => {
     expect(debt(false)).toBeNull();
   });
 
+  it('offers nothing while a difference with the insurer’s statement is open', () => {
+    const [first, second] = [
+      { id: 'i', collectedAt: '2027-01-01', reconciledAt: '2027-01-02', remittedAt: null },
+      { id: 'j', collectedAt: '2027-02-01', reconciledAt: '2027-02-02', remittedAt: null },
+    ] as Invoice['instalments'];
+    const at = (status: string) =>
+      stepOf(
+        { status, instalments: [first, second], openingBalance: null } as Parameters<
+          typeof stepOf
+        >[0],
+        first,
+      );
+    expect(at('EXCEPTION_RAISED')).toBeNull();
+    expect(at('EXCEPTION_RESOLVED')).toBeNull();
+    expect(at('RECONCILED')).toBe('remittance');
+  });
+
   it('splits to the fils and gives the last one what is left', () => {
     const rows = equalSchedule(toFils('1000'), 3, '2027-01-31');
     expect(rows.map((r) => r.amount)).toEqual([

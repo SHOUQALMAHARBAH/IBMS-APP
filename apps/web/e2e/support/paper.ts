@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The answer the api gives for every upload here. */
 export const STORED_PAPER_ID = '7a1f0c0d-0000-4000-8000-000000000001';
@@ -37,6 +37,26 @@ export async function mockPapers(
     );
   });
   return calls;
+}
+
+/** Uploads that end when the test says so, by the name of the file. */
+export async function mockSlowPapers(
+  page: Page,
+): Promise<(fileName: string) => Promise<void>> {
+  const arrived = new Map<string, () => Promise<void>>();
+  let n = 0;
+  await page.route('http://localhost:4000/papers**', (route) => {
+    const body = route.request().postDataBuffer()?.toString('utf8') ?? '';
+    const fileName = /filename="([^"]*)"/.exec(body)?.[1] ?? '';
+    const id = STORED_PAPER_ID.replace(/1$/, String(++n));
+    arrived.set(fileName, () =>
+      route.fulfill({ status: 201, json: { id, fileName } }),
+    );
+  });
+  return async (fileName) => {
+    await expect.poll(() => arrived.has(fileName)).toBe(true);
+    await arrived.get(fileName)!();
+  };
 }
 
 export const pdf = (name: string) => ({

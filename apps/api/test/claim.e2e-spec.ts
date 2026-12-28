@@ -1016,6 +1016,7 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
       .set(bearer(clm.accessToken))
       .send({
         decision: 'PARTIALLY_APPROVED',
+        moneyThroughOffice: false,
         decidedOn: '2026-04-20',
         approvedAmount: '12000.000',
         companyReason:
@@ -1033,6 +1034,7 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
     expect(decBody.status).toBe('COMPANY_DECIDED');
     expect(decBody.follow.decisionInForce).toMatchObject({
       decision: 'PARTIALLY_APPROVED',
+      moneyThroughOffice: false,
       approvedAmount: '12000.000',
     });
     expect(decBody.statusHistory.map((h) => h.toStatus)).toEqual([
@@ -1298,6 +1300,7 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
       .set(bearer(clm.accessToken))
       .send({
         decision: 'APPROVED',
+        moneyThroughOffice: false,
         decidedOn: '2026-04-20',
         approvedAmount: '17500.000',
       })
@@ -1441,7 +1444,11 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
       lossDate: string,
       estimatedLoss: string,
       decision:
-        | { decision: 'APPROVED'; approvedAmount: string }
+        | {
+            decision: 'APPROVED';
+            approvedAmount: string;
+            moneyThroughOffice: boolean;
+          }
         | {
             decision: 'REFUSED';
             companyReason: string;
@@ -1474,6 +1481,7 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
     // The company approved 15,000: that is the amount the figures read.
     const approvedClaim = await driveToDecision('2026-04-02', '18000.000', {
       decision: 'APPROVED',
+      moneyThroughOffice: false,
       approvedAmount: '15000.000',
     });
 

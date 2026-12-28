@@ -602,6 +602,26 @@ describe('buildInsurerPayables (Process 34)', () => {
     expect(report.openingBalances.rows).toHaveLength(1);
   });
 
+  it('counts an invoice once, in the total as in its row, whatever number of its instalments waits', () => {
+    const report = buildInsurerPayables({
+      asOf,
+      obligations: [-9, -3].map((day) =>
+        obl({
+          invoiceId: 'parts',
+          insurerId: 'A',
+          premiumAmount: '500.000',
+          collectedAt: collected(day),
+        }),
+      ),
+      remittances: [],
+    });
+    expect(report.rows[0]).toMatchObject({
+      outstandingAmount: '1000.000',
+      outstandingCount: 1,
+    });
+    expect(report.totals.outstandingCount).toBe(1);
+  });
+
   it('groups by insurer, owes the whole premium, and pools both sides', () => {
     const report = buildInsurerPayables({
       asOf,

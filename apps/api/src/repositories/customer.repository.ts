@@ -941,7 +941,11 @@ export class CustomerRepository {
       where: {
         id: documentId,
         customerId,
-        NOT: { category: { in: [...SERVED_BY_THEIR_OWN_ROUTES] } },
+        OR: [
+          { category: 'CUSTOMER_PAPER' },
+          // A row from before papers were uploaded: a typed reference with no file behind it.
+          { NOT: { category: { in: [...SERVED_BY_THEIR_OWN_ROUTES] } } },
+        ],
       },
     });
   }

@@ -258,6 +258,10 @@ export const MODULE7 = {
     m7IipNone: 'لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها.',
     m7ObStatusOwed: 'لم يُقبَض بعد',
     m7IipFailed: 'تعذّر تحميل الوثائق التي تنتظر فاتورة.',
+    docCategoryCustomerPaper: 'ورقة من ملف العميل',
+    m7PaperStillUploading: 'ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه.',
+    m7PaperFailedWaits: 'لم يُرفَع الملف. اختره مرة أخرى، أو أكمل بلا ملف.',
+    m7PaperGoOnWithout: 'أكمل بلا ملف',
     // AR-END
   },
   EN: {
@@ -512,6 +516,10 @@ export const MODULE7 = {
     m7IipNone: 'No policy waits for an invoice. A policy appears here once its issuing is recorded.',
     m7ObStatusOwed: 'Not collected yet',
     m7IipFailed: 'The policies waiting for an invoice could not be loaded.',
+    docCategoryCustomerPaper: 'Paper from the customer’s file',
+    m7PaperStillUploading: 'The file is still uploading. Wait until it finishes.',
+    m7PaperFailedWaits: 'The file was not uploaded. Choose it again, or go on without a file.',
+    m7PaperGoOnWithout: 'Go on without a file',
     // EN-END
   },
 } as const;

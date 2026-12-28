@@ -724,7 +724,7 @@ describe('CustomerService', () => {
       expect(mocks.createDocument).not.toHaveBeenCalled();
     });
 
-    it('always fixes category to APPLICATION_PROPOSAL, regardless of caller input', async () => {
+    it('always fixes category to CUSTOMER_PAPER, regardless of caller input', async () => {
       const { service, mocks } = makeDeps();
       mocks.findById.mockResolvedValue({
         id: 'cust-1',
@@ -741,9 +741,9 @@ describe('CustomerService', () => {
       );
 
       expect(mocks.createDocument).toHaveBeenCalledWith(
-        expect.objectContaining({ category: 'APPLICATION_PROPOSAL' }),
+        expect.objectContaining({ category: 'CUSTOMER_PAPER' }),
       );
-      expect(document.category).toBe('APPLICATION_PROPOSAL');
+      expect(document.category).toBe('CUSTOMER_PAPER');
     });
   });
 });

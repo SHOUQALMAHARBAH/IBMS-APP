@@ -6578,3 +6578,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7IipNone` | لا وثيقة تنتظر فاتورة. تظهر الوثيقة هنا بعد أن يُسجَّل إصدارها. |
 | `m7ObStatusOwed` | لم يُقبَض بعد |
 | `m7IipFailed` | تعذّر تحميل الوثائق التي تنتظر فاتورة. |
+| `REMITTANCE_NEEDS_THE_WHOLE_COLLECTION` (`m7DrRemittanceNeedsWhole`) | لم يُقبَض من العميل كامل مبلغ هذه الدفعة بعد. سجّل ما تبقّى منها أولاً، ثم سجّل إرسالها إلى الشركة. |
+| `CLAIM_DECISION_NEEDS_MONEY_ROUTE` (`m7DrClaimNeedsMoneyRoute`) | حدّد كيف يصل المبلغ إلى العميل: عبر المكتب، أم من الشركة إليه مباشرة. |
+| `docCategoryCustomerPaper` | ورقة من ملف العميل |
+| `m7PaperStillUploading` | ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه. |
+| `m7PaperFailedWaits` | لم يُرفَع الملف. اختره مرة أخرى، أو أكمل بلا ملف. |
+| `m7PaperGoOnWithout` | أكمل بلا ملف |

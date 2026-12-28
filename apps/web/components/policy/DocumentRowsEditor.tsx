@@ -1,5 +1,6 @@
 'use client';
 
+import type { Dispatch, SetStateAction } from 'react';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
@@ -17,19 +18,30 @@ import { documentRowStyle } from './contract.styles';
 
 /** One row of the editor: what the paper is, and the file once it is uploaded. */
 export interface DocumentRow {
+  /** The row itself, whatever its place: an upload that ends writes to the row it began in. */
+  id: string;
   category: DocumentCategory;
   classification: DataClassification;
   paper: UploadedPaper | null;
 }
 
+let rowsMade = 0;
+
 export function emptyDocRow(): DocumentRow {
-  return { category: 'POLICY', classification: 'CONFIDENTIAL', paper: null };
+  return {
+    id: `doc-row-${++rowsMade}`,
+    category: 'POLICY',
+    classification: 'CONFIDENTIAL',
+    paper: null,
+  };
 }
 
 /** The rows whose file is uploaded, as the api takes them. */
-export function filedPapers(rows: readonly DocumentRow[]): PolicyDocumentInput[] {
-  return rows.flatMap(({ paper, ...kind }) =>
-    paper === null ? [] : [{ ...kind, paperId: paper.id }],
+export function filedPapers(
+  rows: readonly DocumentRow[],
+): PolicyDocumentInput[] {
+  return rows.flatMap(({ paper, category, classification }) =>
+    paper === null ? [] : [{ category, classification, paperId: paper.id }],
   );
 }
 
@@ -53,7 +65,7 @@ export function DocumentRowsEditor({
   required = false,
 }: {
   rows: DocumentRow[];
-  setRows: (rows: DocumentRow[]) => void;
+  setRows: Dispatch<SetStateAction<DocumentRow[]>>;
   /**
    * Whether every row drawn must be filled in.
    *
@@ -65,20 +77,19 @@ export function DocumentRowsEditor({
   required?: boolean;
 }) {
   const { t } = useLanguage();
-  function update(i: number, patch: Partial<DocumentRow>) {
-    setRows(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  function update(id: string, patch: Partial<DocumentRow>) {
+    setRows((now) => now.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
   return (
     <div>
       {rows.map((row, i) => (
-        <div
-          key={i}
-          style={documentRowStyle}
-        >
+        <div key={row.id} style={documentRowStyle}>
           <Select
             aria-label={t('policyDocCategoryAria', { n: i + 1 })}
             value={row.category}
-            onChange={(e) => update(i, { category: e.target.value as DocumentCategory })}
+            onChange={(e) =>
+              update(row.id, { category: e.target.value as DocumentCategory })
+            }
           >
             {DOCUMENT_CATEGORY_OPTIONS.map((c) => (
               <option key={c} value={c}>
@@ -90,7 +101,9 @@ export function DocumentRowsEditor({
             aria-label={t('policyDocClassificationAria', { n: i + 1 })}
             value={row.classification}
             onChange={(e) =>
-              update(i, { classification: e.target.value as DataClassification })
+              update(row.id, {
+                classification: e.target.value as DataClassification,
+              })
             }
           >
             {DATA_CLASSIFICATION_OPTIONS.map((c) => (
@@ -104,14 +117,14 @@ export function DocumentRowsEditor({
             name={`docPaper${i}`}
             required={required}
             value={row.paper}
-            onChange={(paper) => update(i, { paper })}
+            onChange={(paper) => update(row.id, { paper })}
             testId={`policy-doc-paper-${i}`}
           />
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
+            onClick={() => setRows((now) => now.filter((r) => r.id !== row.id))}
           >
             {t('policyRemoveDocRowButton')}
           </Button>
@@ -121,8 +134,10 @@ export function DocumentRowsEditor({
         type="button"
         size="sm"
         variant="ghost"
-        onClick={() => setRows([...rows, emptyDocRow()])}
-      >{t('policyAddDocumentButton')}</Button>
+        onClick={() => setRows((now) => [...now, emptyDocRow()])}
+      >
+        {t('policyAddDocumentButton')}
+      </Button>
     </div>
   );
 }

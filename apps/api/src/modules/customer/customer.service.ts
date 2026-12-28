@@ -1799,7 +1799,7 @@ export class CustomerService {
 
     const document = await this.customers.createDocument({
       customerId,
-      category: 'APPLICATION_PROPOSAL',
+      category: 'CUSTOMER_PAPER',
       classification: dto.classification,
       paperId: dto.paperId,
       uploadedByUserId: actor.id,

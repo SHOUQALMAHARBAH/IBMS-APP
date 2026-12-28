@@ -631,6 +631,15 @@ export class ClaimFollowService {
           ),
         );
       }
+      // Decision 225/3 — unanswered, the mandate to collect would never be asked for.
+      if (dto.moneyThroughOffice === undefined) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CLAIM_DECISION_NEEDS_MONEY_ROUTE',
+            'Say whether the approved amount passes through the office or goes to the customer directly.',
+          ),
+        );
+      }
     }
     const companyReason = dto.companyReason?.trim() || null;
     if (

@@ -323,6 +323,7 @@ export function CustomerOnboardingWizard() {
 
   // Document mini-form
   const [docPaper, setDocPaper] = useState<UploadedPaper | null>(null);
+  const [docPaperBusy, setDocPaperBusy] = useState(false);
   const [docClassification, setDocClassification] =
     useState<DocumentClassification>('CONFIDENTIAL');
 
@@ -478,6 +479,7 @@ export function CustomerOnboardingWizard() {
           ].some((typed) => typed.trim() !== ''),
         'm7WizardOwnerNotAdded',
       ],
+      ['documents', docPaperBusy, 'm7PaperStillUploading'],
       ['documents', docPaper !== null, 'm7WizardPaperNotAttached'],
     ];
     for (const [at, waiting, sentence] of halfTyped) {
@@ -1896,6 +1898,7 @@ export function CustomerOnboardingWizard() {
                   required
                   value={docPaper}
                   onChange={setDocPaper}
+                  onBusyChange={setDocPaperBusy}
                   error={docErrors.fieldError('paperId')}
                   testId="wizard-paper"
                 />

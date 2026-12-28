@@ -44,6 +44,13 @@ function nextStep(
       ? 'reconcile'
       : null;
   }
+  // A difference with the insurer's statement is still open: the api sends nothing until it is settled.
+  if (
+    invoice.status === 'EXCEPTION_RAISED' ||
+    invoice.status === 'EXCEPTION_RESOLVED'
+  ) {
+    return null;
+  }
   return instalment.remittedAt === null ? 'remittance' : null;
 }
 
