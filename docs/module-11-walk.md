@@ -191,6 +191,8 @@ By an independent review, by using the running system, by its pictures and by CI
 | F12 | a title typed before the office's list had arrived was lost | a live act |
 | F13 | a paper sent by itself (module 7) and never filed was refused by the guard of ownerless documents | the merge with module 7 |
 | F14 | each duration's box on the durations screen was announced to a screen reader by its English name | a live act |
+| F15 | on a phone a tab opened from a link stood outside its strip, so the page showed no open tab: every tab strip brings the open one into sight now | the pictures at 390 |
+| F16 | two panels' save button touched the box above it (a request of a data subject, an edited plan) | the pictures at 390 |
 
 <!-- FULL WALK -->
 ## Every new route and the screen that reaches it — 2026-12-28

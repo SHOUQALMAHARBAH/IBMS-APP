@@ -408,7 +408,7 @@ export default function DsrPage() {
                     </Select>
                   )}
                 </Field>
-                <Button type="submit" variant="primary" disabled={busy}>
+                <Button type="submit" variant="primary" disabled={busy} data-act-submit="">
                   {busy ? t('dsrSavingButton') : t('dsrLogButton')}
                 </Button>
               </Form>

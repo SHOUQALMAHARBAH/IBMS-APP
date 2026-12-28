@@ -482,6 +482,19 @@ for (const width of [1440, 390] as const) {
       await expect(page.locator('[data-backup-request="b-2"]')).toContainText(
         ar('m11rBackupOwnRequest'),
       );
+      // A tab opened from a link is in sight, though the strip slides on a phone.
+      const strip = page.locator('[role="tablist"]').first();
+      const opened = strip.locator('[data-tab="backups"]');
+      await expect
+        .poll(async () => {
+          const outer = (await strip.boundingBox())!;
+          const inner = (await opened.boundingBox())!;
+          return (
+            inner.x >= outer.x - 1 &&
+            inner.x + inner.width <= outer.x + outer.width + 1
+          );
+        })
+        .toBe(true);
       await fits(page, 'the backup requests');
       await shot(page, 'office-records-backups', width);
       await page.getByTestId('backup-answer-b-1').click();

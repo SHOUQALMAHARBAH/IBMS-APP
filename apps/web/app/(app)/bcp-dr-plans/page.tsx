@@ -467,7 +467,7 @@ export default function BcpDrPlansPage() {
                 )}
               </Field>
             </FormGrid>
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" data-act-submit="">
               {editing ? t('commonSave') : t('bcpSubmitButton')}
             </Button>
           </Form>
