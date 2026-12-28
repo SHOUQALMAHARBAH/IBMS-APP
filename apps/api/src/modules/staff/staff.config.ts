@@ -20,8 +20,8 @@ import type {
 } from '@ibms/db';
 import type { Ladder, LadderLevel } from './fitness-ladder.config';
 
-/** How long before an approval or a certificate ends the alert starts. Ours, not the law's. */
-export const STAFF_EXPIRY_ALERT_DAYS = 60;
+/** The office's own row of the durations table: how long before an end date the alert starts (239). */
+export const STAFF_EXPIRY_ALERT_WORKFLOW = 'staff_approval_expiry_alert';
 
 /** How long before a day of the vacancy clocks turns yellow. Ours; no instrument states it. */
 export const VACANCY_CLOCK_ALERT_DAYS = 5;
@@ -273,13 +273,18 @@ export function examStanding(
 export type ExpiryState = 'NONE' | 'VALID' | 'ENDING' | 'ENDED';
 
 /** The last day itself is still valid; the day after is not. */
+export function hasEnded(expiresOn: Date | null, today: Date): boolean {
+  return expiresOn !== null && expiresOn.getTime() < today.getTime();
+}
+
+/** `alertDays` has no default: it is the office's figure, read from its durations table. */
 export function expiryState(
   expiresOn: Date | null,
   today: Date,
-  alertDays: number = STAFF_EXPIRY_ALERT_DAYS,
+  alertDays: number,
 ): ExpiryState {
   if (expiresOn === null) return 'NONE';
-  if (expiresOn.getTime() < today.getTime()) return 'ENDED';
+  if (hasEnded(expiresOn, today)) return 'ENDED';
   return expiresOn.getTime() <= addDays(today, alertDays).getTime()
     ? 'ENDING'
     : 'VALID';
@@ -340,9 +345,7 @@ export function substituteStanding(
   }
   if (person.approvalStatus !== 'CURRENT') return no('NOT_APPROVED');
   const approved = new Set(
-    person.branches
-      .filter((b) => expiryState(b.expiresOn, today) !== 'ENDED')
-      .map(lineKey),
+    person.branches.filter((b) => !hasEnded(b.expiresOn, today)).map(lineKey),
   );
   const missing = vacancyLineKeys.filter((key) => !approved.has(key));
   return missing.length > 0

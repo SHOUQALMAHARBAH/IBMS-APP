@@ -14,10 +14,11 @@ export class UpdateBcpDrPlanDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  rtoHours?: number;
+  /** Null empties a figure; leaving it out changes nothing. */
+  rtoHours?: number | null;
 
   @IsOptional()
   @IsInt()
   @Min(0)
-  rpoHours?: number;
+  rpoHours?: number | null;
 }

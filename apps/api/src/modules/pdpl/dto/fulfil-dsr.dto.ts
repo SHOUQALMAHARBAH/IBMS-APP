@@ -1,4 +1,16 @@
-import { IsBoolean, IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import {
+  NO_FULL_ACCOUNT_NUMBER,
+  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
+  trimIfString,
+} from '../../../common/dto.util';
 
 /**
  * M04 — `POST /dsr/:id/fulfil` (`dsr.handle`), `IN_PROGRESS -> FULFILLED`.
@@ -31,4 +43,18 @@ export class FulfilDsrDto {
   @IsOptional()
   @IsBoolean()
   confirmNoOpenRetentionHold?: boolean;
+
+  /**
+   * Module 11 item 12 — what was done, in the office's words. «Each with its outcome and reason», so a
+   * request answered in full says how. Its floor is the service's, refused by code, because the same
+   * floor holds for all three outcomes.
+   */
+  @IsOptional()
+  @Transform(trimIfString)
+  @IsString()
+  @MaxLength(1000)
+  @Matches(NO_FULL_ACCOUNT_NUMBER, {
+    message: `reason ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
+  })
+  reason?: string;
 }

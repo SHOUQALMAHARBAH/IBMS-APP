@@ -12,6 +12,7 @@ import { SettleCommissionDto } from './dto/settle-commission.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 35 (backlog Part C #35, Domain D) — Commission Calculation.
@@ -33,6 +34,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * on the opportunity detail screen.
  */
 @ApiTags('commission')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('commission')
 export class CommissionController {
   constructor(

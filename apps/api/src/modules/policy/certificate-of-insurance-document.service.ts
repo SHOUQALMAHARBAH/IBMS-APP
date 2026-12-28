@@ -112,9 +112,9 @@ export function certificateFileName(
  * it at the moment the act was permitted, so the stamp is STAMPED rather than derived, and it
  * survives the new certificate arriving.
  *
- * ⛔ Retention — how long a stored certificate is kept and when it is destroyed — is decision 142
- * §4 and belongs to module 11. Unanswered, so NOTHING IS DELETED: no route removes a certificate
- * and `deletionLocked` is never cleared on one.
+ * Retention was decision 142 §4 and is answered by owner decision 224/5: a certificate follows the
+ * policy it belongs to. No route removes one; it goes with its customer's approved erasure
+ * (`erase_under_rule`), which removes the file and leaves the row that says there was one.
  */
 
 /** Built-in fallback boilerplate — used whenever no

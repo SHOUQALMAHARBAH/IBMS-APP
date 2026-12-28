@@ -150,22 +150,49 @@ const HOLDS = [
 const BATCHES = [
   {
     id: 'db-1',
-    retentionScheduleItemId: 'rsi-1',
     status: 'DPO_APPROVED',
     nominatedByUserId: 'user-2',
+    nominatedByName: 'Branch Manager',
     managerApprovedAt: '2026-09-05T00:00:00.000Z',
+    managerApprovedByName: 'Branch Manager',
     dpoApprovedByUserId: 'user-1',
+    dpoApprovedByName: 'Data Protection Officer',
     // The endpoint returns this now. Null here, and the fixture is ALREADY the ordinary case:
     // nominated by user-2 and approved by user-1 — two different people.
     combinedDutyAct: null,
     dpoApprovedAt: '2026-09-06T00:00:00.000Z',
-    method: null,
     executedAt: null,
     slaDueAt: '2026-10-06T00:00:00.000Z',
     createdAt: '2026-09-04T00:00:00.000Z',
     hasCertificateOfDestruction: false,
+    runsAt: '2026-09-13T00:00:00.000Z',
+    items: [
+      {
+        id: 'item-1',
+        customerId: 'c-50',
+        customerNumber: 50,
+        customerName: 'Samer Khatib',
+        state: 'OPEN',
+        cancelledAt: null,
+        cancelledByName: null,
+        cancelReason: null,
+        executedAt: null,
+        oldAuditRowsRemaining: null,
+      },
+    ],
   },
 ];
+/** The two small reads beside the batches: who is due, and where the list of erased ids is kept. */
+async function mockDisposalSides(page: Page) {
+  await page.route('http://localhost:4000/disposal-batches/due', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route(
+    'http://localhost:4000/disposal-batches/erased-list',
+    (route) =>
+      route.fulfill({ status: 200, json: { kept: true, waiting: 0 } }),
+  );
+}
 
 async function mockRegister(
   page: Page,
@@ -301,6 +328,13 @@ async function mockRegister(
       ? route.fulfill({ status: opts.batchesStatus, json: REFUSED })
       : route.fulfill({ status: 200, json: opts.batches ?? BATCHES }),
   );
+  if (!opts.batchesStatus) await mockDisposalSides(page);
+  await page.route('http://localhost:4000/blocked-records**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: { items: [], total: 0, page: 0, pageSize: 25 },
+    }),
+  );
   /*
    * REGISTERED LAST, AND THAT IS LOAD-BEARING. `/retention-notices**` above also matches
    * `/retention-notices/register`, and Playwright gives precedence to the handler registered LAST
@@ -311,6 +345,34 @@ async function mockRegister(
     opts.extensionsStatus && opts.extensionsStatus !== 200
       ? route.fulfill({ status: opts.extensionsStatus, json: REFUSED })
       : route.fulfill({ status: 200, json: opts.extensions ?? EXTENSIONS }),
+  );
+  // Module 11 — who agreed to longer keeping. Registered after the wildcard above, for the same reason.
+  await page.route(
+    'http://localhost:4000/retention-notices/keeping-consents**',
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: [
+          {
+            id: 'agreed-1',
+            customerId: 'customer-1',
+            customerName: 'سلمى الخطيب',
+            statedPurpose: 'ليجد مطالباته القديمة إذا عاد.',
+            validUntil: '2028-06-30',
+            fileKeptLonger: false,
+            recordIds: ['due-1'],
+          },
+          {
+            id: 'agreed-2',
+            customerId: 'customer-2',
+            customerName: 'خالد المصري',
+            statedPurpose: 'ليجد مطالباته القديمة إذا عاد.',
+            validUntil: '2028-06-30',
+            fileKeptLonger: false,
+            recordIds: [],
+          },
+        ],
+      }),
   );
   await page.route('http://localhost:4000/retention-archive/bases**', (route) =>
     opts.basesStatus && opts.basesStatus !== 200
@@ -423,36 +485,15 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
   );
 
   await openPanel(page, 'Disposal batches');
-  await expect(page.getByRole('cell', { name: 'DPO approved' })).toBeVisible();
+  /* 🔴 MODULE 11 — a batch NAMES its customers, and each is read as a number and a name. The record
+     category it used to carry said nothing about who would be erased. */
+  const batch = page.locator('[data-disposal-batch="db-1"]');
+  await expect(batch).toContainText('DPO approved');
+  await expect(batch).toContainText('Customer no. 50 · Samer Khatib');
   await expect(
-    page.getByRole('button', { name: 'Record execution' }),
+    batch.getByRole('button', { name: 'Erase now' }),
   ).toBeVisible();
-
-  /*
-   * 🔴 THE CATEGORY COLUMN SHOWS A CATEGORY, NOT EIGHT CHARACTERS OF A UUID. This cell rendered
-   * `retentionScheduleItemId.slice(0, 8) + '…'` under a header that reads «الفئة», which owner
-   * decision 182 forbids outright.
-   *
-   * ⚠️ AND THE HOLDS TABLE ON THIS SAME SCREEN WAS ALREADY FIXED FOR IT — batch six item 2, «the
-   * api resolves the name now, so the Subject column renders this rather than eight characters of
-   * a uuid». The batches table beside it was left behind, and nothing failed, because
-   * `disposalBatch` holds ZERO rows on the owner's database: the cell had never rendered for a
-   * reader. It was found by seeding it (part F).
-   *
-   * ⛔ BOTH DIRECTIONS, because the fix is a lookup and a lookup that silently misses is the same
-   * defect wearing a dash: `db-1` points at `rsi-1`, whose category is `AuditLogEntry`, so the
-   * category must be PRESENT and the id must be ABSENT.
-   */
-  await expect(
-    page.getByTestId('retention-batches-table').getByRole('cell', {
-      name: 'Audit log entry',
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expectAbsentWithin(
-    page.getByTestId('retention-batches-table'),
-    (scope) => scope.getByText('rsi-1…'),
-  );
+  await expectAbsentWithin(batch, (scope) => scope.getByText('rsi-1…'));
 });
 
 test("shows a Legal Hold's named subject and lets a DPO place a new hold naming a customer", async ({
@@ -983,19 +1024,27 @@ test('BATCH 5 GROUP 7b — the notice explains itself, an unwatched category say
   await expect(backup).toBeVisible();
   await expect(backup).toContainText('not destruction while a backup holds');
 
-  // ---------------------------------------------- EXTEND: THE TICKLESS FORM AND THE DEAD OPTION
+  // ---------------------------------------------- EXTEND: THE FORM, AND THE CUSTOMER'S AGREEMENT
   await resolved.getByRole('button', { name: 'Extend' }).click();
   const form = page.getByTestId('retention-extend-form');
   await expect(form).toBeVisible();
 
-  // CONSENT IS PRESENT AND DISABLED, with its reason. Removing it silently would leave a reader
-  // wondering whether consent is a basis at all — a worse confusion than being told why not.
-  const consentOption = form.locator('option[value="CUSTOMER_EXPLICIT_CONSENT"]');
-  // `toBeDisabled` does not apply to an <option>; the attribute is what the markup carries.
-  await expect(consentOption).toHaveAttribute('disabled', '');
-  await expect(page.getByTestId('retention-consent-unavailable')).toContainText(
-    'no duration',
+  // Module 11: a consent states its purpose and its last day now, so the choice is open. It asks
+  // whose agreement, and offers only the customers who own a record of this category.
+  await expect(
+    form.locator('option[value="CUSTOMER_EXPLICIT_CONSENT"]'),
+  ).not.toHaveAttribute('disabled', '');
+  await form
+    .locator('select')
+    .first()
+    .selectOption('CUSTOMER_EXPLICIT_CONSENT');
+  const agreed = form.getByTestId('retention-extend-consent');
+  await expect(agreed.locator('option')).toHaveCount(2);
+  await expect(agreed.locator('option').nth(1)).toContainText('سلمى الخطيب');
+  await expect(form.getByTestId('retention-consent-why')).toContainText(
+    'only until the last day he agreed to',
   );
+  await form.locator('select').first().selectOption('LEGISLATIVE_PROVISION');
 
   // The submit stays disabled until the note reaches the shared ten-character minimum, so the
   // screen never sends a request it already knows the server will refuse. Nine characters, not
@@ -1025,7 +1074,7 @@ test('BATCH 5 GROUP 7b — the notice explains itself, an unwatched category say
   );
 });
 
-test('BATCH 5 GROUP 7c — the blocked phase is explained where the notice is read, and the scoping limit says the customer file cannot enter it', async ({
+test('BATCH 5 GROUP 7c — the blocked phase is explained where the notice is read, and the customer file is said to enter it from the end of the relationship', async ({
   page,
 }) => {
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
@@ -1061,17 +1110,15 @@ test('BATCH 5 GROUP 7c — the blocked phase is explained where the notice is re
 
   // ---------------------------------------------- THE SCOPING LIMIT, STATED NOT IMPLIED
   /*
-   * The brief's own instruction: "This state applies only to categories in the resolution table.
-   * For the rest, say so rather than implying a protection that is not running." The customer file
-   * is the one that matters, because the adviser's conditions read as being about personal data and
-   * it is exactly the category whose clock this system cannot measure.
+   * The customer file is the one that matters, because the adviser's conditions read as being about
+   * personal data. Until module 11 its clock could not be measured and this line said so.
    */
   const limit = page.getByTestId('retention-blocked-scope-limit');
   await expect(limit).toBeVisible();
-  await expect(limit).toContainText('customer file');
-  await expect(limit).toContainText('no date for a relationship ending');
-  // AND IT MUST NOT CLAIM THE PROTECTION IS RUNNING FOR THEM.
-  await expect(limit).toContainText('never described as blocked');
+  // Module 11: his file is counted for him alone, from the end of the relationship, and blocked after.
+  await expect(limit).toContainText('customer’s file is counted for each customer');
+  await expect(limit).toContainText('the day his relationship with the office ended');
+  await expect(limit).toContainText('his file is blocked');
 });
 
 test('BATCH 5 GROUP 7c — the retrieval section is offered on its own code, takes a closed basis and a note, and shows the append-only register', async ({
@@ -1604,6 +1651,7 @@ test('⛔ no pane on this screen is longer than a screen and a half, at her own 
       json: [0, 1, 2, 3].map((i) => ({ ...BATCHES[0], id: 'db-big-' + i })),
     }),
   );
+  await mockDisposalSides(page);
   await page.goto('/retention-disposal');
   await expect(
     page.getByRole('heading', { name: 'Retention & Disposal' }),
@@ -1632,5 +1680,5 @@ test('⛔ no pane on this screen is longer than a screen and a half, at her own 
       'her walk named for exactly this.',
   ).toEqual([]);
   // A measurement that found no panes is not a pass — the tab strip would have to be gone.
-  expect(report.length, 'no panes were measured, so this test read nothing').toBe(6);
+  expect(report.length, 'no panes were measured, so this test read nothing').toBe(7);
 });

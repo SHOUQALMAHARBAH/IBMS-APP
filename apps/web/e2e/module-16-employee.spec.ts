@@ -249,7 +249,7 @@ function exam(part: Partial<FitnessExam> = {}): FitnessExam {
 }
 
 const LADDER: NonNullable<EmployeeFitness['ladder']> = {
-  article: '٦',
+  article: '6',
   intro: ARTICLE,
   types: [
     {
@@ -257,13 +257,13 @@ const LADDER: NonNullable<EmployeeFitness['ladder']> = {
       steps: [
         {
           level: 'BACHELOR',
-          clause: '٦/أ/٢',
+          clause: '6/أ/2',
           text: ARTICLE,
           qualificationRecorded: true,
           options: [
             {
               kind: 'TECHNICAL_WORK',
-              clause: '٦/أ/٢/أ',
+              clause: '6/أ/2/أ',
               text: ARTICLE,
               yearsAsked: 5,
               monthsRecorded: 62,
@@ -271,7 +271,7 @@ const LADDER: NonNullable<EmployeeFitness['ladder']> = {
             },
             {
               kind: 'GENERAL_MANAGER',
-              clause: '٦/أ/٢/ب',
+              clause: '6/أ/2/ب',
               text: ARTICLE,
               yearsAsked: null,
               monthsRecorded: 0,
@@ -283,26 +283,26 @@ const LADDER: NonNullable<EmployeeFitness['ladder']> = {
     },
   ],
   specialLines: {
-    clause: '٦/ب',
+    clause: '6/ب',
     intro: ARTICLE,
     options: [ARTICLE],
     asked: ['تأمين الائتمان', 'تأمين الطيران'],
     recorded: false,
   },
   interruption: {
-    clause: '٨/ج',
+    clause: '8/ج',
     text: ARTICLE,
     applies: true,
     hoursAsked: 40,
   },
   exam: {
-    clause: '٩/أ',
+    clause: '9/أ',
     text: ARTICLE,
     formerlyApproved: ARTICLE,
     grounds: [
       {
         ground: 'DEGREE_AND_CERTIFICATE',
-        clause: '٩/ب/٢',
+        clause: '9/ب/2',
         text: `${ARTICLE} (إعفاء)`,
       },
     ],
@@ -321,7 +321,7 @@ function fitness(part: Partial<EmployeeFitness> = {}): EmployeeFitness {
       worksFullTime: null,
       recordedByName: 'لينا حداد',
       recordedAt: '2026-12-01T08:00:00.000Z',
-      clause: '٢٢/هـ',
+      clause: '22/هـ',
       articleText: ARTICLE,
     },
     ladder: LADDER,
@@ -359,7 +359,7 @@ function fitness(part: Partial<EmployeeFitness> = {}): EmployeeFitness {
       asked: true,
       year: 2026,
       recordedThisYear: false,
-      clause: '٢٢/و',
+      clause: '22/و',
       intro: ARTICLE,
       executiveWork: `${ARTICLE} (عمل تنفيذي)`,
       otherBroker: `${ARTICLE} (وسيط آخر)`,
@@ -468,16 +468,34 @@ function leaving(part: Partial<EmployeeLeaving> = {}): EmployeeLeaving {
     work: {
       ...NO_WORK,
       customers: [
-        { id: 'c-1', label: 'شركة الأفق التجريبية', customerName: null },
-        { id: 'c-2', label: LONG_NAME, customerName: null },
+        {
+          id: 'c-1',
+          label: 'شركة الأفق التجريبية',
+          customerName: null,
+          blocked: false,
+        },
+        { id: 'c-2', label: LONG_NAME, customerName: null, blocked: false },
       ],
-      claims: [{ id: 'cl-1', label: '2026/14', customerName: 'مؤسسة النهر' }],
+      claims: [
+        {
+          id: 'cl-1',
+          label: '2026/14',
+          customerName: 'مؤسسة النهر',
+          blocked: false,
+        },
+      ],
       serviceRequests: [
-        { id: 'sr-1', label: null, customerName: 'مؤسسة النهر' },
+        {
+          id: 'sr-1',
+          label: null,
+          customerName: 'مؤسسة النهر',
+          blocked: false,
+        },
       ],
     },
-    elsewhere: null,
+    codedWork: [],
     total: 4,
+    movable: part.total ?? 4,
     recipients: [
       { id: 'user-2', fullName: 'رنا الزعبي' },
       { id: 'user-3', fullName: LONG_NAME },
@@ -786,14 +804,14 @@ for (const width of WIDTHS) {
 
       const ladder = page.getByTestId('fitness-ladder');
       await expect(ladder).toContainText(
-        ar('m16eLadderReached', { البند: '٦/أ/٢/أ' }),
+        ar('m16eLadderReached', { البند: '6/أ/2/أ' }),
       );
       await ladder.locator('[data-ladder-text="GENERAL"] > summary').click();
       await expect(
-        ladder.locator('[data-ladder-clause="٦/أ/٢/أ"]'),
+        ladder.locator('[data-ladder-clause="6/أ/2/أ"]'),
       ).toContainText(ar('m16eLadderMonths', { السنوات: 5, الأشهر: 2 }));
       await expect(
-        ladder.locator('[data-ladder-clause="٦/أ/٢/ب"]'),
+        ladder.locator('[data-ladder-clause="6/أ/2/ب"]'),
       ).toContainText(ar('m16eLadderNoMinimum'));
       await expect(page.getByTestId('fitness-special-lines')).toContainText(
         'تأمين الطيران',
@@ -1398,26 +1416,35 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId('leaving-nothing')).toContainText(
         ar('m16eLvNothingOpenAccount'),
       );
-      await expectAbsentWithin(page.getByTestId('employee-leaving'), (m) =>
-        m.getByTestId('leaving-elsewhere'),
-      );
 
-      // «Nothing is open» is never read over a case that passes from another screen.
+      // «Nothing is open» is never read over a case nobody else may take (owner decision 239).
       answer = leaving({
         work: NO_WORK,
-        total: 0,
-        elsewhere: {
-          screeningCases: 2,
-          dataSubjectRequests: 0,
-          calendarItems: 1,
-          accessReviews: 0,
-        },
+        total: 3,
+        movable: 0,
+        codedWork: (
+          [
+            ['screeningCases', 2],
+            ['dataSubjectRequests', 0],
+            ['calendarItems', 1],
+          ] as const
+        ).map(([kind, count]) => ({
+          kind,
+          count,
+          movable: 0,
+          recipients: [],
+          staysBecause: count > 0 ? 'NOBODY_HOLDS_IT' : null,
+        })),
       });
       await page.reload();
-      const elsewhere = page.getByTestId('leaving-elsewhere');
-      await expect(elsewhere).toContainText('حالات فحص العقوبات (2)');
-      await expect(elsewhere).toContainText('بنود تقويم الالتزام (1)');
-      await expect(elsewhere).not.toContainText('طلبات أصحاب البيانات');
+      const tab = page.getByTestId('employee-leaving');
+      await expect(tab.getByTestId('leaving-total')).toHaveText(
+        ar('m16eLvTotal', { العدد: 3 }),
+      );
+      await expect(tab).toContainText('حالات فحص العقوبات (2)');
+      await expect(tab).toContainText('بنود تقويم الالتزام (1)');
+      await expect(tab).not.toContainText('طلبات أصحاب البيانات');
+      await expectAbsentWithin(tab, (m) => m.getByTestId('leaving-nothing'));
 
       answer = leaving({
         recipients: [],
@@ -1428,6 +1455,7 @@ for (const width of WIDTHS) {
             id: `c-${i}`,
             label: i === 0 ? LONG_NAME : `عميل ${i}`,
             customerName: null,
+            blocked: false,
           })),
         },
       });

@@ -34,7 +34,7 @@ import {
   type SlaPolicy,
 } from '../../lib/sla/sla-policy-api';
 import { slaProcessName } from '../../lib/sla/sla-process-names';
-import { slaDurationFieldStyle } from './sla.styles';
+import { slaDurationFieldStyle, slaMetaStyle } from './sla.styles';
 
 /**
  * The duration cell for a reader who may change it.
@@ -56,18 +56,26 @@ export function SlaDurationField({
   unitLabel: string;
   label: string;
 }) {
+  const { t } = useLanguage();
   return (
     <span style={slaDurationFieldStyle}>
       <TextInput
         aria-label={label}
         type="number"
-        min={0}
+        min={policy.durationFloorDays ?? 0}
         value={draft ?? String(policy.durationValue)}
         onChange={(e) => onDraft(e.target.value)}
         style={{ width: '5rem' }}
         data-sla-duration={policy.id}
       />
       <span>{unitLabel}</span>
+      {policy.durationFloorDays ? (
+        <span style={slaMetaStyle} data-sla-duration-floor={policy.id}>
+          {t('m11sDurationFloor', {
+            الأيام: String(policy.durationFloorDays),
+          })}
+        </span>
+      ) : null}
     </span>
   );
 }

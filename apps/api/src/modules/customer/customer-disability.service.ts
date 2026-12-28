@@ -19,6 +19,10 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { signedCopyContentType } from '../insurer/insurer-agreement.config';
 import { EncryptionService } from '../security/encryption.service';
+import {
+  RecordDeletionService,
+  REPLACED_REPORT_WORKFLOW,
+} from '../record-life/record-deletion.service';
 import { CustomerService } from './customer.service';
 import {
   openedPayload,
@@ -37,6 +41,8 @@ export interface CustomerDisabilityView extends DisabilityPayload {
   reportSeenAt: Date | null;
   reportStoredAt: Date | null;
   reportRequest: ReportRequest;
+  /** Days a report another report replaced is kept: said on the screen that replaces it. */
+  replacedReportDays: number;
 }
 
 const NEVER_ASKED: DisabilityPayload = {
@@ -63,6 +69,7 @@ export class CustomerDisabilityService {
     private readonly users: UserRepository,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
+    private readonly deletions: RecordDeletionService,
   ) {}
 
   async read(
@@ -355,6 +362,7 @@ export class CustomerDisabilityService {
         seen: row?.reportSeenAt != null,
         stored: row?.reportDocumentId != null,
       }),
+      replacedReportDays: await this.deletions.days(REPLACED_REPORT_WORKFLOW),
     };
   }
 

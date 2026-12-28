@@ -639,6 +639,8 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  * |--------------------------------------------------------------|------|---------|---------------|
  * | GET  /ropa-entries/export                                    | G    | yes     | auditor       |
  * | POST /planning-export                                        | G    | yes     | executive     |
+ * | GET  /dsr/:id/copy                       (module 11)         | G    | yes     | rights officer|
+ * | GET  /office-data-exports/:id/parts/:partId  (module 11)     | G    | yes     | office mover  |
  * | GET  /imports/customers/template                             | G    |         | exporter      |
  * | GET  /imports/customers/batches/:id/refused                  | R    |         | exporter      |
  * | POST /imports/customers/rows/:rowId/drop  (answers a file)   | R    |         | exporter      |
@@ -890,6 +892,110 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
     expect(Object.keys(res.body as object).length).toBeGreaterThan(0);
     expect(leaks(JSON.stringify(res.body))).toEqual([]);
   });
+
+  it('GET /dsr/:id/copy — the planted customer’s own copy, behind step-up: every part unzipped, and the same list of sheets as a customer nobody reported', async () => {
+    const rights = (await userIn(
+      app,
+      OFFICE_A,
+      await roleWith(OFFICE_A, 'M15T_RIGHTS', ['dsr.log', 'dsr.handle']),
+      'm15t-rights',
+    )) as StepUpActor;
+    const unreported = await rawPrisma.customer.create({
+      data: {
+        organizationId: OFFICE_A,
+        customerType: 'INDIVIDUAL',
+        legalName: `${FIXTURE} nobody reported`,
+        ownerUserId: owner.userId,
+      },
+    });
+    const post = (path: string, body: object) =>
+      http().post(path).set(bearer(rights.accessToken)).send(body);
+    const other = await post('/dsr', {
+      customerId: unreported.id,
+      type: 'ACCESS',
+      requestText: 'يطلب نسخة من بياناته',
+      intakeChannel: 'IN_PERSON',
+    }).expect(201);
+    const sheets: string[] = [];
+    for (const id of [dsrId, (other.body as { id: string }).id]) {
+      await post(`/dsr/${id}/verify-identity`, {}).expect(201);
+      const seen = await get(`/dsr/${id}/handling`, rights).expect(200);
+      expect(leaks(JSON.stringify(seen.body))).toEqual([]);
+      if (id === dsrId) {
+        await get(`/dsr/${id}/copy`, rights).expect(403);
+        await stepUp(rights);
+      }
+      const res = await file(`/dsr/${id}/copy`, rights);
+      expect(res.status).toBe(200);
+      const text = workbookText(res.body as Buffer);
+      if (id === dsrId) expect(text).toContain(CUSTOMER_NAME);
+      expect(leaks(text)).toEqual([]);
+      expect(leaks(JSON.stringify(res.headers))).toEqual([]);
+      sheets.push([...text.matchAll(/<sheet name="([^"]+)"/g)].join('|'));
+    }
+    expect(sheets[0]).toBe(sheets[1]);
+  });
+
+  it('GET /office-data-exports/:id/parts/:partId — the whole office’s copy, behind step-up: no report, no alert, and the one sentence about them is what an office without any is told', async () => {
+    const whole = async (office: string) => {
+      const mover = (await userIn(
+        app,
+        office,
+        await roleWith(office, 'M15T_MOVER', ['office-data.export']),
+        `m15t-mover-${office === OFFICE_A ? 'a' : 'b'}`,
+      )) as StepUpActor;
+      const asked = await http()
+        .post('/office-data-exports')
+        .set(bearer(mover.accessToken))
+        .send({ reason: 'المكتب ينتقل إلى نظام آخر' })
+        .expect(201);
+      type Copy = {
+        id: string;
+        state: string;
+        parts: { id: string; kind: string }[];
+      };
+      let copy: Copy | undefined;
+      for (let i = 0; i < 120 && copy?.state !== 'FINISHED'; i += 1) {
+        await new Promise((r) => setTimeout(r, 500));
+        const list = await get('/office-data-exports', mover).expect(200);
+        // The list and the screen it feeds name no report either.
+        expect(
+          leaks(JSON.stringify(list.body).split('SUSPICION').join('')),
+        ).toEqual([]);
+        copy = (list.body as { exports: Copy[] }).exports.find(
+          (e) => e.id === (asked.body as { id: string }).id,
+        );
+      }
+      expect(copy?.state).toBe('FINISHED');
+      const at = (id: string) => `/office-data-exports/${copy?.id}/parts/${id}`;
+      const parts = copy?.parts ?? [];
+      await get(at(parts[0].id), mover).expect(403);
+      await stepUp(mover);
+      const text = { CONTENTS: '', DATA: '', FILES: '', FILE: '' };
+      for (const part of parts) {
+        const res = await file(at(part.id), mover);
+        expect(res.status).toBe(200);
+        expect(leaks(JSON.stringify(res.headers))).toEqual([]);
+        text[part.kind as keyof typeof text] +=
+          part.kind === 'FILE'
+            ? (res.body as Buffer).toString('latin1')
+            : workbookText(res.body as Buffer);
+      }
+      return text;
+    };
+    const a = await whole(OFFICE_A);
+    expect(a.DATA).toContain(CUSTOMER_NAME);
+    expect(leaks(a.DATA)).toEqual([]);
+    expect(leaks(a.FILES + a.FILE)).toEqual([]);
+    expect(a.DATA).not.toContain('TransactionMonitoringAlert');
+    // What the contents page says is never in any copy: word for word the same for office B.
+    const b = await whole(OFFICE_B);
+    const said = (text: string) =>
+      text.split('\n').find((part) => part.includes('سجلّ الاشتباه'));
+    expect(said(a.CONTENTS)).toBeTruthy();
+    expect(said(a.CONTENTS)).toBe(said(b.CONTENTS));
+    expect(leaks(a.CONTENTS)).toEqual(['the word «اشتباه»']);
+  }, 240_000);
 
   it('GET /imports/customers/template — the Excel template, every part unzipped', async () => {
     const res = await file('/imports/customers/template', exporter);

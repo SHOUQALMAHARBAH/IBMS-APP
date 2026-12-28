@@ -4,10 +4,16 @@ import { SlaModule } from '../sla/sla.module';
 import { BlockedRecordRepository } from '../../repositories/blocked-record.repository';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
+import { OfficeRecordsRepository } from '../../repositories/office-records.repository';
+import { DutySegregationModule } from '../duty-segregation/duty-segregation.module';
+import { UserRepository } from '../../repositories/user.repository';
 import { BlockedRecordsController } from './blocked-records.controller';
 import { BlockedRecordsService } from './blocked-records.service';
 import { ErasureLedgerService } from './erasure-ledger.service';
 import { ErasureService } from './erasure.service';
+import { BackupDeletionsController } from './backup-deletions.controller';
+import { OfficeRecordsController } from './office-records.controller';
+import { OfficeRecordsService } from './office-records.service';
 import { RecordDeletionService } from './record-deletion.service';
 
 /**
@@ -17,16 +23,23 @@ import { RecordDeletionService } from './record-deletion.service';
  * permissions guard: a person without the code is told that, and nothing about whose file it is.
  */
 @Module({
-  imports: [AuditModule, SlaModule],
-  controllers: [BlockedRecordsController],
+  imports: [AuditModule, DutySegregationModule, SlaModule],
+  controllers: [
+    BackupDeletionsController,
+    BlockedRecordsController,
+    OfficeRecordsController,
+  ],
   providers: [
     BlockedRecordRepository,
     BlockedRecordsService,
     ErasureLedgerService,
     ErasureRepository,
     ErasureService,
+    OfficeRecordsRepository,
+    OfficeRecordsService,
     RecordDeletionRepository,
     RecordDeletionService,
+    UserRepository,
   ],
   exports: [
     BlockedRecordRepository,

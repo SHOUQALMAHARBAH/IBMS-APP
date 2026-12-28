@@ -9,6 +9,7 @@ import type { Request } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
 import { idsIn } from '../audit/audit-safe-value';
+import { OrgContextService } from '../../common/org-context/org-context.service';
 import { BlockedRecordRepository } from '../../repositories/blocked-record.repository';
 import { REACHES_BLOCKED_RECORDS_KEY } from './reaches-blocked-records.decorator';
 
@@ -20,13 +21,15 @@ import { REACHES_BLOCKED_RECORDS_KEY } from './reaches-blocked-records.decorator
  * names a record, and nothing at all of a request that names none.
  *
  * A blocked file that somebody opened with a reason is READ by him, and by nobody else, until the day
- * ends. It is not written on: whoever has new business with the customer records that he came back.
+ * ends. A list of daily work simply does not have him (`blocked-record-scope.ts`), unless its route
+ * says why it must. It is not written on: whoever has new business with the customer records that he came back.
  */
 @Injectable()
 export class BlockedRecordGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly blocked: BlockedRecordRepository,
+    private readonly org: OrgContextService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -38,12 +41,16 @@ export class BlockedRecordGuard implements CanActivate {
       .switchToHttp()
       .getRequest<Request & { user?: AuthenticatedUser }>();
     if (!request.user) return true;
-    const ids = idsIn(request.params, request.query, topLevel(request.body));
-    if (ids.length === 0) return true;
-    const files = await this.blocked.behind(ids);
-    if (files.length === 0) return true;
-
     const reading = request.method === 'GET' || request.method === 'HEAD';
+    const listsHim = () => {
+      if (reading && allowed === undefined) this.org.hideBlockedRecords();
+      return true;
+    };
+    const ids = idsIn(request.params, request.query, topLevel(request.body));
+    if (ids.length === 0) return listsHim();
+    const files = await this.blocked.behind(ids);
+    if (files.length === 0) return listsHim();
+
     const erased = files.find((f) => f.erased);
     if (erased && !reading) {
       throw new ConflictException(

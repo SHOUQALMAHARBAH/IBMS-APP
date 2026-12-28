@@ -16,6 +16,7 @@ import { PlacementFollowUpModule } from './modules/placement-follow-up/placement
 import { BrokerRelationsModule } from './modules/broker-relations/broker-relations.module';
 import { AmlProgramModule } from './modules/aml-program/aml-program.module';
 import { RegulatoryReturnsModule } from './modules/regulatory-returns/regulatory-returns.module';
+import { OfficeExportModule } from './modules/office-export/office-export.module';
 import { InsurerGateModule } from './modules/insurer-gate/insurer-gate.module';
 import { SlaModule } from './modules/sla/sla.module';
 import { ScreeningProvidersModule } from './modules/screening-providers/screening-providers.module';
@@ -205,6 +206,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // reach no other module: art. 16/ج), and the yearly money-laundering risk assessment.
     AmlProgramModule,
     RegulatoryReturnsModule,
+    OfficeExportModule,
     InsurerGateModule,
     // Part C backlog #13 (Quotation Management) — captures an insurer's
     // quote against one RFQ line (premium / deductible / limits / BI period

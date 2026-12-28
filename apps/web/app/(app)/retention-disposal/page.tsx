@@ -1,11 +1,25 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
-import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { BlockedRecordsPanel } from '../../../components/record-life/BlockedRecordsPanel';
+import {
+  KeepingConsentChoice,
+  KeepingConsentsCard,
+} from '../../../components/record-life/KeepingConsents';
+import { DisposalPanel } from '../../../components/record-life/DisposalPanel';
+import {
+  ARCHIVE_BASIS_LABEL,
+  ARCHIVE_BASIS_MEANING,
+} from '../../../lib/pdpl/archive-basis-words';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   CombinedDutyReasonField,
@@ -13,25 +27,16 @@ import {
   needsCombinedDutyDeclaration,
 } from '../../../components/ui/CombinedDutyReasonField';
 import {
-  DISPOSAL_METHODS,
-  closeDisposalBatch,
   confirmRetentionScheduleItem,
   createLegalHold,
   createRetentionScheduleItem,
-  dpoApproveDisposalBatch,
-  executeDisposalBatch,
-  issueCertificateOfDestruction,
-  listDisposalBatches,
   listLegalHoldChoices,
   listLegalHolds,
   type LegalHoldChoice,
   listRetentionSchedule,
-  managerApproveDisposalBatch,
-  nominateDisposalBatch,
   releaseLegalHold,
   reviewLegalHold,
   updateRetentionScheduleItem,
-  type DisposalBatch,
   type LegalHold,
   type RetentionScheduleItem,
 } from '../../../lib/pdpl/retention-disposal-api';
@@ -49,9 +54,9 @@ import {
   listRetentionExtensions,
   retrieveBlockedRecords,
   type ArchiveRetrieval,
-  type ArchiveRetrievalBasis,
   type ArchiveRetrievalBasisDefinition,
   type ExtendRetentionInput,
+  type KeepingConsent,
   type RetentionExtensionRegisterRow,
   type RetentionNotice,
 } from '../../../lib/pdpl/retention-disposal-api';
@@ -110,9 +115,6 @@ const SCHEDULE_ROLES = [
 const LEGAL_HOLD_ROLES = [
   'legal-hold.manage',
 ];
-const DISPOSE_NOMINATE_ROLES = [
-  'retention.dispose.nominate',
-];
 /*
  * THE NOTICE GOES TO HOLDERS OF ANY OF THE ACTS, never to a role name — the owner's standing rule,
  * carried from the licence notice unchanged. A Branch/Department Manager who may nominate a disposal
@@ -144,23 +146,7 @@ const DISPOSE_READ_ROLES = [
   'retention.dispose.approve',
 ];
 
-const DISPOSE_APPROVE_ROLES = [
-  'retention.dispose.approve',
-];
 
-/**
- * THE WORD FOR EACH RETRIEVAL BASIS, AND WHAT HAPPENS TO A BASIS WITH NO WORD.
- *
- * The LIST of bases now comes from `GET /retention-archive/bases` — the screen no longer carries a
- * copy of the closed two — and the WORDS stay here, keyed by member. That split is the point: a
- * third basis added server-side appears in the dropdown without a web change, and its label is the
- * only thing that has to be decided.
- *
- * `satisfies` over the union keeps the compile-time half: a third member added to
- * `ArchiveRetrievalBasis` is a build error until it is named. The DECLARED type is a partial map
- * over `string`, which is the runtime truth — the server may send a member this build has never
- * heard of — so the lookup needs no cast to be honest about it.
- */
 /**
  * THE WORD FOR EACH EXTENSION BASIS. A TOTAL map, unlike the archive one below, and the difference
  * is where the list lives: the three extension bases are a closed union this build owns — the api's
@@ -173,65 +159,6 @@ const EXTENSION_BASIS_LABEL = {
   LEGAL_HOLD_OR_DISPUTE: 'rdNoticeBasisHold',
   CUSTOMER_EXPLICIT_CONSENT: 'rdNoticeBasisConsent',
 } satisfies Record<ExtendRetentionInput['basis'], TranslationKey>;
-
-const ARCHIVE_BASIS_LABEL: Partial<Record<string, TranslationKey>> = {
-  JUDICIAL_REQUEST: 'rdRetrieveBasisJudicial',
-  CBJ_AUDIT: 'rdRetrieveBasisCbj',
-  AMLU_REQUEST: 'rdRetrieveBasisAmlu',
-  OTHER: 'rdRetrieveBasisOther',
-} satisfies Record<ArchiveRetrievalBasis, TranslationKey>;
-
-/**
- * WHAT EACH BASIS MEANS — owner decision 45. Her texts, and the shape is HERS rather than one
- * string: a `when` that states the SELECTION CONDITION (which is what actually helps somebody
- * choose, where a definition does not), a `write` saying what goes in the box, and an `example`
- * whose shape is meant to be copied. Her brief's own instruction was to extend the shape rather than
- * cram three parts into one line with separators, and rather than drop the example.
- *
- * `kinds` IS PRESENT ON `OTHER` ALONE and is not padding: that basis lists six kinds before it says
- * what to write, and folding them into `when` would bury the list the list exists to be.
- *
- * Declared `Partial` over `string` and `satisfies` the UNION — the `ARCHIVE_BASIS_LABEL` pattern
- * directly above, and for the same two reasons. A fifth basis added server-side is a build error
- * here until its words are decided, and until then the lookup is honestly empty rather than
- * rendering `undefined` through `t()`, which renders nothing at all.
- */
-const ARCHIVE_BASIS_MEANING: Partial<
-  Record<
-    string,
-    {
-      when: TranslationKey;
-      kinds?: TranslationKey;
-      write: TranslationKey;
-      example: TranslationKey;
-    }
-  >
-> = {
-  JUDICIAL_REQUEST: {
-    when: 'rdRetrieveWhenJudicial',
-    write: 'rdRetrieveWriteJudicial',
-    example: 'rdRetrieveEgJudicial',
-  },
-  CBJ_AUDIT: {
-    when: 'rdRetrieveWhenCbj',
-    write: 'rdRetrieveWriteCbj',
-    example: 'rdRetrieveEgCbj',
-  },
-  AMLU_REQUEST: {
-    when: 'rdRetrieveWhenAmlu',
-    write: 'rdRetrieveWriteAmlu',
-    example: 'rdRetrieveEgAmlu',
-  },
-  OTHER: {
-    when: 'rdRetrieveWhenOther',
-    kinds: 'rdRetrieveKindsOther',
-    write: 'rdRetrieveWriteOther',
-    example: 'rdRetrieveEgOther',
-  },
-} satisfies Record<
-  ArchiveRetrievalBasis,
-  { when: TranslationKey; kinds?: TranslationKey; write: TranslationKey; example: TranslationKey }
->;
 
 /*
  * The basis explanation. A bordered block rather than muted body text, deliberately: it is four
@@ -291,7 +218,8 @@ type RetentionTab =
   | 'extensions'
   | 'schedule'
   | 'holds'
-  | 'batches';
+  | 'batches'
+  | 'blocked';
 
 const TABS: readonly {
   key: RetentionTab;
@@ -301,7 +229,8 @@ const TABS: readonly {
     | 'rdExtRegisterHeading'
     | 'rdScheduleHeading'
     | 'rdHoldsHeading'
-    | 'rdBatchesHeading';
+    | 'rdBatchesHeading'
+    | 'm11BlockedHeading';
   /** ⚠️ The card's OWN condition, passed in rather than re-read: two homes for one gate disagree. */
   /* WALK 127 — two more flags, because a tab onto a list the reader may not read is a tab
      onto an empty panel with a refusal in it. */
@@ -318,18 +247,25 @@ const TABS: readonly {
   /* WALK 127 — a tab whose list the reader may not read is a tab onto an empty panel with a
      refusal in it. It follows the same permission as the read. */
   { key: 'holds', labelKey: 'rdHoldsHeading', may: (_n, _r, holds) => holds },
+  { key: 'blocked', labelKey: 'm11BlockedHeading', may: (_n, retrieve) => retrieve },
   { key: 'batches', labelKey: 'rdBatchesHeading', may: (_n, _r, _h, batches) => batches },
   { key: 'retrieve', labelKey: 'rdRetrieveHeading', may: (_n, retrieve) => retrieve },
 ];
 
 export default function RetentionDisposalPage() {
+  return (
+    <Suspense fallback={null}>
+      <RetentionDisposal />
+    </Suspense>
+  );
+}
+
+function RetentionDisposal() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
   const canManageSchedule = hasAnyPermission(user, SCHEDULE_ROLES);
   const canManageHolds = hasAnyPermission(user, LEGAL_HOLD_ROLES);
-  const canNominate = hasAnyPermission(user, DISPOSE_NOMINATE_ROLES);
-  const canApprove = hasAnyPermission(user, DISPOSE_APPROVE_ROLES);
   // ANY of the acts — the notice is not routed to one of them.
   const canSeeNotices = hasAnyPermission(user, NOTICE_ROLES);
   const canExtend = hasAnyPermission(user, EXTEND_ROLES);
@@ -366,7 +302,10 @@ export default function RetentionDisposalPage() {
    * for rather than on whichever card happened to be first in the file (which was the ended-period
    * notices, visible to a subset).
    */
-  const [tab, setTab] = useState<RetentionTab>('schedule');
+  const asked = useSearchParams().get('tab');
+  const [tab, setTab] = useState<RetentionTab>(
+    () => TABS.find((entry) => entry.key === asked)?.key ?? 'schedule',
+  );
   const [holdChoices, setHoldChoices] = useState<LegalHoldChoice[] | null>(null);
 
   const [retrievals, setRetrievals] = useState<ArchiveRetrieval[] | null>(null);
@@ -390,7 +329,6 @@ export default function RetentionDisposalPage() {
   const [retrieveDone, setRetrieveDone] = useState(false);
   const [schedule, setSchedule] = useState<RetentionScheduleItem[] | null>(null);
   const [holds, setHolds] = useState<LegalHold[] | null>(null);
-  const [batches, setBatches] = useState<DisposalBatch[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -434,9 +372,8 @@ export default function RetentionDisposalPage() {
   const [extendInstrument, setExtendInstrument] = useState('');
   const [extendArticle, setExtendArticle] = useState('');
   const [extendHoldId, setExtendHoldId] = useState('');
+  const [extendConsent, setExtendConsent] = useState<KeepingConsent | null>(null);
 
-  const [nominateCategoryId, setNominateCategoryId] = useState('');
-  const [method, setMethod] = useState<string>(DISPOSAL_METHODS[0]);
 
   /*
    * ITEM 8 — THIS IS ONE OF THE TWO SCREENS CLAUDE.md NAMED, and the fix it named was "copy
@@ -468,9 +405,6 @@ export default function RetentionDisposalPage() {
               load: listLegalHoldChoices,
             },
           ]
-        : []),
-      ...(canSeeBatches
-        ? [{ key: 'batches', label: t('rdListBatches'), load: listDisposalBatches }]
         : []),
       // A FOURTH INDEPENDENT PANEL, never added to a `Promise.all`: a reader refused the notice
       // must still see the schedule, which is the defect this screen was named for.
@@ -521,7 +455,6 @@ export default function RetentionDisposalPage() {
     setSchedule((values.schedule as RetentionScheduleItem[] | undefined) ?? null);
     setHolds((values.holds as LegalHold[] | undefined) ?? null);
     setHoldChoices((values.holdChoices as LegalHoldChoice[] | undefined) ?? null);
-    setBatches((values.batches as DisposalBatch[] | undefined) ?? null);
     setNotices((values.notices as RetentionNotice[] | undefined) ?? null);
     setRetrievals((values.retrievals as ArchiveRetrieval[] | undefined) ?? null);
     setExtensions(
@@ -556,7 +489,6 @@ export default function RetentionDisposalPage() {
       failures.length ===
         2 +
           (canSeeHolds ? 1 : 0) +
-          (canSeeBatches ? 1 : 0) +
           (canRetrieve ? 2 : 0) +
           (canSeeNotices ? 1 : 0) &&
       failures.every((f) => f.error instanceof ApiError && f.error.status === 403);
@@ -567,11 +499,10 @@ export default function RetentionDisposalPage() {
           ? permissionRefusalAllOf(t, 'rdRefusalAct', [
               'retention-schedule.read / retention-schedule.update / retention-schedule.confirm',
               'legal-hold.manage',
-              'retention.dispose.nominate / retention.dispose.approve',
             ])
           : `${t('commonListsMissing')} ${namedFailures(failures)}`,
     );
-  }, [t, canRetrieve, canSeeNotices, canExtend, canSeeHolds, canSeeBatches]);
+  }, [t, canRetrieve, canSeeNotices, canExtend, canSeeHolds, setRetrieveBasis]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -687,14 +618,21 @@ export default function RetentionDisposalPage() {
          * happen, and a per-file selector narrows this set rather than inventing one.
          */
         recordIds:
-          notices?.find((n) => n.recordCategory === category)
-            ?.elapsedRecordIds ?? [],
-        months: Number(extendMonths),
+          // With a consent, only the records of the customer who gave it.
+          extendBasis === 'CUSTOMER_EXPLICIT_CONSENT'
+            ? (extendConsent?.recordIds ?? [])
+            : (notices?.find((n) => n.recordCategory === category)
+                ?.elapsedRecordIds ?? []),
+        months: extendMonths.trim() ? Number(extendMonths) : undefined,
         basis: extendBasis,
         note: extendNote.trim(),
         instrument: extendInstrument.trim() || undefined,
         article: extendArticle.trim() || undefined,
         legalHoldId: extendHoldId.trim() || undefined,
+        consentRecordId:
+          extendBasis === 'CUSTOMER_EXPLICIT_CONSENT'
+            ? extendConsent?.id
+            : undefined,
       });
       setExtendFor(null);
       setExtendMonths('');
@@ -702,6 +640,7 @@ export default function RetentionDisposalPage() {
       setExtendInstrument('');
       setExtendArticle('');
       setExtendHoldId('');
+      setExtendConsent(null);
     });
   }
 
@@ -743,14 +682,6 @@ export default function RetentionDisposalPage() {
       setHoldCategoryId('');
       setHoldCustomerId('');
       setHoldInsuredPersonId('');
-    });
-  }
-
-  async function submitNominate(ev: React.FormEvent) {
-    ev.preventDefault();
-    await run(async () => {
-      await nominateDisposalBatch(nominateCategoryId.trim() || undefined);
-      setNominateCategoryId('');
     });
   }
 
@@ -933,6 +864,7 @@ export default function RetentionDisposalPage() {
                   labels={{
                     months: t('rdNoticeMonthsLabel'),
                     legalHoldId: t('rdNoticeHoldLabel'),
+                    consentRecordId: t('drKeepWhich'),
                     note: t('rdNoticeNoteLabel'),
                   }}
                   onValidSubmit={() => void submitExtend()}
@@ -956,7 +888,7 @@ export default function RetentionDisposalPage() {
                     <input
                       aria-label={t('rdNoticeMonthsLabel')}
                       name="months"
-                      required
+                      required={extendBasis !== 'CUSTOMER_EXPLICIT_CONSENT'}
                       type="number"
                       min={1}
                       value={extendMonths}
@@ -976,21 +908,18 @@ export default function RetentionDisposalPage() {
                         {t('rdNoticeBasisLegislative')}
                       </option>
                       <option value="LEGAL_HOLD_OR_DISPUTE">{t('rdNoticeBasisHold')}</option>
-                      {/*
-                        CONSENT IS PRESENT AND DISABLED, with its reason beside it. An option that
-                        cannot be substantiated must not be OFFERABLE — and removing it silently would
-                        leave a reader wondering whether consent is a basis at all, which is a different
-                        and worse confusion than being told why it is unavailable.
-                      */}
-                      <option value="CUSTOMER_EXPLICIT_CONSENT" disabled>
+                      <option value="CUSTOMER_EXPLICIT_CONSENT">
                         {t('rdNoticeBasisConsent')}
                       </option>
                     </Select>
                   </label>
-                  <p data-testid="retention-consent-unavailable" style={{ color: 'var(--ink-secondary)' }}>
-                    {t('rdNoticeConsentWhy')}
-                  </p>
-                  {extendBasis === 'LEGISLATIVE_PROVISION' ? (
+                  {extendBasis === 'CUSTOMER_EXPLICIT_CONSENT' ? (
+                    <KeepingConsentChoice
+                      recordCategory={extendFor}
+                      value={extendConsent}
+                      onChange={setExtendConsent}
+                    />
+                  ) : extendBasis === 'LEGISLATIVE_PROVISION' ? (
                     <>
                       <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                         {t('rdNoticeInstrumentLabel')}
@@ -1050,6 +979,7 @@ export default function RetentionDisposalPage() {
               ) : null}
             </Card>
           ) : null}
+          {canExtend ? <KeepingConsentsCard /> : null}
 
           {/*
             BATCH 5 GROUP 7c — CONDITION 3: RETRIEVAL FROM THE BLOCKED PHASE.
@@ -1063,6 +993,8 @@ export default function RetentionDisposalPage() {
           */}
           </>
         ) : null}
+
+        {tab === 'blocked' && canRetrieve ? <BlockedRecordsPanel /> : null}
 
         {tab === 'retrieve' ? (
           <>
@@ -1822,7 +1754,7 @@ export default function RetentionDisposalPage() {
                   </FormCell>
                   <FormCell span={4}>
                     <EntitySearch
-                      kind="customer"
+                      kind="dataSubject"
                       value={holdCustomerId}
                       onChange={setHoldCustomerId}
                       label={t('rdHoldCustomerIdLabel')}
@@ -1928,199 +1860,12 @@ export default function RetentionDisposalPage() {
             )}
           </Card>
 
-          {/* --- Disposal batches --- */}
           </>
         ) : null}
 
         {tab === 'batches' ? (
-          <>
-          <Card>
-              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
-                  repeating its own tab label is decision 153 ruling 1's two copies in one
-                  viewport — the same call `/bcp-dr-plans` records for its chain and
-                  `/audit-trail` for its three lookups. */}
-            {canNominate ? (
-              <form
-                onSubmit={submitNominate}
-                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-              >
-                <CategorySelect
-                  label={t('rdBatchCategoryIdLabel')}
-                  schedule={schedule}
-                  value={nominateCategoryId}
-                  onChange={setNominateCategoryId}
-                />
-                <button type="submit" disabled={busy}>
-                  {busy ? t('commonSaving') : t('rdNominateBatchButton')}
-                </button>
-              </form>
-            ) : null}
-            {batches ? (
-              batches.length === 0 ? (
-                <EmptyState title={t('rdNoBatches')} />
-              ) : (
-                <Table data-testid="retention-batches-table">
-                  <thead>
-                    <tr>
-                      <Th>{t('rdColCategory')}</Th>
-                      <Th>{t('rdColStatus')}</Th>
-                      <Th>{t('rdColSlaDue')}</Th>
-                      <Th>{t('rdColCertificate')}</Th>
-                      <Th>{t('rdColAction')}</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {batches.map((b) => (
-                      <Tr key={b.id}>
-                        {/*
-                         * 🔴 THE CATEGORY, NOT A UUID FRAGMENT. This cell read
-                         * `b.retentionScheduleItemId.slice(0, 8) + '…'` under a header that says
-                         * «الفئة» — so the column promised a record category and delivered eight
-                         * characters of an internal id, which owner decision 182 forbids outright.
-                         *
-                         * ⚠️ IT SURVIVED BECAUSE THE SECTION WAS EMPTY. Measured on the owner's own
-                         * database on 2026-12-16: `disposalBatch` held ZERO rows, so no reader had
-                         * ever seen this cell render. It was found by seeding it — her walk sentence
-                         * for this screen is «اقسام فاضية», and the first thing filling the section
-                         * would have shown her is `3f2a9c1b…` in the category column.
-                         *
-                         * ⛔ AND THE DASH STAYS FOR A BATCH WITH NO ITEM, because that batch
-                         * genuinely has no category — `retentionScheduleItemId` is optional on the
-                         * nomination. A batch whose item is no longer in the loaded schedule shows
-                         * the dash too rather than the id: an id a reader cannot act on is not a
-                         * weaker answer than «—», it is a worse one.
-                         */}
-                        <Td>
-                          <CategoryOf id={b.retentionScheduleItemId} schedule={schedule} />
-                        </Td>
-                        <Td>
-                          {t(ENUM_LABEL.DisposalBatchStatus[b.status])}
-                          {/* Part 4 step 5 — in the STATUS cell, because the status says DPO_APPROVED
-                              whether one person or two agreed, and this pair authorises irreversible
-                              destruction of personal data. Shared renderer. */}
-                          <CombinedDutyOnRecord
-                            act={b.combinedDutyAct}
-                            testId={`combined-duty-disposal-${b.id}`}
-                          />
-                        </Td>
-                        <Td>{b.slaDueAt ? formatDate(b.slaDueAt, language) : '—'}</Td>
-                        <Td>{b.hasCertificateOfDestruction ? t('rdAttached') : '—'}</Td>
-                        <Td>
-                          {/* Owner decision 41 — this batch's state history, without a pasted uuid.
-                              Outside the CLOSED ternary deliberately: a CLOSED batch is exactly the one
-                              whose history somebody comes to read, and the branch below renders an
-                              em-dash for it. Renders nothing without `workflow-history.read`. */}
-                          <div style={{ marginBottom: '0.4rem' }}>
-                            <WorkflowHistoryLink
-                              entityType="DisposalBatch"
-                              entityId={b.id}
-                            />
-                          </div>
-                          {b.status === 'CLOSED' ? (
-                            '—'
-                          ) : (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', minWidth: '18rem' }}>
-                              {canNominate && b.status === 'NOMINATED' ? (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => void run(() => managerApproveDisposalBatch(b.id))}
-                                >
-                                  {t('rdManagerApproveButton')}
-                                </button>
-                              ) : null}
-                              {canApprove && b.status === 'MANAGER_APPROVED' ? (
-                                (() => {
-                                  // Part 4 — the person who performed the first half may complete it themselves in an office
-                                  // that has declared COMBINED, only by saying why. Every other case is unchanged.
-                                  const needs = needsCombinedDutyDeclaration({
-                                    mode: user.dutySegregationMode,
-                                    makerUserId: b.nominatedByUserId,
-                                    currentUserId: user.id,
-                                    alreadyDecided: b.dpoApprovedByUserId != null,
-                                  });
-                                  const declaration = declarations[b.id] ?? '';
-                                  return (
-                                    <>
-                                      {needs ? (
-                                        <CombinedDutyReasonField
-                                          id={b.id}
-                                          value={declaration}
-                                          onChange={(next) =>
-                                            setDeclarations((prev) => ({ ...prev, [b.id]: next }))
-                                          }
-                                        />
-                                      ) : null}
-                                      <button
-                                        type="button"
-                                        disabled={busy || (needs && combinedDutyTooShort(declaration))}
-                                        onClick={() =>
-                                          void run(() =>
-                                            dpoApproveDisposalBatch(b.id, needs ? declaration.trim() : undefined),
-                                          )
-                                        }
-                                      >
-                                        {t('rdDpoApproveButton')}
-                                      </button>
-                                    </>
-                                  );
-                                })()
-                              ) : null}
-                              {canApprove && b.status === 'DPO_APPROVED' ? (
-                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                                  <Select
-                                    aria-label={t('rdDestructionMethodAria')}
-                                    value={method}
-                                    onChange={(e) => setMethod(e.target.value)}
-                                  >
-                                    {DISPOSAL_METHODS.map((m) => (
-                                      <option key={m} value={m}>
-                                        {t(ENUM_LABEL.DisposalMethod[m])}
-                                      </option>
-                                    ))}
-                                  </Select>
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => void run(() => executeDisposalBatch(b.id, method))}
-                                  >
-                                    {t('rdRecordExecutionButton')}
-                                  </button>
-                                </div>
-                              ) : null}
-                              {canApprove && b.status === 'EXECUTED' && !b.hasCertificateOfDestruction ? (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => void run(() => issueCertificateOfDestruction(b.id))}
-                                >
-                                  {t('rdIssueCertificateButton')}
-                                </button>
-                              ) : null}
-                              {canApprove && b.status === 'EXECUTED' && b.hasCertificateOfDestruction ? (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => void run(() => closeDisposalBatch(b.id))}
-                                >
-                                  {t('rdCloseButton')}
-                                </button>
-                              ) : null}
-                            </div>
-                          )}
-                        </Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )
-            ) : loadError ? null : (
-              <SkeletonList rows={3} label={t('rdLoading')} />
-            )}
-          </Card>
-          </>
+          <DisposalPanel />
         ) : null}
-
       </SettingsPage>
     </main>
   );

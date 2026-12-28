@@ -77,6 +77,7 @@ BY_CALL_SITE = {
     ('kyc.controller.ts', 'row.combinedDutyAct'): 'KYCRecord_maker_checker_distinct',
     ('data-sharing-approval.config.ts', 'row.combinedDutyAct'): 'DataSharingApproval_maker_checker_distinct',
     ('disposal-batch.config.ts', 'row.combinedDutyAct'): 'DisposalBatch_maker_checker_distinct',
+    ('office-records.service.ts', 'row.combinedDutyAct'): 'BackupDeletionRequest_maker_checker_distinct',
     ('retention-schedule.config.ts', 'row.combinedDutyAct'): 'RetentionScheduleItem_maker_checker_distinct',
     # Two entries for ONE pair: this module has no view layer, so the controller projects — once for the
     # single-row handlers and once for the list. KYC is the other module shaped this way (§ 1.80).
@@ -122,6 +123,15 @@ BY_CALL_SITE = {
         'access-recertification.service.ts',
         'item.decisionCombinedDutyAct',
     ): 'AccessRecertificationItem_maker_checker_distinct',
+}
+
+# Acts shown on a record that are NOT one of the maker/checker pairs, each with its reason. Named here
+# so that a new call site still fails until somebody says which of the two it is.
+NOT_A_PAIR = {
+    ('dpia-assessment.config.ts', 's.combinedDutyAct'): (
+        'MODULE 11 item 9 -- one person signing a second of the SIX rows of the official form. There '
+        'is no maker and no checker column to compare, so no CHECK constraint and no registry row.'
+    ),
 }
 
 
@@ -246,6 +256,9 @@ def measure(sources):
             # dropping a real projection. Normalising is the fix; loosening the assertion is not.
             call_args.append((base, m.group(1).strip().rstrip(',').strip()))
 
+    stale = [a for a in NOT_A_PAIR if a not in call_args]
+    assert not stale, 'NOT_A_PAIR names %s, which calls nothing any more. Remove it.' % stale
+    call_args = [a for a in call_args if a not in NOT_A_PAIR]
     unmapped = [a for a in call_args if a not in BY_CALL_SITE]
     assert not unmapped, (
         'combinedDutyActView is called at %s, which no row of BY_CALL_SITE claims. Add it — '

@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { textKeptAs } from './utils/history-text';
 import { freshTotp } from './utils/totp';
 
 /**
@@ -529,7 +530,8 @@ describe('Part B — dataset operations are permission-gated', () => {
     });
     expect(audit).toHaveLength(1);
     expect(audit[0].userId).toBe(compliance.id);
-    expect(JSON.stringify(audit[0].afterValue)).toContain(REASON);
+    // The reason is kept beside the row, not in it (owner decision 240).
+    expect(await textKeptAs(application, audit[0], 'reason')).toBe(REASON);
     // BOTH SIDES: the row has to say which list was given up, not only which one
     // is now live.
     expect(JSON.stringify(audit[0].beforeValue)).toContain(next.version);

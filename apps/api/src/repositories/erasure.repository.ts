@@ -113,6 +113,23 @@ export class ErasureRepository {
     });
   }
 
+  /** The bell of decision 240/2: customers whose erasure is approved and may still be stopped. */
+  async waitingErasures(
+    userId: string,
+    managesDisposal: boolean,
+  ): Promise<number> {
+    return this.prisma.client.disposalBatchItem.count({
+      where: {
+        executedAt: null,
+        cancelledAt: null,
+        disposalBatch: {
+          status: 'DPO_APPROVED',
+          ...(managesDisposal ? {} : { dpoApprovedByUserId: userId }),
+        },
+      },
+    });
+  }
+
   erasedRecords() {
     return this.prisma.client.erasedRecord.findMany({
       select: {

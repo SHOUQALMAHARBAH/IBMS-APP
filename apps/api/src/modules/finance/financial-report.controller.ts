@@ -5,6 +5,7 @@ import { FinancialReportQueryDto } from './dto/financial-report-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 40 (backlog Part C #40, Domain D) — Financial Reporting.
@@ -25,6 +26,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * apps/web/app/(app)/financial-report/.
  */
 @ApiTags('finance')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('financial-report')
 export class FinancialReportController {
   constructor(private readonly financialReport: FinancialReportService) {}

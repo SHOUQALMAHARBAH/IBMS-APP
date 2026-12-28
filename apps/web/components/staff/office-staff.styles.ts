@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { dialogBackdrop } from '../ui/design-system.styles';
 
 /* The styles of `/office-staff` and of the vacancy window that no neighbour already carries. */
 
@@ -78,36 +77,6 @@ export const osNoteLinkStyle: CSSProperties = {
 /** What is declared stands apart from the licence under it. */
 export const osDeclarationsStyle: CSSProperties = {
   marginBlockEnd: 'var(--space-4)',
-};
-
-/** The window asks a question before an act, over whatever is open, a side panel included. */
-export const vwBackdropStyle: CSSProperties = {
-  ...dialogBackdrop,
-  padding: 'var(--space-3)',
-  zIndex: 110,
-};
-
-export const vwPanelStyle: CSSProperties = {
-  background: 'var(--surface-card)',
-  color: 'var(--ink-primary)',
-  borderWidth: 1,
-  borderStyle: 'solid',
-  borderColor: 'var(--border-default)',
-  borderRadius: 'var(--radius-lg)',
-  boxShadow: 'var(--shadow-lg)',
-  padding: 'var(--space-5)',
-  inlineSize: 'min(38rem, 100%)',
-  maxBlockSize: 'calc(100dvh - 2 * var(--space-3))',
-  overflowY: 'auto',
-  display: 'grid',
-  gap: 'var(--space-4)',
-  textAlign: 'start',
-};
-
-export const vwHeadingStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 'var(--text-lg)',
-  overflowWrap: 'anywhere',
 };
 
 /** The acknowledgement is a sentence of three lines: its box stands at the first of them. */

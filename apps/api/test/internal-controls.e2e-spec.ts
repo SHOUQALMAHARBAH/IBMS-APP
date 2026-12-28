@@ -326,7 +326,7 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
    * first. «مطابقة خاطئة» follows the office's duty-segregation setting, so clearing a sanctions
    * match as a false positive is the seventeenth pair.
    */
-  it('gates the report behind internal-controls.view and returns the full 18-pair registry shape', async () => {
+  it('gates the report behind internal-controls.view and returns the full registry shape', async () => {
     const app = await boot();
     const auditor = await makeUser(app, 'ic-auditor', 'EXTERNAL_AUDITOR');
     const outsider = await makeUser(
@@ -366,11 +366,13 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
      * table. ⚠️ Both figures below move together for the reason the note under the first one
      * already records, and that note is why this edit took one pass rather than two.
      */
-    expect(body.pairsScanned).toBe(19);
-    // ⚠️ AND `byPair` IS THE SAME 19. I moved only the first figure once, reasoning that `byPair`
+    // 19 -> 20 BY MODULE 11 — a backup copy's deletion is asked for by one person and approved by
+    // another, the nineteenth registry entry.
+    expect(body.pairsScanned).toBe(20);
+    // ⚠️ AND `byPair` IS THE SAME FIGURE. I moved only the first figure once, reasoning that `byPair`
     // listed the REGISTRY; it lists what was SCANNED, which is the registry plus the issuer pair
     // — so the two are the same number by construction and always were.
-    expect(body.byPair).toHaveLength(19);
+    expect(body.byPair).toHaveLength(20);
     expect(typeof body.generatedAt).toBe('string');
     // DisposalBatch/DataSharingApproval/DataProcessingAgreement all gained a
     // real writer this session (M06/M07/M08) — none of the registry's pairs

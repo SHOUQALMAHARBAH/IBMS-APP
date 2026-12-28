@@ -10,6 +10,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import { HandOverDto } from './dto/staff.dto';
 import { EmployeeLeavingService } from './employee-leaving.service';
 
@@ -19,6 +20,10 @@ import { EmployeeLeavingService } from './employee-leaving.service';
 export class EmployeeLeavingController {
   constructor(private readonly leaving: EmployeeLeavingService) {}
 
+  // The hand-over moves a blocked file too, and closing the account waits for it: the tab counts it.
+  @ReachesBlockedRecords(
+    'a blocked file in a leaver’s name is counted and handed over, without its name',
+  )
   @RequirePermissions('employee.hand-over')
   @Get(':id/leaving')
   view(

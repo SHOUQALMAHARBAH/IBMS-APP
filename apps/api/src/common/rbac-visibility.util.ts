@@ -156,3 +156,10 @@ export function isCustomerVisibleTo(
 export function canReadCustomerFile(actor: VisibilityActor): boolean {
   return actor.permissions.has('customer.360-view.read');
 }
+
+/** Module 11 — who logs a data-subject request, records a consent, or places a court's hold. */
+export function answersDataRights(actor: VisibilityActor): boolean {
+  return ['dsr.log', 'consent.manage', 'legal-hold.manage'].some((code) =>
+    actor.permissions.has(code),
+  );
+}

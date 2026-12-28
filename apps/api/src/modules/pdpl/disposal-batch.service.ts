@@ -259,7 +259,7 @@ export class DisposalBatchService {
         refusal(
           'DISPOSAL_IS_WAITING',
           `The erasure runs from ${runsAt.toISOString()}. Until then it may be cancelled.`,
-          { from: runsAt.toISOString() },
+          { from: runsAt.toISOString().slice(0, 10) },
         ),
       );
     }

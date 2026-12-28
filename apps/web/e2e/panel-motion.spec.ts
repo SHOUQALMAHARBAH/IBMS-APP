@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { NO_DISCOVERY_TIME } from "./fixtures/breach-clocks";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
 /**
@@ -352,6 +353,7 @@ async function openIncidents(page: Page) {
           classifiedByDpoUserId: null,
           classificationCombinedDutyAct: null,
           containmentActions: [],
+          ...NO_DISCOVERY_TIME,
         },
       ],
     }),

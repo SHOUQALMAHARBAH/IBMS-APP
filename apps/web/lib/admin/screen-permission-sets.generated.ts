@@ -299,9 +299,18 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'document.read',
     ],
   },
+  '/dpia-assessments': {
+    labelKey: 'navDpiaAssessments',
+    codes: [
+      'dpia-assessment.manage',
+      'dpia-assessment.read',
+      'dpia-assessment.sign',
+    ],
+  },
   '/dpia-screenings': {
     labelKey: 'navDpiaScreening',
     codes: [
+      'dpia-assessment.manage',
       'dpia.review',
     ],
   },
@@ -309,6 +318,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navDpoWorkspace',
     codes: [
       'dpo-workspace.view',
+      'incident.report',
     ],
   },
   '/dsr': {

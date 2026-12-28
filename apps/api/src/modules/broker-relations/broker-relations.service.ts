@@ -1,6 +1,7 @@
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
 import {
   LOOSE_PAPER_WORKFLOW,
+  NOTICE_LEAD_WORKFLOW,
   RecordDeletionService,
 } from '../record-life/record-deletion.service';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
@@ -1027,7 +1028,7 @@ export class BrokerRelationsService {
 
   async recordCoBrokerage(dto: RecordCoBrokerageDto, actor: AuthenticatedUser) {
     this.refuseSecondBroker(dto);
-    const customer = await this.visibleCustomer(dto.customerId, actor);
+    const customer = await this.customerOfAgreement(dto, actor);
     await this.knownInsurer(dto.insurerId);
     const papers = await this.claimedPapers(dto, customer.id);
     const expiresOn = dto.otherBrokerLicenseExpiresOn
@@ -1102,7 +1103,13 @@ export class BrokerRelationsService {
   ) {
     this.refuseSecondBroker(dto);
     const existing = await this.rows.findCoBrokerage(id);
-    if (existing === null || !isCustomerVisibleTo(existing.customer, actor)) {
+    if (
+      existing === null ||
+      !(
+        isCustomerVisibleTo(existing.customer, actor) ||
+        (await this.bringsPapersOf(dto, existing.customerId))
+      )
+    ) {
       throw new NotFoundException('Co-brokerage agreement not found');
     }
     /*
@@ -1251,6 +1258,39 @@ export class BrokerRelationsService {
     return { documentId: saved.id, fileName: saved.fileName };
   }
 
+  /**
+   * The customer a case is recorded for: one this reader sees, or one whose unattached paper he brings —
+   * every holder of `co-brokerage.manage` is shown those papers and may attach them (decision 233/2).
+   */
+  private async customerOfAgreement(
+    dto: RecordCoBrokerageDto,
+    actor: AuthenticatedUser,
+  ) {
+    if (await this.bringsPapersOf(dto, dto.customerId)) {
+      const customer = await this.rows.findCustomer(dto.customerId);
+      if (customer !== null) return customer;
+    }
+    return this.visibleCustomer(dto.customerId, actor);
+  }
+
+  private async bringsPapersOf(
+    dto: {
+      customerConsentDocumentId?: string;
+      insurerConsentDocumentId?: string;
+      agreementDocumentId?: string;
+    },
+    customerId: string,
+  ): Promise<boolean> {
+    const ids = [
+      dto.customerConsentDocumentId,
+      dto.insurerConsentDocumentId,
+      dto.agreementDocumentId,
+    ].filter((id): id is string => !!id);
+    if (ids.length === 0) return false;
+    const free = await this.rows.unclaimedCoBrokeragePapers(ids, customerId);
+    return ids.every((id) => free.has(id));
+  }
+
   private papersNotFree(): UnprocessableEntityException {
     return new UnprocessableEntityException(
       refusal(
@@ -1325,10 +1365,12 @@ export class BrokerRelationsService {
   /** Papers no agreement names, with the days each has left. */
   async loosePapers(actor: AuthenticatedUser) {
     const manages = actor.permissions.has(CO_BROKERAGE_MANAGE);
-    const [rows, days] = await Promise.all([
+    const [rows, days, lead] = await Promise.all([
       this.deletionRows.loosePapers(manages ? null : actor.id),
       this.deletions.days(LOOSE_PAPER_WORKFLOW),
+      this.deletions.days(NOTICE_LEAD_WORKFLOW),
     ]);
+    const now = Date.now();
     const names = await this.rows.userNames(
       rows.map((r) => r.uploadedByUserId),
     );
@@ -1336,7 +1378,13 @@ export class BrokerRelationsService {
       days,
       mayAttach: manages,
       items: rows.map((r) => {
-        const deletedOn = new Date(r.uploadedAt.getTime() + days * 86_400_000);
+        // Never before its notice is old enough, so a late notice moves the day.
+        const deletedOn = new Date(
+          Math.max(
+            r.uploadedAt.getTime() + days * 86_400_000,
+            (r.noticeWrittenAt?.getTime() ?? now) + lead * 86_400_000,
+          ),
+        );
         return {
           id: r.id,
           documentId: r.documentId,
@@ -1349,7 +1397,7 @@ export class BrokerRelationsService {
           deletedOn: deletedOn.toISOString(),
           daysLeft: Math.max(
             0,
-            Math.ceil((deletedOn.getTime() - Date.now()) / 86_400_000),
+            Math.ceil((deletedOn.getTime() - now) / 86_400_000),
           ),
           noticeWrittenAt: r.noticeWrittenAt?.toISOString() ?? null,
         };

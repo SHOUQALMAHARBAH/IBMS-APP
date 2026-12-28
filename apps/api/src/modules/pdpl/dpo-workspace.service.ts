@@ -9,6 +9,8 @@ import { LegalHoldRepository } from '../../repositories/legal-hold.repository';
 import { CrossBorderTransferRepository } from '../../repositories/cross-border-transfer.repository';
 import { deriveDsrView } from './dsr.config';
 import { deriveIncidentReportView } from '../compliance-risk/incident.config';
+import { readBreachHours } from '../compliance-risk/breach-clocks.config';
+import { LegalValueService } from '../compliance-risk/legal-value.service';
 import { deriveDpiaScreeningView } from './dpia-screening.config';
 import { deriveLegalHoldView } from './legal-hold.config';
 import { deriveCrossBorderTransferView } from './cross-border-transfer.config';
@@ -58,6 +60,7 @@ export class DpoWorkspaceService {
     private readonly crossBorderTransfers: CrossBorderTransferRepository,
     private readonly audit: AuditService,
     private readonly users: UserRepository,
+    private readonly legalValues: LegalValueService,
   ) {}
 
   async getSummary(actorUserId: string): Promise<DpoWorkspaceSummary> {
@@ -101,12 +104,14 @@ export class DpoWorkspaceService {
      * containment log here while `/incidents` carried names.
      */
     const incidentActorNames = await this.users.displayNamesForUserIds(
-      openIncidentRows.flatMap((r) =>
-        r.containmentActions.map((a) => a.actionTakenByUserId),
-      ),
+      openIncidentRows.flatMap((r) => [
+        ...r.containmentActions.map((a) => a.actionTakenByUserId),
+        ...r.notices.map((n) => n.recordedByUserId),
+      ]),
     );
+    const breachHoursAt = await readBreachHours(this.legalValues);
     const incidentRegister = openIncidentRows.map((r) =>
-      deriveIncidentReportView(r, now, incidentActorNames),
+      deriveIncidentReportView(r, now, incidentActorNames, breachHoursAt),
     );
 
     /*

@@ -6,10 +6,12 @@ import { ListLegalHoldsQueryDto } from './dto/list-legal-holds-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /** M06 — `legal-hold.manage` (`[DATA_PROTECTION_OFFICER]`, pre-seeded)
  * gates the whole surface. */
 @ApiTags('pdpl')
+@ReachesBlockedRecords('a court’s order is placed on whatever file it names')
 @Controller('legal-holds')
 export class LegalHoldController {
   constructor(private readonly legalHolds: LegalHoldService) {}

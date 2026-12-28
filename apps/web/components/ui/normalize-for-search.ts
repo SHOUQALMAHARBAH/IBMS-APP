@@ -8,3 +8,10 @@ export function normalizeForSearch(value: string): string {
     .replace(/\u0649/g, '\u064A') // ى -> ي
     .trim();
 }
+
+/** «٥٠» typed on an Arabic keyboard is the number 50. ⛔ For what is SENT, never for what is shown. */
+export function withWesternDigits(value: string): string {
+  return value.replace(/[\u0660-\u0669]/g, (d) =>
+    String(d.charCodeAt(0) - 0x0660),
+  );
+}

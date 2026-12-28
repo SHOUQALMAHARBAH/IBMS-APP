@@ -172,8 +172,36 @@ async function fetchWithRetry(
     // The act stopped for a declaration: the shell asks for it, and the SAME request goes again.
     // Once — a second refusal of the retried request is the caller's to show.
     if (await declaredAndMayRetry(err)) return fetchOnce(path, init, options);
+    if (await provedAndMayRetry(err)) return fetchOnce(path, init, options);
     throw err;
   }
+}
+
+/**
+ * MODULE 11 — AN ACT OR A FILE STOPPED BECAUSE THE PROOF OF WHO IS ASKING IS OLD. The api answers 403
+ * `STEP_UP_REQUIRED` on a few routes, and a session older than the office's limit met it on every
+ * screen but one as a refusal with no way on. The shell asks for the proof, once, from here.
+ */
+type IdentityAsker = () => Promise<boolean>;
+
+let askForIdentity: IdentityAsker | null = null;
+
+/** Mounted once by the shell. Returns the function that takes it down again. */
+export function registerIdentityAsker(asker: IdentityAsker): () => void {
+  askForIdentity = asker;
+  return () => {
+    if (askForIdentity === asker) askForIdentity = null;
+  };
+}
+
+async function provedAndMayRetry(err: unknown): Promise<boolean> {
+  return (
+    askForIdentity !== null &&
+    err instanceof ApiError &&
+    err.status === 403 &&
+    err.code === 'STEP_UP_REQUIRED' &&
+    (await askForIdentity())
+  );
 }
 
 /**

@@ -16,15 +16,15 @@ describe('the words of an employee’s fitness file', () => {
 
   it('names the first clause the record reaches, and none when it reaches none', () => {
     const steps = [
-      { options: [{ clause: '٦/أ/١', reached: false }] },
+      { options: [{ clause: '6/أ/1', reached: false }] },
       {
         options: [
-          { clause: '٦/أ/٢/أ', reached: false },
-          { clause: '٦/أ/٢/ب', reached: true },
+          { clause: '6/أ/2/أ', reached: false },
+          { clause: '6/أ/2/ب', reached: true },
         ],
       },
     ];
-    expect(reachedClause(steps)).toBe('٦/أ/٢/ب');
+    expect(reachedClause(steps)).toBe('6/أ/2/ب');
     expect(reachedClause([steps[0]])).toBeNull();
   });
 

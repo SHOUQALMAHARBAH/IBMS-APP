@@ -24,6 +24,7 @@ import {
   RecordUnitNoticeDto,
   SuspicionListQuery,
 } from './dto/aml-program.dto';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * MODULE 15 items 13 and 14 — suspicion reports.
@@ -44,6 +45,7 @@ import {
  * No read code exists beside it on purpose: reading the register IS the officer's work.
  */
 @ApiTags('suspicion-reports')
+@ReachesBlockedRecords('the officer’s case does not depend on the relationship')
 @Controller('suspicion-reports')
 export class SuspicionReportController {
   constructor(private readonly reports: SuspicionReportService) {}

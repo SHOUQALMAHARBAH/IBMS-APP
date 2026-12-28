@@ -814,27 +814,29 @@ describe('items 3 and 5 — work without a mandate is recorded and never held', 
   let insurerId = '';
   beforeAll(async () => {
     insurerId = await insurerIn(OFFICE_A, `${FIXTURE} insurer`, null);
-    const certificate = await rawPrisma.document.create({
-      data: {
-        organizationId: OFFICE_A,
-        category: 'BROKER_LICENSE_CERTIFICATE',
-        classification: 'INTERNAL',
-        fileName: `${FIXTURE}.pdf`,
-        storageRef: `fixture:${FIXTURE}`,
-        uploadedByUserId: a.userId,
-      },
-    });
-    await rawPrisma.brokerLicense.create({
-      data: {
-        organizationId: OFFICE_A,
-        licenseNumber: FIXTURE,
-        issuedAt: new Date('2026-01-01'),
-        expiresAt: new Date('2028-12-31'),
-        certificateDocumentId: certificate.id,
-        scopeLines: {
-          create: { organizationId: OFFICE_A, insuranceLineId: motor },
+    await rawPrisma.$transaction(async (tx) => {
+      const certificate = await tx.document.create({
+        data: {
+          organizationId: OFFICE_A,
+          category: 'BROKER_LICENSE_CERTIFICATE',
+          classification: 'INTERNAL',
+          fileName: `${FIXTURE}.pdf`,
+          storageRef: `fixture:${FIXTURE}`,
+          uploadedByUserId: a.userId,
         },
-      },
+      });
+      await tx.brokerLicense.create({
+        data: {
+          organizationId: OFFICE_A,
+          licenseNumber: FIXTURE,
+          issuedAt: new Date('2026-01-01'),
+          expiresAt: new Date('2028-12-31'),
+          certificateDocumentId: certificate.id,
+          scopeLines: {
+            create: { organizationId: OFFICE_A, insuranceLineId: motor },
+          },
+        },
+      });
     });
   });
 

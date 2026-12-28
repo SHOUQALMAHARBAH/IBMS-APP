@@ -13,6 +13,7 @@ export const CONSENT_PURPOSES = [
   'MARKETING',
   'KYC_AML',
   'SHARING_WITH_INSURER',
+  'KEEPING_RECORDS_LONGER',
   'OTHER',
 ] as const;
 
@@ -33,6 +34,7 @@ export type ConsentPurpose =
   | 'MARKETING'
   | 'KYC_AML'
   | 'SHARING_WITH_INSURER'
+  | 'KEEPING_RECORDS_LONGER'
   | 'OTHER';
 
 export interface ConsentRecord {
@@ -51,6 +53,10 @@ export interface ConsentRecord {
   /** Batch six item 2 — whichever subject this record names, BY NAME. The KIND is not on the
    *  wire: the three ids are already here, so the screen can see which one is set. */
   subjectName: string | null;
+  /** Longer keeping only: what he agreed to, until which day, and whether that day has passed. */
+  statedPurpose: string | null;
+  validUntil: string | null;
+  hasEnded: boolean;
 }
 
 export interface RequestWithdrawalResult {
@@ -102,6 +108,9 @@ export function createConsentRecord(body: {
    * company's consent never covers another.
    */
   insurerId?: string;
+  /** Longer keeping only, and both are then required. */
+  statedPurpose?: string;
+  validUntil?: string;
 }): Promise<ConsentRecord> {
   return apiPost('/consent-records', body);
 }

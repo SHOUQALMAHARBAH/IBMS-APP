@@ -304,6 +304,15 @@ export default function CustomerImportReportPage() {
       const { word, tone } = RESOLUTION[row.resolution];
       return <Badge tone={tone}>{t(word)}</Badge>;
     }
+    if (row.deletedAt !== null) {
+      return (
+        <Badge tone="neutral">
+          {t('m11ImpRowDeleted', {
+            التاريخ: formatDate(row.deletedAt, language),
+          })}
+        </Badge>
+      );
+    }
     if (group === 'INCOMPLETE' && row.settled) {
       return <Badge tone="success">{t('m3ImpNowComplete')}</Badge>;
     }
@@ -412,6 +421,18 @@ export default function CustomerImportReportPage() {
                   dropped: n(report.dropped),
                   waiting: n(report.waiting),
                 })}
+              </p>
+            ) : null}
+            {report.waiting > 0 ? (
+              <p style={importLineStyle} data-testid="import-deletes-from">
+                {t('m11ImpDeletesFrom', {
+                  التاريخ: formatDate(report.deletesFrom, language),
+                })}
+              </p>
+            ) : null}
+            {report.deleted > 0 ? (
+              <p style={importLineStyle} data-testid="import-deleted">
+                {t('m11ImpDeleted', { العدد: n(report.deleted) })}
               </p>
             ) : null}
           </Note>

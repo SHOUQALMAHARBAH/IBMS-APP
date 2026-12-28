@@ -107,6 +107,20 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "pdpl", "DsrAnswer.tsx"): {
+        "sections": (
+            VOCABULARY,
+            "MODULE 11 item 12 -- the Arabic sheet names of the customer's own copy, from the one list "
+            "the file itself is written from. Names, not sentences.",
+        ),
+    },
+    os.path.join("app", "(app)", "settings", "office-copy", "page.tsx"): {
+        "view.exports": (
+            VOCABULARY,
+            "MODULE 11 item 13 -- the rows of the office's copies, each drawn by its own card with "
+            "the screen's own words. No text of theirs is rendered from here.",
+        ),
+    },
     os.path.join("app", "(customer)", "customer-page", "page.tsx"): {
         "stage.lines": (
             VOCABULARY,
@@ -123,6 +137,29 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "MODULE 12 item 3 — the Arabic complaints mechanism, a DOCUMENT in the office's name "
             "with its own contact in it: the text of the printed page and the acknowledgement, "
             "shown to the customer as the mandate's own text is.",
+        ),
+    },
+    os.path.join("components", "dpia", "OfficialForm.tsx"): {
+        "form.intro": (
+            VOCABULARY,
+            "MODULE 11 item 9 - the paragraphs of the directorate's own form, quoted and never "
+            "reworded. The api holds them once, for this screen and for the printed sheet.",
+        ),
+        "form.signatureRows": (
+            VOCABULARY,
+            "MODULE 11 item 9 - codes of the form's last table, each drawn by the form's own words.",
+        ),
+    },
+    os.path.join("app", "(app)", "dpia-assessments", "[id]", "page.tsx"): {
+        "shape.boxes": (
+            VOCABULARY,
+            "MODULE 11 item 9 - names of boxes from the web's own list, used as keys. None is drawn.",
+        ),
+    },
+    os.path.join("app", "(app)", "incidents", "page.tsx"): {
+        "inc.notifiedRegulators": (
+            VOCABULARY,
+            "MODULE 11 item 10 - regulator codes, each worded by `INCIDENT_REGULATOR_LABEL_KEY`.",
         ),
     },
     os.path.join("components", "employee", "FitnessTab.tsx"): {
@@ -280,6 +317,7 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
     os.path.join("app", "(app)", "ropa-entries", "page.tsx"): {
         "r.categoriesOfData": (VOCABULARY, "Data categories the office recorded on the RoPA entry."),
         "r.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),
+        "values": (VOCABULARY, "The entry's own two lists, put back into the edit panel's boxes."),
     },
     os.path.join("app", "(app)", "screening-health", "page.tsx"): {
         "health.missing": (

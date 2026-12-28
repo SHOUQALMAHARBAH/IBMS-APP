@@ -7,6 +7,7 @@ import {
   SlaRowActions,
 } from '../../../components/sla/SlaPolicyRowControls';
 import { ListPage } from '../../../components/templates';
+import { slaMetaStyle } from '../../../components/sla/sla.styles';
 import { StatutoryDeadlinePlaces } from '../../../components/sla/StatutoryDeadlinePlaces';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
@@ -55,18 +56,6 @@ function sourceBadgeStyle(isRegulatory: boolean): CSSProperties {
     opacity: isRegulatory ? 1 : 0.75,
   };
 }
-
-/**
- * §3 finding 12 — the one declaration for the two muted lines under a process name.
- *
- * ⚠️ `--ink-muted` AND NOT `opacity`. Both lines carried `opacity: 0.7`, which is this
- * repository's recorded contrast-regression class and which `check:opacity-muting` counts — and
- * one of them is the policy CODE, the thing an inspector cites.
- */
-const slaMetaStyle: CSSProperties = {
-  fontSize: 'var(--text-sm)',
-  color: 'var(--ink-muted)',
-};
 
 export default function SlaPoliciesPage() {
   const router = useRouter();

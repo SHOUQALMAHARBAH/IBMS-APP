@@ -496,6 +496,8 @@ export const INSURED_PERSON_SEARCH_CODES = [
 export const LEAD_SEARCH_CODES = ['lead.list.read', 'consent.manage'] as const;
 
 export const PICKER_MIN_CHARS = {
+  // Three of a NAME. A customer number is whole at one digit and names one customer, so it is
+  // answered below this floor (owner decision 240/8).
   customer: 3,
   employee: 2,
   insurer: 1,

@@ -46,5 +46,6 @@ export class UpdateRopaEntryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  retentionPeriodMonths?: number;
+  /** Null empties it: the period is not known any more. */
+  retentionPeriodMonths?: number | null;
 }

@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 
 import { createTestApp } from './utils/test-app';
+import { removeTextsAbout, textKeptAs } from './utils/history-text';
 import { createUserInOrganization, bearerHeader } from './utils/provider-user';
 import { TEST_ORGANIZATION_ID, rawPrisma } from './tenant-prisma';
 import {
@@ -262,6 +263,7 @@ describe('«نقل العميل لموظف آخر»', () => {
     /* Children first — every FK here is RESTRICT, which is the point: nothing cascades. */
     if (leadId) await rawPrisma.lead.deleteMany({ where: { id: leadId } });
     if (customerId) {
+      await removeTextsAbout([customerId]);
       await rawPrisma.customer.deleteMany({ where: { id: customerId } });
     }
     await removeSecondOffice(ORG_B_ID);
@@ -329,7 +331,8 @@ describe('«نقل العميل لموظف آخر»', () => {
     );
     const after = row.afterValue as Record<string, unknown>;
     expect(after.ownerUserId).toBe(newOwner.userId);
-    expect(after.reason).toBe(REASON);
+    // The reason is kept beside the trail and erased with the customer (owner decision 240).
+    expect(await textKeptAs(app, row, 'reason')).toBe(REASON);
   });
 
   it('and ONE notification, to the NEW owner only', async () => {

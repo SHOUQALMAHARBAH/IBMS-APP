@@ -11,6 +11,7 @@ import type { DpiaScreeningRepository } from '../../repositories/dpia-screening.
 import type { LegalHoldRepository } from '../../repositories/legal-hold.repository';
 import type { CrossBorderTransferRepository } from '../../repositories/cross-border-transfer.repository';
 import type { AuditService } from '../audit/audit.service';
+import type { LegalValueService } from '../compliance-risk/legal-value.service';
 import type { UserRepository } from '../../repositories/user.repository';
 
 const dsrRow = (over: Record<string, unknown> = {}) => ({
@@ -65,6 +66,10 @@ const incidentRow = (over: Record<string, unknown> = {}) => ({
   subjectsAffectedEstimate: null,
   occurredAt: null,
   reportedByUserId: null,
+  discoveredAt: null,
+  seriousHarmLikely: null,
+  seriousHarmReason: null,
+  notices: [],
   ...over,
 });
 
@@ -145,6 +150,7 @@ function makeService() {
     {
       displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
     } as unknown as UserRepository,
+    { history: vi.fn().mockResolvedValue([]) } as unknown as LegalValueService,
   );
   return {
     service,

@@ -1,4 +1,5 @@
 import { test, type Page } from "@playwright/test";
+import { NO_DISCOVERY_TIME } from "./fixtures/breach-clocks";
 import { ROLE_PERMISSIONS, permissionsForRoles } from "./fixtures/role-permissions";
 
 /*
@@ -538,6 +539,7 @@ test.describe("design pass — screenshots", () => {
       affectedDataSubjectsNotifiedAt: null,
       classifiedByDpoUserId: null,
       classificationCombinedDutyAct: null,
+      notifiedRegulators: [],
       containmentActions: [
         {
           id: "act-1",
@@ -552,6 +554,7 @@ test.describe("design pass — screenshots", () => {
           takenAt: "2026-10-28T09:48:00.000Z",
         },
       ],
+      ...NO_DISCOVERY_TIME,
     },
     {
       id: "incident-2",
@@ -571,7 +574,9 @@ test.describe("design pass — screenshots", () => {
       affectedDataSubjectsNotifiedAt: null,
       classifiedByDpoUserId: "user-1",
       classificationCombinedDutyAct: null,
+      notifiedRegulators: [],
       containmentActions: [],
+      ...NO_DISCOVERY_TIME,
     },
     {
       id: "incident-3",
@@ -591,7 +596,9 @@ test.describe("design pass — screenshots", () => {
       affectedDataSubjectsNotifiedAt: null,
       classifiedByDpoUserId: "user-1",
       classificationCombinedDutyAct: null,
+      notifiedRegulators: [],
       containmentActions: [],
+      ...NO_DISCOVERY_TIME,
     },
   ];
 

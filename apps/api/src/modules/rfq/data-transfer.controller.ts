@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { RfqPackageService } from './rfq-package.service';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 class ListDataTransfersQuery {
   @IsOptional()
@@ -20,6 +21,7 @@ class ListDataTransfersQuery {
  * written only by a send, in the send's own transaction.
  */
 @ApiTags('data-transfers')
+@ReachesBlockedRecords('the register an inspection reads')
 @Controller('data-transfers')
 export class DataTransferController {
   constructor(private readonly packages: RfqPackageService) {}

@@ -450,14 +450,14 @@ test("logs a request carrying the subject's own words and the channel it arrived
   /*
    * ⚠️ SCOPED TO THE PANEL, FOR THE SAME REASON THE SUBMIT BELOW IS. Message 74 row 2 gave this
    * screen a customer FILTER — so there are two `EntitySearch kind="customer"` controls on it now,
-   * and a page-wide `[data-entity-search-term="customer"]` resolves to the filter rather than to
+   * and a page-wide `[data-entity-search-term="dataSubject"]` resolves to the filter rather than to
    * the form being filled. The test was right about the act and looking in the wrong place.
    */
   const panel = page.getByTestId("dsr-panel");
-  const customerField = panel.locator('[data-entity-search-term="customer"]');
+  const customerField = panel.locator('[data-entity-search-term="dataSubject"]');
   await customerField.fill("Yar");
   await expect(
-    panel.locator('[data-entity-search-list="customer"]'),
+    panel.locator('[data-entity-search-list="dataSubject"]'),
   ).toBeVisible();
   await customerField.press("Enter");
 

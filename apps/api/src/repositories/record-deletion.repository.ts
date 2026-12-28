@@ -108,35 +108,39 @@ export class RecordDeletionRepository {
     return count === 1;
   }
 
-  /** The bell: what this person was told is about to be deleted. */
+  /**
+   * The bell: what this person was told is about to be deleted. A paper goes to its uploader, and to
+   * the holders of `co-brokerage.manage` when his account is closed; a refused row goes to its importer
+   * and to whoever may correct it. Ids only, so that the notice can open the very paper.
+   */
   async noticesFor(
     userId: string,
     holds: { coBrokerage: boolean; importCorrection: boolean },
   ): Promise<{ papers: string[]; importBatchIds: string[]; rows: number }> {
-    const loose = await this.loosePapers(null);
-    const told = loose.filter((p) => p.noticeWrittenAt !== null);
-    const active = await this.activeUserIds(
-      told.map((p) => p.uploadedByUserId),
-    );
-    const papers = told
-      .filter(
-        (p) =>
-          p.uploadedByUserId === userId ||
-          (holds.coBrokerage && !active.has(p.uploadedByUserId)),
-      )
-      .map((p) => p.id);
-    const rows = await this.prisma.client.legacyImportIssue.findMany({
-      where: {
-        ...OPEN_REFUSED_ROW,
-        deletionNotice: { isNot: null },
-        ...(holds.importCorrection ? {} : { batch: { actorUserId: userId } }),
-      },
-      select: { batchId: true },
-    });
+    const [papers, rows] = await Promise.all([
+      this.prisma.client.$queryRaw<{ id: string }[]>`
+        SELECT p."id"
+          FROM "RecordDeletionNotice" n
+          JOIN "CoBrokeragePaper" p ON p."id" = n."coBrokeragePaperId"
+          JOIN "User" u ON u."id" = p."uploadedByUserId"
+         WHERE p."deletedAt" IS NULL
+           AND (u."id" = ${userId} OR (${holds.coBrokerage} AND NOT u."isActive"))
+           AND NOT "co_brokerage_paper_is_attached"(p."documentId")
+         ORDER BY n."writtenAt"`,
+      this.prisma.client.legacyImportIssue.groupBy({
+        by: ['batchId'],
+        where: {
+          ...OPEN_REFUSED_ROW,
+          deletionNotice: { isNot: null },
+          ...(holds.importCorrection ? {} : { batch: { actorUserId: userId } }),
+        },
+        _count: { _all: true },
+      }),
+    ]);
     return {
-      papers,
-      importBatchIds: [...new Set(rows.map((r) => r.batchId))],
-      rows: rows.length,
+      papers: papers.map((p) => p.id),
+      importBatchIds: rows.map((r) => r.batchId),
+      rows: rows.reduce((sum, r) => sum + r._count._all, 0),
     };
   }
 }

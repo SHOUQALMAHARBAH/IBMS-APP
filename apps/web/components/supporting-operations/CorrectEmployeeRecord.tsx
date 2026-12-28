@@ -40,6 +40,7 @@ import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
 import {
   JobTitleField,
+  NO_TITLE,
   titleOnRecord,
   useJobTitles,
 } from '../employee/JobTitleField';
@@ -102,17 +103,21 @@ export function CorrectEmployeeRecord({
    */
   function changedFields() {
     const patch: {
-      jobTitleId?: string;
+      jobTitleId?: string | null;
       position?: string;
       licensedRole?: string;
       confidentialityAgreementSignedAt?: string;
       backgroundCheckCompletedAt?: string;
     } = {};
-    if (jobTitleId !== '') {
+    if (jobTitleId === NO_TITLE) {
+      patch.jobTitleId = null;
+    } else if (jobTitleId !== '') {
       if (jobTitleId !== titleOnRecord(titles, employee.position)?.id)
         patch.jobTitleId = jobTitleId;
     } else if (trimmedPosition !== (employee.position ?? '')) {
-      patch.position = trimmedPosition;
+      // An emptied box empties the title; an empty text would be read as «not touched».
+      if (trimmedPosition === '') patch.jobTitleId = null;
+      else patch.position = trimmedPosition;
     }
     if (trimmedLicensedRole !== (employee.licensedRole ?? ''))
       patch.licensedRole = trimmedLicensedRole;

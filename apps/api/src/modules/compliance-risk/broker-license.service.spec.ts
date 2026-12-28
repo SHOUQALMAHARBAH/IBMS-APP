@@ -105,6 +105,7 @@ function makeDeps(initial: BrokerLicense[] = []) {
     findTermById,
     createTerm,
     recordRenewalRequest,
+    proofDocumentExists: vi.fn((id: string) => Promise.resolve(id !== 'gone')),
   } as unknown as BrokerLicenseRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);

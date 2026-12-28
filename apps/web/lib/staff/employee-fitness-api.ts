@@ -60,6 +60,20 @@ export type FitnessGap =
   | 'CENTRAL_BANK_APPROVAL'
   | 'YEARLY_DECLARATION';
 
+/** One paper of an entry, oldest first; the first is the one its own place holds. */
+export interface EntryPaper {
+  documentId: string;
+  addedByName: string | null;
+  addedAt: string;
+}
+
+export const EXPERIENCE_PAPERS = [
+  'CERTIFIED_LETTER',
+  'JOB_DESCRIPTION',
+  'SOCIAL_SECURITY',
+] as const;
+export type ExperiencePaper = (typeof EXPERIENCE_PAPERS)[number];
+
 export interface EntryStamp {
   recordedByName: string | null;
   recordedAt: string;
@@ -76,6 +90,7 @@ export interface FitnessQualification extends EntryStamp {
   expiry: ExpiryState;
   servesSpecialLines: boolean;
   documentId: string | null;
+  papers?: EntryPaper[];
 }
 
 export interface FitnessExperience extends EntryStamp {
@@ -89,6 +104,9 @@ export interface FitnessExperience extends EntryStamp {
   certifiedLetterDocumentId: string | null;
   jobDescriptionDocumentId: string | null;
   socialSecurityDocumentId: string | null;
+  certifiedLetterPapers?: EntryPaper[];
+  jobDescriptionPapers?: EntryPaper[];
+  socialSecurityPapers?: EntryPaper[];
 }
 
 export interface FitnessExam extends EntryStamp {
@@ -99,6 +117,7 @@ export interface FitnessExam extends EntryStamp {
   exemptionGround: ExemptionGround | null;
   note: string | null;
   documentId: string | null;
+  papers?: EntryPaper[];
 }
 
 export interface FitnessDeclaration {
@@ -109,6 +128,7 @@ export interface FitnessDeclaration {
   noOtherBrokerInterest: boolean;
   note: string | null;
   documentId: string | null;
+  papers?: EntryPaper[];
   recordedByName: string | null;
   recordedAt: string;
 }
@@ -286,6 +306,21 @@ export const addFitnessDeclaration = (
 ) =>
   apiPost<EmployeeFitness>(
     `/employees/${encodeURIComponent(employeeId)}/fitness/declarations`,
+    input,
+  );
+
+/** A paper that arrived after its entry was saved: added after the ones there, never in their place. */
+export const addFitnessEntryPaper = (
+  employeeId: string,
+  input: {
+    kind: WithdrawableKind | 'DECLARATION';
+    id: string;
+    place?: ExperiencePaper;
+    documentId: string;
+  },
+) =>
+  apiPost<EmployeeFitness>(
+    `/employees/${encodeURIComponent(employeeId)}/fitness/entry-papers`,
     input,
   );
 

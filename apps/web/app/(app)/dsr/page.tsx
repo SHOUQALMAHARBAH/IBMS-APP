@@ -312,7 +312,7 @@ export default function DsrPage() {
                   this exact field all along; the filter simply had not been written yet.
                 */}
                 <EntitySearch
-                  kind="customer"
+                  kind="dataSubject"
                   name="filterDsrCustomerId"
                   value={filterCustomerId}
                   onChange={setFilterCustomerId}
@@ -338,7 +338,7 @@ export default function DsrPage() {
                 data-testid="dsr-form"
               >
                 <EntitySearch
-                  kind="customer"
+                  kind="dataSubject"
                   name="customerId"
                   value={customerId}
                   onChange={setCustomerId}

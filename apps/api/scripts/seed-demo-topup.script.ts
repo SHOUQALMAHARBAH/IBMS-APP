@@ -57,6 +57,7 @@ import {
   ACTOR_ROLE_DEFS,
   DEMO_ORGS,
   NUM,
+  assertEveryStepWorked,
   attempt,
   bump,
   driveIssuedPolicies,
@@ -83,7 +84,11 @@ import {
 } from './seed-demo-core';
 import { completeDemoCustomerFiles } from './seed-demo-customer-files';
 import { seedDemoMandates } from './seed-demo-mandates';
-import { seedDemoModule12 } from './seed-demo-module-12';
+import {
+  handOverOneServiceRequest,
+  seedDemoModule12,
+} from './seed-demo-module-12';
+import { seedDemoModule11Life } from './seed-demo-module-11-life';
 import { seedDemoModule16 } from './seed-demo-module-16';
 
 /**
@@ -281,9 +286,10 @@ async function carryForwardOneOffice(
     if (!isFullChain && !stage) {
       // More assessments than the plan accounts for. Named, because silently running them to a
       // policy would change the demo's shape without saying so.
-      bump(tally, 'failed', 'resumeBeyondPlan');
-      tally.errors.push(
-        `[resumeBeyondPlan] ${orgSlug} has assessment ${i + 1} of ${waiting.length}, past ` +
+      // It is a choice of this script and not a step that failed, so it does not fail the run.
+      bump(tally, 'expected', 'resumeBeyondPlan');
+      console.log(
+        `  ${orgSlug} has assessment ${i + 1} of ${waiting.length}, past ` +
           `${NUM.fullPipelinePerOrg} full chains + ${schedule.length} halted ones — not resumed`,
       );
       continue;
@@ -664,20 +670,13 @@ async function seedGeneralManagerName(
     console.log(`- ${orgSlug}: general manager already recorded — left alone`);
     return org.generalManagerName;
   }
-  const parts = personName();
-  const name = `${parts.given} ${parts.father} ${parts.family}`;
-  if (
-    org.dataProtectionOfficerName &&
-    org.dataProtectionOfficerName.trim() === name
-  ) {
-    bump(tally, 'failed', 'generalManagerNameCollidesWithDpo');
-    tally.errors.push(
-      `[generalManagerName] ${orgSlug}: the drawn name equals the recorded data-protection ` +
-        'officer, which would put the office into the combined-duty state of decision 167/2 ' +
-        'with no acknowledgement and no written reason. Nothing written — re-run to draw again.',
-    );
-    return null;
-  }
+  // Drawn again when it is the recorded data-protection officer's own name: one person in both
+  // posts is the combined state of decision 167/2, which needs a written reason nobody gave.
+  let name: string;
+  do {
+    const parts = personName();
+    name = `${parts.given} ${parts.father} ${parts.family}`;
+  } while (name === org.dataProtectionOfficerName?.trim());
   await rawPrisma.organization.update({
     where: { id: orgId },
     data: { generalManagerName: name },
@@ -1044,10 +1043,11 @@ it(
         console.log(
           `- ${orgSlug}: ${await seedDemoMandates(app, orgId, actors, tally)} customer(s) with a mandate`,
         );
-        // Modules 12 and 16 reach a database seeded before them through here. Each leaves an
+        // Modules 11, 12 and 16 reach a database seeded before them through here. Each leaves an
         // office that already has its rows alone.
         await seedDemoModule12(app, orgId, actors, tally);
         await seedDemoModule16(app, orgId, orgSlug, actors, tally);
+        await seedDemoModule11Life(app, orgId, actors, tally);
       }
 
       console.log('');
@@ -1084,6 +1084,7 @@ it(
           tally,
         );
         const requests = await seedServiceRequests(app, actors, orgId, tally);
+        await handOverOneServiceRequest(app, orgId, actors, tally);
         const consents = await seedConsents(app, actors, orgId, tally);
 
         /*
@@ -1195,8 +1196,7 @@ it(
           `- ${orgSlug}: sales targets ${targets} · legal holds ${holds} · ` +
             `disposal batches nominated ${disposal.nominated} ` +
             `(manager-approved ${disposal.managerApproved} · ` +
-            `DPO-approved ${disposal.dpoApproved} · executed ${disposal.executed} · ` +
-            `closed with a certificate ${disposal.closed})`,
+            `DPO-approved ${disposal.dpoApproved}; the erasure itself waits its seven days)`,
         );
         console.log(
           disposal.confirmedCategory === null
@@ -1278,6 +1278,12 @@ it(
           console.log(`  ${key.padEnd(34)} ${n}`);
         }
       }
+      if (Object.keys(tally.expected).length > 0) {
+        console.log('--- expected ---');
+        for (const [key, n] of Object.entries(tally.expected).sort()) {
+          console.log(`  ${key.padEnd(34)} ${n}`);
+        }
+      }
       console.log('');
       for (const one of carried) {
         console.log(
@@ -1322,6 +1328,7 @@ it(
           'in this process and never shown to anyone. Run `npm run demo:release -w api`.',
       );
     }
+    assertEveryStepWorked(tally);
   },
   30 * 60_000,
 );

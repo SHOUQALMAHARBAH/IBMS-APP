@@ -3,7 +3,17 @@ import {
   combinedDutyActView,
   type CombinedDutyActView,
 } from '../../common/duty-segregation.view';
-import type { IncidentClassification, IncidentStatus, Prisma } from '@ibms/db';
+import type {
+  IncidentClassification,
+  IncidentNoticeParty,
+  IncidentStatus,
+  Prisma,
+} from '@ibms/db';
+import {
+  breachClocks,
+  type BreachClocksView,
+  type BreachHoursAt,
+} from './breach-clocks.config';
 
 /**
  * Process 55/Part 6.2/Part 7.4 — the unified security + personal-data breach
@@ -48,15 +58,37 @@ export const INCIDENT_SEVERITIES = [
 ] as const;
 export type IncidentSeverity = (typeof INCIDENT_SEVERITIES)[number];
 
-/** The three regulators named in the backlog's third checkbox — one incident
- * may trigger more than one, so this is a multi-select set, not a single
- * value (`IncidentReport.notifiedRegulators: String[]`). */
+/** The three bodies an incident may be notified to — one incident may trigger more
+ * than one, so this is a set (`IncidentReport.notifiedRegulators: String[]`).
+ *
+ * MODULE 11 item 10: the data-protection body is the UNIT (Central Bank session, day two,
+ * page 29). The code named the Council. A row stored before keeps the word it was written
+ * with: the web still words `RETIRED_INCIDENT_REGULATOR`, and nothing writes it any more. */
 export const INCIDENT_REGULATORS = [
   'CBJ',
   'NCSC',
-  'Personal_Data_Protection_Council',
+  'Personal_Data_Protection_Unit',
 ] as const;
 export type IncidentRegulator = (typeof INCIDENT_REGULATORS)[number];
+export const RETIRED_INCIDENT_REGULATOR = 'Personal_Data_Protection_Council';
+
+/** One register of notices: a regulator is «notified» when a notice to it is recorded. */
+export const REGULATOR_NOTICE_PARTY: Record<
+  IncidentRegulator,
+  IncidentNoticeParty
+> = {
+  CBJ: 'CBJ',
+  NCSC: 'NCSC',
+  Personal_Data_Protection_Unit: 'DATA_PROTECTION_UNIT',
+};
+
+export function regulatorsWithANotice(
+  notices: readonly { party: IncidentNoticeParty }[],
+): IncidentRegulator[] {
+  return INCIDENT_REGULATORS.filter((r) =>
+    notices.some((n) => n.party === REGULATOR_NOTICE_PARTY[r]),
+  );
+}
 
 /** Cap on a book-wide `IncidentReport` list. */
 export const INCIDENT_READ_LIMIT = 5000;
@@ -147,6 +179,22 @@ export interface IncidentReportRow {
   subjectsAffectedEstimate: number | null;
   occurredAt: Date | null;
   reportedByUserId: string | null;
+  /** MODULE 11 item 10 — null only on a report written before the field existed. */
+  discoveredAt: Date | null;
+  seriousHarmLikely: boolean | null;
+  seriousHarmReason: string | null;
+  notices: IncidentNoticeRow[];
+}
+
+/** One notice given, as it was recorded. Never edited: a second one is a second row. */
+export interface IncidentNoticeRow {
+  id: string;
+  party: IncidentNoticeParty;
+  givenAt: Date;
+  channel: string;
+  text: string;
+  recordedByUserId: string;
+  recordedAt: Date;
 }
 
 /** One entry of PRIV-SRS-02's **Text (log)** — «Timestamped containment actions».
@@ -222,6 +270,20 @@ export interface IncidentReportView {
   /** `occurred_date` — distinct from `reportedAt`, which is `detected_date`. */
   occurredAt: string | null;
   reportedByUserId: string | null;
+  discoveredAt: string | null;
+  seriousHarmLikely: boolean | null;
+  seriousHarmReason: string | null;
+  /** Newest first. */
+  notices: {
+    id: string;
+    party: IncidentNoticeParty;
+    givenAt: string;
+    channel: string;
+    text: string;
+    recordedByName: string | null;
+    recordedAt: string;
+  }[];
+  breachClocks: BreachClocksView;
 }
 
 export function deriveIncidentReportView(
@@ -235,6 +297,8 @@ export function deriveIncidentReportView(
    * The compiler names every site instead.
    */
   actorNames: ReadonlyMap<string, string>,
+  /** REQUIRED for the same reason: a register without the clocks would look like one with none due. */
+  hoursAt: BreachHoursAt,
 ): IncidentReportView {
   return {
     id: row.id,
@@ -256,7 +320,13 @@ export function deriveIncidentReportView(
     seniorManagementNotifiedAt: row.seniorManagementNotifiedAt
       ? row.seniorManagementNotifiedAt.toISOString()
       : null,
-    notifiedRegulators: row.notifiedRegulators,
+    // The stored set and the notices are one answer: a body told after the step is told too.
+    notifiedRegulators: [
+      ...new Set([
+        ...row.notifiedRegulators,
+        ...regulatorsWithANotice(row.notices),
+      ]),
+    ],
     notifiedAt: row.notifiedAt ? row.notifiedAt.toISOString() : null,
     affectedDataSubjectsNotifiedAt: row.affectedDataSubjectsNotifiedAt
       ? row.affectedDataSubjectsNotifiedAt.toISOString()
@@ -279,6 +349,19 @@ export function deriveIncidentReportView(
     subjectsAffectedEstimate: row.subjectsAffectedEstimate,
     occurredAt: row.occurredAt ? row.occurredAt.toISOString() : null,
     reportedByUserId: row.reportedByUserId,
+    discoveredAt: row.discoveredAt?.toISOString() ?? null,
+    seriousHarmLikely: row.seriousHarmLikely,
+    seriousHarmReason: row.seriousHarmReason,
+    notices: row.notices.map((n) => ({
+      id: n.id,
+      party: n.party,
+      givenAt: n.givenAt.toISOString(),
+      channel: n.channel,
+      text: n.text,
+      recordedByName: actorNames.get(n.recordedByUserId) ?? null,
+      recordedAt: n.recordedAt.toISOString(),
+    })),
+    breachClocks: breachClocks(row, now, hoursAt),
   };
 }
 
@@ -318,5 +401,14 @@ export function incidentReportAuditSnapshot(
     rootCauseAnalysis: input.rootCauseAnalysis,
     recoveredAt: input.recoveredAt ? input.recoveredAt.toISOString() : null,
     closedAt: input.closedAt ? input.closedAt.toISOString() : null,
+    discoveredAt: input.discoveredAt?.toISOString() ?? null,
+    seriousHarmLikely: input.seriousHarmLikely,
+    seriousHarmReason: input.seriousHarmReason,
+    notices: input.notices.map((n) => ({
+      party: n.party,
+      givenAt: n.givenAt.toISOString(),
+      channel: n.channel,
+      text: n.text,
+    })),
   };
 }

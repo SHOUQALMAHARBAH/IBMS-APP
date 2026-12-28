@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { rowWithTexts } from './utils/history-text';
 
 /**
  * Office-scoped custom RBAC, PHASE 3 workstreams B and C — the office administers
@@ -276,8 +277,10 @@ describe('Role CRUD', () => {
       'the permission change wrote no audit row at all',
     ).toHaveLength(1);
 
-    const before = rows[0].beforeValue as { permissionCodes?: string[] };
-    const after = rows[0].afterValue as {
+    // A code is not a word the schema declares, so since decision 240 it stands beside the row.
+    const values = await rowWithTexts(app!, rows[0]);
+    const before = values.before as { permissionCodes?: string[] };
+    const after = values.after as {
       permissionCodes?: string[];
       added?: string[];
       removed?: string[];
@@ -499,7 +502,7 @@ describe('Role CRUD', () => {
       orderBy: { occurredAt: 'desc' },
     });
     expect(entry).not.toBeNull();
-    const after = entry!.afterValue as {
+    const after = (await rowWithTexts(app!, entry!)).after as {
       added: string[];
       removed: string[];
     };
@@ -578,7 +581,10 @@ describe('the security attributes are behind a step-up challenge', () => {
       orderBy: { occurredAt: 'desc' },
     });
     expect(entry).not.toBeNull();
-    const after = entry!.afterValue as { relaxed: boolean; name: string };
+    const after = (await rowWithTexts(app!, entry!)).after as {
+      relaxed: boolean;
+      name: string;
+    };
     expect(
       after.relaxed,
       'the audit row names the DIRECTION so an alert can key on it',

@@ -86,3 +86,74 @@ test("ropa-entries screen has no serious/critical accessibility violations @a11y
     results.violations.filter((v) => v.impact === "serious" || v.impact === "critical"),
   ).toEqual([]);
 });
+
+/*
+ * MODULE 11 item 14 — the entry is corrected where it is read. The route existed and no screen
+ * called it. The mock keeps what it is sent, so «saved» is read back after leaving.
+ */
+test("an entry is corrected in the panel, and the correction is there after leaving", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  let entry: Record<string, unknown> = { ...ENTRIES[0] };
+  const sent: unknown[] = [];
+  await page.route("http://localhost:4000/ropa-entries", (route) =>
+    route.fulfill({ status: 200, json: [entry] }),
+  );
+  await page.route("http://localhost:4000/ropa-entries/ropa-1", (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(body);
+    entry = { ...entry, ...body };
+    return route.fulfill({ status: 200, json: entry });
+  });
+
+  await page.goto("/ropa-entries");
+  await page.locator('[data-edit-ropa-entry="ropa-1"]').click();
+  await expect(page.locator('input[name="processingActivity"]')).toHaveValue(
+    "KYC identity verification",
+  );
+  await expect(page.locator('input[name="retentionPeriodMonths"]')).toHaveValue("120");
+  // The Arabic comma separates two recipients, as the Latin one does.
+  await page
+    .locator('input[name="recipients"]')
+    .fill("Internal Compliance team، External auditor");
+  await page.locator('input[name="retentionPeriodMonths"]').fill("");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator('input[name="recipients"]')).toBeHidden();
+  // Only what changed went out, and an emptied box is sent as «not known».
+  expect(sent).toEqual([
+    {
+      recipients: ["Internal Compliance team", "External auditor"],
+      retentionPeriodMonths: null,
+    },
+  ]);
+
+  await page.goto("/dpo-workspace");
+  await page.goto("/ropa-entries");
+  await expect(
+    page.getByRole("cell", { name: "Internal Compliance team, External auditor" }),
+  ).toBeVisible();
+  // A new entry opens empty after an edit, not with the last one's words.
+  await page.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.locator('input[name="processingActivity"]')).toHaveValue("");
+});
+
+test("a correction that was refused says so in the panel and keeps what was typed", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await page.route("http://localhost:4000/ropa-entries", (route) =>
+    route.fulfill({ status: 200, json: ENTRIES }),
+  );
+  await page.route("http://localhost:4000/ropa-entries/ropa-1", (route) =>
+    route.fulfill({ status: 500, json: { statusCode: 500 } }),
+  );
+  await page.goto("/ropa-entries");
+  await page.locator('[data-edit-ropa-entry="ropa-1"]').click();
+  await page.locator('input[name="purpose"]').fill("A better purpose");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByText("Something went wrong — try again."),
+  ).toBeVisible();
+  await expect(page.locator('input[name="purpose"]')).toHaveValue("A better purpose");
+});

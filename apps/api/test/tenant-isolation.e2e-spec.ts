@@ -732,8 +732,9 @@ describe('Part V — two Organizations cannot reach each other (item 1)', () => 
     // every row matching the filter, across every page - so comparing it to
     // office A's own row count proves office B contributes nothing to the set
     // at all, which is the isolation claim this test exists to make.
+    // Less its blocked files, which leave every list (module 11, item 4).
     const officeARows = await rawPrisma.customer.count({
-      where: { organizationId: TEST_ORGANIZATION_ID },
+      where: { organizationId: TEST_ORGANIZATION_ID, blockedOn: null },
     });
     expect(body.total).toBe(officeARows);
     expect(

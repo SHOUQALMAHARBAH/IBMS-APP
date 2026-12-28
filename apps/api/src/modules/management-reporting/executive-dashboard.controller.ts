@@ -5,6 +5,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { ExecutiveDashboardQueryDto } from './dto/executive-dashboard-query.dto';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 64 (backlog Part C #64 / Part E) — Executive Management Reporting.
@@ -18,6 +19,7 @@ import { ExecutiveDashboardQueryDto } from './dto/executive-dashboard-query.dto'
  * `KpiDashboardController` pattern).
  */
 @ApiTags('management-reporting')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('dashboards/executive')
 export class ExecutiveDashboardController {
   constructor(private readonly executive: ExecutiveDashboardService) {}

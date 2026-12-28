@@ -51,11 +51,16 @@ export class ExtendRetentionDto {
   @IsString({ each: true })
   recordIds!: string[];
 
-  /** How long. One month minimum; a hundred years is the ceiling a typo cannot cross. */
+  /**
+   * How long. One month minimum; a hundred years is the ceiling a typo cannot cross. Left out only
+   * with a customer's consent, where the last day he agreed to is the period; the service refuses
+   * its absence for the other two bases.
+   */
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(1200)
-  months!: number;
+  months?: number;
 
   @IsIn(EXTENSION_BASES)
   basis!: ExtensionBasis;
@@ -83,19 +88,8 @@ export class ExtendRetentionDto {
   @IsUUID()
   legalHoldId?: string;
 
+  /** The customer's own agreement to longer keeping. Its period and purpose are read from it. */
   @IsOptional()
   @IsUUID()
   consentRecordId?: string;
-
-  @IsOptional()
-  @Transform(trimIfString)
-  @IsString()
-  @Length(1, 200)
-  consentDuration?: string;
-
-  @IsOptional()
-  @Transform(trimIfString)
-  @IsString()
-  @Length(1, 300)
-  consentPurpose?: string;
 }

@@ -115,6 +115,9 @@ export class ConsentRecordRepository {
     channel: ConsentChannel;
     capturedByUserId: string;
     grantedAt: Date | null;
+    /** Module 11 — an agreement to longer keeping: what for, and its last day. */
+    statedPurpose: string | null;
+    validUntil: Date | null;
   }): Promise<ConsentRecordWithSubject> {
     return this.prisma.client.consentRecord.create({
       ...WITH_SUBJECT,
@@ -147,7 +150,35 @@ export class ConsentRecordRepository {
         channel: input.channel,
         capturedByUserId: input.capturedByUserId,
         grantedAt: input.grantedAt,
+        statedPurpose: input.statedPurpose,
+        validUntil: input.validUntil,
       },
+    });
+  }
+
+  /** The customer's number when his file is blocked, null when it is open. */
+  blockedCustomerNumber(customerId: string): Promise<number | null> {
+    return this.prisma.client.customer
+      .findFirst({
+        where: { id: customerId, blockedOn: { not: null } },
+        select: { customerNumber: true },
+      })
+      .then((row) => row?.customerNumber ?? null);
+  }
+
+  /** Module 11 — agreements to longer keeping a retention extension may rest on today. */
+  findLongerKeeping(today: Date): Promise<ConsentRecordWithSubject[]> {
+    return this.prisma.client.consentRecord.findMany({
+      ...WITH_SUBJECT,
+      where: {
+        purpose: 'KEEPING_RECORDS_LONGER',
+        granted: true,
+        withdrawnAt: null,
+        customerId: { not: null },
+        validUntil: { gte: today },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
     });
   }
 

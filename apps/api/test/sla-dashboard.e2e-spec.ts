@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { textsKeptWith } from './utils/history-text';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
@@ -231,12 +232,21 @@ describe('SLA Management dashboard (e2e) — backlog Part C #43', () => {
 
     // The act is audited, carrying the reason.
     const pauseAudit = await prisma.auditLogEntry.findMany({
-      where: { entityType: ENTITY_TYPE, entityId: 'e-pause' },
+      // Found by the timer: this spec's invented record type is not one of our own words, so since
+      // decision 240 it does not stand in the row.
+      where: {
+        userId: compliance.userId,
+        afterValue: { path: ['slaTimerId'], equals: timer.id },
+      },
     });
     expect(pauseAudit.length).toBeGreaterThan(0);
     const payloads = pauseAudit.map((a) => JSON.stringify(a.afterValue));
     expect(payloads.some((p) => p.includes('SLA_PAUSED'))).toBe(true);
-    expect(payloads.some((p) => p.includes(REASON))).toBe(true);
+    // Decision 240: the reason is no longer in the row; it is kept, encrypted, beside it.
+    expect(payloads.some((p) => p.includes(REASON))).toBe(false);
+    expect((await textsKeptWith(app, pauseAudit)).map((t) => t.text)).toContain(
+      REASON,
+    );
 
     // RESUME puts it back, and a second resume is a 409 rather than banking the
     // same pause twice.

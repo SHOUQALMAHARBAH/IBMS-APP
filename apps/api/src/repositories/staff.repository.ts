@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  DeclaredActSite,
-  DocumentCategory,
-  DpoCondition,
-  InsuranceLineCategory,
+import {
   Prisma,
+  type DeclaredActSite,
+  type DocumentCategory,
+  type DpoCondition,
+  type InsuranceLineCategory,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
@@ -62,6 +62,20 @@ const EMPLOYEE_FILE = {
 export type EmployeeFileRow = Prisma.EmployeeGetPayload<{
   include: typeof EMPLOYEE_FILE;
 }>;
+
+export interface EntryPaper {
+  id: string;
+  uploadedByUserId: string;
+  createdAt: Date;
+}
+
+/** Where a first paper goes: the entry's one place, or one of an experience's three. */
+export type EntryPaperPlace =
+  | 'QUALIFICATION'
+  | 'EXAM'
+  | 'certifiedLetterDocumentId'
+  | 'jobDescriptionDocumentId'
+  | 'socialSecurityDocumentId';
 
 const VACANCY = {
   lines: { include: { insuranceLine: LINE, officeInsuranceLine: OFFICE_LINE } },
@@ -175,11 +189,96 @@ export class StaffRepository {
   ): Promise<Set<string>> {
     if (ids.length === 0) return new Set();
     const documents = await this.prisma.client.document.findMany({
-      where: { id: { in: ids }, category, uploadedByUserId },
+      // A paper added after another one is in use, though no record names it.
+      where: {
+        id: { in: ids },
+        category,
+        uploadedByUserId,
+        previousVersionId: null,
+      },
       select: { id: true },
     });
     const taken = await this.papersInUse(ids);
     return new Set(documents.map((d) => d.id).filter((id) => !taken.has(id)));
+  }
+
+  /**
+   * Module 11 — each of these papers, and every paper added after it, oldest first.
+   *
+   * The entry names its first paper; the ones that came later follow it on the document's own chain,
+   * so nothing is replaced and an entry that is written once keeps being written once.
+   */
+  async paperTrails(firstIds: string[]): Promise<Map<string, EntryPaper[]>> {
+    const trails = new Map<string, EntryPaper[]>();
+    let at = new Map(firstIds.map((id) => [id, id]));
+    let next: Prisma.DocumentWhereInput = { id: { in: firstIds } };
+    while (at.size > 0) {
+      const rows = await this.prisma.client.document.findMany({
+        where: next,
+        select: {
+          id: true,
+          previousVersionId: true,
+          uploadedByUserId: true,
+          createdAt: true,
+        },
+      });
+      const reached = new Map<string, string>();
+      for (const row of rows) {
+        const first =
+          at.get(row.id) ?? at.get(row.previousVersionId ?? '') ?? row.id;
+        trails.set(first, [...(trails.get(first) ?? []), row]);
+        reached.set(row.id, first);
+      }
+      at = reached;
+      next = { previousVersionId: { in: [...reached.keys()] } };
+    }
+    return trails;
+  }
+
+  /** The entry's own empty place takes its first paper. FALSE: it is no longer empty, or withdrawn. */
+  async fillEmptyPaper(
+    place: EntryPaperPlace,
+    id: string,
+    employeeId: string,
+    documentId: string,
+  ): Promise<boolean> {
+    const c = this.prisma.client;
+    const open = { id, employeeId, withdrawnAt: null };
+    const res =
+      place === 'QUALIFICATION'
+        ? await c.employeeQualification.updateMany({
+            where: { ...open, documentId: null },
+            data: { documentId },
+          })
+        : place === 'EXAM'
+          ? await c.employeeExamRecord.updateMany({
+              where: { ...open, documentId: null },
+              data: { documentId },
+            })
+          : await c.employeeExperience.updateMany({
+              where: { ...open, [place]: null },
+              data: { [place]: documentId },
+            });
+    return res.count === 1;
+  }
+
+  /** Puts a paper after the last one. FALSE: another paper took that place a moment ago. */
+  async addPaperAfter(lastId: string, documentId: string): Promise<boolean> {
+    try {
+      const res = await this.prisma.client.document.updateMany({
+        where: { id: documentId, previousVersionId: null },
+        data: { previousVersionId: lastId },
+      });
+      return res.count === 1;
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        return false;
+      }
+      throw err;
+    }
   }
 
   private async papersInUse(ids: string[]): Promise<Set<string>> {

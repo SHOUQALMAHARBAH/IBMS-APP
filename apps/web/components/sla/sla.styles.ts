@@ -41,3 +41,15 @@ export const slaFormHintStyle: CSSProperties = {
   fontSize: '0.8rem',
   color: 'var(--ink-secondary)',
 };
+
+/**
+ * §3 finding 12 — the one declaration for the two muted lines under a process name.
+ *
+ * ⚠️ `--ink-muted` AND NOT `opacity`. Both lines carried `opacity: 0.7`, which is this
+ * repository's recorded contrast-regression class and which `check:opacity-muting` counts — and
+ * one of them is the policy CODE, the thing an inspector cites.
+ */
+export const slaMetaStyle: CSSProperties = {
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-muted)',
+};

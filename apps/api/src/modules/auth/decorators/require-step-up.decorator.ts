@@ -15,15 +15,17 @@ export const REQUIRE_STEP_UP_KEY = 'requireStepUp';
  * So the sentence read as a plan while the machinery sat complete and unused on the three endpoints
  * it was written for.
  *
- * All five now carry it, and the set is measured rather than assumed:
+ * Seven carry it, and the set is measured rather than assumed:
  *
  *   refund approval    `POST /endorsements/refunds/:id/approve`   `refund.approve`
  *   disposal approval  `POST /disposal-batches/:id/dpo-approve`   `retention.dispose.approve`
  *   data export        `POST /planning-export`                    `planning-export.generate`
  *   data export        `GET  /ropa-entries/export`                `ropa.manage`
+ *   data export        `GET  /dsr/:id/copy`                    `dsr.handle`  (module 11)
+ *   data export        `GET  /office-data-exports/:id/parts/:partId`  `office-data.export`
  *   MFA attributes     `PATCH /roles/:id/security-attributes`     `role.update`  (the original)
  *
- * **"Data export" IS TWO ROUTES AND NOT TWENTY**: the two are the only routes that write
+ * **"Data export" IS FOUR ROUTES AND NOT TWENTY**: the four are the only routes that write
  * `AuditAction.EXPORT`, which is the product's own definition of an export. The 20 routes whose
  * path names a document, certificate or download are per-record business output — an invoice for
  * one client — and are deliberately NOT gated, because a re-authentication prompt in front of

@@ -20,6 +20,7 @@ import {
   Field,
   FilterBar,
   Form,
+  Ltr,
   Select,
   TextInput,
 } from '../../../components/ui';
@@ -35,6 +36,7 @@ import type {
   CustomerType,
 } from '../../../lib/customer/customer-api';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { withWesternDigits } from '../../../components/ui/normalize-for-search';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -160,7 +162,8 @@ export default function CustomersPage() {
 
   function onSearchSubmit(e: FormEvent) {
     e.preventDefault();
-    setSearchTerm(search);
+    // «٥٠» from an Arabic keyboard is the customer number 50.
+    setSearchTerm(withWesternDigits(search));
   }
 
   useEffect(() => {
@@ -255,6 +258,7 @@ export default function CustomersPage() {
              and borrowing another screen's key would put one word in two homes. The VALUES are
              copied rather than composed (180/1); both are registered in §١٧. */
           columns: [
+            t('m11sCustomerNumber'),
             t('customersColType'),
             t('commonStatus'),
             t('m3FilterIncomplete'),
@@ -296,6 +300,15 @@ export default function CustomersPage() {
                       }
                     : {}),
                   cells: [
+                    // Owner decision 240/8 — what people say to each other, and what tells two
+                    // customers of one name apart on this list.
+                    customer.customerNumber === undefined ? (
+                      '—'
+                    ) : (
+                      <span key="number" data-customer-number={customer.id}>
+                        <Ltr>{String(customer.customerNumber)}</Ltr>
+                      </span>
+                    ),
                     t(TYPE_LABEL_KEY[customer.customerType]),
                     t(STATUS_LABEL_KEY[customer.status]),
                     customer.isFileIncomplete === undefined ? (
@@ -362,7 +375,7 @@ export default function CustomersPage() {
                       dir="auto"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder={t('commonSearchPlaceholder')}
+                      placeholder={t('m11sCustomersSearchHint')}
                     />
                   )}
                 </Field>
@@ -460,24 +473,26 @@ export default function CustomersPage() {
                 </Field>
                 {canRead ? (
                   <>
-                <CountryField
-                  label={t('impFieldNationality')}
-                  lists={lists}
-                  value={extra.nationality ?? ''}
-                  onChange={(code) =>
-                    filterBy({ nationality: code || undefined })
-                  }
-                  emptyLabel={t('m3FilterAll')}
-                  testId="customers-filter-nationality"
-                />
-                <CountryField
-                  label={t('m3Country')}
-                  lists={lists}
-                  value={extra.country ?? ''}
-                  onChange={(code) => filterBy({ country: code || undefined })}
-                  emptyLabel={t('m3FilterAll')}
-                  testId="customers-filter-country"
-                />
+                    <CountryField
+                      label={t('impFieldNationality')}
+                      lists={lists}
+                      value={extra.nationality ?? ''}
+                      onChange={(code) =>
+                        filterBy({ nationality: code || undefined })
+                      }
+                      emptyLabel={t('m3FilterAll')}
+                      testId="customers-filter-nationality"
+                    />
+                    <CountryField
+                      label={t('m3Country')}
+                      lists={lists}
+                      value={extra.country ?? ''}
+                      onChange={(code) =>
+                        filterBy({ country: code || undefined })
+                      }
+                      emptyLabel={t('m3FilterAll')}
+                      testId="customers-filter-country"
+                    />
                   </>
                 ) : null}
               </FilterBar>

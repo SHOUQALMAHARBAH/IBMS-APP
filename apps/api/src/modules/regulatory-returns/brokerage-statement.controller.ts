@@ -22,12 +22,16 @@ import {
   YearQueryDto,
 } from './dto/regulatory-returns.dto';
 import { generated } from './regulatory-shared';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * MODULE 12 items 9 and 10 — `/brokerage-statement`: the yearly statement (art. 18/أ/2), the
  * records each figure counted, its Excel and PDF, and the insurers' shares (art. 15/م).
  */
 @ApiTags('brokerage-statement')
+@ReachesBlockedRecords(
+  'the yearly statement equals the reports it is read beside',
+)
 @Controller('brokerage-statement')
 export class BrokerageStatementController {
   constructor(private readonly statements: BrokerageStatementService) {}

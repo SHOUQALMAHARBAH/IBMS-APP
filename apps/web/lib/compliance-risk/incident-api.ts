@@ -28,10 +28,52 @@ export const INCIDENT_SEVERITIES = [
 export const INCIDENT_REGULATORS = [
   "CBJ",
   "NCSC",
-  "Personal_Data_Protection_Council",
+  // MODULE 11 item 10 — the Unit is the body told (Central Bank session, day two, page 29).
+  "Personal_Data_Protection_Unit",
 ] as const;
 
-export type IncidentRegulator = (typeof INCIDENT_REGULATORS)[number];
+/** What an incident stored before module 11 may still hold. Shown by its own name, never written. */
+export const RETIRED_INCIDENT_REGULATOR = "Personal_Data_Protection_Council";
+
+export type IncidentRegulator =
+  | (typeof INCIDENT_REGULATORS)[number]
+  | typeof RETIRED_INCIDENT_REGULATOR;
+
+/** Who a recorded notice was given to. */
+export const INCIDENT_NOTICE_PARTIES = [
+  "PEOPLE_CONCERNED",
+  "DATA_PROTECTION_UNIT",
+  "CBJ",
+  "NCSC",
+] as const;
+export type IncidentNoticeParty = (typeof INCIDENT_NOTICE_PARTIES)[number];
+
+export interface IncidentNotice {
+  id: string;
+  party: IncidentNoticeParty;
+  givenAt: string;
+  channel: string;
+  text: string;
+  recordedByName: string | null;
+  recordedAt: string;
+}
+
+export type BreachClockStanding =
+  "NOT_COUNTED" | "OPEN" | "OVERDUE" | "GIVEN_IN_TIME" | "GIVEN_LATE";
+
+export interface BreachClock {
+  hours: number | null;
+  dueAt: string | null;
+  givenAt: string | null;
+  standing: BreachClockStanding;
+}
+
+/** The two notice periods, counted by the api from the legal-values register. */
+export interface BreachClocks {
+  state: "NO_DISCOVERY_TIME" | "WAITING_FOR_ANSWER" | "NOT_LIKELY" | "RUNNING";
+  people: BreachClock;
+  unit: BreachClock;
+}
 
 export type IncidentSeverity = "low" | "medium" | "high" | "critical";
 
@@ -67,7 +109,7 @@ export interface IncidentReport {
    */
   classificationCombinedDutyAct: CombinedDutyActOnRecord | null;
   seniorManagementNotifiedAt: string | null;
-  notifiedRegulators: string[];
+  notifiedRegulators: IncidentRegulator[];
   notifiedAt: string | null;
   affectedDataSubjectsNotifiedAt: string | null;
   rootCauseAnalysis: string | null;
@@ -106,6 +148,14 @@ export interface IncidentReport {
   /** `occurred_date` — distinct from `reportedAt`, which is `detected_date`. */
   occurredAt: string | null;
   reportedByUserId: string | null;
+  /** MODULE 11 item 10 — null only on a report written before the field existed. */
+  discoveredAt: string | null;
+  /** Null is «nobody answered», never «no». */
+  seriousHarmLikely: boolean | null;
+  seriousHarmReason: string | null;
+  /** Newest first. */
+  notices: IncidentNotice[];
+  breachClocks: BreachClocks;
 }
 
 /**
@@ -147,8 +197,36 @@ export function createIncident(body: {
   title: string;
   description: string;
   severity: string;
+  /** Day AND hour: the two notice periods are counted from it. */
+  discoveredAt: string;
 }): Promise<IncidentReport> {
   return apiPost("/incidents", body);
+}
+
+export function recordIncidentDiscovery(
+  id: string,
+  discoveredAt: string,
+): Promise<IncidentReport> {
+  return apiPost(`/incidents/${id}/discovery`, { discoveredAt });
+}
+
+export function answerIncidentSeriousHarm(
+  id: string,
+  body: { likely: boolean; reason: string },
+): Promise<IncidentReport> {
+  return apiPost(`/incidents/${id}/serious-harm`, body);
+}
+
+export function recordIncidentNotice(
+  id: string,
+  body: {
+    party: IncidentNoticeParty;
+    givenAt: string;
+    channel: string;
+    text: string;
+  },
+): Promise<IncidentReport> {
+  return apiPost(`/incidents/${id}/notices`, body);
 }
 
 /**

@@ -38,6 +38,8 @@ const REPORT = {
   needsEmployee: 1,
   review: 0,
   policiesWithErrors: 3,
+  deleted: 0,
+  deletesFrom: '2027-01-26T08:00:00.000Z',
 };
 const EMAIL = {
   ar: 'البريد الإلكتروني غير صحيح.',
@@ -55,6 +57,7 @@ const row = (i: number, name: string | null = `سطر ${i}`) => ({
   settled: false,
   resolution: null,
   correctable: true,
+  deletedAt: null,
 });
 const column = (over: Record<string, unknown>) => ({
   help: '',
@@ -305,6 +308,26 @@ test.describe('the report of one file', () => {
       'دخل 7 من 200، ورُفض 193.',
     );
     await expect(page.getByTestId('import-download-refused')).toBeVisible();
+  });
+
+  test('module 11 — a refused row nobody corrected: the day it goes, and what is left of it', async ({
+    page,
+  }) => {
+    await signIn(page, CORRECTOR);
+    await mockReport(page, { waiting: 192, deleted: 1 }, [
+      {
+        ...row(0, null),
+        correctable: false,
+        deletedAt: '2026-12-24T02:00:00.000Z',
+      },
+      row(1),
+    ]);
+    await page.goto('/settings/customer-import/batch-1');
+    await expect(page.getByTestId('import-deletes-from')).toContainText('2027');
+    await expect(page.getByTestId('import-deleted')).toContainText('1');
+    const gone = page.locator('[data-import-row="2"]');
+    await expect(gone).toContainText('حُذفت بياناته في');
+    await expectAbsentWithin(gone, (g) => g.getByTestId('import-correct'));
   });
 
   test('an import that stopped says so, keeps its numbers, and says what to do', async ({

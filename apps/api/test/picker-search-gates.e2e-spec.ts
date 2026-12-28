@@ -945,7 +945,7 @@ describe('Picker search gates (e2e) — any of the using screens permissions', (
     const marker = `zzpickerdoc${runId()}`;
     const doc = await prisma.document.create({
       data: {
-        category: 'OTHER',
+        category: 'CORRESPONDENCE',
         classification: 'INTERNAL',
         fileName: `${marker}.pdf`,
         storageRef: `s3://ibms/picker-gate-e2e/${marker}.pdf`,

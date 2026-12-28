@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { textKeptAs } from './utils/history-text';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
@@ -266,12 +267,13 @@ describe('the narrow employee search (e2e) — IMPROVEMENTS § 1.83', () => {
     });
     expect(rows).toHaveLength(1);
     const after = rows[0].afterValue as {
-      term: string;
       matchedEmployeeIds: string[];
       matchCount: number;
     };
     expect(rows[0].userId).toBe(compliance.userId);
-    expect(after.term).toBe(distinctive);
+    // Decision 240: the words searched for are kept, encrypted, beside the row and not in it.
+    expect(JSON.stringify(after)).not.toContain(distinctive);
+    expect(await textKeptAs(app, rows[0], 'term')).toBe(distinctive);
     expect(after.matchedEmployeeIds).toContain(employeeId);
     expect(rows[0].isSensitiveDataAccess).toBe(true);
   }, 600_000);
@@ -295,17 +297,17 @@ describe('the narrow employee search (e2e) — IMPROVEMENTS § 1.83', () => {
 
     // THIS is why the TERM is recorded and not only the matched ids. A reviewer asking "was this officer
     // probing for somebody" gets nothing from a log that stores only successful reveals, or only the ids a
-    // search happened to match.
+    // search happened to match. Since owner decision 240 it is kept encrypted beside the row.
     const rows = await prisma.auditLogEntry.findMany({
       where: { entityType: 'EmployeeSearch', userId: compliance.userId },
     });
     expect(rows).toHaveLength(1);
     const after = rows[0].afterValue as {
-      term: string;
       matchedEmployeeIds: string[];
       matchCount: number;
     };
-    expect(after.term).toBe(nobody);
+    expect(JSON.stringify(after)).not.toContain(nobody);
+    expect(await textKeptAs(app, rows[0], 'term')).toBe(nobody);
     expect(after.matchCount).toBe(0);
     expect(after.matchedEmployeeIds).toEqual([]);
   }, 600_000);

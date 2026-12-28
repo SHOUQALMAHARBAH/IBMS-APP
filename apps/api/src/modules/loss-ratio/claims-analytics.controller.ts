@@ -5,6 +5,7 @@ import { LossRatioBreakdownQueryDto } from './dto/loss-ratio-breakdown-query.dto
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 30 (backlog Part C #30) — Claims Analytics. `GET
@@ -16,6 +17,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * EXTERNAL_AUDITOR]`.
  */
 @ApiTags('claims-analytics')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('claims-analytics')
 export class ClaimsAnalyticsController {
   constructor(private readonly analytics: ClaimsAnalyticsService) {}

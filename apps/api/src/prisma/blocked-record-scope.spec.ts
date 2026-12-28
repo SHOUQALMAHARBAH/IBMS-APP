@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { Prisma } from '@ibms/db';
+import {
+  hideBlockedRecords,
+  LISTED_WHILE_BLOCKED,
+  PATH_TO_CUSTOMER,
+} from './blocked-record-scope';
+
+const MODELS = new Map(Prisma.dmmf.datamodel.models.map((m) => [m.name, m]));
+const aboutACustomer = [...MODELS.values()]
+  .filter((m) =>
+    m.fields.some(
+      (f) => f.type === 'Customer' && (f.relationFromFields?.length ?? 0) > 0,
+    ),
+  )
+  .map((m) => m.name)
+  .sort();
+
+describe('module 11 item 4 — a blocked file leaves every list, or says why it stays', () => {
+  it('every record that names a customer is in exactly one of the two lists', () => {
+    expect(aboutACustomer.length).toBeGreaterThan(30);
+    const unsaid = aboutACustomer.filter(
+      (m) =>
+        m !== 'Document' &&
+        !(m in PATH_TO_CUSTOMER) === !(m in LISTED_WHILE_BLOCKED),
+    );
+    expect(unsaid).toEqual([]);
+    expect(
+      Object.keys(LISTED_WHILE_BLOCKED).filter(
+        (m) => !aboutACustomer.includes(m),
+      ),
+    ).toEqual([]);
+  });
+
+  it('every path is real and ends at the customer', () => {
+    for (const [model, path] of Object.entries(PATH_TO_CUSTOMER)) {
+      let at = model;
+      for (const step of path) {
+        const field = MODELS.get(at)?.fields.find((f) => f.name === step);
+        expect(field, `${model}: ${at}.${step}`).toBeDefined();
+        at = field!.type;
+      }
+      expect(at, model).toBe('Customer');
+    }
+  });
+
+  it('narrows a list and keeps what the caller asked; leaves a single read and an unrelated record alone', () => {
+    expect(
+      hideBlockedRecords('Refund', 'findMany', { where: { id: 'x' }, take: 5 }),
+    ).toEqual({
+      take: 5,
+      where: {
+        AND: [
+          { id: 'x' },
+          {
+            NOT: {
+              endorsement: {
+                policy: { customer: { blockedOn: { not: null } } },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const one = { where: { id: 'x' } };
+    expect(hideBlockedRecords('Policy', 'findFirst', one)).toBe(one);
+    expect(hideBlockedRecords('Insurer', 'findMany', one)).toBe(one);
+  });
+});

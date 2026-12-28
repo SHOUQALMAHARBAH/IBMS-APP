@@ -7,6 +7,8 @@ import { UserRepository } from '../../repositories/user.repository';
 import { ConsentRecordRepository } from '../../repositories/consent-record.repository';
 import { DsrController } from './dsr.controller';
 import { DsrService } from './dsr.service';
+import { DsrHandlingService } from './dsr-handling.service';
+import { CustomerCopyRepository } from '../../repositories/customer-copy.repository';
 import { DsrRepository } from '../../repositories/dsr.repository';
 import { RetentionScheduleController } from './retention-schedule.controller';
 import { RetentionNoticeController } from './retention-notice.controller';
@@ -33,6 +35,10 @@ import { DataSharingApprovalRepository } from '../../repositories/data-sharing-a
 import { DpiaScreeningController } from './dpia-screening.controller';
 import { DpiaScreeningService } from './dpia-screening.service';
 import { DpiaScreeningRepository } from '../../repositories/dpia-screening.repository';
+import { DpiaAssessmentController } from './dpia-assessment.controller';
+import { DpiaAssessmentService } from './dpia-assessment.service';
+import { DpiaAssessmentRepository } from '../../repositories/dpia-assessment.repository';
+import { DocumentGenerationModule } from '../document-generation/document-generation.module';
 import { PrivacyNoticeController } from './privacy-notice.controller';
 import { PrivacyNoticeService } from './privacy-notice.service';
 import { PrivacyNoticeRepository } from '../../repositories/privacy-notice.repository';
@@ -116,6 +122,7 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
 @Module({
   imports: [
     AuditModule,
+    DocumentGenerationModule,
     EmailModule,
     RecordLifeModule,
     SecurityModule,
@@ -140,6 +147,8 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     CrossBorderTransferController,
     DataSharingApprovalController,
     DpiaScreeningController,
+    // Module 11 item 9: the full assessment, on the directorate's own form.
+    DpiaAssessmentController,
     PrivacyNoticeController,
     PrivacyNoticeDeliveryController,
     RopaEntryController,
@@ -157,6 +166,8 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     ConsentTextService,
     ConsentTextRepository,
     DsrService,
+    DsrHandlingService,
+    CustomerCopyRepository,
     DsrRepository,
     RetentionScheduleService,
     RetentionScheduleRepository,
@@ -178,6 +189,8 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     DataSharingApprovalRepository,
     DpiaScreeningService,
     DpiaScreeningRepository,
+    DpiaAssessmentService,
+    DpiaAssessmentRepository,
     PrivacyNoticeService,
     PrivacyNoticeDeliveryService,
     PrivacyNoticeDeliveryRepository,

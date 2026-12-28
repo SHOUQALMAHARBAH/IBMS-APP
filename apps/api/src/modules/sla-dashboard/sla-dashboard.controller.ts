@@ -5,6 +5,7 @@ import { SlaDashboardTimersQueryDto } from './dto/sla-dashboard-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 43 (backlog Part C #43, Domain E) — SLA Management. The cross-module
@@ -25,6 +26,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * apps/web/app/(app)/sla-dashboard/.
  */
 @ApiTags('customer-service')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('sla-dashboard')
 export class SlaDashboardController {
   constructor(private readonly slaDashboard: SlaDashboardService) {}

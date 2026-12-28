@@ -26,21 +26,16 @@
  * control working. So the predicate is elapsed AND NOT held AND NOT extended, read through the one
  * place that computes it.
  *
- * ## WHAT CAN ENTER THIS STATE — AND THE CUSTOMER FILE CANNOT
+ * ## WHAT CAN ENTER THIS STATE HERE
  *
- * Only categories in `CATEGORY_RESOLUTIONS` have a computable clock, so only they can be blocked.
- * MEASURED, and it is the finding rather than a footnote: all four are FINANCIAL records under the
- * ten-year commercial floor, and **not one of them carries any personal identity** — no name, no
- * national id, no customer foreign key. They reach a person only transitively.
+ * Only categories in `CATEGORY_RESOLUTIONS`, each with one date of its own on the row. They are the
+ * office's FINANCIAL records under the ten-year commercial floor, and they reach a person only
+ * transitively.
  *
- * **The categories that hold the customer's own personal data cannot enter this state at all**,
- * because art. 17/أ counts from "completing the transaction OR ending the relationship, whichever
- * is longer" and this system records no date for a relationship ending (register entry 88). So
- * `KYCRecord` and `Customer` have no clock, and therefore no blocked phase.
- *
- * That is stated on the screen rather than left to be discovered, per the brief's own instruction:
- * *"This state applies only to categories in the resolution table of (2). For the rest, say so
- * rather than implying a protection that is not running."*
+ * **The customer's own records are blocked elsewhere (module 11):** the end of his relationship is one
+ * date for his whole file, the database computes it (`customer_relationship`), and
+ * `Customer.blockedOn` takes the file and everything hanging on it out of every list. See
+ * `modules/record-life`.
  *
  * ## CONDITION 1 — WHAT "NO ONGOING PROCESSING" WAS MEASURED TO MEAN HERE
  *

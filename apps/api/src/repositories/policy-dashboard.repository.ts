@@ -4,6 +4,10 @@ import {
 } from './insurance-line-names';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import {
+  CUSTOMER_ON_A_FIGURE,
+  customerOnAFigure,
+} from '../common/customer-on-a-figure';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface PolicyDashboardFilters {
@@ -120,7 +124,7 @@ export class PolicyDashboardRepository {
             include: {
               policy: {
                 include: {
-                  customer: { select: { legalName: true } },
+                  customer: { select: CUSTOMER_ON_A_FIGURE },
                   ...INSURANCE_LINE_NAME_INCLUDE,
                 },
               },
@@ -134,7 +138,7 @@ export class PolicyDashboardRepository {
         rows.map((r) => ({
           policyId: r.endorsement.policy.id,
           policyNumber: r.endorsement.policy.policyNumber,
-          customerName: r.endorsement.policy.customer.legalName,
+          customerName: customerOnAFigure(r.endorsement.policy.customer),
           insuranceLine: r.endorsement.policy.insuranceLine,
           insuranceLineAr: insuranceLineNameAr(r.endorsement.policy),
           reason: r.reason,

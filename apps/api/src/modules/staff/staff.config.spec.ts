@@ -90,7 +90,7 @@ describe('the ladder', () => {
   it('a manager with a degree and seven years reaches 6/أ/1/أ and nothing else', () => {
     expect(
       reached(ARTICLE_6, ['BACHELOR'], [work('2019-01-01', '2025-12-31')]),
-    ).toEqual(['٦/أ/١/أ']);
+    ).toEqual(['6/أ/1/أ']);
   });
 
   it('the same seven years without a qualification reach nothing', () => {
@@ -105,7 +105,7 @@ describe('the ladder', () => {
     ).toEqual([]);
     expect(
       reached(ARTICLE_7, ['SECONDARY'], [work('2020-01-01', '2025-12-31')]),
-    ).toEqual(['٧/أ/٣/أ']);
+    ).toEqual(['7/أ/3/أ']);
   });
 
   it('a general manager is reached with no minimum of years', () => {
@@ -115,7 +115,7 @@ describe('the ladder', () => {
         ['BACHELOR'],
         [work('2025-01-01', '2025-03-01', 'GENERAL_MANAGER')],
       ),
-    ).toEqual(['٦/أ/١/ب', '٦/أ/٣/ب']);
+    ).toEqual(['6/أ/1/ب', '6/أ/3/ب']);
   });
 });
 
@@ -181,10 +181,20 @@ describe('the exam, art. 9/ج', () => {
 
 describe('an end date', () => {
   it('the last day is valid and the next is not', () => {
-    expect(expiryState(TODAY, TODAY)).toBe('ENDING');
-    expect(expiryState(d('2026-12-27'), TODAY)).toBe('ENDED');
-    expect(expiryState(null, TODAY)).toBe('NONE');
-    expect(expiryState(d('2027-12-28'), TODAY)).toBe('VALID');
+    expect(expiryState(TODAY, TODAY, 60)).toBe('ENDING');
+    expect(expiryState(d('2026-12-27'), TODAY, 60)).toBe('ENDED');
+    expect(expiryState(null, TODAY, 60)).toBe('NONE');
+    expect(expiryState(d('2027-12-28'), TODAY, 60)).toBe('VALID');
+  });
+
+  it("the alert starts on the office's own figure, a day on each side of it", () => {
+    // 60 days after 28 December 2026 is 26 February 2027.
+    expect(expiryState(d('2027-02-26'), TODAY, 60)).toBe('ENDING');
+    expect(expiryState(d('2027-02-27'), TODAY, 60)).toBe('VALID');
+    // The office wrote ninety: the same later day is inside the alert now.
+    expect(expiryState(d('2027-02-27'), TODAY, 90)).toBe('ENDING');
+    expect(expiryState(d('2027-03-28'), TODAY, 90)).toBe('ENDING');
+    expect(expiryState(d('2027-03-29'), TODAY, 90)).toBe('VALID');
   });
 });
 
@@ -315,4 +325,16 @@ describe('the least staff', () => {
 
 it('the last day of a month stays the last day', () => {
   expect(isoDay(addMonths(d('2026-01-31'), 1))).toBe('2026-02-28');
+});
+
+describe('the article references a screen prints', () => {
+  it('are in Western digits (owner decision 146)', () => {
+    const references = [ARTICLE_6, ARTICLE_7].flatMap((ladder) =>
+      [
+        ...JSON.stringify(ladder).matchAll(/"(?:clause|article)":"([^"]+)"/g),
+      ].map((m) => m[1]),
+    );
+    expect(references.length).toBeGreaterThan(20);
+    expect(references.filter((r) => /[\u0660-\u0669]/.test(r))).toEqual([]);
+  });
 });

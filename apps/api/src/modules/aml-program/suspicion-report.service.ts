@@ -25,6 +25,8 @@ import type {
   RecordUnitNoticeDto,
   SuspicionListQuery,
 } from './dto/aml-program.dto';
+import { REPORT_KEPT_MONTHS } from '../../repositories/aml-program.repository';
+import { addMonths } from '../regulatory-returns/regulatory-returns.config';
 
 /**
  * MODULE 15 items 13 and 14 — an employee's report to the notification officer (art. 16/أ), the
@@ -110,15 +112,38 @@ export class SuspicionReportService {
           : { id: row.customer.id, name: row.customer.legalName },
       subjectName: row.subjectName,
       state: suspicionState(row),
+      keepsFile: this.keepsFile(row),
     };
+  }
+
+  /**
+   * MODULE 11 — his relationship ended five years ago and this report still keeps his file. Everybody
+   * else reads «not due yet»; this is the one place that says why. `until` is null while the report is
+   * undecided, or decided for the Unit and not yet sent: that keeping has no last day.
+   */
+  private keepsFile(row: SuspicionRow): { until: string | null } | null {
+    const now = new Date();
+    const ended = row.customer?.blockedOn ?? null;
+    if (ended === null || addMonths(ended, REPORT_KEPT_MONTHS) > now)
+      return null;
+    const from =
+      row.decision === 'NOTIFY_UNIT'
+        ? row.unitNotifiedAt
+        : row.decision === null
+          ? null
+          : row.decidedAt;
+    if (from === null) return { until: null };
+    const until = addMonths(from, REPORT_KEPT_MONTHS);
+    return until > now ? { until: until.toISOString() } : null;
   }
 
   /** The register, newest first, a page at a time. The description is read on the report itself. */
   async list(query: SuspicionListQuery) {
     const window = pageWindow(query.page, query.pageSize);
-    const [awaiting, decided, items] = await Promise.all([
+    const [awaiting, decided, keeping, items] = await Promise.all([
       this.rows.countSuspicionReports('awaiting'),
       this.rows.countSuspicionReports('decided'),
+      this.rows.countSuspicionReports('keeping'),
       this.rows.pageSuspicionReports(query.state, window),
     ]);
     const names = await this.rows.userNames(
@@ -129,9 +154,11 @@ export class SuspicionReportService {
         ? awaiting
         : query.state === 'decided'
           ? decided
-          : awaiting + decided;
+          : query.state === 'keeping'
+            ? keeping
+            : awaiting + decided;
     return {
-      counts: { awaiting, decided },
+      counts: { awaiting, decided, keeping },
       items: items.map((row) => this.listView(row, names)),
       total,
       page: window.page,

@@ -396,8 +396,12 @@ test('on a phone the names of the customer’s path stand beside each other, nev
       .length;
   });
   expect(over).toBe(0);
-  expect(await path.locator('> li').first().evaluate((li) => li.clientWidth))
-    .toBeGreaterThanOrEqual(80);
+  expect(
+    await path
+      .locator('> li')
+      .first()
+      .evaluate((li) => li.clientWidth),
+  ).toBeGreaterThanOrEqual(80);
 });
 
 const DISABILITY = {
@@ -409,6 +413,7 @@ const DISABILITY = {
   reportSeenAt: '2026-12-20T09:00:00.000Z',
   reportStoredAt: null as string | null,
   reportRequest: 'NOT_AGAIN',
+  replacedReportDays: 7,
 };
 
 async function mockDisability(page: Page, held: object, saveStatus = 200) {
@@ -523,6 +528,10 @@ for (const width of [1440, 390]) {
     expect(await serious()).toEqual([]);
     await page.getByTestId('disability-upload').click();
     await expect(page.getByTestId('disability-reason')).toBeVisible();
+    // Module 11: whoever replaces a report reads when the one it replaces is deleted.
+    await expect(page.getByTestId('disability-replaced-deleted')).toContainText(
+      'بعد 7 أيام',
+    );
     expect(await serious()).toEqual([]);
   });
 }

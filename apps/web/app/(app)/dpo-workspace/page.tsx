@@ -23,7 +23,10 @@ import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatDate } from '../../../lib/i18n/format';
+import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
+import { BreachClockBadge } from '../../../components/compliance-risk/BreachNoticesSection';
+import type { BreachClock } from '../../../lib/compliance-risk/incident-api';
+import Link from 'next/link';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -47,10 +50,19 @@ export default function DpoWorkspacePage() {
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
   const canView = hasAnyPermission(user, ROLES);
+  const canOpenIncident = hasAnyPermission(user, ['incident.report']);
 
   const [summary, setSummary] = useState<DpoWorkspaceSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState('consent');
+
+  /* MODULE 11 item 10 — the hour it is due by, and where it stands. */
+  const clockCell = (clock: BreachClock) => (
+    <>
+      {clock.dueAt ? `${formatDateTimeToMinute(clock.dueAt, language)} ` : null}
+      <BreachClockBadge clock={clock} />
+    </>
+  );
 
   const load = useCallback(async () => {
     try {
@@ -226,14 +238,30 @@ export default function DpoWorkspacePage() {
                       <Th>{t('dpowColTitle')}</Th>
                       <Th>{t('dpowColSeverity')}</Th>
                       <Th>{t('dpowColStatus')}</Th>
+                      <Th>{t('m11dDpowPeople')}</Th>
+                      <Th>{t('m11dDpowUnit')}</Th>
                     </Tr>
                   </thead>
                   <tbody>
                     {summary.incidentRegister.map((i) => (
                       <Tr key={i.id}>
-                        <Td>{i.title}</Td>
+                        <Td>
+                          {canOpenIncident ? (
+                            <Link href={`/incidents?incident=${i.id}`}>
+                              {i.title}
+                            </Link>
+                          ) : (
+                            i.title
+                          )}
+                        </Td>
                         <Td>{t(ENUM_LABEL.IncidentSeverity[i.severity])}</Td>
                         <Td>{t(ENUM_LABEL.IncidentStatus[i.status])}</Td>
+                        <Td data-breach-clock="people">
+                          {clockCell(i.breachClocks.people)}
+                        </Td>
+                        <Td data-breach-clock="unit">
+                          {clockCell(i.breachClocks.unit)}
+                        </Td>
                       </Tr>
                     ))}
                   </tbody>

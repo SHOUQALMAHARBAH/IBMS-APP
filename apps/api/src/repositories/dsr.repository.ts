@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { DsrIntakeChannel, DsrStatus, DsrType, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
+import type { DsrConsentRow } from '../modules/pdpl/dsr-handling.config';
 
 /** The one terminal state; everything else is still the DPO's problem. */
 const CLOSED_DSR_STATUS = 'CLOSED' as DsrStatus;
@@ -202,6 +204,112 @@ export class DsrRepository {
       },
       data: { dpoHandlerUserId },
     });
+  }
+
+  // --- Module 11 item 12: answering a request --------------------------------------------------
+
+  customerFile(customerId: string) {
+    return this.prisma.client.customer.findUnique({
+      where: { id: customerId },
+      select: {
+        id: true,
+        customerNumber: true,
+        legalName: true,
+        identityErasedAt: true,
+      },
+    });
+  }
+
+  insuredPersonName(insuredPersonId: string): Promise<string | null> {
+    return this.prisma.client.insuredPerson
+      .findUnique({
+        where: { id: insuredPersonId },
+        select: { fullName: true },
+      })
+      .then((row) => row?.fullName ?? null);
+  }
+
+  consentsOfSubject(subject: {
+    customerId: string | null;
+    insuredPersonId: string | null;
+  }): Promise<DsrConsentRow[]> {
+    // Exactly one of the two is set on a request, and an empty filter would read the whole office.
+    const where = subject.customerId
+      ? { customerId: subject.customerId }
+      : { insuredPersonId: subject.insuredPersonId ?? '' };
+    return this.prisma.client.consentRecord.findMany({
+      where,
+      select: {
+        id: true,
+        purpose: true,
+        isMarketing: true,
+        granted: true,
+        grantedAt: true,
+        withdrawnAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  correctionsFor(dsrId: string): Promise<number> {
+    return this.prisma.client.customerIdentifierCorrection.count({
+      where: { dsrId },
+    });
+  }
+
+  /** When his copy was last handed over: the audit row of it, which is written before the file leaves. */
+  copyTakenAt(dsrId: string): Promise<Date | null> {
+    return this.prisma.client.auditLogEntry
+      .findFirst({
+        where: {
+          entityType: 'DataSubjectRequest',
+          entityId: dsrId,
+          action: 'EXPORT',
+        },
+        select: { occurredAt: true },
+        orderBy: { occurredAt: 'desc' },
+      })
+      .then((row) => row?.occurredAt ?? null);
+  }
+
+  /** The database's own answer about one customer: the function the erasure itself obeys. */
+  async erasureStanding(
+    organizationId: string,
+    customerId: string,
+  ): Promise<string | null> {
+    const rows = await this.prisma.client.$queryRaw<{ standing: string }[]>`
+      SELECT "standing" FROM "customer_erasure_standing"(${organizationId}, ${customerId})`;
+    return rows[0]?.standing ?? null;
+  }
+
+  customerFilePeriod(): Promise<number | null> {
+    return this.prisma.client.retentionScheduleItem
+      .findFirst({
+        where: { recordCategory: 'CustomerFile' },
+        select: { retentionPeriodMonths: true },
+      })
+      .then((row) => row?.retentionPeriodMonths ?? null);
+  }
+
+  outcomesOf(dsrId: string) {
+    return this.prisma.client.dataSubjectRequestOutcome.findMany({
+      where: { dsrId },
+      orderBy: { recordedAt: 'asc' },
+    });
+  }
+
+  /** Inside the transition's own transaction: a request never moves to an outcome without its row. */
+  async recordOutcome(
+    tx: TenantTransactionClient,
+    input: {
+      dsrId: string;
+      outcome: 'DONE' | 'PARTLY_DONE' | 'REFUSED';
+      reason: string;
+      touched: string[];
+      recordedByUserId: string;
+    },
+  ): Promise<void> {
+    await tx.dataSubjectRequestOutcome.create({ data: input });
   }
 
   /** The one allowed ACCESS extension — write-once (`accessExtensionAppliedAt

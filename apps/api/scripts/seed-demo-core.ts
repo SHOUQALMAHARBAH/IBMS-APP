@@ -32,9 +32,16 @@ import {
   sendDemoClaimToCompany,
 } from './seed-demo-claims';
 import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
+import {
+  attempt,
+  bump,
+  type ExpectedRefusal,
+  type Tally,
+} from './demo-seed-steps';
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
 import { seedDemoModule12 } from './seed-demo-module-12';
+import { seedDemoModule11Life } from './seed-demo-module-11-life';
 import { seedDemoModule16 } from './seed-demo-module-16';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
@@ -581,46 +588,17 @@ export function deliveryRecipient(
   }
 }
 
+// Module 11: how a step fails lives in its own file, so a unit test can hold it.
+export {
+  assertEveryStepWorked,
+  attempt,
+  bump,
+  newTally,
+  type Tally,
+} from './demo-seed-steps';
+
 export function bearer(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
-}
-
-export interface Tally {
-  created: Record<string, number>;
-  failed: Record<string, number>;
-  errors: string[];
-}
-
-export function newTally(): Tally {
-  return { created: {}, failed: {}, errors: [] };
-}
-
-export function bump(
-  tally: Tally,
-  bucket: 'created' | 'failed',
-  key: string,
-): void {
-  tally[bucket][key] = (tally[bucket][key] ?? 0) + 1;
-}
-
-/** Runs `fn`, tallies success/failure under `key`, and NEVER throws — a
- * single bad row (a validation edge case, a transient conflict) must not
- * abort a run that is otherwise creating hundreds of good rows. */
-export async function attempt<T>(
-  tally: Tally,
-  key: string,
-  fn: () => Promise<T>,
-): Promise<T | undefined> {
-  try {
-    const result = await fn();
-    bump(tally, 'created', key);
-    return result;
-  } catch (err) {
-    bump(tally, 'failed', key);
-    const message = err instanceof Error ? err.message : String(err);
-    tally.errors.push(`[${key}] ${message}`);
-    return undefined;
-  }
 }
 
 export async function postAs<T = Record<string, unknown>>(
@@ -4471,6 +4449,17 @@ export async function seedComplianceObligations(
   return created;
 }
 
+const KYC_APPROVAL_REFUSALS: readonly ExpectedRefusal[] = [
+  {
+    code: 'KYC_SCREENING_HOLD_STANDS',
+    why: 'nobody sat down and accepted the hold in writing, and the seed does not pretend one did',
+  },
+  {
+    code: 'KYC_HIGH_RISK_NEEDS_EDD_FIRST',
+    why: 'a high-risk file waits at enhanced due diligence, which is work the demo leaves to do',
+  },
+];
+
 /**
  * 🔴 MESSAGE 53 §2 ITEM 2 — KYC, WHICH DECISION 158 §3 ASKED FOR AND MESSAGE 52 DID NOT BUILD.
  *
@@ -4569,16 +4558,20 @@ export async function approveKycForShare(
     // Module 3 — the api refuses the approval of an incomplete file and names what it lacks, so
     // these wait in the queue for somebody to complete them.
     if (isLeftIncomplete(customer.id)) continue;
-    // ⛔ NO `screeningHoldReason` — see the docblock. A 400 here is the hold doing its job and
-    // is recorded as such.
-    const decided = await attempt(tally, 'kycApprove', () =>
-      postAs(
-        app,
-        actors.compliance.token,
-        `/kyc-records/${record.id}/approve`,
-        /* ⚠️ The reason, where this office has declared one person may do both halves. */
-        { ...combinedDuty() },
-      ),
+    // ⛔ NO `screeningHoldReason` — see the docblock. The hold doing its job is declared below
+    // and counted as expected; any other refusal fails the run.
+    const decided = await attempt(
+      tally,
+      'kycApprove',
+      () =>
+        postAs(
+          app,
+          actors.compliance.token,
+          `/kyc-records/${record.id}/approve`,
+          /* ⚠️ The reason, where this office has declared one person may do both halves. */
+          { ...combinedDuty() },
+        ),
+      KYC_APPROVAL_REFUSALS,
     );
     if (decided) approved += 1;
   }
@@ -4625,8 +4618,17 @@ export async function recordCommission(
   policyId: string,
   tally: Tally,
 ): Promise<boolean> {
-  const entry = await attempt(tally, 'commissionEntry', () =>
-    postAs(app, actors.finance.token, '/commission/entries', { policyId }),
+  const entry = await attempt(
+    tally,
+    'commissionEntry',
+    () =>
+      postAs(app, actors.finance.token, '/commission/entries', { policyId }),
+    [
+      {
+        code: 'COMMISSION_NO_AGREEMENT_IN_FORCE',
+        why: 'two line names can share one managed line, which keeps one open agreement',
+      },
+    ],
   );
   return Boolean(entry);
 }
@@ -4823,6 +4825,8 @@ export async function seedIncidents(
         title: s.title,
         description: s.description,
         severity: pick(severities),
+        // Module 11 item 10: a report says when the incident was discovered, with its hour.
+        discoveredAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
       }),
     );
   }
@@ -5542,6 +5546,9 @@ export async function seedOrganization(
   // written above. Its own file.
   console.log('- staff: files, vacancies, data-protection officer...');
   await seedDemoModule16(app, orgId, orgSlug, actors, tally);
+  // MODULE 11 — people who left years ago, so that part F's disposal batches name somebody.
+  console.log('- files of customers who left...');
+  await seedDemoModule11Life(app, orgId, actors, tally);
 
   return {
     orgId,

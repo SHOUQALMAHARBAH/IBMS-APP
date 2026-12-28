@@ -9,6 +9,8 @@ export default defineConfig({
     root: './',
     environment: 'node',
     include: ['test/**/*.e2e-spec.ts'],
+    // Owner decision 240: every file is also a test that nothing typed stands in the audit trail.
+    setupFiles: ['./test/utils/trail-verdict.setup.ts'],
     // Raised from 30s (2026-09-09). This is a MITIGATION for the cumulative
     // shared test DB (IMPROVEMENTS.md §1.1), NOT a fix for it: every spec
     // shares one db-test with no per-file isolation and no teardown, so each

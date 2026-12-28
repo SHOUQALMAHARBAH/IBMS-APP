@@ -253,6 +253,10 @@ export class BrokerLicenseService {
       proofDocumentId !== undefined && referenceNumber !== undefined
         ? { documentId: proofDocumentId, referenceNumber }
         : undefined;
+    // Asked here, not left to the foreign key: that answered the office with a 500.
+    if (proof && !(await this.repo.proofDocumentExists(proof.documentId))) {
+      throw new NotFoundException('Document not found');
+    }
 
     const res = await this.repo.recordRenewalRequest(
       current.id,

@@ -168,6 +168,8 @@ describe('module 3 item 5 — a disability and its medical report', () => {
       reportSeenAt: null,
       reportStoredAt: null,
       reportRequest: 'NONE',
+      // Module 11: the days a replaced report is kept, the office's own row of the durations.
+      replacedReportDays: 7,
     });
     // The compliance officer opens every customer's file and holds none of this.
     await call('get', `/customers/${id}`, compliance, 200);

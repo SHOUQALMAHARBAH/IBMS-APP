@@ -15,6 +15,8 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
 import { trimIfString, trimmedOrUndefined } from '../../../common/dto.util';
@@ -221,6 +223,23 @@ export class YearlyDeclarationDto {
   documentId?: string;
 }
 
+/** A paper that arrived after its entry was saved. */
+export class AddEntryPaperDto {
+  @IsIn(['QUALIFICATION', 'EXPERIENCE', 'EXAM', 'DECLARATION'])
+  kind!: 'QUALIFICATION' | 'EXPERIENCE' | 'EXAM' | 'DECLARATION';
+
+  @Matches(ID_SHAPE)
+  id!: string;
+
+  /** Which of an experience's three papers; every other entry has one place. */
+  @ValidateIf((dto: AddEntryPaperDto) => dto.kind === 'EXPERIENCE')
+  @IsIn(['CERTIFIED_LETTER', 'JOB_DESCRIPTION', 'SOCIAL_SECURITY'])
+  place?: 'CERTIFIED_LETTER' | 'JOB_DESCRIPTION' | 'SOCIAL_SECURITY';
+
+  @Matches(ID_SHAPE)
+  documentId!: string;
+}
+
 export class WithdrawFitnessEntryDto extends ReasonDto {
   @IsIn(['QUALIFICATION', 'EXPERIENCE', 'EXAM'])
   kind!: 'QUALIFICATION' | 'EXPERIENCE' | 'EXAM';
@@ -412,9 +431,35 @@ export class EndOfficerDto {
 
 // ── leaving ───────────────────────────────────────────────────────────────────────────────
 
-export class HandOverDto extends ReasonDto {
+/** Owner decision 239 — four kinds each go to a colleague who holds their own code. */
+export class HandOverRecipientsDto {
+  @IsOptional()
   @Matches(ID_SHAPE)
-  toUserId!: string;
+  screeningCases?: string;
+
+  @IsOptional()
+  @Matches(ID_SHAPE)
+  dataSubjectRequests?: string;
+
+  @IsOptional()
+  @Matches(ID_SHAPE)
+  calendarItems?: string;
+
+  @IsOptional()
+  @Matches(ID_SHAPE)
+  accessReviews?: string;
+}
+
+export class HandOverDto extends ReasonDto {
+  /** Who takes the seven kinds; absent when only the four kinds below are open. */
+  @IsOptional()
+  @Matches(ID_SHAPE)
+  toUserId?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => HandOverRecipientsDto)
+  recipients?: HandOverRecipientsDto;
 
   @IsOptional()
   @IsBoolean()

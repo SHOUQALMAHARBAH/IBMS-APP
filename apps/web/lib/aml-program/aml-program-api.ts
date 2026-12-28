@@ -204,7 +204,7 @@ export type SuspicionState =
 export const SUSPICION_DECISIONS = ['NOTIFY_UNIT', 'FILED'] as const;
 export type SuspicionDecision = (typeof SUSPICION_DECISIONS)[number];
 
-export type SuspicionTab = 'awaiting' | 'decided';
+export type SuspicionTab = 'awaiting' | 'decided' | 'keeping';
 
 export interface SuspicionReportRow {
   id: string;
@@ -213,6 +213,8 @@ export interface SuspicionReportRow {
   customer: { id: string; name: string } | null;
   subjectName: string | null;
   state: SuspicionState;
+  /** This report keeps a former customer's file past its five years. No last day while it is undecided. */
+  keepsFile: { until: string | null } | null;
 }
 
 export interface SuspicionReportEvent {
@@ -235,7 +237,7 @@ export interface SuspicionReportDetail extends SuspicionReportRow {
 }
 
 export interface SuspicionReportPage {
-  counts: { awaiting: number; decided: number };
+  counts: { awaiting: number; decided: number; keeping: number };
   items: SuspicionReportRow[];
   total: number;
   page: number;

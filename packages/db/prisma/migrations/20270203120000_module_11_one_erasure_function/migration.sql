@@ -690,7 +690,11 @@ CREATE FUNCTION "Dpia_signed_text_is_a_record"() RETURNS trigger AS $$
 DECLARE
   aid text := COALESCE(to_jsonb(COALESCE(NEW, OLD)) ->> 'assessmentId', to_jsonb(COALESCE(NEW, OLD)) ->> 'id');
 BEGIN
-  IF TG_TABLE_NAME = 'DpiaAssessment' AND TG_OP = 'UPDATE' AND OLD."completedAt" IS NULL THEN RETURN NEW; END IF;
+  -- The column is read inside its own IF: a risk and a measure have none, and plpgsql reads the whole
+  -- expression before it decides.
+  IF TG_TABLE_NAME = 'DpiaAssessment' THEN
+    IF TG_OP = 'UPDATE' AND OLD."completedAt" IS NULL THEN RETURN NEW; END IF;
+  END IF;
   IF EXISTS (SELECT 1 FROM "DpiaAssessment" a WHERE a."id" = aid AND a."completedAt" IS NOT NULL) THEN
     RAISE EXCEPTION 'DpiaAssessment %: a completed assessment is a record', aid USING ERRCODE = 'restrict_violation';
   END IF;

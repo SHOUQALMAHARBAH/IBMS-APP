@@ -5,6 +5,7 @@ import { ExtendRetentionDto } from './dto/extend-retention.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * THE RETENTION NOTICE — batch 5 group 7b.
@@ -31,6 +32,9 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * that created a batch would be precisely the write path this notice must not have.
  */
 @ApiTags('pdpl')
+@ReachesBlockedRecords(
+  'a file is kept longer, or told about, when its period ends',
+)
 @Controller('retention-notices')
 export class RetentionNoticeController {
   constructor(private readonly notices: RetentionNoticeService) {}
@@ -55,6 +59,13 @@ export class RetentionNoticeController {
     return this.notices.register(recordCategory);
   }
 
+  /** The agreements to longer keeping an extension may rest on today. Only who may extend asks. */
+  @RequirePermissions('retention.extend')
+  @Get('keeping-consents')
+  keepingConsents(@Query('recordCategory') recordCategory?: string) {
+    return this.notices.keepingConsents(recordCategory);
+  }
+
   @RequirePermissions('retention.extend')
   @Post('extend')
   extend(
@@ -73,8 +84,6 @@ export class RetentionNoticeController {
           article: dto.article,
           legalHoldId: dto.legalHoldId,
           consentRecordId: dto.consentRecordId,
-          consentDuration: dto.consentDuration,
-          consentPurpose: dto.consentPurpose,
         },
       },
       user.id,

@@ -28,6 +28,7 @@ export interface CustomerDisability {
   reportStoredAt: string | null;
   /** The api's own answer to «is a report asked for?» — never re-derived here. */
   reportRequest: 'NONE' | 'ASK' | 'NOT_AGAIN' | 'MAY_ASK_AGAIN';
+  replacedReportDays: number;
 }
 
 export function getDisability(customerId: string): Promise<CustomerDisability> {

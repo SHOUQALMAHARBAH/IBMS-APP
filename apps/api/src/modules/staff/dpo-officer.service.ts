@@ -13,6 +13,7 @@ import {
   type OfficerRow,
 } from '../../repositories/staff.repository';
 import { AuditService } from '../audit/audit.service';
+import { SlaTimerService } from '../sla/sla-timer.service';
 import {
   notAfterToday,
   servedPaper,
@@ -25,7 +26,7 @@ import type {
   OfficerDto,
   UpdateOfficerDto,
 } from './dto/staff.dto';
-import { expiryState, isoDay } from './staff.config';
+import { expiryState, hasEnded, isoDay } from './staff.config';
 import {
   claimPapers,
   dayOrNull,
@@ -33,6 +34,7 @@ import {
   isoOrNull,
   safeAudit,
   storeStaffPaper,
+  staffAlertDays,
 } from './staff-shared';
 
 const PAPERS = 'REGULATORY_RECORD_PAPER' as const;
@@ -70,7 +72,7 @@ export function officerGaps(
     ) {
       gaps.push('CONTRACT');
     }
-    if (expiryState(officer.contractEndsOn, today) === 'ENDED') {
+    if (hasEnded(officer.contractEndsOn, today)) {
       gaps.push('CONTRACT_ENDED');
     }
   }
@@ -110,11 +112,13 @@ export class DpoOfficerService {
     private readonly repo: StaffRepository,
     private readonly documents: DocumentRepository,
     private readonly audit: AuditService,
+    private readonly durations: SlaTimerService,
   ) {}
 
   async view(now: Date = new Date()) {
     const today = todayInJordan(now);
     const officers = await this.repo.officers();
+    const alertDays = await staffAlertDays(this.durations, now);
     const names = await this.repo.userNames(
       officers.flatMap((o) => [
         o.recordedByUserId,
@@ -135,7 +139,7 @@ export class DpoOfficerService {
         contract: {
           signedOn: isoOrNull(o.contractSignedOn),
           endsOn: isoOrNull(o.contractEndsOn),
-          expiry: expiryState(o.contractEndsOn, today),
+          expiry: expiryState(o.contractEndsOn, today, alertDays),
           documentId: o.contractDocumentId,
         },
         unitNotice: {

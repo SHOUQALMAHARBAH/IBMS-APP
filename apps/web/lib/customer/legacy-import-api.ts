@@ -56,6 +56,8 @@ export interface ImportBatchReport extends ImportBatchView {
   needsEmployee: number;
   review: number;
   policiesWithErrors: number;
+  deleted: number;
+  deletesFrom: string;
 }
 
 export interface ImportRowView {
@@ -70,6 +72,7 @@ export interface ImportRowView {
   settled: boolean;
   resolution: 'CORRECTED' | 'REUPLOADED' | 'DROPPED' | null;
   correctable: boolean;
+  deletedAt: string | null;
 }
 
 export type ImportColumnKind =

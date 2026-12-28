@@ -8,15 +8,16 @@ import { ApiError } from '../../lib/auth/api-client';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
-import { formatDate, formatNumber } from '../../lib/i18n/format';
+import { formatDate, formatList, formatNumber } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
-  LEAVING_ELSEWHERE_KINDS,
+  LEAVING_CODED_KINDS,
   LEAVING_WORK_KINDS,
   getEmployeeLeaving,
   handOverEmployeeWork,
   type EmployeeLeaving,
-  type LeavingElsewhereKind,
+  type LeavingCodedKind,
+  type LeavingCodedWork,
   type LeavingWorkItem,
   type LeavingWorkKind,
 } from '../../lib/staff/employee-leaving-api';
@@ -53,8 +54,9 @@ import {
 } from './staff-file.styles';
 
 /*
- * MODULE 16 item 15 — «ترك العمل»: what is open in an employee's name, listed and then handed to
- * ONE colleague by ONE act, before the account is closed. The record of it stays on this tab.
+ * MODULE 16 item 15 — «ترك العمل»: what is open in an employee's name, listed and then handed over
+ * by ONE act, before the account is closed. Seven kinds go to one colleague; four go each to a
+ * holder of their own permission (owner decision 239). The record of it stays on this tab.
  */
 
 const KIND_WORD: Record<LeavingWorkKind, TranslationKey> = {
@@ -67,11 +69,21 @@ const KIND_WORD: Record<LeavingWorkKind, TranslationKey> = {
   serviceRequests: 'm16eLvServiceRequests',
 };
 
-const ELSEWHERE_WORD: Record<LeavingElsewhereKind, TranslationKey> = {
+const CODED_WORD: Record<LeavingCodedKind, TranslationKey> = {
   screeningCases: 'm16eLvScreeningCases',
   dataSubjectRequests: 'm16eLvDataSubjectRequests',
   calendarItems: 'm16eLvCalendarItems',
   accessReviews: 'm16eLvAccessReviews',
+};
+
+const MOVED_WORD = { ...KIND_WORD, ...CODED_WORD };
+
+const STAYS_WORD: Record<
+  NonNullable<LeavingCodedWork['staysBecause']>,
+  TranslationKey
+> = {
+  NOBODY_HOLDS_IT: 'm11sLvNobodyHoldsIt',
+  ONLY_THE_PERSON_REVIEWED: 'm11sLvOnlyThePersonReviewed',
 };
 
 /** Where a record of each kind opens; the last two are read on their own list. */
@@ -156,27 +168,11 @@ export function LeavingTab({
     kind,
     items: view.work?.[kind] ?? [],
   })).filter((group) => group.items.length > 0);
-  const elsewhere = LEAVING_ELSEWHERE_KINDS.filter(
-    (kind) => (view.elsewhere?.[kind] ?? 0) > 0,
-  );
+  const coded = view.codedWork.filter((work) => work.count > 0);
 
   return (
     <div style={cfStackStyle} data-testid="employee-leaving">
       {done}
-      {elsewhere.length > 0 ? (
-        <Note tone="warning" data-testid="leaving-elsewhere">
-          {t('m16eLvElsewhere', {
-            الأعمال: elsewhere
-              .map((kind) =>
-                t('m16eLvKindCount', {
-                  النوع: t(ELSEWHERE_WORD[kind]),
-                  العدد: formatNumber(view.elsewhere?.[kind] ?? 0, language),
-                }),
-              )
-              .join(' · '),
-          })}
-        </Note>
-      ) : null}
       {view.total === 0 ? (
         <EmptyState
           title={t('m16eLvNothing')}
@@ -206,15 +202,51 @@ export function LeavingTab({
             {kinds.map((group) => (
               <WorkOfKind key={group.kind} {...group} />
             ))}
+            {coded.map((work) => (
+              <li
+                key={work.kind}
+                style={cfCardStyle}
+                data-leaving-kind={work.kind}
+              >
+                <h4 style={cfHeadingStyle}>
+                  {t('m16eLvKindCount', {
+                    النوع: t(CODED_WORD[work.kind]),
+                    العدد: formatNumber(work.count, language),
+                  })}
+                </h4>
+                {work.staysBecause ? (
+                  <Note
+                    tone="warning"
+                    data-testid={`leaving-stays-${work.kind}`}
+                  >
+                    {t(STAYS_WORD[work.staysBecause])}
+                  </Note>
+                ) : (
+                  <p style={cfQuietStyle}>{t('m11sLvCodedKind')}</p>
+                )}
+              </li>
+            ))}
           </ul>
-          <HandOverForm
-            view={view}
-            onDone={(next, sentence) => {
-              setView(next);
-              setMessage(sentence);
-              onChanged();
-            }}
-          />
+          {view.movable === 0 ? (
+            <EmptyState
+              title={t('m11sLvNothingToMove')}
+              description={t(
+                view.account.isActive
+                  ? 'm16eLvNothingOpenAccount'
+                  : 'm16eLvNothingClosed',
+              )}
+              data-testid="leaving-nothing-to-move"
+            />
+          ) : (
+            <HandOverForm
+              view={view}
+              onDone={(next, sentence) => {
+                setView(next);
+                setMessage(sentence);
+                onChanged();
+              }}
+            />
+          )}
         </>
       )}
 
@@ -233,12 +265,11 @@ export function LeavingTab({
                   })}
                 </p>
                 <p style={cfLineStyle}>
-                  {LEAVING_WORK_KINDS.filter(
-                    (kind) => (row.moved[kind] ?? 0) > 0,
-                  )
+                  {[...LEAVING_WORK_KINDS, ...LEAVING_CODED_KINDS]
+                    .filter((kind) => (row.moved[kind] ?? 0) > 0)
                     .map((kind) =>
                       t('m16eLvKindCount', {
-                        النوع: t(KIND_WORD[kind]),
+                        النوع: t(MOVED_WORD[kind]),
                         العدد: formatNumber(row.moved[kind] ?? 0, language),
                       }),
                     )
@@ -271,6 +302,14 @@ function WorkOfKind({
   const shown = all ? items : items.slice(0, SHOWN_AT_FIRST);
 
   function name(item: LeavingWorkItem): string {
+    if (item.blocked) {
+      return item.label
+        ? t('m16eLvItemOf', {
+            السجل: item.label,
+            العميل: t('m11sLvBlockedFile'),
+          })
+        : t('m11sLvBlockedFile');
+    }
     if (item.label && item.customerName) {
       return t('m16eLvItemOf', {
         السجل: item.label,
@@ -291,7 +330,7 @@ function WorkOfKind({
       <ul style={sfPlainListStyle}>
         {shown.map((item) => (
           <li key={item.id}>
-            {opens ? (
+            {opens && !item.blocked ? (
               <Link href={`${base}/${item.id}`}>
                 <bdi>{name(item)}</bdi>
               </Link>
@@ -322,6 +361,8 @@ function WorkOfKind({
   );
 }
 
+type Choices = Partial<Record<'general' | LeavingCodedKind, string>>;
+
 function HandOverForm({
   view,
   onDone,
@@ -329,20 +370,77 @@ function HandOverForm({
   view: EmployeeLeaving;
   onDone: (next: EmployeeLeaving, sentence: string) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { busy, error, run } = useAct('m16eActionError');
-  const [toUserId, setToUserId] = useState('');
+  const [chosen, setChosen] = useState<Choices>({});
+  const [pressed, setPressed] = useState(false);
   const [reason, setReason] = useState('');
   const [close, setClose] = useState(false);
-  const [toMissing, setToMissing] = useState(false);
   const active = view.account?.isActive === true;
+  const general = LEAVING_WORK_KINDS.some(
+    (kind) => (view.work?.[kind].length ?? 0) > 0,
+  );
+  const coded = view.codedWork.filter((work) => work.movable > 0);
 
-  if (view.recipients.length === 0) {
+  if (general && view.recipients.length === 0) {
     return (
       <Note tone="warning" data-testid="leaving-no-recipients">
         {t('m16eLvNoRecipients')}
       </Note>
     );
+  }
+
+  const boxes = [
+    ...(general
+      ? [
+          {
+            key: 'general' as const,
+            label: t('m16eLvTo'),
+            people: view.recipients,
+            testId: 'leaving-to',
+            hint: null,
+          },
+        ]
+      : []),
+    ...coded.map((work) => ({
+      key: work.kind,
+      label: t('m11sLvToKind', { النوع: t(CODED_WORD[work.kind]) }),
+      people: work.recipients,
+      testId: `leaving-to-${work.kind}`,
+      hint:
+        work.kind === 'dataSubjectRequests' ? t('m11sLvRequestClock') : null,
+    })),
+  ];
+
+  function submit() {
+    setPressed(true);
+    if (boxes.some((box) => !chosen[box.key])) return;
+    const names = [
+      ...new Set(
+        boxes.map(
+          (box) =>
+            box.people.find((p) => p.id === chosen[box.key])?.fullName ?? '',
+        ),
+      ),
+    ];
+    const recipients = Object.fromEntries(
+      coded.map((work) => [work.kind, chosen[work.kind]]),
+    );
+    void run(async () => {
+      const next = await handOverEmployeeWork(view.employeeId, {
+        ...(general ? { toUserId: chosen.general } : {}),
+        ...(coded.length > 0 ? { recipients } : {}),
+        reason: reason.trim(),
+        closeAccount: active && close,
+      });
+      const sentence = t(active && close ? 'm16eLvDoneClosed' : 'm16eLvDone', {
+        الاسم: formatList(names, language),
+      });
+      onDone(
+        next,
+        next.total === 0 ? sentence : `${sentence} ${t('m11sLvSomeStay')}`,
+      );
+    });
   }
 
   return (
@@ -352,56 +450,45 @@ function HandOverForm({
         labels={{ handOverReason: t('m16eLvReason') }}
         style={sfFormStyle}
         data-testid="leaving-form"
-        onValidSubmit={() => {
-          setToMissing(toUserId === '');
-          if (toUserId === '') return;
-          const to =
-            view.recipients.find((person) => person.id === toUserId)
-              ?.fullName ?? '';
-          void run(async () => {
-            const next = await handOverEmployeeWork(view.employeeId, {
-              toUserId,
-              reason: reason.trim(),
-              closeAccount: active && close,
-            });
-            onDone(
-              next,
-              t(active && close ? 'm16eLvDoneClosed' : 'm16eLvDone', {
-                الاسم: to,
-              }),
-            );
-          });
-        }}
+        onValidSubmit={submit}
       >
-        <div style={brPickFieldStyle}>
-          <span style={brLabelStyle}>
-            {t('m16eLvTo')}
-            <span aria-hidden="true" style={brRequiredMarkStyle}>
-              *
-            </span>
-          </span>
-          <PickList
-            label={t('m16eLvTo')}
-            searchLabel={t('m16eLvToSearch')}
-            options={view.recipients.map((person) => ({
-              value: person.id,
-              label: person.fullName,
-            }))}
-            selected={toUserId === '' ? [] : [toUserId]}
-            onChange={(next) => {
-              setToUserId(next[0] ?? '');
-              setToMissing(false);
-            }}
-            testId="leaving-to"
-            invalid={toMissing}
-            describedBy={toMissing ? 'leaving-to-error' : undefined}
-          />
-          {toMissing ? (
-            <FieldError id="leaving-to-error">
-              {t('m16eLvToRequired')}
-            </FieldError>
-          ) : null}
-        </div>
+        {boxes.map((box) => {
+          const missing = pressed && !chosen[box.key];
+          const errorId = `${box.testId}-error`;
+          return (
+            <div key={box.key} style={brPickFieldStyle}>
+              <span style={brLabelStyle}>
+                {box.label}
+                <span aria-hidden="true" style={brRequiredMarkStyle}>
+                  *
+                </span>
+              </span>
+              <PickList
+                label={box.label}
+                searchLabel={t('m16eLvToSearch')}
+                options={box.people.map((person) => ({
+                  value: person.id,
+                  label: person.fullName,
+                }))}
+                selected={chosen[box.key] ? [chosen[box.key] as string] : []}
+                onChange={(next) =>
+                  setChosen((now) => ({ ...now, [box.key]: next[0] }))
+                }
+                testId={box.testId}
+                invalid={missing}
+                describedBy={missing ? errorId : undefined}
+              />
+              {box.hint ? <p style={cfQuietStyle}>{box.hint}</p> : null}
+              {missing ? (
+                <FieldError id={errorId}>
+                  {box.key === 'general'
+                    ? t('m16eLvToRequired')
+                    : t('m11sLvToKindRequired')}
+                </FieldError>
+              ) : null}
+            </div>
+          );
+        })}
         <NoteField
           label={t('m16eLvReason')}
           hint={t('m16eReasonHint')}
@@ -432,9 +519,9 @@ function HandOverForm({
             type="submit"
             variant="primary"
             loading={busy}
-            // The list is not a native box, so the form cannot name it: it is said on the same
-            // press as the empty reason, not on the one after.
-            onClick={() => setToMissing(toUserId === '')}
+            // The lists are not native boxes, so the form cannot name them: they are said on the
+            // same press as the empty reason, not on the one after.
+            onClick={() => setPressed(true)}
             data-testid="leaving-submit"
           >
             {t(active && close ? 'm16eLvSubmitClose' : 'm16eLvSubmit')}

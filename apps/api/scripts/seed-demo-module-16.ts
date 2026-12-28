@@ -30,6 +30,7 @@ import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shar
 import {
   attempt,
   bearer,
+  getAs,
   createCorporateCustomer,
   jordanianNationalId,
   patchAs,
@@ -278,15 +279,12 @@ export async function seedDemoModule16(
   }
 
   // ── Part 2 — a filled vacancy, and one open now with a matching substitute ────────────────
-  const staff = await request(app.getHttpServer())
-    .get('/office-staff')
-    .set(bearer(token));
-  const lines =
-    staff.status === 200
-      ? (staff.body as StaffView).lines
-          .filter((l) => l.category === 'GENERAL' && l.key.startsWith('std:'))
-          .slice(0, 2)
-      : [];
+  const staff = await attempt(tally, 'm16StaffRead', () =>
+    getAs<StaffView>(app, token, '/office-staff'),
+  );
+  const lines = (staff?.lines ?? [])
+    .filter((l) => l.category === 'GENERAL' && l.key.startsWith('std:'))
+    .slice(0, 2);
   if (full && lines.length === 2) {
     await attempt(tally, 'm16VacancyFilled', async () => {
       const view = await post<StaffView>('/office-vacancies', {

@@ -106,6 +106,7 @@ export class OutboundEmailService {
       action: 'CREATE',
       entityType: 'OutboundEmail',
       entityId: correlationId,
+      customerId: input.customerId,
       afterValue: {
         ...(input.customerId === undefined
           ? { to: input.to }

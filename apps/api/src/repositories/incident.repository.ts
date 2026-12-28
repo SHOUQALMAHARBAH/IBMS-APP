@@ -4,7 +4,7 @@ import {
   CONTAINMENT_SLA_SEVERITIES,
   CONTAINMENT_WINDOW_MS,
 } from '../modules/compliance-risk/incident.config';
-import type { IncidentReport, Prisma } from '@ibms/db';
+import type { IncidentNoticeParty, IncidentReport, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** The one terminal state; everything else is still open. */
@@ -14,6 +14,7 @@ export interface CreateIncidentInput {
   title: string;
   description: string;
   severity: string;
+  discoveredAt: Date;
 }
 
 export interface IncidentScope {
@@ -49,7 +50,8 @@ export interface IncidentScope {
 const INCIDENT_INCLUDE = {
   classificationCombinedDutyAct: true,
   containmentActions: { orderBy: { takenAt: 'desc' } },
-} as const;
+  notices: { orderBy: [{ givenAt: 'desc' }, { recordedAt: 'desc' }] },
+} satisfies Prisma.IncidentReportInclude;
 
 export type IncidentReportWithAct = Prisma.IncidentReportGetPayload<{
   include: typeof INCIDENT_INCLUDE;
@@ -66,7 +68,47 @@ export class IncidentRepository {
         title: input.title,
         description: input.description,
         severity: input.severity,
+        discoveredAt: input.discoveredAt,
       },
+    });
+  }
+
+  /** Once, on a report written before the field existed: both clocks count from it. */
+  recordDiscovery(
+    id: string,
+    discoveredAt: Date,
+  ): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.incidentReport.updateMany({
+      where: { id, discoveredAt: null },
+      data: { discoveredAt },
+    });
+  }
+
+  /** The last answer stands; the audit trail keeps the one it replaced. */
+  async answerSeriousHarm(
+    id: string,
+    likely: boolean,
+    reason: string,
+  ): Promise<void> {
+    await this.prisma.client.incidentReport.update({
+      where: { id },
+      data: { seriousHarmLikely: likely, seriousHarmReason: reason },
+      select: { id: true },
+    });
+  }
+
+  /** A notice given. Appended: the table refuses a change and a deletion. */
+  async appendNotice(input: {
+    incidentReportId: string;
+    party: IncidentNoticeParty;
+    givenAt: Date;
+    channel: string;
+    text: string;
+    recordedByUserId: string;
+  }): Promise<void> {
+    await this.prisma.client.incidentNotice.create({
+      data: input,
+      select: { id: true },
     });
   }
 

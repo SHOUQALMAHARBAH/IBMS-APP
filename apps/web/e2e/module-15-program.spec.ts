@@ -202,6 +202,7 @@ function report(
     customer: { id: `cus-${n}`, name: `عميل تجريبي ${n}` },
     subjectName: null,
     state: 'AWAITING_DECISION',
+    keepsFile: null,
     ...part,
   };
 }
@@ -247,9 +248,14 @@ function reportPage(
   const pageSize = Number(q.get('pageSize') ?? 25);
   const awaiting = all.filter((r) => r.state === 'AWAITING_DECISION');
   const decided = all.filter((r) => r.state !== 'AWAITING_DECISION');
-  const rows = state === 'awaiting' ? awaiting : decided;
+  const keeping = all.filter((r) => r.keepsFile !== null);
+  const rows = { awaiting, decided, keeping }[state] ?? all;
   return {
-    counts: { awaiting: awaiting.length, decided: decided.length },
+    counts: {
+      awaiting: awaiting.length,
+      decided: decided.length,
+      keeping: keeping.length,
+    },
     items: rows.slice(page * pageSize, (page + 1) * pageSize),
     total: rows.length,
     page,
@@ -670,6 +676,10 @@ for (const width of WIDTHS) {
       await page.locator('[role="tab"][data-tab="decided"]').click();
       await expect(empty).toContainText(ar('m15pSrDecidedEmpty'));
       await expect(empty).toContainText(ar('m15pSrDecidedEmptyNext'));
+      // Module 11 — a report that keeps a former customer's file past its five years.
+      await page.locator('[role="tab"][data-tab="keeping"]').click();
+      await expect(empty).toContainText(ar('m11SrKeepingEmpty'));
+      await expect(empty).toContainText(ar('m11SrKeepingEmptyNext'));
       await expectNoSidewaysScroll(page, 'suspicion register, empty');
 
       await page.unroute(REPORTS);
@@ -678,6 +688,37 @@ for (const width of WIDTHS) {
       const alert = page.locator('main [role="alert"]').first();
       await expect(alert).toBeVisible();
       await expectArabic(alert);
+    });
+
+    test('module 11 — a report that keeps a file says so here, with its last day or with none', async ({
+      page,
+    }) => {
+      await mockAuth(page, OFFICER);
+      const all = [
+        report(1, { keepsFile: { until: null } }),
+        report(2, {
+          state: 'FILED',
+          keepsFile: { until: '2029-03-04T10:00:00.000Z' },
+        }),
+        report(3),
+      ];
+      await page.route(REPORTS, (route) =>
+        route.fulfill({
+          status: 200,
+          json: reportPage(all, route.request().url()),
+        }),
+      );
+      await page.goto('/suspicion-reports');
+      await page.locator('[role="tab"][data-tab="keeping"]').click();
+      const list = page.getByTestId('suspicion-list');
+      await expect(list.locator('[data-suspicion]')).toHaveCount(2);
+      await expect(page.getByTestId('suspicion-keeps-rep-1')).toHaveText(
+        ar('m11SrKeepsUndecided'),
+      );
+      await expect(page.getByTestId('suspicion-keeps-rep-2')).toContainText(
+        '2029',
+      );
+      await expectNoSidewaysScroll(page, 'suspicion register, keeping');
     });
 
     test('suspicion register — two hundred reports: the server pages them, the screen shows twenty-five and asks for page ONE (the second) next', async ({

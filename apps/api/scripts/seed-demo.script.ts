@@ -37,6 +37,7 @@ import {
   ORG_B_LEGAL_NAME_AR,
   ORG_B_SLUG,
   ORG_B_SUBDOMAIN,
+  assertEveryStepWorked,
   brokenPromises,
   ensureOfficeAdministrator,
   ensureQuoteResponsePeriod,
@@ -249,7 +250,7 @@ it(
       );
       if (totalFailed > 0) {
         console.log(
-          '\nFirst 20 failures (non-fatal — everything else above still got created):',
+          '\nFirst 20 failures (everything else above still got created; this run ends with an error):',
         );
         for (const line of tally.errors.slice(0, 20))
           console.log(`  - ${line}`);
@@ -275,7 +276,11 @@ it(
             // report that helpfully records it puts it straight back. Whoever set DEMO_PASSWORD for
             // the run is the one who knows it.
             passwordRecorded: false,
-            totals: { created: tally.created, failed: tally.failed },
+            totals: {
+              created: tally.created,
+              failed: tally.failed,
+              expected: tally.expected,
+            },
             errors: tally.errors,
             organizations: summaries.map((s) => ({
               orgId: s.orgId,
@@ -364,6 +369,8 @@ it(
           `mfaEnabled = false for them before demoing.`,
       );
     }
+    // Last: the accounts are open and the guide was checked, so nothing is lost by failing here.
+    assertEveryStepWorked(tally);
   },
   30 * 60_000,
 );

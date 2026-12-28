@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { prisma, rawPrisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { textKeptAs } from './utils/history-text';
 import { freshTotp } from './utils/totp';
 
 /**
@@ -332,10 +333,13 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
         userId: admin.userId,
       },
       orderBy: { occurredAt: 'desc' },
-      select: { afterValue: true },
+      select: { id: true, afterValue: true },
     });
     const snapshot = JSON.stringify(audit.afterValue);
-    expect(snapshot).toContain(NOTICE);
+    // The sentence is kept word for word beside the row, not in it (owner decision 240).
+    expect(await textKeptAs(app!, audit, 'combinedAssignmentNotice')).toBe(
+      NOTICE,
+    );
     expect(snapshot).not.toContain('acknowledged');
 
     // MODULE 16 item 14 (decision 130/4) — and the register of declared acts holds the same

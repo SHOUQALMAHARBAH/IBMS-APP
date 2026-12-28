@@ -19,6 +19,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { streamed } from '../regulatory-returns/regulatory-shared';
 import {
+  AddEntryPaperDto,
   ExamDto,
   ExperienceDto,
   FitnessStandingDto,
@@ -117,6 +118,16 @@ export class EmployeeFitnessController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.fitness.addDeclaration(id, dto, user.id);
+  }
+
+  @RequirePermissions('employee.fitness.manage')
+  @Post(':id/fitness/entry-papers')
+  addEntryPaper(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddEntryPaperDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.fitness.addEntryPaper(id, dto, user.id);
   }
 
   @RequirePermissions('employee.fitness.manage')

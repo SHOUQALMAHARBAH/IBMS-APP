@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -10,6 +11,13 @@ import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { LegalHoldRepository } from '../../repositories/legal-hold.repository';
 import { RetentionNoticeRepository } from '../../repositories/retention-notice.repository';
 import { RetentionScheduleRepository } from '../../repositories/retention-schedule.repository';
+import { ConsentRecordRepository } from '../../repositories/consent-record.repository';
+import { consentHasEnded, LONGER_KEEPING } from './consent.config';
+import { normaliseCategory } from './retention-floors.config';
+import {
+  jordanDayBounds,
+  todayInJordan,
+} from '../regulatory-returns/regulatory-shared';
 import {
   deriveRetentionNotice,
   elapsedBefore,
@@ -18,6 +26,7 @@ import {
 import {
   describeRecordHandle,
   resolutionFor,
+  type RecordHandleState,
 } from './retention-resolution.config';
 import { periodIsActionable } from './retention-template.config';
 import { refusal } from '../../common/domain-refusal-codes';
@@ -25,6 +34,39 @@ import {
   assertExtensionBasis,
   type ExtensionBasisInput,
 } from './retention-extension.config';
+
+/**
+ * The customer's whole file, counted from the end of his relationship and not from a date on a row,
+ * so it resolves to no single clocked record. An extension on it names the CUSTOMER, and
+ * `customer_erasure_standing` in the database reads it: while it runs his file is not due.
+ */
+export const CUSTOMER_FILE_CATEGORY = 'CustomerFile';
+
+/** A customer's file is named by his number, which outlives his name when his identity is erased. */
+function customerFileHandle(
+  customerNumber: number | undefined,
+): RecordHandleState {
+  return customerNumber === undefined
+    ? { state: 'RECORD_NO_LONGER_PRESENT' }
+    : {
+        state: 'RECORDED',
+        value: String(customerNumber),
+        description: 'the customer’s number in this office',
+      };
+}
+
+/** One agreement to longer keeping, as the extension panel offers it. */
+export interface KeepingConsentView {
+  id: string;
+  customerId: string;
+  customerName: string;
+  statedPurpose: string;
+  validUntil: string;
+  /** His file is kept longer already, on this agreement or on another basis. */
+  fileKeptLonger: boolean;
+  /** Which of his records the asked category would dispose of now. Empty when none was asked. */
+  recordIds: string[];
+}
 
 /**
  * THE RETENTION NOTICE AND THE EXTENSION — batch 5 group 7b.
@@ -62,7 +104,53 @@ export class RetentionNoticeService {
     private readonly legalHolds: LegalHoldRepository,
     private readonly audit: AuditService,
     private readonly users: UserRepository,
+    private readonly consents: ConsentRecordRepository,
   ) {}
+
+  /** Agreements to longer keeping that stand today: granted, not withdrawn, not past their last day. */
+  async keepingConsents(
+    recordCategory?: string,
+    now: Date = new Date(),
+  ): Promise<KeepingConsentView[]> {
+    const rows = await this.consents.findLongerKeeping(todayInJordan(now));
+    const keptLonger = new Set(
+      await this.notices.extendedRecordIds(CUSTOMER_FILE_CATEGORY, now),
+    );
+    const due = recordCategory
+      ? await this.dueRecordOwners(recordCategory, now)
+      : new Map<string, string>();
+    return rows.flatMap((row) =>
+      row.customerId && row.customer && row.validUntil
+        ? [
+            {
+              id: row.id,
+              customerId: row.customerId,
+              customerName: row.customer.legalName,
+              statedPurpose: row.statedPurpose ?? '',
+              validUntil: row.validUntil.toISOString().slice(0, 10),
+              fileKeptLonger: keptLonger.has(row.customerId),
+              recordIds: [...due]
+                .filter(([, owner]) => owner === row.customerId)
+                .map(([id]) => id),
+            },
+          ]
+        : [],
+    );
+  }
+
+  /** Whose each record the notice on this category offers is. */
+  private async dueRecordOwners(
+    recordCategory: string,
+    now: Date,
+  ): Promise<Map<string, string>> {
+    const resolution = resolutionFor(recordCategory);
+    const notice = (await this.list(now)).find(
+      (n) => n.recordCategory === recordCategory,
+    );
+    return resolution && notice && notice.elapsedRecordIds.length > 0
+      ? this.notices.customersOfRecords(resolution, notice.elapsedRecordIds)
+      : new Map();
+  }
 
   /**
    * Every category the office has set a period for, with its elapsed count or the reason it can
@@ -170,7 +258,7 @@ export class RetentionNoticeService {
     input: {
       recordCategory: string;
       recordIds: string[];
-      months: number;
+      months?: number;
       basis: ExtensionBasisInput;
     },
     actorUserId: string,
@@ -182,8 +270,11 @@ export class RetentionNoticeService {
         `No retention period is set for record category "${input.recordCategory}", so there is nothing to extend.`,
       );
     }
+    const isCustomerFile =
+      normaliseCategory(input.recordCategory) ===
+      normaliseCategory(CUSTOMER_FILE_CATEGORY);
     const resolution = resolutionFor(input.recordCategory);
-    if (!resolution) {
+    if (!resolution && !isCustomerFile) {
       throw new UnprocessableEntityException(
         refusal(
           'CATEGORY_RAISES_NO_NOTICE',
@@ -205,10 +296,43 @@ export class RetentionNoticeService {
      * than the period's length — there is no maximum here to refuse against. Placed first so an
      * officer whose basis is not substantiable hears that rather than hearing about a record id.
      */
-    assertExtensionBasis(input.basis);
+    const consent =
+      input.basis.basis === 'CUSTOMER_EXPLICIT_CONSENT' &&
+      input.basis.consentRecordId
+        ? await this.usableConsent(input.basis.consentRecordId, now)
+        : null;
+    const basis: ExtensionBasisInput = consent
+      ? {
+          ...input.basis,
+          // Read from the agreement, never typed: what the register says he agreed to is what he
+          // agreed to.
+          consentDuration: consent.validUntil.toISOString().slice(0, 10),
+          consentPurpose: consent.statedPurpose,
+        }
+      : input.basis;
+    assertExtensionBasis(basis);
 
-    const extendedUntil = new Date(now.getTime());
-    extendedUntil.setUTCMonth(extendedUntil.getUTCMonth() + input.months);
+    const owners = resolution
+      ? await this.notices.customersOfRecords(resolution, input.recordIds)
+      : await this.notices.customersByOwnId(input.recordIds);
+    if (isCustomerFile && input.recordIds.some((id) => !owners.has(id))) {
+      throw new NotFoundException(
+        'One of the customers this extension names was not found.',
+      );
+    }
+    if (
+      consent &&
+      input.recordIds.some((id) => owners.get(id) !== consent.customerId)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'EXTENSION_CONSENT_OF_ANOTHER_CUSTOMER',
+          'A customer’s agreement lengthens the keeping of his own records and nobody else’s.',
+        ),
+      );
+    }
+
+    const extendedUntil = this.extensionEnd(input.months, consent, now);
 
     let written = 0;
     for (const recordId of input.recordIds) {
@@ -216,14 +340,15 @@ export class RetentionNoticeService {
         recordCategory: input.recordCategory,
         recordId,
         extendedUntil,
-        basis: input.basis.basis,
-        note: input.basis.note.trim(),
-        legislativeInstrument: input.basis.instrument?.trim() ?? null,
-        legislativeArticle: input.basis.article?.trim() ?? null,
-        legalHoldId: input.basis.legalHoldId ?? null,
-        consentRecordId: input.basis.consentRecordId ?? null,
-        consentDuration: input.basis.consentDuration?.trim() ?? null,
-        consentPurpose: input.basis.consentPurpose?.trim() ?? null,
+        basis: basis.basis,
+        note: basis.note.trim(),
+        legislativeInstrument: basis.instrument?.trim() ?? null,
+        legislativeArticle: basis.article?.trim() ?? null,
+        legalHoldId: basis.legalHoldId ?? null,
+        // Only on its own basis: a consent sent beside another basis is not what covers the record.
+        consentRecordId: consent?.id ?? null,
+        consentDuration: consent ? (basis.consentDuration ?? null) : null,
+        consentPurpose: consent ? (basis.consentPurpose ?? null) : null,
         extendedByUserId: actorUserId,
       });
       written += 1;
@@ -243,7 +368,7 @@ export class RetentionNoticeService {
         retentionExtension: {
           recordCategory: input.recordCategory,
           records: written,
-          months: input.months,
+          months: input.months ?? null,
           extendedUntil: extendedUntil.toISOString(),
           basis: input.basis.basis,
           note: input.basis.note.trim(),
@@ -332,16 +457,25 @@ export class RetentionNoticeService {
     const names = await this.users.displayNamesForUserIds(
       rows.map((r) => r.extendedByUserId),
     );
+    const isCustomerFile = (category: string) =>
+      normaliseCategory(category) === normaliseCategory(CUSTOMER_FILE_CATEGORY);
+    const customerNumbers = await this.notices.customerNumbers(
+      rows
+        .filter((r) => isCustomerFile(r.recordCategory))
+        .map((r) => r.recordId),
+    );
 
     return rows.map((r) => ({
       id: r.id,
       recordCategory: r.recordCategory,
       recordId: r.recordId,
-      recordHandle: describeRecordHandle(
-        r.recordCategory,
-        r.recordId,
-        handles.get(r.recordCategory),
-      ),
+      recordHandle: isCustomerFile(r.recordCategory)
+        ? customerFileHandle(customerNumbers.get(r.recordId))
+        : describeRecordHandle(
+            r.recordCategory,
+            r.recordId,
+            handles.get(r.recordCategory),
+          ),
       extendedUntil: r.extendedUntil.toISOString(),
       basis: r.basis,
       note: r.note,
@@ -361,6 +495,71 @@ export class RetentionNoticeService {
       extendedByName: names.get(r.extendedByUserId) ?? null,
       extendedAt: r.extendedAt.toISOString(),
     }));
+  }
+
+  /** The consent the extension names, when it can carry one: his, for this purpose, and standing. */
+  private async usableConsent(
+    consentRecordId: string,
+    now: Date,
+  ): Promise<{
+    id: string;
+    customerId: string;
+    statedPurpose: string;
+    validUntil: Date;
+  }> {
+    const row = await this.consents.findById(consentRecordId);
+    if (
+      !row ||
+      row.purpose !== LONGER_KEEPING ||
+      !row.granted ||
+      row.withdrawnAt !== null ||
+      row.customerId === null ||
+      row.validUntil === null ||
+      row.statedPurpose === null ||
+      consentHasEnded(row.validUntil, todayInJordan(now))
+    ) {
+      // One answer for every one of them, a consent that does not exist included.
+      throw new UnprocessableEntityException(
+        refusal(
+          'EXTENSION_CONSENT_NOT_USABLE',
+          'This consent cannot carry an extension: it is not an agreement to longer keeping, it was withdrawn, or its last day has passed.',
+        ),
+      );
+    }
+    return {
+      id: row.id,
+      customerId: row.customerId,
+      statedPurpose: row.statedPurpose,
+      validUntil: row.validUntil,
+    };
+  }
+
+  private extensionEnd(
+    months: number | undefined,
+    consent: { validUntil: Date } | null,
+    now: Date,
+  ): Date {
+    // The last moment, in Jordan, of the last day the customer agreed to.
+    const lastMoment = consent
+      ? new Date(jordanDayBounds(consent.validUntil).to.getTime() - 1)
+      : null;
+    if (months === undefined) {
+      if (lastMoment) return lastMoment;
+      throw new BadRequestException('months must be given for this basis');
+    }
+    const end = new Date(now.getTime());
+    end.setUTCMonth(end.getUTCMonth() + months);
+    if (lastMoment && end.getTime() > lastMoment.getTime()) {
+      const until = consent!.validUntil.toISOString().slice(0, 10);
+      throw new UnprocessableEntityException(
+        refusal(
+          'EXTENSION_BEYOND_CONSENT',
+          `The customer agreed to keeping until ${until}. An extension does not run past it.`,
+          { until },
+        ),
+      );
+    }
+    return end;
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

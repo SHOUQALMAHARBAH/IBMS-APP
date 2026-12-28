@@ -42,6 +42,14 @@ import type { RejectDsrDto } from './dto/reject-dsr.dto';
 import type { ListDsrQueryDto } from './dto/list-dsr-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
+import {
+  endsConsents,
+  isMarketingConsent,
+  standsToday,
+  withdrawnSince,
+  type DsrTouched,
+} from './dsr-handling.config';
 
 /** Cap on a book-wide `DataSubjectRequest` list. */
 const DSR_READ_LIMIT = 5000;
@@ -427,6 +435,7 @@ export class DsrService {
     if (dsr.status === 'FULFILLED') {
       return deriveDsrView(dsr, new Date()); // idempotent
     }
+    const reason = this.assertOutcomeReason(id, dto.reason);
     if (dsr.type === 'DELETION') {
       const hasActiveHold = await this.legalHolds.hasActiveHoldForSubject({
         customerId: dsr.customerId,
@@ -452,10 +461,15 @@ export class DsrService {
       // mattered: refuse on the thing the caller cannot change by editing the request. An officer
       // who ticks `confirmNoOpenRetentionHold` and is then told about a statutory block has been
       // asked to affirm something the system was about to contradict.
-      const blocked = await this.archive.blockedCountsForSubject({
-        customerId: dsr.customerId,
-        insuredPersonId: dsr.insuredPersonId,
-      });
+      // An erased customer's records are still in their period and still in the counts; the erasure
+      // the request asked for has nevertheless happened, so there is nothing left to refuse.
+      const erased = await this.isErased(dsr);
+      const blocked = erased
+        ? []
+        : await this.archive.blockedCountsForSubject({
+            customerId: dsr.customerId,
+            insuredPersonId: dsr.insuredPersonId,
+          });
       if (blocked.length > 0) {
         throw new UnprocessableEntityException(
           refusal(
@@ -473,7 +487,19 @@ export class DsrService {
           ),
         );
       }
+
+      // Module 11 — a customer's file is erased in one way: a disposal batch two people approved. A
+      // request marked done before that would say his data is gone while it is still here.
+      if (dsr.customerId !== null && !erased) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'DSR_ERASURE_NOT_DONE_YET',
+            `Data Subject Request ${id}: the customer's file has not been erased. Record that it is kept, or answer the request in part.`,
+          ),
+        );
+      }
     }
+    if (endsConsents(dsr.type)) await this.assertConsentsEnded(dsr);
     if (dsr.type === 'CORRECTION') {
       // NO FALSE CLOSURE. The owner's requirement 4.
       //
@@ -498,6 +524,7 @@ export class DsrService {
       }
     }
 
+    const touched = await this.touchedBy(dsr);
     const workflowName = dsrSlaWorkflowFor(dsr.type);
     try {
       await this.workflow.transition({
@@ -516,6 +543,14 @@ export class DsrService {
             ? { noOpenRetentionHoldConfirmedAt: new Date() }
             : {}),
         },
+        inTransaction: (tx) =>
+          this.repo.recordOutcome(tx, {
+            dsrId: id,
+            outcome: 'DONE',
+            reason,
+            touched,
+            recordedByUserId: actorUserId,
+          }),
         sideEffect: () =>
           this.resolveSlaTimerBestEffort(id, workflowName, actorUserId),
       });
@@ -528,6 +563,74 @@ export class DsrService {
     }
 
     return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  /** Module 11 item 12 — an objection, a hiding or a withdrawal is not «done» while nothing stopped. */
+  private async assertConsentsEnded(dsr: DataSubjectRequest): Promise<void> {
+    const consents = await this.repo.consentsOfSubject(dsr);
+    if (dsr.type === 'CONSENT_WITHDRAWAL') {
+      if (withdrawnSince(consents, dsr.receivedAt).length === 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'DSR_NO_CONSENT_WITHDRAWN',
+            `Data Subject Request ${dsr.id} asks to take back a consent and none was taken back since it arrived.`,
+          ),
+        );
+      }
+      return;
+    }
+    if (consents.some((c) => isMarketingConsent(c) && standsToday(c))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_MARKETING_CONSENT_STANDS',
+          `Data Subject Request ${dsr.id}: his agreement to marketing still stands, so the office would go on writing to him.`,
+        ),
+      );
+    }
+  }
+
+  private async isErased(dsr: DataSubjectRequest): Promise<boolean> {
+    if (dsr.customerId === null) return false;
+    const customer = await this.repo.customerFile(dsr.customerId);
+    return customer?.identityErasedAt != null;
+  }
+
+  private assertOutcomeReason(id: string, reason: string | undefined): string {
+    const text = reason?.trim() ?? '';
+    if (text.length < DECLARATION_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_OUTCOME_NEEDS_A_REASON',
+          `Data Subject Request ${id}: an outcome is recorded with its reason, ${DECLARATION_REASON_MIN_LENGTH} characters at least.`,
+        ),
+      );
+    }
+    return text;
+  }
+
+  /** What was really done about this request, read from what is recorded and never typed. */
+  private async touchedBy(dsr: DataSubjectRequest): Promise<DsrTouched[]> {
+    if (dsr.type === 'ACCESS') {
+      return (await this.repo.copyTakenAt(dsr.id)) ? ['COPY_GIVEN'] : [];
+    }
+    if (dsr.type === 'CORRECTION') {
+      return (await this.customers.countCorrectionsForDsr(dsr.id)) > 0
+        ? ['CUSTOMER_DETAILS']
+        : [];
+    }
+    if (dsr.type === 'DELETION') {
+      return (await this.isErased(dsr)) ? ['CUSTOMER_FILE'] : [];
+    }
+    const ended = withdrawnSince(
+      await this.repo.consentsOfSubject(dsr),
+      dsr.receivedAt,
+    );
+    return [
+      ...(ended.some(isMarketingConsent) ? ['MARKETING_CONSENT' as const] : []),
+      ...(ended.some((c) => !isMarketingConsent(c))
+        ? ['OTHER_CONSENT' as const]
+        : []),
+    ];
   }
 
   // --- 7. partially-fulfil (IN_PROGRESS -> PARTIALLY_FULFILLED) -----
@@ -551,6 +654,11 @@ export class DsrService {
       );
     }
 
+    const reason = this.assertOutcomeReason(
+      id,
+      dto.partialFulfilmentJustification,
+    );
+    const touched = await this.touchedBy(dsr);
     const workflowName = dsrSlaWorkflowFor(dsr.type);
     try {
       await this.workflow.transition({
@@ -563,6 +671,14 @@ export class DsrService {
           partialFulfilmentJustification: dto.partialFulfilmentJustification,
           processedByUserId: actorUserId,
         },
+        inTransaction: (tx) =>
+          this.repo.recordOutcome(tx, {
+            dsrId: id,
+            outcome: 'PARTLY_DONE',
+            reason,
+            touched,
+            recordedByUserId: actorUserId,
+          }),
         sideEffect: () =>
           this.resolveSlaTimerBestEffort(id, workflowName, actorUserId),
       });
@@ -601,6 +717,7 @@ export class DsrService {
       );
     }
 
+    const reason = this.assertOutcomeReason(id, dto.reason);
     const workflowName = dsrSlaWorkflowFor(dsr.type);
     try {
       await this.workflow.transition({
@@ -609,6 +726,14 @@ export class DsrService {
         toStatus: 'REJECTED',
         actorUserId,
         data: { rejectionReason: dto.reason, processedByUserId: actorUserId },
+        inTransaction: (tx) =>
+          this.repo.recordOutcome(tx, {
+            dsrId: id,
+            outcome: 'REFUSED',
+            reason,
+            touched: [],
+            recordedByUserId: actorUserId,
+          }),
         sideEffect: () =>
           this.resolveSlaTimerBestEffort(id, workflowName, actorUserId),
       });

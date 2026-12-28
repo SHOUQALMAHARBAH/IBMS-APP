@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -546,6 +547,7 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
   let company: string;
   let batch: Batch;
   let snapshot: Map<string, unknown[]>;
+  let certificateId: string;
 
   it('plants an identity through the api and everything around it', async () => {
     const res = await ok<{ id: string; customerNumber: number }>(
@@ -566,7 +568,33 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
     );
     victim = res.id;
     expect(res.customerNumber).toBeGreaterThan(0);
-    await policyFor(A, victim, yearsAgo(6));
+    const hisPolicy = await policyFor(A, victim, yearsAgo(6));
+    // Item 7: the certificate hangs on his policy, and its bytes say his name.
+    const certificate = Buffer.from(`شهادة تأمين باسم ${NAME}`, 'utf8');
+    certificateId = (
+      await rawPrisma.document.create({
+        data: {
+          organizationId: A,
+          category: 'CERTIFICATE_OF_INSURANCE',
+          classification: 'CONFIDENTIAL',
+          fileName: `certificate-${NAME}.pdf`,
+          storageRef: 'db:documentContent/planted',
+          uploadedByUserId: manager.userId,
+          deletionLocked: true,
+          policyId: hisPolicy,
+          content: {
+            create: {
+              organizationId: A,
+              bytes: new Uint8Array(certificate),
+              byteSize: certificate.byteLength,
+              contentType: 'application/pdf',
+              sha256: createHash('sha256').update(certificate).digest('hex'),
+            },
+          },
+        },
+        select: { id: true },
+      })
+    ).id;
     // A company, for what an individual's file has no box for: an address and the names beside it.
     company = (
       await ok<{ id: string }>('post', '/customers', manager, {
@@ -690,6 +718,17 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
       contactEmailEnc: null,
       dateOfBirth: null,
     });
+    // The certificate went with its policy: the row says there was one, and the file is gone.
+    const certificate = await rawPrisma.document.findUniqueOrThrow({
+      where: { id: certificateId },
+      select: {
+        category: true,
+        content: { select: { bytes: true, erasedAt: true } },
+      },
+    });
+    expect(certificate.category).toBe('CERTIFICATE_OF_INSURANCE');
+    expect(certificate.content?.bytes).toHaveLength(0);
+    expect(certificate.content?.erasedAt).not.toBeNull();
     // The figures, the dates and the number stay.
     const [policy] = await rawPrisma.policy.findMany({
       where: { customerId: victim },
@@ -890,6 +929,30 @@ describe('a suspicion report is never the reason anybody is given', () => {
     expect(Object.keys(rows[0].items[0])).toEqual(
       Object.keys(rows[1].items[0]),
     );
+    // The officer alone reads why, on his own screen; whoever runs the erasure is refused that screen.
+    const reportsOfficer = await userIn(
+      app,
+      A,
+      await roleWith(A, 'M11_SUSPICION', ['suspicion.manage']),
+      'm11s',
+    );
+    const keeping = await ok<{
+      counts: { keeping: number };
+      items: {
+        customer: { id: string };
+        keepsFile: { until: string | null } | null;
+      }[];
+    }>('get', '/suspicion-reports?state=keeping', reportsOfficer);
+    expect(keeping.counts.keeping).toBe(1);
+    expect(keeping.items.map((i) => [i.customer.id, i.keepsFile])).toEqual([
+      [reported, { until: null }],
+    ]);
+    const refused = await call(
+      'get',
+      '/suspicion-reports?state=keeping',
+      manager,
+    );
+    expect(refused.status).toBe(403);
     // Reported after the approval: the function's own refusal is the same word.
     const later = await customerEnded(
       A,

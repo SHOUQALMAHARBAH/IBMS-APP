@@ -4,6 +4,7 @@ import { useId, useState, type InputHTMLAttributes } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { saveBlob } from '../../lib/download-blob';
+import type { TranslationKey } from '../../lib/i18n/translations';
 import type {
   BrokerInsurerName,
   BrokerLine,
@@ -297,15 +298,18 @@ export function PaperButton({
 export function CustomerNameSearch({
   onSearch,
   testId,
+  labelKey = 'm13SearchByCustomer',
 }: {
   onSearch: (term: string) => void;
   testId: string;
+  /** What the box searches, where that is not a customer's name. */
+  labelKey?: TranslationKey;
 }) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState('');
   return (
     <Form
-      labels={{ search: t('m13SearchByCustomer') }}
+      labels={{ search: t(labelKey) }}
       onValidSubmit={() => onSearch(draft.trim())}
       data-testid={testId}
     >
@@ -320,7 +324,7 @@ export function CustomerNameSearch({
           </Button>
         }
       >
-        <Field label={t('m13SearchByCustomer')} name="search">
+        <Field label={t(labelKey)} name="search">
           {(props) => (
             <TextInput
               {...props}

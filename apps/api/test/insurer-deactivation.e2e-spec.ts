@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { textKeptAs } from './utils/history-text';
 import { grantInsurerConsent } from './utils/insurer-consent';
 import { makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
@@ -733,13 +734,16 @@ describe('deactivating is an ACT, with a reason and a record of what was outstan
     expect(entries[0].beforeValue).toEqual({ isActive: true });
     expect(entries[0].afterValue).toMatchObject({
       isActive: false,
-      reason: 'Relationship ended after the 2026 renewal season review.',
+      changedFields: ['reason'],
       policiesInForce: 1,
       policiesInIssuance: 1,
       openRenewalCases: 1,
       pendingRfqSubmissions: 1,
       unsettledInvoices: 1,
     });
+    expect(await textKeptAs(app!, entries[0], 'reason')).toBe(
+      'Relationship ended after the 2026 renewal season review.',
+    );
     expect(entries[0].userId).toBe(admin.userId);
 
     // ALLOW AND RECORD: not one of those obligations changed. Refusing the
@@ -902,9 +906,9 @@ describe('deactivating is an ACT, with a reason and a record of what was outstan
       where: { entityType: 'Insurer', entityId: insurer.id, action: 'UPDATE' },
     });
     expect(entries).toHaveLength(1);
-    expect(entries[0].afterValue).toMatchObject({
-      reason: 'First decision, recorded with its own wording.',
-    });
+    expect(await textKeptAs(app!, entries[0], 'reason')).toBe(
+      'First decision, recorded with its own wording.',
+    );
   }, 300_000);
 
   it('reactivates without demanding a reason, and records that too', async () => {

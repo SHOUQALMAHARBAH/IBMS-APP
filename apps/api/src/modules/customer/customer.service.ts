@@ -37,6 +37,7 @@ import {
 } from '../security/encrypted-fields';
 import {
   canReadAllCustomerOwners,
+  answersDataRights,
   canReadCustomerFile,
   isCustomerVisibleTo,
 } from '../../common/rbac-visibility.util';
@@ -837,6 +838,7 @@ export class CustomerService {
       dto.q,
       CUSTOMER_SEARCH_MAX_RESULTS,
       canReadAllCustomerOwners(actor) ? undefined : actor.id,
+      dto.purpose === 'data-rights' && answersDataRights(actor),
     );
 
     await this.audit.record({
@@ -855,7 +857,11 @@ export class CustomerService {
       isSensitiveDataAccess: true,
     });
 
-    const marks = await this.identityMarks(rows, actor);
+    // A blocked file is found by its name and number and shows nothing more of itself.
+    const marks = await this.identityMarks(
+      rows.filter((r) => r.blockedOn === null),
+      actor,
+    );
     return rows.map((r) => ({
       id: r.id,
       customerNumber: r.customerNumber,

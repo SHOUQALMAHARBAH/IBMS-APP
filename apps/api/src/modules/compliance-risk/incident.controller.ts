@@ -7,6 +7,11 @@ import { ClassifyIncidentDto } from './dto/classify-incident.dto';
 import { ContainIncidentDto } from './dto/contain-incident.dto';
 import { AssessIncidentImpactDto } from './dto/assess-incident-impact.dto';
 import { NotifyRegulatorsDto } from './dto/notify-regulators.dto';
+import {
+  AnswerSeriousHarmDto,
+  RecordIncidentDiscoveryDto,
+  RecordIncidentNoticeDto,
+} from './dto/breach-notice.dto';
 import { CloseIncidentDto } from './dto/close-incident.dto';
 import { ListIncidentsQueryDto } from './dto/list-incidents-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
@@ -130,6 +135,38 @@ export class IncidentController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.incidents.notifySeniorManagement(id, user.id);
+  }
+
+  /* MODULE 11 item 10 — what the two notice clocks count from, whether they run, and what was
+   * given. The code that files the notices is the code that records them. */
+  @RequirePermissions('incident.notify-regulator')
+  @Post(':id/discovery')
+  recordDiscovery(
+    @Param('id') id: string,
+    @Body() dto: RecordIncidentDiscoveryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.incidents.recordDiscovery(id, dto, user.id);
+  }
+
+  @RequirePermissions('incident.notify-regulator')
+  @Post(':id/serious-harm')
+  answerSeriousHarm(
+    @Param('id') id: string,
+    @Body() dto: AnswerSeriousHarmDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.incidents.answerSeriousHarm(id, dto, user.id);
+  }
+
+  @RequirePermissions('incident.notify-regulator')
+  @Post(':id/notices')
+  recordNotice(
+    @Param('id') id: string,
+    @Body() dto: RecordIncidentNoticeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.incidents.recordNotice(id, dto, user.id);
   }
 
   @RequirePermissions('incident.notify-regulator')

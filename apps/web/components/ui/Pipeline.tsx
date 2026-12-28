@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { Button } from './Button';
@@ -260,6 +261,8 @@ export interface PipelinePanel {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** A refusal of what the panel sent. Said inside it: the page behind is covered. */
+  error?: string | null;
 }
 
 export interface PipelineProps extends DataAttributes {
@@ -568,9 +571,16 @@ export function Pipeline({
                             {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </Button>
                         ) : row.href ? (
-                          <a href={row.href} style={pipelineNameLink} data-pipeline-name={row.id}>
+                          /* The app's own link: a bare `<a>` loads the whole page again, and what
+                             a screen keeps in memory (an unsaved form) goes with it. */
+                          <Link
+                            href={row.href}
+                            prefetch={false}
+                            style={pipelineNameLink}
+                            data-pipeline-name={row.id}
+                          >
                             {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
-                          </a>
+                          </Link>
                         ) : (
                           <span style={pipelineNamePlain} data-pipeline-name={row.id}>
                             {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
@@ -679,6 +689,7 @@ export function Pipeline({
           closeLabel={panel.closeLabel}
           onClose={panel.onClose}
           footer={panel.footer}
+          error={panel.error}
           testId={`${testId ?? 'pipeline'}-panel`}
         >
           {panel.children}

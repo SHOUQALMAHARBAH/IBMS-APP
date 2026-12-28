@@ -1,4 +1,10 @@
 import { Prisma } from '@ibms/db';
+import {
+  AUDIT_ENTITY_WORDS,
+  AUDIT_FIELD_WORDS,
+  AUDIT_RECORD_WORDS,
+  AUDIT_VALUE_WORDS,
+} from './audit-vocabulary';
 
 /**
  * OWNER DECISION 240/1 — WHAT AN AUDIT ROW MAY CARRY.
@@ -18,15 +24,33 @@ import { Prisma } from '@ibms/db';
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const ISO_MOMENT =
   /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
-const AMOUNT = /^-?\d+\.\d{1,3}$/;
+// Under a thousand million, with no leading zero: a telephone or a national number is neither.
+const AMOUNT = /^-?(?:0|[1-9]\d{0,8})\.\d{1,6}$/;
 const DIGEST = /^[0-9a-f]{64}$/;
-const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
-/** A date that identifies a person. */
-const IDENTIFYING_FIELD = /birth/i;
+/** `customerToldOn`. One lower-case word alone may be a name, so those are listed. */
+const CAMEL_CASE = /^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/;
+const PERIOD = /^20\d{2}(?:-\d{2}|-Q[1-4])?$/;
+/** From nine digits up, a whole number may be a telephone, an identity card or an account. */
+const LONG_NUMBER = 100_000_000;
+/** A date or a number that identifies a person whatever its shape, and a fingerprint of one. */
+const IDENTIFYING_FIELD =
+  /birth|national(?:Id|Number)|passport|phone|mobile|iban|accountN|last(?:4|Four)|fingerprint|canonicalKey|(?:Id|Number)Key$/i;
+/** Rows of the shape `{ field: 'dateOfBirth', before, after }`: the name is a value beside the value. */
+const FIELD_NAMING_KEY = /^(?:field|fieldName)$/;
+
+const MODEL_NAMES: ReadonlySet<string> = new Set(
+  Prisma.dmmf.datamodel.models.map((m) => m.name),
+);
+
+const FIELD_NAMES: ReadonlySet<string> = new Set([
+  ...Prisma.dmmf.datamodel.models.flatMap((m) => m.fields.map((f) => f.name)),
+  ...AUDIT_FIELD_WORDS,
+]);
 
 const OWN_WORDS: ReadonlySet<string> = new Set([
   ...Prisma.dmmf.datamodel.enums.flatMap((e) => e.values.map((v) => v.name)),
-  ...Prisma.dmmf.datamodel.models.map((m) => m.name),
+  ...MODEL_NAMES,
+  ...AUDIT_ENTITY_WORDS,
   // The words a String column is born with: 'open', 'pending', 'JOD'.
   ...Prisma.dmmf.datamodel.models.flatMap((m) =>
     m.fields.flatMap((f) =>
@@ -42,12 +66,53 @@ export interface WithheldText {
   text: string;
 }
 
+/** A name typed into a field that holds one is a name, whatever word it happens to be: «Cash». */
+const IDENTITY_FIELD =
+  /name(?!Count)|address|e?mail|contact|recipient|^to$|^term$|phone|mobile/i;
+
 export function mayStandInTheTrail(field: string, value: string): boolean {
-  if (UUID.test(value) || DIGEST.test(value)) return true;
-  if (ISO_MOMENT.test(value)) return !IDENTIFYING_FIELD.test(field);
-  if (AMOUNT.test(value)) return true;
-  return OWN_WORDS.has(value);
+  // A field's own name is a value too: `{ fieldsCorrected: ['registeredAddress'] }`.
+  if (UUID.test(value) || OWN_WORDS.has(value) || FIELD_NAMES.has(value))
+    return true;
+  if (AUDIT_VALUE_WORDS.has(value)) {
+    const at = fieldNameOf(field);
+    return (
+      at === 'workflowName' || at === 'roleName' || !IDENTITY_FIELD.test(at)
+    );
+  }
+  if (IDENTIFYING_FIELD.test(field)) return false;
+  return DIGEST.test(value) || ISO_MOMENT.test(value) || AMOUNT.test(value);
 }
+
+/** Is `key` the name of one of our own fields, and not a word somebody typed? */
+export function isOwnFieldName(key: string): boolean {
+  return (
+    FIELD_NAMES.has(key) ||
+    OWN_WORDS.has(key) ||
+    UUID.test(key) ||
+    (key.length <= 64 && CAMEL_CASE.test(key))
+  );
+}
+
+/** `entityType` as it may stand: a table, or one of the kinds this code names. */
+export const isOwnEntityType = (value: string): boolean =>
+  MODEL_NAMES.has(value) || AUDIT_ENTITY_WORDS.has(value);
+
+/** `entityId` as it may stand: ids, our own words and periods, joined the way the callers join them. */
+export const isOwnRecordId = (value: string): boolean =>
+  ISO_MOMENT.test(value) ||
+  value
+    .split(':')
+    .every(
+      (part) =>
+        UUID.test(part) ||
+        PERIOD.test(part) ||
+        AUDIT_RECORD_WORDS.has(part) ||
+        isOwnEntityType(part),
+    );
+
+/** What stands in a column that may not be empty when its value was a typed text. */
+export const WITHHELD = 'withheld';
 
 function walk(
   value: unknown,
@@ -55,8 +120,14 @@ function walk(
   withheld: WithheldText[],
 ): Prisma.InputJsonValue | null | undefined {
   if (value === null || value === undefined) return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return value;
-  if (typeof value === 'bigint') return Number(value);
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number' || typeof value === 'bigint') {
+    // Three figures under a telling name are a count of them; four are the end of a card.
+    const most = IDENTIFYING_FIELD.test(path) ? 1000 : LONG_NUMBER;
+    if (Math.abs(Number(value)) < most) return Number(value);
+    withheld.push({ field: path, text: String(value) });
+    return undefined;
+  }
   if (typeof value === 'string') {
     if (value === '' || mayStandInTheTrail(path, value)) return value;
     withheld.push({ field: path, text: value });
@@ -68,26 +139,50 @@ function walk(
       .map((v, i) => walk(v, `${path}.${i}`, withheld))
       .filter((v) => v !== undefined);
   }
+  if (Prisma.Decimal.isDecimal(value)) {
+    // An amount by its type: «125» is one here, and is a typed number anywhere else.
+    if (value.abs().lt(LONG_NUMBER * 10)) return value.toString();
+    withheld.push({ field: path, text: value.toString() });
+    return undefined;
+  }
   const own = value as { toJSON?: () => unknown };
   if (typeof own.toJSON === 'function') {
     return walk(own.toJSON(), path, withheld);
   }
   const out: Record<string, Prisma.InputJsonValue | null> = {};
   let unnamed = 0;
+  const speaksOf = Object.entries(value).find(
+    ([key, v]) => FIELD_NAMING_KEY.test(key) && typeof v === 'string',
+  )?.[1] as string | undefined;
   for (const [key, inner] of Object.entries(value)) {
     // A key somebody typed is text too: `{ "سامر": 3 }`.
-    const safeKey = FIELD_NAME.test(key) ? key : `field_${++unnamed}`;
+    const safeKey = isOwnFieldName(key) ? key : `field_${++unnamed}`;
     if (safeKey !== key) {
       withheld.push({
         field: `${path ? `${path}.` : ''}${safeKey}`,
         text: key,
       });
     }
-    const kept = walk(inner, path ? `${path}.${safeKey}` : safeKey, withheld);
+    const at = path ? `${path}.${safeKey}` : safeKey;
+    const kept =
+      speaksOf !== undefined &&
+      IDENTIFYING_FIELD.test(speaksOf) &&
+      !FIELD_NAMING_KEY.test(key) &&
+      typeof inner === 'string' &&
+      !UUID.test(inner)
+        ? void withheld.push({ field: at, text: inner })
+        : walk(inner, at, withheld);
     if (kept !== undefined) out[safeKey] = kept;
   }
   return out;
 }
+
+/** The field a path ends at: `after.registeredAddress` and `note.0` are `registeredAddress` and `note`. */
+export const fieldNameOf = (path: string): string =>
+  path
+    .split('.')
+    .filter((step) => !/^\d+$/.test(step) && !/^field_\d+$/.test(step))
+    .at(-1) ?? '';
 
 /** `value` as it may be stored, and what was taken out of it. The names of the fields stay. */
 export function withoutText(value: Prisma.InputJsonValue | undefined): {
@@ -98,7 +193,7 @@ export function withoutText(value: Prisma.InputJsonValue | undefined): {
   const withheld: WithheldText[] = [];
   const kept = walk(value, '', withheld);
   if (withheld.length === 0) return { value, withheld };
-  const names = [...new Set(withheld.map((w) => w.field.split('.')[0]))].filter(
+  const names = [...new Set(withheld.map((w) => fieldNameOf(w.field)))].filter(
     (n) => n !== '',
   );
   const base =

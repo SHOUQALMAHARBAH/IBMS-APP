@@ -1,21 +1,12 @@
 // M06 — Data Retention & Secure Disposal (backlog Part D §5.1, Process #52).
-// Reads/writes apps/api's /retention-schedule, /legal-holds, and
-// /disposal-batches endpoints. retention-schedule.manage (Compliance/DPO)
+// Reads/writes apps/api's /retention-schedule and /legal-holds endpoints (the
+// disposal batches are `lib/record-life/disposal-api.ts`). retention-schedule.manage (Compliance/DPO)
 // gates the schedule table; legal-hold.manage (DPO) gates holds;
 // retention.dispose.nominate (Manager, maker) / retention.dispose.approve
 // (DPO, checker) gate the dual-control disposal workflow.
 
 import { apiGet, apiPatch, apiPost } from '../auth/api-client';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
-
-export const DISPOSAL_METHODS = [
-  'certified_secure_wipe_nist_800_88',
-  'physical_destruction',
-  'certified_shredding',
-] as const;
-
-export type DisposalBatchStatus =
-  'NOMINATED' | 'MANAGER_APPROVED' | 'DPO_APPROVED' | 'EXECUTED' | 'CLOSED';
 
 /**
  * TEN — the minimum length of a declaration's written reason, mirroring the api's single home for
@@ -123,7 +114,8 @@ export interface RetentionNotice {
 export interface ExtendRetentionInput {
   recordCategory: string;
   recordIds: string[];
-  months: number;
+  /** Left out with a customer's consent, the extension runs to the last day he agreed to. */
+  months?: number;
   basis:
     | 'LEGISLATIVE_PROVISION'
     | 'LEGAL_HOLD_OR_DISPUTE'
@@ -132,6 +124,28 @@ export interface ExtendRetentionInput {
   instrument?: string;
   article?: string;
   legalHoldId?: string;
+  consentRecordId?: string;
+}
+
+/** A standing agreement to keep one customer's data longer, and his records due in one category. */
+export interface KeepingConsent {
+  id: string;
+  customerId: string;
+  customerName: string;
+  statedPurpose: string;
+  validUntil: string;
+  /** Whether the keeping of his own file already runs longer on it. */
+  fileKeptLonger: boolean;
+  recordIds: string[];
+}
+
+export function listKeepingConsents(
+  recordCategory?: string,
+): Promise<KeepingConsent[]> {
+  const query = recordCategory
+    ? `?recordCategory=${encodeURIComponent(recordCategory)}`
+    : '';
+  return apiGet(`/retention-notices/keeping-consents${query}`);
 }
 
 export function listRetentionNotices(): Promise<RetentionNotice[]> {
@@ -312,29 +326,6 @@ export interface LegalHold {
   isActive: boolean;
 }
 
-export interface DisposalBatch {
-  id: string;
-  retentionScheduleItemId: string | null;
-  status: DisposalBatchStatus;
-  nominatedByUserId: string;
-  managerApprovedAt: string | null;
-  dpoApprovedByUserId: string | null;
-  /**
-   * Set when ONE person both nominated this batch and approved it, in an office that declared COMBINED
-   * duty segregation and stated why. Null on every ordinary approval.
-   *
-   * This pair authorises IRREVERSIBLE DESTRUCTION of personal data, so whether two people agreed is the
-   * most load-bearing fact on the row — and the status column says DPO_APPROVED either way.
-   */
-  combinedDutyAct: CombinedDutyActOnRecord | null;
-  dpoApprovedAt: string | null;
-  method: string | null;
-  executedAt: string | null;
-  slaDueAt: string | null;
-  createdAt: string;
-  hasCertificateOfDestruction: boolean;
-}
-
 // --- Retention schedule -------------------------------------------
 
 export function listRetentionSchedule(): Promise<RetentionScheduleItem[]> {
@@ -429,60 +420,4 @@ export function reviewLegalHold(id: string): Promise<LegalHold> {
 
 export function releaseLegalHold(id: string): Promise<LegalHold> {
   return apiPost(`/legal-holds/${id}/release`, {});
-}
-
-// --- Disposal batches --------------------------------------------
-
-export function listDisposalBatches(
-  opts: { retentionScheduleItemId?: string; status?: string } = {},
-): Promise<DisposalBatch[]> {
-  const params = new URLSearchParams();
-  if (opts.retentionScheduleItemId)
-    params.set('retentionScheduleItemId', opts.retentionScheduleItemId);
-  if (opts.status) params.set('status', opts.status);
-  const qs = params.toString();
-  return apiGet(`/disposal-batches${qs ? `?${qs}` : ''}`);
-}
-
-export function nominateDisposalBatch(
-  retentionScheduleItemId?: string,
-): Promise<DisposalBatch> {
-  return apiPost('/disposal-batches', { retentionScheduleItemId });
-}
-
-export function managerApproveDisposalBatch(
-  id: string,
-): Promise<DisposalBatch> {
-  return apiPost(`/disposal-batches/${id}/manager-approve`, {});
-}
-
-export function dpoApproveDisposalBatch(
-  id: string,
-  /**
-   * Part 4 — sent only when the approver IS the maker and the office has declared COMBINED mode. Omitted on
-   * every ordinary two-person approval, which sends the same body it always did.
-   */
-  combinedDutyReason?: string,
-): Promise<DisposalBatch> {
-  return apiPost(
-    `/disposal-batches/${id}/dpo-approve`,
-    combinedDutyReason ? { combinedDutyReason } : {},
-  );
-}
-
-export function executeDisposalBatch(
-  id: string,
-  method: string,
-): Promise<DisposalBatch> {
-  return apiPost(`/disposal-batches/${id}/execute`, { method });
-}
-
-export function issueCertificateOfDestruction(
-  id: string,
-): Promise<DisposalBatch> {
-  return apiPost(`/disposal-batches/${id}/certificate`, {});
-}
-
-export function closeDisposalBatch(id: string): Promise<DisposalBatch> {
-  return apiPost(`/disposal-batches/${id}/close`, {});
 }

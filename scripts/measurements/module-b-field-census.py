@@ -1198,6 +1198,30 @@ _free(
     "kycQueueRejectReasonPlaceholder",
 )
 
+# MODULE 11 — THE OFFICIAL IMPACT ASSESSMENT AND THE NOTICES OF A BREACH (9 fields, none a list; the
+# closed lists of the form are lists on the screen already).
+_free(
+    "a moment, entered as one: when the incident was discovered and when each notice was given.",
+    "m11dDiscoveredAtLabel",
+    "m11dNoticeGivenAt",
+)
+_free(
+    "what the writer himself says: why serious harm is or is not likely, what a notice said and how "
+    "it was given (the source names no channel), and the notes and the officer's recommendation on "
+    "the official form, which prints a line and no list.",
+    "m11dHarmReason",
+    "m11dNoticeChannel",
+    "m11dNoticeText",
+    "notes",
+    "summary",
+)
+_free(
+    "the subject of an impact assessment, and the job a signer writes beside his name: his listed "
+    "title is offered in the box, and an outside officer has none here.",
+    "m11dDpiaSubject",
+    "m11dDpiaSignJob",
+)
+
 # MODULE 16 — A VACANT POST AND THE DATA-PROTECTION OFFICER (3 fields, none a list).
 _free(
     "the declaration's reason: why the office goes on with an act while a post is vacant, in the "

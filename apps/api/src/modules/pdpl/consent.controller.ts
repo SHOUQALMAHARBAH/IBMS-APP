@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ConsentService } from './consent.service';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import { CreateConsentRecordDto } from './dto/create-consent-record.dto';
 import { ListConsentRecordsQueryDto } from './dto/list-consent-records-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
@@ -20,6 +21,10 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 export class ConsentController {
   constructor(private readonly consent: ConsentService) {}
 
+  // The service lets one purpose through for a blocked file and refuses every other.
+  @ReachesBlockedRecords(
+    'a former customer agrees to longer keeping after his relationship ended',
+  )
   @RequirePermissions('consent.manage')
   @Post()
   create(

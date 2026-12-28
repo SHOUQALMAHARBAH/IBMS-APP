@@ -62,6 +62,9 @@ describe('deriveAuditLogEntryView', () => {
       // No name map passed: the actor is unresolvable, which is a real state (a seed, a scheduled
       // sweep) and must be null so the screen can fall back to showing the id.
       actorName: null,
+      // No customer map either, and the one field whose value moved, by its name.
+      customer: null,
+      changedFields: ['status'],
       action: 'UPDATE',
       entityType: 'Policy',
       entityId: 'policy-1',

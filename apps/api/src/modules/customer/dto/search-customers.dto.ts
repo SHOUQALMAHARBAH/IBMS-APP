@@ -1,4 +1,10 @@
-import { IsString, MaxLength, Matches } from 'class-validator';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Matches,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
 
@@ -37,4 +43,14 @@ export class SearchCustomersDto {
   })
   @MaxLength(200)
   q!: string;
+
+  /**
+   * Module 11 — `data-rights`: the field on the data-subject-request and consent screens, which must
+   * also find a customer whose file is blocked, because his rights over his data did not end with the
+   * relationship. Answered only to a holder of one of those screens' own codes; for anybody else the
+   * blocked files stay absent, as they are from every other search.
+   */
+  @IsOptional()
+  @IsIn(['data-rights'])
+  purpose?: 'data-rights';
 }

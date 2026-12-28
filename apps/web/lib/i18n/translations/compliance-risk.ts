@@ -725,7 +725,6 @@ export const COMPLIANCE_RISK = {
     incRegulatorCbj: 'البنك المركزي الأردني',
     incRegulatorNcsc: 'المركز الوطني للأمن السيبراني',
     incRegulatorDataProtectionCouncil: 'مجلس حماية البيانات الشخصية',
-    incNotifyRoleAria: 'إشعار {role} بخصوص {id}',
     incRootCauseAria: 'تحليل السبب الجذري',
 
     // ---- Internal controls (#56) --------------------------------------------
@@ -1803,7 +1802,6 @@ export const COMPLIANCE_RISK = {
     incRegulatorCbj: 'Central Bank of Jordan',
     incRegulatorNcsc: 'National Cyber Security Centre',
     incRegulatorDataProtectionCouncil: 'Personal Data Protection Council',
-    incNotifyRoleAria: 'Notify {role} for {id}',
     incRootCauseAria: 'Root cause analysis',
 
     icHeading: 'Internal controls — self-approval audit',

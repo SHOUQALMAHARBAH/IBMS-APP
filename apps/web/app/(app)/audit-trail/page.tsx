@@ -26,6 +26,7 @@ import {
   getWorkflowHistory,
   listAuditEntityTypes,
   type AuditAction,
+  type AuditCustomer,
   type AuditLogEntry,
   type DocumentHistory,
 } from '../../../lib/audit-trail/audit-trail-api';
@@ -34,14 +35,17 @@ import {
   Button,
   Card,
   DateInput,
+  EmptyState,
   ErrorState,
   Field,
   FilterBar,
   Form,
   Note,
   Select,
+  SkeletonList,
   Table,
   Td,
+  TextInput,
   Th,
   Tr,
 } from '../../../components/ui';
@@ -53,8 +57,17 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 import {
-  formatDate, formatDateTime } from '../../../lib/i18n/format';
+  formatDate,
+  formatDateTime,
+  formatList,
+} from '../../../lib/i18n/format';
 import { RecordChooser } from '../../../components/audit/RecordChooser';
+import { AuditEntryPanel } from '../../../components/audit/AuditEntryPanel';
+import { customerUnderStyle } from '../../../components/audit/audit-entry.styles';
+import { CustomerLine } from '../../../components/record-life/customer-line';
+import { auditFieldWord } from '../../../lib/audit-trail/audit-words';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
+import { withWesternDigits } from '../../../components/ui/normalize-for-search';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -73,6 +86,33 @@ interface BrowseFilters {
   action?: string;
   from?: string;
   to?: string;
+  customerNumber?: string;
+}
+
+/** A row names this many of the fields it changed; the entry itself lists them all. */
+const FIELDS_IN_A_ROW = 3;
+
+/** «الاسم القانوني، البريد الإلكتروني و2 غيرها». A field with no word yet is counted, never printed. */
+function ChangedFields({ fields }: { fields: string[] }) {
+  const { t, language } = useLanguage();
+  const words = [
+    ...new Set(
+      fields
+        .map(auditFieldWord)
+        .filter((key): key is TranslationKey => key !== null)
+        .map((key) => t(key)),
+    ),
+  ];
+  const unworded = fields.filter((f) => auditFieldWord(f) === null).length;
+  const shown = words.slice(0, FIELDS_IN_A_ROW);
+  const more = words.length - shown.length + unworded;
+  if (shown.length === 0) return more > 0 ? <>{t('m11aOtherField')}</> : null;
+  return (
+    <>
+      {formatList(shown, language)}
+      {more > 0 ? ` ${t('m11aMoreFields', { العدد: more })}` : ''}
+    </>
+  );
 }
 
 /**
@@ -180,35 +220,40 @@ function RecordFromLinkNotice({
 function AuditLogTable({
   rows,
   onDocumentHistory,
+  onOpen,
 }: {
   rows: AuditLogEntry[];
+  /** Given only to a reader who may open an entry of the log. */
+  onOpen?: (entryId: string) => void;
   /** Given only to a reader who may open a document's history. */
   onDocumentHistory?: (documentId: string) => void;
 }) {
   const { t, language } = useLanguage();
   return (
     <Card padded={false}>
-            <Table>
+            <Table data-pipeline-table="audit-log">
         <thead>
           <tr>
             <Th>{t('atColOccurred')}</Th>
             <Th>{t('atColAction')}</Th>
             <Th>{t('atColEntity')}</Th>
+            <Th>{t('m11aColChanged')}</Th>
             <Th>{t('atColUser')}</Th>
             <Th>{t('atColSensitive')}</Th>
+            {onOpen ? <Th>{t('m11aDetails')}</Th> : null}
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
             <Tr>
-              <Td colSpan={5}>
+              <Td colSpan={onOpen ? 7 : 6}>
                 {t('atNone')}
               </Td>
             </Tr>
           ) : (
             rows.map((r) => (
               <Tr key={r.id}>
-                <Td>
+                <Td data-cell-label={t('atColOccurred')}>
                   {/*
                     🔴 CLOSURE B ITEM 35 — THE READER'S OWN TIME, NOT UTC.
 
@@ -223,7 +268,9 @@ function AuditLogTable({
                   */}
                   {formatDateTime(r.occurredAt, language)}
                 </Td>
-                <Td>{t(ENUM_LABEL.AuditAction[r.action])}</Td>
+                <Td data-cell-label={t('atColAction')}>
+                  {t(ENUM_LABEL.AuditAction[r.action])}
+                </Td>
                 {/*
                   * OWNER DECISION 49 — THE TYPE IN ARABIC PLUS THE NUMBER, NEVER A NAME.
                   *
@@ -267,7 +314,7 @@ function AuditLogTable({
                   * told which of two shapes the press takes, because that is the screen's problem
                   * and not theirs».
                   */}
-                <Td>
+                <Td data-cell-label={t('atColEntity')}>
                   {/*
                     🔴 CLOSURE B ITEM 35 (decision 191) — `User · uuid` HAS A WORD NOW.
                     `auditEntityLabel` is consulted AFTER the workflow map and never instead of it,
@@ -362,8 +409,24 @@ function AuditLogTable({
                     </Button>
                     </>
                   ) : null}
+                  {/* Owner decision 240: whose record it is, by the number that stays and the name
+                      the live file holds today. */}
+                  {r.customer ? (
+                    <div style={customerUnderStyle}>
+                      <CustomerLine
+                        number={r.customer.customerNumber}
+                        name={r.customer.name}
+                      />
+                    </div>
+                  ) : null}
                 </Td>
-                <Td data-audit-actor={r.userId}>
+                <Td data-cell-label={t('m11aColChanged')} data-audit-changed="">
+                  <ChangedFields fields={r.changedFields} />
+                </Td>
+                <Td
+                  data-audit-actor={r.userId}
+                  data-cell-label={t('atColUser')}
+                >
                   {/*
                     The name, falling back to the id.
 
@@ -386,7 +449,20 @@ function AuditLogTable({
                   */}
                   <bdi>{r.actorName}</bdi>
                 </Td>
-                <Td>{r.isSensitiveDataAccess ? t('commonYes') : ''}</Td>
+                <Td data-cell-label={t('atColSensitive')}>
+                  {r.isSensitiveDataAccess ? t('commonYes') : ''}
+                </Td>
+                {onOpen ? (
+                  <Td>
+                    <Button
+                      size="sm"
+                      data-audit-open={r.id}
+                      onClick={() => onOpen(r.id)}
+                    >
+                      {t('m11aDetails')}
+                    </Button>
+                  </Td>
+                ) : null}
               </Tr>
             ))
           )}
@@ -499,6 +575,11 @@ function AuditTrailScreen() {
   const [browseAction, setBrowseAction] = useState('');
   const [browseFrom, setBrowseFrom] = useState('');
   const [browseToDate, setBrowseToDate] = useState('');
+  const [browseCustomerNumber, setBrowseCustomerNumber] = useState('');
+  const [browseNumberError, setBrowseNumberError] = useState<string>();
+  /** Who the searched number belongs to: `null` nobody, `undefined` no number was searched. */
+  const [browseCustomer, setBrowseCustomer] = useState<AuditCustomer | null>();
+  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
   const [browseRows, setBrowseRows] = useState<AuditLogEntry[] | null>(null);
   // The filters that produced the rows currently on screen — NOT the live
   // input values. Paging has to re-send the query that produced the set being
@@ -626,7 +707,16 @@ function AuditTrailScreen() {
 
   async function runBrowse(ev: React.FormEvent) {
     ev.preventDefault();
+    const customerNumber = withWesternDigits(browseCustomerNumber.trim());
+    const isNumber = /^[1-9]\d{0,8}$/.test(customerNumber);
+    setBrowseNumberError(
+      customerNumber === '' || isNumber
+        ? undefined
+        : t('m11aCustomerNumberInvalid'),
+    );
+    if (customerNumber !== '' && !isNumber) return;
     const filters: BrowseFilters = {
+      customerNumber: customerNumber || undefined,
       userId: browseUserId || undefined,
       entityType: browseEntityType || undefined,
       entityId: browseEntityId || undefined,
@@ -667,6 +757,7 @@ function AuditTrailScreen() {
       setBrowseTotal(result.total);
       setBrowsePageSize(result.pageSize);
       setBrowsePage(result.page);
+      setBrowseCustomer(result.customer);
     } catch (err) {
       setBrowseRows(null);
       setBrowseError(
@@ -733,6 +824,10 @@ function AuditTrailScreen() {
 
   const canSearchDocuments = hasPermission(user, 'document.read');
   const canReadDocumentHistory = hasPermission(user, 'document-history.read');
+  // The other two tabs have codes of their own; an entry of the log is opened with the log's.
+  const openEntry = hasPermission(user, 'audit-log.read')
+    ? setOpenEntryId
+    : undefined;
 
   return (
     <main style={pageStackStyle}>
@@ -783,6 +878,7 @@ function AuditTrailScreen() {
               userId: t('atActorLabel'),
               entityType: t('atEntityTypeLabel'),
               entityId: t('atEntityIdLabel'),
+              customerNumber: t('m11aCustomerNumberFilter'),
               action: t('atActionLabel'),
               from: t('atFromLabel'),
               to: t('atToLabel'),
@@ -810,6 +906,26 @@ function AuditTrailScreen() {
                 no control for it — while the API has accepted a `userId` filter all along. Nobody
                 knows a uuid, so the filter existed and was unusable.
               */}
+              <Field
+                label={t('m11aCustomerNumberFilter')}
+                hint={t('m11aCustomerNumberHint')}
+                name="customerNumber"
+                error={browseNumberError}
+              >
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="customerNumber"
+                    inputMode="numeric"
+                    value={browseCustomerNumber}
+                    onChange={(e) => {
+                      setBrowseCustomerNumber(e.target.value);
+                      setBrowseNumberError(undefined);
+                    }}
+                  />
+                )}
+              </Field>
+
               <EntitySearch
                 kind="auditActor"
                 name="userId"
@@ -936,8 +1052,28 @@ function AuditTrailScreen() {
           </Form>
 
           {browseError ? <ErrorState title={browseError} /> : null}
-          {browseRows ? (
+          {browseBusy && browseRows === null ? (
+            <SkeletonList label={t('commonLoading')} />
+          ) : null}
+          {browseRows !== null && browseCustomer === null ? (
+            <EmptyState
+              title={t('m11aCustomerNumberUnknown', {
+                الرقم: ltrIsolate(browseApplied.customerNumber ?? ''),
+              })}
+              data-audit-empty="number"
+            />
+          ) : browseRows?.length === 0 ? (
+            <EmptyState title={t('m11aNoneMatched')} data-audit-empty="none" />
+          ) : browseRows ? (
             <>
+              {browseCustomer ? (
+                <p data-audit-of-customer="">
+                  <CustomerLine
+                    number={browseCustomer.customerNumber}
+                    name={browseCustomer.name}
+                  />
+                </p>
+              ) : null}
               {/*
                 * ⚠️ THE PAGING SITS ABOVE THE TABLE — decision 195 ruling 2, asked for twice in her
                 * walk by name, and ⛔ not ALSO below, which is decision 153 ruling 1's two-copies
@@ -952,6 +1088,7 @@ function AuditTrailScreen() {
               />
               <AuditLogTable
                 rows={browseRows}
+                onOpen={setOpenEntryId}
                 onDocumentHistory={
                   canReadDocumentHistory ? openDocumentHistory : undefined
                 }
@@ -1126,7 +1263,7 @@ function AuditTrailScreen() {
           </Form>
 
           {wfError ? <ErrorState title={wfError} /> : null}
-          {wfRows ? <AuditLogTable rows={wfRows} /> : null}
+          {wfRows ? <AuditLogTable rows={wfRows} onOpen={openEntry} /> : null}
         </Card>
       ) : null}
 
@@ -1221,12 +1358,16 @@ function AuditTrailScreen() {
                 </Table>
               </Card>
               <h3>{t('atHeading')}</h3>
-              <AuditLogTable rows={docHistory.auditTrail} />
+              <AuditLogTable rows={docHistory.auditTrail} onOpen={openEntry} />
             </>
           ) : null}
         </Card>
       ) : null}
       </SettingsPage>
+      <AuditEntryPanel
+        entryId={openEntryId}
+        onClose={() => setOpenEntryId(null)}
+      />
     </main>
   );
 }

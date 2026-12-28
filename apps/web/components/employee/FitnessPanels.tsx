@@ -8,7 +8,9 @@ import {
   EXAM_OUTCOMES,
   EXPERIENCE_KINDS,
   QUALIFICATION_LEVELS,
+  EXPERIENCE_PAPERS,
   addFitnessDeclaration,
+  addFitnessEntryPaper,
   addFitnessExam,
   addFitnessExperience,
   addFitnessQualification,
@@ -18,17 +20,19 @@ import {
   type ExamOutcome,
   type ExemptionGround,
   type ExperienceKind,
+  type ExperiencePaper,
   type InsuranceCategory,
   type QualificationLevel,
   type RegulatedCapacity,
   type WithdrawableKind,
 } from '../../lib/staff/employee-fitness-api';
 import { DateField, Form, SidePanel } from '../ui';
-import { cfLineStyle, cfQuietStyle } from '../claim/claim-follow.styles';
+import { cfLineStyle } from '../claim/claim-follow.styles';
 import { brPanelStackStyle } from '../broker-relations/broker-relations.styles';
 import { PaperField, withoutPlusSign } from '../broker-relations/shared';
 import {
   CAPACITY_WORD,
+  EXPERIENCE_PAPER_WORD,
   EXPERIENCE_WORD,
   GROUND_WORD,
   LEVEL_WORD,
@@ -689,6 +693,89 @@ export interface WithdrawTarget {
   name: string;
 }
 
+/** An entry a late paper goes to. */
+export interface AddPaperTarget {
+  addPaperTo: WithdrawableKind | 'DECLARATION';
+  id: string;
+  name: string;
+}
+
+export function AddPaperPanel({
+  view,
+  target,
+  onClose,
+  onDone,
+}: FitnessPanelProps & { target: AddPaperTarget }) {
+  const { t } = useLanguage();
+  const { busy, error, run } = useAct('m16eActionError');
+  const idOf = usePaperIds(view.employeeId);
+  const [place, setPlace] = useState<ExperiencePaper | ''>('');
+  const [file, setFile] = useState<File | null>(null);
+  const experience = target.addPaperTo === 'EXPERIENCE';
+  return (
+    <SidePanel
+      open
+      onClose={onClose}
+      heading={t('m11sPaperAddHeading')}
+      closeLabel={t('commonClose')}
+      error={error}
+      testId="fitness-add-paper-panel"
+    >
+      <Form
+        labels={{ place: t('m11sPaperWhich'), paper: t('m11sPaperFile') }}
+        style={brPanelStackStyle}
+        onValidSubmit={() =>
+          void run(async () => {
+            const documentId = await idOf(file);
+            if (documentId === undefined) return;
+            onDone(
+              await addFitnessEntryPaper(view.employeeId, {
+                kind: target.addPaperTo,
+                id: target.id,
+                ...(place === '' ? {} : { place }),
+                documentId,
+              }),
+            );
+          })
+        }
+      >
+        <p style={cfLineStyle}>
+          {t('m11sPaperAddWhat', { البند: target.name })}
+        </p>
+        {experience ? (
+          <ChoiceField
+            label={t('m11sPaperWhich')}
+            name="place"
+            required
+            value={place}
+            onChange={setPlace}
+            options={EXPERIENCE_PAPERS.map((value) => ({
+              value,
+              label: t(EXPERIENCE_PAPER_WORD[value]),
+            }))}
+            emptyLabel={t('m11sPaperChooseWhich')}
+            testId="fitness-add-paper-place"
+          />
+        ) : null}
+        <PaperField
+          label={t('m11sPaperFile')}
+          hint={t('m16ePaperHint')}
+          name="paper"
+          required
+          file={file}
+          onChoose={setFile}
+          testId="fitness-add-paper-file"
+        />
+        <PanelSubmit
+          label={t('m11sPaperSave')}
+          busy={busy}
+          testId="fitness-add-paper-save"
+        />
+      </Form>
+    </SidePanel>
+  );
+}
+
 export function WithdrawPanel({
   view,
   target,
@@ -725,7 +812,6 @@ export function WithdrawPanel({
         <p style={cfLineStyle}>
           {t('m16eWithdrawWhat', { البند: target.name })}
         </p>
-        <p style={cfQuietStyle}>{t('m16eGapPaperNext')}</p>
         <NoteField
           label={t('m16eReason')}
           hint={t('m16eReasonHint')}

@@ -3,7 +3,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { INCIDENT_REGULATORS } from '../compliance-risk/incident-api';
+import {
+  INCIDENT_REGULATORS,
+  RETIRED_INCIDENT_REGULATOR,
+} from '../compliance-risk/incident-api';
 import { lookupOptional } from './translations';
 
 /**
@@ -26,6 +29,10 @@ import { lookupOptional } from './translations';
  *
  * ⟶ All three are read out of `docs/decision-144-ratified-strings.md` at test time, because a
  *   test holding its own copy of her Arabic is a second home for it.
+ *
+ * MODULE 11 item 10 — the body told is the UNIT now, not the Council (Central Bank session, day two,
+ * page 29). Her paper names the Council, so the Council's name is still held to it byte for byte: an
+ * incident stored before keeps reading as it was written. The Unit's name is module 16's own.
  */
 
 const REPO = join(__dirname, '..', '..', '..', '..');
@@ -65,19 +72,34 @@ function ratifiedNames(): Record<string, string> {
 const KEY = {
   CBJ: 'incRegulatorCbj',
   NCSC: 'incRegulatorNcsc',
+  Personal_Data_Protection_Unit: 'incRegulatorDataProtectionUnit',
   Personal_Data_Protection_Council: 'incRegulatorDataProtectionCouncil',
 } as const;
+
+/** Every name the screen can show: the ones chosen today, and the one only an old row holds. */
+const SHOWN = [...INCIDENT_REGULATORS, RETIRED_INCIDENT_REGULATOR] as const;
+const IN_HER_PAPER = ['CBJ', 'NCSC', RETIRED_INCIDENT_REGULATOR] as const;
 
 describe('closure B item 6 — a regulator is named, not coded', () => {
   it('all three carry her ratified Arabic, byte for byte', () => {
     const names = ratifiedNames();
-    for (const code of INCIDENT_REGULATORS) {
+    for (const code of IN_HER_PAPER) {
       expect(lookupOptional('AR', KEY[code]), code).toBe(names[code]);
     }
   });
 
+  it('the body told is the Unit, by the name module 16 ships, and the Council is no longer chosen', () => {
+    const unit = lookupOptional('AR', KEY.Personal_Data_Protection_Unit);
+    expect(unit).toBe('وحدة حماية البيانات');
+    expect(unit).not.toBe(
+      lookupOptional('AR', KEY.Personal_Data_Protection_Council),
+    );
+    expect(INCIDENT_REGULATORS).toContain('Personal_Data_Protection_Unit');
+    expect(INCIDENT_REGULATORS).not.toContain(RETIRED_INCIDENT_REGULATOR);
+  });
+
   it('and each has an English half, so no reader meets a blank', () => {
-    for (const code of INCIDENT_REGULATORS) {
+    for (const code of SHOWN) {
       const en = lookupOptional('EN', KEY[code]);
       expect(en, code).toBeTruthy();
       expect(en, `${code} must not fall back to its own code`).not.toBe(code);
@@ -92,21 +114,23 @@ describe('closure B item 6 — a regulator is named, not coded', () => {
      * the count so adding one is a decision somebody makes on purpose.
      */
     expect(INCIDENT_REGULATORS).toHaveLength(3);
-    expect(Object.keys(KEY).sort()).toEqual([...INCIDENT_REGULATORS].sort());
+    expect(Object.keys(KEY).sort()).toEqual([...SHOWN].sort());
   });
 
   /**
    * ⚠️ READ AS TEXT, which is the only thing that can say the SITE moved. Three keys can be
    * present and correct while the screen still renders `{r}` beside them.
    */
-  it('the screen renders the NAME in both the label and the accessible name', () => {
+  it('the screen renders the NAME of every body told, and has no box to tick one', () => {
     const src = readFileSync(SCREEN, 'utf8');
     expect(src.length).toBeGreaterThan(1000);
 
     // The visible label.
     expect(src).toContain('{t(INCIDENT_REGULATOR_LABEL_KEY[r])}');
-    // And the `aria-label`'s slot — a screen reader announced the token before this.
-    expect(src).toMatch(/role: t\(INCIDENT_REGULATOR_LABEL_KEY\[r\]\)/);
+    // MODULE 11 item 10 — a body is told by a recorded notice, so the boxes that carried the
+    // `aria-label` are gone with it. A tick said «told» with no time, no channel and no text.
+    expect(src).not.toContain('incNotifyRoleAria');
+    expect(src).not.toMatch(/INCIDENT_REGULATORS\.map/);
 
     // ⛔ And the bare render is GONE, which an updated expectation alone would not prove.
     expect(src).not.toMatch(/\n\s*\{r\}\n/);

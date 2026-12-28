@@ -2,6 +2,7 @@
 // dpo-workspace.view (DPO) gates the whole surface.
 
 import { apiGet } from '../auth/api-client';
+import type { BreachClocks } from '../compliance-risk/incident-api';
 
 export type DsrType = 'ACCESS' | 'CORRECTION' | 'DELETION' | 'OBJECTION';
 
@@ -41,6 +42,8 @@ export interface IncidentRegisterItem {
   title: string;
   severity: IncidentSeverity;
   status: IncidentStatus;
+  /** MODULE 11 item 10 — an open notice period is open work for the officer. */
+  breachClocks: BreachClocks;
 }
 export interface DpiaRegisterItem {
   id: string;

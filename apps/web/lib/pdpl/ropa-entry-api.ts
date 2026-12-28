@@ -41,7 +41,8 @@ export function updateRopaEntry(
     categoriesOfData: string[];
     purpose: string;
     recipients: string[];
-    retentionPeriodMonths: number;
+    /** Null says the period is not known any more; leaving it out changes nothing. */
+    retentionPeriodMonths: number | null;
   }>,
 ): Promise<RopaEntry> {
   return apiPatch(`/ropa-entries/${id}`, body);

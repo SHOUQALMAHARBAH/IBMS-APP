@@ -25,12 +25,14 @@ import {
 } from './dto/regulatory-returns.dto';
 import { RegulatorSubmissionService } from './regulator-submission.service';
 import { streamed } from './regulatory-shared';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * MODULE 12 items 8 and 11 — `/regulator-submissions`: the five yearly items of art. 18/أ, the
  * office's financial year end, and the licensed lines with no business.
  */
 @ApiTags('regulator-submissions')
+@ReachesBlockedRecords('a line is idle or not by every contract of the year')
 @Controller('regulator-submissions')
 export class RegulatorSubmissionController {
   constructor(private readonly submissions: RegulatorSubmissionService) {}

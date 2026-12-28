@@ -4,7 +4,9 @@ import { prisma as rawPrisma } from '@ibms/db';
 
 import {
   attempt,
+  bump,
   combinedDuty,
+  getAs,
   postAs,
   maybeClaimPolicy,
   runFullPipeline,
@@ -60,9 +62,9 @@ import { HALTED_CHAINS_PER_OFFICE } from './demo-chain-plan';
  *
  * ## ⛔ WHAT THIS PART DELIBERATELY DOES NOT DO
  *
- * **It confirms ONE retention period and never a second.** A disposal batch may only name a
- * record category whose period `confirmedByLegalCounselAt` is set — and of the nine categories,
- * the template's own `legalBasis` text decides which may be confirmed here:
+ * **It confirms ONE retention period and never a second.** Of the record categories, the
+ * template's own `legalBasis` text decides which may be confirmed here (since
+ * module 11 a disposal batch names customers whose period has ended, and no category):
  *
  *   - `Quotation` (1 month) — «NO STATUTORY FLOOR IS DECIDED FOR THIS CATEGORY, so this one month
  *     is the office's own default rather than a minimum». An office's own default, confirmed by
@@ -460,27 +462,21 @@ export async function seedCustomerFeedback(
 /* ──────────────────── the destruction chain, in every state (her «اقسام فاضية») ─────────────── */
 
 /**
- * How far each batch is carried. ⚠️ FOUR BATCHES AND FOUR DEPTHS, which is the only way the screen
- * can show what the chain IS: a section holding four rows all reading `NOMINATED` demonstrates
- * nothing about dual control, and one row reading `CLOSED` hides every state a reader has to
- * recognise in order to act.
+ * How far each batch is carried: one at each state a reader has to recognise in order to act.
+ *
+ * Module 11: none is carried to its end here. The erasure waits seven days after the approval, and
+ * no seed may shorten that.
  */
 const DISPOSAL_DEPTHS = [
   'NOMINATED',
   'MANAGER_APPROVED',
   'DPO_APPROVED',
-  'CLOSED',
 ] as const;
-
-/** ⛔ From `DISPOSAL_METHODS` — a method the api does not know is refused by name. */
-const DISPOSAL_METHOD = 'certified_secure_wipe_nist_800_88';
 
 export interface DisposalChainResult {
   nominated: number;
   managerApproved: number;
   dpoApproved: number;
-  executed: number;
-  closed: number;
   /** The one period this part confirmed, or null if it was already confirmed or is not there. */
   confirmedCategory: string | null;
 }
@@ -495,8 +491,6 @@ export async function seedDisposalBatches(
     nominated: 0,
     managerApproved: 0,
     dpoApproved: 0,
-    executed: 0,
-    closed: 0,
     confirmedCategory: null,
   };
 
@@ -539,19 +533,22 @@ export async function seedDisposalBatches(
   }
 
   /*
-   * ⚠️ THE BATCH NAMES A CATEGORY ONLY IF ONE IS CONFIRMED. `retentionScheduleItemId` is optional
-   * on the nomination, and an unconfirmed item is refused by name — so an office where nobody has
-   * confirmed anything still gets its chain, with the category column honestly empty, rather than
-   * four refusals.
+   * ⚠️ MODULE 11 — A BATCH NAMES ITS CUSTOMERS, and only one who is due today may be named: whoever
+   * `seed-demo-module-11-life.ts` recorded as leaving more than five years ago. An office with nobody
+   * due says so and gets no batch.
    */
-  const confirmedItem = await rawPrisma.retentionScheduleItem.findFirst({
-    where: {
-      organizationId: orgId,
-      confirmedByLegalCounselAt: { not: null },
-      legalHolds: { none: { releasedAt: null } },
-    },
-    select: { id: true },
-  });
+  const due =
+    (await attempt(tally, 'disposalDueRead', () =>
+      getAs<{ customerId: string }[]>(
+        app,
+        manager.token,
+        '/disposal-batches/due',
+      ),
+    )) ?? [];
+  if (due.length === 0) {
+    bump(tally, 'expected', 'disposalBatch: nobody is due for erasure');
+    return out;
+  }
 
   /*
    * ONE STEP-UP FOR THE WHOLE RUN. `StepUpGuard` reads session freshness rather than per-call
@@ -570,11 +567,13 @@ export async function seedDisposalBatches(
     );
   }
 
-  for (let i = already; i < DISPOSAL_DEPTHS.length; i += 1) {
-    const depth = DISPOSAL_DEPTHS[i];
+  for (const [at, customer] of due
+    .slice(0, DISPOSAL_DEPTHS.length - already)
+    .entries()) {
+    const depth = DISPOSAL_DEPTHS[already + at];
     const batch = await attempt(tally, 'disposalBatch', () =>
       postAs<{ id: string }>(app, manager.token, '/disposal-batches', {
-        retentionScheduleItemId: confirmedItem?.id,
+        customerIds: [customer.customerId],
       }),
     );
     if (!batch) continue;
@@ -602,32 +601,6 @@ export async function seedDisposalBatches(
     );
     if (!dpoApproved) continue;
     out.dpoApproved += 1;
-    if (depth === 'DPO_APPROVED') continue;
-
-    /*
-     * THE LAST BATCH RUNS TO THE END, and the end is three acts rather than one: destruction is
-     * RECORDED with its method, a Certificate of Destruction is issued, and only then may the batch
-     * be closed — `DISPOSAL_CLOSURE_NEEDS_A_CERTIFICATE` refuses the short cut by name. M06 says
-     * destruction «ALWAYS produces a Certificate of Destruction», so a demo that closed without one
-     * would show a chain the product does not allow.
-     */
-    const executed = await attempt(tally, 'disposalExecute', () =>
-      postAs(app, dpo.token, `/disposal-batches/${batch.id}/execute`, {
-        method: DISPOSAL_METHOD,
-      }),
-    );
-    if (!executed) continue;
-    out.executed += 1;
-
-    const certificate = await attempt(tally, 'disposalCertificate', () =>
-      postAs(app, dpo.token, `/disposal-batches/${batch.id}/certificate`, {}),
-    );
-    if (!certificate) continue;
-
-    const closed = await attempt(tally, 'disposalClose', () =>
-      postAs(app, dpo.token, `/disposal-batches/${batch.id}/close`, {}),
-    );
-    if (closed) out.closed += 1;
   }
 
   return out;

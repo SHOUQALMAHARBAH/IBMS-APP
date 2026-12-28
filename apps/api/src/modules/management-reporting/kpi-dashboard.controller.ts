@@ -4,6 +4,7 @@ import { KpiDashboardService } from './kpi-dashboard.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 58 (backlog Part C #58, Domain G — opens Domain G) — General KPI
@@ -17,6 +18,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * `@CurrentUser` cover it (the `SlaDashboardController` pattern).
  */
 @ApiTags('management-reporting')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('kpi-dashboard')
 export class KpiDashboardController {
   constructor(private readonly kpiDashboard: KpiDashboardService) {}

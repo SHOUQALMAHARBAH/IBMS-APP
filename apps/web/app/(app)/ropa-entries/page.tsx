@@ -7,6 +7,7 @@ import {
   createRopaEntry,
   exportRopaRegister,
   listRopaEntries,
+  updateRopaEntry,
   type RopaEntry,
 } from '../../../lib/pdpl/ropa-entry-api';
 import { ApiError } from '../../../lib/auth/api-client';
@@ -31,11 +32,14 @@ const ROLES = [
 
 
 function splitList(value: string): string[] {
+  // The Arabic comma is the one on an Arabic keyboard: without it a whole list was one entry.
   return value
-    .split(',')
+    .split(/[,،]/)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 }
+
+const joined = (values: readonly string[]) => values.join('، ');
 
 /*
  * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
@@ -63,6 +67,8 @@ export default function RopaEntriesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  /** The entry being corrected, or null while a new one is written. */
+  const [editing, setEditing] = useState<RopaEntry | null>(null);
   const [exportedCount, setExportedCount] = useState<number | null>(null);
 
   const [processingActivity, setProcessingActivity] = useState('');
@@ -103,15 +109,51 @@ export default function RopaEntriesPage() {
       await load();
     } catch (err) {
       setActionError(
-        actionErrorText(err, t, 'ropaActionError'),
+        actionErrorText(err, t, editing ? 'm11dEditNotSaved' : 'ropaActionError'),
       );
     } finally {
       setBusy(false);
     }
   }
 
+  function openPanel(entry: RopaEntry | null) {
+    setEditing(entry);
+    setProcessingActivity(entry?.processingActivity ?? '');
+    setCategoriesOfData(joined(entry?.categoriesOfData ?? []));
+    setPurpose(entry?.purpose ?? '');
+    setRecipients(joined(entry?.recipients ?? []));
+    setRetentionPeriodMonths(entry?.retentionPeriodMonths?.toString() ?? '');
+    setActionError(null);
+    setPanelOpen(true);
+  }
+
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
+    if (editing) {
+      const months = retentionPeriodMonths.trim();
+      await run(async () => {
+        // Only what was changed goes out, so a list nobody touched is never cut again at its commas.
+        await updateRopaEntry(editing.id, {
+          ...(processingActivity.trim() === editing.processingActivity
+            ? {}
+            : { processingActivity: processingActivity.trim() }),
+          ...(categoriesOfData === joined(editing.categoriesOfData)
+            ? {}
+            : { categoriesOfData: splitList(categoriesOfData) }),
+          ...(purpose.trim() === editing.purpose
+            ? {}
+            : { purpose: purpose.trim() }),
+          ...(recipients === joined(editing.recipients)
+            ? {}
+            : { recipients: splitList(recipients) }),
+          ...(months === (editing.retentionPeriodMonths?.toString() ?? '')
+            ? {}
+            : { retentionPeriodMonths: months === '' ? null : Number(months) }),
+        });
+        setPanelOpen(false);
+      });
+      return;
+    }
     await run(async () => {
       await createRopaEntry({
         processingActivity: processingActivity.trim(),
@@ -155,14 +197,16 @@ export default function RopaEntriesPage() {
         description={t('ropaIntro')}
         createAction={
           canManage ? (
-            <Button onClick={() => setPanelOpen(true)} data-new-ropa-entry="">
+            <Button onClick={() => openPanel(null)} data-new-ropa-entry="">
               {t('ropaAddButton')}
             </Button>
           ) : null
         }
         above={
           <>
-            {actionError ? <ErrorState title={actionError} /> : null}
+            {actionError && !panelOpen ? (
+              <ErrorState title={actionError} />
+            ) : null}
             {exportedCount !== null ? (
               /*
                * ⚠️ `--ink-secondary` RATHER THAN `opacity: 0.75`. This line is the only
@@ -196,6 +240,15 @@ export default function RopaEntriesPage() {
                 r.recipients.join(', '),
                 r.retentionPeriodMonths ?? '—',
               ],
+              action: canManage ? (
+                <Button
+                  variant="ghost"
+                  onClick={() => openPanel(r)}
+                  data-edit-ropa-entry={r.id}
+                >
+                  {t('m11dEditRopa')}
+                </Button>
+              ) : undefined,
             })) ?? null,
           loadError,
           page: 0,
@@ -214,6 +267,7 @@ export default function RopaEntriesPage() {
           ) : undefined,
           labels: {
             name: t('ropaColActivity'),
+            action: canManage ? t('commonActions') : undefined,
             empty: t('ropaNone'),
             stripLabel: t('ropaHeading'),
             terminalStripLabel: t('ropaHeading'),
@@ -226,7 +280,8 @@ export default function RopaEntriesPage() {
           },
           panel: {
             open: panelOpen,
-            heading: t('ropaAddButton'),
+            heading: t(editing ? 'm11dEditRopa' : 'ropaAddButton'),
+            error: actionError,
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
@@ -245,7 +300,7 @@ export default function RopaEntriesPage() {
                     />
                   )}
                 </Field>
-                <Field label={t('ropaDataCategoriesLabel')} name="categoriesOfData" required>
+                <Field label={t('ropaDataCategoriesLabel')} name="categoriesOfData" hint={t('m11dListHint')} required>
                   {(p) => (
                     <TextInput
                       {...p}
@@ -269,7 +324,7 @@ export default function RopaEntriesPage() {
                     />
                   )}
                 </Field>
-                <Field label={t('ropaRecipientsLabel')} name="recipients" required>
+                <Field label={t('ropaRecipientsLabel')} name="recipients" hint={t('m11dListHint')} required>
                   {(p) => (
                     <TextInput
                       {...p}
@@ -293,8 +348,10 @@ export default function RopaEntriesPage() {
                     />
                   )}
                 </Field>
-                <Button type="submit" disabled={busy}>
-                  {busy ? t('ropaSavingButton') : t('ropaAddButton')}
+                <Button type="submit" variant="primary" disabled={busy}>
+                  {busy
+                    ? t('ropaSavingButton')
+                    : t(editing ? 'commonSave' : 'ropaAddButton')}
                 </Button>
               </Form>
             ),

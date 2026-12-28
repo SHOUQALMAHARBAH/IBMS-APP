@@ -90,6 +90,8 @@ const AUDIT_ROW = (n: number) => ({
   beforeValue: { status: "NEW" },
   afterValue: { status: "QUALIFIED" },
   isSensitiveDataAccess: false,
+  customer: null,
+  changedFields: [],
   occurredAt: "2026-09-01T09:00:00.000Z",
 });
 

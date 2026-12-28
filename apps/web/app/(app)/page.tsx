@@ -190,6 +190,9 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   gate_reply_received: 'homeActGateReplyReceived',
   suspicion_report_new: 'homeActSuspicionReportNew',
   staff_acts_after_term: 'm16oHomeActAfterTerm',
+  erasure_waiting: 'm11HomeActErasureWaiting',
+  paper_deletion_near: 'm11HomeActPaperDeletion',
+  import_rows_deletion_near: 'm11HomeActImportRowsDeletion',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

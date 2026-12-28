@@ -69,6 +69,8 @@ const AUDIT_ROWS = [
     beforeValue: { status: "NEW" },
     afterValue: { status: "CONTACTED" },
     isSensitiveDataAccess: false,
+    customer: null,
+    changedFields: [],
     occurredAt: "2026-09-07T09:00:00.000Z",
   },
   {
@@ -85,6 +87,8 @@ const AUDIT_ROWS = [
     beforeValue: null,
     afterValue: null,
     isSensitiveDataAccess: false,
+    customer: null,
+    changedFields: [],
     occurredAt: "2026-09-07T10:00:00.000Z",
   },
   {
@@ -105,7 +109,22 @@ const AUDIT_ROWS = [
     beforeValue: null,
     afterValue: null,
     isSensitiveDataAccess: false,
+    customer: null,
+    changedFields: [],
     occurredAt: "2026-09-07T11:00:00.000Z",
+  },
+  {
+    id: "audit-4",
+    userId: "user-2",
+    action: "UPDATE",
+    entityType: "BrandNewKind",
+    entityId: "new-1",
+    beforeValue: null,
+    afterValue: null,
+    isSensitiveDataAccess: false,
+    customer: null,
+    changedFields: [],
+    occurredAt: "2026-09-07T12:00:00.000Z",
   },
 ];
 
@@ -284,16 +303,19 @@ test("browses the audit log, looks up workflow history, and looks up document hi
    * db-test 122 of 139 land in the fallback.
    *
    * `Lead` is one of decision 41's eighteen, so it renders that type's own word.
-   * `ProfessionalIndemnityPolicy` is not, so it renders AS STORED — visibly machine text, under its
-   * own "record type as stored" label, rather than dressed up as a name.
+   * A type nobody has worded renders AS STORED — visibly machine text, under its own "record type as
+   * stored" label, rather than dressed up as a name.
    */
   // `.first()` because this screen renders AUDIT_ROWS in THREE tables (the browse, the workflow
   // history and the document audit trail), so each row's cell resolves three times. The claim is
   // that the type's own word plus the number renders at all, which the first match proves.
   await expect(page.getByText("Leads number lead-1").first()).toBeVisible();
+  // MODULE 11 (owner decision 240): that type has a word now, and no number, because no screen opens it.
   await expect(
-    page.getByText("ProfessionalIndemnityPolicy · pi-1").first(),
+    page.getByText("Professional indemnity policy", { exact: true }).first(),
   ).toBeVisible();
+  // The declared fallback is still there for a kind nobody has worded, visibly machine text.
+  await expect(page.getByText("BrandNewKind · new-1").first()).toBeVisible();
   await expect(page.getByTitle("record type as stored").first()).toBeVisible();
 });
 
@@ -346,10 +368,16 @@ test("🔴 the entity-type field offers the types the LOG holds, worded, and nev
    * workflow types, so a control built from `WORKFLOW_ENTITY_TYPES` would not offer it at all —
    * and this reader would have no way to filter by it.
    */
+  /*
+   * MODULE 11 (owner decision 240) — AND IT IS OFFERED BY ITS WORD. It read «PaymentChannel», which was
+   * the declared fallback of decision 49; every kind the api writes has a word now, held by
+   * `audit-words.test.ts`, so the token must no longer reach this list either.
+   */
   await expect(
-    options.filter({ hasText: "PaymentChannel" }),
+    options.filter({ hasText: "Payment channel" }),
     "a type outside the worded eighteen must still be offered",
   ).toHaveCount(1);
+  await expect(options.filter({ hasText: "PaymentChannel" })).toHaveCount(0);
 
   /*
    * AND THE WORDED ONES ARE WORDED. `Lead` renders «Leads» from `WORKFLOW_ENTITY_LABEL`, the same
@@ -404,7 +432,8 @@ test("an action-and-date browse sends all three filters, and `to` covers the WHO
 
   await page.getByLabel("Action").selectOption("DELETE");
   await page.getByLabel("From").fill("2026-03-01");
-  await page.getByLabel("To").fill("2026-03-31");
+  // Exact, because «Customer number» (module 11) holds the letters «to» as well.
+  await page.getByLabel("To", { exact: true }).fill("2026-03-31");
   await page.getByRole("button", { name: "Browse" }).click();
   await expect(page.getByRole("cell", { name: "Status change" }).first()).toBeVisible();
 

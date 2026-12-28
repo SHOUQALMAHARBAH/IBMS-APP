@@ -29,6 +29,11 @@ import {
 } from '../../../components/ui';
 import { twoActsRowStyle } from '../../../components/ui/design-system.styles';
 import { ListPage } from '../../../components/templates';
+import {
+  ConsentToKeepLonger,
+  LONGER_KEEPING,
+  LongerKeepingFields,
+} from '../../../components/pdpl/LongerKeepingConsent';
 import { ConsentRowActions } from '../../../components/pdpl/ConsentRowActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -69,6 +74,11 @@ export default function ConsentPage() {
   // label map and a total index.
   const [purpose, setPurpose] = useState<ConsentPurpose>(CONSENT_PURPOSES[2]); // MARKETING
   const [decision, setDecision] = useState<'grant' | 'decline'>('grant');
+  /* Module 11 — an agreement to keep his data longer names what for and until when. A customer only:
+     the longer period is his file's, and nobody else has one. */
+  const [statedPurpose, setStatedPurpose] = useState('');
+  const [validUntil, setValidUntil] = useState('');
+  const keepsLonger = purpose === LONGER_KEEPING;
   /*
    * 🔴 OWNER DECISION 189 — `consentTextVersion` IS GONE FROM THIS SCREEN'S STATE.
    *
@@ -240,6 +250,9 @@ export default function ConsentPage() {
         purpose,
         granted: decision === 'grant',
         channel: channel ?? 'IN_PERSON',
+        ...(keepsLonger
+          ? { statedPurpose: statedPurpose.trim(), validUntil }
+          : {}),
       });
       /* ⚠️ AND A DECLINE WRITES NOTHING FOR MARKETING, whatever the second box says: a customer
          declining the processing has not opted into marketing, and a declined marketing row
@@ -256,6 +269,8 @@ export default function ConsentPage() {
       setGrantProcessing(false);
       setGrantMarketing(false);
       setChannel(null);
+      setStatedPurpose('');
+      setValidUntil('');
       await load(filterCustomerId.trim() || undefined);
     } catch (err) {
       setActionError(
@@ -413,7 +428,15 @@ export default function ConsentPage() {
                       answers — which is why `raw-stored-values.py` calls this field AMBIGUOUS BY
                       TYPE and why each site is read, not counted.
                     */
-                    t(ENUM_LABEL.ConsentPurpose[r.purpose]),
+                    r.statedPurpose && r.validUntil ? (
+                      <ConsentToKeepLonger
+                        statedPurpose={r.statedPurpose}
+                        validUntil={r.validUntil}
+                        hasEnded={r.hasEnded}
+                      />
+                    ) : (
+                      t(ENUM_LABEL.ConsentPurpose[r.purpose])
+                    ),
                     r.isMarketing ? t('commonYes') : t('commonNo'),
                     r.granted ? t('consStatusGranted') : t('consStatusDeclined'),
                     /*
@@ -472,7 +495,7 @@ export default function ConsentPage() {
                   field all along — this was the one site that had not caught up.
                 */}
                 <EntitySearch
-                  kind="customer"
+                  kind="dataSubject"
                   name="filterCustomerId"
                   value={filterCustomerId}
                   onChange={setFilterCustomerId}
@@ -505,6 +528,8 @@ export default function ConsentPage() {
                         ? t('consInsuredPersonIdLabel')
                         : t('consLeadIdLabel'),
                   purpose: t('consPurposeLabel'),
+                  statedPurpose: t('drConsPurpose'),
+                  validUntil: t('drConsUntil'),
                   decision: t('consDecisionLabel'),
                 }}
                 onValidSubmit={() => void submit('grant')}
@@ -522,6 +547,8 @@ export default function ConsentPage() {
                               e.target.value as 'customer' | 'insuredPerson' | 'lead',
                             );
                             setOwnerId('');
+                            if (e.target.value !== 'customer' && keepsLonger)
+                              setPurpose('MARKETING');
                           }}
                         >
                           <option value="customer">{t('consKindCustomer')}</option>
@@ -538,7 +565,7 @@ export default function ConsentPage() {
                   <FormCell span={12}>
                     <EntitySearch
                       key={ownerKind}
-                      kind={ownerKind}
+                      kind={ownerKind === 'customer' ? 'dataSubject' : ownerKind}
                       name="ownerId"
                       value={ownerId}
                       onChange={setOwnerId}
@@ -565,7 +592,10 @@ export default function ConsentPage() {
                           value={purpose}
                           onChange={(e) => setPurpose(e.target.value as ConsentPurpose)}
                         >
-                          {CONSENT_PURPOSES.map((p) => (
+                          {CONSENT_PURPOSES.filter(
+                            (p) =>
+                              p !== LONGER_KEEPING || ownerKind === 'customer',
+                          ).map((p) => (
                             <option key={p} value={p}>
                               {t(ENUM_LABEL.ConsentPurpose[p])}
                             </option>
@@ -574,6 +604,16 @@ export default function ConsentPage() {
                       )}
                     </Field>
                   </FormCell>
+                  {keepsLonger ? (
+                    <FormCell span={12}>
+                      <LongerKeepingFields
+                        statedPurpose={statedPurpose}
+                        onStatedPurpose={setStatedPurpose}
+                        validUntil={validUntil}
+                        onValidUntil={setValidUntil}
+                      />
+                    </FormCell>
+                  ) : null}
                   <FormCell span={12}>
                     <Field label={t('consDecisionLabel')} name="decision">
                       {(fp) => (

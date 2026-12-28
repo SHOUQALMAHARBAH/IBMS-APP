@@ -184,31 +184,33 @@ async function licence(
   lines: string[],
   userId: string,
 ) {
-  const certificate = await rawPrisma.document.create({
-    data: {
-      organizationId,
-      category: 'BROKER_LICENSE_CERTIFICATE',
-      classification: 'INTERNAL',
-      fileName: `${FIXTURE}-certificate.pdf`,
-      storageRef: `fixture:${FIXTURE}:${organizationId}`,
-      uploadedByUserId: userId,
-    },
-    select: { id: true },
-  });
-  await rawPrisma.brokerLicense.create({
-    data: {
-      organizationId,
-      licenseNumber: `CBJ-${FIXTURE}`,
-      issuedAt: day('2026-01-01'),
-      expiresAt: new Date(Date.UTC(YEAR + 2, 11, 31)),
-      certificateDocumentId: certificate.id,
-      scopeLines: {
-        create: lines.map((insuranceLineId) => ({
-          organizationId,
-          insuranceLineId,
-        })),
+  await rawPrisma.$transaction(async (tx) => {
+    const certificate = await tx.document.create({
+      data: {
+        organizationId,
+        category: 'BROKER_LICENSE_CERTIFICATE',
+        classification: 'INTERNAL',
+        fileName: `${FIXTURE}-certificate.pdf`,
+        storageRef: `fixture:${FIXTURE}:${organizationId}`,
+        uploadedByUserId: userId,
       },
-    },
+      select: { id: true },
+    });
+    await tx.brokerLicense.create({
+      data: {
+        organizationId,
+        licenseNumber: `CBJ-${FIXTURE}`,
+        issuedAt: day('2026-01-01'),
+        expiresAt: new Date(Date.UTC(YEAR + 2, 11, 31)),
+        certificateDocumentId: certificate.id,
+        scopeLines: {
+          create: lines.map((insuranceLineId) => ({
+            organizationId,
+            insuranceLineId,
+          })),
+        },
+      },
+    });
   });
 }
 
@@ -377,13 +379,13 @@ describe('items 2, 3, 4 and 7 — the fitness file', () => {
     const manager = await ok<FitnessView>('patch', at('/standing'), a, {
       capacity: 'BUSINESS_MANAGER',
     });
-    expect(manager.ladder?.article).toMatch(/6|٦/);
+    expect(manager.ladder?.article).toBe('6');
     const practitioner = await ok<FitnessView>('patch', at('/standing'), a, {
       capacity: 'PRACTITIONER',
       residesInJordan: true,
       worksFullTime: true,
     });
-    expect(practitioner.ladder?.article).toMatch(/7|٧/);
+    expect(practitioner.ladder?.article).toBe('7');
     expect(practitioner.residence.residesInJordan).toBe(true);
     expect(practitioner.gaps).toEqual(
       expect.arrayContaining([
@@ -1476,7 +1478,7 @@ describe('item 15 — an employee leaves', () => {
     expect(done.account?.isActive).toBe(false);
   });
 
-  it('what does not pass from here is counted, never «nothing is open»', async () => {
+  it('what nobody else may take is counted, never «nothing is open»', async () => {
     const { user, id } = await leaverWithWork('m16-elsewhere');
     await rawPrisma.complianceCalendarItem.create({
       data: {
@@ -1486,14 +1488,22 @@ describe('item 15 — an employee leaves', () => {
         ownerUserId: user.userId,
       },
     });
-    const view = await ok<{ total: number; elsewhere: unknown }>(
+    // Owner decision 239: the item passes to a holder of its code, and this office has none.
+    const view = await ok<{ total: number; codedWork: { kind: string }[] }>(
       'get',
       `/employees/${id}/leaving`,
       a,
     );
-    expect(view).toMatchObject({
-      total: 0,
-      elsewhere: { calendarItems: 1, screeningCases: 0 },
+    expect(view).toMatchObject({ total: 1, movable: 0 });
+    const of = (kind: string) => view.codedWork.find((c) => c.kind === kind);
+    expect(of('calendarItems')).toMatchObject({
+      count: 1,
+      movable: 0,
+      staysBecause: 'NOBODY_HOLDS_IT',
+    });
+    expect(of('screeningCases')).toMatchObject({
+      count: 0,
+      staysBecause: null,
     });
   });
 

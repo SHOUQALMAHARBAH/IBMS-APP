@@ -78,6 +78,14 @@ export interface AuditActor {
   fullName: string;
 }
 
+/** Whose record a row is about, from the live file: `name` is null once his identity was erased. */
+export interface AuditCustomer {
+  id: string;
+  customerNumber: number;
+  name: string | null;
+  erased: boolean;
+}
+
 export interface AuditLogEntry {
   id: string;
   userId: string;
@@ -91,7 +99,33 @@ export interface AuditLogEntry {
   afterValue: unknown;
   isSensitiveDataAccess: boolean;
   occurredAt: string;
+  /** Null when the record is nobody's, or when this reader may not be told whose it is. */
+  customer: AuditCustomer | null;
+  /** The names of the fields the act changed, as the api names them. */
+  changedFields: string[];
 }
+
+/** What stood in a field. A value this reader is not given says why, and carries nothing. */
+export type AuditShown =
+  | { kind: 'TEXT' | 'WORD' | 'DATE' | 'AMOUNT'; value: string }
+  | { kind: 'NUMBER'; value: number }
+  | { kind: 'YES_NO'; value: boolean }
+  | { kind: 'NOT_PERMITTED' | 'ERASED' | 'NOT_KEPT' };
+
+export interface AuditChange {
+  field: string;
+  before: AuditShown[];
+  after: AuditShown[];
+}
+
+export interface AuditEntryDetail extends AuditLogEntry {
+  changes: AuditChange[];
+}
+
+/** `customer` answers a search by customer number: null when nobody in the office has it. */
+export type AuditLogPage = Paginated<AuditLogEntry> & {
+  customer?: AuditCustomer | null;
+};
 
 export interface DocumentVersion {
   id: string;
@@ -155,10 +189,11 @@ export function browseAuditTrail(filters: {
   action?: string;
   from?: string;
   to?: string;
+  customerNumber?: string;
   /** 0-based. Omitted on the first page, so the common request keeps the URL
    *  it has always had. */
   page?: number;
-}): Promise<Paginated<AuditLogEntry>> {
+}): Promise<AuditLogPage> {
   const params = new URLSearchParams();
   if (filters.entityType) params.set('entityType', filters.entityType);
   if (filters.entityId) params.set('entityId', filters.entityId);
@@ -166,9 +201,15 @@ export function browseAuditTrail(filters: {
   if (filters.action) params.set('action', filters.action);
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
+  if (filters.customerNumber) params.set('customerNumber', filters.customerNumber);
   if (filters.page) params.set('page', String(filters.page));
   const qs = params.toString();
   return apiGet(`/audit-trail${qs ? `?${qs}` : ''}`);
+}
+
+/** One entry with what stood in each field. The api records that it was opened. */
+export function getAuditEntry(id: string): Promise<AuditEntryDetail> {
+  return apiGet(`/audit-trail/entries/${id}`);
 }
 
 export function getWorkflowHistory(

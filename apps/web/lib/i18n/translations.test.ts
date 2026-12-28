@@ -22,6 +22,7 @@ import { MODULE12_C } from './translations/module12c';
 import { MODULE16_EMPLOYEE } from './translations/module16-employee';
 import { MODULE16_OFFICE } from './translations/module16-office';
 import { MODULE11 } from './translations/module11';
+import { MODULE11_AUDIT } from './translations/module11-audit';
 import { MODULE11_DPIA } from './translations/module11-dpia';
 import { MODULE11_RIGHTS } from './translations/module11-rights';
 import { MODULE11_STAFF } from './translations/module11-staff';
@@ -106,6 +107,7 @@ describe('the merged dictionary', () => {
     'module16-employee.ts': MODULE16_EMPLOYEE,
     'module16-office.ts': MODULE16_OFFICE,
     'module11.ts': MODULE11,
+    'module11-audit.ts': MODULE11_AUDIT,
     'module11-dpia.ts': MODULE11_DPIA,
     'module11-rights.ts': MODULE11_RIGHTS,
     'module11-staff.ts': MODULE11_STAFF,

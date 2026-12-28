@@ -2677,18 +2677,21 @@ describe('item 11 — the papers of a claim', () => {
     const controlName = `${FIXTURE}-control.pdf`;
     // Written the way the old route left such a row — that route is closed now (decision 229
     // answer 9), and the rows it wrote stay readable, which is what this control stands on.
-    const control = await prisma.document.create({
-      data: {
-        category: 'CLAIM',
-        classification: 'CONFIDENTIAL',
-        fileName: controlName,
-        storageRef: `s3://${FIXTURE}/control`,
-        uploadedByUserId: clm.userId,
-      },
-      select: { id: true },
-    });
-    await prisma.claimDocument.create({
-      data: { claimId, documentId: control.id, docType: 'correspondence' },
+    const control = await prisma.$transaction(async (tx) => {
+      const row = await tx.document.create({
+        data: {
+          category: 'CLAIM',
+          classification: 'CONFIDENTIAL',
+          fileName: controlName,
+          storageRef: `s3://${FIXTURE}/control`,
+          uploadedByUserId: clm.userId,
+        },
+        select: { id: true },
+      });
+      await tx.claimDocument.create({
+        data: { claimId, documentId: row.id, docType: 'correspondence' },
+      });
+      return row;
     });
 
     // Both `clm` (who may open a medical paper) and `reader` hold `document.read`.

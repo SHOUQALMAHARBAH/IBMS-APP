@@ -4,7 +4,8 @@
 // every working action; dsr.close (DPO-only) gates the mandatory-sign-off
 // closure.
 
-import { apiGet, apiPost } from '../auth/api-client';
+import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
+import type { ConsentPurpose } from './consent-api';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 
 export const DSR_TYPES = [
@@ -12,6 +13,8 @@ export const DSR_TYPES = [
   'CORRECTION',
   'DELETION',
   'OBJECTION',
+  'RESTRICTION',
+  'CONSENT_WITHDRAWAL',
 ] as const;
 
 /**
@@ -35,7 +38,7 @@ export const DSR_INTAKE_CHANNELS = [
 export const DSR_REQUEST_TEXT_MIN_LENGTH = 3;
 export const DSR_REQUEST_TEXT_MAX_LENGTH = 2000;
 
-export type DsrType = 'ACCESS' | 'CORRECTION' | 'DELETION' | 'OBJECTION';
+export type DsrType = (typeof DSR_TYPES)[number];
 
 export type DsrStatus =
   | 'RECEIVED'
@@ -153,9 +156,10 @@ export function applyDsrExtension(
 
 export function fulfilDsr(
   id: string,
-  confirmNoOpenRetentionHold?: boolean,
+  confirmNoOpenRetentionHold: boolean | undefined,
+  reason: string,
 ): Promise<DataSubjectRequest> {
-  return apiPost(`/dsr/${id}/fulfil`, { confirmNoOpenRetentionHold });
+  return apiPost(`/dsr/${id}/fulfil`, { confirmNoOpenRetentionHold, reason });
 }
 
 export function partiallyFulfilDsr(
@@ -234,4 +238,75 @@ export const DSR_PAUSE_REASON_MIN_LENGTH = 10;
 
 export function dsrPauseReasonIsValid(reason: string): boolean {
   return reason.trim().length >= DSR_PAUSE_REASON_MIN_LENGTH;
+}
+
+/*
+ * MODULE 11 ITEM 12 — one request, opened: what he asked, what the system can do about it today, and
+ * what was decided.
+ */
+export type DsrTouched =
+  | 'COPY_GIVEN'
+  | 'CUSTOMER_DETAILS'
+  | 'CUSTOMER_FILE'
+  | 'MARKETING_CONSENT'
+  | 'OTHER_CONSENT';
+export type DsrOutcome = 'DONE' | 'PARTLY_DONE' | 'REFUSED';
+
+export interface DsrConsent {
+  id: string;
+  purpose: ConsentPurpose;
+  isMarketing: boolean;
+  stands: boolean;
+  grantedAt: string | null;
+  withdrawnAt: string | null;
+}
+
+export interface DsrHandling {
+  id: string;
+  type: DsrType;
+  status: DsrStatus;
+  requestText: string | null;
+  receivedAt: string;
+  slaDueAt: string;
+  identityVerified: boolean;
+  customer: {
+    id: string;
+    customerNumber: number;
+    legalName: string;
+    erased: boolean;
+  } | null;
+  insuredPersonName: string | null;
+  outcomes: {
+    outcome: DsrOutcome;
+    reason: string;
+    touched: DsrTouched[];
+    recordedByName: string | null;
+    recordedAt: string;
+  }[];
+  /** Each of the next four is null unless the request is of its own kind. */
+  copy: { sections: string[]; takenAt: string | null } | null;
+  correctionsRecorded: number | null;
+  erasure: {
+    answer: 'NOT_DUE' | 'DUE' | 'COURT_HOLD' | 'ERASED';
+    keptYears: number;
+  } | null;
+  consents: DsrConsent[] | null;
+}
+
+export function getDsrHandling(id: string): Promise<DsrHandling> {
+  return apiGet(`/dsr/${encodeURIComponent(id)}/handling`);
+}
+
+export function downloadDsrCopy(id: string): Promise<Blob> {
+  return apiFetchBlob(`/dsr/${encodeURIComponent(id)}/copy`);
+}
+
+export function withdrawDsrConsent(
+  id: string,
+  consentId: string,
+): Promise<DsrHandling> {
+  return apiPost(
+    `/dsr/${encodeURIComponent(id)}/consents/${encodeURIComponent(consentId)}/withdraw`,
+    {},
+  );
 }

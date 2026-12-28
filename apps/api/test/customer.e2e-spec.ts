@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { textsKeptWith } from './utils/history-text';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
@@ -464,12 +465,15 @@ describe('Customer Acquisition / Onboarding (e2e) — backlog Part C #3-4', () =
         .expect(200);
       const auditBody = audit.body as {
         items: {
+          id: string;
           afterValue: { term?: string } | null;
           isSensitiveDataAccess: boolean;
         }[];
       };
-      const terms = auditBody.items.map((e) => e.afterValue?.term);
-      expect(terms).toContain(reg);
+      // Decision 240: a word that found somebody is kept with him, encrypted, and not in the row.
+      expect(auditBody.items.map((e) => e.afterValue?.term)).not.toContain(reg);
+      const terms = await textsKeptWith(app, auditBody.items);
+      expect(terms).toContainEqual({ field: 'term', text: reg });
       expect(auditBody.items.every((e) => e.isSensitiveDataAccess)).toBe(true);
     });
 

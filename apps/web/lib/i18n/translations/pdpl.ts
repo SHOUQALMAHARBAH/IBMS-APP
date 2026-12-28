@@ -266,15 +266,16 @@ export const PDPL = {
     rdNoticeExtendSubmit: 'سجّلِ التمديد',
     rdNoticeBasisLegislative: 'نصٌّ تشريعيٌّ مُسمّى',
     rdNoticeBasisHold: 'حجزٌ قانونيٌّ أو نزاعٌ قائم',
-    rdNoticeBasisConsent: 'موافقةٌ صريحةٌ من العميل — غيرُ متاحة',
+    rdNoticeBasisConsent:
+      'موافقة العميل على الحفظ مدّة أطول',
     rdNoticeConsentWhy:
-      'هذا الأساسُ يحتاجُ أن تَنُصَّ الموافقةُ المسجّلةُ على مدّتِها، حتى يُمكنَ رفضُ تمديدٍ يتجاوزُ ما وافقَ عليه العميل. والموافقاتُ في هذا النظامِ تحملُ غرضاً وتاريخَ منحٍ وتاريخَ سحبٍ، ولا تحملُ مدّة. فلا يُعرَضُ هذا الأساسُ حتى تُسجَّلَ المدّة.',
+      'تُحفظ سجلات صاحب الموافقة وحده، وحتى آخر يوم وافق عليه. وإذا سحب موافقته انتهى التمديد.',
     rdBlockedHeading:
       'مرحلةُ الحجب',
     rdBlockedWhat:
       'السجلُّ الذي انتهت مدّةُ احتفاظِه يدخلُ مرحلةَ الحجب: يُحفَظُ لاستيفاءِ الحدِّ القانونيِّ الأدنى، ولا يُعالَج. أربعةُ شروطٍ تجعلُ هذا حجباً قانونياً وليس وصفاً: (1) لا يدخلُ أيَّ معالجةٍ جارية — فقد خرجَ من مسحِ مكافحةِ غسلِ الأموال، ومن تجميعِ العمولات، ومن صورةِ مستحقّاتِ الشركات؛ (2) لا يظهرُ للموظّفِ العادي؛ (3) لا يُستخرَجُ إلّا بطلبٍ قضائيٍّ أو بتدقيقٍ رسميٍّ من البنكِ المركزيِّ الأردني، بسببٍ مُدوَّنٍ وبصلاحيةٍ خاصة؛ (4) ولا يُمحى في هذه المرحلةِ ولو طلبَ العميلُ ذلك.',
     rdBlockedScopeLimit:
-      'وهذه المرحلةُ تسري على الفئاتِ التي يستطيعُ النظامُ قياسَ مدّتِها فقط. أمّا ملفُّ العميلِ وسجلّاتُ العنايةِ الواجبةِ فلا تدخلُها: المادةُ 17/أ تَحسُبُ المدّةَ من إتمامِ العمليةِ أو من انتهاءِ العلاقةِ، أيُّهما أطول، ولا يُسجِّلُ هذا النظامُ تاريخاً لانتهاءِ العلاقة. فلا تُقاسُ مدّتُها، ولا يُقالُ إنّها محجوبة.',
+      'وملف العميل تُحسب مدّته لكل عميل وحده، من يوم انتهاء علاقته بالمكتب أو انتهاء آخر وثيقة له، أيهما أبعد. بعد ذلك اليوم يُحجب ملفه حتى تنتهي مدّة حفظه.',
     rdRetrieveCategoryLabel:
       'الفئةُ التي تنتمي إليها هذه السجلّات',
     rdRetrieveHeading:
@@ -736,15 +737,15 @@ export const PDPL = {
     rdNoticeBasisLegislative: 'A named legislative provision',
     rdNoticeBasisHold: 'A live legal hold or dispute',
     rdNoticeBasisConsent:
-      'Explicit consent from the customer — not available',
+      'The customer’s agreement to longer keeping',
     rdNoticeConsentWhy:
-      'This basis needs the recorded consent to state its own duration, so an extension beyond what the customer agreed can be refused. Consent records in this system carry a purpose, a grant date and a withdrawal date — and no duration. It is not offered until a duration is recorded.',
+      'Only the records of the customer who agreed are kept longer, and only until the last day he agreed to. If he takes his consent back, the extension ends.',
     rdBlockedHeading:
       'The blocked phase',
     rdBlockedWhat:
       'A record whose retention period has ended enters the blocked phase: it is kept to satisfy the statutory minimum, and it is not processed. Four conditions are what make that a legal block rather than a label. (1) It enters no ongoing processing — it has left the anti-money-laundering receipt sweep, the commission roll-up and the insurer payables picture. (2) It is not visible to ordinary employees. (3) It is retrievable only on a judicial request or an official audit by the Central Bank of Jordan, on a recorded basis and behind its own permission. (4) And erasure is refused in this phase even if the customer asks.',
     rdBlockedScopeLimit:
-      'This phase applies only to the categories whose period this system can measure. The customer file and the due-diligence records are NOT among them: art. 17/a counts from completing the transaction or ending the relationship, whichever is longer, and this system records no date for a relationship ending. So their clock is not measured, and they are never described as blocked.',
+      'The customer’s file is counted for each customer on his own, from the day his relationship with the office ended or his last policy ended, whichever is later. After that day his file is blocked until its keeping period ends.',
     rdRetrieveCategoryLabel:
       'Which category the records belong to',
     rdRetrieveHeading:

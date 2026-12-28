@@ -33,7 +33,7 @@ export class AuditTextVault {
     },
     sides: readonly { side: HistoryTextSide; withheld: WithheldText[] }[],
   ): Prisma.RecordHistoryTextCreateManyInput[] {
-    const aboutIds = idsIn(entry.entityId, ...entry.mentioned);
+    const aboutIds = idsIn(entry.entityId.split(':'), ...entry.mentioned);
     return sides.flatMap(({ side, withheld }) =>
       withheld.map(({ field, text }) => ({
         auditLogEntryId: entry.auditLogEntryId,

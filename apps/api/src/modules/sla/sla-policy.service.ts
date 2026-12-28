@@ -19,6 +19,7 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
+import { durationFloorOf, isBelowFloor } from './duration-floor.config';
 import { durationLockOf } from './duration-lock.config';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { STATUTORY_DEADLINE_PLACES } from './statutory-deadline-places.config';
@@ -66,6 +67,8 @@ export interface SlaPolicyView {
   durationLocked: boolean;
   /** The article that locks it, for the sentence beside the figure. NULL when nothing locks it. */
   lockedByArticle: string | null;
+  /** The fewest calendar days the office may write here, or NULL (owner decisions 233/2, 234, 240). */
+  durationFloorDays: number | null;
   effectiveFrom: string;
   effectiveTo: string | null;
   escalationEnabled: boolean;
@@ -199,6 +202,8 @@ export class SlaPolicyService {
       );
     }
 
+    // On creation too: a second row with a shorter wait, activated, would shorten it all the same.
+    assertNotBelowFloor(dto.processType, dto.durationValue, dto.durationUnit);
     assertSourceTraceable(dto.sourceType, dto);
 
     let created: SlaPolicyWithEscalations;
@@ -301,6 +306,14 @@ export class SlaPolicyService {
           'This duration is stated by a legal article and cannot be changed here.',
           { article: lock.article ?? '' },
         ),
+      );
+    }
+
+    if (touchesDuration) {
+      assertNotBelowFloor(
+        existing.processType,
+        dto.durationValue ?? existing.durationValue,
+        dto.durationUnit ?? existing.durationUnit,
       );
     }
 
@@ -739,6 +752,22 @@ function assertSourceTraceable(
   }
 }
 
+/** The wait before a deletion may be made longer and not shorter — `duration-floor.config.ts`. */
+function assertNotBelowFloor(
+  processType: string,
+  value: number,
+  unit: string,
+): void {
+  if (!isBelowFloor(processType, value, unit)) return;
+  throw new UnprocessableEntityException(
+    refusal(
+      'DURATION_BELOW_ITS_FLOOR',
+      'This wait may be made longer and not shorter, and it is counted in calendar days.',
+      { days: String(durationFloorOf(processType)) },
+    ),
+  );
+}
+
 function translateWriteError(err: unknown, policyCode: string): Error {
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
@@ -832,6 +861,7 @@ export function toView(policy: SlaPolicyWithEscalations): SlaPolicyView {
     sourceLabel: sourceLabelFor(policy),
     durationLocked: durationLockOf(policy).locked,
     lockedByArticle: durationLockOf(policy).article,
+    durationFloorDays: durationFloorOf(policy.processType),
     effectiveFrom: policy.effectiveFrom.toISOString(),
     effectiveTo: policy.effectiveTo?.toISOString() ?? null,
     escalationEnabled: policy.escalationEnabled,

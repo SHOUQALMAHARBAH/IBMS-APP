@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AuditTrailService } from './audit-trail.service';
 import { ListAuditTrailQueryDto } from './dto/list-audit-trail-query.dto';
@@ -6,6 +6,7 @@ import { WorkflowHistoryQueryDto } from './dto/workflow-history-query.dto';
 import { RecordChoicesQueryDto } from './dto/record-choices-query.dto';
 import { WorkflowRecordChoicesService } from './workflow-record-choices.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -33,6 +34,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  */
 @ApiTags('audit-trail')
 @Controller('audit-trail')
+@ReachesBlockedRecords('the trail of a file outlives its relationship')
 export class AuditTrailController {
   constructor(
     private readonly auditTrail: AuditTrailService,
@@ -45,7 +47,20 @@ export class AuditTrailController {
     @Query() query: ListAuditTrailQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.auditTrail.browseAuditLog(query, user.id);
+    return this.auditTrail.browseAuditLog(query, user);
+  }
+
+  /**
+   * One entry, with what stood in each field it touched. The same code as the log: what a reader may
+   * not see at its own place is marked, not sent (`audit-disclosure.config.ts`).
+   */
+  @RequirePermissions('audit-log.read')
+  @Get('entries/:id')
+  entry(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.auditTrail.entry(id, user);
   }
 
   /**
@@ -83,7 +98,7 @@ export class AuditTrailController {
     @Query() query: WorkflowHistoryQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.auditTrail.workflowHistory(query, user.id);
+    return this.auditTrail.workflowHistory(query, user);
   }
 
   /**
@@ -114,6 +129,6 @@ export class AuditTrailController {
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.auditTrail.documentHistory(id, user.id);
+    return this.auditTrail.documentHistory(id, user);
   }
 }

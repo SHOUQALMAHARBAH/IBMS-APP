@@ -9,6 +9,7 @@ import { IncidentService } from './incident.service';
 import type { IncidentRepository } from '../../repositories/incident.repository';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import type { SlaTimerService } from '../sla/sla-timer.service';
+import type { LegalValueService } from './legal-value.service';
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { UserRepository } from '../../repositories/user.repository';
@@ -43,7 +44,21 @@ const row = (over: Record<string, unknown> = {}) => ({
   subjectsAffectedEstimate: null,
   occurredAt: null,
   reportedByUserId: null,
+  discoveredAt: null,
+  seriousHarmLikely: null,
+  seriousHarmReason: null,
+  notices: [],
   ...over,
+});
+
+const notice = (party: string) => ({
+  id: `notice-${party}`,
+  party,
+  givenAt: new Date('2026-09-06T10:00:00.000Z'),
+  channel: 'e-mail',
+  text: 'what was said',
+  recordedByUserId: 'u-dpo',
+  recordedAt: new Date('2026-09-06T10:05:00.000Z'),
 });
 
 const dpo: AuthenticatedUser = {
@@ -125,6 +140,7 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     audit as unknown as AuditService,
     dutySegregation,
     users,
+    { history: vi.fn().mockResolvedValue([]) } as unknown as LegalValueService,
   );
   return { service, repo, workflow, slaTimer, audit };
 }
@@ -133,7 +149,12 @@ describe('IncidentService.create (Process 55)', () => {
   it('starts the containment SLA timer for critical severity', async () => {
     const { service, slaTimer } = makeService();
     await service.create(
-      { title: 'x', description: 'y', severity: 'critical' },
+      {
+        title: 'x',
+        description: 'y',
+        severity: 'critical',
+        discoveredAt: '2026-09-06T08:30:00Z',
+      },
       'u-reporter',
     );
     expect(slaTimer.startTimer).toHaveBeenCalledWith(
@@ -146,7 +167,12 @@ describe('IncidentService.create (Process 55)', () => {
       repo: { create: vi.fn().mockResolvedValue(row({ severity: 'medium' })) },
     });
     await service.create(
-      { title: 'x', description: 'y', severity: 'medium' },
+      {
+        title: 'x',
+        description: 'y',
+        severity: 'medium',
+        discoveredAt: '2026-09-06T08:30:00Z',
+      },
       'u-reporter',
     );
     expect(slaTimer.startTimer).not.toHaveBeenCalled();
@@ -155,7 +181,12 @@ describe('IncidentService.create (Process 55)', () => {
   it('audits CREATE as sensitive', async () => {
     const { service, audit } = makeService();
     await service.create(
-      { title: 'x', description: 'y', severity: 'low' },
+      {
+        title: 'x',
+        description: 'y',
+        severity: 'low',
+        discoveredAt: '2026-09-06T08:30:00Z',
+      },
       'u-reporter',
     );
     expect(audit.record).toHaveBeenCalledWith(
@@ -729,6 +760,7 @@ describe('IncidentService.notifyRegulators (Process 55)', () => {
               status: 'CLASSIFIED',
               classification: 'MATERIAL',
               seniorManagementCoSignUserId: 'u-exec',
+              notices: [notice('CBJ')],
             }),
           )
           .mockResolvedValue(
@@ -758,7 +790,11 @@ describe('IncidentService.notifyRegulators (Process 55)', () => {
         findById: vi
           .fn()
           .mockResolvedValueOnce(
-            row({ status: 'CLASSIFIED', classification: 'NON_MATERIAL' }),
+            row({
+              status: 'CLASSIFIED',
+              classification: 'NON_MATERIAL',
+              notices: [notice('NCSC')],
+            }),
           )
           .mockResolvedValue(
             row({
@@ -775,6 +811,30 @@ describe('IncidentService.notifyRegulators (Process 55)', () => {
       'u-dpo',
     );
     expect(v.status).toBe('NOTIFIED');
+  });
+
+  it('names no body that has no notice recorded (module 11 item 10)', async () => {
+    const { service, workflow } = makeService({
+      repo: {
+        findById: vi.fn().mockResolvedValue(
+          row({
+            status: 'CLASSIFIED',
+            classification: 'NON_MATERIAL',
+            notices: [notice('CBJ')],
+          }),
+        ),
+      },
+    });
+    await expect(
+      service.notifyRegulators(
+        'incident-1',
+        { regulators: ['CBJ', 'NCSC'] },
+        'u-dpo',
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'INCIDENT_REGULATOR_HAS_NO_NOTICE' },
+    });
+    expect(workflow.transition).not.toHaveBeenCalled();
   });
 
   it('is idempotent on the SAME regulator set (order-independent)', async () => {
@@ -841,6 +901,7 @@ describe('IncidentService.notifyAffectedSubjects (Process 55)', () => {
             row({
               classification: 'MATERIAL',
               seniorManagementCoSignUserId: 'u-exec',
+              notices: [notice('PEOPLE_CONCERNED')],
             }),
           )
           .mockResolvedValue(
@@ -862,7 +923,12 @@ describe('IncidentService.notifyAffectedSubjects (Process 55)', () => {
       repo: {
         findById: vi
           .fn()
-          .mockResolvedValueOnce(row({ classification: 'NON_MATERIAL' }))
+          .mockResolvedValueOnce(
+            row({
+              classification: 'NON_MATERIAL',
+              notices: [notice('PEOPLE_CONCERNED')],
+            }),
+          )
           .mockResolvedValue(
             row({
               classification: 'NON_MATERIAL',
@@ -874,6 +940,32 @@ describe('IncidentService.notifyAffectedSubjects (Process 55)', () => {
     const v = await service.notifyAffectedSubjects('incident-1', 'u-dpo');
     expect(repo.recordAffectedSubjectsNotified).toHaveBeenCalled();
     expect(v.affectedDataSubjectsNotifiedAt).not.toBeNull();
+  });
+
+  it('stamps the notice’s own moment, and refuses with no notice recorded', async () => {
+    const { service, repo } = makeService({
+      repo: {
+        findById: vi
+          .fn()
+          .mockResolvedValueOnce(row({ classification: 'NON_MATERIAL' }))
+          .mockResolvedValue(
+            row({
+              classification: 'NON_MATERIAL',
+              notices: [notice('PEOPLE_CONCERNED')],
+            }),
+          ),
+      },
+    });
+    await expect(
+      service.notifyAffectedSubjects('incident-1', 'u-dpo'),
+    ).rejects.toMatchObject({
+      response: { code: 'INCIDENT_SUBJECTS_HAVE_NO_NOTICE' },
+    });
+    await service.notifyAffectedSubjects('incident-1', 'u-dpo');
+    expect(repo.recordAffectedSubjectsNotified).toHaveBeenCalledWith(
+      'incident-1',
+      new Date('2026-09-06T10:00:00.000Z'),
+    );
   });
 });
 

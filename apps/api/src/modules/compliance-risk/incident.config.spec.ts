@@ -7,9 +7,12 @@ import {
   INCIDENT_SEVERITIES,
   INCIDENT_REGULATORS,
   type IncidentReportRow,
+  RETIRED_INCIDENT_REGULATOR,
 } from './incident.config';
 
 const NOW = new Date('2026-09-06T12:00:00.000Z');
+
+const HOURS_AT = () => ({ people: 24, unit: 72 });
 
 /* Decision 48's resolved names. A Map that deliberately does NOT hold every id these
  * cases pass: a double answering for everything could not tell a resolved name from the
@@ -47,9 +50,25 @@ function row(overrides: Partial<IncidentReportRow> = {}): IncidentReportRow {
     subjectsAffectedEstimate: null,
     occurredAt: null,
     reportedByUserId: null,
+    discoveredAt: null,
+    seriousHarmLikely: null,
+    seriousHarmReason: null,
+    notices: [],
     ...overrides,
   };
 }
+
+const notice = (
+  party: IncidentReportRow['notices'][number]['party'],
+): IncidentReportRow['notices'][number] => ({
+  id: `notice-${party}`,
+  party,
+  givenAt: new Date('2026-09-06T10:00:00.000Z'),
+  channel: 'بريد إلكتروني',
+  text: 'نصّ الإبلاغ',
+  recordedByUserId: 'u-responder',
+  recordedAt: new Date('2026-09-06T10:05:00.000Z'),
+});
 
 /*
  * OWNER'S DECISION, 2026-10-28 — `IncidentReport.severity` KEEPS FOUR VALUES, and the
@@ -113,11 +132,12 @@ describe('INCIDENT_SEVERITIES / INCIDENT_REGULATORS (Process 55)', () => {
       'critical',
     ]);
   });
+  // MODULE 11 item 10: the Unit, not the Council. The Council's word stays only for old rows.
   it('has exactly the three named regulators', () => {
     expect([...INCIDENT_REGULATORS]).toEqual([
       'CBJ',
       'NCSC',
-      'Personal_Data_Protection_Council',
+      'Personal_Data_Protection_Unit',
     ]);
   });
 });
@@ -184,7 +204,7 @@ describe('isContainmentOverdue (Process 55)', () => {
 
 describe('deriveIncidentReportView (Process 55)', () => {
   it('serializes null timestamps as null, not undefined', () => {
-    const view = deriveIncidentReportView(row(), NOW, ACTOR_NAMES);
+    const view = deriveIncidentReportView(row(), NOW, ACTOR_NAMES, HOURS_AT);
     expect(view.containedAt).toBeNull();
     expect(view.classifiedByDpoUserId).toBeNull();
     expect(view.rootCauseAnalysis).toBeNull();
@@ -195,8 +215,26 @@ describe('deriveIncidentReportView (Process 55)', () => {
       row({ notifiedRegulators: ['CBJ', 'NCSC'] }),
       NOW,
       ACTOR_NAMES,
+      HOURS_AT,
     );
     expect(view.notifiedRegulators).toEqual(['CBJ', 'NCSC']);
+  });
+
+  it('adds a body told by a notice, and keeps the word an old row was written with', () => {
+    const view = deriveIncidentReportView(
+      row({
+        notifiedRegulators: [RETIRED_INCIDENT_REGULATOR],
+        notices: [notice('DATA_PROTECTION_UNIT')],
+      }),
+      NOW,
+      ACTOR_NAMES,
+      HOURS_AT,
+    );
+    expect(view.notifiedRegulators).toEqual([
+      'Personal_Data_Protection_Council',
+      'Personal_Data_Protection_Unit',
+    ]);
+    expect(view.notices[0].recordedByName).toBe('Ahmad Al-Test');
   });
 });
 

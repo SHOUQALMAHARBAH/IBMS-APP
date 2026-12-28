@@ -96,6 +96,14 @@ export function formatLossRatio(value: string): string {
   return Number.isFinite(n) ? `${(n * 100).toFixed(1)}%` : value;
 }
 
+/** Several names in one sentence: «رنا وسامر وهالة», «Rana, Samer, and Hala». */
+export function formatList(
+  names: readonly string[],
+  language: Language,
+): string {
+  return new Intl.ListFormat(language === 'AR' ? 'ar' : 'en').format(names);
+}
+
 export function formatNumber(value: number, language: Language): string {
   return value.toLocaleString(LOCALE_BY_LANGUAGE[language]);
 }
@@ -188,7 +196,10 @@ export function formatPeriodEndInclusive(
 }
 
 /** Locale-aware `Date.prototype.toLocaleString()` replacement (date + time). */
-export function formatDateTime(value: string | Date, language: Language): string {
+export function formatDateTime(
+  value: string | Date,
+  language: Language,
+): string {
   const d = typeof value === 'string' ? new Date(value) : value;
   return d.toLocaleString(LOCALE_BY_LANGUAGE[language]);
 }

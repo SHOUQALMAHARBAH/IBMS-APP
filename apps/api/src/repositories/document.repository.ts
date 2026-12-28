@@ -429,6 +429,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'EMPLOYEE_FILE_PAPER',
     'REGULATORY_RECORD_PAPER',
     'REGULATOR_CORRESPONDENCE',
+    // Module 11 — a copy of the whole office, opened only by whoever may take one.
+    'OFFICE_DATA_EXPORT',
   ]);
 
 /**
@@ -469,7 +471,8 @@ export async function storeUploadedFile(
       | 'TRAINING_CERTIFICATE'
       | 'EMPLOYEE_FILE_PAPER'
       | 'REGULATORY_RECORD_PAPER'
-      | 'REGULATOR_CORRESPONDENCE';
+      | 'REGULATOR_CORRESPONDENCE'
+      | 'OFFICE_DATA_EXPORT';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;
@@ -481,10 +484,11 @@ export async function storeUploadedFile(
   },
 ): Promise<Document> {
   if (
-    input.category === 'CUSTOMER_MEDICAL_REPORT' &&
+    (input.category === 'CUSTOMER_MEDICAL_REPORT' ||
+      input.category === 'OFFICE_DATA_EXPORT') &&
     input.encryptionKeyId === undefined
   ) {
-    throw new Error('A medical report is stored encrypted or not at all.');
+    throw new Error(`${input.category} is stored encrypted or not at all.`);
   }
   const document = await tx.document.create({
     data: {

@@ -101,6 +101,11 @@ interface OrgStore {
    * real answer (the write held no role), not a missing one, and it is written as an empty array.
    */
   actorRoles: { ids: readonly string[]; names: readonly string[] } | null;
+  /**
+   * MODULE 11 item 4 — this request reads lists of daily work, so a blocked file is not on them. Set by
+   * `BlockedRecordGuard`; never set for a background job, which has no reader.
+   */
+  hidesBlockedRecords: boolean;
 }
 
 @Injectable()
@@ -116,6 +121,7 @@ export class OrgContextService {
         unscopedReason: null,
         scopedTransactionOrg: null,
         actorRoles: null,
+        hidesBlockedRecords: false,
       },
       work,
     );
@@ -131,6 +137,7 @@ export class OrgContextService {
         unscopedReason: null,
         scopedTransactionOrg: null,
         actorRoles: null,
+        hidesBlockedRecords: false,
       },
       work,
     );
@@ -156,6 +163,7 @@ export class OrgContextService {
     return this.storage.run(
       {
         organizationId: store?.organizationId ?? null,
+        hidesBlockedRecords: false,
         unscopedReason: reason,
         scopedTransactionOrg: null,
         // Carried through, not reset. A bypass block still has the same actor, and several of
@@ -205,6 +213,15 @@ export class OrgContextService {
    * request, scheduler bootstrap, or an explicitly unscoped block). */
   currentOrNull(): string | null {
     return this.storage.getStore()?.organizationId ?? null;
+  }
+
+  hideBlockedRecords(): void {
+    const store = this.storage.getStore();
+    if (store) store.hidesBlockedRecords = true;
+  }
+
+  hidesBlockedRecords(): boolean {
+    return this.storage.getStore()?.hidesBlockedRecords ?? false;
   }
 
   /** Whether tenant filtering is currently switched off, and why. */

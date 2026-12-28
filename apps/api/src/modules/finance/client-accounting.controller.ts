@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ClientAccountingService } from './client-accounting.service';
 import { ReceivablesAgeingQueryDto } from './dto/receivables-ageing-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 33 (backlog Part C #33, Domain D) — Client Accounting.
@@ -20,6 +21,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
  * apps/web/app/(app)/client-accounting/.
  */
 @ApiTags('finance')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('client-accounting')
 export class ClientAccountingController {
   constructor(private readonly clientAccounting: ClientAccountingService) {}

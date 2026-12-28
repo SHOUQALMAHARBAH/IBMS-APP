@@ -1656,7 +1656,7 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     }
   }, 120_000);
 
-  it('BATCH 5 GROUP 7b — the closed basis list refuses free text as a basis, and consent is unselectable with its reason', async () => {
+  it('BATCH 5 GROUP 7b — the closed basis list refuses free text as a basis, and a consent that cannot carry it', async () => {
     const app = await boot();
     const compliance = await makeUser(
       app,
@@ -1719,8 +1719,8 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
         })
         .expect(400);
 
-      // AND CONSENT IS UNSELECTABLE, with the measured reason — refused even with every field sent,
-      // because an option that cannot be substantiated must not be offerable.
+      // MODULE 11 — the consent basis is open and points at ONE consent. A reference to none is
+      // refused by its code; the accepted side is in module-11-rights.e2e-spec.ts.
       const consent = await request(app.getHttpServer())
         .post('/retention-notices/extend')
         .set(bearer(compliance.accessToken))
@@ -1728,15 +1728,19 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
           ...base,
           basis: 'CUSTOMER_EXPLICIT_CONSENT',
           consentRecordId: '00000000-0000-4000-8000-000000000001',
-          consentDuration: '2 years',
-          consentPurpose: 'claims history',
         })
         .expect(422);
-      const body = JSON.stringify(consent.body);
-      expect(body).toContain('EXTENSION_BASIS_NOT_SELECTABLE');
-      expect(body).toContain('NO duration');
-      // The PRECISE reason: not "no consent exists", which would be false.
-      expect(body).toContain('not that no consent exists');
+      expect((consent.body as { code?: string }).code).toBe(
+        'EXTENSION_CONSENT_NOT_USABLE',
+      );
+      const noConsent = await request(app.getHttpServer())
+        .post('/retention-notices/extend')
+        .set(bearer(compliance.accessToken))
+        .send({ ...base, basis: 'CUSTOMER_EXPLICIT_CONSENT' })
+        .expect(422);
+      expect((noConsent.body as { code?: string }).code).toBe(
+        'EXTENSION_BASIS_INCOMPLETE',
+      );
     } finally {
       await prisma.retentionExtension.deleteMany({
         where: { recordCategory: 'Receipt' },

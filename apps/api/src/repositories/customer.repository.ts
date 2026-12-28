@@ -732,6 +732,9 @@ export class CustomerRepository {
     term: string,
     take: number,
     ownerUserId: string | undefined,
+    /** Module 11 — a blocked file too, for the screens that answer his rights over his data. Never an
+     *  erased one: there is no name left to find. */
+    withBlocked = false,
   ): Promise<Customer[]> {
     const terms = [term, ...expandSearchTerms(term)];
     /*
@@ -779,7 +782,8 @@ export class CustomerRepository {
           ? Prisma.sql`AND "ownerUserId" = ${ownerUserId}`
           : Prisma.empty
       }
-        AND "blockedOn" IS NULL AND "identityErasedAt" IS NULL
+        ${withBlocked ? Prisma.empty : Prisma.sql`AND "blockedOn" IS NULL`}
+        AND "identityErasedAt" IS NULL
       ORDER BY "legalName" ASC, id ASC
       LIMIT ${take}
     `;
@@ -794,7 +798,7 @@ export class CustomerRepository {
         // discloses more than the list it is a shortcut to. `undefined` means "every owner", which is
         // what a holder of the all-owners read gets and nobody else.
         ownerUserId,
-        ...NOT_BLOCKED,
+        ...(withBlocked ? { identityErasedAt: null } : NOT_BLOCKED),
         OR: [
           ...(number === null ? [] : [{ customerNumber: number }]),
           { id: { in: nameMatches.map((r) => r.id) } },

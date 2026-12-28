@@ -5,6 +5,7 @@ import { CombinedDutyReportService } from './combined-duty-report.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 56 (backlog Part C #56, Domain F) — Internal Controls (Maker/
@@ -29,6 +30,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * GET with no mutation, so the name should say so.
  */
 @ApiTags('internal-controls')
+@ReachesBlockedRecords('a self-approval is counted whoever the customer is')
 @Controller('internal-controls')
 export class InternalControlsController {
   constructor(

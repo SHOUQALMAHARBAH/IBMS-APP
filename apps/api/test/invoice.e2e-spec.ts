@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { textsKeptWith } from './utils/history-text';
 import { makeInsurer, makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
 
@@ -1580,7 +1581,13 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     //
     // An EXACT KEY SET is the right shape because a leak arrives as an ADDITION: `accountLast4`
     // appearing in the snapshot fails here by name, and so does anything else nobody decided on.
-    expect(Object.keys(chanCreate?.afterValue as object).sort()).toEqual(
+    // ⚠️ `bankName` and `label` are typed, so the row names them and keeps their text beside the trail
+    // (owner decision 240): the same eight, counted across the two.
+    const { changedFields, ...kept } = chanCreate?.afterValue as {
+      changedFields: string[];
+    };
+    expect(changedFields.sort()).toEqual(['bankName', 'label']);
+    expect([...Object.keys(kept), ...changedFields].sort()).toEqual(
       [
         'bankName',
         'channelId',
@@ -1592,6 +1599,9 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
         'status',
       ].sort(),
     );
+    const typed = await textsKeptWith(app, [chanCreate!]);
+    expect(typed.map((t) => t.field).sort()).toEqual(['bankName', 'label']);
+    expect(JSON.stringify(typed)).not.toContain('4321');
 
     // AND THE FRAGMENT ITSELF, kept rather than traded away — it catches the fragment reaching a
     // field that IS in the set (a label somebody pastes it into). Uuids are stripped first,
@@ -1777,7 +1787,10 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     const actions = reconAudit.map((r) => r.action).sort();
     expect(actions).toContain('CREATE');
     expect(actions).toContain('UPDATE');
-    expect(JSON.stringify(reconAudit)).toContain(NOTE);
+    // The note itself is kept beside the trail (owner decision 240).
+    expect((await textsKeptWith(app, reconAudit)).map((t) => t.text)).toContain(
+      NOTE,
+    );
   });
 
   it('Process 40 — the consolidated financial-report summary composes AR / payables + a commission roll-up + a profitability section', async () => {

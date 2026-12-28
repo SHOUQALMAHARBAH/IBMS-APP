@@ -280,6 +280,8 @@ export const ENUM_LABEL = {
     CORRECTION: 'dsrTypeCorrection',
     DELETION: 'dsrTypeDeletion',
     OBJECTION: 'dsrTypeObjection',
+    RESTRICTION: 'drTypeRestriction',
+    CONSENT_WITHDRAWAL: 'drTypeWithdrawal',
   } satisfies Labels<string>,
   EndorsementStatus: {
     REQUESTED: 'endStatusRequested',
@@ -482,6 +484,7 @@ export const ENUM_LABEL = {
     MARKETING: 'consPurposeOptMarketing',
     KYC_AML: 'consPurposeOptKycAml',
     SHARING_WITH_INSURER: 'consPurposeOptSharingWithInsurer',
+    KEEPING_RECORDS_LONGER: 'drPurposeLongerKeeping',
     OTHER: 'consPurposeOptOther',
     /* Typed on the union as of decision 59 rather than on `string`: the field is a
      * Prisma enum, so the stronger form is available and makes a seventh member a

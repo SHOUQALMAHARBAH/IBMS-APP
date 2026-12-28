@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import { textsKeptWith } from './utils/history-text';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
 
@@ -488,13 +489,14 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
     expect(actions).toContain('APPROVE');
     expect(actions).toContain('UPDATE');
     const approveRow = auditRows.find((r) => r.action === 'APPROVE');
-    expect(JSON.stringify(approveRow?.afterValue)).toContain(reason);
-    const settleRow = auditRows.find(
-      (r) =>
-        r.action === 'UPDATE' &&
-        JSON.stringify(r.afterValue).includes('STMT-COM-1'),
+    // What somebody typed is kept beside the trail, not in it (owner decision 240).
+    const typed = async (row: { id: string } | undefined) =>
+      (await textsKeptWith(app, row ? [row] : [])).map((t) => t.text);
+    expect(await typed(approveRow)).toContain(reason);
+    const updated = await Promise.all(
+      auditRows.filter((r) => r.action === 'UPDATE').map(typed),
     );
-    expect(settleRow).toBeTruthy();
+    expect(updated.flat()).toContain('STMT-COM-1');
 
     // supersede: a new window closes the '15' one
     await request(app.getHttpServer())

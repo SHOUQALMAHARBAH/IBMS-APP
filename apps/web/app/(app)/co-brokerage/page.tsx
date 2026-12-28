@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
-import { formatDate } from '../../../lib/i18n/format';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
@@ -15,11 +16,17 @@ import {
   completeCoBrokerage,
   downloadCoBrokeragePaper,
   listCoBrokerage,
+  listLoosePapers,
   recordCoBrokerage,
   type BrokerPaper,
   type CoBrokerageAgreement,
   type CoBrokerageList,
+  type CoBrokeragePaperKind,
+  type CoBrokeragePapers,
   type CoBrokerageTab,
+  type LoosePaper,
+  type LoosePapers,
+  type PaperChoice,
 } from '../../../lib/broker-relations/broker-relations-api';
 import {
   Badge,
@@ -52,6 +59,8 @@ import {
   cfRowStyle,
   cfTightStackStyle,
 } from '../../../components/claim/claim-follow.styles';
+import { LoosePapersPanel } from '../../../components/broker-relations/LoosePapersPanel';
+import { CustomerLine } from '../../../components/record-life/customer-line';
 import { brPanelStackStyle } from '../../../components/broker-relations/broker-relations.styles';
 import {
   CustomerNameSearch,
@@ -78,6 +87,11 @@ const PAGE_SIZE = 25;
 /** Every one of the four conditions has its evidence: the record is edited, not completed. */
 const ALL_CONDITIONS = 4;
 const REASON_MIN = 10;
+
+const isStored = (
+  choice: PaperChoice,
+): choice is Exclude<PaperChoice, File | null> =>
+  choice !== null && !(choice instanceof File);
 
 type ConditionKey =
   | 'otherBrokerLicensed'
@@ -128,7 +142,21 @@ const EMPTY: Draft = {
   theirs: '',
 };
 
+const NO_PAPERS: CoBrokeragePapers = {
+  customerConsent: null,
+  insurerConsent: null,
+  agreement: null,
+};
+
 export default function CoBrokeragePage() {
+  return (
+    <Suspense fallback={null}>
+      <CoBrokerage />
+    </Suspense>
+  );
+}
+
+function CoBrokerage() {
   const { user } = useAuth();
   const { t, language } = useLanguage();
 
@@ -139,7 +167,17 @@ export default function CoBrokeragePage() {
 
   const [list, setList] = useState<CoBrokerageList | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [tab, setTab] = useState<CoBrokerageTab>('incomplete');
+  // «paper» names one waiting paper: the bell opens the tab on it.
+  const address = useSearchParams();
+  const askedPaper = address.get('paper');
+  const [tab, setTab] = useState<CoBrokerageTab | 'papers'>(
+    address.get('tab') === 'papers' ? 'papers' : 'incomplete',
+  );
+  const agreementsTab: CoBrokerageTab = tab === 'complete' ? tab : 'incomplete';
+  const [loose, setLoose] = useState<LoosePapers | null>(null);
+  const [looseError, setLooseError] = useState<string | null>(null);
+  // A new agreement opened from a waiting paper is for that paper's customer.
+  const [fromPaper, setFromPaper] = useState<LoosePaper | null>(null);
   const [page, setPage] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [listBusy, setListBusy] = useState(false);
@@ -148,9 +186,9 @@ export default function CoBrokeragePage() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [editing, setEditing] = useState<CoBrokerageAgreement | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [customerConsent, setCustomerConsent] = useState<File | null>(null);
-  const [insurerConsent, setInsurerConsent] = useState<File | null>(null);
-  const [agreement, setAgreement] = useState<File | null>(null);
+  const [papers, setPapers] = useState<CoBrokeragePapers>(NO_PAPERS);
+  const choosePaper = (kind: CoBrokeragePaperKind, choice: PaperChoice) =>
+    setPapers((now) => ({ ...now, [kind]: choice }));
   const [panelError, setPanelError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -161,7 +199,7 @@ export default function CoBrokeragePage() {
     try {
       setList(
         await listCoBrokerage({
-          tab,
+          tab: agreementsTab,
           search: searchTerm || undefined,
           page,
           pageSize: PAGE_SIZE,
@@ -180,13 +218,28 @@ export default function CoBrokeragePage() {
     } finally {
       setListBusy(false);
     }
-  }, [canRead, tab, searchTerm, page, t]);
+  }, [canRead, agreementsTab, searchTerm, page, t]);
+
+  const loadLoose = useCallback(async () => {
+    if (!canRead) return;
+    try {
+      setLoose(await listLoosePapers());
+      setLooseError(null);
+    } catch (err) {
+      setLooseError(actionErrorText(err, t, 'm11PapersLoadError'));
+    }
+  }, [canRead, t]);
 
   useEffect(() => {
     void (async () => {
       await load();
     })();
   }, [load]);
+  useEffect(() => {
+    void (async () => {
+      await loadLoose();
+    })();
+  }, [loadLoose]);
 
   if (!user) return null;
 
@@ -231,10 +284,16 @@ export default function CoBrokeragePage() {
           }
         : EMPTY,
     );
-    setCustomerConsent(null);
-    setInsurerConsent(null);
-    setAgreement(null);
+    setPapers(NO_PAPERS);
+    setFromPaper(null);
     setPanelOpen(true);
+  }
+
+  function openWith(paper: LoosePaper, kind: CoBrokeragePaperKind) {
+    open(null);
+    setDraft({ ...EMPTY, customerId: paper.customerId });
+    setPapers({ ...NO_PAPERS, [kind]: paper });
+    setFromPaper(paper);
   }
 
   /*
@@ -276,15 +335,9 @@ export default function CoBrokeragePage() {
       ourSharePercent: draft.ours.trim(),
       otherSharePercent: draft.theirs.trim(),
     };
-    const papers = { customerConsent, insurerConsent, agreement };
     try {
       if (editing) {
-        await completeCoBrokerage(
-          editing.id,
-          editing.updatedAt,
-          conditions,
-          papers,
-        );
+        await completeCoBrokerage(editing, conditions, papers, choosePaper);
       } else {
         await recordCoBrokerage(
           {
@@ -295,9 +348,10 @@ export default function CoBrokeragePage() {
             otherBrokerName: draft.otherBrokerName.trim(),
           },
           papers,
+          choosePaper,
         );
       }
-      await load();
+      await Promise.all([load(), loadLoose()]);
       setPanelOpen(false);
       setMessage(t('m13Saved'));
     } catch (err) {
@@ -305,6 +359,8 @@ export default function CoBrokeragePage() {
         err instanceof ApiError && err.code === CO_BROKERAGE_CHANGED,
       );
       setPanelError(actionErrorText(err, t, 'm13ActionError'));
+      // What was uploaded before the refusal is waiting now, and its tab says so.
+      await loadLoose();
     } finally {
       setBusy(false);
     }
@@ -456,8 +512,7 @@ export default function CoBrokeragePage() {
     key: Exclude<ConditionKey, 'otherBrokerLicensed'>,
     fileName: string,
     reasonName: string,
-    file: File | null,
-    onChoose: (f: File | null) => void,
+    kind: CoBrokeragePaperKind,
     reason: string,
     onReason: (v: string) => void,
   ) => (
@@ -467,14 +522,31 @@ export default function CoBrokeragePage() {
         <p style={cfQuietStyle}>{t('m13CondAlreadyMet')}</p>
       ) : (
         <>
-          <PaperField
-            label={t('m13CondPaper')}
-            hint={t('m10PaperFile')}
-            name={fileName}
-            file={file}
-            onChoose={onChoose}
-            testId={`co-file-${key}`}
-          />
+          {isStored(papers[kind]) ? (
+            <div style={cfRowStyle} data-testid={`co-stored-${key}`}>
+              <span style={cfLineStyle}>
+                {t('m11PaperStored')} <bdi>{papers[kind].fileName}</bdi>
+              </span>
+              <Button size="sm" onClick={() => choosePaper(kind, null)}>
+                {t('m11PaperChooseOther')}
+              </Button>
+            </div>
+          ) : (
+            <PaperField
+              label={t('m13CondPaper')}
+              hint={
+                loose === null
+                  ? t('m10PaperFile')
+                  : `${t('m10PaperFile')} ${t('m11PaperWaits', {
+                      الأيام: formatNumber(loose.days, language),
+                    })}`
+              }
+              name={fileName}
+              file={papers[kind]}
+              onChoose={(file) => choosePaper(kind, file)}
+              testId={`co-file-${key}`}
+            />
+          )}
           <Field
             label={t('m13CondWhyMissing')}
             name={reasonName}
@@ -526,14 +598,23 @@ export default function CoBrokeragePage() {
         </p>
       ) : (
         <>
-          <EntitySearch
-            kind="customer"
-            name="customerId"
-            value={draft.customerId}
-            onChange={(id) => set({ customerId: id })}
-            label={t('m13Customer')}
-            required
-          />
+          {fromPaper ? (
+            <p style={cfLineStyle}>
+              <CustomerLine
+                number={fromPaper.customerNumber}
+                name={fromPaper.customerName}
+              />
+            </p>
+          ) : (
+            <EntitySearch
+              kind="customer"
+              name="customerId"
+              value={draft.customerId}
+              onChange={(id) => set({ customerId: id })}
+              label={t('m13Customer')}
+              required
+            />
+          )}
           <InsurerField
             label={t('m13Company')}
             insurers={list?.choices?.insurers ?? []}
@@ -625,8 +706,7 @@ export default function CoBrokeragePage() {
         'customerConsent',
         'customerConsent',
         'customerConsentMissingReason',
-        customerConsent,
-        setCustomerConsent,
+        'customerConsent',
         draft.customerConsentReason,
         (v) => set({ customerConsentReason: v }),
       )}
@@ -634,8 +714,7 @@ export default function CoBrokeragePage() {
         'insurerConsent',
         'insurerConsent',
         'insurerConsentMissingReason',
-        insurerConsent,
-        setInsurerConsent,
+        'insurerConsent',
         draft.insurerConsentReason,
         (v) => set({ insurerConsentReason: v }),
       )}
@@ -643,8 +722,7 @@ export default function CoBrokeragePage() {
         'signedAgreement',
         'agreement',
         'agreementMissingReason',
-        agreement,
-        setAgreement,
+        'agreement',
         draft.agreementReason,
         (v) => set({ agreementReason: v }),
       )}
@@ -758,12 +836,17 @@ export default function CoBrokeragePage() {
             label: t('m13CoTabComplete'),
             count: list?.counts.complete ?? null,
           },
+          {
+            key: 'papers',
+            label: t('m11PapersTab'),
+            count: loose?.items.length ?? null,
+          },
         ]}
         activeTab={tab}
         onSelectTab={(key) => {
           setMessage(null);
           setPage(0);
-          setTab(key as CoBrokerageTab);
+          setTab(key as CoBrokerageTab | 'papers');
         }}
         tabStripLabel={t('m13CoHeading')}
         data-testid="co-brokerage"
@@ -774,7 +857,7 @@ export default function CoBrokeragePage() {
               {message}
             </Note>
           ) : null}
-          {loadError ? null : (
+          {loadError || tab === 'papers' ? null : (
             <CustomerNameSearch
               onSearch={(term) => {
                 setPage(0);
@@ -793,7 +876,20 @@ export default function CoBrokeragePage() {
               placement="above"
             />
           ) : null}
-          {body}
+          {tab === 'papers' ? (
+            <LoosePapersPanel
+              papers={loose}
+              failed={looseError}
+              asked={askedPaper}
+              onNewAgreement={openWith}
+              onAttached={async () => {
+                setMessage(t('m11PaperAttached'));
+                await Promise.all([load(), loadLoose()]);
+              }}
+            />
+          ) : (
+            body
+          )}
         </div>
       </SettingsPage>
 
