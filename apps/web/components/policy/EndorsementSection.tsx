@@ -35,6 +35,8 @@ import {
 } from '../ui/DiscardControl';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
+import { ltrIsolate } from '../../lib/i18n/bidi';
+import { sharePercentText } from '../../lib/policy/policy-issuance-form';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 
@@ -340,7 +342,11 @@ export function EndorsementSection({
                     e.newBeneficiaries?.length
                       ? t('m7EndNewBeneficiary', {
                           الأسماء: e.newBeneficiaries
-                            .map((person) => person.fullName)
+                            .map((person) =>
+                              person.sharePercent
+                                ? `${person.fullName} (${ltrIsolate(sharePercentText(person.sharePercent))})`
+                                : person.fullName,
+                            )
                             .join('، '),
                         })
                       : null,

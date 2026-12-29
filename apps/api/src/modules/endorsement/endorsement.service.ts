@@ -423,9 +423,13 @@ export class EndorsementService {
         ),
       );
     }
+    this.contracts.checkBeneficiaryShares(
+      people.map((person) => person.sharePercent ?? null),
+    );
     return people.map((person) => ({
       fullName: person.fullName,
       address: person.address ?? null,
+      sharePercent: person.sharePercent ?? null,
     }));
   }
 

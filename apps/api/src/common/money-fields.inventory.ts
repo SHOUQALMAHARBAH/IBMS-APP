@@ -201,6 +201,9 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   // computed by nothing until commission sharing is built (part 2, after module 9).
   'CoBrokerageAgreement.ourSharePercent',
   'CoBrokerageAgreement.otherSharePercent',
+  // Module 8 (decision 241/4) — a beneficiary's share of the benefit, in per cent to two decimals.
+  // A share of whatever the insurer pays, and never a JOD amount.
+  'PolicyParty.sharePercent',
   'CommissionAgreement.ratePercent',
   'CommissionAgreement.vatRatePercent',
   'CommissionLedgerEntry.vatRatePercent',

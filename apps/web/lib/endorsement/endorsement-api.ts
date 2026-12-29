@@ -57,7 +57,12 @@ export interface Endorsement {
   premiumAdjustment: string;
   /** The day its terms begin (module 7 item 11). */
   effectiveFrom?: string | null;
-  newBeneficiaries?: { fullName: string; address: string | null }[];
+  newBeneficiaries?: {
+    fullName: string;
+    address: string | null;
+    /** Absent on an endorsement written before decision 241/4. */
+    sharePercent?: string | null;
+  }[];
   requestedByUserId: string;
   submittedToInsurerAt: string | null;
   insurerConfirmedAt: string | null;
@@ -113,7 +118,11 @@ export interface RequestEndorsementInput {
   /** Module 4 — why this act goes on without a mandate; the server records it. */
   mandateReason?: string;
   /** Module 7 item 10 — only on `change_beneficiary`. */
-  newBeneficiaries?: { fullName: string; address?: string }[];
+  newBeneficiaries?: {
+    fullName: string;
+    address?: string;
+    sharePercent?: string;
+  }[];
   /** The customer's written notice, uploaded first. */
   noticePaperId?: string;
   targetCoverage?: {

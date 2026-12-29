@@ -48,6 +48,7 @@ const contract: PolicyContract = {
       role: 'INSURED',
       fullName: 'شركة ناصر للتجارة',
       address: null,
+      sharePercent: null,
       effectiveFrom: '2026-01-01T00:00:00.000Z',
       effectiveTo: null,
       sourceEndorsementId: null,
@@ -58,6 +59,7 @@ const contract: PolicyContract = {
       role: 'BENEFICIARY',
       fullName: 'هدى المثال',
       address: null,
+      sharePercent: null,
       effectiveFrom: '2026-06-01T00:00:00.000Z',
       effectiveTo: null,
       sourceEndorsementId: 'end-1',
@@ -68,6 +70,7 @@ const contract: PolicyContract = {
       role: 'BENEFICIARY',
       fullName: 'سعيد السابق',
       address: null,
+      sharePercent: null,
       effectiveFrom: '2026-01-01T00:00:00.000Z',
       effectiveTo: '2026-06-01T00:00:00.000Z',
       sourceEndorsementId: null,
@@ -316,6 +319,111 @@ test('items 9, 10, 13, 14 — the contract, its persons, what it was issued with
   ).toContainText('مبنى ثانٍ للعميل نفسه');
   await expect(page.getByTestId('policy-cover-note')).toContainText('CN-88');
   await expect(pane).not.toContainText('NATURE_OF_RISKS');
+});
+
+test('module 8 — a beneficiary’s share is all or none and 100 in all, said under its own box', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  let sent: { parties?: Record<string, unknown>[] } | null = null;
+  await page.route(`${API}/policies/pol-1/issuance/check`, async (route) => {
+    sent = route.request().postDataJSON() as typeof sent;
+    // Something to answer, so the form stops at its check step and issues nothing.
+    await route.fulfill({
+      json: { missing: ['NATURE_OF_RISKS'], similar: [], exactDuplicate: null },
+    });
+  });
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await fillIssuancePanel(page);
+  const panel = page.getByTestId('policy-issuance-panel');
+  const add = panel.getByTestId('party-BENEFICIARY-add');
+  await add.click();
+  await add.click();
+  await panel.getByTestId('party-BENEFICIARY-name-0').fill('هدى المثال');
+  await panel.getByTestId('party-BENEFICIARY-name-1').fill('سعيد المثال');
+  const [first, second] = [0, 1].map((i) =>
+    panel.getByTestId(`party-BENEFICIARY-share-${i}`),
+  );
+  const submit = panel.locator('[data-policy-issue-submit]');
+
+  // One written: the other is asked for, under its own box.
+  await first!.fill('60');
+  await submit.click();
+  await expect(second!).toHaveAttribute('aria-invalid', 'true');
+  await expect(panel.getByText('أدخل حصة المستفيد بالمئة.')).toBeVisible();
+  expect(sent).toBeNull();
+
+  // Both written and short of the whole: the last box says what they come to.
+  await second!.fill('30');
+  await submit.click();
+  await expect(second!).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    panel.getByText('مجموع الحصص 90، ويجب أن يكون 100.'),
+  ).toBeVisible();
+  expect(sent).toBeNull();
+
+  // Nothing, and more than the whole, are not shares.
+  await first!.fill('0');
+  await submit.click();
+  await expect(first!).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    panel.getByText('قيمة حصة المستفيد بالمئة غير صحيحة.'),
+  ).toBeVisible();
+  expect(sent).toBeNull();
+
+  await first!.fill('60');
+  await second!.fill('40');
+  await submit.click();
+  await expect.poll(() => sent).not.toBeNull();
+  expect(sent!.parties).toEqual([
+    expect.objectContaining({
+      role: 'BENEFICIARY',
+      fullName: 'هدى المثال',
+      sharePercent: '60',
+    }),
+    expect.objectContaining({
+      role: 'BENEFICIARY',
+      fullName: 'سعيد المثال',
+      sharePercent: '40',
+    }),
+  ]);
+});
+
+test('module 8 — the share is shown with its beneficiary, and a beneficiary without one reads as before', async ({
+  page,
+}) => {
+  const [insured, now, before] = contract.parties;
+  await openPolicy(page, [], {
+    contract: {
+      ...contract,
+      parties: [
+        insured,
+        { ...now, sharePercent: '60.00' },
+        { ...now, id: 'p4', fullName: 'ريم المثال', sharePercent: '40.00' },
+        before,
+      ],
+    },
+  });
+  await page.locator('[data-tab="contract"]').click();
+  const people = page
+    .getByTestId('policy-contract')
+    .locator('[data-policy-person="BENEFICIARY"]');
+  await expect(people.nth(0)).toContainText('هدى المثال');
+  const share = people.nth(0).locator('[data-policy-person-share]');
+  await expect(share).toContainText('حصته:');
+  // Western digits, and the sign after them: drawn left to right inside the Arabic line.
+  await expect(share.locator('bdi[dir="ltr"]')).toHaveText('60%');
+  await expect(
+    people.nth(1).locator('[data-policy-person-share] bdi[dir="ltr"]'),
+  ).toHaveText('40%');
+  // The one who stood before has no share, and no line about one.
+  await page.getByTestId('policy-contract').locator('summary').click();
+  await expect(people.nth(2)).toContainText('سعيد السابق');
+  await expect(people.nth(2).locator('[data-policy-person-share]')).toHaveCount(
+    0,
+  );
 });
 
 test('item 15 — the old policies are found by what they lack', async ({

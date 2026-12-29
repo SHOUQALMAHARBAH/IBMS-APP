@@ -1,4 +1,4 @@
-import type { PolicyPartyRole, Prisma } from '@ibms/db';
+import { Prisma, type PolicyPartyRole } from '@ibms/db';
 import {
   COVERAGE_EXTENSIONS,
   NAMED_PERILS,
@@ -33,6 +33,32 @@ export interface PolicyPartyInput {
   role: PolicyPartyRole;
   fullName: string;
   address: string | null;
+  /** A beneficiary's share in per cent, as it was typed. Null where none was written. */
+  sharePercent: string | null;
+}
+
+/** More than nothing and at most the whole, to two places: `0.01` … `100`. */
+export const BENEFICIARY_SHARE_PATTERN =
+  /^(?!0+(\.0+)?$)(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/;
+
+export type BeneficiarySharesFault = 'SOME_WITHOUT_A_SHARE' | 'NOT_THE_WHOLE';
+
+/**
+ * OWNER DECISION 241/4 — «لكل مستفيد حصة بالمئة، اختيارية. إن كُتبت لأحدهم كُتبت للكل، ومجموعها مئة.»
+ * The shares of the beneficiaries who stand together, one entry each. The database holds the same rule
+ * (`beneficiary_shares_add_up`).
+ */
+export function beneficiarySharesFault(
+  shares: readonly (string | null)[],
+): BeneficiarySharesFault | null {
+  const written = shares.filter((share): share is string => share !== null);
+  if (written.length === 0) return null;
+  if (written.length !== shares.length) return 'SOME_WITHOUT_A_SHARE';
+  const total = written.reduce(
+    (sum, share) => sum.plus(share),
+    new Prisma.Decimal(0),
+  );
+  return total.equals(100) ? null : 'NOT_THE_WHOLE';
 }
 
 /**

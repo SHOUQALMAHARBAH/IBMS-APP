@@ -134,6 +134,7 @@ interface Detail {
     parties: {
       role: string;
       fullName: string;
+      sharePercent: string | null;
       inForceToday: boolean;
       sourceEndorsementId: string | null;
     }[];
@@ -373,6 +374,205 @@ describe('the three persons (item 10)', () => {
         ['الثاني', true, endorsementId],
       ]),
     );
+  });
+});
+
+describe('a beneficiary’s share in per cent (module 8, decision 241/4)', () => {
+  const beneficiary = (fullName: string, sharePercent?: string) => ({
+    role: 'BENEFICIARY',
+    fullName,
+    address: 'عمّان',
+    ...(sharePercent === undefined ? {} : { sharePercent }),
+  });
+  const sharesOf = async (id: string) =>
+    (await detail(id)).contract.parties
+      .filter((p) => p.role === 'BENEFICIARY' && p.inForceToday)
+      .map((p) => [p.fullName, p.sharePercent]);
+
+  it('all of them or none, they come to 100, and nobody else has one', async () => {
+    const { id } = await placed(undefined, 'LIFE_INDIVIDUAL');
+    const issue = (parties: object[]) =>
+      post(`/policies/${id}/issuance`, issuance({ parties }));
+    const refusedAs = async (parties: object[]) => {
+      const res = await issue(parties);
+      return [res.status, codeOf(res)];
+    };
+    expect(
+      await refusedAs([INSURED, beneficiary('هدى', '60'), beneficiary('سعيد')]),
+    ).toEqual([422, 'BENEFICIARY_SHARE_FOR_ALL_OR_NONE']);
+    expect(
+      await refusedAs([
+        INSURED,
+        beneficiary('هدى', '60'),
+        beneficiary('سعيد', '30'),
+      ]),
+    ).toEqual([422, 'BENEFICIARY_SHARES_NOT_ONE_HUNDRED']);
+    expect(await refusedAs([{ ...INSURED, sharePercent: '100' }])).toEqual([
+      422,
+      'SHARE_IS_FOR_A_BENEFICIARY_ONLY',
+    ]);
+    // Nothing, more than the whole, and a third place are not shares.
+    for (const share of ['0', '0.00', '100.01', '101', '33.333', '-5', '٦٠']) {
+      const res = await issue([INSURED, beneficiary('هدى', share)]);
+      expect([share, res.status, codeOf(res)]).toEqual([
+        share,
+        400,
+        'VALIDATION_FAILED',
+      ]);
+    }
+    await issue([
+      INSURED,
+      beneficiary('هدى', '33.33'),
+      beneficiary('سعيد', '33.33'),
+      beneficiary('ريم', '33.34'),
+    ]).expect(201);
+    expect(await sharesOf(id)).toEqual([
+      ['هدى', '33.33'],
+      ['سعيد', '33.33'],
+      ['ريم', '33.34'],
+    ]);
+  });
+
+  it('a policy without shares reads as it did', async () => {
+    const { id } = await placed(undefined, 'LIFE_INDIVIDUAL');
+    await post(
+      `/policies/${id}/issuance`,
+      issuance({ parties: [INSURED, beneficiary('هدى'), beneficiary('سعيد')] }),
+    ).expect(201);
+    expect(await sharesOf(id)).toEqual([
+      ['هدى', null],
+      ['سعيد', null],
+    ]);
+  });
+
+  it('the share travels in the endorsement that changes the beneficiaries', async () => {
+    const id = await active('LIFE_INDIVIDUAL', {
+      parties: [INSURED, beneficiary('الأول', '100')],
+    });
+    const change = {
+      type: 'NEGATIVE',
+      changeType: 'change_beneficiary',
+      premiumAmount: '0.000',
+      effectiveFrom: inDays(-5),
+      noticePaperId: await uploadPaper(app, a.accessToken),
+    };
+    const person = (fullName: string, sharePercent?: string) => ({
+      fullName,
+      ...(sharePercent === undefined ? {} : { sharePercent }),
+    });
+    const path = `/policies/${id}/endorsements`;
+    const uneven = await post(path, {
+      ...change,
+      newBeneficiaries: [person('الثاني', '70'), person('الثالث')],
+    });
+    expect([uneven.status, codeOf(uneven)]).toEqual([
+      422,
+      'BENEFICIARY_SHARE_FOR_ALL_OR_NONE',
+    ]);
+    const short = await post(path, {
+      ...change,
+      newBeneficiaries: [person('الثاني', '70'), person('الثالث', '20')],
+    });
+    expect([short.status, codeOf(short)]).toEqual([
+      422,
+      'BENEFICIARY_SHARES_NOT_ONE_HUNDRED',
+    ]);
+    const newBeneficiaries = [person('الثاني', '70'), person('الثالث', '30')];
+    const endorsementId = await applied(id, { ...change, newBeneficiaries });
+    const listed = (
+      (await get(path).expect(200)).body as {
+        id: string;
+        newBeneficiaries: { fullName: string; sharePercent: string | null }[];
+      }[]
+    ).find((e) => e.id === endorsementId);
+    expect(listed?.newBeneficiaries.map((p) => p.sharePercent)).toEqual([
+      '70',
+      '30',
+    ]);
+    expect(await sharesOf(id)).toEqual([
+      ['الثاني', '70.00'],
+      ['الثالث', '30.00'],
+    ]);
+    // The one he replaced keeps the share he had while he stood.
+    expect(
+      (await detail(id)).contract.parties
+        .filter((p) => p.role === 'BENEFICIARY' && !p.inForceToday)
+        .map((p) => [p.fullName, p.sharePercent]),
+    ).toEqual([['الأول', '100.00']]);
+  });
+
+  it('the database refuses what the api would, for the beneficiaries in force together', async () => {
+    const id = await active('LIFE_INDIVIDUAL', {
+      parties: [INSURED, beneficiary('هدى', '60'), beneficiary('سعيد', '40')],
+    });
+    const rows = await rawPrisma.policyParty.findMany({
+      where: { policyId: id, role: 'BENEFICIARY' },
+      orderBy: { fullName: 'asc' },
+    });
+    const one = rows[0];
+    const refusal =
+      /beneficiaries of policy .* have a share|PolicyParty_share_is_a_beneficiarys/;
+    // One share taken away, one share changed, one beneficiary added without a share.
+    await expect(
+      rawPrisma.policyParty.update({
+        where: { id: one.id },
+        data: { sharePercent: null },
+      }),
+    ).rejects.toThrow(refusal);
+    await expect(
+      rawPrisma.policyParty.update({
+        where: { id: one.id },
+        data: { sharePercent: '70' },
+      }),
+    ).rejects.toThrow(refusal);
+    await expect(
+      rawPrisma.policyParty.create({
+        data: {
+          organizationId: OFFICE,
+          policyId: id,
+          role: 'BENEFICIARY',
+          fullName: 'ثالث بلا حصة',
+          effectiveFrom: one.effectiveFrom,
+        },
+      }),
+    ).rejects.toThrow(refusal);
+    // A share on somebody who is not a beneficiary, and a share of nothing.
+    await expect(
+      rawPrisma.policyParty.updateMany({
+        where: { policyId: id, role: 'INSURED' },
+        data: { sharePercent: '100' },
+      }),
+    ).rejects.toThrow(refusal);
+    await expect(
+      rawPrisma.policyParty.update({
+        where: { id: one.id },
+        data: { sharePercent: '0' },
+      }),
+    ).rejects.toThrow(refusal);
+    // Both changed in one transaction still come to 100, and that is taken.
+    await rawPrisma.$transaction([
+      rawPrisma.policyParty.update({
+        where: { id: rows[0].id },
+        data: { sharePercent: '25.5' },
+      }),
+      rawPrisma.policyParty.update({
+        where: { id: rows[1].id },
+        data: { sharePercent: '74.5' },
+      }),
+    ]);
+    // Every beneficiary of a policy issued before this has no share, and one more is added freely.
+    const old = await active('LIFE_INDIVIDUAL', {
+      parties: [INSURED, beneficiary('قديم')],
+    });
+    await rawPrisma.policyParty.create({
+      data: {
+        organizationId: OFFICE,
+        policyId: old,
+        role: 'BENEFICIARY',
+        fullName: 'قديم آخر',
+        effectiveFrom: new Date(),
+      },
+    });
   });
 });
 

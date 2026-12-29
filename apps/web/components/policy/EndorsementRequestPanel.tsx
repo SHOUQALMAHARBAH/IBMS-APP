@@ -17,6 +17,7 @@ import {
   type Policy,
 } from '../../lib/policy/policy-api';
 import {
+  beneficiariesPayload,
   coverageFormFrom,
   EMPTY_PERSON,
   emptyIssuanceForm,
@@ -128,10 +129,7 @@ export function EndorsementRequestPanel({
           : {}),
         ...(newBeneficiary
           ? {
-              newBeneficiaries: beneficiaries.map((row) => ({
-                fullName: row.fullName.trim(),
-                address: row.address.trim() || undefined,
-              })),
+              newBeneficiaries: beneficiariesPayload(beneficiaries),
               noticePaperId: notice?.id,
             }
           : {}),

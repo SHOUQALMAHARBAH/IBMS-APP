@@ -13262,6 +13262,9 @@ model PolicyParty {
   role                PolicyPartyRole
   fullName            String
   address             String?
+  /// MODULE 8 (decision 241/4) — a beneficiary's share in per cent, optional. Once one beneficiary in
+  /// force has it all of them have it, and they come to 100: `beneficiary_shares_add_up` refuses the rest.
+  sharePercent        Decimal?        @db.Decimal(5, 2)
   effectiveFrom       DateTime
   effectiveTo         DateTime?
   sourceEndorsementId String?

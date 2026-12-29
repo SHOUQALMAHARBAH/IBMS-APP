@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  beneficiaryShares,
   contractPayload,
   EMPTY_CONTRACT,
   EMPTY_PERSON,
@@ -8,6 +9,7 @@ import {
   issuanceBlockedReason,
   issuanceSchedulePayload,
   personsPayload,
+  sharePercentText,
   type PolicyIssuanceForm,
 } from '../lib/policy/policy-issuance-form';
 
@@ -121,7 +123,7 @@ describe('the contract and its people (module 7 items 9 and 10)', () => {
   });
 
   it('one person filled never fills another', () => {
-    const one = { fullName: ' سمر ', address: '' };
+    const one = { fullName: ' سمر ', address: '', sharePercent: '' };
     expect(
       personsPayload({
         insured: one,
@@ -129,5 +131,54 @@ describe('the contract and its people (module 7 items 9 and 10)', () => {
         beneficiaries: [{ ...EMPTY_PERSON }],
       }),
     ).toEqual([{ role: 'INSURED', fullName: 'سمر', address: undefined }]);
+  });
+
+  it('a share travels with a beneficiary only, and only where one was written', () => {
+    const person = (fullName: string, sharePercent: string) => ({
+      fullName,
+      address: '',
+      sharePercent,
+    });
+    expect(
+      personsPayload({
+        insured: person('سمر', '50'),
+        lifeInsured: [],
+        beneficiaries: [person('هدى', ' 60 '), person('سعيد', '')],
+      }),
+    ).toEqual([
+      { role: 'INSURED', fullName: 'سمر', address: undefined },
+      {
+        role: 'BENEFICIARY',
+        fullName: 'هدى',
+        address: undefined,
+        sharePercent: '60',
+      },
+      { role: 'BENEFICIARY', fullName: 'سعيد', address: undefined },
+    ]);
+  });
+
+  it('the shares are all written or none, and they come to 100 (decision 241/4)', () => {
+    const rows = (...shares: string[]) =>
+      shares.map((sharePercent) => ({ ...EMPTY_PERSON, sharePercent }));
+    expect(beneficiaryShares(rows('', ''))).toEqual({
+      anyWritten: false,
+      wrongTotal: null,
+    });
+    // One written: every box becomes mandatory, and the sum waits for the rest.
+    expect(beneficiaryShares(rows('60', ''))).toEqual({
+      anyWritten: true,
+      wrongTotal: null,
+    });
+    expect(beneficiaryShares(rows('60', '30')).wrongTotal).toBe('90');
+    expect(beneficiaryShares(rows('60', '40')).wrongTotal).toBeNull();
+    // Three thirds are counted to the hundredth, never rounded into a hundred.
+    expect(beneficiaryShares(rows('33.33', '33.33', '33.33')).wrongTotal).toBe(
+      '99.99',
+    );
+    expect(
+      beneficiaryShares(rows('33.33', '33.33', '33.34')).wrongTotal,
+    ).toBeNull();
+    expect(sharePercentText('60.00')).toBe('60%');
+    expect(sharePercentText('33.34')).toBe('33.34%');
   });
 });

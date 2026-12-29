@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import type { TranslationKey } from '../../lib/i18n/translations';
 import type { PluralKey } from '../../lib/i18n/plurals';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -10,7 +12,9 @@ import type {
   PolicyPartyRole,
 } from '../../lib/policy/policy-api';
 import {
+  beneficiaryShares,
   EMPTY_PERSON,
+  SHARE_PERCENT_PATTERN,
   type ContractForm,
   type PeopleForm,
   type PersonRow,
@@ -264,12 +268,64 @@ export function ContractContentFields({
   );
 }
 
+/**
+ * A beneficiary's share in per cent (owner decision 241/4). Optional until one beneficiary has it; then
+ * every box is mandatory, and the last one says when they do not come to 100.
+ */
+function ShareBox({
+  index,
+  value,
+  onChange,
+  required,
+  problem,
+}: {
+  index: number;
+  value: string;
+  onChange: (next: string) => void;
+  required: boolean;
+  /** The sentence about the sum, on the box that carries it. */
+  problem: string | null;
+}) {
+  const { t } = useLanguage();
+  const box = useRef<HTMLInputElement>(null);
+  // The browser is told, so the form refuses and says this sentence under this box.
+  useEffect(() => {
+    box.current?.setCustomValidity(problem ?? '');
+  }, [problem]);
+  const name = `BENEFICIARY-share-${index}`;
+  return (
+    <Field
+      label={t('m7PartyShare')}
+      name={name}
+      hint={t('m7PartyShareHint')}
+      required={required}
+    >
+      {(props) => (
+        <TextInput
+          {...props}
+          ref={box}
+          name={name}
+          required={required}
+          dir="ltr"
+          inputMode="decimal"
+          pattern={SHARE_PERCENT_PATTERN}
+          maxLength={6}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          data-testid={`party-BENEFICIARY-share-${index}`}
+        />
+      )}
+    </Field>
+  );
+}
+
 function PersonBoxes({
   role,
   index,
   row,
   onChange,
   required = false,
+  share,
 }: {
   role: PolicyPartyRole;
   index: number;
@@ -277,6 +333,8 @@ function PersonBoxes({
   onChange: (next: PersonRow) => void;
   /** A person who was added has a name. The insured's own may stay empty: it is listed as missing. */
   required?: boolean;
+  /** Given for a beneficiary only: whether his share is mandatory, and what is wrong with the sum. */
+  share?: { required: boolean; problem: string | null };
 }) {
   const { t } = useLanguage();
   const person = { الشخص: t(PARTY_ROLE_LABEL[role]) };
@@ -309,6 +367,15 @@ function PersonBoxes({
           />
         )}
       </Field>
+      {share ? (
+        <ShareBox
+          index={index}
+          value={row.sharePercent}
+          onChange={(sharePercent) => onChange({ ...row, sharePercent })}
+          required={share.required}
+          problem={share.problem}
+        />
+      ) : null}
     </>
   );
 }
@@ -326,6 +393,10 @@ export function peopleLabels(
   return Object.fromEntries([
     ...of('LIFE_INSURED', value.lifeInsured),
     ...of('BENEFICIARY', value.beneficiaries),
+    ...value.beneficiaries.map((_, i) => [
+      `BENEFICIARY-share-${i}`,
+      t('m7PartyShare'),
+    ]),
   ]);
 }
 
@@ -341,6 +412,7 @@ export function PersonList({
 }) {
   const { t } = useLanguage();
   const person = { الشخص: t(PARTY_ROLE_LABEL[role]) };
+  const shares = role === 'BENEFICIARY' ? beneficiaryShares(rows) : null;
   return (
     <div style={contractBlockStyle} data-party-role={role}>
       <div>
@@ -354,6 +426,19 @@ export function PersonList({
             index={i}
             row={row}
             required
+            share={
+              shares
+                ? {
+                    required: shares.anyWritten,
+                    problem:
+                      shares.wrongTotal !== null && i === rows.length - 1
+                        ? t('m7PartySharesNotHundred', {
+                            المجموع: shares.wrongTotal,
+                          })
+                        : null,
+                  }
+                : undefined
+            }
             onChange={(next) =>
               onChange(rows.map((r, at) => (at === i ? next : r)))
             }

@@ -318,7 +318,11 @@ async function mockRfqApi(
       type: string;
       changeType: string;
       premiumAmount: string;
-      newBeneficiaries?: { fullName: string; address?: string }[];
+      newBeneficiaries?: {
+        fullName: string;
+        address?: string;
+        sharePercent?: string;
+      }[];
       noticePaperId?: string;
       targetCoverage?: { limits: Record<string, unknown> };
     }) => void;
@@ -874,6 +878,11 @@ async function mockRfqApi(
           type: "POSITIVE" | "NEGATIVE";
           changeType: string;
           premiumAmount: string;
+          newBeneficiaries?: {
+            fullName: string;
+            address?: string;
+            sharePercent?: string;
+          }[];
         };
         opts.onRequestEndorsement?.(b);
         const row = {
@@ -882,6 +891,12 @@ async function mockRfqApi(
           customerId: "cust-1",
           type: b.type,
           changeType: b.changeType,
+          // As the api answers: who the beneficiaries become, each with his share where one was written.
+          newBeneficiaries: (b.newBeneficiaries ?? []).map((person) => ({
+            fullName: person.fullName,
+            address: person.address ?? null,
+            sharePercent: person.sharePercent ?? null,
+          })),
           status: "REQUESTED",
           premiumAdjustment:
             (b.type === "NEGATIVE" ? "-" : "") + b.premiumAmount,
@@ -3224,6 +3239,54 @@ test("module 7 item 10 — a life beneficiary changes with who he becomes and th
     newBeneficiaries: [{ fullName: "Huda Example" }],
     noticePaperId: STORED_PAPER_ID,
   });
+});
+
+test("module 8 — the shares travel in the endorsement that changes the beneficiaries, and are read on it", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let requested: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+    onRequestEndorsement: (b) => {
+      requested = b as unknown as Record<string, unknown>;
+    },
+  });
+  await page.goto("/opportunities/opp-1");
+  await openOpportunityPane(page, "endorsements");
+  await page.getByTestId("endorsement-open").click();
+  const panel = page.getByTestId("endorsement-panel");
+  await panel
+    .getByTestId("endorsement-change-type")
+    .selectOption("change_beneficiary");
+  await panel.getByTestId("endorsement-premium").fill("1.000");
+  await panel.getByTestId("endorsement-effective-from").fill("2026-12-01");
+  await panel.getByTestId("party-BENEFICIARY-name-0").fill("هدى المثال");
+  await panel.getByTestId("party-BENEFICIARY-add").click();
+  await panel.getByTestId("party-BENEFICIARY-name-1").fill("سعيد المثال");
+
+  // One share written and the other left: asked for under its own box, and nothing is sent.
+  await panel.getByTestId("party-BENEFICIARY-share-0").fill("70");
+  await panel.getByTestId("endorsement-request").click();
+  const second = panel.getByTestId("party-BENEFICIARY-share-1");
+  await expect(second).toHaveAttribute("aria-invalid", "true");
+  await expect(panel.getByText("أدخل حصة المستفيد بالمئة.")).toBeVisible();
+  expect(requested).toBeNull();
+
+  await second.fill("30");
+  await panel.getByTestId("endorsement-request").click();
+  await expect.poll(() => requested).toMatchObject({
+    changeType: "change_beneficiary",
+    newBeneficiaries: [
+      { fullName: "هدى المثال", sharePercent: "70" },
+      { fullName: "سعيد المثال", sharePercent: "30" },
+    ],
+  });
+  // On the endorsement's own card: each name with its share, in Western digits.
+  await expect(
+    page.getByText(/المستفيد يصبح هدى المثال \(\u2066?70%\u2069?\)، سعيد المثال \(\u2066?30%\u2069?\)/),
+  ).toBeVisible();
 });
 
 test("module 7 item 11 — an endorsement that changes the cover opens on the terms in force and carries the new ones", async ({
