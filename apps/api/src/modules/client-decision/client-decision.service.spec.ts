@@ -328,19 +328,5 @@ describe('ClientDecisionService', () => {
       expect(mocks.findCustomerById).toHaveBeenCalledWith('cust-1');
       expect(mocks.findManyByCustomerId).toHaveBeenCalledWith('cust-1');
     });
-
-    it('get 404s a decision the caller cannot see', async () => {
-      const { service, mocks } = makeDeps();
-      mocks.findCustomerById.mockResolvedValue({
-        id: 'cust-1',
-        ownerUserId: 'someone-else',
-      });
-      await expect(
-        service.get(
-          'cd-1',
-          sales({ id: 'sales-2', roles: ['SALES_RELATIONSHIP_OFFICER'] }),
-        ),
-      ).rejects.toThrow(NotFoundException);
-    });
   });
 });

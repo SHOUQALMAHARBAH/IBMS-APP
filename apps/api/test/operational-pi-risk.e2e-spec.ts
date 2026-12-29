@@ -319,13 +319,6 @@ describe('Operational & Professional Indemnity Risk (e2e) — backlog Part C #53
     expect(currentBody.isCurrentlyLapsed).toBe(false);
     expect(currentBody.isCurrent).toBe(true);
 
-    // /current resolves to the furthest-out expiresAt
-    const got = await request(app.getHttpServer())
-      .get('/pi-policy/current')
-      .set(bearer(compliance.accessToken))
-      .expect(200);
-    expect((got.body as PiPolicyBody).id).toBe(currentBody.id);
-
     // the older record no longer reads as current
     const olderRead = await request(app.getHttpServer())
       .get(`/pi-policy/${olderBody.id}`)
@@ -398,28 +391,21 @@ describe('Operational & Professional Indemnity Risk (e2e) — backlog Part C #53
       (second.body as PiPolicyBody).expiresAt,
     );
 
-    // repeated reads must all agree on the SAME winner — never flip between
-    // calls, and never return one answer from /current and a different one
-    // from list()'s isCurrent flag
+    // Repeated reads must all agree on the SAME winner, and name exactly one: the list's own
+    // `isCurrent` is the one answer the screen reads (the separate «current» route is gone).
     const reads = await Promise.all(
       Array.from({ length: 5 }, () =>
         request(app.getHttpServer())
-          .get('/pi-policy/current')
+          .get('/pi-policy')
           .set(bearer(compliance.accessToken))
           .expect(200),
       ),
     );
-    const winnerIds = new Set(reads.map((r) => (r.body as PiPolicyBody).id));
-    expect(winnerIds.size).toBe(1);
-
-    const list = await request(app.getHttpServer())
-      .get('/pi-policy')
-      .set(bearer(compliance.accessToken))
-      .expect(200);
-    const currentInList = (list.body as PiPolicyBody[]).find(
-      (p) => p.isCurrent,
+    const winners = reads.map((r) =>
+      (r.body as PiPolicyBody[]).filter((p) => p.isCurrent).map((p) => p.id),
     );
-    expect(currentInList?.id).toBe([...winnerIds][0]);
+    for (const ids of winners) expect(ids).toHaveLength(1);
+    expect(new Set(winners.map((ids) => ids[0])).size).toBe(1);
   });
 
   it('manually logs a PI risk event (explicit and auto-resolved policy), records mitigation, and lists/filters', async () => {

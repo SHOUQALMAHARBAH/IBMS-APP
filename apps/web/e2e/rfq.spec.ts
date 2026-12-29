@@ -3244,7 +3244,8 @@ test("module 7 item 10 — a life beneficiary changes with who he becomes and th
 test("module 8 — the shares travel in the endorsement that changes the beneficiaries, and are read on it", async ({
   page,
 }) => {
-  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  // In Arabic: the sentences under the boxes are the ones the office reads.
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"], "AR");
   let requested: Record<string, unknown> | null = null;
   await mockRfqApi(page, {
     opportunityStatus: "PLACEMENT",

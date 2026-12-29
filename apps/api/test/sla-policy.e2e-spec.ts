@@ -605,25 +605,25 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
       .set(bearer(compliance.accessToken))
       .expect(404);
 
-    // AN EID IS FIVE DAYS, and the server supplies the length so an officer does not
-    // have to remember it. Started on a Thursday so the run crosses Friday+Saturday —
-    // a public holiday falls on the day it falls on.
-    const adha = await request(app.getHttpServer())
+    /*
+     * AN EID IS ENTERED BY THE OFFICE, from the year's announcement, with its own Arabic name and
+     * its days. The one-press route that wrote each day under the occasion's English name is gone
+     * (module 8): nothing on the screen had called it since its button left for that reason.
+     */
+    await request(app.getHttpServer())
       .post('/sla/holidays/occasion')
       .set(bearer(compliance.accessToken))
       .send({ occasionKey: 'eid_al_adha', startDate: `${YEAR}-06-04` })
+      .expect(404);
+    await request(app.getHttpServer())
+      .post('/calendar/holidays')
+      .set(bearer(compliance.accessToken))
+      .send({
+        startsOn: `${YEAR}-06-04`,
+        endsOn: `${YEAR}-06-08`,
+        nameAr: 'عيد الأضحى',
+      })
       .expect(201);
-    const rows = adha.body as { observedOn: string; name: string }[];
-    expect(rows).toHaveLength(5);
-    expect(rows.map((r) => r.observedOn.slice(0, 10))).toEqual([
-      `${YEAR}-06-04`,
-      `${YEAR}-06-05`,
-      `${YEAR}-06-06`,
-      `${YEAR}-06-07`,
-      `${YEAR}-06-08`,
-    ]);
-    // The day number is in the name, so a reader can see a five-day Eid is complete.
-    expect(rows[4].name).toContain('day 5 of 5');
 
     // The year now owes only the three occasions it has not been told about.
     const after = await request(app.getHttpServer())
@@ -631,28 +631,13 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
       .set(bearer(compliance.accessToken))
       .expect(200);
     const a = after.body as YearView;
-    // ⚠️ FIVE, not nine: the four fixed dates are the platform's and were never written here.
-    expect(a.holidays).toHaveLength(5); // the 5 Eid days
+    // ⚠️ ONE row for the five days, and none of the four fixed dates: those are the platform's.
+    expect(a.holidays).toHaveLength(1);
     expect(a.missingOccasions.map((o) => o.key)).toEqual([
       'islamic_new_year',
       'prophets_birthday',
       'eid_al_fitr',
     ]);
-
-    // An unknown occasion is a 422 that NAMES the four, rather than a silent no-op.
-    const bad = await request(app.getHttpServer())
-      .post('/sla/holidays/occasion')
-      .set(bearer(compliance.accessToken))
-      .send({ occasionKey: 'ramadan', startDate: `${YEAR}-03-01` })
-      .expect(422);
-    expect((bad.body as { message: string }).message).toContain('eid_al_adha');
-
-    // And a start date that is not a day is refused before anything is created.
-    await request(app.getHttpServer())
-      .post('/sla/holidays/occasion')
-      .set(bearer(compliance.accessToken))
-      .send({ occasionKey: 'eid_al_fitr', startDate: `${YEAR}-02-30` })
-      .expect(400);
 
     await clearYear();
   });

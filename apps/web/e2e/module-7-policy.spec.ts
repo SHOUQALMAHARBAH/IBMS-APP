@@ -369,7 +369,7 @@ test('module 8 — a beneficiary’s share is all or none and 100 in all, said u
   await submit.click();
   await expect(first!).toHaveAttribute('aria-invalid', 'true');
   await expect(
-    panel.getByText('قيمة حصة المستفيد بالمئة غير صحيحة.'),
+    panel.getByText('صيغة حصة المستفيد بالمئة غير صحيحة.'),
   ).toBeVisible();
   expect(sent).toBeNull();
 

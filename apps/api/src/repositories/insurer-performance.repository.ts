@@ -207,11 +207,4 @@ export class InsurerPerformanceRepository {
       orderBy: { periodLabel: 'desc' },
     });
   }
-
-  findLatest(insurerId: string): Promise<InsurerPerformanceScore | null> {
-    return this.prisma.client.insurerPerformanceScore.findFirst({
-      where: { insurerId },
-      orderBy: { periodLabel: 'desc' },
-    });
-  }
 }

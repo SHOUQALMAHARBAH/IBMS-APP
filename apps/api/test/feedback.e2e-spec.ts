@@ -255,15 +255,6 @@ describe('Customer Feedback (e2e) — backlog Part C #45', () => {
       (minScore.body as FeedbackBody).id,
     ]);
 
-    await request(app.getHttpServer())
-      .get(`/feedback/${fb.id}`)
-      .set(bearer(sales.accessToken))
-      .expect(200);
-    await request(app.getHttpServer())
-      .get('/feedback/11111111-1111-4111-8111-111111111111')
-      .set(bearer(sales.accessToken))
-      .expect(404);
-
     // audit: a CREATE row exists but never carries the comments text
     const audit = await prisma.auditLogEntry.findMany({
       where: { entityType: 'CustomerFeedback', entityId: fb.id },

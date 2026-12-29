@@ -127,10 +127,6 @@ describe('Employee Performance (e2e) — backlog Part C #61', () => {
       .get('/employee-performance')
       .set(bearer(outsider.accessToken))
       .expect(403);
-    await request(app.getHttpServer())
-      .get(`/employee-performance/${bogusId}/latest`)
-      .set(bearer(outsider.accessToken))
-      .expect(403);
   });
 
   it('rejects a partial period override', async () => {
@@ -365,13 +361,7 @@ describe('Employee Performance (e2e) — backlog Part C #61', () => {
     expect(listed).toHaveLength(1);
     expect(listed[0].id).toBe(compute1.id);
 
-    const latest = (
-      await request(app.getHttpServer())
-        .get(`/employee-performance/${employee.id}/latest`)
-        .set(bearer(manager.accessToken))
-        .expect(200)
-    ).body as EmployeePerformanceRecordBody;
-    expect(latest.periodLabel).toBe(periodLabel);
+    expect(listed[0].periodLabel).toBe(periodLabel);
 
     // Recompute for the same employee+period must UPSERT, not duplicate.
     const compute2 = (

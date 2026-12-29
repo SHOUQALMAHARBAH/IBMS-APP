@@ -7,10 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { SlaHoliday, SlaPolicy, SlaPolicyStatus } from '@ibms/db';
-import {
-  consecutiveDays,
-  JORDAN_MOVING_HOLIDAYS,
-} from './jordan-public-holidays.config';
+import { JORDAN_MOVING_HOLIDAYS } from './jordan-public-holidays.config';
 import {
   SlaPolicyRepository,
   type SlaPolicyWithEscalations,
@@ -610,58 +607,6 @@ export class SlaPolicyService {
    * more» is a route some screen still calls. Its button went in the same commit, and it had no
    * other caller — measured.
    */
-
-  /**
-   * Enter a moving occasion from the year's announcement: a start date, expanded to the
-   * occasion's own length.
-   *
-   * Eid al-Adha is five days and Eid al-Fitr is four, and an officer entering them one
-   * row at a time has to remember which — so the length comes from the vocabulary rather
-   * than from the request. The run is plain consecutive days INCLUDING a weekend,
-   * because a public holiday falls on the day it falls on and skipping Friday would move
-   * Eid.
-   *
-   * The whole run is created or the call fails partway with the earlier days present;
-   * that is deliberate rather than transactional, because a half-entered Eid is visible
-   * on the calendar as a short run and is fixable, while a rolled-back one looks like
-   * nothing happened.
-   */
-  async createMovingOccasion(
-    occasionKey: string,
-    startDay: string,
-    actor: AuthenticatedUser,
-  ): Promise<SlaHoliday[]> {
-    const occasion = JORDAN_MOVING_HOLIDAYS.find((o) => o.key === occasionKey);
-    if (!occasion) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'UNKNOWN_HOLIDAY_OCCASION',
-          `Unknown occasion ${occasionKey}. Jordan's moving public holidays are: ${JORDAN_MOVING_HOLIDAYS.map((o) => o.key).join(', ')}.`,
-        ),
-      );
-    }
-    const start = new Date(`${startDay}T00:00:00.000Z`);
-    const out: SlaHoliday[] = [];
-    const run = consecutiveDays(start, occasion.days);
-    for (let i = 0; i < run.length; i += 1) {
-      out.push(
-        await this.createHoliday(
-          {
-            observedOn: run[i],
-            // The occasion's name carries the day number when it runs to more than one,
-            // so a reader can see at a glance that a five-day Eid is complete.
-            name:
-              occasion.days === 1
-                ? occasion.nameEn
-                : `${occasion.nameEn} (day ${i + 1} of ${occasion.days})`,
-            calendarType: null,
-          },
-          actor,
-        ),
-      );
-    }
-    return out;
-  }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {
     try {

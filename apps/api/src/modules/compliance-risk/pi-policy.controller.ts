@@ -29,12 +29,6 @@ export class PiPolicyController {
   }
 
   @RequirePermissions('pi-policy.manage')
-  @Get('current')
-  getCurrent() {
-    return this.policies.getCurrent();
-  }
-
-  @RequirePermissions('pi-policy.manage')
   @Get()
   list() {
     return this.policies.list();

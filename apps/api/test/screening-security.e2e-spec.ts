@@ -137,7 +137,7 @@ async function makeMatch(kycRecordId: string, subject: string) {
 }
 
 describe('Part B §34 — screening authorization', () => {
-  it('1. provider CONFIGURATION is not readable without sanctions.screen', async () => {
+  it('1. what an office reads of the provider CONFIGURATION is not readable without sanctions.screen', async () => {
     const application = await boot();
     const sales = await makeUser(
       application,
@@ -150,14 +150,22 @@ describe('Part B §34 — screening authorization', () => {
       'COMPLIANCE_OFFICER',
     );
 
+    // The thresholds and what is missing travel on the health read: the one the screen calls.
     await request(application.getHttpServer())
-      .get('/screening/providers/config')
+      .get('/screening/providers/health')
       .set(bearer(sales.accessToken))
       .expect(403);
+    const read = await request(application.getHttpServer())
+      .get('/screening/providers/health')
+      .set(bearer(compliance.accessToken))
+      .expect(200);
+    expect(read.body).toHaveProperty('thresholds');
+    expect(read.body).toHaveProperty('missing');
+    // And the separate read of the whole configuration, which no screen called, is gone.
     await request(application.getHttpServer())
       .get('/screening/providers/config')
       .set(bearer(compliance.accessToken))
-      .expect(200);
+      .expect(404);
   });
 
   it('2. provider CAPABILITIES are not readable without the permission', async () => {
@@ -358,11 +366,7 @@ describe('Part B §34 — leakage', () => {
       'COMPLIANCE_OFFICER',
     );
 
-    for (const path of [
-      '/screening/providers/config',
-      '/screening/providers/health',
-      '/screening/overview',
-    ]) {
+    for (const path of ['/screening/providers/health', '/screening/overview']) {
       const res = await request(application.getHttpServer())
         .get(path)
         .set(bearer(compliance.accessToken))
@@ -374,13 +378,6 @@ describe('Part B §34 — leakage', () => {
       expect(serialized).not.toContain(SECRET_LOOKING);
       expect(serialized).not.toMatch(/sk-live/);
       expect(serialized).not.toMatch(/"apiKey"\s*:/);
-      // Presence is reported as a boolean, which is what an operator needs.
-      if (path === '/screening/providers/config') {
-        expect(res.body).toHaveProperty('apiKeyConfigured');
-        expect(
-          typeof (res.body as { apiKeyConfigured: unknown }).apiKeyConfigured,
-        ).toBe('boolean');
-      }
     }
   });
 

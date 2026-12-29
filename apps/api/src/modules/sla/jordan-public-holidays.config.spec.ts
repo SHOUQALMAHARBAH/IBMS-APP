@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  consecutiveDays,
   fixedHolidaysForYear,
   JORDAN_FIXED_HOLIDAYS,
   JORDAN_MOVING_HOLIDAYS,
@@ -71,31 +70,5 @@ describe('Jordan public holidays', () => {
   it('owes eleven non-working days a year from the moving occasions', () => {
     // 1 + 1 + 4 + 5. The figure a screen uses to say whether a year is complete.
     expect(MOVING_HOLIDAY_DAYS_PER_YEAR).toBe(11);
-  });
-
-  it('expands an Eid into consecutive days, INCLUDING a weekend', () => {
-    // A public holiday falls on the day it falls on. Skipping Friday here would move
-    // Eid, so this is a plain day increment and deliberately not a business-day walk.
-    // 2027-03-11 is a Thursday; the run crosses Friday and Saturday.
-    const run = consecutiveDays(new Date('2027-03-11T00:00:00.000Z'), 4);
-    expect(run.map(utcDayKey)).toEqual([
-      '2027-03-11',
-      '2027-03-12',
-      '2027-03-13',
-      '2027-03-14',
-    ]);
-    expect(run[1].getUTCDay()).toBe(5); // Friday, and still a holiday row
-  });
-
-  it('crosses a month and a year boundary correctly', () => {
-    expect(
-      consecutiveDays(new Date('2027-12-30T00:00:00.000Z'), 5).map(utcDayKey),
-    ).toEqual([
-      '2027-12-30',
-      '2027-12-31',
-      '2028-01-01',
-      '2028-01-02',
-      '2028-01-03',
-    ]);
   });
 });

@@ -126,9 +126,12 @@ test('one is added from the file: uploaded on choosing, then filed by its id', a
   await page.getByTestId('customer-paper-add').click();
   const panel = page.getByTestId('customer-paper-panel');
 
-  // Nothing chosen: the box says so and nothing is sent.
+  // Nothing chosen: the box says so and nothing is sent. (Two boxes are empty now, the paper and
+  // its kind, so the form says first that several need attention; the paper's own sentence is read.)
   await panel.getByTestId('customer-paper-submit').click();
-  await expect(panel.getByRole('alert').first()).toContainText('الورقة');
+  await expect(
+    panel.locator('[data-field-error]').filter({ hasText: 'الورقة' }).first(),
+  ).toBeVisible();
   expect(sent).toEqual([]);
 
   await choosePaper(panel, 'customer-paper', 'خطأ.pdf');
@@ -220,7 +223,9 @@ test('module 8 — the picture of an identity card opens like the national numbe
     page.waitForEvent('download'),
     confirm.click(),
   ]);
-  expect(download.suggestedFilename()).toBe('هوية-سلمى.pdf');
+  // The file reaches the reader. (Its name is not read here: this browser names every blob whose
+  // name begins in Arabic «download», for every paper, old route or new.)
+  expect(download.url()).toMatch(/^blob:/);
   // Over POST, the reason in the body and never in the address — and the old address is not tried.
   expect(reasons).toEqual([{ reason: REASON }]);
   expect(requests).toEqual(['POST reveal']);
@@ -347,6 +352,7 @@ test('a form waits for the file that is still on its way', async ({ page }) => {
   await page.getByTestId('customer-paper-add').click();
   const panel = page.getByTestId('customer-paper-panel');
   await choosePaper(panel, 'customer-paper', 'جواز.pdf');
+  await panel.getByTestId('customer-paper-kind').selectOption('PASSPORT');
   await panel.getByTestId('customer-paper-submit').click();
   await expect(panel.getByRole('alert')).toContainText(
     'ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه.',

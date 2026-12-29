@@ -55,7 +55,6 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
       .fn()
       .mockResolvedValue({ row: RECORD_ROW, wasCreated: true }),
     findMany: vi.fn().mockResolvedValue([RECORD_ROW]),
-    findLatest: vi.fn().mockResolvedValue(RECORD_ROW),
     ...over.repo,
   };
   /* A REAL Map, not an empty one: empty makes every `employeeName` null, and a test asserting a
@@ -213,7 +212,7 @@ describe('EmployeePerformanceService.computeRecords', () => {
   });
 });
 
-describe('EmployeePerformanceService.list / latest', () => {
+describe('EmployeePerformanceService.list', () => {
   it('list() passes filters through and derives the view', async () => {
     const { service, repo } = makeService();
     const rows = await service.list({ employeeId: 'employee-1' });
@@ -230,15 +229,6 @@ describe('EmployeePerformanceService.list / latest', () => {
     await service.list({ branchId: 'branch-1' });
     expect(repo.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ branchId: 'branch-1' }),
-    );
-  });
-
-  it('latest() 404s when no record has ever been computed', async () => {
-    const { service } = makeService({
-      repo: { findLatest: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.latest('employee-1')).rejects.toBeInstanceOf(
-      NotFoundException,
     );
   });
 });

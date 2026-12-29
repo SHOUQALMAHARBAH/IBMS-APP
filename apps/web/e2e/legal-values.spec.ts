@@ -170,6 +170,8 @@ async function mockLegalValues(
     instrumentStatus?: number;
     inForceStatus?: number;
     posted?: { url: string; body: unknown }[];
+    /** What `GET /legal-values/:code/history` answers, by code; a number is a failure's status. */
+    history?: Record<string, unknown[] | number>;
   } = {},
 ) {
   const posted = options.posted ?? [];
@@ -196,6 +198,13 @@ async function mockLegalValues(
         status,
         json: options.instrument ?? [instrumentRow()],
       });
+    }
+    const historyOf = /^\/legal-values\/([A-Z_]+)\/history$/.exec(path);
+    if (historyOf && options.history) {
+      const answer = options.history[historyOf[1]] ?? [];
+      if (typeof answer === "number")
+        return route.fulfill({ status: answer, json: { message: "no" } });
+      return route.fulfill({ status: 200, json: answer });
     }
     if (path === "/legal-values") {
       const status = options.inForceStatus ?? 200;
@@ -633,6 +642,92 @@ test.describe("«أرقام يقرّرها مكتبك» — the office's screen 
     await expectNone(
       page.locator("[data-office-values-reminder]"),
       page.getByText("عبّأ مكتبك كل الأرقام الثلاثة."),
+    );
+  });
+
+  test("module 8 — a figure's row opens everything the office declared for it, the one dated ahead included", async ({
+    page,
+  }) => {
+    /*
+     * `GET /legal-values/:code/history` had no screen. The list reads what is in force TODAY, so a
+     * declaration dated ahead read «لم يُعبَّأ بعد» and the value applied before the present one
+     * was nowhere. A reader with the READ alone opens it: nothing here writes.
+     */
+    await mockAuth(page, { codes: [READ] });
+    await mockLegalValues(page, {
+      inForce: [officeRow({ id: "now", numericValue: "12" })],
+      history: {
+        COMMISSION_BASIS_AND_CEILING: [
+          officeRow({
+            id: "ahead",
+            numericValue: "15",
+            effectiveFrom: "2027-06-01",
+            sourceReference: "CBJ letter 2027/9",
+            note: "بعد قرار مجلس الإدارة",
+          }),
+          officeRow({
+            id: "now",
+            numericValue: "12",
+            effectiveFrom: "2026-06-24",
+            effectiveTo: "2027-06-01",
+          }),
+          // The provider's own row for a code is answered beside the office's, and is not «what
+          // your office declared».
+          instrumentRow({
+            id: "provider",
+            code: "COMMISSION_BASIS_AND_CEILING",
+            sourceArticle: "art. 22/g",
+          }),
+        ],
+        PROFESSIONAL_INDEMNITY_CONDITIONS: [],
+        DEFINED_BENEFIT_CONTRACT_LIST: 500,
+      },
+    });
+    await page.goto("/office-legal-values");
+
+    const table = page.locator('[data-pipeline-table="office-values"]');
+    await table
+      .locator('[data-pipeline-name="COMMISSION_BASIS_AND_CEILING"]')
+      .click();
+    const panel = page.locator('[data-testid="office-value-history-panel"]');
+    await expect(
+      panel.getByText("كل ما أدخله مكتبك لهذا الرقم، الأحدث أولاً."),
+    ).toBeVisible();
+    await expect(panel.locator("[data-office-value-history-row]")).toHaveCount(2);
+    const ahead = panel.locator('[data-office-value-history-row="ahead"]');
+    await expect(ahead).toContainText("CBJ letter 2027/9");
+    await expect(ahead).toContainText("بلا تاريخ انتهاء");
+    await expect(ahead).toContainText("بعد قرار مجلس الإدارة");
+    await expectNone(ahead.getByText("المعمول به اليوم"), ahead);
+    await expect(
+      panel.locator('[data-office-value-history-row="now"]'),
+    ).toContainText("المعمول به اليوم");
+    await expectNone(
+      panel.locator('[data-office-value-history-row="provider"]'),
+      ahead,
+    );
+    // Reading only: the panel offers nothing that declares.
+    await expectNone(panel.getByRole("button", { name: "حفظ" }), ahead);
+    await panel.getByRole("button", { name: "إغلاق" }).first().click();
+
+    // A figure the office never declared says so in words.
+    await table
+      .locator('[data-pipeline-name="PROFESSIONAL_INDEMNITY_CONDITIONS"]')
+      .click();
+    await expect(
+      panel.getByText("لم يُدخل مكتبك هذا الرقم بعد."),
+    ).toBeVisible();
+    await panel.getByRole("button", { name: "إغلاق" }).first().click();
+
+    // And a read that failed says that, in the panel's own place for a refusal, never «none».
+    await table
+      .locator('[data-pipeline-name="DEFINED_BENEFIT_CONTRACT_LIST"]')
+      .click();
+    const refusal = panel.locator("[data-side-panel-error]");
+    await expect(refusal).toContainText("حدث خطأ ما");
+    await expectNone(
+      panel.getByText("لم يُدخل مكتبك هذا الرقم بعد."),
+      refusal,
     );
   });
 });

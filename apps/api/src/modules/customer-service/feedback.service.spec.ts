@@ -26,7 +26,6 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
   const repo = {
     customerExists: vi.fn().mockResolvedValue(true),
     create: vi.fn().mockResolvedValue(feedbackRow()),
-    findById: vi.fn().mockResolvedValue(feedbackRow()),
     findMany: vi.fn().mockResolvedValue([]),
     ...over.repo,
   };
@@ -139,13 +138,6 @@ describe('FeedbackService.create (Process 45)', () => {
 });
 
 describe('FeedbackService reads (Process 45)', () => {
-  it('get() 404s for an unknown id', async () => {
-    const { service } = makeService({
-      repo: { findById: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.get('nope')).rejects.toBeInstanceOf(NotFoundException);
-  });
-
   it('list() maps rows to views and passes the filters through', async () => {
     const { service, repo } = makeService({
       repo: { findMany: vi.fn().mockResolvedValue([feedbackRow()]) },

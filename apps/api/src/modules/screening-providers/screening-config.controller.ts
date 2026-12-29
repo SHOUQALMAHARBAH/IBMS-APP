@@ -29,17 +29,12 @@ export class ScreeningConfigController {
   constructor(private readonly registry: ScreeningProviderRegistry) {}
 
   /**
-   * The configuration in force, REDACTED. `apiKeyConfigured` is a boolean;
-   * the key itself is never returned, not even a masked tail.
-   */
-  @RequirePermissions('sanctions.screen')
-  @Get('config')
-  config() {
-    return this.registry.describe();
-  }
-
-  /**
    * Provider + dataset health (task §23).
+   *
+   * It carries what an office reads of the configuration in force: the thresholds, what is
+   * missing, and whether identifiers leave the system. There was a second read that answered the
+   * whole configuration (base address, tenant, time limits); no screen ever called it, and what
+   * the compliance screen needed of it was put here instead. It is gone (module 8).
    *
    * Reports HEALTHY / DEGRADED / UNAVAILABLE / NOT_CONFIGURED, plus the
    * dataset version a screening decision would currently be made against.

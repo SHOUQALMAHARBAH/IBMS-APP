@@ -46,9 +46,3 @@ export function listInsurerPerformance(filters: {
   const qs = params.toString();
   return apiGet(`/insurer-performance${qs ? `?${qs}` : ''}`);
 }
-
-export function getLatestInsurerPerformance(
-  insurerId: string,
-): Promise<InsurerPerformanceScore> {
-  return apiGet(`/insurer-performance/${insurerId}/latest`);
-}

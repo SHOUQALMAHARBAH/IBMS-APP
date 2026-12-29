@@ -176,23 +176,9 @@ describe('Cross-Border Transfer (e2e) — backlog Part D §5.1, Process #52', ()
         .set(bearer(dpo.accessToken))
         .expect(200)
     ).body as CrossBorderTransferBody[];
-    expect(list.find((r) => r.id === created.id)).toBeTruthy();
-
-    const fetched = (
-      await request(app.getHttpServer())
-        .get(`/cross-border-transfers/${created.id}`)
-        .set(bearer(dpo.accessToken))
-        .expect(200)
-    ).body as CrossBorderTransferBody;
-    expect(fetched.destinationCountry).toBe('United Kingdom');
-  });
-
-  it('404s an unknown record', async () => {
-    const app = await boot();
-    const dpo = await makeUser(app, 'cbt-dpo-404', 'DATA_PROTECTION_OFFICER');
-    await request(app.getHttpServer())
-      .get('/cross-border-transfers/00000000-0000-0000-0000-000000000000')
-      .set(bearer(dpo.accessToken))
-      .expect(404);
+    // The list is the read: it answers the record whole, as the one-record route used to.
+    expect(list.find((r) => r.id === created.id)?.destinationCountry).toBe(
+      'United Kingdom',
+    );
   });
 });

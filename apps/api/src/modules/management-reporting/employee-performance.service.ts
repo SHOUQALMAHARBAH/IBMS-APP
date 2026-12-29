@@ -211,19 +211,6 @@ export class EmployeePerformanceService {
     return rows.map((r) => deriveEmployeePerformanceRecordView(r, names));
   }
 
-  async latest(employeeId: string): Promise<EmployeePerformanceRecordView> {
-    const row = await this.repo.findLatest(employeeId);
-    if (!row) {
-      throw new NotFoundException(
-        `No performance record has been computed yet for employee ${employeeId}.`,
-      );
-    }
-    return deriveEmployeePerformanceRecordView(
-      row,
-      await this.employeeRepo.namesForEmployeeIds([row.employeeId]),
-    );
-  }
-
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {
     try {
       await this.audit.record(input);

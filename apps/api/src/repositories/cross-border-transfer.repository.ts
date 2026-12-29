@@ -29,12 +29,6 @@ export class CrossBorderTransferRepository {
     });
   }
 
-  findById(id: string): Promise<CrossBorderTransferRecord | null> {
-    return this.prisma.client.crossBorderTransferRecord.findUnique({
-      where: { id },
-    });
-  }
-
   findMany(
     scope: CrossBorderTransferScope,
     take: number,

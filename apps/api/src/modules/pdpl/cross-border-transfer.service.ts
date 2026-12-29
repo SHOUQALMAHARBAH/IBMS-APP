@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { UserRepository } from '../../repositories/user.repository';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
@@ -71,14 +66,6 @@ export class CrossBorderTransferService {
     );
   }
 
-  async get(id: string): Promise<CrossBorderTransferRecordView> {
-    const row = await this.load(id);
-    return deriveCrossBorderTransferView(
-      row,
-      await this.users.displayNameForUserId(row.approvedByUserId),
-    );
-  }
-
   async list(
     query: ListCrossBorderTransfersQueryDto,
   ): Promise<CrossBorderTransferRecordView[]> {
@@ -99,16 +86,6 @@ export class CrossBorderTransferService {
         names.get(r.approvedByUserId ?? '') ?? null,
       ),
     );
-  }
-
-  private async load(id: string) {
-    const row = await this.repo.findById(id);
-    if (!row) {
-      throw new NotFoundException(
-        `Cross-border transfer record ${id} not found.`,
-      );
-    }
-    return row;
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {
